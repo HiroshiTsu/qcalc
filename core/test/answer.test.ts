@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, withConstant, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -41,16 +41,8 @@ test('AN6 the point of an answer in base 11 to 36 (NG-41)', () => {
   for (const t of ['0.5', 'U.S', 'a1.B', 'x.A', '1.a']) assert.equal(at(t, false), false, t);
   const t0 = Date.now(); assert.equal(at('1'.repeat(200000) + '.A'), false || at('1'.repeat(500) + '.A')); assert.ok(Date.now() - t0 < 500);
 });
-test('AN7 #n of a complex number in polar form has all the digits', () => {
-  const v = 'interval(7.28996526325393279, 7.28996526325393281)*(1.00000*i*sin(interval(1.3635537176043104, 1.3635537176043106) rad)+cos(interval(1.3635537176043104, 1.3635537176043106) rad))';
-  assert.equal(fullInput('7.2900(cos(1.3636 rad) + i × sin(1.3636 rad))', v), '7.28996526325393279(cos(1.3635537176043104 rad) + i × sin(1.3635537176043104 rad))');
-  assert.equal(fullInput('7.2900(cos(−1.3636°) + i × sin(−1.3636°))', v.replace(/1\.36/g, '-1.36').replace(/rad/g, 'deg')), '7.28996526325393279(cos(−1.3635537176043104 °) + i × sin(−1.3635537176043104 °))');
-  // (NG-95) an exact form with a decimal in it stays: a real cosine, and a polar number whose angle is the one typed
-  for (const [t, w] of [['cos(1.7 rad)', 'interval(-0.12884449429552468, -0.12884449429552466)'], ['2 / cos(1.7 rad)', 'interval(-15.5, -15.4)'], ['cos(1.5°)^2', 'interval(0.99931, 0.99932)'],
-    ['cos(1.7 rad) + i × sin(1.7 rad)', '1.000*i*sin(1.7000 rad)+cos(1.7000 rad)'], ['cos(1.5 rad) + 2 × sin(1.5 rad)', 'interval(2.06, 2.07)']] as const) assert.equal(fullInput(t, w), t);
-  for (const t of ['√(π² + ln(2)²)(cos(arctan(π / ln(2)) × rad) + i × sin(arctan(π / ln(2)) × rad))', 'cos(2 rad)', '1.5 + 8i']) assert.equal(fullInput(t, v), t); // (the exact form is better)
-  const t0 = Date.now(), d = '1.' + '0'.repeat(200000) + '1'; assert.ok(fullInput('cos(1.5 rad) + i × sin(1.5 rad)', 'interval(' + d + ', ' + d + ')*i*sin(interval(1, 2))').startsWith(d)); assert.ok(Date.now() - t0 < 500);
-});
+// (AN7, all the digits of a number in polar form: since refactor/answer-text-221 the engine writes the text that is read again as a + bi, with all of them; fullInput, which made
+// them of the value, did nothing in 1,386 answers and was taken out: tests/reading/answer-text.cjs, tests/ui/test-answerforms221.js)
 test('AN8 refused by "Always exact" only', () => {
   const err = (text: string): { messages: unknown } => ({ messages: [{ type: 'error', text }] });
   assert.equal(refusedExact(err('Argument 1, Non-negative value, in sqrtpi() must be a number >= 0.')), true);

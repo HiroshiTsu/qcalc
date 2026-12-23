@@ -39,7 +39,7 @@ function same(a, b) {
     for (let i = 0; i < 20 && !(ev && ev.id === id); i++) await new Promise((yes) => setTimeout(yes, 4));
     if (!ev || ev.id !== id) return false;
     n++; const h = { n, expr: f.expr, result: r.result, approx: r.approx, base: 10, angle: 'rad', msgs: [], t: 0, prec: 15 };
-    P.setInput(h, P.fullInput(ev.input, ev.value));
+    P.setInput(h, ev.input);
     const own = (String(h.input || '').match(/[^\x00-\x7f−×÷·√π∞°²³ ]|\p{L}{2,}(?=\()/gu) || []).join(' ');
     if (!own) return false;
     if (seen.has(h.input)) return true; // (a plain number, or read already)

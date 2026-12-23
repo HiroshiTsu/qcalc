@@ -1836,6 +1836,11 @@ function tokens(s, given = []) {
     put('name', c.length, c, { unk: true });
     continue;
    }
+   const rest = w.slice(i), g = /_|(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u.test(rest) ? null : /[α-ορ-ωϕϑϵϱ](?![₀-₉]|(?<=μ)[A-Za-z])/u.exec(rest);
+   if (g && !Array.from(rest.slice(0, g.index)).some((c, j) => GREEK_NAME.test(rest.slice(j)))) {
+    put('name', g.index);
+    continue;
+   }
    if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) {
     put('name', r.length - 1);
     continue;
@@ -2192,6 +2197,11 @@ function meant(t) {
    j += 2;
    continue;
   }
+  if (x.k === 'fn' && x.v === 'diff' && x.b - x.a === 1 && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'fn' && t[j + 2].v === 'diff' && t[j + 2].b - t[j + 2].a === 1 && t[j + 3] && t[j + 3].k === 'name' && /^\p{L}$/u.test(t[j + 3].v) && is(j + 4, '(')) {
+   out.push({ ...x, b: t[j + 3].b, base: 'd' + t[j + 3].v });
+   j += 3;
+   continue;
+  }
   if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) {
    out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' });
    continue;
@@ -2344,6 +2354,7 @@ class Reader {
   this.p = 0;
   this.deep = 0;
   this.stop = Infinity;
+  this.ofSign = null;
   this.inNorm = false;
   this.t = t;
   this.s = s;
@@ -2355,21 +2366,54 @@ class Reader {
   refuse('hole', this.s.slice(w ? w.a : x ? x.a : 0, x ? x.b : w ? w.b : undefined).trim(), '', '', !x);
  } return this.hole(); }
  peek(n = 0) { return this.p + n < this.stop ? this.t[this.p + n] : undefined; }
- dx() {
-  for (let k = this.p, d = 0, inner = 0; k < Math.min(this.t.length, this.stop); k++) {
-   const x = this.t[k], v = x.k === 'op' ? x.v : '';
-   if (x.k === 'fn' && this.s.charAt(x.a) === '∫')
-    inner++;
-   if (d === 0 && k > this.p && x.k === 'name' && /^d\p{L}$/u.test(x.v) && --inner < 0)
-    return k;
-   if (v !== '' && '([{'.includes(v))
+ pairs() {
+  const of = new Map(), start = () => ({ open: [], full: -1 }), st = [start()], t = this.t;
+  t.forEach((x, k) => {
+   const top = st[st.length - 1], sign = x.k === 'fn' && x.v === 'integrate' && this.s.charAt(x.a) === '∫';
+   if (x.k === 'op') {
+    if ('([{'.includes(x.v))
+     st.push(start());
+    else if (')]}'.includes(x.v)) {
+     if (st.length > 1)
+      st.pop();
+    }
+    else if (x.v === ',' || x.v === ';')
+     st[st.length - 1] = start();
+   }
+   else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) {
+    if (t[k + 1] && t[k + 1].many !== undefined)
+     top.full = k;
+   }
+   else if (sign) {
+    top.open.push(k);
+    top.full = -1;
+   }
+   else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
+    const o = top.open.length ? top.open[top.open.length - 1] : -1;
+    if (o >= 0) {
+     of.set(o, k);
+     top.open.pop();
+    }
+    else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes)
+     this.twoWays(top.full, k);
+   }
+  });
+  return of;
+ }
+ twoWays(f, k) {
+  const t = this.t, s = this.s;
+  let c = f + 1, d = 0;
+  for (; c < k; c++) {
+   const v = t[c].k === 'op' ? t[c].v : '';
+   if ('([{'.includes(v || ' '))
     d++;
-   else if (v !== '' && ')]}'.includes(v) && --d < 0)
-    return 0;
-   else if (d === 0 && v === ',')
-    return 0;
+   else if (')]}'.includes(v || ' ')) {
+    if (--d === 0)
+     break;
+   }
   }
-  return 0;
+  const list = s.slice(t[f + 1].b, t[c].a).trim(), body = s.slice(t[c].b, t[k].a).trim(), v = t[k].v.slice(1);
+  refuse('bars', s.slice(t[f].a, t[k].b), 'integrate(' + (body ? body + ', ' + v + ', ' : '') + list + ')', body ? '∫ [' + list + '] × ' + body + ' ' + t[k].v : '∫ [' + list + '] ' + t[k].v);
  }
  op(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
  word(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
@@ -2711,11 +2755,13 @@ class Reader {
    const a = this.args();
    return this.put({ k: 'call', name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a);
   }
-  const k = v === 'integrate' && this.s.charAt(x.a) === '∫' ? this.dx() : 0;
+  if (v === 'integrate' && !this.ofSign)
+   this.ofSign = this.pairs();
+  const k = v === 'integrate' ? this.ofSign.get(this.p - 1) || 0 : 0;
   if (k) {
    const was = this.stop, w = this.t[k];
    this.stop = k;
-   const f = this.expr(0);
+   const f = this.p === k ? this.put({ k: 'num', text: '1' }, w.a) : this.expr(0);
    if (this.p !== k)
     this.wrong('∫');
    this.stop = was;
@@ -3883,16 +3929,6 @@ function answerForm(t) {
  return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu, '$1($2)').replace(APART, '$1(cos($2) + i × sin($2))')
   .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu, '').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g, '');
 }
-const DEC = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
-const SHOWN = new RegExp('cos\\((' + DEC.replace('[\\d.]*', '*\\.\\d+') + ' ?(?:rad|gra|°))\\) \\+ i × sin\\(\\1\\)', 'u'), INTERVAL = new RegExp('interval\\((' + DEC + '), ' + DEC + '\\)', 'gu');
-const trimmed = (t) => { let k = t.length; while (t[k - 1] === '0')
- k--; return t.slice(0, t[k - 1] === '.' ? k - 1 : k); };
-function fullInput(input, value) {
- if (!SHOWN.test(input) || !value.includes('sin(interval('))
-  return input;
- return value.replace(INTERVAL, '$1').replace(/(?<!\d)\d+\.\d+/g, trimmed).replace(/(?<![\d.])1\*(?=[ik]\*)/g, '')
-  .replace(/\bdeg\b/g, '°').replace(/i\*(sin\([^()]*\))\+(cos\([^()]*\))/g, '$2 + i*$1').replace(/\*(?=\(cos\()/g, '').replace(/\*/g, ' × ').replace(/(?<!E)-/g, '−');
-}
 const refusedExact = (r) => /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
  || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
 const withConstant = (t, base = 10) => /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t));
@@ -4042,7 +4078,7 @@ const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
 const noted = (r, what) => ((Array.isArray(r) ? r : r && r.messages) || []).some((m) => isNote(m, what));
 function truthOf(r) { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 function leftOut(m) { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
@@ -4082,7 +4118,7 @@ const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinit
 const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
- return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined' } : null;
+ return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
 }
 function ruled(c) {
  if (c.name !== 'integrate' || c.trees.length < 3 || c.args[1] === 'undefined')
@@ -4831,6 +4867,7 @@ const ROW_FIELDS = Object.freeze({
  cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
  tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
  input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+ near: f({ kind: 'data', file: 'lost', check: 'list', why: 'the long ones are known again by their digits (width.longIn)' }),
  big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
  edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
  prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
@@ -6323,6 +6360,24 @@ function bare(dec) {
   k--;
  return dec.slice(0, k - 1 === at ? at : k) + dec.slice(e);
 }
+function spanOf(dec, known, prec) {
+ const p = parse(dec), a = parse(known[0]), b = parse(known[1]);
+ if (!p || !a || !b || p.d === 0n || prec > 20000 || abs(p.d).toString().length >= prec)
+  return '';
+ const least = Math.min(a.x, b.x, p.x - 1) - 1;
+ if (p.x - least > 1e5 || a.x - least > 1e5 || b.x - least > 1e5)
+  return '';
+ const lo = up(a, least), hi = up(b, least), sum = lo + hi, drop = Math.max(0, abs(sum).toString().length - prec - 3), q = 10n ** BigInt(drop);
+ const n = (abs(sum) / 2n + q / 2n) / q, mid = (sum < 0n ? -n : n) * q;
+ let far = abs(hi - mid) > abs(mid - lo) ? abs(hi - mid) : abs(mid - lo), x = least;
+ if (abs(mid) === 0n || far * 4n > 5n * 10n ** BigInt(p.x - 1 - least))
+  return '';
+ for (; far > 999n || (far !== 0n && far % 10n === 0n); x++)
+  far = (far + 9n) / 10n;
+ const s = n.toString(), at = least + drop + s.length;
+ const E = /E/.test(dec) || at > 0 && s.length < at || at < -6, m = E ? s.slice(0, 1) + '.' + (s.slice(1) || '0') + 'E' + (at - 1) : at > 0 ? s.slice(0, at) + (s.length > at ? '.' + s.slice(at) : '') : '0.' + '0'.repeat(-at) + s;
+ return (sum < 0n ? '−' : '') + bare(m) + '±' + far + 'E' + x;
+}
 const bareIn = (t) => (/\d0(?!\d)/.test(t) ? t.replace(/(?<![\d.])\d+\.\d+/g, bare) : t);
 function padSure(dec, known, prec) {
  const p = parse(dec);
@@ -6362,7 +6417,247 @@ function padSure(dec, known, prec) {
  const e = dec.indexOf('E'), m = e < 0 ? dec : dec.slice(0, e);
  return m + (m.includes('.') ? '' : '.') + '0'.repeat(k) + (e < 0 ? '' : dec.slice(e));
 }
-return Object.freeze({ ends, bare, bareIn, padSure });
+const TOKEN = /(?<![\p{L}\p{N}_.])\d+(?:\.\d+)?(?:E[−+-]?\d+)?(?![\p{N}.]|E[−+-]?\d)/gu;
+const plain = (t) => t.replace(/^[−-]/, '');
+const place = (v) => abs(v.d).toString().length + v.x;
+const moved = (t, by) => { const [m, e] = t.split('E'); return m + 'E' + (Number((e || '0').replace('−', '-')) + by); };
+function nearIn(input, value, prec) {
+ if (input.length > 40000 || value.length > 400000 || !value.includes('interval(') || ends(value))
+  return [];
+ const spans = [], out = new Set();
+ for (const m of value.matchAll(/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g)) {
+  const a = plain(m[1] || ''), b = plain(m[2] || ''), v = parse(a);
+  if (v && v.d !== 0n && parse(b))
+   spans.push({ a, b, v });
+  if (spans.length >= 200)
+   break;
+ }
+ for (const t of new Set(input.match(TOKEN) || [])) {
+  const p = parse(t);
+  if (!p || p.d === 0n)
+   continue;
+  for (const { a, b, v } of spans) {
+   const by = place(p) - place(v), near = [by, by - 1, by + 1].find((k) => {
+    const s = parse(moved(a, k)), x = s ? Math.min(s.x, p.x - 1) : 0;
+    return !!s && s.x - x < 1e5 && p.x - x < 1e5 && abs(up(p, x) - up(s, x)) <= 6n * 10n ** BigInt(p.x - 1 - x);
+   });
+   if (near === undefined)
+    continue;
+   const to = padSure(t, [moved(a, near), moved(b, near)], prec), lo = parse(moved(a, near)), hi = parse(moved(b, near));
+   const x = lo && hi ? Math.min(lo.x, hi.x, p.x - 2) : 0;
+   if (to !== t || abs(p.d).toString().length >= prec || (lo && hi && abs(up(hi, x) - up(lo, x)) >= up({ d: 1n, x: p.x - 2 }, x))) {
+    out.add(to);
+    break;
+   }
+  }
+ }
+ return [...out];
+}
+function longIn(input, typed, prec) {
+ if (input.length > 40000)
+  return [];
+ const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
+ return [...new Set(input.match(TOKEN) || [])].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
+}
+return Object.freeze({ ends, bare, spanOf, bareIn, padSure, nearIn, longIn });
+})();
+// ---- core/src/value.ts
+core.value = (function () {
+var lastForm = core.answer.lastForm, lastPlain = core.answer.lastPlain;
+var ansIn = core.lex.ansIn, fromAnswer = core.lex.fromAnswer;
+var bare = core.width.bare, ends = core.width.ends, longIn = core.width.longIn, nearIn = core.width.nearIn, padSure = core.width.padSure, spanOf = core.width.spanOf;
+const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
+const namesAns = (t) => ansIn(String(t == null ? '' : t)).length > 0;
+function firstPart(result) {
+ const cut = result.split(/ [≈=] /)[0];
+ return cut || result;
+}
+function wrapValue(t) {
+ if (/^[−-]?(?:\d[\d.]*(?:E[−-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*|\[[^\]]*\]|"[^"]*")$/u.test(t))
+  return t;
+ const f = /^[\p{L}_][\p{L}\p{N}_]*\(/u.exec(t);
+ if (f && t[t.length - 1] === ')') {
+  let d = 0, i = f[0].length - 1;
+  for (; i < t.length; i++) {
+   if (t[i] === '(')
+    d++;
+   else if (t[i] === ')' && --d === 0)
+    break;
+  }
+  if (i === t.length - 1)
+   return t;
+ }
+ return '(' + t + ')';
+}
+function legacyInsertText(h) {
+ let t = String(h.result);
+ if (/^[−-]?0[xbo][0-9A-Fa-f.\s]+$/.test(t))
+  return t.replace(/\s/g, '');
+ if (h.base !== undefined && Number(h.base) !== 10) {
+  const pre = { 16: '0x', 2: '0b', 8: '0o' }[String(h.base)];
+  const digits = t.replace(/\s/g, '');
+  if (!pre || !/^[−-]?[0-9A-F.]+$/.test(digits))
+   return null;
+  t = digits.replace(/^([−-]?)/, '$1' + pre);
+ }
+ else if (h.cmp) {
+  const m = /^[\p{L}_][\p{L}\p{N}_]* = ([^|&<>≤≥≠=]+)$/u.exec(t);
+  if (!m || / or | and /.test(m[1]))
+   return null;
+  t = m[1];
+ }
+ else {
+  t = firstPart(t);
+  if (namesAns(t)) {
+   const l = lastForm(String(h.result));
+   t = l !== String(h.result) ? l : '';
+  }
+  if (!t || namesAns(t))
+   return null;
+ }
+ return wrapValue(fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
+}
+function approxDecimal(text, approx) {
+ const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
+ return approx && APPROX_DEC.test(t) ? t.replace(/^-/, '−') : '';
+}
+function wideDec(h) { return h && h.input && typeof h.input === 'string' && !h.big && !h.cut && !h.tool ? approxDecimal(h.input, h.approx && !h.shownRound) : ''; }
+function insertText(h) {
+ if (h.big || h.cut || h.tool)
+  return null;
+ if (wideDec(h))
+  return bare(String(h.input));
+ if (h.input && !namesAns(h.input))
+  return wrapValue(fromAnswer(String(h.input)).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1'));
+ return legacyInsertText(h);
+}
+function halfUlp(dec) {
+ const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
+ if (!m)
+  return '';
+ if (!/[1-9]/.test(String(dec).split('E')[0]))
+  return '0';
+ return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
+}
+const NEAR = /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)(?:~([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?±\d+(?:\.\d+)?(?:E[−+-]?\d+)?))?$/;
+const isNear = (t) => typeof t === 'string' && NEAR.test(t);
+const decOf = (near) => (NEAR.exec(String(near || '')) || [])[1] || '';
+const spanIn = (near) => (NEAR.exec(String(near || '')) || [])[2] || '';
+function applyUnc(expr, unc) {
+ let e = String(expr);
+ if (!Array.isArray(unc) || !unc.length)
+  return e;
+ for (const one of new Set(unc.filter(isNear))) {
+  const w = decOf(one).replace(/^[−-]/, ''), span = spanIn(one).replace(/^[−-]/, '');
+  const d = bare(w);
+  const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+  e = e.replace(re, () => '(' + (span || d + '±' + halfUlp(w)) + ')');
+ }
+ return e;
+}
+function decParts(dec) {
+ const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
+ if (!m)
+  return null;
+ const f = m[3] || '';
+ return { d: (m[1] ? -1n : 1n) * BigInt(m[2] + f), x: (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length, e: m[4] };
+}
+function sigDigits(dec) { const p = decParts(dec); if (!p)
+ return 0; const t = (p.d < 0n ? -p.d : p.d).toString(); return p.d === 0n ? 1 : t.length; }
+function roundSig(dec, k) {
+ const p = decParts(dec);
+ if (!p)
+  return { text: dec, ulp: halfUlp(dec) };
+ const neg = p.d < 0n, t = (neg ? -p.d : p.d).toString();
+ if (t.length <= k)
+  return { text: dec, ulp: halfUlp(dec) };
+ const drop = t.length - k, q = 10n ** BigInt(drop), r = ((neg ? -p.d : p.d) + q / 2n) / q, x = p.x + drop;
+ const E = p.e ? Number(p.e.replace('−', '-')) : 0, z = x - E, s0 = r.toString();
+ let s;
+ if (z >= 0)
+  s = s0 + '0'.repeat(z);
+ else {
+  const s1 = s0.padStart(-z + 1, '0');
+  s = s1.slice(0, s1.length + z) + '.' + s1.slice(s1.length + z);
+ }
+ return { text: (neg ? '−' : '') + s + (p.e ? 'E' + p.e : ''), ulp: '1E' + x };
+}
+function decAgree(a, b) {
+ const A = decParts(a), B = decParts(b);
+ if (!A || !B || Math.abs(A.x - B.x) > 4000)
+  return false;
+ const x = Math.min(A.x, B.x) - 1, k = (v, vx) => v * 10n ** BigInt(vx - x);
+ const diff = k(A.d, A.x) - k(B.d, B.x);
+ return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
+}
+const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+const digitsOf = (h) => Number(h.prec) || 0;
+function shownDecimal(h) {
+ if (h.cut || (h.base !== undefined && String(h.base) !== '10'))
+  return '';
+ const t = lastPlain(String(h.result || ''));
+ return APPROX_DEC.test(t) ? t : '';
+}
+function partsOf(h) {
+ if (!h.approx || h.shownRound)
+  return [];
+ const one = wideDec(h) || (h.input ? '' : approxDecimal(insertText(h), true));
+ if (one) {
+  const told = Array.isArray(h.near) && h.near.length === 1 ? h.near[0] : '';
+  return [isNear(told) && decOf(told) === one ? told : one];
+ }
+ if (typeof h.input !== 'string')
+  return [];
+ return Array.isArray(h.near) ? h.near.filter(isNear) : longIn(h.input, String(h.expr || ''), digitsOf(h) || 15);
+}
+function ofRow(h) {
+ const text = insertText(h), long = text === null && h.big ? shownDecimal(h) : '';
+ if (text === null && !long)
+  return null;
+ const near = long ? [long] : partsOf(h);
+ return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
+}
+function answered(input, value, h, used = []) {
+ if (!h.approx)
+  return { input };
+ const prec = digitsOf(h) || 15, d = approxDecimal(input, true);
+ if (d) {
+  const at = ends(value), dec = at ? padSure(d, at, prec) : '', span = at ? spanOf(dec, at, prec) : '';
+  return span ? { input: dec, near: [dec + '~' + span] } : { input: dec || input };
+ }
+ const near = used.flatMap((p) => (ofRow(p) || { near: [] }).near).concat(nearIn(input, value, prec));
+ return near.length || longIn(input, String(h.expr || ''), prec).length ? { input, near } : { input };
+}
+function replied(input, far, h) {
+ const d = approxDecimal(input, h.approx);
+ return { input: d && far ? padSure(d, { err: far }, digitsOf(h) || 15) : input };
+}
+const asksFar = (input, h) => { const d = approxDecimal(input, h.approx); return !!d && sigDigits(d) < digitsOf(h); };
+function forEngine(k, prec, again = '') {
+ if (k.exact)
+  return { text: k.text, plain: k.text, p: k.digits, low: false };
+ const own = decOf(k.near[0]), span = again ? '' : spanIn(k.near[0]);
+ if (!APPROX_DEC.test(k.text))
+  return { text: applyUnc(k.text, k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
+ const p = k.digits || sigDigits(own);
+ if (span) {
+  const [mid, far] = span.split('±');
+  return { text: mid + '±' + far, plain: mid, p, low: p < prec };
+ }
+ let use = again || own, u = halfUlp(use);
+ if (sigDigits(use) > prec + 10) {
+  const r = roundSig(use, prec + 10);
+  use = r.text;
+  u = r.ulp;
+ }
+ return { text: bare(use) + '±' + u, plain: bare(use), p, low: !again && p < prec };
+}
+const toItem = (k) => (!k.exact && APPROX_DEC.test(k.text) ? { x: decOf(k.near[0]) || k.text, ...(spanIn(k.near[0]) ? { w: k.near } : {}) } : k.exact ? { x: k.text } : { x: k.text, w: k.near });
+function ofItem(x, approx, w, digits) {
+ const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) : [], near = d ? [told.length === 1 && decOf(told[0]) === d ? told[0] : d] : approx && Array.isArray(w) ? told : approx ? longIn(x, '', digits || 15) : [];
+ return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
+}
+return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, shownDecimal, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem });
 })();
 // ---- core/src/words.ts
 core.words = (function () {

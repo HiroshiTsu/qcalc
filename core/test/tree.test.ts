@@ -201,3 +201,10 @@ test('TR28 a capital K for the prefix k (D-147): one rule for every unit; not a 
   all({ '5 Kg': '5*kg', '5Km': '5*km', '3 Khz': '3*kHz', '3 KHZ': '3*kHz', '2 Kw': '2*kW', '2 KWH': '2*kWh', '1 KPa to atm': '(1*kPa) to atm', '4 KΩ': '4*kΩ', '2 lb to Kg': '(2*lb) to kg', '3 Kcal': '3*kcal', '5 Km²': '5*(km^2)' });
   all({ '5 K g': '5*K*g', '5 K·g': '(5*K)*g', '100 KHR': '100*KHR', '3 Kph': '3*Kph', '300 K': '300*K', '2 Kelvin': '2*Kelvin', KK: 'KK', Kc: 'Kc', '3 KiB': '3*KiB' });
 });
+// (2.2.0 sent k\\α; as one word the engine read Aωt as A·t, σ, α and θ as its constants and Heaviside's step, without a word)
+test('NG-306 a Greek letter after others in a word is a letter of its own', () => {
+  all({ 'rλ': 'r*\\λ', 'Aωt': 'A*\\ω*t', '2aθ²': '2*a*(\\θ^2)', 'aθ(2)': 'a*\\θ*(2)', 'nσ+1': '(n*\\σ)+1', 'aθx²': 'a*\\θ*(x^2)', 'abθ': 'ab*\\θ', 'kαx': 'k*\\α*x', 'rλμ': 'r*\\λ*\\μ', 'cosAωt': 'cos(A*\\ω*t)' });
+  // (the names of the engine, the units, a name with _ or with a capital Greek letter: as they are)
+  all({ 'mα': 'mα', 'aε0': 'a*ε0', '5 μm': '5*μm', '3 kμs': '3*kμs', 'xα_1': 'xα_1', 'a_θ': 'a_θ', 'Δθ': 'Δθ', 'kΩ': 'kΩ' });
+  const long = 'aθ'.repeat(5000), t0 = Date.now(); assert.equal(sent(long).split('\\').length, 5001); assert.ok(Date.now() - t0 < 4000);
+});

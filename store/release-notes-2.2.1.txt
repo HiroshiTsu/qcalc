@@ -1,94 +1,79 @@
 <en-US>
-• Wrong answers fixed: 2 gcd(12, 8) gave 24 (it is 8); some symbolic calculations (Giac), areas beyond the drawn range, some tools (numerical, pendulum), hex results with E, M+ after a line with ans
+• Wrong answers fixed (before → now): integrate(2x, x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12, 8) + 1 = 1 → 5, 2 gcd(12, 8) = 24 → 8; also some symbolic calculations (Giac), areas beyond the drawn range, some tools, hex results with E, M+ after a line with ans
 • Read as in textbooks: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0.05, 50%² = 0.25
 • Please redo important results
 • Rounded display no longer rounds values passed on
-• Phone sideways: graph beside the formula
-• Tools: go to a group in one tap
 • New phones start in degrees
 </en-US>
 <en-GB>
-• Wrong answers fixed: 2 gcd(12, 8) gave 24 (it is 8); some symbolic calculations (Giac), areas beyond the drawn range, some tools (numerical, pendulum), hex results with E, M+ after a line with ans
+• Wrong answers fixed (before → now): integrate(2x, x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12, 8) + 1 = 1 → 5, 2 gcd(12, 8) = 24 → 8; also some symbolic calculations (Giac), areas beyond the drawn range, some tools, hex results with E, M+ after a line with ans
 • Read as in textbooks: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0.05, 50%² = 0.25
 • Please redo important results
 • Rounded display no longer rounds values passed on
-• Phone sideways: graph beside the formula
-• Tools: go to a group in one tap
 • New phones start in degrees
 </en-GB>
 <en-AU>
-• Wrong answers fixed: 2 gcd(12, 8) gave 24 (it is 8); some symbolic calculations (Giac), areas beyond the drawn range, some tools (numerical, pendulum), hex results with E, M+ after a line with ans
+• Wrong answers fixed (before → now): integrate(2x, x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12, 8) + 1 = 1 → 5, 2 gcd(12, 8) = 24 → 8; also some symbolic calculations (Giac), areas beyond the drawn range, some tools, hex results with E, M+ after a line with ans
 • Read as in textbooks: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0.05, 50%² = 0.25
 • Please redo important results
 • Rounded display no longer rounds values passed on
-• Phone sideways: graph beside the formula
-• Tools: go to a group in one tap
 • New phones start in degrees
 </en-AU>
 <ja-JP>
-・誤った答えが出ることがあった所を直しました：2 gcd(12, 8) が 24（正しくは 8）、記号計算（Giac）の一部、描いた範囲の外まで求めた面積、一部の道具（数値計算、振り子の周期）、E を含む 16 進の答えの表示、道具の欄に打った #1、log₂ の中の log、ans を使った行のすぐ後の M+
+・誤った答えが出ることがあった所を直しました（前 → 今）：integrate(2x, x) = −∞ → x² + C、√|-16| = −16 → 4、gcd (12, 8) + 1 = 1 → 5、2 gcd(12, 8) = 24 → 8。ほかに、記号計算（Giac）の一部、描いた範囲の外まで求めた面積、一部の道具（数値計算、振り子の周期）、E を含む 16 進の答え、ans を使った行のすぐ後の M+
 ・教科書どおりに読みます：sin^2 x は (sin x)²、ln²(x) は (ln x)²、√5e-2 は √0.05、50%² は 0.25
 ・大事な答えは、もう一度計算してお確かめください
 ・表示の桁を丸めていても、統計・グラフ・次の計算には正確な値を渡します
 ・スマホを横にすると、式とグラフが左右に並びます
-・道具の一覧で、分野を押すとすぐそこへ動きます
-・記号のページに「＝」を足し、小さいボタンを押しやすくしました
 ・初めて使う端末は「度」で始まります（今の設定と履歴はそのまま）
 ・外付けキーボードの電卓キーで QCalc を開けます
-・そのほか多くの修正
 </ja-JP>
 <de-DE>
-• Falsche Ergebnisse korrigiert: 2 gcd(12; 8) ergab 24 (richtig: 8); teils symbolisches Rechnen (Giac), Flächen außerhalb des gezeichneten Bereichs, einige Werkzeuge (Numerik, Pendel), Hex mit E, M+ nach Zeile mit ans
-• Gelesen wie im Lehrbuch: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Falsche Ergebnisse korrigiert (vorher → jetzt): integrate(2x; x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12; 8) + 1 = 1 → 5, 2 gcd(12; 8) = 24 → 8; dazu teils symbolisches Rechnen (Giac), Flächen außerhalb des gezeichneten Bereichs, einige Werkzeuge, Hex mit E, M+ nach Zeile mit ans
+• Wie im Lehrbuch: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Wichtiges bitte neu rechnen
 • Gerundete Anzeige rundet weitergegebene Werte nicht mehr
-• Querformat: Graph neben der Formel
 • Neue Geräte starten in Grad
 </de-DE>
 <es-ES>
-• Corregidos resultados erróneos: 2 gcd(12, 8) daba 24 (es 8); parte del cálculo simbólico (Giac), áreas fuera del rango dibujado, algunas herramientas (métodos numéricos, péndulo), hexadecimales con E, M+ tras una línea con ans
-• Se lee como en los libros: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Corregidos resultados erróneos (antes → ahora): integrate(2x, x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12, 8) + 1 = 1 → 5, 2 gcd(12, 8) = 24 → 8; también parte del cálculo simbólico (Giac), áreas fuera del rango dibujado, algunas herramientas, hexadecimales con E, M+ tras ans
+• Como en los libros: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Repite los cálculos importantes
 • Redondear la pantalla ya no redondea los valores enviados
-• En horizontal, gráfica junto a la fórmula
 • Teléfonos nuevos: en grados
 </es-ES>
 <es-419>
-• Corregidos resultados erróneos: 2 gcd(12, 8) daba 24 (es 8); parte del cálculo simbólico (Giac), áreas fuera del rango dibujado, algunas herramientas (métodos numéricos, péndulo), hexadecimales con E, M+ tras una línea con ans
-• Se lee como en los libros: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Corregidos resultados erróneos (antes → ahora): integrate(2x, x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12, 8) + 1 = 1 → 5, 2 gcd(12, 8) = 24 → 8; también parte del cálculo simbólico (Giac), áreas fuera del rango dibujado, algunas herramientas, hexadecimales con E, M+ tras ans
+• Como en los libros: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Repite los cálculos importantes
 • Redondear la pantalla ya no redondea los valores enviados
-• En horizontal, gráfica junto a la fórmula
 • Teléfonos nuevos: en grados
 </es-419>
 <fr-FR>
-• Résultats faux corrigés : 2 gcd(12; 8) donnait 24 (c’est 8) ; une partie du calcul symbolique (Giac), aires hors de la plage tracée, certains outils (calcul numérique, pendule), hexadécimaux avec E, M+ après une ligne avec ans
-• Lu comme dans les manuels : sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Résultats faux corrigés (avant → maintenant) : integrate(2x; x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12; 8) + 1 = 1 → 5, 2 gcd(12; 8) = 24 → 8 ; aussi une partie du calcul symbolique (Giac), aires hors de la plage tracée, certains outils, hexadécimaux avec E, M+ après ans
+• Comme dans les manuels : sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Refaites les calculs importants
 • L’arrondi affiché n’arrondit plus les valeurs transmises
-• À l’horizontale : graphique à côté de la formule
 • Nouveaux appareils en degrés
 </fr-FR>
 <fr-CA>
-• Résultats faux corrigés : 2 gcd(12; 8) donnait 24 (c’est 8) ; une partie du calcul symbolique (Giac), aires hors de la plage tracée, certains outils (calcul numérique, pendule), hexadécimaux avec E, M+ après une ligne avec ans
-• Lu comme dans les manuels : sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Résultats faux corrigés (avant → maintenant) : integrate(2x; x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12; 8) + 1 = 1 → 5, 2 gcd(12; 8) = 24 → 8 ; aussi une partie du calcul symbolique (Giac), aires hors de la plage tracée, certains outils, hexadécimaux avec E, M+ après ans
+• Comme dans les manuels : sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Refaites les calculs importants
 • L’arrondi affiché n’arrondit plus les valeurs transmises
-• À l’horizontale : graphique à côté de la formule
 • Nouveaux appareils en degrés
 </fr-CA>
 <ko-KR>
-• 잘못된 답이 나올 수 있던 곳을 고쳤습니다: 2 gcd(12, 8)이 24(정답은 8), 기호 계산(Giac)의 일부, 그린 범위 밖까지 구한 넓이, 일부 도구(수치 계산, 진자의 주기), E가 들어간 16진수 답의 표시, 도구 칸에 넣은 #1, log₂ 안의 log, ans를 쓴 줄 바로 뒤의 M+
+• 잘못된 답이 나올 수 있던 곳을 고쳤습니다(이전 → 지금): integrate(2x, x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12, 8) + 1 = 1 → 5, 2 gcd(12, 8) = 24 → 8. 그 밖에 기호 계산(Giac)의 일부, 그린 범위 밖까지 구한 넓이, 일부 도구(수치 계산, 진자의 주기), E가 들어간 16진수 답, ans를 쓴 줄 바로 뒤의 M+
 • 교과서처럼 읽습니다: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0.05, 50%² = 0.25
 • 중요한 답은 다시 계산해 확인해 주세요
 • 표시 자릿수를 반올림해도 통계·그래프·다음 계산에는 정확한 값을 보냅니다
 • 휴대전화를 가로로 하면 식과 그래프가 나란히 보입니다
-• 도구 목록에서 분야를 누르면 바로 이동합니다
 • 새 기기는 '도'로 시작합니다(지금의 설정과 기록은 그대로)
 • 외장 키보드의 계산기 키로 열 수 있습니다
 </ko-KR>
 <zh-TW>
-• 修正可能出現錯誤答案之處：2 gcd(12, 8) 得到 24（正確為 8）、部分符號計算（Giac）、超出繪製範圍的面積、部分工具（數值計算、單擺週期）、含 E 的十六進位答案顯示、在工具欄位輸入的 #1、log₂ 內的 log、使用 ans 的一行之後立即按 M+
+• 修正可能出現錯誤答案之處（之前 → 現在）：integrate(2x, x) = −∞ → x² + C、√|-16| = −16 → 4、gcd (12, 8) + 1 = 1 → 5、2 gcd(12, 8) = 24 → 8；另有部分符號計算（Giac）、超出繪製範圍的面積、部分工具（數值計算、單擺週期）、含 E 的十六進位答案顯示、在工具欄位輸入的 #1、log₂ 內的 log、使用 ans 的一行之後立即按 M+
 • 照教科書的讀法：sin^2 x 為 (sin x)²，ln²(x) 為 (ln x)²，√5e-2 為 √0.05，50%² 為 0.25
 • 重要的答案請重新計算確認
 • 即使顯示位數四捨五入，傳給統計、圖表與下一次計算的仍是精確值
@@ -99,7 +84,7 @@
 • 可用外接鍵盤的計算機鍵開啟 QCalc
 </zh-TW>
 <zh-HK>
-• 修正可能出現錯誤答案之處：2 gcd(12, 8) 得到 24（正確為 8）、部分符號計算（Giac）、超出繪製範圍的面積、部分工具（數值計算、單擺週期）、含 E 的十六進位答案顯示、在工具欄位輸入的 #1、log₂ 內的 log、使用 ans 的一行之後立即按 M+
+• 修正可能出現錯誤答案之處（之前 → 現在）：integrate(2x, x) = −∞ → x² + C、√|-16| = −16 → 4、gcd (12, 8) + 1 = 1 → 5、2 gcd(12, 8) = 24 → 8；另有部分符號計算（Giac）、超出繪製範圍的面積、部分工具（數值計算、單擺週期）、含 E 的十六進位答案顯示、在工具欄位輸入的 #1、log₂ 內的 log、使用 ans 的一行之後立即按 M+
 • 照教科書的讀法：sin^2 x 為 (sin x)²，ln²(x) 為 (ln x)²，√5e-2 為 √0.05，50%² 為 0.25
 • 重要的答案請重新計算確認
 • 即使顯示位數四捨五入，傳給統計、圖表與下一次計算的仍是精確值
@@ -110,26 +95,23 @@
 • 可用外接鍵盤的計算機鍵開啟 QCalc
 </zh-HK>
 <it-IT>
-• Corretti risultati errati: 2 gcd(12; 8) dava 24 (è 8); parte del calcolo simbolico (Giac), aree oltre l’intervallo disegnato, alcuni strumenti (metodi numerici, pendolo), esadecimali con E, M+ dopo una riga con ans
-• Letto come nei libri: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Corretti risultati errati (prima → ora): integrate(2x; x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12; 8) + 1 = 1 → 5, 2 gcd(12; 8) = 24 → 8; anche parte del calcolo simbolico (Giac), aree oltre l’intervallo disegnato, alcuni strumenti, esadecimali con E, M+ dopo una riga con ans
+• Come nei libri: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Rifai i calcoli importanti
 • L’arrotondamento a schermo non arrotonda più i valori passati
-• In orizzontale: grafico accanto alla formula
 • I nuovi dispositivi partono in gradi
 </it-IT>
 <pt-BR>
-• Resultados errados corrigidos: 2 gcd(12; 8) dava 24 (é 8); parte do cálculo simbólico (Giac), áreas fora do intervalo desenhado, algumas ferramentas (métodos numéricos, pêndulo), hexadecimais com E, M+ após uma linha com ans
-• Lido como nos livros: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Resultados errados corrigidos (antes → agora): integrate(2x; x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12; 8) + 1 = 1 → 5, 2 gcd(12; 8) = 24 → 8; também parte do cálculo simbólico (Giac), áreas fora do intervalo desenhado, algumas ferramentas, hexadecimais com E, M+ após ans
+• Como nos livros: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Refaça os cálculos importantes
 • Arredondar a tela não arredonda mais os valores enviados
-• Na horizontal, gráfico ao lado da fórmula
 • Aparelhos novos começam em graus
 </pt-BR>
 <id>
-• Jawaban salah diperbaiki: 2 gcd(12; 8) menjadi 24 (seharusnya 8); sebagian perhitungan simbolik (Giac), luas di luar rentang gambar, beberapa alat (metode numerik, bandul), heksadesimal dengan E, M+ setelah baris dengan ans
-• Dibaca seperti di buku: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
+• Jawaban salah diperbaiki (dulu → kini): integrate(2x; x) = −∞ → x² + C, √|-16| = −16 → 4, gcd (12; 8) + 1 = 1 → 5, 2 gcd(12; 8) = 24 → 8; juga sebagian perhitungan simbolik (Giac), luas di luar rentang gambar, beberapa alat, heksadesimal dengan E, M+ setelah baris dengan ans
+• Seperti di buku: sin^2 x = (sin x)², ln²(x) = (ln x)², √5e-2 = √0,05, 50%² = 0,25
 • Hitung ulang hasil yang penting
 • Pembulatan tampilan tidak lagi membulatkan nilai yang dikirim
-• Posisi mendatar: grafik di samping rumus
 • Perangkat baru mulai dengan derajat
 </id>
