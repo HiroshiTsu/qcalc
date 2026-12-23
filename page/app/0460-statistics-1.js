@@ -1009,7 +1009,7 @@
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
         if (TB.calc.has(key)) return TB.calc.get(key);
-        const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {}); // num-ok: count
         const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
         const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', und = whyNone(r, expr); // ((2.1.0) as a line of the notes
         const v = !und ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }

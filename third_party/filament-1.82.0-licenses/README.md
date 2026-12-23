@@ -1,7 +1,7 @@
-# The licenses of Filament 1.81.2 and of the libraries built into its Android library
+# The licenses of Filament 1.82.0 and of the libraries built into its Android library
 
-Copied from the source of Filament, tag v1.81.2 (commit 8ec3b42c7e7b0a7fc95918c9298052811b0cfdeb of https://github.com/google/filament),
-for make-licenses.py (licenses.js). libfilament-jni.so (filament-android-1.81.2.aar, Maven Central) is built by
+Copied from the source of Filament, tag v1.82.0 (commit 7784a775b8ccc6ef5c88570c405384dd13924970 of https://github.com/google/filament),
+for make-licenses.py (licenses.js). libfilament-jni.so (filament-android-1.82.0.aar, Maven Central) is built by
 android/filament-android/CMakeLists.txt from Filament's own libraries (filament, backend, utils, filaflat, filabridge, ibl-lite,
 geometry, bluevk) and these: abseil, perfetto, robin-map, smol-v, VulkanMemoryAllocator, zstd, meshoptimizer and mikktspace (in
 geometry), SPIRV-Headers (headers).
@@ -20,7 +20,7 @@ geometry), SPIRV-Headers (headers).
 
 perfetto (third_party/perfetto/perfetto/perfetto.h, The Android Open Source Project) is under the Apache License 2.0, as its files say.
 
-(2.1.0, feature/filament-viewer) libgltfio-jni.so (gltfio-android-1.81.2.aar, Maven Central, for the realistic view) is built by
+(2.1.0, feature/filament-viewer) libgltfio-jni.so (gltfio-android-1.82.0.aar, Maven Central, for the realistic view) is built by
 android/gltfio-android/CMakeLists.txt from Filament's own libraries (gltfio, ktxreader, uberarchive, uberzlib, utils, geometry) and
 these: cgltf (with jsmn inside it), stb (stb_image), Draco (its decoder), the transcoder of Basis Universal, zstd and perfetto (above).
 libwebp is not in it (FILAMENT_SUPPORTS_WEBP_TEXTURES is off in the released library: none of its functions is there).

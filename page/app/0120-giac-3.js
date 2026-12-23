@@ -559,7 +559,7 @@
   // two approximate decimals that can be the same value (each give or take half a unit of its last digit)
   function decAgree(a, b) { return QalcCore.value.decAgree(a, b); }
   // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
-  const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
+  const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision()); // num-ok: count
   // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with
   // (h.prec, from 2.0.0; else the precision of now), no more than the precision allowed now (free: 1000). Until 2.0.1 the engine used
   // its own (about 40 digits): √2 with 200,000 digits, the app started again, ans had about 40)

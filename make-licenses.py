@@ -35,11 +35,11 @@ def from_tgz(name):
         return t.extractfile('package/dist/' + name).read().decode('utf-8').replace('\r\n', '\n').strip('\n') + '\n'
 
 
-# (2.1.0) Giac: its source as kept in third_party/ (git archive of github.com/geogebra/giac 0e1782df)
-GIAC_TXZ = os.path.join(P, 'third_party', 'giac-geogebra-0e1782df.tar.xz')
+# (2.1.0) Giac: its source as kept in third_party/ (git archive of github.com/geogebra/giac e6a23b06)
+GIAC_TXZ = os.path.join(P, 'third_party', 'giac-geogebra-e6a23b06.tar.xz')
 def from_giac(name):
     with tarfile.open(GIAC_TXZ) as t:
-        return t.extractfile('giac-geogebra-0e1782df/' + name).read().decode('utf-8').replace('\r\n', '\n').strip('\n') + '\n'
+        return t.extractfile('giac-geogebra-e6a23b06/' + name).read().decode('utf-8').replace('\r\n', '\n').strip('\n') + '\n'
 texts = {
     'gpl2': read(SRC, 'libqalculate-5.13.2', 'COPYING'),
     'gpl3': read(SRC, 'mpfr-4.2.2', 'COPYING'),
@@ -54,9 +54,9 @@ texts = {
     # (1.18.2) the Apache License 2.0 of the open source libraries in the version from Google Play (below), as Debian and Ubuntu
     # keep it (/usr/share/common-licenses/Apache-2.0; the text of apache.org)
     'apache2': read('/usr/share/common-licenses', 'Apache-2.0'),
-    # (2.1.0, feature/ar-filament, D-026) Filament and the libraries built into its Android library, from its source (tag v1.81.2),
-    # as kept in third_party/filament-1.81.2-licenses/ (README.md there)
-    **{'fil_' + k: read(P, 'third_party', 'filament-1.81.2-licenses', k + '.txt')
+    # (2.1.0, feature/ar-filament, D-026) Filament and the libraries built into its Android library, from its source (tag v1.82.0),
+    # as kept in third_party/filament-1.82.0-licenses/ (README.md there)
+    **{'fil_' + k: read(P, 'third_party', 'filament-1.82.0-licenses', k + '.txt')
        for k in ('robin-map', 'smol-v', 'vkmemalloc', 'zstd', 'meshoptimizer', 'mikktspace', 'spirv-headers', 'cgltf', 'jsmn', 'stb')},
     # (2.0.0) occt-import-js and Open CASCADE Technology (STEP and IGES files): the LGPL 2.1 and the Open CASCADE exception
     'lgpl21': from_tgz('license.occt-import-js.txt'),
@@ -178,19 +178,19 @@ components = [
      'source': 'Used only to read STEP and IGES files. Its two files (occt/occt-import-js.js and occt-import-js.wasm in the app) are those of the npm package occt-import-js 0.0.23, unchanged, and can be replaced by another build. Its source and build files: the package, also in the repository of QCalc (third_party/occt-import-js-0.0.23.tgz), and the tag 0.0.23 at the address above. If you cannot get them, write to hiroshitsu.apps@gmail.com.',
      'source_ja': 'STEP・IGES ファイルを読むときだけ使います。アプリの 2 つのファイル（occt/occt-import-js.js と occt-import-js.wasm）は npm のパッケージ occt-import-js 0.0.23 のものそのままで、別のビルドに置き換えられます。ソースとビルドの設定：そのパッケージ（QCalc のリポジトリの third_party/occt-import-js-0.0.23.tgz にもあります）と、上のアドレスのタグ 0.0.23。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
     # (2.1.0, feature/cas-giac, D-018 to D-020) the symbolic calculations: a program of its own beside the engine
-    {'name': 'Giac', 'version': '(GeoGebra mirror, commit 0e1782df)', 'version_ja': '（GeoGebra の写し、コミット 0e1782df）',
+    {'name': 'Giac', 'version': '(GeoGebra mirror, commit e6a23b06)', 'version_ja': '（GeoGebra の写し、コミット e6a23b06）',
      'license': 'GNU GPL v3 or later', 'license_ja': 'GNU GPL v3 以降',
      'copyright': 'Copyright (C) B. Parisse and R. De Graeve, Institut Fourier, Université Grenoble Alpes; optimization, signal processing, graph theory (C) Luka Marohnić. TinyMT (in Giac): Copyright (c) 2011 Mutsuo Saito, Makoto Matsumoto, Hiroshima University and The University of Tokyo',
      'url': 'https://www-fourier.ujf-grenoble.fr/~parisse/giac.html', 'texts': ['gpl3', 'tinymt'],
-     'source': 'Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-0e1782df.tar.xz in the repository of QCalc (git archive of commit 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.',
-     'source_ja': 'Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-0e1782df.tar.xz（https://github.com/geogebra/giac のコミット 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
+     'source': 'Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-e6a23b06.tar.xz in the repository of QCalc (git archive of commit e6a23b066e3469e3b67e7288758dad65c84531f6 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.',
+     'source_ja': 'Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-e6a23b06.tar.xz（https://github.com/geogebra/giac のコミット e6a23b066e3469e3b67e7288758dad65c84531f6 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
     # (2.1.0, feature/ar-filament, D-026) Filament: the AR screen's camera picture (lib/arm64-v8a/libfilament-jni.so and its Java classes)
-    {'name': 'Filament', 'version': '1.81.2',
+    {'name': 'Filament', 'version': '1.82.0',
      'license': 'Apache License 2.0',
      'copyright': 'Copyright (C) 2018 The Android Open Source Project',
      'url': 'https://github.com/google/filament', 'texts': ['apache2'],
-     'source': 'Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.81.2 and gltfio-android:1.81.2), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.',
-     'source_ja': 'AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.81.2 と gltfio-android:1.81.2）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。'},
+     'source': 'Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.82.0 and gltfio-android:1.82.0), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.',
+     'source_ja': 'AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.82.0 と gltfio-android:1.82.0）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。'},
     {'name': 'Abseil (in Filament)', 'version': '',
      'license': 'Apache License 2.0', 'copyright': 'Copyright The Abseil Authors', 'url': 'https://abseil.io/', 'texts': ['apache2']},
     {'name': 'Perfetto (in Filament)', 'version': '',
@@ -229,41 +229,41 @@ components = [
 ]
 # (1.18.2, the owner's request of 2026-12-01 10:55) the open source libraries of the version from Google Play (the build with
 # billing: QCalc Pro can be bought), all under the Apache License 2.0: the AndroidX libraries that the Google Play Billing
-# Library, Google Play services and androidx.fragment 1.9.1 (app/build.gradle) bring, the Kotlin standard library and the
+# Library, Google Play services and androidx.fragment 1.9.2 (app/build.gradle) bring, the Kotlin standard library and the
 # others they bring. They were in that version before 1.18.2 too (AndroidX 1.x, DataTransport, Firebase encoders, javax.inject)
 # and were not listed. The Google Play Billing Library, the Play In-App Review Library and Google Play services themselves are not
 # open source (Android Software Development Kit License, Play Core Software Development Kit Terms of Service) and are not listed.
 # The versions are those of the build with billing (gradle -Pqcalc.billing=true :app:dependencies, releaseRuntimeClasspath).
 # (1.18.3, the owner's requests of 2026-12-01 12:12 and 15:43) all raised to the newest stable versions (app/build.gradle,
-# constraints); activity 1.13.0 brings two more AndroidX parts, navigationevent 1.0.0 and the annotations of the Compose runtime
-# (runtime-annotation 1.9.0); play-services-location 21 no longer brings play-services-places-placereport (not open source either).
-# (2.0.0, item 33) ARCore (com.google.ar:core 1.57.0, AR measuring: Gradle always, build-apk.sh and build-aab.sh with ARCORE_AAR) is not
+# constraints); activity brings two more AndroidX parts, navigationevent and the annotations of the Compose runtime
+# (runtime-annotation); play-services-location 21 no longer brings play-services-places-placereport (not open source either).
+# (2.0.0, item 33) ARCore (com.google.ar:core 1.58.0, AR measuring: Gradle always, build-apk.sh and build-aab.sh with ARCORE_AAR) is not
 # open source either (ARCore Additional Terms of Service, https://developers.google.com/ar/develop/terms) and is not listed; what it
 # brings, androidx.annotation, is in the AndroidX libraries below. Google's notice about it is in the AR tool and in About this app.
 PLAY = {'license': 'Apache License 2.0 (only in the version from Google Play)', 'license_ja': 'Apache License 2.0（Google Play で配る版だけに含まれます）', 'texts': ['apache2']}
 components += [dict(PLAY, **c) for c in [
     {'name': 'AndroidX libraries',
-     'version': 'fragment 1.9.1, activity 1.13.0, core 1.19.1, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, '
+     'version': 'fragment 1.9.2, activity 1.13.1, core 1.20.0, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, '
                 'annotation-experimental 1.6.0, arch core 2.2.0, tracing 2.0.5, profileinstaller 1.4.1, startup 1.2.0, '
                 'concurrent-futures 1.3.0, core-viewtree 1.0.0, customview 1.2.0, interpolator 1.0.0, loader 1.2.0, viewpager 1.1.0, '
-                'versionedparcelable 1.2.1, navigationevent 1.0.0, Compose runtime-annotation 1.9.0',
+                'versionedparcelable 1.2.1, navigationevent 1.2.0, Compose runtime-annotation 1.13.1',
      'copyright': 'Copyright The Android Open Source Project', 'url': 'https://developer.android.com/jetpack/androidx'},
-    {'name': 'Kotlin standard library', 'version': '2.4.21',
+    {'name': 'Kotlin standard library', 'version': '2.5.0',
      'copyright': 'Copyright JetBrains s.r.o. and Kotlin Programming Language contributors', 'url': 'https://kotlinlang.org/'},
     {'name': 'kotlinx.coroutines', 'version': '1.11.0',
      'copyright': 'Copyright JetBrains s.r.o. and contributors', 'url': 'https://github.com/Kotlin/kotlinx.coroutines'},
     {'name': 'kotlinx.serialization', 'version': '1.13.0',
      'copyright': 'Copyright JetBrains s.r.o. and contributors', 'url': 'https://github.com/Kotlin/kotlinx.serialization'},
-    {'name': 'JetBrains Java Annotations', 'version': '23.0.0',
+    {'name': 'JetBrains Java Annotations', 'version': '26.1.0',
      'copyright': 'Copyright JetBrains s.r.o.', 'url': 'https://github.com/JetBrains/java-annotations'},
-    {'name': 'JSpecify', 'version': '1.0.0',
+    {'name': 'JSpecify', 'version': '1.0.1',
      'copyright': 'Copyright The JSpecify Authors', 'url': 'https://jspecify.dev/'},
     {'name': 'Guava ListenableFuture', 'version': '1.0',
      'copyright': 'Copyright The Guava Authors', 'url': 'https://github.com/google/guava'},
     {'name': 'javax.inject', 'version': '1',
      'copyright': 'Copyright The JSR-330 Expert Group', 'url': 'https://github.com/javax-inject/javax-inject'},
     {'name': 'Google Android DataTransport and Firebase encoders',
-     'version': 'transport-api 5.0.0, transport-runtime 5.0.0, transport-backend-cct 5.0.0, firebase-encoders 18.0.0, '
+     'version': 'transport-api 5.0.0, transport-runtime 5.0.1, transport-backend-cct 5.0.1, firebase-encoders 18.0.0, '
                 'firebase-encoders-json 19.0.0, firebase-encoders-proto 17.0.0',
      'copyright': 'Copyright Google LLC', 'url': 'https://github.com/firebase/firebase-android-sdk'},
 ]]

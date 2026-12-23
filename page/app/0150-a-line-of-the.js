@@ -430,7 +430,7 @@
     if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
     const und = whyNone(r, ex);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec }; // num-ok: count
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
@@ -894,7 +894,7 @@
       for (const h of added) {
         if (!h || !h.n) continue;
         h.n = map.get(h.n);
-        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
         if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
       }
       setAnsNos(ansNos.map(backNo));
@@ -911,7 +911,7 @@
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
-    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
     // ((2.2.0, ChatGPT's 2nd review, QRF-52) and the steps of Undo and Redo of the field (Ctrl+Z, Ctrl+Y), (a tap waiting to take its place has its text
     // remapped with the field, so it no longer matches): "#1+1" typed
     // before a clear came back with Ctrl+Z as #1 of the new history (9 for 2)

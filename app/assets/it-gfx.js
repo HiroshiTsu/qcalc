@@ -143,7 +143,7 @@
   // one operation: { k: T R S H F, a: numbers, ax (3D rotation axis x y z or a vector), pl (the mirror), c (a centre), line: text }
   function opLine(l, i, dim) {
     const toks = l.trim().replace(/[()]/g, ' ').split(A.commaMode() ? /[\s;]+/ : /[\s,;]+/).filter(Boolean);
-    const w0 = toks.shift(), w = w0.toLowerCase();
+    const w0 = toks.shift() || l.trim(), w = w0.toLowerCase(); // ((2.2.1, NG-608) "(" or "," alone: not understood, as any other word)
     let k = OPW[w], ax = null;
     if (dim === 3 && /^r[xyz]$/.test(w)) { k = 'R'; ax = w[1]; }
     if (!k) throw SetErr('t.line-not-understood-t-r-s-h.73a5a0', 'Line {0}: not understood: {1} (T, R, S, H, F)', '{0} 行目：読めません：{1}（T、R、S、H、F）', i + 1, H.clipT(w0, 12));
@@ -346,7 +346,7 @@
   // ax + by + c = 0 from "3x + 4y − 12 = 0", "y = 2x + 1", "x = 3"
   function linEq(s) {
     if (/\d\s+\d/.test(String(s))) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式'); // (2 3x is not 23x)
-    const t = A.toInternal(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
+    const t = H.toEng(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
     const sides = t.split('=');
     if (sides.length !== 2 || !sides[0] || !sides[1]) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式');
     const co = { x: 0, y: 0, c: 0 };
@@ -652,7 +652,7 @@
     const nearestT = (p) => { const sm = samp(cur); let bi = 0, bd = Infinity; sm.forEach((q, i) => { const d2 = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d2 < bd) { bd = d2; bi = i; } }); return bi / 80; };
     D.s.addEventListener('pointerdown', (e) => {
       const h = e.target.closest('[data-h]');
-      if (h) drag = Number(h.dataset.h); else if (e.target.closest('.it-gx-bt')) drag = -1; else return;
+      if (h) drag = Number(h.dataset.h); else if (e.target.closest('.it-gx-bt')) drag = -1; else return; // num-ok: index
       moved = false; try { D.s.setPointerCapture(e.pointerId); } catch (e2) { } e.preventDefault();
     });
     D.s.addEventListener('pointermove', (e) => { if (drag < -1) return; const q = fromEv(e); moved = true; if (drag >= 0) cur[drag] = q; else curT = nearestT(q); paint(); });

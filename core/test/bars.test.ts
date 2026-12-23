@@ -61,8 +61,8 @@ test('BR13 rows of whole numbers beside absolute values, and a second way that o
   for (const [s, want] of [
     // 5|3|1 is "or"; with a bar left that pairs, a product
     ['5|3|1', ''], ['5|3|x', '1-3 plain'], ['x|3|1', '1-3 plain'], ['2|2||', '1-3'], ['5|²|', '1-3 plain'], ['|3|3|3|2', '0-2 4-6 plain'], ['5|5|5||', '3-5 1-6 plain'], ['|3|3|-3|2', '2-4 0-7 or 0-2 4-7'],
-    // a row that is "or" beside |2|: not one that opens before a sign
-    ['|2|+2|2|2', '0-2'], ['x|2|-3|2|2', '1-3'], ['3||+2|3|2', '2-5 1-7 plain'],
+    // a row that is "or" beside |2|: both ways are shown, 2|2|2 and 2 · |2| · 2 (NG-800)
+    ['|2|+2|2|2', '0-2 or 0-2 5-7'], ['x|2|-3|2|2', '1-3 or 1-3 6-8'], ['3||+2|3|2', '2-5 1-7 plain'],
     // both ways the same product
     ['|3|3|3|', '0-2 4-6 plain'], ['|x|x|x|', '0-2 4-6 or 2-4 0-6'],
     // the second way opens before a -, not before a +, nor beside a space, nor when it puts a plain number in bars

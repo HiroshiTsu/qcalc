@@ -170,8 +170,8 @@ window.QCALC_LICENSES = {
   },
   {
    "name": "Giac",
-   "version": "(GeoGebra mirror, commit 0e1782df)",
-   "version_ja": "（GeoGebra の写し、コミット 0e1782df）",
+   "version": "(GeoGebra mirror, commit e6a23b06)",
+   "version_ja": "（GeoGebra の写し、コミット e6a23b06）",
    "license": "GNU GPL v3 or later",
    "license_ja": "GNU GPL v3 以降",
    "copyright": "Copyright (C) B. Parisse and R. De Graeve, Institut Fourier, Université Grenoble Alpes; optimization, signal processing, graph theory (C) Luka Marohnić. TinyMT (in Giac): Copyright (c) 2011 Mutsuo Saito, Makoto Matsumoto, Hiroshima University and The University of Tokyo",
@@ -180,20 +180,20 @@ window.QCALC_LICENSES = {
     "gpl3",
     "tinymt"
    ],
-   "source": "Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-0e1782df.tar.xz in the repository of QCalc (git archive of commit 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.",
-   "source_ja": "Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-0e1782df.tar.xz（https://github.com/geogebra/giac のコミット 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。"
+   "source": "Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-e6a23b06.tar.xz in the repository of QCalc (git archive of commit e6a23b066e3469e3b67e7288758dad65c84531f6 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.",
+   "source_ja": "Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-e6a23b06.tar.xz（https://github.com/geogebra/giac のコミット e6a23b066e3469e3b67e7288758dad65c84531f6 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。"
   },
   {
    "name": "Filament",
-   "version": "1.81.2",
+   "version": "1.82.0",
    "license": "Apache License 2.0",
    "copyright": "Copyright (C) 2018 The Android Open Source Project",
    "url": "https://github.com/google/filament",
    "texts": [
     "apache2"
    ],
-   "source": "Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.81.2 and gltfio-android:1.81.2), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.",
-   "source_ja": "AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.81.2 と gltfio-android:1.81.2）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。"
+   "source": "Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.82.0 and gltfio-android:1.82.0), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.",
+   "source_ja": "AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.82.0 と gltfio-android:1.82.0）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。"
   },
   {
    "name": "Abseil (in Filament)",
@@ -367,7 +367,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "AndroidX libraries",
-   "version": "fragment 1.9.1, activity 1.13.0, core 1.19.1, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, annotation-experimental 1.6.0, arch core 2.2.0, tracing 2.0.5, profileinstaller 1.4.1, startup 1.2.0, concurrent-futures 1.3.0, core-viewtree 1.0.0, customview 1.2.0, interpolator 1.0.0, loader 1.2.0, viewpager 1.1.0, versionedparcelable 1.2.1, navigationevent 1.0.0, Compose runtime-annotation 1.9.0",
+   "version": "fragment 1.9.2, activity 1.13.1, core 1.20.0, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, annotation-experimental 1.6.0, arch core 2.2.0, tracing 2.0.5, profileinstaller 1.4.1, startup 1.2.0, concurrent-futures 1.3.0, core-viewtree 1.0.0, customview 1.2.0, interpolator 1.0.0, loader 1.2.0, viewpager 1.1.0, versionedparcelable 1.2.1, navigationevent 1.2.0, Compose runtime-annotation 1.13.1",
    "copyright": "Copyright The Android Open Source Project",
    "url": "https://developer.android.com/jetpack/androidx"
   },
@@ -378,7 +378,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "Kotlin standard library",
-   "version": "2.4.21",
+   "version": "2.5.0",
    "copyright": "Copyright JetBrains s.r.o. and Kotlin Programming Language contributors",
    "url": "https://kotlinlang.org/"
   },
@@ -411,7 +411,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "JetBrains Java Annotations",
-   "version": "23.0.0",
+   "version": "26.1.0",
    "copyright": "Copyright JetBrains s.r.o.",
    "url": "https://github.com/JetBrains/java-annotations"
   },
@@ -422,7 +422,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "JSpecify",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "copyright": "Copyright The JSpecify Authors",
    "url": "https://jspecify.dev/"
   },
@@ -455,7 +455,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "Google Android DataTransport and Firebase encoders",
-   "version": "transport-api 5.0.0, transport-runtime 5.0.0, transport-backend-cct 5.0.0, firebase-encoders 18.0.0, firebase-encoders-json 19.0.0, firebase-encoders-proto 17.0.0",
+   "version": "transport-api 5.0.0, transport-runtime 5.0.1, transport-backend-cct 5.0.1, firebase-encoders 18.0.0, firebase-encoders-json 19.0.0, firebase-encoders-proto 17.0.0",
    "copyright": "Copyright Google LLC",
    "url": "https://github.com/firebase/firebase-android-sdk"
   }

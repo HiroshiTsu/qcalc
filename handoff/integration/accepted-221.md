@@ -41,3 +41,35 @@
 7. 試験：TR の Kg・Km の行に 3 つ。
 8. 影響：その語だけ。
 9. 残り：なし。
+
+## NG-142（高、知らせなし、束 zz の後で入った物）：`1.5ᴇ2ln(5)` が 750 になる（正しくは 241.4…）。`1.5ᴇ2x` が 150
+
+1. 現象：キー ×10ⁿ（ᴇ）の指数のすぐ後に名前が続くと、その名前が消える。
+2. 見つけ方：束 b1 の CI の reading（tree-oracle の forms、種 1）。公開した版にも、束 xx にもない（xx は「ᴇ2 は使えない」と言って 0）。
+3. 原因：NG-516 の直しで、ᴇ と指数を数に足した後、その範囲で始まる切れ端を丸ごと飛ばした。`ᴇ2ln` は 1 つの切れ端なので、ln まで消えた。
+4. なぜ試験で見つからなかったか：枝 fix/worse-4-221 では forms を種 3501〜3504 で流し、この形（ᴇ のすぐ後に名前）が当たらなかった。
+5. 直し：「ここまで読んだ」と進む所を 1 つの関数（tokens の upTo）にし、切れ端の残りは必ず 1 つの語として読む。log_3x、π E 3 の所も同じ関数に。
+6. 型の全部：tokens の中で L を進める 3 か所。全部 upTo に。
+7. 試験：TR46、accepted.tsv に 6 式、tree-oracle forms 8,000 式で誤り 0。
+8. 影響：その形だけ。accepted の 11,237 式の答えは変わらない。
+9. 残り：なし。
+
+## NG-143（中、2.2.0 は正しい）：`code(char(87))` が文字 c h a r … の番号になる（正しくは 87）
+
+1. 現象：文字を受け取る関数（len、code、characters、concatenate）の中に、文字を返す関数（char、roman、string、characters、bcd、bijective）を入れると、打った文字のまま渡る。
+2. 見つけ方：束 b1 の CI の formulas.cjs。
+3. 原因：NG-412 の直し（len(2x) は打ったとおりの文字）で、中が何でも引用符に入れた。
+4. なぜ試験で見つからなかったか：function-forms は 1 つの関数の形だけで、関数の中の関数を作らない。
+5. 直し：文字を返す関数の一覧（functions.ts の TEXT_GIVING）を 1 つ持ち、中の全部がその 1 つの呼び出しなら、木として読む。
+6. 型の全部：エンジンの関数 468 個を len・code・concatenate の中に入れた 1,404 式を 2.2.0 と比べて、違い 0（前は 15）。
+7. 試験：TR47、formulas.cjs。
+8. 影響：その形だけ。
+9. 残り：なし。
+
+## 束 b1 の CI の reading のほかの不合格
+
+- engine の 3 つの試験（powers、factorial-gcd、cancel）は、mpmath のない python3 で動かしていて、始まらなかった（試験の側。$QCALC_CI_VENV/bin/python3 に）。**xx より前も同じで、CI では一度も流れていなかった**（手元と全体試験では流れていた）。
+- function-forms の `log_2(5) to cm`：単位のない数を cm にする時、エンジンは小数なら m と見て、正確な値なら何もしない（2.2.0 と同じ）。既知の一覧に。
+- tree-shadow の diff(x!, x)：同じ値（Γ(x+1) と x!）。shadow-why.json に理由。
+- cover：accepted.cjs も数えることにした（tree.ts 92.6 %）。write.ts の下がりの理由は cover.json。
+- 19:5x の私のコミットに node_modules への近道（symlink）が入っていた。消して .gitignore も直した。

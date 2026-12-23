@@ -18,21 +18,23 @@
   const openTool = (id, st) => Q.open(id, { state: st }, H.A());
 
   // ------------------------------------------------------------ equivalence classes and boundary values
-  // numbers as whole multiples of the step (no floating noise): "0.01" → scale 100
+  // numbers as whole multiples of the last place of the step, 0.01 → 123.45 is 12345n. ((2.2.1, NG-704) BigInt: the edge 9007199254740993 had the neighbours of ...992)
   function stepOf(t) {
     const s = numIn(String(t || '1').trim() || '1', T('t.step.dc416e', 'Step', '刻み'));
     const m = /^(\d*)(?:\.(\d+))?$/.exec(s);
-    if (!m || !(Number(s) > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', T('t.step.dc416e', 'Step', '刻み'));
-    const dec = (m[2] || '').length, sc = 10 ** dec, st = Math.round(Number(s) * sc);
-    return { dec, sc, st };
+    if (!m || !/[1-9]/.test(s)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', T('t.step.dc416e', 'Step', '刻み'));
+    const dec = (m[2] || '').length;
+    return { dec, st: BigInt(m[1] + (m[2] || '')) };
   }
+  // such a number as a decimal with the places of the step ("0.10")
+  function stepText(k, P) { const s = String(k < 0n ? -k : k).padStart(P.dec + 1, '0'), at = s.length - P.dec; return (k < 0n ? '-' : '') + s.slice(0, at) + (P.dec ? '.' + s.slice(at) : ''); }
   // a class line: "adult 18..64", "18-64", "18〜64 adult", "−5 .. 5"
   function classLine(l, i, P) {
     const s = String(l).replace(/[〜～]/g, '..').replace(/\s+to\s+/i, '..');
     const num = '([−-]?\\d[\\d.,]*)';
     const m = new RegExp('^(.*?)\\s*' + num + '\\s*(?:\\.\\.|–|—|-(?=\\s*[−-]?\\d)|\\s-\\s)\\s*' + num + '\\s*(.*)$').exec(s.trim());
     if (!m) throw SetErr('t.line-a-name-and-a-range.514a28', 'Line {0}: a name and a range (adult 18..64)', '{0} 行目：名前と範囲（大人 18..64）', i + 1);
-    const v = (x) => { const n = realIn(x.replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲')); const k = Math.round(n * P.sc); if (Math.abs(k - n * P.sc) > 1e-6) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
+    const v = (x) => { const r = H.FR.rIn(x.replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲')), n = r.n * 10n ** BigInt(P.dec), k = n / r.d; if (n % r.d !== 0n) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
     const a = v(m[2]), b = v(m[3]), name = (m[1] + ' ' + m[4]).trim() || '#' + (i + 1);
     if (a > b) throw SetErr('t.line-the-range-goes-from-the.dd20cf', 'Line {0}: the range goes from the smaller number', '{0} 行目：範囲は小さい数から書きます', i + 1);
     return { name, a, b, valid: true };
@@ -107,7 +109,7 @@
     return null;
   }
 
-  Object.assign(Q._.testd, { classLine, stepOf, dtMerge, consParse, covOf, smallest });
+  Object.assign(Q._.testd, { classLine, stepOf, stepText, dtMerge, consParse, covOf, smallest });
 
   // ------------------------------------------------------------ the modes
   const MODES = () => [
@@ -122,9 +124,9 @@
       compute: async (v) => {
         if (!opt(v.cls)) return null;
         const P = stepOf(v.step), s = P.st;
-        const C = H.lines(v.cls, 30).map((l, i) => classLine(l, i, P)).sort((x, y) => x.a - y.a);
+        const C = H.lines(v.cls, 30).map((l, i) => classLine(l, i, P)).sort((x, y) => (x.a < y.a ? -1 : x.a > y.a ? 1 : 0));
         for (let i = 1; i < C.length; i++) if (C[i].a <= C[i - 1].b) throw SetErr('t.the-classes-and-overlap.0add98', 'The classes “{0}” and “{1}” overlap', 'クラス「{0}」と「{1}」が重なっています', C[i - 1].name, C[i].name);
-        const fmt = (k) => show((k / P.sc).toFixed(P.dec), false);
+        const fmt = (k) => A.groupText(A.toDisplay(stepText(k, P))).replace(/-/g, '−');
         // all the classes on the line: invalid below, the valid ones with the gaps between, invalid above
         const all = [{ name: T('t.too-small.c63e3e', 'too small', '小さすぎ'), a: -Infinity, b: C[0].a - s, valid: false }];
         C.forEach((c, i) => { if (i && c.a > C[i - 1].b + s) all.push({ name: T('t.gap.81bf01', 'gap', 'すき間'), a: C[i - 1].b + s, b: c.a - s, valid: false }); all.push(c); });
@@ -134,17 +136,17 @@
         const vals = new Map();
         const add = (x, why) => { if (!vals.has(x)) vals.set(x, []); if (!vals.get(x).includes(why)) vals.get(x).push(why); };
         all.forEach((c) => {
-          const rep = c.a === -Infinity ? c.b - 4 * s : c.b === Infinity ? c.a + 4 * s : Math.round((c.a + c.b) / 2 / s) * s;
+          const mid = (n, d) => (n >= 0n ? n / d : -((-n + d - 1n) / d)), rep = c.a === -Infinity ? c.b - 4n * s : c.b === Infinity ? c.a + 4n * s : mid(c.a + c.b + s, 2n * s) * s;
           add(rep >= c.a && rep <= c.b ? rep : c.a, T('t.representative.8a4a18', 'representative', '代表値')); // (a class that no multiple of the step is in: its first value)
         });
         const edges = [];
         for (let i = 1; i < all.length; i++) edges.push(all[i].a);  // the first value of each class after the first
         for (const e of edges) {
           add(e - s, T('t.boundary.2db8c2', 'boundary', '境界')); add(e, T('t.boundary.2db8c2', 'boundary', '境界'));
-          if (v.bva === '3') { add(e - 2 * s, T('t.boundary.2db8c2', 'boundary', '境界')); add(e + s, T('t.boundary.2db8c2', 'boundary', '境界')); }
+          if (v.bva === '3') { add(e - 2n * s, T('t.boundary.2db8c2', 'boundary', '境界')); add(e + s, T('t.boundary.2db8c2', 'boundary', '境界')); }
         }
         // ((2.2.1, fix/random-walk-221, RW-17) with a step wider than a class (7, ages 13 to 17) an edge less the step is in no class: left out; the tool showed nothing, an error
-        const list = Array.from(vals.keys()).filter((x) => clsOf(x) >= 0).sort((x, y) => x - y);
+        const list = Array.from(vals.keys()).filter((x) => clsOf(x) >= 0).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
         const head = ['#', v.name || T('t.value.8dce17', 'Value', '値'), T('t.class.41ff35', 'Class', 'クラス'), T('t.valid.a4aefa', 'Valid', '有効'), T('t.why.21e2ca', 'Why', '理由')];
         const rows = list.map((x, i) => { const k = clsOf(x), c = all[k]; return { x, k, cells: [String(i + 1), fmt(x), c.name, c.valid ? '✓' : '✗', vals.get(x).join(LJ())] }; });
         const extra = [[T('t.not-a-number.8e1c89', 'not a number', '数でない'), '“abc”, “”'], [T('t.not-on-the-step.b2411b', 'not on the step', '刻みに乗らない'), fmt(C[0].a) + (P.dec ? '5' : '.5')]];
@@ -153,7 +155,7 @@
         const parts = all.length, PL = 8, PR = DW - 8, wEnd = 34, wMid = (PR - PL - 2 * wEnd) / Math.max(1, parts - 2);
         const segX = []; let x0 = PL;
         all.forEach((c, i) => { const w = i === 0 || i === parts - 1 ? wEnd : wMid; segX.push([x0, x0 + w]); x0 += w; });
-        const pos = (x) => { const k = clsOf(x), c = all[k], [l, r] = segX[k]; if (c.a === -Infinity) return r - 6 - Math.min(3, (c.b - x) / s) * 7; if (c.b === Infinity) return l + 6 + Math.min(3, (x - c.a) / s) * 7; return c.b === c.a ? (l + r) / 2 : l + 6 + (x - c.a) / (c.b - c.a) * (r - l - 12); };
+        const by = (n, d) => H.FR.num(H.FR.R(n, d)), pos = (x) => { const k = clsOf(x), c = all[k], [l, r] = segX[k]; if (c.a === -Infinity) return r - 6 - Math.min(3, by(c.b - x, s)) * 7; if (c.b === Infinity) return l + 6 + Math.min(3, by(x - c.a, s)) * 7; return c.b === c.a ? (l + r) / 2 : l + 6 + by(x - c.a, c.b - c.a) * (r - l - 12); };
         const base = 58, sv = svg('svg', { viewBox: `0 0 ${DW} 120`, width: DW, height: 120, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('t.number-line-of-the-classes.bcea6b', 'Number line of the classes', 'クラスの数直線') });
         all.forEach((c, i) => {
           const [l, r] = segX[i], g = svg('g', { 'data-lk': 'k' + i, tabindex: '0' }, svg('title', {}, c.name));
@@ -320,7 +322,7 @@
       input: (v) => v.e,
       compute: async (v) => {
         if (!opt(v.e)) return null;
-        const tree = LG.logParse(v.e), vars = LG.logVars(tree), n = vars.length; // in the order written
+        const tree = LG.logTree(v.e), vars = LG.logVars(tree), n = vars.length; // in the order written
         if (n < 1 || n > 6) throw SetErr('t.1-to-6-conditions-this-has.1f566d', '1 to 6 conditions (this has {0})', '条件は 1〜6 個です（この式は {0} 個）', n);
         const rows = [];
         for (let m = 0; m < 1 << n; m++) { const env = {}, b = []; vars.forEach((x, k) => { env[x] = m >> (n - 1 - k) & 1; b.push(env[x]); }); rows.push({ m, b, y: LG.logEval(tree, env) }); }

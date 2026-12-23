@@ -61,7 +61,7 @@
       svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, S(x0, 3).replace(/^≈ /, '')), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, S(x1, 3).replace(/^≈ /, '')));
     for (const h of o.hlines || []) s.append(svg('line', { x1: L, x2: W - 6, y1: Y(h.y), y2: Y(h.y), class: 'it-ch-h ' + (h.cls || '') }), svg('text', { x: W - 8, y: Y(h.y) - 3, 'text-anchor': 'end', class: 'it-ch-t' }, h.label || ''));
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.dots && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) }));
+      if (sr.pts.length > 1 && !sr.dots && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
       if (sr.marks || sr.dots) sr.pts.forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: sr.dots ? 1.6 : 3, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) + (sr.bad && sr.bad[k] ? ' bad' : '') })));
     });
     return el('div', { class: 'it-tw' }, s);

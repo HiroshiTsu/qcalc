@@ -549,7 +549,9 @@ export function barsOf(s: string): Bars {
   let stray = false, unclear = false; // (stray: a closing bracket of none)
   const done = (bars: readonly Bar[], shut: boolean): void => {
     if (!bars.length) return;
-    const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut);
+    const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut), or = ways || bars.length % 2 ? [] : orRows(s, bars);
+    // (|-2|+5|3|1, 5|3|1+|x|: a row that is "or" beside an absolute value, or 5·|3|·1: in two ways, NG-800)
+    const mixed = or.includes(true) && or.includes(false) ? pairings(s, bars, bars.map(() => false)) : null;
     // (x||y||z is x · ‖y‖ · z, or "or" between three: in two ways; between conditions, x > 1||y > 2||z > 3, "or")
     const valued = new Set(bars.filter((b) => b.value).map((b) => b.i)), open = new Set(bars.filter((b) => b.next === 0 && !/^[ \u00a0]*\|/.test(s.slice(b.i + 1, b.i + 60))).map((b) => b.i));
     const chain = (p: BarPair): boolean => p.norm && valued.has(p.a) && open.has(p.b);
@@ -558,8 +560,8 @@ export function barsOf(s: string): Bars {
     const kept = without(list, said);
     for (const p of kept) out.push(p);
     const two = ways !== null && ways.length > 1;
-    if (two || kept.some(chain)) unclear = true;
-    for (const p of two ? paired(bars, ways[1]) : without(kept, chain)) other.push(p);
+    if (two || mixed || kept.some(chain)) unclear = true;
+    for (const p of mixed ? paired(bars, mixed[0]) : two ? paired(bars, ways[1]) : without(kept, chain)) other.push(p);
   };
   const levels: Bar[][] = [[]];
   for (const m of s.matchAll(/[([{)\]}]|\|/g)) {

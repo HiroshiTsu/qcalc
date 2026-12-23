@@ -24,7 +24,7 @@ const TB = [T`2`, T`2.5`, T`\left(2\right)`, T`2\,\mathrm{cm}`, T`2\mathrm{g}`, 
 const TS = [T`\pm`, T`+`, T`-`, T`\times`, T`\cdot`, T`\div`, T`/`, T`\bmod`, T`\to`, T`\,`, '', T`=`, T`<`, T`\le`, T`\land`, T`\lor`, '_FRAC', '_POW'];
 const join = (a, o, b) => (o === '_FRAC' ? T`\frac{` + a + '}{' + b + '}' : o === '_POW' ? '{' + a + '}^{' + b + '}' : a + o + (/\\[a-z]+$/.test(a + o) && /^[a-z]/i.test(b) ? ' ' : '') + b);
 const HOOK = `window.qa = { normalizeExpr, engineForm, formatProblem, toDisplay, expandHistRefs, NF, histStore, setInput, bridge: Bridge, math: window.QMath,
-  tex: (l) => (Bridge.readTeX ? Bridge.readTeX(l) : window.QalcLatex.toExpr(l).expr) };`;
+  tex: (l) => (Bridge.readTeX ? Bridge.readTeX(l, commaMode) : window.QalcLatex.toExpr(l).expr) };`;
 function mk(ROOT, drawn) {
   const { pageVm } = require(ROOT + '/tests/lib/page-vm.cjs'), assets = ROOT + '/app/assets';
   // (2.2.0 has its reader of LaTeX in a file of its own, that the page asks for with MathLive; the drawing is not in the vm's page: both read into its window here)
@@ -40,7 +40,7 @@ function mk(ROOT, drawn) {
   const typed = (e) => {
     let l = e;
     if (drawn) { const r = page.math.toTeX(page.normalizeExpr(e), { nf: page.NF, unk: true }); if (!r) return null; l = r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}'); }
-    return page.toDisplay(page.tex(l));
+    return page.toDisplay(page.tex(l)).replace(/\u2024/g, '.');
   };
   return { init: () => send({ cmd: 'init' }), stop: () => p.kill(), ask: async (e) => {
     let f, pr, t = e;

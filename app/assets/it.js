@@ -960,6 +960,14 @@
     Object.defineProperty(tree, 'sugar', { value: sugar, enumerable: false });
     return tree;
   }
+  // ((2.2.1, NG-607) the same where only 0 and 1 have a place (a circuit, the coverage of a decision, an argument): a string of bits, 100, is refused. It was
+  // taken as a gate without inputs: an exception, or a value that is none
+  function logTree(src) {
+    const tree = logParse(src), bits = [], go = (n) => { if (n.op === 'bits') bits.push(n.v); if (n.a) go(n.a); if (n.b) go(n.b); };
+    go(tree);
+    if (bits.length) throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', bits[0]);
+    return tree;
+  }
   // the line that says how a chain was read (under the answer)
   const readsNote = (tree) => {
     const ls = tree ? (tree.sugar || []).slice(0, 3).map((s) => TF('t.read-as.ff6300', 'Read {0} as {1}.', '{0} を {1} と読みました。', s.src, logShow(s.r))).concat((tree.reads || []).slice(0, 3).map((r) => TF('t.read-as-brackets-make-it.893255', 'Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r)))) : [];
@@ -1109,7 +1117,7 @@
     for (let k = 0; k < w; k++) out += at(tree, k);
     return { w, out, bits };
   }
-  window.QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
+  window.QIT._.logic = { logParse, logTree, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
   tools.logic = function (arg) {
     const p = toolPanel('logic', T('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表'), (p) => {
       const sv = kept('logic') || {};
@@ -1174,7 +1182,7 @@
         const m = /^(.*?)(?:⊢|∴|\|-|therefore|ゆえに|よって)(.*)$/i.exec(text);
         try {
           if (!m || !m[2].trim()) throw SetErr('t.write-the-premises-then-and.5d0f4f', 'Write the premises, then ⊢ and the conclusion: p → q, p ⊢ q', '前提、⊢、結論の順に書いてください：p → q, p ⊢ q');
-          const prem = splitTop(m[1]).map(logParse), concl = logParse(m[2]);
+          const prem = splitTop(m[1]).map(logTree), concl = logTree(m[2]);
           const vars = sortVars(Array.from(new Set([].concat(...prem.map((x) => logVars(x)), logVars(concl)))));
           const tb = logTable(concl, vars);
           const bad = tb.rows.filter((r) => prem.every((x) => logEval(x, r.env)) && !r.y);
@@ -1384,9 +1392,9 @@
     const frames = Array.from(km.querySelectorAll('.it-k-g')), cells = Array.from(km.querySelectorAll('.it-k-c'));
     km.classList.add('it-pickable');
     const light = (ks, ms) => {
-      frames.forEach((f) => { const on = ks.has(Number(f.dataset.term)); f.classList.toggle('on', on); f.classList.toggle('dim', ks.size > 0 && !on); });
-      cells.forEach((c) => c.classList.toggle('lit', ms.has(Number(c.dataset.m))));
-      tEls.forEach((t) => { const k = Number(t.dataset.term); t.classList.toggle('sel', ks.has(k)); t.style.setProperty('--term', km._km.cols[k % km._km.cols.length]); });
+      frames.forEach((f) => { const on = ks.has(Number(f.dataset.term)); f.classList.toggle('on', on); f.classList.toggle('dim', ks.size > 0 && !on); }); // num-ok: index
+      cells.forEach((c) => c.classList.toggle('lit', ms.has(Number(c.dataset.m)))); // num-ok: index
+      tEls.forEach((t) => { const k = Number(t.dataset.term); t.classList.toggle('sel', ks.has(k)); t.style.setProperty('--term', km._km.cols[k % km._km.cols.length]); }); // num-ok: index
     };
     const termInfo = (k) => {
       const p = Q.cover[k], all = Array.from({ length: 1 << n }, (x, m) => m).filter((m) => covers(p, m));
@@ -1412,7 +1420,7 @@
       if (i < 0 || j < 0 || i >= g.R || j >= g.C) return;
       pick({ m: g.cellAt(i, j) });
     });
-    tEls.forEach((t) => { t.addEventListener('click', () => pick({ term: Number(t.dataset.term) })); t.style.setProperty('--term', km._km.cols[Number(t.dataset.term) % km._km.cols.length]); });
+    tEls.forEach((t) => { t.addEventListener('click', () => pick({ term: Number(t.dataset.term) })); t.style.setProperty('--term', km._km.cols[Number(t.dataset.term) % km._km.cols.length]); }); // num-ok: index
   }
   window.QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
   tools.simplify = function (arg) {
@@ -3939,7 +3947,7 @@
   }
   // a number typed (with a unit or not) as a number of the unit: "44.1 kHz" → 44100 (Hz)
   async function qty(text, unit) {
-    const t = A.toInternal(String(text).trim());
+    const t = toEng(String(text).trim());
     if (!t) return null;
     // ((2.0.0, the review of 12-07 14:38, 5) a number too large for the tools (1e309, 1E400 s), refused with the reason, as numIn does)
     const big = () => SetErr('t.too-large.5e3304', 'Too large: {0}', '大きすぎます：{0}', clipT(String(text), 20));
@@ -3955,8 +3963,8 @@
     let s = x.v, ap = x.approx;
     const [i, f] = s.replace('-', '').split(/E/i)[0].split('.');
     if (/E/i.test(s) || (f && f.length > 10) || (i.length > 15)) {
-      const n = Number(s), r = n.toPrecision(10);
-      ap = ap || Number(r) !== n || /E/i.test(s) && !/e/.test(r) && String(n) !== s.toLowerCase().replace('+', '');
+      const r = Number(NUMS.sigText(s, 10)).toPrecision(10); // num-ok: count (10 digits, rounded as decimals: the number near 0.99840064995 is below it)
+      ap = ap || !NUMS.decEq(r, s); // ((2.2.1, NG-707) of the decimal: 1234567890.00000000000000001 is not = 1234567890)
       s = r.replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1');
       if (/e/.test(s)) s = s.replace(/e\+?(-?)(\d+)/, ' × 10^$1$2');
     }
@@ -3981,9 +3989,10 @@
         keep('pcm', { f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value });
         msg.textContent = '';
         try {
-          const n = Number(A.toInternal(inN.value.trim())), ch = Number(A.toInternal(inC.value.trim()));
-          if (!Number.isInteger(n) || n < 1 || n > PCM_LIM.n) throw SetErr('t.bits-a-sample-a-whole-number.ebe47a', 'Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
-          if (!Number.isInteger(ch) || ch < 1 || ch > PCM_LIM.ch) throw SetErr('t.channels-a-whole-number-from.1528e5', 'Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
+          const whole = (t, max) => { const r = NUMS.readField(t, numFormat(), { int: true, min: 1, max }); return r.kind === 'num' ? Number(r.dec) : 0; }; // num-ok: count
+          const n = whole(inN.value, PCM_LIM.n), ch = whole(inC.value, PCM_LIM.ch);
+          if (!n) throw SetErr('t.bits-a-sample-a-whole-number.ebe47a', 'Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
+          if (!ch) throw SetErr('t.channels-a-whole-number-from.1528e5', 'Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
           const f = await qty(inF.value, 'Hz'), t = await qty(inT.value, 's'), fm = inM.value.trim() ? await qty(inM.value, 'Hz') : null;
           if (my !== seq) return;
           if (!f || !(Number(f.v) > 0) || Number(f.v) > PCM_LIM.f) throw SetErr('t.the-sampling-frequency-more.c3789c', 'The sampling frequency: more than 0 Hz, up to 10¹² Hz', '標本化周波数は 0 Hz より大きく 10¹² Hz までです');
@@ -4053,14 +4062,14 @@
   const GR_DIR = ['→', '->', '⇒', '=>'], GR_BOTH = ['↔', '<->'], GR_UND = ['—', '–', '--', '-', '―'];
   const GR_OP = /\s*(<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*/;
   function grName(t) {
-    t = String(t).trim();
+    t = String(t === undefined || t === null ? '' : t).trim(); // ((2.2.1, NG-609) "," alone had two vertices named undefined)
     if (!t) throw SetErr('t.a-name-of-a-vertex-is.d9bb00', 'A name of a vertex is missing', '頂点の名前がありません');
     if (Array.from(t).length > GR_NAME) throw SetErr('t.a-name-of-a-vertex-is-up-to.5b75c1', 'A name of a vertex is up to {0} letters: {1}', '頂点の名前は {0} 文字までです：{1}', GR_NAME, clipT(t, 12));
     if (!/^[\p{L}\p{N}_.'’]+$/u.test(t)) throw SetErr('t.not-a-name-of-a-vertex.0fe495', 'Not a name of a vertex: {0}', '頂点の名前として読めません：{0}', clipT(t, 16));
     return t;
   }
   function grWeight(t) {
-    const s = A.toInternal(String(t).trim()).replace(/−/g, '-');
+    const s = toEng(String(t).trim()).replace(/−/g, '-');
     if (!/^-?\d+(?:\.\d+)?$/.test(s)) throw SetErr('t.not-a-weight.bf5619', 'Not a weight: {0}', '重みとして読めません：{0}', clipT(String(t), 16));
     const x = Number(s);
     if (!Number.isFinite(x) || Math.abs(x) > 1e12) throw SetErr('t.a-weight-is-too-large.37a2dd', 'A weight is too large: {0}', '重みが大きすぎます：{0}', clipT(String(t), 16));
@@ -4068,7 +4077,7 @@
   }
   // ((2.1.0, R3-05) a weight of an edge: its number and its decimal text as typed ("-0.0000002"), from which its digits are counted (the
   // double's text would be "-2e-7"); grWeight takes no exponent, so the text has none
-  function grWeightDec(t) { const x = grWeight(t); return { x, d: A.toInternal(String(t).trim()).replace(/−/g, '-').replace(/^-(?=0*(?:\.0*)?$)/, '') }; }
+  function grWeightDec(t) { const x = grWeight(t); return { x, d: toEng(String(t).trim()).replace(/−/g, '-').replace(/^-(?=0*(?:\.0*)?$)/, '') }; }
   function graphParse(text) {
     const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
     if (!lines.length) return null;
@@ -4134,7 +4143,7 @@
       if (!hasOp(l) || csvRow(l)) {
         const parts = cells(l);
         if (parts.length === 1) { vx(parts[0]); continue; }
-        if (parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
+        if (!parts.length || parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
         dirOps++;
         edge(parts[0], parts[1], parts[2] !== undefined ? grWeightDec(parts[2]) : undefined);
         continue;
@@ -4633,7 +4642,7 @@
     if (!s0) {
       let drag = null, from = null, moved = false;
       const pt = (e) => { const m = s.getScreenCTM(); if (!m) return null; const p0 = s.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const q = p0.matrixTransform(m.inverse()); return [q.x, q.y]; };
-      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); }); // num-ok: index
       s.addEventListener('pointermove', (e) => {
         if (drag === null) return;
         if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
@@ -4644,8 +4653,8 @@
       });
       s.addEventListener('pointerup', () => { const v = drag; drag = null; s._dragging = false; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
       s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
-      s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); });
-      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } });
+      s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); }); // num-ok: index
+      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } }); // num-ok: index
     }
     return s;
   }
@@ -4816,7 +4825,7 @@
       const t = e.target.closest('[data-e], [data-v], [data-ij]');
       if (!t || t.closest('button')) return;
       if (t.dataset.ij) { const [i, j] = t.dataset.ij.split(',').map(Number); const es = G.E.map((x, k) => k).filter((k) => { const x = G.E[k]; return (x.u === i && x.v === j) || (!G.dir && x.u === j && x.v === i); }); if (es.length) { stopPlay(); clear(); es.forEach((k) => st.litE.add(k)); info.textContent = es.map((k) => 'e' + (k + 1) + ': ' + eText(k)).join('; '); draw(); } else { stopPlay(); clear(); info.textContent = TF('t.no-edge-from-to.d2ebbe', 'No edge from {0} to {1}', '{0} から {1} への辺がありません', vName(i), vName(j)); draw(); } return; }
-      if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v));
+      if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v)); // num-ok: index
     });
     linked.push(() => {
       for (const x of reps.querySelectorAll('.on')) x.classList.remove('on');
@@ -5477,7 +5486,7 @@
       const drag = (s, pts, onMove, onDone) => {
         let k = -1, moved = false;
         const at = (e) => { const b = s.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); }); // num-ok: index
         s.addEventListener('pointermove', (e) => { if (k < 0) return; const [x, y] = at(e), b = s.getBoundingClientRect(); pts[k] = [Math.max(0, Math.min(b.width, x)), Math.max(0, Math.min(b.height, y))]; moved = true; onMove(); });
         s.addEventListener('pointerup', () => { const done = k >= 0 && moved; k = -1; moved = false; if (done && onDone) onDone(); });
         s.addEventListener('pointercancel', () => { k = -1; moved = false; });
@@ -5485,7 +5494,7 @@
         const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
         // ((2.0.1) the point keeps the focus: the picture is drawn again on each move, and the point focused was gone after the first
         // arrow (found by the test of the review: a second arrow did nothing))
-        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); });
+        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); }); // num-ok: index
         s.addEventListener('keyup', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (h && ARROWS[e.key] && onDone) onDone(); });
       };
       const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
@@ -5524,7 +5533,7 @@
           const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
           const line = svg('svg', { class: 'it-ruler-svg', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
           const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-length.21814d', 'Use this length', 'この長さで合わせる') }, () => {
-            const mm = Number(A.toInternal(inReal.value.trim()));
+            const len = NUMS.readField(inReal.value, numFormat()), mm = len.kind === 'num' ? Number(len.dec) : 0; // num-ok: draw
             if (!(mm > 5 && mm < 1000)) { A.toast(T('t.a-length-from-5-to-1000-mm.68b2f5', 'A length from 5 to 1000 mm', '5〜1000 mm の長さを入れてください'), 2500); return; }
             ppm = (W - 40) / mm; sv.ref = 'line'; sv.refName = T('t.a-ruler.f0ed70', 'a ruler', '定規'); sv.at = Date.now(); save(); showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('t.set.448ab7', 'Set', '合わせました'), 1500);
           });
@@ -5656,25 +5665,78 @@
     if (a.length > max) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', max);
     return a;
   }
-  // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message
+  // the number format of the page as the core reads it
+  const NUMS = window.QalcCore && window.QalcCore.numbers, numFormat = () => (A.commaMode() ? { dec: ',', group: '.' } : { dec: '.', group: ',' });
+  // a text typed in a tool in the engine's form. ((2.2.1, NG-700) with the decimal comma, 1.000 was 1: the groups go first)
+  const toEng = (t) => A.toInternal(NUMS.withoutGroups(String(t), numFormat()));
+  // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message; o: { empty, min, max, int }.
+  // ((2.2.1, R20, NG-700, NG-701) read by the core as the boxes of the money tools are, and held against min, max and "a whole number" as the decimal typed)
   function numIn(t, what, o) {
     o = o || {};
-    // ((2.2.1, UI-1) a space between digits only in groups of three, as the calculator (D-072): 1 2 was 12 without a word)
-    const raw = String(t == null ? '' : t).trim(), split = /[\d.,]\s+[\d.,]/.test(raw) && !/^[-+−–]?\s*\d{1,3}(?:\s\d{3})*(?:[.,](?:\d{3}\s)*\d{1,3})?$/.test(raw);
-    const s = split ? raw : A.toInternal(raw).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
-    if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
-    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)) throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
-    const x = Number(s);
-    if (!Number.isFinite(x)) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
-    if (o.min !== undefined && x < o.min) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
-    if (o.max !== undefined && x > o.max) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
-    if (o.int && !Number.isInteger(x)) throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
-    return s.replace(/^\+/, '');
+    const r = NUMS.readField(t, numFormat(), o);
+    if (r.kind === 'num') return r.dec;
+    if (r.kind === 'empty') { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
+    if (r.why === 'size') throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
+    if (r.why === 'low') throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
+    if (r.why === 'high') throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
+    if (r.why === 'whole') throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
+    throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
   }
   // ((2.2.1, R20) the two places where a number typed becomes a JavaScript number. realIn: a value of a tool that works with the computer's numbers
   // and shows at most 15 digits of its answer; countIn: a whole number, a count or a key
   const realIn = (t, what, o) => Number(numIn(t, what, o));
-  const countIn = (t, what, o) => realIn(t, what, Object.assign({}, o, { int: true }));
+  const countIn = (t, what, o) => {
+    const x = realIn(t, what, Object.assign({}, o, { int: true }));
+    if (!Number.isSafeInteger(x)) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
+    return x;
+  };
+  // ------------------------------------------------------------ exact fractions { n, d } of BigInts, for money, probabilities, sizes and steps ((2.2.1, R20) one for
+  // all the tools: it-mgmt.js and it-sys.js had each its own)
+  const FR = (() => {
+    const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+    const R = (n, d) => { d = d === undefined ? 1n : d; if (d === 0n) throw SetErr('t.division-by-0.bd3624', 'Division by 0', '0 で割っています'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
+    const ONE = R(1n), ZERO = R(0n);
+    const add = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d), sub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
+    const mul = (a, b) => R(a.n * b.n, a.d * b.d), div = (a, b) => R(a.n * b.d, a.d * b.n), neg = (a) => R(-a.n, a.d);
+    const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x < 0n ? -1 : 0; };
+    const isZ = (a) => a.n === 0n;
+    const toNum = (r) => { const s = Number(r.n) / Number(r.d); if (Number.isFinite(s)) return s; const k = r.n.toString().length - r.d.toString().length; return Number(r.n / 10n ** BigInt(Math.max(0, k - 15))) / Number(r.d) * 10 ** Math.max(0, k - 15); };
+    function rDec(s) {
+      const m = /^(-?)(\d*)(?:\.(\d*))?(?:e([-+]?\d+))?$/i.exec(String(s).trim());
+      if (!m || !(m[2] + (m[3] || ''))) throw SetErr('t.not-a-number.505a7b', 'Not a number: {0}', '数として読めません：{0}', s);
+      let n = BigInt((m[2] || '0') + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
+      const e = Number(m[4] || 0); // num-ok: count
+      if (Math.abs(e) > 400) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', s);
+      if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
+      return R(m[1] ? -n : n, d);
+    }
+    function rDecStr(r) {
+      let d = r.d, a = 0, b = 0;
+      while (d % 2n === 0n) { d /= 2n; a++; }
+      while (d % 5n === 0n) { d /= 5n; b++; }
+      if (d !== 1n || Math.max(a, b) > 60) return null;
+      const k = Math.max(a, b), q = (r.n < 0n ? -r.n : r.n) * 10n ** BigInt(k) / r.d;
+      let s = q.toString();
+      if (k) { s = s.padStart(k + 1, '0'); s = s.slice(0, s.length - k) + '.' + s.slice(s.length - k); s = s.replace(/\.?0+$/, ''); }
+      return (r.n < 0n ? '-' : '') + s;
+    }
+    // the number of n significant digits nearest to a fraction (rounded as decimals), to be shown with as many
+    const near = (r, n) => { const N = NUMS, d = (x) => N.dec(x, 0); return Number(N.sigText(N.decQuotText(d(r.n), d(r.d), n + 2 + Math.max(0, r.d.toString().length - r.n.toString().length)), n)); }; // num-ok: count
+    // a number typed as a fraction: 0.95, 3/4, 5 % (divided by 100)
+    function rIn(t, what, o) {
+      o = o || {};
+      const s = String(t == null ? '' : t).trim();
+      if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
+      const fr = /^(-?\d+)\s*\/\s*(\d+)$/.exec(s);
+      let r = fr ? R(BigInt(fr[1]), BigInt(fr[2])) : rDec(numIn(s.replace(/\s*%$/, ''), what));
+      if (/%$/.test(s)) r = div(r, R(100n));
+      if (o.min !== undefined && cmp(r, rDec(String(o.min))) < 0) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
+      if (o.max !== undefined && cmp(r, rDec(String(o.max))) > 0) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
+      if (o.pos && !(r.n > 0n)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
+      return r;
+    }
+    return { gcd, R, ONE, ZERO, add, sub, mul, div, neg, cmp, isZ, num: toNum, near, rDec, rDecStr, rIn };
+  })();
   // whole numbers written in groups of digits, as copied from a book (1 000 007, 12345 67890: groups as long as each other, of 3 or more, the first
   // no longer) → without the spaces; 1 2 is two numbers, and said ((2.2.1, NT-1): it was 12 without a word)
   function joinDigits(t, what) {
@@ -5694,13 +5756,13 @@
     return raw.split(sep).filter(Boolean);
   }
   // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
-  function numList(t, what, max) {
+  function numList(t, what, max, read) {
     const raw = String(t || '').trim();
     if (!raw) return [];
     // ((2.2.1, M4-5) with the decimal comma, a comma and a space separate too: 1, 2, 3 typed before the format was changed)
     const a = numParts(raw, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (a.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
-    return a.map((x) => realIn(x, what));
+    return a.map((x) => (read || realIn)(x, what));
   }
   // a decimal shown with the decimal sign and the groups of the settings (≈ when approx)
   // (beyond the doubles, 1E309 or 1E-400: from the digits themselves); the minus sign −
@@ -5734,7 +5796,9 @@
   // hint, input(v) (the input as a line of the history), compute: async (v, ctx) → { ans, sub, note, steps, blocks, table, answer, memo, copy } }
   // the values of an example: a box that it does not name goes back to its first text. ((2.2.1, UI-3) until then it kept what the example before had
   // put there: after the slerp of the quaternions the other four said "give the second axis"). A choice (the method of a sort) stays as chosen
-  const exampleOf = (m, vals) => Object.assign(Object.fromEntries(m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => [f[0], f[2]])), vals);
+  // ((NG-700) an example is written with the decimal point; with the decimal comma, one with three decimals (18.432 MHz) would be read as 18432: its sign is put)
+  const shownEx = (t) => (typeof t === 'string' && A.commaMode() ? t.replace(/(?<![\w.,])([1-9]\d{0,2})\.(\d{3})(?![\w.,])/g, '$1,$2') : t);
+  const exampleOf = (m, vals) => Object.fromEntries(Object.entries(Object.assign(Object.fromEntries(m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => [f[0], f[2]])), vals)).map(([k, t]) => [k, shownEx(t)]));
   function form(id, m, v0, onSave) {
     const ins = {}, rows = [];
     let run = () => { };
@@ -5750,7 +5814,7 @@
         ins[k] = { get: () => val, set: (x) => { val = x; paint(); }, row };
         rows.push(row);
       } else {
-        const [row, inp] = field(label, v0[k] !== undefined ? v0[k] : def, oo);
+        const [row, inp] = field(label, v0[k] !== undefined ? v0[k] : shownEx(def), oo);
         inp.dataset.k = k;
         inp.addEventListener('input', () => run());
         ins[k] = { get: () => inp.value, set: (x) => { inp.value = x; }, row, inp };
@@ -5816,7 +5880,7 @@
   const fxUnknown = (w) => SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', A.toDisplay ? A.toDisplay(w) : w);
   const fxBad = (t) => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(t, 8));
   function readTyped(src, vars, most) {
-    const typed = String(src), s = A.normalizeExpr ? A.normalizeExpr(typed) : A.toInternal(typed);
+    const typed = String(src), s = A.normalizeExpr ? A.normalizeExpr(NUMS.withoutGroups(typed, numFormat())) : toEng(typed);
     if (s.length > most) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', most);
     const r = window.QalcCore.fx.readOf(s, vars);
     if (r && !r.tree) throw fxBad(r.text || typed.trim());
@@ -5934,7 +5998,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, numParts, joinDigits, numList, exampleOf,
+    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {

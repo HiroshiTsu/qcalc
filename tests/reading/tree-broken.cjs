@@ -105,7 +105,7 @@ function strict(typed) {
       const [n, f] = FN[w.v];
       if (is('(')) { p++; const a = list(); if (n && a.length > n) unclear(); if (!n && a.length < 1) no(); if (n && w.v !== 'abs' && Math.abs(a[0]) > 1e5) unclear(); const v = f(...a); if (w.v === 'floor' && Math.abs(a[0] - Math.round(a[0])) < 1e-9 && a[0] !== Math.round(a[0])) unclear(); return { v }; }
       if (n && w.v !== 'abs' && w.v !== 'floor' && t[p] && t[p].k === 'num' && (!t[p + 1] || (t[p + 1].k === 'op' && '+−×÷)'.includes(t[p + 1].v)))) { p++; return { v: f(Number(t[p - 1].v)), bare: true }; }
-      if (!t[p] || (t[p].k === 'op' && !is('−') && !is('^') && !is('!'))) no();
+      if (!t[p] || (t[p].k === 'op' && !is('−') && !is('^') && !is('!') && !(w.v === '√' && is('+') && t[p + 1] && (t[p + 1].k === 'num' || t[p + 1].v === 'π')))) no(); // (√+24 is √24, as √−4: a sign right after the root, 2.2.0 too, NG-320)
       unclear();
     }
     if (w.v === '(') { const a = list(); if (a.length > 1) unclear(); return { v: a[0] }; }

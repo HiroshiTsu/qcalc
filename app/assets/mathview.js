@@ -33,7 +33,7 @@
     if (unk && UNK) return '\\mathit{' + (GREEK[v] ? '\\' + v : /^[\p{L}]+$/u.test(v) ? v : esc(v)) + '}';
     if (v === 'pi' || v === 'π') return '\\pi';
     if (v === 'e' || v === 'i') return v;
-    if (GREEK[v]) return '\\' + v;
+    if (GREEK[v]) return UNK ? '\\mathrm{' + v + '}' : '\\' + v; // (phi is the engine's golden ratio, φ a letter: in the textbook input the name stays)
     if (Array.from(v).length === 1) return /[A-Za-z\u0370-\u03ff]/.test(v) ? v : '\\text{' + esc(v) + '}';
     return word(v);
   }
@@ -295,7 +295,7 @@
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + { '!': '!', '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] + ca(n.tk);
+        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + ({ '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] || n.op) + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
@@ -362,7 +362,7 @@
       return boxIn(x, t);
     };
     const around = (t) => cb(n.nt) + t + ca(n.c);
-    switch (name) {
+    switch (a.length > 1 && /^(?:sqrt|cbrt|root4|abs|norm|exp|floor|ceil|factorial|log10|log2)$/.test(name) ? '' : name) { // (sqrt(4, 9), of each of a row: by its name, or the 9 was not shown)
       case 'sqrt': rich.v = true; return around('\\sqrt{' + X(0) + '}');
       case 'cbrt': rich.v = true; return around('\\sqrt[3]{' + X(0) + '}');
       case 'root4': rich.v = true; return around('\\sqrt[4]{' + X(0) + '}');
@@ -467,7 +467,7 @@
     const ends = (n, a, shut, last) => ({ o: tok(a, a + 1, 'op', text[a]), c: text[n.b - 1] === shut && n.b - 1 > a && last.b < n.b ? tok(n.b - 1, n.b, 'op', shut) : shut === ')' ? missing(shut) : undefined });
     function part(n, a) {
       switch (n.k) {
-        case 'num': { const typed = text.slice(a, n.b), v = typed.replace(/[ \u00a0\u202f\u2009]/g, '') === n.text ? typed.replace(/[ \u00a0]/g, '\u202f') : n.text; return { t: 'num', v, tk: tok(a, n.b, 'num', v) }; }
+        case 'num': { const typed = text.slice(a, n.b), v = typed.replace(/[ \u00a0\u202f\u2009]/g, '') === n.text && !/e/i.test(n.text) && !/\d{4}[ \u00a0]/.test(typed) ? typed.replace(/[ \u00a0]+/g, '\u202f') : n.text; return { t: 'num', v, tk: tok(a, n.b, 'num', v) }; }
         case 'name': return n.name === '∞' ? { t: 'inf', tk: tok(a, n.b, 'op', '∞') } : { t: 'id', v: n.name, tk: tok(a, n.b, 'id', n.name, { unk: n.as === 'unknown' }) };
         case 'text': return { t: 'str', v: n.text.replace(/^["']|["']$/g, ''), tk: tok(a, n.b, 'str', n.text) };
         case 'date': case 'time': return { t: 'date', v: n.text.replace(/"/g, ''), tk: tok(a, n.b, 'num', n.text) };
@@ -526,10 +526,11 @@
         const g = go(x[1].v);
         return { t: 'call', sure: true, name: one.name, args: [g.e], nt: l.tk, o: g.o, c: g.c };
       }
+      // (in the textbook input 100 − ln(3) 10% has its 10% in brackets, a number, or it was read back as 100 − (ln(3)·10)%: the space is not seen there, NG-811)
       if (n.side && cents(one)) l = { t: 'paren', e: l };
       x.slice(1).forEach((q, i) => {
         const tk = n.side ? undefined : sign(x[i].v.b, q.v.a), op = q.typed === '%' ? '%' : q.op;
-        if (n.side) l = { t: 'imul', a: l, b: i + 2 < x.length && cents(q.v) ? { t: 'paren', e: go(q.v) } : at(7)(q.v) };
+        if (n.side) l = { t: 'imul', a: l, b: cents(q.v) && (i + 2 < x.length || (UNK && s !== undefined && q.v.x.k === 'num' && x[i].v.b !== q.v.a)) ? { t: 'paren', e: go(q.v) } : at(7)(q.v) };
         else if (op === '/') l = q.typed ? two('bin', '÷', l, at(6)(q.v), tk) : two('frac', '/', l, go(q.v), tk);
         else if (op in BIN) l = two('bin', op, i || op !== '.^' ? l : at(7)(one), at(op === '.^' ? 7 : 6)(q.v), tk);
         else throw new Error('no drawing of ' + op);

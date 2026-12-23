@@ -233,7 +233,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         boolean owned = false, pending = false;
         if (purchases != null) {
             for (Purchase p : purchases) {
-                if (!p.getProducts().contains(Pro.PRODUCT_ID)) continue;
+                if (!isPro(p)) continue;
                 int state = p.getPurchaseState();
                 if (state == Purchase.PurchaseState.PURCHASED) {
                     owned = true;
@@ -246,6 +246,12 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         owner.owned(owned, pending);
         if (!owned && pending) owner.message("The payment is pending. QCalc Pro will be unlocked when it is complete.");
         else if (!owned && reportNone) owner.message("No purchase of QCalc Pro was found");
+    }
+
+    // (2.2.1: getProducts() is deprecated since Billing 9.2.1; getProductsList() reads the same purchase, also of an older Google Play)
+    private static boolean isPro(Purchase p) {
+        for (Purchase.Product x : p.getProductsList()) if (Pro.PRODUCT_ID.equals(x.getProductId())) return true;
+        return false;
     }
 
     private void acknowledge(Purchase p) {

@@ -12,7 +12,7 @@
   const PR_EVAL = 1000000, PR_DOM = 10000, PR_TIME = 1500;
   // a range: {1..10}, {−3..3}, {1, 2, 5}, 1..10
   function domParse(t) {
-    const s = A.toInternal(String(t).trim()).replace(/[−–]/g, '-').replace(/^\{|\}$/g, '').trim();
+    const s = H.toEng(String(t).trim()).replace(/[−–]/g, '-').replace(/^\{|\}$/g, '').trim();
     if (!s) throw SetErr('t.a-range-is-needed-1-10.92fa22', 'A range is needed: {1..10}', '範囲を入れてください：{1..10}');
     const r = /^(-?\d+)\s*(?:\.\.|…)\s*(-?\d+)$/.exec(s);
     if (r) {
@@ -24,11 +24,11 @@
     // ((2.2.1, KY-1) read as every list of numbers is: 1,000, 2,000 was 1, 0, 2, 0, and with the decimal comma 1; 2 was not read)
     const parts = Q.h.numParts(String(t).trim().replace(/[−–]/g, '-').replace(/^\{|\}$/g, '').trim(), A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (parts.length > PR_DOM) throw SetErr('t.a-range-has-up-to-values.66bc24', 'A range has up to {0} values', '範囲は {0} 個までです', PR_DOM);
-    return Array.from(new Set(parts.map((x0) => { const x = A.toInternal(x0); if (!/^-?\d+(\.\d+)?$/.test(x)) throw SetErr('t.not-a-number-of-a-range.410d0a', 'Not a number of a range: {0}', '範囲の数として読めません：{0}', x); return Number(x); })));
+    return Array.from(new Set(parts.map((x0) => { const x = H.toEng(x0); if (!/^-?\d+(\.\d+)?$/.test(x)) throw SetErr('t.not-a-number-of-a-range.410d0a', 'Not a number of a range: {0}', '範囲の数として読めません：{0}', x); return Number(x); })));
   }
   // tokens of a formula
   function prTokens(src) {
-    const s = A.toInternal(String(src)), out = [];
+    const s = H.toEng(String(src)), out = [];
     let i = 0;
     const W = { forall: '∀', all: '∀', exists: '∃', some: '∃', and: '∧', or: '∨', not: '¬', mod: 'mod', div: 'div', in: '∈', true: 'T', false: 'F', xor: '⊕', implies: '→', iff: '↔' };
     while (i < s.length) {
@@ -538,7 +538,7 @@
       input: (v) => v.x,
       compute: async (v, ctx) => {
         if (!String(v.x).trim()) return null;
-        const tree = L().logParse(v.x);
+        const tree = L().logTree(v.x);
         const vars = L().sortVars(L().logVars(tree));
         if (vars.length > 6) throw SetErr('t.up-to-inputs.eb244b', 'Up to {0} inputs', '入力は {0} 個までです', 6);
         const root = toGates(tree), lay = circLayout(root);

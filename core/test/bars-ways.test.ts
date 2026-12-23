@@ -83,5 +83,5 @@ test('BW1 BW2 the bars of texts made at random, beside every way they can pair',
 test('BW-NG138 a row of whole numbers with | between is "or" as a whole or not at all: 3|4|5|6| is 3·|4|·5·|6|; and beside an absolute value (NG-800)', () => {
   const at = (s: string): string => { const B = barsOf(s); return B.unclear ? 'two' : B.pairs.map((p) => p.a + '-' + p.b).join(' '); };
   for (const [s, want] of [['3|4|5|6|', '1-3 5-7'], ['3|4|5|6|7|8|', '1-3 5-7 9-11'], ['0x3|4|5|6|+1', '3-5 7-9'], ['3|4|5|x|', '1-3 5-7'], ['3|x|5|6|', '1-3 5-7'], ['3|4|x|6|', 'two'], ['3|4|5|6', ''], ['5|3|1', ''], ['5|3|1|2', ''],
-    ['|-2|+5|3|1', '0-3'], ['|-2|+5|3|1+|-4|', '0-3 11-14'], ['|2x+5|3|1+x|', '0-5 7-11'], ['|x|+2|y|', '0-2 5-7']] as const) assert.equal(at(s), want, s);
+    ['|-2|+5|3|1', 'two'], ['5|3|1+|x|', 'two'], ['|-2|+5|3|1+|-4|', 'two'], ['|-2|+5|3', '0-3'], ['|2x+5|3|1+x|', '0-5 7-11'], ['|x|+2|y|', '0-2 5-7']] as const) assert.equal(at(s), want, s);
 });
