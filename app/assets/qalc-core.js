@@ -6769,6 +6769,11 @@ function nearIn(input, value, prec) {
     continue;
    const to = padSure(t, [moved(a, near), moved(b, near)], prec), lo = parse(moved(a, near)), hi = parse(moved(b, near));
    const x = lo && hi ? Math.min(lo.x, hi.x, p.x - 2) : 0;
+   if (lo && hi) {
+    const y = Math.min(x, place(p) - prec - 1), v = up(p, y), l = up(lo, y), h = up(hi, y), out2 = v < l ? l - v : v > h ? v - h : 0n;
+    if (y > x - 1e5 && out2 > abs(h - l) * 2n + 10n ** BigInt(place(p) - prec - y))
+     continue;
+   }
    if (to !== t || abs(p.d).toString().length >= prec || (lo && hi && abs(up(hi, x) - up(lo, x)) >= up({ d: 1n, x: p.x - 2 }, x))) {
     out.add(to);
     break;

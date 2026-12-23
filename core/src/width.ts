@@ -112,6 +112,12 @@ export function nearIn(input: string, value: string, prec: number): string[] {
       // (rounded where its digits end: at the digits asked for, where the engine is sure of no more, or with sure zeros after it; √(2) × 2 m is not 2.8 m)
       const to = padSure(t, [moved(a, near), moved(b, near)], prec), lo = parse(moved(a, near)), hi = parse(moved(b, near));
       const x = lo && hi ? Math.min(lo.x, hi.x, p.x - 2) : 0;
+      // (a number that is typed, or a power: the 2 of 2 × cos(3)² × √(cos(3)) is no 1.95033…, whose digits are known. An approximate one is as far from the value as its
+      // digits or its width let it be, no further: #1 × 3 was 6i for 5.85i, with 2±0.05 in it, NG-225)
+      if (lo && hi) {
+        const y = Math.min(x, place(p) - prec - 1), v = up(p, y), l = up(lo, y), h = up(hi, y), out2 = v < l ? l - v : v > h ? v - h : 0n;
+        if (y > x - 1e5 && out2 > abs(h - l) * 2n + 10n ** BigInt(place(p) - prec - y)) continue;
+      }
       if (to !== t || abs(p.d).toString().length >= prec || (lo && hi && abs(up(hi, x) - up(lo, x)) >= up({ d: 1n, x: p.x - 2 }, x))) { out.add(to); break; }
     }
   }
