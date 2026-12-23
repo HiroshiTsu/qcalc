@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 21:20、レビュー担当）今の基点は束 b2 = review/integ-221-b2 d019c144**（CI 51327772121、全体試験 51327769779）。b1 ＋ walk-last-221 b8625318 ＋ tool-numbers-221 8f8fb659 ＋ worse-2b-221 d33b63fb ＋ worse-4b-221 79249937 ＋ update-libs-221 36776299 ＋ update-tools-221 6608611c ＋ **update-giac-221 f709992c（新しい Giac）** ＋ 下の直し。b1 の CI と全体試験は止めた（b2 が全部含む）。
+  - **NG-142（高、知らせなし、b1 だけにあった）**：`1.5ᴇ2ln(5)` の ln が消えて 750 → 直した（tree.ts の upTo、「ここまで読んだ」と進む所は 1 つ）。**NG-143（中）**：`code(char(87))` が打った文字の番号 → 直した（functions.ts の TEXT_GIVING）。レビュー担当の番号は NG-143 まで。
+  - CI の reading の engine の 3 つの試験（powers・factorial-gcd・cancel）は、mpmath のない python3 で始まっていなかった → $QCALC_CI_VENV/bin/python3 に。新しい試験を CI に足す時は、これを使ってください。
+  - 型の確かめは TypeScript 7.1.2（`npm ci` をすると入る。1 秒）。ソースの木を読む道具は 6.0.3 のまま（7 にはその口がない）。Playwright 1.66.1、mpmath 1.4.1。
+  - Android の部品（Filament 1.82.0、ARCore 1.58.0、Billing 9.2.1、AndroidX、Kotlin 2.5.0、Gradle 9.9.4、Java 27）は b2 に入った。**Gradle のビルドだけが残っている**（update-libs-221.md の「残り」。QCalc実装 か QCalc実装8、先に動いた方）。
+  - **b1 を取り込んだ枝には、node_modules への近道（symlink）が入っている**（私の誤り。b2 で消した）。b2 を取り込めば消える。作業環境の node_modules が消えたら `npm ci`。
 - **（12-23 20:40、レビュー担当）今の基点は束 b1 = review/integ-221-b1 632de0a4**（zz ＋ near-token ＋ worse-2 1b349f32 ＋ worse-4 808326de ＋ worse-7 32a27a98 ＋ tool-numbers d6030ce7 ＋ accepted.cjs ＋ NG-139〜141。CI 51320880870、全体試験 51320887876）。次の束 b2 に walk-last b8625318 と tool-numbers 8fc56e28 を入れた（手元で試験中）。
   - 束 zz の全体試験 51311299566：12 組のうち 10 組が合格。不合格は RR09（b1 で直っている、NG-225）と EN-unit-prefixes の `2 KiN`（**NG-141、低**、D-147 で入った物。b1 で直した）。
   - **NG-140（中、レビュー担当が直した）**：長い式で計算の前の 1 段が長さの 2 乗の時間（asks.ts の鍵）、`″` や `1±` を何千も並べると時々スタックの例外 → 木の深さを 1 か所（tree.ts の shallow）で測って断る。レビュー担当の番号は NG-141 まで。
