@@ -343,7 +343,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (based) other('_ after'); // (log_x(9), log_b(9): a base that is not a number was 0, NG-315)
       if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) { // (\t: an unknown; \tx is t · x)
         const tex = TEX.exec(s.slice(L1.a));
-        if (tex) refuse('unread', tex[0]); // (LaTeX in the field: \pi was i · p, \neg x the letters n, e, g beside x; pasted, it is read as LaTeX. NG-328)
+        if (tex && (TEX_WORD.test(tex[1]) || isBare(tex[1]) || tex[1] === 'lim')) refuse('unread', tex[0]); // (LaTeX in the field: \pi was i · p, \neg x the letters n, e, g beside x; pasted, it is read as LaTeX. NG-328)
         const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v)!, one = m[0];
         out.pop(); sp = L1.sp; push('name', one, L1.a, t.a + one.length, { unk: true });
         if (one.length < v.length) word(v.slice(one.length), t.a + one.length, c);
@@ -590,8 +590,8 @@ function target(t: readonly Tok[], to: string): boolean {
 }
 // factor 360, factorize x²−1, expand (x+1)²: words before an expression that say what is done to it, as (…) to factors does after it (NG-134)
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
-// words of LaTeX, after \
-const TEX = /^\\(?:d?frac|sqrt|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|gamma|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|lim|sin|cos|tan|ln|log|exp|math[a-z]+|text|to|le|ge|leq|geq|neq?|circ|degree|cup|cap|begin|end)(?![a-zA-Z])/;
+// words of LaTeX, after \; the names of functions are its as well (\sin, \ln)
+const TEX = /^\\([a-zA-Z]{2,})/, TEX_WORD = /^(?:d?frac|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|math[a-z]+|text|to|le|ge|leq|geq|ne|circ|degree|cup|cap|begin|end)$/;
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 // (nested too deeply: the engine takes fewer levels than are read here)

@@ -1948,7 +1948,7 @@ function tokens(s, given = []) {
     other('_ after');
    if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) {
     const tex = TEX.exec(s.slice(L1.a));
-    if (tex)
+    if (tex && (TEX_WORD.test(tex[1]) || isBare(tex[1]) || tex[1] === 'lim'))
      refuse('unread', tex[0]);
     const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v), one = m[0];
     out.pop();
@@ -2374,7 +2374,7 @@ function target(t, to) {
  return n.k === 'sum' ? n.x.every((q) => unit(q.v)) : n.k === 'prod' && !n.side ? n.x.every((q, i) => !i || q.op !== '×' || unit(q.v)) : true;
 }
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
-const TEX = /^\\(?:d?frac|sqrt|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|gamma|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|lim|sin|cos|tan|ln|log|exp|math[a-z]+|text|to|le|ge|leq|geq|neq?|circ|degree|cup|cap|begin|end)(?![a-zA-Z])/;
+const TEX = /^\\([a-zA-Z]{2,})/, TEX_WORD = /^(?:d?frac|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|math[a-z]+|text|to|le|ge|leq|geq|ne|circ|degree|cup|cap|begin|end)$/;
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 const DEEPER = 'too deep';
@@ -3600,7 +3600,7 @@ core.write = (function () {
 var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped;
 var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
-var CIRCULAR = core.functions.CIRCULAR;
+var CIRCULAR = core.functions.CIRCULAR, isBare = core.functions.isBare;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
 var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
 const TWO = /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/;
@@ -3954,6 +3954,7 @@ function factorial(op, x, w) {
   w.said.large = true;
  return tight(x, w) + op;
 }
+const single = (n) => !(n.k === 'matrix' || n.k === 'list' || n.k === 'ref' || (n.k === 'name' && (n.as === 'own' || n.as === 'ans')) || (n.k === 'call' && !isBare(n.name))) && parts(n).every(single);
 const perSecond = (s, one = false) => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
 function write1(n, w) {
@@ -4008,7 +4009,7 @@ function write1(n, w) {
    if (n.x.k === 'hole')
     other('no value');
    return n.op + '(' + write1(n.x, w) + ')';
-  case 'list': return n.open ? '[' + n.x.map((x) => write1(x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+  case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
   case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? 'colon(' + x.text.split(':').join(', ') + ')' : write1(x, w))).join(', ')).join('; ') + ']';
   case 'to':
    if (/^expand(?: |$)/.test(n.to))
@@ -4951,11 +4952,11 @@ const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinit
 const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 const unsure = (t) => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
 function converted(t) {
- const n = parse(t);
+ const n = parse(t), number = (e) => e.replace(/(?<![\p{L}\p{N}_"'\\])(percent|permille|permyriad)(?![\p{L}\p{N}_"'])/gu, (w) => (w === 'percent' ? '(1/100)' : w === 'permille' ? '(1/1000)' : '(1/10000)'));
  if (n.k !== 'to')
-  return ['', t, ''];
+  return ['', number(t), ''];
  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
- return k > 0 ? [first, s.slice(0, k), s.slice(k)] : ['', t, ''];
+ return k > 0 ? [first, number(s.slice(0, k)), s.slice(k)] : ['', t, ''];
 }
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));

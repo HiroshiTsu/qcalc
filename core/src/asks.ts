@@ -46,10 +46,11 @@ export const unsure = (t: string): boolean => t.includes('±') || calls(t, 'unce
  * the end and "expand" only at the beginning. (0) + (3 km to m) was refused, so that M+ added nothing, and in (0) + (expand (x+1)^2) the word was letters (NG-327).
  */
 export function converted(t: string): readonly [string, string, string] {
-  const n = parse(t);
-  if (n.k !== 'to') return ['', t, ''];
+  // (3 percent added to 5 is 5.03, as 3% is; the engine took it as 3 % of the 5, and of nothing, 0)
+  const n = parse(t), number = (e: string): string => e.replace(/(?<![\p{L}\p{N}_"'\\])(percent|permille|permyriad)(?![\p{L}\p{N}_"'])/gu, (w) => (w === 'percent' ? '(1/100)' : w === 'permille' ? '(1/1000)' : '(1/10000)'));
+  if (n.k !== 'to') return ['', number(t), ''];
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
-  return k > 0 ? [first, s.slice(0, k), s.slice(k)] : ['', t, ''];
+  return k > 0 ? [first, number(s.slice(0, k)), s.slice(k)] : ['', t, ''];
 }
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
