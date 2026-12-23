@@ -89,6 +89,8 @@ const tool = {
     let f; try { f = IT.QIT.h.fxParse(typed); } catch (e) { return { refused: String((e && (e.message || e.en || e.id)) || e).slice(0, 80) }; }
     w.shared.lossy = false;
     const v = f({ x: Number(X) });
+    // (mod(x^46, 8): the last digit of x changes the answer in its fifth; the computer's numbers have no more)
+    const u = f({ x: Number(X) * (1 + 3e-16) }); if (Number.isFinite(v) && Number.isFinite(u) && Math.abs(u - v) > 1e-10 * Math.max(Math.abs(v), 1e-9)) w.shared.lossy = true;
     return w.shared.lossy || !Number.isFinite(v) ? { got: null, sent: typed, word: 'JavaScript: ' + v } : { got: v, sent: typed, word: '' };
   }
 };
