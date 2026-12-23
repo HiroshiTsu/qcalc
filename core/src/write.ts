@@ -351,7 +351,11 @@ function write1(n: Tree, w: Where): string {
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     // (T1 = 5, T2 = 6: a name with its value is the value, as T1 = 5 alone is; between other values the engine compared them, 0. x = 3 stays an equation, NG-334)
     case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
-    case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? 'colon(' + x.text.split(':').join(', ') + ')' : write1(x, w))).join(', ')).join('; ') + ']'; // ([10:30]: the row 10 to 30, D-138)
+    case 'matrix': { // ([10:30], alone in its brackets: the row 10 to 30, D-138, and [-1:3] −1 to 3; beside others 9:00 is a time, as in 2.2.0: [9:00, 17:30], NG-558)
+      const one = n.rows.length === 1 && n.rows[0].length === 1 ? n.rows[0][0] : null, t = one && (one.k === 'neg' ? one.x : one);
+      if (one && t && t.k === 'time') return '[colon(' + (one === t ? '' : '-') + t.text.split(':').join(', ') + ')]';
+      return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
+    }
     // (expand is a word of the engine before the expression only)
     case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(n.to);
     case 'where': {
