@@ -63,5 +63,5 @@ test('what is asked of an expression, at the edges of each rule', () => {
     ],
   };
   for (const [f, rows] of Object.entries(T)) for (const [t, want] of rows) assert.deepEqual(F[f](t), want, f + ' ' + t);
-  assert.deepEqual(integral('integrate(1, 2)'), { f: '1', v: 'x', from: '2', to: '', definite: false }); assert.equal(asked('1 1'), null);
+  assert.deepEqual(integral('integrate(1, 2)'), { f: '1', v: 'x', from: '2', to: '', definite: false, text: 'integrate(1, 2)' }); assert.equal(asked('1 1'), null);
 });
