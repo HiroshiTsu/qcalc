@@ -23,14 +23,14 @@ const page = parts.map(f => read('page/app/' + f)).join('');
 const core = Object.fromEntries(fs.readdirSync('core/src').filter(f => f.endsWith('.ts'))
   .map(f => [f.split('.')[0], require(path.resolve('core/src', f))]));
 const vmCode = read('tests/lib/page-vm.cjs')
-  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','app.js']}")
+  .replace("require('./page-scripts.cjs')", "{vmScripts:()=>['engine-bridge.js','qc-num.js','math3d.js','it.js','cas.js','app.js']}")
   .replace("const js = read('app.js');", "const js = page;")
   .replace('s.window = s;', 's.QalcCore=core; s.window=s;');
 const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page', 'core', 'module'])(require, page, core, {});
 const row = (n, expr, result = expr, props = {}) => ({n, expr, result, input: result, base: 10, angle: 'rad', msgs: [], t: 1797303600000 + n * 60000, ...props});
 const hook = `
 engineReady = true;
-window.qa = { Bridge, native: window.QalcNative, casSame, casNum, casBoolNum, refineRefs, expandHistRefs, engineOpts,
+window.qa = { Bridge, native: window.QalcNative, casSame, casClose, casBoolNum, refineRefs, expandHistRefs, engineOpts,
   get: () => history };`;
 // the page with a native side that records the requests (and answers nothing, or what answer() says)
 function setup(history, answer) {
@@ -74,11 +74,11 @@ test('K2 no request of the page may change something outside engineCommit (previ
   assert.deepEqual(out, []);
 });
 
-test('K2 the checks of Giac\'s answers ask with preview (casSame, casNum, casBoolNum)', async () => {
+test('K2 the checks of Giac\'s answers ask with preview (casSame, casClose, casBoolNum: cas.js checks)', async () => {
   const q = setup([], (m) => ({ result: 'true', approx: false, messages: [] }));
   await q.casSame('1', '1', q.engineOpts());
-  await q.casNum('2', q.engineOpts());
-  await q.casBoolNum('1 < 2', q.engineOpts());
+  await q.casClose('2', '2');
+  await q.casBoolNum('1 < 2');
   assert.ok(q.sent.length >= 3, String(q.sent.length));
   assert.deepEqual(q.sent.filter((m) => m.preview !== true || m.store), []);
 });
