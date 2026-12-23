@@ -423,6 +423,10 @@ jobs:
       - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
         if: always() && !matrix.variant
         run: $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
+      # (2.2.1, NG-429: compared with mpmath; none may take 5 seconds)
+      - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
