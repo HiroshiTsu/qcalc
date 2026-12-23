@@ -37,6 +37,8 @@ const infinite = (n: Tree | undefined): boolean => !!n && within(n, (x) => x.k =
 const letters = (n: Tree): boolean => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinity|π|pi|e)$/.test(x.name)) || x.k === 'call');
 /** Is one of these called in it? */
 export const calls = (t: string, ...names: readonly string[]): readonly Call[] => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
+/** Is a value with its uncertainty in it: a ± b, or as it is written to the engine for 9 ± 1% (uncertainty(9, 1/100))? Its ± is what was asked, no digits lost (NG-509). */
+export const unsure = (t: string): boolean => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
   const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));

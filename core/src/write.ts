@@ -377,11 +377,12 @@ function write1(n: Tree, w: Where): string {
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
+    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : as(n.l, w) + '±' + as(n.r, w);
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     case 'list': return n.open ? n.x.map((x) => write1(x, w)).join(', ') : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
     case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? x.text : write1(x, w))).join(', ')).join('; ') + ']'; // ([10:30]: the row 10 to 30, D-138)
-    case 'to': return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + n.to;
+    // (expand is a word of the engine before the expression only)
+    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + n.to;
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);

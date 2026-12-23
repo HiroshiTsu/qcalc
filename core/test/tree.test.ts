@@ -2,6 +2,7 @@
 // are asked of the engine by tests/reading (READ=tree); here: what stands where, that nothing is lost, the time and the depth.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { unclearBars } from '../src/forms.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine, letters, type Said } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -46,7 +47,7 @@ test('TR7 a form that is not read is said, never guessed', () => {
 });
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
-    '2 0xF': 'digits: 2 0xF | 20xF | 2 × 0xF', '0xG': 'value: 0xG', '0x+1': '(0*x)+1', '0x²+3': '(0*(x^2))+3', '10%%': 'value: 10%%', '|[3, 4]|': 'bars: |[3, 4]| | abs([3, 4]) | norm([3, 4])', '(x+1)^2 to expand': 'target: expand',
+    '2 0xF': 'digits: 2 0xF | 20xF | 2 × 0xF', '0xG': 'value: 0xG', '0x+1': '(0*x)+1', '0x²+3': '(0*(x^2))+3', '10%%': 'value: 10%%', '|[3, 4]|': 'bars: |[3, 4]| | abs([3, 4]) | norm([3, 4])', 'x^2 to solve': 'target: solve',
     '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '(2026)-12-23', '2026 / 12 / 23': '(2026)/12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
   });
 });
@@ -241,4 +242,31 @@ test('NG-412 the argument of a function of texts is the text as it was typed; NG
     'atom Fe': 'atom(Fe)', '2 atom Fe + 1': '(2*atom(Fe))+1', 'planet mars': 'planet(mars)', 'atom(Fe, weight)': 'atom(Fe, weight)',
     '2hadamard([1 2])': '2*hadamard([1, 2])', '2 hadamard([1 2])': '2*hadamard([1, 2])', 'pi hadamard([1 2])': 'pi*hadamard([1, 2])', '2 hadamard (3)': 'hadamard(2, (3))', '[1 2] hadamard([3 4])': 'hadamard([1, 2], ([3, 4]))', '7 mod(5)': 'mod(7, (5))'
   });
+});
+test('TR40 factorize, factor and expand before an expression say what is done to it (NG-134)', () => {
+  all({ 'factor 360': '360 to factors', 'factorize 360': '360 to factors', 'Factorise x²−1': '((x^2)-1) to factors', 'factor (x²-1)': '((x^2)-1) to factors', 'factorize −360': '(-360) to factors', 'expand (x+1)²': 'expand ((x+1)^2)',
+    '(x+1)^2 to expand': 'expand ((x+1)^2)', 'expand (x+y)² where y = 2': 'expand ((x+y)^2) where y = 2', 'factorize 360 to hex': '360 to factors to hex', 'expand (x+1)² to hex': 'expand ((x+1)^2) to hex',
+    'factor(360)': 'factor(360)', 'factor(360) + 1': 'factor(360)+1', 'factor = 3': 'factor = 3' });
+  const n = parse('expand (x+1)²'); assert.equal(n.k === 'to' && n.x.a, 7);
+});
+test('TR41 ℜ and ℑ are functions, with a power after their brackets as any (NG-135)', () => {
+  all({ 'ℜ(1+2i)^2': 're(1+(2*i))^2', 'ℑ(3+2i)²': 'im(3+(2*i))^2', '2ℜ(z)': '2*re(z)', 'ℑ(1+2i)!': 'im(1+(2*i))!', 'ℑ(1+2i) + 1': 'im(1+(2*i))+1' });
+});
+test('TR42 bars that pair in two ways of another value, a plain number between them: said (NG-136)', () => {
+  for (const t of ['2|-3|4|-5|', '|-3|4|-5|', '|-2|-3|-4|']) { const n = parse(t); assert.equal(n.k === 'refused' && n.why, 'unread', t); assert.equal(unclearBars(t)?.typed, t); }
+  all({ '|2|x|-1|': 'abs((2*abs(x))-1)', '|3|x|-4|': 'abs((3*abs(x))-4)', '2|-3|4': '2*abs(-3)*4', '|x|+2|y|': 'abs(x)+(2*abs(y))', '3|-4|+5|-6|': '(3*abs(-4))+(5*abs(-6))' });
+});
+test('TR43 signs as a page or a keyboard has them (NG-137)', () => {
+  all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': 'cis(30*deg)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
+  assert.equal(parse('"a “b” c"').k, 'text'); // (within a text they stay)
+});
+test('TR32 ¬ of ¬5 turns the bits back, ℑ( … ) typed is im, and |−3|4|−5| is read in two ways (NG-221 to NG-223)', () => {
+  all({ '¬(¬5)': '~((~(5)))', '¬¬5': '~(~(5))', '¬(¬(1 > 2))': '!((!((1 > 2))))', 'ℑ((−1)^(1/5))^2': 'im((-1)^(1/5))^2', '2ℜ(3 + 4i)': '2*re(3+(4*i))', '|x|+2|−3|': 'abs(x)+(2*abs(-3))', '|x−1|−2|y|': 'abs(x-1)-(2*abs(y))', '|2 |−3|−4|': 'abs((2*abs(-3))-4)' });
+  all({ '|2|x|−1|': 'abs((2*abs(x))-1)' });
+  for (const t of ['2|−3|4|−5|', '|−3|4|−5|', '|x|y|−1|']) assert.equal(parse(t).k, 'refused', t);
+});
+test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
+  assert.equal(forEngine(parse('log3(9)') as never), forEngine(parse('log₃(9)') as never));
+  assert.equal(forEngine(parse('2 log7(x + 1)²') as never), forEngine(parse('2 log₇(x + 1)²') as never));
+  all({ 'log2(8)': 'log2(8)', 'log10(100)': 'log10(100)', 'log23': 'log(23)', 'ln2(3)': 'ln(2*(3))' });
 });

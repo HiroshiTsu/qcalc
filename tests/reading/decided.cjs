@@ -47,7 +47,10 @@ const ROWS = [
   // a power after x, e, i or π and a name (BG-1), and one written with a space
   ['xln²(5)', x * log(5) ** 2, 'BG-1'], ['πln²(5)', PI * log(5) ** 2, 'BG-1'], ['e^xln²(5)', exp(x) * log(5) ** 2, 'BG-1'], ['xlog^2(5)', x * log(5) ** 2, 'BG-1'], ['sin^ 2 (3)', sin(3) ** 2, 'D-120'],
   // every sign of the ledger (core/src/symbols.ts, SYMBOLS) that QCalc computes, in an expression (tests/refactor/reading-cover-221.cjs: a new one must have a row here)
-  ['2+3-1−1', 3, 'ledger'], ['2×3*2', 12, 'ledger'], ['2·3⋅2', 12, 'ledger'], ['6÷4', 1.5, 'ledger'], ['2⁄4 + 1', 1.5, 'ledger'], ['2 ± 3', '2.0±3.0', 'ledger'], ['5‰', 0.005, 'ledger'], ['2²+2³', 12, 'ledger'], ['2⁰+2¹+2⁴+2⁵+2⁶+2⁷+2⁸+2⁹', 1011, 'ledger'], ['2⁻¹', 0.5, 'ledger'],
+  ['2+3-1−1', 3, 'ledger'], ['2×3*2', 12, 'ledger'], ['2·3⋅2', 12, 'ledger'], ['6÷4', 1.5, 'ledger'], ['2⁄4 + 1', 1.5, 'ledger'], ['2 ± 3', '2.0±3.0', 'ledger'],
+  // ± after a number is of that number, after anything else of all that stands side by side, on both sides (as the engine of 2.2.0); %, ‰, ‱ after it are parts of the value
+  ['9 m ± 1 cm', '9.000±0.010 m', 'NG-510'], ['2 m/s ± 0.1 m/s', '2.00±0.10 m/s', 'NG-510'], ['3 × 9 m ± 1 cm', '27.000±0.030 m', 'NG-510'], ['9 m^2 ± 1 m^2', '9.0±1.0 m²', 'NG-510'], ['2 pi ± 1', '6.3±1.0', 'NG-510'], ['3(4+5) ± 1', '27.0±1.0', 'NG-510'], ['9±1 m', '9.0±1.0 m', 'NG-510'], ['2*9±1', '18.0±2.0', 'NG-510'],
+  ['9±1%', '9.000±0.090', 'NG-509'], ['20 m ± 5%', '20.0±1.0 m', 'NG-509'], ['9±1‰', '9.0000±0.0090', 'NG-511'], ['9±1‱', '9.00000±0.00090', 'NG-511'], ['5‰', 0.005, 'ledger'], ['2²+2³', 12, 'ledger'], ['2⁰+2¹+2⁴+2⁵+2⁶+2⁷+2⁸+2⁹', 1011, 'ledger'], ['2⁻¹', 0.5, 'ledger'],
   ['5‼ + 1', 16, 'SL-2'], ['5!! + 1', 16, 'manual'], ['⌊2.7⌋ + 1', 3, 'ledger'], ['⌈2.1⌉ + 1', 4, 'ledger'], ['1.5E3', 1500, 'ledger'], ['1.5ᴇ3', 1500, 'SL-2'], ['2 = 3', 'false', 'ledger'], ['2 ≠ 3', 'true', 'ledger'], ['2 < 3', 'true', 'ledger'], ['2 > 3', 'false', 'ledger'], ['2 ≤ 3', 'true', 'ledger'], ['2 ≦ 3', 'true', 'ledger'], ['2 ≥ 3', 'false', 'ledger'], ['2 ≧ 3', 'false', 'ledger'],
   ['ℯ − 1', E - 1, 'ledger'], ['i²', -1, 'ledger'], ['ⅈ²', -1, 'ledger'], ['j²', SAID, 'ledger'], ['arctan 1', PI / 4, 'ledger'], ['ⅉ²', -1, 'SL-2'], ['∞ + 1', '+∞', 'ledger'], ['[1, 2] ∖ [2]', 1, 'ledger'], ['¬(1 > 2)', 1, 'ledger'], ['1 < 2 ∧ 2 < 3', 1, 'ledger'], ['1 > 2 ∨ 2 < 3', 1, 'ledger'], ['1 < 2 ⊻ 2 < 3', 0, 'ledger'], ['1 < 2 ⊕ 2 < 3', 0, 'ledger'],
   ['{1 + 2} × 3', 9, 'ledger'], ['Γ(5) + 1', 25, 'ledger'], ['cosec 1 + 1', 1 / sin(1) + 1, 'SL-1'], ['2cosec²(1)', 2 / sin(1) ** 2, 'SL-1'], ['cosech 1', 1 / sinh(1), 'SL-1'], ['sec 1', 1 / cos(1), 'ledger'], ['csc 1', 1 / sin(1), 'ledger'], ['cot 1', 1 / tan(1), 'ledger'], ['asin 0.5 + acos 0.5 + atan 1', 0.75 * PI, 'ledger'], ['arccos 0.5', PI / 3, 'ledger'], ['cosh 1 − sinh 1', exp(-1), 'ledger'], ['tanh 1', Math.tanh(1), 'ledger'], ['asinh 2', asinh(2), 'ledger'],
@@ -80,7 +83,7 @@ const ROWS = [
   ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'] // (a space parts the elements, as in [5 10])
   ,
   // ((the reviewer, 12-23 04:04) kept by the tree)
-  ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x + 1', 1, 'NG-48'], ['3x² + 0x + 1', 3 * x * x + 1, 'NG-48'], ['0x² + 3', 3, 'NG-48'], ['2026 - 12 - 23', 1991, 'NG-47, drawn as NG-26'], ['2020−10−10', 2000, 'NG-47, drawn as NG-26'], ['90°²', '2.4674011002723396547 sr', 'the owner 12-23'], ['1e+1!', 3628800, 'NG-52'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to expand', null, 'NG-40'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
+  ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x + 1', 1, 'NG-48'], ['3x² + 0x + 1', 3 * x * x + 1, 'NG-48'], ['0x² + 3', 3, 'NG-48'], ['2026 - 12 - 23', 1991, 'NG-47, drawn as NG-26'], ['2020−10−10', 2000, 'NG-47, drawn as NG-26'], ['90°²', '2.4674011002723396547 sr', 'the owner 12-23'], ['1e+1!', 3628800, 'NG-52'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to solve', null, 'NG-40'], ['(x+1)^2 to expand', (x + 1) * (x + 1), 'NG-134'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
   ['||−3||-3|| +3', 12, 'NG-46'], ['2 ||-3| |4|| - 1', 23, 'NG-46'], ['||-3||4|| - 1', 11, 'NG-46'],
   ['2﹢3', 5, 'S1'], ['3inf', '+∞', 'S1']
   // (the owner, 12-23 05:35, D-137; those with S3 are still drawn the way before)
@@ -151,6 +154,9 @@ const ROWS = [
   , ['hex(1F)', 31, 'NG-205'], ['hex(1F 2)', 498, 'NG-413'], ['bin(1010 1100)', 172, 'NG-413'], ['hex(20%)', 0.32, 'NG-412'], ['len(2x)', 2, 'NG-412'], ['len(1+2i)', 4, 'NG-412'], ['len(x²)', 2, 'NG-412'], ['len(π)', 1, 'NG-412'], ['len(12 34)', 5, 'NG-412'], ['2 hadamard([1 2 3])', 12, 'NG-415'], ['hex 1F + 1', 32, 'NG-205'], ['100 + 2x% where x = 5', 110, 'NG-211'], ['100 − 2(3)%', 94, 'NG-211'], ['2 kx where x = 3', 6000, 'NG-207'], ['0x.8 + 1', 1.5, 'NG-209']
   , ['6 plus 2', 8, 'NG-216'], ['6 minus 2 per 4', 5.5, 'NG-216'], ['6 times 2', 12, 'NG-216'], ['sum(k, k, 1, 10) = 55', 'true', 'NG-215']
   , ['((x+1) where x = 2) × 3', 9, 'NG-500'], ['(x+1 where x = 2) − 0', 3, 'NG-500'], ['3(x where x = 2)', 6, 'NG-500'], ['sin(x where x = 2)', 0.90929742682568169540, 'NG-500'], ['(diff(x², x) where x = 3) + 1', 7, 'NG-500'], ['3 sec', null, 'NG-125']
+  , ['d/dx x² where x = 3', 6, 'NG-133'], ['d/dx 3x² where x = 3', 18, 'NG-133'], ['2 d/dx x² where x = 3', 12, 'NG-133'], ['1 + d/dx x² where x = 3', 7, 'NG-133'], ['d/dx x²·x where x = 3', 27, 'NG-133'], ['d/dx x²/2 where x = 3', 3, 'NG-133'], ['d/dx (x+1)² where x = 3', 8, 'NG-133'], ['d/dx(x²) x where x = 3', 18, 'NG-133'], ['d²/dx² x³ where x = 3', 18, 'NG-133'], ['d^2/dx^2 x³ where x = 3', 18, 'NG-133'], ['∂/∂x x² where x = 3', 6, 'NG-133'], ['d/dx −x² where x = 3', -6, 'NG-133'], ['d/dx x² (x+1) where x = 3', 33, 'NG-133'], ['d/dx x² + 1', null, 'NG-133'], ['d/dy y³ where y = 2', 12, 'NG-133'], ['d/dx sin x where x = 0', 1, 'NG-133']
+  , ['¬(¬5)', 5, 'NG-221'], ['ℑ((−1)^(1/5))^2', 0.34549150281252628795, 'NG-222'], ['2|−3|4|−5|', null, 'NG-223']
+  , ['log3(9)', 2, 'NG-224'], ['log5(25) + 1', 3, 'NG-224'], ['log16(4)', 0.5, 'NG-224'], ['log7(49)²', 4, 'NG-224']
   , ['7××3', null, 'NG-84']
   , ['7 × × 3', null, 'NG-84']
   , ['1÷÷4', null, 'NG-84']
@@ -223,6 +229,7 @@ const ROWS = [
   , ['2nCr(5, 2)', 20, 'S2']
   , ['-nCr(20, 2)', -190, 'S2']
   , ['5|3', 7, 'S2']
+  , ['ℜ(1+2i)^2', 1, 'NG-135'], ['ℑ(3+2i)²', 4, 'NG-135'], ['2ℜ(3+2i)', 6, 'NG-135'], ['ℑ(1+2i)!', 2, 'NG-135'], ['5•2+1', 11, 'NG-137'], ['len(“abc”)', 3, 'NG-137'], ['2|-3|4|-5|', null, 'NG-136'], ['|-3|4|-5|', null, 'NG-136'], ['|2|-3|+1|', 7, 'NG-136']
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then

@@ -42,8 +42,8 @@ const DEFAULT = (label, i) => {
       if (need === 1 && v && !/ |\+/.test(v) && !F.CALL_NAMES.concat(F.INFIX_NAMES).includes(n) && !(v === '-3' && !(syntax[n] || '').replace(/^[^(]*\(/, '').match(/^[^[)]/)) && !(n === 'arcsec' && v === '-3')) for (const [t, u] of BARE) L.push([t.replace('@', n).replace('#', () => v), u.replace('@', () => full([v]))]);
     }
   }
-  // (no object is called 1+2i; the page works out gcd and lcm with a 0, which the engine of 2.2.1 refuses; 3 m sinc(3 m): the m is cut in the one that has all the brackets; 2sec -3 is asked: 2 s or 2 sec)
-  const known = (t) => /(?:atom|planet).*1\+2i|(?:gcd|gcf|hcf|lcm)\((?:0|.* 0)[,)]|^3 m sinc\(3 m\)$|^date\(5, 1, 1, 1\+2i|^2sec -3$/i.test(t);
+  // (no object is called 1+2i; the page works out gcd and lcm with a 0, which the engine of 2.2.1 refuses; 3 m sinc(3 m): the m is cut in the one that has all the brackets; 2sec -3 is asked: 2 s or 2 sec; factor before an expression without brackets is done to all of it, TR40)
+  const known = (t) => /(?:atom|planet).*1\+2i|(?:gcd|gcf|hcf|lcm)\((?:0|.* 0)[,)]|^3 m sinc\(3 m\)$|^date\(5, 1, 1, 1\+2i|^2sec -3$|^\d?(?:factor|factorize|expand)(?:²|\^2)? /i.test(t);
   const same = (t) => String(t).replace(/[\s  ·]/g, ''), opts = { ...OPTS, angle: argv.includes('--deg') ? 'deg' : 'rad' }, count = { functions: names.length, expressions: 0, same: 0, late: 0, wrong: 0 }, bad = [];
   for (let i = SEED % EVERY; i < L.length; i += EVERY) {
     const [typed, want] = L[i]; if (known(typed)) continue;

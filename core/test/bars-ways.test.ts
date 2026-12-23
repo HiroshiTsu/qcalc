@@ -1,7 +1,7 @@
 // NG-9, NG-10 (2.2.1, fix/bars-nested-221): barsOf beside another reading of the same bars, which knows nothing of it: each bar is made to open or to close in
 // every way (2 to the power of their number), each way is worked out by the small reader below, which takes it or not, and the values are compared.
 //   BW1  one value whatever the way: the pairs of barsOf give it
-//   BW2  more than one: refused (unclear), or the way with fewer bars that open right after a value and before a sign (a + counts twice) than all the ways of another value (|x|+2|y|)
+//   BW2  more than one: refused (unclear; 2|-3|4|-5| too, NG-136), or the way with fewer bars that open right after a value and before a sign (a + counts twice) than all the ways of another value (|x|+2|y|)
 // ("!", √ and ln are other functions here, so that each has a value for every number: which operand they take is asked, not their value)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,7 +70,7 @@ test('BW1 BW2 the bars of texts made at random, beside every way they can pair',
     assert.ok(ways.size, t);
     const b = barsOf(t);
     if (b.unclear && /[\dx)!]\|\|.*\|\|[\dx(√l]/.test(t)) continue; // (2||x||3: "or" too, BR9)
-    if (b.unclear) { refused++; least.sort((p, q) => p - q); assert.equal(least[0], least[1], t + ' refused, but one way is better'); if (ways.size === 1) same++; continue; }
+    if (b.unclear) { refused++; least.sort((p, q) => p - q); assert.ok(least[1] - least[0] <= 1, t + ' refused, but one way is better'); if (ways.size === 1) same++; continue; } // (one more before a −: |−3|4|−5|, NG-136, NG-223)
     const u = Array.from(t); for (const p of b.pairs) { u[p.a] = '⟦'; u[p.b] = '⟧'; if (p.norm) { u[p.a + 1] = '⟦'; u[p.b - 1] = '⟧'; } }
     const got = worth(u.join(''));
     assert.ok(got !== null && ways.has(got), t + ' read ' + u.join(''));
