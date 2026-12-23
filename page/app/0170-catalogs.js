@@ -21,10 +21,14 @@
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
+      // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
+      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) : undefined, en = it.title;
+      if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
-      it._own = localName(kind, it); // ((2.3.0) found by the name shown)
-      it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja, it._own].join(' ').toLowerCase();
+      if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
+      it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
+      it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
@@ -78,7 +82,7 @@
     'Physical Constants': '物理定数', 'Special Numbers': '特別な数', 'Traditional Numbers': '昔からの数え方'
   };
   // the categories in the other languages (categories in i18n-es.js …): shown in the lists and found by the search
-  const CATEGORIES = I18N.categories || {};
+  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {};
   // a category of the engine in the language of the user interface (English when there is no name for it)
   const catName = (c) => (JA ? own(CATEGORY_JA, c) : own(CATEGORIES, c)) || c;
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:
@@ -286,7 +290,7 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
-    const own1 = it._own || '', en = it.title || it.name;
+    const own1 = it._own || '', en = it._en || it.title || it.name;
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
       // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none);
       // the name in the user's language in his

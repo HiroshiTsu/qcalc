@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.nt = Q._.nt || {};
   const S = (x, d) => showN(x, d || 6);
   const MAXBITS = 4096;
@@ -253,7 +253,7 @@
       } },
     { k: 'gcd', label: T('t.euclid-s-algorithm.f10e70', 'Euclid’s algorithm', 'ユークリッドの互除法'),
       fields: [['a', 'a', '252', {}], ['b', 'b', '198', {}]],
-      ex: [['252, 198', { a: '252', b: '198' }], [T('t.inverse-23-mod-4500.420615', 'Inverse 23 mod 4500', '23 の逆元 mod 4500'), { a: '23', b: '4500' }], [T('t.large.738fd1', 'Large', '大きな数'), { a: '2^89 - 1', b: '2^61 - 1' }], [T('t.coprime.6c8795', 'Coprime', '互いに素'), { a: '1001', b: '360' }]],
+      ex: [['252, 198', { a: '252', b: '198' }], [T('t.inverse-23-mod-4500.420615', 'Inverse 23 mod 4500', '23 の逆元 mod 4500'), { a: '23', b: '4500' }], [TC('number', 't.large.738fd1', 'Large', '大きな数'), { a: '2^89 - 1', b: '2^61 - 1' }], [T('t.coprime.6c8795', 'Coprime', '互いに素'), { a: '1001', b: '360' }]],
       hint: T('t.a-q-b-r-then-a-b-b-r-until-r.0c2306', 'a = q·b + r, then (a, b) → (b, r) until r = 0; the last b is gcd(a, b). The extended algorithm keeps s and t with s·a + t·b = the remainder (Bézout): when gcd = 1, s is the inverse of a mod b. lcm = a·b ÷ gcd.', 'a = q・b + r とし、(a, b) → (b, r) を r = 0 まで繰り返すと、最後の b が gcd(a, b)。拡張互除法は s・a + t・b = 余り となる s と t も求めます（ベズーの等式）。gcd = 1 なら s が a の mod b での逆元。lcm = a・b ÷ gcd。'),
       input: (v) => 'gcd(' + v.a + ', ' + v.b + ')',
       compute: async (v, ctx) => {
@@ -356,7 +356,7 @@
       } },
     { k: 'pow', label: T('t.power-mod-n.eb01c1', 'Power mod n', 'べき乗の mod'),
       fields: [['a', T('t.base-a.29ceca', 'Base a', '底 a'), '2', {}], ['e', T('t.exponent-e.e7b1ce', 'Exponent e', '指数 e'), '1104', {}], ['n', T('t.modulus-n.cb694b', 'Modulus n', '法 n'), '1105', {}]],
-      ex: [['2^1104 mod 1105', { a: '2', e: '1104', n: '1105' }], ['3^200 mod 1000', { a: '3', e: '200', n: '1000' }], [T('t.large.738fd1', 'Large', '大きな数'), { a: '2', e: '2^127 - 2', n: '2^127 - 1' }]],
+      ex: [['2^1104 mod 1105', { a: '2', e: '1104', n: '1105' }], ['3^200 mod 1000', { a: '3', e: '200', n: '1000' }], [TC('number', 't.large.738fd1', 'Large', '大きな数'), { a: '2', e: '2^127 - 2', n: '2^127 - 1' }]],
       hint: T('t.write-e-in-binary-from-the.f37b84', 'Write e in binary; from the left: square the result, and multiply by a where the bit is 1 (each step mod n). About 2 × (bits of e) multiplications instead of e. Fermat: when n is prime and does not divide a, aⁿ⁻¹ ≡ 1 (mod n) — 1105 = 5 × 13 × 17 passes this for every a coprime with it though composite (a Carmichael number).', 'e を 2 進数で書き、左から順に、結果を 2 乗し、ビットが 1 なら a を掛けます（毎回 mod n）。掛け算は e 回ではなく約 2 ×（e のビット数）回。フェルマーの小定理：n が素数で a を割り切らなければ aⁿ⁻¹ ≡ 1 (mod n)。1105 = 5 × 13 × 17 は合成数なのに、1105 と互いに素なすべての a で成り立ちます（カーマイケル数）。'),
       input: (v) => v.a + '^' + v.e + ' mod ' + v.n,
       compute: async (v, ctx) => {

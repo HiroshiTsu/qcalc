@@ -175,7 +175,8 @@ async function walk(browser, seed, plan) {
   const how = new Map(); // (of a line: the settings it was made with, as the page has them after the step that made it)
   const noted = async () => { const [l, s] = await p.evaluate(() => [window.__rw.hist().map((x) => x.n), window.__rw.how()]); for (const n of l) if (!how.has(n)) how.set(n, s); };
   const last = () => p.evaluate(() => { const h = window.__rw.hist(); return h[h.length - 1] || null; });
-  const equals = async () => { await p.evaluate(() => { const k = document.querySelector('#grid .key.eq') || window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); }; // (not the sign = of the relations)
+  const equals = async () => { if (await p.evaluate(() => { const no = !document.querySelector('#grid .key.eq') && !window.__rw.key('^ENTER$'), t = document.querySelector('[role=tab]'); if (no && t) t.click(); return no; })) await sleep(120); await p.evaluate(() => { // (the pages of the signs have no key =)
+     const k = document.querySelector('#grid .key.eq') || window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); }; // (not the sign = of the relations)
   const typed = async (x) => { await p.evaluate((x) => window.__rw.type(document.getElementById('expr'), x), x); };
   const local = (e) => (comma() ? e.replace(/(\d)\.(?=\d)/g, '$1,') : e.replace(/;/g, ','));
   const valueOf = async (n) => { await typed('#' + n + ' '); await settle(); await sleep(250); const t = await p.evaluate(() => document.getElementById('preview').innerText); await typed(''); return t; };
@@ -225,7 +226,7 @@ async function walk(browser, seed, plan) {
       if (await p.evaluate(() => { const b = document.querySelector('#sheet.open button'); if (b) b.click(); return !!b; })) { await settle(); await sleep(900); await settle(); } // (the lines below use it: worked out again too)
       const h2 = await p.evaluate(() => window.__rw.hist()), m = h2.find((x) => x.n === l.n), d2 = d && d.expr === '#' + l.n + '*2+1' ? h2.find((x) => x.n === d.n) : null; edits++;
       if (h2.length !== h1.length || !m) return fault('edit', { line: '#' + l.n, lines: [h1.length, h2.length], said: await p.evaluate(() => document.getElementById('msg').textContent) });
-      const isIt = (x, w) => { if (x.base !== 10) return true; const g = raw(x.result).pop(); return g && Math.abs(g.n - w) <= Math.max(g.unit, 1e-9) * 0.51 + 1e-9; };
+      const isIt = (x, w) => { if (x.base !== 10) return true; const f = /^(-?\d+)\/(\d+)$/.exec(String(x.result).split(' ≈ ')[0]); if (f) return Math.abs(f[1] / f[2] - w) < 1e-9; const g = raw(x.result).pop(); return g && Math.abs(g.n - w) <= Math.max(g.unit, 1e-9) * 0.51 + 1e-9; };
       if (!isIt(m, v)) await fault('edit', { line: '#' + l.n, edited: local(e), result: m.result, want: v, S0 });
       if (d2 && !isIt(d2, v * 2 + 1)) await fault('edit', { uses: '#' + l.n + '*2+1', result: d2.result, want: v * 2 + 1, was: d.result });
       const uses = new Set([l.n]); for (let k = 0; k < 9; k++) for (const x of h2) if (Array.from(String(x.expr).matchAll(/#(\d+)/g)).some((q) => uses.has(Number(q[1])))) uses.add(x.n);
