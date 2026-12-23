@@ -2688,6 +2688,60 @@ class Reader {
   }
   return this.put({ k: 'call', name: 'diff', args: [(f.k === 'group' ? f.x : f), ...by], bare: false }, x.a);
  }
+ outOfBrackets() {
+  const t = this.t, own = new Set(this.ofSign.values());
+  let d = 0, at = -1, end = -1, commas = 0;
+  for (let i = this.p; i < t.length; i++) {
+   const v = t[i].k === 'op' ? t[i].v : '';
+   if ('([{'.includes(v || ' '))
+    d++;
+   else if (')]}'.includes(v || ' ')) {
+    if (--d === 0) {
+     end = i;
+     break;
+    }
+   }
+   else if (d === 1 && (v === ',' || v === ';'))
+    commas++;
+   else if (d === 1 && !commas && at < 0 && t[i].k === 'name' && !t[i].unk && /^d\p{L}$/u.test(t[i].v) && !own.has(i))
+    at = i;
+  }
+  if (at < 0 || end < 0 || (commas !== 0 && commas !== 2))
+   return false;
+  const dx = t[at], alone = at === this.p + 1, back = commas ? [{ ...dx, k: 'op', v: ',' }, { ...dx, k: 'name', v: dx.v.slice(1) }] : [];
+  const x = t.slice(this.p, end), rest = [...x.slice(0, at - this.p), ...(alone ? [{ ...dx, k: 'num', v: '1' }] : []), ...x.slice(at - this.p + 1), ...back, t[end], ...(commas ? [] : [dx])];
+  this.t = [...t.slice(0, this.p), ...rest, ...t.slice(end + 1)];
+  return true;
+ }
+ limits() {
+  const x = this.peek(), y = this.peek(1), num = (q, text) => ({ k: 'num', text, a: q.a, b: q.b });
+  if (!x || !y)
+   return null;
+  if (x.k === 'op' && /^[₀-₉]+$/.test(x.v) && y.k === 'sup') {
+   this.p += 2;
+   return [num(x, subDigits(x.v)), supOf(y)];
+  }
+  if (x.k !== 'name' || x.v[0] !== '_')
+   return null;
+  const was = this.p, no = () => { this.p = was; return null; }, one = () => { const n = this.primary(35, false, false); return n.k === 'group' ? n.x : n; };
+  let low;
+  this.p++;
+  if (x.v.length > 1) {
+   const w = x.v.slice(1);
+   if (/^\d+$/.test(w))
+    low = num(x, w);
+   else if (/^\p{L}+$/u.test(w))
+    low = { k: 'name', name: w, as: nameAs(w), a: x.a + 1, b: x.b };
+   else
+    return no();
+  }
+  else
+   low = one();
+  if (!this.op('^'))
+   return no();
+  this.p++;
+  return [low, one()];
+ }
  called(x) {
   const v = x.v, base = x.base, from = this.p;
   if (base !== undefined && /^[CPH]$/.test(v)) {
@@ -2702,16 +2756,25 @@ class Reader {
    return this.derived(x, base);
   if (v === 'integrate' && !this.ofSign)
    this.ofSign = this.pairs();
+  if (v === 'integrate' && !this.ofSign.has(this.p - 1) && this.s.charAt(x.a) === '∫' && this.op('(') && this.outOfBrackets())
+   this.ofSign = this.pairs();
   const k = v === 'integrate' ? this.ofSign.get(this.p - 1) || 0 : 0;
   if (k) {
    const was = this.stop, w = this.t[k];
    this.stop = k;
+   const ends = this.s.charAt(x.a) === '∫' ? this.limits() : null;
    const f = this.p === k ? this.put({ k: 'num', text: '1' }, w.a) : this.expr(0);
    if (this.p !== k)
     this.wrong('∫');
    this.stop = was;
    this.p = k + 1;
-   return this.put({ k: 'call', name: v, args: [f, { k: 'name', name: w.v.slice(1), as: 'word', a: w.a + 1, b: w.b }], bare: false }, x.a);
+   let of = f;
+   while (this.op('/') || this.op('÷')) {
+    this.p++;
+    const from = of.a;
+    of = this.put(product(this.put({ k: 'group', x: of }, from), '/', this.expr(24), false, from), from);
+   }
+   return this.put({ k: 'call', name: v, args: [of, ...(ends || []), { k: 'name', name: w.v.slice(1), as: 'word', a: w.a + 1, b: w.b }], bare: false }, x.a);
   }
   const index = v === 'sqrt' && this.s.charAt(x.a) === '√' ? this.index() : null;
   let power = null, inverse = false;
@@ -5791,20 +5854,33 @@ const WORDS = ['mod', 'rem', 'div', 'cross', 'dot', 'hadamard'];
 const TO = new Set(['to', 'rightarrow', 'longrightarrow', 'mapsto']);
 const TEXT = new Set(['text', 'mathrm', 'mathit', 'textrm', 'mathbf', 'mathsf', 'operatorname', 'textit', 'mbox', 'mathnormal', 'mathup']);
 const TIME = /^\d+:\d{1,2}(?::\d{1,2})?(?:\.\d+)?$/;
+const GROUPED = /^\d{1,3}(?:\.\d{3})+$/;
+const ASKED = '\u2024';
 const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 };
 const QUOTED = /\\text\{“((?:[^”\\]|\\[\s\S])*)”\}/;
 const UNESCAPED = Object.freeze({ '\\backslash{}': '\\', '\\sim{}': '~', '\\hat{}': '^' });
-function tokens(s) {
- return s.split(QUOTED).flatMap((x, i) => (i % 2 ? [{ t: 'str', v: x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g, (c) => UNESCAPED[c] || c.slice(1)) }] : signs(x)));
+function recurring(t) {
+ const [, a, b, c] = /^(\d*)\.(\d*)\((\d+)\)$/.exec(t);
+ const p = BigInt(a + b + c) - BigInt(a + b || '0'), q = 10n ** BigInt(b.length) * (10n ** BigInt(c.length) - 1n);
+ let x = p, y = q;
+ while (y)
+  [x, y] = [y, x % y];
+ return [String(p / x), String(q / x)];
 }
-function signs(s) {
+function tokens(s, comma) {
+ return s.split(QUOTED).flatMap((x, i) => (i % 2 ? [{ t: 'str', v: x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g, (c) => UNESCAPED[c] || c.slice(1)) }] : signs(x, comma)));
+}
+function signs(s, comma) {
  const out = [];
+ if (!comma)
+  s = s.replace(/(?<![\d.}])\d{1,3}(?:(?:\{,\}\d{3}){2,}(?!\d|\{,\})|(?:\{,\}\d{3})+(?=\.\d))/g, (n) => n.replace(/\{,\}/g, ''));
+ s = s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g, (_m, a, b) => '\\mathrm{' + (a || b) + '}');
  for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
   if (m[1] !== undefined || m[2] !== undefined)
    out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
   else if (m[3] !== undefined) {
    if (m[4] === undefined || !m[3].includes('.'))
-    out.push({ t: 'num', v: m[3] + (m[4] === undefined ? '' : '.' + m[4]) });
+    out.push(m[4] === undefined ? { t: 'num', v: m[3] } : { t: 'num', v: m[3] + '.' + m[4], dec: true });
    else
     out.push({ t: 'num', v: m[3] }, { t: 'ch', v: ',' }, { t: 'num', v: m[4] });
   }
@@ -5812,6 +5888,31 @@ function signs(s) {
    throw new Error('a lone \\');
   else if (m[6] !== undefined)
    out.push({ t: 'ch', v: m[6] });
+ }
+ if (comma)
+  for (let i = 0; i < out.length; i++) {
+   if (out[i].t !== 'num' || out[i].dec)
+    continue;
+   let whole = out[i].v, n = i;
+   while (out[n + 1] && out[n + 1].t === 'num' && /^\.\d{3}$/.test(out[n + 1].v) && GROUPED.test(whole))
+    whole += out[++n].v;
+   const sign = out[n + 1], d = out[n + 2], dec = sign && sign.t === 'ch' && sign.v === ',' && d && d.t === 'num' && /^\d+$/.test(d.v) ? d.v : null, grouped = GROUPED.test(whole);
+   if (dec !== null && (grouped || /^\d+$/.test(whole)))
+    out.splice(i, n - i + 3, { t: 'num', v: whole.replace(/\./g, '') + '.' + dec, dec: true });
+   else if (grouped)
+    out.splice(i, n - i + 1, { t: 'num', v: n > i ? whole.replace(/\./g, '') : whole.replace('.', ASKED) });
+  }
+ for (let i = 1; i + 1 < out.length; i++) {
+  if (out[i].t !== 'cs' || out[i].v !== 'overline')
+   continue;
+  const braces = out[i + 1].v === '{', d = out[i + (braces ? 2 : 1)], l = out[i - 1];
+  if (!d || d.t !== 'num' || !/^\d+$/.test(d.v) || (braces && (!out[i + 3] || out[i + 3].v !== '}')))
+   continue;
+  const pointed = l.t === 'num' && l.v.includes('.'), from = pointed ? i - 1 : l.v === '}' && i > 3 && out[i - 2].v === ',' && out[i - 3].v === '{' ? i - 4 : l.v === '.' || (comma && l.v === ',') ? i - 2 : -1, a = out[from];
+  if (!a || a.t !== 'num' || !(pointed || /^\d+$/.test(a.v)))
+   continue;
+  out.splice(from, i - from + (braces ? 4 : 2), { t: 'num', v: a.v + (pointed ? '' : '.') + '(' + d.v + ')' });
+  i = from;
  }
  for (let i = 0; i < out.length; i++) {
   if (out[i].t !== 'num')
@@ -5852,8 +5953,8 @@ function signs(s) {
   }
  return out;
 }
-function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
- const T = tokens(latex);
+function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
+ const T = tokens(latex, comma);
  let p = 0, inBars = 0;
  const fail = (why) => { throw new Error(why); };
  const ch = (v, k = 0) => { const t = T[p + k]; return !!t && t.t === 'ch' && t.v === v; };
@@ -6016,8 +6117,58 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
  const dAt = (k) => (T[k] && T[k].t === 'cs' && (T[k].v === 'mathrm' || T[k].v === 'operatorname') && T[k + 1] && T[k + 1].v === '{' && T[k + 2] && T[k + 2].v === 'd' && T[k + 3] && T[k + 3].v === '}' ? 4
   : T[k] && ((T[k].t === 'ch' && T[k].v === 'd') || (T[k].t === 'cs' && T[k].v === 'differentialD')) ? 1 : 0);
  const letterAt = (k) => !!T[k] && ((T[k].t === 'cs' && /^(?:text|mathrm)$/.test(T[k].v) && !!T[k + 2] && T[k + 1].v === '{' && LETTER.test(T[k + 2].v) && !dAt(k)) || (T[k].t === 'ch' && LETTER.test(T[k].v)) || (T[k].t === 'cs' && (T[k].v === 'mathit' || (LETTER.test(LETTERS.get(T[k].v) || '') && T[k].v !== 'pi'))));
+ function overFraction() {
+  const close = (k) => { let d = 0; for (let i = k; i < T.length; i++) {
+   if (T[i].t === 'ch' && T[i].v === '{')
+    d++;
+   else if (T[i].t === 'ch' && T[i].v === '}' && --d === 0)
+    return i;
+  } return -1; };
+  let deep = 0, at = -1;
+  for (let k = p; k < T.length; k++) {
+   const { t, v } = T[k];
+   if (t === 'cs' && /^[dtc]?frac$/.test(v) && deep === 0 && T[k + 1] && T[k + 1].v === '{') {
+    if (at < 0)
+     at = k;
+    k = close(k + 1);
+    if (k < 0)
+     return;
+    if (T[k + 1] && T[k + 1].v === '{') {
+     k = close(k + 1);
+     if (k < 0)
+      return;
+    }
+    else
+     k++;
+    continue;
+   }
+   if ((t === 'ch' && '{(['.includes(v)) || (t === 'cs' && v === 'left'))
+    deep++;
+   else if ((t === 'ch' && '})]'.includes(v)) || (t === 'cs' && v === 'right')) {
+    if (--deep < 0)
+     break;
+   }
+   if (deep === 0 && ((dAt(k) && letterAt(k + dAt(k))) || (t === 'cs' && v === 'int')))
+    return;
+  }
+  if (at < 0)
+   return;
+  const end = close(at + 1);
+  let d = end - 1;
+  while (d > at + 1 && !(dAt(d) && letterAt(d + dAt(d))))
+   d--;
+  const n = d > at + 1 ? dAt(d) : 0, dx = n ? T.slice(d, end) : [];
+  if (!n || !(dx.length === n + 1 || (dx[n] && dx[n].t === 'cs' && dx.length === n + 1)))
+   return;
+  const stop = T[end + 1] && T[end + 1].v === '{' ? close(end + 1) : end + 1;
+  if (stop < 0 || stop >= T.length)
+   return;
+  const alone = T.slice(at + 2, d).every((q) => q.t === 'cs' && SPACE.has(q.v));
+  T.splice(at, stop - at + 1, ...T.slice(at, d), ...(alone ? [{ t: 'num', v: '1' }] : []), ...T.slice(end, stop + 1), ...dx);
+ }
  function integral() {
   const { sub, sup } = limits();
+  overFraction();
   let deep = 0, at = -1, inner = 0;
   for (let k = p; k < T.length && deep >= 0; k++) {
    const v = T[k].v, c = T[k].t;
@@ -6085,6 +6236,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return mk({ k: 'call', name: 'diff', args: order ? [f, v, order] : [f, v], bare: true });
   return call('diff', order ? [f, v, order] : [f, v]);
  }
+ const rate = () => { const a = p + 1, n = dAt(a), b = a + n + 1; return ch('{') && !!n && !!letterAt(a + n) && !!T[b] && T[b].v === '}' && !!T[b + 1] && T[b + 1].v === '{' && !!dAt(b + 2) && !!letterAt(b + 2 + dAt(b + 2)); };
  function valueAt(e, from) {
   if (!ch('_'))
    return group([e]);
@@ -6133,13 +6285,35 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   const x = sign ? side(false, false) || none() : compare(), y = x.k === 'group' ? x.x : x;
   return mk({ k: 'not', op: !sign || y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
  }
+ function choose() {
+  const was = p;
+  if (ch('{') && ch('}', 1))
+   p += 2;
+  if (ch('_') || ch('^')) {
+   p++;
+   const t = T[p], n = t && (ch('{') || t.t === 'num' || (t.t === 'ch' && LETTER.test(t.v))) ? box() : null, c = T[p], w = !n || !c ? '' : c.t === 'ch' ? T[p++].v : TEXT.has(c.v) && p++ >= 0 ? word().trim() : '';
+   if (n && /^[CP]$/.test(w) && ch('_')) {
+    p++;
+    return call(w === 'C' ? 'comb' : 'perm', [n, box()]);
+   }
+  }
+  p = was;
+  return null;
+ }
  function one() {
   const t = T[p++] || fail('something is missing at the end'), v = t.v;
   if (t.t === 'num')
-   return num(v);
+   return v.includes('(') ? group([prod(false, recurring(v).map((n, i) => ({ op: i ? '/' : '', v: num(n) })))]) : num(v);
   if (t.t === 'str')
    return mk({ k: 'text', text: '"' + v + '"' });
   if (t.t === 'ch') {
+   if (v === '_' || v === '^' || v === '{') {
+    p--;
+    const c = choose();
+    if (c)
+     return c;
+    p++;
+   }
    if (v === '{') {
     p--;
     return box();
@@ -6187,6 +6361,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return l.length > 1 ? mk({ k: 'matrix', rows: [l] }) : group(l);
    }
    spaces();
+   const plain = cs('begin') && T.slice(p + 2, p + 8).map((q) => q.v).join('') === 'matrix' && ch('}', 8);
    const e = cs('right') ? none() : whole();
    if (!cs('right'))
     fail('a \\left is not closed');
@@ -6195,7 +6370,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return valueAt(e, from);
    if (b === 'Vert' || b === 'lVert' || (o.t === 'cs' && b === '|'))
     return call('norm', [e]);
-   return b === '|' || b === 'vert' || b === 'lvert' ? call('abs', [e]) : b === 'lfloor' ? call('floor', [e]) : b === 'lceil' ? call('ceil', [e]) : group([e]);
+   return b === '|' || b === 'vert' || b === 'lvert' ? call(plain && e.k === 'matrix' ? 'det' : 'abs', [e]) : b === 'lfloor' ? call('floor', [e]) : b === 'lceil' ? call('ceil', [e]) : group([e]);
   }
   if (v === 'vert' || v === 'lvert' || v === 'lfloor' || v === 'lceil') {
    const e = whole(), c = T[p] ? T[p].v : '';
@@ -6208,6 +6383,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    const d = derivative();
    if (d)
     return d;
+   if (rate())
+    fail('a derivative without its function');
    const l = box();
    return prod(false, [{ op: '', v: l }, { op: '/', v: box() }]);
   }
@@ -6221,6 +6398,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    const e = box();
    return n === null ? call('sqrt', [e]) : n.k === 'num' && n.text === '3' ? call('cbrt', [e]) : call('root', [e, n]);
   }
+  if (/^[dt]?binom$/.test(v))
+   return call('comb', [box(), box()]);
   if (v === 'neg' || v === 'lnot')
    return not(true);
   if (v === 'int' || v === 'intop')
@@ -6366,6 +6545,11 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return false;
   if (t.t === 'num' || t.t === 'str')
    return true;
+  if (t.t === 'ch' && t.v === '_') {
+   const was = p, yes = choose() !== null;
+   p = was;
+   return yes;
+  }
   if (t.t === 'ch')
    return '{([□∞¬'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
   return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|circ|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
@@ -6584,6 +6768,18 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   return mk({ k: 'to', x: l, to: u.k === 'name' ? u.name : u.k === 'hole' && u.open ? '\uE000' : typedText(u) });
  }
  spaces();
+ const at = T.findIndex((t, k) => t.t === 'ch' && t.v === ':' && !!T[k + 1] && T[k + 1].v === '=');
+ if (at > 0) {
+  const head = T.slice(p, at).filter((t) => !(t.t === 'cs' && (SPACE.has(t.v) || TEXT.has(t.v) || t.v === 'left' || t.v === 'right')) && !/^[{}]$/.test(t.v)).map((t) => (t.t === 'cs' ? LETTERS.get(t.v) || '\\' + t.v : t.v)).join('');
+  if (/^[\p{L}_][\p{L}\p{N}_]*(?:\([^()]*\))?$/u.test(head)) {
+   p = at + 2;
+   spaces();
+   const x = whole();
+   if (p < T.length)
+    fail('left over: ' + T[p].v);
+   return mk({ k: 'define', head: head + ' :=', x: angles(x) });
+  }
+ }
  let e = whole();
  while (ch(')')) {
   T.unshift({ t: 'ch', v: '(' });
@@ -6603,7 +6799,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   fail('left over: ' + T.slice(p).map((t) => t.v).join(''));
  return angles(e);
 }
-return Object.freeze({ readTeX });
+return Object.freeze({ ASKED, readTeX });
 })();
 // ---- core/src/undo.ts
 core.undo = (function () {

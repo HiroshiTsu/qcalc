@@ -81,3 +81,17 @@ test('SP7 ± is weaker than a power and is of all of it; 1.5×10^3 is one number
     assert.equal(shape(read(typedText(read(t)))), shape(read(t)), t);
   }
 });
+const loose = (s: string): string => s.replace(/[()]/g, ''), T = String.raw;
+test('SP7 ∫ and its dx, wherever a page has it: in brackets, over a line, with limits below and above (NG-529, NG-530)', () => {
+  for (const [t, want] of [['∫(x dx)', 'integrate(x)'], ['2∫(x² dx)+1', '(2*integrate(x^2))+1'], ['∫(t² dt, 0, 1)', T`integrate(\t^2,0,1,\t)`], ['∫(dx/x)', 'integrate(1/x)'], ['∫dx/x', 'integrate(1/x)'], ['∫ x dx/(1+x²)', 'integrate(x/(1+(x^2)))'], ['∫ x dx/2+1', 'integrate(x/2)+1'],
+    ['∫_0^1 x dx', 'integrate(x,0,1,x)'], ['∫₀¹ x dx × 2', 'integrate(x,0,1,x)*2'], ['∫_{0}^{2π} sin(x) dx', 'integrate(sin(x),0,2*pi,x)'], ['∫_-1^1 x dx', 'integrate(x,-1,1,x)'], ['∫₁² dt/t', T`integrate(1/\t,1,2,\t)`], ['∫₀¹∫₀¹ x y dx dy', 'integrate(integrate(x*y,0,1,x),0,1,y)'],
+    ['∫(x+1)(x-1)dx', 'integrate((x+1)*(x-1))'], ['∫(∫ x dx) dy', 'integrate(integrate(x),undefined,undefined,y)'], ['∫(2x, x)', 'integrate(2*x)']] as const) assert.equal(loose(sent(read(t))), loose(want), t);
+  for (const [tex, want] of [[T`\int\frac{dx}{x}`, 'integrate(1/x)'], [T`\int_0^1\frac{x\,dx}{2}+1`, '(integrate(x/2,0,1,x))+1'], [T`\int\frac{1}{x}dx`, 'integrate(1/x)'], [T`\int_1^2\frac{\mathrm{d}t}{t}`, T`integrate(1/\t,1,2,\t)`]] as const) assert.equal(loose(sent(readTeX(tex))), loose(want), tex);
+  assert.throws(() => readTeX(T`\frac{dy}{dx}`)); // (it was y/x, NG-535)
+});
+test('SP8 the textbook input: a binomial, digits that come again, groups as they are printed, the comma of a keyboard, mod as a word, a definition (NG-527, NG-528, NG-531 to NG-534)', () => {
+  const all = (rows: readonly (readonly [string, string])[], comma: boolean): void => { for (const [tex, want] of rows) assert.equal(loose(sent(readTeX(tex, undefined, comma))), loose(want), tex); };
+  all([[T`\binom{5}{2}`, 'comb(5,2)'], [T`{}_5C_2+1`, 'comb(5,2)+1'], [T`2\times{}_{5}\mathrm{P}_{2}`, '2*perm(5,2)'], [T`0.\overline{3}`, '1/3'], [T`1.1\overline{6}`, '7/6'], [T`2\times0.\overline3`, '2*1/3'], [T`1{,}234.5`, '1234.5'], [T`1{,}234{,}567`, '1234567'], [T`1{,}5`, '1.5'],
+    [T`\left|\begin{matrix}1&2\\3&4\end{matrix}\right|`, 'det([1,2;3,4])'], [T`7\operatorname{mod}3`, 'mod(7,3)'], [T`7\mathbin{\mathrm{mod}}3`, 'mod(7,3)'], [T`\operatorname{mod}\left(7,3\right)`, 'mod(7,3)'], [T`a:=5`, 'a:=5']], false);
+  all([['1.234,5', '1234.5'], ['1.234.567,8', '1234567.8'], ['1.234.567', '1234567'], ['1,5+2', '1.5+2'], [T`1.234{,}5^2`, '1234.5^2'], [T`\max\left(1,5;2\right)`, 'max(1.5,2)'], [T`0{,}1\overline{6}`, '1/6'], [T`0,\overline{3}`, '1/3'], [T`1{,}234`, '1.234'], ['1.234', '1\u2024234']], true);
+});
