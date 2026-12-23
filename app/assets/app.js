@@ -539,8 +539,8 @@
   };
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
-  Bridge.readTeX = (latex, comma) => { // (comma: the decimal sign is a comma)
-    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), !!comma));
+  Bridge.readTeX = (latex) => {
+    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), commaMode));
     if (t.includes('□')) throw new Error('a box is still empty');
     return t;
   };
@@ -1107,6 +1107,8 @@
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
     if (sent) return barsProblem(raw) || treeProblem(raw, true);
+    const tex = dollarTeX(raw); // ($\frac{1}{2}$: as the expression that it is, NG-337)
+    if (tex) return barsProblem(tex) || treeProblem(tex, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -2850,7 +2852,7 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = Bridge.readTeX(latex, commaMode); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
     const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v;
@@ -3236,9 +3238,11 @@
     again();
   })();
   // Japanese keyboards produce full-width characters (１＋２, ｘ, （）), 円 or ￥ for yen, and
-  // "ー" for minus. Each replacement is one character for one, so the caret position stays valid.
+  // "ー" for minus. Each replacement is one character for one, but for the letters of the notation (𝑥).
   // "ー" is only replaced next to numbers, so names such as コーヒー stay as they are.
   function normalizeJa(s) {
+    // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
+    if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
     return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
@@ -3255,18 +3259,28 @@
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
   function normalizeExpr(s, name) {
+    const tex = name ? '' : dollarTeX(s);
+    if (tex) return tex;
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
   }
+  // ((2.2.1, NG-337) a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ (and "where r = 2" after it): 1/2+1/3. The engine reads what is between two $ as
+  // LaTeX when there is a \word in it ($2+3$ is money), and so did 2.2.0; the tree does not read a \word (NG-328). '' for anything else
+  function dollarTeX(s) {
+    const m = String(s).length < 5000 ? /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(s) : null;
+    if (!m || !/\\[A-Za-z%({[|$]/.test(m[2])) return '';
+    if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
+    try { return Bridge.readTeX(m[2].trim()) + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : ''); } catch (e) { return ''; }
+  }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
     if (n === v) return;
     const a = exprEl.selectionStart, b = exprEl.selectionEnd;
     exprEl.value = n;
-    exprEl.setSelectionRange(a, b);
+    exprEl.setSelectionRange(normalizeJa(v.slice(0, a)).length, normalizeJa(v.slice(0, b)).length); // (𝑥 is two characters, x one)
   }
   exprEl.addEventListener('compositionend', () => { normalizeField(); exprChanged(true); });
 

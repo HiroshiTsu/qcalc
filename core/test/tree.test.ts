@@ -240,7 +240,11 @@ test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-
 });
 test('TR27 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
   all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',
-    '5 μBa': '5*μBa', '2 yarcsec': '2*yarcsec', '20℃': '20*°C', '5㎏': '5*kg', '3㎡': '3*(m^2)', '10 ㏄': '10*cc', '2 °Ra': '2*°R', '2℧': '2*S', '3 ㎞ to ㎝': '(3*km) to cm', '3㎧': '3' });
+    '5 μBa': '5*μBa', '2 yarcsec': '2*yarcsec', '20℃': '20*°C', '5㎏': '5*kg', '3㎡': '3*(m^2)', '10 ㏄': '10*cc', '2 °Ra': '2*°R', '2℧': '2*S', '3 ㎞ to ㎝': '(3*km) to cm' });
+  // (㎧, 30˚, 5©: a sign that is none of the calculation is said and not left out, as in 2.2.0: sin 30˚ was the sine of 30 radians, NG-340)
+  for (const t of ['3㎧', 'sin 30˚', '5©']) assert.equal(parse(t).k, 'refused', t);
+  all({ '5 +': '5', '5√': '5', "5'2": '((5*ft)+(2*in))', "5'11 to cm": '((5*ft)+(11*in)) to cm', "(5′2) × 3": '(((5*ft)+(2*in)))*3' });
+  for (const t of ["5'6'", "5' 1/2", "5'2 m", "1'234.5"]) assert.equal(parse(t).k, 'refused', t); // (NG-339)
   // (㎧ is a quotient: left out as before, and said; what they are not: the function, π × a function, the letters of a product)
   all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': '2*pin' });
 });
