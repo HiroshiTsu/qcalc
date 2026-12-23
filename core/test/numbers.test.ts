@@ -462,3 +462,9 @@ test('readAmount: a number does not begin with a group of 0 (NG-711): 0.125 with
   for (const [t, nf] of [['0.125', COMMA], ['0.125', SPACE], ['0,125', DOT], ['-0.500', COMMA], ['00.125', COMMA], ['0 125', DOT], ['012,500', DOT]] as [string, typeof DOT][]) assert.equal(readAmount(t, nf).kind, 'bad', t);
   assert.deepEqual(readAmount('0,125', COMMA), num('0.125')); assert.deepEqual(readAmount('100.125', COMMA), num('100125')); assert.deepEqual(readAmount('0.125', DOT), num('0.125')); assert.deepEqual(readAmount('1 000', DOT), num('1000'));
 });
+test('a box of a tool: no counting words or signs of money in it, the decimals in groups also with nothing before the point', () => {
+  const dot = { dec: '.', group: ',' }, comma = { dec: ',', group: '.' };
+  for (const t of ['5株', '5万', '5円', '5%']) assert.deepEqual(readField(t, dot), { kind: 'bad', why: 'chars' }, t);
+  assert.deepEqual(readField(',333 3', comma), { kind: 'num', dec: '0.3333' }); assert.deepEqual(readField('.333 333 3', dot), { kind: 'num', dec: '0.3333333' });
+  for (const [t, want] of [['5.0', 'num'], ['5.5', 'bad'], ['1.5e1', 'num'], ['.5', 'bad'], ['0', 'num']] as const) assert.equal(readField(t, dot, { int: true }).kind, want, t);
+});

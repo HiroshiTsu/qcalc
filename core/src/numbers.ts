@@ -274,7 +274,7 @@ export function readField(text: unknown, nf: NumberFormat, rule: FieldRule = {})
   if (!v || above(Number.MAX_VALUE) || !above(-Number.MAX_VALUE)) return { kind: 'bad', why: 'size' };
   if (rule.min !== undefined && decCmp(v, parseDec(String(rule.min))!) < 0) return { kind: 'bad', why: 'low' };
   if (rule.max !== undefined && above(rule.max)) return { kind: 'bad', why: 'high' };
-  if (rule.int && decText(v).indexOf('.') >= 0) return { kind: 'bad', why: 'whole' };
+  if (rule.int && !decWhole(v)) return { kind: 'bad', why: 'whole' };
   return { kind: 'num', dec: typed + (m[2] ? 'e' + m[2] : '') };
 }
 
