@@ -197,7 +197,7 @@ test('TR27 the long names of units, with a prefix, and the units of one sign, ar
   // (㎧ is a quotient: left out as before, and said; what they are not: the function, π × a function, the letters of a product)
   all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': '2*pin' });
 });
-// (2.2.0 sent r\\λ; as one word the engine read rλ as 0, Aωt as A·t, σ, α and θ as its constants and Heaviside's step, without a word)
+// (2.2.0 sent k\\α; as one word the engine read Aωt as A·t, σ, α and θ as its constants and Heaviside's step, without a word)
 test('NG-306 a Greek letter after others in a word is a letter of its own', () => {
   all({ 'rλ': 'r*\\λ', 'Aωt': 'A*\\ω*t', '2aθ²': '2*a*(\\θ^2)', 'aθ(2)': 'a*\\θ*(2)', 'nσ+1': '(n*\\σ)+1', 'aθx²': 'a*\\θ*(x^2)', 'abθ': 'ab*\\θ', 'kαx': 'k*\\α*x', 'rλμ': 'r*\\λ*\\μ', 'cosAωt': 'cos(A*\\ω*t)' });
   // (the names of the engine, the units, a name with _ or with a capital Greek letter: as they are)
