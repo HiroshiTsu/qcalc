@@ -299,7 +299,8 @@ test('TR42 bars that pair in two ways of another value, a plain number between t
   all({ '|2|x|-1|': 'abs((2*abs(x))-1)', '|3|x|-4|': 'abs((3*abs(x))-4)', '2|-3|4': '2*abs(-3)*4', '|x|+2|y|': 'abs(x)+(2*abs(y))', '3|-4|+5|-6|': '(3*abs(-4))+(5*abs(-6))' });
 });
 test('TR43 signs as a page or a keyboard has them (NG-137)', () => {
-  all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': 'cis(30*deg)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
+  // (∠30 is 1∠30, in the unit of angles that is set: cis(30) is of 30 radians whatever is set, and was the value with degrees, NG-347)
+  all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': '(1∠(30*deg))', '∠30': '(1∠30)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
   assert.equal(parse('"a “b” c"').k, 'text'); // (within a text they stay)
 });
 test('TR32 ¬ of ¬5 turns the bits back, ℑ( … ) typed is im, and |−3|4|−5| is read in two ways (NG-221 to NG-223)', () => {
