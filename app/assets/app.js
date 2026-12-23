@@ -1040,7 +1040,7 @@
   function digitSpaces(raw) {
     // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
     let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
-    t = QalcCore.symbols.partPowers(t.replace(/cosec/g, 'csc')); // ((2.2.1, fix/reading-calc-221) sin^2 30: the power of the function, and its argument)
+    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?= )/gu, (w, f) => (QalcCore.functions.isBare(f.replace('cosec', 'csc')) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30: the power of the function, and its argument)
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
@@ -1076,16 +1076,14 @@
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   // ((2.2.1, fix/reading-last-221, C9: the owner, 12-22 18:06) ln^-1(x), ln⁻¹ x: 1/ln(x) or eˣ? Not worked out; what to type instead. The engine read
   // ln(−x). Asked for what is typed, and for every expression that goes to the engine (the graphs, the tools)
-  function inverseProblem(t) {
-    const h = QalcCore.lex.hideTexts(String(t)), u = QalcCore.forms.unclearInverse(h.text), b = u ? null : QalcCore.forms.unclearBars(h.text);
+  function barsProblem(t) {
     // ((2.2.1, NG-9, the reviewer 12-23) |-2|-3|-4|: the bars pair in two ways, and the value is another: not worked out; the two to type instead)
-    if (b) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back));
-    if (!u) return '';
-    return u.inverse ? trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', u.typed, u.reciprocal, u.inverse) : trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', u.typed, u.reciprocal);
+    const n = QalcCore.tree.parse(String(t)), h = QalcCore.lex.hideTexts(String(t)), b = n.k === 'refused' ? QalcCore.forms.unclearBars(h.text) : null;
+    return b ? trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back)) : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
-    if (sent) return inverseProblem(raw) || treeProblem(raw, true);
+    if (sent) return barsProblem(raw) || treeProblem(raw, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -1101,8 +1099,8 @@
     // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
     // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
     // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
-    const iv = inverseProblem(raw);
-    if (iv) return iv;
+    const bars = barsProblem(raw);
+    if (bars) return bars;
     const sp = digitSpaces(raw);
     if (sp) {
       return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)
@@ -1399,7 +1397,7 @@
   }
   // (1.16.0, the review of 11-24, C3) "… to mi" with one unit: the result in that unit as a decimal (≈ 3.106 86 mi), not split into
   // mixed units (3 mi + 188 yd + 2.39 in), as the converter gives it
-  const TO_ONE = /(?:\bto|→|->)\s*[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*\s*$/u;
+  const TO_ONE = { test: (e) => { const a = QalcCore.asks.asked(e); return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
   // (1.16.0, fix/result-forms, the review of 11-24 (4), V1) an expression of decimal numbers only (123456.789, 2.5, 0.1 + 0.2,
   // 1.5 × 2.25): decimals, not fractions, when the setting is automatic (until then 123456.789 = 123,456 + 789/1000 and
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
@@ -1421,7 +1419,7 @@
   // (2/9)·ln 2 − 1879/22680 ≈ …); a form with a number of 13 digits or more stays only a decimal, as Giac's (Σ 1/n², 1 … 30)
   const exactBeside = (expr, form) => {
     const e = String(expr || '');
-    return /(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) && !/\d\.\d/.test(e) && !/\d{13,}/.test(form);
+    return QalcCore.asks.calls(e, 'integrate', 'sum').length > 0 && !QalcCore.asks.asked(e).decimal && !/\d{13,}/.test(form);
   };
   function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
@@ -3312,6 +3310,7 @@
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
+    if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
@@ -7651,7 +7650,6 @@
   //   'short'     the same expressions, ≈ a decimal with 5 digits or more fewer than the setting (its digits are right: if no more are
   //               found, it stays as it was)
   // 'zero' and 'short' only with the settings that show the engine's digits as they are (no fixed decimals, base 10 …: casShownPlain)
-  const LOSS_FN = /(^|[^\p{L}\p{N}_])(integrate|sum|product|limit|diff|derivative)\s*\(/u;
   // the significant digits right in each "a±b" of a text, the fewest of them (0 when one has none: "−1.1E37±2.2E37", "0±2048")
   // ((R3) moved as it was to the core: QalcCore.engine.pmRight)
   function pmRight(text) { return QalcCore.engine.pmRight(text); }
@@ -7661,10 +7659,10 @@
     if (String(expr || '').indexOf('±') >= 0) return '';
     // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
     // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
-    if (/(^|[^\p{L}\p{N}_])montecarlo\s*\(/u.test(String(expr || ''))) return '';
+    if (QalcCore.asks.calls(String(expr || ''), 'montecarlo').length) return '';
     const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
     if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
-    if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
+    if (!r.approx || !casShownPlain(o) || !QalcCore.asks.calls(String(expr || ''), 'integrate', 'sum', 'product', 'limit', 'diff').length || NUM_APPROXED(r)) return '';
     const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
     if (/^[−-]?0(?:\.0+)?$/.test(last)) return 'zero';
     if (APPROX_DEC.test(last) && sigDigits(last) <= prec - 5) return 'short';
@@ -7848,7 +7846,7 @@
     return { text: use + '±' + u, label: '#' + h.n, p, low: !hp && p < prec };
   }
   // (what is never the same worked out again: random numbers, the time of now)
-  const NO_AGAIN = /(?<![\p{L}\p{N}_])(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)(?![\p{L}\p{N}_])/iu;
+  const NO_AGAIN = { test: (e) => { const a = QalcCore.asks.asked(String(e || '')); return !!a && Array.from(a.names).concat(a.calls.map((c) => c.name)).some((n) => /^(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)$/i.test(n)); } };
   // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
@@ -10353,39 +10351,20 @@
     return { command, build, lineText, lineHist, ev, show, qtext, dv: (L, xv) => dval(L.n, xv, L.g) };
   })();
   // the expression typed, cut where the engine reads it: { L, R } (the two sides of the equation) or { F } (the function)
-  function stepSplit(s, ch) {
-    const out = [];
-    let d = 0, from = 0;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (c === '(' || c === '[' || c === '{') d++;
-      else if (c === ')' || c === ']' || c === '}') d--;
-      else if (d === 0 && c === ch && !(ch === '=' && (s[i + 1] === '=' || /[<>!≤≥=]/.test(s[i - 1] || '')))) { out.push(s.slice(from, i)); from = i + 1; }
-    }
-    out.push(s.slice(from));
-    return out.map((t) => t.trim());
-  }
+  // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors". (2.2.1, S5) the parts as typed, cut
+  // where the tree of the expression says)
   function stepRaw(expr) {
-    let s = String(expr || '').trim(), kind = 'eq';
-    // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors")
-    const tf = /\s+(?:to|→)\s+factors?\s*$/i;
-    if (tf.test(s)) { s = s.replace(tf, '').trim(); if (s[0] === '(') { let d = 0, end = -1; for (let i = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')' && --d === 0) { end = i; break; } } if (end === s.length - 1) s = s.slice(1, -1); } return s ? { kind: 'factor', F: s } : null; }
-    const mi = /^(integrate|factor)\s*\(/.exec(s);
-    if (mi && s[s.length - 1] === ')') {
-      const a = stepSplit(s.slice(mi[0].length, -1), ',');
-      if (mi[1] === 'factor') return a.length === 1 && a[0] ? { kind: 'factor', F: a[0] } : null;
-      return a[0] && (a.length === 1 || a.length >= 3) ? Object.assign({ kind: 'int', F: a[0] }, a.length >= 3 ? { a: a[1], b: a[2] } : {}) : null;
-    }
-    if (!/^(solve|diff)\s*\(/.test(s) && stepSplit(s, '=').length === 1) return s ? { kind: 'expr', F: s } : null;
-    const m = /^(solve|diff)\s*\(/.exec(s);
-    if (m && s[s.length - 1] === ')') {
-      let d = 0, end = -1;
-      for (let i = m[0].length - 1; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[' || c === '{') d++; else if ((c === ')' || c === ']' || c === '}') && --d === 0) { end = i; break; } }
-      if (end === s.length - 1) { kind = m[1] === 'diff' ? 'diff' : 'eq'; s = stepSplit(s.slice(m[0].length, -1), ',')[0]; }
-    }
-    if (kind === 'diff') return s ? { kind: 'diff', F: s } : null;
-    const p = stepSplit(s, '=');
-    return p.length === 2 && p[0] && p[1] ? { kind: 'eq', L: p[0], R: p[1] } : null;
+    const s = String(expr || '').trim(), A = QalcCore.asks.asked(s);
+    if (!A) return null;
+    const text = (n) => s.slice(n.a, n.b), eq = (n) => (n.k === 'rel' && n.op === '=' ? { kind: 'eq', L: text(n.l), R: text(n.r) } : null), n = A.tree;
+    if (n.k === 'to') return /^factors?$/i.test(n.to) ? { kind: 'factor', F: text(n.x.k === 'group' ? n.x.x : n.x) } : { kind: 'expr', F: s };
+    const c = A.calls.find((q) => q.whole && /^(?:integrate|factor|solve|diff)$/.test(q.name));
+    if (!c) return n.k === 'rel' ? eq(n) : { kind: 'expr', F: s };
+    if (c.name === 'factor') return c.typed === 1 ? { kind: 'factor', F: c.args[0] } : null;
+    if (c.name === 'diff') return { kind: 'diff', F: c.args[0] };
+    if (c.name === 'solve') return eq(c.trees[0]);
+    const I = QalcCore.asks.integral(s);
+    return I.definite ? { kind: 'int', F: I.f, a: I.from, b: I.to } : { kind: 'int', F: I.f };
   }
   // ((1.22.0, 8) the kind of the steps and the kind of the expression typed go together)
   const stepFits = (cmd, raw) => !!raw && (cmd.kind === 'eq' ? raw.kind === 'eq' : cmd.kind === 'diff' || cmd.kind === 'int' ? raw.kind === cmd.kind
@@ -10735,13 +10714,13 @@
   // out again (the lines below, other digits) and making its definitions again use it, not the setting of now (until then
   // sin(30) worked out in degrees gave −0.988… after the setting went back to radians, without a word). A line of an earlier
   // version has none: the setting of now, and the band says so when its expression has a function of angles.
-  const ANGLE_FN = new RegExp('(^|[^\\p{L}\\p{N}_])(?:a|arc)?(?:' + QalcCore.functions.CIRCULAR.join('|') + ')(?!h)\\s*\\(|atan2\\s*\\(|arg\\s*\\(|cis\\b|°', 'u');
+  const angleIn = (e) => QalcCore.asks.angled(e) || QalcCore.asks.calls(e, 'arg').length > 0 || e.indexOf('°') >= 0;
   const ANGLE_NAME = () => ({ rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') });
   const lineOpts = (h) => engineOpts.shown(h && h.angle ? { angle: h.angle } : {});
   function angleNote(h) {
     const N = ANGLE_NAME();
     if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
-    if (!h.angle && ANGLE_FN.test(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
+    if (!h.angle && angleIn(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
     return '';
   }
   function startHistEdit(h) {
@@ -13034,17 +13013,13 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{Nd}_])*/gu; // (θ and π end a name: kθ is k times θ)
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
-      const s = QalcCore.vars.readCalls(String(t || '')).expr; // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own, \k: no slider)
-      for (const m of s.matchAll(SL_TOKEN)) {
-        const w = m[0];
-        if (!slIsLetter(w) || s[m.index - 1] === '\\' || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
-        if (/^\s*\(/.test(s.slice(m.index + 1))) continue; // (f(x): a function)
+      for (const { name: w } of QalcCore.asks.lettersAt(String(t || ''))) { // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own: no slider)
+        if (!slIsLetter(w) || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
         out.push(w);
       }
     }
@@ -13053,7 +13028,10 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return QalcCore.vars.readCalls(String(s)).expr.replace(SL_TOKEN, (w, off, all) => (w.length === 1 && all[off - 1] !== '\\' && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
+    const t = String(s);
+    let out = '', at = 0;
+    for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(vals, name)) { out += t.slice(at, a) + '(' + vals[name] + ')'; at = b; }
+    return out + t.slice(at);
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };

@@ -64,6 +64,19 @@ export function giacKind(t: string, only: readonly string[]): 'only' | 'first' |
 export const uses = (t: string, v: string): boolean => { const a = asked(t); return !!a && a.names.has(v); };
 /** Does it work on the bits: & | xor ~ << >> shift()? */
 export const bitwise = (t: string): boolean => { const a = asked(t); return !!a && within(a.tree, (x) => x.k === 'bits' || (x.k === 'logic' && /^(?:[&|]|xor)$/.test(x.op)) || (x.k === 'not' && x.op === '~') || (x.k === 'call' && /^(?:shift|xor|bit)/.test(x.name))); };
+/** The letters alone that stand in it as they are, not the variable of a sum or an integral, not a function's (a before a bracket), with their places: for the sliders. */
+export function lettersAt(t: string): { readonly name: string; readonly a: number; readonly b: number }[] {
+  const s = asked(t), out: { name: string; a: number; b: number }[] = [], seen = new Set<number>();
+  if (s) (function look(n: Tree): void {
+    // (kθ, aπ: k and a, as θ and π end a name; 2kx is 2000 x, ax a word)
+    if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a)) for (const m of n.name.matchAll(/[^θπ]+/gu)) {
+      const at = n.a + m.index, to = at + m[0].length;
+      if (/^[a-zA-Z]$/.test(m[0]) && !/^(?:(?![θπ])\p{L}|\s*\()/u.test(t.slice(to)) && !/(?![θπ])\p{L}/u.test(t.charAt(at - 1))) { seen.add(n.a); out.push({ name: m[0], a: at, b: to }); }
+    }
+    (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
+  })(s.tree);
+  return out.sort((x, y) => x.a - y.a);
+}
 /** Is a function of an angle in it: sin, arctan (not sinh), atan2 … */
 export const angled = (t: string): boolean => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
 const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));

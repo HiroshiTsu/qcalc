@@ -1092,39 +1092,20 @@
     return { command, build, lineText, lineHist, ev, show, qtext, dv: (L, xv) => dval(L.n, xv, L.g) };
   })();
   // the expression typed, cut where the engine reads it: { L, R } (the two sides of the equation) or { F } (the function)
-  function stepSplit(s, ch) {
-    const out = [];
-    let d = 0, from = 0;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (c === '(' || c === '[' || c === '{') d++;
-      else if (c === ')' || c === ']' || c === '}') d--;
-      else if (d === 0 && c === ch && !(ch === '=' && (s[i + 1] === '=' || /[<>!≤≥=]/.test(s[i - 1] || '')))) { out.push(s.slice(from, i)); from = i + 1; }
-    }
-    out.push(s.slice(from));
-    return out.map((t) => t.trim());
-  }
+  // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors". (2.2.1, S5) the parts as typed, cut
+  // where the tree of the expression says)
   function stepRaw(expr) {
-    let s = String(expr || '').trim(), kind = 'eq';
-    // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors")
-    const tf = /\s+(?:to|→)\s+factors?\s*$/i;
-    if (tf.test(s)) { s = s.replace(tf, '').trim(); if (s[0] === '(') { let d = 0, end = -1; for (let i = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')' && --d === 0) { end = i; break; } } if (end === s.length - 1) s = s.slice(1, -1); } return s ? { kind: 'factor', F: s } : null; }
-    const mi = /^(integrate|factor)\s*\(/.exec(s);
-    if (mi && s[s.length - 1] === ')') {
-      const a = stepSplit(s.slice(mi[0].length, -1), ',');
-      if (mi[1] === 'factor') return a.length === 1 && a[0] ? { kind: 'factor', F: a[0] } : null;
-      return a[0] && (a.length === 1 || a.length >= 3) ? Object.assign({ kind: 'int', F: a[0] }, a.length >= 3 ? { a: a[1], b: a[2] } : {}) : null;
-    }
-    if (!/^(solve|diff)\s*\(/.test(s) && stepSplit(s, '=').length === 1) return s ? { kind: 'expr', F: s } : null;
-    const m = /^(solve|diff)\s*\(/.exec(s);
-    if (m && s[s.length - 1] === ')') {
-      let d = 0, end = -1;
-      for (let i = m[0].length - 1; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[' || c === '{') d++; else if ((c === ')' || c === ']' || c === '}') && --d === 0) { end = i; break; } }
-      if (end === s.length - 1) { kind = m[1] === 'diff' ? 'diff' : 'eq'; s = stepSplit(s.slice(m[0].length, -1), ',')[0]; }
-    }
-    if (kind === 'diff') return s ? { kind: 'diff', F: s } : null;
-    const p = stepSplit(s, '=');
-    return p.length === 2 && p[0] && p[1] ? { kind: 'eq', L: p[0], R: p[1] } : null;
+    const s = String(expr || '').trim(), A = QalcCore.asks.asked(s);
+    if (!A) return null;
+    const text = (n) => s.slice(n.a, n.b), eq = (n) => (n.k === 'rel' && n.op === '=' ? { kind: 'eq', L: text(n.l), R: text(n.r) } : null), n = A.tree;
+    if (n.k === 'to') return /^factors?$/i.test(n.to) ? { kind: 'factor', F: text(n.x.k === 'group' ? n.x.x : n.x) } : { kind: 'expr', F: s };
+    const c = A.calls.find((q) => q.whole && /^(?:integrate|factor|solve|diff)$/.test(q.name));
+    if (!c) return n.k === 'rel' ? eq(n) : { kind: 'expr', F: s };
+    if (c.name === 'factor') return c.typed === 1 ? { kind: 'factor', F: c.args[0] } : null;
+    if (c.name === 'diff') return { kind: 'diff', F: c.args[0] };
+    if (c.name === 'solve') return eq(c.trees[0]);
+    const I = QalcCore.asks.integral(s);
+    return I.definite ? { kind: 'int', F: I.f, a: I.from, b: I.to } : { kind: 'int', F: I.f };
   }
   // ((1.22.0, 8) the kind of the steps and the kind of the expression typed go together)
   const stepFits = (cmd, raw) => !!raw && (cmd.kind === 'eq' ? raw.kind === 'eq' : cmd.kind === 'diff' || cmd.kind === 'int' ? raw.kind === cmd.kind
