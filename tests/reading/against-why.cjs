@@ -6,6 +6,9 @@ const FN = '(?:arc|ar|a)?(?:sin|cos|tan|sec|csc|cot)h?|ln|log\\d*|log[₀-₉]+|
 const has = (re) => (r) => re.test(r.t) || re.test(r.t.normalize('NFKC')); // (typed in full width too)
 const said = (r) => (r.now.said || []).join(' | ');
 const VALUE = 'value next memory sign form word word-gone word-new'.split(' ');
+// (2.2.1, NG-235) log 8, 2: a function without brackets that takes more values, and a comma after it outside [ ] and calls. Never a reason: this one hid that 3 had become [log(8)  2]
+const W = {}; require('node:vm').runInNewContext(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../app/assets/qalc-core.js'), 'utf8'), { window: W });
+const BARE_ARGS = (t) => Array.from(t.matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu)).some((m) => /^\s*[^()[\]\p{L}]*[,;]/u.test(t.slice(m.index + m[0].length)) && !/[\p{L}\p{N}_]\([^()]*$|\[[^\]]*$/u.test(t.slice(0, m.index)) && !!W.QalcCore.functions.takingOf(m[0]));
 const WHY = [
   // ---- no answer any more
   ['D-140: a value is missing, nothing goes to the engine unread', ['refused'], (r) => /missing at|fehlt|is not a value|kein Wert|cannot be read here|nicht gelesen/.test(r.now.no)],
@@ -15,7 +18,7 @@ const WHY = [
   ['D-144: signs at the end are left out and said', VALUE, has(/(?:[+\-−×÷*/^,;(]|\bto|\bmod|\band)\s*$|[+\-−×÷*/^]\s*[)\]]*\s*$/)],
   ['decision 12-22: a power right after a function is that of its value (ln² x is (ln x)²)', VALUE, has(new RegExp('(?:' + FN + ')\\s?(?:[⁻⁰¹²³⁴-⁹ⁿ]|\\^)', 'u'))],
   ['NG-9, SY-3: a power or a factorial after %, a bracket, a power or 2e3 belongs to all of it', VALUE, has(/(?:%|‰|‱|\)|\]|\||[⁰¹²³⁴-⁹]|\^\S+|\de[+\-−]?\d+)\s*(?:[⁻⁰¹²³⁴-⁹ⁿ!]|\^)|\d\.?e[+\-−]?\d|\d ²/u)],
-  ['SY-2, SY-3: a function without brackets takes the factors after it and ends at a sign or a comma', VALUE, has(new RegExp('(?:' + FN + ')(?:\\s|[\\d.|([πx₀-₉-]|x|y|√|e)', 'u'))],
+  ['SY-2, SY-3: a function without brackets takes the factors after it and ends at a sign', VALUE, has(new RegExp('(?:' + FN + ')(?:\\s|[\\d.|([πx₀-₉-]|x|y|√|e)', 'u'))],
   ['NG-4, NG-14: absolute values pair as they are written', VALUE, has(/\|/)],
   ['D-137: a percent in brackets, or with a power, is a number', VALUE, has(/\(\s*[\d.,]+\s*[%‰]\s*\)?|[%‰]\s*[)⁻⁰¹²³⁴-⁹^]/u)],
   // ---- no answer any more: the engine or the page says why, 2.2.0 worked out something else
@@ -81,4 +84,4 @@ const WHY = [
   ['the product with e^( … ) is written in another order: the same value', ['form'], () => true],
   ['a sentence, not an expression: letters read as units, no meaning in either', VALUE, has(/\p{L}{3,}[ ,.-]+(?:\S+ )*\p{L}{2,}|^\p{L}{5,}$|\/mil|mgd/u)],
 ];
-module.exports = (r) => { if (r.d === 'gained') return 'an answer where 2.2.0 had none'; const d = r.d.replace(' ', '-'); for (const [why, kinds, is] of WHY) if (kinds.includes(d) && is(r)) return why; return ''; };
+module.exports = (r) => { if (r.d === 'gained') return 'an answer where 2.2.0 had none'; if (/^(?:value|next|memory|form)$/.test(r.d) && BARE_ARGS(r.t)) return ''; const d = r.d.replace(' ', '-'); for (const [why, kinds, is] of WHY) if (kinds.includes(d) && is(r)) return why; return ''; };
