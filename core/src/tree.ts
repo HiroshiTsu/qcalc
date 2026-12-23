@@ -4,7 +4,7 @@
 import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
-import { CALL_NAMES, REST_NAMES, INFIX_NAMES, isBare, isOther, isPowered } from './functions.ts';
+import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOther, isPowered } from './functions.ts';
 import { OTHER_NAME, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit } from './vars.ts';
 import { SHORT } from './units.ts';
 
@@ -181,6 +181,23 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       put('name', w.length - i, w.slice(i));
     }
   };
+  const texts = TEXT_NAMES.some((f) => s.includes(f)) || NUMBER_TEXTS.some((f) => s.includes(f)); // (asked once: most expressions have none)
+  // the function whose name, or whose power (len²(2x), len^2 20%), ends at out[i]
+  const functionAt = (i: number): Tok | undefined => { const f = out[isOp(out[i - 1], '^') && out[i].k === 'num' ? i - 2 : out[i] && out[i].k === 'sup' ? i - 1 : i]; return f && f.k === 'fn' ? f : undefined; };
+  // the argument of a function of texts that begins at L[n]: its last token and its end; null: another, or one that is read as it is
+  const textOf = (n: number): { readonly n: number; readonly b: number } | null => {
+    let i = out.length - 1;
+    const bare = functionAt(i) !== undefined; // (hex 20%, len 2x: up to the next space or sign)
+    while (!bare && i > 0 && (isOp(out[i], ',') || (out[i].k !== 'op' && isOp(out[i - 1], ',')))) i--;
+    if (!bare && !isOp(out[i], '(')) i--;
+    const f = bare ? functionAt(i) : isOp(out[i], '(') ? functionAt(i - 1) : undefined, number = !!f && NUMBER_TEXTS.includes(f.v);
+    if (!f || !(TEXT_NAMES.includes(f.v) || (number && (bare || isOp(last(), '('))))) return null; // (of these the first argument alone is a text)
+    let q = n, deep = 0;
+    for (; q < L.length; q++) { const w = s.slice(L[q].a, L[q].b); if (bare) { if (/^(?:num|name)$/.test(L[q].k) || /^[%‰‱°′″]$/.test(w)) continue; break; } if ('([{'.includes(w)) deep++; else if (')]}'.includes(w) && deep-- === 0) break; else if (deep === 0 && (w === ',' || w === ';')) break; }
+    while (q > n && L[q - 1].k === 'space') q--;
+    const text = q > n ? s.slice(L[n].a, L[q - 1].b) : '';
+    return !text || (number && /\p{L}/u.test(text)) || /["'#□]|\bans\b|^[\d.]+$/.test(text) || (/^[A-Za-z_]\w*$/.test(text) && functionOf(text) === '') ? null : { n: q - 1, b: L[q - 1].b };
+  };
   for (let n = 0; n < L.length; n++) {
     const t = L[n], v = s.slice(t.a, t.b), c = s[t.b] || '';
     if (t.k === 'space') { sp = true; continue; }
@@ -192,18 +209,29 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (q && !'xyz'.includes(q[1])) push('name', q[1], t.a, t.b, { unk: true, quoted: true }); else push('text', v, t.a, t.b);
       continue;
     }
+    // (len(2x), characters(1+2i), code(+): a text as it was typed, not as it would be written for a calculation, NG-412; a name, a number, a line and ans as they are)
+    const of = texts && out.length && /^(?:fn|sup|num|op)$/.test(last()!.k) ? textOf(n) : null;
+    if (of) { push('text', '"' + s.slice(t.a, of.b) + '"', t.a, of.b); n = of.n; continue; }
+    // (hex(1F), hex 1F, base(1F, 16): digits of another base, not 1 × F, NG-205; in brackets with the spaces of their groups: bin(1010 1100), hex(1F 2), NG-413)
+    if (t.k === 'num' || t.k === 'name') {
+      const open = isOp(last(), '('), by = open ? out[out.length - 2] : last(), digits = by && by.k === 'fn' ? DIGIT_NAMES[by.v] : undefined;
+      if (digits) {
+        let q = n;
+        const more = (i: number): boolean => i < L.length && /^(?:num|name)$/.test(L[i].k);
+        while (more(q + 1) || (open && L[q + 1] && L[q + 1].k === 'space' && more(q + 2))) q++;
+        const d = s.slice(t.a, L[q].b), spaced = /\s/.test(d);
+        if (q > n && digits.test(d.replace(/\s/g, ''))) { push(spaced ? 'text' : 'num', spaced ? '"' + d + '"' : d, t.a, L[q].b); n = q; continue; }
+      }
+    }
+    if (t.k === 'name' && OBJECT_NAMES.includes(v) && !ownSet.has(v) && !dec.includes(v) && L[n + 2] && L[n + 1].k === 'space' && L[n + 2].k === 'name') { // (atom Fe: atom(Fe), NG-414)
+      const w = L[n + 2];
+      push('fn', v, t.a, t.b); push('op', '(', t.b, w.a); word(s.slice(w.a, w.b), w.a, ')'); push('op', ')', w.b, w.b);
+      n += 2; continue;
+    }
     if (t.k === 'num') {
       const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
       if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v)) refuse('digits', L1.v + ' ' + v, L1.v + v, L1.v + ' × ' + v); // (2 0xF, as 1 2)
       if (v === '0' && /^x[\p{L}\d_]/iu.test(s.slice(t.b, t.b + 3))) { const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40)); refuse('value', w ? w[0] : v); } // (0xG: digits of base 16 are meant; 0x + 1 and 0x² are 0 · x)
-      // (hex(1F), hex 1F, base(1F, 16): digits of another base, not 1 × F, NG-205)
-      const inBase = /^\d/.test(v) && L[n + 1] && L[n + 1].a === t.b && L[n + 1].k === 'name' ? last() : undefined, by = inBase && (inBase.k === 'fn' ? inBase : isOp(inBase, '(') ? out[out.length - 2] : undefined);
-      if (by && by.k === 'fn' && /^(?:hex|base)$/.test(by.v)) {
-        let q = n;
-        while (q + 1 < L.length && L[q + 1].a === L[q].b && /^(?:num|name)$/.test(L[q + 1].k)) q++;
-        const d = s.slice(t.a, L[q].b);
-        if ((by.v === 'hex' ? /^[\dA-Fa-f]+$/ : /^[\dA-Za-z]+$/).test(d)) { push('num', d, t.a, L[q].b); n = q; continue; }
-      }
       if (more) { // (the .5 of ln2.5x)
         if (!/^\.\d/.test(v) || L1!.v.includes('.')) other('numbers');
         out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue;
@@ -537,7 +565,12 @@ class Reader {
   }
   private op(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
   private word(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
-  private starts(x: Tok | undefined, n = -1): boolean { if (x && n >= 0 && x.k === 'name' && !x.unk && !x.mine && TIMES.has(x.v) && this.op('(', n + 1) && !this.peek(n + 1)!.sp && this.several(n + 1)) return true; return !!x && (x.k === 'op' ? /^[([{√∛∜⌊⌈]$/.test(x.v) || (x.v === '□' && this.holes) || x.side === 1 || (x.v === '‖' && x.side === undefined && !this.inNorm) || /^[₀-₉]+$/.test(x.v) : x.k !== 'sup' && !(x.k === 'name' && !x.unk && !x.mine && (INFIX.has(x.v) || /^n[CP]r$/.test(x.v)))); }
+  // 2 hadamard([1 2 3]): the function of one list, the product of its elements, after a number, a constant or a unit and right before its brackets; a hadamard b is of two (NG-415)
+  private ofOne(n: number): boolean {
+    const x = this.peek(n), w = this.peek(n - 1), o = this.peek(n + 1);
+    return !!x && x.v === 'hadamard' && !!o && !o.sp && !!w && (w.k === 'num' || (w.k === 'name' && !w.unk && !w.mine));
+  }
+  private starts(x: Tok | undefined, n = -1): boolean { if (x && n >= 0 && x.k === 'name' && !x.unk && !x.mine && TIMES.has(x.v) && this.op('(', n + 1) && !this.peek(n + 1)!.sp && (this.several(n + 1) || this.ofOne(n))) return true; return !!x && (x.k === 'op' ? /^[([{√∛∜⌊⌈]$/.test(x.v) || (x.v === '□' && this.holes) || x.side === 1 || (x.v === '‖' && x.side === undefined && !this.inNorm) || /^[₀-₉]+$/.test(x.v) : x.k !== 'sup' && !(x.k === 'name' && !x.unk && !x.mine && (INFIX.has(x.v) || /^n[CP]r$/.test(x.v)))); }
   private inNorm = false;
   private wrong(form: string): never { if (!this.holes && form !== DEEPER) { const x = this.peek(); if (!x) { const w = this.peek(-1); refuse('hole', w ? this.s.slice(w.a, w.b) : this.s.trim(), '', '', true); } refuse('unread', this.s.slice(x!.a, x!.b)); } return other(form); }
   private put<T extends object>(n: T, from: number): T & At { return Object.assign(n, this.at(from)); }
@@ -549,7 +582,7 @@ class Reader {
   private between(): boolean {
     const x = this.peek(), n = this.peek(1);
     if (!x || (x.k !== 'name' && x.k !== 'fn') || x.unk || x.mine || !TIMES.has(x.v) || !n) return false;
-    if (this.op('(', 1)) return !this.several(1) || (n.sp && x.sp);
+    if (this.op('(', 1)) return !(this.several(1) || this.ofOne(0)) || (n.sp && x.sp);
     return this.starts(n, 1) || (this.op('−', 1) && this.starts(this.peek(2), 2));
   }
 

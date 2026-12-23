@@ -9,7 +9,7 @@ import { GREEK_FN } from './symbols.ts';
 import { angles, isUnitName, nameAs, parse, uncertain, measured, type Factor, type Term, type Tree } from './tree.ts';
 import { typedText } from './typed.ts';
 
-type Tok = { readonly t: 'cs' | 'ch' | 'num'; readonly v: string; readonly unk?: boolean };
+type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean };
 const NAMES: ReadonlyMap<string, string> = new Map(BARE_NAMES.map((n) => [n, n] as [string, string]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']],
   ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n] as [string, string])));
 const LETTERS: ReadonlyMap<string, string> = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -24,7 +24,13 @@ const TO = new Set(['to', 'rightarrow', 'longrightarrow', 'mapsto']);
 const TEXT = new Set(['text', 'mathrm', 'mathit', 'textrm', 'mathbf', 'mathsf', 'operatorname', 'textit', 'mbox', 'mathnormal', 'mathup']);
 const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 } as const;
 
+// a text in quotes, \text{“50 \%”}, as mathview.js writes it: one token, with its spaces and signs (until then "50%" was read back as "50" and "a b" as "ab", NG-416)
+const QUOTED = /\\text\{“((?:[^”\\]|\\[\s\S])*)”\}/;
+const UNESCAPED: Readonly<Record<string, string>> = Object.freeze({ '\\backslash{}': '\\', '\\sim{}': '~', '\\hat{}': '^' });
 function tokens(s: string): Tok[] {
+  return s.split(QUOTED).flatMap((x, i): Tok[] => (i % 2 ? [{ t: 'str', v: x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g, (c) => UNESCAPED[c] || c.slice(1)) }] : signs(x)));
+}
+function signs(s: string): Tok[] {
   const out: Tok[] = [];
   // (a ² from a keyboard; \left.2t: no sign on the left, not 0.2)
   for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
@@ -228,6 +234,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   function one(): Tree {
     const t = T[p++] || fail('something is missing at the end'), v = t.v;
     if (t.t === 'num') return num(v);
+    if (t.t === 'str') return mk({ k: 'text' as const, text: '"' + v + '"' });
     if (t.t === 'ch') {
       if (v === '{') { p--; return box(); }
       if (v === '(') { p--; return group(brackets() as Tree[]); }
@@ -299,7 +306,6 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (/^(?:0[xX](?=[ .]*[\dA-Fa-f])[\dA-Fa-f ]*(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s)) return num(s.replace(/ /g, ''));
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
       if (/^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$/.test(s)) return mk({ k: 'time' as const, text: s });
-      if (/^“[^”]*”$/.test(s)) return mk({ k: 'text' as const, text: '"' + s.slice(1, -1) + '"' });
       if (v === 'mathit') return name(s, true);
       if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
       return s ? name(s) : fail('\\' + v + ' without a word');
@@ -341,7 +347,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   function starts(): boolean {
     const t = T[p];
     if (!t) return false;
-    if (t.t === 'num') return true;
+    if (t.t === 'num' || t.t === 'str') return true;
     if (t.t === 'ch') return '{([□∞¬'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
     return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|circ|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
   }

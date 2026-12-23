@@ -232,6 +232,17 @@ test('TR31 3 sec with nothing after it: s or sec(…) is said (NG-125)', () => {
   assert.equal(said('3 sec'), '3 s | 3 sec(…)'); assert.equal(said('5 m/sec'), 'm/s | m/sec(…)'); assert.equal(said('100 m / 9.58 sec'), '9.58 s | 9.58 sec(…)'); assert.equal(said('2 min 3 sec + 1'), '3 s | 3 sec(…)');
   for (const t of ['3 sec 2', '3 sec x', 'sec(3)', '3 sec(2)', '2 sec²(3)', '3 sec |x|', '10 arcsec', 'sec 3', '3 seconds']) assert.notEqual(said(t).includes('|'), true, t);
 });
+test('NG-412 the argument of a function of texts is the text as it was typed; NG-413 the spaces between the digits of a base; NG-414 atom Fe; NG-415 the hadamard of one list', () => {
+  all({
+    'len(2x)': 'len("2x")', 'characters(1+2i)': 'characters("1+2i")', 'len(π)': 'len("π")', 'len(10%)': 'len("10%")', 'len(x²)': 'len("x²")', 'code(+)': 'code("+")', 'characters(12 34)': 'characters("12 34")', 'len(rate)': 'len("rate")',
+    'concatenate(2x, 3, a b)': 'concatenate("2x", 3, "a b")', 'code(2x, 1)': 'code("2x", 1)', 'len²(2x)': 'len("2x")^2', 'len^2 20%': 'len("20%")^2', 'len(2x) where x = 3': 'len("2x") where x = 3', 'f(k) := len(k)': 'f(\\k) := len(\\k)', 'len 2x + 1': 'len("2x")+1',
+    'len(abc)': 'len(abc)', 'len(1.5)': 'len(1.5)', 'len(#1)': 'len(#1)', 'len("a b")': 'len("a b")', 'len(ans+1)': 'len(ans+1)',
+    'hex(20%)': 'hex("20%")', 'hex 20%': 'hex("20%")', 'bin(1+1)': 'bin("1+1")', 'float(30°)': 'float("30°")', 'hex(12, 1+1)': 'hex(12, 1+1)', 'hex(1F+2)': 'hex(1F+2)', 'f(x) := hex(x+1)': 'f(x) := hex(x+1)',
+    'hex(1F 2A)': 'hex("1F 2A")', 'hex(FF 1F)': 'hex("FF 1F")', 'bin(1010 1100)': 'bin("1010 1100")', 'hex(1F)': 'hex(1F)', 'hex 1F': 'hex(1F)', 'base(1F, 16)': 'base(1F, 16)', 'hex 1F 2': 'hex(1F)*2',
+    'atom Fe': 'atom(Fe)', '2 atom Fe + 1': '(2*atom(Fe))+1', 'planet mars': 'planet(mars)', 'atom(Fe, weight)': 'atom(Fe, weight)',
+    '2hadamard([1 2])': '2*hadamard([1, 2])', '2 hadamard([1 2])': '2*hadamard([1, 2])', 'pi hadamard([1 2])': 'pi*hadamard([1, 2])', '2 hadamard (3)': 'hadamard(2, (3))', '[1 2] hadamard([3 4])': 'hadamard([1, 2], ([3, 4]))', '7 mod(5)': 'mod(7, (5))'
+  });
+});
 test('TR40 factorize, factor and expand before an expression say what is done to it (NG-134)', () => {
   all({ 'factor 360': '360 to factors', 'factorize 360': '360 to factors', 'Factorise x²−1': '((x^2)-1) to factors', 'factor (x²-1)': '((x^2)-1) to factors', 'factorize −360': '(-360) to factors', 'expand (x+1)²': 'expand ((x+1)^2)',
     '(x+1)^2 to expand': 'expand ((x+1)^2)', 'expand (x+y)² where y = 2': 'expand ((x+y)^2) where y = 2', 'factorize 360 to hex': '360 to factors to hex', 'expand (x+1)² to hex': 'expand ((x+1)^2) to hex',

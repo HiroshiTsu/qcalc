@@ -397,6 +397,10 @@ jobs:
       - name: The antiderivatives of the engine, put back (tests/engine/integrals.py)
         if: always() && !matrix.variant
         run: python3 tests/engine/integrals.py --n 300 --seed 1
+      # (2.2.1, NG-412 to NG-415: one expression of 40; the full test asks every one, in radians and in degrees)
+      - name: Every function in every way it is written into an expression (tests/reading/function-forms.cjs)
+        if: always() && !matrix.variant
+        run: node tests/reading/function-forms.cjs --every 40 --seed 1
       # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)
