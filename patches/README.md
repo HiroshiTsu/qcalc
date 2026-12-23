@@ -9,8 +9,18 @@
 | --- | --- | --- |
 | `libqalculate-5.13.2-arb.patch` | `libqalculate/Number.cc`, `libqalculate/Number.h` | Special functions of real numbers at a precision of 100 digits or more are calculated with Arb (part of FLINT 3.6.0) when `QALC_USE_ARB` is defined (`build-engine.sh` defines it): zeta, gamma, digamma, erf, erfc, erfinv, airy, besselj, bessely, polylog, Ei, li, Si, Ci, Shi, Chi. |
 | `libqalculate-5.13.2-units.patch` | `data/units.xml.in` | Two values of units, as libqalculate's main branch has them since commit 92ecde7 (2026-10-19, after 5.13.2): the horsepower is 745.69987158227022 W (5.13.2 has one 9 too many, 745.699987158227022), and the millimetre of mercury 133.322387415 Pa (5.13.2: 1/760 atm, which is the torr, 133.322368… Pa). Only these two; the change of the constants' uncertainties in the same commit is not taken. **Drop it when QCalc takes a release of libqalculate that has 92ecde7.** Found by `tests/refcheck` (G13, G14). |
+| `libqalculate-5.13.2-frac-sign.patch` | `libqalculate/Number.cc` | NG-24. The fractional part of an interval that contains an integer has the sign of the value (it was always 0 to 1): a graph of `abs(rem(x, 1))` or `abs(frac(x))` went below 0. `mod()` gives 0 to 1 as before. |
+| `libqalculate-5.13.2-factorial-diff.patch` | `libqalculate/MathStructure-differentiate.cc` | NG-18. The derivative of x! is x!·ψ(x + 1); it had (x + 1)! in the place of x!. |
+| `libqalculate-5.13.2-percent-args.patch` | `libqalculate/Function.cc` | NG-19. A percentage given to a function that is defined by a formula is a value: `rect_perimeter(2, 3%)` is 4.06. The formula read “+ 3%” as 3 % more (4.12). `100 - 10%` = 90 is as before. |
+| `libqalculate-5.13.2-subtract.patch` | `data/functions.xml.in` | The formula of `subtract()` names the variable of its sum: with an x in the arguments, that x was taken for it. |
+| `libqalculate-5.13.2-compare-angle.patch` | `libqalculate/MathStructure.cc`, `-support.h`, `-eval.cc`, `-calculate.cc` | NG-27, NG-28. Values are compared in the angle unit in use (they were compared in radians): with degrees `max(2, atan(2))` was 2, not 63.43…, and the exact form of `abs(2 - atan(2))` had the wrong sign. |
+| `libqalculate-5.13.2-betainc-interval.patch` | `libqalculate/Number.cc` | NG-30. `betainc(x, a, b)` with an irrational a or b has every digit asked for (it had 2 to 6, or none). |
+| `libqalculate-5.13.2-calculus-angle.patch` | `libqalculate/BuiltinFunctions-calculus.cc`, `-algebra.cc`, `MathStructure-differentiate.cc`, `-support.h`, `data/functions.xml.in` | NG-60. `integrate()`, `limit()` and `dsolve()` work in radians, whatever the angle unit, and the derivatives of asin, acos and atan have the factor of the unit: with degrees `integrate(1/(1+x^2), 0, 1)` was 45, not π/4. Also `cauchydist()` and the uncertainty of `atan(2±0.1)`. With radians nothing changes. |
+| `libqalculate-5.13.2-notices.patch` | (the files above) | Comments only: the notice in each changed file that QCalc modified it, and when (GNU GPL). A patch taken out: its line there too. |
 
-Why: at a high precision the MPFR functions and the series of libqalculate are slow. With 200,000
+The seven of 2.2.1 (frac-sign to calculus-angle) correct errors that libqalculate's main branch still has (commit 4146526, 2026-12-18). They do not depend on each other: any of them can be left out (then take its line out of notices). **When QCalc takes a newer release of libqalculate, drop those it has corrected.** `tests/engine/engine-fixes.cjs` checks their answers; the causes are in `handoff/integration/fix-engine-fixes-221.md`.
+
+Why (arb): at a high precision the MPFR functions and the series of libqalculate are slow. With 200,000
 digits, for example, zeta(3) and gamma(1/3) did not finish within minutes, and Si(1) gave no result
 from 100,000 digits; Arb takes a fraction of a second for these. Arb returns a ball that is guaranteed
 to contain the exact value. It becomes the interval of the result, so libqalculate still shows only
@@ -31,7 +41,17 @@ To make the patch again after changing the files: unpack the original files from
 | --- | --- | --- |
 | `libqalculate-5.13.2-arb.patch` | `libqalculate/Number.cc`、`libqalculate/Number.h` | `QALC_USE_ARB` が定義されているとき（`build-engine.sh` が定義します）、精度 100 桁以上の実数の特殊関数を Arb（FLINT 3.6.0 の一部）で計算します：zeta、gamma、digamma、erf、erfc、erfinv、airy、besselj、bessely、polylog、Ei、li、Si、Ci、Shi、Chi。 |
 | `libqalculate-5.13.2-units.patch` | `data/units.xml.in` | 単位の値を 2 つ、libqalculate の main（コミット 92ecde7、2026-10-19、5.13.2 のあと）と同じにします。馬力は 745.69987158227022 W（5.13.2 は 9 が 1 つ多い 745.699987158227022）、水銀柱ミリメートルは 133.322387415 Pa（5.13.2 は 1/760 atm で、これはトル（133.322368… Pa））。この 2 つだけで、同じコミットの定数の不確かさの変更は入れていません。**92ecde7 を含む libqalculate のリリースを取り込むときに外します。** `tests/refcheck`（G13、G14）で見つかりました。 |
+| `libqalculate-5.13.2-frac-sign.patch` | `libqalculate/Number.cc` | NG-24。整数を含む区間の小数部分の符号を、値に合わせます（いつも 0〜1 だった）。`abs(rem(x, 1))` や `abs(frac(x))` のグラフが 0 より下に出ていました。`mod()` は今までどおり 0〜1 です。 |
+| `libqalculate-5.13.2-factorial-diff.patch` | `libqalculate/MathStructure-differentiate.cc` | NG-18。x! の微分は x!·ψ(x + 1) です。x! の所が (x + 1)! になっていました。 |
+| `libqalculate-5.13.2-percent-args.patch` | `libqalculate/Function.cc` | NG-19。公式で決まっている関数に渡した % は値です。`rect_perimeter(2, 3%)` は 4.06 です。公式の中で「3% 増し」と読まれて 4.12 になっていました。`100 - 10%` = 90 は変わりません。 |
+| `libqalculate-5.13.2-subtract.patch` | `data/functions.xml.in` | `subtract()` の公式の和に、数え上げの文字を書きます。引数に x があると、その x が使われていました。 |
+| `libqalculate-5.13.2-compare-angle.patch` | `libqalculate/MathStructure.cc`、`-support.h`、`-eval.cc`、`-calculate.cc` | NG-27・28。大小を、使っている角度の単位で比べます（いつもラジアンだった）。度のとき `max(2, atan(2))` が 63.43… でなく 2 になり、`abs(2 - atan(2))` の厳密な形の符号が逆でした。 |
+| `libqalculate-5.13.2-betainc-interval.patch` | `libqalculate/Number.cc` | NG-30。`betainc(x, a, b)` の a・b が無理数でも、指定した桁まで出ます（2〜6 桁か、答えなしだった）。 |
+| `libqalculate-5.13.2-calculus-angle.patch` | `libqalculate/BuiltinFunctions-calculus.cc`、`-algebra.cc`、`MathStructure-differentiate.cc`、`-support.h`、`data/functions.xml.in` | NG-60。`integrate()`・`limit()`・`dsolve()` を、角度の単位に関係なくラジアンで計算し、asin・acos・atan の微分に単位の倍数を付けます。度のとき `integrate(1/(1+x^2), 0, 1)` が π/4 でなく 45 でした。`cauchydist()` と `atan(2±0.1)` の誤差も直ります。ラジアンのときは何も変わりません。 |
+| `libqalculate-5.13.2-notices.patch` | 上のファイル | コメントだけ：変えたファイルに、QCalc が変えたことと日付を書きます（GNU GPL）。パッチを外すときは、その行も外します。 |
 
-理由：高い精度では、MPFR の関数や libqalculate の級数が遅いためです。たとえば 200,000 桁では zeta(3) や gamma(1/3) が数分たっても終わらず、Si(1) は 100,000 桁から結果が出ませんでした。Arb ならどれも 1 秒もかかりません。Arb は真の値を必ず含む「球（区間）」を返し、それが結果の区間になるので、libqalculate は今までどおり確かな桁だけを表示します。複素数、100 桁未満、Arb で精度が足りないときは、これまでどおり libqalculate が計算します。
+2.2.1 の 7 つ（frac-sign から calculus-angle まで）は、libqalculate の main（コミット 4146526、2026-12-18）でも直っていない誤りを直します。互いに独立で、名前の順にどれを外しても当たります（notices はその行を外してください）。**libqalculate の新しいリリースを取り込むときは、直っているものを外します。** 答えは `tests/engine/engine-fixes.cjs` が確かめます。原因と直し方は `handoff/integration/fix-engine-fixes-221.md` にあります。
+
+理由（arb）：高い精度では、MPFR の関数や libqalculate の級数が遅いためです。たとえば 200,000 桁では zeta(3) や gamma(1/3) が数分たっても終わらず、Si(1) は 100,000 桁から結果が出ませんでした。Arb ならどれも 1 秒もかかりません。Arb は真の値を必ず含む「球（区間）」を返し、それが結果の区間になるので、libqalculate は今までどおり確かな桁だけを表示します。複素数、100 桁未満、Arb で精度が足りないときは、これまでどおり libqalculate が計算します。
 
 ファイルを変えたあとにパッチを作り直すには、`third_party/libqalculate-5.13.2.tar.xz` から元のファイルを `a/` に展開し、`diff -u` で `src/libqalculate-5.13.2/libqalculate/Number.cc`（と `Number.h`）と比べます（パスは `a/…` と `b/…` の形にします）。

@@ -32,6 +32,7 @@
 // Usage: node tests/ui/test-ansprec201.js http://127.0.0.1:8787/
 //   (the engine under qemu: QCALC_TIME_LIMIT=240 for the time limit of the app in seconds, e^π with 200,000 digits takes longer
 //   than the 20 s it has by default)
+const { bare } = require('../lib/sent.cjs');
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -187,7 +188,7 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   check('AP06', 'e^π, 200,000 digits, started again: the first 1 + 1 in ' + t6.f.ms + ' ms (set_ans at the start: ' + t6.st.length + '); ln(ans) ' + (digits(a6.l.result).length - 1) + ' digits, the same as before: ' + (digits(a6.l.result) === digits(lnBefore.result)),
     // ((2.1.0, fix/test-waits) ans given by its exact form (e^π) or, when that takes longer than the 15 s of set_ans (the engine under
     // qemu), by the line's decimal (23.140692632779…): either, at 200,000 digits, as long as ln(ans) is the same as before the restart)
-    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.some((x) => (/^\(e\^π\)/.test(x.expr) || /^\(?23\.140692632779/.test(x.expr)) && x.precision === 200000),
+    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.some((x) => (/^e\^(?:π|pi)/.test(bare(x.expr)) || /^\(?23\.140692632779/.test(x.expr)) && x.precision === 200000),
     { head: digits(a6.l.result).slice(0, 20), sent: a6.sent });
   // AP07
   const t7 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('ln(2)'); await X.open(true); return X.timed('1+1'); });

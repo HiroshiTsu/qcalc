@@ -21,8 +21,8 @@
     if (!r || !r.ok) return !(r && (r.code === 'cancelled'));
     if (r.timeout) return true;
     if (!r.result) return true;
-    if (undoneMessage(r.result, r.messages, expr)) return true;
-    return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve|dsolve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
+    if (undoneMessage(r.result, r.messages, expr, r.asked)) return true;
+    return QalcCore.answer.leftCall(QalcCore.answer.lastForm(String(r.result)));
   }
   // ((2.1.0, feature/cas-rules, D-028) the engine's answer of a definite integral or a sum only a decimal: the engine found no exact form
   // (not one it found and the page does not show first, a fraction of 5 digits or more: plainerForms), the setting "Automatic", no
@@ -145,7 +145,7 @@
       const v = a[3] || 'x';
       if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
       try {
-        const C = await casLoad(), fg = C.toGiac(a[0]);
+        const C = await casLoad(), fg = C.toGiac(a[0], v.replace(/^\\/, ''));
         if (fg && giacAns) { const g = await Bridge.giac('eval', { expr: 'simplify(diff(' + giacAns + ',' + v.replace(/^\\/, '') + ')-(' + fg + '))', timeout: 8000 }); if (g && g.ok && String(g.result).trim() === '0') return 'verified'; }
       } catch (e) { /* the numbers then */ }
       return atPoints(CK_PTS, async (p) => {
@@ -252,7 +252,7 @@
   // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
   async function casDefinite(a, ans, opts, loose) {
     const C = await casLoad();
-    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
+    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0], v), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
     if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
     const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
     // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
@@ -305,7 +305,7 @@
   async function casPoleFail(expr, C) {
     const I = QalcCore.asks.integral(String(expr || '').trim());
     if (!I || !I.definite) return null;
-    const v = I.v.replace(/^\\/, ''), fg = C.toGiac(I.f);
+    const v = I.v.replace(/^\\/, ''), fg = C.toGiac(I.f, v);
     if (!fg || !/^[A-Za-z]$/.test(v) || !C.toGiac(I.from) || !C.toGiac(I.to)) return null;
     const g = async (q) => { const r = await Bridge.giac('eval', { expr: q, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
     const sing = await g('singular(' + fg + ',' + v + ')');
@@ -335,12 +335,12 @@
   async function casSidesFail(expr, C) {
     const c = QalcCore.asks.calls(String(expr || '').trim(), 'limit').find((q) => q.whole), a = c ? c.args : [];
     if (a.length < 2 || a.length > 3) return null; // (no side given)
-    const v = (a.length > 2 ? a[2] : 'x').replace(/^\\/, ''), fg = C.toGiac(a[0]), pg = C.toGiac(a[1]);
+    const v = (a.length > 2 ? a[2] : 'x').replace(/^\\/, ''), fg = C.toGiac(a[0], v), pg = C.toGiac(a[1]);
     if (!fg || !pg || !/^[A-Za-z]$/.test(v) || /inf|∞/.test(a[1])) return null;
     const side = async (dir) => {
       const r = await Bridge.giac('eval', { expr: 'limit(' + fg + ',' + v + ',' + pg + ',' + dir + ')', timeout: 8000 });
       const t = r && r.ok && r.result !== undefined ? String(r.result).trim() : '';
-      if (/^\+?infinity$/.test(t)) return { inf: 1, text: '+∞' };
+      if (/^\+infinity$/.test(t)) return { inf: 1, text: '+∞' };
       if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
       const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
       if (!b || b.none || b.letters.length) return null;
@@ -369,7 +369,7 @@
   // (sin, arctan …: not sinh) is not given to it, and an answer of Giac's with one is not shown ("angle"). Until then ∫₀^(π/2) ln(sin x) dx
   // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
   const CAS_TRIG = new RegExp('(^|[^\\p{L}\\p{N}_])(?:a|arc)?(?:' + QalcCore.functions.CIRCULAR.join('|') + ')\\s*\\(|(^|[^\\p{L}\\p{N}_])(?:atan2|cis|sinc)\\s*\\(', 'u');
-  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && QalcCore.asks.angled(String(e || '')));
+  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && QalcCore.asks.angled(QalcCore.write.withOwn(String(e || '')))); // ((NG-62) also the sin in a function of the user's own)
   // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
   // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
   // ((2.1.0, fix/interval-answer) Giac's answer of a definite integral as "[exact, its numerical value]", Giac's own sign that the exact
@@ -387,6 +387,18 @@
     }
     return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
   }
+  // ((2.2.1) Giac's infinity without a sign (1/x at 0, Σ (−3)ⁿ, but also Σ 3ⁿ and Σ −3ⁿ): it only says that there is no finite value. Until then it was
+  // +∞: limit(1/x, 0), sum(-3^n, 0, ∞, n). A sum of terms that keep their sign (20 of them, far out) goes to the infinity of that sign; anything else has
+  // no value (a limit: its two sides are looked at, casSidesFail)
+  async function casSigned(expr, C, t) {
+    if (t !== 'infinity') return t;
+    const c = QalcCore.asks.calls(String(expr || '').trim(), 'sum').find((q) => q.whole), a = c ? c.args : [];
+    if (a.length < 3 || !/^\+?(?:∞|inf|infinity)$/.test(a[2])) return 'undef';
+    const v = (a[3] || 'x').replace(/^\\/, ''), fg = /^[A-Za-z]$/.test(v) ? C.toGiac(a[0], v) : null;
+    if (!fg) return 'undef';
+    const r = await Bridge.giac('eval', { expr: 'seq(sign(evalf(subst(' + fg + ',' + v + '=qck))),qck,100,119)', timeout: 8000 }), s = r && r.ok ? String(r.result).replace(/[^-\d.,]/g, '').split(',') : [];
+    return s.length === 20 && s.every((x) => /^1(?:\.0*)?$/.test(x)) ? '+infinity' : s.length === 20 && s.every((x) => /^-1(?:\.0*)?$/.test(x)) ? '-infinity' : 'undef';
+  }
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
@@ -396,9 +408,9 @@
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
     if (!gr || !gr.ok) return (gr && gr.code === 'refused' && { fail: 'refused', text: trf('t.could-not-calculate-the.a2db03', 'Could not calculate: the function {0} cannot be used in QCalc', '計算できませんでした（関数 {0} は QCalc では使えません）', String(gr.name || '?')) }) || (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
-    const gText = giacPairExact(expr, gr); // ((fix/interval-answer) [exact, numerical value]: the exact value
+    const gText = await casSigned(expr, C, giacPairExact(expr, gr)); // ((fix/interval-answer) [exact, numerical value]: the exact value
     let back = C.fromGiac(gText), rule = null;
-    if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
+    if (gText === 'undef') { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
     // gave, and against Giac's own numerical integral; one that does not agree is not shown
@@ -541,16 +553,18 @@
     if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
     return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
   }
-  function undoneMessage(result, messages, expr) {
-    const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
+  // ((2.2.1, fix/answer-forms-221, NG-42, NG-43) what the text of the answer says is told by QalcCore.answer.undone, the one place; here its reason in
+  // words, with what the messages and the expression say. asked: how it was asked (r.asked, put by Bridge.send)
+  function undoneMessage(result, messages, expr, asked) {
+    const all = String(result || ''), t = all.split(' ≈ ')[0], last = QalcCore.answer.lastForm(all), how = asked || QalcCore.answer.askedAs(engineOpts.shown()), u = QalcCore.answer.undone(all, how);
     const M = messages || [];
-    // ((2.2.1, NG-32) f(x) := [x 1] − [1 1]: the answer is the text of the function made, nothing left undone. Not with an integral, a sum or a limit in it: the engine
-    // keeps it without its variable, and f(x) would then be another value, so it is refused as before)
-    if (/^".*"$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split)) && !/(?:integrate|sum|product|limit)\(/.test(all)) return '';
+    // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
+    // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
+    if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
     if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
-    if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
-    if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return tr('t.could-not-calculate-the.5d9cff', 'Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
+    if (u.why === 'sizes') return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
+    if (u.why === 'negfact') return tr('t.could-not-calculate-the.5d9cff', 'Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
     // ((2.0.0, 0-C) a bit operation on a number that is not whole: the engine leaves it as it is (5.5 & 3, ~5.5), or says so of shift())
     if (QalcCore.asks.bitwise(String(expr || '')) && (/(?:^|[^&|])\s(?:&|\||xor)\s(?![&|])|(?:^|[^\p{L}\p{N}_])~|(?:^|[^\p{L}\p{N}_])(?:shift|xor)\(/u.test(last) || M.some((m) => /in shift\(\) must be an integer/.test(String(m.text || '')))))
       return tr('t.and-or-xor-and-the-shifts.7f25ee', 'AND, OR, XOR and the shifts work on whole numbers', 'AND・OR・XOR・シフトは整数で使えます');
@@ -567,30 +581,20 @@
       return unk ? unk.text : localMessage(err.text) || tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
     }
     // ((2.2.0, D-058 ③, as corrected 12-19 22:05) 0⁰ left as it is, with why: no set value (a⁰ = 1 is for a ≠ 0; 1 by agreement in places)
-    if (QalcCore.symbols.hasZeroPow(last)) return tr('t.0-has-no-set-value-the.af2189', '0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
+    if (u.why === 'zeropow') return tr('t.0-has-no-set-value-the.af2189', '0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
     // (G1) ∞ − ∞, 0⁰, ∞/∞, 0 × ∞: not defined
-    if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return UNDEFINED(prettyExpr(last.trim()));
+    if (u.why === 'notdefined') return UNDEFINED(prettyExpr(last.trim()));
     // (F1, G1) a function of numbers left as it is: why, where it can be told
-    const fn = UNEVAL_FN.exec(last);
-    if (fn) {
-      const f = fn[1], num = (x) => (x === 'π' ? Math.PI : Number(String(x).replace('−', '-'))), a = num(fn[2]), b = fn[3] === undefined ? null : num(fn[3]);
-      if ((f === 'mod' || f === 'rem') && b === 0) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
-      if (!isFinite(a) || Math.abs(a) >= 1e15) return TOO_LARGE();
-      // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
-      const call = sayable(fn[0].replace(/^[^\p{L}]+/u, '')) || typedCall(expr, f);
-      if (/^(gamma|lgamma|digamma)$/.test(f) && Number.isInteger(a) && a <= 0) return POLE(call);
-      if (f === 'factorial' && Number.isInteger(a) && a < 0) return POLE(call);
-      if (f === 'zeta' && a === 1) return POLE(call);
-      if (/^(tan|sec|cot|csc)$/.test(f)) return POLE(call);
-      if (/^(factorial|gamma|lgamma|fibonacci|lucas)$/.test(f) && (f !== 'factorial' || Number.isInteger(a))) return TOO_LARGE(); // (factorial(0.5), left by something not read as a number: no answer, not "too large")
-      return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
-    }
-    if (/\d(?:E[−+-]?\d+)?\)?\s*!(?!=)/.test(all)) return TOO_LARGE();
+    if (u.why === 'zero') return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
+    // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
+    if (u.why === 'pole') return POLE(sayable(u.call) || typedCall(expr, u.name));
+    if (u.why === 'large') return TOO_LARGE();
+    if (u.why === 'none') return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
     // (W5) an integral, a sum or a limit left as it is, a power of a matrix the engine leaves (√([1 2; 3 4]))
-    if (/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last)) return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
-    if (/[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:sum|product)\(/u.test(last)) return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
-    if (/(?:^|[^\p{L}\p{N}_])limit\(/u.test(last)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
-    if (/√\(\s*\[|\]\s*\)?\s*\^\s*\(?[−-]?\d*\.\d/.test(last)) return tr('t.could-not-calculate-this.27f816', 'Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
+    if (u.why === 'integral') return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+    if (u.why === 'sum') return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
+    if (u.why === 'limit') return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    if (u.why === 'matpower') return tr('t.could-not-calculate-this.27f816', 'Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
     // (G1: fibonacci(10^12)) an overflow left the formula with its decimals
     if (M.some((m) => /^Floating point (?:overflow|underflow)/.test(String(m.text || ''))) && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
     // (G4) a limit not found: the answer still has the variable (limit(sin(1/x), x, 0) = sin(1/x))
@@ -602,7 +606,7 @@
     const itg = expr ? QalcCore.asks.integral(expr, true) : null;
     if (itg && itg.definite) {
       const iv = bare(itg.v);
-      if (iv && !hasVar(itg.from, iv) && !hasVar(itg.to, iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || hasVar(last, iv))) {
+      if (iv && !hasVar(itg.from, iv) && !hasVar(itg.to, iv) && (QalcCore.answer.withConstant(t, how.base) || hasVar(last, iv))) {
         return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
     }
@@ -828,7 +832,7 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) previewEl.textContent = tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (r.timeout) previewEl.textContent = '…';
-    else if (undoneMessage(r.result, r.messages, r.srcExpr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
+    else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
       showResult(previewEl, resultText(r));
@@ -947,7 +951,7 @@
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
-    const expr = withoutOpenTo(normalizeExpr(raw));
+    const expr = asRead(raw);
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
@@ -1043,7 +1047,10 @@
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
         if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
-        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        else if (!r) { // (a function of Giac alone with something in it that Giac does not take, eigenvalues([2 1; 1 3 km]): named)
+          const n = (QalcCore.asks.calls(rx.expr, ...GIAC_ONLY)[0] || {}).name;
+          r = { ok: true, result: '', messages: [{ type: 'error', text: n ? trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n) : tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        }
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
@@ -1096,7 +1103,7 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
+    if (undoneMessage(r.result, r.messages, rx.expr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: clock.now()
@@ -1365,11 +1372,11 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map(), values: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => definedVars.whole.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => definedVars.whole.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -1384,8 +1391,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies, definedVars.values]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
@@ -1420,7 +1427,9 @@
     const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
-    if (kind === 'function') tempFuncs.set(name, { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
+    const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)

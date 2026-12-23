@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, variableIn, readCalls, apart, definitionTyped } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, variableIn, readCalls, apart, definitionTyped, definitionOf } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const marked = (s: string, v: string): string => put(s, v, '□');
@@ -89,4 +89,10 @@ test('VA16 the arguments of a function being defined are unknowns, in it and in 
 test('VA17 the function as it was typed, from what the engine writes', () => {
   assert.deepEqual(definitionTyped('f(\\p, x)', "'p'² + (x × 'q')"), { sig: 'f(p, x)', expr: "p² + (x × 'q')" });
   assert.deepEqual(definitionTyped('f("rate","a_")', '2 × "rate" + \'a_\''), { sig: 'f(rate,a)', expr: '2 × rate + a' });
+});
+test('a definition typed as it is kept: its signature and its expression; none for what is no definition, nor with ans in it (NG-63)', () => {
+  assert.deepEqual(definitionOf('f(p, q) := p² + q'), { sig: 'f(p, q)', expr: 'p² + q' });
+  assert.deepEqual(definitionOf('f(p;q) :=  p q '), { sig: 'f(p, q)', expr: 'p q' });
+  for (const t of ['5 + 3', 'f(2)', 'f(x) := ans + x', 'f(x) := x ans2']) assert.equal(definitionOf(t), null, t);
+  assert.equal(definitionOf('f(x) := trans(x)')?.expr, 'trans(x)');
 });

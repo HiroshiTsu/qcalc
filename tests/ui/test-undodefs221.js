@@ -54,7 +54,8 @@ async function open(browser) {
     B.receiveText = (l) => { const j = JSON.parse(l); if (j.id === id) { B.receiveText = old; done(j); } else old.call(B, l); };
     (window.QalcNative || window.QalcDev).send(JSON.stringify(Object.assign({ id, cmd, timeout: 5000 }, o)));
   }), [cmd, o || {}]);
-  H.defs = async () => { const d = await H.raw('user_defs'); return d.variables.map((v) => v.name + '=' + v.value).concat(d.functions.map((f) => f.name + '=' + f.expr)).sort(); };
+  // (what the engine has: with the brackets the page writes it with, (x^2)+1; as it is shown, test-owndefs221.js)
+  H.defs = async () => { const d = await H.raw('user_defs'); return d.variables.map((v) => v.name + '=' + v.value).concat(d.functions.map((f) => f.name + '=' + f.expr.replace(/[()\s]/g, ''))).sort(); };
   H.got = (k) => page.evaluate((k) => { const t = localStorage.getItem(k); if (t === null) return null; const j = t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t; return j === '' ? null : JSON.parse(j); }, k);
   H.enter = async (s) => {
     await page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); }, s); await sleep(300);

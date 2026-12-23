@@ -5,6 +5,7 @@
 //   RC04 ln^-1(5): refused, with what to type
 //   RC05 foo²(3), ksin^2(3): refused, as foo(3) (they were worked out as units); RC06 x²(3) is x² · 3 (it was refused); 2|-3|+1 is 7
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-readcalc221.js
+const { sameSent } = require('../lib/sent.cjs');
 const { chromium, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('RC');
@@ -32,7 +33,7 @@ const PAIRS = [['ln²(5)', '(ln(5))^2'], ['ln^2(5)', '(ln(5))^2'], ['arcsin²(0.
     H.page.on('request', (r) => { const m = /"exprs":\[("[^\]]*")\]/.exec(r.postData() || ''); if (m) sent.push(m[1]); });
     await H.graph('2D');
     await H.draw('ln²(x)', ['1', '5']);
-    C.check('RC02', 'the graph of ln²(x) asks for the same function', sent.pop() === '"ln(x)^2"', sent);
+    C.check('RC02', 'the graph of ln²(x) asks for the same function', sameSent(sent.pop(), '"ln(x)^2"'), sent);
   } catch (e) { C.check('RC..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('RC--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

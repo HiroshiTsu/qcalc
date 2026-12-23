@@ -49,7 +49,7 @@ function write(n: Tree): string {
     case 'matrix': return '[' + n.rows.map(row).join('; ') + ']';
     case 'pow': return at(9)(n.base) + '^' + at(n.exp.k === 'neg' && binds(n.exp.x) === 9 ? 4 : 9)(n.exp);
     case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + (n.op === 'arcmin' ? '′' : n.op === 'arcsec' ? '″' : n.op);
-    case 'range': return at(9)(n.l) + (n.op === '±%' ? ' ± ' : ' ± ') + at(9)(n.r) + (n.op === '±%' ? '%' : '');
+    case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); return at(9)(n.l) + (n.op === '±%' ? ' ± ' : ' ± ') + at(9)(n.r) + (n.op === '±%' ? '%' : '');
     case 'neg': return '-' + at(5)(n.x);
     case 'prod': {
       const f = (q: Factor, i: number): string => (n.side && i + 1 < n.x.length && q.v.k === 'post' && q.v.op === '%' ? '(' + write(q.v) + ')' : at(q.op === '×' && !n.side ? 6 : 7)(q.v)); // ((5%)x: 5%x is a remainder)
@@ -156,5 +156,5 @@ export function typedText(n: Tree): string {
   for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first]) if (same(s)) return done(s);
   if (holes) return done(first);
   // (a form the tree does not read, a conversion inside a bracket: as written; one that it reads as something else has no text)
-  return parse(first).k === 'other' ? first : other('no text that is read as this');
+  return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that is read as this');
 }

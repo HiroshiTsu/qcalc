@@ -26,7 +26,7 @@ for (const e of STORES) test('no request to Giac for ' + e, () => assert.equal(t
 const SAME = [
   ['integrate(x^2,x)', 'integrate(x^2,x)'], ['laplace(t,t,s)', 'laplace(t,t,s)'], ['solve(x^2=4,x)', 'solve(x^2=4,x)'],
   ['integrate(x>=2,x)', 'integrate(x>=2,x)'], ['integrate(x <= 2,x)', 'integrate(x<=2,x)'], // ((CA-1, 2.2.1) x! written factorial(x): "x!=6" of x! = 6 was "not equal" for Giac)
-  ['integrate(x==2,x)', 'integrate(x=2,x)'], // ((2.2.1, S4) == is = for the tree, for the engine and for Giac alike; an equation in Giac, no store)
+  ['integrate(x=2,x)', 'integrate(x=2,x)'], ['integrate(x==2,x)', 'integrate(x=2,x)'], // ((2.2.1, one parser) == is = for the tree, for the engine and for Giac: = stores nothing)
   ['integrate(x!,x)', 'integrate(factorial(x),x)'], ['integrate(a*x, x)', 'integrate(a*x,x)'],
 ];
 for (const [e, g] of SAME) test('Giac is asked ' + e + ' as before', () => assert.equal(toGiac(e), g));

@@ -559,7 +559,7 @@
         if (!live()) return;
         const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
         const shown = r.ok && r.result && !r.timeout && !err ? resultText(r).replace(/^= /, '') : '';
-        if (!shown || /\b(?:diff|integrate|solve|taylor)\(/.test(r.result) || seen.some((q) => same(q, shown) || same(q, '≈ ' + shown) || same('≈ ' + q, shown))
+        if (!shown || QalcCore.answer.leftCall(r.result) || seen.some((q) => same(q, shown) || same(q, '≈ ' + shown) || same('≈ ' + q, shown))
           || (row.id === 'exact' && r.approx) || (row.id === 'mixed' && !/ \+ /.test(r.result)) || (row.id === 'frac' && !/\//.test(r.result))
           || (row.id === 'sci' && !/E[−-]?\d/.test(r.result))) continue;
         seen.push(shown);
@@ -623,7 +623,7 @@
         const shown = r.ok && r.result && !r.timeout && !err ? shownOf(r) : '';
         // (left out: what could not be had, what says nothing new, and a value of the engine that is not a value)
         const prev = nodes.slice(0, nodes.indexOf(it)).map((q) => q.row.shown).filter(Boolean);
-        if (!shown || /\b(?:diff|integrate|solve|taylor)\(/.test(r.result) || prev.some((q) => same(q, shown))
+        if (!shown || QalcCore.answer.leftCall(r.result) || prev.some((q) => same(q, shown))
           || (row.id === 'exact' && (r.approx || same(r.result, plainNumber(h)))) || (row.id === 'mixed' && !/ \+ /.test(r.result)) || (row.id === 'frac' && !/\//.test(r.result))
           || (row.id === 'sci' && !/E[−-]?\d/.test(r.result)) || ((row.id === 'factor' || row.id === 'expand') && same(r.result, fx))
           || (row.id === 'dec' && same(r.result, h.result))) { n.remove(); continue; }

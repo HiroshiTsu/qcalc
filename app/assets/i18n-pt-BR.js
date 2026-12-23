@@ -2282,6 +2282,8 @@
     "t.a-table-has-up-to-columns.dd0885": "Uma tabela tem até {0} colunas",
     "t.add.61cc55": "Adicionar",
     "t.a-cell-can-have-a-unit-or-a.769711": "Uma célula pode ter uma unidade ou uma moeda (3 kg, 120 JPY). Toque no nome de uma coluna para a fórmula dela (“Qtd × Preço”), num número de linha ou num nome de coluna para inserir, mover ou excluir; toque num resultado ou num total para as três ações. As palavras (o nome de um item) ficam de fora dos totais.",
+    "t.a-value-is-missing-at.df56d7": "Falta um valor em “{0}”",
+    "t.cannot-be-read-here-check.d4bce9": "“{0}” não pode ser lido aqui: verifique como está escrito",
     "t.is-nothing-to-convert-to.28999d": "“{0}” não é um destino de conversão: depois de “to”, digite uma unidade ou uma forma como hex, fraction ou factors",
     "t.is-read-as-the-variable.52a099": "{0} é lido como a variável",
     "t.is-not-a-value.685ba9": "“{0}” não é um valor",

@@ -14,6 +14,7 @@
 //   NV13  200,000 digits, 2 decimal places shown: 10^-150000 + 1.25, then (#n − 1.25) × 10^150000 is 1 (HT-3; until then ≈ 000…: #n was 1.25 ± 0.005)
 //   NV--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-nextvalue221.js
+const { bare, sameSent } = require('../lib/sent.cjs');
 const { chromium, counter, open, inPage } = require('./lib-sweep2.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('NV');
@@ -28,7 +29,7 @@ const C = counter('NV');
     const a = await line(H, '255.5');
     await H.page.waitForTimeout(700);
     const pre = await asked(H, '#' + a.n + ' × 1000');
-    C.check('NV01', '255.5 with 0 decimal places: #1 × 1000 in the preview is of 255.5', a.result === '256' && pre === '(255.5) × 1000', { a, pre });
+    C.check('NV01', '255.5 with 0 decimal places: #1 × 1000 in the preview is of 255.5', a.result === '256' && sameSent(pre, '255.5*1000'), { a, pre });
     const b = await line(H, '#' + a.n + ' × 3'), c = await line(H, '(#' + b.n + ' − 766) × 100');
     C.check('NV03', 'a line of a line: (#2 − 766) × 100 is 50', c.result === '50' && !c.approx, { b, c });
     await H.page.waitForTimeout(500);
@@ -88,7 +89,7 @@ const C = counter('NV');
       return S.keepRows(id === 'solids' ? 3 : 1);
     }, id);
     const c1 = (await shape('flat'))[0][1], c2 = await line(H, '#' + c1.n + ' × 1000 to m^2');
-    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /\(0\.282743\d* m²\)/.test(c2.asked || ''), { c1, c2 });
+    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /^0\.282743\d{6,}\*(?:m\^2|m²)\*1000/.test(bare(c2.asked)), { c1, c2 });
     const w1 = (await shape('solids'))[2][1], w2 = await line(H, '#' + w1.n + ' × 2');
     C.check('NV11', 'the weight of a solid, twice', / kg/.test(w1.result) && /^1776(\.\d+)? kg$/.test(w2.result), { w1, w2 });
     await H.page.evaluate(() => window.__sw.back());

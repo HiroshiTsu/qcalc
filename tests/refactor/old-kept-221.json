@@ -1,7 +1,7 @@
 {
   "qalc.history": {"kept":"data","since":"2.2.0"},
   "qalc.histno": {"kept":"count","since":"2.2.0"},
-  "qalc.draft": {"kept":"data","since":"2.2.0"},
+  "qalc.draft": {"kept":"expr","since":"2.2.1","old":"tests/ui/test-walkfix221.js WF15b"},
   "qalc.memory": {"kept":"data","since":"2.2.0"},
   "qalc.ansnos": {"kept":"data","since":"2.2.0"},
   "qalc.histimport": {"kept":"count","since":"2.2.0"},
@@ -95,6 +95,7 @@
   "qalc.resetundo": {"kept":"data","since":"2.2.0"},
   "qalc.resetstep": {"kept":"data","since":"2.2.0"},
   "qalc.nfcache": {"kept":"data","since":"2.2.0"},
+  "qalc.defs.typed": {"kept":"data","since":"2.2.1","old":"tests/ui/test-upgrade221.js UP-04"},
   "qalc.dev.*": {"kept":"text","since":"2.2.0"},
   "qalc.tempfuncs": {"kept":"data","since":"2.2.0"},
   "line.expr": {"kept":"engine","since":"2.2.0"},

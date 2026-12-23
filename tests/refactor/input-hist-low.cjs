@@ -50,8 +50,9 @@ test('controls: the stops of N-1 and IH-4 say what they said', () => {
 });
 
 test('controls: numbers written with their groups of three are read, as before', () => {
+  assert.match(fp('dot', '1.2.3'), /1\.2\.3/); // (2.2.1, D-140: refused; the engine left the second point out, 1.23)
   for (const [fmt, s] of [['dot', '1 000'], ['dot', '1 234 567.5'], ['dot', '0.333 333 3'], ['dot', '1 234.567 8'], ['dot', '1 234.567 891'], ['dot', '12 345.5'],
-    ['dot', '2 × 1 000 + 0.5'], ['dot', '1.2.3'], ['dot', '0x12 34 56'], ['dot', '[1 2; 3 4]'], ['dot', '#1 2'],
+    ['dot', '2 × 1 000 + 0.5'], ['dot', '0x12 34 56'], ['dot', '[1 2; 3 4]'], ['dot', '#1 2'],
     ['comma', '1 234 567,5'], ['comma', '0,333 333 3'], ['comma', '1.234,5'], ['space', '1 234,5'], ['space', '1\u202f234,5']]) {
     assert.equal(fp(fmt, s), '', fmt + ' ' + s);
   }
@@ -64,4 +65,9 @@ test('a long run is looked at in one pass (an answer of 200,000 digits written w
   const bad = fp('dot', big + ' 5');
   assert.ok(Date.now() - t0 < 3000, (Date.now() - t0) + ' ms');
   assert.ok(/would be \d{40}\./.test(bad) && /× 5 to multiply/.test(bad) && bad.length < 400, bad.slice(0, 300));
+});
+test('(2.2.1, NG-86) the decimal comma after a second or inch sign: 37" begins no text', () => {
+  const q = pageVm(root, 'de-DE', 'comma', 'de', [], 'window.qa = { toInternal, toDisplay };');
+  for (const [a, b] of [['(75°29\'37" / (1°)) × 1,72', '(75°29\'37" / (1°)) × 1.72'], ['5\' 3" + 1,5 m', '5\' 3" + 1.5 m'], ['len("1,5; 2") + 1,5', 'len("1,5; 2") + 1.5']]) { assert.equal(q.toInternal(a), b); assert.equal(q.toDisplay(b), a); }
+  assert.equal(q.toInternal('1.000.000,5 + 5" + 1.000,5'), '1000000.5 + 5" + 1000.5');
 });

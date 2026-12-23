@@ -6,16 +6,19 @@
   const READ = Bridge.READ = { way: 'tree' };
   // the text for the engine and what is said beside it (QalcCore.write), or null: the old way
   // (NG-47) what the tree wrote is not read once more on its way out (the last 64 texts, by the text itself: the same text means the same)
-  const written = new Set(); // cache-ok: state (texts, no answers)
-  const treeForm = Bridge.treeForm = (e, real) => {
+  // each with the text that it was written from (typed) and whether that has a divisor side by side, 6/2(1 + 2)
+  const written = new Map(); // cache-ok: state (texts, no answers)
+  Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
+  Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') written.set(t, {}); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
+  const treeForm = Bridge.treeForm = (e, real, inFunction) => {
     if (READ.way !== 'tree') return null;
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
-    const expr = QalcCore.write.forEngine(n, said, real);
+    const expr = QalcCore.write.forEngine(n, said, real, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.add(expr);
-    if (written.size > 64) written.delete(written.values().next().value);
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous });
+    if (written.size > 64) written.delete(written.keys().next().value);
     return { expr, said };
   };
   // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
@@ -57,14 +60,55 @@
   {
     // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
     // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (real) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    const raw = Bridge.send, forms = (real, inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real, inFunction); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
+    const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
+    const said = (r, ambiguous) => {
+      if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
+      return r;
+    };
+    // ((NG-66) a definition saved is shown, and kept in the data file, as it was typed (x^2 + 1), not as it was written for the engine ((x^2)+1): the text typed beside the
+    // one the engine has, and only for that one. A definition saved by another version, or gone, has none
+    const DEFS_TYPED = 'qalc.defs.typed';
+    const typedDefs = {
+      put(cmd, p, q) {
+        const f = cmd === 'define_func', at = f ? 'f' : 'v', name = String(p.name), text = f ? 'expr' : 'value', all = store.get(DEFS_TYPED, {}), d = Object.assign({ f: {}, v: {} }, all && typeof all === 'object' ? all : {});
+        d[at] = Object.assign({}, d[at]);
+        if (p[text] === q[text]) { if (!d[at][name]) return; delete d[at][name]; } else d[at][name] = [q[text], p[text]];
+        store.persist(DEFS_TYPED, d);
+      },
+      shown(r) {
+        const d = r && r.ok ? store.get(DEFS_TYPED, null) : null;
+        if (!d) return r;
+        const as = (l, at, text) => (l || []).map((x) => { const t = (d[at] || {})[x.name]; return Array.isArray(t) && t[0] === x[text] ? Object.assign({}, x, { [text]: t[1] }) : x; });
+        return Object.assign({}, r, { variables: as(r.variables, 'v', 'value'), functions: as(r.functions, 'f', 'expr') });
+      }
+    };
     const send = (cmd, p) => {
+      if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
-      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
+      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !(READ.way === 'tree' && written.has(t)) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
-      const q = {}, read = forms(/^plot/.test(cmd)); // (a graph: x! is of every x)
+      const q = {}, read = forms(/^(?:plot|define_func)/.test(cmd), cmd === 'define_func'); // (a graph, a function: x! is of every x)
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
-      return raw(cmd, q);
+      const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
+      if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
+      const names = typeof q.expr === 'string' && q.expr.includes('__');
+      if (cmd !== 'calc') return names ? raw(cmd, q).then((r) => said(r)) : raw(cmd, q);
+      // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
+      // number is written so that it is read again as it is (NG-44)
+      const asked = (o) => Promise.resolve(raw(cmd, o)).then((r) => {
+        if (!r || typeof r !== 'object') return r;
+        const O = o.opts || {};
+        // (with "Always exact" the engine refuses a number it has not worked out, sqrtpi(π): "must be a number >= 0", and leaves an ans
+        // that is a decimal as "ans"; worked out with decimals then; what it
+        // kept of the refused one as ans is taken back first)
+        if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        r.asked = QalcCore.answer.askedAs(O);
+        if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        return r;
+      });
+      return (w && w.ambiguous) || names ? asked(q).then((r) => said(r, w && w.ambiguous)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));

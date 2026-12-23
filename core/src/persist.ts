@@ -199,7 +199,7 @@ const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^
  */
 export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   // ---- the history: its lines (their fields: ROW), its numbers, the input field's draft, the memory; what lasts a moment, reset only
-  'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
+  'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('expr', 'history'),
   'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
   // ---- the notes: their lines and the cells and formulas of their tables. Words, kept as typed: a line that is a comment (NOTE_COMMENT of
   // app.js), the titles and the names of the columns, a cell that is words (cellWord: no digit, a date
@@ -246,5 +246,6 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
   'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
   // the format of the phone's locale; written straight to storage: the developer's switches, the temporary functions (sessionStorage)
-  'qalc.nfcache': k('data', null), 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
+  'qalc.nfcache': k('data', null), 'qalc.defs.typed': k('data', null), // (the definitions saved as typed, beside the engine's file of them)
+  'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });

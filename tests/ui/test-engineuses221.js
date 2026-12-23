@@ -32,6 +32,7 @@
 //        went back to bq + 2 = 7
 //   EU10 a line edited into ansπ: its ans is the line above it (6π, so 6π²), not the engine's ans of now; ans + 0 stays the newest line
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-engineuses221.js
+const { bare } = require('../lib/sent.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
 const C = counter('EU');
@@ -94,8 +95,8 @@ const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o)
     const u = (h) => (h && h.uses) || {};
     C.check('EU04', 'a kept line has the engine\'s answer: bqub + 0 uses bq and ub, ansub + bq ans 1', ['bq', 'ub'].every((n) => (u(kept[2]).names || []).indexOf(n) >= 0)
       && (u(kept[4]).ans || []).indexOf(1) >= 0, { uses: kept.map((h) => h.uses) });
-    // (T2b-5) the question about bqub + 0 with the settings its calculation had
-    const asks = await H.asks(), q = asks.find((a) => a.cmd === 'uses' && a.expr === 'bqub + 0'), c = asks.find((a) => a.cmd === 'calc' && a.expr === 'bqub + 0' && !a.preview);
+    // (T2b-5) the question about bqub + 0 with the settings its calculation had (sent as (bq*ub)+0 since the one parser takes the names apart itself: core/src/write.ts)
+    const asks = await H.asks(), q = asks.find((a) => a.cmd === 'uses' && /^bq\*?ub\+0$/.test(bare(a.expr))), c = asks.find((a) => a.cmd === 'calc' && /^bq\*?ub\+0$/.test(bare(a.expr)) && !a.preview);
     C.check('EU08', 'the question about a line has its settings (opts), as its calculation', !!(q && c && q.opts && sorted(q.opts) === sorted(c.opts)), { uses: q, calc: c && c.opts });
     await H.ctx.close();
 
@@ -203,7 +204,7 @@ const sorted = (o) => JSON.stringify(o && typeof o === 'object' ? Object.keys(o)
       const d = window.QalcDev, send = d.send.bind(d);
       window.__slow = [];
       window.__go = () => { const l = window.__slow; window.__slow = null; for (const x of l) send(x); };
-      d.send = (line) => { const o = JSON.parse(line); if (window.__slow && o.cmd === 'calc' && !o.preview && /bq \+ 2/.test(o.expr)) { window.__slow.push(line); return undefined; } return send(line); };
+      d.send = (line) => { const o = JSON.parse(line); if (window.__slow && o.cmd === 'calc' && !o.preview && /bq ?\+ ?2/.test(o.expr)) { window.__slow.push(line); return undefined; } return send(line); };
     });
     const asked14 = await edit(O, 1, 'bq := 5');
     let slow = 0;

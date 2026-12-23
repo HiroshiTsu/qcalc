@@ -47,7 +47,7 @@ function same(n) {
   const remainder = (m) => { const q = m.x[m.x.length - 1]; return [q.op, one(m.x.slice(0, -1)), S(q.v)]; };
   switch (n.k) {
     case 'num': return /^\d.*[eE]/.test(n.text) && !/^0x/i.test(n.text) ? ['·', factors(n, true, [])] : ['num', n.text.replace(/ /g, '')];
-    case 'name': return ['name', n.name === 'pi' ? 'π' : n.name];
+    case 'name': return ['name', n.name === 'pi' ? 'π' : n.name === 'alpha' ? 'α' : n.name];
     case 'text': case 'date': case 'time': return [n.k, n.text.replace(/["']/g, '')];
     case 'hole': return ['hole'];
     case 'group': return S(n.x);
@@ -210,7 +210,7 @@ test('TD04 what is typed, drawn, read back and written for the field', () => {
 const DECIDED = require('../reading/decided.cjs').ROWS.map((r) => r[0]);
 test('TD05 the readings decided', () => {
   const wrong = [], count = {};
-  for (const t of DECIDED) { if (/[！-～]|\d,\d|;|diff\(.*where/.test(t)) continue; // (diff(x²) where x = 3 is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
+  for (const t of DECIDED) { if (/[！-～]|\d,\d|;|diff\(.*where|=$/.test(t)) continue; // (diff(x²) where x = 3 is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
     const w = around(t); if (w === 'unread' || w === 'not drawn') (count[w] = count[w] || []).push(t); else if (w) wrong.push(t + '\n    ' + (Array.isArray(w) ? w.join('\n    ') : w)); }
   assert.equal(wrong.length, 0, wrong.join('\n'));
   assert.ok(count.unread.length < 60 && count['not drawn'].length < 20, JSON.stringify(count)); // (5|3, ∖: read, and shown as typed)

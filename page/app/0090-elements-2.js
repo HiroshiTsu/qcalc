@@ -23,9 +23,11 @@
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     const typed = plain.replace(/^=\s*(?=[^=\s])/, '');
-    // ((2.2.1, D-137) what the tree reads goes to it as typed: log₂ 8! was log(8, 2)! before it saw the text)
-    if (Bridge.READ.way === 'tree' && typed && !/^(?:other|refused)$/.test(QalcCore.tree.parse(typed).k)) return typed;
-    return QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    const read = QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    // ((2.2.1, D-137) where the tree reads the two in different ways, what is typed goes to it: log₂ 8! was log(8, 2)! before it saw the text)
+    if (read === typed || Bridge.READ.way !== 'tree') return read;
+    const as = (t) => { const n = QalcCore.tree.parse(t), e = n.k === 'other' || n.k === 'refused' ? null : QalcCore.write.forEngine(n); return typeof e === 'string' ? e : null; }, a = as(typed);
+    return a === null || a === as(read) ? read : typed;
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -39,7 +41,7 @@
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
+  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : exprEl.value), 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -91,6 +93,25 @@
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
   function withoutOpenTo(expr) { return expr.replace(/\s+(?:to|→|->)$/i, ''); }
+  function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
+  // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
+  function treeProblem(raw, sent) { // (sent: already in the engine's form)
+    const t = sent ? raw : asRead(raw);
+    if (Bridge.READ.way !== 'tree' || t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
+    const n = QalcCore.tree.parse(t);
+    if (n.k !== 'refused') return '';
+    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
+    if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
+    if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
+    // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
+    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
+    if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
+    if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
+    if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
+  }
+  // is it an expression that more may be typed to (5 +)? The preview says nothing of it, as until 2.2.0
+  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' && n.why === 'hole' && !!n.open; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -204,7 +225,7 @@
   // ((2.2.1, S5) what is noted is said by the tree of the expression (QalcCore.asks.notices): sin 30 as sin(30), 5‼ as 5!!; not a text in quotes)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
   async function inputNotes(expr0, opts) {
-    const notes = [], N = QalcCore.asks.notices(expr0);
+    const notes = [], N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
     if (!N) return notes;
     if (N.list && !commaMode) {
       notes.push(N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
@@ -224,7 +245,7 @@
         if (!fn && known) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
-          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
+          const r = await Bridge.send('calc', { expr: Bridge.asIs(n + '()'), opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
           known = !!r.ok && !r.timeout;
           fn = known && !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
         }
@@ -294,7 +315,7 @@
     raw = String(raw || '').trim();
     if (!raw) return {};
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
-    const expr = withoutOpenTo(normalizeExpr(raw));
+    const expr = asRead(raw);
     if (!expr) return {};
     const fp = formatProblem(raw);
     if (fp) return { note: fp, error: true };
@@ -310,7 +331,7 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (r.timeout) return { note: '…' };
-    const undone = undoneMessage(r.result, r.messages, r.srcExpr);
+    const undone = undoneMessage(r.result, r.messages, r.srcExpr, r.asked);
     if (undone) return { note: undone, error: true };
     if (err) return { note: localMessage(err.text), error: true };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
@@ -344,9 +365,10 @@
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
-    const expr = raw && withoutOpenTo(normalizeExpr(raw));
+    const expr = raw && asRead(raw);
     if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
+    if (fp && isOpen(raw)) { showPreview(null); return; } // (more is coming)
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);
@@ -1038,4 +1060,3 @@
     return c ? prettyExpr(toDisplay(c.text)).replace(/(^|[(,\s])-(?=[\d(πp])/g, '$1−') : '';
   }
   const TOO_LARGE = () => tr('t.could-not-calculate-the.afbc36', 'Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
-  const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');

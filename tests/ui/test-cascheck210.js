@@ -19,6 +19,7 @@
 //        checked; answered 1,2,3,4 checked
 //   CC--  no page errors
 // Usage: node tests/ui/test-cascheck210.js http://127.0.0.1:8787/   (ONLY=CC02,CC05 runs some of them)
+const { bare } = require('../lib/sent.cjs');
 const { chromium, counter, open, sleep } = require('./lib-review210.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const C = counter(), check = C.check;
@@ -123,7 +124,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (id) =>
     const H = await page({});
     if (want('CC05')) {
       const r = await H.line(E);
-      const pts = r.reqs.map((q) => /where [\\'"]?n['"]? = \(?(\d+)\)?$/.exec(q.expr)).filter(Boolean).map((m) => m[1]);
+      const pts = r.reqs.map((q) => /where["'\\]?n["']?=(\d+)$/.exec(bare(q.expr))).filter(Boolean).map((m) => m[1]);
       const want5 = [0n, 1n, 2n, 3n, 4n].map((d) => String(9007199254740992n + d));
       check('CC05', '(M05) sum(x, 2⁵³, n, x): its check at n = 2⁵³ … 2⁵³ + 4, five different points, checked', JSON.stringify(Array.from(new Set(pts))) === JSON.stringify(want5) && r.check === 'verified', { pts, check: r.check, result: r.result });
     }

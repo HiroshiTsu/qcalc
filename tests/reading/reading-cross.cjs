@@ -55,6 +55,7 @@ const TAKES = /(?:[√∛∜]|(?<!\p{L}|0(?=x)|0x[\dA-F]*)[xe]?(?:\p{L}+(?:10|2)
 const takes = (before) => { const h = TAKES.exec(before.trimEnd()); return !!h && !/^(?:x|e|pi|π|k|mod|rem)(?:[²³]|\^\S*)?$/.test(h[0]); };
 // (bars that can be read in another way too: |x|π|7| and ||9||2| paired otherwise, x||(2)|!| with || for "or", and 2|x|3, "or" twice)
 const clear = (made) => {
+  if (/⟧!+ ?[²³⁻^]|\^(?:-?[\dx]+|\([^()]*\)) ⟦[^⟦⟧]*⟧!/.test(made)) return false; // (sin|1|!² is sin((1!)²), cos^-2 |x|!: the brackets put here for the bars would be another reading)
   const at = [];
   for (let i = 0; i < made.length; i++) {
     if (made[i] === '⟧') { if (at.pop() && /⟦\d+$/.test(made.slice(0, i)) && /^\s*[\p{L}\d(√∛∜⟦]/u.test(made.slice(i + 1)) && !/^\s*(?:mod|rem)/.test(made.slice(i + 1))) return false; continue; }
@@ -340,7 +341,7 @@ async function decided(E) {
   // (those handed over: said when one is right now)
   let still = 0;
   if (one === null) for (const [t, want, id] of require('./decided.cjs').OPEN) {
-    const r = refused(t) ? null : await engines[0].ask({ cmd: 'calc', expr: forEngine(t), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), v = r && valueOf(r);
+    const r = refused(t) ? null : await engines[0].ask({ cmd: 'calc', expr: forEngine(t) + (/(^|[^a-z])x/i.test(t) && typeof want === 'number' ? ' where x = 1.7' : ''), opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }), v = r && valueOf(r);
     if (r && (typeof want === 'number' ? v && close(v, [want, 0]) : String(r.result).split(/ [≈=] /).pop() === want)) wrong.push([t, id, 'is right now: take it from OPEN to ROWS in decided.cjs']); else still++;
   }
   for (const b of wrong) console.log('DECIDED  ' + b[0] + '  (' + b[1] + ')  ' + b[2]);

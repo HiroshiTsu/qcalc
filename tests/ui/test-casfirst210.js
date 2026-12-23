@@ -13,6 +13,7 @@
 //   CF06 a line of the calculation notes worked out as =: N13-07 exact there too
 //   CF--  no page errors
 // Usage: node tests/ui/test-casfirst210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
+const { sameSent } = require('../lib/sent.cjs');
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -85,13 +86,13 @@ async function open(browser, o) {
   // CF01
   const E1 = 'integrate(ln(sin(2*x)), 0, pi/4)';
   const a1 = await P.calc(E1);
-  const kept1 = P.sent.filter((q) => q.store && q.expr.replace(/\s/g, '') === E1.replace(/\s/g, '') && q.at >= a1.t0);
+  const kept1 = P.sent.filter((q) => q.store && sameSent(q.expr, E1) && q.at >= a1.t0);
   check('CF01', 'a form of the rules at once: ' + a1.line + ' (' + a1.check + (a1.rule ? ', rule' : '') + ') in ' + a1.ms + ' ms; the engine asked to work it out and keep it: ' + kept1.length + ' times',
     /^−\(π × ln\(2\)\) \/ 4 ≈ −0\.5443965225/.test(a1.line) && a1.rule && a1.check === 'verified' && a1.ms < 8000 && kept1.length === 0, [a1, kept1]);
   // CF02
   const E2 = 'integrate(ln(sin(x)), 0, pi/4)';
   const a2 = await P.calc(E2), b2 = await P.calc('integrate(ln(1+x)/x, 0, 2)'), c2 = await P.calc('integrate(ln(cos(x)), 0, pi/2)');
-  const kept2 = P.sent.filter((q) => q.store && q.expr.replace(/\s/g, '') === E2.replace(/\s/g, '') && q.at >= a2.t0);
+  const kept2 = P.sent.filter((q) => q.store && sameSent(q.expr, E2) && q.at >= a2.t0);
   check('CF02', 'no rule takes it: Giac first, then the engine (' + kept2.length + ' request): "' + (a2.msg || a2.line) + '"; z = 2: ' + b2.line + '; ln cos: ' + c2.line,
     a2.line === null && NOTFOUND.test(a2.msg) && kept2.length === 1 && /≈ 1\.4367463668/.test(b2.line || '') && b2.rule && /^−\(π × ln\(2\)\) \/ 2/.test(c2.line || '') && c2.rule, [a2, kept2.length, b2, c2]);
   // CF03
