@@ -63,7 +63,8 @@
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
-    const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + m.ex + ')';
+    // ((2.2.1, NG-327) 3 km to m: the memory is in m, as in 2.2.0)
+    const [first, one, to] = QalcCore.asks.converted(m.ex), ex = first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
     const o = engineOpts.value({ fraction: 'auto' }), r = await Bridge.send('calc', { expr: ex, opts: o, timeout: 3000, store: false, preview: true, input: true }); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
     const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';

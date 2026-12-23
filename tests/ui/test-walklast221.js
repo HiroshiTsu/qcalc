@@ -6,6 +6,7 @@
 //   WL05 (NG-612) an answer of two lines with room for one (320 × 640): the "…" does not stand over its end (= Si(1) …)
 //   WL06 (NG-614) π.8, 1/π.5 and 0x7B.C typed, then the decimal comma: the lines typed again as they are shown are the same, and the file of the history keeps them
 //   WL07 (NG-616) the bar with the answer at the bottom of a tool: a name of one long word is whole (German, 320 px, the letters 1.3 times)
+//   WL08 (NG-617) the answers of a circle kept in the history: the file of the history is written with no word, and read back in its place #n is the same
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-walklast221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -50,6 +51,10 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('WL');
     await p.evaluate(() => document.querySelector('.panel.open .rev-ex .area-chip').click()); await sleep(2500);
     const pin = await p.evaluate(() => { const n = document.querySelector('.panel.open .pin-ans:not([hidden]) .pin-name'), v = document.querySelector('.panel.open .pin-ans:not([hidden]) .pin-val'); return n ? { name: n.textContent, cut: n.scrollWidth - n.clientWidth, value: v.textContent, vcut: v.scrollWidth - v.clientWidth } : null; }); await H.ctx.close();
     C.check('WL07', 'the bar of the answer', !!pin && pin.cut <= 1 && pin.vcut <= 1, pin);
+    H = await open(browser, BASE, C, { store: { settings: BASIC } }); p = H.page; await tool(p, 'flat');
+    for (const i of [0, 1]) { await p.evaluate((i) => Array.from(document.querySelectorAll('.panel.open .geo-row')).filter((x) => x.offsetParent && x.querySelector('.geo-val'))[i].click(), i); await sleep(700); await p.evaluate(() => Array.from(document.querySelectorAll('#sheet.open button')).find((x) => x.dataset.key === 'keep' || x.dataset.k === 'keep' || x.dataset.act === 'keep').click()); await sleep(1500); }
+    const file = await H.exportCsv().catch((x) => String(x.message).slice(0, 80)), kept = (await H.lines()).map((x) => [x.result, x.input]), v1 = (await H.calc('#1+0')).result; await H.ctx.close();
+    C.check('WL08', 'a shape kept, and the file', kept.length === 2 && /12\.5664/.test(file) && /12\.5663706143592/.test(v1), { kept, v1, file: file.slice(0, 60) });
   } catch (e) { C.check('WL..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('WL--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();

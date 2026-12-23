@@ -147,7 +147,7 @@ jobs:
       - name: The values after a comma of a function without brackets, log 8, 2, for every function that takes two (NG-235) - the calculation, the drawing, Giac, the graphs and the tools read one tree
         run: node tests/reading/bare-args.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
-        run: node --test tests/reading/still-read.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs
+        run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
         run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
@@ -480,6 +480,13 @@ jobs:
           r node tests/reading/answer-text.cjs
           # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
           r node tests/reading/accepted.cjs
+          # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table, what people type, and one text of 8 of all
+          # that the tests, the manual and the problems hold; the rest in the full test
+          r sh tests/reading/old220.sh "$RUNNER_TEMP/old220"
+          r $QCALC_CI_VENV/bin/python3 -c 'import mpmath'
+          r node tests/reading/against-right.cjs --check
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts corpus,made --n 200 --part 1/8 --jobs 4
           # (2.2.1, docs/manual-221) the manual in ten languages, Learn, the examples and the dictionary of signs: every expression and answer written there is what QCalc gives
           r node tests/reading/manual-answers.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1

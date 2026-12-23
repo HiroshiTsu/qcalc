@@ -6933,8 +6933,8 @@ d/dx x/2	1/2 = 0.5
 d/dx x!	digamma(x + 1) × factorial(x)
 d/dt t²	2't'
 d/dx	REFUSED A value is missing at “d/dx”
-d/dx + 1	1 / x + 1 { The expression is ambiguous (be careful when combining implicit multiplication and division). }
-5 d/dx	5 / x { The expression is ambiguous (be careful when combining implicit multiplication and division). }
+d/dx + 1	REFUSED A value is missing at “d/dx”
+5 d/dx	REFUSED A value is missing at “d/dx”
 d/dx(x²) + 1	2x + 1
 d/dx x² = 0	x = 0
 d/dx |x|	x / |x|
@@ -11299,6 +11299,48 @@ gcd(0, 16)	16
 3∫₀¹ x dx × 2	3
 1/∫₀¹ x dx	2
 ∫₀² 3 dx	6
+d^3/dx^3(x^5)	60x²
+d²/dt²(t³)	6't'
+(5!!)!	1307674368000
+255 to  hex	0xFF
+1/3 to partial  fraction	0.33333333333333333333
+5 per  m	5 m^−1
+5 km per h	5 km/h
+5 km per h	5 km/h
+6  plus  2	8
+2phi+1	√(5) + 2 ≈ 4.2360679774997896964
+alpha	0.0072973526
+[3!! 4]	[3  4]
+[3! 4]	[6  4]
+[2 !3]	[2  0]
+PI^ln(2)	2.2110472960154989879
+PI^2	9.8696044010893586188
+√(4,9)	[2  3]
+abs(-1,2)	[1  2]
++10%+10%	1/5 = 0.2
+100-+10%	90
+5 E3m	5 km
+5 E3m²	5000 m²
+5E  2	500
+2  280	2280
+100-ln(3) 10%	100 − ln(3) / 10 ≈ 99.890138771133189031
+100-ln(3)10%	100 − 10 × ln(3) ≈ 89.013877113318903086
+2^nx	2^n × x
+e^kx	2.7182818284590452354x { "k" is not a valid variable/function/unit. }
+2^gm	2^g × m
+ln1.5ᴇ2	5.01063529409625575
+π2ᴇ3	2000π ≈ 6283.1853071795864769
+x1.5ᴇ2	150x
+2x1.5ᴇ2	300x
+x2.5ᴇ−3	0.0025x
+sin1.5ᴇ−2	0.014999437506328091099
+1.5ᴇ3	1500
+3ᴇ4²	900000000
+1.5ᴇ−3+2	2.0015
+1…2^2	[1  2  3  4]
+2²…6	[4  5  6]
+log₂(12,3)	REFUSED “log₂(12,3)” is not a value
+log₂(8)	3
 1h30m	1 h + 30 min
 1h30min	1 h + 30 min
 1h05	1 h + 5 min
@@ -11365,49 +11407,6 @@ d/dt	REFUSED A value is missing at “d/dt”
 5 yrs	157788000 s
 200 kcals	200000 cal_th
 45 degs	0.78539816339744830962 rad
-d^3/dx^3(x^5)	60x²
-d²/dt²(t³)	6't'
-(5!!)!	1307674368000
-255 to  hex	0xFF
-1/3 to partial  fraction	0.33333333333333333333
-5 per  m	5 m^−1
-5 km per h	5 km/h
-5 km per h	5 km/h
-6  plus  2	8
-2phi+1	√(5) + 2 ≈ 4.2360679774997896964
-alpha	0.0072973526
-[3!! 4]	[3  4]
-[3! 4]	[6  4]
-[2 !3]	[2  0]
-PI^ln(2)	2.2110472960154989879
-PI^2	9.8696044010893586188
-√(4,9)	[2  3]
-abs(-1,2)	[1  2]
-+10%+10%	1/5 = 0.2
-100-+10%	90
-5 E3m	5 km
-5 E3m²	5000 m²
-5E  2	500
-2  280	2280
-100-ln(3) 10%	100 − ln(3) / 10 ≈ 99.890138771133189031
-100-ln(3)10%	100 − 10 × ln(3) ≈ 89.013877113318903086
-2^nx	2^n × x
-e^kx	2.7182818284590452354x { "k" is not a valid variable/function/unit. }
-2^gm	2^g × m
-1 L to fl oz	33.814022701842997169 fl_oz
-ln1.5ᴇ2	5.01063529409625575
-π2ᴇ3	2000π ≈ 6283.1853071795864769
-x1.5ᴇ2	150x
-2x1.5ᴇ2	300x
-x2.5ᴇ−3	0.0025x
-sin1.5ᴇ−2	0.014999437506328091099
-1.5ᴇ3	1500
-3ᴇ4²	900000000
-1.5ᴇ−3+2	2.0015
-1…2^2	[1  2  3  4]
-2²…6	[4  5  6]
-log₂(12,3)	REFUSED “log₂(12,3)” is not a value
-log₂(8)	3
 1 L to fl oz	33.814022701842997169 fl_oz
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2

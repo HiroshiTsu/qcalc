@@ -22,6 +22,7 @@ declare const QalcCore: {
   engine: typeof import('../../core/src/engine.ts');
   width: typeof import('../../core/src/width.ts');
   value: typeof import('../../core/src/value.ts');
+  arith: typeof import('../../core/src/arith.ts');
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
   native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)

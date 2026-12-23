@@ -10,14 +10,14 @@ export type Call = { readonly name: string; readonly args: readonly string[]; re
 type Asked = { readonly tree: Tree; readonly calls: readonly Call[]; readonly names: ReadonlySet<string>; readonly decimal: boolean };
 
 const lead = (n: Tree): Tree => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
-let last = '', of: ReturnType<typeof parse> | null = null, kept: Asked | null = null;
+let of: ReturnType<typeof parse> | null = null, kept: Asked | null = null;
 /** What is in the expression; null: it is not read. */
 export function asked(t: string): Asked | null {
   // (read again when a name or a function of the user that it was read with is another now: parse gives the same tree only when none is)
   const tree = parse(t);
-  if (tree === of && t === last) return kept;
+  if (tree === of) return kept;
   const calls: Call[] = [], names = new Set<string>();
-  last = t; of = tree; kept = null;
+  of = tree; kept = null;
   if (tree.k === 'other' || tree.k === 'refused') return null;
   let decimal = false;
   const all = bare(tree), first = lead(tree);
@@ -41,6 +41,17 @@ const letters = (n: Tree): boolean => within(n, (x) => (x.k === 'name' && !/^(?:
 export const calls = (t: string, ...names: readonly string[]): readonly Call[] => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 /** Is a value with its uncertainty in it: a ± b, or as it is written to the engine for 9 ± 1% (uncertainty(9, 1/100))? Its ± is what was asked, no digits lost (NG-509). */
 export const unsure = (t: string): boolean => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
+/**
+ * An expression of the engine with what is done to all of it apart: ['', '3*km', ' to m'], ['expand ', '(x+1)^2', '']. What is put around it goes inside: "to" is read only at
+ * the end and "expand" only at the beginning. (0) + (3 km to m) was refused, so that M+ added nothing, and in (0) + (expand (x+1)^2) the word was letters (NG-327).
+ */
+export function converted(t: string): readonly [string, string, string] {
+  // (3 percent added to 5 is 5.03, as 3% is; the engine took it as 3 % of the 5, and of nothing, 0)
+  const n = parse(t), number = (e: string): string => e.replace(/(?<![\p{L}\p{N}_"'\\])(percent|permille|permyriad)(?![\p{L}\p{N}_"'])/gu, (w) => (w === 'percent' ? '(1/100)' : w === 'permille' ? '(1/1000)' : '(1/10000)'));
+  if (n.k !== 'to') return ['', number(t), ''];
+  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
+  return k > 0 ? [first, number(s.slice(0, k)), s.slice(k)] : ['', t, ''];
+}
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
   const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
@@ -90,7 +101,7 @@ export type Notice = { readonly list: boolean; readonly thousands: string; reado
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
-  const top = a.tree, list = top.k === 'list' && !!top.open, called = new Map<string, boolean>();
+  const top = a.tree, list = top.k === 'list' && !!top.open && t.includes(','), called = new Map<string, boolean>();
   let angle: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null;
   const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
   const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };

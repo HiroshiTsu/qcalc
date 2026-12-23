@@ -140,7 +140,9 @@ const field = (P) => P.page.evaluate(() => document.getElementById('expr').value
   const t3 = await P.toastText();
   // ((2.2.1) the history is written 0.3 s after its last change (saveHistory): read when it holds the lines worked out. Until then the test read it
   // as it was at the start of the edit now and then, every line with the note (the full test on GitHub, 12-23))
-  for (let i = 0; i < 30; i++) { h = await P.hist(); if (h.some((x) => x.n > 1 && x.result === String(1000 + x.n))) break; await sleep(100); }
+  // (and until it holds the last of them: read between two writings it had one line less than the toast says, 26 of 27; the full test on GitHub, 12-24)
+  const said = Number((/Stopped: (\d+)/.exec(t3) || [])[1]), noted = (l) => l.filter((x) => x.n > 1 && (x.msgs || []).some((m) => m.stale)).length;
+  for (let i = 0; i < 30; i++) { h = await P.hist(); if (h.some((x) => x.n > 1 && x.result === String(1000 + x.n)) && noted(h) === said) break; await sleep(100); }
   const done = h.filter((x) => x.n > 1 && x.result === String(1000 + x.n)).length;
   const stale = h.filter((x) => x.n > 1 && x.result === String(x.n) && (x.msgs || []).some((m) => m.stale)).length;
   const other = h.length - 1 - done - stale;

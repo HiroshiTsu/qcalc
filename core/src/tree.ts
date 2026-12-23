@@ -65,6 +65,8 @@ type Kind = 'time' | 'frac' | 'num' | 'name' | 'fn' | 'sup' | 'text' | 'date' | 
 // gcd (4 + 4): a function that needs two values, a space and brackets with one in them
 const shutOff = (c: Call, s: string): boolean => c.args.length === 1 && c.args[0].k !== 'hole' && /^[\p{L}\d_]+ +\($/u.test(s.slice(c.a, c.args[0].a).trimEnd()) && (takingOf(c.name) || { kind: '' }).kind === 'two';
 type Call = Extract<Tree, { readonly k: 'call' }>;
+// the factorial that e ends with, or that its power is of: 2!, -2!, 2^-1!, 2!², 2x!; null: none
+const factorialOf = (e: Tree): Extract<Tree, { readonly k: 'post' }> | null => (e.k === 'post' ? (/^!/.test(e.op) ? e : null) : e.k === 'neg' ? factorialOf(e.x) : e.k === 'pow' ? factorialOf(e.exp) || (e.base.k === 'post' ? factorialOf(e.base) : null) : e.k === 'prod' ? factorialOf(e.x[e.x.length - 1].v) : null);
 // the function without brackets in e that would take what stands after a comma behind e; null: none (all is in brackets, or no function there takes more than one value)
 function goesOn(e: Tree, s: string): Call | null {
   const last = (l: readonly Tree[]): Call | null => { for (const x of l) { const c = goesOn(x, s); if (c) return c; } return null; };
@@ -100,7 +102,7 @@ const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || l
 const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 // functions of one number, without brackets only before a space or a number right after them (max2.5 may go on: max2.5, 3)
 const ONE_VALUE: ReadonlySet<string> = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
-const FACTORS = /^(?:pi|[xyzπei])/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
+const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
 // a function that may stand before "(" only (a unit too: min, psi), or whose operand may come without brackets
 const canon = (w: string): string => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
@@ -177,7 +179,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) { word(m[1], a, ' '); push('name', w.slice(-2), a + m[1].length, a + w.length); return; } // (∫ xdx)
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
-      const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && !/[\d₀-₉]/.test(w.charAt(i + n.length)));
+      const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
       // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74)
       const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r))) || longest(r).length > mine.length);
       if (mine && !known) { put('name', mine.length, undefined, markOf(mine)); continue; }
@@ -340,6 +342,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       }
       if (based) other('_ after'); // (log_x(9), log_b(9): a base that is not a number was 0, NG-315)
       if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) { // (\t: an unknown; \tx is t · x)
+        const tex = TEX.exec(s.slice(L1.a));
+        if (tex && (TEX_WORD.test(tex[1]) || isBare(tex[1]) || tex[1] === 'lim')) refuse('unread', tex[0]); // (LaTeX in the field: \pi was i · p, \neg x the letters n, e, g beside x; pasted, it is read as LaTeX. NG-328)
         const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v)!, one = m[0];
         out.pop(); sp = L1.sp; push('name', one, L1.a, t.a + one.length, { unk: true });
         if (one.length < v.length) word(v.slice(one.length), t.a + one.length, c);
@@ -586,6 +590,8 @@ function target(t: readonly Tok[], to: string): boolean {
 }
 // factor 360, factorize x²−1, expand (x+1)²: words before an expression that say what is done to it, as (…) to factors does after it (NG-134)
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
+// words of LaTeX, after \; the names of functions are its as well (\sin, \ln)
+const TEX = /^\\([a-zA-Z]{2,})/, TEX_WORD = /^(?:d?frac|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|math[a-z]+|text|to|le|ge|leq|geq|ne|circ|degree|cup|cap|begin|end)$/;
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 // (nested too deeply: the engine takes fewer levels than are read here)
@@ -634,6 +640,12 @@ class Reader {
     });
     return of;
   }
+  // (A′ = 3, y′ = 2x)
+  private primed(left: Tree): void {
+    let n = left, marks = 0;
+    for (; n.k === 'post' && (n.op === '′' || n.op === '″'); n = n.x) marks += n.op === '′' ? 1 : 2;
+    if (n.k === 'name') refuse('bars', this.s.slice(left.a, left.b), n.name + ' × 1' + (marks === 1 ? '′' : '″'), n.name === 'y' ? 'dsolve(diff(y, x' + (marks === 1 ? '' : ', 2') + ') = …)' : n.name + '_2');
+  }
   // ∫(2x, x) dx, ∫(0, 1) x² dx: what is meant is asked
   private twoWays(f: number, k: number): never {
     const t = this.t, s = this.s;
@@ -668,10 +680,10 @@ class Reader {
   read(): Tree {
     const from = this.t.length ? this.t[0].a : 0, word = COMMAND.exec(this.s);
     if (word) while (this.p < this.t.length && this.t[this.p].a < word[0].length) this.p++;
-    this.taking = true;
+    this.taking = 'row';
     let e: Tree = this.expr(0);
     if (this.op(',')) { const l = [e]; while (this.op(',')) { this.p++; l.push(this.expr(0)); } this.rowOf(l); e = this.put({ k: 'list' as const, x: l, open: true }, from); }
-    this.taking = false;
+    this.taking = '';
     for (;;) {
       if (this.word('to') || this.op('→')) {
         // (up to a where: x to hex where x = 255)
@@ -724,7 +736,7 @@ class Reader {
   private values(all = false): Tree[] {
     const by: Tree[] = [];
     const taking = this.taking;
-    this.taking = false;
+    this.taking = '';
     this.p++;
     do { by.push(this.expr(4)); } while ((this.word('and') || (this.op(',') && (all || (!!this.peek(1) && this.peek(1)!.k === 'name' && this.op('=', 2))))) && ++this.p > 0);
     this.taking = taking;
@@ -744,7 +756,7 @@ class Reader {
   }
   private matrix(from: number): Tree {
     const all: Tree[][] = [[]], taking = this.taking;
-    this.taking = false;
+    this.taking = '';
     if (this.op(']') && !this.holes) { this.p++; this.taking = taking; return this.put({ k: 'matrix' as const, rows: [] }, from); } // ([]: no value in it, union([], [1 2]))
     for (;;) {
       all[all.length - 1].push(this.expr(0));
@@ -799,14 +811,17 @@ class Reader {
         const shut = x.v === '(' ? ')' : '}', inNorm = this.inNorm;
         this.inNorm = false;
         const l: Tree[] = [], taking = this.taking;
-        this.taking = true;
+        this.taking = 'row';
         do { if (l.length) this.p++; const at = this.peek() ? this.peek()!.a : x.b; l.push(this.inside(this.expr(0), at)); } while (this.op(','));
         this.taking = taking; this.inNorm = inNorm;
         if (l.length > 1) this.rowOf(l);
         if (this.op(shut)) this.p++; else if (this.peek()) this.wrong('in (: ' + this.peek()!.v);
         if (x.v === '{' && l.length > 1) { // (a set: a row, as the engine has it; of pairs, {(1, 2), (3, 4)}, a row for each, NG-219)
+          // (rows of other lengths, or a row beside a number, {(1, 2), 3}: each stays itself, as in 2.2.0; [(1, 2), 3] is [1 2 3] for the engine, NG-325)
           const pairs = l.map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
-          return this.put({ k: 'matrix' as const, rows: n > 1 && pairs.every((p) => p.length === n) ? pairs : [l] }, x.a);
+          const same = n > 1 && pairs.every((p) => p.length === n);
+          if (!same && pairs.some((p) => p.length > 1)) return this.put({ k: 'list' as const, x: l }, x.a);
+          return this.put({ k: 'matrix' as const, rows: same ? pairs : [l] }, x.a);
         }
         return l.length === 1 ? this.put({ k: 'group' as const, x: l[0] }, x.a) : this.put({ k: 'list' as const, x: l }, x.a);
       }
@@ -821,7 +836,7 @@ class Reader {
         const was = this.inNorm;
         if (x.side === undefined) this.inNorm = true;
         const taking = this.taking;
-        this.taking = true; // (|log 8, 2| is |log(8, 2)|)
+        this.taking = 'bars'; // (|log 8, 2| is |log(8, 2)|)
         const e = this.expr(0), c = this.peek();
         this.taking = taking; this.inNorm = was;
         if (c && c.k === 'op' && c.v === x.v && c.side !== 1) this.p++; else if (c) this.wrong('a bar');
@@ -965,8 +980,8 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
       return power ? this.put({ k: 'pow' as const, base: f, exp: power }, x.a) : f;
     };
     const takes = this.taking && base === undefined && !inverse && !index ? takingOf(v) : undefined, ofExpression = isOfExpression(v);
-    if (takes && takes.kind === 'two' && n && n.sp && n.many === undefined && this.op('(') && (ofExpression ? this.commaAt(false) : this.commaAfter())) return mine(this.taken(takes, ofExpression, x.a), true);
-    if (this.op('(')) { this.p++; const was = this.inNorm; this.inNorm = false; const taking = this.taking; this.taking = false; const a = this.args(); this.inNorm = was; this.taking = taking; if (base !== undefined && v === 'log' && a.length > 1) refuse('value', this.s.slice(x.a, this.t[this.p - 1].b)); return mine(a, false); } // (log₂(12, 3): the 3 was left out, NG-815)
+    if (takes && takes.kind === 'two' && n && n.sp && n.many === undefined && this.op('(') && this.commaAt(false) && (ofExpression || !this.rowHere())) return mine(this.taken(takes, ofExpression, x.a), true);
+    if (this.op('(')) { this.p++; const was = this.inNorm; this.inNorm = false; const taking = this.taking; this.taking = ''; const a = this.args(); this.inNorm = was; this.taking = taking; if (base !== undefined && v === 'log' && a.length > 1) refuse('value', this.s.slice(x.a, this.t[this.p - 1].b)); return mine(a, false); } // (log₂(12, 3): the 3 was left out, NG-815)
     const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
     if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|'))) return mine([this.put({ k: 'hole' as const }, x.a)], false); // (time, 2 × rand)
     if (v === 'arcsec' && !this.starts(n, 0)) { this.p = from; return { k: 'name', name: v, as: 'word', a: x.a, b: x.b }; } // (3600 arcsec: the unit; its power is read after it, 5 arcsec², NG-202)
@@ -978,34 +993,37 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
   }
 
   // ---- the values after a comma of a function without brackets, gcd 12, 18 (NG-235): of the function outermost, at the top and in brackets alone, not in a call or [ ]
-  private taking = false;
+  // ('bars': in | | itself, where a row is no value: |log 8 + 1, 2| is of 8 + 1, NG-424)
+  private taking: '' | 'row' | 'bars' = '';
   // is there a comma after the value that begins here, nothing between them? (whole: no space in it: round 10/3, 2)
   private commaAt(tight: boolean): boolean {
     for (let i = this.p, d = 0; i < this.t.length && i !== this.stop; i++) {
       const x = this.t[i], v = x.k === 'op' ? x.v : '';
       if (d === 0 && v === ',') return i > this.p;
       if (d === 0 && ((tight && i > this.p && x.sp) || (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where')) || v === '→')) return false;
-      if (v && '([{'.includes(v)) d++; else if (v && ')]}'.includes(v) && --d < 0) return false;
+      if (v && ('([{'.includes(v) || x.side === 1)) d++; else if (v && (')]}'.includes(v) || x.side === -1) && --d < 0) return false;
     }
     return false;
   }
-  private commaAfter(): boolean {
-    for (let i = this.p, d = 0; i < this.t.length; i++) { const v = this.t[i].k === 'op' ? this.t[i].v : ''; if (v && '([{'.includes(v)) d++; else if (v && ')]}'.includes(v) && --d === 0) { const y = this.t[i + 1]; return !!y && y.k === 'op' && y.v === ','; } }
+  // the ( here closes behind a row, gcd (12, 18) + 1, 5: the values are in it
+  private rowHere(): boolean {
+    for (let i = this.p, d = 0; i < this.t.length; i++) { const v = this.t[i].k === 'op' ? this.t[i].v : ''; if (v && '([{'.includes(v)) d++; else if (v && ')]}'.includes(v) && --d === 0) return false; else if (v === ',' && d === 1) return true; }
     return false;
   }
   private taken(f: Taking, ofExpression: boolean, from: number): Tree[] {
-    const a: Tree[] = [];
-    this.taking = false;
+    const a: Tree[] = [], was = this.taking, alone = f.kind === 'two' || was === 'bars';
+    this.taking = '';
     for (;;) {
-      const whole = a.length + 1 < f.most && (a.length === 0 && ofExpression ? this.commaAt(false) : f.kind !== 'all' && this.commaAt(true));
+      const whole = a.length + 1 < f.most && (a.length === 0 && (ofExpression || alone) ? this.commaAt(false) : f.kind !== 'all' && this.commaAt(true)); // (gcd 12 + 6, 18: of 12 + 6, gcd 12 alone is nothing, NG-424)
       a.push(whole ? this.expr(0) : this.expr(24, false, true));
       if (!this.op(',') || a.length >= f.most || !this.peek(1)) break;
       this.p++;
     }
-    this.taking = true;
-    // (log 8, 2! was log(8, 2)! in 2.2.0, and log 8! is log(8!))
+    this.taking = was;
+    // (log 8, 2! was log(8, 2)! in 2.2.0, and log 8! is log(8!); so -2!, 2^-1! and 2!², NG-425)
     const last = a[a.length - 1];
-    if (a.length > 1 && last.k === 'post' && /^!/.test(last.op) && !this.holes) this.two(a, a.slice(0, -1).map((e) => this.s.slice(e.a, e.b)).concat(this.s.slice(last.x.a, last.x.b)).join(', '), last.x.b);
+    const f1 = a.length > 1 && !this.holes ? factorialOf(last) : null;
+    if (f1) this.two(a, a.slice(0, -1).map((e) => this.s.slice(e.a, e.b)).concat(this.s.slice(last.a, f1.x.b)).join(', '), f1.x.b);
     if (a.length > 1) this.rowOf(a, from); // (log log 100, 10: of the first or of the second?)
     return a;
   }
@@ -1016,7 +1034,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
       const c = goesOn(e, this.s);
       if (!c) continue;
       const f = takingOf(c.name)!, s = this.s, end = l[l.length - 1].b, name = c.bare ? s.slice(c.a, c.args[0].a).trim() : c.name, first = c.bare ? c.args[0].a : s.indexOf('(', c.a), given = c.bare ? c.args[c.args.length - 1].b : c.b, head = s.slice(from, c.a);
-      if (c.args.length >= f.most) refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, given) + ')' + s.slice(given, end), head + name + '(' + s.slice(first, c.args[0].b) + ')' + s.slice(c.args[0].b, end));
+      if (c.args.length >= f.most) refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, given) + ')' + s.slice(given, end), head + name + '(' + (f.kind === 'two' ? s.slice(first, given) + ')' + s.slice(given, e.b) : s.slice(first, c.args[0].b) + ')' + s.slice(c.args[0].b, end))); // (div 5, 3, 2: div(5) alone is nothing; div(5, 3) as 2.2.0, which left the 2 out)
       refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, end) + ')', head + name + (c.bare ? '(' + s.slice(first, given) + ')' : s.slice(first, given)) + s.slice(given, end));
     }
   }
@@ -1097,6 +1115,8 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         }
         if (RELATIONS.includes(v)) {
           if (rbp >= 5) break;
+          // (A′ = 3, y′ = x: ′ after a name before = is another name or a derivative to the one who writes it, and a foot to the engine; 2.2.0 left ′ out of A′ = 3. Said, NG-326)
+          if (v === '=' && !this.holes && left.k === 'post' && (left.op === '′' || left.op === '″')) this.primed(left);
           this.p++;
           const r = this.expr(5);
           // (1 < 2 < 3: 1 < 2 and 2 < 3)
@@ -1377,6 +1397,11 @@ function parseIn(typed: string, holes: boolean): Tree {
   if (!holes) for (const x of t) if (!x.mine && x.k === 'name' && !x.unk && /[₀-₉]$/.test(x.v) && !own(x.v)) refuse('value', x.v);
   // (d/dx and dy/dx with nothing to differentiate, which the engine gives as 0; 1E-31.5, where it leaves the .5 out: NG-541)
   if (!holes && t.length === 3 && /^\s*d\p{L}?\s*[/÷]\s*d(?![mlLgB])\p{L}\s*$/u.test(s)) refuse('hole', s.trim(), '', '', true);
+  if (!holes) t.forEach((x, j) => {
+    const y = t[j + 2], name = (q: Tok | undefined): boolean => !!q && q.k === 'name' && !q.unk && !q.mine;
+    // (5 d/dx, d/dx + 1: the same beside something else, it was 5/x and 1/x + 1, NG-329)
+    if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
+  });
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);
   if (!holes) seconds(t, s);
   const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;
@@ -1384,3 +1409,11 @@ function parseIn(typed: string, holes: boolean): Tree {
 }
 /** What a name is (\\t, an unknown, is told by its sign). */
 export const nameAs = (n: string): 'const' | 'own' | 'word' | 'ans' => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
+/** (NG-427) A function without brackets takes the values after a comma, and its first begins with an answer: log #1, 2, max ans², 5. The answer put in in its brackets, log (8), 2, would close it. */
+export function takesAnswer(t: string): boolean {
+  const n = /[,;]/.test(t) && /#|ans/.test(t) ? parse(t) : null;
+  let found = false;
+  const look = (x: Tree): Tree => { if (x.k === 'call' && x.bare && x.args.length > 1 && /^(?:#|ans)/.test(t.slice(x.args[0].a))) found = true; return mapped(x, look); };
+  if (n && n.k !== 'other' && n.k !== 'refused') look(n);
+  return found;
+}
