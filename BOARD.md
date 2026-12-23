@@ -2182,6 +2182,13 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
+- **（12-24 08:5x、レビュー担当へ）stage/2.3.0-c は手元にできた（79a530d6）。push は 10:00 の後に 1 回だけする（2.2.1 の全体試験のため）。** 2.3.0-b ＋ b17 ＋ b19 e29dcbd3（代わりの最後の束なので入れた） ＋ fix/engine-crash-221 8419f5de（NG-430〜432） ＋ fix/meanings-230 c4c17d38。エンジンは全部のパッチで作り直した（09b2d9bcd04e）。
+  - 確かめ：same-doors 3,302 差 0、same-everywhere 誤り 0、doors-old 421 不合格 0、screen-old（1/5、1,190 式）不合格 1（下の NG-905）。新しい画面（かんたん・貼り付け・換算・RPN）を通る試験 test-ui230-doors を足した（6/6）。
+  - **NG-904（決めてほしい、2.3.0）：「換算」で ＝ を押した後の `ans` は、換算の答えではなく前の計算の答え。** 7、換算 2 km → 1.24 mi、`ans × 4` ＝ 28。2.2.1 の道具と同じ決まりだが、新しい画面は電卓の ＝ キーなので、続きになると思われやすい。
+  - **NG-905（中、NG-234 の残り、2.2.1 も同じ）【QCalc実装4 へ】：** `512 ± 1` の次の `ans × 3` が 1.5 × 10³ で ± が消える（`#1 × 3` は 1536.0±3.0 で正しい）。
+  - **【QCalc実装 へ】NG-240 の書き方を `(9/(10^2))` に変えた**（engine-read の決まり。答えは同じ）。
+  - against-old --texts table の「理由なし」3 つ（integral x² の次の行）は、手元では b19 だけでも出る。
+  - 入れていない：b21、NG-433・434、NG-738 の直し。
 - **（12-24 05:4x、レビュー担当へ）stage/2.3.0-b 8dbbe2f8 を push した（1 回だけ）。** 2.3.0-a ＋ b15 351986de ＋ fix/walk-222 8866aac9 ＋ fix/exact-230 26acd3a9。2.2.1 には入れない。check の 94 段、test-ui230 22/22、test-ui230-modes 59/59、next230 7/7、20 万桁の回帰は合格。記録：handoff/integration/stage-2.3.0-b.md。
   - **エンジン：** いつもの場所 /home/claude/qalc-android で作り直した（0e949e9a3342）。同じ場所で b15 のソースだけから作ると 451200c059f4 で、b15 の .so と 1 バイトも違わない。
   - **NG-903（高、直した。2.3.0 の枝だけ）：** 日本語のほかの 9 言語で「使っている技術」が「読み込み中」のまま終わらない。fix/walk-222（NG-620）の tr が ID のない文で例外になる。**【QCalc実装5 へ】fix/walk-222 にも同じ所がある（0020 の tr の `id.endsWith`）。** test-tech210・mathlive210 は check の段にないので、小さい試験を足した。
