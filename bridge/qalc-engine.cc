@@ -948,9 +948,24 @@ static void walk(const MathStructure &m, Walk &w, int depth = 0) {
 		it = m.variable();
 		text = ((const KnownVariable*) m.variable())->expression();
 	}
+	// ((2.3.0, NG-438) an answer kept is walked through as well: with exact answers ans may have a variable of the user in it (a*x), and a := sin(ans) after it goes round)
+	const MathStructure *value = nullptr;
+	if(!it && m.isVariable() && m.variable() && m.variable()->isKnown() && std::find(std::begin(vans), std::end(vans), m.variable()) != std::end(vans)) {
+		it = m.variable();
+		value = &((KnownVariable*) m.variable())->get();
+	}
 	if(it) {
-		if(std::find(w.path.begin(), w.path.end(), it) != w.path.end()) { if(w.circle.empty()) w.circle = it->referenceName(); }
-		else if(std::find(w.seen.begin(), w.seen.end(), it) == w.seen.end()) {
+		if(std::find(w.path.begin(), w.path.end(), it) != w.path.end()) {
+			// (named by the definition that can be changed, not by ans)
+			if(w.circle.empty()) for(size_t i = w.path.size(); i > 0 && (w.circle.empty() || ans_name(w.circle)); i--) w.circle = w.path[i - 1]->referenceName();
+		} else if(value) {
+			if(std::find(w.seen.begin(), w.seen.end(), it) == w.seen.end()) {
+				w.path.push_back(it);
+				walk(*value, w, depth + 1);
+				w.path.pop_back();
+				w.seen.push_back(it);
+			}
+		} else if(std::find(w.seen.begin(), w.seen.end(), it) == w.seen.end()) {
 			w.path.push_back(it);
 			EvaluationOptions eo = default_user_evaluation_options;
 			eo.parse_options.comma_as_separator = false;

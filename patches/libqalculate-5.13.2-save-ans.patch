@@ -1,0 +1,19 @@
+QCalc 2.3.0 (NG-439): a definition keeps the last answer as the value it has.
+- BuiltinFunctions-util.cc (save(), what := is read as): k := ans*2 was kept as "2 ans", and k changed with every calculation after it (1/3, k := ans*2, 5: k was 10, not 2/3); pi = ans and an
+  answer with a gradian in it went round for ever. ans, ans2 … ans5 are put in by their values.
+Checked by tests/engine/ans-in-itself.cjs.
+
+--- a/libqalculate/BuiltinFunctions-util.cc
++++ b/libqalculate/BuiltinFunctions-util.cc
+@@ -1002,6 +1002,11 @@
+ }
+ int SaveFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+ 	mstruct = vargs[0];
++	// (QCalc) k := ans*2 keeps the last answer as the value it has now: ans is another one after the next calculation, and k went with it (ans = 1/3: 2/3, then 10 after a 5)
++	for(int i_ans = 1; i_ans <= 5; i_ans++) {
++		Variable *v_ans = CALCULATOR->getActiveVariable(i_ans == 1 ? string("ans") : string("ans") + i2s(i_ans));
++		if(v_ans && v_ans->isKnown() && mstruct.contains(v_ans, true)) mstruct.replace(v_ans, MathStructure(((KnownVariable*) v_ans)->get()));
++	}
+ 	if(vargs[4].number().getBoolean()) mstruct.eval(eo);
+ 	size_t i = vargs[1].symbol().find(LEFT_PARENTHESIS, 1);
+ 	size_t i2 = string::npos;
