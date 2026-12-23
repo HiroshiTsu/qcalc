@@ -708,7 +708,19 @@ const NO_OPERAND = /^[ \u00a0]*(?:$|[+\-−×*·⋅÷/^)\]},;=<>≤≥≠!%⁰¹
 const INT = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/, INT_BEFORE = /(?<![\p{L}\p{N}_.)])(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)$/u, INT_AFTER = /^(?:0[xX][\dA-Fa-f]+|0[bBoO]\d+|\d+)(?![\p{L}\p{N}_.(])/u;
 const DEEP = 12;
 const orBits = (s, a, b) => INT_BEFORE.test(s.slice(Math.max(0, a - 60), a)) && INT.test(s.slice(a + 1, b)) && INT_AFTER.test(s.slice(b + 1, b + 60));
-function pairings(s, bars) {
+function orRows(s, bars) {
+ const out = [];
+ for (let k = 0; k < bars.length;) {
+  let e = k;
+  while (e + 1 < bars.length && INT.test(s.slice(bars[e].i + 1, bars[e + 1].i)))
+   e++;
+  const or = INT_BEFORE.test(s.slice(Math.max(0, bars[k].i - 60), bars[k].i)) && INT_AFTER.test(s.slice(bars[e].i + 1, bars[e].i + 60));
+  for (; k <= e; k++)
+   out.push(or);
+ }
+ return out;
+}
+function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
  const n = bars.length, wide = (DEEP + 1) * 2, NONE = 1e9;
  if (n % 2 || bars.some((b) => !b.value && !b.touch && b.after && b.next !== 3))
   return null;
@@ -725,7 +737,7 @@ function pairings(s, bars) {
   const b = bars[k];
   if (open === 0 || (b.touch ? up : !b.value) || b.head)
    return NONE;
-  if (up && k > 0 && bars[k - 1].value && (b.before || orBits(s, bars[k - 1].i, b.i)))
+  if (up && k > 0 && bars[k - 1].value && (b.before || (or[k] && or[k - 1] && INT.test(s.slice(bars[k - 1].i + 1, b.i)))))
    return NONE;
   return at(k + 1, open - 1, false);
  };
@@ -733,8 +745,13 @@ function pairings(s, bars) {
   for (let o = 0; o <= DEEP; o++)
    for (const up of [false, true])
     least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
- if (least[0] >= NONE)
+ if (least[0] >= Math.min(under, NONE))
   return null;
+ if (least[0] > 0 && or.includes(true)) {
+  const rest = bars.filter((b, k) => !(or[k] && (or[k - 1] || or[k + 1])));
+  if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0]))
+   return null;
+ }
  const walk = (other) => {
   const out = [];
   let open = 0, turned = !other;
@@ -750,15 +767,18 @@ function pairings(s, bars) {
   return turned ? out : null;
  };
  const first = walk(false), second = walk(true);
- if (second)
-  return [first, second];
+ if (second) {
+  let a = 0, b = 0;
+  const one = bars.slice(1).every((n, k) => { const t = s.slice(bars[k].i + 1, n.i); a += first[k] ? 1 : -1; b += second[k] ? 1 : -1; return /^\d[\d.]*$/.test(t) || (/^(?:\d[\d.]*)?[xyzπ]$/.test(t) && a > 0 && b > 0); });
+  return one ? [first] : [first, second];
+ }
  if (bars.some((b) => b.before || b.touch))
   return [first];
- const soon = [];
+ const soon = [], number = (k) => /^\d[\d.,]*$/.test(s.slice(bars[k - 1].i + 1, bars[k].i)), none = !first.some((up, k) => !up && first[k - 1] && number(k));
  let open = 0, cost = 0;
  for (let k = 0; k < n; k++) {
   const up = !!soon[k - 1], shut = closes(k, open, up) < NONE;
-  if (shut && up && /^\d[\d.,]*$/.test(s.slice(bars[k - 1].i + 1, bars[k].i)))
+  if (shut && up && none && number(k))
    return [first];
   if (!shut) {
    const more = opens(k, open, up);
