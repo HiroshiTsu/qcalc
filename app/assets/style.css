@@ -1660,7 +1660,8 @@ body.hselect .h-no { pointer-events: none; }
 /* the tabs of the lists */
 .seg.list-tabs { display: flex; margin-bottom: 10px; }
 .seg.list-tabs button { flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
-@media (max-width: 340px) { .seg.list-tabs { flex-wrap: wrap; } .seg.list-tabs button { flex-basis: auto; min-width: min-content; padding-left: 2px; padding-right: 2px; font-size: 12px; } } /* ((2.2.1, fix/random-walk-221, RW-4) as wide as the words need, on two lines when they do not fit (the letters of the phone large): "Konstanta" was broken, "Konstant/a", beside "Fungsi" with room left */
+@media (max-width: 400px) { .seg.list-tabs { flex-wrap: wrap; } .seg.list-tabs button { flex-basis: auto; min-width: min-content; } }
+@media (max-width: 340px) { .seg.list-tabs button { padding-left: 2px; padding-right: 2px; font-size: 12px; } } /* ((2.2.1, fix/random-walk-221, RW-4) as wide as the words need, on two lines when they do not fit (the letters of the phone large): "Konstanta" was broken, "Konstant/a", beside "Fungsi" with room left */
 .seg.mini.solid-kinds { display: flex; flex-wrap: wrap; margin: 2px 0 8px; }
 .seg.mini.solid-kinds button { flex: 1 1 auto; }
 .adv-settings { margin-top: 14px; }

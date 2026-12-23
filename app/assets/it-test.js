@@ -320,7 +320,7 @@
       input: (v) => v.e,
       compute: async (v) => {
         if (!opt(v.e)) return null;
-        const tree = LG.logParse(v.e), vars = LG.logVars(tree), n = vars.length; // in the order written
+        const tree = LG.logTree(v.e), vars = LG.logVars(tree), n = vars.length; // in the order written
         if (n < 1 || n > 6) throw SetErr('t.1-to-6-conditions-this-has.1f566d', '1 to 6 conditions (this has {0})', '条件は 1〜6 個です（この式は {0} 個）', n);
         const rows = [];
         for (let m = 0; m < 1 << n; m++) { const env = {}, b = []; vars.forEach((x, k) => { env[x] = m >> (n - 1 - k) & 1; b.push(env[x]); }); rows.push({ m, b, y: LG.logEval(tree, env) }); }
