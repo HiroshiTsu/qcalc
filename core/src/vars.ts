@@ -87,6 +87,37 @@ export const LIMITS: Readonly<Record<string, number>> = Object.freeze({ integrat
 const CALL = new RegExp('(' + Object.keys(VARIABLE_AT).concat(Object.keys(OTHER_NAME)).join('|') + ')[ \\u00a0]*\\(', 'giu');
 const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 
+/** The names that an expression decides itself, for all of it: those that where gives a value (rate rate where rate = 1.2) and those that stand where a function has
+ * its variable (diff(x₁², x₁), integrate(2rate, rate), solve(…, [a₁, a₂])). They are read before the names of the engine (NG-92, NG-93). */
+export function decidedNames(s: string): readonly string[] {
+  const out = new Set<string>(), L = scan(s).filter((t) => t.k !== 'space'), text = (i: number): string => (L[i] ? s.slice(L[i].a, L[i].b) : '');
+  const isName = (i: number): boolean => !!L[i] && L[i].k === 'name' && /^\p{L}/u.test(text(i));
+  const call = (w: string): string => { if (nameOf(w)) return nameOf(w); for (let j = 1; j < Math.min(w.length, 24); j++) if (nameOf(w.slice(j))) return nameOf(w.slice(j)); return ''; };
+  // args: of each value the names it is (a name alone, or a list of them), null: something else
+  type Frame = { f: string; args: (string[] | null)[]; now: string[] | null; any: boolean; list: boolean };
+  const open: Frame[] = [], frame = (f: string, list: boolean): Frame => ({ f, args: [], now: [], any: false, list });
+  const end = (q: Frame): void => { q.args.push(q.any ? q.now : null); q.now = []; q.any = false; };
+  const shut = (q: Frame): void => {
+    end(q);
+    const up = open[open.length - 1];
+    if (q.list) { if (up) { up.now = !up.any && q.args.every((x) => x !== null) ? q.args.flatMap((x) => x!) : null; up.any = true; } return; }
+    if (up) { up.now = null; up.any = true; }
+    const at = VARIABLE_AT[q.f], n = LIMITS[q.f], c = q.args.length;
+    if (at) q.args.forEach((x, i) => { if (x && (at.includes(i) || (i === 1 && ((n !== undefined && c >= n + 2) || (q.f === 'integrate' && c === 2))))) x.forEach((v) => out.add(v)); });
+  };
+  let where = false;
+  for (let i = 0; i < L.length; i++) {
+    const v = text(i), q = open[open.length - 1];
+    if (v === 'where') where = true;
+    if (where && isName(i) && text(i + 1) === '=' && /^(?:where|and|,|\\)$/.test(text(i - 1))) out.add(v);
+    if (v === '(' || v === '[' || v === '{') { open.push(frame(v === '(' ? call(text(i - 1)) : '', v !== '(')); continue; }
+    if (!q) continue;
+    if (v === ')' || v === ']' || v === '}') { open.pop(); shut(q); } else if (v === ',' || v === ';') end(q);
+    else if (v !== '\\') { if (q.any || !isName(i)) q.now = null; else q.now = [v]; q.any = true; }
+  }
+  while (open.length) shut(open.pop()!);
+  return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
+}
 // integrate(f, x, 1, 2) as other calculators write it (true), or the engine's integrate(f, 1, 2, x)? Asked of the letters: the one written \t, then the one that f
 // has, then x; of two that f has, sum(k n, k, 1, n), the first when a number follows it
 function variableFirst(f: string, args: readonly string[], n: number): boolean {
