@@ -71,8 +71,8 @@ async function look(W, tree) {
       const lead = big ? Math.pow(10, Math.floor(Math.log10(big)) + 1 - c.digits) : 0, may = f.sign === '=' ? 1e-11 * big : f.ulp > 0 ? Math.max(f.ulp, c.base === 10 ? 0 : lead) * (c.base === 10 ? 0.5 : 1) * 1.0001 + 1e-13 * big : Math.max(lead, c.places >= 0 ? Math.pow(10, -c.places) : 0) * 8 + 1e-9 * big;
       if (off > may && !(f.sign === '≈' && c.base === 10 && f.ulp > 0 && f.ulp < lead && off <= lead * 0.5001)) bad.push(f.sign + ' ' + f.t);
     }
-    const n = c.ref && c.ref.ok ? numberOf(c.ref) : null, loose = /±/.test(String(c.refExpr));
-    if (n && Math.hypot(n[0] - W2[0], n[1] - W2[1]) > (loose ? 5 * Math.pow(10, -c.digits) : 1e-9) * big + 1e-20) bad.push('#n = ' + c.refExpr + ' = ' + n[0]);
+    const n = c.ref && c.ref.ok ? numberOf(c.ref) : null, loose = /±/.test(String(c.refExpr)), half = Number((/±\s*([\d.]+(?:E[+-]?\d+)?)/i.exec(String(c.refExpr)) || [])[1]) || 0; // (its own ± is kept: 0.051845303751714±5E-16)
+    if (n && Math.hypot(n[0] - W2[0], n[1] - W2[1]) > Math.max((loose ? 5 * Math.pow(10, -c.digits) : 1e-9) * big, half * 1.0001) + 1e-20) bad.push('#n = ' + c.refExpr + ' = ' + n[0]);
     if (!bad.length && !read) return { typed, want, sent: s.sent, is: 'noanswer', word: 'not read: ' + c.text.slice(0, 60) };
     return { typed, want: W2[1] ? W2.join(' ') : W2[0], sent: s.sent, got: bad.join('; ') || c.text, is: !bad.length ? 'right' : WORD.test(s.word) ? 'said' : 'wrong', word: s.word };
   }
@@ -98,6 +98,7 @@ async function look(W, tree) {
   if (got === null && r.ok && /^[−-]?\+?∞$/.test(String(r.result).trim())) got = [Infinity, 0];
   // (a text for an answer: 14 rem, the unit, for (3+4)rem 2. A function left as it is, factorial(1.7), is no answer)
   if (got === null && r.ok && !(r.messages || []).some((m) => m.type === 'error') && !/[\p{L}∫∑∏]\s*\(|\|/u.test(String(r.result))) got = [String(r.result).slice(0, 60), 0];
+  if (got && typeof got[0] === 'string' && /Floating point (?:under|over)flow/.test(all)) got = null; // (sigmoid(5E9): the page says that the number is too large)
   if (got === null) return { typed, want, sent: s.sent, is: 'noanswer', word: all || 'not a number: ' + String(r.result || r.error || '').slice(0, 60) };
   const same = typeof got[0] === 'number' && got[0] !== Infinity && close(got, [want, 0], eps);
   return { typed, want, sent: s.sent, got: got[1] ? got[0] + (got[1] < 0 ? '' : '+') + got[1] + 'i' : got[0], is: same ? 'right' : word || /±/.test(String(got[0])) ? 'said' : 'wrong', word: all };
@@ -115,7 +116,7 @@ function* smaller(tree) {
   const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; if (tree.kind) r.kind = tree.kind; if (tree.set) r.set = tree.set; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
   if (tree.way) for (const k of ['wide', 'comma', 'semi']) if (tree.way[k]) { const t = copy(tree); t.way[k] = false; yield t; }
   for (const p of nodes) { const n = get(tree, p); for (const c of n.a.concat(PARTS.filter((k) => n[k]).map((k) => n[k]))) yield put(p, c); }
-  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && K !== KINDS.gra && K !== KINDS.forms && K !== KINDS.names && K !== KINDS.letters && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
+  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && K !== KINDS.gra && K !== KINDS.forms && K !== KINDS.names && K !== KINDS.letters && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: tree.v || 'x' })); }
   for (const p of nodes) { const n = get(tree, p); if (n.k === 'fn' && n.a.length > 2 && LISTS.has(n.f)) for (let i = 0; i < n.a.length; i++) { const m = copy(n); m.a.splice(i, 1); yield put(p, m); } }
   for (const p of nodes) { const n = get(tree, p); for (let i = 0; i < n.s.length; i++) if (n.s[i]) { const m = copy(n); m.s[i] = 0; yield put(p, m); } }
 }
@@ -217,7 +218,7 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   for (const r of argv.includes('--all') ? rows : rows.filter((q) => !known(q.typed, q) && (q.is === 'wrong' || argv.includes('--refused')))) console.log((known(r.typed, r) ? 'known  ' : r.is === 'said' ? 'SAID   ' : 'WRONG  ') + r.typed + '  right ' + r.want + '  got ' + r.got + (r.word ? '  {' + r.word.slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (r.from === r.typed ? '' : '  from ' + r.from));
   // (a right expression refused is a failure too, where everything typed is taken: union([], [1 2]) was refused and only counted, NG-102. By decision some with bars
   // are refused as read in two ways)
-  const refusedNew = /^(?:calc|textbook|refs|settings)$/.test(DOOR) ? other.refused.filter((r) => { const w = known(r.typed, r); if (w) w.seen++; return !w && !/two ways|too many|^the line cannot be written|^no answer of the line/.test(String(r.word)); }) : [];
+  const refusedNew = /^(?:calc|textbook|refs|settings)$/.test(DOOR) ? other.refused.filter((r) => { const w = known(r.typed + ' ' + r.word, r), line = (/\(the line: (.*)\)$/.exec(String(r.word)) || [])[1]; if (w) w.seen++; return !w && !(line && !barsClear(line)) && !/two ways|too many|^the line cannot be written|^no answer of the line/.test(String(r.word)); }) : [];
   for (const r of refusedNew.sort((x, y) => x.typed.length - y.typed.length).slice(0, 12)) console.log('REFUSED  ' + r.typed + '  right ' + r.want + '  {' + String(r.word).slice(0, 110) + '}');
   if (argv.includes('--refused')) for (const [n, l] of Object.entries(other)) { const by = new Map(); for (const r of l) { const w = String(r.word).replace(/[“"][^”"]*[”"]|\d+/g, '…').slice(0, 90); if (!by.has(w)) by.set(w, []); by.get(w).push(r); } for (const [w, q] of Array.from(by).sort((a, b) => b[1].length - a[1].length)) console.log(n + '  ×' + q.length + '  ' + w + '\n      ' + q.sort((a, b) => a.typed.length - b.typed.length).slice(0, 6).map((r) => r.typed + (n === 'said' ? ' {' + r.want + ' / ' + r.got + '}' : '')).join('   ')); }
   if (opt('out', null)) fs.writeFileSync(opt('out'), JSON.stringify({ rows, other }, null, 1));

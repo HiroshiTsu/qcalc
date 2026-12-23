@@ -110,7 +110,7 @@ const table = {
     if (!f || /[[\]=<>≤≥≠]/.test(f) || !P.hasX(f)) return { refused: 'Enter a function of x' };
     const no = P.refused('(' + f + ') where x = (' + X + ')'); if (no) return { refused: no }; // (the page asks again after a wait, and there is no clock here: it never ended)
     const v = await P.vtValue(f, X);
-    return v.none ? { got: null, sent: f, word: v.slow ? 'time' : 'no real value' } : { got: v.num, sent: f, word: '' };
+    return v.none || !Number.isFinite(v.num) ? { got: null, sent: f, word: v.slow ? 'time' : v.none ? 'no real value' : 'left as it is: ' + v.shown } : { got: v.num, sent: f, word: '' };
   }
 };
 const refs = {

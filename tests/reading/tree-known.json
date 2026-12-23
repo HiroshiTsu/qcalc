@@ -3,5 +3,9 @@
   {"id": "NG-23", "door": "table", "form": "!|factorial", "who": "QCalc実装", "why": "the factorial of a number that is not whole, in the table of values and in a graph: 0.5! × x is left as it is (no value, an empty graph); the calculation has it (forms.ts, gammas, is only in engineForm)"},
   {"id": "NG-100", "door": "table graph tool", "form": "fresnel", "who": "the engine (the owner)", "why": "fresnels and fresnelc have no value over 6 (the engine's limit): an empty place in a table"},
   {"id": "NG-99", "form": "n[CP]r", "who": "QCalc実装", "why": "cos nCr(18, 4), 6 nCr(21, 2), nCr^3(5, 1) are refused; 2nCr(5, 2) is read"},
-  {"id": "NG-102", "kind": "forms", "form": "\\[ ?\\]", "who": "QCalc実装", "why": "an empty list among the values of a call is refused"}
+  {"id": "NG-102", "kind": "forms", "form": "\\[ ?\\]", "who": "QCalc実装", "why": "an empty list among the values of a call is refused"},
+  {"id": "NG-113", "door": "refs settings", "form": "#|ans", "got": "'γ'", "who": "QCalc実装", "why": "Euler's constant in an answer (digamma(1) = −γ) is read as the letter γ by the next line"},
+  {"id": "NG-114", "form": "\\d_\\d+ ?[^\\d\\s.,_)+*/^×÷·−;-]", "who": "QCalc実装", "why": "9_933x, 5_000km: digits joined with _ and a letter close after them are refused"},
+  {"id": "NG-115", "form": "(?:integra|∫).*[xtyznkα-ω] ?\\)?(?:\\^|\\*\\*) ?\\(?\\d*[xtyznkα-ω]", "who": "the engine", "why": "integrate((2x)^x, x): a closed form (igamma) that is not right"},
+  {"id": "NG-116", "door": "tool", "form": "lcm", "who": "QCalc実装", "why": "lcm(2.5, 2, 2) is 0 in the f(x) of the tools: a value that is no whole number is taken as 0"}
 ]
