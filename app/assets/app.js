@@ -35239,8 +35239,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // (the expression of a line as the lines of a file and of the history are matched: a line of a tool by its tool and input)
   // ((2.2.1, NG-614) .8 and 0.8 are one: with the decimal comma π.8 is written π0,8)
-  const withZeros = (e) => QalcCore.lex.withZeros(String(e));
-  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : withZeros(h.expr));
+  // ((2.3.0, NG-619) and the "," and the two spaces between the entries of a matrix are one: [1,2,3] shown with the decimal comma, and so
+  // written, is [1  2  3]: toDisplay. A line said not to come back the same, and added a second time)
+  const exprForm = (e) => QalcCore.lex.withZeros(mapSeps(String(e), (c, i, inB) => (c === ',' && inB ? '  ' : c)).replace(/ {3,}/g, '  '));
+  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : exprForm(h.expr));
   // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
   function histFromComma(x) {
     return mapSeps(x, (c, i, inB) => {
@@ -35288,7 +35290,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
-      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(withZeros(h.expr), (all, k) => {
+      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(exprForm(h.expr), (all, k) => {
         const to = k === '?' || !numbered ? undefined : nos.get(Number(k)); // num-ok: index
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
@@ -35452,7 +35454,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // cannot keep (QalcCore.history.lossOf). A column of the key without its cell here stops the page (KEY_CELL[c] is not a function)
   const KEY_CELL = Object.freeze({
     tool: (h) => !!h.tool,
-    expr: (h) => (h.tool ? h.tool + '\u0001' + h.tin : withZeros(h.expr)),
+    expr: (h) => (h.tool ? h.tool + '\u0001' + h.tin : exprForm(h.expr)),
     result: (h) => ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'),
     star: (h) => !!h.star,
     note: (h) => String(h.note || '').trim(),
