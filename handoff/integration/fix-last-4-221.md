@@ -12,6 +12,7 @@
 | NG-548 | 高 | `f(m, a) := ma`、`solve(ma = 6, a) where m = 2`、`integrate(at, t, 0, 2) where a = 3`、`sum(ab, a, 1, 3) where b = 2` | 単位 | 単位か、計算できない | 積（3、6、12） |
 | NG-549 | 高 | `1/2 m v^2 where m = 2 kg and v = 3 m/s`、`VI where V = 12 V and I = 3 A`、`mgh where …` | 9'm'² N/m、36'V' A | 落ちる・合わない | 9 J、36 W、58.8 J |
 | NG-550 | 高 | `6 m/s // -2 m/s`、`6 m / -2 m/s` | trunc(−3 Hz) × Hz、−3 Hz | −3、−3 s | 2.2.0 と同じ |
+| NG-551 | 中 | `sum(ny1, 0, 4, n)` | 5ny（知らせなし） | 10y | 10y |
 
 ## 決まり
 - 名前の文字が全部「決めた文字」（where、関数の引数、sum・integrate・diff・solve などの変数、dt の t）なら、単位と同じつづりでも積。`to` の後は単位。関数の名前（ln、min …）は関数。
@@ -35,6 +36,9 @@
 - given-letters-221 7/7、check.yml の node の試験 68 本は tree-draw-221 の TD01 だけ不合格（**直す前の b14 でも同じ**。`5 ± 5'` など 3 件で、NG-819 の後に出たと思われる。未確認）。
 - tree-oracle（種 9546、2,500 式ずつ）：calc 誤り 0・答えなし 3、textbook 誤り 0。read-twice 1,000、still-read、reading-cross、unit-names、no-number、answer-names 合格。
 - 画面（アプリのページ）：where・定義・自分の変数・`#1 × 3`・`ans/2` の 8 通りを見た。画面の試験の全体、20 万桁、CI は流していない。
+
+- 直した後に against-old（作った式、種 9102、3,847 式）：違う答えを読み、黙って 2.2.0 より悪い物は 0。直す前の種 9100（6,996 式）と、作り分けた 4,000 式（種 9101）も読み、見つけた物が上の表。
+- まだ低い物（番号なし、知らせは出る）：`ans^T` や単位の混じる行列の答えを #n で 3 倍すると「No digit of this answer is sure」になることがある（2.2.0 は値）。
 
 ## against-old の道具
 `--also` に `A ⏎ B` と書くと、A を先に計算して #1 と ans にしてから B を比べる。結果は、値を証明する段の前にも書く。
