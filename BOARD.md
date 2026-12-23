@@ -17,6 +17,10 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 15:22、レビュー担当）束 tt = review/integ-221-tt a9df03a9 を push した（CI 51264400733、全体試験の試し 51264399297）。次の仕事の基点は tt。** ss ＋ R5・R6（reply-kinds-221 754eaa40）、R7・R10・R21（shapes-sum-221 1ce2d154）、answer-text-221 47854231（NG-200〜202）、engine-integrals-221（NG-115・400・401）、engine-names-root-221 5ac6e2b4（NG-124・403〜406、.so 53a4c36a…）、tree-search-221。手元の 91 段は全部合格。
+  - ss の全体試験：不合格 1（SY07、履歴に ₅C₂ を打ったとおりに残す。試験を合わせた）。ss の CI の不合格は、read-twice・letters・formulas（全部 tt で直した）と、変異の生き残り 108（QCalc実装2）。invariants は 45 分で切れたので 60 分にした。
+  - tt で私が直した物：**NG-130（低）** lim・∂ の変数（関数の別の名前の表を 1 つに。QCalc実装4 の NG-505 と同じ）。read-twice・qrf-sets-case・reading-cross の試験の側。answer-text.cjs を CI の reading に入れた。核の上限 405,000 → names で上がった分も後で下げる（QCalc実装2）。
+  - 分担：**QCalc実装** = NG-120（高、∫ のすぐ後のかっこ）→ against-220-221 → R19 の残り（NG-500）・R18。**QCalc実装2** = S5 の後片付け（変異 108、VN04、核の大きさ）→ R14（QCalc実装5 から移した）。**QCalc実装3** = NG-203 → D-147（Kg・Km は kg・km と読んで知らせる）→ R16 → NG-402。**QCalc実装4** = NG-504・506（べきと根、12 個目のパッチ）、種 2301 の残り。**QCalc実装5** = R3 の画面の試験 → R15。kept-values-221（34f61676）は次の束 uu に入れる。
 - **（12-23 13:18、レビュー担当）束 ss = review/integ-221-ss d89ba0d9 を push した（CI 51245570050、全体試験の試し 51245568821）。次の仕事の基点は ss。** rr ＋ NG-126・127・128 ＋ tree-search（9f903516）＋ **S5 の最後の段（91bfd94e）**。手元の段 91 のうち 89 が合格。
   - 残りの 2 つ → **QCalc実装2（先に直して push）**：**NG-129（低、後退、S5 の 4 段目から）** `x¬(1 > 2)` を断る（still-read）。typed-before の種 1 の `1#12.5!` は、`#12` と `.5!` と読むようになった（前は 12.5!）。どちらが正しいかを決めて、decided か直しに。check はここで止まる見込み。
   - 束 rr の全体試験の試し（51238291366、ui-1・ui-8 はまだ）：不合格は NG-126（直った）と画面の上限の合計（直した）だけ。CI：check・guard・walk・ui 3 つは全部合格。
