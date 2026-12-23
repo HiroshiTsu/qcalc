@@ -3348,10 +3348,35 @@ function parseIn(typed, holes) {
 const nameAs = (n) => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
 return Object.freeze({ other, unread, isQuantity, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, own, parse, nameAs });
 })();
+// ---- core/src/mixed.ts
+core.mixed = (function () {
+const KINDS = [
+ 'year years yr annus|month months|week weeks|day days d|hour hours h hr hrs|minute minutes min|second seconds s',
+ 'township townships|section sections',
+ 'mile miles mi|furlong furlongs fur|chain chains ch|rod rods rd|fathom fathoms|yard yards yd|link links li|foot feet ft|hand hands|inch inches in',
+ 'stone stones|pound pounds lb|ounce ounces oz',
+ 'lb_t|oz_t|pennyweight pennyweights pwt|grain grains gr',
+ 'mi_US|ft_US|in_US',
+ 'cup_US|US_tablespoon|US_teaspoon|fl_oz',
+ 'bu_UK|gal_UK|qt_UK|pt_UK|gi_UK|fl_oz_UK',
+];
+const PLACE = new Map(KINDS.flatMap((k, i) => k.split('|').flatMap((u, j) => u.split(' ').map((n) => [n, [i, j]]))));
+const PREFIX = 'k h da - d c m'.split(' ');
+const metric = (n) => { const m = /^(k|h|da|d|c|m)?([mLl])$/.exec(n); return m && [m[2].toLowerCase(), PREFIX.indexOf(m[1] || '-')]; };
+function follows(unit, next) {
+ const a = PLACE.get(unit), b = PLACE.get(next);
+ if (a && b)
+  return a[0] === b[0] && a[1] < b[1];
+ const p = metric(unit), q = metric(next);
+ return !!p && !!q && p[0] === q[0] && p[1] < q[1];
+}
+return Object.freeze({ follows });
+})();
 // ---- core/src/write.ts
 core.write = (function () {
 var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped;
+var follows = core.mixed.follows;
 var CIRCULAR = core.functions.CIRCULAR;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
 var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
@@ -3369,22 +3394,27 @@ const isPercent = (n) => {
 };
 function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^(0[xbo])?\./i, (_m, base) => (base || '') + '0.'); }
 const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
-function mixed(x, w) {
- const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×';
+function mixed(x) {
+ const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×', name = (i) => x[i].v.name;
  const out = [];
  for (let i = 0; i < x.length;) {
-  let j = i;
-  while (pair(j))
-   j += 2;
+  let j = i + 2;
+  if (pair(i))
+   while (pair(j) && follows(name(j - 1), name(j + 1)))
+    j += 2;
   if (j - i < 4) {
    out.push(x[i++]);
    continue;
   }
-  out.push({ op: x[i].op, v: { k: 'text', text: '(' + x.slice(i, j).map((q) => write1(q.v, w)).join(' ') + ')', a: x[i].v.a, b: x[j - 1].v.b } });
+  const terms = [];
+  for (let q = i; q < j; q += 2)
+   terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: x[q + 1].v }], a: x[q].v.a, b: x[q + 1].v.b } });
+  out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
   i = j;
  }
  return out;
 }
+const raised = (e, w) => (plain(bare(e)) ? as(e, w) : '(' + write1(bare(e), w) + ')');
 const tight = (n, w) => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
 const noDay = (s, i, sign, x, w) => {
  const one = x[i + 1], two = x[i + 2], is = (t) => !!t && (t.op === sign || t.sign === sign);
@@ -3394,14 +3424,18 @@ const ofUnit = (n) => n.k === 'num' || (n.k === 'name' && n.as === 'word' && !/^
 const hasUnit = (n) => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
 const hasTime = (n) => n.k === 'time' || parts(n).some(hasTime);
 function factors(all, side, w) {
- const x = side ? mixed(all, w) : all;
+ const x = side ? mixed(all) : all;
+ if (x.length === 1)
+  return write1(x[0].v, w);
  let s = noDay(as(x[0].v, w), 0, '/', x, w), last = x[0].v, i = 0;
  for (const { op, v } of x.slice(1)) {
   i++;
   const u = v.k === 'pow' ? v.base : v, big = side && last.k === 'num' && u.k === 'name' && u.as === 'word' && /^[kM]$/.test(u.name);
   last = v;
-  if (big)
-   s += v.k === 'pow' ? write1(v, w) : u.name;
+  if (big) {
+   const n = s + '*' + (u.name === 'k' ? '1000' : '1000000');
+   s = v.k === 'pow' ? '(' + n + ')^' + raised(v.exp, w) : n;
+  }
   else if (op === '×')
    s += '*' + noDay(as(v, w), i, '/', x, w);
   else if (op === '/') {
@@ -3707,7 +3741,7 @@ function write1(n, w) {
   case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !n.name.includes('_') && Array.from(n.name).length > 1) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
   case 'group': return '(' + write1(n.x, w) + ')';
   case 'call': return call(n, w);
-  case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && TWO.test(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
+  case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && TWO.test(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
   case 'prod': return factors(n.x, n.side, w);
   case 'neg': {
    const l = leveled(n.x);
@@ -3715,17 +3749,18 @@ function write1(n, w) {
   }
   case 'time': {
    const [h, m, s] = n.text.split(':');
-   return '(' + h + '+' + m + '/60' + (s ? '+' + s + '/3600' : '') + ')';
+   return '(' + h + '+(' + m + '/60)' + (s ? '+(' + s + '/3600)' : '') + ')';
   }
   case 'hole': return '';
   case 'sum': {
-   let s = noDay(as(n.x[0].v, w), 0, '−', n.x, w), only = isPercent(n.x[0].v), i = 0;
+   let s = noDay(as(n.x[0].v, w), 0, '−', n.x, w), only = isPercent(n.x[0].v), i = 0, whole = true;
    if (n.x[0].sign === '−')
     s = '-' + s;
    for (const t of n.x.slice(1)) {
     i++;
     const pc = isPercent(t.v), sign = t.sign === '−' ? '-' : '+';
-    s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : s + sign + noDay(as(t.v, w), i, '−', n.x, w);
+    s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : (whole ? s : '(' + s + ')') + sign + noDay(as(t.v, w), i, '−', n.x, w);
+    whole = !pc || only;
     only = only && pc;
    }
    return s;
@@ -3749,8 +3784,8 @@ function write1(n, w) {
    if (n.x.k === 'hole')
     other('no value');
    return n.op + '(' + write1(n.x, w) + ')';
-  case 'list': return n.open ? n.x.map((x) => write1(x, w)).join(', ') : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
-  case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? x.text : write1(x, w))).join(', ')).join('; ') + ']';
+  case 'list': return n.open ? '[' + n.x.map((x) => write1(x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+  case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? 'colon(' + x.text.split(':').join(', ') + ')' : write1(x, w))).join(', ')).join('; ') + ']';
   case 'to':
    if (/^expand(?: |$)/.test(n.to))
     return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6);
