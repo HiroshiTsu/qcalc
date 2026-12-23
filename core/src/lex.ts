@@ -227,3 +227,22 @@ export const commaPoint = (t: string, i: number): boolean =>
 export const pointShown = (t: string, i: number): string => (/[0-9]/.test(t.charAt(i + 1)) && !commaPoint(t, i) ? '0,' : ',');
 /** Every number with its 0 before the point, .8 as 0.8: for two texts of one expression compared. */
 export const withZeros = (t: string): string => t.replace(/(?<![0-9])\.(?=[0-9])/g, '0.');
+
+// (is the whole of u in one pair of brackets: (50), ((10%)), not (1)+(2))
+const inBrackets = (u: string): boolean => {
+  let d = 0;
+  for (let i = 0; i < u.length; i++) { if (u[i] === '(') d++; else if (u[i] === ')' && --d === 0 && i < u.length - 1) return false; }
+  return u[0] === '(' && d === 0;
+};
+/** The text of a percentage and nothing else (10%, 12.5 %, (50)%, 10‰, (10%)), without the brackets around it; '' for another expression (5%+5%, 10% of 50). NG-625. */
+export function percentOnly(text: string): string {
+  let t = String(text).trim();
+  while (inBrackets(t)) t = t.slice(1, -1).trim();
+  const m = /^(.*?)\s*[%‰]$/s.exec(t);
+  return m && (/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1]!) || inBrackets(m[1]!)) ? t : '';
+}
+/** The value v put in for a name or a reference between before and after: in brackets, but a percentage that is a term of a sum as it is written (1200 + 10%, 10% + 10%), since in brackets it is a number (D-137). */
+export function putValue(v: string, before: string, after: string): string {
+  const p = percentOnly(v);
+  return p && /(?:^|[(,;=+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
+}

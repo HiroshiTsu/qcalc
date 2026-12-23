@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros } from '../src/lex.ts';
+import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 
@@ -195,4 +195,11 @@ test('answerPoint: the point of an answer in a base over 10 after letters, A.2A6
   const at = (t: string): boolean => answerPoint(t, t.indexOf('.'));
   for (const t of ['A.2A6', '−B.5', '1A.5', '[AA.2', 'A.B', '10.2', 'Z'.repeat(300) + '.5']) assert.equal(at(t), true, t);
   for (const t of ['π.8', 'xA.2', 'a.2', 'A.', 'A.x', '.5', ').5', '1.A.2'.slice(1), 'πA.2']) assert.equal(at(t), false, t);
+});
+
+test('NG-625 a percentage that a name, #n or ans stands for: a term of a sum as it is written, else in brackets', () => {
+  for (const t of ['10%', '12.5 %', '.5%', '(50)%', '((10%))', ' 10‰ ', '(2+3)%']) assert.ok(percentOnly(t), t);
+  for (const t of ['5%+5%', '10% of 50', '10', '10/100', '(1)+(2)%', 'x%', '%', '']) assert.equal(percentOnly(t), '', t);
+  for (const [v, a, b, want] of [['10%', '(1200) + ', '', '10%'], ['(10%)', '(1200)-', ' + 5', '10%'], ['10%', '', ' + 10%', '10%'], ['10%', 'max((1200) + ', ', 1)', '10%'], ['10%', '(1200) + ', ' to JPY', '10%'],
+    ['10%', '(1200) + ', '*2', '(10%)'], ['10%', '(1200) × ', '', '(10%)'], ['10%', '2', '', '(10%)'], ['10%', '(1200) + ', ' tons', '(10%)'], ['10', '5 + ', '', '(10)']] as const) assert.equal(putValue(v, a, b), want, a + '#' + b);
 });
