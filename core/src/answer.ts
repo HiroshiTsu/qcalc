@@ -1,6 +1,7 @@
 // QCalc core: what an answer of the engine says (2.2.1, fix/answer-forms-221, NG-42 to NG-44): the one place that tells from its text whether the
 // engine worked it out, and why not. The page puts the reason in words (undoneMessage). The text only: nothing is worked out here.
 import { hasZeroPow } from './symbols.ts';
+import { pmRight, settlePM } from './engine.ts';
 
 /** Why there is no answer; '' when there is one. call: the function it is about, as the engine wrote it; name: its name. */
 export type Undone = { why: '' | 'zero' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower'; call?: string; name?: string };
@@ -135,3 +136,79 @@ export function undone(result: string, asked: Asked = {}): Undone {
   if (/√\(\s*\[|\]\s*\)?\s*\^\s*\(?[−-]?\d*\.\d/.test(last)) return { why: 'matpower' };
   return { why: '' };
 }
+
+// ---- the kind of a reply (2.2.1, refactor/reply-kinds-221, R5 and R6 of handoff/quality/root-causes-221.md) ------------------------------------------
+// What a reply of the engine is, told once here and used everywhere by its kind: until then each place looked at the text of the answer, at the English of
+// the messages and at the time-out by itself, and "no answer came" was the same null, NaN, '' or false as "it has no value".
+
+/** A reply as the bridge gives it (Bridge.send, Bridge.giac), as much of it as is looked at here. */
+export type Reply = { readonly ok?: unknown; readonly timeout?: unknown; readonly restart?: unknown; readonly refused?: unknown; readonly code?: unknown; readonly error?: unknown; readonly result?: unknown;
+  readonly approx?: unknown; readonly deferred?: unknown; readonly asked?: Asked; readonly messages?: readonly ({ readonly type?: string; readonly text?: unknown } | null | undefined)[] };
+/** Why nothing came: late: the time limit; stopped: by the user, or the engine started again; lost: no engine, no reply; later: not worked out yet (deferred). */
+export type Absent = 'late' | 'stopped' | 'lost' | 'later';
+/** Why it has no value, besides what undone says: error: the engine refused it, with message; refused: it was not sent; unsure: no digit of it is certain; empty. */
+export type NoValue = Exclude<Undone['why'], '' | 'large' | 'integral' | 'sum' | 'limit' | 'none' | 'matpower'> | 'error' | 'refused' | 'unsure' | 'empty';
+/** text: all of the answer; first: its first form (the exact one, when there are two); last: its last (the decimals). */
+type Answered = { readonly text: string; readonly first: string; readonly last: string; readonly approx: boolean };
+export type Kind =
+  | ({ readonly kind: 'value' } & Answered) // a number, a unit, true, a matrix or a list of them
+  | ({ readonly kind: 'form' } & Answered) // an expression with letters: 2x + C, x = 3
+  | { readonly kind: 'left'; readonly why: 'integral' | 'sum' | 'limit' | 'none' | 'matpower'; readonly call?: string; readonly name?: string } // not worked out: asked again another way it may be
+  | { readonly kind: 'novalue'; readonly why: NoValue; readonly message?: string; readonly call?: string; readonly name?: string }
+  | { readonly kind: 'large' }
+  | { readonly kind: 'absent'; readonly why: Absent };
+
+const STOPPED = new Set(['cancelled', 'crash']);
+const text = (v: unknown): string => String(v === null || v === undefined ? '' : v);
+const overflow = (t: string): boolean => /^Floating point (?:overflow|underflow)/.test(t);
+// letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C), a name in quotes or with \ (not "2026-12-23", a date)
+const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
+
+/**
+ * The kind of a reply. want: the digits that are needed: a value with fewer that are certain (a±b) is unsure (else its certain digits). The settings it was asked with
+ * are taken from the reply (asked, put by the bridge).
+ */
+export function kindOf(r: Reply | null | undefined, want = 0): Kind {
+  if (!r) return { kind: 'absent', why: 'lost' };
+  if (r.timeout || r.code === 'timeout') return { kind: 'absent', why: 'late' };
+  if (!r.ok) {
+    if (r.restart || STOPPED.has(text(r.code))) return { kind: 'absent', why: 'stopped' };
+    // (not sent, by the page: with its reason and an empty list of messages; a line that has no answer; a function Giac may not be asked)
+    if (r.refused || r.code === 'ref' || r.code === 'refused' || (!r.code && r.error && Array.isArray(r.messages))) return { kind: 'novalue', why: 'refused', message: text(r.error) };
+    return { kind: 'absent', why: 'lost' };
+  }
+  if (r.deferred) return { kind: 'absent', why: 'later' };
+  const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find((m) => !!m && m.type === 'error');
+  if (messages.some((m) => !!m && overflow(text(m.text))) && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0))) return { kind: 'large' };
+  if (error) return { kind: 'novalue', why: 'error', message: text(error.text) };
+  if (!t0) return { kind: 'novalue', why: 'empty' };
+  if (t0.includes('±') && want && pmRight(t0) < want) return { kind: 'novalue', why: 'unsure' };
+  const t = t0.includes('±') && want ? settlePM(t0) : t0, u = undone(t, r.asked);
+  const at = u.call === undefined ? {} : { call: u.call, name: u.name || '' };
+  if (messages.some((m) => !!m && /^Division by zero/.test(text(m.text))) && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
+  if (u.why === 'large') return { kind: 'large' };
+  if (u.why === 'integral' || u.why === 'sum' || u.why === 'limit' || u.why === 'none' || u.why === 'matpower') return { kind: 'left', why: u.why, ...at };
+  if (u.why) return { kind: 'novalue', why: u.why, ...at };
+  if (leftCall(t.split(' ≈ ').pop() || '')) return { kind: 'left', why: 'none' };
+  const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
+  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx: !!r.approx };
+}
+
+/** The number that an answer is, for a graph, a table, a tool; or why there is none, a complex number and a form among them; or that no answer came. */
+export type Num = { readonly kind: 'number'; readonly x: number } | { readonly kind: 'novalue'; readonly why: NoValue | 'left' | 'large' | 'complex' | 'form' } | { readonly kind: 'absent'; readonly why: Absent };
+export function numberOf(k: Kind): Num {
+  if (k.kind === 'absent') return k;
+  if (k.kind === 'novalue') return { kind: 'novalue', why: k.why };
+  if (k.kind === 'left' || k.kind === 'large') return { kind: 'novalue', why: k.kind };
+  const t = k.last.replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\((.*)\)$/, '$1');
+  if (/^[+-]?∞$/.test(t)) return { kind: 'novalue', why: 'notdefined' };
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?$/i.test(t)) return { kind: 'novalue', why: /(?:^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_])|cis/u.test(t) ? 'complex' : 'form' };
+  const x = Number(t); // num-ok: index (a place on a graph, a row of a tool; the answer itself stays a text)
+  return Number.isFinite(x) ? { kind: 'number', x } : { kind: 'novalue', why: 'large' };
+}
+
+/** What is done with each kind. All of them must be given: a place that forgets that no answer may come does not pass the check of the types. */
+export type OfNum<T> = { readonly number: (x: number) => T; readonly novalue: (why: Extract<Num, { kind: 'novalue' }>['why']) => T; readonly absent: (why: Absent) => T };
+export function ofNumber<T>(n: Num, on: OfNum<T>): T { return n.kind === 'number' ? on.number(n.x) : n.kind === 'novalue' ? on.novalue(n.why) : on.absent(n.why); }
+export type OfKind<T> = { readonly value: (a: Answered, form: boolean) => T; readonly none: (k: Exclude<Kind, { kind: 'value' | 'form' | 'absent' }>) => T; readonly absent: (why: Absent) => T };
+export function ofReply<T>(k: Kind, on: OfKind<T>): T { return k.kind === 'value' || k.kind === 'form' ? on.value(k, k.kind === 'form') : k.kind === 'absent' ? on.absent(k.why) : on.none(k); }
