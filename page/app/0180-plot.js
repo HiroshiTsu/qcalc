@@ -37,10 +37,8 @@
     }
     return at;
   }
-  // (put in as " t ": kθ is k times t, not kt, the kilotonne; (2.2.0, D-058 ②) with its backslash: normalizeExpr gives θ as \θ, the unknown)
-  const POLAR_VAR = /\\?(?:θ|theta)/g;
-  // ((2.2.1, NG-237) no space beside a bar, a sign or a root: r = θ|θ| went as t | t |, two bars that open nothing, and sin -θ as sin - t; both refused)
-  const polarText = (t) => t.replace(POLAR_VAR, (m, i) => (/[|\-−(√]$/.test(t.slice(0, i)) ? '' : ' ') + 't' + (/^[|)]/.test(t.slice(i + m.length)) ? '' : ' '));
+  // (θ as the unknown t: QalcCore.vars.angleAsT)
+  const polarText = (t) => QalcCore.vars.angleAsT(t);
   // one line of the box: [{ kind, text (as typed), f (y = f(x)) | x, y (in t) | r (in t) | F (in x and y) }]
   function lineItems(raw) {
     const line = raw.trim();
