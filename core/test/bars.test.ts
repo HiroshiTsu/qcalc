@@ -66,6 +66,6 @@ test('BR13 rows of whole numbers beside absolute values, and a second way that o
     // both ways the same product
     ['|3|3|3|', '0-2 4-6 plain'], ['|x|x|x|', '0-2 4-6 or 2-4 0-6'],
     // the second way opens before a -, not before a +, nor beside a space, nor when it puts a plain number in bars
-    ['|x|x|-3|', '2-4 0-7 or 0-2 4-7'], ['|x|x|+3|', '2-4 0-7 plain'], ['|2|2|+2|', '2-4 0-7 plain'], ['|2|3|-x|', '2-4 0-7 or 0-2 4-7'], [' |3|2|-x|', '3-5 1-8 plain'], ['|2|x|-1|', '2-4 0-7 plain']
+    ['|x|x|-3|', '2-4 0-7 or 0-2 4-7'], ['|x|x|+3|', '2-4 0-7 plain'], ['|2|2|+2|', '2-4 0-7 plain'], ['|2|3|-x|', '2-4 0-7 or 0-2 4-7'], [' |3|2|-x|', '3-5 1-8 plain'], ['|2|x|-1|', '2-4 0-7 plain'], ['|2 |-3|a|', '0-3 6-8 or 3-6 0-8']
   ]) assert.equal(said(s), want, s);
 });
