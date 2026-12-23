@@ -42,14 +42,14 @@ export const calls = (t: string, ...names: readonly string[]): readonly Call[] =
 /** Is a value with its uncertainty in it: a ± b, or as it is written to the engine for 9 ± 1% (uncertainty(9, 1/100))? Its ± is what was asked, no digits lost (NG-509). */
 export const unsure = (t: string): boolean => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
 /**
- * An expression that ends with a conversion, in two: what is converted, and " to cm" (or ''): what is put around it goes between the two, "to" is read only
- * at the end ((0) + (3 km to m) was refused, and M+ added nothing, NG-327).
+ * An expression of the engine with what is done to all of it apart: ['', '3*km', ' to m'], ['expand ', '(x+1)^2', '']. What is put around it goes inside: "to" is read only at
+ * the end and "expand" only at the beginning. (0) + (3 km to m) was refused, so that M+ added nothing, and in (0) + (expand (x+1)^2) the word was letters (NG-327).
  */
-export function converted(t: string): readonly [string, string] {
+export function converted(t: string): readonly [string, string, string] {
   const n = parse(t);
-  if (n.k !== 'to') return [t, ''];
-  const s = t.trimEnd(), k = s.lastIndexOf(' to ', s.length - n.to.length);
-  return k > 0 ? [s.slice(0, k), s.slice(k)] : [t, ''];
+  if (n.k !== 'to') return ['', t, ''];
+  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
+  return k > 0 ? [first, s.slice(0, k), s.slice(k)] : ['', t, ''];
 }
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
@@ -100,7 +100,7 @@ export type Notice = { readonly list: boolean; readonly thousands: string; reado
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
-  const top = a.tree, list = top.k === 'list' && !!top.open, called = new Map<string, boolean>();
+  const top = a.tree, list = top.k === 'list' && !!top.open && t.includes(','), called = new Map<string, boolean>();
   let angle: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null;
   const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
   const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };

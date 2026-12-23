@@ -202,16 +202,18 @@ test('TR28 the elements of a row, parted by spaces: a currency before its number
   all({ '[1  ¥500]': '[1, ¥*500]', '[54  ¥872; 2  -$3]': '[54, ¥*872; 2, -($*3)]', '[5 $ 3 $]': '[5*$, 3*$]', '[\\x  \\y]': '[x, y]', '[\\a \\b 3]': '[\\a, \\b, 3]', '[1 2e5 3]': '[1, 2e5, 3]', '[1 2e−5 3]': '[1, 2e-5, 3]', '[5 m 3 m]': '[5*m, 3*m]' });
 });
 test('TR48 changed without a word (NG-325 to NG-328): sets with a row in them, ′ before =, "to" at the end only, the words of LaTeX', () => {
-  all({ '{3, (1, 2)}': '(3, (1, 2))', '{(1, 2, 3), (4, 5)}': '((1, 2, 3), (4, 5))', '{[1, 2], 3}': '([1, 2], 3)', '[(1, 2), 3]': '[(1, 2), 3]', '5′ = 60″': '(5*ft) = (60*in)', '3′ = x': '(3*ft) = x', 'x′ + 1': '(x*ft)+1', '\\tx': '\\t*x' });
+  all({ '{3, (1, 2)}': '(3, (1, 2))', '{(1, 2, 3), (4, 5)}': '((1, 2, 3), (4, 5))', '{[1, 2], 3}': '([1, 2], 3)', '[(1, 2), 3]': '[(1, 2), 3]', '5′ = 60″': '(5*ft) = (60*in)', '3′ = x': '(3*ft) = x', 'x′ + 1': '(x*ft)+1', 'x ± 5 ± 2': 'x±5±2', '10 ± 5 ± 2': '10±5±2', '2x ± 5 ± 2': '(2*x)±5±2', '\\tx': '\\t*x' });
   const no = (t: string) => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text, n.first, n.second].join('|') : n.k; };
   assert.equal(no('A′ = 3'), 'bars|A′|A × 1′|A_2');
   assert.equal(no("P1'=(0, 0, 1)"), "bars|P1'|P1 × 1′|P1_2");
   assert.equal(no('y′ = 2x'), 'bars|y′|y × 1′|dsolve(diff(y, x) = …)');
   assert.equal(no('y″ = 3'), 'bars|y″|y × 1″|dsolve(diff(y, x, 2) = …)');
   for (const t of ['\\neg x', '\\pi', 'x\\land y', '\\frac{1}{2}']) assert.match(no(t), /^unread\|\\[a-z]+/, t);
-  assert.deepEqual(converted('((5*m)+(3*ft)) to cm'), ['((5*m)+(3*ft))', ' to cm']);
-  assert.deepEqual(converted('255 to base 7'), ['255', ' to base 7']);
-  for (const t of ['2 + 3', 'total 3', 'x']) assert.deepEqual(converted(t), [t, '']);
+  assert.deepEqual(converted('((5*m)+(3*ft)) to cm'), ['', '((5*m)+(3*ft))', ' to cm']);
+  assert.deepEqual(converted('255 to base 7'), ['', '255', ' to base 7']);
+  for (const t of ['2 + 3', 'total 3', 'x']) assert.deepEqual(converted(t), ['', t, '']);
+  assert.deepEqual(converted('expand ((x+1)^2)'), ['expand ', '((x+1)^2)', '']);
+  assert.deepEqual(converted('expand ((x+1)^2) to hex'), ['expand ', '((x+1)^2)', ' to hex']);
 });
 
 test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-old, NG-215 to NG-219)', () => {
