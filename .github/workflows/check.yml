@@ -502,6 +502,8 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
           # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)
           r node tests/reading/same-everywhere.cjs
+          # (a value given inside brackets, (∫₀ᵐ m x dx where m = 2) + 1: put in wherever the letter is, NG-841)
+          r node tests/reading/where-inside.cjs
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4

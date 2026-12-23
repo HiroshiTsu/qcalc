@@ -39,3 +39,10 @@
 - npm test 409、型 215、ratchet、words-said、own-angles、shown-again（11,620 式）、tree-oracle（普通 6,000、names 2,000、letters 3,000）、unit-names、manual-answers：不合格 0。
 - accepted：違い 9 は b15 cdfb7a87 の素の木と同じ（NG-546〜550 の行が表にない）。against-old --texts defs の 1/32：理由なし 1（計算メモの `θ = 0.5`、`2sinθ` が 2 × sin(θ)）も素の木と同じ。
 - answer-text は 280 秒で時間切れ（結果なし）。against-old の残り、全体試験、実機は流していない。
+
+## NG-629（中、2.2.0 より悪い）`2cost_1 where cost_1 = 3` に答えが出ない
+- 2.2.0 は 6。今は「文字 '_' は無視されました」という知らせだけ。`tan_2 where tan_2 = 3` も同じ。`x_1` は前から正しい。
+- 原因：場所の名前をエンジンに `\\cost_1` と送ると、エンジンが途中で切る。引用符の形 `"cost_1"` なら読める。直し：core/src/write.ts。試験 DF6。
+
+## 名前のランダム操作の結果
+- NG-625〜628 の後、種 50 から 29 種・約 1,160 手：不合格 2（70・76）、どちらも NG-629。直した後、70・76・77 は合格。
