@@ -427,6 +427,10 @@ jobs:
       - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
         if: always() && !matrix.variant
         run: $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
+      # (2.2.1, NG-431: with the event "ans" that follows, and the next calculation)
+      - name: Answers with an exponent of many millions, kept as ans (tests/engine/great-answers.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/great-answers.cjs --slow 8000
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
