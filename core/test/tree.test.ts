@@ -310,6 +310,6 @@ test('TR39 erf2% is of the number, as sin2% and erf 2% (NG-319); not of a functi
   all({ 'erf2%': 'erf(2/100)', 'zeta2 + 1': 'zeta(2)+1', 'erf2.5': 'erf(2.5)', 'max2': 'max2', '2gamma3!': '2*gamma(3!)', 'atan2(1, 2)': 'atan2(1, 2)', 'min2': 'min2' });
 });
 test('TR40 a function with a sign right after it, not its value: the value is missing (NG-320); at the end more may come', () => {
-  for (const t of ['log2 + 1', 'exp2·3', 'log10!', 'sin%', 'ln² + 1', '(ln)', '√·3', 'max(ln, 3)', 'sin to 3']) assert.match(sent(t), /^hole/, t);
-  all({ 'log2': 'log2()', 'sin²': 'sin()^2', 'exp2−1': 'exp2(-1)', 'rate = 3': 'rate = 3', 'Area = 4': 'Area = 4', '√+x': 'sqrt(x)' });
+  for (const t of ['log2 + 1', 'exp2·3', 'log10!', 'sin%', 'ln² + 1', '(ln)', '√·3', '√+9', 'max(ln, 3)', 'sin to 3']) assert.match(sent(t), /^hole/, t);
+  all({ 'log2': 'log2()', 'sin²': 'sin()^2', 'exp2−1': 'exp2(-1)', 'rate = 3': 'rate = 3', 'Area = 4': 'Area = 4', '√−9': 'sqrt(-9)' });
 });
