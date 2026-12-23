@@ -4378,7 +4378,7 @@ function pmLost(text) {
  return lost;
 }
 async function raiseDigits(o) {
- let P = o.prec, found = null, zeros = 0, timedOut = false;
+ let P = o.prec, found = null, zeros = 0, few = '', timedOut = false;
  for (let i = 0; i < 3 && !found; i++) {
   const next = Math.min(4 * P + 20, o.max);
   if (next <= P)
@@ -4400,8 +4400,14 @@ async function raiseDigits(o) {
     found = { exact: '', dec: '0', zero: true };
    continue;
   }
+  if (f && f.few) {
+   if (f.dec !== few) {
+    few = f.dec;
+    continue;
+   }
+  }
   if (f)
-   found = Object.assign(f, { input: (q && q.input) || '' });
+   found = Object.assign({}, f, { input: (q && q.input) || '' });
  }
  return { found, P, timedOut };
 }

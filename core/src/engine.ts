@@ -95,7 +95,7 @@ export function pmLost(text: string): boolean {
 /** A reply of the engine, as far as the gate reads it. */
 export type Reply = { readonly timeout?: boolean; readonly input?: string };
 /** What a reply worked out with more digits gave: its exact form and decimal, or ≈ 0 (zero). */
-export type Found = { exact: string; dec: string; whole?: boolean; zero?: boolean; input?: string };
+export type Found = { exact: string; dec: string; whole?: boolean; zero?: boolean; few?: boolean; input?: string };
 
 /** What the gate needs: the digits asked (prec), the most the engine takes (max), the time, the engine (ask) and how a reply is read. */
 export type RaiseInput = {
@@ -119,7 +119,7 @@ export type RaiseInput = {
  * (The loop of settleLoss of app.js, moved as it was.)
  */
 export async function raiseDigits(o: RaiseInput): Promise<{ found: Found | null; P: number; timedOut: boolean }> {
-  let P = o.prec, found: Found | null = null, zeros = 0, timedOut = false;
+  let P = o.prec, found: Found | null = null, zeros = 0, few = '', timedOut = false;
   for (let i = 0; i < 3 && !found; i++) {
     const next = Math.min(4 * P + 20, o.max);
     if (next <= P) break;
@@ -130,7 +130,9 @@ export async function raiseDigits(o: RaiseInput): Promise<{ found: Found | null;
     if (q && q.timeout) { timedOut = true; break; }
     const f = o.read(q);
     if (f && f.zero) { if (o.zeroSettles && ++zeros >= 2) found = { exact: '', dec: '0', zero: true }; continue; }
-    if (f) found = Object.assign(f, { input: (q && q.input) || '' });
+    // (NG-821: 0.5 of mod(0.5, π), a decimal that ends: the same with 80 and 340 digits, so nothing is lost)
+    if (f && f.few) { if (f.dec !== few) { few = f.dec; continue; } }
+    if (f) found = Object.assign({}, f, { input: (q && q.input) || '' });
   }
   return { found, P, timedOut };
 }
