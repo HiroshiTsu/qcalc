@@ -564,7 +564,7 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   });
   const out: Tok[] = [];
   let unitBefore = false;
-  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
+  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
   const starts = (x: Tok | undefined): boolean => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
   t.forEach((x, j) => {
     const p = out[out.length - 1], q = t[j + 1];
@@ -1331,7 +1331,7 @@ export function single(n: Tree): boolean {
 /** {a, b, …}: a row; of rows of the same length a row for each; with a row or a matrix beside something else each stays itself, {(1, 2), 3}, as in 2.2.0 (NG-219, NG-325, NG-818). */
 export function setOf(l: readonly Tree[]): { k: 'matrix'; rows: readonly (readonly Tree[])[] } | { k: 'list'; x: readonly Tree[] } {
   const pairs = l.map(bareOf).map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
-  if (n > 1 && pairs.every((p) => p.length === n)) return { k: 'matrix', rows: pairs };
+  if (n > 1 && pairs.every((p) => p.length === n && p.every(single))) return { k: 'matrix', rows: pairs };
   return l.every(single) ? { k: 'matrix', rows: [l] } : { k: 'list', x: l };
 }
 const isGiven = (n: string): boolean => own(n);

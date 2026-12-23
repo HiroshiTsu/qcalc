@@ -2354,7 +2354,7 @@ function rows(t, own) {
  });
  const out = [];
  let unitBefore = false;
- const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
+ const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
  const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
  t.forEach((x, j) => {
   const p = out[out.length - 1], q = t[j + 1];
@@ -3488,7 +3488,7 @@ function single(n) {
 }
 function setOf(l) {
  const pairs = l.map(bareOf).map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
- if (n > 1 && pairs.every((p) => p.length === n))
+ if (n > 1 && pairs.every((p) => p.length === n && p.every(single)))
   return { k: 'matrix', rows: pairs };
  return l.every(single) ? { k: 'matrix', rows: [l] } : { k: 'list', x: l };
 }
