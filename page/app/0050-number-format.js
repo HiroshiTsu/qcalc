@@ -96,7 +96,7 @@
     }
     return out;
   }
-  const isDigit = (c) => c >= '0' && c <= '9', ROW_GAP = '\u2003';
+  const isDigit = (c) => c >= '0' && c <= '9';
   // typed (with a decimal comma) → the engine's form
   // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
   // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
@@ -111,7 +111,7 @@
     if (!commaMode || !t) return t;
     t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
-      if (c === ROW_GAP && inB) return ',';
+      if (c === '\u2003' && inB) return ',';
       if (c === ',') return QalcCore.lex.commaPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
@@ -132,7 +132,7 @@
     return mapSeps(t, (c, i, inB) => {
       // ((2.2.1, NG-614) π.8, typed before the format was changed, was shown "π,8", which is [π 8] when it is worked out again: π0,8, with no space (1 / π 0,5 is another value)
       if (c === '.') return basedPoint(t, i) || (answer && QalcCore.lex.answerPoint(t, i)) ? ',' : isDigit(t[i + 1] || '') ? QalcCore.lex.pointShown(t, i) : '.';
-      if (c === ',') return inB ? ROW_GAP : ';';
+      if (c === ',') return inB ? '\u2003' : ';';
       return c;
     });
   }

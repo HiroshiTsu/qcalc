@@ -36,6 +36,8 @@
     removeAt(i) { history.splice(i, 1); },
     /** a line put at i (at the end when the list is shorter) */
     insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); },
+    /** ((NG-735) the line h, whose answer the engine keeps now, is ans */
+    asAns(h) { h.ansAt = ansNos.slice(); setAnsNos([h.n].concat(ansNos)); },
     /** ((2.2.0, QRF-69, QRF-70) whether count new lines have room and numbers (hasHistoryRoom, 0150: said when not) */
     room(count, replacing, last) { return hasHistoryRoom(count, replacing, last); }
   });

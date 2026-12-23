@@ -6002,7 +6002,7 @@
     show, showN, form, modeTool, EXT };
 
   // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)
-  const numOf = (v) => (typeof v === 'boolean' ? (v ? '1' : '0') : typeof v === 'number' && Number.isSafeInteger(v) ? String(v) : undefined);
+  const oneNum = (v) => (v === true ? '1' : v === false ? '0' : /^\d{1,15}$/.test(String(v)) ? String(v) : undefined);
   window.QIT.calc = function (kind, expr, api, dry) {
     A = api;
     const x = String(expr).trim();
@@ -6024,14 +6024,14 @@
       const N = nameLits(tree0, defsText), names = setNames(N.tree).filter((n) => n !== 'U');
       // with the decimal comma (German, …) “1,5” in { } is two elements: said
       const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : said.join(' ');
-      return { tool: 'sets', input: x, answer: setText(v), note, value: numOf(v), state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
+      return { tool: 'sets', input: x, answer: setText(v), note, value: oneNum(v), state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
     }
     if (kind === 'logic') {
       const tree = logParse(x), bits = logBits(tree);
       if (bits) return { tool: 'logic', input: x, answer: bits.out, state: { ex: x, arg: '' } };
       const tb = logTable(tree), all = tb.rows.every((r) => r.y), none = tb.rows.every((r) => !r.y);
       // only 0 and 1 (no names): the value itself
-      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('t.1-true.b3b6a8', '1 (true)', '1（真）') : T('t.0-false.724b44', '0 (false)', '0（偽）'), value: numOf(all), state: { ex: x, arg: '' } };
+      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('t.1-true.b3b6a8', '1 (true)', '1（真）') : T('t.0-false.724b44', '0 (false)', '0（偽）'), value: oneNum(all), state: { ex: x, arg: '' } };
       const ans = all ? T('t.always-true-a-tautology.290500', 'Always true (a tautology)', '恒真式（いつも真）') : none ? T('t.always-false-a-contradiction.9a4c96', 'Always false (a contradiction)', '恒偽式（いつも偽）') : TF('t.true-in-of-rows.7b585c', 'True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
       // the small strip of the rows up to 6 names (64 rows)
       return { tool: 'logic', input: x, answer: ans, state: { ex: x, arg: '' }, mini: tb.rows.length <= 64 ? { kind: 'truth', n: tb.rows.length, ones: tb.ones, vars: tb.vars } : null };
