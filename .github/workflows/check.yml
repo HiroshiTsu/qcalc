@@ -396,6 +396,10 @@ jobs:
           node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           node tests/reading/tree-broken.cjs --n 20000 --seed 1
           node tests/reading/cover.cjs
+          # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
+          node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
+          node tests/reading/formulas.cjs --n 8 --seed 1
+          node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

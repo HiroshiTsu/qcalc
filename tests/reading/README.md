@@ -57,6 +57,18 @@ node tests/reading/cover.cjs [--list DIR] [--set]             # 上の試験が 
   - `KNOWN`：板に載せて、まだ直っていない型。直ったら行を消す。`HAND`：断る式と、木が読めなくても今は正しく計算できる式。`LATER`：これから断る式（断るようになると試験が知らせる）。
 - `cover.cjs`：割合が `cover.json` より下がったら不合格。上がったら `--set` で上げる。届かない所の理由も `cover.json` にある。
 
+## 公式で確かめる試験（formulas.cjs、2.2.1、methods-221.md の M4）
+
+```
+node tests/reading/formulas.cjs --n 20 --seed 3               # 全部（関数の公式と、微積分）
+node tests/reading/formulas.cjs --only special,anti --none    # 一部だけ。答えの出ない式も出す
+node tests/reading/formulas.cjs --giac --only anti            # 不定積分をアプリの Giac で
+```
+
+- 答え合わせの相手がない物を、公式で確かめる。`formulas-list.cjs`：特殊関数（DLMF の番号つき）、分布、行列、統計、整数、日付、金融、端の値（edges）、図形。右辺は、恒等式のもう一方か、JavaScript で別に計算した値。
+- 微積分：不定積分は、答えを式として読み直して 45 桁で微分する（度とグラードも）。方程式は、解を代入し、−20〜20 に抜けた解がないかも見る。極限は近くの値と、微分方程式・級数・極値は元の式と比べる。
+- 直っていない物は `formulas-known.json`。半分より多く答えが出ない公式も不合格にする。
+
 ## 前の道と新しい道を並べる試験（tree-shadow.cjs、2.2.1 の G）
 
 handoff/plan/one-parser-221.md の G。同じ式を、画面の道の全部（formatProblem → normalizeExpr → engineForm → Bridge.send）に 2 回通す。1 回は Bridge.READ.way = 'old'、もう 1 回は 'tree'。エンジンに届く文字が違えば、両方を計算させて答えを比べる。
