@@ -1554,11 +1554,11 @@ function answerForm(t) {
   .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu, '').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g, '');
 }
 const DEC = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
-const SHOWN = new RegExp('cos\\(' + DEC.replace('[\\d.]*', '*\\.\\d+') + ' ?(?:rad|gra|°)\\)', 'u'), INTERVAL = new RegExp('interval\\((' + DEC + '), ' + DEC + '\\)', 'gu');
+const SHOWN = new RegExp('cos\\((' + DEC.replace('[\\d.]*', '*\\.\\d+') + ' ?(?:rad|gra|°))\\) \\+ i × sin\\(\\1\\)', 'u'), INTERVAL = new RegExp('interval\\((' + DEC + '), ' + DEC + '\\)', 'gu');
 const trimmed = (t) => { let k = t.length; while (t[k - 1] === '0')
  k--; return t.slice(0, t[k - 1] === '.' ? k - 1 : k); };
 function fullInput(input, value) {
- if (!SHOWN.test(input) || !value.includes('interval('))
+ if (!SHOWN.test(input) || !value.includes('sin(interval('))
   return input;
  return value.replace(INTERVAL, '$1').replace(/(?<!\d)\d+\.\d+/g, trimmed).replace(/(?<![\d.])1\*(?=[ik]\*)/g, '')
   .replace(/\bdeg\b/g, '°').replace(/i\*(sin\([^()]*\))\+(cos\([^()]*\))/g, '$2 + i*$1').replace(/\*(?=\(cos\()/g, '').replace(/\*/g, ' × ').replace(/(?<!E)-/g, '−');
