@@ -20,6 +20,7 @@ const C = counter('UR');
     const type = async (v) => { await page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await wait(900); return shown(); };
     const enter = async () => { const n = await lines(); await page.keyboard.press('Enter'); await wait(1200); return Object.assign(await shown(), { kept: (await lines()) !== n }); };
     const a = [], b = [], c = [], d = [];
+    await type('1 + 1'); await enter(); await wait(4000); // (the lists of names, read once after the first line, before the times below: 1.6 s on a slow PC)
     for (const [t, v] of [['5 +', 5], ['max(5,', 5], ['2 × (', 2], ['3 ÷', 3], ['1.5 + sin(', 1.5], ['7 mod', 7]]) { const p = await type(t), pale = await page.evaluate(() => document.getElementById('preview').classList.contains('pending')), e = await enter(); if (p.pv !== '= ' + v || !pale || p.msg || !e.kept || !/was left out/.test(e.msg)) a.push([t, p, pale, e]); }
     { const p = await type('−'); if (p.pv || p.msg) a.push(['−', p]); }
     C.check('UR01', 'more may come: the answer up to there, pale, without a word; = says what was left out', !a.length, a);
