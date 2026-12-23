@@ -2775,7 +2775,7 @@ class Reader {
    this.p = from;
    return this.holes ? this.letters(x) : this.wrong('()');
   }
-  if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
+  if (!this.starts(n, 0) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
    if (!this.holes && (n || (base !== undefined && !root)))
     return this.missing();
    if (root || !this.holes)
