@@ -234,11 +234,7 @@
   }
 
   // ============================================================ history
-  function firstPart(result) {
-    // "π² − 4 ≈ 5.869604401" -> "π² − 4",  "1/2 = 0.5" -> "1/2"
-    const cut = result.split(/ [≈=] /)[0];
-    return cut || result;
-  }
+  function firstPart(result) { return QalcCore.value.firstPart(result); }
   // (1.16.0) "#n" in an expression: the answer of line n, in the calculation notes (n: the line's place, feature/notes-table)
   // and in the history (n: the line's own number, feature/hist-excel). get(n) gives the value in the engine's form, or
   // { error } (n is "?" for a line of the notes that was deleted). The engine itself reads "#" as the start of a comment, so
@@ -335,26 +331,8 @@
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
   // parentheses unless it is a single number or name. Returns null when it cannot be reused.
-  function insertText(h) {
-    if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
-    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
-    // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
-    if (wideDec(h)) return QalcCore.width.bare(h.input); // ((2.2.1, NG-97) without the zeros kept for its width
-    if (h.input && !hasAns(h.input)) return wrapValue(QalcCore.lex.fromAnswer(h.input).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
-    return legacyInsertText(h);
-  }
-  function wrapValue(t) {
-    if (/^[−-]?(?:\d[\d.]*(?:E[−-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*|\[[^\]]*\]|"[^"]*")$/u.test(t)) return t;
-    // (1.16.0, fix/insert-exact) one call of a function, as the exact form of an answer often is (cbrt(2), ln(2), sin(1 rad)):
-    // without more parentheses around it
-    const f = /^[\p{L}_][\p{L}\p{N}_]*\(/u.exec(t);
-    if (f && t[t.length - 1] === ')') {
-      let d = 0, i = f[0].length - 1;
-      for (; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) break; }
-      if (i === t.length - 1) return t;
-    }
-    return '(' + t + ')';
-  }
+  function insertText(h) { return QalcCore.value.insertText(h); }
+  function wrapValue(t) { return QalcCore.value.wrapValue(t); }
   // ((2.1.0, fix/price-shown-value, B-10 R6-06, J6-02) a line kept from a tool shown rounded: what is shown, what the next calculations use
   // (#n), and how the amount was rounded as its purpose ("Shown 1,600円 · the next calculations use 1,648円 · 1円未満は切り捨て")
   function shownRoundNote(h) {
@@ -371,39 +349,17 @@
     return r.m === 'down' ? trf('t.rounded-down-to.271f8d', 'Rounded down to {0}', '{0}未満は切り捨て', s) : r.m === 'up' ? trf('t.rounded-up-to.146e30', 'Rounded up to {0}', '{0}未満は切り上げ', s) : trf('t.rounded-to-the-nearest.e5ad90', 'Rounded to the nearest {0}', '{0}未満は四捨五入', s);
   }
   // for history saved by older versions, which has only the displayed text
-  function legacyInsertText(h) {
-    let t = h.result;
-    if (/^[−-]?0[xbo][0-9A-Fa-f.\s]+$/.test(t)) return t.replace(/\s/g, '');  // already has a base prefix
-    if (h.base !== undefined && Number(h.base) !== 10) {
-      const pre = { 16: '0x', 2: '0b', 8: '0o' }[h.base];
-      const digits = t.replace(/\s/g, '');
-      if (!pre || !/^[−-]?[0-9A-F.]+$/.test(digits)) return null;
-      t = digits.replace(/^([−-]?)/, '$1' + pre);
-    } else if (h.cmp) {
-      const m = /^[\p{L}_][\p{L}\p{N}_]* = ([^|&<>≤≥≠=]+)$/u.exec(t);
-      if (!m || / or | and /.test(m[1])) return null;
-      t = m[1];
-    } else {
-      t = firstPart(t);
-      // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
-      if (hasAns(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
-      if (!t || hasAns(t)) return null;
-    }
-    return wrapValue(QalcCore.lex.fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
-  }
+  function legacyInsertText(h) { return QalcCore.value.legacyInsertText(h); }
   // ((2.0.0, 0-A-2) an approximate value with no exact form (a numerical integral, a root found by search …: the engine gives its decimal,
   // with only the digits it is sure of) is used as that decimal give or take half a unit of its last digit, so that an answer made from it
   // is ≈ and shows no more digits than it can be sure of. The expression shown keeps the plain decimal; the engine gets "(0.78343051±5E-9)".
-  const APPROX_DEC = /^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/;
+  const APPROX_DEC = QalcCore.value.APPROX_DEC;
   // the decimal of a value that is approximate with no exact form, or '' ("0.78343051" for "0.78343051", '' for "3/7", "√(2)" or "5")
-  function approxDecimal(text, approx) {
-    const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
-    return approx && APPROX_DEC.test(t) ? t.replace(/^-/, '−') : '';
-  }
+  function approxDecimal(text, approx) { return QalcCore.value.approxDecimal(text, approx); }
   // ((2.2.1, fix/rounded-refs-221, NG-97) the decimal of an approximate line as it is kept, with the zeros at its end that are sure (1.13000000000000
   // of exp(ln(1.13)): ± 5E-15; it was 1.13 ± 0.005, and #1 + 9.49 × 2 was 20.1), or ''. Its width is always that of this text (halfUlp); it is shown,
   // and put into an expression, without them (bare)
-  function wideDec(h) { return h && h.input && typeof h.input === 'string' && !h.big && !h.cut && !h.tool ? approxDecimal(h.input, h.approx && !h.shownRound) : ''; }
+  function wideDec(h) { return QalcCore.value.wideDec(h); }
   // what the engine gave of a value (the event "ans": input, and value with its two ends) → the decimal kept, with the zeros that are sure
   function withZeros(h, input, value) {
     widthKnown.add(h);
@@ -423,12 +379,7 @@
     } catch (e) { return dec; }
   }
   // half a unit of the last digit of a decimal: "0.78343051" → "5E-9", "12" → "5E-1", "1.25E7" → "5E4"
-  function halfUlp(dec) {
-    const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
-    if (!m) return '';
-    if (!/[1-9]/.test(String(dec).split('E')[0])) return '0'; // ((2.2.1, NG-25) ≈ 0 with no digit after it (0.4! × 0) is a 0, as ans has it, not 0 ± 0.5: #1 + 1/3 was "no digit is sure")
-    return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
-  }
+  function halfUlp(dec) { return QalcCore.value.halfUlp(dec); }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-1) the value to keep of an answer of the engine (the memory keys): what the next
   // calculation needs, as a line of the history keeps it, not the answer shown. Its exact form (r.input: 2^(3/10), 1/3), or the decimal of
   // an approximate value give or take half a unit of its last digit (0.78343051±5E-9, as #n puts an approximate line in); only without
@@ -445,18 +396,7 @@
   }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
   // not a part of a longer number or of a name)
-  function applyUnc(expr, unc) {
-    let e = String(expr);
-    if (!Array.isArray(unc) || !unc.length) return e;
-    for (const w of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
-      // ((2.2.1, NG-97) in the list with the zeros that are sure, in the expression without them
-      const d = QalcCore.width.bare(w);
-      // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
-      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
-      e = e.replace(re, () => '(' + d + '±' + halfUlp(w) + ')');
-    }
-    return e;
-  }
+  function applyUnc(expr, unc) { return QalcCore.value.applyUnc(expr, unc); }
   // "1.566861020±0.000000010" → "1.5668610": each "a±b" in an answer (also the parts of a complex number) as the digits that are right
   // whatever the value is in a − b … a + b (rounded there, they all give the same digits), one digit at least; with its exponent if it has one
   // ((R3, 2.2.0) moved as it was to the core: QalcCore.engine.settlePM (core/src/engine.ts, with PM_NUM): each "a±b" as its digits that
@@ -522,7 +462,7 @@
     return '';
   }
   // a decimal with no 0 at the end of its digits after the point, as the engine writes it ("0.43850" → "0.4385", "1.20E5" → "1.2E5")
-  const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+  const decNoEndZeros = (d) => QalcCore.value.decNoEndZeros(d);
   // what a reply worked out with more digits gives, with prec digits right: { exact, dec } (dec: a decimal with prec digits at least, or
   // '' when the exact form is all), { zero: true } (≈ 0 again), or null
   function lossFound(q, prec) {
@@ -585,35 +525,13 @@
   }
 
   // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))
-  function decParts(dec) {
-    const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
-    if (!m) return null;
-    const f = m[3] || '';
-    return { d: (m[1] ? -1n : 1n) * BigInt(m[2] + f), x: (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length, e: m[4] };
-  }
+  function decParts(dec) { return QalcCore.value.decParts(dec); }
   // the significant digits of a decimal: "0.7834305107" → 10, "1.25E7" → 3, "120" → 3
-  function sigDigits(dec) { const p = decParts(dec); if (!p) return 0; const t = (p.d < 0n ? -p.d : p.d).toString(); return p.d === 0n ? 1 : t.length; }
+  function sigDigits(dec) { return QalcCore.value.sigDigits(dec); }
   // a decimal rounded to k significant digits, and one unit of its last digit: { text, ulp } (as it was when it has k or fewer)
-  function roundSig(dec, k) {
-    const p = decParts(dec);
-    if (!p) return { text: dec, ulp: halfUlp(dec) };
-    const neg = p.d < 0n, t = (neg ? -p.d : p.d).toString();
-    if (t.length <= k) return { text: dec, ulp: halfUlp(dec) };
-    const drop = t.length - k, q = 10n ** BigInt(drop), r = ((neg ? -p.d : p.d) + q / 2n) / q, x = p.x + drop;
-    const E = p.e ? Number(p.e.replace('−', '-')) : 0, z = x - E, s0 = r.toString();
-    let s;
-    if (z >= 0) s = s0 + '0'.repeat(z);
-    else { const s1 = s0.padStart(-z + 1, '0'); s = s1.slice(0, s1.length + z) + '.' + s1.slice(s1.length + z); }
-    return { text: (neg ? '−' : '') + s + (p.e ? 'E' + p.e : ''), ulp: '1E' + x };
-  }
+  function roundSig(dec, k) { return QalcCore.value.roundSig(dec, k); }
   // two approximate decimals that can be the same value (each give or take half a unit of its last digit)
-  function decAgree(a, b) {
-    const A = decParts(a), B = decParts(b);
-    if (!A || !B || Math.abs(A.x - B.x) > 4000) return false;
-    const x = Math.min(A.x, B.x) - 1, k = (v, vx) => v * 10n ** BigInt(vx - x);
-    const diff = k(A.d, A.x) - k(B.d, B.x);
-    return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
-  }
+  function decAgree(a, b) { return QalcCore.value.decAgree(a, b); }
   // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
   const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
   // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with

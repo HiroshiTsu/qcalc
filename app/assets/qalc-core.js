@@ -6809,6 +6809,132 @@ function padSure(dec, known, prec) {
 }
 return Object.freeze({ ends, bare, bareIn, padSure });
 })();
+// ---- core/src/value.ts
+core.value = (function () {
+var ansIn = core.lex.ansIn, fromAnswer = core.lex.fromAnswer;
+var bare = core.width.bare;
+const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
+const namesAns = (t) => ansIn(String(t == null ? '' : t)).length > 0;
+function firstPart(result) {
+ const cut = result.split(/ [≈=] /)[0];
+ return cut || result;
+}
+function wrapValue(t) {
+ if (/^[−-]?(?:\d[\d.]*(?:E[−-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*|\[[^\]]*\]|"[^"]*")$/u.test(t))
+  return t;
+ const f = /^[\p{L}_][\p{L}\p{N}_]*\(/u.exec(t);
+ if (f && t[t.length - 1] === ')') {
+  let d = 0, i = f[0].length - 1;
+  for (; i < t.length; i++) {
+   if (t[i] === '(')
+    d++;
+   else if (t[i] === ')' && --d === 0)
+    break;
+  }
+  if (i === t.length - 1)
+   return t;
+ }
+ return '(' + t + ')';
+}
+function legacyInsertText(h) {
+ let t = String(h.result);
+ if (/^[−-]?0[xbo][0-9A-Fa-f.\s]+$/.test(t))
+  return t.replace(/\s/g, '');
+ if (h.base !== undefined && Number(h.base) !== 10) {
+  const pre = { 16: '0x', 2: '0b', 8: '0o' }[String(h.base)];
+  const digits = t.replace(/\s/g, '');
+  if (!pre || !/^[−-]?[0-9A-F.]+$/.test(digits))
+   return null;
+  t = digits.replace(/^([−-]?)/, '$1' + pre);
+ }
+ else if (h.cmp) {
+  const m = /^[\p{L}_][\p{L}\p{N}_]* = ([^|&<>≤≥≠=]+)$/u.exec(t);
+  if (!m || / or | and /.test(m[1]))
+   return null;
+  t = m[1];
+ }
+ else {
+  t = firstPart(t);
+  if (namesAns(t)) {
+   const parts = String(h.result).split(/ [\u2248=] /);
+   t = parts.length > 1 ? parts[parts.length - 1] : '';
+  }
+  if (!t || namesAns(t))
+   return null;
+ }
+ return wrapValue(fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
+}
+function approxDecimal(text, approx) {
+ const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
+ return approx && APPROX_DEC.test(t) ? t.replace(/^-/, '−') : '';
+}
+function wideDec(h) { return h && h.input && typeof h.input === 'string' && !h.big && !h.cut && !h.tool ? approxDecimal(h.input, h.approx && !h.shownRound) : ''; }
+function insertText(h) {
+ if (h.big || h.cut || h.tool)
+  return null;
+ if (wideDec(h))
+  return bare(String(h.input));
+ if (h.input && !namesAns(h.input))
+  return wrapValue(fromAnswer(String(h.input)).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1'));
+ return legacyInsertText(h);
+}
+function halfUlp(dec) {
+ const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
+ if (!m)
+  return '';
+ if (!/[1-9]/.test(String(dec).split('E')[0]))
+  return '0';
+ return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
+}
+function applyUnc(expr, unc) {
+ let e = String(expr);
+ if (!Array.isArray(unc) || !unc.length)
+  return e;
+ for (const w of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
+  const d = bare(w);
+  const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+  e = e.replace(re, () => '(' + d + '±' + halfUlp(w) + ')');
+ }
+ return e;
+}
+function decParts(dec) {
+ const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
+ if (!m)
+  return null;
+ const f = m[3] || '';
+ return { d: (m[1] ? -1n : 1n) * BigInt(m[2] + f), x: (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length, e: m[4] };
+}
+function sigDigits(dec) { const p = decParts(dec); if (!p)
+ return 0; const t = (p.d < 0n ? -p.d : p.d).toString(); return p.d === 0n ? 1 : t.length; }
+function roundSig(dec, k) {
+ const p = decParts(dec);
+ if (!p)
+  return { text: dec, ulp: halfUlp(dec) };
+ const neg = p.d < 0n, t = (neg ? -p.d : p.d).toString();
+ if (t.length <= k)
+  return { text: dec, ulp: halfUlp(dec) };
+ const drop = t.length - k, q = 10n ** BigInt(drop), r = ((neg ? -p.d : p.d) + q / 2n) / q, x = p.x + drop;
+ const E = p.e ? Number(p.e.replace('−', '-')) : 0, z = x - E, s0 = r.toString();
+ let s;
+ if (z >= 0)
+  s = s0 + '0'.repeat(z);
+ else {
+  const s1 = s0.padStart(-z + 1, '0');
+  s = s1.slice(0, s1.length + z) + '.' + s1.slice(s1.length + z);
+ }
+ return { text: (neg ? '−' : '') + s + (p.e ? 'E' + p.e : ''), ulp: '1E' + x };
+}
+function decAgree(a, b) {
+ const A = decParts(a), B = decParts(b);
+ if (!A || !B || Math.abs(A.x - B.x) > 4000)
+  return false;
+ const x = Math.min(A.x, B.x) - 1, k = (v, vx) => v * 10n ** BigInt(vx - x);
+ const diff = k(A.d, A.x) - k(B.d, B.x);
+ return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
+}
+const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros });
+})();
 // ---- core/src/words.ts
 core.words = (function () {
 var isUnit = core.vars.isUnit, VARIABLE_AT = core.vars.VARIABLE_AT;
