@@ -1835,6 +1835,11 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .news-row .ico { flex: 0 0 auto; font-size: 18px; }
 .news-x-t { flex: 1 1 auto; min-width: 0; }
 .news-try { flex: 0 0 auto; min-height: 48px; }
+.news-long { flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; }
+.news-long .news-x-t { flex: 1 1 0; }
+.news-long .news-try { margin: 0 0 4px auto; }
+.news-long::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+.news-long .news-try { order: 2; }
 .news-x { flex: 0 0 auto; }
 
 /* ------------------------------------------------------------ the Pro sheet (1.12.0) */

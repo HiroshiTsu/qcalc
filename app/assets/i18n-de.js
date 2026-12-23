@@ -19,6 +19,8 @@
     "t.symbolic-calculations-free.3a1545": "Symbolisches Rechnen (kostenlos, mit Giac): Laplace-Transformationen, Eigenwerte und Eigenvektoren, Partialbrüche und exakte Formen von Integralen, Summen und Grenzwerten; ein Ergebnis, das die Probe nicht besteht, wird nicht angezeigt",
     "t.statistics-an-example-is.fe6a73": "Statistik: Ein Beispiel wird ausprobiert, ohne deine Tabelle zu ersetzen; eine CSV-Datei oder eingefügte Werte werden vor dem Einlesen geprüft; der kleinste oder der größte Wert lässt sich einzeln verwenden",
     "t.what-is-new-in-2-1-user.2f3909": "Neu in 2.1 (Handbuch) ›",
+    "t.the-way-expressions-are-read.a1b6c0": "Wie Ausdrücke gelesen werden und ihre Ergebnisse wurden korrigiert: sin^2 x ist (sin x)², 50%² ist 0,25, 3²! ist 9!. Die Ergebnisse im Verlauf bleiben, wie sie sind. Rechennotizen, Tabellen und Graphen werden mit der neuen Lesart berechnet, ihre Werte können sich daher ändern. Wichtige Ergebnisse bitte zur Kontrolle noch einmal berechnen",
+    "t.also-new-in-2-2.b33a49": "Auch neu in 2.2",
     "t.also-new-in-2-1.a2113d": "Auch neu in 2.1",
     "t.symbol-keys-by-field.78b089": "Symboltasten nach Gebiet: Relationen, Mengen, Logik, Analysis, griechische Buchstaben und mehr",
     "t.pinned-to-my-symbols.1f81ca": "An „Meine Zeichen“ angeheftet: {0}",

@@ -19,6 +19,8 @@
     "t.symbolic-calculations-free.3a1545": "Calcolo simbolico (gratis, con Giac): trasformate di Laplace, autovalori e autovettori, fratti semplici e forme esatte di integrali, somme e limiti; una risposta che non supera la verifica non viene mostrata",
     "t.statistics-an-example-is.fe6a73": "Statistica: un esempio si prova senza sostituire la tua tabella, un file CSV o i valori incollati vengono controllati prima di essere letti, e il valore minimo o massimo si può usare da solo",
     "t.what-is-new-in-2-1-user.2f3909": "Novità della 2.1 (manuale) ›",
+    "t.the-way-expressions-are-read.a1b6c0": "Sono stati corretti il modo di leggere le espressioni e i loro risultati: sin^2 x è (sin x)², 50%² è 0,25, 3²! è 9!. I risultati nella cronologia restano come sono. Note di calcolo, tabelle e grafici sono calcolati con la nuova lettura, quindi i loro valori possono cambiare. Ricalcola i risultati importanti per verificarli",
+    "t.also-new-in-2-2.b33a49": "Novità anche della 2.2",
     "t.also-new-in-2-1.a2113d": "Novità anche della 2.1",
     "t.symbol-keys-by-field.78b089": "Tasti dei simboli per ambito: relazioni, insiemi, logica, analisi, lettere greche e altro",
     "t.pinned-to-my-symbols.1f81ca": "Fissato in Miei simboli: {0}",
