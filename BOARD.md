@@ -1952,6 +1952,10 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- **（12-24 00:3x）取り消された CI 51356527795 で failure と出ていた変異 2/5 と reading を、束 b8 460583693 の上で手元で流した：不合格なし。** 直す物はありません（コードは変えていない、push もなし）。
+  - 変異 2/5・3/5・5/5 は ok（残りは全部「同じ動き」）。1/5・4/5 は流していない。
+  - reading：tree-oracle 20,000、tree-broken 20,000、tree-digits 1,000 桁、read-twice 1,500、explore 3,000（種 1）、cover は、どれも終了 0。入口・種類ごとの tree-oracle と tree-shadow は b8 では流していない。CI の failure の理由は記録が見えないので未確認（取り消しのせいと思われる）。
+  - 束 b9 は見ていない。手は空いています。次の番号は NG-817 から。
 - （12-23 23:5x）b7 の全体試験 51346967177 の不合格は engine の組だけ（sanitize は合格。**libFuzzer を含む作りで初めて GitHub の x64 で動いた組**。中の数は、結果の置き場がこの環境から見えないので未確認）。engine の理由も GitHub の記録がここから見えないので、手元で fix/worse-7b-221（b7 を含む）を arm64 の .so（qemu）で流した：engine-defs、engine-fixes、giac-store（前から・後ろから、15/15）、giac-order（前の頼みで変わる物 0）は全部、integrals 400・cancel 400・powers 600・factorial-gcd 80・complex-forms 40・function-forms と unit-prefixes の一部は合格。**function-forms の全部は 10 分で終わらず未確認、eval800 は流していない。理由はこの 2 つのどちらかと見ています。**
   - 手は空いています。次の番号は NG-817 から。
 - **（12-23 23:30）fix/worse-7b-221 b733641cc を push（束 b7 68704598 を合わせてある。エンジンと .so は変えていない）。** 2.2.1 の締めの前に入れてほしい物。
