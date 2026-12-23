@@ -203,7 +203,7 @@
     let top, w;
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
-    const n = numberOr(await askNumber(w), NaN, noAnswer);
+    const n = numberOr(await askNumber(w), NaN, Bridge.noAnswer);
     if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
@@ -515,7 +515,7 @@
     const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late';
     if (k.kind !== 'value' && k.kind !== 'form') {
       U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
-        : k.kind === 'absent' ? noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
+        : k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
       if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again
       P.area = null; draw();
       return;

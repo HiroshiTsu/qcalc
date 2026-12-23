@@ -299,7 +299,6 @@
   // line's settings (opts), as its calculation (until then the engine's defaults). The answer; false when the engine answered that it
   // cannot read the text; undefined when it gave none (no reply, stopped, started again): asked again later, 3 times at most for one text
   // (until then such a line had uses: false for good, and was read by the core alone)
-  const USES_NO_REPLY = ['timeout', 'cancelled', 'crash', 'engine', 'absent'];
   const usesTries = new WeakMap();
   async function askUsesOf(e, h) {
     const t = usesTries.get(h), n = t && t.e === e ? t.n + 1 : 1; // (the questions about this text, counted before it is sent)
@@ -307,7 +306,7 @@
     let r = null;
     try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(e), opts: optsFor(e, lineOpts(h)), timeout: 5000 }); } catch (x) { r = null; }
     if (r && r.ok && Array.isArray(r.names)) return { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) };
-    return r && !r.timeout && !r.restart && USES_NO_REPLY.indexOf(r.code) < 0 || n >= 3 ? false : undefined;
+    return kindOf(r).kind !== 'absent' || n >= 3 ? false : undefined;
   }
   // ((2.2.1, T2b-2 and T2b-3 of QCalc実装2's review 221b) a word of the core's reading in which the engine may read more: a name of names
   // inside it (zqπ, bqub), or ans inside it (ansπ). A line with such a word and no answer of the engine yet (a line of a history read
@@ -443,12 +442,10 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts, true);
-    if (!r.ok || r.timeout || !r.result) {
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
-    }
-    const und = undoneMessage(r.result, r.messages, ex, r.asked);
+    if (came(r)) await withNotes(r, expr, opts, true);
+    const k = kindOf(r);
+    if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
+    const und = whyNone(r, ex);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }

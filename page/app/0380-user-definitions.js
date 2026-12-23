@@ -58,11 +58,12 @@
     if (Array.from(String(value)).length > QalcCore.engine.MAX_DEF_INPUT) return localMessage('The definition is too long (at most 20,000 characters)');
     if (/["'\\]/.test(sig) || /"/.test(value)) return tr('t.the-name-cannot-have-quotes.cefde7', 'The name cannot have quotes', '名前に引用符は使えません');
     const r = await Bridge.commit('calc', { expr: kind === 'function' ? sig + ' := (' + value + ')' : 'save((' + value + '), "' + sig + '")', opts: engineOpts.shown(), timeout: 3000 }); // shown-only: the value kept is exact, whatever is shown
+    const late = kindOf(r);
     if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
-    if (r.timeout) return localMessage('The definition took too long and was stopped');
+    if (late.kind === 'absent' && late.why === 'late') return localMessage('The definition took too long and was stopped');
     if (r.restart) return tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     const msgs = r.messages || [];
-    if (!shadow && msgs.some((m) => /deactivated/.test(m.text))) {
+    if (!shadow && noted(msgs, 'taken')) {
       await Bridge.send('delete_def', { kind, name });
       return trf('t.is-already-a-name-in-qcalc-a.c8a8a2', '"{0}" is already a name in QCalc (a unit, a constant or a function): choose another', '「{0}」は QCalc の中ですでに使われている名前です（単位・定数・関数）。別の名前にしてください', name);
     }

@@ -59,7 +59,7 @@ const num = (r, want, digits) => { if (!r || r.result === null) return false; co
       g[0].result === '24' && num(g[1], 1.7724538509055160273, 9) && g[2].result === '2' && num(g[3], 2.7182818284590452354, 9) && /^[−-]1$/.test(g[4].result) && g[5].result === '5', g);
     // SY07: the expression kept and #n
     const k = d.n, n1 = await E.calc('#' + k + ' + 1');
-    check('SY07', 'the line of ₅C₂ keeps the engine\'s form comb(5, 2); #' + k + ' + 1 = 11', d.expr === 'comb(5, 2)' && n1.result === '11', { expr: d.expr, n1 });
+    check('SY07', 'the line of ₅C₂ is kept as it was typed (until S5 of plan/one-parser-221 as comb(5, 2), what the engine is given); #' + k + ' + 1 = 11', d.expr === '₅C₂' && n1.result === '11', { expr: d.expr, n1 });
     await E.ctx.close();
     const D = await open(browser, 'de', 'de-DE', 'comma');
     const h = [await D.calc('₅C₂'), await D.calc('log₂(8)'), await D.calc('∜(16)'), await D.calc('Γ(0,5)')];

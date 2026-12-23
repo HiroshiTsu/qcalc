@@ -120,8 +120,9 @@
   // the engine on whole numbers (results as text, vectors too)
   async function engRaw(expr) {
     const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'exact', fraction: 'decimal', base: 10, grouping: false, notation: 'normal', units: 'none' }), timeout: 3000 });
-    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-    return { v: r.result.replace(/−/g, '-').trim(), probably: (r.messages || []).some((m) => /probabl/i.test(m.text || '')) };
+    const { kindOf, noted } = window.QalcCore.answer, k = kindOf(r);
+    if (k.kind !== 'value') return null; // (a check: left out)
+    return { v: k.text.replace(/−/g, '-'), probably: noted(r, 'probable') };
   }
   // ((2.2.1, fix/random-walk-221, RW-9) numbers in a row, the digits of a hash: on the next line, not past the edge of the box, where nothing said that it scrolls
   const mono = (text) => el('div', { class: 'it-mono it-wrap' }, text);
