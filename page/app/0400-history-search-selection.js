@@ -240,7 +240,7 @@
   // the value has when it is a decimal, else its exact form worked out with 20 significant digits or the precision set when it is more
   const VALUE_DIGITS = 20;
   async function answerNumber(h) {
-    if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
+    if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null; // num-ok: count
     const last = (s) => String(s).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) a line of the history with the exact form the engine gave: that value (insertText,
     // as #n takes it), not the answer shown, which the precision and the display round (1/7 was 0.142857142857 with 12 digits and 0.1429

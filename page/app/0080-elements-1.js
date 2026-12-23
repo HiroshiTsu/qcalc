@@ -927,8 +927,8 @@
     if (!progEl) return;
     let r = progLast;
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
-    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
-    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
+    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null; // num-ok: count
+    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) { // num-ok: count
       const seq = progGen.next(), fg = exprEl.gen.now();
       const rx = memValue(); // ((MM-3) the line kept in the field is its answer: with ans in it, the band had another number (63 for ans × 3 = 21))
       if (!rx.error) {

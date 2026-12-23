@@ -48,9 +48,9 @@
       svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, lab(x0)), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, lab(x1)));
     if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
     if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
-    for (const p of o.fill ? [o.fill] : []) s.append(svg('path', { d: p.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' }));
+    for (const p of o.fill ? [o.fill] : []) s.append(svg('path', { d: p.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' })); // num-ok: draw
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) + (sr.dash ? ' it-ml-dash' : '') }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) + (sr.dash ? ' it-ml-dash' : '') })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: sr.r || 3.5, class: 'it-ml-p k' + (sr.cls ? sr.cls[k] : (sr.c !== undefined ? sr.c : i)) + (sr.big ? ' big' : '') })));
     });
     return el('div', { class: 'it-tw' }, s);

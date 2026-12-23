@@ -131,6 +131,16 @@ export function decMul(a: Dec, b: Dec): Dec { return mk(a.m * b.m, a.e + b.e); }
 export type Sign = -1 | 0 | 1;
 /** −1, 0 or 1 as a is below, equal to or above b. */
 export function decCmp(a: Dec, b: Dec): Sign { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+// (a decimal of the page: QC.num's are not branded as the core's)
+type Plain = { readonly m: bigint; readonly e: number };
+/** Whether d stands so to x (a whole number of the code: 0, 1, 100); false when there is no number (d null): the check of a box, on the decimal typed. */
+export function decIs(d: Plain | null, op: '>' | '>=' | '<' | '<=' | '=', x: number | Plain): boolean {
+  if (!d) return false;
+  const s = decCmp(d as Dec, typeof x === 'number' ? mk(BigInt(x), 0) : x as Dec);
+  return op === '=' ? s === 0 : (s === 0 && op.length === 2) || (op[0] === '>' ? s > 0 : s < 0);
+}
+/** Whether d is a whole number; false when there is none. */
+export function decWhole(d: Plain | null): boolean { return !!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n); }
 /**
  * ((2.2.0, D-060【３】: the tools' values worked out in decimal) a / b written with n decimals, cut towards 0, and a last digit 1 after
  * them when something is left over ("0.33333…3" + "1"): rounded to fewer decimals or significant digits (roundDigits of the page, down,
@@ -149,6 +159,7 @@ export function decQuotText(a: Dec, b: Dec, n: number): string {
   return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
 }
 
+// ((2.2.1, NG-711) the first group does not begin with 0: 0.125 with the decimal comma was 125)
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
 // (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
 // and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
@@ -159,10 +170,10 @@ function plainDec(s: string, nf: NumberFormat): Dec | null {
   const fp = at < 0 ? '' : s.slice(at + 1);
   if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;
   if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
-    if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip)) return null;
+    if (ip.indexOf(grp) >= 0 || !/^-?[1-9]\d{0,2}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip)) return null;
     ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
   } else if (ip.indexOf(grp) >= 0) {
-    if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
+    if (!new RegExp('^-?[1-9]\\d{0,2}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
     ip = ip.split(grp).join('');
   }
   const t = ip + (at < 0 ? '' : '.' + fp);

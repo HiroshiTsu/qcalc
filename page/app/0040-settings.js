@@ -128,8 +128,8 @@
   // user sets afterwards stays (qalc.defaults115). The card of what is new says that the precision can be set back
   if (!store.get('qalc.defaults115', false)) {
     const saved = store.get('qalc.settings', null);
-    if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) {
-      if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision;
+    if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) { // num-ok: count
+      if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision; // num-ok: count
       if (saved.grouping === false) S.grouping = DEFAULTS.grouping;
       store.persist('qalc.settings', S);
     }

@@ -65,7 +65,7 @@
     for (const h of o.hlines || []) s.append(svg('line', { x1: PL, x2: PR, y1: Y(h.y), y2: Y(h.y), class: 'it-ch-l ' + (h.c || 'c5') }));
     for (const b of o.bars || []) { const g = b.lk ? svg('g', { 'data-lk': b.lk, tabindex: '0' }, svg('title', {}, b.title || '')) : svg('g', {}); g.append(svg('rect', { x: X(b.x) - b.w / 2, y: Math.min(Y(b.y), Y(Math.max(0, y0))), width: b.w, height: Math.abs(Y(Math.max(0, y0)) - Y(b.y)), class: 'it-mgd-b1 ' + (b.c || '') })); s.append(g); }
     series.forEach((sr) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? (sr.step ? 'H' + X(p[0]).toFixed(1) + ' V' : 'L') : 'M') + (sr.step && k ? '' : X(p[0]).toFixed(1) + ' ') + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l ' + (sr.c || 'c0') + (sr.dash ? ' it-mgd-plan' : '') }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? (sr.step ? 'H' + X(p[0]).toFixed(1) + ' V' : 'L') : 'M') + (sr.step && k ? '' : X(p[0]).toFixed(1) + ' ') + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l ' + (sr.c || 'c0') + (sr.dash ? ' it-mgd-plan' : '') })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p, i) => { const g = sr.lk ? svg('g', { 'data-lk': sr.lk + i, tabindex: '0' }) : svg('g', {}); g.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: sr.r || 3, class: 'it-ch-d ' + (sr.c || 'c0') })); s.append(g); });
     });
     // the legend under the chart
@@ -445,7 +445,7 @@
         const X = (t) => PL + t / T1 * (PR - PL), Yv = (y) => mid - y * amp;
         const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart it-mgd', role: 'img', 'aria-label': T('t.signal-samples-and-alias.1beecd', 'Signal, samples and alias', '信号・標本・エイリアス') });
         s.append(svg('line', { x1: PL, x2: PR, y1: mid, y2: mid, class: 'it-ch-h' }));
-        const curve = (fr, cls, sign) => { const pts = []; const M = Math.min(2000, Math.max(200, Math.ceil(fr * T1 * 24))); for (let i = 0; i <= M; i++) { const t = T1 * i / M; pts.push(X(t).toFixed(1) + ' ' + Yv(sign * Math.sin(2 * Math.PI * fr * t)).toFixed(1)); } return svg('path', { d: 'M' + pts.join(' L'), class: cls }); };
+        const curve = (fr, cls, sign) => { const pts = []; const M = Math.min(2000, Math.max(200, Math.ceil(fr * T1 * 24))); for (let i = 0; i <= M; i++) { const t = T1 * i / M; pts.push(X(t).toFixed(1) + ' ' + Yv(sign * Math.sin(2 * Math.PI * fr * t)).toFixed(1)); } return svg('path', { d: 'M' + pts.join(' L'), class: cls }); }; // num-ok: draw
         s.append(curve(f, 'it-ch-l c2', 1));
         if (!ok && fa > 0) { const sgn = Math.sin(2 * Math.PI * f / fs) * Math.sin(2 * Math.PI * fa / fs) >= 0 ? 1 : -1; s.append(curve(fa, 'it-ch-l c6 it-mgd-plan', sgn)); }
         for (let n = 0; n <= nS; n++) { const t = n / fs; s.append(svg('line', { x1: X(t), x2: X(t), y1: mid, y2: Yv(Math.sin(2 * Math.PI * f * t)), class: 'it-td-edge' }), svg('circle', { cx: X(t), cy: Yv(Math.sin(2 * Math.PI * f * t)), r: 3.4, class: 'it-ch-d c6' })); }

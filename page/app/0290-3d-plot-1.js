@@ -481,7 +481,7 @@
     if (!C) return;
     C.onChange = () => { if (Q3.model && Q3.model.cut === C) syncSecRow(); };
     Q3.secBtn.setAttribute('aria-pressed', String(C.on)); Q3.secBtn.classList.toggle('on', C.on);
-    for (const b of Q3.secAxes.querySelectorAll('.cut-ax')) { const on = C.on && Number(b.dataset.ax) === C.axis; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
+    for (const b of Q3.secAxes.querySelectorAll('.cut-ax')) { const on = C.on && Number(b.dataset.ax) === C.axis; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); } // num-ok: index
     Q3.secRange.value = String(Math.round(C.f * 1000));
     const lab = C.label();
     Q3.secRange.setAttribute('aria-valuetext', lab);

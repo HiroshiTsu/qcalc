@@ -1392,9 +1392,9 @@
     const frames = Array.from(km.querySelectorAll('.it-k-g')), cells = Array.from(km.querySelectorAll('.it-k-c'));
     km.classList.add('it-pickable');
     const light = (ks, ms) => {
-      frames.forEach((f) => { const on = ks.has(Number(f.dataset.term)); f.classList.toggle('on', on); f.classList.toggle('dim', ks.size > 0 && !on); });
-      cells.forEach((c) => c.classList.toggle('lit', ms.has(Number(c.dataset.m))));
-      tEls.forEach((t) => { const k = Number(t.dataset.term); t.classList.toggle('sel', ks.has(k)); t.style.setProperty('--term', km._km.cols[k % km._km.cols.length]); });
+      frames.forEach((f) => { const on = ks.has(Number(f.dataset.term)); f.classList.toggle('on', on); f.classList.toggle('dim', ks.size > 0 && !on); }); // num-ok: index
+      cells.forEach((c) => c.classList.toggle('lit', ms.has(Number(c.dataset.m)))); // num-ok: index
+      tEls.forEach((t) => { const k = Number(t.dataset.term); t.classList.toggle('sel', ks.has(k)); t.style.setProperty('--term', km._km.cols[k % km._km.cols.length]); }); // num-ok: index
     };
     const termInfo = (k) => {
       const p = Q.cover[k], all = Array.from({ length: 1 << n }, (x, m) => m).filter((m) => covers(p, m));
@@ -1420,7 +1420,7 @@
       if (i < 0 || j < 0 || i >= g.R || j >= g.C) return;
       pick({ m: g.cellAt(i, j) });
     });
-    tEls.forEach((t) => { t.addEventListener('click', () => pick({ term: Number(t.dataset.term) })); t.style.setProperty('--term', km._km.cols[Number(t.dataset.term) % km._km.cols.length]); });
+    tEls.forEach((t) => { t.addEventListener('click', () => pick({ term: Number(t.dataset.term) })); t.style.setProperty('--term', km._km.cols[Number(t.dataset.term) % km._km.cols.length]); }); // num-ok: index
   }
   window.QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
   tools.simplify = function (arg) {
@@ -4642,7 +4642,7 @@
     if (!s0) {
       let drag = null, from = null, moved = false;
       const pt = (e) => { const m = s.getScreenCTM(); if (!m) return null; const p0 = s.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const q = p0.matrixTransform(m.inverse()); return [q.x, q.y]; };
-      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); }); // num-ok: index
       s.addEventListener('pointermove', (e) => {
         if (drag === null) return;
         if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
@@ -4653,8 +4653,8 @@
       });
       s.addEventListener('pointerup', () => { const v = drag; drag = null; s._dragging = false; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
       s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
-      s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); });
-      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } });
+      s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); }); // num-ok: index
+      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } }); // num-ok: index
     }
     return s;
   }
@@ -4825,7 +4825,7 @@
       const t = e.target.closest('[data-e], [data-v], [data-ij]');
       if (!t || t.closest('button')) return;
       if (t.dataset.ij) { const [i, j] = t.dataset.ij.split(',').map(Number); const es = G.E.map((x, k) => k).filter((k) => { const x = G.E[k]; return (x.u === i && x.v === j) || (!G.dir && x.u === j && x.v === i); }); if (es.length) { stopPlay(); clear(); es.forEach((k) => st.litE.add(k)); info.textContent = es.map((k) => 'e' + (k + 1) + ': ' + eText(k)).join('; '); draw(); } else { stopPlay(); clear(); info.textContent = TF('t.no-edge-from-to.d2ebbe', 'No edge from {0} to {1}', '{0} から {1} への辺がありません', vName(i), vName(j)); draw(); } return; }
-      if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v));
+      if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v)); // num-ok: index
     });
     linked.push(() => {
       for (const x of reps.querySelectorAll('.on')) x.classList.remove('on');
@@ -5486,7 +5486,7 @@
       const drag = (s, pts, onMove, onDone) => {
         let k = -1, moved = false;
         const at = (e) => { const b = s.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); }); // num-ok: index
         s.addEventListener('pointermove', (e) => { if (k < 0) return; const [x, y] = at(e), b = s.getBoundingClientRect(); pts[k] = [Math.max(0, Math.min(b.width, x)), Math.max(0, Math.min(b.height, y))]; moved = true; onMove(); });
         s.addEventListener('pointerup', () => { const done = k >= 0 && moved; k = -1; moved = false; if (done && onDone) onDone(); });
         s.addEventListener('pointercancel', () => { k = -1; moved = false; });
@@ -5494,7 +5494,7 @@
         const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
         // ((2.0.1) the point keeps the focus: the picture is drawn again on each move, and the point focused was gone after the first
         // arrow (found by the test of the review: a second arrow did nothing))
-        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); });
+        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); }); // num-ok: index
         s.addEventListener('keyup', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (h && ARROWS[e.key] && onDone) onDone(); });
       };
       const res = el('div', { class: 'it-out', 'aria-live': 'polite' });

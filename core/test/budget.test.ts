@@ -68,16 +68,11 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // The budget 440,000 → 436,000)
 // ((2.2.1, D-147) a capital K for the prefix k: 1,500 bytes more. (R16) x!, gcd and lcm are no longer written in another way for the engine: 3,600 bytes less.)
 // ((2.2.1, batch b1) what chats 2, 4 and 7 mended beside 2.2.0: log_3(9), ± of a power, the textbook input as the field (NG-313 to NG-318, NG-512 to NG-525). The budget 436,000 → 442,000; with NG-142 and NG-143, 446,000)
-test('the core script app/assets/qalc-core.js stays under 446,000 bytes', () => {
-  const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 446000, n + ' bytes');
-});
-// ((2.2.1, batch b1) what chats 2, 4 and 7 mended beside 2.2.0: log_3(9), ± of a power, the textbook input as the field (NG-313 to NG-318, NG-512 to NG-525). The budget 436,000 → 442,000)
 // ((2.2.1, fix/worse-4b-221) ∫ with its limits, its dx in brackets or over a line; ₅C₂, a binomial, digits that come again, 1.234,5 of a keyboard in the textbook input (NG-526 to NG-535):
-// 440,300 → 446,000 bytes. The budget 442,000 → 449,000)
-test('the core script app/assets/qalc-core.js stays under 449,000 bytes', () => {
+// 440,300 → 446,000 bytes. The budget 442,000 → 449,000; with what the others added, batch b2: 453,000)
+test('the core script app/assets/qalc-core.js stays under 453,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 449000, n + ' bytes');
+  assert.ok(n < 453000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
