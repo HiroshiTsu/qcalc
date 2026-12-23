@@ -3190,6 +3190,7 @@ var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread,
 var CIRCULAR = core.functions.CIRCULAR;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
 var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
+const TWO = /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/;
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n) => {
@@ -3541,7 +3542,7 @@ function write1(n, w) {
   case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !n.name.includes('_') && Array.from(n.name).length > 1) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
   case 'group': return '(' + write1(n.x, w) + ')';
   case 'call': return call(n, w);
-  case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
+  case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && TWO.test(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
   case 'prod': return factors(n.x, n.side, w);
   case 'neg': {
    const l = leveled(n.x);

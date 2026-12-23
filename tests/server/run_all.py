@@ -140,6 +140,7 @@ def main():
             ('EN-powers', 'python3 -I tests/engine/powers.py --n 5000 --seed 2', {}, root, 3600), # (2.2.2, NG-506: powers and roots below 0)
             ('EN-unit-prefixes', 'node tests/reading/unit-prefixes.cjs', {}, root, 3600), # (2.2.1, NG-403: every unit with every prefix, the engine and the page)
             ('EN-function-forms', 'node tests/reading/function-forms.cjs --every 1 && node tests/reading/function-forms.cjs --every 1 --deg', {}, root, 14400), # (2.2.1, NG-412 to NG-415: every function in every form)
+            ('EN-accepted', 'node tests/reading/accepted.cjs', {}, root, 1800), # (2.2.1, D-155: 11,000 answers read by eye; any that changes)
             ('EN-giac-store', store % 'forward', {}, root, 7200),
             # (the answers of the job before it, made here when it did not run)
             ('EN-giac-order', '{ [ -s "{0}/giac-forward.json" ] || {1}; } && {2} --reverse && python3 -I tests/phase1/giac-order.py app/jniLibs/arm64-v8a/libgiacengine.so "{0}/giac-forward.json" "{0}/giac-reverse.json" {3}'

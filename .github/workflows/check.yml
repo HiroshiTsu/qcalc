@@ -464,6 +464,8 @@ jobs:
           r node tests/reading/answer-names.cjs --every 6
           # (NG-200, NG-202: an answer written to be read again, all the units, constants and functions: written, read, the same value)
           r node tests/reading/answer-text.cjs
+          # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
+          r node tests/reading/accepted.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
           exit $bad

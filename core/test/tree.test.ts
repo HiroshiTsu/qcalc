@@ -274,3 +274,6 @@ test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
   assert.equal(forEngine(parse('2 log7(x + 1)²') as never), forEngine(parse('2 log₇(x + 1)²') as never));
   all({ 'log2(8)': 'log2(8)', 'log10(100)': 'log10(100)', 'log23': 'log(23)', 'ln2(3)': 'ln(2*(3))' });
 });
+test('TR44 a unit of two letters with a power: kWh² is (kWh)² (NG-139)', () => {
+  all({ '5 kWh²': '5*((kWh)^2)', '30 kWh^-1': '30*((kWh)^(-1))', '3 mAh^2': '3*((mAh)^2)', '5 kWh^√4': '5*((kWh)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(Nm^2)' });
+});
