@@ -480,7 +480,7 @@
     if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
     const und = whyNone(r, ex);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec }; // num-ok: count
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec, read: QalcCore.history.READING }; // num-ok: count
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
@@ -616,10 +616,28 @@
       for (const it of histEl.querySelectorAll('.h-item.h-flash')) if (!histFlash.has(it._h)) it.classList.remove('h-flash');
     }, 3050);
   }
+  // ((2.3.0, NG-323) a line of before this way of reading expressions, worked out again: with what it was made of as it is now, its answer must be the one it has. One that is
+  // not (3²! was 9 and is 9! now) says so, with both: until then 9 became 362,880 because another line was edited, and nothing told why. Not where the value may
+  // be another one for another reason: the time, a random number, a name defined since, money at the rate of the day
+  const madeOf = (h) => {
+    const e = String(h.expr || ''), a = h.tool || (h.read || 0) === QalcCore.history.READING || Number(h.base) !== 10 || h.cut ? null : QalcCore.asks.asked(e); // num-ok: count (a base)
+    if (!a || NO_AGAIN.test(e) || !QalcCore.engine.isAutoSafe(e) || defName(e) || Array.from(a.names).some((n) => definedVars.has(n) || /^[A-Z]{3}$|\p{Sc}/u.test(n)) || a.calls.some((c) => definedVars.has(c.name))) return null;
+    const rx = resolveRefs(e, { h });
+    return rx.error ? null : { sent: rx.expr, expr: e, was: String(h.result), opts: Object.assign(lineOpts(h), { approx: 'approx', fraction: 'decimal' }) };
+  };
+  // (a number and its unit: 9, 1.5 km; null: another answer, which is not compared)
+  const oneNumber = (t) => /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)((?:[^\d\s=≈±]|\s(?![+−]))*)$/u.exec(lastForm(String(t)).replace(/[\u202f\u2009]/g, '').trim()); // regex-ok: an answer shown, not an expression
+  async function readingNote(made, s) {
+    const a = made && s && s.expr === made.expr ? oneNumber(made.was) : null;
+    if (!a || lastForm(String(s.result)) === lastForm(made.was)) return null;
+    const r = settleUnc(await lineAgain(made.sent, made.opts, 8000), made.sent, made.expr), b = came(r) ? oneNumber(r.result) : null;
+    if (!b || a[2].trim() !== b[2].trim() || QalcCore.value.decAgree(a[1], b[1])) return null;
+    return { type: 'warning', text: trf('t.this-version-reads-this.a68d19', 'This version reads this expression another way: with the same values, {0} is {1} now', 'この式の読み方が変わりました。同じ値で計算しても、{0} は {1} になります', displayText(a[0]), displayText(b[0])) };
+  }
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
   // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
   // the field typed in after = is told by it, also when the same text is typed again)
-  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
+  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(11): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
@@ -640,7 +658,7 @@
     // edited with the new expression in the field; the history changed meanwhile: the same. The lines below get the note first, and lose it
     // as they are worked out again
     const below = history.slice(i);
-    const deps = await editDependents(i, new Set(names));
+    const deps = await editDependents(i, new Set(names)), own = await readingNote(madeOf(h), s);
     // ((2.2.1, T2b-6, the reviewer 12-22 09:14) the same check again after this wait (the engine asked about the lines below): the field
     // typed in, Cancel, or the lines moved (one above deleted): nothing changes, and the engine is as the history has it. Until then the
     // text typed was emptied, the question came after Cancel, and with a line above deleted the lines below kept old answers with no word
@@ -668,6 +686,8 @@
         d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
       }
     }
+    const made = new Map((a === 'all' ? depLines : []).map((x) => [x, madeOf(x)])); // cache-ok: work (one edit); before the line has its new answer
+    if (own) s.msgs = [own].concat(s.msgs || []);
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
@@ -730,6 +750,9 @@
           if (d.expr !== e0) { before.delete(d); continue; }
           if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
+          const other = stop ? null : await readingNote(made.get(d), n);
+          if (!history.includes(d) || d.expr !== e0) { before.delete(d); continue; }
+          if (other) n.msgs = [other].concat(n.msgs || []);
           const dn = defName(d.expr); if (dn) touched.add(dn);
           putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;

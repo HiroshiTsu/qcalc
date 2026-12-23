@@ -146,6 +146,17 @@ export function decAgree(a: string, b: string): boolean {
 /** Without the zeros at its end. */
 export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
 
+// ((2.3.0, NG-234) two kinds of ± go to the engine: how far an approximate decimal is right, which the page adds (0.78±5E-9) and takes out of the answer again (settleUnc), and
+// the one that a value has of its own, 4.5±2.3 m, which is the answer. Until then nothing told them apart, and 4.5±2.3 m, then #1 × 3, had "no digit that is sure". The page's
+// own is written a±b, the value's uncertainty(a, b, 0): the same for the engine)
+const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')', 'gu'), OWN = new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)', 'g');
+/** A value kept (its ± is its own) for the engine. */
+export const ownSpread = (t: string): string => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0)') : t);
+/** The same as it is shown and typed. */
+export const typedSpread = (t: string): string => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
+/** Is a value with a ± of its own in this text for the engine? */
+export const hasOwnSpread = (t: string): boolean => /(?<![\p{L}\p{N}_])uncertainty\(/u.test(t);
+
 /** A value kept: its text in the engine's form as it is shown; exact, or its approximate decimals, each with the zeros at its end that are sure (their width is half a unit of the last digit); the digits it was worked out with (0: not known) and its expression. */
 export type Kept = { readonly text: string; readonly exact: boolean; readonly near: readonly string[]; readonly digits: number; readonly from: string };
 /** As a line of the history keeps it: input, and near where it is more than one decimal (1.13 m), or one that is known further than its digits. */
@@ -199,9 +210,9 @@ export const asksFar = (input: unknown, h: Row): boolean => { const d = approxDe
 export type Given = { readonly text: string; readonly plain: string; readonly p: number; readonly low: boolean };
 /** again: the decimal of it worked out again with more digits, or ''. A decimal with many more digits than prec is rounded (10 more are kept). */
 export function forEngine(k: Kept, prec: number, again = ''): Given {
-  if (k.exact) return { text: k.text, plain: k.text, p: k.digits, low: false };
+  if (k.exact) return { text: ownSpread(k.text), plain: k.text, p: k.digits, low: false };
   const own = decOf(k.near[0]), span = again ? '' : spanIn(k.near[0]);
-  if (!APPROX_DEC.test(k.text)) return { text: applyUnc(k.text, k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
+  if (!APPROX_DEC.test(k.text)) return { text: applyUnc(ownSpread(k.text), k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
   const p = k.digits || sigDigits(own);
   if (span) { const [mid, far] = span.split('±') as [string, string]; return { text: mid + '±' + far, plain: mid, p, low: p < prec }; }
   let use = again || own, u = halfUlp(use);

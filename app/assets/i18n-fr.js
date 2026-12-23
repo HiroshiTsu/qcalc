@@ -2297,6 +2297,7 @@
     "t.a-value-is-missing-at.df56d7": "Il manque une valeur à « {0} »",
     "t.cannot-be-read-here-check.d4bce9": "« {0} » ne peut pas être lu ici : vérifiez l’écriture",
     "t.is-nothing-to-convert-to.28999d": "« {0} » n’est pas une cible de conversion : après « to », tapez une unité ou une forme comme hex, fraction ou factors",
+    "t.this-version-reads-this.a68d19": "Cette version lit cette expression autrement : avec les mêmes valeurs, {0} devient {1}",
     "t.is-read-as-the-variable.52a099": "{0} est lu comme la variable",
     "t.is-not-a-value.685ba9": "« {0} » n’est pas une valeur",
     "t.a-csv-file-as-a-table-or-its.b847e2": "Un fichier CSV : en tableau, ou sa première colonne en lignes",

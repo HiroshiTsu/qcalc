@@ -778,6 +778,8 @@
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    // ((2.3.0, NG-544) ans in a definition is the answer it is now: a := ans kept the word ans, and a was the newest answer at each use (5, a := ans → 5, 7, a × 3 = 21, with no word)
+    if (rx && defName(rx.expr)) rx.expr = ansPutIn(rx.expr, precAt);
     // ((2.2.0, ChatGPT's review of 12-20, QRF-41) a definition on = (name := …, f(x) := …, name = …, save(…)) whose right side is longer
     // than the limit of "Save variable" and "Save function" (20,000 characters, the engine's MAX_DEF_INPUT): refused at once, as there,
     // after the lines it uses (#n) are put in. Until then it went to the engine as a calculation, without a limit of length
@@ -905,6 +907,7 @@
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
+    entry.read = QalcCore.history.READING; // ((2.3.0, NG-323)
     entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
     entry.ansAt = ansNos.slice(); // ((2.1.0, B-10 A02) ans, ans2 … as the engine had them for this =
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end

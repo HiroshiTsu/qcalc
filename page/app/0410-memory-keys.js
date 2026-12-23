@@ -25,13 +25,13 @@
     showMemory();
   }
   function showMemory() {
-    const v = $('#mem-val');
+    const v = $('#mem-val'), text = QalcCore.value.typedSpread(memory); // (4.5±2.3 m, its own ±: as it is typed)
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
-    const pm = /^([^±]*)±[^±]*$/.exec(memory);
+    const pm = text === memory && /^([^±]*)±[^±]*$/.exec(memory);
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
-    const long = !pm && !!memory && displayText(memory).length > 16;
+    const long = !pm && !!memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
-    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : long && memDec.of === memory && memDec.text ? 'M ' + memDec.text : 'M = ' + clip(displayText(memory), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
+    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : long && memDec.of === memory && memDec.text ? 'M ' + memDec.text : 'M = ' + clip(displayText(text), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
   }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-2) the operations of the memory one after another: each starts when the one before it
   // has ended (an M+ adds to the memory as the M+ before it left it; MR puts in the memory as it is then), and MC makes the operations
@@ -57,7 +57,7 @@
     return memQueue.last;
   }
   function memRecall() {
-    if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
+    if (memory) insert(toDisplay(wrapValue(QalcCore.value.typedSpread(memory))), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
   async function memAdd(op, m, g) {
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with

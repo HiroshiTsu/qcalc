@@ -2289,6 +2289,7 @@
     "t.a-value-is-missing-at.df56d7": "Falta um valor em “{0}”",
     "t.cannot-be-read-here-check.d4bce9": "“{0}” não pode ser lido aqui: verifique como está escrito",
     "t.is-nothing-to-convert-to.28999d": "“{0}” não é um destino de conversão: depois de “to”, digite uma unidade ou uma forma como hex, fraction ou factors",
+    "t.this-version-reads-this.a68d19": "Esta versão lê esta expressão de outra forma: com os mesmos valores, {0} agora é {1}",
     "t.is-read-as-the-variable.52a099": "{0} é lido como a variável",
     "t.is-not-a-value.685ba9": "“{0}” não é um valor",
     "t.a-csv-file-as-a-table-or-its.b847e2": "Um arquivo CSV: como tabela, ou a primeira coluna como linhas",

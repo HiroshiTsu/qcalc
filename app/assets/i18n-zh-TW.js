@@ -2298,6 +2298,7 @@
     "t.a-value-is-missing-at.df56d7": "「{0}」處缺少數值",
     "t.cannot-be-read-here-check.d4bce9": "無法讀取此處的「{0}」：請檢查寫法",
     "t.is-nothing-to-convert-to.28999d": "無法轉換為「{0}」：請在 to 後面輸入單位，或 hex、fraction、factors 等形式",
+    "t.this-version-reads-this.a68d19": "這個版本對此算式的讀法不同：用相同的值計算，{0} 現在是 {1}",
     "t.is-read-as-the-variable.52a099": "將 {0} 視為變數",
     "t.is-not-a-value.685ba9": "「{0}」不是數值",
     "t.a-csv-file-as-a-table-or-its.b847e2": "CSV 檔案：做成表格，或把第一欄讀成行",

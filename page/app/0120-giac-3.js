@@ -362,7 +362,7 @@
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
     if (a) return { op: one[0] === a.plain ? { kind: 'approx', center: a.plain, radius: one[1], digits: a.p } : R.exactOperand(a.text), approx: a };
-    return { op: v ? R.exactOperand(v.replace(/^\((.*)\)$/, '$1')) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
+    return { op: v ? R.exactOperand(QalcCore.value.ownSpread(v.replace(/^\((.*)\)$/, '$1'))) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
@@ -439,7 +439,7 @@
   // ((2.0.0, 0-B) refs: the approximate values it used ({ label: "#12", p: the digits it was worked out with, low: fewer than now }): the
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
-    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.unsure(String(shownExpr || ''))) return r;
+    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.spread(String(shownExpr || ''), engineExpr)) return r; // ((NG-234) a value with a ± of its own used: the answer has one
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
@@ -480,7 +480,7 @@
   function pmRight(text) { return QalcCore.engine.pmRight(text); }
   function lossKind(r, expr, opts) {
     if (!came(r) || r.comparison || r.cas || r.lossDone) return '';
-    if (QalcCore.asks.unsure(String(expr || ''))) return ''; // (9 ± 1% too: uncertainty(9, 1/100) to the engine, NG-509)
+    if (QalcCore.asks.spread(String(expr || ''), expr)) return ''; // (9 ± 1% too: uncertainty(9, 1/100) to the engine, NG-509)
     // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
     // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
     if (QalcCore.asks.calls(String(expr || ''), 'montecarlo').length) return '';
@@ -623,7 +623,7 @@
   // is sure" when it lost every digit). For the bar of the lines selected (0400)
   function selUnc(list, vals) {
     const refs = [], prec = curPrecision(), shown = list.map((h) => '#' + h.n).join(' + ');
-    list.forEach((h, i) => { const a = refApprox(h, prec); if (a) { refs.push(a); vals[i] = a.text; } });
+    list.forEach((h, i) => { const a = refApprox(h, prec); if (a) refs.push(a); if (a || vals[i]) vals[i] = a ? a.text : QalcCore.value.ownSpread(vals[i]); });
     return { settle: (r, sum) => settleUnc(r, sum, shown, refs, prec) };
   }
   // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)

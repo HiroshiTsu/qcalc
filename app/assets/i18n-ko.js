@@ -2297,6 +2297,7 @@
     "t.a-value-is-missing-at.df56d7": "“{0}”에 값이 빠져 있습니다",
     "t.cannot-be-read-here-check.d4bce9": "“{0}” 부분을 읽을 수 없습니다. 쓰는 방법을 확인해 주세요",
     "t.is-nothing-to-convert-to.28999d": "‘{0}’(으)로는 변환할 수 없습니다. to 뒤에는 단위나 hex, fraction, factors 같은 형식을 입력하세요",
+    "t.this-version-reads-this.a68d19": "이 버전에서는 이 식을 다르게 읽습니다. 같은 값으로 계산해도 {0}이(가) {1}이(가) 됩니다",
     "t.is-read-as-the-variable.52a099": "{0}을(를) 변수로 읽었습니다",
     "t.is-not-a-value.685ba9": "‘{0}’은(는) 값이 아닙니다",
     "t.a-csv-file-as-a-table-or-its.b847e2": "CSV 파일: 표로 하거나 첫 번째 열을 줄로 읽습니다",

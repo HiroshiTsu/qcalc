@@ -122,6 +122,7 @@
   "line.near": {"kept":"data","since":"2.2.1","old":"tests/ui/test-roundedrefs221.js RR10"},
   "qalc.keymode": {"kept":"text","since":"2.3.0","old":"tests/ui/test-ui230-modes.js U101d"},
   "line.uses": {"kept":"data","since":"2.2.1","old":"tests/ui/test-engineuses221.js EU06"},
+  "line.read": {"kept":"count","since":"2.3.0","old":"tests/ui/test-next230.js NX08"},
   "line.n": {"kept":"count","since":"2.2.0"},
   "line.t": {"kept":"count","since":"2.2.0"},
   "line.ansAt": {"kept":"data","since":"2.2.0"},
