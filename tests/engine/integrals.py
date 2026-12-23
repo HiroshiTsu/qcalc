@@ -6,9 +6,10 @@ Where the engine has no number for F (igamma of a negative number), mpmath works
   python3 tests/engine/integrals.py [engine] [--n 5000] [--seed 1] [--kind power|trig|root|mixed|table] [--deg] [--list] [--left] [--silent] [--full] [--only 'expression']
 No engine: the app's, app/jniLibs/arm64-v8a, under qemu (QEMU, qemu-aarch64-static). The exit code is 0 only when no answer is wrong and enough were compared.
 """
-import json, os, platform, random, re, shutil, subprocess, sys, tempfile
+import json, os, random, re, subprocess, sys, tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) # (python3 -I leaves it out)
+from app_engine import command
 args = sys.argv[1:]
 
 
@@ -18,13 +19,7 @@ def opt(name, default):
 
 VALUED = ('--n', '--seed', '--kind', '--only')
 free = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] not in VALUED)]
-if free:
-    CMD = [free[0]]
-else: # (the app's engine: run as it is on an arm64 computer, GitHub's, which has no qemu; under qemu on another; a copy that may be started, as engine-defs.py)
-    exe = os.path.join(tempfile.mkdtemp(), 'qalc-engine')
-    shutil.copyfile(os.path.join(ROOT, 'app/jniLibs/arm64-v8a/libqalcengine.so'), exe)
-    os.chmod(exe, 0o700)
-    CMD = ([] if platform.machine() in ('aarch64', 'arm64') else [os.environ.get('QEMU', 'qemu-aarch64-static')]) + [exe]
+CMD = command(free[0] if free else None)
 N, SEED, KIND, ONLY, DEG = int(opt('--n', '5000')), int(opt('--seed', '1')), opt('--kind', ''), opt('--only', ''), '--deg' in args
 R = random.Random(SEED)
 POINTS = ['0.37', '1.23', '2.71', '(-0.83)', '(-2.3)']
@@ -125,7 +120,8 @@ KINDS = {'table': [table], 'power': [power], 'trig': [trig, power], 'root': [roo
 # always asked: what was wrong before the patch integrals (NG-115 and what was found with it)
 FIXED = ['(2*x)^x', '2^x*x^x', '(0.6*x)^x', '(x/3)^x', 'x^(1/x)*3^x', '7*x^x*e^x',  # (NG-115: the formula of x^n*a^x with x in n)
          'erf(x^2)', 'x^(-2)*e^(-x^2)', 'x^2*e^(-x^4)', 'x^3*erf(1/x)', 'x^(-2)*Ei(-x^2)', 'sin(x^2)', 'x^3*erf(3*x-2)', 'x*e^(-x^2)',  # (NG-400: the sign below 0, y = x^2)
-         '1/(x*sqrt(x^2+x+1))', '1/(x*sqrt(2*x-x^2))', '1/(x*sqrt(3*x^2+5*x))', 'asinh(1-x)/x^2', 'acos(1-x)/x^2']  # (NG-401: the formula of 1/(x*sqrt(ax+bx^2+c)) with b = 1, c = 0)
+         '1/(x*sqrt(x^2+x+1))', '1/(x*sqrt(2*x-x^2))', '1/(x*sqrt(3*x^2+5*x))', 'asinh(1-x)/x^2', 'acos(1-x)/x^2',  # (NG-401: the formula of 1/(x*sqrt(ax+bx^2+c)) with b = 1, c = 0)
+         'ln(root(x,4))', 'ln(root(3*x,5))', 'ln(root(x,3))', 'log10(root(x,2))', 'ln(root(2*x+1,4))']  # (NG-504: the formula of ln(root(ax, n)) with n not 3)
 
 
 def made():

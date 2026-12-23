@@ -5,7 +5,7 @@ import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOther, isPowered } from './functions.ts';
-import { OTHER_NAME, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit } from './vars.ts';
+import { OTHER_NAME, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, kiloOf, nameOf } from './vars.ts';
 import { SHORT } from './units.ts';
 
 /** [a, b): the place in the text that was typed. */
@@ -155,6 +155,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
+      if (i === 0 && whole && r[0] === 'K') { const k = Array.from(r).some((c) => letters().has(c)) ? '' : kiloOf(r); if (k) { put('name', r.length, k); continue; } } // (5 Kg is 5 kg, D-147; not where K or g is a variable)
+      if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
       if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) { put('name', r.length); continue; }
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length); continue; }
@@ -597,7 +599,7 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => kiloOf(w) || w).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {

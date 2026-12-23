@@ -666,7 +666,7 @@
       if (!now || JSON.stringify(now) === JSON.stringify(prev)) return;
       const axisName = (st) => (st.axis === 'h' ? 'y = ' + st.k : st.axis === 'v' ? 'x = ' + st.k : (REV_AXES.find((x) => x[0] === st.axis) || ['', ''])[1]);
       const text = now.axis !== prev.axis || now.k !== prev.k ? trf('t.axis.c7654e', 'Axis: {0}', '軸：{0}', axisName(now)) : trf('t.x-from-to.0266d4', 'x from {0} to {1}', 'x：{0} 〜 {1}', now.a, now.b);
-      toast(text, 5000, [tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), () => revRestore(prev)]);
+      toast.undo(text, 5000, { label: tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), before: prev, now: revState, put: revRestore });
     }, 0);
   }
   function revRestore(st) {

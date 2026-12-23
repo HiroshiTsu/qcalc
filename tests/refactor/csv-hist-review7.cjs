@@ -28,7 +28,7 @@ const hook = `
 engineReady = true; editBand.querySelector = () => document.createElement('span');
 const data = {};
 renderHistory = () => numberLines();
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, { undo: toast.undo }); // (its undo calls toast: the button is args[2])
 sheet = async () => data.choice;
 window.qa = {
   data, store, Bridge, histValueFits, histSolFits, plainNumber, historyCsv, parseHistoryFile, historyFileText, readHistoryFile,
@@ -68,7 +68,7 @@ test('A2 a ★ only on the line of the file puts ★ on the line already there (
   const u = setup([row(1, '2')]);
   await add(u, file);
   assert.equal(u.get()[0].star, true);
-  u.data.toast[2][1]();
+  await u.data.toast[2][1]();
   assert.equal(!!u.get()[0].star, false);
   // (a ★ there and none in the file: kept)
   const k = setup([row(1, '2', '2', {star: true})]);

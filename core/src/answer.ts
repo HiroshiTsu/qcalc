@@ -194,11 +194,9 @@ export function numberOf(k: Kind): Num {
 }
 
 /** What is done with each kind. All of them must be given: a place that forgets that no answer may come does not pass the check of the types. */
-export type OfNum<T> = { readonly number: (x: number) => T; readonly novalue: (why: Extract<Num, { kind: 'novalue' }>['why']) => T; readonly absent: (why: Absent) => T };
-export function ofNumber<T>(n: Num, on: OfNum<T>): T { return n.kind === 'number' ? on.number(n.x) : n.kind === 'novalue' ? on.novalue(n.why) : on.absent(n.why); }
 export type OfKind<T> = { readonly value: (a: Answered, form: boolean) => T; readonly none: (k: Exclude<Kind, { kind: 'value' | 'form' | 'absent' }>) => T; readonly absent: (why: Absent) => T };
 export function ofReply<T>(k: Kind, on: OfKind<T>): T { return k.kind === 'value' || k.kind === 'form' ? on.value(k, k.kind === 'form') : k.kind === 'absent' ? on.absent(k.why) : on.none(k); }
-/** The number of a reply; none: what stands for it where there is no value; absent: what is done where no answer came (always given: see OfNum). */
+/** The number of a reply; none: what stands for it where there is no value; absent: what is done where no answer came (always given: without it the types say so). */
 export function numberOr<A, B>(n: Num, none: A, absent: (why: Absent) => B): number | A | B { return n.kind === 'number' ? n.x : n.kind === 'novalue' ? none : absent(n.why); }
 
 /** The text of an answer to go on with, its first form (√(2), not 1.41…); one that was not worked out has none. */

@@ -110,7 +110,7 @@ const forms = {
       if (!r || !r.ok) throw new Error('not defined: ' + sig + ' ' + JSON.stringify(r));
     }
     const OF = Object.fromEntries(Object.entries(OWN.funcs).map(([n, [expr]]) => [n.replace(/\(.*/, ''), { sig: n.includes('(') ? n : n + (n === 'g2' ? '(x, y)' : '(x)'), expr }]));
-    for (const P of [W.pages.dot, W.pages.comma]) if (P.core.symbols.useDefined) P.core.symbols.useDefined(() => Object.keys(OWN.vars), (n) => n in OF, (n) => /^\d+$/.test(OWN.vars[n] || ''), (n) => OF[n] || null);
+    for (const P of [W.pages.dot, W.pages.comma]) if (P.core.symbols.useDefined) P.core.symbols.useDefined(() => Object.keys(OWN.vars), (n) => n in OF, (n) => OF[n] || null);
   }
 };
 // the plain trees again, with variables of the user's whose names begin the names of functions: ab (abs), co (cos), ma (max), l (ln) …
@@ -131,7 +131,7 @@ function decidedName(rnd) {
 const names = {
   maker(seed) { let s = seed * 7919 + 3; const rnd = (n) => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return Math.floor(s / 256) % n; }; const next0 = maker(seed, { fns: /^(?:sin|cos|tan|ln|exp|√|sqrt|abs|max|min|round|gcd|atan2|atan|log₂|log10|floor|∛|cosh|sinh|asin)$/ }); return () => { const t = rnd(3) === 0 ? decidedName(rnd) : next0(); t.kind = 'names'; t.way = { comma: false }; return t; }; },
   write,
-  async setup(W) { for (const [name, value] of Object.entries(PREFIX)) await W.E.ask({ cmd: 'define_var', name, value }); for (const P of [W.pages.dot, W.pages.comma]) if (P.core.symbols.useDefined) P.core.symbols.useDefined(() => Object.keys(PREFIX), () => false, () => true, () => null); }
+  async setup(W) { for (const [name, value] of Object.entries(PREFIX)) await W.E.ask({ cmd: 'define_var', name, value }); for (const P of [W.pages.dot, W.pages.comma]) if (P.core.symbols.useDefined) P.core.symbols.useDefined(() => Object.keys(PREFIX), () => false, () => null); }
 };
 
 // ---------------------------------------------------------------- the letters of an expression with other names (2.2.1, the reviewer 12-23 09:44; NG-92, NG-93)

@@ -351,6 +351,22 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
   }
+  // ((2.2.1, R14) a change said with its "Undo": the one form of it (core/src/undo.ts). c: { before, put, now }: put back once, in its time, only when what
+  // the change was about is as the change left it (now; without it, put keeps by itself what was done meanwhile). undone: said when it is back;
+  // changed: said when it was changed since. The offer is given back, for a second message with the same Undo
+  /** @param {string} msg @param {number} ms @param {{ before?: any, put: (before: any) => any, now?: () => any, able?: () => boolean, undone?: string, changed?: string, label?: string }} c */
+  toast.undo = (msg, ms, c) => {
+    const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
+    const run = async () => {
+      const r = await o.take();
+      if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
+      else if (r.kind === 'failed') toast(r.why, 4000);
+      else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
+    };
+    const button = [c.label || tr('t.undo.39fc72', 'Undo', '元に戻す'), run];
+    toast(msg, ms, button);
+    return { left: () => o.until() - 1000 - clock.now(), button };
+  };
   // ((1.18.0, found by the table of states × operations of 11-30) while the Undo of a reset is shown, another message goes under the
   // field for its time: until then it went nowhere, and "=" on the empty field said nothing for 10 s)
   let heldTimer = null;

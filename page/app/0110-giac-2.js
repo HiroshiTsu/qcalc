@@ -1,6 +1,6 @@
   // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
   // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
-  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as resolveRefs() reads it: the text
   // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
   // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
   // ((2.2.1, R2 of the review of 12-22) ans … ans9 as the engine reads them (QalcCore.lex: also ans², outside texts in quotes)
@@ -1256,7 +1256,7 @@
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
-    toast(msg, 9000, [tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), () => undoPasteToHistory(before, added, defs0)]);
+    toast.undo(msg, 9000, { label: tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), before, put: () => undoPasteToHistory(before, added, defs0) });
   }
   async function undoPasteToHistory(before, added, defs0) {
     const set = new Set(added);

@@ -1205,6 +1205,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "已將分欄的名稱與金額依序配對（{0} 組）",
     "t.as-a-payslip-lines-with-the.ed532a": "視為薪資單：已加上應發與應扣的合計行",
     "t.the-net-amount-does-not.d4d54c": "實發金額不符（⚠ 那一行）",
+    "t.could-not-undo-something.ee89d4": "因為有其他變更，無法復原",
     "t.the-lines-were-changed.e09fdc": "之後行已變更，因此沒有復原",
     "t.does-not-match-is-apart.2bc420": "⚠ 不符：{0} 為 {1}（差 {2}）",
     "t.x.94c67d": "。",

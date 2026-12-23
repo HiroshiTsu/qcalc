@@ -23,8 +23,8 @@ test('GC-01 beside a factor', () => {
     assert.equal(value(t), v, t + ' → ' + sent(t));
 });
 test('GC-02 alone, divided by, a power, 0 and long numbers', () => {
-  assert.equal(value('gcd(12, 8)'), 4); assert.equal(value('1/gcd(12, 8)'), 0.25); assert.equal(value('gcd(12, 8)^2'), 16); assert.equal(value('gcd(0, 5)'), 5); assert.equal(value('gcd(-12, 8)'), 4); assert.equal(value('lcm(4, 6, 10)'), 60);
-  const a = '1234567890123456789012345678901234567890';
-  assert.equal(sent('gcd(' + a + ', 0)').replace(/[()]/g, ''), a); assert.equal(value('2 gcd(0, 5) lcm(3, 0)'), 0); assert.equal(value('3 gcd(0, 5)'), 15);
+  assert.equal(value('gcd(12, 8)'), 4); assert.equal(value('1/gcd(12, 8)'), 0.25); assert.equal(value('gcd(12, 8)^2'), 16); assert.equal(value('gcd(-12, 8)'), 4); assert.equal(value('lcm(4, 6, 10)'), 60);
+  // ((2.2.2, R16) with a 0 too it is the engine's, not worked out here: tests/engine/factorial-gcd.py has its values)
+  assert.match(sent('gcd(1234567890123456789012345678901234567890, 0)'), /^gcd\(1234567890123456789012345678901234567890, 0\)$/); assert.match(sent('3 gcd(0, 5)'), /^3\*gcd\(0, 5\)$/);
   assert.match(sent('ln gcd(7, 3)π'), /gcd\(7, 3\)/);
 });

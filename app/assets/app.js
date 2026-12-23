@@ -357,6 +357,22 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
   }
+  // ((2.2.1, R14) a change said with its "Undo": the one form of it (core/src/undo.ts). c: { before, put, now }: put back once, in its time, only when what
+  // the change was about is as the change left it (now; without it, put keeps by itself what was done meanwhile). undone: said when it is back;
+  // changed: said when it was changed since. The offer is given back, for a second message with the same Undo
+  /** @param {string} msg @param {number} ms @param {{ before?: any, put: (before: any) => any, now?: () => any, able?: () => boolean, undone?: string, changed?: string, label?: string }} c */
+  toast.undo = (msg, ms, c) => {
+    const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
+    const run = async () => {
+      const r = await o.take();
+      if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
+      else if (r.kind === 'failed') toast(r.why, 4000);
+      else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
+    };
+    const button = [c.label || tr('t.undo.39fc72', 'Undo', '元に戻す'), run];
+    toast(msg, ms, button);
+    return { left: () => o.until() - 1000 - clock.now(), button };
+  };
   // ((1.18.0, found by the table of states × operations of 11-30) while the Undo of a reset is shown, another message goes under the
   // field for its time: until then it went nowhere, and "=" on the empty field said nothing for 10 s)
   let heldTimer = null;
@@ -510,11 +526,11 @@
   const written = new Map(); // cache-ok: state (texts, no answers)
   Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
   Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') written.set(t, {}); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
-  const treeForm = Bridge.treeForm = (e, real, inFunction) => {
+  const treeForm = Bridge.treeForm = (e, inFunction) => {
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
-    const expr = QalcCore.write.forEngine(n, said, real, inFunction);
+    const expr = QalcCore.write.forEngine(n, said, inFunction);
     if (typeof expr !== 'string') return null;
     written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
@@ -557,7 +573,7 @@
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     // every expression of a request read into the tree and written from it: the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (real, inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, real, inFunction); return T && !T.refused ? T.expr : t; };
+    const raw = Bridge.send, forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
     const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
     // (and the signs at the end that the tree left out, 1.5 + 2.25 /, said as the engine said of them; D-144)
@@ -589,7 +605,7 @@
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !written.has(t) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
-      const q = {}, read = forms(/^(?:plot|define_func)/.test(cmd), cmd === 'define_func'); // (a graph, a function: x! is of every x)
+      const q = {}, read = forms(cmd === 'define_func');
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
@@ -1626,6 +1642,13 @@
     if (no > 0) for (let k = history.length - 1; k >= 0; k--) if (history[k] && history[k].n === no) return k;
     for (let k = history.length - 1; k >= 0; k--) if (!ansSkip(history[k])) return k;
     return -1;
+  }
+  // the index of the line that is ans (d = 1), ans2 … of a new line, or −1
+  function ansNowAt(d) {
+    const no = d > 1 ? ansNos[d - 1] : 0, k = d === 1 ? ansNowIndex() : no > 0 ? history.findIndex((x) => x && x.n === no) : -1;
+    if (k >= 0) return k;
+    const a = ansOf(null, history.length, d);
+    return a && a.k !== undefined ? a.k : -1;
   }
   // the page was used before this start (a history or settings were saved): the notes on what moved
   // in 1.12.0 are for those users only; a new user is marked as having seen them
@@ -4661,6 +4684,7 @@
     return s.length === 20 && s.every((x) => /^1(?:\.0*)?$/.test(x)) ? '+infinity' : s.length === 20 && s.every((x) => /^-1(?:\.0*)?$/.test(x)) ? '-infinity' : 'undef';
   }
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
+    expr = ansPutIn(expr);
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
@@ -4900,10 +4924,8 @@
     }
     return null;
   }
-  // (1.16.0, the review of 11-24 (5)) the expression as the engine is given it (the line keeps what was typed): G5 inf as ∞; G2 the factorial of a
-  // decimal as Γ(x + 1) (0.5! = √π/2); G6 sum(f, n, 1, 10) → sum(f, 1, 10, n), as product and integrate (the variable second, a common way); G9 gcd and
-  // lcm of whole numbers worked out here (the engine refused a 0: gcd(0, 5)); G7 the factorial of a number of 10^8 or more: too large at once (until
-  // then 20 s and no word). ((2.2.1 stage 4, K7) no text in quotes read or rewritten (QalcCore.lex.hideTexts): until then len("inf") was len("∞"))
+  // (1.16.0, the review of 11-24 (5)) the expression as the engine is given it (the line keeps what was typed): G5 inf as ∞; G6 sum(f, n, 1, 10) → sum(f, 1, 10, n), as product and integrate (the variable second, a common way); G7 the factorial of a number of 10^8 or more: too large at once (until
+  // then 20 s and no word). (The factorial of a decimal, G2, and gcd and lcm with a 0, G9, are the engine's since 2.2.2: R16.) ((2.2.1 stage 4, K7) no text in quotes read or rewritten (QalcCore.lex.hideTexts): until then len("inf") was len("∞"))
   const orderNote = (f) => (f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
     : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
       : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
@@ -5103,7 +5125,7 @@
   // ((QRF-47 of ChatGPT's review) read as the calculation reads it: in the engine's form (normalizeExpr(…, true): the decimal comma as ".",
   // ";" as ","), so that β(1,5) with the decimal comma is one argument, 1.5, as worked out (it was said as beta(1;5)); shown as typed (toDisplay))
   function symbolNote(expr) {
-    return QalcCore.symbols.readings(normalizeExpr(expr, true)).map((r) => {
+    return QalcCore.asks.readings(normalizeExpr(expr, true)).map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
       // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
@@ -5244,9 +5266,10 @@
     // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
     // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
     const t0 = clock.now();
+    const again = rx ? ansPutIn(rx.expr, precAt) : null; // (for what is asked after the first answer, which is the engine's ans then)
     const settleEq = async (r1) => {
-      if (!lossKind(r1, rx.expr, casOpts)) return r1;
-      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
+      if (!lossKind(r1, again, casOpts)) return r1;
+      const s1 = await settleLoss(r1, again, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
       if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
       else if (s1.lossFail) ansAgain(r1);
       return s1;
@@ -5258,7 +5281,7 @@
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
-      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), rx.expr, casOpts), rx.notes));
+      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), again, casOpts), rx.notes));
     };
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
@@ -5271,10 +5294,10 @@
     // after it as before, and Giac's reason only when the engine has none either
     // ((2.1.0, fix/cas-check-more, M04) the engine's answer as a new phone shows it, for the choices below and the value compared with Giac's
     // (r itself with those settings; the line shows r)
-    const rP = casK && !stopping ? await casPlainReply(r, rx.expr, casOpts, limit * 1000) : r;
+    const rP = casK && !stopping ? await casPlainReply(r, again, casOpts, limit * 1000) : r;
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
       const r0 = r, kept0 = came(r0); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
-      const c = await casTry(rx.expr, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
+      const c = await casTry(again, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
@@ -5291,7 +5314,7 @@
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(rx.expr, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
+      const c = await casTry(again, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
     }
     // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
@@ -5306,7 +5329,7 @@
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
-    if (came(r)) await withNotes(r, rx.expr, casOpts || undefined, true);
+    if (came(r)) await withNotes(r, again, casOpts || undefined, true);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
@@ -5605,11 +5628,11 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map(), values: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => definedVars.whole.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -5624,8 +5647,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies, definedVars.values]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
@@ -5662,20 +5685,14 @@
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
     // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
     const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
+    const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
-    toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
+    toast.undo(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
       : trf('t.is-now-in-every-expression.ec33b3', '{0} is now {1} in every expression', 'これ以降、{0} は {1} として計算します', shown, clip(r.result, 24)), 9000,
-    [tr('t.undo.39fc72', 'Undo', '取り消す'), async () => {
-      const d = await Bridge.send('delete_def', { kind, name });
-      if (!d.ok) { toast(localMessage(d.error)); return; }
-      if (kind === 'function') tempFuncs.delete(name); // await-ok: after the engine's answer to this deletion, in the order sent
-      invalidateCatalogs();
-      await refreshDefined();
-      toast(trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown));
-      if (CF.id) formChanged(); else exprChanged();
-    }]);
+    definitionBack(kind, name, shown, was));
   }
   function setInput(h, input, value) {
     if (typeof input !== 'string' || !input) return;
@@ -5690,7 +5707,7 @@
   }
   // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
   // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
-  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as resolveRefs() reads it: the text
   // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
   // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
   // ((2.2.1, R2 of the review of 12-22) ans … ans9 as the engine reads them (QalcCore.lex: also ans², outside texts in quotes)
@@ -6946,7 +6963,7 @@
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
-    toast(msg, 9000, [tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), () => undoPasteToHistory(before, added, defs0)]);
+    toast.undo(msg, 9000, { label: tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), before, put: () => undoPasteToHistory(before, added, defs0) });
   }
   async function undoPasteToHistory(before, added, defs0) {
     const set = new Set(added);
@@ -7420,10 +7437,16 @@
     const ef = engineForm(out); // (1.16.0, the reviews of 11-24 (5), (6): G2, G5, G6, G7, G9, W1–W5)
     return { expr: ef.expr, error: ef.error, notes: ef.notes };
   }
-  // in the history: the line with that number, above the line own (the number of the line being worked out)
-  // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); rx.approx: the approximate lines it used, for settleUnc)
-  function expandHistRefs(expr, own, prec) {
-    const used = [], pr = prec || curPrecision();
+  // ((2.2.1, refactor/one-refs-221, R15) the one place where #n and ans (ans2 …) of an expression become the answers they are. h: the line of the history it
+  // is (being edited, worked out again, asked about): its ans are the lines it was made with (ansAt), its approximate decimals (unc) get their width, and an
+  // ans whose line is gone stops it. No line: a new one; its ans stay ans, the engine's own, which has every digit (ansPutIn: put in, for what is asked after
+  // that ans has changed, and for Giac, which has none). own: the number that #n must be below; uses: what the engine reads in it, when it was asked just now. Until then three ways, each with a part
+  // of this (expandHistRefs; withAns with ansGone before it; editRefs), and who took one of them left out the rest (MM-1, FM-2, DL-a, QRF-53, 56)
+  // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); approx: the approximate lines it used, for settleUnc)
+  /** @param {{ h?: any, own?: number, uses?: any }} at */
+  function resolveRefs(expr, at, prec) {
+    const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
+    const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
     const rx = expandLineRefs(expr, (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
       // (1.16.0, H7) a number never given (#999): no line has that number; one given before: the line was deleted
@@ -7433,11 +7456,31 @@
       const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
       const v = QalcCore.result.operandText(rv.op);
-      return v !== null ? v : { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) };
+      return v !== null ? v : cannot(n);
     });
     rx.approx = used;
+    rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
+    if (rx.error || !h) return rx;
+    rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
     return rx;
   }
+  // the ans words of expr (read by QalcCore.lex, as the engine reads them: ans² is ans squared) as the answers of their lines (at(n): the index of the line of
+  // ans, ans2 …), an approximate one with its width and put into used; an ans with no line stays. ((2.2.0, QRF-55) a long exact line: its exact form kept
+  // for this session (bigExact), as #n of it
+  function putAns(expr, at, prec, used) {
+    if (!ansUses(expr).length) return expr;
+    return referenceParts(expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+      const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, a = rv && rv.approx, v = a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
+      if (a && !used.some((x) => x.label === a.label)) used.push(a);
+      return v === null ? m : '(' + v + ')';
+    }));
+  }
+  // ((2.2.1, NG-604, NG-605) a new line with its ans put in. For what is asked after its first answer: the engine's ans is that answer by then (more digits for a
+  // lost one, an integral asked another way, the notes: 2, ans × ∫ x⁹⁰ ln(1 + x) dx "lost its digits" with 1,380 too); and for Giac, which has no ans
+  // (laplace(ans × t), ∫ sin(ans x)/x dx could not be worked out, with #1 they were)
+  const ansPutIn = (expr, prec) => putAns(expr, ansNowAt, prec || curPrecision(), []);
+  // #n only, below the number own (a new line)
+  function expandHistRefs(expr, own, prec) { return resolveRefs(expr, { own }, prec); }
   // ((2.2.1, fix/refs-gate-221, RG-1) #n in any request of the page: the answer of that line put in here, the one place. "=", the preview and the
   // lines of the history put it in before (nothing is left for this); a box of a tool, of a shape, of a definition did not, and the engine reads
   // # as the start of a comment: #1 km in the converter was 0 mi, with no word. A line that is gone: the message, and nothing is sent.
@@ -7857,9 +7900,8 @@
       if ((depth || 0) < 4 && lineRefs(h.expr).length) await refineRefs(h.expr, h.n, prec, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
-      const rx = expandHistRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h.n, prec);
+      const rx = resolveRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, { h }, prec), ex = rx.expr;
       if (rx.error) { never(); return; }
-      const ex = withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec);
       // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
       if (QalcCore.asks.unsure(ex) || lineRefs(ex).length || hasAns(ex)) { never(); return; }
       // ((fix/qrf-52-78, QRF-55: ChatGPT's 2nd review) what is kept must not read anything that can change later (a variable, a function of
@@ -8430,11 +8472,12 @@
       if (histEdit && histEdit.h === h) endHistEdit(true);
       histStore.removeAt(i);
       historyChanged();
-      toast(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
-        histStore.insertAt(i, h);
+      toast.undo(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, { before: h, put: () => {
+        if (history.includes(h)) return;
+        histStore.insertAt(Math.min(i, history.length), h);
         histStore.keep(history);
         historyChanged();
-      }]);
+      } });
     }
     else if ((a === 'star' || a === 'note') && !proGate('history_tools')) return;
     else if (a === 'star') { h.star = !h.star; if (!h.star) delete h.star; historyChanged(); if (h.star) toast(tr('t.pinned-at-the-top-of-the.84dbea', 'Pinned at the top of the history', '履歴のいちばん上に固定しました'), 1800); }
@@ -10898,18 +10941,19 @@
     if (h.expr === e) { await fillUses(h); return h.uses || null; }
     return (await askUsesOf(e, h)) || null;
   }
-  // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
-  // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
-  // error (a line that is gone, or not above line i)
-  const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // the message for an ans (ans2 …) of a new expression that no answer is before, or ''
+  function noAnsYet(t) {
+    const d = QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n));
+    return d ? trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans') : '';
+  }
   // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
   // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
   {
     const send = Bridge.send;
     Bridge.send = (cmd, p) => {
       if (p && typeof p === 'object') for (const k of Object.keys(p)) if (k !== 'name') for (const t of [].concat(p[k])) {
-        const d = typeof t === 'string' ? QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n)) : 0;
-        if (d) return Promise.resolve({ ok: false, code: 'ref', error: trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans'), messages: [] });
+        const error = typeof t === 'string' ? noAnsYet(t) : '';
+        if (error) return Promise.resolve({ ok: false, code: 'ref', error, messages: [] });
       }
       return send(cmd, p);
     };
@@ -10928,29 +10972,14 @@
   }
   // the index of the line that is ans (d = 1), ans2 … of line j, or −1
   const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
-  function withAns(expr, i, prec) {
-    const rx = refsAt(expr, i, prec);
-    if (!rx.error) expr = rx.expr;
-    // ((2.2.1, R2 of the review of 12-22) the ans words read by QalcCore.lex, as the engine reads them: ans² is ans squared (until then the
-    // regular expression here left ans² to the engine's ans of now: a line ans² + 0 worked out again gave 16² for 6²)
-    return referenceParts(expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
-      const pre = '', at = ansIdx(i, n), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
-      // ((2.2.0, ChatGPT's 2nd review, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
-      if (p && bigGet(p)) return pre + '(' + bigGet(p) + ')';
-      const a = p ? refApprox(p, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
-      return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
-    }));
-  }
   // ((2.2.0, ChatGPT's 2nd review, QRF-53) the references (#n, ans … ans5) of an expression worked out as line h, or as a new line (h null):
   // the preview of a line being edited, its = , "Work it out with other digits" and the decimal of the programmer's view all read them as the
   // line's own (ansAt, its approximate decimals: unc), and an ans whose line is gone stops them ("#5: that line is no longer in the
   // history") before anything is sent. Until then the preview and the digits sent "ans" itself, the engine's ans of now (102, not 4)
   function editRefs(expr, h, prec) {
-    if (!h) return expandHistRefs(expr, histNo + 1, prec);
+    const rx = resolveRefs(expr, { h }, prec);
+    if (!h) return rx;
     const i = history.indexOf(h);
-    const rx = expandHistRefs(expr, h.n, prec);
-    rx.error = rx.error || ansGone(expr, i);
-    if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
     // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
     // it is still in rx.expr, and would be the ans of now
     rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
@@ -11001,11 +11030,8 @@
     const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
     if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
-    const rx = refsAt(expr, i, prec);
+    const rx = resolveRefs(expr, { h: target, uses: u }, prec), ex = rx.expr; // (its #n, its ans, its approximate decimals)
     if (rx.error) return { error: rx.error };
-    const gone = ansGone(expr, i, u); // ((2.1.0, B-10 A02))
-    if (gone) return { error: gone };
-    const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
     // ((2.2.1, T2b) an ans the engine reads in a word of the line (ansα: ans × α), which its text cannot show: no value can be put in
     // the text for it, so the engine's ans is made that of the line's own first (ans only: set_ans); until then it took the ans of now
     // ((T2b-1 of QCalc実装2's review 221b) and given back after it, whatever way it ended: the engine's ans is the newest line's again (until
@@ -11094,7 +11120,8 @@
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
       // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-      if (k >= 0 && !ansGone(history[k].expr, k) && !refsAt(history[k].expr, k).error) await Bridge.commit('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
+      const rx = k >= 0 ? resolveRefs(history[k].expr, { h: history[k] }) : null;
+      if (rx && !rx.error) await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
     }
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
@@ -11303,14 +11330,13 @@
     // shown before the edit, or after it, is not waited for
     const tEl = $('#toast'), other = loopToast && tEl.classList.contains('show') && tEl.classList.contains('with-action') ? tEl.textContent : null;
     for (let w = 0; other !== null && w < 40 && tEl.classList.contains('show') && tEl.textContent === other; w++) await new Promise((r) => setTimeout(r, 250));
-    toast(said + still, still ? 9000 : 7000,
-      [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
+    toast.undo(said + still, still ? 9000 : 7000,
+      { before, undone: tr('t.back-as-it-was.ffdeb5', 'Back as it was', '元に戻しました'), put: async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
         await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
-        toast(tr('t.back-as-it-was.ffdeb5', 'Back as it was', '元に戻しました'), 1800);
-      }]);
+      } });
   }
   // a button that does not take the focus (and with it the caret) away from the expression field
   function tapButton(attrs, run) {
@@ -11457,12 +11483,12 @@
   // numbers, and the lines worked out in the meantime get the numbers after them, with the "#2" in their expressions changed to match
   // (as for a history file read back, renumberRead). A "#12" from before kept outside the history (the input field, its Undo, the
   // boxes a form keeps) becomes "#?", so that it never points at a new line without a word ("#?: that line is no longer in the history").
-  // ((1.18.0) the Undo of the last clear while it is offered: { until, undo })
+  // ((1.18.0) the Undo of the last clear while it is offered (undoToast))
   let clearUndo = null;
   // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
   function emptyHistoryToast() {
-    const left = clearUndo ? clearUndo.until - clock.now() : 0;
-    if (left > 300) toast(tr('t.the-history-is-empty-undo.f740a7', 'The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('t.undo.39fc72', 'Undo', '元に戻す'), clearUndo.undo]);
+    const left = clearUndo ? clearUndo.left() : 0;
+    if (left > 300) toast(tr('t.the-history-is-empty-undo.f740a7', 'The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, clearUndo.button);
     else toast(tr('t.the-history-is-empty.367eb8', 'The history is empty', '履歴はありません'), 1400);
   }
   function clearAllHistory() {
@@ -11474,12 +11500,13 @@
     setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
     remapRefsOutside(new Map());
     historyChanged();
+    const lastNo = () => Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0)); // num-ok: line number
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
+    const able = () => histStore.room(history.filter((h) => old.indexOf(h) < 0).length, true, lastNo());
     const undo = () => {
       clearUndo = null;
       const added = history.filter((h) => old.indexOf(h) < 0), map = new Map(); // cache-ok: work (one Undo)
-      let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
-      // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
-      if (!histStore.room(added.length, true, no)) { clearUndo = { undo, until: clock.now() + 5000 }; return; }
+      let no = lastNo();
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
       const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
       // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
@@ -11500,8 +11527,7 @@
       rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
       histEl.scrollTop = histEl.scrollHeight;
     };
-    clearUndo = { until: clock.now() + 6000, undo };
-    toast(tr('t.history-cleared.5a2d82', 'History cleared', '履歴を消去しました'), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), undo]);
+    clearUndo = toast.undo(tr('t.history-cleared.5a2d82', 'History cleared', '履歴を消去しました'), 6000, { before: old, able, put: undo });
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
@@ -12369,7 +12395,7 @@
   // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
   Bridge.wordNotes = async (expr) => {
     const e = Bridge.typedOf(String(expr || '')), out = [];
-    if (!/[A-Za-z]{4}/.test(e)) return out;
+    if (!/[A-Za-z]{4}|K[A-Za-zΩ]/.test(e)) return out;
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
     for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
@@ -13500,7 +13526,7 @@
         syncKind();
         if (k !== 'fx') { P.equal = true; }
         go.click();
-        if (before.trim()) toast(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
+        if (before.trim()) toast.undo(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, { before, now: () => ta.value, put: (t) => { ta.value = t; syncKind(); go.click(); } });
         kindUndo = before.trim() ? $('#toast button') : null;
       };
       for (const k of KIND_IDS) {
@@ -15633,7 +15659,7 @@
       if (!now || JSON.stringify(now) === JSON.stringify(prev)) return;
       const axisName = (st) => (st.axis === 'h' ? 'y = ' + st.k : st.axis === 'v' ? 'x = ' + st.k : (REV_AXES.find((x) => x[0] === st.axis) || ['', ''])[1]);
       const text = now.axis !== prev.axis || now.k !== prev.k ? trf('t.axis.c7654e', 'Axis: {0}', '軸：{0}', axisName(now)) : trf('t.x-from-to.0266d4', 'x from {0} to {1}', 'x：{0} 〜 {1}', now.a, now.b);
-      toast(text, 5000, [tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), () => revRestore(prev)]);
+      toast.undo(text, 5000, { label: tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), before: prev, now: revState, put: revRestore });
     }, 0);
   }
   function revRestore(st) {
@@ -25929,6 +25955,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
   }
+  // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
+  async function defsNow(kind, ...names) {
+    const r = await userDefs();
+    return r.ok ? names.map((n) => { const d = r[kind === 'function' ? 'functions' : 'variables'].find((x) => x.name === n); return d ? [d.sig || '', d.expr || d.value] : null; }) : r.error;
+  }
+  // the Undo of k := 2 and f(x) := …: what the name was before is put back (was), or the name goes
+  /** @param {string} kind @param {string} name @param {string} shown @param {any} was */
+  const definitionBack = (kind, name, shown, was) => ({ label: tr('t.undo.39fc72', 'Undo', '取り消す'), before: was, now: () => defsNow(kind, name), put: async () => {
+    const fn = kind === 'function', old = was && (fn ? was.expr : was.value);
+    if (was) {
+      const e = await defineAgain(kind, name, was.sig || (fn ? name + '(x)' : name), old, !!was.temporary, true);
+      if (e) return e;
+    } else {
+      const d = await Bridge.send('delete_def', { kind, name });
+      if (!d.ok) return localMessage(d.error);
+    }
+    if (fn && !(was && was.temporary)) tempFuncs.delete(name); // await-ok: after the engine's answer, in the order sent
+    invalidateCatalogs();
+    await refreshDefined();
+    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown), 2500);
+    if (CF.id) formChanged(); else exprChanged();
+    return '';
+  } });
   const deletedNotSaved = (name) => trf('t.was-deleted-but-this-could.6064ba', '{0} was deleted, but this could not be saved to a file: {0} comes back when QCalc starts again', '{0} を削除しましたが、ファイルに保存できませんでした。QCalc を起動し直すと {0} が戻ります', name);
   function openDefs() {
     const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
@@ -25965,10 +26014,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const e = await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }
           await changed();
-          toast(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
-            const e2 = await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)), 2500); }
-          }]);
+          toast.undo(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, { before: old, now: () => defsNow(kind, d.name), undone: trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)),
+            put: async () => (await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true)) || changed() });
         } else if (k === 'ren') {
           const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
@@ -25982,21 +26029,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!rn.made) { toast(rn.error, 4500); await changed(); return; }
           await changed();
           if (rn.error) { toast(rn.error, 6000); return; }
-          toast(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
+          toast.undo(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, { before: d, now: () => defsNow(kind, d.name, to), put: async () => {
             const back = await renameDef(kind, Object.assign({}, d, { name: to, sig }), d.name, d.sig || d.name, true);
             if (back.made) await changed();
-            if (back.error) toast(back.error, 4000);
-          }]);
+            return back.error;
+          } });
         } else if (k === 'del') {
           const d0 = await Bridge.send('delete_def', { kind, name: d.name });
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
           if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this deletion, in the order sent
           await changed();
           // ((2.2.0, QRF-40) deleted, but not written to the file: said, as it comes back when QCalc starts again)
-          toast(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
-            const e2 = await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown), 2000); }
-          }]);
+          toast.undo(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, { before: d, now: () => defsNow(kind, d.name), undone: trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown),
+            put: async () => (await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true)) || changed() });
         }
       };
       const row = (kind, d, valueText) => {
@@ -29709,21 +29754,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const relines = (L, map, from) => { memo().lines = map ? noteRenumber(L, map) : L; N.cache.length = Math.min(N.cache.length, from); save(); build(); run(from); };
       // ((2.2.1, fix/memo-undo-221, NT-1) "Undo" puts the lines back only into the memo they are from, as long as it is as it was left (as after a
       // paste); until then a line moved, then another memo chosen: Undo put the lines of the first over those of the second)
-      const relinesIf = (m, left, back, from) => { // (left: the lines as they were left, as text: the array itself changes with what is typed)
-        if (memo() !== m || JSON.stringify(m.lines) !== left) { toast(tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません')); return; }
-        relines(back, null, from);
-      };
+      const linesUndo = (back, from) => { const m = memo(); return { before: back, now: () => (memo() === m ? m.lines : null), put: (L) => relines(L, null, from), changed: tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません') }; };
       const insertLine = (at) => { const L = memo().lines.slice(); if (L.length >= NOTE_MAX) return; const L2 = noteRenumber(L, (k) => (k >= at + 1 ? k + 1 : k)); L2.splice(at, 0, ''); relines(L2, null, at); };
       const deleteLine = (d) => { const L = noteRenumber(memo().lines, (k) => (k === d + 1 ? 0 : k > d + 1 ? k - 1 : k)); L.splice(d, 1); relines(L, null, d); };
       const moveLine = (i, to) => {
-        const before = memo().lines.slice(), from = Math.min(i, to), memoNow = memo();
+        const before = memo().lines.slice(), from = Math.min(i, to);
         const L = noteRenumber(memo().lines, (k) => (k === i + 1 ? to + 1 : k === to + 1 ? i + 1 : k)); const t = L[i]; L[i] = L[to]; L[to] = t; relines(L, null, from);
-        const left = JSON.stringify(L);
         // (1.16.0, the owner's note of 11-24, L3) a line moved above a line it uses (its #4 now below it) cannot be worked out:
         // said, with Undo (only the two lines swapped change their order)
         for (const j of [from, Math.max(i, to)]) {
           const n = lineRefs(L[j]).find((k) => typeof k === 'number' && k >= j + 1);
-          if (n) { toast(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => relinesIf(memoNow, left, before, from)]); break; }
+          if (n) { toast.undo(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, linesUndo(before, from)); break; }
         }
       };
       // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
@@ -29784,7 +29825,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
           const read = notePasteRead(rows);
           if (!read) { relines(plain, null, i); return; }
-          const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          const made = with_(read.lines, true);
           // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
           if (made.over) { relines(plain, null, i); return; }
           relines(made, null, i);
@@ -29792,8 +29833,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (read.paired) said.push(trf('t.names-and-amounts-in-columns.6e38d7', 'Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
           if (read.slip) said.push(tr('t.as-a-payslip-lines-with-the.ed532a', 'As a payslip: lines with the sums of the payments and the deductions were added', '給与明細として、支給と控除の合計の行を足しました'));
           if (read.mismatch) said.push(tr('t.the-net-amount-does-not.d4d54c', 'The net amount does not match (the line with ⚠)', '差引支給額が合いません（⚠ の行）'));
-          const memoNow = memo();
-          toast(said.join(tr('t.x.94c67d', '. ', '。')), 10000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => relinesIf(memoNow, madeText, plain, i)]); // (only while the lines are still as they were made)
+          toast.undo(said.join(tr('t.x.94c67d', '. ', '。')), 10000, linesUndo(plain, i)); // (only while the lines are still as they were made)
         });
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];
@@ -30668,7 +30708,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return false;
         }
         setCols(cols);
-        toast(said, 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => backToPrev()]);
+        toast.undo(said, 6000, { before, put: () => { if (D.prev === before) backToPrev(); } });
         return true;
       };
       const backToPrev = () => {
@@ -33558,7 +33598,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!left.length && !again) {
             const over = () => {
               store.persist('qalc.symlearned', []); next();
-              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.persist('qalc.symlearned', done); next(); }]);
+              toast.undo(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, { before: done, put: () => { store.persist('qalc.symlearned', Array.from(new Set(done.concat(symLearned())))); next(); } }); // (those learned since stay)
             };
             card.append(el('p', { class: 'sd-all', text: trf('t.you-know-all-symbols.73c87e', 'You know all {0} symbols', '{0} 個の記号を全部覚えました', sy.SYMBOLS.length) }),
               el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.start-over.51dd91', 'Start over', '最初から') }, over),
@@ -35404,7 +35444,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!histStore.room(stars.length)) return;
         for (const c of stars) c.star = true;
         historyChanged();
-        toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { for (const c of stars) delete c.star; historyChanged(); }]);
+        toast.undo(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, { before: stars, put: () => { for (const c of stars) delete c.star; historyChanged(); } });
         return;
       }
     }
@@ -35438,14 +35478,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       + (how !== 'replace' && stars.length ? ' ' + starNote() : '')
       + (got.bad ? ' ' + trf('t.lines-could-not-be-read.351c00', '({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
       + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
-    toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
+    toast.undo(msg, toolNote && !old.length && !old21 ? 9000 : 6000, { before: old, put: () => {
       if (how !== 'replace') for (const c of stars) delete c.star; // ((A2)
       histStore.keep(old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0))); // (with anything calculated meanwhile)
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
       // ((2.1.0) nothing calculated since: the ans of before back with its line)
       if (follow && JSON.stringify(ansNos) === JSON.stringify(nosAfter)) { setAnsNos(oldNos); ansFollowHistory(false); }
-    }]);
+    } });
   }
   // ((R2, 2.2.0, fix/r2-safestore) the file of "Export the history" only when it reads back the same: written, read as "Read a history
   // file" reads it, and every line compared (QalcCore.codec.saveChecked with HIST_CSV: its expression, its answer as shown, ★, the memo,
@@ -35850,7 +35890,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const done = ru.kind !== 'import' ? tr('t.reset-done.0e1714', 'Reset done', 'リセットしました')
       : failed ? trf('t.data-read-in-of-your.01875f', 'Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
         : tr('t.data-read-in.022eb0', 'Data read in', 'データを読み込みました');
-    setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => resetUndo(ru)]), 300);
+    setTimeout(() => toast.undo(done, Math.max(1500, left - 300), { before: ru, put: resetUndo }), 300);
     setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
   // ---- (1.21.0, the owner's answers of 12-03 21:40) All the data in one file, free (Settings → More settings → Data). "Export data…" writes
