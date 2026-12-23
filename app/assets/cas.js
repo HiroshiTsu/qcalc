@@ -585,10 +585,20 @@
       if (f === 'eigenvectors') {
         const M = toGiac(a[0]);
         if (!M || !giacAns || !/^\[\[/.test(giacAns) || /[A-Za-df-hj-z]/.test(M.replace(/sqrt|pi/g, ''))) return 'unknown';
-        const col = 'col(' + giacAns + ',qck)', av = '(' + M + ')*' + col, n2 = 'dot(conj(' + col + '),' + col + ')';
-        const off = await giac('evalf(max(seq(abs(l2norm(' + av + '-(dot(conj(' + col + '),' + av + ')/' + n2 + ')*' + col + ')),qck,0,coldim(' + giacAns + ')-1)))'), size = await giac('evalf(min(seq(abs(' + n2 + '),qck,0,coldim(' + giacAns + ')-1)))');
-        const small = off && size && /^[\d.e+-]+$/.test(off + size) ? await bool('(' + off.replace(/e/, 'E') + ') < 10^(−8) and (' + size.replace(/e/, 'E') + ') > 10^(−8)') : null;
-        return small === null ? 'unknown' : small ? 'verified' : 'contradicted';
+        // (A·v is a multiple of v when every (A·v)ᵢ·vⱼ − (A·v)ⱼ·vᵢ is 0: with the signs and evalf alone. Until then with l2norm, dot, col and coldim, which are none of
+        // the functions Giac may be asked for (R18): the check never told anything, NG-900)
+        const grid = async (g) => { const t = await giac('evalf(' + g + ')'); return t && /^\[\[[\d.e+\-*i,[\]]+\]\]$/.test(t) ? t.slice(2, -2).split('],[').map((r) => r.split(',').map((x) => '(' + x.replace(/e/g, 'E') + ')')) : null; };
+        const V = await grid(giacAns), W = V && await grid('(' + M + ')*' + giacAns);
+        if (!W || W.length !== V.length || V.concat(W).some((r) => r.length !== V[0].length)) return 'unknown';
+        let told = true;
+        for (let k = 0; k < V[0].length; k++) {
+          const v = V.map((r) => r[k]), w = W.map((r) => r[k]), size = (l) => l.map((x) => 'abs(' + x + ')^2').join(' + '), off = ['0'];
+          for (let m = 0; m < v.length; m++) for (let q = 0; q < m; q++) off.push('abs(' + w[m] + '*' + v[q] + ' − ' + w[q] + '*' + v[m] + ')');
+          const ok = await bool('(' + size(v) + ') > 10^(−8) and (' + off.join(' + ') + ') < 10^(−8) × (' + size(v) + ' + ' + size(w) + ')');
+          if (ok === false) return 'contradicted';
+          if (ok === null) told = false;
+        }
+        return told ? 'verified' : 'unknown';
       }
       if (f === 'partfrac') {
         const v = a.length > 1 ? a[1].trim() : variable(a[0]), by = letterValues(a[0], ans, v);
