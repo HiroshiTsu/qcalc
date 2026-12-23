@@ -50,6 +50,7 @@ TESTS=(
   lexkinds221
   engineuses221
   giacrefused221
+  dsolve221
   giacown221
   degree221
   failed-kept221

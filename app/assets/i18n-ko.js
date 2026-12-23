@@ -155,6 +155,7 @@
     "t.row.f3d69d": "{0}행: {1}",
     "t.the-solution-of-the.4ef068": "미분방정식 {0} 의 해",
     "t.the-solution-of-the.98c96d": "y(0) 이 {1} 일 때 미분방정식 {0} 의 해",
+    "t.the-solution-of-the.a59959": "y({2}) 이 {1} 일 때 미분방정식 {0} 의 해",
     "t.of.7388d6": "{0} {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "t.press-to-calculate-it-with.3bac77": "=를 누르면 Giac(기호 계산)으로 계산합니다",
