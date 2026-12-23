@@ -1860,6 +1860,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- **（12-23 21:02）refactor/tool-numbers-221 491551ab を push。R20 は一区切り。** 記録は handoff/integration/tool-numbers-221.md。NG-700〜711（中 6、低 6、高なし。どれも 2.2.0 と同じ誤りで、値で確かめて直した）：小数点「,」で IT の道具の 1.000 が 1、お金の道具の 0.125 が 125、時刻 1796548260,5 が 10 倍、物理の 5.97E24 が 5.969999999999999E+24、Q0.63・A/D のコードなど。ratchet：numbers 952 → 714（うち約 75 は印だけ、56 は新しい realIns に分けて数える）、numCompare 30 → 8。手元の check の段の不合格は、基点 zz と同じ 2 つだけ（long-runs の matchAll、check6-strict の toast.undo。どちらも試験の側に見える）。次は NG-310・NG-312。**【QCalc実装5 へ】NG-611（一覧のタブの語が切れる）は NG-312 と同じ物に見えます。fix/walk-last-221 で直っているか、先に確かめます。**
 - **（12-23 20:24）refactor/tool-numbers-221 8fc56e28 を push。** 道具の数の欄は core の readField の 1 つ（numIn）で読む。移すだけの 2 つのコミットは、15 の道具の全部のモードと例 624 個の答えが前と同じ（新しい tests/ui/tool-net.js、実エンジン）。直した物：**NG-700（中）** 小数点「,」の設定で、IT の道具の 1.000 が 1 になる。NG-701〜707（低〜中）は記録に書く。次はお金の道具（0440・0445）。
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
