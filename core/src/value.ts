@@ -3,6 +3,7 @@
 // again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
 import { lastForm, lastPlain } from './answer.ts';
+import { unsure } from './asks.ts';
 import { ansIn, fromAnswer } from './lex.ts';
 import { bare, ends, longIn, nearIn, padSure, spanOf } from './width.ts';
 
@@ -66,7 +67,7 @@ export function wideDec(h: Row): string { return h && h.input && typeof h.input 
 
 /** What a line of the history gives as one term, in the engine's form; null when it cannot be used. */
 export function insertText(h: Row): string | null {
-  if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
+  if (h.big || h.cut || (h.tool && typeof h.input !== 'string')) return null; // ((2.0.0) a line of a tool of IT: its answer is text; (NG-735) or a number beside it, 1 (true))
   // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
   // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
   if (wideDec(h)) return bare(String(h.input)); // ((2.2.1, NG-97) without the zeros kept for its width
@@ -196,6 +197,16 @@ export function replied(input: string, far: string, h: Row): Fields {
 }
 /** Whether how far it may be is worth asking: one approximate decimal, with fewer digits than it was worked out with. */
 export const asksFar = (input: unknown, h: Row): boolean => { const d = approxDecimal(input, h.approx); return !!d && sigDigits(d) < digitsOf(h); };
+
+/**
+ * A width that is the value's own (5 ± 0.1 as typed, and what was worked out of it), not one the page gives an approximate decimal: the answers of it keep their ±
+ * (NG-734: #1 × 3 was 15 where ans × 3 is 15.00±0.30, and sin of it "no digit is sure"). As a use of the line: text, and plain without the width.
+ */
+export function measured(k: Kept): Given | null {
+  return k.exact && unsure(k.text) ? { text: k.text.replace(/^\(([^()]*)\)$/, '$1'), plain: k.text.replace(/^\(([^()]*)\)$/, '$1').replace(/±\d+(?:\.\d+)?(?:E[−+-]?\d+)?/g, ''), p: 0, low: false } : null;
+}
+/** The same of a text of the memory: its width is one typed (5.00±0.10) unless it is written as the page writes those of its decimals (±5E-11). */
+export const measuredText = (t: string): boolean => /±\d+(?:\.\d+)?(?![\d.]|E)/.test(t);
 
 /** What the engine is given: text, its approximate decimals with their width; plain, without; p, the digits it was worked out with; low: fewer than prec. */
 export type Given = { readonly text: string; readonly plain: string; readonly p: number; readonly low: boolean };

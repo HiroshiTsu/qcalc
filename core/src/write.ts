@@ -199,11 +199,24 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep
       const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x: Tree = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
       return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
     }
+    // (f(x) = ∫ x² dx, without limits, is worked out first, then its x is the value, as d/dx. f(2) was ∫ 2² dx = 4x + C; it is 8/3 + C, NG-728)
+    if (k >= 0 && n.name === 'integrate') {
+      const at = { a: n.a, b: n.b }, x: Tree = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
+      return { k: 'call', name: 'replace', bare: false, args: [{ ...n, args: [putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), ...args.slice(1)], sure: true }, x, { k: 'group', x: values[k], ...at }, { k: 'num', text: '1', ...at }], ...at };
+    }
   }
   if (n.k !== 'name') return mapped(n, f);
   const i = n.as === 'const' ? -1 : params.indexOf(n.name);
   return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
 }
+// has n an integral without limits over the letter v?
+const openIntegral = (n: Tree, v: string): boolean => {
+  if (n.k === 'call' && n.name === 'integrate') {
+    const args = variables('integrate', n.args, { read: [], variable: [], large: false, infinite: false }, n.sure), V = args.length > 3 ? letter(args[3]) : { v: 'x' }, b = args.length > 1 ? bare(args[1]) : null;
+    if (V && V.v === v && (args.length < 3 || (b !== null && b.k === 'name' && b.name === 'undefined'))) return true;
+  }
+  return parts(n).some((x) => openIntegral(x, v));
+};
 const lettersIn = (n: Tree): readonly string[] => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
 const size = (n: Tree): number => parts(n).reduce((s, x) => s + size(x), 1);
 // has n a sum, an integral, a limit … with a variable of its own, or a function of the user's with one? The engine keeps a function without the variable of such a call,
@@ -376,6 +389,8 @@ function write1(n: Tree, w: Where): string {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
       const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
+      // (∫ x² dx where x = 2: the engine put the 2 in first, NG-728)
+      if (given.length === n.by.length && given.some((v) => openIntegral(n.x, v))) return write1(putIn(given.reduce(free, n.x), given, n.by.flatMap((y) => (y.k === 'rel' ? [y.r] : [])), w.keep), w);
       // (the letters given a value are unknowns in it: 2k where k = 3)
       const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x: Tree): Tree => names.reduce(free, x);
       return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');

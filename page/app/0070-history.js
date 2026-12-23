@@ -98,7 +98,7 @@
   // without the engine and are none of them. Until then ans2 of a line was the line two above it whatever it was: 7, 20, a line of a
   // tool, then ans2 + 1 was 8 after = (the engine's ans2: 7) and (20) + 1 when it was worked out again, and the lines that went on from
   // 7 were not found when 7 was edited.
-  const ansSkip = (h) => !!(h && (h.tool !== undefined || h.noans));
+  const ansSkip = (h) => !!(h && ((h.tool !== undefined && typeof h.input !== 'string') || h.noans)); // ((NG-735) ¬0 ∨ 0 typed and = pressed is 1, and ans
   let ansNos = (() => {
     const a = store.get('qalc.ansnos', null);
     if (Array.isArray(a) && a.length <= 5 && a.every((n) => Number.isInteger(n) && n <= histNo)) return history.length ? a.slice() : [];

@@ -592,7 +592,8 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   t.forEach((x, j) => {
     const p = out[out.length - 1], q = t[j + 1];
     // ([1  ¥500], [3  A.2]: the sign of a currency, or a unit, right before a number is of that number (NG-722: [3 A.2] had become 3 A × 0.2, [2 km5] 2 × 5 km; m2 and m3 are powers); [1  euler]: a constant is an element, NG-213)
-    const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
+    // ([3 m*2 4] is 3, 2 m and 4, as in 2.2.0: a sign and a number right after the name, with no space, are of it; NG-729)
+    const unit = !!p && (p.k === 'num' || unitBefore) && !(op(q, '×·*/÷−-+') && !q!.sp && t[j + 2] && t[j + 2].k === 'num' && !t[j + 2].sp) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
     unitBefore = unit;
     if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+!') && q && !q.sp && starts(q)))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
     out.push(x);
@@ -1438,10 +1439,12 @@ function parseIn(typed: string, holes: boolean): Tree {
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');
+  // (its expression read at its own place in the text: the names were cut out of f(x) := 1 + integrate(…) 7 letters late, “egrate” is not a function, NG-737)
+  const body = d ? d[1].replace(/[^]/g, ' ') + d[2] : '';
   // (sum(k, k, 1, 10) = 55 is a comparison: a function of the engine is not given a value by =, NG-215)
-  if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]) && !/^\s*log[_\d₀-₉]/.test(d[1])))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
+  if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]) && !/^\s*log[_\d₀-₉]/.test(d[1])))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(body, (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), body, holes).read(), a: 0, b: s.length };
   const name = d && !holes && !d[1].includes('(') ? d[1].slice(0, -1).trim() : '';
-  if (name && !/=|[,;]/.test(d![2]) && d![2].trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d![2]))) && newName(name)) return { k: 'define', head: d![1].trim(), x: new Reader(tokens(d![2]), d![2], holes).read(), a: 0, b: s.length };
+  if (name && !/=|[,;]/.test(d![2]) && d![2].trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d![2]))) && newName(name)) return { k: 'define', head: d![1].trim(), x: new Reader(tokens(body), body, holes).read(), a: 0, b: s.length };
   const t = closed(tokens(s)), Z = t[t.length - 1];
   if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '='))) t.pop(); // (2 + 3 =, as on a calculator)
   // (brackets with nothing in them, and the name undefined alone, are no value: ( was 0)

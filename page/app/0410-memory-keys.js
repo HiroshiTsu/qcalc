@@ -27,7 +27,7 @@
   function showMemory() {
     const v = $('#mem-val');
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
-    const pm = /^([^±]*)±[^±]*$/.exec(memory);
+    const pm = QalcCore.value.measuredText(memory) ? null : /^([^±]*)±[^±]*$/.exec(memory); // ((NG-734) 5.00±0.10 is shown whole
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
     const long = !pm && !!memory && displayText(memory).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
@@ -67,11 +67,11 @@
     // ((2.2.1, NG-730) d/dx x² where x = 3 is worked out by itself first: in brackets after the memory the engine did not put the 3 in, and the memory was 2x)
     const o = engineOpts.value({ fraction: 'auto' }), ask = (expr) => Bridge.send('calc', { expr, opts: o, timeout: 3000, store: false, preview: true, input: true }), alone = QalcCore.tree.parse(m.ex).k === 'where' ? await ask(m.ex) : null;
     if (!memGen.current(g)) return;
-    const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o) : '';
+    const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o, m.refs) : '';
     const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory ? QalcCore.answer.constantKept(memory) : '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
     const r = await ask(ex); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
-    const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';
+    const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o, (m.refs || []).concat({ measured: QalcCore.value.measuredText(memory) })) : '';
     if (!memGen.current(g)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (!t || err) { toast((none.kind === 'absent' && none.why !== 'later' ? Bridge.noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
