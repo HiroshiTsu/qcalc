@@ -5,7 +5,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn } = H;
   Q._.mgmt = Q._.mgmt || {};
   const S = (x, d) => showN(x, d || 6);
 
@@ -1024,7 +1024,7 @@
         for (const [i, l] of H.lines(v.x, 20).entries()) {
           const t = l.split(/\s+/); let ty = t[0].toUpperCase(); if (FP_NAMES[t[0]]) ty = FP_NAMES[t[0]];
           if (!FP_W[ty]) throw SetErr('t.line-the-type-is-ei-eo-eq.091591', 'Line {0}: the type is EI, EO, EQ, ILF or EIF', '{0} 行目：種類は EI・EO・EQ・ILF・EIF です', i + 1);
-          const c = t.slice(1).map((x) => Number(numIn(x, ty, { int: true, min: 0, max: 100000 })));
+          const c = t.slice(1).map((x) => countIn(x, ty, { min: 0, max: 100000 }));
           if (!c.length || c.length > 3) throw SetErr('t.line-one-to-three-counts-low.8dfa08', 'Line {0}: one to three counts (low, average, high)', '{0} 行目：個数は 1〜3 個（低・中・高）', i + 1);
           while (c.length < 3) c.push(0);
           const sub_ = c.reduce((s, x, j) => s + x * FP_W[ty][j], 0); ufp += sub_; subT[ty] = (subT[ty] || 0) + sub_; lks.push('fp' + ty);
@@ -1111,7 +1111,7 @@
       input: (v) => v.c + ', ' + v.n + ' y, ' + v.m,
       compute: async (v) => {
         if (!opt(v.c) || !opt(v.n)) return null;
-        const c = rIn(v.c, T('t.cost.64ae43', 'Cost', '取得価額'), { pos: true }), n = Number(numIn(v.n, T('t.life.d438aa', 'Life', '耐用年数'), { int: true, min: 1, max: 100 })), sal = rIn(v.sal || '0', T('t.salvage.fcf576', 'Salvage', '残存価額'), { min: 0 });
+        const c = rIn(v.c, T('t.cost.64ae43', 'Cost', '取得価額'), { pos: true }), n = countIn(v.n, T('t.life.d438aa', 'Life', '耐用年数'), { min: 1, max: 100 }), sal = rIn(v.sal || '0', T('t.salvage.fcf576', 'Salvage', '残存価額'), { min: 0 });
         if (cmp(sal, c) > 0) throw SetErr('t.the-salvage-value-is-more.66f3d8', 'The salvage value is more than the cost', '残存価額が取得価額より大きいです');
         const rate = opt(v.r) ? rIn(v.r, T('t.rate.3a9c73', 'Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
         // the schedule of a method: for each year the book value at the start, the depreciation, the total so far, the book value at the end

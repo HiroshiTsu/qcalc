@@ -7,7 +7,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn, realIn } = H;
   // ((2.0.0) more than 10 lines at once: the gate prac_many, QCalc Pro (the owner's choice of 12-07 23:58); up to 10 lines are free
   const many = (n) => { if (n > 10 && A.proMark && A.proMark('prac_many')) throw SetErr('t.more-than-10-lines-at-once.601c55', 'More than 10 lines at once is a QCalc Pro feature (up to 10 lines are free)', '11 行以上をまとめて計算するのは QCalc Pro の機能です（10 行までは無料）'); };
   const SY = Q._.sys || {};
@@ -176,7 +176,6 @@
   // ------------------------------------------------------------ amounts with units (read here, checked by the engine where it matters)
   const jpU = (t) => String(t || '').trim().replace(/ミリ秒/g, ' ms').replace(/秒/g, ' s').replace(/分/g, ' min').replace(/時間/g, ' h').replace(/日/g, ' d').replace(/週/g, ' w').replace(/年/g, ' y')
     .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/／/g, '/').replace(/\s+/g, ' ').trim();
-  const numOf = (t, what) => Number(numIn(t, what));
   const TU = { ms: 1e-3, s: 1, sec: 1, min: 60, h: 3600, hr: 3600, d: 86400, day: 86400, w: 604800, wk: 604800, y: 31536000 };
   // a time in seconds ("90 s", "4 min", "1.5 h", "2 h 30 min")
   function timeIn(t, what) {
@@ -187,7 +186,7 @@
     for (const p of parts) {
       const m = /^([\d.,]+)\s*([a-zµ]+)?$/i.exec(p.trim());
       if (!m || (m[2] && TU[m[2].toLowerCase()] === undefined)) throw SetErr('t.a-time-90-s-4-min-1-5-h.2bb702', '{0}: a time (90 s, 4 min, 1.5 h)', '{0}：時間です（90 s、4 min、1.5 h）', what);
-      tot += numOf(m[1], what) * (m[2] ? TU[m[2].toLowerCase()] : 1);
+      tot += realIn(m[1], what) * (m[2] ? TU[m[2].toLowerCase()] : 1);
     }
     return tot;
   }
@@ -196,7 +195,7 @@
     const s = jpU(t).replace(/\s*per\s*/i, '/');
     if (!s) return null;
     const m = /^([\d.,]+)\s*\/\s*([a-z]+)$/i.exec(s);
-    if (m) { const u = TU[m[2].toLowerCase()]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: per a time (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return numOf(m[1], what) / u; }
+    if (m) { const u = TU[m[2].toLowerCase()]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: per a time (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return realIn(m[1], what) / u; }
     const iv = timeIn(s, what);
     if (!(iv > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
     return 1 / iv;
@@ -667,13 +666,13 @@
       compute: async (v) => {
         if (![v.size, v.chg, v.rate].every(opt)) return null;
         const B = fracNum(sizeIn(v.size, T('t.data.e5e429', 'Data', 'データ量'), 'si')), rate = bpsIn(v.rate, T('t.throughput.fc65cf', 'Throughput', 'スループット'));
-        let ch = Number(numIn(String(v.chg).replace(/\s*%$/, ''), T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'))); if (/%\s*$/.test(v.chg) || ch > 1) ch /= 100;
+        let ch = realIn(String(v.chg).replace(/\s*%$/, ''), T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量')); if (/%\s*$/.test(v.chg) || ch > 1) ch /= 100;
         if (!(ch >= 0 && ch <= 1)) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'));
         if (!(rate > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', T('t.throughput.fc65cf', 'Throughput', 'スループット'));
         const win = opt(v.win) ? timeIn(v.win, T('t.backup-window.05043e', 'Backup window', 'バックアップに使える時間')) : null;
-        const keep = opt(v.keep) ? Number(numIn(v.keep, T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), { int: true, min: 1, max: 520 })) : 1;
+        const keep = opt(v.keep) ? countIn(v.keep, T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), { min: 1, max: 520 }) : 1;
         let comp = 1;
-        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c); comp = m ? Number(numIn(m[1], 'x')) / Number(numIn(m[2], 'x')) : 100 / Number(numIn(c.replace(/\s*%$/, ''), 'x')); if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
+        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : 100 / realIn(c.replace(/\s*%$/, ''), 'x'); if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
         const days = [T('t.day-1.1d3921', 'Day 1', '1 日目')].concat([2, 3, 4, 5, 6, 7].map((d) => TF('t.day.e97faa', 'Day {0}', '{0} 日目', d)));
         const data = [B].concat([1, 2, 3, 4, 5, 6].map((k) => B * ch * (v.type === 'diff' ? k : 1)));
         const rows = data.map((d, i) => { const t = d / rate; return [days[i], i ? (v.type === 'diff' ? T('t.differential.502c5d', 'Differential', '差分') : T('t.incremental.2813f6', 'Incremental', '増分')) : T('t.full.10b28a', 'Full', 'フル'), bShort(d), hms(t), win === null ? '' : t <= win ? '✓' : '✗']; });
@@ -710,7 +709,7 @@
       compute: async (v, ctx) => {
         if (!opt(v.a) && !opt(v.parts)) return null;
         const steps = [], notes = [];
-        const pct = (t, what) => { let x = Number(numIn(String(t).replace(/\s*%$/, ''), what)); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x >= 0 && x <= 1)) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', what); return x; };
+        const pct = (t, what) => { let x = realIn(String(t).replace(/\s*%$/, ''), what); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x >= 0 && x <= 1)) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', what); return x; };
         let av = null;
         if (opt(v.parts)) {
           const ps = String(v.parts).trim().split(A.commaMode() ? /\s*;\s*|\s+(?![%])/ : /\s*[,;]\s*|\s+(?![%])/).filter(Boolean).map((t) => pct(t, T('t.sla.62b12a', 'SLA', 'SLA')));
@@ -762,7 +761,7 @@
         const lam = rateIn(v.lam, 'λ'), ts = timeIn(v.ts, 'Ts');
         if (!(ts > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', 'Ts');
         const Aa = lam * ts;
-        const pct = (t, what) => { let x = Number(numIn(String(t).replace(/\s*%$/, ''), what)); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x > 0 && x < 1)) throw SetErr('t.between-0-and-100.e07d15', '{0}: between 0 and 100 %', '{0}：0〜100 % の間です', what); return x; };
+        const pct = (t, what) => { let x = realIn(String(t).replace(/\s*%$/, ''), what); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x > 0 && x < 1)) throw SetErr('t.between-0-and-100.e07d15', '{0}: between 0 and 100 %', '{0}：0〜100 % の間です', what); return x; };
         const tt = v.goal !== 'pw' ? timeIn(v.t, T('t.time.6c82e6', 'Time', '時間')) : 0;
         if (v.goal !== 'pw' && tt === null) return null;
         const pp = v.goal !== 'wq' ? (opt(v.p) ? pct(v.p, T('t.share.09ca55', 'Share', '割合')) : null) : null;
@@ -994,7 +993,7 @@
         if (a === null) return null;
         const one = v.op === 'not';
         let b = null;
-        if (!one) { if (/^(shl|shr|sar)$/.test(v.op)) { const n = Number(numIn(v.b, T('t.shift.469d5b', 'Shift', 'シフト量'), { int: true, min: 0, max: w })); b = BigInt(n); } else { b = intIn(v.b, T('t.mask.8aadf1', 'Mask', 'マスク'), w); if (b === null) return null; } }
+        if (!one) { if (/^(shl|shr|sar)$/.test(v.op)) { const n = countIn(v.b, T('t.shift.469d5b', 'Shift', 'シフト量'), { min: 0, max: w }); b = BigInt(n); } else { b = intIn(v.b, T('t.mask.8aadf1', 'Mask', 'マスク'), w); if (b === null) return null; } }
         const r = { and: () => a & b, or: () => a | b, xor: () => a ^ b, clr: () => a & ~b & M, not: () => ~a & M, shl: () => (a << b) & M, shr: () => a >> b, sar: () => (signed(a, w) >> b) & M }[v.op]();
         const opn = { and: 'AND', or: 'OR', xor: 'XOR', clr: 'AND NOT', not: 'NOT', shl: '<<', shr: '>>', sar: '>>' }[v.op];
         const line = (lab, x, cls) => el('div', { class: 'it-bitrow' + (cls ? ' ' + cls : '') }, el('span', { class: 'it-bitlab', text: lab }), el('span', { class: 'it-bitv' }, ...binG(x, w).split('').map((c, i, all) => el('span', { class: c === ' ' ? 'it-bitsp' : c === '1' ? 'it-b1' : 'it-b0', text: c }))));

@@ -5,11 +5,11 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn } = H;
   Q._.prob = Q._.prob || {};
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
-  const pr = (t, nm) => { const s = String(t).trim(); const pc = /%$/.test(s); const fr = /^(\d+)\s*\/\s*(\d+)$/.exec(s); const x = fr ? Number(fr[1]) / Number(fr[2]) : Number(numIn(s.replace(/%$/, ''), nm)) / (pc ? 100 : 1); if (!(x >= 0 && x <= 1)) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', nm); return x; };
+  const pr = (t, nm) => { const s = String(t).trim(); const pc = /%$/.test(s); const fr = /^(\d+)\s*\/\s*(\d+)$/.exec(s); const x = fr ? Number(fr[1]) / Number(fr[2]) : realIn(s.replace(/%$/, ''), nm) / (pc ? 100 : 1); if (!(x >= 0 && x <= 1)) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', nm); return x; };
   // ((2.0.0, the review of 12-07 14:38, 5) a significance level of 0 or 1 gives infinite critical values: more than 0 and less than 1)
   const alpha = (t) => { const a = pr(t, 'α'); if (!(a > 0 && a < 1)) throw SetErr('t.more-than-0-and-less-than-1.83c967', 'α: more than 0 and less than 1', 'α：0 より大きく 1 より小さい値にしてください'); return a; };
 
@@ -155,7 +155,7 @@
       hint: T('t.e-x-x-p-v-x-x-e-p-e-x-e-x-v.5023c2', 'E[X] = Σ x·p; V[X] = Σ (x − E)²·p = E[X²] − E[X]²; σ = √V. Counts instead of probabilities are divided by their total.', 'E[X] = Σ x・p、V[X] = Σ (x − E)²・p = E[X²] − E[X]²、σ = √V。確率の代わりに回数を書くと、合計で割ります。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v, ctx) => {
-        const L = H.lines(v.x, 200).map((l, i) => { const p = l.split(/[\s;]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-value-and-its.ac63e1', 'Line {0}: a value and its probability', '{0} 行目：値と確率を書いてください', i + 1); const fr = /^(\d+)\/(\d+)$/.exec(p[1]); return [Number(numIn(p[0], T('t.value.8dce17', 'Value', '値'))), fr ? Number(fr[1]) / Number(fr[2]) : Number(numIn(p[1], T('t.probability.d9fdae', 'Probability', '確率'), { min: 0 }))]; });
+        const L = H.lines(v.x, 200).map((l, i) => { const p = l.split(/[\s;]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-value-and-its.ac63e1', 'Line {0}: a value and its probability', '{0} 行目：値と確率を書いてください', i + 1); const fr = /^(\d+)\/(\d+)$/.exec(p[1]); return [realIn(p[0], T('t.value.8dce17', 'Value', '値')), fr ? Number(fr[1]) / Number(fr[2]) : realIn(p[1], T('t.probability.d9fdae', 'Probability', '確率'), { min: 0 })]; });
         if (!L.length) return null;
         const tot = L.reduce((s, x) => s + x[1], 0);
         if (!(tot > 0)) throw SetErr('t.the-probabilities-add-up-to.237d32', 'The probabilities add up to 0', '確率の合計が 0 です');
@@ -181,7 +181,7 @@
         let x = H.numList(v.v, T('t.start.952f37', 'Start', '最初'), 12);
         if (x.length !== n) throw SetErr('t.the-start-needs-numbers.ef2677', 'The start needs {0} numbers', '最初の分布は {0} 個です', n);
         if (Math.abs(x.reduce((s, y) => s + y, 0) - 1) > 1e-9) throw SetErr('t.the-start-must-add-up-to-1.6d09f9', 'The start must add up to 1', '最初の分布の合計を 1 にしてください');
-        const steps = Number(numIn(v.n, T('t.steps.cdde4f', 'Steps', 'ステップ数'), { int: true, min: 0, max: 1000 }));
+        const steps = countIn(v.n, T('t.steps.cdde4f', 'Steps', 'ステップ数'), { min: 0, max: 1000 });
         const rows = [['0'].concat(x.map((y) => S(y, 5)))];
         for (let k = 1; k <= steps; k++) { x = vecMul(x, P); if (k <= 30 || k === steps) rows.push([String(k)].concat(x.map((y) => S(y, 5)))); }
         const pi = stationary(P);
@@ -196,14 +196,14 @@
       input: (v) => 'x̄=' + v.m + ', μ0=' + v.mu + ', σ=' + v.s + ', n=' + v.n,
       compute: async (v, ctx) => {
         if (![v.m, v.mu, v.s, v.n].every((x) => String(x).trim())) return null;
-        const m = Number(numIn(v.m, 'x̄')), mu = Number(numIn(v.mu, 'μ₀')), s = Number(numIn(v.s, 'σ', { min: 1e-12 })), n = Number(numIn(v.n, 'n', { int: true, min: 1 })), a = alpha(v.a);
+        const m = realIn(v.m, 'x̄'), mu = realIn(v.mu, 'μ₀'), s = realIn(v.s, 'σ', { min: 1e-12 }), n = countIn(v.n, 'n', { min: 1 }), a = alpha(v.a);
         const se = s / Math.sqrt(n), z = (m - mu) / se, p = await pZ(z), zc = invPhi(1 - a / 2);
         if (ctx.stale() || !p) return null;
         const rej = Number(p.v) < a;
         const blocks = [];
         let powT = '';
         if (String(v.mu1 || '').trim()) {
-          const mu1 = Number(numIn(v.mu1, 'μ₁')), d = (mu1 - mu) / se, pw = Phi(-zc + d) + Phi(-zc - d);
+          const mu1 = realIn(v.mu1, 'μ₁'), d = (mu1 - mu) / se, pw = Phi(-zc + d) + Phi(-zc - d);
           powT = TF('t.power-at-1.03a449', 'Power at μ₁ = {0}: 1 − β = {1} (β = {2})', 'μ₁ = {0} のときの検出力：1 − β = {1}（β = {2}）', S(mu1), S(pw, 4), S(1 - pw, 4));
         }
         // the normal curve with the critical regions
@@ -232,7 +232,7 @@
           steps = [TF('t.x-s-n-x-s-n.41ddfd', 'x̄₁ = {0}, s₁ = {1}, n₁ = {2}; x̄₂ = {3}, s₂ = {4}, n₂ = {5}', 'x̄₁ = {0}、s₁ = {1}、n₁ = {2}；x̄₂ = {3}、s₂ = {4}、n₂ = {5}', S(m1), S(sd(x)), x.length, S(m2), S(sd(y)), y.length), TF('t.t-degrees-of-freedom-welch.2c965f', 't = {0}, degrees of freedom (Welch) {1}', 't = {0}、自由度（ウェルチ）{1}', S(t, 5), S(df, 5))];
         } else {
           if (!String(v.mu).trim()) return null;
-          const mu = Number(numIn(v.mu, 'μ₀')), m = mean(x), s = sd(x);
+          const mu = realIn(v.mu, 'μ₀'), m = mean(x), s = sd(x);
           t = (m - mu) / (s / Math.sqrt(x.length)); df = x.length - 1;
           steps = [TF('t.x-s-n-1-n.bd80e9', 'x̄ = {0}, s = {1} (n − 1), n = {2}', 'x̄ = {0}、s = {1}（n − 1 で割る）、n = {2}', S(m), S(s), x.length), TF('t.t-degrees-of-freedom.4dd55b', 't = ({0} − {1}) ÷ ({2}/√{3}) = {4}, degrees of freedom {5}', 't = ({0} − {1}) ÷ ({2}/√{3}) = {4}、自由度 {5}', S(m), S(mu), S(s), x.length, S(t, 5), df)];
         }
@@ -307,7 +307,7 @@
       compute: async (v) => {
         const x = H.numList(v.x, T('t.series.40c20d', 'Series', '時系列'), 2000);
         if (x.length < 2) return null;
-        const k = Number(numIn(v.k, 'k', { int: true, min: 1, max: x.length })), a = Number(numIn(v.a, 'α', { min: 0, max: 1 }));
+        const k = countIn(v.k, 'k', { min: 1, max: x.length }), a = realIn(v.a, 'α', { min: 0, max: 1 });
         const ma = x.map((z, i) => (i + 1 >= k ? mean(x.slice(i + 1 - k, i + 1)) : null));
         const F = [x[0]]; for (let i = 1; i <= x.length; i++) F.push(a * x[i - 1] + (1 - a) * F[i - 1]);
         const rows = x.map((xi, i) => [String(i + 1), S(xi), ma[i] === null ? '—' : S(ma[i], 5), S(F[i], 5)]);
@@ -344,7 +344,7 @@
       hint: T('t.a-lot-is-accepted-when-the.33255b', 'A lot is accepted when the sample of n has at most c defects: Pa = Σₖ₌₀..c C(n, k)·pᵏ·(1 − p)ⁿ⁻ᵏ (binomial). The OC curve shows how a good lot is accepted and a bad one rejected; a larger n makes it steeper.', 'n 個の抜き取りで不良が c 個以下なら合格：Pa = Σₖ₌₀..c C(n, k)・pᵏ・(1 − p)ⁿ⁻ᵏ（二項分布）。OC 曲線は良いロットが合格し、悪いロットが不合格になる様子を表し、n が大きいほど急になります。'),
       input: (v) => 'n = ' + v.n + ', c = ' + v.c,
       compute: async (v, ctx) => {
-        const n = Number(numIn(v.n, 'n', { int: true, min: 1, max: 10000 })), c = Number(numIn(v.c, 'c', { int: true, min: 0, max: n }));
+        const n = countIn(v.n, 'n', { min: 1, max: 10000 }), c = countIn(v.c, 'c', { min: 0, max: n });
         const ps = H.numList(v.p, T('t.defect-rates.964165', 'Defect rates', '不良率'), 30).map((x) => { if (x < 0 || x > 100) throw SetErr('t.a-defect-rate-from-0-to-100.31d6a9', 'A defect rate from 0 to 100 %', '不良率は 0〜100 % です'); return x / 100; });
         if (!ps.length) return null;
         const pts = []; for (let k = 0; k <= 60; k++) { const p = k / 60 * Math.max(...ps) * 1.2; pts.push([p * 100, binomCdf(c, n, Math.min(1, p))]); }
@@ -361,7 +361,7 @@
       hint: T('t.random-trials-estimate-a.460782', 'Random trials estimate a probability; the error shrinks like 1/√n (100 times the trials: 10 times smaller). π: points in a square, the share inside the quarter circle × 4. The same seed gives the same numbers again.', 'ランダムな試行で確率を推定します。誤差は 1/√n で小さくなります（試行 100 倍で誤差 1/10）。π：正方形の点のうち 1/4 円の中の割合 × 4。同じシードなら同じ乱数になります。'),
       input: (v) => v.what + ', n = ' + v.n,
       compute: async (v) => {
-        const n = Number(numIn(v.n, T('t.trials.3dcdca', 'Trials', '試行回数'), { int: true, min: 1, max: 5000000 })), r = rng(Number(numIn(v.seed, T('t.seed.32fe9f', 'Seed', 'シード'), { int: true, min: 0, max: 4294967295 })));
+        const n = countIn(v.n, T('t.trials.3dcdca', 'Trials', '試行回数'), { min: 1, max: 5000000 }), r = rng(countIn(v.seed, T('t.seed.32fe9f', 'Seed', 'シード'), { min: 0, max: 4294967295 }));
         let hit = 0; const conv = []; const step = Math.max(1, Math.floor(n / 60));
         const exact = v.what === 'pi' ? Math.PI : v.what === 'dice' ? 1 / 6 : 1 - Array.from({ length: 23 }, (z, i) => (365 - i) / 365).reduce((s, x) => s * x, 1);
         const t0 = Date.now();

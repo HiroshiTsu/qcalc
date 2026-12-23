@@ -5,7 +5,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn } = H;
   Q._.code = Q._.code || {};
 
   // ------------------------------------------------------------ the symbols and their weights (probabilities, counts, or a text counted)
@@ -31,7 +31,7 @@
       const m = /^(\S+?)\s*[:=\s]\s*(\S+)$/.exec(p) || /^(\S+)$/.exec(p);
       if (!m || m[2] === undefined) throw SetErr('t.write-a-symbol-and-its.a4a882', 'Write a symbol and its probability or count: {0}', '記号と確率（または回数）を書いてください：{0}', clipT(p, 16));
       const fr = /^(\d+)\/(\d+)$/.exec(m[2]);
-      const w = fr ? Number(fr[1]) / Number(fr[2]) : Number(numIn(m[2].replace(/%$/, ''), m[1], { min: 0 })) / (/%$/.test(m[2]) ? 100 : 1);
+      const w = fr ? Number(fr[1]) / Number(fr[2]) : realIn(m[2].replace(/%$/, ''), m[1], { min: 0 }) / (/%$/.test(m[2]) ? 100 : 1);
       if (fr && Number(fr[2]) === 0) throw SetErr('t.divided-by-0.c8ae1d', 'Divided by 0', '0 で割っています');
       if (list.some((x) => x.k === m[1])) throw SetErr('t.is-written-twice.488afd', '{0} is written twice', '{0} が 2 回あります', m[1]);
       list.push({ k: m[1], w });
@@ -409,9 +409,9 @@
         else if (v.w === 'luhn') o = { luhn: true };
         else {
           const [ws, ...rest] = String(v.ww || '').split('/'), ms = rest.join('/');
-          const w = (ws || '').trim().split(/[\s,]+/).filter(Boolean).map((t) => Number(numIn(t, T('t.weight.69c0b8', 'Weight', '重み'), { int: true, min: 0, max: 99 })));
+          const w = (ws || '').trim().split(/[\s,]+/).filter(Boolean).map((t) => countIn(t, T('t.weight.69c0b8', 'Weight', '重み'), { min: 0, max: 99 }));
           if (!w.length) throw SetErr('t.weights-are-needed-3-2-7-11.72ac39', 'Weights are needed: 3 2 7 … / 11', '重みを入れてください：3 2 7 … / 11');
-          o = { w, m: Number(numIn((ms || '10').trim(), T('t.modulus.58a0f2', 'Modulus', '法'), { int: true, min: 2, max: 97 })), minus: true };
+          o = { w, m: countIn((ms || '10').trim(), T('t.modulus.58a0f2', 'Modulus', '法'), { min: 2, max: 97 }), minus: true };
         }
         const r = checkDigit(x, o);
         const rows = r.rows.map((q) => [String(q.dg), '×' + q.w, String(q.x) + (q.y !== q.x ? ' → ' + q.y : '')]);
