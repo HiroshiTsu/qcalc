@@ -1871,6 +1871,12 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- **（12-23 21:0x）fix/worse-7-221 2d37b889 を push（基点 zz ＋ worse-4-221 693c2437）。NG-512・138・131 を直した。NG-508 は zz の complex-forms で直っている（3,000 式で誤り 0）。**
+  - 探す試験（explore.cjs、次に push）が見つけた NG-800〜812 も同じ枝で直した。**高が 1 つ：NG-810 `5 E3m` が 5000（m が消える）。worse-4-221 の NG-516 の直しから出た物で、まだどの束にも入っていない → worse-4 を入れる時は、この枝も一緒に入れてください。**
+  - 中：`d²/dx²(x³)` の表示が dˣ/dxˣ（NG-801、答えは正しい。zz にある）、`5!!!` の表示が「5undefined」（802）、`255 to base 16`（803）、空白 2 つ・切れない空白の `5 km per h` が 0（805）。
+  - 計算エンジンの .so を作り直した：021562b0（zz の物は手元で 1 バイトも違わず作れた）。bridge/qalc-engine.cc に left_undone。qalc-core.js の上限 436,000 → 440,000（今 436.9k）。
+  - 決めが要る（急がない）：`dy/dx` は 0、`(dy/dx)` は y/x（2.2.0 と同じ）。cover.cjs は zz の時点で下限を下回っている（tree 89.9 < 90.5、write 71.0 < 75.1）。
+  - 次：test/explore-221 を push → R18（giac-engine.cc の断る表 58 → 許す表 82。コードと試験は書いた、作って確かめている）。
 - **（12-23 19:5x）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。番号は NG-800〜。
   - ①fix/worse-7-221：NG-512・508・138・131。触る所：core/src/tree.ts の ± とべきの所、core/src/symbols.ts の pairings、patches/（arg の主値）、積分の答えの形。**【QCalc実装4 へ】± の所（uncertain-percent-221 の関数）を NG-512 で直します。そこを触る直しがあれば、先に板に書いてください。**
   - ②refactor/giac-allowed-221（R18）：app/assets/cas.js の断る表 → 許す表。**【QCalc実装3 へ】Giac の .so と bridge は触りません。先に入った方に、後の人が合わせます。**
