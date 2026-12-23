@@ -1946,6 +1946,7 @@
     "t.f-a-and-f-b-need-opposite.186dbe": "f(a) dan f(b) harus berlawanan tanda (sekarang {0} dan {1})",
     "t.f-x-is-0-at-x-newton-stops.bd8ac8": "f′(x) bernilai 0 di x = {0}: Newton berhenti",
     "t.newton-does-not-converge.32d2ba": "Newton tidak konvergen dari awal ini",
+    "t.the-sign-changes-at-x-but-f.5ead70": "Tandanya berubah di x = {0}, tetapi f(x) di sana bukan 0 (melompat atau menuju tak hingga): akar tidak ditemukan",
     "t.steps.a6aec1": "({0} langkah)",
     "t.points-x-y-one-a-line.c7ea6d": "Titik x y (satu per baris)",
     "t.x-to-find.97cbda": "x yang dicari",

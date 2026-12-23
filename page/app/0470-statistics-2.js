@@ -1064,7 +1064,7 @@
             const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
             if (!C.gen.current(seq)) return;
             const k = kindOf(r), res = k.kind === 'value' ? k.last : '';
-            if (k.kind === 'absent') { dst.value = ''; msg.textContent = noAnswer(k.why); return; } // (NG-303)
+            if (k.kind === 'absent') { dst.value = ''; msg.textContent = Bridge.noAnswer(k.why); return; } // (NG-303)
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
             leftOut(r); // (UL-14)
@@ -1107,7 +1107,7 @@
           if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
         const none = kindOf(r);
-        if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
+        if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? Bridge.noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
         leftOut(r);
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)

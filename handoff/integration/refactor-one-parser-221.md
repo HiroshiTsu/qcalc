@@ -83,3 +83,10 @@ NG-17・18・19・22・23・29・31、NG-35〜40、NG-1・2・3・7・9〜13・1
 - 変えた断り方：log₂ だけ（前は −∞）、a nand b nor c（どこが読めないかを言う）。
 - 再発防止：tests/reading/still-read.cjs（CI、エンジンなし、約 3 秒）。読める 8,046 の式が 1 つでも断られるか、断る一覧の式が読めるようになると落ちる。
 - 試験の側：long-answer の合格の数（8 → 7）、long-runs は遅い時に測り直す、RPN の戸の ∛、tree-broken の ^^ と D-144。
+
+## NG-113・117・114：エンジンが答えに書く名前（12-23）
+- 根本：行の input と答えはエンジンの書き方なのに、打った文字として読んでいた。core/src/lex.ts の fromAnswer が、1 つの表で「打って同じ意味になる名前」に直す：γ → euler、ℑ( ℜ( θ( δ( φ( x̄( → im re heaviside dirac totient mean、R_☉ M_☉ L_☉ → solar_…、aC → attocoulomb（エンジンは打った aC を abC と読む）、数のない ° → deg。かぎの中（'γ'）は文字のまま。#n・ans（insertText）、入力の形のない古い行（legacyInsertText）、メモリー（keptValue）が使う。
+- 調べ方：エンジンの単位 438・定数 192・関数 482 の答え（x を掛けた物、x を割った物、ln に入れた物、関数は引数 10 通り。違う答え 8,691）を #1 に入れ、元の式との比で比べた。残る違いは、乱数・今の時刻・不確かさの丸め・温度の比・colon(x, 2) と文字列の関数（断って言う）・e_unit（答えの「e」が定数の e と同じ字。低。エンジンの出力では区別できない）だけ。
+- NG-114：「_」で区切った数の後ろに文字が続いてよい（9_933x、5_000km、1_000π、1_000e3）。1_・1__0 は断る。
+- 試験：core/test LX（fromAnswer）・TR25、tests/refactor/answer-names-221.cjs、test-unread221 UR05、decided.cjs。
+- NG-127・128（束 rr から）：γ の後のべき（2γ²）と π（−γπ）、cis の角（1 cis −0.2π rad、(−1 cis 1) rad）を fromAnswer が読む。試験は core/test LX に、べき・負の号・かっこの形で足した。角の単位が度・グラードの時の cis は、エンジンの書く文がすでに違う（36° を 0.2π° と書く）ので、枝 refactor/answer-text-221 で読み直す文の書き方から直す。

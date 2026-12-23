@@ -86,7 +86,7 @@
     const pts = [];
     for (const r of rows) {
       const v = [];
-      for (const c of r) { const x = numberOr(await askNumber(c), NaN, noAnswer); if (typeof x === 'string') { toast(x, 2400); return; } v.push(x); } // ((NG-303) no answer is not "not a number")
+      for (const c of r) { const x = numberOr(await askNumber(c), NaN, Bridge.noAnswer); if (typeof x === 'string') { toast(x, 2400); return; } v.push(x); } // ((NG-303) no answer is not "not a number")
       if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
       pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
     }
@@ -340,7 +340,7 @@
     // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
     // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
     if (wideDec(h)) return QalcCore.width.bare(h.input); // ((2.2.1, NG-97) without the zeros kept for its width
-    if (h.input && !hasAns(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+    if (h.input && !hasAns(h.input)) return wrapValue(QalcCore.lex.fromAnswer(h.input).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
   }
   function wrapValue(t) {
@@ -389,7 +389,7 @@
       if (hasAns(t)) { const l = lastForm(String(h.result)); t = l !== String(h.result) ? l : ''; }
       if (!t || hasAns(t)) return null;
     }
-    return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
+    return wrapValue(QalcCore.lex.fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
   }
   // ((2.0.0, 0-A-2) an approximate value with no exact form (a numerical integral, a root found by search …: the engine gives its decimal,
   // with only the digits it is sure of) is used as that decimal give or take half a unit of its last digit, so that an answer made from it
@@ -415,7 +415,9 @@
     const prec = Number(opts.precision) || curPrecision(); // num-ok: count
     if (!approxDecimal(dec, true) || sigDigits(dec) >= prec || ms < 200) return dec;
     try {
-      const r = await lineAgain('errorPart(' + ex + ')', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms);
+      // ((NG-126) how far the value may be from dec itself, not from its middle: dec may be rounded, 2.631869608418 of 2.63186960841805 ± 5E−15. Until then
+      // it got zeros that were not sure, and #n worked out again with more digits did not agree with it)
+      const r = await lineAgain('upperEndpoint(abs((' + ex + ')-(' + dec.replace(/−/g, '-') + ')))', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms);
       const err = came(r) ? approxDecimal(lastForm(String(r.result)), true) : '';
       return err ? QalcCore.width.padSure(dec, { err }, prec) : dec;
     } catch (e) { return dec; }
@@ -437,7 +439,7 @@
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? r.input : legacyInsertText({ result: r.result, base: 10 }) || '';
+    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : legacyInsertText({ result: r.result, base: 10 }) || '';
     const d = await sureZeros(approxDecimal(t, r.approx), engineExpr, opts, 2000);
     return d ? QalcCore.width.bare(d) + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
   }

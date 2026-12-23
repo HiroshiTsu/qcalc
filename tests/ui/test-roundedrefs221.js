@@ -6,6 +6,8 @@
 //   RR06 the line edited in place, then used
 //   RR07 (control) an answer the engine knows to fewer digits keeps its width: ∫₀¹ √(sin x³) dx = 0.390241861864, × 3 with no digit more
 //   RR08 the digits of the setting raised after it (#1 worked out again with 40)
+//   RR13 (NG-126) #1 + 1 of 1.63186960841805 is kept as 2.631869608418 (rounded from 2.63186960841805): no zeros are put after it. Until then it was
+//        2.63186960841800, and with 40 digits it was not worked out again (that is PB01 of test-prec200.js)
 //   RR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-roundedrefs221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -51,6 +53,9 @@ const C = counter('RR');
     C.check('RR07', 'fewer digits known: its width stays', r[0] === '0.390241861864' && r[1] === '1.17072558559' && r[2].length <= 14, r);
     H = await page({ precision: 40 }, { history: [line(1, 'exp(ln(1.13))', '1.13')] }); await sleep(800); r = await run(H, ['#1+9.49*2', '#1*1/3']); await H.ctx.close();
     C.check('RR08', 'more digits asked for later', r[0] === '20.11' && /^0\.37(?:6){36,}7?$/.test(r[1].split(' ≈ ').pop()), r);
+    H = await page({}, { history: [line(1, 'integrate(e^(sin(x)),0,1)', '1.63186960841805'), line(2, '#1 + 1', '2.631869608418')] }); await sleep(800);
+    r = await run(H, ['#2*2']); await sleep(1500); const h13 = await kept(H, 'qalc.history'); await H.ctx.close();
+    C.check('RR13', 'a decimal rounded before its last digits gets no zeros', r[0].startsWith('5.2637392168') && h13[1].input === '2.631869608418', { r, h13: h13.map((h) => [h.expr, h.input]) });
   } catch (e) { C.check('RR..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('RR--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

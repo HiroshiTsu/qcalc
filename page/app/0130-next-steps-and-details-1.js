@@ -121,7 +121,7 @@
   async function keepWithOpts(expr, opts, note) {
     const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(opts), timeout: timeLimit() * 1000 }); // shown-only: the text of the line; its value is asked by keepResult
     const k = kindOf(r);
-    if (k.kind === 'absent' || (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why))) { toast(k.kind === 'absent' ? noAnswer(k.why) : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
+    if (k.kind === 'absent' || (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why))) { toast(k.kind === 'absent' ? Bridge.noAnswer(k.why) : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     // ((2.2.1, KS-1) in the engine's form, and with its value: with "," the line kept "0,125", two values, and #n × 1000 was [0  125000])
     await keepResult({ expr, shown: resultText(r), value: { ask: expr, opts: opts.angle ? { angle: opts.angle } : {} } });
     const line = history[history.length - 1];
@@ -182,7 +182,7 @@
       return { xs, exact: true };
     }
     // (expressions: π/6 and the like)
-    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, noAnswer), numberOr(await askNumber(B), NaN, noAnswer), numberOr(await askNumber(St), NaN, noAnswer)];
+    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, Bridge.noAnswer), numberOr(await askNumber(B), NaN, Bridge.noAnswer), numberOr(await askNumber(St), NaN, Bridge.noAnswer)];
     for (const x of [na, nb, ns]) if (typeof x === 'string') return { msg: x }; // ((NG-303) no answer came: nothing is wrong with what is typed)
     if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('t.the-start-the-end-and-the.78ff21', 'The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
     if (ns === 0) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
@@ -250,7 +250,7 @@
         const out = [];
         for (const r of p.rows) {
           if (r.v.none) continue;
-          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, noAnswer), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, noAnswer);
+          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, Bridge.noAnswer), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, Bridge.noAnswer);
           // ((NG-300) a row whose value did not come was left out without a word, and the statistics and the graph had the others only)
           for (const v of [x, y]) if (typeof v === 'string') { toast(v, 2600); return null; }
           if (Number.isFinite(x) && Number.isFinite(y)) out.push([x, y]);

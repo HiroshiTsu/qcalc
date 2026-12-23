@@ -253,7 +253,7 @@
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -827,7 +827,7 @@
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
     const k = kindOf(r);
-    if (k.kind === 'absent') return { msg: noAnswer(k.why) };
+    if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
     if (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why)) return { msg: localMessage(k.message || '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
     const pr = physParse(r);
     const want = await unitDim(unit), got = r.units ? String(r.units.dim || '') : '';
@@ -995,7 +995,7 @@
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const k = kindOf(r);
-        if (k.kind !== 'value' && k.kind !== 'form') { msg.textContent = (k.kind === 'absent' ? noAnswer(k.why) : k.kind === 'novalue' && localMessage(k.message || '')) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
+        if (k.kind !== 'value' && k.kind !== 'form') { msg.textContent = (k.kind === 'absent' ? Bridge.noAnswer(k.why) : k.kind === 'novalue' && localMessage(k.message || '')) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
         const shown = k.text.replace(/^[≈=]\s*/, '');
         const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: o.find, expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { ask: expr, near: true } })); // (PF-1)

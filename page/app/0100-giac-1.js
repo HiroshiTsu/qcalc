@@ -618,7 +618,7 @@
   // the words for a reply without an answer, '' when there is one: none came, it was not sent, it has no value or was left as it is
   function whyNone(r, expr) {
     const k = kindOf(r), check = () => tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
-    if (k.kind === 'absent') return noAnswer(k.why);
+    if (k.kind === 'absent') return Bridge.noAnswer(k.why);
     if (k.kind === 'novalue' && k.why === 'refused') return localMessage(k.message) || check();
     return undoneMessage(r.result, r.messages, expr, r.asked) || (k.kind === 'novalue' && k.why === 'empty' ? check() : '');
   }

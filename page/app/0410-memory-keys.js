@@ -57,7 +57,7 @@
     const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';
     if (!memGen.current(g)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
-    if (!t || err) { toast((none.kind === 'absent' && none.why !== 'later' ? noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
+    if (!t || err) { toast((none.kind === 'absent' && none.why !== 'later' ? Bridge.noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;
     store.persist('qalc.memory', memory);
     showMemory();

@@ -187,7 +187,7 @@
   // scale on all axes), with its volume and surface area
   async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
-    const n = numberOr(await askNumber(r), NaN, noAnswer);
+    const n = numberOr(await askNumber(r), NaN, Bridge.noAnswer);
     if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const r2 = (await symText(`(${r})^2`)) || `(${r})^2`;

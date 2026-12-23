@@ -431,14 +431,15 @@
       switch (c.op) {
         case 'num': return c.v; case 'str': return c.v;
         case 'var': return e.n !== undefined ? e.n : e.t;
-        case 'ar': { const a = num(cv(c.a, e)), b = num(cv(c.b, e)); return c.o === '+' ? a + b : c.o === '-' ? a - b : c.o === '*' ? a * b : c.o === '/' ? a / b : b === 0 ? NaN : ((a % b) + b) % b; }
+        case 'ar': { const a = num(cv(c.a, e)), b = num(cv(c.b, e)); return c.o === '+' ? a + b : c.o === '-' ? a - b : b === 0 && c.o !== '*' ? NaN : c.o === '*' ? a * b : c.o === '/' ? a / b : ((a % b) + b) % b; }
         case 'cmp': {
           const a = cv(c.a, e), b = cv(c.b, e);
+          if (Number.isNaN(a) || Number.isNaN(b)) return false; // (NG-116: 6/x for x = 0 has no value: it is neither = 1, ≠ 1 nor > 1)
           if (c.o === '=' || c.o === '≠') { const same = typeof a === 'number' && typeof b === 'number' ? a === b : String(a) === String(b); return c.o === '=' ? same : !same; }
           if (typeof a !== 'number' || typeof b !== 'number') return false;
           return c.o === '<' ? a < b : c.o === '≤' ? a <= b : c.o === '>' ? a > b : a >= b;
         }
-        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); const has = s.set.has(c.a.op === 'var' ? e.k : elemOf(String(x)).k); return c.neg ? !has : has; } // ((QRF-37) the element itself, not its Number)
+        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); if (Number.isNaN(x)) return false; const has = s.set.has(c.a.op === 'var' ? e.k : elemOf(String(x)).k); return c.neg ? !has : has; } // ((QRF-37) the element itself, not its Number)
         case 'and': return !!cv(c.a, e) && !!cv(c.b, e);
         case 'or': return !!cv(c.a, e) || !!cv(c.b, e);
         case 'not': return !cv(c.a, e);
@@ -5823,6 +5824,7 @@
     return Math.sqrt(2 * Math.PI) * Math.pow(t, (z - 0.5) / 2) * Math.exp(-t) * Math.pow(t, (z - 0.5) / 2) * FX_LANCZOS.reduce((s, c, i) => s + (i ? c / (z - 1 + i) : c), 0);
   }
   const fxGcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); if (!fxWhole(a) || !fxWhole(b)) return NaN; while (b) [a, b] = [b, a % b]; return a; };
+  const fxPow = (a, b) => (Number.isNaN(a) ? NaN : Math.pow(a, b)); // (Math.pow gives 1 for no value to the power 0)
   const fxRounded = (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5); // (a half away from 0)
   // (b in a a whole number of times, but for the last digits of the computer's numbers: x rem (x/2590) is 0)
   const fxDivides = (a, b) => { const q = a / b; return Math.abs(q - Math.round(q)) <= 1e-15 * Math.abs(q); };
@@ -5840,7 +5842,9 @@
     log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: (a, b) => (fxDivides(a, b) ? 0 : a - b * Math.floor(a / b)), rem: (a, b) => (fxDivides(a, b) ? 0 : a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
     root: (x, n) => (!fxWhole(n) || n <= 0 ? NaN : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NaN) : Math.pow(x, 1 / n))
   });
-  const FX_MANY = Object.freeze({ max: Math.max, min: Math.min, gcd: (...x) => x.reduce(fxGcd), lcm: (...x) => x.reduce((a, b) => (a && b ? Math.abs(a * b) / fxGcd(a, b) : 0)) });
+  // (NG-116: whole numbers only, but for the last digits of the computer's numbers; with any other among them there is no value: lcm(2.5, 2, 2) was 0, gcd(2.5) 2.5)
+  const fxOfWhole = (f, from) => (...x) => { const w = x.map(Math.round); return w.every((r, i) => Math.abs(x[i] - r) <= 1e-15 * Math.abs(x[i])) ? w.reduce(f, from) : NaN; };
+  const FX_MANY = Object.freeze({ max: Math.max, min: Math.min, gcd: fxOfWhole(fxGcd, 0), lcm: fxOfWhole((a, b) => (a && b ? Math.abs(a * b) / fxGcd(a, b) : 0), 1) });
   const FX_BIG = Object.freeze({ k: 1000, M: 1000000 });
   const fxHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // arcsin, asin, arsinh, asinh: the inverse of sin, sinh
@@ -5859,7 +5863,7 @@
       }
       case 'group': return go(n.x);
       case 'neg': { const a = go(n.x); return (at) => -a(at); }
-      case 'pow': { const a = go(n.base), b = go(n.exp); return (at) => Math.pow(a(at), b(at)); }
+      case 'pow': { const a = go(n.base), b = go(n.exp); return (at) => fxPow(a(at), b(at)); }
       case 'prod': {
         // (2k, 3M: thousands and millions right after a number, as the engine takes them, and 2k² is (2k)²)
         const big = (v) => (n.side && v.k === 'name' && v.as === 'word' && !vars.includes(v.name) && fxHas(FX_BIG, v.name) ? FX_BIG[v.name] : 0), L = [];
@@ -5867,7 +5871,7 @@
           const pow = q.v.k === 'pow', b = i && n.x[i - 1].v.k === 'num' ? big(pow ? q.v.base : q.v) : 0;
           if (!b) { L.push({ op: q.op, v: go(q.v) }); return; }
           const a = L.pop(), e = pow ? go(q.v.exp) : null;
-          L.push({ op: a.op, v: e ? (at) => Math.pow(a.v(at) * b, e(at)) : (at) => a.v(at) * b });
+          L.push({ op: a.op, v: e ? (at) => fxPow(a.v(at) * b, e(at)) : (at) => a.v(at) * b });
         });
         return L.reduce((a, q) => (a === null ? q.v : q.op === '×' ? (at) => a(at) * q.v(at) : q.op === '/' ? (at) => a(at) / q.v(at) : bad()), null);
       }

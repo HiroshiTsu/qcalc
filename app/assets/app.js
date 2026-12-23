@@ -531,6 +531,10 @@
   // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
   // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
   Bridge.fresh = QalcCore.fresh.scope();
+  // what is said when no answer came
+  /** @param {import('../../core/src/answer.ts').Absent} why */
+  Bridge.noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません')
+    : why === 'stopped' ? tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました') : tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'));
   // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
@@ -1036,7 +1040,7 @@
   function digitSpaces(raw) {
     // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
     let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
-    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (QalcCore.functions.isBare(f.replace('cosec', 'csc')) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30: the power of the function, and its argument)
+    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (Array.from(f).some((c, k, l) => (!k || /^(?:[xyzeiπ]|pi)+$/.test(l.slice(0, k).join(''))) && QalcCore.functions.isBare(l.slice(k).join('').replace('cosec', 'csc'))) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30, xsin^2 3: the power of the function, and its argument)
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
@@ -4872,7 +4876,7 @@
   // the words for a reply without an answer, '' when there is one: none came, it was not sent, it has no value or was left as it is
   function whyNone(r, expr) {
     const k = kindOf(r), check = () => tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
-    if (k.kind === 'absent') return noAnswer(k.why);
+    if (k.kind === 'absent') return Bridge.noAnswer(k.why);
     if (k.kind === 'novalue' && k.why === 'refused') return localMessage(k.message) || check();
     return undoneMessage(r.result, r.messages, expr, r.asked) || (k.kind === 'novalue' && k.why === 'empty' ? check() : '');
   }
@@ -7217,7 +7221,7 @@
     const pts = [];
     for (const r of rows) {
       const v = [];
-      for (const c of r) { const x = numberOr(await askNumber(c), NaN, noAnswer); if (typeof x === 'string') { toast(x, 2400); return; } v.push(x); } // ((NG-303) no answer is not "not a number")
+      for (const c of r) { const x = numberOr(await askNumber(c), NaN, Bridge.noAnswer); if (typeof x === 'string') { toast(x, 2400); return; } v.push(x); } // ((NG-303) no answer is not "not a number")
       if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
       pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
     }
@@ -7471,7 +7475,7 @@
     // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
     // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
     if (wideDec(h)) return QalcCore.width.bare(h.input); // ((2.2.1, NG-97) without the zeros kept for its width
-    if (h.input && !hasAns(h.input)) return wrapValue(h.input.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+    if (h.input && !hasAns(h.input)) return wrapValue(QalcCore.lex.fromAnswer(h.input).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
   }
   function wrapValue(t) {
@@ -7520,7 +7524,7 @@
       if (hasAns(t)) { const l = lastForm(String(h.result)); t = l !== String(h.result) ? l : ''; }
       if (!t || hasAns(t)) return null;
     }
-    return wrapValue(t.replace(/[\u202f\u2009]/g, ''));
+    return wrapValue(QalcCore.lex.fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
   }
   // ((2.0.0, 0-A-2) an approximate value with no exact form (a numerical integral, a root found by search …: the engine gives its decimal,
   // with only the digits it is sure of) is used as that decimal give or take half a unit of its last digit, so that an answer made from it
@@ -7546,7 +7550,9 @@
     const prec = Number(opts.precision) || curPrecision(); // num-ok: count
     if (!approxDecimal(dec, true) || sigDigits(dec) >= prec || ms < 200) return dec;
     try {
-      const r = await lineAgain('errorPart(' + ex + ')', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms);
+      // ((NG-126) how far the value may be from dec itself, not from its middle: dec may be rounded, 2.631869608418 of 2.63186960841805 ± 5E−15. Until then
+      // it got zeros that were not sure, and #n worked out again with more digits did not agree with it)
+      const r = await lineAgain('upperEndpoint(abs((' + ex + ')-(' + dec.replace(/−/g, '-') + ')))', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms);
       const err = came(r) ? approxDecimal(lastForm(String(r.result)), true) : '';
       return err ? QalcCore.width.padSure(dec, { err }, prec) : dec;
     } catch (e) { return dec; }
@@ -7568,7 +7574,7 @@
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? r.input : legacyInsertText({ result: r.result, base: 10 }) || '';
+    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : legacyInsertText({ result: r.result, base: 10 }) || '';
     const d = await sureZeros(approxDecimal(t, r.approx), engineExpr, opts, 2000);
     return d ? QalcCore.width.bare(d) + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
   }
@@ -8664,7 +8670,7 @@
   async function keepWithOpts(expr, opts, note) {
     const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(opts), timeout: timeLimit() * 1000 }); // shown-only: the text of the line; its value is asked by keepResult
     const k = kindOf(r);
-    if (k.kind === 'absent' || (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why))) { toast(k.kind === 'absent' ? noAnswer(k.why) : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
+    if (k.kind === 'absent' || (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why))) { toast(k.kind === 'absent' ? Bridge.noAnswer(k.why) : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     // ((2.2.1, KS-1) in the engine's form, and with its value: with "," the line kept "0,125", two values, and #n × 1000 was [0  125000])
     await keepResult({ expr, shown: resultText(r), value: { ask: expr, opts: opts.angle ? { angle: opts.angle } : {} } });
     const line = history[history.length - 1];
@@ -8725,7 +8731,7 @@
       return { xs, exact: true };
     }
     // (expressions: π/6 and the like)
-    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, noAnswer), numberOr(await askNumber(B), NaN, noAnswer), numberOr(await askNumber(St), NaN, noAnswer)];
+    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, Bridge.noAnswer), numberOr(await askNumber(B), NaN, Bridge.noAnswer), numberOr(await askNumber(St), NaN, Bridge.noAnswer)];
     for (const x of [na, nb, ns]) if (typeof x === 'string') return { msg: x }; // ((NG-303) no answer came: nothing is wrong with what is typed)
     if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('t.the-start-the-end-and-the.78ff21', 'The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
     if (ns === 0) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
@@ -8793,7 +8799,7 @@
         const out = [];
         for (const r of p.rows) {
           if (r.v.none) continue;
-          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, noAnswer), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, noAnswer);
+          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, Bridge.noAnswer), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, Bridge.noAnswer);
           // ((NG-300) a row whose value did not come was left out without a word, and the statistics and the graph had the others only)
           for (const v of [x, y]) if (typeof v === 'string') { toast(v, 2600); return null; }
           if (Number.isFinite(x) && Number.isFinite(y)) out.push([x, y]);
@@ -13123,7 +13129,7 @@
       const o = cur(l);
       const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
       if (v === null || !String(v).trim()) return;
-      const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, noAnswer);
+      const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, Bridge.noAnswer);
       if (typeof n === 'string') { toast(n, 2400); return; } // ((NG-303) no answer came: the number may be right)
       if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
       S.stop(true);
@@ -13149,7 +13155,7 @@
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
-      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr(i.value || ''))))).map((n) => numberOr(n, NaN, noAnswer));
+      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr(i.value || ''))))).map((n) => numberOr(n, NaN, Bridge.noAnswer));
       if (typeof n0 === 'string' || typeof n1 === 'string' || typeof ns === 'string') { toast(String([n0, n1, ns].find((n) => typeof n === 'string')), 2400); return; } // (NG-303)
       if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
       if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
@@ -13411,7 +13417,7 @@
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const k = kindOf(r);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -13750,10 +13756,6 @@
   // the exact text of a result, as an expression (the part before ≈ or "="): { kind: 'text', text }, 'novalue' or 'absent' (textOr)
   /** @param {string} expr @returns {Promise<import('../../core/src/answer.ts').Txt>} */
   async function askText(expr) { return QalcCore.answer.textOf(await askEngine(expr, engineOpts.value({ grouping: false }), 3000)); }
-  // what is said when no answer came
-  /** @param {import('../../core/src/answer.ts').Absent} why */
-  const noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません')
-    : why === 'stopped' ? tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました') : tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'));
   // ((2.2.1, GR-23) the formulas of a graph for its tools (area, length, solid, tangent, volume): an indefinite integral as the antiderivative that is drawn, C = 0.
   // Until then the engine's C went on into the answer: the area under integrate(2x, x) was |3C + 7| / 3
   // (vals: what was drawn; a line with no values stays as it is, and is named so in the note)
@@ -15014,7 +15016,7 @@
         if (!isFinite(n)) {
           const t = await Bridge.send('calc', { expr: e, opts: iOpts({ approx: 'approx', precision: 12 }), timeout: 1500 });
           const k = kindOf(t);
-          return fail(k.kind === 'absent' ? noAnswer(k.why) : k.kind === 'value' && k.text.includes('∞') ? infiniteText() : '');
+          return fail(k.kind === 'absent' ? Bridge.noAnswer(k.why) : k.kind === 'value' && k.text.includes('∞') ? infiniteText() : '');
         }
         const side = bestValue(await exactIntegral(e, 3000), n);
         if (side && Math.abs(side.v) > 1e-12) sides.push(side);
@@ -15243,7 +15245,7 @@
     let top, w;
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
-    const n = numberOr(await askNumber(w), NaN, noAnswer);
+    const n = numberOr(await askNumber(w), NaN, Bridge.noAnswer);
     if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
@@ -15555,7 +15557,7 @@
     const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late';
     if (k.kind !== 'value' && k.kind !== 'form') {
       U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
-        : k.kind === 'absent' ? noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
+        : k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
       if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again
       P.area = null; draw();
       return;
@@ -16091,7 +16093,7 @@
       F = QalcCore.lex.putName(own || '', 's', `(abs${s})`);
       if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
-      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, noAnswer) : NaN;
+      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, Bridge.noAnswer) : NaN;
       if (stale()) return;
       if (typeof kv === 'string') return fail(kv); // (NG-303)
       if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
@@ -16648,7 +16650,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      { const n = k ? numberOr(await askNumber(k), NaN, noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
+      { const n = k ? numberOr(await askNumber(k), NaN, Bridge.noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
@@ -16992,7 +16994,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      { const n = k ? numberOr(await askNumber(k), NaN, noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
+      { const n = k ? numberOr(await askNumber(k), NaN, Bridge.noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
@@ -17359,7 +17361,7 @@
   // scale on all axes), with its volume and surface area
   async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
-    const n = numberOr(await askNumber(r), NaN, noAnswer);
+    const n = numberOr(await askNumber(r), NaN, Bridge.noAnswer);
     if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const r2 = (await symText(`(${r})^2`)) || `(${r})^2`;
@@ -18171,7 +18173,7 @@
     const num = async (k) => {
       const t = need(k);
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
-      const v = numberOr(await askNumber(t), NaN, noAnswer);
+      const v = numberOr(await askNumber(t), NaN, Bridge.noAnswer);
       if (typeof v === 'string') return bad('', v); // ((NG-303) no field is marked: none is wrong)
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
@@ -24184,7 +24186,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const txt = t + ')'.repeat(sc.open);
     const val = async (e) => {
       const k = await askEngine(e, engineOpts.value({ approx: 'approx', precision: 12, grouping: false, base: 10 }), 1500);
-      if (k.kind === 'absent') return { n: NaN, unit: '', gone: noAnswer(k.why) }; // ((NG-303) the size may be right)
+      if (k.kind === 'absent') return { n: NaN, unit: '', gone: Bridge.noAnswer(k.why) }; // ((NG-303) the size may be right)
       const m = k.kind === 'value' ? /^([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)\s*(.*)$/.exec(k.last.replace(/[\u202f\u2009]/g, '')) : null;
       return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim(), gone: '' } : null;
     };
@@ -24396,13 +24398,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, noAnswer);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, Bridge.noAnswer);
           if (!G.gen.current(seq)) return;
           if (typeof x === 'string') { amtVal.textContent = x; return; } // (NG-303)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
-        const want = numberOr(await askNumber(ve), NaN, noAnswer);
+        const want = numberOr(await askNumber(ve), NaN, Bridge.noAnswer);
         if (!G.gen.current(seq)) return;
         if (typeof want === 'string') { amtVal.textContent = want; return; } // (NG-303)
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
@@ -24435,7 +24437,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
         if (!G.gen.current(seq)) return;
         const k = kindOf(r);
-        if (k.kind === 'absent') { showWeight('dens', noAnswer(k.why)); return; } // ((NG-303) the density may be right)
+        if (k.kind === 'absent') { showWeight('dens', Bridge.noAnswer(k.why)); return; } // ((NG-303) the density may be right)
         if (k.kind !== 'value' || !k.last.endsWith(' kg')) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
         const kg = Number(numberPart(k.last.slice(0, -3)));
         // (D7: the weight with the digits set for weights; feature/screen-digits: the engine's answer rounded as a string)
@@ -24520,7 +24522,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
           const k = kindOf(r0);
-          if (k.kind === 'absent') { row.val.textContent = noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
+          if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
           if ((k.kind !== 'value' && k.kind !== 'form') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(k.text)) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
           // (the shared digits of its kind: 6 significant digits after "≈" when recommended, % with 1 decimal)
           const r = Object.assign({}, r0, { result: digitsText('shapes', r0.result, null, kind, false, !!r0.approx) });
@@ -24617,7 +24619,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {}, { target, base } = baseOf(sh, v);
         for (const [n, , kind, , dl] of sh.p) {
           const e = geoValue(v[n], kind, G.unit || target), pw = kind === 'a2' ? 2 : 1;
-          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e), NaN, noAnswer);
+          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e), NaN, Bridge.noAnswer);
           if (typeof x === 'string') return x; // ((NG-303) no answer came: why, in words)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -25774,7 +25776,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
         if (!M.gen.current(seq)) return false;
         const k = kindOf(v);
-        if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
+        if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
         const exact = k.first, dec = numberPart(k.last).replace(/-/g, '−');
         // ((2.2.1, GR-22) a value the engine gives by its digits alone (14.5/3): "≈", and the expression itself for the input field, not those digits)
         const about = !k.exact, twice = k.approx || k.text.includes(' ≈ ');
@@ -25792,7 +25794,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, noAnswer) } : null; };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, Bridge.noAnswer) } : null; };
       // ((NG-303) no answer came for one of them: said so, and no box is marked as wrong)
       const gone = (/** @type {({ v: number | string } | null)[]} */ ...l) => { const q = l.find((x) => !!x && typeof x.v === 'string'); if (q) bad(null, String(q.v)); return !!q; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
@@ -26405,7 +26407,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: engineOpts.shown(dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum); // shown-only: the sum on the bar
       const k = kindOf(r), why = selUnitsWhy(list, r), undone = came(r) ? whyNone(r, '') : '';
       const reason = r.lossFail ? 'loss' : k.kind === 'absent' && k.why === 'late' ? 'timeout' : !came(r) ? 'error' : undone ? 'undone' : why ? 'units' : '';
-      const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? (k.kind === 'absent' ? noAnswer(k.why) : localMessage(r.error)) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
+      const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? (k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage(r.error)) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
       const j = { r, sum, unc, why, key, reason, text, state: reason === 'units' ? 'refused' : 'allowed' };
       if (selJudged.key === key) selJudged.state = j.state; // await-ok: only while the judgement asked is that of these lines' versions (key)
       return j;
@@ -26716,7 +26718,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';
     if (!memGen.current(g)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
-    if (!t || err) { toast((none.kind === 'absent' && none.why !== 'later' ? noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
+    if (!t || err) { toast((none.kind === 'absent' && none.why !== 'later' ? Bridge.noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;
     store.persist('qalc.memory', memory);
     showMemory();
@@ -28029,7 +28031,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (const base of ['g', 'mL']) {
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
             const r = await askEngine(`(${t}) to ${base}`, engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), 1500);
-            if (r.kind === 'absent') return { gone: noAnswer(r.why) }; // ((NG-303) not "write it as 500 g")
+            if (r.kind === 'absent') return { gone: Bridge.noAnswer(r.why) }; // ((NG-303) not "write it as 500 g")
             const m = r.kind === 'value' && r.last.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
             // ((2.2.0, D-060【３】) t: the engine's decimal as it gave it, for the expressions)
             if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base, t: m[1] };
@@ -31495,7 +31497,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
             if (!C.gen.current(seq)) return;
             const k = kindOf(r), res = k.kind === 'value' ? k.last : '';
-            if (k.kind === 'absent') { dst.value = ''; msg.textContent = noAnswer(k.why); return; } // (NG-303)
+            if (k.kind === 'absent') { dst.value = ''; msg.textContent = Bridge.noAnswer(k.why); return; } // (NG-303)
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
             leftOut(r); // (UL-14)
@@ -31538,7 +31540,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
         const none = kindOf(r);
-        if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
+        if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? Bridge.noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
         leftOut(r);
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)
@@ -31858,7 +31860,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer: Bridge.noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -32432,7 +32434,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (a quantity without a unit, as a refractive index: its units cancel in the base units, εᵣ = C d / (ε₀ S))
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', units: unit ? 'none' : 'base', complex: 'rect' }), timeout: 6000 });
     const k = kindOf(r);
-    if (k.kind === 'absent') return { msg: noAnswer(k.why) };
+    if (k.kind === 'absent') return { msg: Bridge.noAnswer(k.why) };
     if (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why)) return { msg: localMessage(k.message || '') || tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
     const pr = physParse(r);
     const want = await unitDim(unit), got = r.units ? String(r.units.dim || '') : '';
@@ -32600,7 +32602,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const k = kindOf(r);
-        if (k.kind !== 'value' && k.kind !== 'form') { msg.textContent = (k.kind === 'absent' ? noAnswer(k.why) : k.kind === 'novalue' && localMessage(k.message || '')) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
+        if (k.kind !== 'value' && k.kind !== 'form') { msg.textContent = (k.kind === 'absent' ? Bridge.noAnswer(k.why) : k.kind === 'novalue' && localMessage(k.message || '')) || tr('t.the-engine-could-not-solve.ff7a4d', 'The engine could not solve it for this quantity', 'この量についてエンジンで解けませんでした'); return; }
         outs.hidden = false;
         const shown = k.text.replace(/^[≈=]\s*/, '');
         const main = tapButton({ class: 'geo-row tool-main geo-out-main' }, () => resultSheet({ title: o.find, expr, engine: (r.approx ? '≈ ' : '= ') + shown, value: { ask: expr, near: true } })); // (PF-1)

@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, definitionTyped, definitionOf } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const marked = (s: string, v: string): string => put(s, v, '□');
@@ -44,4 +44,25 @@ test('a definition typed as it is kept: its signature and its expression; none f
   assert.deepEqual(definitionOf('f(p;q) :=  p q '), { sig: 'f(p, q)', expr: 'p q' });
   for (const t of ['5 + 3', 'f(2)', 'f(x) := ans + x', 'f(x) := x ans2']) assert.equal(definitionOf(t), null, t);
   assert.equal(definitionOf('f(x) := trans(x)')?.expr, 'trans(x)');
+});
+// (what is typed, and the names of it that it decides itself; '': none)
+const DECIDED: [string, string][] = [
+  ['max(a, b = 2)', ''], ['diff(2, (3) foo)', ''], ['diff(foo, _aa)', ''], ['diff(foo, °)', ''],
+  ['rate rate where rate = 1.2', 'rate'], ['a₁ + b where a₁ = 1 and b = 2', 'a₁ b'], ['a b where a = 1, b = 2', 'a b'], ['a where \\a = 1', 'a'], ['a = 1', ''], ['a = 1 where b = 2', 'b'],
+  ['a where b + c = 2', ''], ['a where b 2', ''], ['where 2 = 3', ''], ['diff(x₁², x₁)', 'x₁'], ['diff(rate, 2 rate)', ''], ['diff(rate, 2)', ''], ['diff(rate, rate, 1, 3)', 'rate'],
+  ['diff(foo, bar, baz)', 'bar'], ['diff(rate', ''], ['diff(rate, rate', 'rate'], ['diff((rate), (rate))', ''], ['diff(foo, (bar))', ''], ['diff(foo, [bar])', 'bar'],
+  ['diff(foo, \\t)', 't'], ['diff(foo; bar)', 'bar'], ['diff{foo, bar}', ''], ['2diff(foo, bar)', 'bar'], ['xdiff(foo, bar)', 'bar'], ['xy2diff(foo, bar)', 'bar'],
+  ['integrate(2rate, rate)', 'rate'], ['integrate(foo, bar, 1, 2)', 'bar'], ['integrate(foo, bar, 1)', ''], ['integrate(foo, 1, 2, bar)', 'bar'],
+  ['integrate(foo, bar, baz, qux)', 'bar qux'], ['integrate(foo, bar, 1, 2, 3)', 'bar'], ['integrate(foo)', ''], ['∫(foo, bar)', 'bar'], ['sum(foo, bar, 1, 3)', 'bar'],
+  ['sum(foo, bar)', ''], ['sum(foo, bar, 1)', ''], ['sum(foo, 1, 3, bar)', 'bar'], ['limit(foo, bar, 1)', 'bar'], ['limit(foo, bar)', ''], ['limit(foo, 1, bar)', 'bar'],
+  ['limit(foo, bar, 1, 1)', 'bar'], ['solve(foo, bar)', 'bar'], ['solve(foo, [aa, bb])', 'aa bb'], ['multisolve([foo], [aa, bb])', 'aa bb'], ['multisolve([foo], [aa; bb])', 'aa bb'],
+  ['multisolve(foo, [aa, 2])', ''], ['multisolve(foo, 2 [aa])', ''], ['multisolve(foo, [aa] 2)', ''], ['multisolve(foo, [[aa], bb])', 'aa bb'], ['multisolve(foo, {aa, bb})', 'aa bb'],
+  ['multisolve(foo, [aa, bb', 'aa bb'], ['multisolve(foo, [])', ''], ['multisolve(foo, [,aa])', ''], ['max(foo, bar)', ''], ['(foo, bar)', ''], ['[foo, bar]', ''], ['foo', ''],
+  ['foo)', ''], ['foo, bar', ''], ['foo ] diff(aa, bb)', 'bb'], ['diff(foo, e)', ''], ['diff(foo, pi)', ''], ['diff(foo, bar baz)', ''], ['diff(foo, x_1)', 'x_1'],
+  ['diff(foo, (bar, baz))', ''], ['diff(2, max(bar))', ''], ['diff(max(aa), bar)', 'bar'], ['diff(foo, bar) + diff(aa, bb)', 'bar bb'], ['diff(diff(aa, bb), cc)', 'bb cc'],
+  ['solve(foo, bar) where bar = 2', 'bar'], ['diff(foo , bar )', 'bar'], ['diff(foo,"bar")', ''], ['where (rate = 2)', ''], ['a where b = 1 + c = 2', 'b'],
+  ['for(1, kk, 2, 3, 4, 5, ss)', 'kk ss'], ['diff(foo, bar]', 'bar'], ['', ''], ['diff 2(foo, bar)', ''], ['aaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)', 'bar'],
+  ['aaaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)', 'bar'], ['aaaaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)', ''], ['diff(foo, bar)[2]', 'bar']];
+test('VA18 the names that an expression decides itself: where gives them a value, or they are the variable of a call (NG-92, NG-93)', () => {
+  for (const [t, want] of DECIDED) assert.equal(decidedNames(t).join(' '), want, t);
 });
