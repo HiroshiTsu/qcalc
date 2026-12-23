@@ -3,7 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, fromAnswer } from '../src/lex.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -169,4 +169,9 @@ test('the point of an answer in base 11 to 36: before a digit that is a letter, 
   for (const t of ['0.A972', '4.B', 'B.A', '1A.B3']) assert.equal(at(t), true, t);
   for (const t of ['A.1', '1.5', '4.', 'x.A']) assert.equal(at(t), false, t);
   assert.equal(at('B.A', false), false); assert.equal(at('4.B', false), true);
+});
+test('LX (NG-113, NG-117) an answer of the engine as it is typed: its γ, ℑ(, θ(, R_☉ and aC by the names that are read so; a letter in quotes is left', () => {
+  for (const [s, want] of [['−γ', '−euler'], ["−3'γ' + γ", "−3'γ' + euler"], ['ℑ((−1)^(1/5))^2', 'im((−1)^(1/5))^2'], ['√(ℜ(x)² + ℑ(x)²)', '√(re(x)² + im(x)²)'], ['1 + 2 × θ(x)', '1 + 2 × heaviside(x)'], ['δ(x) φ(y)', 'dirac(x) totient(y)'],
+    ['x\u0304(x, 2)', 'mean(x, 2)'], ['x R_☉', 'x solar_radius'], ['ln(1 M_☉) / L_☉', 'ln(1 solar_mass) / solar_luminosity'], ['x / aC', 'x / attocoulomb'], ['x / °', 'x / deg'], ['30°', '30°'], ['x / °C', 'x / °C'], ['γ_e', 'γ_e'], ['aCx', 'aCx'], ["'θ'(x)", "'θ'(x)"], ['θ × 2', 'θ × 2']] as const)
+    assert.equal(fromAnswer(s), want, s);
 });
