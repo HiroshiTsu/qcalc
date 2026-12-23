@@ -179,6 +179,7 @@ const GIAC_APART = Object.freeze([
 const HEX = /[\dA-Fa-f]/, HEX_BEFORE = /(?<![\p{L}\p{N}_.,])0[xX][\dA-Fa-f]*$/u;
 const hexPoint = (s, i) => HEX.test(s.charAt(i + 1)) && HEX_BEFORE.test(s.slice(Math.max(0, i - 400), i));
 const basePoint = (s, i, base) => /[A-Z]/.test(s.charAt(i + 1)) && (base ? /(?<![\p{L}\p{N}_.,])[0-9A-Z]+$/u : /(?<![\p{L}\p{N}_.,])[A-Z]*[0-9][0-9A-Z]*$/u).test(s.slice(Math.max(0, i - 400), i));
+const answerPoint = (s, i) => /[0-9A-Z]/.test(s.charAt(i + 1)) && /(?<![\p{L}\p{N}_.,])[0-9A-Z]+$/u.test(s.slice(Math.max(0, i - 400), i));
 function cellsOf(row) {
  const out = [];
  let depth = 0, a = 0;
@@ -249,7 +250,7 @@ function lineUses(s, kept) {
 const commaPoint = (t, i) => (/[0-9]/.test(t.charAt(i + 1)) && (/[0-9]/.test(t.charAt(i - 1)) || !/[\p{L}\p{N}_)\]]/u.test(t.charAt(i - 1)))) || hexPoint(t, i);
 const pointShown = (t, i) => (/[0-9]/.test(t.charAt(i + 1)) && !commaPoint(t, i) ? '0,' : ',');
 const withZeros = (t) => t.replace(/(?<![0-9])\.(?=[0-9])/g, '0.');
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, matrixRows, giacRefused, replaceAns, usesText, lineUses, commaPoint, pointShown, withZeros });
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, answerPoint, matrixRows, giacRefused, replaceAns, usesText, lineUses, commaPoint, pointShown, withZeros });
 })();
 // ---- core/src/functions.ts
 core.functions = (function () {
