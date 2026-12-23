@@ -38,6 +38,8 @@
 // ((2.2.1, S3) texread.ts and typed.ts, the textbook input read into the tree and written for the field, beside mltex.js until S5: 359,400 → 399,900 bytes. The budget
 // 365,000 → 405,000 for now.
 // ((2.2.1, S4) the letters read from the tree; lettersRead and inCalls of vars.ts taken away: 384,700 bytes measured. The budget 405,000 → 390,000.
+// ((2.2.1, S5, step 2) asks.ts, what the page asks of an expression, by the tree, beside the old way until step 4 takes it away: 388,300 → 394,200 bytes. The budget
+// 390,000 → 400,000 for now; step 4 sets it below 300,000 again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';

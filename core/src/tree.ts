@@ -21,7 +21,7 @@ export type Tree = At & (
   | { readonly k: 'sum'; readonly x: readonly Term[] }
   | { readonly k: 'neg'; readonly x: Tree }
   | { readonly k: 'time'; readonly text: string } // 10:30, 1:30:15.5
-  | { readonly k: 'hole' } // nothing where a value is needed: 5 +, ×3, sin(; and □ (parse, open)
+  | { readonly k: 'hole'; readonly open?: true } // (open: not typed yet, in the textbook input; else a box □) nothing where a value is needed: 5 +, ×3, sin(; and □ (parse, open)
   | { readonly k: 'post'; readonly op: string; readonly x: Tree } // ! !! % ‰ ° ′ ″, and arcmin, arcsec after a °
   | { readonly k: 'rel' | 'bits' | 'range'; readonly op: string; readonly l: Tree; readonly r: Tree } // bits: << >>
   | { readonly k: 'logic'; readonly op: string; readonly x: readonly Tree[] } // and, or, xor, nand, nor, & and |: all of one kind in a row
