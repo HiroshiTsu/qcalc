@@ -58,7 +58,10 @@
 
 npm test 373、check:core・app・types・map、ratchet、check.yml の node の試験 66 本（447 項目、不合格 0）、still-read、reading-cross、read-twice（種 3601）、unit-names、no-number、answer-names、tree-oracle（calc・textbook、種 3601 各 2,500、誤り 0）、engine-read（種 1・2・7。種 2・7 で出た 4 件は、試験の読み手の誤りと 0 to … で、試験を直した。その後に流し直したのは種 7 の --n 800 だけ、違い 0）。
 核の大きさ：454,898 バイト。上限を 453,000 → 456,000 に上げた。
-流していない：画面の試験、全体試験、20 万桁（エンジンへ渡す数の文字は変えていない）。
+画面の試験（b4 を取り込んだ後）：rest221・letternotice221・varorder210・mathlive210。letternotice221 が 1 つ見つけた：2k を 2*1000 と書くようにしたので、「k を 1000 と読みました」の知らせが出なくなっていた（渡した文字から探していた）→ 打った文字から探すように直した（0090-elements-2.js）。
+
+b4（54d05012）を取り込んだ後に流し直した：npm test 380、check.yml の node の試験 447、tree-oracle（種 3702）、read-twice（種 3702）、still-read、reading-cross、engine-read（--n 300、違い 0）、accepted（12,447 式。増えた「1 L to fl oz」だけ）。核は 455,626 バイト。
+流していない：全体試験、20 万桁（エンジンへ渡す数の文字は変えていない）。
 
 ## 残り
 
