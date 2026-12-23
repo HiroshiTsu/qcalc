@@ -283,8 +283,10 @@
       if (same === true) chk = 'verified';
     }
     // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
-    if (!libHas && chk === 'unknown') {
+    // ((2.2.1, NG-419) also beside an answer of the engine that its number was not compared with (Σ to n, first): the engine's stays then
+    if (chk === 'unknown') {
       try { chk = await casCheck(expr, back.expr, gText, opts); } catch (e) { chk = 'unknown'; }
+      if (chk === 'contradicted' && libHas) return { keep: true };
       if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
     }
     // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
