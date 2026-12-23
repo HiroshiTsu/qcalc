@@ -1700,6 +1700,7 @@ function unitSign(c) {
  return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
 }
 const isUnit = (w) => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
+const isMeasure = (w) => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 const FACTORS = /^(?:pi|[xyzπei])/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
 const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
@@ -2594,7 +2595,7 @@ class Reader {
   }
   return { k: 'logic', op, x: [l, r], a: from, b: r.b };
  }
- unit(n) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isUnit(x.v); }
+ unit(n) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isMeasure(x.v); }
  quantity() { const x = this.peek(); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(1); }
  poweredCall(near = false) { const x = this.peek(); if (x && x.k === 'sup')
   return this.op('(', 1) && !(near && this.peek(1).sp); if (!this.op('^'))
@@ -2718,7 +2719,7 @@ class Reader {
    const as = /^ans[1-9]?$/.test(x.v) ? 'ans' : CONST.has(x.v) ? 'const' : own(x.v) ? 'own' : 'word';
    if (x.mine && CALLS.has(x.v) && this.op('(') && (this.peek().many || 0) > 1)
     return this.called(x);
-   if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek().sp) || (!isUnit(x.v) && this.poweredCall(true))))
+   if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek().sp) || (!isMeasure(x.v) && this.poweredCall(true))))
     return this.called(x);
    return { k: 'name', name: x.v, as, ...at };
   }
@@ -2959,6 +2960,15 @@ class Reader {
   }
   return mine([this.expr(24, false, true, false, root)], true);
  }
+ perUnits(b) {
+  while ((this.op('/') || this.op('÷')) && this.unit(1)) {
+   const at = this.peek(-1).a;
+   this.p++;
+   b = product(b, '/', this.expr(24, true), false, at);
+  }
+  return b;
+ }
+ divisor() { const q = this.quantity(), b = this.expr(20); return q ? this.perUnits(b) : b; }
  expr(rbp, tight = false, root = false, signed = false, radical = false) {
   const barred = root && !signed && this.peek() !== undefined && (this.op('|') || this.op('‖'));
   if (++this.deep > DEEP)
@@ -2984,7 +2994,7 @@ class Reader {
     if (rbp >= 20)
      break;
     this.p++;
-    const b = this.expr(20);
+    const b = this.divisor();
     left = over(product(left, x.v, b, false, from), left.spaced || b.spaced, b.lone);
     continue;
    }
@@ -3024,7 +3034,7 @@ class Reader {
       if (rbp >= 20)
        break;
       this.p++;
-      const b = this.expr(20);
+      const b = this.divisor();
       left = over(product(left, 'rem', b, false, from, '%'), left.spaced || b.spaced, b.lone);
       continue;
      }
@@ -3091,20 +3101,17 @@ class Reader {
      if (rbp >= 20)
       break;
      this.p++;
-     left = over(product(left, '//', this.expr(20), false, from), false, false);
+     left = over(product(left, '//', this.divisor(), false, from), false, false);
      continue;
     }
-    if (v === '±' && left.k !== 'num' && left.k !== 'ref') {
+    if (v === '±' && left.k !== 'num' && left.k !== 'ref' && left.k !== 'time') {
      if (rbp >= AFTER || (rbp === UNDER && isUnitName(left)))
       break;
      this.p++;
-     const q = measured(left), per = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
+     const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
      let r = this.expr(AFTER);
-     while (per && (this.op('/') || this.op('÷')) && this.unit(1)) {
-      const at = r.a;
-      this.p++;
-      r = product(r, '/', this.expr(24, true), false, at);
-     }
+     if (per && (whole || (this.peek() && !this.peek().sp)))
+      r = this.perUnits(r);
      const n = this.put(uncertain(q.l, r), q.l.a);
      left = q.before.length ? { k: 'prod', side: false, x: q.before.concat({ op: '×', v: n }), a: from, b: n.b } : n;
      continue;
@@ -3140,11 +3147,8 @@ class Reader {
      this.p++;
      const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left))), was = left.spaced;
      let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
-     while (q && (this.op('/') || this.op('÷')) && this.unit(1)) {
-      const at = this.peek(-1).a;
-      this.p++;
-      b = product(b, '/', this.expr(24, true), false, at);
-     }
+     if (q)
+      b = this.perUnits(b);
      left = over(product(left, v === '×' ? '×' : '/', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
      continue;
     }
@@ -3230,7 +3234,7 @@ const isUnitName = (n) => hasUnit(n);
 function hasUnit(n) {
  if (n.k === 'pow')
   return hasUnit(n.base);
- return n.k === 'name' && n.as === 'word' && isUnit(n.name);
+ return n.k === 'name' && n.as === 'word' && isMeasure(n.name);
 }
 function angle(n) {
  switch (n.k) {
@@ -5745,12 +5749,13 @@ var isBare = core.functions.isBare, isPowered = core.functions.isPowered;
 var LIMITS = core.vars.LIMITS;
 const OPEN = '\uE000';
 const word = (c) => /[\p{L}\p{N}_.]/u.test(c);
+const isPlain = (n) => n.k === 'num' || n.k === 'ref' || n.k === 'time';
 function binds(n) {
  switch (n.k) {
   case 'num': return /[eE][+\-−]/.test(n.text) && !/^0x/i.test(n.text) ? 5 : 9;
   case 'pow': return 8;
   case 'post': return /^!/.test(n.op) ? 8 : 7;
-  case 'range': return n.op === '…' || n.l.k === 'num' || n.l.k === 'ref' ? 7 : 5.5;
+  case 'range': return n.op === '…' || isPlain(n.l) ? 7 : 5.5;
   case 'prod': return n.side ? 6 : 5;
   case 'neg': return 4;
   case 'sum': return 3;
@@ -5795,7 +5800,7 @@ function writer(how) {
      return at(9)(n.l) + '…' + at(9)(n.r);
     {
      const per = (x) => x.k === 'prod' && !x.side && x.x.slice(1).every((q) => q.op === '/' && isUnitName(q.v)) && binds(x.x[0].v) >= (x.x[0].v.k === 'neg' ? 4 : 6);
-     const tight = n.l.k === 'num' || n.l.k === 'ref', l = per(n.l) ? write(n.l) : at(6)(n.l), r = !tight && per(n.l) && per(n.r) ? write(n.r) : at(tight ? 9 : 6)(n.r);
+     const tight = isPlain(n.l), l = per(n.l) ? write(n.l) : at(6)(n.l), r = !tight && per(n.l) && per(n.r) ? write(n.r) : at(tight ? 9 : 6)(n.r);
      const end = n.l.k === 'prod' ? n.l.x[n.l.x.length - 1].v : n.l;
      return (!tight && /\d$/.test(l) && !(end.k === 'pow' && isUnitName(end.base)) ? '(' + l + ')' : l) + ' ± ' + r + n.op.slice(1);
     }
@@ -6137,7 +6142,14 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   const f = base ? mk({ k: 'call', name: n, args, bare: false, base }) : call(n, sub ? args.concat(sub) : args, inverse);
   return sup && !inverse ? mk({ k: 'pow', base: f, exp: sup }) : f;
  }
- const body = () => side(false, false) || fail('a big operator without its expression');
+ const body = () => {
+  let e = side(false, false) || fail('a big operator without its expression');
+  for (spaces(); ch('/') || cs('bmod'); spaces()) {
+   const op = T[p++].v === '/' ? '/' : 'mod', of = quantity();
+   e = prod(false, [...(e.k === 'prod' && !e.side ? e.x : [{ op: '', v: e }]), { op, v: of ? perUnits(side(false, false)) : side(true, false) || none() }]);
+  }
+  return e;
+ };
  const variable = () => { const e = one(); return e.k === 'name' ? e : fail('the variable'); };
  function limits() {
   let sub = null, sup = null;
@@ -6535,6 +6547,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    x.push(factor());
    if (spaces() && toSpace)
     break;
+   if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit())
+    break;
   }
   if (!x.length)
    return minus ? mk({ k: 'neg', x: none() }) : null;
@@ -6542,7 +6556,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   let e = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
   while (!after && pm() && !(toSpace && isUnitName(e))) {
    p++;
-   e = mk(uncertain(e, side(false, arg, true) || none()));
+   const per = quantity(), r = side(false, arg, true) || none();
+   e = mk(uncertain(e, per ? perUnits(r) : r));
   }
   return minus ? mk({ k: 'neg', x: e }) : e;
  }
@@ -6554,6 +6569,11 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   }
   return side(toSpace, false) || (posts() ? factor(none()) : none());
  }
+ function unit() {
+  const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v)) && isUnitName(one());
+  p = was;
+  return yes;
+ }
  function quantity() {
   const was = p;
   spaces();
@@ -6561,7 +6581,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   if (yes) {
    p++;
    spaces();
-   yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v)) && isUnitName(one());
+   yes = unit();
   }
   p = was;
   return yes;
@@ -6589,8 +6609,9 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    if (!t)
     return l;
    if (pm()) {
-    const q = measured(l), per = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
+    const q = measured(l);
     p++;
+    const per = quantity();
     let r = side(false, false, true) || none();
     if (per)
      r = perUnits(r);
@@ -6626,7 +6647,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    }
    else
     return l;
-   const by = (op === '÷' || op === '/') && isQuantity(l) && quantity(), r = by ? perUnits(side(false, false)) : product(op === '÷' || op === '/');
+   const by = op === 'mod' || op === 'rem' || op === '%' ? quantity() : (op === '÷' || op === '/') && isQuantity(l) && quantity(), r = by ? perUnits(side(false, false)) : product(op === '÷' || op === '/');
    const f = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
    row = row ? row.concat(f) : [{ op: '', v: l }, f];
    l = prod(false, row);

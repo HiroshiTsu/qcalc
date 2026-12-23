@@ -145,7 +145,12 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     return sup && !inverse ? mk({ k: 'pow' as const, base: f, exp: sup }) : f;
   }
   // the expression after ∑, ∏, lim, d/dx: the factors after it
-  const body = (): Tree => side(false, false) || fail('a big operator without its expression');
+  // (all up to the next sign, × or ÷; a quotient written on one line and a remainder are in it: Σ 1/k, Σ k mod 2, NG-523)
+  const body = (): Tree => {
+    let e = side(false, false) || fail('a big operator without its expression');
+    for (spaces(); ch('/') || cs('bmod'); spaces()) { const op = T[p++].v === '/' ? '/' : 'mod', of = quantity(); e = prod(false, [...(e.k === 'prod' && !e.side ? e.x : [{ op: '', v: e }]), { op, v: of ? perUnits(side(false, false) as Tree) : side(true, false) || none() }]); }
+    return e;
+  };
   const variable = (): Tree => { const e = one(); return e.k === 'name' ? e : fail('the variable'); };
   // the values below and above ∫, ∑, ∏, lim
   function limits(): { sub: Tree | null; sup: Tree | null } {
@@ -388,12 +393,12 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     let minus = '';
     spaces();
     if (ch('-') || ch('−')) { p++; minus = '−'; spaces(); }
-    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { x.push(factor()); if (spaces() && toSpace) break; }
+    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { x.push(factor()); if (spaces() && toSpace) break; if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit()) break; } // (5 m/s sin x: the 5 m/s times it, NG-522)
     if (!x.length) return minus ? mk({ k: 'neg' as const, x: none() }) : null;
     const y = parted(x);
     let e: Tree = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
     // (9 m ± 1 cm; after the unit in 2 m/s ± 0.1 m/s it is of all of it: products())
-    while (!after && pm() && !(toSpace && isUnitName(e))) { p++; e = mk(uncertain(e, side(false, arg, true) || none())); }
+    while (!after && pm() && !(toSpace && isUnitName(e))) { p++; const per = quantity(), r = side(false, arg, true) || none(); e = mk(uncertain(e, per ? perUnits(r) : r)); }
     return minus ? mk({ k: 'neg' as const, x: e }) : e;
   }
   function product(toSpace: boolean): Tree {
@@ -401,12 +406,18 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (ch('+') || ch('-') || ch('−')) { const plus = T[p++].v === '+', e = product(toSpace); return plus ? Object.assign({}, e, { plus: true as const }) : mk({ k: 'neg' as const, x: e }); }
     return side(toSpace, false) || (posts() ? factor(none()) : none());
   }
+  // is there a unit at p?
+  function unit(): boolean {
+    const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v)) && isUnitName(one());
+    p = was;
+    return yes;
+  }
   // a number and a unit after it, at p
   function quantity(): boolean {
     const was = p;
     spaces();
     let yes = !!T[p] && T[p].t === 'num';
-    if (yes) { p++; spaces(); yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v)) && isUnitName(one()); }
+    if (yes) { p++; spaces(); yes = unit(); }
     p = was;
     return yes;
   }
@@ -429,10 +440,11 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       const t = T[p];
       if (!t) return l;
       if (pm()) {
-        const q = measured(l), per = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
+        const q = measured(l);
         p++;
+        const per = quantity();
         let r = side(false, false, true) || none();
-        if (per) r = perUnits(r);
+        if (per) r = perUnits(r); // (5 (m/s) ± 1 m/s too)
         const n = mk(uncertain(q.l, r));
         row = q.before.length ? q.before.concat({ op: '×', v: n }) : null;
         l = row ? prod(false, row) : n;
@@ -444,7 +456,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       // (3 ÷ 2 x: a factor after the space, on all before it)
       else if (starts()) { const r = side(false, false) as Tree; l = prod(true, [{ op: '', v: l }, { op: '×', v: r }]); row = null; continue; } else return l;
       // (9 m ÷ 2 s and 50 m ÷ 10 m/s: a quantity by a quantity, as in the field, NG-514)
-      const by = (op === '÷' || op === '/') && isQuantity(l) && quantity(), r = by ? perUnits(side(false, false) as Tree) : product(op === '÷' || op === '/');
+      const by = op === 'mod' || op === 'rem' || op === '%' ? quantity() : (op === '÷' || op === '/') && isQuantity(l) && quantity(), r = by ? perUnits(side(false, false) as Tree) : product(op === '÷' || op === '/');
       const f: Factor = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
       row = row ? row.concat(f) : [{ op: '', v: l }, f];
       l = prod(false, row);
