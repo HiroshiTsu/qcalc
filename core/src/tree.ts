@@ -1202,7 +1202,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
           left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
-          if (v === '×' && b.k === 'range') left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
+          if (v === '×' && beginsMeasured(b)) left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
           continue;
         }
         if (v === '^') {
@@ -1259,7 +1259,7 @@ const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after t
 const AFTER = 24.5; // (the level of what stands after ±: all that is side by side; a second ± is of the two)
 const PARTS_OF: ReadonlySet<string> = new Set(['%', '‰', '‱']);
 /** A number, or one with its ±: 5, #1, 5 ± 0.1, 5 ± 1%. What stands after the next ± is of the number, and a unit after that of all of it. */
-export const isMeasuredNumber = (n: Tree): boolean => n.k === 'num' || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
+export const isMeasuredNumber = (n: Tree): boolean => n.k === 'num' || isTens(n) || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
 /** l ± r: with r in %, ‰ or ‱ so much of l (op '±%', '±‰', '±‱'). */
 export function uncertain(l: Tree, r: Tree): { k: 'range'; op: string; l: Tree; r: Tree } {
   return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
@@ -1273,11 +1273,15 @@ export function oneNumber(x: readonly Factor[], a: number): Tree {
 /** 1.5, −1.5. */
 export const isNumber = (n: Tree): boolean => n.k === 'num' || (n.k === 'neg' && n.x.k === 'num');
 // l times n where n begins with a power of 10 (10^3, 10^3 m/s, 10^3 ± 5), l with that power; null: it does not
+const isTens = (n: Tree): boolean => n.k === 'pow' && n.base.k === 'num' && n.base.text === '10';
+/** Does what stands after × begin with a number and its ±: 10^3 ± 5, (10^3 ± 5) m of 1.5×10^3 ± 5 m (NG-820)? The number before × is part of it then: oneNumber. */
+export const beginsMeasured = (n: Tree): boolean => (n.k === 'prod' ? n.side && beginsMeasured(n.x[0].v) : n.k === 'range' && n.op !== '…');
 function tenTimes(l: Tree, n: Tree): Tree | null {
   if (n.k === 'range') { const q = n.op === '…' ? null : tenTimes(l, n.l); return q && { ...n, l: q, a: l.a }; }
   const u = n.k === 'prod' ? n.x[0].v : n;
+  if (n.k === 'prod' && beginsMeasured(n)) { const q = tenTimes(l, u); return q && { ...n, x: [{ op: '', v: q }, ...n.x.slice(1)], a: l.a }; }
   if (n.k === 'prod' && !n.side) { const q = tenTimes(l, u); return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null; }
-  return u.k === 'pow' && u.base.k === 'num' && u.base.text === '10' ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
+  return isTens(u) ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
 /** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, with what stands before it. */
 export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree } {

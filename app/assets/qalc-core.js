@@ -3392,7 +3392,7 @@ class Reader {
      if (q)
       b = this.perUnits(b);
      left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
-     if (v === '×' && b.k === 'range')
+     if (v === '×' && beginsMeasured(b))
       left = oneNumber(left.x, from);
      continue;
     }
@@ -3478,7 +3478,7 @@ const timesNumber = (n) => { if (n.k !== 'prod' || n.side || n.spaced)
 const UNDER = 20.5;
 const AFTER = 24.5;
 const PARTS_OF = new Set(['%', '‰', '‱']);
-const isMeasuredNumber = (n) => n.k === 'num' || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
+const isMeasuredNumber = (n) => n.k === 'num' || isTens(n) || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
 function uncertain(l, r) {
  return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
 }
@@ -3488,17 +3488,23 @@ function oneNumber(x, a) {
  return y.length === 1 ? y[0].v : { k: 'prod', side: false, x: y, a, b: f.v.b };
 }
 const isNumber = (n) => n.k === 'num' || (n.k === 'neg' && n.x.k === 'num');
+const isTens = (n) => n.k === 'pow' && n.base.k === 'num' && n.base.text === '10';
+const beginsMeasured = (n) => (n.k === 'prod' ? n.side && beginsMeasured(n.x[0].v) : n.k === 'range' && n.op !== '…');
 function tenTimes(l, n) {
  if (n.k === 'range') {
   const q = n.op === '…' ? null : tenTimes(l, n.l);
   return q && { ...n, l: q, a: l.a };
  }
  const u = n.k === 'prod' ? n.x[0].v : n;
+ if (n.k === 'prod' && beginsMeasured(n)) {
+  const q = tenTimes(l, u);
+  return q && { ...n, x: [{ op: '', v: q }, ...n.x.slice(1)], a: l.a };
+ }
  if (n.k === 'prod' && !n.side) {
   const q = tenTimes(l, u);
   return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null;
  }
- return u.k === 'pow' && u.base.k === 'num' && u.base.text === '10' ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
+ return isTens(u) ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
 function measured(n) {
  if (n.k !== 'prod' || n.side)
@@ -3734,7 +3740,7 @@ function takesAnswer(t) {
   look(n);
  return found;
 }
-return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, single, setOf, own, parse, logical, nameAs, takesAnswer });
+return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, beginsMeasured, measured, isUnitName, angles, mapped, single, setOf, own, parse, logical, nameAs, takesAnswer });
 })();
 // ---- core/src/write.ts
 core.write = (function () {
@@ -6481,7 +6487,7 @@ return Object.freeze({ typedText });
 core.texread = (function () {
 var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var GREEK_FN = core.symbols.GREEK_FN;
-var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, isMeasuredNumber = core.tree.isMeasuredNumber, setOf = core.tree.setOf, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, logical = core.tree.logical;
+var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, isMeasuredNumber = core.tree.isMeasuredNumber, setOf = core.tree.setOf, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, beginsMeasured = core.tree.beginsMeasured, logical = core.tree.logical;
 var typedText = core.typed.typedText;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -7382,7 +7388,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
    const f = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
    row = row ? row.concat(f) : [{ op: '', v: l }, f];
    l = prod(false, row);
-   if (op === '×' && r.k === 'range') {
+   if (op === '×' && beginsMeasured(r)) {
     l = oneNumber(row, 0);
     row = l.k === 'prod' && !l.side ? l.x.slice() : null;
    }
