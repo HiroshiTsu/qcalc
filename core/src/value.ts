@@ -2,6 +2,7 @@
 // decimals are approximate and how far they are right, with how many digits and from what it was worked out. #n, ans, M+, RPN, a line edited or worked out
 // again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
+import { lastForm, lastPlain } from './answer.ts';
 import { ansIn, fromAnswer } from './lex.ts';
 import { bare, ends, longIn, nearIn, padSure } from './width.ts';
 
@@ -48,7 +49,7 @@ export function legacyInsertText(h: Row): string | null {
   } else {
     t = firstPart(t);
     // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
-    if (namesAns(t)) { const parts = String(h.result).split(/ [\u2248=] /); t = parts.length > 1 ? parts[parts.length - 1] : ''; }
+    if (namesAns(t)) { const l = lastForm(String(h.result)); t = l !== String(h.result) ? l : ''; }
     if (!t || namesAns(t)) return null;
   }
   return wrapValue(fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
@@ -141,7 +142,7 @@ const digitsOf = (h: Row): number => Number(h.prec) || 0; // num-ok: count
 /** The decimal shown of an answer (base 10, not cut), or ''. */
 export function shownDecimal(h: Row): string {
   if (h.cut || (h.base !== undefined && String(h.base) !== '10')) return '';
-  const t = (String(h.result || '').split(/ [=≈] /).pop() || '').replace(/[\s\u202f\u2009]/g, '');
+  const t = lastPlain(String(h.result || ''));
   return APPROX_DEC.test(t) ? t : '';
 }
 // the approximate decimals of an input: its one decimal; the list kept with it; else the long ones (kept before 2.2.1, or read from a file)

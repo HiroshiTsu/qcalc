@@ -1625,16 +1625,6 @@ function answerForm(t) {
  return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu, '$1($2)').replace(APART, '$1(cos($2) + i × sin($2))')
   .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu, '').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g, '');
 }
-const DEC = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
-const SHOWN = new RegExp('cos\\((' + DEC.replace('[\\d.]*', '*\\.\\d+') + ' ?(?:rad|gra|°))\\) \\+ i × sin\\(\\1\\)', 'u'), INTERVAL = new RegExp('interval\\((' + DEC + '), ' + DEC + '\\)', 'gu');
-const trimmed = (t) => { let k = t.length; while (t[k - 1] === '0')
- k--; return t.slice(0, t[k - 1] === '.' ? k - 1 : k); };
-function fullInput(input, value) {
- if (!SHOWN.test(input) || !value.includes('sin(interval('))
-  return input;
- return value.replace(INTERVAL, '$1').replace(/(?<!\d)\d+\.\d+/g, trimmed).replace(/(?<![\d.])1\*(?=[ik]\*)/g, '')
-  .replace(/\bdeg\b/g, '°').replace(/i\*(sin\([^()]*\))\+(cos\([^()]*\))/g, '$2 + i*$1').replace(/\*(?=\(cos\()/g, '').replace(/\*/g, ' × ').replace(/(?<!E)-/g, '−');
-}
 const refusedExact = (r) => /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
  || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
 const withConstant = (t, base = 10) => /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t));
@@ -1784,7 +1774,7 @@ const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
 const noted = (r, what) => ((Array.isArray(r) ? r : r && r.messages) || []).some((m) => isNote(m, what));
 function truthOf(r) { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 function leftOut(m) { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
@@ -6303,6 +6293,7 @@ return Object.freeze({ ends, bare, bareIn, padSure, nearIn, longIn });
 })();
 // ---- core/src/value.ts
 core.value = (function () {
+var lastForm = core.answer.lastForm, lastPlain = core.answer.lastPlain;
 var ansIn = core.lex.ansIn, fromAnswer = core.lex.fromAnswer;
 var bare = core.width.bare, ends = core.width.ends, longIn = core.width.longIn, nearIn = core.width.nearIn, padSure = core.width.padSure;
 const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
@@ -6348,8 +6339,8 @@ function legacyInsertText(h) {
  else {
   t = firstPart(t);
   if (namesAns(t)) {
-   const parts = String(h.result).split(/ [\u2248=] /);
-   t = parts.length > 1 ? parts[parts.length - 1] : '';
+   const l = lastForm(String(h.result));
+   t = l !== String(h.result) ? l : '';
   }
   if (!t || namesAns(t))
    return null;
@@ -6429,7 +6420,7 @@ const digitsOf = (h) => Number(h.prec) || 0;
 function shownDecimal(h) {
  if (h.cut || (h.base !== undefined && String(h.base) !== '10'))
   return '';
- const t = (String(h.result || '').split(/ [=≈] /).pop() || '').replace(/[\s\u202f\u2009]/g, '');
+ const t = lastPlain(String(h.result || ''));
  return APPROX_DEC.test(t) ? t : '';
 }
 function partsOf(h) {
