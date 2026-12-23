@@ -5684,7 +5684,7 @@
     const f = QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
     if (f.input.length > MAX_INPUT) h.big = true;
-    else Object.assign(h, f);
+    else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)
     rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
   }
   // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
@@ -7764,7 +7764,7 @@
       // line read from a history file (the expressions of a file are not worked out on their own: its digits shown with their ±, nothing
       // made up), nor one of before 2.0.0. Until then such a line was worked out again from its expression (an integral of the file, with
       // the variables of now), its digits taken as those shown. (A long line, h.big, is one of this phone: a file does not make one)
-      const k = QalcCore.value.ofRow(h), d = k && !k.exact && approxDecimal(k.text, true) ? k.near[0] : ''; // (one approximate decimal)
+      const k = QalcCore.value.ofRow(h), d = k && !k.exact && approxDecimal(k.text, true) ? QalcCore.value.decOf(k.near[0]) : ''; // (one approximate decimal)
       if (!d || !h.prec || hpGet(h, prec) !== null || Number(h.prec) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();

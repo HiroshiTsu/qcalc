@@ -1425,6 +1425,6 @@
     const f = QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
     if (f.input.length > MAX_INPUT) h.big = true;
-    else Object.assign(h, f);
+    else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)
     rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
   }

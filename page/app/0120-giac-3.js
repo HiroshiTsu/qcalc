@@ -618,7 +618,7 @@
       // line read from a history file (the expressions of a file are not worked out on their own: its digits shown with their ±, nothing
       // made up), nor one of before 2.0.0. Until then such a line was worked out again from its expression (an integral of the file, with
       // the variables of now), its digits taken as those shown. (A long line, h.big, is one of this phone: a file does not make one)
-      const k = QalcCore.value.ofRow(h), d = k && !k.exact && approxDecimal(k.text, true) ? k.near[0] : ''; // (one approximate decimal)
+      const k = QalcCore.value.ofRow(h), d = k && !k.exact && approxDecimal(k.text, true) ? QalcCore.value.decOf(k.near[0]) : ''; // (one approximate decimal)
       if (!d || !h.prec || hpGet(h, prec) !== null || Number(h.prec) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();

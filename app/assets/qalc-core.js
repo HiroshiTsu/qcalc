@@ -6208,6 +6208,24 @@ function bare(dec) {
   k--;
  return dec.slice(0, k - 1 === at ? at : k) + dec.slice(e);
 }
+function spanOf(dec, known, prec) {
+ const p = parse(dec), a = parse(known[0]), b = parse(known[1]);
+ if (!p || !a || !b || p.d === 0n || prec > 20000 || abs(p.d).toString().length >= prec)
+  return '';
+ const least = Math.min(a.x, b.x, p.x - 1) - 1;
+ if (p.x - least > 1e5 || a.x - least > 1e5 || b.x - least > 1e5)
+  return '';
+ const lo = up(a, least), hi = up(b, least), sum = lo + hi, drop = Math.max(0, abs(sum).toString().length - prec - 3), q = 10n ** BigInt(drop);
+ const n = (abs(sum) / 2n + q / 2n) / q, mid = (sum < 0n ? -n : n) * q;
+ let far = abs(hi - mid) > abs(mid - lo) ? abs(hi - mid) : abs(mid - lo), x = least;
+ if (abs(mid) === 0n || far * 4n > 5n * 10n ** BigInt(p.x - 1 - least))
+  return '';
+ for (; far > 999n || (far !== 0n && far % 10n === 0n); x++)
+  far = (far + 9n) / 10n;
+ const s = n.toString(), at = least + drop + s.length;
+ const E = /E/.test(dec) || at > 0 && s.length < at || at < -6, m = E ? s.slice(0, 1) + '.' + (s.slice(1) || '0') + 'E' + (at - 1) : at > 0 ? s.slice(0, at) + (s.length > at ? '.' + s.slice(at) : '') : '0.' + '0'.repeat(-at) + s;
+ return (sum < 0n ? '−' : '') + bare(m) + '±' + far + 'E' + x;
+}
 const bareIn = (t) => (/\d0(?!\d)/.test(t) ? t.replace(/(?<![\d.])\d+\.\d+/g, bare) : t);
 function padSure(dec, known, prec) {
  const p = parse(dec);
@@ -6289,13 +6307,13 @@ function longIn(input, typed, prec) {
  const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
  return [...new Set(input.match(TOKEN) || [])].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
 }
-return Object.freeze({ ends, bare, bareIn, padSure, nearIn, longIn });
+return Object.freeze({ ends, bare, spanOf, bareIn, padSure, nearIn, longIn });
 })();
 // ---- core/src/value.ts
 core.value = (function () {
 var lastForm = core.answer.lastForm, lastPlain = core.answer.lastPlain;
 var ansIn = core.lex.ansIn, fromAnswer = core.lex.fromAnswer;
-var bare = core.width.bare, ends = core.width.ends, longIn = core.width.longIn, nearIn = core.width.nearIn, padSure = core.width.padSure;
+var bare = core.width.bare, ends = core.width.ends, longIn = core.width.longIn, nearIn = core.width.nearIn, padSure = core.width.padSure, spanOf = core.width.spanOf;
 const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
 const namesAns = (t) => ansIn(String(t == null ? '' : t)).length > 0;
 function firstPart(result) {
@@ -6369,14 +6387,19 @@ function halfUlp(dec) {
   return '0';
  return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
 }
+const NEAR = /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)(?:~([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?±\d+(?:\.\d+)?(?:E[−+-]?\d+)?))?$/;
+const isNear = (t) => typeof t === 'string' && NEAR.test(t);
+const decOf = (near) => (NEAR.exec(String(near || '')) || [])[1] || '';
+const spanIn = (near) => (NEAR.exec(String(near || '')) || [])[2] || '';
 function applyUnc(expr, unc) {
  let e = String(expr);
  if (!Array.isArray(unc) || !unc.length)
   return e;
- for (const w of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
+ for (const one of new Set(unc.filter(isNear))) {
+  const w = decOf(one).replace(/^[−-]/, ''), span = spanIn(one).replace(/^[−-]/, '');
   const d = bare(w);
   const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
-  e = e.replace(re, () => '(' + d + '±' + halfUlp(w) + ')');
+  e = e.replace(re, () => '(' + (span || d + '±' + halfUlp(w)) + ')');
  }
  return e;
 }
@@ -6427,11 +6450,13 @@ function partsOf(h) {
  if (!h.approx || h.shownRound)
   return [];
  const one = wideDec(h) || (h.input ? '' : approxDecimal(insertText(h), true));
- if (one)
-  return [one];
+ if (one) {
+  const told = Array.isArray(h.near) && h.near.length === 1 ? h.near[0] : '';
+  return [isNear(told) && decOf(told) === one ? told : one];
+ }
  if (typeof h.input !== 'string')
   return [];
- return Array.isArray(h.near) ? h.near.filter((x) => typeof x === 'string' && APPROX_DEC.test(x)) : longIn(h.input, String(h.expr || ''), digitsOf(h) || 15);
+ return Array.isArray(h.near) ? h.near.filter(isNear) : longIn(h.input, String(h.expr || ''), digitsOf(h) || 15);
 }
 function ofRow(h) {
  const text = insertText(h), long = text === null && h.big ? shownDecimal(h) : '';
@@ -6445,8 +6470,8 @@ function answered(input, value, h, used = []) {
   return { input };
  const prec = digitsOf(h) || 15, d = approxDecimal(input, true);
  if (d) {
-  const at = ends(value);
-  return { input: at ? padSure(d, at, prec) : input };
+  const at = ends(value), dec = at ? padSure(d, at, prec) : '', span = at ? spanOf(dec, at, prec) : '';
+  return span ? { input: dec, near: [dec + '~' + span] } : { input: dec || input };
  }
  const near = used.flatMap((p) => (ofRow(p) || { near: [] }).near).concat(nearIn(input, value, prec));
  return near.length || longIn(input, String(h.expr || ''), prec).length ? { input, near } : { input };
@@ -6459,10 +6484,14 @@ const asksFar = (input, h) => { const d = approxDecimal(input, h.approx); return
 function forEngine(k, prec, again = '') {
  if (k.exact)
   return { text: k.text, plain: k.text, p: k.digits, low: false };
- const own = k.near[0] || '';
+ const own = decOf(k.near[0]), span = again ? '' : spanIn(k.near[0]);
  if (!APPROX_DEC.test(k.text))
   return { text: applyUnc(k.text, k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
  const p = k.digits || sigDigits(own);
+ if (span) {
+  const [mid, far] = span.split('±');
+  return { text: mid + '±' + far, plain: mid, p, low: p < prec };
+ }
  let use = again || own, u = halfUlp(use);
  if (sigDigits(use) > prec + 10) {
   const r = roundSig(use, prec + 10);
@@ -6471,12 +6500,12 @@ function forEngine(k, prec, again = '') {
  }
  return { text: bare(use) + '±' + u, plain: bare(use), p, low: !again && p < prec };
 }
-const toItem = (k) => (!k.exact && APPROX_DEC.test(k.text) ? { x: k.near[0] || k.text } : k.exact ? { x: k.text } : { x: k.text, w: k.near });
+const toItem = (k) => (!k.exact && APPROX_DEC.test(k.text) ? { x: decOf(k.near[0]) || k.text, ...(spanIn(k.near[0]) ? { w: k.near } : {}) } : k.exact ? { x: k.text } : { x: k.text, w: k.near });
 function ofItem(x, approx, w, digits) {
- const d = approxDecimal(x, approx), near = d ? [d] : approx && Array.isArray(w) ? w.filter((t) => typeof t === 'string' && APPROX_DEC.test(t)) : approx ? longIn(x, '', digits || 15) : [];
+ const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) : [], near = d ? [told.length === 1 && decOf(told[0]) === d ? told[0] : d] : approx && Array.isArray(w) ? told : approx ? longIn(x, '', digits || 15) : [];
  return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
 }
-return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, shownDecimal, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem });
+return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, shownDecimal, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem });
 })();
 // ---- core/src/words.ts
 core.words = (function () {

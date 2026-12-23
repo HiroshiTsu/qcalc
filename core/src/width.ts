@@ -31,6 +31,26 @@ export function bare(dec: string): string {
   return dec.slice(0, k - 1 === at ? at : k) + dec.slice(e);
 }
 
+/**
+ * How far the value (between lo and hi) is known, where that is more than the digits of dec say: its middle with 3 digits more than prec and its half width,
+ * "34.26896792032150±5.5E−14" of 34.26896792032; '' where dec with half a unit of its last digit says as much (no more than 4 times as wide), or has all of prec.
+ * An answer is shown with the digits that are sure whatever the next one is, so its text alone was up to 10 times and more as wide as the value (NG-603).
+ */
+export function spanOf(dec: string, known: readonly [string, string], prec: number): string {
+  const p = parse(dec), a = parse(known[0]), b = parse(known[1]);
+  if (!p || !a || !b || p.d === 0n || prec > 20000 || abs(p.d).toString().length >= prec) return '';
+  const least = Math.min(a.x, b.x, p.x - 1) - 1;
+  if (p.x - least > 1e5 || a.x - least > 1e5 || b.x - least > 1e5) return '';
+  const lo = up(a, least), hi = up(b, least), sum = lo + hi, drop = Math.max(0, abs(sum).toString().length - prec - 3), q = 10n ** BigInt(drop);
+  const n = (abs(sum) / 2n + q / 2n) / q, mid = (sum < 0n ? -n : n) * q; // (rounded, in units of 10^least)
+  let far = abs(hi - mid) > abs(mid - lo) ? abs(hi - mid) : abs(mid - lo), x = least;
+  if (abs(mid) === 0n || far * 4n > 5n * 10n ** BigInt(p.x - 1 - least)) return '';
+  for (; far > 999n || (far !== 0n && far % 10n === 0n); x++) far = (far + 9n) / 10n; // (3 digits, upwards)
+  const s = n.toString(), at = least + drop + s.length; // (0.s × 10^at)
+  const E = /E/.test(dec) || at > 0 && s.length < at || at < -6, m = E ? s.slice(0, 1) + '.' + (s.slice(1) || '0') + 'E' + (at - 1) : at > 0 ? s.slice(0, at) + (s.length > at ? '.' + s.slice(at) : '') : '0.' + '0'.repeat(-at) + s;
+  return (sum < 0n ? '−' : '') + bare(m) + '±' + far + 'E' + x;
+}
+
 /** A text with its decimals without the zeros at their end. */
 export const bareIn = (t: string): string => (/\d0(?!\d)/.test(t) ? t.replace(/(?<![\d.])\d+\.\d+/g, bare) : t);
 

@@ -2,7 +2,7 @@
 // 2.2.0 and 2.2.1, moved: the texts are the same, only the types were added.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal } from '../src/value.ts';
+import { firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal, decOf } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -93,4 +93,14 @@ test('VA11 on the stack of RPN', () => {
 test('VA12 the decimal shown', () => {
   assert.equal(shownDecimal({ result: '√(2) ≈ 1.414\u202f213' }), '1.414213'); assert.equal(shownDecimal({ result: '1.5', base: '10' }), '1.5');
   for (const h of [{ result: '1.5', cut: true }, { result: '1.5', base: 16 }, { result: '1.5 m' }, {}]) assert.equal(shownDecimal(h), '');
+});
+test('VA13 a value known further than its digits say (NG-603)', () => {
+  const row = { expr: '#2 + 2', result: '34.26896792032', approx: true, prec: 15, base: 10 }, f = answered('34.26896792032', 'interval(34.26896792032145, 34.26896792032155)', row), h = { ...row, ...f }, k = ofRow(h);
+  assert.deepEqual(f, { input: '34.26896792032', near: ['34.26896792032~34.2689679203215±5E-14'] }); assert.ok(k); assert.equal(decOf(k.near[0]), '34.26896792032');
+  assert.deepEqual(forEngine(k, 15), { text: '34.2689679203215±5E-14', plain: '34.2689679203215', p: 15, low: false }); assert.equal(forEngine(k, 40).low, true);
+  assert.equal(forEngine(k, 40, '34.268967920321530821').text, '34.268967920321530821±5E-19'); assert.equal(insertText(h), '34.26896792032');
+  const it = toItem(k); assert.deepEqual(it, { x: '34.26896792032', w: f.near }); assert.deepEqual(ofItem(it.x, true, it.w, 15).near, f.near);
+  assert.equal(applyUnc('34.26896792032 × 2', f.near), '(34.2689679203215±5E-14) × 2'); assert.equal(applyUnc('-34.5 × 2', ['−34.5~−34.51±1E-3']), '-(34.51±1E-3) × 2');
+  // the entry of another answer, or no entry at all: the decimal of the line
+  assert.equal(forEngine(ofRow({ ...h, input: '35.26896792032' })!, 15).text, '35.26896792032±5E-12'); assert.equal(forEngine(ofRow({ ...h, near: ['34.26896792032~x'] })!, 15).text, '34.26896792032±5E-12');
 });

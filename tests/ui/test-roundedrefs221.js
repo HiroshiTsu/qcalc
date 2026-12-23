@@ -14,6 +14,7 @@
 //   RR12 (control) an exact value with a unit stays exact: 1.7 m × √2 × 2, 1.23456789012 m × 3
 //   RR14 (NG-118) Σ log₂ 3 × (3 rem 3) for n = 3 to 3 is 0, also with "Expand" ("the answer lost its digits" until then); ∫₀¹ x⁹⁰ ln(1 + x) dx, which the
 //        engine gives as 0 too, is still worked out again
+//   RR15 (NG-603) #n × 1 again and again loses no digit (34.26896792032 → 34.2689679 in four lines until then), also after a start and in RPN with the lines gone
 //   RR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-roundedrefs221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -74,6 +75,9 @@ const C = counter('RR');
     C.check('RR12', 'exact stays exact', r[1].endsWith('4.80832611206852 m') && r[3] === '= 3.70370367036 m' && !h12.some((h) => h.near && h.near.length), { r, h12: h12.map((h) => [h.input, h.near]) });
     H = await page({ structuring: 'expand' }); r = await lines(H, ['sum(log2(3)*(3 rem 3),3,3,n)', '#1+2', 'integrate(x^90*ln(1+x),0,1)']); await H.ctx.close();
     C.check('RR14', 'a 0 that is one', /^[≈=] 0$/.test(r[0]) && /^[≈=] 2$/.test(r[1]) && /0\.0075569545366339/.test(r[2]), r);
+    H = await page(); r = await run(H, ['5+e', '#1^1.7', '#2+2', '#3*1', '#4*1', '#5*1', '#6*1', '-#7*10^3']); const h3 = (await kept(H, 'qalc.history')) || []; await H.ctx.close();
+    H = await page({}, { history: h3 }); await sleep(1200); r = r.concat(await run(H, ['#7*1', '#8/10^3'])); await H.ctx.close();
+    C.check('RR15', 'used again and again', r.slice(2, 7).every((t) => /34\.26896792032$/.test(t)) && /34268\.96792032$/.test(r[7]) && /34\.26896792032$/.test(r[8]) && /34\.26896792032$/.test(r[9]), r);
   } catch (e) { C.check('RR..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('RR--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

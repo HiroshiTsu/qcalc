@@ -1,7 +1,7 @@
 // core/src/width.ts (fix/rounded-refs-221, NG-97): the zeros at the end of an approximate decimal that are sure. The values are the engine's (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ends, bare, bareIn, padSure, nearIn, longIn } from '../src/width.ts';
+import { ends, bare, bareIn, padSure, nearIn, longIn, spanOf } from '../src/width.ts';
 const pad = (d: string, v: string, p = 15): string => { const e = ends(v); assert.ok(e, v); return padSure(d, e, p); };
 
 test('WD1 a rounded value gets its zeros back, up to the digits asked for', () => {
@@ -57,4 +57,27 @@ test('WD9 long and many: in a moment', () => {
   const t0 = Date.now(), n = Array.from({ length: 150 }, (_x, i) => '1.' + String(1e14 + i * 7919)), v = '[' + n.map((t) => 'interval(' + t + '1, ' + t + '2)').join(' ') + ']';
   assert.equal(nearIn('[' + n.join('  ') + ']', v, 17).length, 150); nearIn('1.5 m', 'interval(' + '9'.repeat(39000) + ', ' + '9'.repeat(39000) + ') m', 15); longIn('1'.repeat(40000), '', 15);
   assert.ok(Date.now() - t0 < 1500, String(Date.now() - t0));
+});
+// (NG-603) the value itself, where the digits shown say less than what is known
+test('WD10 how far a value is known, beyond its digits', () => {
+  const at = (d: string, a: string, b: string, p = 15): string => spanOf(d, [a, b], p);
+  assert.equal(at('34.26896792032', '34.26896792032144999999999999999999999999999982', '34.26896792032155000000000000000000000000000015'), '34.2689679203215±501E-16');
+  assert.equal(at('−34.26896792032', '-34.26896792032155', '-34.26896792032145'), '−34.2689679203215±5E-14');
+  assert.equal(at('3.426896792032E−19', '3.426896792032145E-19', '3.426896792032155E-19'), '3.42689679203215E-19±5E-34');
+  // its digits say as much, all the digits asked for are there, no ends, 0
+  assert.equal(at('0.390241861864', '0.3902418618635', '0.3902418618645'), ''); assert.equal(at('32.2689679203215', '32.26896792032153', '32.26896792032154'), '');
+  assert.equal(at('0', '-1E-20', '1E-20'), ''); assert.equal(at('1.5', '1.5x', '1.6'), ''); assert.equal(at('0.001', '-1E-9', '1E-9'), '');
+});
+test('WD11 the ends are always inside what is told', () => {
+  const big = (t: string, x: number): bigint => { const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(t); assert.ok(m, t); return BigInt(m[2] + (m[3] || '')) * (m[1] ? -1n : 1n) * 10n ** BigInt(Number((m[4] || '0').replace('−', '-')) - (m[3] || '').length - x); };
+  let seed = 7, told = 0; const rnd = (n: number): number => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  for (let i = 0; i < 4000; i++) {
+    const p = 5 + rnd(30), e = rnd(60) - 30, neg = rnd(2) ? '-' : '', k = 1 + rnd(p - 1); let m = String(1 + rnd(9)); while (m.length < p + 12) m += String(rnd(10));
+    const w = BigInt(1 + rnd(999)) * 10n ** BigInt(rnd(10)), lo = BigInt(neg + m) - w, hi = BigInt(neg + m) + w, E = 'E' + (e - m.length), dec = neg + m[0] + (k > 1 ? '.' + m.slice(1, k) : '') + 'E' + (e - 1);
+    const s = spanOf(dec, [lo + E, hi + E], p); if (!s) continue; told++;
+    const [c, f] = s.split('±') as [string, string], x = -200, C = big(c, x), F = big(f, x);
+    assert.ok(C - F <= big(lo + E, x) && C + F >= big(hi + E, x), [dec, lo + E, hi + E, s].join(' ')); assert.ok(F * 100n <= 52n * 10n ** 0n * big('1' + 'E' + (e - 1 - (k - 1)), x), 'narrower than its digits ' + s);
+  }
+  assert.ok(told > 1000, String(told));
+  const t0 = Date.now(), L = '1.' + '3'.repeat(200000); spanOf('1.3', [L, L], 200000); spanOf('1.3', [L.slice(0, 30000), L.slice(0, 30001)], 15000); assert.ok(Date.now() - t0 < 500, String(Date.now() - t0));
 });
