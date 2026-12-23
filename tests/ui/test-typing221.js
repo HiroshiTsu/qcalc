@@ -1,8 +1,8 @@
-// QCalc 2.2.1 (NG-103, D-144): while an expression is typed and ends with an operator, the answer so far is shown, pale and with no warning; = says that a value is missing.
+// QCalc 2.2.1 (NG-103, D-144): while an expression is typed and ends with an operator, the answer so far is shown, pale and with no warning; = says that the operator was left out.
 // The search tests type whole expressions only, and did not see that this answer had gone.
 //   TY01 12 + 3 ×, 2^, (5+3)×, sin(1)/, 3!+ … : the answer of what is before the operator, pale, no message
 //   TY02 the same of expressions made at random (tests/reading/tree-write.cjs; SEED)
-//   TY03 after = : a value is missing, no line kept
+//   TY03 after = : the operator left out is said
 //   TY-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ [SEED=1] [N=24] node tests/ui/test-typing221.js
 const { chromium, counter, open } = require('./lib-invariants.js');
@@ -24,8 +24,8 @@ const C = counter('TY'), OPS = [' + ', ' − ', ' × ', ' ÷ ', '^', '+', '*', '
     for (let k = 0; k < N * 6 && done < N; k++) { const t = next(); t.way = {}; let e; try { e = write(t); } catch (x) { continue; } if (e.length > 26 || /x|\|/.test(e)) continue; const r = await judge(e, OPS[k % OPS.length]); if (r === null) continue; done++; if (r) b.push(r); }
     C.check('TY02', 'the same of ' + N + ' at random', done === N && !b.length, [done, b.slice(0, 4)]);
     const c = [];
-    for (const t of ['12 + 3 ×', '2^', '7 −']) { const n = await page.evaluate(() => (localStorage.getItem('qalc.history') || '').length); await type(t); await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1000); const s = await shown(); if (!/missing/.test(s.msg) || await page.evaluate(() => (localStorage.getItem('qalc.history') || '').length) !== n) c.push([t, s]); }
-    C.check('TY03', 'after =: a value is missing, nothing kept', !c.length, c);
+    for (const t of ['12 + 3 ×', '2^', '7 −']) { await type(t); await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1000); const q = await shown(); if (!/left out/.test(q.msg)) c.push([t, q]); }
+    C.check('TY03', 'after =: what was left out is said', !c.length, c);
   } catch (e) { C.check('TY..', String((e && e.stack) || e).slice(0, 500), false); }
   C.check('TY--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

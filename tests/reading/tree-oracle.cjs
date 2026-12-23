@@ -90,7 +90,7 @@ async function look(W, tree) {
   }
   let got = numberOf(r);
   if (symbolic && got === null && r.ok && !/(?:diff|integrate|∫)\s*\(|\|.*\|.*\|/.test(String(r.result))) { // (left as diff(…), or with bars in bars, which would be read again: no answer. x² + C: its difference between two points; 2x: its value)
-    const called = (tree.way && tree.way.names && tree.way.names[tree.v]) || tree.v, own = (t) => (called === 'x' ? t : t.replace(new RegExp("['\"\\\\]?(?<![A-Za-zα-ορ-ω])" + called + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x)
+    const called = (tree.way && tree.way.names && tree.way.names[tree.v]) || tree.v, own = (t) => (called === 'x' ? t : t.replace(new RegExp("['\"\\\\]?(?:(?<![A-Za-zα-ορ-ω])|(?<=(?<![A-Za-zα-ορ-ω])[eiπ]))" + called + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x)
     const f = '(' + own(String(r.result).split(/ [≈=] /)[0]).replace(/\bC\b/, '0') + ')', v = [];
     for (const at of tree.k === 'anti' ? [X, '0.6'] : [X]) v.push(numberOf(await W.E.ask({ cmd: 'calc', expr: f + ' where x = ' + at, opts: OPTS, store: false, timeout: 4000, max_chars: 4000 })));
     got = v.includes(null) || /∞/.test(f) ? (/∞/.test(f) ? [Infinity, 0] : null) : [v[0][0] - (v[1] ? v[1][0] : 0), v[0][1] - (v[1] ? v[1][1] : 0)];
@@ -98,9 +98,10 @@ async function look(W, tree) {
   if (got === null && r.ok && /^[−-]?\+?∞$/.test(String(r.result).trim())) got = [Infinity, 0];
   // (a text for an answer: 14 rem, the unit, for (3+4)rem 2. A function left as it is, factorial(1.7), is no answer)
   if (got === null && r.ok && !(r.messages || []).some((m) => m.type === 'error') && !/[\p{L}∫∑∏]\s*\(|\|/u.test(String(r.result))) got = [String(r.result).slice(0, 60), 0];
-  if (got && typeof got[0] === 'string' && /Floating point (?:under|over)flow/.test(all)) got = null; // (sigmoid(5E9): the page says that the number is too large)
+  if (got && typeof got[0] === 'string' && /Floating point (?:under|over)flow|Division by zero/.test(all)) got = null; // (sigmoid(5E9): the page says that the number is too large; 1 / 0)
   if (got === null) return { typed, want, sent: s.sent, is: 'noanswer', word: all || 'not a number: ' + String(r.result || r.error || '').slice(0, 60) };
-  const same = typeof got[0] === 'number' && got[0] !== Infinity && close(got, [want, 0], eps);
+  const small = tree.k === 'deriv' && want === 0 && Math.abs(got[0]) < 1e-6; // (a derivative by numbers: 1.6E-11 is 0)
+  const same = typeof got[0] === 'number' && got[0] !== Infinity && (small || close(got, [want, 0], eps));
   return { typed, want, sent: s.sent, got: got[1] ? got[0] + (got[1] < 0 ? '' : '+') + got[1] + 'i' : got[0], is: same ? 'right' : word || /±/.test(String(got[0])) ? 'said' : 'wrong', word: all };
 }
 
@@ -185,6 +186,8 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
       if (D.change) { tree = D.change(tree, next.rnd); if (!tree) { drop.unclear++; continue; } }
       let typed;
       try { typed = D.write(tree); } catch (e) { if (e instanceof Undecided) { drop.unclear++; continue; } throw e; }
+      // (min([min, 2]) where min = 3: one name for the variable and for the function has no one reading)
+      if (tree.way && tree.way.names && Object.values(tree.way.names).some((n) => /^\p{L}{2,}$/u.test(n) && new RegExp('(?<!\\p{L})' + n + '\\s*\\(', 'iu').test(half(typed)))) { drop.unclear++; continue; }
       if (typed.length > (D.oneWay ? 120 : 60)) { drop.long++; continue; }
       if (seen.has(typed)) { drop.again++; continue; }
       seen.add(typed);

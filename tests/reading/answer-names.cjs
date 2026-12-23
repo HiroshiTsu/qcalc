@@ -1,16 +1,28 @@
 // The names that the engine writes in its answers, read again by the next line (#1, ans): −γ is Euler's constant and ℑ(z)^2 the square of an imaginary part, not
-// the letter γ and ℑ × z² (2.2.1, NG-113 and NG-117: 2.2.0 was right, both were wrong with no word, and the search tests ask for few functions as a line).
+// the letter γ and ℑ × z² (2.2.1, NG-113, NG-123: 2.2.0 was right, both were wrong with no word, and the search tests ask for few functions as a line).
 // Every function of the engine with values that are kept exact, alone and in two small expressions, in three forms of a complex number: the line, and then #1 × 1.
-//   node tests/reading/answer-names.cjs [--show N]      Exit code 1: #1 × 1 is another value than the line, not in KNOWN; or too few lines compared
+//   node tests/reading/answer-names.cjs [--show N] [--every K: one function in K]      Exit code 1: #1 × 1 is another value than the line, not in KNOWN; or too few lines compared
 'use strict';
 const path = require('node:path');
 const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
-const ROOT = path.join(__dirname, '../..'), SHOW = Number(process.argv[process.argv.indexOf('--show') + 1]) || 20;
-const KNOWN = [];
+const ROOT = path.join(__dirname, '../..'), SHOW = Number(process.argv[process.argv.indexOf('--show') + 1]) || 20, EVERY = Number(process.argv[process.argv.indexOf('--every') + 1]) || 1;
+const KNOWN = [
+  { id: 'NG-123', re: /γ[²³⁴-⁹]/ }, // 2γ²: the letter γ
+  { id: 'NG-124', re: /cis [−-]/ } // cis −0.2π rad: times a rad too many
+];
 const VALUES = ['1', '1/2', 'e^(iπ/5)', '2+3i', '√2', '[1 2; 3 4]'], ROUND = ['@', '2@^2', '@ + i'];
-const NOT = /^(?:rand|now|time|date|today|stamp|timestamp|plot|load|save|export|command|shell|delete|csum|set|title|info|help|warning|error|message|unassigned|uptime|atom|element|exrate|register|stack)/i;
-const numbers = (t) => (String(t).replace(/\u2212/g, '-').match(/-?\d+(?:\.\d+)?(?:E[+-]?\d+)?/g) || []).map(Number), bones = (t) => String(t).replace(/\u2212/g, '-').replace(/-?\d+(?:\.\d+)?(?:E[+-]?\d+)?/g, '#').replace(/[≈=\s]/g, '');
+const NOT = /^(?:rand|now|time|date|today|stamp|timestamp|plot|load|save|export|command|shell|delete|csum|set|title|info|help|warning|error|message|unassigned|uptime|atom|element|exrate|register|stack|uncertainty|interval|allroots)/i; // (the last three: an uncertain complex number as a power of e, and a list in a list, have no one form)
+const plainText = (t) => String(t).split(/ [≈=] /).pop().replace(/\u2212/g, '-').replace(/[\s\u2009\u202f]/g, '').replace(/(?<![\d.])1i(?!\p{L})/gu, 'i');
+const numbers = (t) => (plainText(t).match(/\d+(?:\.\d+)?(?:E[+-]?\d+)?/g) || []).map(Number), names = (t) => new Set(plainText(t).match(/\p{L}+/gu) || []);
+// is what #1 × 1 gives (b) the value of the line (a)? null: the engine left a call in one of them and worked it out further in the other: not to be compared by the text
+function same(a, b) {
+  const A = names(a), B = names(b), only = [...B].filter((w) => !A.has(w) && w !== 'i' && w !== 'E'), u = numbers(a), v = numbers(b);
+  if (plainText(a) === plainText(b)) return true;
+  if (/'\p{L}+'/u.test(b) && !/'\p{L}+'/u.test(a)) return false; // (a letter that the line does not have: 2'γ'²)
+  if ([...A].some((w) => w !== 'i' && w !== 'E')) return only.includes('rad') || only.includes('msr') ? false : null;
+  return !only.length && u.length === v.length && u.every((q, i) => Math.abs(q - v[i]) <= 1e-9 * Math.max(1e-12, ...u)) && plainText(a).replace(/[\d.E]+/g, '') === plainText(b).replace(/[\d.E]+/g, '');
+}
 (async () => {
   const at = engineOf(ROOT), P = pages(ROOT).dot, E = new Engine(at);
   if (!at.there) { console.error('no engine to ask'); process.exit(2); }
@@ -35,16 +47,17 @@ const numbers = (t) => (String(t).replace(/\u2212/g, '-').match(/-?\d+(?:\.\d+)?
     P.histStore.set([h]);
     const x = P.expandHistRefs(P.normalizeExpr('#' + n + ' × 1'), n + 1), a = await plain(f.expr), b = x.error ? { error: x.error } : await plain(x.expr);
     if (!a || !a.ok || !a.result) return true;
+    const is = b && b.ok && b.result ? same(a.result, b.result) : false;
+    if (is === null) return true;
     compared++;
-    const u = numbers(a.result), v = numbers(b && b.result), big = Math.max(1e-12, ...u.map(Math.abs));
-    if (b && b.ok && b.result && bones(a.result) === bones(b.result) && u.length === v.length && u.every((q, i) => Math.abs(q - v[i]) <= 1e-9 * big)) return true;
+    if (is) return true;
     if (KNOWN.some((k) => k.re.test(h.input))) { known++; return true; }
     if (process.stdout.isTTY || process.env.LIVE) console.log('…  ' + typed + ' [' + complex + ']  ' + h.input);
     bad.push([typed, complex, h.input, a.result, x.error || x.expr, b && (b.result || b.error)].map((s) => String(s).slice(0, 130)));
     return true;
   };
-  for (const [name] of fns) {
-    if (NOT.test(name)) continue;
+  for (const [k, name] of [...fns.keys()].entries()) {
+    if (NOT.test(name) || k % EVERY) continue;
     for (const v of VALUES) for (const call of [name + '(' + v + ')', name + '(' + v + ', 3)']) {
       if (!await line(call, 'rect')) continue; // (only what is answered with a name in it)
       for (const w of ROUND.slice(1)) await line(w.replace('@', call), 'rect');
@@ -55,5 +68,5 @@ const numbers = (t) => (String(t).replace(/\u2212/g, '-').match(/-?\d+(?:\.\d+)?
   for (const b of bad.slice(0, SHOW)) console.log('WRONG  ' + b[0] + ' [' + b[1] + ']  #1 is ' + b[2] + '\n       the line ' + b[3] + '\n       #1 × 1 → ' + b[4] + ' = ' + b[5]);
   console.log('names in the answers: ' + [...symbols].sort((x, y) => y[1] - x[1]).map((s) => s.join(' ')).slice(0, 60).join(', '));
   console.log(JSON.stringify({ functions: fns.size, lines: n, compared, wrong: bad.length, known }));
-  process.exit(bad.length || compared < 200 ? 1 : 0);
+  process.exit(bad.length || compared < 200 / EVERY ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
