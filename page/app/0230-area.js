@@ -203,7 +203,8 @@
     let top, w;
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
-    const n = await numValue(w);
+    const n = numberOr(await askNumber(w), NaN, noAnswer);
+    if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
     openPlotWith([top, '−' + top], { range: [r6(-n * 1.3), r6(n * 1.3)], equal: true, area: { a: neg, b: w, between: true, length: true } });
@@ -275,7 +276,7 @@
         const span = P.view ? Math.abs(P.view.y1 - P.view.y0) : 1;
         for (const p of real.parts) for (const [x, t] of [[p.lo, p.a], [p.hi, p.b]]) {
           if (x <= view.lo || x >= view.hi || pts.some((c) => Math.abs(c.x - x) < 1e-9 * Math.max(1, Math.abs(x)))) continue;
-          const dv = await numValue(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y'));
+          const dv = numberOr(await askNumber(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y')), NaN, () => NaN);
           if (isFinite(dv) && dv <= 1e-9 * Math.max(1, span)) pts.push({ x, text: t });
         }
         pts.sort((p, q) => p.x - q.x);
@@ -351,12 +352,13 @@
     // exact crossing points when the engine can solve the equation
     let exact = [];
     const rs = await Bridge.send('calc', { expr: `solve((${fe}) = (${ge}))`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
-    if (rs.ok && rs.result && !/solve\(/.test(rs.result)) exact = splitRoots(rs.result);
+    const solved = kindOf(rs);
+    if (solved.kind === 'value' || solved.kind === 'form') exact = splitRoots(solved.text); // (else, and with no answer: the crossings are looked for one by one)
     for (const p of pts) {
       const e = exact.find((r) => Math.abs(r.v - p.x) < Math.max(1e-6, Math.abs(p.x) * 1e-6) || (Math.abs(r.v - p.x) < (p.hi - p.lo)));
       if (e) { p.text = e.text; p.x = e.v; continue; }
       const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
-      const v = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
+      const v = numberOr(numberOf(kindOf(r)), NaN, () => NaN);
       p.x = isFinite(v) ? v : p.x;
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
       p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
@@ -510,25 +512,25 @@
     // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits). ((2.2.1, SH-1) max_decimals -1: the digits of the tool, not the decimal places of the calculator: with 0 of them the area 1/9 was ≈ 0)
     const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
     if (!live()) return;
-    const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-    // a result the engine could not integrate exactly still has its approximate value after ≈
-    if (r.ok && r.result && /∫|integrate\(/.test(r.result) && r.result.indexOf('≈') > 0) r.result = '≈ ' + r.result.split('≈').pop().trim();
-    if (!r.ok || r.timeout || err || !r.result || /integrate\(|∫/.test(r.result)) {
-      U.out.textContent = r.timeout ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
-        : localMessage((err && err.text) || r.error) || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
-      if (!(r.timeout && auto)) U.areaKey = key; // an automatic try that ran out of time: a tap on "Area" tries again
+    const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late';
+    if (k.kind !== 'value' && k.kind !== 'form') {
+      U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
+        : k.kind === 'absent' ? noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
+      if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again
       P.area = null; draw();
       return;
     }
     U.out.textContent = '';
-    U.areaText = r.result.indexOf('≈ ') === 0 ? valueShown(r.result, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', r.result, null, 'area') })); // (as shown: BG13)
+    // (an integral that has no exact form, ∫(…) ≈ 0.7468: its value)
+    const shown = QalcCore.answer.leftCall(k.first) ? '≈ ' + k.last : k.text;
+    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', shown, null, 'area') })); // (as shown: BG13)
     showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
     if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
     P.areaExpr = expr;
     U.areaKey = key;
     showAreaMode();
     if (nums.length === 2 && nums.every(isFinite)) {
-      P.area = { f, g, a: Math.min(nums[0], nums[1]), b: Math.max(nums[0], nums[1]), text: shortValue(tr('t.area.2745de', 'Area', '面積'), r.result, r.approx), lenText: P.area && P.area.lenText };
+      P.area = { f, g, a: Math.min(nums[0], nums[1]), b: Math.max(nums[0], nums[1]), text: shortValue(tr('t.area.2745de', 'Area', '面積'), shown, r.approx), lenText: P.area && P.area.lenText };
       draw();
     }
   }

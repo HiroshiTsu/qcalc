@@ -128,37 +128,6 @@ export async function raiseDigits(o: RaiseInput): Promise<{ found: Found | null;
   return { found, P, timedOut };
 }
 
-// ---- (2.2.0, fix/engine-gate-tools, D-056 【１】 EngineGate for the tools) a question of a tool, as the gate takes its reply
-
-/** A reply of the engine to a question of a tool, as far as the gate reads it. */
-export type ToolReply = {
-  readonly ok?: boolean;
-  readonly timeout?: boolean;
-  readonly result?: string;
-  readonly approx?: boolean;
-  readonly messages?: readonly { readonly type?: string }[];
-};
-/** What the gate gives a tool: the text of the answer, or why there is none. */
-export type ToolAnswer = { ok: true; text: string; approx: boolean } | { ok: false; why: 'failed' | 'timeout' | 'error' | 'empty' | 'interval' };
-
-/**
- * The answer of a tool's question as the gate takes it: none when the reply failed, timed out, said an error or gave nothing; an answer
- * with an interval "a±b" (the engine could not make all the digits asked certain) as the digits of it that are right (settlePM), or none
- * when fewer than want significant digits are right (pmRight), as the answers of the calculator are taken (lossKind of app.js: "settle"
- * or "interval"); else the text as it is. want: the digits asked of the engine. Until then a tool took "1.23±0.05" as an expression or
- * as no number at all, and an answer that came with an error as an answer.
- */
-export function toolAnswer(r: ToolReply | null | undefined, want: number): ToolAnswer {
-  if (!r || !r.ok) return { ok: false, why: 'failed' };
-  if (r.timeout) return { ok: false, why: 'timeout' };
-  if ((r.messages || []).some((m) => !!m && m.type === 'error')) return { ok: false, why: 'error' };
-  const t = String(r.result == null ? '' : r.result).trim();
-  if (!t) return { ok: false, why: 'empty' };
-  if (t.indexOf('±') < 0) return { ok: true, text: t, approx: !!r.approx };
-  if (pmRight(t) < want) return { ok: false, why: 'interval' };
-  return { ok: true, text: settlePM(t), approx: true };
-}
-
 /** ((2.2.0, QRF-41) the longest right side of a definition, in characters: the engine's MAX_DEF_INPUT (bridge/qalc-engine.cc, SAN-01),
  * the same number as the page's MAX_INPUT */
 export const MAX_DEF_INPUT = 20000;

@@ -71,7 +71,8 @@
     const num = async (k) => {
       const t = need(k);
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
-      const v = await numValue(t);
+      const v = numberOr(await askNumber(t), NaN, noAnswer);
+      if (typeof v === 'string') return bad('', v); // ((NG-303) no field is marked: none is wrong)
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
@@ -115,7 +116,7 @@
         if (span > full * (1 + 1e-12)) return bad('t2', tr('t.the-angle-must-be-one-turn.0a11d7', 'The angle must be one turn or less', '角度の幅は 1 回転以内にしてください'));
         // the angles in the unit of the setting (the integral in θ is in it, times 2π/turn)
         const same = (unit === 'deg' && S.angle === 'deg') || (unit === 'rad' && S.angle === 'rad');
-        const conv = async (k) => (same ? tx(k) : (await exactText(`${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`)) || `${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`);
+        const conv = async (k) => (same ? tx(k) : (textOr(await askText(`${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`), '', () => '')) || `${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`);
         t0 = await conv('t1'); t1 = await conv('t2');
         const a1 = nums.t1 * 2 * Math.PI / full, a2 = nums.t2 * 2 * Math.PI / full;
         const c1 = `${engineNum(-Math.sin(a1))} × (x − ${cusP(cx)}) + ${engineNum(Math.cos(a1))} × (y − ${cusP(cy)})`;
@@ -164,7 +165,7 @@
   // inequalities cut into pieces between curves, inside the drawn range: [{ t: 'xs', a, b, lo, hi }]
   // or null (the conditions cannot be solved for y, or a piece has no single interval of y)
   async function ineqPieces(conds, S, seq) {
-    const X0 = await numValue(S.x0), X1 = await numValue(S.x1), Y0 = await numValue(S.y0), Y1 = await numValue(S.y1);
+    const X0 = numberOr(await askNumber(S.x0), NaN, () => NaN), X1 = numberOr(await askNumber(S.x1), NaN, () => NaN), Y0 = numberOr(await askNumber(S.y0), NaN, () => NaN), Y1 = numberOr(await askNumber(S.y1), NaN, () => NaN);
     if (![X0, X1, Y0, Y1].every(isFinite)) return null;
     const hasY = (e) => QalcCore.vars.uses(e, 'y');
     // the curves where a condition holds with equality, as functions of x (y = …); conditions in x
@@ -179,9 +180,10 @@
       }
       const rs = await Bridge.send('calc', { expr: `solve(${eq}, y)`, opts: engineOpts.value({ precision: 15, grouping: false, approx: 'exact' }), timeout: 3000 });
       if (seq()) return null;
-      if (!rs.ok || !rs.result || rs.timeout || /solve\(|=|≠|∨|∧|\bor\b|\band\b/.test(rs.result) || (rs.messages || []).some((m) => m.type === 'error')) return null;
-      const m = parseMatrix(rs.result.trim());
-      const list = m ? m.rows[0] : [rs.result.trim()];
+      const k = kindOf(rs);
+      if ((k.kind !== 'value' && k.kind !== 'form') || /=|≠|∨|∧|\bor\b|\band\b/.test(k.text)) return null;
+      const m = parseMatrix(k.text);
+      const list = m ? m.rows[0] : [k.text];
       for (const t of list) { const e = t.replace(/^\((.*)\)$/, '$1').trim(); if (e && !hasY(e)) curves.push(e); else return null; }
     }
     if (curves.length > 10) return null;

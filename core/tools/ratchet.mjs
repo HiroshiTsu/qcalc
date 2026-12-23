@@ -271,6 +271,29 @@ function rawAsks() {
   return out;
 }
 
+// ((2.2.1, refactor/reply-kinds-221, R5 and R6 of handoff/quality/root-causes-221.md) where a reply of the engine is judged by itself, not by its kind (QalcCore.answer.kindOf):
+// replyTexts: the text of an answer (….result, String(….result …)) matched, tested, split or replaced, and the English of a message (….text) tested;
+// replyLates: whether it came in time (….timeout, but of the requests' own { timeout: … }). "// reply-ok: <why>": a text that is made or shown, not judged
+const REPLY_OK = /\/\/.*\breply-ok:\s*\S/;
+function replyFind(hit) {
+  const { sf, lines } = parse(FILE), out = [];
+  (function walk(n) {
+    const what = hit(n, sf);
+    if (what) { const line = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1; if (!REPLY_OK.test(lines[line - 1] || '')) out.push({ line, what: what.slice(0, 90) + ' in ' + ownerName(n, sf) }); }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
+const READS_TEXT = /^(?:match|matchAll|test|exec|split|replace|search|startsWith|endsWith|includes|indexOf)$/;
+const replyTexts = () => replyFind((n, sf) => {
+  if (!ts.isCallExpression(n) || !ts.isPropertyAccessExpression(n.expression) || !READS_TEXT.test(n.expression.name.text)) return '';
+  const isRegex = /^(?:test|exec)$/.test(n.expression.name.text), of = isRegex ? n.arguments[0] : n.expression.expression;
+  if (!of) return '';
+  const s = of.getText(sf);
+  return /\.result\b/.test(s) && !/=>/.test(s) ? n.getText(sf) : isRegex && /\bm\w*\.text\b/.test(s) && /[A-Za-z]{4}/.test(n.expression.expression.getText(sf)) ? n.getText(sf) : '';
+});
+const replyLates = () => replyFind((n, sf) => (ts.isPropertyAccessExpression(n) && n.name.text === 'timeout' ? n.parent.getText(sf) : ''));
+
 // ((2.2.1, stage 0, K2) the requests that may change something, outside engineCommit ((stage 1) any preview but true, any store but false)
 function effects() {
   const { sf } = parse(FILE);
@@ -864,7 +887,7 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // under (app.js when none).
 // ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
 // of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
-const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['toolNaN', toolNaN], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['varRegex', varRegex], ['asShown', asShown]];
+const SPREAD = [['replyTexts', replyTexts], ['replyLates', replyLates], ['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['toolNaN', toolNaN], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['varRegex', varRegex], ['asShown', asShown]];
 const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)

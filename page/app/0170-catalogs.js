@@ -473,7 +473,7 @@
         try { if (!sugData) await loadSugData(); } catch (er) { }
         if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
         const r = await askEngine(w.word, engineOpts.value(), 800);
-        if (r.ok) read = QalcCore.words.readingOf(w.word, r.parsed);
+        if (r.kind === 'value' || r.kind === 'form') read = QalcCore.words.readingOf(w.word, r.parsed);
       }
       if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
     }

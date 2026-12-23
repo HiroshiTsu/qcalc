@@ -188,7 +188,8 @@
           for (const [v, node] of vals) {
             const c = await Bridge.send('calc', { expr: v.name, opts: engineOpts.shown(), timeout: 1500 }); // shown-only: only shown
             if (!defsGen.current(my)) return;
-            if (!c.ok || !c.result || c.timeout || c.deferred || (c.messages || []).some((m) => m.type === 'error')) continue;
+            const k = kindOf(c);
+            if (k.kind !== 'value' && k.kind !== 'form') continue; // (its value is only shown beside the definition)
             const flat = (t) => String(t).replace(/[\s\u202f\u2009()]/g, '');
             if (flat(c.result) !== flat(toDisplay(v.value)) && flat(c.result) !== flat(v.value)) node.textContent = '= ' + displayText(v.value) + '  ' + (c.approx ? '≈ ' : '= ') + displayText(clip(c.result, 40));
           }

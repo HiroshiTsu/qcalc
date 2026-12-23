@@ -60,7 +60,7 @@
     const dist = three ? `sqrt((${d('x')})^2 + (${d('y')})^2 + (${d('z')})^2)` : `sqrt((${d('x')})^2 + (${d('y')})^2)`;
     const rows = [[tr('t.distance.423208', 'Distance', '距離'), dist, await measShow(dist)]];
     if (!three) {
-      const dx = await numValue(d('x'));
+      const dx = numberOr(await askNumber(d('x')), NaN, () => NaN);
       if (dx === 0) rows.push([tr('t.slope.638d02', 'Slope', '傾き'), '', tr('t.none-a-vertical-line.a4d7c0', 'none (a vertical line)', 'なし（縦の線）')]);
       else { const sl = `(${d('y')}) / (${d('x')})`; rows.push([tr('t.slope.638d02', 'Slope', '傾き'), sl, await measShow(sl)]); }
       const an = `atan2(${d('y')}, ${d('x')})`;
@@ -98,9 +98,9 @@
     const pt = {};
     if (best && best.expr && best.t === undefined && !best.kind) {
       pt.x = measRound(best.x, v.x1 - v.x0);
-      const ye = await exactText(`(${best.expr}) where x = (${pt.x})`);
+      const ye = textOr(await askText(`(${best.expr}) where x = (${pt.x})`), '', () => '');
       if (!ye || /where/.test(ye) || !live()) return true;
-      pt.y = ye; pt.nx = Number(pt.x); pt.ny = await numValue(ye); pt.on = toDisplay(shownExpr(best.expr));
+      pt.y = ye; pt.nx = Number(pt.x); pt.ny = numberOr(await askNumber(ye), NaN, () => NaN); pt.on = toDisplay(shownExpr(best.expr));
       if (!live()) return true;
     } else if (best) { pt.x = measRound(best.x, v.x1 - v.x0); pt.y = measRound(best.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     else { pt.x = measRound(d.x, v.x1 - v.x0); pt.y = measRound(d.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
@@ -132,12 +132,12 @@
   // message. Until then the tangent of the function drawn before was added to the new graph
   async function drawTangent(f, a) {
     const items0 = P.items, g = P.tangentGen.next(), live = () => P.items === items0 && P.tangentGen.current(g);
-    const y0 = await exactText(`(${f.expr}) where x = ${a}`), m = await exactText(`diff(${f.expr}, x, 1, ${a})`);
+    const y0 = textOr(await askText(`(${f.expr}) where x = ${a}`), '', () => ''), m = textOr(await askText(`diff(${f.expr}, x, 1, ${a})`), '', () => '');
     if (!live()) return '';
     if (!y0 || !m || (QalcCore.answer.leftCall(y0 + ' ' + m) || /where/.test(y0 + m))) { toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
     const line = `(${m}) × (x − (${a})) + (${y0})`;
-    const x = await numValue(a), y = await numValue(y0);
-    const eq = await exactText(line);
+    const x = numberOr(await askNumber(a), NaN, () => NaN), y = numberOr(await askNumber(y0), NaN, () => NaN);
+    const eq = textOr(await askText(line), '', () => '');
     if (!live()) return '';
     P.marks = (P.marks || []).filter((k) => !k.tangent);
     if (isFinite(x) && isFinite(y)) P.marks.push({ x, y, label: 'y = ' + (eq || line), tangent: true });
@@ -159,16 +159,16 @@
     if (!live()) { gone(); return; }
     const ext = [];
     // secantsolve() does not work out diff() inside it: the derivative first, as an expression
-    const df = await exactText(`diff(${f.expr})`);
+    const df = textOr(await askText(`diff(${f.expr})`), '', () => '');
     if (!live()) { gone(); return; }
     for (let k = 1; k + 1 < f.x.length && ext.length < 12; k++) {
       const a = f.y[k - 1], b = f.y[k], c = f.y[k + 1];
       if ([a, b, c].some((v) => v === null || !isFinite(v))) continue;
       const d0 = b - a, d1 = c - b;
       if ((d0 > 0 && d1 < 0) || (d0 < 0 && d1 > 0)) {
-        const r = df && !QalcCore.answer.leftCall(df) ? await Bridge.send('calc', { expr: `secantsolve(${df}, ${engineNum(f.x[k - 1])}, ${engineNum(f.x[k + 1])})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 }) : {};
+        const r = df && !QalcCore.answer.leftCall(df) ? await Bridge.send('calc', { expr: `secantsolve(${df}, ${engineNum(f.x[k - 1])}, ${engineNum(f.x[k + 1])})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 }) : null;
         if (!live()) { gone(); return; }
-        let x = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
+        let x = numberOr(numberOf(kindOf(r)), NaN, () => NaN); // (then the place of the largest value drawn)
         if (!isFinite(x) || x < f.x[k - 1] - (f.x[k + 1] - f.x[k - 1]) || x > f.x[k + 1] + (f.x[k + 1] - f.x[k - 1])) x = f.x[k];
         ext.push({ x, max: d0 > 0 });
       }
@@ -176,7 +176,7 @@
     // (the values at the extrema first, then everything written at once: a newer drawing in the meantime leaves the marks as they are)
     const ys = [];
     for (const e of ext) {
-      const y = await numValue(`(${f.expr}) where x = ${engineNum(e.x)}`);
+      const y = numberOr(await askNumber(`(${f.expr}) where x = ${engineNum(e.x)}`), NaN, () => NaN);
       if (!live()) { gone(); return; }
       ys.push(isFinite(y) ? y : seriesY(f, e.x));
     }

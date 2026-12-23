@@ -180,7 +180,8 @@
       return { xs, exact: true };
     }
     // (expressions: π/6 and the like)
-    const [na, nb, ns] = [await numValue(A), await numValue(B), await numValue(St)];
+    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, noAnswer), numberOr(await askNumber(B), NaN, noAnswer), numberOr(await askNumber(St), NaN, noAnswer)];
+    for (const x of [na, nb, ns]) if (typeof x === 'string') return { msg: x }; // ((NG-303) no answer came: nothing is wrong with what is typed)
     if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('t.the-start-the-end-and-the.78ff21', 'The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
     if (ns === 0) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
     const q = (nb - na) / ns;
@@ -249,7 +250,9 @@
         const out = [];
         for (const r of p.rows) {
           if (r.v.none) continue;
-          const x = Number.isFinite(r.xNum) ? r.xNum : await numValue(r.x), y = Number.isFinite(r.v.num) ? r.v.num : await numValue(r.v.copy ? toInternal(r.v.copy) : 'nan');
+          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, noAnswer), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, noAnswer);
+          // ((NG-300) a row whose value did not come was left out without a word, and the statistics and the graph had the others only)
+          for (const v of [x, y]) if (typeof v === 'string') { toast(v, 2600); return null; }
           if (Number.isFinite(x) && Number.isFinite(y)) out.push([x, y]);
         }
         return out;
@@ -264,6 +267,7 @@
         }),
         tapButton({ class: 'btn', text: tr('t.draw-as-points.30b058', 'Draw as points', 'グラフに点で描く') }, async () => {
           const pts = await numRows();
+          if (!pts) return;
           if (!pts.length) { toast(tr('t.there-is-no-value-to-draw.73e623', 'There is no value to draw', '描ける値がありません'), 2200); return; }
           openPlotWith([], { points: pts.map(([x, y]) => ({ x, y })) });
         }),
