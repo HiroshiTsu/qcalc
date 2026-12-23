@@ -281,3 +281,27 @@ test('TR45 a tree as deep as that of brackets nested too deeply is refused too, 
   for (const u of ['"', "'", '1±', '(1+']) assert.deepEqual(parse(u.repeat(6000)), { k: 'other', why: 'too deep' }, u);
   for (const u of ['1+', '2×', '5 ']) assert.notEqual(parse(u.repeat(6000) + '1').k, 'other', u); // (long, not deep)
 });
+test('TR34 log_3(9): the base is after _, in digits, e or π, also in { } and ( ) (NG-313)', () => {
+  const as = (a: string, b: string): void => assert.equal(forEngine(parse(a) as never), forEngine(parse(b) as never), a);
+  for (const t of ['(9)', ' 9', ' x', 'x', '(9)²', '²(9)', '√3', '|x|', '(x) + 1', ' (9)', '(x) = 2']) for (const b of ['log_3', 'log_{3}', 'log_{ 3 }', 'log_03']) as(b + t, 'log₃' + t);
+  as('2xlog_3(9)', '2x log₃(9)'); as('log_2√3', 'log₂√3'); as('log_25(5)', 'log₂₅(5)'); as('log_(3)(9)', 'log₃(9)');
+  all({ 'log_0.5(8)': 'log(8, 0.5)', 'log_2.5x': 'log(x, 2.5)', 'log_e(9)': 'log(9, e)', 'log_π 9': 'log(9, pi)', 'log_{pi}(9)': 'log(9, pi)', 'log_e²(9)': 'log(9, e)^2', 'log_e(x) = 2': 'log(x, e) = 2' });
+});
+test('TR35 log_x(9): a base that is no number is refused, not taken for 0 (NG-315); log_a(x) := … is the own function; log₃(x) = 2 is an equation, not the definition of a function log₃ (NG-316)', () => {
+  for (const t of ['log_x(9)', 'log_a 9', 'log_ex', '2log_b(9)', 'log_', 'log_(3) 9', 'log_a(x) = 2']) assert.match(sent(t), /^(?:other|unread)/, t);
+  assert.equal(parse('log_a(x) := 2x').k, 'define');
+  for (const t of ['log₃(x) = 2', 'log₁₀(x) = 2', 'log_3(x) = 2', 'log3(x) = 2', ' log_{3}(x) = 2']) assert.equal(parse(t).k, 'rel', t);
+  for (const t of ['f(x) = 2x', 'logs(x) = 2x']) assert.equal(parse(t).k, 'define', t);
+});
+test('TR36 9//2 g is (9//2) g, as 9/2 g (NG-314)', () => {
+  const same = (t: string): void => assert.equal(forEngine(parse(t.replace('#', '//')) as never), forEngine(parse(t.replace('#', '\\')) as never), t);
+  ['9#2 g', '7#2x', '9 m#2 m'].forEach(same);
+  all({ '9//2 g': '(trunc(9/2))*g', '7//2 x': '(trunc(7/2))*x', '7//2x': 'trunc(7/(2*x))', '9 m//2 m': 'trunc((9*m)/(2*m))', '10//3//2': 'trunc(trunc(10/3)/2)', '7//2': 'trunc(7/2)' });
+});
+test('TR37 not before ∧, ∨, & and | is of what stands before the sign (NG-317)', () => {
+  all({ 'not 1 ∧ 0': '(!(1)) & 0', 'not 0 | 1': '(!(0)) | 1', 'not 1 > 2 ∧ 1': '(!(1 > 2)) & 1', 'not p ∨ q': '(!(p)) | q', 'not 5 + 1': '!(5+1)', 'not 1 and 0': '(!(1)) and 0' });
+});
+test('TR38 ¬ beside ∧ and ∨ is "not" when all of it is true or false, and turns the bits over when it is not (NG-318)', () => {
+  all({ '0 ∨ ¬1': '0 | (!(1))', '¬0 ∧ 1': '(!(0)) & 1', '¬1 ∨ (1 > 2)': '(!(1)) | (1 > 2)', '¬true ∨ ¬1': '(!(true)) | (!(1))', '1 ∧ (0 ∨ ¬1)': '1 & (0 | (!(1)))', '¬¬1 ∨ 0': '(!(!(1))) | 0', '0 ∨ ¬(1 and 0)': '0 | (!((1 and 0)))', '0 ∨ 1 ∨ ¬1': '0 | 1 | (!(1))' });
+  all({ '¬5 ∨ 2': '(~(5)) | 2', '1 ∨ ¬5': '1 | (~(5))', '5 ∨ ¬1': '5 | (~(1))', '¬x ∨ 1': '(~(x)) | 1', '0 | ¬1': '0 | (~(1))', '1 ∧ ¬2 ∧ ¬1': '1 & (~(2)) & (~(1))' });
+});

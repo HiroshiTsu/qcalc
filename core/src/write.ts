@@ -283,7 +283,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   if (n.name === 'root4') return 'root(' + arg(args[0]) + ', 4)';
-  if (n.base !== undefined) return 'log(' + arg(args[0]) + ', ' + n.base + ')';
+  if (n.base !== undefined) return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
   if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole') return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
   return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
 }

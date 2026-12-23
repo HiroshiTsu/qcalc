@@ -1429,6 +1429,7 @@ function functionOf(w) {
  const l = w.toLowerCase();
  return l !== w && w.length > 2 && known(l) ? canon(l) : '';
 }
+const LOG_BASE = /^([\p{L}\p{N}]*?)log_(?:(\d+(?:\.\d+)?|(?:e|π|pi)(?![\p{L}\d_]))|\{ *(\d+(?:\.\d+)?|e|π|pi) *\}|\( *(\d+(?:\.\d+)?|e|π|pi) *\)(?= *\())/u;
 function tokens(s, given = []) {
  const all = decidedNames(s), dec = all.filter((n) => !/^[A-Za-z]$/.test(n)), decided = (u) => dec.some((n) => u.startsWith(n));
  const out = [], own = Array.from(givenNames()).concat(given.filter((g) => g.length > 1), dec).sort((x, y) => y.length - x.length), ownSet = new Set(own), L = scan(s);
@@ -1782,6 +1783,20 @@ function tokens(s, given = []) {
   }
   if (t.k === 'name') {
    const L1 = last();
+   const based = v.includes('log_') && !(ownSet.has(v) && (s.includes(':=') || Array.from(givenNames()).includes(v))), B = based ? LOG_BASE.exec(s.slice(t.a, t.a + 90)) : null;
+   if (B) {
+    const to = t.a + B[0].length, base = B[2] || B[3] || B[4];
+    if (B[1])
+     word(B[1], t.a, 'l');
+    push('fn', 'log', t.a + B[1].length, to, { base: base === 'pi' ? 'π' : base.replace(/^0+(?=\d)/, '') });
+    while (n + 1 < L.length && L[n + 1].a < to)
+     n++;
+    if (L[n].b > to)
+     word(s.slice(to, L[n].b), to, s.charAt(L[n].b));
+    continue;
+   }
+   if (based)
+    other('_ after');
    if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) {
     const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v), one = m[0];
     out.pop();
@@ -2506,7 +2521,7 @@ class Reader {
    if (x.v === 'not' && this.holes && !this.peek())
     return this.letters(x);
    if (x.v === 'not')
-    return this.put({ k: 'not', op: '!', x: this.expr(3.5) }, x.a);
+    return this.put({ k: 'not', op: '!', x: this.expr(4.75) }, x.a);
    if (INFIX.has(x.v) && !x.mine)
     return TIMES.has(x.v) && (this.op('(') || (this.peek() && this.peek().k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong(x.v);
    if (/^n[CP]r$/.test(x.v))
@@ -2874,7 +2889,8 @@ class Reader {
      if (rbp >= n)
       break;
      this.p++;
-     left = this.row(left, v, this.expr(n), from);
+     const r = this.expr(n), sign = /[∧∨]/.test(this.s.slice(x.a, x.b)) && isTruth(left) && isTruth(r);
+     left = this.row(sign ? truth(left) : left, v, sign ? truth(r) : r, from);
      continue;
     }
     if (v === '<<' || v === '>>') {
@@ -2890,13 +2906,6 @@ class Reader {
       break;
      this.p++;
      left = over(product(left, v, this.expr(n === 30 ? 29 : 20), false, from), false, false);
-     continue;
-    }
-    if (v === '//' || v === '\\') {
-     if (rbp >= 20)
-      break;
-     this.p++;
-     left = over(product(left, '//', this.divisor(), false, from), false, false);
      continue;
     }
     if (v === '±' && left.k !== 'num' && left.k !== 'ref' && left.k !== 'time') {
@@ -2936,7 +2945,7 @@ class Reader {
      left.b = r.v.b;
      continue;
     }
-    if (v === '×' || v === '÷' || v === '/') {
+    if (v === '×' || v === '÷' || v === '/' || v === '//' || v === '\\') {
      if (rbp >= 20)
       break;
      this.p++;
@@ -2944,7 +2953,7 @@ class Reader {
      let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
      if (q)
       b = this.perUnits(b);
-     left = over(product(left, v === '×' ? '×' : '/', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
+     left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
      continue;
     }
     if (v === '^') {
@@ -2991,7 +3000,7 @@ class Reader {
    if (this.starts(x, 0)) {
     if (rbp >= 25 || (tight && x.sp))
      break;
-    const quotient = left.k === 'prod' && !left.side && left.x[left.x.length - 1].op === '/', was = left.spaced, b = this.expr(25, false, root, false, radical);
+    const quotient = left.k === 'prod' && !left.side && /^\/\/?$/.test(left.x[left.x.length - 1].op), was = left.spaced, b = this.expr(25, false, root, false, radical);
     left = over(product(left, '×', b, true, from), was || (x.sp && !quotient), x.sp && b.k === 'num' && /^\d+(?:[eE][+\-−]?\d+)?$/.test(b.text));
     continue;
    }
@@ -3000,6 +3009,24 @@ class Reader {
   this.deep--;
   return left;
  }
+}
+function isTruth(n) {
+ switch (n.k) {
+  case 'num': return /^[01]$/.test(n.text);
+  case 'name': return /^(?:true|false)$/.test(n.name);
+  case 'group': return isTruth(n.x);
+  case 'not': return n.op === '!' || isTruth(n.x);
+  case 'rel': return true;
+  case 'logic': return !/^[&|]$/.test(n.op) || n.x.every(isTruth);
+  default: return false;
+ }
+}
+function truth(n) {
+ if (n.k === 'not')
+  return isTruth(n.x) ? { ...n, op: '!', x: truth(n.x) } : n;
+ if (n.k === 'group')
+  return { ...n, x: truth(n.x) };
+ return n.k === 'logic' ? { ...n, x: n.x.map(truth) } : n;
 }
 function isQuantity(n) {
  if (n.k === 'prod')
@@ -3176,7 +3203,7 @@ function parseIn(typed, holes) {
   refuse('value', odd[0]);
  if (odd)
   other('a sign');
- if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]))))
+ if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]) && !/^\s*log[_\d₀-₉]/.test(d[1]))))
   return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
  const t = closed(tokens(s)), Z = t[t.length - 1];
  if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '=')))
@@ -3534,7 +3561,7 @@ function call(n, w) {
  if (n.name === 'root4')
   return 'root(' + arg(args[0]) + ', 4)';
  if (n.base !== undefined)
-  return 'log(' + arg(args[0]) + ', ' + n.base + ')';
+  return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
  if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole')
   return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
  return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
