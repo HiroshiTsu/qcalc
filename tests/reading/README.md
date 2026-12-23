@@ -49,6 +49,7 @@ node tests/reading/tree-oracle.cjs --n 20000 --seed 5 --refused   # 断った式
 ```
 node tests/reading/tree-oracle.cjs --kind forms --n 8000      # 木の葉に、まれな形（tree-forms.cjs）を置く
 node tests/reading/tree-oracle.cjs --kind names --n 2000      # 自分で決めた名前（ab、si、ma など）が入った式
+node tests/reading/tree-oracle.cjs --kind letters --n 3000    # 計算の変数と where の名前：x₁、α、rate、day など
 node tests/reading/tree-broken.cjs --n 20000 [--said]         # 正しい式の 1 か所を消す・重ねる・入れ替える
 node tests/reading/cover.cjs [--list DIR] [--set]             # 上の試験が tree.ts・write.ts を通る割合
 ```

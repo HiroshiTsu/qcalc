@@ -33,7 +33,7 @@ function words(s) {
     const r = s.slice(i); let m;
     if ((m = /^\s+/.exec(r))) { sp = true; i += m[0].length; continue; }
     if ((m = /^(?:\d+\.?\d*|\.\d+)/.exec(r))) out.push({ k: 'num', v: m[0], sp });
-    else if ((m = /^(?:x(?=x)|[a-z]+|√|π)/.exec(r))) out.push({ k: 'word', v: m[0], sp });
+    else if ((m = /^(?:x(?=x)|exp\d+|log\d+|[a-z]+|√|π)/.exec(r))) out.push({ k: 'word', v: m[0], sp });
     else if ((m = /^(?:\*\*|\/\/|!!|.)/u.exec(r)) && m[0] === '²') out.push({ k: 'op', v: '^', sp }, { k: 'num', v: '2', raised: true });
     else if (m) out.push({ k: 'op', v: { '*': '×', '/': '÷', '-': '−', '**': '^' }[m[0]] || m[0], sp });
     sp = false; i += m[0].length;
@@ -101,7 +101,7 @@ function strict(typed) {
     if (w.k === 'word') {
       if (w.v === 'x') return { v: X };
       if (w.v === 'π' || w.v === 'pi') return { v: Math.PI };
-      if (!Object.prototype.hasOwnProperty.call(FN, w.v)) { if (/^(?:e|x|sin|cos|tan|ln|exp|sqrt|abs|floor|max|min|n)+$/.test(w.v)) unclear(); no(); } // (sinx, coscos, ex, sinn: names side by side)
+      if (!Object.prototype.hasOwnProperty.call(FN, w.v)) { if (/^(?:exp|log)\d|^(?:e|x|sin|cos|tan|ln|exp|sqrt|abs|floor|max|min|n)+$/.test(w.v)) unclear(); no(); } // (sinx, coscos, ex, sinn: names side by side)
       const [n, f] = FN[w.v];
       if (is('(')) { p++; const a = list(); if (n && a.length > n) unclear(); if (!n && a.length < 1) no(); if (n && w.v !== 'abs' && Math.abs(a[0]) > 1e5) unclear(); const v = f(...a); if (w.v === 'floor' && Math.abs(a[0] - Math.round(a[0])) < 1e-9 && a[0] !== Math.round(a[0])) unclear(); return { v }; }
       if (n && w.v !== 'abs' && w.v !== 'floor' && t[p] && t[p].k === 'num' && (!t[p + 1] || (t[p + 1].k === 'op' && '+−×÷)'.includes(t[p + 1].v)))) { p++; return { v: f(Number(t[p - 1].v)), bare: true }; }
@@ -126,11 +126,7 @@ for (const [t, w] of [['2+3×4', 14], ['-2^2', -4], ['2^3^2', 512], ['2(3+4', 14
 
 // what is on the board and not mended yet (a row goes when it is): counted, no failure. All of these are to be refused (D-140 ② ④)
 const KNOWN = [
-  ['×× ÷÷ (NG-84)', (t) => /[×÷]\s*[×÷]|[×*]\s*[*×]|[÷/]\s*[/÷]/.test(t) && !/^[^×÷]*(?:\*\*|\/\/)[^×÷]*$/.test(t)], // 7××3 is 7³, 1÷÷4 is 0
-  ['% alone (NG-83)', (t) => /(?:^|[-+−×÷*/^(,=])\s*%/.test(t)],
-  ['empty argument (NG-83)', (t) => /\(\s*\)|\(\s*\(\s*\)|[(,]\s*\+?\s*,|,\s*\+?\s*(?:\)|$)|,\s*\(\s*(?:[),]|$)/.test(t)], // max(5,) is 5, min(3,)3 is 9
   ['= inside (NG-83)', (t) => /\S\s*=/.test(t)], // (=70)! is 1, 30×(=π) is 0
-  ['name with no bracket (NG-85)', (t) => /(?:max|min)\s*[^a-z(\s]|(?:sin|cos|tan|ln|exp|sqrt|abs|floor)\s*[+×÷*/%),.]/.test(t)], // max+(4,π) is 4, max)36,24) is 36
   ['. alone (NG-85)', (t) => /(?:^|[^\d.])\.(?!\d)|\d\.\d+\.(?!\d)/.test(t)],
 ];
 

@@ -398,6 +398,7 @@ jobs:
           node tests/reading/cover.cjs
           # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
           node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
+          node tests/reading/tree-oracle.cjs --kind letters --n 3000 --seed 1
           node tests/reading/formulas.cjs --n 8 --seed 1
           node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
       - name: Keep the logs

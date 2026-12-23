@@ -3,7 +3,7 @@
 // beside every sign and in every function. Their value is known before they are written (JavaScript's whole numbers and fractions, or a tree for mpmath): no
 // reader of the app has a part in it. Made for the pieces of core/src/tree.ts that the other trees did not reach (tests/reading/cover.cjs).
 'use strict';
-const { T, num, maker, write } = require('./tree-write.cjs');
+const { free, T, num, maker, write } = require('./tree-write.cjs');
 const D = '\u0001', S = '\u0002'; // (the decimal sign and the sign between arguments, put in by the way of the tree)
 const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
 const sub = (n) => String(n).replace(/\d/g, (d) => SUB[d]), sup = (n) => String(n).replace(/-/g, '⁻').replace(/\+/g, '⁺').replace(/\d/g, (d) => SUP[d]);
@@ -118,4 +118,31 @@ const names = {
   write,
   async setup(W) { for (const [name, value] of Object.entries(PREFIX)) await W.E.ask({ cmd: 'define_var', name, value }); for (const P of [W.pages.dot, W.pages.comma]) if (P.core.symbols.useDefined) P.core.symbols.useDefined(() => Object.keys(PREFIX), () => false, () => true, () => null); }
 };
-module.exports = { names, forms, FORMS, make, OWN, D, S };
+
+// ---------------------------------------------------------------- the letters of an expression with other names (2.2.1, the reviewer 12-23 09:44; NG-92, NG-93)
+// The variable of an integral, a sum, a derivative, a limit or an equation, and what where gives: x₁, α, and words that the engine has as a constant, a unit or a
+// function (rate, mode, day). The tree keeps its own letters, so its value does not know of the names.
+const CALLED = {
+  sub: ['x₁', 'x₂', 'y₁', 't₀', 'v₀', 'a₁', 'n₁', 'k₂', 'x₁₂', 'α₁', 'x_1', 'v_0'], greek: ['α', 'β', 'θ', 'ω', 'λ', 'μ', 'φ', 'σ', 'τ', 'δ', 'ε', 'ρ', 'ψ', 'η', 'κ', 'γ'],
+  unit: ['day', 'year', 'hour', 'meter', 'gram', 'bar', 'deg', 'min', 'rad', 'mol', 'm', 's', 'g', 'h', 'c', 'T', 'V', 'A', 'G', 'R', 'N', 'k', 'b', 'd', 'u'],
+  func: ['rate', 'mode', 'mean', 'count', 'rank', 'code', 'base', 'range', 'factor', 'time', 'week', 'month', 'title', 'row', 'flip', 'char', 'sort'], plain: ['width', 'price', 'speed', 'area', 'radius', 'height', 'total', 'mass', 'angle', 'cost', 'weight', 'length']
+};
+const letters = {
+  enough: 0.6, // (0.8 again when NG-92 and NG-93 are mended: x₁, and the words that are a function too, are refused)
+  own: true, // (where is written here, not by the test)
+  maker(seed) {
+    let q = (seed * 48271 + 11) % 2147483647;
+    const r = (n) => { q = (q * 48271) % 2147483647; return q % n; }, next = maker(seed, { fns: /^(?:sin|cos|tan|ln|exp|√|sqrt|abs|max|min|round|atan|floor|cosh|sinh|gcd)$/ }), size = (n) => 1 + n.a.reduce((a, c) => a + size(c), 0), N = (k, a, m) => Object.assign({ k, a, s: Array.from({ length: 5 }, () => r(720)) }, m), num = (v) => N('num', [], { v: String(v) });
+    return () => {
+      let t; do t = next(); while (!free(t, 'x') || size(t) > 12);
+      const L = ['t', 'k', 'n', 'y', 'x'][r(5)], bind = (n) => (n.k === 'var' && n.v === 'x' ? Object.assign({}, n, { v: L }) : Object.assign({}, n, { a: n.a.map(bind) })), b = bind(t), hi = 2 + r(4), way = r(3) ? 'bound' : 'where';
+      const group = Object.keys(CALLED)[r(5)], name = CALLED[group][r(CALLED[group].length)];
+      if (way === 'where') { t.kind = 'letters'; t.way = { comma: r(5) === 0, names: { x: name }, where: name }; return t; }
+      const c = [() => N('deriv', [b], { v: L, at: num(1 + r(4)) }), () => N('integral', [b], { v: L, lo: num(r(2)), hi: num(hi) }), () => N(r(3) ? 'sum' : 'product', [b], { v: L, lo: num(1), hi: num(hi) }), () => N('limit', [b], { v: L, at: num(1 + r(4)) }), () => N('solve', [num(1 + r(4)), num(1 + r(9)), num(1 + r(9))], { v: L }), () => N('derivx', [b], { v: L }), () => N('anti', [b], { v: L })][r(7)]();
+      const root = /^(?:anti|derivx)$/.test(c.k) || r(3) ? c : N(['add', 'mul', 'sub'][r(3)], r(2) ? [c, num(1 + r(9))] : [num(1 + r(9)), c]);
+      root.kind = 'letters'; root.way = { comma: r(5) === 0, names: { [L]: name } }; return root;
+    };
+  },
+  write: (root) => { const t = write(root); return root.way.where ? t + ' where ' + root.way.where + ' = ' + (root.way.comma ? '1,7' : '1.7') : t; }
+};
+module.exports = { letters, CALLED, names, forms, FORMS, make, OWN, D, S };

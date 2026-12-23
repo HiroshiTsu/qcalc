@@ -656,7 +656,7 @@ def main():
         signal.alarm(60 if DIGITS else 10)
         try:
             t = q['t']
-            if t.get('kind', 'deg') not in ('deg', 'gra', 'forms', 'names'):
+            if t.get('kind', 'deg') not in ('deg', 'gra', 'forms', 'names', 'letters'):
                 r = {'v': [text(v) for v in kinds(t)]}
             else:
                 r = {'v': text(value(t, {'x': Q(q['x']), 'deg': 0 if t.get('way', {}).get('rad') else {'deg': 180, 'gra': 200}.get(t.get('kind'), 0)}))}

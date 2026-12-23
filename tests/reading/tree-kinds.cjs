@@ -7,6 +7,7 @@
 //   matrix   [1, 2; 3, 4]: + − ×, powers, the inverse, det, transpose, dot, cross, the norm; [1,5 2; 3 4] with the decimal comma
 //   forms    the rarer ways of writing, tree-forms.cjs
 //   names    the plain trees with variables of the user's named as functions begin (ab, co, ma)
+//   letters  the variable of an integral, a sum …, and where, with other names: x₁, α, rate, day
 //   unit     lengths, masses, times, areas, volumes, speeds, forces: + − × ÷ and the conversion
 'use strict';
 const { maker, write, Undecided } = require('./tree-write.cjs');
@@ -178,7 +179,7 @@ const unit = {
     return [minus * sum];
   }
 };
-const { forms, names } = require('./tree-forms.cjs');
-const KINDS = { deg, gra, base, complex, matrix, unit, forms, names };
+const { forms, names, letters } = require('./tree-forms.cjs');
+const KINDS = { deg, gra, base, complex, matrix, unit, forms, names, letters };
 for (const k of Object.values(KINDS)) { const make = k.maker; k.maker = (seed) => Object.assign(make(seed), { rnd: rounds(seed + 1) }); } // (rnd: for what a door changes in a tree)
 module.exports = { KINDS, Undecided };

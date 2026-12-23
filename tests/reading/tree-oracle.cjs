@@ -50,10 +50,10 @@ async function look(W, tree) {
   if ((K ? !tree.a.length && tree.k !== 'form' : ['num', 'var', 'const', 'ref'].includes(tree.k)) || (D.needs && !D.needs(tree)) || (symbolic && DOOR !== 'calc')) return { typed, is: 'unclear' };
   if (KIND === 'forms' && /0x[0-9A-Fa-f\s]+\s[a-f](?![\p{L}\d])/u.test(typed)) return { typed, is: 'unclear' }; // (D-140 ③: a letter a to f after 0x and a space is a digit, not e: decided.cjs)
   if (KIND === 'forms' && /∠/.test(typed) && /floor|ceil|round|trunc|⌊|⌈|mod|rem|\/\//.test(typed)) return { typed, is: 'unclear' }; // (the engine has 7∠3 near 7 only: the whole number below may be 6)
-  if (!D.oneWay && (!KIND || KIND === 'deg' || KIND === 'gra' || KIND === 'forms' || KIND === 'names') && !barsClear(typed)) return { typed, is: 'unclear' };
+  if (!D.oneWay && (!KIND || KIND === 'deg' || KIND === 'gra' || KIND === 'forms' || KIND === 'names' || KIND === 'letters') && !barsClear(typed)) return { typed, is: 'unclear' };
   const want = await W.O.value(tree);
   if (want === null) return { typed, is: 'novalue' };
-  const s = await D.run(W, tree, typed, x, K && K.opts ? K.opts(tree) : null), eps = s.loose ? 1e-6 : D.eps || (symbolic ? 1e-7 : 1e-9);
+  const s = await D.run(W, tree, typed, x && !(K && K.own), K && K.opts ? K.opts(tree) : null), eps = s.loose ? 1e-6 : D.eps || (symbolic ? 1e-7 : 1e-9);
   if (s.refused) return { typed, want, is: 'refused', word: s.refused };
   if (s.line) typed += '  (#1, ans: ' + s.line + ')';
   if ('check' in s) { // (--door settings: every form shown, and #n)
@@ -90,7 +90,7 @@ async function look(W, tree) {
   }
   let got = numberOf(r);
   if (symbolic && got === null && r.ok && !/(?:diff|integrate|∫)\s*\(|\|.*\|.*\|/.test(String(r.result))) { // (left as diff(…), or with bars in bars, which would be read again: no answer. x² + C: its difference between two points; 2x: its value)
-    const own = (t) => (tree.v === 'x' ? t : t.replace(new RegExp("['\"\\\\]?(?<![A-Za-zα-ορ-ω])" + tree.v + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x)
+    const called = (tree.way && tree.way.names && tree.way.names[tree.v]) || tree.v, own = (t) => (called === 'x' ? t : t.replace(new RegExp("['\"\\\\]?(?<![A-Za-zα-ορ-ω])" + called + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x)
     const f = '(' + own(String(r.result).split(/ [≈=] /)[0]).replace(/\bC\b/, '0') + ')', v = [];
     for (const at of tree.k === 'anti' ? [X, '0.6'] : [X]) v.push(numberOf(await W.E.ask({ cmd: 'calc', expr: f + ' where x = ' + at, opts: OPTS, store: false, timeout: 4000, max_chars: 4000 })));
     got = v.includes(null) || /∞/.test(f) ? (/∞/.test(f) ? [Infinity, 0] : null) : [v[0][0] - (v[1] ? v[1][0] : 0), v[0][1] - (v[1] ? v[1][1] : 0)];
@@ -115,7 +115,7 @@ function* smaller(tree) {
   const put = (p, v) => { const t = copy(tree); if (!p.length) { const r = copy(v); r.way = tree.way; if (tree.kind) r.kind = tree.kind; if (tree.set) r.set = tree.set; return r; } const up = get(t, p.slice(0, -1)), [k, i] = p[p.length - 1]; if (i === undefined) up[k] = copy(v); else up[k][i] = copy(v); return t; };
   if (tree.way) for (const k of ['wide', 'comma', 'semi']) if (tree.way[k]) { const t = copy(tree); t.way[k] = false; yield t; }
   for (const p of nodes) { const n = get(tree, p); for (const c of n.a.concat(PARTS.filter((k) => n[k]).map((k) => n[k]))) yield put(p, c); }
-  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && K !== KINDS.gra && K !== KINDS.forms && K !== KINDS.names && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
+  for (const p of nodes) { const n = get(tree, p); if (n.k === 'num' && n.v.length === 1) continue; if (K && K !== KINDS.deg && K !== KINDS.gra && K !== KINDS.forms && K !== KINDS.names && K !== KINDS.letters && n.k !== 'num') continue; for (const v of n.k === 'num' ? ['2', '3', '5'] : ['2', '3']) yield put(p, num(v)); if (!['num', 'var', 'const'].includes(n.k)) yield put(p, T('var', [], { v: 'x' })); }
   for (const p of nodes) { const n = get(tree, p); if (n.k === 'fn' && n.a.length > 2 && LISTS.has(n.f)) for (let i = 0; i < n.a.length; i++) { const m = copy(n); m.a.splice(i, 1); yield put(p, m); } }
   for (const p of nodes) { const n = get(tree, p); for (let i = 0; i < n.s.length; i++) if (n.s[i]) { const m = copy(n); m.s[i] = 0; yield put(p, m); } }
 }
@@ -221,7 +221,7 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   if (TREE.on) console.log(JSON.stringify({ tree: TREE.share() }));
   // (a page that refused nearly all, or trees with no value, would pass without a word)
   // (those known to be wrong were compared too: with one of the settings every complex answer is refused, NG-42)
-  const enough = done >= N && count.right + KNOWN.reduce((a, k) => a + k.seen, 0) >= N * (D.enough || 0.8) && !broke;
+  const enough = done >= N && count.right + KNOWN.reduce((a, k) => a + k.seen, 0) >= N * ((K && K.enough) || D.enough || 0.8) && !broke;
   if (!enough) console.log('too few expressions compared');
   process.exit(fresh.length || gone.size || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
