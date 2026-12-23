@@ -2,6 +2,8 @@
 //   WL01 (NG-611) the tabs of the lists (Functions, Units, Constants, My own): no word broken, 10 languages, 320 to 393 px, the letters of the phone 1 and 1.3 times
 //   WL02 (NG-610) area: the same function chosen twice is so after a start too (it was the x axis or the next function)
 //   WL03 (NG-609) graphs: "," alone is not understood (two vertices named undefined)
+//   WL04 (NG-613, fix/walk-b2-221) the natural display: after = the expression and its #n stand over the answer (x + 1: the answer stood alone)
+//   WL05 (NG-612) an answer of two lines with room for one (320 × 640): the "…" does not stand over its end (= Si(1) …)
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-walklast221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -28,6 +30,14 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('WL');
     await p.evaluate(() => { const t = document.querySelector('.panel.open textarea.it-in'); t.value = ','; t.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(900);
     const t = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().textContent); await H.ctx.close();
     C.check('WL03', 'a comma alone', /Not understood: ,/.test(t) && !/undefined/.test(t), (/.{0,60}(?:undefined|Not understood).{0,40}/.exec(t) || [t.slice(0, 200)])[0]);
+    const sizes = []; for (const [w, h] of [[360, 740], [900, 1000], [740, 360]]) {
+      H = await open(browser, BASE, C, { w, h, store: { settings: { natural: true, auto_rates: false, numfmt: 'dot' } } }); await H.calc('x+1'); await sleep(900);
+      sizes.push(await H.page.evaluate(() => [document.getElementById('expr'), document.getElementById('keptno')].map((e) => { const r = e.getBoundingClientRect(), b = e.closest('.wscroll').getBoundingClientRect(); return Math.round(Math.min(r.width, b.width)) + '×' + Math.round(Math.min(r.height, b.height)); }))); await H.ctx.close();
+    }
+    C.check('WL04', 'natural display, after =', sizes.every((q) => q.every((x) => x.split('×').every((n) => Number(n) >= 12))), sizes);
+    H = await open(browser, BASE, C, { w: 320, h: 640, store: { settings: BASIC } }); await H.calc('integrate(sin(x)/x,0,1)'); await sleep(1500);
+    const e = await H.page.evaluate(() => { const v = document.getElementById('preview'), l = v.querySelector('.r-line'), g = document.createRange(); g.selectNodeContents(l); const end = Math.max(...Array.from(g.getClientRects(), (r) => r.right)), dots = parseFloat(getComputedStyle(v, '::after').width) || 0; return { cls: v.className, text: l.textContent, room: Math.round(v.getBoundingClientRect().right - end), dots: Math.round(dots + parseFloat(getComputedStyle(v, '::after').paddingLeft || 0)) }; }); await H.ctx.close();
+    C.check('WL05', 'the end of the line and the "…"', !/kept-more/.test(e.cls) || e.room >= e.dots - 9, e);
   } catch (e) { C.check('WL..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('WL--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
