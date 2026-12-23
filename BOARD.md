@@ -636,6 +636,16 @@
   - 見つけた物（低、木の外）：「asked」の戸（前の読み方 readForms）で ln gcd(5,2)! が (ln 1)! = 1 になる（正しくは 0。reading-cross --seed 51。pp でも同じ）。画面の答えは正しい。S5 で前の読み方がなくなれば消える → QCalc実装2 へ。打った「3 sec」は秒でなく sec 関数の書きかけになる（2.2.0 も答えなし）。打った「3 aC」はエンジンが abC と読む（2.2.0 と同じ）→ エンジン側（QCalc実装3）。
   - cover.json：tree.ts の下限 95.3 → 94.6（新しい所は core/test と still-read が通る。理由は中に書いた）。cover.cjs は READ_ENGINE（PC のエンジン）を渡すと giac の戸で止まる（CI では起きない）。
   - 手元の CI の全手順は合格。画面：unread221 6/6、entry200 5/5、uifix221 11/11、sets200 9/9、readcalc221 7/7、answerforms221 8/8、fxread221 5/5、itlast200 10/10、ansinput201 8/8。walkfix221 は手元では時間切れで結果なし。
+- **12-23 14:2x（QCalc実装）：答えを読み直す文を根から直した。refactor/answer-text-221 47854231（基点 束 rr ＋ refactor/one-parser-221 55847b1e）。**
+  - 先に push した物：refactor/one-parser-221 e61ca232（NG-127・128）、55847b1e（**NG-201**）。
+  - **NG-201（高、後退。2.2.0 は正しい）：−3 dBm が −(3 dBm) = −2 mW。** 正しくは 0.5 mW。−10 dBW も。直した。
+  - print_input（bridge/qalc-engine.cc）が、読み違えのない名前（euler、im(、solar_radius、attocoulombs、e_unit）で書く。複素数は、形の設定によらず a + bi で書く。見せる文は同じ。fromAnswer は古い行のためだけ。
+  - **NG-200（高、2.2.0 にもある、知らせなし）：角が度・グラード、複素数の形が指数の時、(3 + 4i)² の次の #1 × 1 が 2.19 − 24.9i**（正しくは −7 + 24i）。直した。
+  - **NG-202（中、後退、知らせなし）：5 arcsec² の ² が消える。** 直した。
+  - 試験 tests/reading/answer-text.cjs（CI）：単位・定数・関数の全部と複素数の 5 つの形、違う答え 5,671 で「書く → 読む → 同じ値」の違い 0（エンジンだけの道と画面の道。PC のエンジンと電話用の .so の両方）。20 万桁は同じ文字、同じくらいの時間。
+  - .so は fc2b2636…（同じ手順で前の bridge から作ると 50d3afce… と 1 バイトも違わない）。CI の手順は、mathview の数えの 1 つを直して全部合格。
+  - **NG-203（中、2.2.0 にもある）→ QCalc実装3**：度で三角・cis の形の正確な部分が違う（e^(iπ/5) が cos(π / 5) + i × sin(π / 5) ≈ 1(cos(36) + …)。cos(36) のはず）。見せる文だけ。libqalculate の complexToCisForm の辺り。
+  - 次：test/against-220-221（2.2.0 との比べ）に戻る。戸 10 と種類 9 の約 14 万式を、答えの値で比べ終えた。後退は 3 つの形だけ（Giac の戸で断る関数と、x_1 の積分の書き方。値の誤りはなし）。見せる物の比べは途中。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
