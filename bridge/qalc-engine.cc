@@ -408,6 +408,40 @@ static size_t count_digits(const string &s) {
 	return n;
 }
 
+// ((2.2.1, answer-text) The text of an answer that is read again (#n, ans, the memory, an answer put into the field) is not the text that
+// is shown: no name in it may mean something else, or nothing, when it is read. The names of one sign that the page reads as a letter (γ, θ(, δ(, φ(, ℑ(, R_☉)
+// are given by their own names: euler, heaviside(, im(, solar_radius. Until then the page had a table of them (fromAnswer in core/src/lex.ts, NG-113,
+// NG-123), which is now only for the lines kept by 2.2.0 and before. arg: ° alone is not to be used either (x / °, where no number is before it).
+static bool can_be_read(const char *name, void *arg) {
+	static const char *const OF_A_LETTER[] = {"Γ", "Σ", "Π", "∑", "∏", "∫", "ℑ", "ℜ", "☉", "ℏ", "ƛ", "\xCC\x84", "primeπ"};
+	for(const char *c : OF_A_LETTER) if(strstr(name, c)) return false;
+	// (a small Greek letter: α is the fine-structure constant there, an unknown on the page; not μ, the prefix, nor π)
+	for(const char *c = name; *c; c++) if((c[0] == '\xCE' && (unsigned char) c[1] >= 0xB1 && (unsigned char) c[1] <= 0xBF && c[1] != '\xBC') || (c[0] == '\xCF' && (unsigned char) c[1] >= 0x81 && (unsigned char) c[1] <= 0x89)) return false;
+	return !arg || strcmp(name, "°") != 0;
+}
+// is there a unit in m whose name, as it is written, is that of something else? aC is read as abcoulomb, not attocoulomb; e as the number e, not the unit
+static bool unit_name_taken(const MathStructure &m, bool abbreviated) {
+	if(m.isUnit()) {
+		const string name = m.unit()->preferredDisplayName(abbreviated, true, false, false, can_be_read, NULL).name;
+		string full = name;
+		if(m.prefix()) full = m.prefix()->preferredDisplayName(abbreviated, true, false, false, can_be_read, NULL).name + name;
+		const ExpressionItem *it = CALCULATOR->getActiveExpressionItem(full);
+		if((it && it != m.unit()) || CALCULATOR->getActiveVariable(full) || CALCULATOR->getActiveFunction(full)) return true;
+	}
+	for(size_t i = 0; i < m.size(); i++) if(unit_name_taken(m[i], abbreviated)) return true;
+	return false;
+}
+// ("x / °", "(°": a degree with no number before it)
+static bool degree_alone(const string &t) {
+	for(size_t i = t.find("°"); i != string::npos; i = t.find("°", i + 2)) {
+		if(i + 2 < t.size() && (t[i + 2] == 'C' || t[i + 2] == 'F' || t[i + 2] == 'R')) continue;
+		size_t j = i;
+		while(j > 0 && t[j - 1] == ' ') j--;
+		if(j == 0 || strchr("/(,;+[", t[j - 1]) || (j >= 2 && t.compare(j - 2, 2, "×") == 0) || (j >= 3 && t.compare(j - 3, 3, SIGN_MINUS) == 0)) return true;
+	}
+	return false;
+}
+
 // A value as text that can be typed back into an expression: decimal, or a fraction when a
 // decimal would not be exact, no digit grouping, and all digits of exact numbers.
 static string print_input(const MathStructure &value) {
@@ -452,9 +486,16 @@ static string print_input(const MathStructure &value) {
 	po.abbreviate_names = true;
 	po.use_unit_prefixes = true;
 	po.spell_out_logical_operators = true;
+	po.can_display_unicode_string_function = &can_be_read;
 	MathStructure m(value);
 	m.format(po);
-	return m.print(po);
+	if(unit_name_taken(m, true)) po.abbreviate_names = false;
+	string s = m.print(po);
+	if(degree_alone(s)) {
+		po.can_display_unicode_string_arg = (void*) "°";
+		s = m.print(po);
+	}
+	return s;
 }
 
 // Highest precision (significant digits) the app can ask for: as high as works well on Android.
@@ -1203,8 +1244,25 @@ static bool stopped_by_force(bool ended, const MathStructure &m) {
 // 2^(1/3), ln(2), 1/3 + √(2), a matrix with √(2): the exact form is the expression itself, or it was not shown): worked out
 // again exactly, briefly (400 ms), for the text to insert it. Kept only when it is exact, not long (60 parts, 2000
 // characters) and not a calculation left undone (an integral, a solution or a limit the engine could only approximate).
+// ((2.2.1, answer-text) a complex answer in another form than 3 + 4i: worked out again in that one, exact or not. Read again as it is written, its angle was
+// another one: 5e^(i × arctan(4/3)) with the angles in degrees, where arctan gives 53.13…, and 36° was written 0.2π° (NG-128, NG-200)
+static bool has_complex_form(const MathStructure &m) {
+	if(m.isFunction() && m.function()->id() == FUNCTION_ID_CIS) return true;
+	if((m.isNumber() && m.number().hasImaginaryPart()) || (m.isVariable() && m.variable()->id() == VARIABLE_ID_I)) return true;
+	for(size_t i = 0; i < m.size(); i++) if(has_complex_form(m[i])) return true;
+	return false;
+}
 static void exact_again(CalcResult &r, EvaluationOptions eo) {
-	if(!r.recalc_ok || !r.value.isApproximate()) return;
+	const bool turned = eo.complex_number_form != COMPLEX_NUMBER_FORM_RECTANGULAR && has_complex_form(r.have_exact ? r.exact : r.value);
+	if(!r.recalc_ok || (!turned && (r.have_exact || !r.value.isApproximate()))) return;
+	if(turned) {
+		eo.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+		MathStructure mr;
+		CALCULATOR->beginTemporaryStopMessages();
+		const bool done = CALCULATOR->calculate(&mr, r.evaluated, 2000, eo);
+		CALCULATOR->endTemporaryStopMessages();
+		if(done && !mr.isAborted() && !mr.isUndefined()) { r.exact = mr; r.have_exact = true; }
+	}
 	eo.approximation = APPROXIMATION_EXACT;
 	MathStructure mx;
 	CALCULATOR->beginTemporaryStopMessages();
@@ -1455,7 +1513,7 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	CalcResult r;
 	calculate_once(uexpr, timeout, op.eo, op.po, op.af, op.aa, r);
 	string msgs = collect_messages();
-	if((store || req.boolean("input", false)) && r.have_value && !r.timed_out && !r.have_exact) exact_again(r, op.eo);
+	if((store || req.boolean("input", false)) && r.have_value && !r.timed_out) exact_again(r, op.eo);
 	if(store && r.have_value && !r.timed_out) {
 		store_ans(r.value);
 		// (1.16.0) the event "ans" gives the text to insert from the exact form, when there is one
