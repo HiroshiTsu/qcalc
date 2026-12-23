@@ -1,7 +1,10 @@
 'use strict';
 
 window.QalcEngineBridge = function createEngineBridge(tr) {
-  let seq = 1;
+  // ((2.2.1, NG-226) the numbers of a page begin at a place of its own. They began at 1 in every page: the page loaded again while the engine was at work (another
+  // language) had requests with the numbers of the page before it, and took the answers of those, which came later, for its own
+  const FIRST = 1 + 1000 * Math.floor(Math.random() * 2000000); // num-ok: a number of a request
+  let seq = FIRST;
   const pending = new Map();
   function post(id, msg) {
     if (window.QalcNative) window.QalcNative.send(msg);
@@ -79,7 +82,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   }
   // ((2.1.0, feature/cas-giac) Giac, the symbolic calculations: a program of its own (GiacEngine.java; giac-engine on the test server),
   // with requests of its own ids ("g1", "g2" …). Without it (a browser, a build without it): { ok: false, code: "absent" } at once)
-  let gseq = 1;
+  let gseq = FIRST;
   const gpending = new Map();
   const giacNative = () => (window.QalcNative && window.QalcNative.giacSend ? window.QalcNative : window.QalcDev && window.QalcDev.giacSend ? window.QalcDev : null);
   function giac(cmd, params) {
