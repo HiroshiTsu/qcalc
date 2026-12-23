@@ -1255,7 +1255,7 @@
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
-    toast(msg, 9000, [tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), () => undoPasteToHistory(before, added, defs0)]);
+    toast.undo(msg, 9000, { label: tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), before, put: () => undoPasteToHistory(before, added, defs0) });
   }
   async function undoPasteToHistory(before, added, defs0) {
     const set = new Set(added);

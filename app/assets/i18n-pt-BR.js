@@ -1199,6 +1199,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "Nomes e valores em colunas emparelhados na ordem ({0})",
     "t.as-a-payslip-lines-with-the.ed532a": "Como contracheque: foram adicionadas linhas com as somas dos proventos e dos descontos",
     "t.the-net-amount-does-not.d4d54c": "O valor líquido não confere (a linha com ⚠)",
+    "t.changed-meanwhile-nothing.19aab7": "Mudou nesse meio-tempo: nada foi desfeito",
     "t.the-lines-were-changed.e09fdc": "As linhas mudaram nesse meio-tempo: nada foi desfeito",
     "t.does-not-match-is-apart.2bc420": "⚠ Não confere: {0} é {1}, diferença de {2}",
     "t.x.94c67d": ". ",

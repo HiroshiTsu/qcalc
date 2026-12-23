@@ -357,6 +357,22 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
   }
+  // ((2.2.1, R14) a change said with its "Undo": the one form of it (core/src/undo.ts). c: { before, put, now }: put back once, in its time, only when what
+  // the change was about is as the change left it (now; without it, put keeps by itself what was done meanwhile). undone: said when it is back;
+  // changed: said when it was changed since. The offer is given back, for a second message with the same Undo
+  /** @param {string} msg @param {number} ms @param {{ before?: any, put: (before: any) => any, now?: () => any, able?: () => boolean, undone?: string, changed?: string, label?: string }} c */
+  toast.undo = (msg, ms, c) => {
+    const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
+    const run = async () => {
+      const r = await o.take();
+      if (r.kind === 'changed') toast(c.changed || tr('t.changed-meanwhile-nothing.19aab7', 'Changed meanwhile: nothing was undone', 'そのあと変わったので、元に戻していません'), 4000);
+      else if (r.kind === 'failed') toast(r.why, 4000);
+      else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
+    };
+    const button = [c.label || tr('t.undo.39fc72', 'Undo', '元に戻す'), run];
+    toast(msg, ms, button);
+    return { left: () => o.until() - 1000 - clock.now(), button };
+  };
   // ((1.18.0, found by the table of states × operations of 11-30) while the Undo of a reset is shown, another message goes under the
   // field for its time: until then it went nowhere, and "=" on the empty field said nothing for 10 s)
   let heldTimer = null;
@@ -5596,7 +5612,7 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map(), values: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
@@ -5615,8 +5631,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies, definedVars.values]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
@@ -5653,20 +5669,14 @@
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
     // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
     const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
+    const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
-    toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
+    toast.undo(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
       : trf('t.is-now-in-every-expression.ec33b3', '{0} is now {1} in every expression', 'これ以降、{0} は {1} として計算します', shown, clip(r.result, 24)), 9000,
-    [tr('t.undo.39fc72', 'Undo', '取り消す'), async () => {
-      const d = await Bridge.send('delete_def', { kind, name });
-      if (!d.ok) { toast(localMessage(d.error)); return; }
-      if (kind === 'function') tempFuncs.delete(name); // await-ok: after the engine's answer to this deletion, in the order sent
-      invalidateCatalogs();
-      await refreshDefined();
-      toast(trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown));
-      if (CF.id) formChanged(); else exprChanged();
-    }]);
+    definitionBack(kind, name, shown, was));
   }
   function setInput(h, input, value) {
     if (typeof input !== 'string' || !input) return;
@@ -6934,7 +6944,7 @@
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
-    toast(msg, 9000, [tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), () => undoPasteToHistory(before, added, defs0)]);
+    toast.undo(msg, 9000, { label: tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), before, put: () => undoPasteToHistory(before, added, defs0) });
   }
   async function undoPasteToHistory(before, added, defs0) {
     const set = new Set(added);
@@ -8511,11 +8521,12 @@
       if (histEdit && histEdit.h === h) endHistEdit(true);
       histStore.removeAt(i);
       historyChanged();
-      toast(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
-        histStore.insertAt(i, h);
+      toast.undo(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, { before: h, put: () => {
+        if (history.includes(h)) return;
+        histStore.insertAt(Math.min(i, history.length), h);
         histStore.keep(history);
         historyChanged();
-      }]);
+      } });
     }
     else if ((a === 'star' || a === 'note') && !proGate('history_tools')) return;
     else if (a === 'star') { h.star = !h.star; if (!h.star) delete h.star; historyChanged(); if (h.star) toast(tr('t.pinned-at-the-top-of-the.84dbea', 'Pinned at the top of the history', '履歴のいちばん上に固定しました'), 1800); }
@@ -11384,14 +11395,13 @@
     // shown before the edit, or after it, is not waited for
     const tEl = $('#toast'), other = loopToast && tEl.classList.contains('show') && tEl.classList.contains('with-action') ? tEl.textContent : null;
     for (let w = 0; other !== null && w < 40 && tEl.classList.contains('show') && tEl.textContent === other; w++) await new Promise((r) => setTimeout(r, 250));
-    toast(said + still, still ? 9000 : 7000,
-      [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
+    toast.undo(said + still, still ? 9000 : 7000,
+      { before, undone: tr('t.back-as-it-was.ffdeb5', 'Back as it was', '元に戻しました'), put: async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
         await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
-        toast(tr('t.back-as-it-was.ffdeb5', 'Back as it was', '元に戻しました'), 1800);
-      }]);
+      } });
   }
   // a button that does not take the focus (and with it the caret) away from the expression field
   function tapButton(attrs, run) {
@@ -11538,12 +11548,12 @@
   // numbers, and the lines worked out in the meantime get the numbers after them, with the "#2" in their expressions changed to match
   // (as for a history file read back, renumberRead). A "#12" from before kept outside the history (the input field, its Undo, the
   // boxes a form keeps) becomes "#?", so that it never points at a new line without a word ("#?: that line is no longer in the history").
-  // ((1.18.0) the Undo of the last clear while it is offered: { until, undo })
+  // ((1.18.0) the Undo of the last clear while it is offered (undoToast))
   let clearUndo = null;
   // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
   function emptyHistoryToast() {
-    const left = clearUndo ? clearUndo.until - clock.now() : 0;
-    if (left > 300) toast(tr('t.the-history-is-empty-undo.f740a7', 'The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('t.undo.39fc72', 'Undo', '元に戻す'), clearUndo.undo]);
+    const left = clearUndo ? clearUndo.left() : 0;
+    if (left > 300) toast(tr('t.the-history-is-empty-undo.f740a7', 'The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, clearUndo.button);
     else toast(tr('t.the-history-is-empty.367eb8', 'The history is empty', '履歴はありません'), 1400);
   }
   function clearAllHistory() {
@@ -11555,12 +11565,13 @@
     setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
     remapRefsOutside(new Map());
     historyChanged();
+    const lastNo = () => Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0)); // num-ok: line number
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
+    const able = () => histStore.room(history.filter((h) => old.indexOf(h) < 0).length, true, lastNo());
     const undo = () => {
       clearUndo = null;
       const added = history.filter((h) => old.indexOf(h) < 0), map = new Map(); // cache-ok: work (one Undo)
-      let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
-      // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
-      if (!histStore.room(added.length, true, no)) { clearUndo = { undo, until: clock.now() + 5000 }; return; }
+      let no = lastNo();
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
       const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
       // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
@@ -11581,8 +11592,7 @@
       rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
       histEl.scrollTop = histEl.scrollHeight;
     };
-    clearUndo = { until: clock.now() + 6000, undo };
-    toast(tr('t.history-cleared.5a2d82', 'History cleared', '履歴を消去しました'), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), undo]);
+    clearUndo = toast.undo(tr('t.history-cleared.5a2d82', 'History cleared', '履歴を消去しました'), 6000, { before: old, able, put: undo });
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
@@ -13580,7 +13590,7 @@
         syncKind();
         if (k !== 'fx') { P.equal = true; }
         go.click();
-        if (before.trim()) toast(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
+        if (before.trim()) toast.undo(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, { before, now: () => ta.value, put: (t) => { ta.value = t; syncKind(); go.click(); } });
         kindUndo = before.trim() ? $('#toast button') : null;
       };
       for (const k of KIND_IDS) {
@@ -15699,7 +15709,7 @@
       if (!now || JSON.stringify(now) === JSON.stringify(prev)) return;
       const axisName = (st) => (st.axis === 'h' ? 'y = ' + st.k : st.axis === 'v' ? 'x = ' + st.k : (REV_AXES.find((x) => x[0] === st.axis) || ['', ''])[1]);
       const text = now.axis !== prev.axis || now.k !== prev.k ? trf('t.axis.c7654e', 'Axis: {0}', '軸：{0}', axisName(now)) : trf('t.x-from-to.0266d4', 'x from {0} to {1}', 'x：{0} 〜 {1}', now.a, now.b);
-      toast(text, 5000, [tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), () => revRestore(prev)]);
+      toast.undo(text, 5000, { label: tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), before: prev, now: revState, put: revRestore });
     }, 0);
   }
   function revRestore(st) {
@@ -25995,6 +26005,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
   }
+  // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
+  async function defsNow(kind, ...names) {
+    const r = await userDefs();
+    return r.ok ? names.map((n) => { const d = r[kind === 'function' ? 'functions' : 'variables'].find((x) => x.name === n); return d ? [d.sig || '', d.expr || d.value] : null; }) : r.error;
+  }
+  // the Undo of k := 2 and f(x) := …: what the name was before is put back (was), or the name goes
+  /** @param {string} kind @param {string} name @param {string} shown @param {any} was */
+  const definitionBack = (kind, name, shown, was) => ({ label: tr('t.undo.39fc72', 'Undo', '取り消す'), before: was, now: () => defsNow(kind, name), put: async () => {
+    const fn = kind === 'function', old = was && (fn ? was.expr : was.value);
+    if (was) {
+      const e = await defineAgain(kind, name, was.sig || (fn ? name + '(x)' : name), old, !!was.temporary, true);
+      if (e) return e;
+    } else {
+      const d = await Bridge.send('delete_def', { kind, name });
+      if (!d.ok) return localMessage(d.error);
+    }
+    if (fn && !(was && was.temporary)) tempFuncs.delete(name); // await-ok: after the engine's answer, in the order sent
+    invalidateCatalogs();
+    await refreshDefined();
+    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown), 2500);
+    if (CF.id) formChanged(); else exprChanged();
+    return '';
+  } });
   const deletedNotSaved = (name) => trf('t.was-deleted-but-this-could.6064ba', '{0} was deleted, but this could not be saved to a file: {0} comes back when QCalc starts again', '{0} を削除しましたが、ファイルに保存できませんでした。QCalc を起動し直すと {0} が戻ります', name);
   function openDefs() {
     const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
@@ -26031,10 +26064,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const e = await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }
           await changed();
-          toast(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
-            const e2 = await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)), 2500); }
-          }]);
+          toast.undo(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, { before: old, now: () => defsNow(kind, d.name), undone: trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)),
+            put: async () => (await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true)) || changed() });
         } else if (k === 'ren') {
           const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
@@ -26048,21 +26079,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!rn.made) { toast(rn.error, 4500); await changed(); return; }
           await changed();
           if (rn.error) { toast(rn.error, 6000); return; }
-          toast(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
+          toast.undo(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, { before: d, now: () => defsNow(kind, d.name, to), put: async () => {
             const back = await renameDef(kind, Object.assign({}, d, { name: to, sig }), d.name, d.sig || d.name, true);
             if (back.made) await changed();
-            if (back.error) toast(back.error, 4000);
-          }]);
+            return back.error;
+          } });
         } else if (k === 'del') {
           const d0 = await Bridge.send('delete_def', { kind, name: d.name });
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
           if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this deletion, in the order sent
           await changed();
           // ((2.2.0, QRF-40) deleted, but not written to the file: said, as it comes back when QCalc starts again)
-          toast(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
-            const e2 = await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown), 2000); }
-          }]);
+          toast.undo(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, { before: d, now: () => defsNow(kind, d.name), undone: trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown),
+            put: async () => (await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true)) || changed() });
         }
       };
       const row = (kind, d, valueText) => {
@@ -29763,21 +29792,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const relines = (L, map, from) => { memo().lines = map ? noteRenumber(L, map) : L; N.cache.length = Math.min(N.cache.length, from); save(); build(); run(from); };
       // ((2.2.1, fix/memo-undo-221, NT-1) "Undo" puts the lines back only into the memo they are from, as long as it is as it was left (as after a
       // paste); until then a line moved, then another memo chosen: Undo put the lines of the first over those of the second)
-      const relinesIf = (m, left, back, from) => { // (left: the lines as they were left, as text: the array itself changes with what is typed)
-        if (memo() !== m || JSON.stringify(m.lines) !== left) { toast(tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません')); return; }
-        relines(back, null, from);
-      };
+      const linesUndo = (back, from) => { const m = memo(); return { before: back, now: () => (memo() === m ? m.lines : null), put: (L) => relines(L, null, from), changed: tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません') }; };
       const insertLine = (at) => { const L = memo().lines.slice(); if (L.length >= NOTE_MAX) return; const L2 = noteRenumber(L, (k) => (k >= at + 1 ? k + 1 : k)); L2.splice(at, 0, ''); relines(L2, null, at); };
       const deleteLine = (d) => { const L = noteRenumber(memo().lines, (k) => (k === d + 1 ? 0 : k > d + 1 ? k - 1 : k)); L.splice(d, 1); relines(L, null, d); };
       const moveLine = (i, to) => {
-        const before = memo().lines.slice(), from = Math.min(i, to), memoNow = memo();
+        const before = memo().lines.slice(), from = Math.min(i, to);
         const L = noteRenumber(memo().lines, (k) => (k === i + 1 ? to + 1 : k === to + 1 ? i + 1 : k)); const t = L[i]; L[i] = L[to]; L[to] = t; relines(L, null, from);
-        const left = JSON.stringify(L);
         // (1.16.0, the owner's note of 11-24, L3) a line moved above a line it uses (its #4 now below it) cannot be worked out:
         // said, with Undo (only the two lines swapped change their order)
         for (const j of [from, Math.max(i, to)]) {
           const n = lineRefs(L[j]).find((k) => typeof k === 'number' && k >= j + 1);
-          if (n) { toast(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => relinesIf(memoNow, left, before, from)]); break; }
+          if (n) { toast.undo(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, linesUndo(before, from)); break; }
         }
       };
       // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
@@ -29838,7 +29863,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
           const read = notePasteRead(rows);
           if (!read) { relines(plain, null, i); return; }
-          const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          const made = with_(read.lines, true);
           // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
           if (made.over) { relines(plain, null, i); return; }
           relines(made, null, i);
@@ -29846,8 +29871,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (read.paired) said.push(trf('t.names-and-amounts-in-columns.6e38d7', 'Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
           if (read.slip) said.push(tr('t.as-a-payslip-lines-with-the.ed532a', 'As a payslip: lines with the sums of the payments and the deductions were added', '給与明細として、支給と控除の合計の行を足しました'));
           if (read.mismatch) said.push(tr('t.the-net-amount-does-not.d4d54c', 'The net amount does not match (the line with ⚠)', '差引支給額が合いません（⚠ の行）'));
-          const memoNow = memo();
-          toast(said.join(tr('t.x.94c67d', '. ', '。')), 10000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => relinesIf(memoNow, madeText, plain, i)]); // (only while the lines are still as they were made)
+          toast.undo(said.join(tr('t.x.94c67d', '. ', '。')), 10000, linesUndo(plain, i)); // (only while the lines are still as they were made)
         });
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];
@@ -30722,7 +30746,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           return false;
         }
         setCols(cols);
-        toast(said, 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => backToPrev()]);
+        toast.undo(said, 6000, { before, put: () => { if (D.prev === before) backToPrev(); } });
         return true;
       };
       const backToPrev = () => {
@@ -33612,7 +33636,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!left.length && !again) {
             const over = () => {
               store.persist('qalc.symlearned', []); next();
-              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.persist('qalc.symlearned', done); next(); }]);
+              toast.undo(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, { before: done, put: () => { store.persist('qalc.symlearned', Array.from(new Set(done.concat(symLearned())))); next(); } }); // (those learned since stay)
             };
             card.append(el('p', { class: 'sd-all', text: trf('t.you-know-all-symbols.73c87e', 'You know all {0} symbols', '{0} 個の記号を全部覚えました', sy.SYMBOLS.length) }),
               el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.start-over.51dd91', 'Start over', '最初から') }, over),
@@ -35458,7 +35482,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!histStore.room(stars.length)) return;
         for (const c of stars) c.star = true;
         historyChanged();
-        toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { for (const c of stars) delete c.star; historyChanged(); }]);
+        toast.undo(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, { before: stars, put: () => { for (const c of stars) delete c.star; historyChanged(); } });
         return;
       }
     }
@@ -35492,14 +35516,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       + (how !== 'replace' && stars.length ? ' ' + starNote() : '')
       + (got.bad ? ' ' + trf('t.lines-could-not-be-read.351c00', '({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
       + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
-    toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
+    toast.undo(msg, toolNote && !old.length && !old21 ? 9000 : 6000, { before: old, put: () => {
       if (how !== 'replace') for (const c of stars) delete c.star; // ((A2)
       histStore.keep(old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0))); // (with anything calculated meanwhile)
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
       // ((2.1.0) nothing calculated since: the ans of before back with its line)
       if (follow && JSON.stringify(ansNos) === JSON.stringify(nosAfter)) { setAnsNos(oldNos); ansFollowHistory(false); }
-    }]);
+    } });
   }
   // ((R2, 2.2.0, fix/r2-safestore) the file of "Export the history" only when it reads back the same: written, read as "Read a history
   // file" reads it, and every line compared (QalcCore.codec.saveChecked with HIST_CSV: its expression, its answer as shown, ★, the memo,
@@ -35904,7 +35928,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const done = ru.kind !== 'import' ? tr('t.reset-done.0e1714', 'Reset done', 'リセットしました')
       : failed ? trf('t.data-read-in-of-your.01875f', 'Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
         : tr('t.data-read-in.022eb0', 'Data read in', 'データを読み込みました');
-    setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => resetUndo(ru)]), 300);
+    setTimeout(() => toast.undo(done, Math.max(1500, left - 300), { before: ru, put: resetUndo }), 300);
     setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
   // ---- (1.21.0, the owner's answers of 12-03 21:40) All the data in one file, free (Settings → More settings → Data). "Export data…" writes

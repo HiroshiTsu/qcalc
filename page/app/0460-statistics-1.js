@@ -801,21 +801,17 @@
       const relines = (L, map, from) => { memo().lines = map ? noteRenumber(L, map) : L; N.cache.length = Math.min(N.cache.length, from); save(); build(); run(from); };
       // ((2.2.1, fix/memo-undo-221, NT-1) "Undo" puts the lines back only into the memo they are from, as long as it is as it was left (as after a
       // paste); until then a line moved, then another memo chosen: Undo put the lines of the first over those of the second)
-      const relinesIf = (m, left, back, from) => { // (left: the lines as they were left, as text: the array itself changes with what is typed)
-        if (memo() !== m || JSON.stringify(m.lines) !== left) { toast(tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません')); return; }
-        relines(back, null, from);
-      };
+      const linesUndo = (back, from) => { const m = memo(); return { before: back, now: () => (memo() === m ? m.lines : null), put: (L) => relines(L, null, from), changed: tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません') }; };
       const insertLine = (at) => { const L = memo().lines.slice(); if (L.length >= NOTE_MAX) return; const L2 = noteRenumber(L, (k) => (k >= at + 1 ? k + 1 : k)); L2.splice(at, 0, ''); relines(L2, null, at); };
       const deleteLine = (d) => { const L = noteRenumber(memo().lines, (k) => (k === d + 1 ? 0 : k > d + 1 ? k - 1 : k)); L.splice(d, 1); relines(L, null, d); };
       const moveLine = (i, to) => {
-        const before = memo().lines.slice(), from = Math.min(i, to), memoNow = memo();
+        const before = memo().lines.slice(), from = Math.min(i, to);
         const L = noteRenumber(memo().lines, (k) => (k === i + 1 ? to + 1 : k === to + 1 ? i + 1 : k)); const t = L[i]; L[i] = L[to]; L[to] = t; relines(L, null, from);
-        const left = JSON.stringify(L);
         // (1.16.0, the owner's note of 11-24, L3) a line moved above a line it uses (its #4 now below it) cannot be worked out:
         // said, with Undo (only the two lines swapped change their order)
         for (const j of [from, Math.max(i, to)]) {
           const n = lineRefs(L[j]).find((k) => typeof k === 'number' && k >= j + 1);
-          if (n) { toast(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => relinesIf(memoNow, left, before, from)]); break; }
+          if (n) { toast.undo(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, linesUndo(before, from)); break; }
         }
       };
       // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
@@ -876,7 +872,7 @@
           // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
           const read = notePasteRead(rows);
           if (!read) { relines(plain, null, i); return; }
-          const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          const made = with_(read.lines, true);
           // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
           if (made.over) { relines(plain, null, i); return; }
           relines(made, null, i);
@@ -884,8 +880,7 @@
           if (read.paired) said.push(trf('t.names-and-amounts-in-columns.6e38d7', 'Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
           if (read.slip) said.push(tr('t.as-a-payslip-lines-with-the.ed532a', 'As a payslip: lines with the sums of the payments and the deductions were added', '給与明細として、支給と控除の合計の行を足しました'));
           if (read.mismatch) said.push(tr('t.the-net-amount-does-not.d4d54c', 'The net amount does not match (the line with ⚠)', '差引支給額が合いません（⚠ の行）'));
-          const memoNow = memo();
-          toast(said.join(tr('t.x.94c67d', '. ', '。')), 10000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => relinesIf(memoNow, madeText, plain, i)]); // (only while the lines are still as they were made)
+          toast.undo(said.join(tr('t.x.94c67d', '. ', '。')), 10000, linesUndo(plain, i)); // (only while the lines are still as they were made)
         });
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];

@@ -1204,6 +1204,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "열로 된 이름과 금액을 위에서부터 차례로 짝지었습니다 ({0}쌍)",
     "t.as-a-payslip-lines-with-the.ed532a": "급여 명세서로 읽어 지급과 공제의 합계 줄을 더했습니다",
     "t.the-net-amount-does-not.d4d54c": "실수령액이 맞지 않습니다 (⚠ 줄)",
+    "t.changed-meanwhile-nothing.19aab7": "그 뒤에 바뀌어서 되돌리지 않았습니다",
     "t.the-lines-were-changed.e09fdc": "그 뒤에 줄이 바뀌어서 되돌리지 않았습니다",
     "t.does-not-match-is-apart.2bc420": "⚠ 맞지 않습니다: {0}은(는) {1}, 차이 {2}",
     "t.x.94c67d": ". ",

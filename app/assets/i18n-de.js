@@ -1204,6 +1204,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "Namen und Beträge in Spalten wurden der Reihe nach gepaart ({0})",
     "t.as-a-payslip-lines-with-the.ed532a": "Als Gehaltsabrechnung: Zeilen mit den Summen der Bezüge und der Abzüge wurden hinzugefügt",
     "t.the-net-amount-does-not.d4d54c": "Der Auszahlungsbetrag stimmt nicht (die Zeile mit ⚠)",
+    "t.changed-meanwhile-nothing.19aab7": "Inzwischen geändert: nichts wurde rückgängig gemacht",
     "t.the-lines-were-changed.e09fdc": "Die Zeilen wurden inzwischen geändert: nichts wurde rückgängig gemacht",
     "t.does-not-match-is-apart.2bc420": "⚠ Stimmt nicht: {0} ist {1}, {2} Unterschied",
     "t.x.94c67d": ". ",

@@ -482,7 +482,7 @@
         if (!histStore.room(stars.length)) return;
         for (const c of stars) c.star = true;
         historyChanged();
-        toast(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { for (const c of stars) delete c.star; historyChanged(); }]);
+        toast.undo(tr('t.nothing-new-to-add-all-the.174a9e', 'Nothing new to add: all the lines are in the history', '新しい行はありません（どれも履歴にあります）') + ' ' + starNote(), 6000, { before: stars, put: () => { for (const c of stars) delete c.star; historyChanged(); } });
         return;
       }
     }
@@ -516,14 +516,14 @@
       + (how !== 'replace' && stars.length ? ' ' + starNote() : '')
       + (got.bad ? ' ' + trf('t.lines-could-not-be-read.351c00', '({0} lines could not be read)', '（読めない行が {0} 行ありました）', got.bad) : '')
       + (toolNote && !old.length && !old21 ? ' ' + toolNote : ''); // (read into an empty history with no sheet before it: said now)
-    toast(msg, toolNote && !old.length && !old21 ? 9000 : 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
+    toast.undo(msg, toolNote && !old.length && !old21 ? 9000 : 6000, { before: old, put: () => {
       if (how !== 'replace') for (const c of stars) delete c.star; // ((A2)
       histStore.keep(old.concat(history.filter((h) => added.indexOf(h) < 0 && old.indexOf(h) < 0))); // (with anything calculated meanwhile)
       historyChanged();
       histEl.scrollTop = histEl.scrollHeight;
       // ((2.1.0) nothing calculated since: the ans of before back with its line)
       if (follow && JSON.stringify(ansNos) === JSON.stringify(nosAfter)) { setAnsNos(oldNos); ansFollowHistory(false); }
-    }]);
+    } });
   }
   // ((R2, 2.2.0, fix/r2-safestore) the file of "Export the history" only when it reads back the same: written, read as "Read a history
   // file" reads it, and every line compared (QalcCore.codec.saveChecked with HIST_CSV: its expression, its answer as shown, ★, the memo,

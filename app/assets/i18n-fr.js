@@ -1204,6 +1204,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "Les noms et les montants en colonnes ont été appariés dans l’ordre ({0})",
     "t.as-a-payslip-lines-with-the.ed532a": "Comme un bulletin de paie : des lignes avec les sommes des gains et des retenues ont été ajoutées",
     "t.the-net-amount-does-not.d4d54c": "Le net à payer ne correspond pas (la ligne avec ⚠)",
+    "t.changed-meanwhile-nothing.19aab7": "Modifié entre-temps : rien n’a été annulé",
     "t.the-lines-were-changed.e09fdc": "Les lignes ont changé entre-temps : rien n’a été annulé",
     "t.does-not-match-is-apart.2bc420": "⚠ Ne correspond pas : {0} vaut {1}, {2} d’écart",
     "t.x.94c67d": ". ",

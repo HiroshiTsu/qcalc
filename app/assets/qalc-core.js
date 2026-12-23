@@ -6115,6 +6115,40 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
 }
 return Object.freeze({ readTeX });
 })();
+// ---- core/src/undo.ts
+core.undo = (function () {
+const MORE = 5000;
+const seen = async (now) => { const s = await now(); return JSON.stringify(s === undefined ? null : s); };
+function offer(clock, c) {
+ let until = clock.now() + c.ms;
+ const left = c.now ? seen(c.now) : null;
+ if (left)
+  left.catch(() => undefined);
+ let taken = false;
+ const take = async () => {
+  if (taken)
+   return { kind: 'taken' };
+  if (clock.now() > until)
+   return { kind: 'late' };
+  if (c.able && !c.able()) {
+   until = clock.now() + MORE;
+   return { kind: 'not-now' };
+  }
+  taken = true;
+  try {
+   if (c.now && await left !== await seen(c.now))
+    return { kind: 'changed' };
+   const why = await c.put(c.before);
+   return typeof why === 'string' && why ? { kind: 'failed', why } : { kind: 'back' };
+  }
+  catch (e) {
+   return { kind: 'failed', why: e instanceof Error ? e.message : String(e) };
+  }
+ };
+ return Object.freeze({ until: () => until, take });
+}
+return Object.freeze({ offer });
+})();
 // ---- core/src/width.ts
 core.width = (function () {
 const DEC = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/;
