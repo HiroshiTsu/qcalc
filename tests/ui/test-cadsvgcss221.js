@@ -12,6 +12,7 @@
 //        known, a path with a mistake; and what a browser hides too says nothing
 //   SN12 the words under the drawing, for an SVG, a DXF and an OBJ
 //   SN13 600 paths made at random (all the commands, relative too, numbers run together, 1e-1): their length and box as the browser's own
+//   SN14 the area and the length of a circle and an ellipse drawn as a path, of a Bézier curve, and of nine straight lines (NG-503)
 //   SN08 a control: the same drawing with none of these, as before
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-cadsvgcss221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -146,6 +147,19 @@ const C = counter('SN');
       return { n, bad: bad.length, first: bad.sort((a, b) => a[0].length - b[0].length).slice(0, 3) };
     });
     C.check('SN13', 'random paths: as long as the browser says (' + pa.n + ')', pa.n === 600 && !pa.bad, pa);
+    // (NG-503: a curve is measured as a curve, not as its short lines; the browser gives the length of its own)
+    const cu = await H.page.evaluate(() => {
+      const R = [], one = (body, d, area) => {
+        const D = window.QCAD._.readSvg('<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="100mm" viewBox="0 0 100 100">' + body + '</svg>'), m = window.QCAD._.shapeMeasure(D.ents[0]), k = D.svgScale || 1;
+        const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); R.push([body.slice(0, 40), m.area, area, m.per, e.getTotalLength(), k, m.sig]);
+      };
+      const ring = 'M45 50a5 5 0 1 0 10 0a5 5 0 1 0 -10 0z'; one('<path d="' + ring + '"/>', ring, Math.PI * 25);
+      const oval = 'M42 50a8 3 0 1 0 16 0a8 3 0 1 0 -16 0z'; one('<path d="' + oval + '"/>', oval, Math.PI * 24); one('<g transform="translate(50 50) scale(8 3)"><circle r="1"/></g>', oval, Math.PI * 24);
+      const drop = 'M10 10C40 10 40 40 10 40Z'; one('<path d="' + drop + '"/>', drop, 540);
+      const nine = 'M0 0L10 0L20 0L20 10L20 20L10 20L5 20L0 20L0 10Z'; one('<path d="' + nine + '"/>', nine, 400);
+      return R;
+    });
+    C.check('SN14', 'the area and the length of curves', cu.every((r) => Math.abs(r[1] - r[2]) < 5e-6 * r[2] && Math.abs(r[3] - r[4]) < 1e-3 * r[4]) && cu[0][6][0] === 6, cu);
   } catch (e) { C.check('SN..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('SN--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

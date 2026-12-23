@@ -1,14 +1,13 @@
   // ------------------------------------------------- samples for the graphs
   // Graphs to try with one tap: a row of small pictures below the graph (2D and 3D). The pictures
   // are drawn by the page itself (f: the same functions in JavaScript), so they need no image files
-  // and no calculation by the engine. In an expression "@" is where the angle unit goes: nothing
-  // when the angle setting is radians and " rad" otherwise, so a sample looks the same with every
-  // setting ({a + b} is an angle that is a sum: a + b, or (a + b) rad). r: the range of x (2D) or of x and y (3D); eq: the same scale on all axes; y: the
+  // and no calculation by the engine. The expressions are written in radians; sampleExprs
+  // gives the text that draws the same with every angle setting (QalcCore.angles.radians; a polar or parametric one goes round a whole turn of the setting). r: the range of x (2D) or of x and y (3D); eq: the same scale on all axes; y: the
   // range of y of the picture (a function with poles); n: grid points of the picture; res: the grid
   // of the 3D graph; disk: the radius of the round region for "Volume and surface".
   const hyp = Math.hypot;
   const SAMPLES2D = [
-    { t: tr('t.waves.726f51', 'Waves', '波'), e: ['sin(x@)', 'cos(x@)'], r: ['-7', '7'], f: [Math.sin, Math.cos] },
+    { t: tr('t.waves.726f51', 'Waves', '波'), e: ['sin(x)', 'cos(x)'], r: ['-7', '7'], f: [Math.sin, Math.cos] },
     { t: tr('t.parabola-line.76573d', 'Parabola & line', '放物線と直線'), e: ['x^2', 'x + 2'], r: ['-3', '3'], f: [(x) => x * x, (x) => x + 2] },
     { t: tr('t.cubic.7a120f', 'Cubic', '3 次関数'), e: ['x^3 − 3x'], r: ['-2.5', '2.5'], f: [(x) => x * x * x - 3 * x] },
     { t: tr('t.heart.2a3733', 'Heart', 'ハート'), e: ['√(1 − (abs(x) − 1)^2)', '−3 √(1 − √(abs(x) / 2))'], r: ['-2', '2'], eq: true,
@@ -21,24 +20,24 @@
     { t: tr('t.lissajous.a2f02b', 'Lissajous', 'リサジュー曲線'), e: ['x = sin(3t), y = sin(2t)'], tr: ['0', '2π'], eq: true, k: 'param', p: (q) => [Math.sin(3 * q), Math.sin(2 * q)] },
     { t: tr('t.folium-of-descartes.0f796b', 'Folium of Descartes', '正葉線（デカルト）'), e: ['x^3 + y^3 = 3x y'], r: ['-3', '3'], eq: true, k: 'implicit', F: (x, y) => x * x * x + y * y * y - 3 * x * y },
     { t: tr('t.bell-curve.21d92b', 'Bell curve', 'ベルカーブ'), e: ['e^(−x^2 / 2) / √(2π)'], r: ['-4', '4'], f: [(x) => Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI)] },
-    { t: tr('t.damped-wave.724a8b', 'Damped wave', '減衰する波'), e: ['e^(−x / 5) sin(3x@)', 'e^(−x / 5)', '−e^(−x / 5)'], r: ['0', '15'],
+    { t: tr('t.damped-wave.724a8b', 'Damped wave', '減衰する波'), e: ['e^(−x / 5) sin(3x)', 'e^(−x / 5)', '−e^(−x / 5)'], r: ['0', '15'],
       f: [(x) => Math.exp(-x / 5) * Math.sin(3 * x), (x) => Math.exp(-x / 5), (x) => -Math.exp(-x / 5)] },
-    { t: tr('t.square-wave.09bc00', 'Square wave', '矩形波に近づく'), e: ['sin(x@)', 'sin(x@) + sin(3x@) / 3', 'sin(x@) + sin(3x@) / 3 + sin(5x@) / 5 + sin(7x@) / 7'], r: ['-7', '7'],
+    { t: tr('t.square-wave.09bc00', 'Square wave', '矩形波に近づく'), e: ['sin(x)', 'sin(x) + sin(3x) / 3', 'sin(x) + sin(3x) / 3 + sin(5x) / 5 + sin(7x) / 7'], r: ['-7', '7'],
       f: [Math.sin, (x) => Math.sin(x) + Math.sin(3 * x) / 3, (x) => Math.sin(x) + Math.sin(3 * x) / 3 + Math.sin(5 * x) / 5 + Math.sin(7 * x) / 7] },
-    { t: tr('t.beats.12aafd', 'Beats', 'うなり'), e: ['sin(10x@) + sin(11x@)'], r: ['0', '13'], f: [(x) => Math.sin(10 * x) + Math.sin(11 * x)], n: 400 },
-    { t: 'sin(x) / x', e: ['sin(x@) / x'], r: ['-20', '20'], f: [(x) => (x ? Math.sin(x) / x : 1)] },
-    { t: tr('t.wave-packet.c0442e', 'Wave packet', '波のかたまり'), e: ['e^(−x^2 / 8) cos(5x@)', 'e^(−x^2 / 8)', '−e^(−x^2 / 8)'], r: ['-7', '7'],
+    { t: tr('t.beats.12aafd', 'Beats', 'うなり'), e: ['sin(10x) + sin(11x)'], r: ['0', '13'], f: [(x) => Math.sin(10 * x) + Math.sin(11 * x)], n: 400 },
+    { t: 'sin(x) / x', e: ['sin(x) / x'], r: ['-20', '20'], f: [(x) => (x ? Math.sin(x) / x : 1)] },
+    { t: tr('t.wave-packet.c0442e', 'Wave packet', '波のかたまり'), e: ['e^(−x^2 / 8) cos(5x)', 'e^(−x^2 / 8)', '−e^(−x^2 / 8)'], r: ['-7', '7'],
       f: [(x) => Math.exp(-x * x / 8) * Math.cos(5 * x), (x) => Math.exp(-x * x / 8), (x) => -Math.exp(-x * x / 8)] },
     { t: tr('t.e-and-ln-x.fa9843', 'eˣ and ln x', '指数と対数'), e: ['e^x', 'ln(x)', 'x'], r: ['-2.5', '2.5'], y: [-4, 8], f: [Math.exp, (x) => (x > 0 ? Math.log(x) : NaN), (x) => x] },
     { t: tr('t.five-zeros.7c85b1', 'Five zeros', '5 つの零点'), e: ['x (x^2 − 1) (x^2 − 4)'], r: ['-2.3', '2.3'], f: [(x) => x * (x * x - 1) * (x * x - 4)] },
     { t: tr('t.s-curve.c37919', 'S-curve', 'S 字カーブ'), e: ['1 / (1 + e^(−x))'], r: ['-6', '6'], f: [(x) => 1 / (1 + Math.exp(-x))] },
     { t: tr('t.hanging-chain.fee122', 'Hanging chain', '懸垂線と放物線'), e: ['cosh(x)', '1 + x^2 / 2'], r: ['-2.5', '2.5'], f: [Math.cosh, (x) => 1 + x * x / 2] },
-    { t: tr('t.chirp.56a3ed', 'Chirp', 'だんだん速い波'), e: ['sin(x^2@)'], r: ['0', '7'], f: [(x) => Math.sin(x * x)], n: 400 },
-    { t: tr('t.growing-wave.b00f28', 'Growing wave', '広がる波'), e: ['x sin(x@)', 'x', '−x'], r: ['-20', '20'], f: [(x) => x * Math.sin(x), (x) => x, (x) => -x] }
+    { t: tr('t.chirp.56a3ed', 'Chirp', 'だんだん速い波'), e: ['sin(x^2)'], r: ['0', '7'], f: [(x) => Math.sin(x * x)], n: 400 },
+    { t: tr('t.growing-wave.b00f28', 'Growing wave', '広がる波'), e: ['x sin(x)', 'x', '−x'], r: ['-20', '20'], f: [(x) => x * Math.sin(x), (x) => x, (x) => -x] }
   ];
   const SAMPLES3D = [
-    { t: tr('t.egg-carton.f1651a', 'Egg carton', '波（卵パック）'), e: ['sin(x@) cos(y@)'], r: ['-5', '5', '-5', '5'], f: [(x, y) => Math.sin(x) * Math.cos(y)] },
-    { t: tr('t.ripple.7148d0', 'Ripple', '波紋'), e: ['cos(√(x^2 + y^2)@) e^(−(x^2 + y^2) / 60)'], r: ['-10', '10', '-10', '10'], res: '61', n: 29,
+    { t: tr('t.egg-carton.f1651a', 'Egg carton', '波（卵パック）'), e: ['sin(x) cos(y)'], r: ['-5', '5', '-5', '5'], f: [(x, y) => Math.sin(x) * Math.cos(y)] },
+    { t: tr('t.ripple.7148d0', 'Ripple', '波紋'), e: ['cos(√(x^2 + y^2)) e^(−(x^2 + y^2) / 60)'], r: ['-10', '10', '-10', '10'], res: '61', n: 29,
       f: [(x, y) => Math.cos(hyp(x, y)) * Math.exp(-(x * x + y * y) / 60)] },
     { t: tr('t.sphere.0446c3', 'Sphere', '球'), e: ['√(4 − x^2 − y^2)', '−√(4 − x^2 − y^2)'], r: ['-2.2', '2.2', '-2.2', '2.2'], res: '61', eq: true, disk: '2', n: 41, one: true, rims: { kind: 'ring', c: 0, R: 2, groups: [[0, 1]] },
       f: [(x, y) => Math.sqrt(4 - x * x - y * y), (x, y) => -Math.sqrt(4 - x * x - y * y)] },
@@ -51,14 +50,14 @@
       f: [(x, y) => 3 * (1 - x) ** 2 * Math.exp(-x * x - (y + 1) ** 2) - 10 * (x / 5 - x ** 3 - y ** 5) * Math.exp(-x * x - y * y) - Math.exp(-((x + 1) ** 2) - y * y) / 3] },
     { t: tr('t.double-cone.c8e3a2', 'Double cone', '2 つの円錐'), e: ['√(x^2 + y^2)', '−√(x^2 + y^2)'], r: ['-2', '2', '-2', '2'], eq: true, f: [(x, y) => hyp(x, y), (x, y) => -hyp(x, y)] },
     { t: tr('t.monkey-saddle.f8c3cf', 'Monkey saddle', 'モンキーサドル'), e: ['x^3 − 3x y^2'], r: ['-1.5', '1.5', '-1.5', '1.5'], f: [(x, y) => x * x * x - 3 * x * y * y] },
-    { t: tr('t.crossing-waves.4fb5d7', 'Crossing waves', '交わる波'), e: ['sin(x@) + sin(y@)'], r: ['-6', '6', '-6', '6'], f: [(x, y) => Math.sin(x) + Math.sin(y)] },
+    { t: tr('t.crossing-waves.4fb5d7', 'Crossing waves', '交わる波'), e: ['sin(x) + sin(y)'], r: ['-6', '6', '-6', '6'], f: [(x, y) => Math.sin(x) + Math.sin(y)] },
     { t: tr('t.twisted-plane.a49d08', 'Twisted plane', 'ねじれた面'), e: ['x y'], r: ['-2', '2', '-2', '2'], f: [(x, y) => x * y] },
     { t: tr('t.pyramid.38d1f1', 'Pyramid', 'ピラミッド'), e: ['2 − abs(x) − abs(y)'], r: ['-2', '2', '-2', '2'], f: [(x, y) => 2 - Math.abs(x) - Math.abs(y)] },
-    { t: tr('t.rings.75b04b', 'Rings', '輪の波'), e: ['sin({x^2 + y^2}) / (1 + x^2 + y^2)'], r: ['-3', '3', '-3', '3'], res: '61', n: 33, f: [(x, y) => Math.sin(x * x + y * y) / (1 + x * x + y * y)] }
+    { t: tr('t.rings.75b04b', 'Rings', '輪の波'), e: ['sin(x^2 + y^2) / (1 + x^2 + y^2)'], r: ['-3', '3', '-3', '3'], res: '61', n: 33, f: [(x, y) => Math.sin(x * x + y * y) / (1 + x * x + y * y)] }
   ];
   // the expressions of a sample for the angle setting in use
   // ({…}: a sum that is an angle as a whole)
-  const sampleExprs = (d) => d.e.map((t) => (S.angle === 'rad' ? t.replace(/[@{}]/g, '') : t.replace(/\{([^}]*)\}/g, '($1) rad').replace(/@/g, ' rad')));
+  const sampleExprs = (d) => d.e.map((t) => (d.k === 'polar' || d.k === 'param' ? t : QalcCore.angles.radians(t, S.angle)));
   const THUMB_W = 84, THUMB_H = 60;
   function thumbContext(c) {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -253,7 +252,7 @@
         g.beginPath(); g.moveTo(sx(v.p), 0); g.lineTo(sx(v.p), 4000); g.stroke(); g.restore();
         lessonDot(g, sx(v.p), sy(v.q), css, '(' + lnum(v.p) + ', ' + lnum(v.q) + ')');
       } },
-    { id: 'sine', t: tr('t.sine-wave.8532de', 'Sine wave', '三角関数の波'), e: ['A sin({w x + p})', 'sin(x@)'], r: ['-7', '7'], sl: { A: [-3, 3, 0.1, 2], w: [0.1, 4, 0.1, 2], p: [-3.2, 3.2, 0.1, 1] },
+    { id: 'sine', t: tr('t.sine-wave.8532de', 'Sine wave', '三角関数の波'), e: ['A sin(w x + p)', 'sin(x)'], r: ['-7', '7'], sl: { A: [-3, 3, 0.1, 2], w: [0.1, 4, 0.1, 2], p: [-3.2, 3.2, 0.1, 1] },
       f: [(x) => 2 * Math.sin(2 * x + 1), Math.sin], note: () => tr('t.y-a-sin-x-w-is-p-is-in.f4aff1', 'y = A sin(ωx + φ) (w is ω, p is φ in radians), and sin x', 'y = A sin(ωx + φ)（w が ω、p が φ。ラジアン）と sin x'),
       info: (v) => trf('t.amplitude-period-2-shifted.e0539a', 'Amplitude {0}, period 2π/ω = {1}, shifted by −φ/ω = {2}', '振幅 {0}、周期 2π/ω = {1}、ずれ −φ/ω = {2}', lnum(Math.abs(v.A)), lnum(2 * Math.PI / v.w), lnum(-v.p / v.w)) },
     { id: 'tangent', t: tr('t.tangent-and-slope.97cafd', 'Tangent and slope', '接線と傾き'), e: ['x^3 − 3x', '(3a^2 − 3)(x − a) + a^3 − 3a'], r: ['-3', '3'], sl: { a: [-2.5, 2.5, 0.05, 1.5] },
@@ -273,7 +272,7 @@
         for (let k = 1; k <= n; k++) { const x0 = sx((k - 1) * h), x1 = sx(k * h), y = sy((k * h) ** 2), y0 = sy(0); g.fillRect(x0, y, x1 - x0, y0 - y); g.strokeRect(x0 + 0.5, y + 0.5, x1 - x0 - 1, y0 - y); }
         g.restore();
       } },
-    { id: 'taylor', t: tr('t.taylor-polynomial.d7d692', 'Taylor polynomial', 'テイラー展開'), e: ['sin(x@)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
+    { id: 'taylor', t: tr('t.taylor-polynomial.d7d692', 'Taylor polynomial', 'テイラー展開'), e: ['sin(x)', 'sum((−1)^y x^(2y + 1)/(2y + 1)!, 0, n, y)'], r: ['-7', '7'], sl: { n: [0, 8, 1, 2] },
       f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], thumb: { f: [Math.sin, (x) => x - x ** 3 / 6 + x ** 5 / 120], r: ['-7', '7'], y: [-2, 2] },
       note: () => tr('t.sin-x-and-its-taylor.7085ff', 'sin x and its Taylor polynomial x − x³/3! + x⁵/5! − …: more terms follow sin x farther (x in radians)', 'sin x と、テイラー展開の多項式 x − x³/3! + x⁵/5! − …。項を増やすと、遠くまで sin x に重なります（x はラジアン）'),
       info: (v) => { const n = Math.max(0, Math.round(v.n)); let P = 0; for (let k = 0; k <= n; k++) P += (-1) ** k * 2 ** (2 * k + 1) / fact(2 * k + 1);
@@ -285,7 +284,7 @@
       info: (v) => { const th = v.q * Math.PI / 180, g0 = 9.8;
         return trf('t.range-m-highest-m-s-in-the.a97056', 'Range {0} m, highest {1} m, {2} s in the air (the farthest at 45°)', '飛ぶ距離 {0} m、最高点 {1} m、滞空 {2} 秒（45° でいちばん遠く）', lnum(v.v * v.v * Math.sin(2 * th) / g0), lnum((v.v * Math.sin(th)) ** 2 / (2 * g0)), lnum(2 * v.v * Math.sin(th) / g0)); },
       over: (g, sx, sy, v, css) => { const th = v.q * Math.PI / 180; lessonDot(g, sx(v.v * v.v * Math.sin(2 * th) / 19.6), sy((v.v * Math.sin(th)) ** 2 / 19.6), css); } },
-    { id: 'osc', t: tr('t.oscillation.5e15a3', 'Oscillation', '単振動・減衰振動'), e: ['A e^(−b x) cos(w x@)', 'A e^(−b x)', '−A e^(−b x)'], r: ['0', '15'], sl: { A: [0.2, 3, 0.1, 2], b: [0, 1, 0.01, 0.15], w: [0.2, 6, 0.1, 2] },
+    { id: 'osc', t: tr('t.oscillation.5e15a3', 'Oscillation', '単振動・減衰振動'), e: ['A e^(−b x) cos(w x)', 'A e^(−b x)', '−A e^(−b x)'], r: ['0', '15'], sl: { A: [0.2, 3, 0.1, 2], b: [0, 1, 0.01, 0.15], w: [0.2, 6, 0.1, 2] },
       f: [(x) => 2 * Math.exp(-0.15 * x) * Math.cos(2 * x), (x) => 2 * Math.exp(-0.15 * x), (x) => -2 * Math.exp(-0.15 * x)], thumb: null,
       note: () => tr('t.y-a-e-bx-cos-x-w-is-b-0-is.2bb699', 'y = A e^(−bx) cos(ωx) (w is ω): b = 0 is simple harmonic motion; a larger b dies away sooner', 'y = A e^(−bx) cos(ωx)（w が ω）：b = 0 は単振動。b を大きくすると早く小さくなります'),
       info: (v) => (v.b === 0 ? trf('t.simple-harmonic-motion.7f62c4', 'Simple harmonic motion: amplitude {0}, period 2π/ω = {1}', '単振動：振幅 {0}、周期 2π/ω = {1}', lnum(v.A), lnum(2 * Math.PI / v.w))

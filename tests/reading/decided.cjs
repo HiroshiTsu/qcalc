@@ -112,6 +112,10 @@ const ROWS = [
   , ['2 seconds', '2 s', 'NG-96'], ['2 second', '2 s', 'NG-96'], ['3 m/second', '3 m/s', 'NG-96'], ['1 arcsecond to °', '0.00027777777777777777778°', 'NG-96'], ['1 section to m^2', '2589998.4703195212842 m²', 'NG-96'], ['2seconds', '2 s', 'NG-96']
   , ['limit(2x₁, x₁, 1.2)', 2.4, 'NG-92']
   , ['diff(x₁^2, x₁, 1, 3)', 6, 'NG-92']
+  // (the variable of a function under another of its names)
+  , ['lim(k₂, 4, k₂)', 4, 'NG-130']
+  , ['lim(6 × mean, 4, mean)', 24, 'NG-130']
+  , ['∂(x₁^2, x₁, 1, 3)', 6, 'NG-130']
   , ['solve(2x₁+1 = 4, x₁)', 1.5, 'NG-92']
   , ['xα where α = 1.2, x = 2', 2.4, 'NG-93']
   , ['xθ where θ = 1.2, x = 2', 2.4, 'NG-93']

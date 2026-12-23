@@ -10,7 +10,7 @@
   Q._.emb = Q._.emb || {};
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
-  const SN = (x, d) => (Number.isFinite(x) ? S0(Number(x.toPrecision(12)), d || 6) : String(x));
+  const REAL = window.QalcCore.real, SN = (x, d) => S0(Number(REAL.need(x).toPrecision(12)), d || 6);
   // a signed percentage: +2.12 %, −3.55 %, and 0 % without a sign
   const pcS = (e, d) => (Math.abs(e) < 5e-10 ? '0' : (e > 0 ? '+' : '−') + SN(Math.abs(e), d)) + ' %';
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
@@ -350,7 +350,7 @@
         let pres;
         if (opt(v.pre)) pres = nums(v.pre, T('t.prescalers.ad945c', 'Prescalers', 'プリスケーラー'), 64).map((x) => Math.round(x)).filter((x) => x >= 1);
         else { const pmin = Math.max(1, Math.ceil(f / (want * maxN))); pres = Array.from(new Set([pmin, pmin + 1, Math.max(1, pmin - 1), Math.round(f / want / maxN * 2), 1, 2, 4, 8, 16, 64, 256, 1024].filter((p) => p >= 1 && p <= 65536))).sort((a, b) => a - b); }
-        const cands = pres.map((p) => { const N = Math.round(f / (p * want)); const ok = N >= 1 && N <= maxN; const act = ok ? f / (p * N) : NaN; return { p, N, ok, act, err: ok ? (act - want) / want * 100 : NaN }; });
+        const cands = pres.map((p) => { const N = Math.round(f / (p * want)); const ok = N >= 1 && N <= maxN; const act = ok ? f / (p * N) : REAL.NONE; return { p, N, ok, act, err: ok ? (act - want) / want * 100 : REAL.NONE }; });
         // with any prescaler: the exact search of p for the smallest error (p up to 65536)
         if (!opt(v.pre)) { let best = null; for (let p = 1; p <= 65536; p++) { const N = Math.round(f / (p * want)); if (N < 1) break; if (N > maxN) continue; const e = Math.abs(f / (p * N) - want); if (!best || e < best.e - 1e-12 || (Math.abs(e - best.e) <= 1e-12 && N > best.N)) best = { p, N, e }; if (e === 0) break; } if (best && !cands.some((c) => c.p === best.p)) { const act = f / (best.p * best.N); cands.push({ p: best.p, N: best.N, ok: true, act, err: (act - want) / want * 100 }); cands.sort((a, b) => a.p - b.p); } }
         const okc = cands.filter((c) => c.ok);

@@ -1,5 +1,5 @@
 // The names that the engine writes in its answers, read again by the next line (#1, ans): −γ is Euler's constant and ℑ(z)^2 the square of an imaginary part, not
-// the letter γ and ℑ × z² (2.2.1, NG-113, NG-123: 2.2.0 was right, both were wrong with no word, and the search tests ask for few functions as a line).
+// the letter γ and ℑ × z² (2.2.1, NG-113, NG-123, NG-127: 2.2.0 was right, both were wrong with no word, and the search tests ask for few functions as a line).
 // Every function of the engine with values that are kept exact, alone and in two small expressions, in three forms of a complex number: the line, and then #1 × 1.
 //   node tests/reading/answer-names.cjs [--show N] [--every K: one function in K]      Exit code 1: #1 × 1 is another value than the line, not in KNOWN; or too few lines compared
 'use strict';
@@ -8,8 +8,8 @@ const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), SHOW = Number(process.argv[process.argv.indexOf('--show') + 1]) || 20, EVERY = Number(process.argv[process.argv.indexOf('--every') + 1]) || 1;
 const KNOWN = [
-  { id: 'NG-123', re: /γ[²³⁴-⁹]/ }, // 2γ²: the letter γ
-  { id: 'NG-124', re: /cis [−-]/ } // cis −0.2π rad: times a rad too many
+  { id: 'NG-127', re: /γ[²³⁴-⁹]/ }, // 2γ²: the letter γ
+  { id: 'NG-128', re: /cis [−-]/ } // cis −0.2π rad: times a rad too many
 ];
 const VALUES = ['1', '1/2', 'e^(iπ/5)', '2+3i', '√2', '[1 2; 3 4]'], ROUND = ['@', '2@^2', '@ + i'];
 const NOT = /^(?:rand|now|time|date|today|stamp|timestamp|plot|load|save|export|command|shell|delete|csum|set|title|info|help|warning|error|message|unassigned|uptime|atom|element|exrate|register|stack|uncertainty|interval|allroots)/i; // (the last three: an uncertain complex number as a power of e, and a list in a list, have no one form)

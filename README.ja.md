@@ -75,7 +75,7 @@ QCalc Pro は Google Play での買い切りの購入（1 回限りのアイテ�
 | `app/assets/` | 画面（HTML / CSS / JavaScript）。`mathview.js` は式を数式の形に直し、KaTeX（`katex/`）で表示します。`licenses.js` はアプリに組み込んだソフトウェアのライセンス文 |
 | `app/jniLibs/arm64-v8a/libqalcengine.so` | ビルド済みの計算エンジン（arm64 の実行ファイル。`build-engine.sh` で作り直せます） |
 | `third_party/` | エンジンに組み込んだ libqalculate・GMP・MPFR・FLINT・libxml2 のソース（[説明](third_party/README.md)） |
-| `patches/` | QCalc が libqalculate に加えた変更：高い精度の特殊関数を FLINT の Arb で計算する、（1.19.0）単位の値 2 つを libqalculate の main と同じにする、（2.2.1）違う答えになる誤りを直す（度のときの積分・微分・大小、x! の微分、引数の %、分布・ローン・日付の端の値など）（[説明](patches/README.md)） |
+| `patches/` | QCalc が libqalculate に加えた変更：高い精度の特殊関数を FLINT の Arb で計算する、（1.19.0）単位の値 2 つを libqalculate の main と同じにする、（2.2.1）違う答えになる誤りを直す（度のときの積分・微分・大小、x! の微分、引数の %、一部の不定積分、分布・ローン・日付の端の値など）（[説明](patches/README.md)） |
 | `fetch-sources.sh` | `third_party/` のソースを `src/` に展開 |
 | `build-engine.sh` | エンジンを arm64 向けに静的ビルド（zig を使用。Android NDK は不要） |
 | `engine-symbols.sh` | Google Play に上げる `native-debug-symbols.zip` を作る（記号つきの同じエンジン。`app/jniLibs` と同じコードであることを確かめる） |

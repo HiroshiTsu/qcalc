@@ -29,14 +29,14 @@ test('FN01 each name in each reader', () => {
 });
 test('FN02 the tables of the other readers', () => {
   // (it.js: FX_ONE, the functions of one number the tools work out; sin1 there is the inverse of sin)
-  const names = Array.from(/const FX_ONE = [^]*?\n {2}\}\);/.exec(T.read('app/assets', 'it.js'))[0].matchAll(/(?:^|, )\s*([a-z]+\d*): /gm), (m) => m[1]);
+  const names = Array.from(/const FX_ONE = [^]*?, true\)\)\);/.exec(T.read('app/assets', 'it.js'))[0].matchAll(/(?:^|, |\{ )\s*([a-z]+\d*): /gm), (m) => m[1]);
   assert.ok(names.length > 40); assert.deepEqual(names.filter((n) => !NAMES.includes(n.replace(/^(.*)1$/, 'arc$1')) && !W.QalcCore.functions.isBare(n) && !W.QalcCore.functions.OTHER_NAMES.includes(n) && !W.QalcCore.functions.CALL_NAMES.includes(n)), []);
 });
 // (the lines that name three of sin, cos, tan … in a row as a list: words of a card, the subset one tool works out itself, a table with a meaning for each)
 const HAND = {
   '0140-next-steps-and-details-2.js': 1, // the functions of an angle in the steps of ∫ and d/dx (\\b(sin|cos|tan)\\b)
   '0460-statistics-1.js': 1, // the words of a formula in a list of data
-  '0490-tools-2.js': 2, // the cards of trigonometry: sin(…) alone, in radians
+  '0490-tools-2.js': 1, // the cards of trigonometry: sin(…) alone, in radians
   'cas.js': 1, // what Giac is given: its own names
   'functions.ts': 1 // the list
 };

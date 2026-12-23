@@ -11,7 +11,7 @@ const sent = (line, typed = '#1 × 3') => { P.histStore.set([Object.assign({ n: 
 
 test('AN01 the exact form of a line: γ, ℑ, ℜ, θ(, the units with ☉, ° alone', () => {
   for (const [input, want] of [['−γ', '(-euler)*3'], ["2'γ'", '(2*\\γ)*3'], ["γ + 'γ'", '(euler+\\γ)*3'], ['ℑ((−1)^(1/5))^2', '(im((-1)^(1/5))^2)*3'], ['ℜ(x)', '(re(x))*3'], ['θ(x)', '(heaviside(x))*3'],
-    ['x R_☉', '(x*solar_radius)*3'], ['x / °', '(x/deg)*3'], ['2 aC', '(2*attocoulomb)*3'], ['7/3', '(7/3)*3']]) assert.equal(sent({ result: input, input }).replace(/\(\(((?:re|heaviside)\(x\))\)\)/, '($1)'), want, input);
+    ['x R_☉', '(x*solar_radius)*3'], ['x / °', '(x/deg)*3'], ['2 aC', '(2*aC)*3'], ['7/3', '(7/3)*3']]) assert.equal(sent({ result: input, input }).replace(/\(\(((?:re|heaviside)\(x\))\)\)/, '($1)'), want, input);
 });
 test('AN02 a line kept without its exact form, by its text', () => {
   assert.equal(sent({ result: '−γ' }), '(-euler)*3');
