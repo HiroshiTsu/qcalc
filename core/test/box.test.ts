@@ -17,6 +17,12 @@ test('BX3 numbers alone, without a unit', () => {
 test('BX5 the unit of a size (RW-16)', () => {
   for (const [t, w] of [['2e3', []], ['1.5E-30', []], ['1e+5', []], ['5.e2', []], ['2e3 cm', ['cm']], ['5 cm + 2 in', ['cm', 'in']], ['sqrt(2) m', ['m']], ['2π', []], ['2 pi', []], ['3 e', ['e']], ['5 em', ['em']]] as [string, string[]][]) assert.deepEqual(unitWords(t), w, t);
 });
+test('BX6 a word that is no name is no unit: of, nCr, mod, log100, the variable of an integral (NG-238); 7//2 is a value (NG-239)', () => {
+  for (const t of ['10% of 50', '5 nCr 2', '7 mod 3', 'log100', 'integrate(x, 0, 2)', 'sum(k, 1, 4, k)', 'diff(x^2, x, 1, 3)', 'ln 2', 'gcd 12, 18']) assert.deepEqual(unitWords(t), [], t);
+  for (const [t, w] of [['10% of 50 cm', ['cm']], ['2 sin 30° m', ['m']], ['5 ft 3 in', ['ft', 'in']], ['1h30m', ['h', 'm']], ['2 m to cm', ['m', 'to', 'cm']], ['x', ['x']], ['2x cm', ['x', 'cm']], ['27 °C', ['C']]] as [string, string[]][]) assert.deepEqual(unitWords(t), w, t);
+  for (const t of ['7//2', '7//2 cm']) assert.equal(unread(t), false, t);
+  for (const t of ['7//', '//2', '7///2', '//']) assert.equal(unread(t), true, t);
+});
 test('BX4 a long number is looked at at once', () => {
   const n = '1'.repeat(200000), t0 = Date.now();
   assert.equal(unread(n + '.5'), false); assert.equal(unread('(' + n + '+'), true); assert.equal(numbersOnly(n), true);
