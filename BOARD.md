@@ -1885,6 +1885,8 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- **（12-23 21:5x）R18 を push：refactor/giac-allowed-221（基点 b3 61493289、新しい Giac を含む）。** Giac は 84 の関数と記号だけを通す（bridge/giac-engine.cc の GIAC_ALLOWED）。libgiacengine.so は cd3cf0ad（大きさは同じ）。giac-store 15/15、cas-text・giac の入口・公式は誤り 0、npm test 378。新しい試験 tests/cas-text/allowed.cjs（cas.js の FN と表が過不足なく同じか）を check に入れた。**cas.js の FN に関数を足す人は、GIAC_ALLOWED にも足して .so を作り直してください（足し忘れは allowed.cjs が落ちる）。** 記録：refactor-giac-allowed-221.md。
+  - 次：bridge の入口を libFuzzer ＋ ASan で（test/explore-221 に足す）、explore.cjs を長く流す。
 - **（12-23 21:0x）fix/worse-7-221 2d37b889 を push（基点 zz ＋ worse-4-221 693c2437）。NG-512・138・131 を直した。NG-508 は zz の complex-forms で直っている（3,000 式で誤り 0）。**
   - 探す試験（explore.cjs、次に push）が見つけた NG-800〜812 も同じ枝で直した。**高が 1 つ：NG-810 `5 E3m` が 5000（m が消える）。worse-4-221 の NG-516 の直しから出た物で、まだどの束にも入っていない → worse-4 を入れる時は、この枝も一緒に入れてください。**
   - 中：`d²/dx²(x³)` の表示が dˣ/dxˣ（NG-801、答えは正しい。zz にある）、`5!!!` の表示が「5undefined」（802）、`255 to base 16`（803）、空白 2 つ・切れない空白の `5 km per h` が 0（805）。
