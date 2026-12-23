@@ -2,7 +2,7 @@
 // (NG-546 to NG-553): what tests/refactor/given-letters-221.cjs asks of the page, here of the core alone, so that the mutants meet it too.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse } from '../src/tree.ts';
+import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { typedText } from '../src/typed.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -36,7 +36,7 @@ test('GV06 names of the user\'s among them (NG-552, NG-553)', () => {
   useDefined(null);
 });
 test('GV07 written again as text, a unit keeps its space and its ·', () => {
-  for (const [t, want] of [['x where x = 3 m and m = 2', 'x where x=3 m and m=2'], ['x where x = 5 N·m² and m = 2', 'x where x=5 N·m^2 and m=2']]) assert.equal(typedText(parse(t)), want, t);
+  for (const [t, want] of [['x where x = 3 m and m = 2', 'x where x=3 m and m=2'], ['x where x = 5 N·m² and m = 2', 'x where x=5 N·m^2 and m=2']]) assert.equal(typedText(parse(t) as Tree), want, t);
 });
 test('GV08 what is no product: a unit, a function, a long word; a power after a sign', () => all([
   ['km² + k where k = 2', '((km^2)+\\k) where \\k = 2'],
