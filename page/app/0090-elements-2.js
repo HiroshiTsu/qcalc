@@ -394,7 +394,7 @@
   function displayText(t, inDecimals) {
     if (!t) return '';
     // (1.12.0) the number format: the decimal sign and the separators first, then the digit groups
-    t = toDisplay(t);
+    t = answerDisplay(t);
     if (t.indexOf('\u202f') >= 0 || t.indexOf('\u2009') >= 0) {
       t = t.replace(commaMode ? /[\d\u202f\u2009,]+/g : /[\d\u202f\u2009.]+/g, (tok, at) => {
         if (inDecimals && at === 0) return tok;

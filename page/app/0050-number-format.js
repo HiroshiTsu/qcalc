@@ -120,11 +120,15 @@
   // whether the sign at i is the point of a number with letters among its digits: 0x7B.C, in base 12 0.A9 ((2.2.1, NG-41) base 11 to 36)
   const basedPoint = (t, i) => QalcCore.lex.hexPoint(t, i) || QalcCore.lex.basePoint(t, i, Number(S.base) > 10); // num-ok: count
   // the engine's form → as typed and shown (decimal comma, ";" between arguments, spaces in [ ])
-  function toDisplay(t) {
+  // (declared as functions: store.form above is asked while the page starts)
+  function toDisplay(t) { return withSigns(t, false); }
+  // an answer of the engine (displayText): (2.2.1, NG-822) 10.24 in base 12 is A,2A6: as a text typed it was made A0,2A6, another number
+  function answerDisplay(t) { return withSigns(t, true); }
+  function withSigns(t, answer) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
       // ((2.2.1, NG-614) π.8, typed before the format was changed, was shown "π,8", which is [π 8] when it is worked out again: π0,8, with no space (1 / π 0,5 is another value)
-      if (c === '.') return basedPoint(t, i) ? ',' : isDigit(t[i + 1] || '') ? QalcCore.lex.pointShown(t, i) : '.';
+      if (c === '.') return basedPoint(t, i) || (answer && QalcCore.lex.answerPoint(t, i)) ? ',' : isDigit(t[i + 1] || '') ? QalcCore.lex.pointShown(t, i) : '.';
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });
@@ -154,7 +158,7 @@
     if (!commaMode) return t;
     // (as toInternal, but the narrow spaces between groups stay)
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || basedPoint(t, i) ? '.' : ',';
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || basedPoint(t, i) || QalcCore.lex.answerPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       return c;
     });
