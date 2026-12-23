@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""(2.2.2, R16, NG-410) x! of any real number is gamma(x + 1), gcd and lcm take a 0, and x! grows as gamma does in a limit: by the engine alone, with nothing written in
+"""(2.2.2, R16, NG-410, NG-411) x! of any real number is gamma(x + 1), gcd and lcm take a 0, and x! grows as gamma does in a limit, ln(2^x + 3^x) as x: by the engine alone, with nothing written in
 another way for it (until then core/src/write.ts wrote gamma(x + 1) for some x! and worked out gcd(0, n) itself). Compared with mpmath (40 digits) and Python's fractions.
   python3 tests/engine/factorial-gcd.py [engine] [--n 60] [--seed 1] [--list]
 No engine: the app's, app/jniLibs/arm64-v8a, under qemu (QEMU, qemu-aarch64-static). The exit code is 0 only when all is right and every kind was compared.
@@ -83,11 +83,12 @@ for a, b in [(0, 1), (0, 2), (mp.mpf(1) / 2, 3)]:
     want.append(('integral', 'integrate(x!, %s, %s)' % (mp.nstr(a, 5), b), mp.quad(lambda x: mp.gamma(x + 1), [a, b])))
 inf = mp.inf
 want += [('limit', 'limit(%s, infinity)' % e, mp.mpf(v)) for e, v in [('x!', inf), ('1/x!', 0), ('x!/x', inf), ('x^3/x!', 0), ('x!/3^x', inf), ('e^x/x!', 0), ('x!/x^x', 0), ('x^x/x!', inf),
-         ('x!-x^x', -inf), ('gamma(x)/x^x', 0), ('x^x/gamma(x)', inf), ('gamma(x)/2^x', inf), ('x!/gamma(x)', inf), ('(x+1)!/x!', inf), ('ln(x!)', inf)]]
+         ('x!-x^x', -inf), ('gamma(x)/x^x', 0), ('x^x/gamma(x)', inf), ('gamma(x)/2^x', inf), ('x!/gamma(x)', inf), ('(x+1)!/x!', inf), ('ln(x!)', inf), ('ln(x!)/x^2', 0), ('ln(x^2+x)/x', 0), ('ln(x)^2/x', 0),
+         ('ln(2^x+3^x)/x', mp.log(3)), ('(2^x+3^x)^(1/x)', 3), ('ln(e^x+x)/x', 1), ('(x^x+1)^(1/x)', inf), ('x^(1/x)', 1)]]
 want += [('limit', 'limit(%s, x, %d)' % (e, d), mp.mpf(v)) for e, d, v in [('x!, -1', 1, inf), ('x!, -1', -1, -inf), ('x!, -2', 1, -inf), ('gamma(x), 0', 1, inf)]]
 # (text: what has no value stays as it is; and forms with letters)
 TEXT = [('(-1)!', 'factorial(−1)'), ('(-3)!', 'factorial(−3)'), ('x!', 'factorial(x)'), ('gcd(0, x)', 'x'), ('gcd(x^2-1, x-1, 0)', 'x − 1'), ('lcm(x, 0)', '0'), ('gcd([0 4], 6)', '[6  2]'),
-        ('[0.5 3]! - [0.5! 0]', '[0  6]'), ('gcd(4)', None), ('gcd(sqrt(2), 2)', None)]
+        ('[0.5 3]! - [0.5! 0]', '[0  6]'), ('gcd(4)', None), ('gcd(sqrt(2), 2)', None), ('limit(x!^(1/x), infinity)', None)] # (∞: not found, and not 1)
 
 got = ask([{'id': i + 1, 'cmd': 'calc', 'expr': w[1], 'opts': OPTS, 'timeout': 60000} for i, w in enumerate(want)] + [{'id': 100000 + i, 'cmd': 'calc', 'expr': e, 'opts': OPTS, 'timeout': 60000} for i, (e, _) in enumerate(TEXT)])
 bad, kinds = 0, {}
