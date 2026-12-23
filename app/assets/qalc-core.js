@@ -4346,7 +4346,8 @@ function answerForm(t) {
 }
 const refusedExact = (r) => /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
  || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
-const withConstant = (t, base = 10) => /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t));
+const noCoulombs = (t) => t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu, '1');
+const withConstant = (text, base = 10) => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
 const NUM = '[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)', ARG = '\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
 const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
 function value(t) {
@@ -4453,7 +4454,7 @@ function kindOf(r, want = 0) {
  const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
  const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
  const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1].split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
- return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
+ return { kind: LETTERS.test(noCoulombs(t)) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
 }
 function numberOf(k) {
  if (k.kind === 'absent')
@@ -4492,7 +4493,7 @@ const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
 const noted = (r, what) => ((Array.isArray(r) ? r : r && r.messages) || []).some((m) => isNote(m, what));
 function truthOf(r) { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 function leftOut(m) { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, withConstant, undone, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, noCoulombs, withConstant, undone, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
 })();
 // ---- core/src/numbers.ts
 core.numbers = (function () {
