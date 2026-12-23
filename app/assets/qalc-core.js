@@ -269,7 +269,7 @@ function percentOnly(text) {
 }
 function putValue(v, before, after) {
  const p = percentOnly(v);
- return p && /(?:^|[(,;=+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
+ return p && /(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
 }
 return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, answerPoint, matrixRows, giacRefused, replaceAns, usesText, lineUses, commaPoint, pointShown, withZeros, percentOnly, putValue });
 })();
@@ -3715,9 +3715,9 @@ function parseIn(typed, holes) {
 const logical = (n, s = '') => (n.k === 'group' ? { ...n, x: logical(n.x, s) } : n.k === 'not' && n.op === '~' && (!s || s.charAt(n.a) === '¬') ? { ...n, op: '!' } : n);
 const nameAs = (n) => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
 function takesAnswer(t) {
- const n = /[,;]/.test(t) && /#|ans/.test(t) ? parse(t) : null;
+ const n = /#|ans/.test(t) ? parse(t) : null;
  let found = false;
- const look = (x) => { if (x.k === 'call' && x.bare && x.args.length > 1 && /^(?:#|ans)/.test(t.slice(x.args[0].a)))
+ const look = (x) => { if (x.k === 'call' && x.bare && x.args[0] && (x.args.length > 1 || !/^(?:ref|name)$/.test(x.args[0].k)) && /^(?:#|ans)/.test(t.slice(x.args[0].a)))
   found = true; return mapped(x, look); };
  if (n && n.k !== 'other' && n.k !== 'refused')
   look(n);

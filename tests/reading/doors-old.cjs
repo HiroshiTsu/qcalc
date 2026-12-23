@@ -4,7 +4,7 @@
 // What is another line of the history, or another field, needs a line in doors-old.tsv with the right answer: written there by hand, looked at every time.
 //   node tests/reading/doors-old.cjs DIR [--only TEXT] [--all] [--also FILE] [--port 8930]      (DIR: 2.2.0, old220.sh; Playwright and python3; exit 1 when one has no right answer)
 // doors-old.tsv, one a line:  settings TAB steps TAB the right answers (as shown, " ¦ " between; empty when both are the same; — no line made) TAB why
-//   settings: "." or "," (the decimal sign), n (natural display), d (degrees). Steps, " ⏵ " between:
+//   settings: "." or "," (the decimal sign), n (natural display), d (degrees), r (RPN). Steps, " ⏵ " between:
 //   P text (pasted; ⏎ a new line, ⇥ a tab), V text (put in at once: voice, camera), T text (typed on a keyboard), K a b c (keys of the app), E (edit the line made last), E1 (the first one of these steps), S n (the nth choice of the question),
 //   N text (shared to the app: the lines of the notes and their answers)
 'use strict';
@@ -18,7 +18,7 @@ const lines = (f) => fs.readFileSync(f, 'utf8').split('\n').filter((l) => l.trim
 const TABLE = lines(opt('also', path.join(__dirname, 'doors-old.tsv'))).filter((q) => q.steps.includes(ONLY));
 const BOOT = (o) => { try { if (sessionStorage.getItem('do')) return; sessionStorage.setItem('do', '1'); localStorage.clear();
   for (const [k, v] of Object.entries({ 'qalc.lang': '"en"', 'qalc.moved112': 'true', 'qalc.news': '"9.99"', 'qalc.defaults115': 'true', 'qalc.try3d': '"2026-11-01"', 'qalc.tips': 'false',
-    'qalc.settings': JSON.stringify({ natural: o.natural, auto_rates: false, angle: o.angle, numfmt: o.fmt }) })) localStorage.setItem(k, v); } catch (e) { /* the test says what is missing */ } };
+    'qalc.settings': JSON.stringify({ natural: o.natural, memkeys: true, rpn: o.rpn, auto_rates: false, angle: o.angle, numfmt: o.fmt }) })) localStorage.setItem(k, v); } catch (e) { /* the test says what is missing */ } };
 class Side {
   constructor(name, root, port) { Object.assign(this, { name, root, port, pages: {}, errs: [] }); }
   async start() {
@@ -28,7 +28,7 @@ class Side {
   async page(set) {
     if (this.pages[set]) return this.pages[set];
     const comma = set.includes(','), ctx = await this.browser.newContext({ viewport: { width: 411, height: 891 }, locale: comma ? 'de-DE' : 'en-US', permissions: ['clipboard-read', 'clipboard-write'] });
-    await ctx.addInitScript(BOOT, { natural: set.includes('n'), angle: set.includes('d') ? 'deg' : 'rad', fmt: comma ? 'comma' : 'dot' });
+    await ctx.addInitScript(BOOT, { natural: set.includes('n'), rpn: set.includes('r'), angle: set.includes('d') ? 'deg' : 'rad', fmt: comma ? 'comma' : 'dot' });
     const p = await ctx.newPage(); p.on('pageerror', (e) => this.errs.push(e.message));
     await p.goto('http://127.0.0.1:' + this.port + '/?pro=all');
     await p.waitForFunction(() => /\d+\.\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(700);
@@ -36,7 +36,7 @@ class Side {
   }
   hist(p) { return p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).map((h) => ({ n: h.n, expr: h.expr, result: h.result, approx: !!h.approx, msgs: (h.msgs || []).map((m) => m.text || m) })); }); }
   async key(p, label) {
-    const hit = () => p.evaluate((label) => { const is = (k) => k.textContent.trim() === (label === 'a/b' ? '□□' : label) || (label === '⌫' && k.getAttribute('aria-label') === 'Backspace'), all = Array.from(document.querySelectorAll('.keypad .key, #grid .key')), b = all.find((k) => k.offsetParent && is(k)) || all.find(is) || (label === '.' ? all.filter((k) => k.textContent.trim() === ',').pop() : null); if (!b) return false; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, isPrimary: true })); return true; }, label);
+    const hit = () => p.evaluate((label) => { const is = (k) => k.textContent.trim() === (label === 'a/b' ? '□□' : label === 'ENTER' ? 'ENTER' : label) || (label === '⌫' && k.getAttribute('aria-label') === 'Backspace'), all = Array.from(document.querySelectorAll('.keypad .key, #grid .key, #memrow .key')), b = all.find((k) => k.offsetParent && is(k)) || all.find(is) || (label === '.' ? all.filter((k) => k.textContent.trim() === ',').pop() : null); if (!b) return false; for (const t of ['pointerdown', 'pointerup']) b.dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 1, isPrimary: true })); if (b.closest('#memrow')) b.click(); return true; }, label);
     if (await hit()) return;
     for (let i = 0; i < 6; i++) { await p.evaluate((i) => { const b = document.querySelectorAll('#pages button')[i]; if (b) b.click(); }, i); await sleep(60); if (await hit()) { await p.evaluate(() => { const b = document.querySelectorAll('#pages button')[0]; if (b) b.click(); }); return; } }
     throw new Error('no key ' + label);
@@ -54,7 +54,7 @@ class Side {
   async run(q) {
     // (a new page for each 60, and after one that defines something: x = 5 would be there for all of them; the history keeps 300 lines)
     if (this.pages[q.set] && (this.pages[q.set].done >= 60 || this.pages[q.set].defined)) { await this.pages[q.set].context().close(); delete this.pages[q.set]; }
-    const p = await this.page(q.set); p.done = (p.done || 0) + 1; p.defined = /[a-z] *:?= *\d/i.test(q.steps) || q.steps.startsWith('N ');
+    const p = await this.page(q.set); p.done = (p.done || 0) + 1; p.defined = /[a-z] *:?= *\d/i.test(q.steps) || q.steps.startsWith('N ') || q.set.includes('r');
     const first = (await this.hist(p)).reduce((m, h) => Math.max(m, h.n || 0), 0);
     let made = first;
     try {
@@ -67,6 +67,7 @@ class Side {
         else if (w === 'K') for (const k of t.split(' ')) {
           const before = k === '=' ? JSON.stringify(await this.hist(p)) : '';
           await this.key(p, k);
+          if (k === 'ENTER' || (q.set.includes('r') && /^[+−×÷√%]$|^xʸ$|^x²$|^n!$/.test(k))) { await sleep(150); await this.rest(p); }
           if (k === '=') { await this.rest(p, (h) => JSON.stringify(h) !== before); made = (await this.hist(p)).reduce((m, h) => Math.max(m, h.n || 0), 0); }
         }
         else if (w === 'E') {

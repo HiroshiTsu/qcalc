@@ -1469,11 +1469,11 @@ function parseIn(typed: string, holes: boolean): Tree {
 export const logical = <T extends Tree>(n: T, s = ''): T => (n.k === 'group' ? { ...n, x: logical(n.x, s) } : n.k === 'not' && n.op === '~' && (!s || s.charAt(n.a) === '¬') ? { ...n, op: '!' } : n);
 /** What a name is (\\t, an unknown, is told by its sign). */
 export const nameAs = (n: string): 'const' | 'own' | 'word' | 'ans' => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
-/** (NG-427) A function without brackets takes the values after a comma, and its first begins with an answer: log #1, 2, max ans², 5. The answer put in in its brackets, log (8), 2, would close it. */
+/** (NG-427) A function without brackets takes the values after a comma, and its first begins with an answer: log #1, 2, max ans², 5. The answer put in in its brackets, log (8), 2, would close it; and ln (3)² of ln #1² is (ln 3)² (NG-349). */
 export function takesAnswer(t: string): boolean {
-  const n = /[,;]/.test(t) && /#|ans/.test(t) ? parse(t) : null;
+  const n = /#|ans/.test(t) ? parse(t) : null;
   let found = false;
-  const look = (x: Tree): Tree => { if (x.k === 'call' && x.bare && x.args.length > 1 && /^(?:#|ans)/.test(t.slice(x.args[0].a))) found = true; return mapped(x, look); };
+  const look = (x: Tree): Tree => { if (x.k === 'call' && x.bare && x.args[0] && (x.args.length > 1 || !/^(?:ref|name)$/.test(x.args[0].k)) && /^(?:#|ans)/.test(t.slice(x.args[0].a))) found = true; return mapped(x, look); };
   if (n && n.k !== 'other' && n.k !== 'refused') look(n);
   return found;
 }

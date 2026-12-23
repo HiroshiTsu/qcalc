@@ -313,22 +313,24 @@
   // nothing else is kept as it is written (c.pct), not in the engine's form (10/100, no percentage any more); its name, #n, ans and the total put it in so (putValue of the core)
   const notePercent = QalcCore.lex.percentOnly, notePut = QalcCore.lex.putValue;
   function noteExpand(text, names, prev) {
-    const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
     const s = String(text);
     const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
+    // (π beside a name is the number, 2πr, unless a name has it: 2πr was not worked out with the r above it, NG-350)
+    const pi = keys.some((k) => k.includes('π')), isCh = (c) => !!c && (c !== 'π' || pi) && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
     // ((2.2.1, NG-830) 2a with a = 3 is 2 × 3, as in the field: the digits before a name are a number, not a part of it (x2a is one word); until then 2a was 200 m², two ares, and
     // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
     const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
     let out = '', i = 0;
+    const put = [];
     while (i < s.length) {
       let hit = null;
       if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
       if (hit === null || (/^e$/i.test(hit) && /\d$/.test(out) && /^[+\-−]?\d/.test(s.slice(i + 1)))) { out += s[i]; i++; continue; } // (2e+3 is a number)
       const v = String(hit === 'ans' && !(hit in names) ? prev : names[hit]);
       i += hit.length;
-      out += notePut(v, out, s.slice(i));
+      out += '#' + (9000000 + put.push(v));
     }
-    return { expr: out };
+    return { expr: Bridge.putNames(out, put, notePut) };
   }
   // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
   // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a

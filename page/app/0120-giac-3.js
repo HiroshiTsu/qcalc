@@ -288,6 +288,11 @@
   // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); approx: the approximate lines it used, for settleUnc)
   // ((2.2.1, NG-427) log #1, 2: read before the answer is put in, log(#1, 2), as log 8, 2 is; the answer in its brackets, log (8), 2, closed the function, and the 2 was left beside it)
   const bareOfRefs = (expr) => { const r = QalcCore.tree.takesAnswer(expr) ? engineForm(expr) : null; return r && !r.error ? r.expr : expr; };
+  // ((2.2.1, NG-349) values put in for names (the notes, the formula of one's own): each name first as a line that is not there, #9000001 …, and the expression read so, before
+  // they are put in: ln x² with x = 3 is ln(3²), as in the field; ln (3)² is (ln 3)². value(v, before, after): the text of it
+  Bridge.putNames = (text, put, value) => {
+    return replaceRefs(bareOfRefs(text), (all, k, at, str) => (k > 9000000 && k <= 9000000 + put.length ? value(put[k - 9000001], str.slice(0, at), str.slice(at + all.length)) : all)); // num-ok: index
+  };
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function resolveRefs(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);

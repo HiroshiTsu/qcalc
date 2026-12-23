@@ -2460,7 +2460,7 @@
   // the key of an operation: true when RPN did it
   function rpnKey(label, o) {
     if (o.act || o.form || o.dig || o.hex) return false;
-    if (RPN_BIN[label]) { rpnOp((y, x) => y + ' ' + RPN_BIN[label] + ' ' + x, 2); return true; }
+    if (RPN_BIN[label]) { rpnOp((y, x) => (label === 'xʸ' && /^[−-]/.test(y) ? '(' + y + ')' : y) + ' ' + RPN_BIN[label] + ' ' + x, 2); return true; } // (−2 ENTER 2 xʸ is (−2)², 4: −2 ^ 2 is −4, NG-351)
     if (RPN_POST[label]) { rpnOp((x) => RPN_POST[label].replace('□', x), 1); return true; }
     if (typeof o.ins === 'string' && o.back === 1 && /^[a-z][a-z0-9]*\(\)$/.test(o.ins)) { const f = o.ins.slice(0, -2); rpnOp((x) => f + '(' + x + ')', 1); return true; }
     return false;
@@ -7306,6 +7306,11 @@
   // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); approx: the approximate lines it used, for settleUnc)
   // ((2.2.1, NG-427) log #1, 2: read before the answer is put in, log(#1, 2), as log 8, 2 is; the answer in its brackets, log (8), 2, closed the function, and the 2 was left beside it)
   const bareOfRefs = (expr) => { const r = QalcCore.tree.takesAnswer(expr) ? engineForm(expr) : null; return r && !r.error ? r.expr : expr; };
+  // ((2.2.1, NG-349) values put in for names (the notes, the formula of one's own): each name first as a line that is not there, #9000001 …, and the expression read so, before
+  // they are put in: ln x² with x = 3 is ln(3²), as in the field; ln (3)² is (ln 3)². value(v, before, after): the text of it
+  Bridge.putNames = (text, put, value) => {
+    return replaceRefs(bareOfRefs(text), (all, k, at, str) => (k > 9000000 && k <= 9000000 + put.length ? value(put[k - 9000001], str.slice(0, at), str.slice(at + all.length)) : all)); // num-ok: index
+  };
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function resolveRefs(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
@@ -29204,22 +29209,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // nothing else is kept as it is written (c.pct), not in the engine's form (10/100, no percentage any more); its name, #n, ans and the total put it in so (putValue of the core)
   const notePercent = QalcCore.lex.percentOnly, notePut = QalcCore.lex.putValue;
   function noteExpand(text, names, prev) {
-    const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
     const s = String(text);
     const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
+    // (π beside a name is the number, 2πr, unless a name has it: 2πr was not worked out with the r above it, NG-350)
+    const pi = keys.some((k) => k.includes('π')), isCh = (c) => !!c && (c !== 'π' || pi) && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
     // ((2.2.1, NG-830) 2a with a = 3 is 2 × 3, as in the field: the digits before a name are a number, not a part of it (x2a is one word); until then 2a was 200 m², two ares, and
     // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
     const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
     let out = '', i = 0;
+    const put = [];
     while (i < s.length) {
       let hit = null;
       if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
       if (hit === null || (/^e$/i.test(hit) && /\d$/.test(out) && /^[+\-−]?\d/.test(s.slice(i + 1)))) { out += s[i]; i++; continue; } // (2e+3 is a number)
       const v = String(hit === 'ans' && !(hit in names) ? prev : names[hit]);
       i += hit.length;
-      out += notePut(v, out, s.slice(i));
+      out += '#' + (9000000 + put.push(v));
     }
-    return { expr: out };
+    return { expr: Bridge.putNames(out, put, notePut) };
   }
   // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
   // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a
@@ -32530,10 +32537,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           sub[w] = physValue(t, '', w).e;
         }
         // ((2.2.0, D-058 ②) with its backslash: normalizeExpr gives a small Greek letter as \μ, the unknown; the box of μ puts its value there)
-        const put = (s) => s.replace(/\\?[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => {
+        const vals = [], put = (s) => Bridge.putNames(s.replace(/\\?[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => {
           const n = w.replace(/^\\/, '');
-          return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? sub[n] : w;
-        });
+          return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? (sub[n] === 'x' ? 'x' : '#' + (9000000 + vals.push(sub[n]))) : w;
+        }), vals, (v) => v);
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
