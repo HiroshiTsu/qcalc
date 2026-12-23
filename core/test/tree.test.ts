@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
+import { converted } from '../src/asks.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine, letters, type Said } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -200,10 +201,23 @@ test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG
 test('TR28 the elements of a row, parted by spaces: a currency before its number, unknowns (NG-213)', () => {
   all({ '[1  ¥500]': '[1, ¥*500]', '[54  ¥872; 2  -$3]': '[54, ¥*872; 2, -($*3)]', '[5 $ 3 $]': '[5*$, 3*$]', '[\\x  \\y]': '[x, y]', '[\\a \\b 3]': '[\\a, \\b, 3]', '[1 2e5 3]': '[1, 2e5, 3]', '[1 2e−5 3]': '[1, 2e-5, 3]', '[5 m 3 m]': '[5*m, 3*m]' });
 });
+test('TR48 changed without a word (NG-325 to NG-328): sets with a row in them, ′ before =, "to" at the end only, the words of LaTeX', () => {
+  all({ '{3, (1, 2)}': '(3, (1, 2))', '{(1, 2, 3), (4, 5)}': '((1, 2, 3), (4, 5))', '{[1, 2], 3}': '([1, 2], 3)', '[(1, 2), 3]': '[(1, 2), 3]', '5′ = 60″': '(5*ft) = (60*in)', '3′ = x': '(3*ft) = x', 'x′ + 1': '(x*ft)+1', '\\tx': '\\t*x' });
+  const no = (t: string) => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text, n.first, n.second].join('|') : n.k; };
+  assert.equal(no('A′ = 3'), 'bars|A′|A × 1′|A_2');
+  assert.equal(no("P1'=(0, 0, 1)"), "bars|P1'|P1 × 1′|P1_2");
+  assert.equal(no('y′ = 2x'), 'bars|y′|y × 1′|dsolve(diff(y, x) = …)');
+  assert.equal(no('y″ = 3'), 'bars|y″|y × 1″|dsolve(diff(y, x, 2) = …)');
+  for (const t of ['\\neg x', '\\pi', 'x\\land y', '\\frac{1}{2}']) assert.match(no(t), /^unread\|\\[a-z]+/, t);
+  assert.deepEqual(converted('((5*m)+(3*ft)) to cm'), ['((5*m)+(3*ft))', ' to cm']);
+  assert.deepEqual(converted('255 to base 7'), ['255', ' to base 7']);
+  for (const t of ['2 + 3', 'total 3', 'x']) assert.deepEqual(converted(t), [t, '']);
+});
+
 test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-old, NG-215 to NG-219)', () => {
   all({ 'sum(k, k, 1, 10) = 55': 'sum(\\k, 1, 10, \\k) = 55', 'integrate(t^2, t, 0, 3) = 9': 'integrate(\\t^2, 0, 3, \\t) = 9', 'f(x) = x^2': 'f(x) = x^2', 'sin(x) := 3': 'sin(x) := 3',
     '6 plus 2': '6+2', '6 MINUS 2': '6-2', '2 + minus 3': '2+(-3)', '6 times 2': '6*2', 'x per y': 'x/y', '100 km per 2 h': '(100*km)/(2*h)', 'times(2, 3)': 'times(2, 3)', 'per = 3': 'per = 3',
-    '3 R_∞': '3*rydberg', '2/R_☉²': '2/(solar_radius^2)', '{(1, 2), (3, 4)}': '[1, 2; 3, 4]', '{(1, 2), 3}': '[(1, 2), 3]', '{1, 2}': '[1, 2]' });
+    '3 R_∞': '3*rydberg', '2/R_☉²': '2/(solar_radius^2)', '{(1, 2), (3, 4)}': '[1, 2; 3, 4]', '{(1, 2), 3}': '((1, 2), 3)', '{1, 2}': '[1, 2]' });
 });
 test('TR27 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
   all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',

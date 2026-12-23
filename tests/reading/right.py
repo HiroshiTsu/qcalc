@@ -4,7 +4,7 @@ from mpmath import mp,mpf,mpc
 import mpmath as M
 mp.dps=40
 SUP=str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹⁻','0123456789-')
-FN={'sin':M.sin,'cos':M.cos,'tan':M.tan,'ln':M.log,'log':M.log,'exp':M.exp,'sqrt':M.sqrt,'cbrt':lambda v:M.cbrt(v),'abs':abs,'gamma':M.gamma,'zeta':M.zeta,'cosec':M.csc,'cosech':M.csch,'arcsec':M.asec,'arcsech':M.asech,'floor':M.floor,'log2':lambda v:M.log(v,2),'log10':lambda v:M.log(v,10),'log3':lambda v:M.log(v,3),'exp2':lambda v:mpf(2)**v,
+FN={'sin':M.sin,'cos':M.cos,'tan':M.tan,'ln':M.log,'log':M.log,'exp':M.exp,'sqrt':M.sqrt,'cbrt':lambda v:M.cbrt(v),'abs':abs,'gamma':M.gamma,'zeta':M.zeta,'cosec':M.csc,'cosech':M.csch,'arcsec':M.asec,'arcsech':M.asech,'floor':M.floor,'round':lambda v:M.sign(v)*M.floor(abs(v)+mpf(1)/2),'arctan':M.atan,'arcsin':M.asin,'arccos':M.acos,'sinh':M.sinh,'cosh':M.cosh,'tanh':M.tanh,'log2':lambda v:M.log(v,2),'log10':lambda v:M.log(v,10),'log3':lambda v:M.log(v,3),'exp2':lambda v:mpf(2)**v,
  'log₂':lambda v:M.log(v,2),'log₃':lambda v:M.log(v,3),'log₁₀':lambda v:M.log(v,10),'√':M.sqrt,'∛':M.cbrt,'∜':lambda v:M.root(v,4),
  'gcd':lambda *a:mpf(math.gcd(*[int(q) for q in a])),'lcm':lambda *a:mpf(math.lcm(*[int(q) for q in a])),'atan2':lambda a,b:M.atan2(a,b),'comb':lambda a,b:M.binomial(a,b),'beta':lambda a,b:M.beta(a,b),'min':min,'max':max}
 class No(Exception):pass
@@ -15,7 +15,7 @@ def toks(s):
         if c==' ':sp=True;i+=1;continue
         m=re.match(r'\d{1,3}(?: \d{3})+(?:\.\d+)?(?!\d)|(?:\d+\.?\d*|\.\d+)(?:[eE][+\-−]?\d+)?',s[i:])
         if m:out.append(('n',mpf(m[0].replace(' ','').replace('−','-').rstrip('.')),sp));i+=m.end();sp=False;continue
-        m=re.match(r'log[₂₃]|log₁₀|(?:arcsech|arcsec|cosech|cosec|atan2|gamma|floor|sqrt|cbrt|zeta|beta|comb|exp2|log10|log2|log3|sin|cos|tan|log|ln|exp|abs|gcd|lcm|min|max)(?![a-z])|[√∛∜]',s[i:])
+        m=re.match(r'log[₂₃]|log₁₀|(?:arcsech|arcsec|cosech|cosec|atan2|arctan|arcsin|arccos|gamma|floor|round|sqrt|cbrt|zeta|beta|comb|exp2(?![\d.])|log10(?![\d.])|log2(?![\d.])|log3(?![\d.])|sinh|cosh|tanh|sin|cos|tan|log|ln|exp|abs|gcd|lcm|min|max)(?![a-z])|[√∛∜]',s[i:])
         if m:out.append(('f',m[0],sp));i+=m.end();sp=False;continue
         m=re.match(r'(?:mod|rem|and|or|xor)(?![a-z])',s[i:])
         if m:raise No
@@ -95,7 +95,10 @@ class P:
             if z.pk()[0]==')':z.i+=1
             elif z.pk()[0] is not None:raise No
             return r
-        if k=='|':raise No
+        if k=='|':
+            z.i+=1;z.bar+=1;r=abs(z.sum());z.bar-=1
+            if z.pk()[0]!='|':raise No
+            z.i+=1;return r
         raise No
     # a function: its brackets; or the factors after it up to a space, a sign, a comma; a power right after it is that of its value
     def func(z):
@@ -108,7 +111,7 @@ class P:
             elif z.pk()[0] is not None:raise No
             r=f(*a)
         else:
-            if z.pk()[0] not in('n','v','f'):raise No
+            if z.pk()[0] not in('n','v','f') and not(z.pk()[0]=='|' and z.bar==0):raise No
             root=name in'√∛∜'
             l=None;q0=z.i
             while l is None or(z.start() and not z.pk()[2]):
@@ -131,7 +134,9 @@ class P:
         return r**pw if pw is not None else r
 def val(s):
     try:
-        t=toks(s);p=P(t);v=p.sum()
+        t=toks(s)
+        if s.count('|')>2:return None
+        p=P(t);v=p.sum()
         if p.i!=len(t):return None
         return v
     except (No,KeyError,TypeError,ValueError,ZeroDivisionError,OverflowError,IndexError):return None

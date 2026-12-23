@@ -14,6 +14,10 @@ test('VA2 the approximate decimals of an expression with their width', () => {
   assert.equal(applyUnc('1.23E+4 × 2', ['1.23E+4']), '(1.23E+4±5E1) × 2');
   assert.equal(applyUnc('(1.13±5E-3) + 1.13 ± 2', ['1.13']), '(1.13±5E-3) + 1.13 ± 2'); // (has one already)
   assert.equal(applyUnc('1.5 + 1.50', ['1.50']), '(1.5±5E-3) + (1.5±5E-3)');
+  // (NG-324: what one of them has got is not read again for the next, and the digits of an exponent are none of them)
+  assert.equal(applyUnc('0.814920390890472i / (16 s²)', ['0.814920390890472', '16.0000000000000']), '(0.814920390890472±5E-16)i / ((16±5E-14) s²)');
+  assert.equal(applyUnc('16 + 0.814920390890472', ['16.0000000000000', '0.814920390890472']), '(16±5E-14) + (0.814920390890472±5E-16)');
+  assert.equal(applyUnc('2.5E-16 + 16 + 1E16', ['16.0']), '2.5E-16 + (16±5E-2) + 1E16');
   for (const u of [undefined, [], ['x'], [null], 'abc']) assert.equal(applyUnc('1.5', u), '1.5');
 });
 test('VA3 one term', () => {

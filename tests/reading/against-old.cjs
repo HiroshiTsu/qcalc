@@ -3,8 +3,8 @@
 // next line (#n × 3) and in the memory (M+, MR × 3). Most of the serious faults of 12-23 were right in 2.2.0 (NG-92, NG-96, NG-113).
 // Each difference has a reason, against-why.cjs: the fault that was mended or the decision. One that has none is a failure.
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
-//   node tests/reading/against-old.cjs DIR [--texts corpus,made] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
-// --texts: corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
+//   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
+// --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
@@ -21,9 +21,18 @@ const N = Number(opt('n', 1000)), SEED = Number(opt('seed', 1)), JOBS = Number(o
 if (!argv[0] || argv[0].startsWith('--')) { console.error('the tree of files of the old version: see the head of this file'); process.exit(2); }
 
 // ---------------------------------------------------------------- the texts
+// a name of the code or a sentence of a test, no expression (openMarginTool, The quota has been exceeded.): read as units side by side by every version, a value that nobody
+// asked for and that nobody can say to be right. A word that is called or defined stays: foo(3), rate := 2
+const { functions: FNS, units: UNS, vars: VRS } = pages(ROOT).dot.core;
+const KNOWN = new Set([].concat(FNS.OTHER_NAMES, FNS.BARE_NAMES, FNS.INFIX_NAMES, FNS.CALL_NAMES, FNS.TEXT_NAMES, Array.from(UNS.LONG), Array.from(UNS.SHORT), Array.from(UNS.COMPOSITE),
+  'simplify factor factorize expand factors fraction decimal hex bin oct dec base roman time utc solve true false infinity plus minus times per percent the with diff integral lim limit sum product montecarlo ans'.split(' ')).map((w) => String(w).toLowerCase()));
+function words(t) {
+  const l = Array.from(t.matchAll(/(?<![\\\p{L}\p{N}_"'])\p{L}{3,}(?![\p{L}\p{N}_"']|\s*(?:[(⁻⁰¹²³⁴-⁹^]|\*\*|:=))/gu), (m) => m[0]).filter((w) => !KNOWN.has(w.toLowerCase()) && !VRS.isUnit(w) && !VRS.isConstant(w) && !/^[xyzeiπ]+$|^[xyz]?(?:sin|cos|tan|ln|log|sqrt|exp|max|min)[xyz]?$/.test(w));
+  return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was)\b|\\U\+/.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
+}
 function corpus() {
   const ts = require('typescript'), out = new Map();
-  const add = (t, from) => { t = String(t).trim(); if (t && t.length <= 160 && !/[\n\r]/.test(t) && !out.has(t)) out.set(t, from); };
+  const add = (t, from) => { t = String(t).trim(); if (words(t)) return; if (t && t.length <= 160 && !/[\n\r]/.test(t) && !out.has(t)) out.set(t, from); };
   const walk = (d) => {
     for (const f of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, f.name), rel = path.relative(ROOT, p);
@@ -55,7 +64,7 @@ function made() {
 
 // ---------------------------------------------------------------- one version: what = makes of a text
 // (as = does, page/app/0100: the engine, a value made from approximate lines, an answer that lost its digits worked out again. Giac: tree-oracle.cjs --door giac)
-const words = (l) => l.map((m) => String(m && m.text !== undefined ? m.text : m)).filter(Boolean);
+const textsOf = (l) => l.map((m) => String(m && m.text !== undefined ? m.text : m)).filter(Boolean);
 const LIMIT = 1500;
 class Version {
   constructor(root, own) { this.root = root; this.own = own; }
@@ -72,7 +81,7 @@ class Version {
     const j = P.normalizeJa(typed).trim(), no = P.formatProblem(j);
     if (no) return { no: String(no) };
     const rx = P.expandHistRefs(P.normalizeExpr(j), own);
-    return rx.error ? { no: String(rx.error) } : { expr: rx.expr, refs: rx.approx || [], notes: words(rx.notes || []) };
+    return rx.error ? { no: String(rx.error) } : { expr: rx.expr, refs: rx.approx || [], notes: textsOf(rx.notes || []) };
   }
   async line(P, typed) {
     let x; try { x = this.read(P, typed, this.n + 1); } catch (e) { return { no: 'THROWS ' + e.message }; }
@@ -81,8 +90,11 @@ class Version {
     this.E.event = (o) => { if (o.event === 'ans') event = o; };
     const r0 = await this.ask(P, x.expr, opts, true), id = this.sent;
     if (!r0 || r0.timeout || !r0.ok) return { expr: x.expr, no: r0 && r0.timeout ? 'TIME' : 'ERROR ' + ((r0 && r0.error) || '') };
+    // (what the page itself says to the expression, before the engine's own words: foo²(3) is no function and has no answer, NG-325)
+    let own = []; if (P.inputNotes && !r0.deferred) { try { own = await P.inputNotes(x.expr, opts); } catch (e) { own = []; } }
+    if (own.length) r0.messages = own.map((m) => (m && m.type ? m : { type: 'information', text: String(m), unknownFn: m.unknownFn, split: m.split })).concat(r0.messages || []);
     const r1 = P.settleUnc(r0, x.expr, typed, x.refs, Number(opts.precision)), r = r1 && r1.ok && r1.result ? await P.settleLoss(r1, x.expr, opts, LIMIT) : r1;
-    const said = words((r && r.messages) || []).concat(x.notes), undone = r && r.result ? P.undoneMessage(r.result, r.messages, x.expr, r.asked) : '';
+    const said = textsOf((r && r.messages) || []).concat(x.notes), undone = r && r.result ? P.undoneMessage(r.result, r.messages, x.expr, r.asked) : '';
     if (!r || !r.result || undone || (r.messages || []).some((m) => m.type === 'error')) return { expr: x.expr, no: undone || said[0] || 'NONE', said };
     P.plainerForms(r, x.expr);
     const out = { expr: x.expr, text: P.resultText(r), raw: String(r.result), said, giac: P.casKind(x.expr) || undefined };
@@ -92,10 +104,12 @@ class Version {
     P.histStore.set([h]);
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
-      const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (words(q.messages || []).length ? '  {' + words(q.messages).join(' / ') + '}' : '') : 'NONE'; };
+      const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
       const y = this.read(P, '#' + this.n + ' × 3', this.n + 1);
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
-      const kept = P.keptValue && event && event.id === id ? await P.keptValue(Object.assign({}, r, { input: h.input }), x.expr, typed, opts) : P.insertText(h) || '';
+      // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
+      let kept = P.insertText(h) || '';
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [one, to] = P.core.asks.converted(x.expr), ex = '(0) + (' + one + ')' + to, q = await P.send('calc', { expr: ex, opts, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, typed, opts) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
     P.histStore.set([]);
@@ -140,12 +154,16 @@ function differ(o, n) {
 (async () => {
   const which = opt('texts', 'corpus,made').split(','), L = [];
   if (which.includes('corpus')) L.push(...corpus());
-  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim()) L.push({ t: t.trim(), from: 'also' });
+  if (which.includes('table')) {
+    for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });
+    for (const t of fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n')) if (t.trim() && !/^#/.test(t)) L.push({ t: t.trim(), from: 'people' });
+  }
+  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) L.push({ t: t.trim(), from: 'also' });
   // (with a decimal comma too, where there is one)
-  for (const q of L.slice()) if (/\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
+  for (const q of L.slice()) if (q.from !== 'table' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
-  const T = L.filter((q) => !CHANCE.test(q.t)), kept = new Map();
+  const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => !CHANCE.test(q.t)).filter((q, i) => i % OF === PART - 1), kept = new Map();
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }
   const why = require('./against-why.cjs'), rows = [], count = {}, t0 = Date.now(); // now-ok: the time it took
   let k = 0;
@@ -168,16 +186,16 @@ function differ(o, n) {
     O.E.p.kill(); W.E.p.kill();
   }));
   // (a value that 2.2.0 gave without a word and that is another now: right by a value of its own, not by a reason)
-  const J = await new Version(ROOT).start(), proved = await require('./against-right.cjs')(rows, (P, e, o) => J.ask(P, e, o), J.P);
-  J.E.p.kill();
+  const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), proved = await require('./against-right.cjs')(rows, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
+  J.E.p.kill(); K.E.p.kill();
   if (cache) await new Promise((yes) => cache.end(yes));
   rows.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.t < b.t ? -1 : 1));
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   const by = {}; for (const r of rows) { const w = r.why || 'NONE'; by[w] = by[w] || {}; by[w][r.d] = (by[w][r.d] || 0) + 1; }
   for (const [w, c] of Object.entries(by).sort()) console.log(w.padEnd(40) + JSON.stringify(c));
   const none = rows.filter((r) => !r.why);
-  for (const r of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + r.d + ', ' + r.by + '] ' + r.t + (r.comma ? '  (decimal comma)' : '') + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 80) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 80));
-  console.log('of those that 2.2.0 gave without a word: ' + JSON.stringify(proved));
+  for (const r of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + r.d + ', ' + r.by + '] ' + r.t + (r.comma ? '  (decimal comma)' : '') + (r.not ? '   ' + r.not : '') + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 80) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 80));
+  console.log('the values that are another one, and what shows that they are right: ' + JSON.stringify(proved));
   console.log(JSON.stringify({ texts: T.length, count, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
   process.exit(none.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
