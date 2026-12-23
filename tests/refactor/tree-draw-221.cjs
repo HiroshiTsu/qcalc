@@ -215,7 +215,7 @@ test('TD05 the readings decided', () => {
   for (const t of DECIDED) { if (parse(t).cut || /[！-～]|\d,\d|;|(?:diff\(|(?:d|∂)(?:²|\^2)?\/).*where|[([].*where.*[)\]]|=$/.test(t)) continue; // (diff(x²) where x = 3, and d/dx x², is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
     const w = around(t); if (w === 'unread' || w === 'not drawn') (count[w] = count[w] || []).push(t); else if (w) wrong.push(t + '\n    ' + (Array.isArray(w) ? w.join('\n    ') : w)); }
   assert.equal(wrong.length, 0, wrong.join('\n'));
-  assert.ok(count.unread.length < 80 && count['not drawn'].length < 24, JSON.stringify(count)); // (5|3, ∖: read, and shown as typed; the rows that are refused by decision, 60 of them since NG-136)
+  assert.ok(count.unread.length < 80 && count['not drawn'].length < 40, JSON.stringify(count)); // (5|3, ∖, 9//2, the signs of logic, 17 rows more with NG-314, NG-317 and NG-318: read, and shown as typed; the rows that are refused by decision, 60 of them since NG-136)
 });
 // ((2.2.1, S5) until then against the old way, which gave the same: 0 of 9,000 texts apart when it was taken out)
 test('TD06 letter by letter: drawn with its caret at each place, said, and ⌫ takes something', () => {
