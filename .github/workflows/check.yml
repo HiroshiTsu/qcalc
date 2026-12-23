@@ -401,6 +401,10 @@ jobs:
       - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
         if: always() && !matrix.variant
         run: python3 tests/engine/complex-forms.py --n 60 --seed 1
+      # (2.2.2, R16, NG-410: by the engine alone, compared with mpmath)
+      - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
+        if: always() && !matrix.variant
+        run: python3 tests/engine/factorial-gcd.py --n 60 --seed 1
       # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)

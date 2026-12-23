@@ -12,7 +12,7 @@ const ATAN2 = 63.434948822922010648, near = (a, b) => Math.abs(a - b) <= 1e-9 * 
 const calc = [
   ['factorial-diff', 'diff(x!, x, 1, 3)', 7.5367060105908028],
   ['factorial-diff', 'diff((2x)!, x, 1, 1)', 3.6911373403938686],
-  ['factorial-diff', 'diff(x!, x, 1, 0.5)', '0.0364899739785765 × factorial(0.5)'] /* = 0.0323383974…。0.5! を数にしないのは、直す前から */,
+  ['factorial-diff', 'diff(x!, x, 1, 0.5)', 0.03233839744888501],
   ['subtract', 'subtract(5, 2)', 3],
   ['subtract', 'subtract(10, 2, 3)', 5],
   ['subtract', 'diff(subtract(x^2, x), x, 1, 3)', 5],
