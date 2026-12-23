@@ -17,7 +17,12 @@
 
 ## 流した試験（PC の Chrome 159、qemu の実エンジン・Giac）
 
-RES
+- npm test 409/0（統合の後）。check.yml の job「check」の 94 段は全部合格（npm ci と時間の余裕の段を除く）。最後のコードで流した。
+- 画面（最後のコード）：test-ui230 22/22、test-ui230-modes 59/59、next230 7/7、tech210 10/10、mathlive210 18/18。
+- 画面（NG-903 の直しの前後にまたがって）：walklast221 10、undo221 45、convertanswer221 7、conv200 13、memkeys221 7。
+- 画面の見張り：関数と単位の一覧の 3 画面だけを 20 の形で 54 画面、不合格 0。
+- エンジン：engine-fixes 626/626。large-args 253 個で誤り 0（既定の 1.5 秒を超えた物が 1 つ、1.7 秒、qemu。CI の上限は 5 秒）。
+- 20 万桁の回帰（tests/phase4/precision.sh）：√2 の 20 万桁が前の版（a4a20f2）と同じで、正しい値とも同じ。
 
 ## 流していない
 
