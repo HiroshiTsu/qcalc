@@ -5,6 +5,9 @@
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
 // --report: what has no reason is listed and is no failure (corpus and made, which grow with every branch: the full test; the table is what must hold at every push)
+// --set deg,gra,base2,base8,base16,decimal,fraction,sci,digits,comma: with other settings (SETS). A text whose answer is another one than in 2.2.0 with the setting and
+// the same without it is a failure, and so is one whose value (what #n takes) the setting changes in this version. comma: the texts written with the decimal comma
+// --saved: what 2.2.0 kept (the lines of its history, its functions and values) opened by this version (with --set: made with that setting)
 // --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --texts defs (alone): names given by the user and used after it, --only REGEXP some of them, --seconds N stop after it (against-defs.cjs)
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
@@ -65,6 +68,10 @@ function made() {
   return out;
 }
 
+// ---------------------------------------------------------------- the settings (--set)
+const SETS = { deg: { angle: 'deg' }, gra: { angle: 'gra' }, base2: { base: 2 }, base8: { base: 8 }, base16: { base: 16 }, decimal: { fraction: 'decimal' }, exact: { fraction: 'exact' }, fraction: { fraction: 'fraction' }, combined: { fraction: 'combined' },
+  sci: { notation: 'sci' }, eng: { notation: 'eng' }, digits: { precision: 5 }, digits40: { precision: 40 }, places: { max_decimals: 2 }, alwaysexact: { approx: 'exact' }, approx: { approx: 'approx' }, comma: {} };
+
 // ---------------------------------------------------------------- one version: what = makes of a text
 // (as = does, page/app/0100: the engine, a value made from approximate lines, an answer that lost its digits worked out again. Giac: tree-oracle.cjs --door giac)
 const textsOf = (l) => l.map((m) => String(m && m.text !== undefined ? m.text : m)).filter(Boolean);
@@ -72,7 +79,7 @@ const LIMIT = 1500;
 class Version {
   constructor(root, own) { this.root = root; this.own = own; }
   async start() {
-    this.E = new Engine(engineOf(this.root, this.own)); if (this.E.p.stdin) this.E.p.stdin.on('error', () => {}); // (an engine that was stopped)
+    this.E = new Engine(engineOf(this.root, this.own)); if (this.from) { fs.cpSync(this.from, path.join(this.E.home, 'q'), { recursive: true }); this.E.killed = true; this.E.p.kill('SIGKILL'); await new Promise((yes) => this.E.p.once('exit', yes)); this.E.start(); } if (this.E.p.stdin) this.E.p.stdin.on('error', () => {}); // (an engine that was stopped)
     this.P = pages(this.root); this.sent = null; this.n = 0;
     if (!(await this.E.send({ cmd: 'init' }))) throw new Error('the engine did not start: ' + this.root);
     for (const p of [this.P.dot, this.P.comma]) p.connect((q) => this.E.ask(q).then((r) => { if (q.store) this.sent = r && r.id; return r; }));
@@ -115,7 +122,7 @@ class Version {
     for (let i = 0; i < 20 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 3));
     const h = { n: ++this.n, expr: x.expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
     if (event && event.id === id) { P.setInput(h, P.fullInput ? P.fullInput(event.input, event.value) : event.input, event.value); out.input = h.input; }
-    this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]);
+    this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]); if (this.keepRow) out.row = JSON.parse(JSON.stringify(h));
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
       const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
@@ -129,16 +136,26 @@ class Version {
     P.histStore.set([]);
     return out;
   }
+  // the page of a text: with the settings of q.set
+  page(q) {
+    const P = q.set && Object.keys(SETS[q.set]).length ? (this.sets = this.sets || {})[q.set] || (this.sets[q.set] = this.make(SETS[q.set])) : this.P;
+    return q.comma ? P.comma : P.dot;
+  }
+  make(set) {
+    const P = pages(this.root, set);
+    for (const p of [P.dot, P.comma]) p.connect((q) => this.E.ask(q).then((r) => { if (q.store) this.sent = r && r.id; return r; }));
+    return P;
+  }
   // (an engine that does not come back is stopped: a new one, and no answer)
   async type(q) {
     let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 12000); });
     const r = await Promise.race([this.typed(q), late]); clearTimeout(t);
     // (a text that may define something: a new engine for the next one, x = 3 would be there for all of them)
-    if (r && !/:=|^\s*[\p{L}_][\p{L}\p{N}_]*\s*(?:\([^()]*\))?\s*=|save|store|register|delete|load|import|plot|\bset/iu.test(q.t)) return r;
+    if (r && (q.stay || !/:=|^\s*[\p{L}_][\p{L}\p{N}_]*\s*(?:\([^()]*\))?\s*=|save|store|register|delete|load|import|plot|\bset/iu.test(q.t))) return r;
     this.E.p.kill('SIGKILL'); await this.start();
     return r || { no: 'TIME' };
   }
-  async typed(q) { try { return await this.line(q.comma ? this.P.comma : this.P.dot, q.t, q.first); } catch (e) { return { no: 'THROWS ' + String(e && e.message).slice(0, 80) }; } }
+  async typed(q) { try { return await this.line(this.page(q), q.t, q.first); } catch (e) { return { no: 'THROWS ' + String(e && e.message).slice(0, 80) }; } }
 }
 
 // ---------------------------------------------------------------- the two compared
@@ -167,6 +184,90 @@ function differ(o, n) {
   return plain(o.text) === plain(n.text) ? '' : 'form';
 }
 
+// ---------------------------------------------------------------- the same with other settings
+const ANGLE = /sin|cos|tan|sec|csc|cot|cis|arg|atan|∠|°|deg|rad|gra|turn|integr|∫|diff|limit|lim|sum|∑|Σ|product|∏|polar|angle|hypot|fresnel|solve|plot|exp|e\^|i\b|ⅈ|√|sqrt|\^|ln|log|gon/i;
+async function withSettings(T, sets, kept) {
+  const rows = [], count = {}, L = sets.flatMap((set) => T.filter((q) => (set === 'comma' ? !q.comma : true)).map((q) => ({ q, set }))), t0 = Date.now(); // now-ok: the time it took
+  const usual = new Map();
+  let k = 0;
+  await Promise.all(Array.from({ length: JOBS }, async () => {
+    const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start();
+    while (k < L.length) {
+      const { q, set } = L[k++], key = (q.comma ? ',' : '.') + (q.first ? q.first + ' ⏎ ' : '') + q.t;
+      let o0 = kept.get(key); if (!o0) { o0 = await O.type(q); kept.set(key, o0); }
+      let n0 = usual.get(key); if (!n0) { n0 = await W.type(q); usual.set(key, n0); }
+      const at = Object.assign({}, q, { set });
+      if (set === 'comma') { at.comma = true; at.t = W.P.comma.toDisplay(q.t); if (q.first) at.first = W.P.comma.toDisplay(q.first); }
+      const o = await O.type(at), n = await W.type(at), d0 = differ(o0, n0), d = differ(o, n), bad = [];
+      if (/^(?:value|next|memory|refused|sign)$/.test(d) && !(d0 && (d0 === d || d0 !== 'gained'))) bad.push('2.2.0');
+      // (what #n takes is the same whatever the settings are; an angle is another one)
+      const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
+      if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
+        if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
+        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，]/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+      }
+      // (2.2.0 was wrong with the setting and right without it, and this version gives the same with and without: mended)
+      if (bad.join() === '2.2.0' && d === 'value' && set !== 'deg' && set !== 'gra' && !n0.no && !o0.no && sameValue(o0.raw, n0.raw) && same(n.input, n0.input)) bad.pop();
+      const c = bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
+      if (bad.length) rows.push({ set, bad, d, d0, t: at.t, from: q.from, o0, n0, o, n });
+    }
+    O.E.p.kill(); W.E.p.kill();
+  }));
+  const say = (r) => (r.no ? 'no: ' + r.no : r.text + '  kept ' + r.input).slice(0, 110);
+  if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0));
+  console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
+  process.exit(rows.length ? 1 : 0);
+}
+
+// ---------------------------------------------------------------- what 2.2.0 kept, opened by this version (--saved)
+// a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
+// (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
+const SAVED_OK = [
+  [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|integral|derivative of|diff\(/, 'NG-725'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
+  [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],
+  [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
+  [/integrate|d\/dx|lim/, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
+  [/^(?:'x' \+ 'y'|a "x" ≠|log10\(2\.5\(5\)\))$/, "the same letters without their quotes; 2.2.0: 0 for log10(12.5)"], [/±/, 'a ± that was typed is kept in the next line'], [/\\frac|^g3030$/, 'no value in either']];
+async function saved(T, sets) {
+  const rows = [], count = {}, t0 = Date.now(), L = (sets.length ? sets : ['']).flatMap((set) => T.filter((q) => !q.comma && !q.first).map((q) => ({ t: q.t, from: q.from, set }))); // now-ok: the time it took
+  const add = (k) => { count[k] = (count[k] || 0) + 1; }, name = (i) => 'fq' + String.fromCharCode(97 + (i / 26 | 0), 97 + (i % 26));
+  let k = 0;
+  await Promise.all(Array.from({ length: JOBS }, async () => {
+    const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(); O.keepRow = true;
+    while (k < L.length) {
+      const part = L.slice(k, k += 60);
+      for (const q of part) {
+        const o = await O.type(q); if (o.no || !o.row || !o.next || /^no: /.test(o.next)) { add('no answer'); continue; }
+        const P = W.page(q); P.histStore.set([o.row]);
+        let got; try { const y = W.read(P, '#' + o.row.n + ' × 3', o.row.n + 1); if (y.no) got = 'no: ' + y.no; else { const op = P.optsFor(y.expr), r0 = await W.ask(P, y.expr, op), r = y.refs && y.refs.length && r0 && r0.ok && !r0.timeout ? P.settleUnc(r0, y.expr, '#' + o.row.n + ' × 3', y.refs, Number(op.precision)) : r0; got = r && r.ok && !r.timeout ? String(r.result) : 'NONE'; } } catch (e) { got = 'THROWS ' + e.message; }
+        P.histStore.set([]);
+        // (settled: 3.39 of 2.2.0 may be 3.3900000 here, and 15 digits with a ± more)
+        if (sameValue(o.next.replace(/ {2}\{.*$/, ''), got)) add('line'); else if (SAVED_OK.some(([re]) => re.test(q.t))) add('line, looked at'); else { add('LINE'); rows.push({ kind: 'line', set: q.set, t: q.t, old: o.next, now: got, row: o.row }); }
+      }
+      // the definitions: a function of x, or a value
+      const D = part.filter((q) => !/:=|=|"|save|store|register|delete|load|import|plot|\bset|where|\bto\b/i.test(q.t)).map((q, i) => ({ q, n: name(i), f: /(?<!\p{L})x(?!\p{L})/u.test(q.t) }));
+      O.E.p.kill('SIGKILL'); await O.start(); const got = [];
+      // (as "My variables" keeps them, page/app/0380)
+      const arg = (d) => (d.f ? '(1.7)' : '') + ' × 1', P0 = O.P.dot;
+      for (const d of D) { let e; try { e = P0.formatProblem(d.q.t) ? '' : P0.normalizeExpr(d.q.t); } catch (x) { e = ''; } if (e) { const r = await P0.send(d.f ? 'define_func' : 'define_var', d.f ? { name: d.n, expr: e, timeout: 3000 } : { name: d.n, value: e, timeout: 3000 }); d.ok = r && r.ok; } }
+      await P0.refreshDefined();
+      for (const d of D) if (d.ok) { const u = await O.type({ t: d.n + arg(d), stay: true }); if (!u.no) got.push(Object.assign(d, { u })); }
+      const N = new Version(ROOT); N.from = path.join(O.E.home, 'q'); await N.start(); await N.P.dot.refreshDefined();
+      for (const d of got) {
+        const w = await N.type({ t: d.n + arg(d), stay: true });
+        if (!w.no && sameValue(d.u.raw, w.raw)) add('definition'); else if (SAVED_OK.some(([re]) => re.test(d.q.t))) add('definition, looked at'); else { add('DEFINITION'); rows.push({ kind: d.f ? 'function' : 'value', set: d.q.set, t: d.q.t, old: d.u.text, now: w.no ? 'no: ' + w.no : w.text }); }
+      }
+      N.E.p.kill(); O.E.p.kill('SIGKILL'); await O.start();
+    }
+    O.E.p.kill(); W.E.p.kill();
+  }));
+  if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+  for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SAVED ' + r.kind + (r.set ? ' [' + r.set + ']' : '') + ' ' + r.t + '   2.2.0: ' + String(r.old).slice(0, 90) + '   now: ' + String(r.now).slice(0, 90));
+  console.log(JSON.stringify({ texts: L.length, count, failures: rows.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
+  process.exit(rows.length ? 1 : 0);
+}
+
 (async () => {
   const which = opt('texts', 'corpus,made').split(','), L = [];
   if (which.includes('defs')) { // (alone: names given by the user and used, against-defs.cjs)
@@ -189,6 +290,8 @@ function differ(o, n) {
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
   const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q, i) => i % OF === PART - 1), kept = new Map();
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }
+  if (argv.includes('--saved')) { await saved(T, opt('set', '') ? opt('set', '').split(',').filter((x) => x !== 'comma') : []); return; }
+  if (opt('set', '')) { await withSettings(T, opt('set', '').split(','), kept); return; }
   const why = require('./against-why.cjs'), rows = [], count = {}, t0 = Date.now(); // now-ok: the time it took
   let k = 0;
   const cache = CACHE ? fs.createWriteStream(CACHE, { flags: 'a' }) : null;

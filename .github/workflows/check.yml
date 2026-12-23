@@ -494,6 +494,9 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
           # (names given by the user and used after it: an eighth of them here, all in the full test, EN-against-defs)
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
+          # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4
           # (2.2.1, docs/manual-221) the manual in ten languages, Learn, the examples and the dictionary of signs: every expression and answer written there is what QCalc gives
           r node tests/reading/manual-answers.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1
