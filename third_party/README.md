@@ -35,7 +35,7 @@ Not part of the engine: the CAD tool loads it only when a STEP or IGES file is o
 
 occt-import-js 0.0.23 is built from Open CASCADE Technology 7.6.1: its submodule `occt` is the commit `d2abb6d844231cb8f29be6894440874a4700e4a5` (the tag `V7_6_1`) of https://git.dev.opencascade.org/repos/occt.git, also at https://github.com/Open-Cascade-SAS/OCCT (GNU LGPL v2.1 with the Open CASCADE exception). Its source is not kept here (it is large); it is published there.
 
-QCalc changes two files of libqalculate (`Number.cc` and `Number.h`: special functions at a high precision are calculated with FLINT's Arb). The change is `patches/libqalculate-5.13.2-arb.patch`, which `fetch-sources.sh` applies after unpacking. The other patches there (two values of units, and the corrections of 2.2.1 in sixteen source files, `data/functions.xml.in` and `data/units.xml.in`) are applied the same way; see `patches/README.md`.
+QCalc changes two files of libqalculate (`Number.cc` and `Number.h`: special functions at a high precision are calculated with FLINT's Arb). The change is `patches/libqalculate-5.13.2-arb.patch`, which `fetch-sources.sh` applies after unpacking. The other patches there (two values of units, and the corrections of 2.2.1 in seventeen source files, `data/functions.xml.in` and `data/units.xml.in`) are applied the same way; see `patches/README.md`.
 
 `build-engine.sh` links the engine statically with zig 0.17.1 (`pip install ziglang==0.17.1`). The musl libc (MIT), LLVM libc++ / libc++abi / libunwind (Apache License 2.0 with LLVM Exceptions) and compiler_rt (MIT) bundled with zig are linked in as well; their sources are part of the zig distribution.
 
@@ -76,7 +76,7 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 
 occt-import-js 0.0.23 は Open CASCADE Technology 7.6.1 から作られています。サブモジュール `occt` は https://git.dev.opencascade.org/repos/occt.git のコミット `d2abb6d844231cb8f29be6894440874a4700e4a5`（タグ `V7_6_1`）で、https://github.com/Open-Cascade-SAS/OCCT にもあります（GNU LGPL v2.1 と Open CASCADE の例外）。そのソースは大きいのでここには置かず、そちらで公開されています。
 
-QCalc は libqalculate の 2 つのファイル（`Number.cc` と `Number.h`）を変更しています（高い精度の特殊関数を FLINT の Arb で計算する）。変更内容は `patches/libqalculate-5.13.2-arb.patch` で、`fetch-sources.sh` が展開のあとに当てます。ほかのパッチ（単位の値 2 つと、2.2.1 の直し：ソース 16 と `data/functions.xml.in`、`data/units.xml.in`）も同じように当てます。詳しくは `patches/README.md` を見てください。
+QCalc は libqalculate の 2 つのファイル（`Number.cc` と `Number.h`）を変更しています（高い精度の特殊関数を FLINT の Arb で計算する）。変更内容は `patches/libqalculate-5.13.2-arb.patch` で、`fetch-sources.sh` が展開のあとに当てます。ほかのパッチ（単位の値 2 つと、2.2.1 の直し：ソース 17 と `data/functions.xml.in`、`data/units.xml.in`）も同じように当てます。詳しくは `patches/README.md` を見てください。
 
 エンジンは `build-engine.sh` で、zig 0.17.1（`pip install ziglang==0.17.1`）を使って静的リンクしています。zig に同梱の musl libc（MIT）、LLVM libc++ / libc++abi / libunwind（Apache License 2.0 with LLVM Exceptions）、compiler_rt（MIT）も一緒に組み込まれます。これらのソースは zig の配布物に含まれています。
 
