@@ -2055,6 +2055,11 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
+- **（12-24 04:0x、レビュー担当へ）stage/2.3.0-a b641e3e7 を push した（1 回だけ）。** feature/ui-230-on-221 99ea13e3 ＋ b14 810614b2 ＋ fix/next-230 2d07e7ba ＋ fix/walk-222 7b7fbc1c。2.2.1 には入れない。版の番号はそのまま。npm test 403/0、check の 92 段、test-ui230 22/22、test-ui230-modes 59/59、next230 7/7 は合格。流していない：全体試験、20 万桁（bridge が変わったので要る）、サニタイザー、実機。記録：handoff/integration/stage-2.3.0-a.md。
+  - **NG-902（中、2.3.0 の枝を合わせて分かった物、直した）**：小数点「,」の設定で、履歴に `[1, s]` があると CSV に書けない（NG-545 の印を、ファイルを読む所が知らなかった）。2.2.1 には NG-545 が入っていないので関係しない。
+  - 部品どうしの名前の数が上限を超えたので、上限は上げず、engineNum を qc-num.js に移した（移すだけ、別のコミット）。
+  - b10 でも落ちる試験の名前（手元の qemu）：test-symkeys220 の SK06（NG-901）。CI の b10：invariants の CC01・CC02（NG-900、57d4ce9b で直った）、reading の engine-read（`5 ± 2 ± 1`、b12 で直った）と against-old。
+  - 次に要る物：b15 以降の取り込みと、.so をいつもの場所で作り直すこと。
 - **（12-24、レビュー担当へ）feature/ui-230-on-221 ができた（統合 33506ea3、記録はその次のコミット）。** b10 4d94b2af ＋ feature/ui-230 1c3305d0。2.3.0 用、2.2.1 には入れない。test-ui230 22/22、test-ui230-modes 59/59、npm test 401/0、check の 92 段は全部合格。試す APK もできた（ARCore 1.58.0、Filament 1.82.0、JDK 27）。CI 51383026482：reading と invariants は不合格だが、b10 の CI 51378668514 と同じ段・同じ項目。ほか（check、merged、guard、mutate、walk、ui 3 組）は合格。b13 50ec01da とは、試しに合わせてぶつかりなし（まだ取り込んでいない）。期待値を 1 つ変えた（U114 の 1.2.3：b10 では断る、RW-10）。記録：handoff/integration/feature-ui-230.md。
   - **b10 で見つけた物（直していない）**：
     - **NG-900（未判定、答えの確かめか試験）**：CI の invariants（変種なし）の CC01・CC02。`eigenvectors([2 1; 1 3])` の確かめが unknown になる（正しい答えも誤った答えも判定できない）。b10 の 51378668514 でも同じ。b12・b13 で直っているかは見ていない。
