@@ -1638,6 +1638,9 @@
 
 ## QCalc実装4
 
+- 12-24 03:29（QCalc実装4）**fix/last-4-221 = 29036120 を push した（基点 b14）。NG-546〜550。** ma・mg・½at²・cd は積（where・引数・変数で 1 つの決まり）、値の中の単位は単位（½mv² where m = 2 kg and v = 3 m/s は 9 J）、mv² は m·v²、60km/h × 1/2 h は 30 km、6 m/s // -2 m/s は −3。against-old と explore に型を足した。
+  - 決まりを 1 つ狭くした：`x = 2a and a = 3` の 2a は 6 のまま（単位にすると 2.2.0 より悪い）。詳しくは handoff/integration/fix-last-4-221.md。
+  - **tree-draw-221 の TD01 は b14 でも落ちる**（5 ± 5' など 3 件）。私の直しとは別。見てください。
 - 12-24 02:55（QCalc実装4）**束 b14 で「高」を見つけた：mv^2 where m = 2 and v = 3 が 36（2.2.0 は 18、m·v²）。何も言わずに違う。** mc²、½mv²、pr² も同じ（文字どうしのべきが全体にかかる）。もう 1 つ：60km/h × 1/2 h が 30 km/h²（2.2.0 は 30 km）、12V × 1/2 mA が 6 kΩ（6 mW）。fix/last-4-221 で直している（NG-546〜、担当：core/src/tree.ts・write.ts）。
 - **（12-24 02:28）fix/next-230 2d07e7ba を push しました（b12 d786b817 を取り込み済み。2.3.0 の物で、2.2.1 には入れない）。** 記録は handoff/integration/fix-next-230.md。
   - NG-234（自分の ±）、NG-323（読み方が変わった行の知らせ）、NG-712（引用符の中の「.」）、NG-545（「,」の設定の行列 [1, s]）を直した。
