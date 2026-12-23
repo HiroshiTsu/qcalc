@@ -8,6 +8,10 @@
 //   RR08 the digits of the setting raised after it (#1 worked out again with 40)
 //   RR13 (NG-126) #1 + 1 of 1.63186960841805 is kept as 2.631869608418 (rounded from 2.63186960841805): no zeros are put after it. Until then it was
 //        2.63186960841800, and with 40 digits it was not worked out again (that is PB01 of test-prec200.js)
+//   (NG-119) a value that is more than one decimal was exact for the next calculation: digits nobody knew came after "="
+//   RR09 ans + 1, a unit, a variable, i, a list of an approximate answer, × 3: ≈, with the digits that are right only; 1.13 m × 3 = 3.39 m, ≈
+//   RR10 a line 2.2.0 kept (390.241861864 mm, no list of what is approximate): the same    RR11 RPN, the line gone
+//   RR12 (control) an exact value with a unit stays exact: 1.7 m × √2 × 2, 1.23456789012 m × 3
 //   RR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-roundedrefs221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -56,6 +60,16 @@ const C = counter('RR');
     H = await page({}, { history: [line(1, 'integrate(e^(sin(x)),0,1)', '1.63186960841805'), line(2, '#1 + 1', '2.631869608418')] }); await sleep(800);
     r = await run(H, ['#2*2']); await sleep(1500); const h13 = await kept(H, 'qalc.history'); await H.ctx.close();
     C.check('RR13', 'a decimal rounded before its last digits gets no zeros', r[0].startsWith('5.2637392168') && h13[1].input === '2.631869608418', { r, h13: h13.map((h) => [h.expr, h.input]) });
+    const full = async (H) => (await kept(H, 'qalc.history')) || [];
+    const lines = async (H, list) => { for (const e of list) { const n = (await full(H)).length; await H.calc(e); for (let i = 0; i < 40 && (await full(H)).length === n; i++) await sleep(500); await sleep(400); } return (await full(H)).map((h) => (h.approx ? '≈ ' : '= ') + h.result); };
+    H = await page(); r = await lines(H, [INT, 'ans+1', '#2*3', '#1*1 m', '#4*3', INT + '*x', '#6*3', INT + '+2i', '#8*3', '[' + INT + ' 2]', '#10*3', 'exp(ln(1.13)) m', '#12*3']); await H.ctx.close();
+    C.check('RR09', 'approximate in a unit, a sum, a list', [r[2], r[4], r[6], r[8], r[10], r[12]].join('|') === '≈ 4.17072558559|≈ 1.1707255856 m|≈ 1.17072558559x|≈ 1.17072558559 + 6i|≈ [1.17072558559  6]|≈ 3.39 m', r);
+    H = await page({}, { history: [line(1, INT + ' × 1 m', '390.241861864 mm'), Object.assign(line(2, '#5 + 1', '1.390241861864'), { input: '0.390241861864 + 1' })] }); await sleep(800); r = await lines(H, ['#1*3', '#2*3']); await H.ctx.close();
+    C.check('RR10', 'kept by 2.2.0', r[2] === '≈ 1.17072558559 m' && r[3] === '≈ 4.17072558559', r);
+    H = await page({ rpn: true }, { rpn: { stack: [{ v: '390.241861864 mm', n: 1, t: 5, a: true, x: '(390.241861864 mm)', p: 15, w: ['390.241861864'] }] }, history: [] }); await sleep(800); await rpn(H, ['3', 'ENTER', '×']); r = (await full(H)).map((h) => [h.expr, h.result, h.approx, h.unc]); await H.ctx.close();
+    C.check('RR11', 'RPN, the line gone', r.length === 1 && r[0][1] === '1.17072558559 m' && r[0][2] === true, r);
+    H = await page(); r = await lines(H, ['1.7 m*sqrt(2)', '#1*2', '1.23456789012 m', '#3*3']); const h12 = await full(H); await H.ctx.close();
+    C.check('RR12', 'exact stays exact', r[1].endsWith('4.80832611206852 m') && r[3] === '= 3.70370367036 m' && !h12.some((h) => h.near && h.near.length), { r, h12: h12.map((h) => [h.input, h.near]) });
   } catch (e) { C.check('RR..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('RR--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

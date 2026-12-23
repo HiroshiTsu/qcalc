@@ -61,3 +61,49 @@ export function padSure(dec: string, known: readonly [string, string] | { err: s
   const e = dec.indexOf('E'), m = e < 0 ? dec : dec.slice(0, e);
   return m + (m.includes('.') ? '' : '.') + '0'.repeat(k) + (e < 0 ? '' : dec.slice(e));
 }
+
+// ---- a value that is more than one decimal (1.13 m, 0.39x + 2i, [1.17  2], 20.1 + 1): which of its decimals are approximate (NG-119)
+const TOKEN = /(?<![\p{L}\p{N}_.])\d+(?:\.\d+)?(?:E[−+-]?\d+)?(?![\p{N}.]|E[−+-]?\d)/gu;
+const plain = (t: string): string => t.replace(/^[−-]/, '');
+const place = (v: Dec): number => abs(v.d).toString().length + v.x; // (the place of its first digit)
+const moved = (t: string, by: number): string => { const [m, e] = t.split('E'); return m + 'E' + (Number((e || '0').replace('−', '-')) + by); }; // num-ok: count (an exponent)
+
+/**
+ * The approximate decimals of input, each with the zeros that are sure (padSure): those that are one of the intervals of the engine's value, "interval(0.3902…,
+ * 0.3902…) m", up to a power of ten (390.24 mm). A number that is exact there (2i, a typed 1.5) is none.
+ */
+export function nearIn(input: string, value: string, prec: number): string[] {
+  if (input.length > 40000 || value.length > 400000 || !value.includes('interval(') || ends(value)) return [];
+  const spans: { a: string; b: string; v: Dec }[] = [], out = new Set<string>();
+  for (const m of value.matchAll(/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g)) {
+    const a = plain(m[1] || ''), b = plain(m[2] || ''), v = parse(a);
+    if (v && v.d !== 0n && parse(b)) spans.push({ a, b, v });
+    if (spans.length >= 200) break;
+  }
+  for (const t of new Set(input.match(TOKEN) || [])) {
+    const p = parse(t);
+    if (!p || p.d === 0n) continue;
+    for (const { a, b, v } of spans) {
+      const by = place(p) - place(v), near = [by, by - 1, by + 1].find((k) => {
+        const s = parse(moved(a, k)), x = s ? Math.min(s.x, p.x - 1) : 0;
+        return !!s && s.x - x < 1e5 && p.x - x < 1e5 && abs(up(p, x) - up(s, x)) <= 6n * 10n ** BigInt(p.x - 1 - x);
+      });
+      if (near === undefined) continue;
+      // (rounded where its digits end: at the digits asked for, where the engine is sure of no more, or with sure zeros after it; √(2) × 2 m is not 2.8 m)
+      const to = padSure(t, [moved(a, near), moved(b, near)], prec), lo = parse(moved(a, near)), hi = parse(moved(b, near));
+      const x = lo && hi ? Math.min(lo.x, hi.x, p.x - 2) : 0;
+      if (to !== t || abs(p.d).toString().length >= prec || (lo && hi && abs(up(hi, x) - up(lo, x)) >= up({ d: 1n, x: p.x - 2 }, x))) { out.add(to); break; }
+    }
+  }
+  return [...out];
+}
+
+/**
+ * The same where the engine's value is not known (a line kept before 2.2.1, or read from a file): a decimal with nearly all the digits asked for that nobody
+ * typed is one the engine rounded. A short one (1.13 m) is left as it is: it cannot be told from an exact one.
+ */
+export function longIn(input: string, typed: string, prec: number): string[] {
+  if (input.length > 40000) return [];
+  const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
+  return [...new Set(input.match(TOKEN) || [])].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
+}

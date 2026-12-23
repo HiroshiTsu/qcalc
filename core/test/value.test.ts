@@ -2,7 +2,7 @@
 // 2.2.0 and 2.2.1, moved: the texts are the same, only the types were added.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros } from '../src/value.ts';
+import { firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -43,4 +43,54 @@ test('VA7 decimals as whole numbers', () => {
   for (const [t, k, w, u] of [['1.23456', 3, '1.23', '1E-2'], ['−1.235', 3, '−1.24', '1E-2'], ['123456', 2, '120000', '1E4'], ['9.99E5', 2, '10.0E5', '1E4'], ['0.00012345', 2, '0.00012', '1E-5'], ['1.5', 5, '1.5', '5E-2'], ['x', 2, 'x', '']] as const) assert.deepEqual(roundSig(t, k), { text: w, ulp: u }, t);
   assert.ok(decAgree('1.13', '1.1349')); assert.ok(decAgree('1.63186960841805', '1.631869608418051348')); assert.ok(!decAgree('1.13', '1.15')); assert.ok(!decAgree('2.63186960841800', '2.6318696084180513')); assert.ok(!decAgree('x', '1')); assert.ok(!decAgree('1E5000', '1'));
   for (const [t, w] of [['1.500', '1.5'], ['1.000E3', '1E3'], ['120', '120'], ['5.0', '5']] as const) assert.equal(decNoEndZeros(t), w);
+});
+
+// ---- the value kept (NG-119)
+const V = 'interval(0.3902418618635325715785998735924052, 0.3902418618642754878694368447639759)', INT = 'integrate(sqrt(sin(x^3)), 0, 1)';
+test('VA8 the value of a line, of every version', () => {
+  const k = ofRow({ input: '1.13000000000000', result: '1.13', approx: true, prec: 15, expr: 'exp(ln(1.13))' })!;
+  assert.deepEqual(k, { text: '1.13', exact: false, near: ['1.13000000000000'], digits: 15, from: 'exp(ln(1.13))' });
+  assert.deepEqual(ofRow({ input: '7/3', result: '7/3 ≈ 2.33', prec: 15 }), { text: '(7/3)', exact: true, near: [], digits: 15, from: '' });
+  assert.equal(ofRow({ input: '√(2)', result: '1.414', approx: true })!.exact, true); // (an exact form shown ≈)
+  assert.equal(ofRow({ input: '1648', result: '1600', approx: true, shownRound: true })!.exact, true);
+  // (2.2.0: no list, the long decimal nobody typed; 1.x: the text shown only; too long to keep: the decimal shown; none)
+  assert.deepEqual(ofRow({ input: '390.241861864 mm', result: '390.241861864 mm', approx: true, prec: 15, expr: INT + ' m' })!.near, ['390.241861864']);
+  assert.deepEqual(ofRow({ result: '0.78343051', approx: true })!.near, ['0.78343051']);
+  assert.deepEqual(ofRow({ result: '1.07150860718627', approx: true, big: true, prec: 15 }), { text: '1.07150860718627', exact: false, near: ['1.07150860718627'], digits: 15, from: '' });
+  for (const h of [{ result: 'x', big: true }, { result: '5', cut: true }, { result: '5', tool: 'x' }, { result: '1A', base: 12, big: true }]) assert.equal(ofRow(h), null, JSON.stringify(h));
+  assert.deepEqual(ofRow({ input: '1.13 m', approx: true, near: ['1.13000000000000', 'x', 5] })!.near, ['1.13000000000000']);
+});
+test('VA9 what a line keeps of an answer', () => {
+  const h = { approx: true, prec: 15, expr: 'exp(ln(1.13))' }, one = 'interval(1.129999999999999999999999999999999, 1.130000000000000000000000000000001)';
+  assert.deepEqual(answered('1.13', one, h), { input: '1.13000000000000' }); assert.deepEqual(answered('1.13 m', one + ' m', h), { input: '1.13 m', near: ['1.13000000000000'] });
+  assert.deepEqual(answered('0.390241861864', V, h), { input: '0.390241861864' }); assert.deepEqual(answered('√(2)', 'interval(1.41, 1.42)', h), { input: '√(2)' });
+  assert.deepEqual(answered('1.13', one, { ...h, approx: false }), { input: '1.13' }); assert.deepEqual(answered('1.13', '', h), { input: '1.13' });
+  const line = { input: '0.390241861864', result: '0.390241861864', approx: true, prec: 15 };
+  assert.deepEqual(answered('0.390241861864 + 1', 'interval(1.39024186186353, 1.39024186186428)', { ...h, expr: 'ans + 1' }, [line]), { input: '0.390241861864 + 1', near: ['0.390241861864'] });
+  assert.deepEqual(answered('5 + 1.13', 'x', h, [{ input: '5', result: '5' }]), { input: '5 + 1.13' });
+  // (a long decimal that is exact there: said so, or it would be taken for one the engine rounded)
+  assert.deepEqual(answered('2.46913578024691 √(2) m', 'interval(3.49, 3.50) m', h), { input: '2.46913578024691 √(2) m', near: [] });
+  assert.equal(ofRow({ ...h, input: '2.46913578024691 √(2) m', near: [] })!.exact, true);
+  assert.deepEqual(replied('1.13', '4.2E−45', h), { input: '1.13000000000000' }); assert.deepEqual(replied('2.631869608418', '0.000000000000055', h), { input: '2.631869608418' });
+  assert.deepEqual(replied('1.13', '', h), { input: '1.13' }); assert.deepEqual(replied('1.13', '0', { prec: 15 }), { input: '1.13' });
+  assert.equal(asksFar('1.13', h), true); for (const [t, r] of [['1.13000000000000', h], ['1.13', { prec: 15 }], ['√(2)', h], ['1.13', { approx: true }]] as const) assert.equal(asksFar(t, r), false, t);
+});
+test('VA10 what the engine is given', () => {
+  const k = ofRow({ input: '1.13000000000000', approx: true, prec: 15 })!;
+  assert.deepEqual(forEngine(k, 15), { text: '1.13±5E-15', plain: '1.13', p: 15, low: false }); assert.equal(forEngine(k, 40).low, true);
+  assert.deepEqual(forEngine(k, 40, '1.' + '13'.padEnd(44, '0')), { text: '1.13±5E-45', plain: '1.13', p: 15, low: false });
+  assert.deepEqual(forEngine(ofRow({ input: '−1.234567890123456', approx: true })!, 2), { text: '−1.23456789012±1E-11', plain: '−1.23456789012', p: 16, low: false });
+  assert.deepEqual(forEngine(ofRow({ input: '1.13 m + 2', approx: true, near: ['1.13000000000000'], prec: 15 })!, 40), { text: '((1.13±5E-15) m + 2)', plain: '(1.13 m + 2)', p: 15, low: true });
+  assert.deepEqual(forEngine(ofRow({ input: '7/3', prec: 15 })!, 40), { text: '(7/3)', plain: '(7/3)', p: 15, low: false });
+});
+test('VA11 on the stack of RPN', () => {
+  for (const h of [{ input: '1.13000000000000', approx: true, prec: 15 }, { input: '1.13 m', approx: true, near: ['1.13000000000000'], prec: 15 }, { input: '7/3', approx: false, prec: 15 }, { input: '√(2)', approx: true, prec: 15 }]) {
+    const k = ofRow(h)!, it = toItem(k), back = ofItem(it.x, h.approx, it.w, 15);
+    assert.deepEqual({ ...back, from: '' }, { ...k, from: '' }, h.input);
+  }
+  assert.deepEqual(ofItem('1.13', true, undefined, 0).near, ['1.13']); assert.deepEqual(ofItem('390.241861864 mm', true, undefined, 15).near, ['390.241861864']); assert.equal(ofItem('1.13', false, ['1.13'], 15).exact, true);
+});
+test('VA12 the decimal shown', () => {
+  assert.equal(shownDecimal({ result: '√(2) ≈ 1.414\u202f213' }), '1.414213'); assert.equal(shownDecimal({ result: '1.5', base: '10' }), '1.5');
+  for (const h of [{ result: '1.5', cut: true }, { result: '1.5', base: 16 }, { result: '1.5 m' }, {}]) assert.equal(shownDecimal(h), '');
 });

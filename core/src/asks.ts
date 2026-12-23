@@ -38,9 +38,9 @@ const letters = (n: Tree): boolean => within(n, (x) => (x.k === 'name' && !/^(?:
 /** Is one of these called in it? */
 export const calls = (t: string, ...names: readonly string[]): readonly Call[] => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
-export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean } | null {
+export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
   const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
-  return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined' } : null;
+  return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
 }
 // ln(sin …), ln(cos …), ln(1 ± …)/v in a definite integral: the forms the rules of cas.js work out
 function ruled(c: Call): boolean {

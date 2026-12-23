@@ -713,15 +713,16 @@
     if (Number.isFinite(x.t)) it.t = x.t;
     if (x.a) it.a = true;
     if (typeof x.x === 'string' && x.x && x.x.length <= SHORT_RESULT) it.x = x.x;
+    if (Array.isArray(x.w) && x.w.length) it.w = x.w.filter((d) => typeof d === 'string' && d.length <= SHORT_RESULT).slice(0, 50);
     if (Number.isInteger(x.p) && x.p > 0) it.p = x.p;
     return it;
   }
   // the value of a line of the history for the stack
   function rpnItem(h) {
-    const r = String(h.result || ''), x = insertText(h);
+    const r = String(h.result || ''), k = QalcCore.value.ofRow(h), x = k && !h.big ? QalcCore.value.toItem(k) : null;
     const it = { v: r.length > SHORT_RESULT ? r.slice(0, SHORT_RESULT) + '…' : r, n: h.n, t: Number(h.t) || 0 };
     if (h.approx) it.a = true;
-    if (x && x.length <= SHORT_RESULT) it.x = approxDecimal(h.input, h.approx && !h.shownRound) || x; // ((2.2.1, NG-97) with the zeros that are sure
+    if (x && x.x.length <= SHORT_RESULT) Object.assign(it, x); // (its exact form, or its approximate decimals)
     if (h.prec) it.p = Number(h.prec); // ((2.0.0, 0-B) the digits its line was worked out with)
     return it;
   }
@@ -731,7 +732,7 @@
   function rpnFill(h) {
     if (!h || !h.n || !RPN.stack.length) return;
     let changed = false;
-    for (const it of RPN.stack) if (it.n === h.n && (Number(it.t) || 0) === (Number(h.t) || 0)) { delete it.a; delete it.x; delete it.p; Object.assign(it, rpnItem(h)); changed = true; }
+    for (const it of RPN.stack) if (it.n === h.n && (Number(it.t) || 0) === (Number(h.t) || 0)) { delete it.a; delete it.x; delete it.p; delete it.w; Object.assign(it, rpnItem(h)); changed = true; }
     if (changed) { rpnSave(); rpnPaint(); }
   }
   // ((2.0.0, 0-A-2) Undo of "Clear the whole history": the lines worked out since get new numbers, and the values that are them too
@@ -769,9 +770,9 @@
       if (p.length > 1) { x = p[0]; approx = false; } else x = v; // ("3/7 ≈ 0.43": its exact form first)
       if (!/^−?\d+(?:\.\d+)?$/.test(x)) x = wrapValue(x);
     }
-    const d = approxDecimal(x, approx);
-    if (d) { unc.push({ d, p: Number(it.p) || 0 }); const s = QalcCore.width.bare(d); return /^−/.test(s) ? '(' + s + ')' : s; } // ((2.0.0, 0-B) p: the digits it was worked out with)
-    return x;
+    const k = QalcCore.value.ofItem(x, approx, it.w, Number(it.p) || 0); // num-ok: count
+    for (const d of k.near) unc.push({ d, p: k.digits }); // ((2.0.0, 0-B) p: the digits it was worked out with)
+    return /^−/.test(k.text) && k.near.length === 1 && approxDecimal(k.text, true) ? '(' + k.text + ')' : k.text;
   }
   // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field). unc: the
   // approximate decimals in it (rpnArg: { d, p })

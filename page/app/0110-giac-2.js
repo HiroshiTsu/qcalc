@@ -5,7 +5,7 @@
   // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
   // ((2.2.1, R2 of the review of 12-22) ans … ans9 as the engine reads them (QalcCore.lex: also ans², outside texts in quotes)
   const hasAns = (s) => QalcCore.lex.ansIn(String(s == null ? '' : s)).length > 0;
-  function ansResolved(h, input) {
+  function ansResolved(h, input, used) {
     if (!hasAns(input)) return input;
     let i = history.indexOf(h);
     if (i < 0) i = history.length; // (the line is added after its text came)
@@ -14,6 +14,7 @@
       const pre = '', a = ansOf(h, i, n), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
       const v = p && ((typeof p.input === 'string' && p.input && !hasAns(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
       if (!v) { ok = false; return m; }
+      if (used) used.push(p); // ((2.2.1, NG-119) what is approximate in it stays so: ans + 1 is 0.39… + 1
       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
     }));
     return ok ? out : null;

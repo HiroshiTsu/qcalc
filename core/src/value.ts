@@ -1,7 +1,9 @@
-// QCalc core: the value a line of the history gives the next calculation (2.2.1, refactor/kept-values-221). The functions here were in page/app/0120 and
-// are moved as they were; the page calls them by the same names.
+// QCalc core: a value kept for the next calculation (2.2.1, refactor/kept-values-221, NG-119), the one place that says whether it is exact, which of its
+// decimals are approximate and how far they are right, with how many digits and from what it was worked out. #n, ans, M+, RPN, a line edited or worked out
+// again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
+// (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
 import { ansIn, fromAnswer } from './lex.ts';
-import { bare } from './width.ts';
+import { bare, ends, longIn, nearIn, padSure } from './width.ts';
 
 /** A line of the history (its parts: history.ts), as it was kept by any version. */
 export type Row = { readonly input?: unknown; readonly result?: unknown; readonly approx?: unknown; readonly base?: unknown; readonly cmp?: unknown; readonly prec?: unknown;
@@ -129,3 +131,70 @@ export function decAgree(a: string, b: string): boolean {
 
 /** Without the zeros at its end. */
 export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+
+/** A value kept: its text in the engine's form as it is shown; exact, or its approximate decimals, each with the zeros at its end that are sure (their width is half a unit of the last digit); the digits it was worked out with (0: not known) and its expression. */
+export type Kept = { readonly text: string; readonly exact: boolean; readonly near: readonly string[]; readonly digits: number; readonly from: string };
+/** As a line of the history keeps it: input, and near where it is more than one decimal (1.13 m). */
+export type Fields = { readonly input: string; readonly near?: readonly string[] };
+const digitsOf = (h: Row): number => Number(h.prec) || 0; // num-ok: count
+
+/** The decimal shown of an answer (base 10, not cut), or ''. */
+export function shownDecimal(h: Row): string {
+  if (h.cut || (h.base !== undefined && String(h.base) !== '10')) return '';
+  const t = (String(h.result || '').split(/ [=≈] /).pop() || '').replace(/[\s\u202f\u2009]/g, '');
+  return APPROX_DEC.test(t) ? t : '';
+}
+// the approximate decimals of an input: its one decimal; the list kept with it; else the long ones (kept before 2.2.1, or read from a file)
+function partsOf(h: Row): readonly string[] {
+  if (!h.approx || h.shownRound) return [];
+  const one = wideDec(h) || (h.input ? '' : approxDecimal(insertText(h), true));
+  if (one) return [one];
+  if (typeof h.input !== 'string') return [];
+  return Array.isArray(h.near) ? h.near.filter((x): x is string => typeof x === 'string' && APPROX_DEC.test(x)) : longIn(h.input, String(h.expr || ''), digitsOf(h) || 15);
+}
+/** The value of a line of the history, of any version; null when it gives none. A line too long to keep: the decimal it shows. */
+export function ofRow(h: Row): Kept | null {
+  const text = insertText(h), long = text === null && h.big ? shownDecimal(h) : '';
+  if (text === null && !long) return null;
+  const near = long ? [long] : partsOf(h);
+  return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
+}
+/**
+ * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
+ * The one decimal gets its sure zeros; the others are listed where they are approximate (none listed: the text is exact).
+ */
+export function answered(input: string, value: string, h: Row, used: readonly Row[] = []): Fields {
+  if (!h.approx) return { input };
+  const prec = digitsOf(h) || 15, d = approxDecimal(input, true);
+  if (d) { const at = ends(value); return { input: at ? padSure(d, at, prec) : input }; }
+  const near = used.flatMap((p) => (ofRow(p) || { near: [] }).near).concat(nearIn(input, value, prec));
+  return near.length || longIn(input, String(h.expr || ''), prec).length ? { input, near } : { input };
+}
+/** The same of an answer that came without its ends (M+, an edit, a tool): far, how far the value may be from its one decimal ('' when not asked or not known). */
+export function replied(input: string, far: string, h: Row): Fields {
+  const d = approxDecimal(input, h.approx);
+  return { input: d && far ? padSure(d, { err: far }, digitsOf(h) || 15) : input };
+}
+/** Whether how far it may be is worth asking: one approximate decimal, with fewer digits than it was worked out with. */
+export const asksFar = (input: unknown, h: Row): boolean => { const d = approxDecimal(input, h.approx); return !!d && sigDigits(d) < digitsOf(h); };
+
+/** What the engine is given: text, its approximate decimals with their width; plain, without; p, the digits it was worked out with; low: fewer than prec. */
+export type Given = { readonly text: string; readonly plain: string; readonly p: number; readonly low: boolean };
+/** again: the decimal of it worked out again with more digits, or ''. A decimal with many more digits than prec is rounded (10 more are kept). */
+export function forEngine(k: Kept, prec: number, again = ''): Given {
+  if (k.exact) return { text: k.text, plain: k.text, p: k.digits, low: false };
+  const own = k.near[0] || '';
+  if (!APPROX_DEC.test(k.text)) return { text: applyUnc(k.text, k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
+  const p = k.digits || sigDigits(own);
+  let use = again || own, u = halfUlp(use);
+  if (sigDigits(use) > prec + 10) { const r = roundSig(use, prec + 10); use = r.text; u = r.ulp; }
+  return { text: bare(use) + '±' + u, plain: bare(use), p, low: !again && p < prec };
+}
+
+/** As the stack of RPN keeps it beside its answer: x, and w where it is more than one decimal. */
+export const toItem = (k: Kept): { x: string; w?: readonly string[] } => (!k.exact && APPROX_DEC.test(k.text) ? { x: k.near[0] || k.text } : k.exact ? { x: k.text } : { x: k.text, w: k.near });
+/** The value of an item of the stack; approx: whether its answer was ≈. */
+export function ofItem(x: string, approx: boolean, w: unknown, digits: number): Kept {
+  const d = approxDecimal(x, approx), near = d ? [d] : approx && Array.isArray(w) ? w.filter((t): t is string => typeof t === 'string' && APPROX_DEC.test(t)) : approx ? longIn(x, '', digits || 15) : [];
+  return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
+}

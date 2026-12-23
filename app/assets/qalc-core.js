@@ -4429,7 +4429,7 @@ const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinit
 const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
- return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined' } : null;
+ return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
 }
 function ruled(c) {
  if (c.name !== 'integrate' || c.trees.length < 3 || c.args[1] === 'undefined')
@@ -5377,6 +5377,7 @@ const ROW_FIELDS = Object.freeze({
  cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
  tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
  input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+ near: f({ kind: 'data', file: 'lost', check: 'list', why: 'the long ones are known again by their digits (width.longIn)' }),
  big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
  edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
  prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
@@ -6807,12 +6808,54 @@ function padSure(dec, known, prec) {
  const e = dec.indexOf('E'), m = e < 0 ? dec : dec.slice(0, e);
  return m + (m.includes('.') ? '' : '.') + '0'.repeat(k) + (e < 0 ? '' : dec.slice(e));
 }
-return Object.freeze({ ends, bare, bareIn, padSure });
+const TOKEN = /(?<![\p{L}\p{N}_.])\d+(?:\.\d+)?(?:E[−+-]?\d+)?(?![\p{N}.]|E[−+-]?\d)/gu;
+const plain = (t) => t.replace(/^[−-]/, '');
+const place = (v) => abs(v.d).toString().length + v.x;
+const moved = (t, by) => { const [m, e] = t.split('E'); return m + 'E' + (Number((e || '0').replace('−', '-')) + by); };
+function nearIn(input, value, prec) {
+ if (input.length > 40000 || value.length > 400000 || !value.includes('interval(') || ends(value))
+  return [];
+ const spans = [], out = new Set();
+ for (const m of value.matchAll(/interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)/g)) {
+  const a = plain(m[1] || ''), b = plain(m[2] || ''), v = parse(a);
+  if (v && v.d !== 0n && parse(b))
+   spans.push({ a, b, v });
+  if (spans.length >= 200)
+   break;
+ }
+ for (const t of new Set(input.match(TOKEN) || [])) {
+  const p = parse(t);
+  if (!p || p.d === 0n)
+   continue;
+  for (const { a, b, v } of spans) {
+   const by = place(p) - place(v), near = [by, by - 1, by + 1].find((k) => {
+    const s = parse(moved(a, k)), x = s ? Math.min(s.x, p.x - 1) : 0;
+    return !!s && s.x - x < 1e5 && p.x - x < 1e5 && abs(up(p, x) - up(s, x)) <= 6n * 10n ** BigInt(p.x - 1 - x);
+   });
+   if (near === undefined)
+    continue;
+   const to = padSure(t, [moved(a, near), moved(b, near)], prec), lo = parse(moved(a, near)), hi = parse(moved(b, near));
+   const x = lo && hi ? Math.min(lo.x, hi.x, p.x - 2) : 0;
+   if (to !== t || abs(p.d).toString().length >= prec || (lo && hi && abs(up(hi, x) - up(lo, x)) >= up({ d: 1n, x: p.x - 2 }, x))) {
+    out.add(to);
+    break;
+   }
+  }
+ }
+ return [...out];
+}
+function longIn(input, typed, prec) {
+ if (input.length > 40000)
+  return [];
+ const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
+ return [...new Set(input.match(TOKEN) || [])].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
+}
+return Object.freeze({ ends, bare, bareIn, padSure, nearIn, longIn });
 })();
 // ---- core/src/value.ts
 core.value = (function () {
 var ansIn = core.lex.ansIn, fromAnswer = core.lex.fromAnswer;
-var bare = core.width.bare;
+var bare = core.width.bare, ends = core.width.ends, longIn = core.width.longIn, nearIn = core.width.nearIn, padSure = core.width.padSure;
 const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
 const namesAns = (t) => ansIn(String(t == null ? '' : t)).length > 0;
 function firstPart(result) {
@@ -6933,7 +6976,67 @@ function decAgree(a, b) {
  return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
 }
 const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
-return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros });
+const digitsOf = (h) => Number(h.prec) || 0;
+function shownDecimal(h) {
+ if (h.cut || (h.base !== undefined && String(h.base) !== '10'))
+  return '';
+ const t = (String(h.result || '').split(/ [=≈] /).pop() || '').replace(/[\s\u202f\u2009]/g, '');
+ return APPROX_DEC.test(t) ? t : '';
+}
+function partsOf(h) {
+ if (!h.approx || h.shownRound)
+  return [];
+ const one = wideDec(h) || (h.input ? '' : approxDecimal(insertText(h), true));
+ if (one)
+  return [one];
+ if (typeof h.input !== 'string')
+  return [];
+ return Array.isArray(h.near) ? h.near.filter((x) => typeof x === 'string' && APPROX_DEC.test(x)) : longIn(h.input, String(h.expr || ''), digitsOf(h) || 15);
+}
+function ofRow(h) {
+ const text = insertText(h), long = text === null && h.big ? shownDecimal(h) : '';
+ if (text === null && !long)
+  return null;
+ const near = long ? [long] : partsOf(h);
+ return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
+}
+function answered(input, value, h, used = []) {
+ if (!h.approx)
+  return { input };
+ const prec = digitsOf(h) || 15, d = approxDecimal(input, true);
+ if (d) {
+  const at = ends(value);
+  return { input: at ? padSure(d, at, prec) : input };
+ }
+ const near = used.flatMap((p) => (ofRow(p) || { near: [] }).near).concat(nearIn(input, value, prec));
+ return near.length || longIn(input, String(h.expr || ''), prec).length ? { input, near } : { input };
+}
+function replied(input, far, h) {
+ const d = approxDecimal(input, h.approx);
+ return { input: d && far ? padSure(d, { err: far }, digitsOf(h) || 15) : input };
+}
+const asksFar = (input, h) => { const d = approxDecimal(input, h.approx); return !!d && sigDigits(d) < digitsOf(h); };
+function forEngine(k, prec, again = '') {
+ if (k.exact)
+  return { text: k.text, plain: k.text, p: k.digits, low: false };
+ const own = k.near[0] || '';
+ if (!APPROX_DEC.test(k.text))
+  return { text: applyUnc(k.text, k.near), plain: k.text, p: k.digits, low: k.digits > 0 && k.digits < prec };
+ const p = k.digits || sigDigits(own);
+ let use = again || own, u = halfUlp(use);
+ if (sigDigits(use) > prec + 10) {
+  const r = roundSig(use, prec + 10);
+  use = r.text;
+  u = r.ulp;
+ }
+ return { text: bare(use) + '±' + u, plain: bare(use), p, low: !again && p < prec };
+}
+const toItem = (k) => (!k.exact && APPROX_DEC.test(k.text) ? { x: k.near[0] || k.text } : k.exact ? { x: k.text } : { x: k.text, w: k.near });
+function ofItem(x, approx, w, digits) {
+ const d = approxDecimal(x, approx), near = d ? [d] : approx && Array.isArray(w) ? w.filter((t) => typeof t === 'string' && APPROX_DEC.test(t)) : approx ? longIn(x, '', digits || 15) : [];
+ return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
+}
+return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, shownDecimal, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem });
 })();
 // ---- core/src/words.ts
 core.words = (function () {
