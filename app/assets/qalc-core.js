@@ -5029,6 +5029,8 @@ function readOf(typed, vars) {
   return { text: '' };
  if (n.k === 'refused')
   return { text: n.text };
+ if (n.cut)
+  return { text: n.cut };
  const src = forEngine(ofTools(n, vars), undefined, true);
  if (typeof src !== 'string')
   return { text: '' };

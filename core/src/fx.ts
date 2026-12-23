@@ -16,6 +16,7 @@ export function readOf(typed: string, vars: readonly string[]): { readonly tree:
   const n = parse(typed);
   if (n.k === 'other') return { text: '' };
   if (n.k === 'refused') return { text: n.text };
+  if (n.cut) return { text: n.cut }; // (x + : what is typed in a tool is worked out as it is, nothing left out of it; the calculator says what it left out, D-144)
   const src = forEngine(ofTools(n, vars), undefined, true);
   if (typeof src !== 'string') return { text: '' };
   const back = parse(src);
