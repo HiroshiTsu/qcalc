@@ -3838,6 +3838,11 @@ function putIn(n, params, values, keep) {
   const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure), own = apart(n.name, args, keep);
   if (own !== args)
    return { ...n, args: own.map(f), sure: true };
+  const i = VARIABLE_AT[n.name][0], V = args.length > i ? letter(args[i]) : DEFAULT.has(n.name) ? { v: 'x' } : null, k = V ? params.indexOf(V.v) : -1, b = args.length > 1 ? bare(args[1]) : null;
+  if (k >= 0 && (n.name === 'diff' ? args.length < 4 : LIMITS[n.name] && args.length > LIMITS[n.name] && !(b && b.k === 'name' && b.name === 'undefined'))) {
+   const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
+   return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
+  }
  }
  if (n.k !== 'name')
   return mapped(n, f);
