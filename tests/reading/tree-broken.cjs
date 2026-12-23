@@ -34,7 +34,7 @@ function words(s) {
     if ((m = /^\s+/.exec(r))) { sp = true; i += m[0].length; continue; }
     if ((m = /^(?:\d+\.?\d*|\.\d+)/.exec(r))) out.push({ k: 'num', v: m[0], sp });
     else if ((m = /^(?:x(?=x)|exp\d+|log\d+|[a-z]+|√|π)/.exec(r))) out.push({ k: 'word', v: m[0], sp });
-    else if ((m = /^(?:\*\*|\/\/|!!|.)/u.exec(r)) && m[0] === '²') out.push({ k: 'op', v: '^', sp }, { k: 'num', v: '2', raised: true });
+    else if ((m = /^(?:\*\*|\/\/|\^\^|!!|.)/u.exec(r)) && m[0] === '²') out.push({ k: 'op', v: '^', sp }, { k: 'num', v: '2', raised: true });
     else if (m) out.push({ k: 'op', v: { '*': '×', '/': '÷', '-': '−', '**': '^' }[m[0]] || m[0], sp });
     sp = false; i += m[0].length;
   }
@@ -60,7 +60,7 @@ function strict(typed) {
     let v = unary(), n = 0, divided = false;
     for (;;) {
       if (is('×') || is('÷')) { const d = is('÷'); p++; const b = unary(); if (b.side && d) unclear(); v = { v: d ? v.v / b.v : v.v * b.v, was: v.pc || v.was || b.pc || b.was }; divided = divided || d; n++; continue; }
-      if (is('//')) unclear();
+      if (is('//') || is('^^')) unclear(); // (^^: xor, NG-102)
       return v;
     }
   }
@@ -132,12 +132,12 @@ const KNOWN = [
 
 // by hand: faulty texts that are refused (null), and what the tree cannot read but the engine works out rightly today (a value): when a text not read is refused
 // instead of being sent as typed, these must be read first
-const HAND = [['5 0xF', null], ['0xz1', null], ['|[1 2; 3 4]|', null], ['3%%', null], ['3‰‰', null], ['()', null], ['undefined', null], ['max⁻¹(2)', null], ['max^-1(2)', null], ['5 nCr', null], ['5 nCr 2!', 10], ['⌊2.5 + 1 3)', null], ['|2 3)', null], ['3 4', null],
-  ['2ⁿ', null], ['∬(y, 0, 1)', null], ['z̄ + 1', null], ['x^2 to expand', null], ['5 to simplify', null], ['5 km + 3 to x + 2', null], ['ln⁻¹(2)', null], ['exp^-1(2)', null], ['H₃', null], ['₃5', null], ['5₃', null], ['|5|₂', null], ['||', null], ['|5||', null], ['|x|₃', null],
+const HAND = [['5 0xF', null], ['0xz1', null], ['|[1 2; 3 4]|', null], ['3%%', null], ['3‰‰', null], ['()', null], ['undefined', null], ['max⁻¹(2)', null], ['max^-1(2)', null], ['5 nCr', 5], ['5 nCr 2!', 10], ['⌊2.5 + 1 3)', null], ['|2 3)', null], ['3 4', null],
+  ['2ⁿ', null], ['∬(y, 0, 1)', null], ['z̄ + 1', null], ['x^2 to expand', null], ['5 to simplify', null], ['5 km + 3 to x + 2', null], ['ln⁻¹(2)', null], ['exp^-1(2)', null], ['H₃', null], ['₃5', null], ['5₃', null], ['|5|₂', null], ['||', null], ['|5||', 5], ['|x|₃', null],
   ['√[3]8', 2], ['2√[3](27)', 6], ['2nCr(5, 2)', 20], ['3 + nCr(5, 2)', 13], ['1 < 2 && 2 < 3 || 4 < 3', 1], ['¬true', 0], ['3 × ¬(1 > 2)', 3], ['1 xor 3', 2],
   ['total([1 2] .* [3 4])', 11], ['total([1 2] ./ [4 4])', 0.75], ['total([1 2] .^ 2)', 5], ['5 + ½', 5.5], ['5‱', 0.0005], ['5_000', 5000], ['total(1…5)', 15],
   // (refused since D-140: nothing goes to the engine as typed that the tree does not read)
-  [':5', null], ['⌊2.5)', null], ['|2, 3|', null], ['[1 2)', null], ['5 mod^2(3)', null], ['5 to', null], ['not', null], ['x where x =', null], ['7××3', null], ['1÷÷4', null], ['max(5,)', null], ['-.π', null]];
+  [':5', null], ['⌊2.5)', null], ['|2, 3|', null], ['[1 2)', null], ['5 mod^2(3)', null], /* (a sign at the end is left out and said: D-144) */ ['5 to', 5], ['not', null], ['x where x =', null], ['7××3', null], ['1÷÷4', null], ['max(5,)', null], ['-.π', null]];
 // taken today, with no word: to be refused (on the board; a row goes to the list above when it is)
 const LATER = ['5 to 2026-01-01'];
 

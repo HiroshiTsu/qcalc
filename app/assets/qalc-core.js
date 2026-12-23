@@ -2610,7 +2610,7 @@ function tokens(s, given = []) {
      n++;
     continue;
    }
-   let text = v, b = t.b, point = v.includes('.'), tail = '';
+   let text = v, b = t.b, point = v.includes('.'), ended = /e/i.test(v), tail = '';
    if (sp && L1 && L1.k === 'num' && L1.run && !row() && /^\d+$/.test(L1.v) && /^\d{3}(?:\.\d*)?$/.test(v)) {
     L1.b = b;
     out[out.length - 1] = Object.assign({}, L1, { v: L1.v + v, b });
@@ -2635,9 +2635,10 @@ function tokens(s, given = []) {
     if (!based && !narrow && (!/^\d{3}(?:\.\d*)?(?:[eE][+\-−]?\d+)?$/.test(g) && !(point && /^\d{1,3}$/.test(g))))
      other('digits');
     const p = g.includes('.');
-    if (!based && ((point && p) || /e/i.test(text)))
+    if (!based && ((point && p) || ended))
      other('points');
     point = point || p;
+    ended = ended || /e/i.test(g);
     text += g;
     b = w.b;
     n = to;
@@ -2900,7 +2901,7 @@ function meant(t) {
     continue;
    }
   }
-  if (x.k === 'name' && x.v === 'rem' && !x.mine && !(t[j + 1] && (t[j + 1].k === 'op' ? /^[([{√∛∜⌊⌈−□]$/.test(t[j + 1].v) || t[j + 1].side === 1 || (t[j + 1].v === '^' && is(j + 2, '(')) : t[j + 1].k === 'sup' ? is(j + 2, '(') : t[j + 1].v !== 'to'))) {
+  if (x.k === 'name' && x.v === 'rem' && !x.mine && !(t[j + 1] && (t[j + 1].k === 'op' ? /^[([{√∛∜⌊⌈−□]$/.test(t[j + 1].v) || t[j + 1].side === 1 || (t[j + 1].v === '^' && (is(j + 2, '(') || is(j + 3, '('))) : t[j + 1].k === 'sup' ? is(j + 2, '(') : t[j + 1].v !== 'to'))) {
    out.push({ ...x, mine: true });
    continue;
   }
@@ -2924,7 +2925,7 @@ function opened(t, s) {
  const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
  while (n > 0) {
   const x = t[n - 1];
-  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
+  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && x.base.includes(',')) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
    n--;
   else
    break;
@@ -3472,6 +3473,8 @@ class Reader {
    return this.holes ? this.letters(x) : this.wrong('()');
   }
   if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
+   if (base !== undefined && !root && !this.holes)
+    return this.missing();
    if (root || !this.holes)
     return mine([this.hole()], true);
    this.p = from;

@@ -1,10 +1,11 @@
 {
  "least": {
-  "tree.ts": 95.3,
+  "tree.ts": 94.6,
   "write.ts": 75.1
  },
  "goal": 95,
  "why": [
+  "tree.ts, 95.3 to 94.6 (NG-102, NG-103): the unit rem before ^(, runs of ! after a space, a base with nothing after it; core/test/tree.test.ts TR23 and TR24 and still-read.cjs run them, the generators do not",
   "tree.ts, the holes (□, letters, hole): only the drawing and the textbook input read with holes; they have their own tests (tests/ui)",
   "tree.ts, ref: #n is put in by the page before the calculation; graphs and tables give it to the tree",
   "tree.ts, longOwn and DEEPER: a name of the user's over 64 characters, brackets over 1,000 deep: no expression of that size is made here",
