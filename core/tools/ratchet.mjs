@@ -514,6 +514,16 @@ function effectForms() {
 //               and a Map or a Set asked with one (.has, .get, .set, .add, .delete): two values one double apart are the same there
 //               (9007199254740993 and 9007199254740992). Compare decimals with QalcCore.numbers.decEq or decCmp; "// num-ok:
 //               draw|count|index|approx" on the line, as for numbers, when the Number is one of those
+// ((2.2.1, R20) realIns: a number typed taken as a JavaScript number by a tool (realIn of it.js, the one place: numbers counts it once). A count or a key is read
+// with countIn (a whole number that JavaScript holds exactly); money and exact fractions take the text (numIn, readField of core/src/numbers.ts).
+function realIns() {
+  const { sf } = parse(FILE), out = [];
+  (function walk(n) {
+    if (ts.isCallExpression(n) && /(?:^|\.)realIn$/.test(n.expression.getText(sf))) out.push({ line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1, what: n.getText(sf).slice(0, 80) });
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
 // ((2.2.1, D-146) toolNaN: a NaN, isNaN or Number.isNaN in a script of the tools (it*.js; not it-num.js, whose subject is the computer's numbers). No value has one
 // form there, QalcCore.real.NONE (core/src/real.ts): a NaN is taken as 0, as false or as "not true" (NG-116, NG-122). 0. "// none-ok: <why>" on the line: not counted
 function toolNaN() {
@@ -534,7 +544,7 @@ function numCompare() {
     if (ts.isPrefixUnaryExpression(e) && e.operator === ts.SyntaxKind.PlusToken) return true;
     if (!ts.isCallExpression(e)) return false;
     const c = e.expression, name = ts.isIdentifier(c) ? c.text : ts.isPropertyAccessExpression(c) && ts.isIdentifier(c.expression) && c.expression.text === 'Number' ? 'Number.' + c.name.text : '';
-    return /^(Number|parseFloat|parseInt|Number\.parseFloat|Number\.parseInt)$/.test(name) || NUM_READERS.has(name);
+    return /^(Number|parseFloat|parseInt|Number\.parseFloat|Number\.parseInt)$/.test(name) || NUM_READERS.has(name) || name === 'realIn';
   };
   (function walk(n) {
     let hit = '';
@@ -887,7 +897,7 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // under (app.js when none).
 // ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
 // of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
-const SPREAD = [['replyTexts', replyTexts], ['replyLates', replyLates], ['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['toolNaN', toolNaN], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['varRegex', varRegex], ['asShown', asShown]];
+const SPREAD = [['replyTexts', replyTexts], ['replyLates', replyLates], ['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['toolNaN', toolNaN], ['realIns', realIns], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['varRegex', varRegex], ['asShown', asShown]];
 const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)

@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, engOpts } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.nt = Q._.nt || {};
   const S = (x, d) => showN(x, d || 6);
   const MAXBITS = 4096;
@@ -335,7 +335,7 @@
       input: (v) => '≤ ' + v.n,
       compute: async (v) => {
         if (!opt(v.n)) return null;
-        const n = Number(numIn(v.n, T('t.up-to.69a84c', 'Up to', '上限'), { int: true, min: 2, max: 2e7 }));
+        const n = countIn(v.n, T('t.up-to.69a84c', 'Up to', '上限'), { min: 2, max: 2e7 });
         const by = new Uint32Array(n + 1);
         for (let p = 2; p * p <= n; p++) if (!by[p]) for (let j = p * p; j <= n; j += p) if (!by[j]) by[j] = p;
         const primes = []; for (let i = 2; i <= n; i++) if (!by[i]) primes.push(i);
@@ -453,7 +453,7 @@
         notes.push(TF('t.sum-of-the-codes-mod-97-and.8495bb', 'Sum of the codes mod 97: {0} and {1}; “{2}” also gives {0} (a collision)', '文字コードの合計 mod 97：{0} と {1}。「{2}」も {0} になる（衝突）', s1, s2, coll || '—'));
         let bd = '';
         if (opt(v.bits) && opt(v.k)) {
-          const nb = Number(numIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { int: true, min: 1, max: 512 })), k = Number(numIn(v.k, T('t.items.44d25b', 'Items', '件数'), { min: 1 }));
+          const nb = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 512 }), k = realIn(v.k, T('t.items.44d25b', 'Items', '件数'), { min: 1 });
           const x = k * (k - 1) / 2 / 2 ** nb, P = x < 1e-12 ? x : -Math.expm1(-x), half = 1.1774 * Math.sqrt(2 ** nb);
           bd = TF('t.birthday-bound-items-in-2-p.793e95', 'Birthday bound: {0} items in 2^{1}: P ≈ {2}; 50 % at about {3} items', '誕生日の上限：2^{1} 通りに {0} 件：P ≈ {2}、約 {3} 件で 50 %', S(k), nb, (P < 1e-4 ? S(P, 3) : S(P * 100, 4) + ' %').replace(/^≈ /, ''), S(half, 4).replace(/^≈ /, ''));
           notes.push(bd);

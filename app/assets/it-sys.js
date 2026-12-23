@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, qty, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, qty, show, showN, numIn, countIn, realIn } = H;
   Q._.sys = Q._.sys || {};
   const S = (x, d) => showN(x, d || 6);
 
@@ -369,9 +369,9 @@
         if (!at) return null;
         let a;
         if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(A.toInternal(at)); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
-        else a = Number(numIn(at, 'A'));
+        else a = realIn(at, 'A');
         if (!(a > 0 && a <= 5000)) throw SetErr('t.a-more-than-0-at-most.338147', 'A: more than 0, at most {0}', 'A は 0 より大きく {0} 以下です', 5000);
-        const c = String(v.c).trim() ? Number(numIn(v.c, 'c', { int: true, min: 1, max: 10000 })) : null;
+        const c = String(v.c).trim() ? countIn(v.c, 'c', { min: 1, max: 10000 }) : null;
         const tgt = String(v.tgt || '').trim() ? num(prIn(v.tgt, T('t.target.61ad50', 'Target', '目標'))) : null;
         let tsS = null;
         if (String(v.ts || '').trim()) { const t = unitFix(v.ts); const q = hasU(t) ? await qty(t, 's') : { v: numIn(t, 'Ts') }; tsS = Number(q.v); }
@@ -567,7 +567,7 @@
       input: (v) => 'RAID ' + v.lv + ', ' + v.n + ' × ' + v.size,
       compute: async (v) => {
         if (!String(v.n).trim() || !String(v.size).trim()) return null;
-        const n = Number(numIn(v.n, T('t.disks.2b90b6', 'Disks', '台数'), { int: true, min: 1, max: 64 })), lv = String(v.lv);
+        const n = countIn(v.n, T('t.disks.2b90b6', 'Disks', '台数'), { min: 1, max: 64 }), lv = String(v.lv);
         const need = { 0: 2, 1: 2, 5: 3, 6: 4, 10: 4 }[lv];
         if (n < need) throw SetErr('t.raid-needs-at-least-disks.cdd68b', 'RAID {0} needs at least {1} disks', 'RAID {0} にはディスクが {1} 台以上要ります', lv, need);
         if (lv === '10' && n % 2) throw SetErr('t.raid-10-needs-an-even-number.3c50ab', 'RAID 10 needs an even number of disks', 'RAID 10 のディスクは偶数台です');
@@ -680,13 +680,13 @@
       input: (v) => v.w + '×' + v.h + ', ' + (String(v.colors || '').trim() ? v.colors + ' colours' : v.bits + ' bit') + (String(v.fps || '').trim() ? ', ' + v.fps + ' fps × ' + v.sec + ' s' : ''),
       compute: async (v) => {
         if (!String(v.w).trim() || !String(v.h).trim()) return null;
-        const w = BigInt(Number(numIn(v.w, T('t.width.a58ddf', 'Width', '横'), { int: true, min: 1, max: 1e6 }))), hh = BigInt(Number(numIn(v.h, T('t.height.3f608b', 'Height', '縦'), { int: true, min: 1, max: 1e6 })));
+        const w = BigInt(countIn(v.w, T('t.width.a58ddf', 'Width', '横'), { min: 1, max: 1e6 })), hh = BigInt(countIn(v.h, T('t.height.3f608b', 'Height', '縦'), { min: 1, max: 1e6 }));
         let b, steps = [];
         if (String(v.colors || '').trim()) {
-          const c = Number(numIn(v.colors, T('t.colours.eb4e91', 'Colours', '色数'), { int: true, min: 2, max: 2 ** 48 }));
+          const c = countIn(v.colors, T('t.colours.eb4e91', 'Colours', '色数'), { min: 2, max: 2 ** 48 });
           let k = 0; while (2 ** k < c) k++;
           b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colours: 2^{1} ≥ {0}, so {1} bits a pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
-        } else { if (!String(v.bits).trim()) return null; b = Number(numIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { int: true, min: 1, max: 128 })); }
+        } else { if (!String(v.bits).trim()) return null; b = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 128 }); }
         const frameBits = w * hh * BigInt(b), frame = R(frameBits, 8n);
         steps.push(TF('t.bit-bit-b.bbb06e', '{0} × {1} × {2} bit = {3} bit = {4} B', '{0} × {1} × {2} bit = {3} bit = {4} B', S(Number(w)), S(Number(hh)), b, A.groupText(frameBits.toString()), rs(frame)));
         let total = frame, still = !String(v.fps || '').trim(), rate = null;

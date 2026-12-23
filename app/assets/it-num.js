@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, block, fold, table, SetErr, show, showN, eng, numIn, clipT } = H;
+  const { T, TF, el, block, fold, table, SetErr, show, showN, eng, numIn, countIn, clipT } = H;
 
   // ------------------------------------------------------------ bases 2 to 36 (exact: a fraction of two BigInts)
   const DIG = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -503,7 +503,7 @@
         '10 進数、または 0b のあとにビット列（それぞれの読み方で読みます）。1 の補数：すべてのビットを反転、2 の補数：1 の補数 + 1（= 2ⁿ − x）。n ビットの 2 の補数で表せるのは −2ⁿ⁻¹〜2ⁿ⁻¹ − 1 です。'),
       input: (v) => v.x + ' (' + v.n + ' bit)',
       compute: async (v) => {
-        const n = Number(numIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { int: true, min: 1, max: C_MAX }));
+        const n = countIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: C_MAX });
         const raw = String(v.x).trim().replace(/[\s_]/g, '');
         if (!raw) return null;
         const bm = /^0b([01]+)$/i.exec(raw);
@@ -655,7 +655,7 @@
       compute: async (v, ctx) => {
         if (!String(v.x).trim()) return null;
         const { t, src } = exRead(v.x);
-        const k = Number(numIn(v.k, T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), { int: true, min: 1, max: 30 }));
+        const k = countIn(v.k, T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), { min: 1, max: 30 });
         const ex = await eng(src);
         if (ctx.stale()) return null;
         const evD = [], evS = [];

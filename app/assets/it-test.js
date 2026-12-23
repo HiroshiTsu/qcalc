@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, show, showN, numIn, realIn } = H;
   const LG = Q._.logic;
   Q._.testd = Q._.testd || {};
   const S0 = (x, d) => showN(x, d || 6).replace(/^≈ /, '');
@@ -32,7 +32,7 @@
     const num = '([−-]?\\d[\\d.,]*)';
     const m = new RegExp('^(.*?)\\s*' + num + '\\s*(?:\\.\\.|–|—|-(?=\\s*[−-]?\\d)|\\s-\\s)\\s*' + num + '\\s*(.*)$').exec(s.trim());
     if (!m) throw SetErr('t.line-a-name-and-a-range.514a28', 'Line {0}: a name and a range (adult 18..64)', '{0} 行目：名前と範囲（大人 18..64）', i + 1);
-    const v = (x) => { const n = Number(numIn(x.replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲'))); const k = Math.round(n * P.sc); if (Math.abs(k - n * P.sc) > 1e-6) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
+    const v = (x) => { const n = realIn(x.replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲')); const k = Math.round(n * P.sc); if (Math.abs(k - n * P.sc) > 1e-6) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
     const a = v(m[2]), b = v(m[3]), name = (m[1] + ' ' + m[4]).trim() || '#' + (i + 1);
     if (a > b) throw SetErr('t.line-the-range-goes-from-the.dd20cf', 'Line {0}: the range goes from the smaller number', '{0} 行目：範囲は小さい数から書きます', i + 1);
     return { name, a, b, valid: true };

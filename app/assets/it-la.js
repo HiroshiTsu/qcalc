@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, numIn, engOpts } = H;
+  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.la = Q._.la || {};
   const S = (x, d) => showN(x, d || 10);
 
@@ -255,9 +255,9 @@
         const f = fxParse(v.f);
         if (!f) return null;
         const g = (x) => f({ x });
-        const tol = Number(numIn(v.tol, T('t.tolerance.6d91e0', 'Tolerance', '許容誤差'), { min: 1e-15, max: 1 }));
-        const a = Number(numIn(v.a, 'a')), at6 = (x) => S(x, 6).replace(/^≈ /, '');
-        const r = v.m === 'bis' ? REAL.bisect(g, a, Number(numIn(v.b, 'b')), tol) : REAL.newton(g, a, tol);
+        const tol = realIn(v.tol, T('t.tolerance.6d91e0', 'Tolerance', '許容誤差'), { min: 1e-15, max: 1 });
+        const a = realIn(v.a, 'a'), at6 = (x) => S(x, 6).replace(/^≈ /, '');
+        const r = v.m === 'bis' ? REAL.bisect(g, a, realIn(v.b, 'b'), tol) : REAL.newton(g, a, tol);
         if (r.k === 'same') throw SetErr('t.f-a-and-f-b-need-opposite.186dbe', 'f(a) and f(b) need opposite signs (now {0} and {1})', 'f(a) と f(b) を異符号にしてください（今は {0} と {1}）', S(r.fa, 4), S(r.fb, 4));
         if (r.k === 'jump') throw SetErr('t.the-sign-changes-at-x-but-f.5ead70', 'The sign changes at x = {0}, but f(x) is not 0 there (it jumps or goes to infinity): no root was found', 'x = {0} で符号は変わりますが、そこで f(x) は 0 になりません（値が飛ぶか、無限大になります）。根は見つかりませんでした', at6(r.x));
         if (r.k === 'flat') throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', at6(r.x));
@@ -303,7 +303,7 @@
         const fxy = fxParse(v.f, ['x', 'y']);
         if (!fxy) return null;
         const f = (at) => REAL.need(fxy(at), at.x);
-        const x0 = Number(numIn(v.x0, 'x₀')), y0 = Number(numIn(v.y0, 'y₀')), h = Number(numIn(v.h, 'h')), xe = Number(numIn(v.xe, T('t.to-x.2ef081', 'To x', '終わりの x')));
+        const x0 = realIn(v.x0, 'x₀'), y0 = realIn(v.y0, 'y₀'), h = realIn(v.h, 'h'), xe = realIn(v.xe, T('t.to-x.2ef081', 'To x', '終わりの x'));
         if (!(h !== 0) || (xe - x0) / h < 0) throw SetErr('t.h-must-lead-from-x-to-the.0f4ae1', 'h must lead from x₀ to the end', 'h は x₀ から終わりへ向かう値にしてください');
         const N = Math.round((xe - x0) / h);
         if (N > 2000) throw SetErr('t.up-to-steps.8a9479', 'Up to {0} steps', '{0} 回までです', 2000);
@@ -330,7 +330,7 @@
         if (!fx) return null;
         const f = (at) => REAL.need(fx(at), at.x);
         const pa = fxParse(v.a, []), pb = fxParse(v.b, []);
-        const a = REAL.need(pa({})), b = REAL.need(pb({})), n = Number(numIn(v.n, 'n', { int: true, min: 1, max: 100000 }));
+        const a = REAL.need(pa({})), b = REAL.need(pb({})), n = countIn(v.n, 'n', { min: 1, max: 100000 });
         if (a === b) throw SetErr('t.a-and-b-two-different.153d95', 'a and b: two different numbers', 'a と b は異なる 2 つの数です');
         const h = (b - a) / n, ys = Array.from({ length: n + 1 }, (z, k) => f({ x: a + k * h }));
         const trap = h * (ys[0] / 2 + ys.slice(1, -1).reduce((s, y) => s + y, 0) + ys[n] / 2);
