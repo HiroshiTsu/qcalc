@@ -1843,6 +1843,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- **（12-23 20:24）refactor/tool-numbers-221 8fc56e28 を push。** 道具の数の欄は core の readField の 1 つ（numIn）で読む。移すだけの 2 つのコミットは、15 の道具の全部のモードと例 624 個の答えが前と同じ（新しい tests/ui/tool-net.js、実エンジン）。直した物：**NG-700（中）** 小数点「,」の設定で、IT の道具の 1.000 が 1 になる。NG-701〜707（低〜中）は記録に書く。次はお金の道具（0440・0445）。
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
