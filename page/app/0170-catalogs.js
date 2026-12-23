@@ -38,7 +38,7 @@
   async function addRegionCurrency(items) {
     const c = regionCurrency();
     if (!/^[A-Z]{3}$/.test(c) || items.some((it) => it.name === c || it.abbr === c)) return;
-    if (!(await fxRate(c, c === 'USD' ? 'EUR' : 'USD') > 0)) return;
+    if (!(await fxRateText(c, c === 'USD' ? 'EUR' : 'USD'))) return;
     items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
       composite: false, insert: true, _i: -1 });
   }

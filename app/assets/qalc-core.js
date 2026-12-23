@@ -4673,6 +4673,13 @@ const alignDec = (a, b) => {
 function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
 function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
 function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+function decIs(d, op, x) {
+ if (!d)
+  return false;
+ const s = decCmp(d, typeof x === 'number' ? mk(BigInt(x), 0) : x);
+ return op === '=' ? s === 0 : (s === 0 && op.length === 2) || (op[0] === '>' ? s > 0 : s < 0);
+}
+function decWhole(d) { return !!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n); }
 function decQuotText(a, b, n) {
  if (b.m === 0n)
   throw new RangeError('decQuotText: a division by 0');
@@ -4888,7 +4895,7 @@ function sliderShort(o) {
  const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
  return s === t ? t : '≈ ' + s;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, withoutGroups, readField, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, sigText, groupThree, fitsShown, sliderText, sliderShort });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decIs, decWhole, decQuotText, POLICY, readAmount, withoutGroups, readField, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, sigText, groupThree, fitsShown, sliderText, sliderShort });
 })();
 // ---- core/src/history.ts
 core.history = (function () {

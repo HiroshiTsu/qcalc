@@ -449,3 +449,12 @@ test('withoutGroups: the groups of a text with the decimal comma only', () => {
 test('sigText: significant digits of a decimal, half away from 0', () => {
   for (const [t, n, want] of [['0.99840064995', 10, '0.99840065'], ['0.998400649949', 10, '0.9984006499'], ['-2.5', 1, '-3'], ['2.4', 1, '2'], ['9.995', 3, '10'], ['12345', 3, '12300'], ['1.5E-7', 1, '0.0000002'], ['1.50', 3, '1.5'], ['0', 3, '0'], ['x', 3, 'x'], ['-0.05', 2, '-0.05']] as [string, number, string][]) assert.equal(sigText(t, n), want, t);
 });
+import { decIs, decWhole } from '../src/numbers.ts';
+test('decIs, decWhole: the checks of a box on the decimal typed', () => {
+  const D = (t: string) => decOf(t);
+  for (const [t, op, x, want] of [['0.0000000000000000000001', '>', 0, true], ['0', '>', 0, false], ['0', '>=', 0, true], ['-1', '>=', 0, false], ['99.99999999999999999999', '<', 100, true], ['100', '<', 100, false], ['100', '<=', 100, true],
+    ['100.00000000000000000001', '<=', 100, false], ['1.0', '=', 1, true], ['1.00000000000000000001', '=', 1, false], ['-100', '>', -100, false]] as [string, '>', number, boolean][]) assert.equal(decIs(D(t), op, x), want, t + op + x);
+  assert.equal(decIs(D('2'), '>', D('1.5')!), true); for (const op of ['>', '>=', '<', '<=', '='] as const) assert.equal(decIs(null, op, 0), false);
+  for (const [t, want] of [['3', true], ['3.0', true], ['3.5', false], ['-2', true], ['9007199254740993', true], ['1.00000000000000000001', false], ['0', true]] as [string, boolean][]) assert.equal(decWhole(D(t)), want, t);
+  assert.equal(decWhole(dec(5n, 3)), true); assert.equal(decWhole(null), false);
+});
