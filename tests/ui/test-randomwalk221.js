@@ -12,6 +12,12 @@
 //   junk     an answer shown while a box holds what is no number, and nothing says so
 //   cut      a text cut, past the edge, drawn over another, or a word broken (tests/ui/lib-ui-audit.js: cut, wide, over, split)
 //   busy     the page or the engine not quiet after 60 s
+//   again    a line of the history worked out again as it stands (its expression tapped, "As a new line", =) with another answer; a line made by keys whose
+//            value is known (1.5 ×10ⁿ 2 ln(5)) with another one
+//   file     a line of the history written to a CSV file and read back: another expression, answer, or value as #n
+//   format   the decimal sign changed (Settings) while the page is used: a line or the field says another number
+// From the seed 5200 (fix/walk-b2-221) also: odd texts in the tools of money and shapes, the keys of the calculator pressed (×10ⁿ, then a function), the textbook input, a
+// long calculation left while it is worked out (a tool, the screen turned, the language, a start), the decimal sign, the history as a file. The seeds before it walk as they did.
 // Known and right as they are: KNOWN below, each with its reason. RW00: a fault of each kind put into the page is found.
 const fs = require('fs');
 const path = require('path');
@@ -29,11 +35,16 @@ const SIZES = [[360, 740], [320, 640], [411, 891], [740, 360], [900, 1000]];
 const JUNK = ['abc', '1..2', '2 apples', '3 4x', '--', '(', '5 +', '#99999'];
 const GOOD = ['0', '1', '-1', '2', '7', '12', '100', '2.5', '0.1', '1/3', '2/7', '1e-30', '1e40', '2e3', '1.5e-5', '123456789012345678901234567890', '0.1234567890123456789012345', 'sqrt(2)', 'pi', '3*4+1', '2^10', '-0.5', '1000000', '３．５', '50%', '1,5'];
 const EXPRS = ['2+3*4', '1/3', 'sqrt(2)', '2^200', '10^400', '5!', '-2^2', '50+10%', '100 km to mi', '1/0', 'sin(30°)', '2.5*1.5', 'x+1', 'abc+', '1e-40', '1.23456789012345678901234567890', '6/2(1+2)', 'gcd(12;18)', '#1+1', 'ans*2', '[1;2;3]', '12:30+1:45', '0b1011', '1,5+1', 'integrate(x^2;0;1)', 'i^2', '3 m + 20 cm'];
+// (from the seed 5200)
+const ODD = ['(', ')', ',', ';', '-', '=', '[', '{', '"', '→', 'a b', '1/0', '1e999', '1 2 3', '1\n(', '\n,\n', 'x', '#1'], NOTHING = ['(', ')', ',', ';', '-', '=', '[', '{', '"', '→', 'a b'];
+const PLAIN = ['price', 'percent', 'unitprice', 'split', 'loan', 'savings', 'pnl', 'avgcost', 'margin', 'possize', 'yield', 'carry', 'fxstock', 'date', 'time', 'convert', 'prog', 'flat', 'solids', 'tanks', 'sections', 'profile', 'ruler', 'stats', 'memo'];
+const LONG = ['sum(1/n^2;1;3000;n)', 'integrate(e^(sin(x));0;1)', '3^200000 mod 1000007', 'integrate(sin(x)/x;0;1)', '1000!', 'integrate(sqrt(sin(x^3));0;1)', 'product(1+1/n^2;1;500;n)'];
 // what is right as it is: [kind, where or what (a regular expression), why]
 const KNOWN = [
   ['word', /^it-numrep .*(it-ex>button\.chip","NaN"|form-hint)/, 'the special value NaN of IEEE 754, an example and its explanation'],
+  ['cut', /mathview/, 'the expression drawn in notation is higher than its place (the letters of the phone twice as large): it scrolls there, and the field under it shows all of it'],
   ['word', /durch null geteilt/, 'the German word for zero'],
-  ['cut', /preview\.kept-cut\.kept-more/, 'an answer after = with no room for its second line: "…" at its end and ⤢ for the whole'],
+  ['cut', /preview[\w.-]*\.kept-(?:cut|more)/, 'an answer after = with no room for its second line: "…" at its end and ⤢ for the whole'],
   ['junk', /\[buys\]>textarea.*"3 4x"/, 'a price and the shares, one buy a line: 3 and 4, "x" as "3 x 4"'],
   ['lost', /"tool":"practice".*pr-in 1":\[[^\]]*\]\}\}$/, 'the answer being typed to a practice problem: not yet given'],
   ['lost', /"tool":"turing".*\["","10000"\]/, 'the most steps left empty: its own number, 10000'],
@@ -78,6 +89,9 @@ function inPage() {
     for (const e of r.querySelectorAll('[aria-label], [placeholder], [title], input, textarea')) for (const t of [e.getAttribute('aria-label'), e.getAttribute('placeholder'), e.getAttribute('title'), e.value]) if (typeof t === 'string' && BAD.test(t) && W.seen(e)) out.push([W.at(e), t.slice(0, 120)]);
     return out;
   };
+  // the settings an answer depends on
+  W.how = () => { const t = localStorage.getItem('qalc.settings') || '{}', S = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t), o = {}; for (const k of Object.keys(S).sort()) if (!/^(?:lang|theme|skin|appearance|text|math_view|numfmt|memkeys|prog_keys|rpn|next|arg|natural|textbook|vibr|fold|keep|auto_rates|dev)/.test(k)) o[k] = S[k]; return JSON.stringify(o); };
+  W.key = (re) => Array.from(document.querySelectorAll('#grid .key')).find((k) => new RegExp(re).test(k.textContent.trim()));
   W.empty = () => { const t = W.top(), r = t.getBoundingClientRect(); return t.innerText.replace(/\s/g, '').length < 4 && !Array.from(t.querySelectorAll('canvas, svg, input')).some(W.seen) || r.width < 50 || r.height < 50 ? r.width + '×' + r.height : ''; };
   // the boxes of the tool on top that hold what is no number, and what the tool says of them
   W.junk = (junk) => {
@@ -116,8 +130,9 @@ const same = (a, b) => !isFinite(a.n) || !isFinite(b.n) || Math.abs(a.n - b.n) <
 
 async function walk(browser, seed, plan) {
   const R = rng(seed), pick = (a) => a[Math.floor(R() * a.length)], log = [], faults = [], errors = [];
+  const JUNKS = JUNK.slice();
   let lang = LANG || pick(LANGS), size = pick(SIZES), step = 0, tools = [], busy = 0;
-  const scale = pick([1, 1, 1, 1.3, 2]), numfmt = R() < 0.85 === COMMA.includes(lang) ? 'comma' : 'dot'; // (mostly that of the language)
+  const scale = pick([1, 1, 1, 1.3, 2]); let numfmt = R() < 0.85 === COMMA.includes(lang) ? 'comma' : 'dot'; // (mostly that of the language)
   const H = await lib.open(browser, BASE, { errors }, { w: size[0], h: size[1], lang, numfmt, stack: true, dark: R() < 0.2, store: scale === 1 ? {} : { 'dev.fontscale': scale } }), p = H.page;
   p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errors.push('console: ' + m.text()); });
   p.on('filechooser', () => { }); H.ctx.on('page', (q) => q.close().catch(() => { }));
@@ -152,6 +167,94 @@ async function walk(browser, seed, plan) {
   };
   const reload = async () => { await p.evaluate(() => window.qalcPause && window.qalcPause()); await sleep(350); await p.reload(); await loaded(p); };
   const inputOf = (v) => (comma() ? v.replace(/(\d)\.(?=\d)/g, '$1,') : v);
+  // ---- (from the seed 5200)
+  const how = new Map(); // (of a line: the settings it was made with, as the page has them after the step that made it)
+  const noted = async () => { const [l, s] = await p.evaluate(() => [window.__rw.hist().map((x) => x.n), window.__rw.how()]); for (const n of l) if (!how.has(n)) how.set(n, s); };
+  const last = () => p.evaluate(() => { const h = window.__rw.hist(); return h[h.length - 1] || null; });
+  const equals = async () => { await p.evaluate(() => { const k = window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); };
+  const typed = async (x) => { await p.evaluate((x) => window.__rw.type(document.getElementById('expr'), x), x); };
+  const local = (e) => (comma() ? e.replace(/(\d)\.(?=\d)/g, '$1,') : e.replace(/;/g, ','));
+  const valueOf = async (n) => { await typed('#' + n + ' '); await settle(); await sleep(250); const t = await p.evaluate(() => document.getElementById('preview').innerText); await typed(''); return t; };
+  const SETTING = async (o) => { await p.evaluate((o) => { window.qalcPause(); const t = localStorage.getItem('qalc.settings') || '{}', S = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); localStorage.setItem('qalc.settings', JSON.stringify(Object.assign(S, o))); }, o); await reload(); };
+  // what changes each time, or what it is asked with: not worked out again as it was
+  const VARIES = /\b(?:rand\w*|now|today|time|date|timestamp|ans\d?)\b|ans|:=|(?:^|[^<>=!])=(?!=)|save|#\?/i;
+  const MORE = {
+    async odd() {
+      const id = ONLY || pick(PLAIN); log.push('open ' + id); await openTool(id); DO.id = id; DO.panel = await p.evaluate(() => (window.__rw.top().dataset || {}).panel || '');
+      for (let k = 1 + Math.floor(R() * 3); k; k--) { const n = await p.evaluate(() => window.__rw.boxes().length); if (!n) return; const i = Math.floor(R() * n), v = pick(ODD); log.push('type ' + JSON.stringify(v) + ' into ' + await p.evaluate(([i, v]) => { const e = window.__rw.boxes()[i]; if (!e) return '-'; window.__rw.type(e, v); return window.__rw.at(e); }, [i, v])); await settle(); }
+    },
+    async oddhere() { const n = await p.evaluate(() => window.__rw.boxes().length); if (!n) return MORE.odd(); const i = Math.floor(R() * n), v = pick(ODD); log.push('type ' + JSON.stringify(v) + ' into ' + await p.evaluate(([i, v]) => { const e = window.__rw.boxes()[i]; window.__rw.type(e, v); return window.__rw.at(e); }, [i, v])); },
+    async keys() {
+      await home(); const did = [], tab = async (i) => p.evaluate((i) => { const t = document.querySelectorAll('[role=tab]')[i]; if (t) t.click(); }, i), press = async (re) => { const t = await p.evaluate((re) => { const k = window.__rw.key(re); if (!k) return ''; k.click(); return k.textContent.trim(); }, re); did.push(t || '?' + re); await sleep(40); return !!t; };
+      await tab(0); await press('^AC$'); did.pop();
+      if (R() < 0.45) { // a × 10^b, then a function: its value is known
+        const a = pick(['2', '3', '1.5', '7']), b = pick(['1', '2', '3']), f = pick([['ln', Math.log], ['√', Math.sqrt], ['log₁₀', Math.log10]]), c = pick(['2', '3', '5', '7']), neg = R() < 0.2;
+        const was = await p.evaluate(() => window.__rw.hist().length);
+        for (const d of a) await press(d === '.' ? '^[.,]$' : '^' + d + '$'); await press('^×10'); if (neg) await press('^−$'); await press('^' + b + '$');
+        let ok = f[0] === '√' ? await press('^√$') : false;
+        if (!ok) { await tab(1); await sleep(80); ok = await press('^' + f[0] + '$'); await tab(0); await sleep(80); }
+        await press('^' + c + '$'); const field = await p.evaluate(() => document.getElementById('expr').value);
+        log.push('keys ' + did.join(' ') + ' → ' + field); if (!ok) return; await equals(); await settle();
+        const h = await p.evaluate(() => window.__rw.hist()), l = h[h.length - 1], want = Number(a) * 10 ** (neg ? -b : +b) * f[1](Number(c));
+        if (h.length <= was) { const m = await p.evaluate(() => document.getElementById('msg').textContent); return fault('again', { keys: did.join(' '), field, said: m }); }
+        const got = numbersOf(l.result, false).pop(); if (l.base === 10 && got && !same(got, { n: want, unit: Math.abs(want) * 1e-9 })) await fault('again', { keys: did.join(' '), field, expr: l.expr, result: l.result, want });
+        return;
+      }
+      for (let k = 3 + Math.floor(R() * 8); k; k--) { if (R() < 0.3) { await tab(Math.floor(R() * 5)); await sleep(60); } const n = await p.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).filter((x) => !/^(=|ENTER|AC)$/.test(x.textContent.trim())).length), i = Math.floor(R() * n); did.push(await p.evaluate((i) => { const k = Array.from(document.querySelectorAll('#grid .key')).filter((x) => !/^(=|ENTER|AC)$/.test(x.textContent.trim()))[i]; if (!k) return '-'; k.click(); return k.textContent.trim(); }, i)); await sleep(40); if (await p.evaluate(() => window.__rw.name() !== 'calc')) break; }
+      log.push('keys ' + did.join(' ')); if (await p.evaluate(() => window.__rw.name() !== 'calc')) return;
+      await settle(); await equals();
+    },
+    async textbook() { const on = R() < 0.7; log.push('textbook input ' + (on ? 'on' : 'off')); await SETTING({ textbook: on }); },
+    async natural() { const on = R() < 0.6; log.push('natural display ' + (on ? 'on' : 'off')); await SETTING({ natural: on, textbook: false }); },
+    // = on a long one, and away while it is worked out: then its line, if there is one, is right
+    async midway() {
+      const e = local(pick(LONG)), then = pick(['tool', 'turn', 'menu', 'back', 'language', 'restart', 'type']), ms = Math.floor(R() * 900); await home(); await typed(e); await sleep(200 + ms / 3); await equals(); await sleep(ms);
+      log.push('= on ' + e + ', after ' + ms + ' ms ' + then);
+      if (then === 'type') await typed('1+1'); else if (then === 'restart' || then === 'language') { if (then === 'language' && !LANG) { lang = pick(LANGS); await p.evaluate((l) => { window.qalcPause(); localStorage.setItem('qalc.lang', JSON.stringify(l)); }, lang); } await reload(); } else await DO[then]();
+      await settle(); await noted(); const l = await last(); if (l && R() < 0.7) await MORE.again(l);
+    },
+    // the decimal sign changed in Settings, the page not started again: the same numbers
+    async decimal() {
+      const h = await p.evaluate(() => window.__rw.hist().filter((x) => x.n && x.result && x.result.length < 200)), l = h.length ? pick(h) : null; await home();
+      const row = (n) => p.evaluate((n) => { const it = Array.from(document.querySelectorAll('#history > .h-item')).find((x) => x._h && x._h.n === n); return it ? it.querySelector('.h-res').innerText : ''; }, n), pv = () => p.evaluate(() => document.getElementById('preview').innerText);
+      await typed(local(pick(['1234.5*2', '0.125+1', 'max(1.5;2.5)', '1/3']))); await settle(); const a = l ? await row(l.n) : '', b = await pv(), c0 = comma();
+      numfmt = c0 ? 'dot' : 'comma'; log.push('decimal ' + numfmt);
+      const ok = await p.evaluate(async (v) => { document.getElementById('btn-menu').click(); document.querySelector('#drawer [data-menu="settings"]').click(); await new Promise((r) => setTimeout(r, 900)); const s = Array.from(Array.from(document.querySelectorAll('.panel.open')).pop().querySelectorAll('select')).find((x) => ['comma', 'space'].every((q) => Array.from(x.options).some((o) => o.value === q))); if (!s) return false; s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); return true; }, numfmt);
+      if (!ok) { numfmt = c0 ? 'comma' : 'dot'; return fault('busy', 'no number format in Settings'); }
+      await settle(); await home(); await settle(); const a2 = l ? await row(l.n) : '', b2 = await pv();
+      for (const [w, x, y] of [['line #' + (l && l.n), a, a2], ['the field', b, b2]]) { const X = numbersOf(x, c0), Y = numbersOf(y, comma()); if (differ(X, Y) || (X.length && !Y.length && y.trim())) await fault('format', { [w]: x.slice(0, 120), after: y.slice(0, 120), now: numfmt }); }
+      await typed('');
+    },
+    // a line as it stands once more: its expression tapped, "As a new line", =
+    async again(l) {
+      if (!l) { const h = await p.evaluate(() => window.__rw.hist()); const c = h.filter((x) => x.n && x.expr && x.result && !x.tool && !x.noans && !x.formula && !x.shownRound && !x.unc && !VARIES.test(x.expr) && String(x.expr).length < 400); if (!c.length) return DO.calc(); l = pick(c); }
+      else if (!l.expr || l.tool || l.noans || l.formula || l.shownRound || l.unc || VARIES.test(l.expr)) return;
+      log.push('#' + l.n + ' again'); await home(); await typed(''); await settle();
+      const tapped = await p.evaluate(async (n) => { const it = Array.from(document.querySelectorAll('#history > .h-item')).find((x) => x._h && x._h.n === n); if (!it) return 'no line'; it.scrollIntoView({ block: 'center' }); const e = it.querySelector('.h-expr'), q = e.getBoundingClientRect(), o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, clientX: q.left + 5, clientY: q.top + q.height / 2, detail: 1 }; e.dispatchEvent(new PointerEvent('pointerdown', o)); e.dispatchEvent(new PointerEvent('pointerup', o)); e.dispatchEvent(new MouseEvent('click', o)); await new Promise((r) => setTimeout(r, 700)); const b = document.querySelector('.hedit-new'); if (!b || !b.offsetParent) return 'no band: ' + document.getElementById('expr').value; b.click(); return ''; }, l.n);
+      if (tapped) { if (!/^no line/.test(tapped)) DO.noband = (DO.noband || 0) + 1; log[log.length - 1] += ' (' + tapped + ')'; return; }
+      await settle(); const now = await p.evaluate(() => [window.__rw.how(), document.getElementById('expr').value, window.__rw.hist().map((x) => x.n)]), t0 = Date.now(); await equals(); await settle();
+      const h = await p.evaluate(() => window.__rw.hist()), m = h[h.length - 1]; DO.agains = (DO.agains || 0) + 1;
+      if (!m || now[2].includes(m.n)) { if (Date.now() - t0 < 15000 && !/^\s*$/.test(now[1])) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], result: String(l.result).slice(0, 160), said: await p.evaluate(() => document.getElementById('msg').textContent) }); return; }
+      const alike = how.get(l.n) === now[0] && l.angle === m.angle && l.base === m.base && l.prec === m.prec && !l.edited;
+      if (alike ? m.result !== l.result || !!m.approx !== !!l.approx : l.base === 10 && m.base === 10 && differ(numbersOf(l.result, false), numbersOf(m.result, false)) && l.angle === m.angle) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], was: String(l.result).slice(0, 160), now: String(m.result).slice(0, 160), approx: [l.approx, m.approx], alike, prec: [l.prec, m.prec] });
+    },
+    // the history written to a file and read back (in its place)
+    async file() {
+      const h0 = await p.evaluate(() => window.__rw.hist()); if (h0.length < 2 || h0.length > 60) return DO.calc(); log.push('the history as a file'); await home();
+      const sheet = (k) => p.evaluate(async (k) => { document.getElementById('btn-hist').click(); await new Promise((r) => setTimeout(r, 600)); const b = document.querySelector('#sheet.open button[data-key="' + k + '"]'); if (b) b.click(); return !!b; }, k);
+      const [dl, a] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }).catch(() => null), sheet('export')]); if (!dl) return fault('file', 'nothing written ' + a);
+      const text = fs.readFileSync(await dl.path(), 'utf8'); await settle(); const i = Math.floor(R() * h0.length), look = !(h0[i].cut || h0[i].big || h0[i].tool); if (look) await home(); const x = look ? await valueOf(h0[i].n) : '';
+      const [fc] = await Promise.all([p.waitForEvent('filechooser', { timeout: 20000 }).catch(() => null), sheet('import')]); if (!fc) return fault('file', 'no file asked for');
+      // (in place of the history: lines that are there already are not added a second time)
+      await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') }); let ok = false; for (let k = 0; k < 30 && !ok; k++) { await sleep(200); ok = await p.evaluate(() => { const b = document.querySelector('#sheet.open button[data-key="replace"]'); if (b) b.click(); return !!b; }); } await sleep(1500); await settle();
+      const copy = await p.evaluate(() => window.__rw.hist()); DO.files = (DO.files || 0) + 1; how.clear(); for (const l of copy) how.set(l.n, 'read from a file');
+      if (!ok || copy.length !== h0.length) return fault('file', { asked: ok, lines: h0.length, read: copy.length, text: text.slice(0, 300) });
+      const refless = (e) => String(e).replace(/#(?:\d+|\?)/g, '#');
+      for (let i = 0; i < h0.length; i++) if (copy[i].result !== h0[i].result || refless(copy[i].expr) !== refless(h0[i].expr) || (!/ [≈=] /.test(h0[i].result) && !!copy[i].approx !== !!h0[i].approx)) /* (Si(1) ≈ 0.946… says itself what is exact) */ await fault('file', { was: [h0[i].expr, h0[i].result, h0[i].approx], now: [copy[i].expr, copy[i].result, copy[i].approx] });
+      if (!look) return; await home(); const y = await valueOf(copy[i].n);
+      if (differ(numbersOf(x, comma()), numbersOf(y, comma())) || !x.trim() !== !y.trim()) await fault('file', { ['#' + h0[i].n]: x.slice(0, 160), ['#' + copy[i].n]: y.slice(0, 160), line: [h0[i].expr, h0[i].result, h0[i].input], read: copy[i].input });
+    }
+  };
   const DO = {
     async tool() { const id = ONLY || pick(tools); log.push('open ' + id); await openTool(id); DO.id = id; },
     async menu() { const m = pick(['examples', 'plot', 'lists', 'learn', 'settings', 'about', 'pro']); log.push('menu ' + m); await home(); await p.evaluate((m) => { document.getElementById('btn-menu').click(); const b = document.querySelector('#drawer [data-menu="' + m + '"]'); if (b) b.click(); }, m); },
@@ -213,12 +316,13 @@ async function walk(browser, seed, plan) {
     }
   };
   const WEIGHTS = [['tool', 10], ['menu', 3], ['tap', 24], ['answer', 5], ['type', 18], ['fill', 9], ['choose', 9], ['calc', 6], ['keep', 7], ['ref', 2], ['back', 6], ['turn', 4], ['language', 2], ['restart', 6]];
+  if (seed >= 5200) { Object.assign(DO, MORE); WEIGHTS.push(['odd', 12], ['oddhere', 6], ['keys', 16], ['textbook', 3], ['natural', 1], ['midway', 7], ['decimal', 4], ['again', 14], ['file', 4], ['calc', 6], ['language', 2], ['restart', 3]); JUNKS.push(...NOTHING); }
   const total = WEIGHTS.reduce((a, x) => a + x[1], 0);
   try {
     await loaded(p);
     tools = await p.evaluate(async () => { window.qalcOpen('tools'); await new Promise((r) => setTimeout(r, 600)); return Array.from(new Set(Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool))); });
     if (tools.length < 40) throw new Error('the list of Tools has only ' + tools.length);
-    if (plan) await plan(p, fault);
+    if (plan) { await plan(p, MORE, typed, settle, equals); await H.ctx.close(); return { seed, steps: 0, refs: 0, faults }; }
     for (step = 1; step <= STEPS && busy < 3; step++) {
       let r = R() * total, a = step === 1 ? 'tool' : WEIGHTS.find((x) => (r -= x[1]) < 0)[0];
       // (on the calculator and in the list of Tools a tool is opened more often than not: most of the page is in the tools)
@@ -229,7 +333,8 @@ async function walk(browser, seed, plan) {
       await settle();
       if (TRACE) console.log(seed + '.' + step + ' ' + log[log.length - 1]);
       for (const e of errors.splice(0)) await fault('error', e);
-      const s = await p.evaluate((j) => { const t = document.getElementById('toast'); if (t) t.classList.remove('show'); return { word: window.__rw.word(), empty: window.__rw.empty(), junk: window.__rw.junk(j) }; }, JUNK);
+      if (seed >= 5200) await noted();
+      const s = await p.evaluate((j) => { const t = document.getElementById('toast'); if (t) t.classList.remove('show'); return { word: window.__rw.word(), empty: window.__rw.empty(), junk: window.__rw.junk(j) }; }, JUNKS);
       for (const w of s.word) await fault('word', w);
       if (s.empty) await fault('empty', s.empty);
       if (s.junk) await fault('junk', s.junk);
@@ -238,7 +343,7 @@ async function walk(browser, seed, plan) {
     }
   } catch (e) { await fault('error', 'the walk stopped: ' + String(e.message).split('\n').slice(0, 3).join(' ')); }
   await H.ctx.close();
-  return { seed, steps: step - 1, refs: DO.refs || 0, faults };
+  return { seed, steps: step - 1, refs: DO.refs || 0, agains: DO.agains || 0, files: DO.files || 0, noband: DO.noband || 0, faults };
 }
 module.exports = { numbersOf, differ, rng };
 
@@ -257,6 +362,13 @@ async function selfCheck(browser) {
   await p.evaluate(() => { window.__rw.top().textContent = ''; });
   if (!(await look()).empty) bad.push('empty');
   await H.ctx.close();
+  // (the checks of an answer: the engine made to answer 2 + 5 with 8 the second time; a file whose reader is given another answer)
+  const said = async (f) => (await walk(browser, 5200, f)).faults.map((x) => x.kind);
+  const calc = async (typed, settle, equals, e) => { await typed(e); await settle(); await equals(); await settle(); await typed(''); await settle(); };
+  const lie = (p, a, b) => p.evaluate(([a, b]) => { const B = window.QalcBridge, was = B.receiveText; B.receiveText = function (l) { return was.call(B, String(l).split('"result":"' + a + '"').join('"result":"' + b + '"')); }; }, [a, b]);
+  const k1 = await said(async (p, M, typed, settle, equals) => { await calc(typed, settle, equals, '2+5'); await calc(typed, settle, equals, '1+1'); await M.again(); }), k2 = await said(async (p, M, typed, settle, equals) => { await calc(typed, settle, equals, '2+5'); await calc(typed, settle, equals, '2+5'); await lie(p, '7', '8'); await M.again(); });
+  const k3 = await said(async (p, M, typed, settle, equals) => { await calc(typed, settle, equals, '2+5'); await calc(typed, settle, equals, '1/3'); await M.file(); }), k4 = await said(async (p, M, typed, settle, equals) => { await calc(typed, settle, equals, '2+5'); await calc(typed, settle, equals, '1/3'); await p.evaluate(() => { const was = Blob; window.Blob = function (a, o) { return new was(a.map((x) => (typeof x === 'string' ? x.replace(/"7"/g, '"9"') : x)), o); }; }); await M.file(); });
+  if (k1.length || k3.length || !k2.includes('again') || !k4.includes('file')) bad.push('again, file: ' + JSON.stringify([k1, k2, k3, k4]));
   const N = (t, c) => { const x = numbersOf(t, c).pop(); return x ? x.n : null; };
   for (const [t, c, n] of [['= 1,234.5', false, 1234.5], ['≈ 1 234,5 km', true, 1234.5], ['= 1/3 ≈ 0.3333', false, 0.3333], ['≈ 6.02 × 10²³', false, 6.02e23], ['= −2.5 × 10⁻³', false, -2.5e-3], ['1.234,5', true, 1234.5], ['12:30', false, null]]) if (n === null ? N(t, c) !== null : !(Math.abs(N(t, c) - n) <= Math.abs(n) * 1e-12)) bad.push('the number of ' + t + ': ' + N(t, c));
   const D = (a, b) => differ(numbersOf(a), numbersOf(b));
@@ -269,9 +381,9 @@ if (require.main === module) (async () => {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch();
   const seeds = []; for (let i = s0; i <= (s1 || s0); i++) seeds.push(i);
-  const all = []; let steps = 0, refs = 0, bad = await selfCheck(browser) ? 0 : 1;
-  await Promise.all(Array.from({ length: JOBS }, async () => { while (seeds.length) { const r = await walk(browser, seeds.shift()); steps += r.steps; refs += r.refs; bad += r.faults.length ? 1 : 0; all.push(...r.faults); console.log((r.faults.length ? 'FAIL' : 'PASS') + ' RW  seed ' + r.seed + ': ' + r.steps + ' steps'); for (const f of r.faults) console.log('  ' + JSON.stringify(f)); } }));
+  const all = []; let steps = 0, refs = 0, agains = 0, files = 0, noband = 0, bad = await selfCheck(browser) ? 0 : 1;
+  await Promise.all(Array.from({ length: JOBS }, async () => { while (seeds.length) { const r = await walk(browser, seeds.shift()); steps += r.steps; refs += r.refs; agains += r.agains; files += r.files; noband += r.noband; bad += r.faults.length ? 1 : 0; all.push(...r.faults); console.log((r.faults.length ? 'FAIL' : 'PASS') + ' RW  seed ' + r.seed + ': ' + r.steps + ' steps'); for (const f of r.faults) console.log('  ' + JSON.stringify(f)); } }));
   await browser.close();
-  console.log('\n' + steps + ' steps, ' + refs + ' lines looked at by #n, ' + all.length + ' faults in ' + bad + ' walks');
+  console.log('\n' + steps + ' steps, ' + refs + ' lines looked at by #n, ' + (agains || files ? agains + ' lines worked out again (' + noband + ' that cannot be edited), ' + files + ' files, ' : '') + all.length + ' faults in ' + bad + ' walks');
   process.exitCode = bad ? 1 : 0;
 })();

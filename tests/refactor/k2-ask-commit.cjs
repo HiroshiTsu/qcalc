@@ -30,7 +30,7 @@ const pageVm = vm.compileFunction(vmCode + ';return pageVm', ['require', 'page',
 const row = (n, expr, result = expr, props = {}) => ({n, expr, result, input: result, base: 10, angle: 'rad', msgs: [], t: 1797303600000 + n * 60000, ...props});
 const hook = `
 engineReady = true;
-window.qa = { Bridge, native: window.QalcNative, casSame, casNum, casBoolNum, refineRefs, expandHistRefs, engineOpts,
+window.qa = { Bridge, native: window.QalcNative, casSame, casChecks, casBoolNum, refineRefs, expandHistRefs, engineOpts,
   get: () => history };`;
 // the page with a native side that records the requests (and answers nothing, or what answer() says)
 function setup(history, answer) {
@@ -74,10 +74,10 @@ test('K2 no request of the page may change something outside engineCommit (previ
   assert.deepEqual(out, []);
 });
 
-test('K2 the checks of Giac\'s answers ask with preview (casSame, casNum, casBoolNum)', async () => {
+test('K2 the checks of Giac\'s answers ask with preview (casSame, the number of a value, casBoolNum)', async () => {
   const q = setup([], (m) => ({ result: 'true', approx: false, messages: [] }));
   await q.casSame('1', '1', q.engineOpts());
-  await q.casNum('2', q.engineOpts());
+  await (await q.casChecks()).num('2', q.engineOpts()); // (in cas.js since NG-418)
   await q.casBoolNum('1 < 2', q.engineOpts());
   assert.ok(q.sent.length >= 3, String(q.sent.length));
   assert.deepEqual(q.sent.filter((m) => m.preview !== true || m.store), []);

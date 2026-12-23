@@ -10,6 +10,7 @@ const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), at0 = process.argv.indexOf('--every'), EVERY = at0 > 0 ? Number(process.argv[at0 + 1]) : 1;
 // the rule: a whole word that is a name goes before a prefix and a unit. Words that are both, and what they are; a name has its usual meaning, a short one of a currency too (100 php)
 const WHOLE = new Set(('Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mph nmi ph pt rd yd au RU kcmil ' // (units: the pascal is no peta-are)
+  + 'qt ' // (a quart, as people write it, not 10^-30 tonnes, NG-542)
   + 'doz ppt no ' // (dozen, 10^-12, false)
   + 'Min MiN add ramp Ramp foR coR doF Tau ' // (functions and τ, whatever their case; the page says that add and ramp want brackets)
   + 'Mph Gph MiL Mil fOe KiBi GiBi aU mRU MRU MiB GiB ' // (a name that has no case: mph, mil, foe, KiB)

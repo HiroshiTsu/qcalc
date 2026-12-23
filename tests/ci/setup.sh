@@ -20,7 +20,7 @@ VENV=${QCALC_CI_VENV:-$HOME/qcalc-ci-venv}
 PKGS=(openjdk-21-jdk-headless time fonts-noto-cjk fonts-inter python3-venv)
 FONT_RULE=56-qcalc-ci-inter.conf
 case "$ARCH" in aarch64|arm64) ;; *) PKGS+=(qemu-user-static) ;; esac
-if [ "${GROUP:-}" = sanitize ]; then PKGS+=(g++ make m4 patch xz-utils autoconf automake libtool pkg-config intltool gettext autopoint); fi
+if [ "${GROUP:-}" = sanitize ]; then PKGS+=(g++ make m4 patch xz-utils autoconf automake libtool pkg-config intltool gettext autopoint clang libclang-rt-dev); fi
 
 if [ -d "$ROOT/tests/ci/node_modules" ]; then export NODE_PATH="$ROOT/tests/ci/node_modules${NODE_PATH:+:$NODE_PATH}"; fi
 if [ -x "$VENV/bin/python3" ]; then export PATH="$VENV/bin:$PATH"; fi

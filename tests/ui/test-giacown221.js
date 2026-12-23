@@ -3,7 +3,7 @@
 // limit(1/x, 0) and sum(-3^n, 0, ∞, n) +∞; nothing was said. A server with Giac (GIAC_BASE; tests/ci/invariants.sh starts one), else 未実施 (SKIP).
 //   GW01 functions: with a letter of another name, one of another function, two arguments, with a variable of the user's in it
 //   GW02 variables: √2, −3, 1/2; GW06 the variable of the integral has a value of its own (x := 5)
-//   GW03 f(x) := x! + x: no letter f in an answer
+//   GW03 f(x) := x! + x: no letter f in an answer (and no ∫ left undone before the decimal, NG-131)
 //   GW04 degrees: a sin in f is found: no answer for radians
 //   GW05 infinities: −∞, +∞, no value; the two sides of a limit
 // Run: BASE=http://127.0.0.1:PORT/ GIAC_BASE=http://127.0.0.1:PORT2/ node tests/ui/test-giacown221.js
@@ -29,7 +29,7 @@ const flat = (r) => (r.result === null || r.result === undefined ? null : String
       await run('GW02', 'variables of the user\'s own', {}, ['q := sqrt(2)', 'k := -3', 'h := 1/2'], [
         ['integrate(q e^(-x), 0, ∞)', '√(2)'], ['laplace(q t, t, s)', '√(2)/s²'], ['integrate(e^(-k x), 0, ∞)', '+∞'], ['sum(k^n, 0, ∞, n)', null], ['sum(h^x, 0, ∞)', '2'], ['integrate(x^(-h), 0, 1)', '2']]);
       await run('GW06', 'the variable of the integral has a value', {}, ['x := 5'], [['integrate(e^(-x), 0, ∞, x)', '1'], ['laplace(x t, t, s)', '5/s²'], ['integrate(1/x, -1, 1, x)', null]]);
-      await run('GW03', 'f(x) := x! + x', {}, ['f(x) := x! + x'], [['integrate(f(x), 1, 2)', '∫(x+factorial(x),1,2)'], ['integrate(f(t), t)', null], ['f(3)', '9']]);
+      await run('GW03', 'f(x) := x! + x', {}, ['f(x) := x! + x'], [['integrate(f(x), 1, 2)', '2.88528138214665'], ['integrate(f(t), t)', null], ['f(3)', '9']]);
       await run('GW04', 'degrees', { angle: 'deg' }, ['r(x) := sin(x)', 'h(x) := r(x)'], [['laplace(r(t), t, s)', null], ['laplace(h(t), t, s)', null]]);
       await run('GW05', 'infinities', {}, [], [['limit(1/x, 0)', null, '−∞'], ['limit(1/(x-2), 2)', null, '+∞'], ['limit(1/x², 0)', '+∞'], ['limit(1/x, 0, x, -1)', '−∞'], ['sum(-3^n, 0, ∞, n)', '−∞'],
         ['sum(3^n, 0, ∞, n)', '+∞'], ['sum((-3)^n, 0, ∞, n)', null], ['sum(1/n, 1, ∞, n)', '+∞'], ['product(n, 1, ∞, n)', '+∞']]);

@@ -31,7 +31,7 @@ def fresh(expr, first='0'):
              {'cmd': 'eval', 'id': 3, 'expr': expr, 'timeout': 2000}, {'cmd': 'exit', 'id': 4}]
     try:
         out = subprocess.run(cmd, input=''.join(json.dumps(x) + '\n' for x in lines), capture_output=True, text=True, encoding='utf-8',
-                             errors='replace', cwd=folder, timeout=30).stdout
+                             errors='replace', cwd=folder, timeout=30, env=dict(os.environ, QCALC_GIAC_ANY='1')).stdout  # (any function, as giac-store.py asked them: R18)
     except subprocess.TimeoutExpired:
         return 'ended'
     for line in out.splitlines():

@@ -3523,7 +3523,7 @@
     }
     // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
     // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
-    for (const n of await Bridge.letterNotes([expr0], '', true)) if (notes.length < 5) notes.push(n);
+    for (const n of await Bridge.letterNotes([Bridge.typedOf(expr0)], '', true)) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
@@ -4384,206 +4384,12 @@
     // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
     return kindOf(p).kind !== 'absent' && p.ok ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
-  // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
-  // ((2.2.1, stage 1, K2) the checks of Giac's answers and the forms of the integrals ask (Bridge.ask): with preview false, a definition ran
-  async function casSame(a, b, opts) {
-    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000 });
-    const t = r && r.ok ? String(r.result || '').trim() : '';
-    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
-  }
-  // ((2.1.0, B-7, PoC-10, D-024; R-9 of the review of 12-13) the check of an answer that only Giac gave (the engine had none):
-  // 'verified', 'contradicted' (not shown: CAS_FAIL check) or 'unknown' (shown as before, "Calculated with Giac"; D-024 leaves a mark
-  // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
-  //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
-  //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
-  //   dsolve(eq[, y0[, x0]])    the solution, its constants given values, put into the equation at 3 points; y(x0) = y0 (x0: 0)
-  //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
-  //   partfrac(f[, v])          the same values as f at 5 points
-  //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
-  // At points: 'contradicted' when 2 or more disagree and none agrees, 'verified' when 2 or more agree and none disagrees, else unknown.
-  // Not checked (unknown): what the engine has no value of (a definite integral or a limit), infinite sums, laplace, ilaplace,
-  // eigenvectors, and whether the solutions are all of them (x² = 4 answered {2} is not found out; R-9)
-  const CK_PTS = ['0.37', '1.23', '2.71', '−0.83', '0.59'], CK_CONST = ['0.7', '−1.3', '1.9', '−0.4', '2.3', '−2.1'];
-  // the engine's value of expr as a decimal (30 digits, a real or a complex number, as text), or null
-  // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
-  // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
-  async function casNum(expr, opts) {
-    const r = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000 });
-    const k = kindOf(r);
-    if (k.kind !== 'value' && k.kind !== 'form') return null;
-    const v = k.last;
-    return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
-  }
-  // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
-  // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
-  async function casClose(a, b, loose, size) {
-    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
-    return QalcCore.answer.truthOf(r);
-  }
-  const ckVerdict = (agree, disagree) => (disagree >= 2 && !agree ? 'contradicted' : agree >= 2 && !disagree ? 'verified' : 'unknown');
-  const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = topArgs(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
-  async function casCheck(expr, ans, giacAns, opts) {
-    const c = QalcCore.asks.calls(expr, 'integrate', 'solve', 'dsolve', 'eigenvalues', 'partfrac', 'sum', 'product').find((q) => q.first), a = c ? c.args : [];
-    if (!c) return (await (await casLoad()).transforms(expr, async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; })) || 'unknown'; // ((2.2.1, CA-8) laplace, ilaplace
-    if (!c.whole) return 'unknown';
-    const f = c.name, loose = /\d\.\d/.test(ans);
-    // values at the points: [agree, disagree]
-    const atPoints = async (pts, one) => { let ok = 0, bad = 0; for (const p of pts) { const r = await one(p); if (r === true) ok++; else if (r === false) bad++; } return ckVerdict(ok, bad); };
-    if (f === 'integrate' && a.length >= 3 && a[1] !== 'undefined') return casDefinite(a, ans, opts, loose);
-    if (f === 'integrate') {
-      const v = a[3] || 'x';
-      if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
-      try {
-        const C = await casLoad(), fg = C.toGiac(a[0], v.replace(/^\\/, ''));
-        if (fg && giacAns) { const g = await Bridge.giac('eval', { expr: 'simplify(diff(' + giacAns + ',' + v.replace(/^\\/, '') + ')-(' + fg + '))', timeout: 8000 }); if (g && g.ok && String(g.result).trim() === '0') return 'verified'; }
-      } catch (e) { /* the numbers then */ }
-      return atPoints(CK_PTS, async (p) => {
-        const d = await casNum('diff(' + ans + ', ' + v + ', 1, ' + p + ')', opts), y = d === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
-        return d === null || y === null ? null : casClose(d, y, loose);
-      });
-    }
-    if (f === 'partfrac') {
-      const v = a.length > 1 ? a[1].trim() : (await casLoad()).variable(a[0]);
-      return atPoints(CK_PTS, async (p) => {
-        const u = await casNum('(' + ans + ') where ' + v + ' = ' + p, opts), y = u === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
-        return u === null || y === null ? null : casClose(u, y, loose);
-      });
-    }
-    if (f === 'solve') {
-      const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : (await casLoad()).variable(a[0]), sols = listOf(ans);
-      if (!eq || !sols || !sols.length || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
-      let all = true;
-      for (const x of sols) {
-        const L = await casNum('(' + eq[0] + ') where ' + v + ' = (' + x + ')', opts), R = L === null ? null : await casNum('(' + eq[1] + ') where ' + v + ' = (' + x + ')', opts);
-        const ok = L === null || R === null ? null : await casClose(L, R, loose || /\d\.\d/.test(x));
-        if (ok === false) return 'contradicted';
-        if (ok !== true) all = false;
-      }
-      return all ? 'verified' : 'unknown';
-    }
-    if (f === 'dsolve') {
-      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null, x0 = a.length > 2 ? '(' + a[2].trim() + ')' : '0';
-      const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
-      if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
-      let S = ans;
-      ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
-      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = ' + x0, opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
-      return atPoints(CK_PTS.slice(0, 3), async (p) => {
-        const Y = await casNum('(' + S + ') where x = ' + p, opts);
-        if (Y === null) return null;
-        let t = eq, bad = false;
-        const size = ['abs(' + Y + ')'];
-        for (const dm of Array.from(new Set(eq.match(/diff\(y,x(?:,\d+)?\)/g) || []))) {
-          const n = (/,(\d+)\)$/.exec(dm) || [0, '1'])[1], D = await casNum('diff(' + S + ', x, ' + n + ', ' + p + ')', opts);
-          if (D === null) { bad = true; break; }
-          t = t.split(dm).join('(' + D + ')');
-          size.push('abs(' + D + ')');
-        }
-        if (bad || /diff\(/.test(t)) return null;
-        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')'); // var-ok: Giac's own text, with every * written
-        const e2 = topSplit(t, '=');
-        return e2 ? casClose(e2[0], e2[1], loose, size.join(' + ')) : null;
-      });
-    }
-    if (f === 'eigenvalues') {
-      const M = a[0].trim(), n = /^\[\s*\[/.test(M) ? (topArgs(M.slice(1).replace(/\]\s*$/, ')')) || []).length : M.split(';').length, ls = listOf(ans);
-      if (!ls || n < 1 || ls.length !== n) return 'unknown';
-      let all = true;
-      for (const l of ls) {
-        const r = await Bridge.ask('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 30 }), timeout: 8000 });
-        const t = QalcCore.answer.truthOf(r);
-        if (t === false) return 'contradicted';
-        if (t !== true) all = false;
-      }
-      // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
-      // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
-      // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
-      // point (the engine had no answer): not checked
-      if (all) {
-        const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
-        for (let x = 0; x < n; x++) {
-          const r = await Bridge.ask('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 30 }), timeout: 8000 });
-          const t = QalcCore.answer.truthOf(r);
-          if (t === false) return 'contradicted';
-          if (t !== true) all = false;
-        }
-      }
-      return all ? 'verified' : 'unknown';
-    }
-    if (f === 'sum' || f === 'product') {
-      const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : (await casLoad()).variable(a[0]);
-      const L = /^\\?([A-Za-z])$/.exec(hi);
-      if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
-      // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
-      // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
-      // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
-      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
-      const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
-      return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
-        const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
-        if (u === null || w === null) return null;
-        const U = whole(u), W = whole(w);
-        return U !== null && W !== null ? U === W : casClose(u, w, loose);
-      });
-    }
-    return 'unknown';
-  }
-  // the engine's true or false for a condition of numbers (60 digits), or null
-  async function casBoolNum(expr) {
-    const r = await Bridge.ask('calc', { expr, opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
-    return QalcCore.answer.truthOf(r);
-  }
-  // a definite integral that Giac answered and the engine has no value of (R-9: the ordinary integral, not its principal value): Giac's
-  // antiderivative F, the real singular points of f inside (a, b) and F's one-sided limits there and at a and b. F going to ±∞ (or having
-  // no limit) at one of them: the integral does not exist, and a finite answer is contradicted (∫₀¹ 1/(x − ½) dx = 0 is the principal
-  // value). Else the sum of F's changes on the pieces between them is compared with the answer. A singular point Giac does not list
-  // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
-  async function casDefinite(a, ans, opts, loose) {
-    const C = await casLoad();
-    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0], v), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
-    if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
-    const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
-    // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
-    // inside were looked for between a and b in that order, none was found, and ∫₁⁻¹ 1/x dx = 0 passed its check)
-    const rev = /inf|∞/.test(a[1] + a[2]) ? false : await casBoolNum('(' + a[1] + ') > (' + a[2] + ')');
-    if (rev === null) return 'unknown';
-    const [aLo, aHi, gLo, gHi] = rev ? [a[2], a[1], hi, lo] : [a[1], a[2], lo, hi];
-    const F = await g('integrate(' + fg + ',' + v + ')');
-    if (!F || /\b(integrate|int)\(/.test(F)) return 'unknown';
-    const sing = await g('singular(' + fg + ',' + v + ')');
-    if (!sing || !/^\[.*\]$/.test(sing)) return 'unknown';
-    const inner = [];
-    for (const s0 of (sing.length > 2 ? topArgs(sing.slice(1, -1) + ')') || [] : [])) {
-      const sg = s0.trim();
-      if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg)) continue; // (not real)
-      const e = C.fromGiac(sg);
-      if (e.none || e.letters.length) return 'unknown';
-      const inside = await casBoolNum('((' + e.expr + ') > (' + aLo + ')) and ((' + e.expr + ') < (' + aHi + '))');
-      if (inside === null) return 'unknown';
-      if (inside) inner.push({ g: sg, e: e.expr });
-    }
-    for (let i = 1; i < inner.length; i++) for (let j = i; j > 0; j--) { const lt = await casBoolNum('(' + inner[j].e + ') < (' + inner[j - 1].e + ')'); if (lt === null) return 'unknown'; if (lt) [inner[j], inner[j - 1]] = [inner[j - 1], inner[j]]; else break; }
-    // F's limit at p from the side dir (+1 from the right, −1 from the left; none at ±∞): { e } or { inf } or null
-    const lim = async (p, dir) => {
-      const r = await g('limit(' + F + ',' + v + ',' + p + (/inf/.test(p) ? '' : ',' + dir) + ')');
-      if (!r) return null;
-      if (/infinity|\bundef\b|bounded_function/.test(r)) return { inf: true };
-      const e = C.fromGiac(r);
-      return e.none || e.letters.length ? null : { e: e.expr };
-    };
-    const ends = [gLo].concat(inner.map((q) => q.g)).concat([gHi]), parts = [];
-    let inf = false, gone = false;
-    for (let i = 0; i + 1 < ends.length; i++) {
-      const L = await lim(ends[i], 1), R = await lim(ends[i + 1], -1);
-      if (!L || !R) { gone = true; continue; }
-      if (L.inf || R.inf) { inf = true; continue; }
-      parts.push('(' + R.e + ') − (' + L.e + ')');
-    }
-    if (inf) return /∞/.test(ans) ? 'unknown' : 'contradicted';
-    if (gone || !parts.length || /∞/.test(ans)) return 'unknown';
-    const ok = await casClose(ans, rev ? '−(' + parts.join(' + ') + ')' : parts.join(' + '), loose);
-    return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
-  }
+  // the checks of Giac's answers, by the numbers of the engine and by Giac (cas.js checks): casCheck 'verified', 'contradicted' (not shown) or 'unknown'
+  const casAsks = { calc: (expr, more, opts) => Bridge.ask('calc', { expr, opts: casPlain(opts, more), timeout: 8000 }),
+    giac: async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; } };
+  const casChecks = async () => (await casLoad()).checks(casAsks);
+  const casSame = async (a, b, opts) => (await casChecks()).same(a, b, opts), casClose = async (a, b, loose) => (await casChecks()).close(a, b, loose);
+  const casBoolNum = async (expr) => (await casChecks()).bool(expr), casCheck = async (expr, ans, giacAns, opts) => (await casChecks()).check(expr, ans, giacAns, opts);
   // ((2.1.0, fix/interior-pole, the owner's decision of 12-13 15:31; B-9: interior_pole) a definite integral that has no value found (Giac
   // has none, or its answer did not pass its check: ∫₀¹ 1/(x − ½) dx = 0 is the principal value): when the integrand has a pole inside the
   // interval, it is said so, "The integral diverges (x = ½ is a pole inside the interval)". A pole: a real singular point c of f (Giac's
@@ -4640,16 +4446,6 @@
     const same = L.inf || R.inf ? L.inf === R.inf : await casBoolNum('abs((' + L.e + ') − (' + R.e + ')) ≤ 10^(−30)');
     if (same !== false) return null;
     return { fail: 'sides', text: trf('t.the-limit-does-not-exist.dda71b', 'The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
-  }
-  // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
-  function topSplit(t, rel) {
-    let d = 0;
-    for (let i = 0; i < t.length; i++) {
-      const c = t[i];
-      if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
-      else if (d === 0 && c === rel && t[i + 1] !== '=' && t[i - 1] !== '=' && !/[<>!≤≥≠]/.test(t[i - 1] || '')) return [t.slice(0, i), t.slice(i + 1)];
-    }
-    return /[<>≤≥≠]/.test(t) ? null : [t, '0'];
   }
   // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
   // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
@@ -4773,8 +4569,10 @@
       if (same === true) chk = 'verified';
     }
     // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
-    if (!libHas && chk === 'unknown') {
+    // ((2.2.1, NG-419) also beside an answer of the engine that its number was not compared with (Σ to n, first): the engine's stays then
+    if (chk === 'unknown') {
       try { chk = await casCheck(expr, back.expr, gText, opts); } catch (e) { chk = 'unknown'; }
+      if (chk === 'contradicted' && libHas) return { keep: true };
       if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
     }
     // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
@@ -5499,6 +5297,8 @@
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
     kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
+    // ((2.2.1, NG-613) nothing is typed in the notation now: with it the field was out of sight (nat-same, x + 1), and after = the answer stood alone, with no expression and no #n)
+    entryEl.classList.remove('natural', 'nat-same');
     entryEl.classList.add('kept');
     keptNoEl.textContent = '#' + h.n;
     keptNoEl.hidden = false;
@@ -5644,6 +5444,9 @@
       }
     }
     if (over()) previewEl.classList.add('kept-more');
+    // ((2.2.1, NG-612) the "…" stands over the end of the last line in sight: a line that is whole gets out of its way ("= Si(1)" was "= Si(…" with ≈ 0.946… under it)
+    const shown = previewEl.classList.contains('kept-more') && Array.from(previewEl.querySelectorAll(':scope > .r-line'))[n - 1];
+    if (shown && shown.scrollWidth <= shown.clientWidth + 2) { shown.style.paddingRight = '1.35em'; if (shown.scrollWidth > shown.clientWidth + 2) shown.style.paddingRight = ''; }
   }
   // (from saveHistory) a line kept that is no longer the newest one (another line came by other means) or that is gone
   function keptStillNewest() {

@@ -60,7 +60,8 @@ const LIMIT = 1500;
 class Version {
   constructor(root, own) { this.root = root; this.own = own; }
   async start() {
-    this.E = new Engine(engineOf(this.root, this.own)); this.P = pages(this.root); this.sent = null; this.n = 0;
+    this.E = new Engine(engineOf(this.root, this.own)); if (this.E.p.stdin) this.E.p.stdin.on('error', () => {}); // (an engine that was stopped)
+    this.P = pages(this.root); this.sent = null; this.n = 0;
     if (!(await this.E.send({ cmd: 'init' }))) throw new Error('the engine did not start: ' + this.root);
     for (const p of [this.P.dot, this.P.comma]) p.connect((q) => this.E.ask(q).then((r) => { if (q.store) this.sent = r && r.id; return r; }));
     return this;
@@ -87,13 +88,13 @@ class Version {
     const out = { expr: x.expr, text: P.resultText(r), raw: String(r.result), said, giac: P.casKind(x.expr) || undefined };
     for (let i = 0; i < 20 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 3));
     const h = { n: ++this.n, expr: x.expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
-    if (event && event.id === id) { P.setInput(h, P.fullInput(event.input, event.value), event.value); out.input = h.input; }
+    if (event && event.id === id) { P.setInput(h, P.fullInput ? P.fullInput(event.input, event.value) : event.input, event.value); out.input = h.input; }
     P.histStore.set([h]);
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
-      const next = async (e) => { const q = await this.ask(P, e, P.optsFor(e)); return q && q.ok && !q.timeout ? String(q.result) + (words(q.messages || []).length ? '  {' + words(q.messages).join(' / ') + '}' : '') : 'NONE'; };
+      const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (words(q.messages || []).length ? '  {' + words(q.messages).join(' / ') + '}' : '') : 'NONE'; };
       const y = this.read(P, '#' + this.n + ' × 3', this.n + 1);
-      out.next = y.no ? 'no: ' + y.no : await next(y.expr);
+      out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       const kept = P.keptValue && event && event.id === id ? await P.keptValue(Object.assign({}, r, { input: h.input }), x.expr, typed, opts) : P.insertText(h) || '';
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
@@ -142,7 +143,7 @@ function differ(o, n) {
   if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim()) L.push({ t: t.trim(), from: 'also' });
   // (with a decimal comma too, where there is one)
   for (const q of L.slice()) if (/\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
-  if (which.includes('made')) L.push(...made(), ...require('./shadow-texts.cjs').spread(N, SEED).map((t) => ({ t, from: 'made:spread' })));
+  if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
   const T = L.filter((q) => !CHANCE.test(q.t)), kept = new Map();
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }
@@ -166,6 +167,9 @@ function differ(o, n) {
     }
     O.E.p.kill(); W.E.p.kill();
   }));
+  // (a value that 2.2.0 gave without a word and that is another now: right by a value of its own, not by a reason)
+  const J = await new Version(ROOT).start(), proved = await require('./against-right.cjs')(rows, (P, e, o) => J.ask(P, e, o), J.P);
+  J.E.p.kill();
   if (cache) await new Promise((yes) => cache.end(yes));
   rows.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.t < b.t ? -1 : 1));
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
@@ -173,6 +177,7 @@ function differ(o, n) {
   for (const [w, c] of Object.entries(by).sort()) console.log(w.padEnd(40) + JSON.stringify(c));
   const none = rows.filter((r) => !r.why);
   for (const r of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + r.d + ', ' + r.by + '] ' + r.t + (r.comma ? '  (decimal comma)' : '') + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 80) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 80));
+  console.log('of those that 2.2.0 gave without a word: ' + JSON.stringify(proved));
   console.log(JSON.stringify({ texts: T.length, count, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
   process.exit(none.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

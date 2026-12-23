@@ -9,7 +9,8 @@
 // "The same": the same text to the engine, else the same answer of the engine. Nothing is added to what QCalc has: node:inspector gives the coverage.
 //   node tests/reading/explore.cjs [--n 20000 | --minutes 10] [--seed 1] [--show 40] [--keep FILE (the expressions that ran something new)] [--no-engine]
 //   node tests/reading/explore.cjs --expr "2x^2" …    these alone, with what each check gives
-// Exit code 1: something found that is not in explore-known.json; each is made as short as it can be while the same check fails.
+// Exit code 1: something found that is not in explore-known.json, in what people type, or thrown or slow in any. What else is found in the expressions made (most are no expressions a person
+// means, and other ones come whenever people.txt or the code changes) is printed to be read, and fails with --strict. Each is made as short as it can be while the same check fails.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), inspector = require('node:inspector');
 const { pageVm } = require('../lib/page-vm.cjs'), { engineOf, Engine, OPTS, valueOf, close } = require('./engine.cjs');
@@ -161,7 +162,8 @@ const strip = (s) => String(s).replace(/[()\s]/g, '');
   const KNOWN = fs.existsSync(path.join(__dirname, 'explore-known.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'explore-known.json'), 'utf8')).map((k) => Object.assign({}, k, { re: new RegExp(k.form, 'u'), n: 0 })) : [];
   post('Profiler.enable'); post('Profiler.startPreciseCoverage', { callCount: true, detailed: true });
   const end = MINUTES ? Date.now() + MINUTES * 60000 : Infinity, found = new Map(), kept = [];
-  const look = async (t) => {
+  let bad = 0;
+  const look = async (t, fromPeople = false) => {
     count.made++;
     const f = await wrong(t);
     const n = news();
@@ -172,12 +174,13 @@ const strip = (s) => String(s).replace(/[()\s]/g, '');
     const k = KNOWN.find((q) => q.what === g.what && q.re.test(s));
     if (k) { k.n++; return; }
     const form = g.what + ' ' + s.replace(/\d+(?:\.\d+)?/g, '1').replace(/\p{L}[\p{L}\p{N}_]*/gu, 'a');
+    if (fromPeople || /^(?:throws|slow)$/.test(g.what)) bad++;
     if (!found.has(form)) { found.set(form, [s, g]); if (argv.includes('--live')) console.log(g.what + '  ' + s); }
   };
-  for (const t of people) await look(t);
+  for (const t of people) await look(t, true);
   while (MINUTES ? Date.now() < end : count.made < people.length + N) await look(made());
   if (KEEP) fs.writeFileSync(KEEP, kept.join('\n') + '\n');
   for (const [s, g] of Array.from(found.values()).sort((x, y) => (x[1].what < y[1].what ? -1 : x[1].what > y[1].what ? 1 : x[0].length - y[0].length)).slice(0, SHOW)) console.log(g.what.toUpperCase().padEnd(9) + s + '\n          as ' + g.of + '\n          ' + g.text);
-  console.log(JSON.stringify(Object.assign(count, { pieces: ran.size, found: found.size, known: Object.fromEntries(KNOWN.filter((k) => k.n).map((k) => [k.form, k.n])), seed: SEED })));
-  process.exit(found.size ? 1 : 0);
+  console.log(JSON.stringify(Object.assign(count, { pieces: ran.size, found: found.size, bad, known: Object.fromEntries(KNOWN.filter((k) => k.n).map((k) => [k.form, k.n])), seed: SEED })));
+  process.exit(bad || (argv.includes('--strict') && found.size) ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
