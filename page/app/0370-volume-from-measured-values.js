@@ -125,7 +125,9 @@
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, () => NaN) } : null; };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, noAnswer) } : null; };
+      // ((NG-303) no answer came for one of them: said so, and no box is marked as wrong)
+      const gone = (/** @type {({ v: number | string } | null)[]} */ ...l) => { const q = l.find((x) => !!x && typeof x.v === 'string'); if (q) bad(null, String(q.v)); return !!q; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
@@ -141,6 +143,7 @@
             if (!String(x || '').trim() && !String(A || '').trim()) continue;
             const nx = await num(x), nA = await num(A);
             if (!M.gen.current(seq)) return;
+            if (gone(nx, nA)) return;
             if (!nx || !isFinite(nx.v)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
             if (!nA || !isFinite(nA.v)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
             if (nA.v < 0) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
@@ -174,6 +177,7 @@
         // the grid of heights
         const na = await num(M.a), nb = await num(M.b);
         if (!M.gen.current(seq)) return;
+        if (gone(na, nb)) return;
         if (!na || !(na.v > 0)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
         if (!nb || !(nb.v > 0)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
         const R = M.grid.length, C = M.grid[0].length, H = [];
@@ -184,6 +188,7 @@
             if (!t) { H[r].push(null); continue; }
             const v = await num(t);
             if (!M.gen.current(seq)) return;
+            if (gone(v)) return;
             if (!v || !isFinite(v.v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
             H[r].push(v);
           }

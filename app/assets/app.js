@@ -7201,7 +7201,7 @@
     const pts = [];
     for (const r of rows) {
       const v = [];
-      for (const c of r) v.push(numberOr(await askNumber(c), NaN, () => NaN));
+      for (const c of r) { const x = numberOr(await askNumber(c), NaN, noAnswer); if (typeof x === 'string') { toast(x, 2400); return; } v.push(x); } // ((NG-303) no answer is not "not a number")
       if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
       pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
     }
@@ -8706,7 +8706,8 @@
       return { xs, exact: true };
     }
     // (expressions: π/6 and the like)
-    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, () => NaN), numberOr(await askNumber(B), NaN, () => NaN), numberOr(await askNumber(St), NaN, () => NaN)];
+    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, noAnswer), numberOr(await askNumber(B), NaN, noAnswer), numberOr(await askNumber(St), NaN, noAnswer)];
+    for (const x of [na, nb, ns]) if (typeof x === 'string') return { msg: x }; // ((NG-303) no answer came: nothing is wrong with what is typed)
     if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('t.the-start-the-end-and-the.78ff21', 'The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
     if (ns === 0) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
     const q = (nb - na) / ns;
@@ -8775,7 +8776,9 @@
         const out = [];
         for (const r of p.rows) {
           if (r.v.none) continue;
-          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, () => NaN), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, () => NaN);
+          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, noAnswer), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, noAnswer);
+          // ((NG-300) a row whose value did not come was left out without a word, and the statistics and the graph had the others only)
+          for (const v of [x, y]) if (typeof v === 'string') { toast(v, 2600); return null; }
           if (Number.isFinite(x) && Number.isFinite(y)) out.push([x, y]);
         }
         return out;
@@ -8790,6 +8793,7 @@
         }),
         tapButton({ class: 'btn', text: tr('t.draw-as-points.30b058', 'Draw as points', 'グラフに点で描く') }, async () => {
           const pts = await numRows();
+          if (!pts) return;
           if (!pts.length) { toast(tr('t.there-is-no-value-to-draw.73e623', 'There is no value to draw', '描ける値がありません'), 2200); return; }
           openPlotWith([], { points: pts.map(([x, y]) => ({ x, y })) });
         }),
@@ -13111,7 +13115,8 @@
       const o = cur(l);
       const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
       if (v === null || !String(v).trim()) return;
-      const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, () => NaN);
+      const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, noAnswer);
+      if (typeof n === 'string') { toast(n, 2400); return; } // ((NG-303) no answer came: the number may be right)
       if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
       S.stop(true);
       // (a value outside the range widens it)
@@ -13136,7 +13141,8 @@
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
-      const [n0, n1, ns] = await Promise.all([a, b, st].map((i) => (async () => numberOr(await askNumber(normalizeExpr(i.value || '')), NaN, () => NaN))()));
+      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr(i.value || ''))))).map((n) => numberOr(n, NaN, noAnswer));
+      if (typeof n0 === 'string' || typeof n1 === 'string' || typeof ns === 'string') { toast(String([n0, n1, ns].find((n) => typeof n === 'string')), 2400); return; } // (NG-303)
       if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
       if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
       S.stop(true);
@@ -14946,7 +14952,8 @@
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       for (const p of new Set(s.points)) {
-        const v = numberOr(await askNumber(p), NaN, () => NaN);
+        const v = numberOr(await askNumber(p), NaN, () => null);
+        if (v === null) return null; // ((NG-301) whether the curve goes to infinity there is not known: no length, not one over the gap)
         if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
         cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(p) ? (niceNumber(v) || p) : p });
       }
@@ -15234,7 +15241,8 @@
     let top, w;
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
-    const n = numberOr(await askNumber(w), NaN, () => NaN);
+    const n = numberOr(await askNumber(w), NaN, noAnswer);
+    if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
     openPlotWith([top, '−' + top], { range: [r6(-n * 1.3), r6(n * 1.3)], equal: true, area: { a: neg, b: w, between: true, length: true } });
@@ -15803,7 +15811,8 @@
   async function revIntegral(F, p, points) {
     const cuts = [];
     for (const t of new Set(points || [])) {
-      const v = numberOr(await askNumber(t), NaN, () => NaN);
+      const v = numberOr(await askNumber(t), NaN, () => null);
+      if (v === null) return null; // ((NG-301) as curveLength)
       if (!(v > p.lo + (p.hi - p.lo) * 1e-12 && v < p.hi - (p.hi - p.lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
       cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(t) ? (niceNumber(v) || t) : t });
     }
@@ -16078,8 +16087,9 @@
       F = QalcCore.lex.putName(own || '', 's', `(abs${s})`);
       if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
-      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, () => NaN) : NaN;
+      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, noAnswer) : NaN;
       if (stale()) return;
+      if (typeof kv === 'string') return fail(kv); // (NG-303)
       if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
       R.skIn.removeAttribute('aria-invalid');
       F = `(${kk}) × ${s}^2`;
@@ -16634,8 +16644,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
-      if (stale()) return;
+      { const n = k ? numberOr(await askNumber(k), NaN, noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
@@ -16979,8 +16988,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
-      if (stale()) return;
+      { const n = k ? numberOr(await askNumber(k), NaN, noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
@@ -17347,7 +17355,8 @@
   // scale on all axes), with its volume and surface area
   async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
-    const n = numberOr(await askNumber(r), NaN, () => NaN);
+    const n = numberOr(await askNumber(r), NaN, noAnswer);
+    if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const r2 = (await symText(`(${r})^2`)) || `(${r})^2`;
     const top = `√(${r2} − x^2 − y^2)`;
@@ -17507,7 +17516,7 @@
     const X0 = D.xs[0], X1 = D.xs[D.nx - 1], Y0 = D.ys[0], Y1 = D.ys[D.ny - 1];
     const inner = Math.min(-X0, X1, -Y0, Y1); // the largest disk around the origin in the grid (≤ 0: the origin is outside)
     let R = NaN;
-    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => NaN); if (!(R > 0)) return null; }
+    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => { told.unsure = true; return NaN; }); if (!(R > 0)) return null; } // ((NG-302) no answer: not kept as "no region")
     if (!S.disk || R <= inner) {
       let gap = false;
       for (let j = 0; j < D.ny && !gap; j++) for (let i = 0; i < D.nx; i++) {
@@ -18158,7 +18167,8 @@
     const num = async (k) => {
       const t = need(k);
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
-      const v = numberOr(await askNumber(t), NaN, () => NaN);
+      const v = numberOr(await askNumber(t), NaN, noAnswer);
+      if (typeof v === 'string') return bad('', v); // ((NG-303) no field is marked: none is wrong)
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
@@ -24172,21 +24182,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (/^[\d.]+$/.test(t)) return '';
     const txt = t + ')'.repeat(sc.open);
     const val = async (e) => {
-      const r = await Bridge.send('calc', { expr: e, opts: engineOpts.value({ approx: 'approx', precision: 12, grouping: false, base: 10 }), timeout: 1500 });
-      if (!r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-      const m = /^(?:≈\s*)?([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)\s*(.*)$/.exec(r.result.replace(/[\u202f\u2009]/g, '').trim());
-      return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim() } : null;
+      const k = await askEngine(e, engineOpts.value({ approx: 'approx', precision: 12, grouping: false, base: 10 }), 1500);
+      if (k.kind === 'absent') return { n: NaN, unit: '', gone: noAnswer(k.why) }; // ((NG-303) the size may be right)
+      const m = k.kind === 'value' ? /^([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)\s*(.*)$/.exec(k.last.replace(/[\u202f\u2009]/g, '')) : null;
+      return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim(), gone: '' } : null;
     };
     const check = tr('t.check-the-sizes-a-size-is-a.dd12e6', 'Check the sizes: a size is a positive number, such as 2, 1/3 or √2', '大きさを確認してください（2、1/3、√2 のような正の数で入れます）');
     const a = QalcCore.box.unread(t) ? null : await val(txt); // ((2.2.1, RW-10) "5 +" was 5, with no word)
+    if (a && a.gone) return a.gone;
     if (!a || !isFinite(a.n)) return check;
     if (!(a.n > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
     if (!a.unit) return '';
-    if (kind === 'a2') { const b = await val(`(${txt}) to m^2`); return b && b.unit === 'm²' && b.n > 0 ? '' : tr('t.an-area-with-a-unit-needs-a.037dff', 'An area with a unit needs a unit of area, such as cm² or m²', '面積に単位を付けるときは、cm²・m² のような面積の単位にしてください'); }
+    if (kind === 'a2') { const b = await val(`(${txt}) to m^2`); return b && b.gone ? b.gone : b && b.unit === 'm²' && b.n > 0 ? '' : tr('t.an-area-with-a-unit-needs-a.037dff', 'An area with a unit needs a unit of area, such as cm² or m²', '面積に単位を付けるときは、cm²・m² のような面積の単位にしてください'); }
     if (kind) return check;
     // with a unit: it must be a length (2 cm, 1 in), not a mass or letters read as units
     const b = await val(`(${txt}) to m`);
-    return b && b.unit === 'm' && b.n > 0 ? '' : tr('t.a-size-with-a-unit-needs-a.ca47e3', 'A size with a unit needs a unit of length, such as cm, m or in', '単位を付けるときは、cm・m・in のような長さの単位にしてください');
+    return b && b.gone ? b.gone : b && b.unit === 'm' && b.n > 0 ? '' : tr('t.a-size-with-a-unit-needs-a.ca47e3', 'A size with a unit needs a unit of length, such as cm, m or in', '単位を付けるときは、cm・m・in のような長さの単位にしてください');
   }
   // what is wrong with the sizes that are plain numbers (the others: geoSizeProblem), or ''
   function geoProblem(sh, v, dia) {
@@ -24384,13 +24395,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, () => NaN);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, noAnswer);
           if (!G.gen.current(seq)) return;
+          if (typeof x === 'string') { amtVal.textContent = x; return; } // (NG-303)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
-        const want = numberOr(await askNumber(ve), NaN, () => NaN);
+        const want = numberOr(await askNumber(ve), NaN, noAnswer);
         if (!G.gen.current(seq)) return;
+        if (typeof want === 'string') { amtVal.textContent = want; return; } // (NG-303)
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         if (!(want >= 0) || !Object.values(s).every((x) => x > 0)) { amtVal.textContent = tr('t.enter-an-amount-such-as-1000.4aa8ce', 'Enter an amount, such as 1000 L', '1000 L のように液量を入れてください'); return; }
         if (want > full * (1 + 1e-12)) { amtVal.textContent = tr('t.more-than-the-tank-holds.12afae', 'More than the tank holds', 'タンクに入る量より多いです'); return; }
@@ -24468,7 +24481,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!problem && !sh.p.every(([n]) => /^[\d.]+$/.test(v[n]))) {
           const s = await sizesNum(sh, v);
           if (!G.gen.current(seq)) return;
-          problem = geoLimits(sh, s, 1e-12);
+          problem = typeof s === 'string' ? s : geoLimits(sh, s, 1e-12);
         }
         outs.classList.toggle('bad', !!problem);
         msg.textContent = problem;
@@ -24597,10 +24610,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // (a size without a unit has the unit of the others, as in the results: "2 in" and "4" are both in inches)
       const sizesNum = async (sh, v) => {
+        /** @type {Record<string, number>} */
         const s = {}, { target, base } = baseOf(sh, v);
         for (const [n, , kind, , dl] of sh.p) {
           const e = geoValue(v[n], kind, G.unit || target), pw = kind === 'a2' ? 2 : 1;
-          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e), NaN, () => NaN);
+          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e), NaN, noAnswer);
+          if (typeof x === 'string') return x; // ((NG-303) no answer came: why, in words)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         return s;
@@ -24633,6 +24648,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (msg.textContent) { toast(msg.textContent, 2600); return; }
         const { own, base } = baseOf(sh, v), s = await sizesNum(sh, v);
         if (G.k !== sh.k) return;
+        if (typeof s === 'string') { toast(s, 2600); return; }
         const model = Object.values(s).every((x) => isFinite(x)) ? shapeModel(sh.k, s, labelsOf(sh, s, base)) : null;
         if (!model) { toast(tr('t.these-sizes-cannot-be-drawn.d5f630', 'These sizes cannot be drawn in 3D', 'この大きさでは 3D で描けません'), 2600); return; }
         // (feature/3d-view, with WebGL 2: the look of the material chosen for the weight; a solid of that material, a
@@ -25770,7 +25786,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, () => NaN) } : null; };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, noAnswer) } : null; };
+      // ((NG-303) no answer came for one of them: said so, and no box is marked as wrong)
+      const gone = (/** @type {({ v: number | string } | null)[]} */ ...l) => { const q = l.find((x) => !!x && typeof x.v === 'string'); if (q) bad(null, String(q.v)); return !!q; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
@@ -25786,6 +25804,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (!String(x || '').trim() && !String(A || '').trim()) continue;
             const nx = await num(x), nA = await num(A);
             if (!M.gen.current(seq)) return;
+            if (gone(nx, nA)) return;
             if (!nx || !isFinite(nx.v)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
             if (!nA || !isFinite(nA.v)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
             if (nA.v < 0) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
@@ -25819,6 +25838,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // the grid of heights
         const na = await num(M.a), nb = await num(M.b);
         if (!M.gen.current(seq)) return;
+        if (gone(na, nb)) return;
         if (!na || !(na.v > 0)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
         if (!nb || !(nb.v > 0)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
         const R = M.grid.length, C = M.grid[0].length, H = [];
@@ -25829,6 +25849,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             if (!t) { H[r].push(null); continue; }
             const v = await num(t);
             if (!M.gen.current(seq)) return;
+            if (gone(v)) return;
             if (!v || !isFinite(v.v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
             H[r].push(v);
           }
@@ -27999,13 +28020,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (const base of ['g', 'mL']) {
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
             const r = await askEngine(`(${t}) to ${base}`, engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), 1500);
+            if (r.kind === 'absent') return { gone: noAnswer(r.why) }; // ((NG-303) not "write it as 500 g")
             const m = r.kind === 'value' && r.last.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
             // ((2.2.0, D-060【３】) t: the engine's decimal as it gave it, for the expressions)
             if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base, t: m[1] };
           }
           return null;
         };
-        const a1 = await amount(v.q1), a2 = await amount(v.q2);
+        const a1 = await amount(v.q1), a2 = await amount(v.q2), gone = (a1 && a1.gone) || (a2 && a2.gone);
+        if (gone) return { msg: gone };
         if (!a1) return { msg: tr('t.amount-a-write-it-as-500-g-1.bbdc7a', 'Amount A: write it as 500 g, 1 L or 6 (pieces)', 'A の量は 500 g、1 L、6（個）のように書いてください'), bad: 'q1' };
         if (!a2) return { msg: tr('t.amount-b-write-it-as-500-g-1.5d0c4b', 'Amount B: write it as 500 g, 1 L or 6 (pieces)', 'B の量は 500 g、1 L、6（個）のように書いてください'), bad: 'q2' };
         if (a1.kind !== a2.kind) return { msg: tr('t.a-and-b-must-be-amounts-of.1eab27', 'A and B must be amounts of the same kind (both a weight, both a volume or both pieces)', 'A と B は同じ種類の量にしてください（両方とも重さ、両方とも体積、両方とも個数）') };

@@ -171,7 +171,8 @@
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       for (const p of new Set(s.points)) {
-        const v = numberOr(await askNumber(p), NaN, () => NaN);
+        const v = numberOr(await askNumber(p), NaN, () => null);
+        if (v === null) return null; // ((NG-301) whether the curve goes to infinity there is not known: no length, not one over the gap)
         if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
         cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(p) ? (niceNumber(v) || p) : p });
       }

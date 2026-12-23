@@ -86,7 +86,7 @@
     const pts = [];
     for (const r of rows) {
       const v = [];
-      for (const c of r) v.push(numberOr(await askNumber(c), NaN, () => NaN));
+      for (const c of r) { const x = numberOr(await askNumber(c), NaN, noAnswer); if (typeof x === 'string') { toast(x, 2400); return; } v.push(x); } // ((NG-303) no answer is not "not a number")
       if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
       pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
     }

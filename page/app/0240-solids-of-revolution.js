@@ -104,7 +104,8 @@
   async function revIntegral(F, p, points) {
     const cuts = [];
     for (const t of new Set(points || [])) {
-      const v = numberOr(await askNumber(t), NaN, () => NaN);
+      const v = numberOr(await askNumber(t), NaN, () => null);
+      if (v === null) return null; // ((NG-301) as curveLength)
       if (!(v > p.lo + (p.hi - p.lo) * 1e-12 && v < p.hi - (p.hi - p.lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
       cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(t) ? (niceNumber(v) || t) : t });
     }
@@ -379,8 +380,9 @@
       F = QalcCore.lex.putName(own || '', 's', `(abs${s})`);
       if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
-      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, () => NaN) : NaN;
+      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, noAnswer) : NaN;
       if (stale()) return;
+      if (typeof kv === 'string') return fail(kv); // (NG-303)
       if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
       R.skIn.removeAttribute('aria-invalid');
       F = `(${kk}) × ${s}^2`;
@@ -935,8 +937,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
-      if (stale()) return;
+      { const n = k ? numberOr(await askNumber(k), NaN, noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
@@ -1280,8 +1281,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
-      if (stale()) return;
+      { const n = k ? numberOr(await askNumber(k), NaN, noAnswer) : NaN; if (stale()) return; if (typeof n === 'string') return fail(n); kv = n; } // (NG-303)
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
         R.k.setAttribute('aria-invalid', 'true');
