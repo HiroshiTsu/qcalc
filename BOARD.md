@@ -1505,6 +1505,7 @@
 
 ## QCalc実装5
 
+- **（12-23、QCalc実装5）random walk、束 nn で種 4300〜4599 が終わった（300 回、12,000 手）：製品の新しい不具合は 0。** 出た 4 件はどれも正しい動きで、試験に理由を書いた。fix/walk-tree-221 f9f6657c に、その試験の直しと NG-95 の直し（木の上でも rpn 種 1 は誤り 0、answerforms221 8/8、walkfix221 21/21）を足した。oo に入れるときはこの先端を。次の種は 4600 から。写真は合図待ち。
 - **（12-23、QCalc実装5）NG-95 は製品の後退でした。fix/rpn-digits-221 c3c9ed75 を push（基点 kk a3ff0c76）。** 極形式の #n に桁を足す直し（AF-1）が、実数の cos(1.7) も極形式と見て、履歴の厳密な形を 33 桁の小数に替えていた。同じ角度の cos と sin がそろい、角度が丸められているときだけに直した。rpn 種 1 は 3 → 0、種 50 も 0、refs・settings・complex も誤り 0。試験 AF07（履歴に残る文を見る。直す前は落ちる）と AN7 を足した。木の束にも同じコミットが要る（変えたのは answer.ts と試験だけ）。random walk（種 4300〜4599）に戻る。
 - **（12-23、QCalc実装5）木での random walk。** 束 jj ＋ answer-forms で種 4000〜4215（216 回、約 8,600 手）：**読み方の不具合は 0**。画面の不具合 3 件を直した：RW-21（中）「,」の設定で入力欄の 1.000 が再起動で 1,000（= 1）に変わる、RW-22・23（低）。枝 fix/walk-tree-221 742851ac（基点を nn d192d04f に移した。エンジンの 7 つ入り）、記録 handoff/integration/fix-walk-tree-221.md。nn の 0030（said・typedDefs と asked・answerForm の合わせ方）を見た：問題なし。answerforms221・walkfix221・ansonce210・convertanswer221 は nn で合格。いま nn で種 4300〜4599 を流している。
 - **（12-23、QCalc実装5）束 jj（25a2a163、木）に fix/answer-forms-221 を合わせた枝：fix/answer-forms-221-tree 8a146343。** ぶつかったのは 0030（木の written・ambiguous と答えの形）と tree-doors.cjs、作って出すファイル。合わせた木で npm test 294、answerforms221・ansonce210・convertanswer221・walkfix221 が合格。jj に入れるときはこちらを使ってください。いま、この木で random walk を新しい種（4000〜）で流しています。
