@@ -698,7 +698,7 @@ class Reader {
     if (this.op('(')) { this.p++; const was = this.inNorm; this.inNorm = false; const a = this.args(); this.inNorm = was; return mine(a, false); }
     const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
     if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|'))) return mine([this.put({ k: 'hole' as const }, x.a)], false); // (time, 2 × rand)
-    if (v === 'arcsec' && !this.starts(n, 0)) return { k: 'name', name: v, as: 'word', a: x.a, b: x.b }; // (3600 arcsec: the unit)
+    if (v === 'arcsec' && !this.starts(n, 0)) { this.p = from; return { k: 'name', name: v, as: 'word', a: x.a, b: x.b }; } // (3600 arcsec: the unit; its power is read after it, 5 arcsec², NG-202)
     if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) { this.p = from; return this.holes ? this.letters(x) : this.wrong('()'); }
     if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1)!.sp)) { if (base !== undefined && !root && !this.holes) return this.missing(); if (root || !this.holes) return mine([this.hole()], true); this.p = from; return this.letters(x); }
     // (an absolute value as the operand takes its powers alone, as brackets do: ln|x|y is ln(|x|) · y)

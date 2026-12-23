@@ -189,7 +189,7 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
   for (const t of ['1_', '1__0', '1_0_']) assert.equal(parse(t).k, 'refused', t);
 });
 test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
-  all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '−5 °C': '-(5*°C)' });
+  all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
 });
 test('TR27 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
   all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',
