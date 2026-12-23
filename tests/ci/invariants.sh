@@ -55,6 +55,7 @@ TESTS=(
   degree221
   failed-kept221
   giactext221
+  giaclate221
   nextvalue221
   bars221
 )
