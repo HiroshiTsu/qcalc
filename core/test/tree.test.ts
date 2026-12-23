@@ -138,6 +138,10 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
   });
   const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
 });
+test('TR49 a value in brackets for a limit of an integral or a sum (NG-732)', () => {
+  all({ '1 + (integrate(x, 0, y) where y = 2)': '1+(integrate(x, 0, 2))', '1 + (integrate(x y, 0, y) where y = 2)': '1+(integrate(x*(2), 0, 2))', '1 + (sum(k, k, 1, n) where n = 4)': '1+(sum(\\k, 1, 4, \\k))', '1 + (integrate(x^2, x, 0, 1) where x = 3)': '1+(integrate(x^2, 0, 1, x))' });
+  for (const t of ['1 + (integrate(x^2, x) where x = 3)', '1 + (integrate(x^2, 0, x) where x = 3)']) assert.equal(parse(t).k, 'refused', t);
+});
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);

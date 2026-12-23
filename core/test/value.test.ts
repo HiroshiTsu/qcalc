@@ -2,7 +2,7 @@
 // 2.2.0 and 2.2.1, moved: the texts are the same, only the types were added.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal, decOf } from '../src/value.ts';
+import { widthLost, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal, decOf } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -107,4 +107,7 @@ test('VA13 a value known further than its digits say (NG-603)', () => {
   assert.equal(applyUnc('34.26896792032 × 2', f.near), '(34.2689679203215±5E-14) × 2'); assert.equal(applyUnc('-34.5 × 2', ['−34.5~−34.51±1E-3']), '-(34.51±1E-3) × 2');
   // the entry of another answer, or no entry at all: the decimal of the line
   assert.equal(forEngine(ofRow({ ...h, input: '35.26896792032' })!, 15).text, '35.26896792032±5E-12'); assert.equal(forEngine(ofRow({ ...h, near: ['34.26896792032~x'] })!, 15).text, '34.26896792032±5E-12');
+});
+test('VL-W 5 m ± 1 cm keeps its width where the exact form of the engine has none (NG-733)', () => {
+  for (const [r, i, b, w] of [['5.000±0.010 m', '5.0 m', 10, true], ['2.00±0.10 kg', '2.00±0.10 kg', 10, false], ['1.13 m', '1.13 m', 10, false], ['5.000±0.010 m', '5.0 m', undefined, true], ['0x5.0±0x0.1', '5', 16, false]] as const) assert.equal(widthLost(r, i, b), w, r);
 });

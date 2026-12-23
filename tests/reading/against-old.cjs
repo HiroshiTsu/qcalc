@@ -25,7 +25,7 @@ const { GROUPS } = require('./shadow-texts.cjs');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const N = Number(opt('n', 1000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', 2)), OUT = opt('out', ''), CACHE = opt('cache', '');
-if (!argv[0] || argv[0].startsWith('--')) { console.error('the tree of files of the old version: see the head of this file'); process.exit(2); }
+if (require.main === module && (!argv[0] || argv[0].startsWith('--'))) { console.error('the tree of files of the old version: see the head of this file'); process.exit(2); }
 
 // ---------------------------------------------------------------- the texts
 // a name of the code or a sentence of a test, no expression (openMarginTool, The quota has been exceeded.): read as units side by side by every version, a value that nobody
@@ -307,7 +307,8 @@ async function saved(T, sets) {
   process.exit(rows.length ? 1 : 0);
 }
 
-(async () => {
+module.exports = { Version, differ, sameValue, words, corpus, made, plain };
+if (require.main === module) (async () => {
   const which = opt('texts', 'corpus,made').split(','), L = [];
   if (which.includes('defs') || which.includes('joined')) { // (alone: names given by the user and used, against-defs.cjs)
     const [part, of] = opt('part', '1/1').split('/').map(Number), only = opt('only', ''), R = await require('./against-defs.cjs').defs({ make: (old) => new Version(old ? path.resolve(argv[0]) : ROOT, old).start(), differ, part, of, jobs: JOBS, only: only && new RegExp(only, 'u'), texts: opt('steps', '') ? JSON.parse(fs.readFileSync(opt('steps', ''), 'utf8')).map((l) => ({ steps: l })) : which.includes('joined') ? require('./joined-names.cjs').made(SEED, N) : null, seconds: Number(opt('seconds', 0)) });
