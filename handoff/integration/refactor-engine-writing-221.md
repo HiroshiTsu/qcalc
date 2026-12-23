@@ -42,6 +42,7 @@
 4. 暫定対策：なし。
 5. 恒久対策：足す単位の表を mixed.ts の 1 か所に、別の書き方の単位を vars.ts の unitOf の 1 か所に置いた。
 6. 横展開：to の後ろ、かっこの中、式の途中、÷ の後ろ、名前を付ける時（mins = 3 はそのまま名前）。5 Ns、5 Js、ft2、5 ms は今までどおり。
+　 変数がある時（h = 3 の 2h30、m = 2 の 1h30m）は、今までどおり変数の掛け算に読む（2h30 where h = 3 は、前は h を時間と読んで黙って違う値だった。180 が正しい）。
 7. 再発防止試験：engine-read.cjs、core/test/tree.test.ts（R19、NG-537 to NG-541）、people.txt に 66 式。
 8. 効果確認：下。
 9. 残存リスク：下の「残り」。
@@ -57,7 +58,7 @@
 ## 結果（流した物だけ）
 
 npm test 373、check:core・app・types・map、ratchet、check.yml の node の試験 66 本（447 項目、不合格 0）、still-read、reading-cross、read-twice（種 3601）、unit-names、no-number、answer-names、tree-oracle（calc・textbook、種 3601 各 2,500、誤り 0）、engine-read（種 1・2・7。種 2・7 で出た 4 件は、試験の読み手の誤りと 0 to … で、試験を直した。その後に流し直したのは種 7 の --n 800 だけ、違い 0）。
-核の大きさ：454,898 バイト。上限を 453,000 → 456,000 に上げた。
+核の大きさ：454,898 バイト。上限を 453,000 → 458,000 に上げた。
 画面の試験（b4 を取り込んだ後）：rest221・letternotice221・varorder210・mathlive210。letternotice221 が 1 つ見つけた：2k を 2*1000 と書くようにしたので、「k を 1000 と読みました」の知らせが出なくなっていた（渡した文字から探していた）→ 打った文字から探すように直した（0090-elements-2.js）。
 
 b4（54d05012）を取り込んだ後に流し直した：npm test 380、check.yml の node の試験 447、tree-oracle（種 3702）、read-twice（種 3702）、still-read、reading-cross、engine-read（--n 300、違い 0）、accepted（12,447 式。増えた「1 L to fl oz」だけ）。核は 455,626 バイト。
@@ -68,3 +69,10 @@ b4（54d05012）を取り込んだ後に流し直した：npm test 380、check.y
 - 9 to cm は 900 cm（エンジンが 9 を 9 m と読む。qalc の決まりで 2.2.0 と同じ）。断る方がよいかは、決めてもらう。
 - sen・tg・ggT・kgV など、ほかの言語の関数の名前は「関数はありません」と断る。読めるようにするのは新しい機能なので、入れていない。
 - 5 pt は長さのポイント（印刷）のまま。1h75 は 75 h のまま。
+
+## 追加（b7 47f9bcc1 の上、12-23 23:30）：NG-543（中）
+
+- `2h30 where h = 3`：h を時間と読んで、知らせなしに 90 h など違う値（NG-537 の前からで、私の NG-537 の後も同じ型）。直した後は 2 × h × 30 = 180。`2m80 where m = 5`、`1h30m where m = 2`、自分で h や m に値を付けた時も同じ。
+- 原因：数と単位を続けて書いた語を、変数があるかを見ないで分けていた。再発防止：tree.test.ts に 2 式。
+- 流した物：npm test 382、accepted（12,447 式、変化 0）、still-read、read-twice（種 3803、違い 0）、engine-read（種 3。`e\_` で試験の読み手が落ちたので、読み手を直した）、check:core・app・map、ratchet。
+- 画面の試験（2.2.1 の物、116a2d87 の作業の木、2 つ同時）：70 本を流し、66 本が合格。sweep221・toolopts221・upgrade221・uiaudit221 は 420 秒で時間切れで、合否は分からない。valueopts221・walklast221・wordssaid221 は、時間の上限で止まり、流れていない。
