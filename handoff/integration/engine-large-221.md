@@ -46,7 +46,7 @@ PC 用のエンジンで：binomdist(1e5, 1e6, 0.1, 1) の 1,000 桁は 3,736 �
 - **mpmath と比べる新しい試験 tests/engine/large-args.py**（15・100・300・1,000 桁、1 式の時間の上限つき）。最後の版で PC 用 1,947 式、スマホ用の .so（qemu）895 式：**誤り 0、遅い物 0、桁の足りない物 0**。CI に入れた。
 - エンジンの試験：engine-fixes 626/626（.so と PC 用。NG-429 を 7 つ足した。b10 では落ちる）、powers・complex-forms・factorial-gcd・cancel・integrals は誤り 0。
 - **20 万桁**：√2・π・Γ(1/3)・ζ(3)・igamma・betainc など、PC 用の 17 式と .so の 8 式で b10 と 1 文字も違わない。igamma(7, 100000) は .so の b10 が 60 秒で終わらず、今は 36 秒。precision.sh 合格。
-- 1 つ前の版（最後に igamma と betainc だけを直した）で流した物：function-forms 10,044 式、formulas（n 8）、npm test 401、betainc(0.3, 2.5, 3.5) の 20 万桁。どれも誤り 0。
+- function-forms 10,044 式、formulas（n 8）、npm test 401：誤り 0。betainc(0.3, 2.5, 3.5) の 20 万桁だけは、2 つ前の作り（この式の通り道は同じ）で b10 と同じことを見た。
 - 画面で 5 式（gammainc(7, e^12) など）：答えが出る。
 - 流していない：全体試験、実機、mutation。CI はこれから。
 
