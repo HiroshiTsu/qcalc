@@ -90,7 +90,7 @@ async function look(W, tree) {
   }
   let got = numberOf(r);
   if (symbolic && got === null && r.ok && !/(?:diff|integrate|∫)\s*\(|\|.*\|.*\|/.test(String(r.result))) { // (left as diff(…), or with bars in bars, which would be read again: no answer. x² + C: its difference between two points; 2x: its value)
-    const called = (tree.way && tree.way.names && tree.way.names[tree.v]) || tree.v, own = (t) => (called === 'x' ? t : t.replace(new RegExp("['\"\\\\]?(?:(?<![A-Za-zα-ορ-ω])|(?<=(?<![A-Za-zα-ορ-ω])[eiπ]))" + called + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x)
+    const called = (tree.way && tree.way.names && tree.way.names[tree.v]) || tree.v, own = (t) => (called === 'x' ? t : t.replace(/(?<!\p{L})x(?!\p{L})/gu, '(' + X + ')').replace(new RegExp("['\"\\\\]?(?:(?<![A-Za-zα-ορ-ω])|(?<=(?<![A-Za-zα-ορ-ω])[eiπ]))" + called + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x; NG-120: an x beside it, ∫ x da = ax + C, is its number first)
     const f = '(' + own(String(r.result).split(/ [≈=] /)[0]).replace(/\bC\b/, '0') + ')';
     // (an antiderivative: its two values with 60 digits, and their difference by the engine too: that of ln(x + 9967) x⁴ has 9967⁵ in it, 20 digits before the point)
     const ask = (t, more) => W.E.ask({ cmd: 'calc', expr: t, opts: Object.assign({}, OPTS, more), store: false, timeout: 4000, max_chars: 4000 }), put = (at, more) => ask(f + ' where x = ' + at, more);

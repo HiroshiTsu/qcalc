@@ -360,7 +360,7 @@
       const pre = '', at = ansIdx(i, n), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
       // ((2.2.0, ChatGPT's 2nd review, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
       if (p && bigGet(p)) return pre + '(' + bigGet(p) + ')';
-      const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
+      const a = p ? refApprox(p, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
       return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
     }));
   }

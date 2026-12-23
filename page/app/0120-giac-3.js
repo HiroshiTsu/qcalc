@@ -234,11 +234,7 @@
   }
 
   // ============================================================ history
-  function firstPart(result) {
-    // "π² − 4 ≈ 5.869604401" -> "π² − 4",  "1/2 = 0.5" -> "1/2"
-    const cut = result.split(/ [≈=] /)[0];
-    return cut || result;
-  }
+  function firstPart(result) { return QalcCore.value.firstPart(result); }
   // (1.16.0) "#n" in an expression: the answer of line n, in the calculation notes (n: the line's place, feature/notes-table)
   // and in the history (n: the line's own number, feature/hist-excel). get(n) gives the value in the engine's form, or
   // { error } (n is "?" for a line of the notes that was deleted). The engine itself reads "#" as the start of a comment, so
@@ -312,7 +308,7 @@
         const rx = expandHistRefs(t, histNo + 1, prec);
         error = error || rx.error;
         refs.push(...rx.approx);
-        return cmd === 'calc' ? rx.expr : rx.approx.reduce((e, a) => e.split(a.text).join(a.text.split('±')[0]), rx.expr);
+        return cmd === 'calc' ? rx.expr : rx.approx.reduce((e, a) => e.split(a.text).join(a.plain), rx.expr);
       };
       for (const k of keys) q[k] = Array.isArray(p[k]) ? p[k].map(put) : put(p[k]);
       if (error) return Promise.resolve({ ok: false, code: 'ref', error, messages: [] });
@@ -328,33 +324,16 @@
   function rowValue(line, pr) {
     const R = QalcCore.result, bx = bigGet(line);
     if (bx) return { op: R.exactOperand(bx), approx: null };
-    const v = insertText(line), a = refApprox(line, v, pr);
-    if (a) { const [center, radius] = a.text.split('±'); return { op: { kind: 'approx', center, radius, digits: a.p }, approx: a }; }
+    const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
+    // (one approximate decimal, or a value with some in it: 1.13 m)
+    if (a) return { op: one[0] === a.plain ? { kind: 'approx', center: a.plain, radius: one[1], digits: a.p } : R.exactOperand(a.text), approx: a };
     return { op: v ? R.exactOperand(v.replace(/^\((.*)\)$/, '$1')) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
   // parentheses unless it is a single number or name. Returns null when it cannot be reused.
-  function insertText(h) {
-    if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
-    // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
-    // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
-    if (wideDec(h)) return QalcCore.width.bare(h.input); // ((2.2.1, NG-97) without the zeros kept for its width
-    if (h.input && !hasAns(h.input)) return wrapValue(QalcCore.lex.fromAnswer(h.input).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
-    return legacyInsertText(h);
-  }
-  function wrapValue(t) {
-    if (/^[−-]?(?:\d[\d.]*(?:E[−-]?\d+)?|[\p{L}_][\p{L}\p{N}_]*|\[[^\]]*\]|"[^"]*")$/u.test(t)) return t;
-    // (1.16.0, fix/insert-exact) one call of a function, as the exact form of an answer often is (cbrt(2), ln(2), sin(1 rad)):
-    // without more parentheses around it
-    const f = /^[\p{L}_][\p{L}\p{N}_]*\(/u.exec(t);
-    if (f && t[t.length - 1] === ')') {
-      let d = 0, i = f[0].length - 1;
-      for (; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) break; }
-      if (i === t.length - 1) return t;
-    }
-    return '(' + t + ')';
-  }
+  function insertText(h) { return QalcCore.value.insertText(h); }
+  function wrapValue(t) { return QalcCore.value.wrapValue(t); }
   // ((2.1.0, fix/price-shown-value, B-10 R6-06, J6-02) a line kept from a tool shown rounded: what is shown, what the next calculations use
   // (#n), and how the amount was rounded as its purpose ("Shown 1,600円 · the next calculations use 1,648円 · 1円未満は切り捨て")
   function shownRoundNote(h) {
@@ -371,64 +350,33 @@
     return r.m === 'down' ? trf('t.rounded-down-to.271f8d', 'Rounded down to {0}', '{0}未満は切り捨て', s) : r.m === 'up' ? trf('t.rounded-up-to.146e30', 'Rounded up to {0}', '{0}未満は切り上げ', s) : trf('t.rounded-to-the-nearest.e5ad90', 'Rounded to the nearest {0}', '{0}未満は四捨五入', s);
   }
   // for history saved by older versions, which has only the displayed text
-  function legacyInsertText(h) {
-    let t = h.result;
-    if (/^[−-]?0[xbo][0-9A-Fa-f.\s]+$/.test(t)) return t.replace(/\s/g, '');  // already has a base prefix
-    if (h.base !== undefined && Number(h.base) !== 10) {
-      const pre = { 16: '0x', 2: '0b', 8: '0o' }[h.base];
-      const digits = t.replace(/\s/g, '');
-      if (!pre || !/^[−-]?[0-9A-F.]+$/.test(digits)) return null;
-      t = digits.replace(/^([−-]?)/, '$1' + pre);
-    } else if (h.cmp) {
-      const m = /^[\p{L}_][\p{L}\p{N}_]* = ([^|&<>≤≥≠=]+)$/u.exec(t);
-      if (!m || / or | and /.test(m[1])) return null;
-      t = m[1];
-    } else {
-      t = firstPart(t);
-      // ((2.0.1, fix/ans-input) "ans \u2248 1.414\u2026" (ans \u00d7 1 after \u221a2, saved before 2.0.1 with the text "ans"): the decimal, not ans)
-      if (hasAns(t)) { const l = lastForm(String(h.result)); t = l !== String(h.result) ? l : ''; }
-      if (!t || hasAns(t)) return null;
-    }
-    return wrapValue(QalcCore.lex.fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
-  }
+  function legacyInsertText(h) { return QalcCore.value.legacyInsertText(h); }
   // ((2.0.0, 0-A-2) an approximate value with no exact form (a numerical integral, a root found by search …: the engine gives its decimal,
   // with only the digits it is sure of) is used as that decimal give or take half a unit of its last digit, so that an answer made from it
   // is ≈ and shows no more digits than it can be sure of. The expression shown keeps the plain decimal; the engine gets "(0.78343051±5E-9)".
-  const APPROX_DEC = /^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/;
+  const APPROX_DEC = QalcCore.value.APPROX_DEC;
   // the decimal of a value that is approximate with no exact form, or '' ("0.78343051" for "0.78343051", '' for "3/7", "√(2)" or "5")
-  function approxDecimal(text, approx) {
-    const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
-    return approx && APPROX_DEC.test(t) ? t.replace(/^-/, '−') : '';
-  }
-  // ((2.2.1, fix/rounded-refs-221, NG-97) the decimal of an approximate line as it is kept, with the zeros at its end that are sure (1.13000000000000
-  // of exp(ln(1.13)): ± 5E-15; it was 1.13 ± 0.005, and #1 + 9.49 × 2 was 20.1), or ''. Its width is always that of this text (halfUlp); it is shown,
-  // and put into an expression, without them (bare)
-  function wideDec(h) { return h && h.input && typeof h.input === 'string' && !h.big && !h.cut && !h.tool ? approxDecimal(h.input, h.approx && !h.shownRound) : ''; }
-  // what the engine gave of a value (the event "ans": input, and value with its two ends) → the decimal kept, with the zeros that are sure
-  function withZeros(h, input, value) {
-    widthKnown.add(h);
-    const d = approxDecimal(input, true), at = d ? QalcCore.width.ends(value) : null;
-    return at ? QalcCore.width.padSure(d, at, Number(h.prec)) : input; // num-ok: count
-  }
-  // the same where the engine only answers (nothing kept as ans): how far the value of ex may be is asked, when dec has fewer digits than asked for
+  function approxDecimal(text, approx) { return QalcCore.value.approxDecimal(text, approx); }
+  // ((2.2.1, refactor/kept-values-221) a value kept for the next calculation (#n, ans, M+, RPN, a line edited or worked out again, the tools): what it is,
+  // exact or how far right, is told in one place, QalcCore.value (Kept: ofRow, ofItem; answered, replied: what a line keeps of an answer; forEngine: what the
+  // engine is given of it). Here is only what has to be asked of the engine
+  // an answer that came without its two ends (nothing kept as ans): how far the value of ex may be from dec is asked, when dec has fewer digits than asked for
   async function sureZeros(dec, ex, opts, ms) {
-    const prec = Number(opts.precision) || curPrecision(); // num-ok: count
-    if (!approxDecimal(dec, true) || sigDigits(dec) >= prec || ms < 200) return dec;
+    const row = { approx: true, prec: Number(opts.precision) || curPrecision() }; // num-ok: count
+    if (!QalcCore.value.asksFar(dec, row) || ms < 200) return dec;
+    return QalcCore.value.replied(dec, await farFrom(dec, ex, opts, ms), row).input;
+  }
+  // how far the value of ex may be from the decimal dec, both its ends taken: a decimal, or '' when the engine does not say
+  async function farFrom(dec, ex, opts, ms) {
     try {
       // ((NG-126) how far the value may be from dec itself, not from its middle: dec may be rounded, 2.631869608418 of 2.63186960841805 ± 5E−15. Until then
       // it got zeros that were not sure, and #n worked out again with more digits did not agree with it)
       const r = await lineAgain('upperEndpoint(abs((' + ex + ')-(' + dec.replace(/−/g, '-') + ')))', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms);
-      const err = came(r) ? approxDecimal(lastForm(String(r.result)), true) : '';
-      return err ? QalcCore.width.padSure(dec, { err }, prec) : dec;
-    } catch (e) { return dec; }
+      return came(r) ? approxDecimal(lastForm(String(r.result)), true) : '';
+    } catch (e) { return ''; }
   }
   // half a unit of the last digit of a decimal: "0.78343051" → "5E-9", "12" → "5E-1", "1.25E7" → "5E4"
-  function halfUlp(dec) {
-    const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
-    if (!m) return '';
-    if (!/[1-9]/.test(String(dec).split('E')[0])) return '0'; // ((2.2.1, NG-25) ≈ 0 with no digit after it (0.4! × 0) is a 0, as ans has it, not 0 ± 0.5: #1 + 1/3 was "no digit is sure")
-    return '5E' + ((m[2] ? Number(m[2].replace('−', '-')) : 0) - (m[1] ? m[1].length : 0) - 1);
-  }
+  function halfUlp(dec) { return QalcCore.value.halfUlp(dec); }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-1) the value to keep of an answer of the engine (the memory keys): what the next
   // calculation needs, as a line of the history keeps it, not the answer shown. Its exact form (r.input: 2^(3/10), 1/3), or the decimal of
   // an approximate value give or take half a unit of its last digit (0.78343051±5E-9, as #n puts an approximate line in); only without
@@ -439,24 +387,13 @@
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : legacyInsertText({ result: r.result, base: 10 }) || '';
-    const d = await sureZeros(approxDecimal(t, r.approx), engineExpr, opts, 2000);
-    return d ? QalcCore.width.bare(d) + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
+    const own = typeof r.input === 'string' && r.input && !hasAns(r.input), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
+    const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
+    return k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
   }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
   // not a part of a longer number or of a name)
-  function applyUnc(expr, unc) {
-    let e = String(expr);
-    if (!Array.isArray(unc) || !unc.length) return e;
-    for (const w of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
-      // ((2.2.1, NG-97) in the list with the zeros that are sure, in the expression without them
-      const d = QalcCore.width.bare(w);
-      // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
-      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
-      e = e.replace(re, () => '(' + d + '±' + halfUlp(w) + ')');
-    }
-    return e;
-  }
+  function applyUnc(expr, unc) { return QalcCore.value.applyUnc(expr, unc); }
   // "1.566861020±0.000000010" → "1.5668610": each "a±b" in an answer (also the parts of a complex number) as the digits that are right
   // whatever the value is in a − b … a + b (rounded there, they all give the same digits), one digit at least; with its exponent if it has one
   // ((R3, 2.2.0) moved as it was to the core: QalcCore.engine.settlePM (core/src/engine.ts, with PM_NUM): each "a±b" as its digits that
@@ -521,7 +458,7 @@
     return '';
   }
   // a decimal with no 0 at the end of its digits after the point, as the engine writes it ("0.43850" → "0.4385", "1.20E5" → "1.2E5")
-  const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
+  const decNoEndZeros = (d) => QalcCore.value.decNoEndZeros(d);
   // what a reply worked out with more digits gives, with prec digits right: { exact, dec } (dec: a decimal with prec digits at least, or
   // '' when the exact form is all), { zero: true } (≈ 0 again), or null
   function lossFound(q, prec) {
@@ -549,6 +486,9 @@
     if (!kind) return r;
     const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
+    // ((2.2.1, NG-118) a 0 whose two ends are 0 too is 0: nothing was lost in log₂ 3 × (3 rem 3) summed, that the engine only calls approximate. (∫₀¹ x⁹⁰·ln(1 + x) dx,
+    // shown 0 too, has 0.0083 for its end)
+    if (kind === 'zero' && limitMs > 400 && await farFrom('0', expr, o, Math.min(limitMs, 8000)) === '0') return Object.assign({}, r, { lossDone: true });
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
     // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
@@ -585,35 +525,13 @@
   }
 
   // ((2.0.0, 0-B) decimals as whole numbers: "1.25E7" → { d: 125n, x: 5 } (125 × 10^5))
-  function decParts(dec) {
-    const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
-    if (!m) return null;
-    const f = m[3] || '';
-    return { d: (m[1] ? -1n : 1n) * BigInt(m[2] + f), x: (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length, e: m[4] };
-  }
+  function decParts(dec) { return QalcCore.value.decParts(dec); }
   // the significant digits of a decimal: "0.7834305107" → 10, "1.25E7" → 3, "120" → 3
-  function sigDigits(dec) { const p = decParts(dec); if (!p) return 0; const t = (p.d < 0n ? -p.d : p.d).toString(); return p.d === 0n ? 1 : t.length; }
+  function sigDigits(dec) { return QalcCore.value.sigDigits(dec); }
   // a decimal rounded to k significant digits, and one unit of its last digit: { text, ulp } (as it was when it has k or fewer)
-  function roundSig(dec, k) {
-    const p = decParts(dec);
-    if (!p) return { text: dec, ulp: halfUlp(dec) };
-    const neg = p.d < 0n, t = (neg ? -p.d : p.d).toString();
-    if (t.length <= k) return { text: dec, ulp: halfUlp(dec) };
-    const drop = t.length - k, q = 10n ** BigInt(drop), r = ((neg ? -p.d : p.d) + q / 2n) / q, x = p.x + drop;
-    const E = p.e ? Number(p.e.replace('−', '-')) : 0, z = x - E, s0 = r.toString();
-    let s;
-    if (z >= 0) s = s0 + '0'.repeat(z);
-    else { const s1 = s0.padStart(-z + 1, '0'); s = s1.slice(0, s1.length + z) + '.' + s1.slice(s1.length + z); }
-    return { text: (neg ? '−' : '') + s + (p.e ? 'E' + p.e : ''), ulp: '1E' + x };
-  }
+  function roundSig(dec, k) { return QalcCore.value.roundSig(dec, k); }
   // two approximate decimals that can be the same value (each give or take half a unit of its last digit)
-  function decAgree(a, b) {
-    const A = decParts(a), B = decParts(b);
-    if (!A || !B || Math.abs(A.x - B.x) > 4000) return false;
-    const x = Math.min(A.x, B.x) - 1, k = (v, vx) => v * 10n ** BigInt(vx - x);
-    const diff = k(A.d, A.x) - k(B.d, B.x);
-    return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
-  }
+  function decAgree(a, b) { return QalcCore.value.decAgree(a, b); }
   // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
   const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
   // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with
@@ -638,12 +556,12 @@
   function ansBack(h) {
     ansLater = null;
     if (!h) return null;
-    const p = ansPrecision(h), t = insertText(h);
-    if (t && !h.approx) return { expr: t, precision: p, keep: true };
-    if (t && !approxDecimal(t, true)) { const d = shownDecimal(h); ansLater = { expr: t, precision: p, or: d ? { expr: d, precision: p, approx: true, keep: true } : null }; return null; }
-    const d = (t && approxDecimal(t, true)) || bigDecimal(h);
-    if (d) return { expr: d, precision: p, approx: true, keep: true };
-    return t ? { expr: t, precision: p, keep: true } : null;
+    const p = ansPrecision(h), k = QalcCore.value.ofRow(h);
+    if (!k) return null;
+    if (k.exact && !h.approx) return { expr: k.text, precision: p, keep: true };
+    // (an exact form shown ≈, or 1.13 m with the width of its decimals; one approximate decimal at once, as the engine's own)
+    if (!approxDecimal(k.text, true)) { const d = QalcCore.value.shownDecimal(h); ansLater = { expr: QalcCore.value.forEngine(k, p).text, precision: p, or: d ? { expr: d, precision: p, approx: true, keep: true } : null }; return null; }
+    return { expr: approxDecimal(k.text, true), precision: p, approx: true, keep: true };
   }
   // An approximate line with no exact form, used as #n: its decimal give or take half a unit of its last digit (the answer ≈, its digits
   // the right ones); worked out again with the digits of now when it had fewer and can be (refineRefs: hpCache); a decimal with many
@@ -664,39 +582,23 @@
   // same text shown can be another value (2^100000 edited to 2^100000 + 1 shows the same 15 digits)
   function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); sureCache.delete(h); }
   const bigTried = (h) => { const c = h && bigCache.get(h); return !!c && c.src === h.result; }; // ((HV-7) kept, or marked as not to be kept)
-  const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : null; }; // ('': asked, and it had no more digits; null: not asked)
   // ((2.2.0, ChatGPT's 2nd review, QRF-58) the values of the lines selected (vals: insertText of each, changed in place) with the uncertainty
   // of an approximate line, as #n puts them in (refApprox), and settle(r, sum): the answer of their sum settled as #n's (settleUnc: "no digit
   // is sure" when it lost every digit). For the bar of the lines selected (0400)
   function selUnc(list, vals) {
     const refs = [], prec = curPrecision(), shown = list.map((h) => '#' + h.n).join(' + ');
-    list.forEach((h, i) => { const a = refApprox(h, vals[i], prec); if (a) { refs.push(a); vals[i] = a.text; } });
+    list.forEach((h, i) => { const a = refApprox(h, prec); if (a) { refs.push(a); vals[i] = a.text; } });
     return { settle: (r, sum) => settleUnc(r, sum, shown, refs, prec) };
   }
   // ((QRF-53) whether the answer of line h can be put into a calculation (exact, its long exact form kept, or a decimal of it)
-  function lineUsable(h) { return !!(h && (bigGet(h) || insertText(h) || bigDecimal(h))); }
-  // the decimal of a line too long to be put in whole, from its answer (not one cut with "…")
-  function bigDecimal(h) {
-    return h.big ? shownDecimal(h) : '';
-  }
-  // ((2.1.0, fix/ans-restore) the decimal of a line's answer as it is kept (not one cut with "…", base 10), or ''
-  function shownDecimal(h) {
-    if (h.cut || h.base !== undefined && Number(h.base) !== 10) return '';
-    const t = lastPlain(String(h.result || ''));
-    return APPROX_DEC.test(t) ? t : '';
-  }
-  // #n of an approximate line: { text: "0.7834305107±5E-11", label, p, low } or null (exact: as it is)
-  function refApprox(h, v, prec) {
-    if (isSure(h)) return null;
-    if (h.shownRound && h.input) return null; // ((2.1.0, B-10 R6-06) shown rounded, its value exact: 1648, not 1648 ± 0.5
-    let d = v ? wideDec(h) || approxDecimal(v, h.approx) : '';
-    if (!d) d = bigDecimal(h);
-    if (!d) return null;
+  function lineUsable(h) { return !!(h && (bigGet(h) || QalcCore.value.ofRow(h))); }
+  // #n of an approximate line: { text: "0.7834305107±5E-11", plain, label, p, low } or null (exact: as it is)
+  function refApprox(h, prec) {
+    const k = isSure(h) ? null : QalcCore.value.ofRow(h);
+    if (!k || k.exact) return null;
     if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
-    const p = Number(h.prec) || sigDigits(d), hp = hpGet(h, prec);
-    let use = hp || d, u = halfUlp(use);
-    if (sigDigits(use) > prec + 10) { const r = roundSig(use, prec + 10); use = r.text; u = r.ulp; }
-    return { text: QalcCore.width.bare(use) + '±' + u, label: '#' + h.n, p, low: !hp && p < prec };
+    return Object.assign({ label: '#' + h.n }, QalcCore.value.forEngine(k, prec, hpGet(h, prec) || ''));
   }
   // (what is never the same worked out again: random numbers, the time of now)
   const NO_AGAIN = { test: (e) => { const a = QalcCore.asks.asked(String(e || '')); return !!a && Array.from(a.names).concat(a.calls.map((c) => c.name)).some((n) => /^(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)$/i.test(n)); } };
@@ -716,8 +618,8 @@
       // line read from a history file (the expressions of a file are not worked out on their own: its digits shown with their ±, nothing
       // made up), nor one of before 2.0.0. Until then such a line was worked out again from its expression (an integral of the file, with
       // the variables of now), its digits taken as those shown. (A long line, h.big, is one of this phone: a file does not make one)
-      const d = wideDec(h) || approxDecimal(insertText(h), h.approx);
-      if (!d || !h.prec || hpGet(h, prec) || Number(h.prec) >= prec || NO_AGAIN.test(h.expr)) continue;
+      const k = QalcCore.value.ofRow(h), d = k && !k.exact && approxDecimal(k.text, true) ? QalcCore.value.decOf(k.near[0]) : ''; // (one approximate decimal)
+      if (!d || !h.prec || hpGet(h, prec) !== null || Number(h.prec) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
@@ -729,7 +631,12 @@
         const o = Object.assign(lineOpts(h), { precision: prec + 5 }), r = settleUnc(await lineAgain(ex, o, Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
         if (!came(r) || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : lastForm(String(r.result)), true);
-        if (got && decAgree(got, d)) hpCache.set(h, { p: prec + 5, v: await sureZeros(got, ex, o, Math.min(deadline - clock.now(), 8000)), src: h.result }); // await-ok: of the answer it was asked for (src)
+        if (!got || !decAgree(got, d)) continue;
+        // ((2.2.1, NG-602) kept only when it is right to more digits than the line's own: worked out from a line that was not worked out again in the time, it has no
+        // more, and until then it took the place of the line's own, with the note "#2 was worked out with 15 digits" gone. An answer the engine gives with no more
+        // digits than that is not asked for again at each =)
+        const v = await sureZeros(got, ex, o, Math.min(deadline - clock.now(), 8000)), more = sigDigits(v) > sigDigits(d);
+        if (more || !lineRefs(h.expr).length) hpCache.set(h, { p: prec + 5, v: more ? v : '', src: h.result }); // await-ok: of the answer it was asked for (src)
       } catch (e) { try { console.warn('history: #' + n + ' not worked out again', e && e.message); } catch (e2) { } }
     }
   }
@@ -767,8 +674,8 @@
     const d = QalcCore.width.bare(approxDecimal(insertText(h), true));
     // ((2.2.1, NG-97) shown whole: only its zeros may be missing (a line kept before 2.2.1, or edited), when it has fewer digits than it was worked out with;
     // not before the engine's event has given its value (no input yet)
-    const whole = String(h.base) === '10' && lastPlain(String(h.result)) === d;
-    if (!d || (whole && (widthKnown.has(h) || !wideDec(h) || sigDigits(wideDec(h)) >= ansPrecision(h))) || !QalcCore.engine.isAutoSafe(String(h.expr || '')) || NO_AGAIN.test(h.expr)) return;
+      const whole = String(h.base) === '10' && lastPlain(String(h.result)) === d;
+      if (!d || (whole && (widthKnown.has(h) || !h.input || !QalcCore.value.asksFar(h.input, h))) || !QalcCore.engine.isAutoSafe(String(h.expr || '')) || NO_AGAIN.test(h.expr)) return;
     const own = { src: h.result, sure: false, work: null };
     sureCache.set(h, own); // (asked once: who asks meanwhile waits for the same answer)
     return (own.work = (async () => {

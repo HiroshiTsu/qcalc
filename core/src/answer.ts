@@ -59,22 +59,6 @@ export function answerForm(t: string): string {
     .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu, '').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g, '');
 }
 
-const DEC = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
-const SHOWN = new RegExp('cos\\((' + DEC.replace('[\\d.]*', '*\\.\\d+') + ' ?(?:rad|gra|°))\\) \\+ i × sin\\(\\1\\)', 'u'), INTERVAL = new RegExp('interval\\((' + DEC + '), ' + DEC + '\\)', 'gu');
-// 5.000 → 5, 1.250 → 1.25
-const trimmed = (t: string): string => { let k = t.length; while (t[k - 1] === '0') k--; return t.slice(0, t[k - 1] === '.' ? k - 1 : k); };
-/**
- * What #n and "ans" are given of an answer. input: the engine's text of it, exact where it can be; value: its value with all the digits of the precision.
- * In polar form some of them were written with the digits shown only, "7.2900(cos(1.3636 rad) + i × sin(1.3636 rad))", and #n went on with 5 digits: these
- * are made of the value. Only a number in polar form whose angle is not exact: cos(1.7 rad) is an exact form (NG-95: it was made −0.1288… with 33 digits, and
- * the lines of RPN went on with ±5E−14), and so is cos(1.7 rad) + i × sin(1.7 rad), typed.
- */
-export function fullInput(input: string, value: string): string {
-  if (!SHOWN.test(input) || !value.includes('sin(interval(')) return input;
-  return value.replace(INTERVAL, '$1').replace(/(?<!\d)\d+\.\d+/g, trimmed).replace(/(?<![\d.])1\*(?=[ik]\*)/g, '')
-    .replace(/\bdeg\b/g, '°').replace(/i\*(sin\([^()]*\))\+(cos\([^()]*\))/g, '$2 + i*$1').replace(/\*(?=\(cos\()/g, '').replace(/\*/g, ' × ').replace(/(?<!E)-/g, '−');
-}
-
 /**
  * Whether "Always exact" kept the engine from the answer, so that the same is asked with decimals: an argument refused as no number of its range (π is none
  * then), or an ans that is a decimal left as its name.
