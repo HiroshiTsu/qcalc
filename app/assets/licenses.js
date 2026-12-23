@@ -367,7 +367,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "AndroidX libraries",
-   "version": "fragment 1.9.1, activity 1.13.0, core 1.19.1, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, annotation-experimental 1.6.0, arch core 2.2.0, tracing 2.0.5, profileinstaller 1.4.1, startup 1.2.0, concurrent-futures 1.3.0, core-viewtree 1.0.0, customview 1.2.0, interpolator 1.0.0, loader 1.2.0, viewpager 1.1.0, versionedparcelable 1.2.1, navigationevent 1.0.0, Compose runtime-annotation 1.9.0",
+   "version": "fragment 1.9.2, activity 1.13.1, core 1.20.0, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, annotation-experimental 1.6.0, arch core 2.2.0, tracing 2.0.5, profileinstaller 1.4.1, startup 1.2.0, concurrent-futures 1.3.0, core-viewtree 1.0.0, customview 1.2.0, interpolator 1.0.0, loader 1.2.0, viewpager 1.1.0, versionedparcelable 1.2.1, navigationevent 1.2.0, Compose runtime-annotation 1.13.1",
    "copyright": "Copyright The Android Open Source Project",
    "url": "https://developer.android.com/jetpack/androidx"
   },
@@ -378,7 +378,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "Kotlin standard library",
-   "version": "2.4.21",
+   "version": "2.5.0",
    "copyright": "Copyright JetBrains s.r.o. and Kotlin Programming Language contributors",
    "url": "https://kotlinlang.org/"
   },
@@ -455,7 +455,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "Google Android DataTransport and Firebase encoders",
-   "version": "transport-api 5.0.0, transport-runtime 5.0.0, transport-backend-cct 5.0.0, firebase-encoders 18.0.0, firebase-encoders-json 19.0.0, firebase-encoders-proto 17.0.0",
+   "version": "transport-api 5.0.0, transport-runtime 5.0.1, transport-backend-cct 5.0.1, firebase-encoders 18.0.0, firebase-encoders-json 19.0.0, firebase-encoders-proto 17.0.0",
    "copyright": "Copyright Google LLC",
    "url": "https://github.com/firebase/firebase-android-sdk"
   }

@@ -229,26 +229,26 @@ components = [
 ]
 # (1.18.2, the owner's request of 2026-12-01 10:55) the open source libraries of the version from Google Play (the build with
 # billing: QCalc Pro can be bought), all under the Apache License 2.0: the AndroidX libraries that the Google Play Billing
-# Library, Google Play services and androidx.fragment 1.9.1 (app/build.gradle) bring, the Kotlin standard library and the
+# Library, Google Play services and androidx.fragment 1.9.2 (app/build.gradle) bring, the Kotlin standard library and the
 # others they bring. They were in that version before 1.18.2 too (AndroidX 1.x, DataTransport, Firebase encoders, javax.inject)
 # and were not listed. The Google Play Billing Library, the Play In-App Review Library and Google Play services themselves are not
 # open source (Android Software Development Kit License, Play Core Software Development Kit Terms of Service) and are not listed.
 # The versions are those of the build with billing (gradle -Pqcalc.billing=true :app:dependencies, releaseRuntimeClasspath).
 # (1.18.3, the owner's requests of 2026-12-01 12:12 and 15:43) all raised to the newest stable versions (app/build.gradle,
-# constraints); activity 1.13.0 brings two more AndroidX parts, navigationevent 1.0.0 and the annotations of the Compose runtime
-# (runtime-annotation 1.9.0); play-services-location 21 no longer brings play-services-places-placereport (not open source either).
+# constraints); activity brings two more AndroidX parts, navigationevent and the annotations of the Compose runtime
+# (runtime-annotation); play-services-location 21 no longer brings play-services-places-placereport (not open source either).
 # (2.0.0, item 33) ARCore (com.google.ar:core 1.57.0, AR measuring: Gradle always, build-apk.sh and build-aab.sh with ARCORE_AAR) is not
 # open source either (ARCore Additional Terms of Service, https://developers.google.com/ar/develop/terms) and is not listed; what it
 # brings, androidx.annotation, is in the AndroidX libraries below. Google's notice about it is in the AR tool and in About this app.
 PLAY = {'license': 'Apache License 2.0 (only in the version from Google Play)', 'license_ja': 'Apache License 2.0（Google Play で配る版だけに含まれます）', 'texts': ['apache2']}
 components += [dict(PLAY, **c) for c in [
     {'name': 'AndroidX libraries',
-     'version': 'fragment 1.9.1, activity 1.13.0, core 1.19.1, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, '
+     'version': 'fragment 1.9.2, activity 1.13.1, core 1.20.0, lifecycle 2.11.1, savedstate 1.5.0, collection 1.7.0, annotation 1.11.0, '
                 'annotation-experimental 1.6.0, arch core 2.2.0, tracing 2.0.5, profileinstaller 1.4.1, startup 1.2.0, '
                 'concurrent-futures 1.3.0, core-viewtree 1.0.0, customview 1.2.0, interpolator 1.0.0, loader 1.2.0, viewpager 1.1.0, '
-                'versionedparcelable 1.2.1, navigationevent 1.0.0, Compose runtime-annotation 1.9.0',
+                'versionedparcelable 1.2.1, navigationevent 1.2.0, Compose runtime-annotation 1.13.1',
      'copyright': 'Copyright The Android Open Source Project', 'url': 'https://developer.android.com/jetpack/androidx'},
-    {'name': 'Kotlin standard library', 'version': '2.4.21',
+    {'name': 'Kotlin standard library', 'version': '2.5.0',
      'copyright': 'Copyright JetBrains s.r.o. and Kotlin Programming Language contributors', 'url': 'https://kotlinlang.org/'},
     {'name': 'kotlinx.coroutines', 'version': '1.11.0',
      'copyright': 'Copyright JetBrains s.r.o. and contributors', 'url': 'https://github.com/Kotlin/kotlinx.coroutines'},
@@ -263,7 +263,7 @@ components += [dict(PLAY, **c) for c in [
     {'name': 'javax.inject', 'version': '1',
      'copyright': 'Copyright The JSR-330 Expert Group', 'url': 'https://github.com/javax-inject/javax-inject'},
     {'name': 'Google Android DataTransport and Firebase encoders',
-     'version': 'transport-api 5.0.0, transport-runtime 5.0.0, transport-backend-cct 5.0.0, firebase-encoders 18.0.0, '
+     'version': 'transport-api 5.0.0, transport-runtime 5.0.1, transport-backend-cct 5.0.1, firebase-encoders 18.0.0, '
                 'firebase-encoders-json 19.0.0, firebase-encoders-proto 17.0.0',
      'copyright': 'Copyright Google LLC', 'url': 'https://github.com/firebase/firebase-android-sdk'},
 ]]
