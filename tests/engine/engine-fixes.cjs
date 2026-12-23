@@ -1,6 +1,8 @@
 // The patches of 2.2.1 to libqalculate (patches/, D-135, D-137): the engine alone, without the page or a server. The answers are from mpmath (60 digits)
 // or worked out by hand; every group fails without its patch (51 of 94 are right with none of them). Written for spike/engine-fixes-221.
 //   node tests/engine/engine-fixes.cjs [engine] [group …]     (no engine: the app's, app/jniLibs/arm64-v8a, under qemu where the computer is not arm64)
+// values.json: the patch "values" (NG-86 to NG-90, D-141, D-142), [group, expression, value]: distributions from scipy, money from the balance period by period, coupons and
+// months counted on a calendar, the rest by hand; a text is the answer as written (a refusal: the expression itself).
 // The exit code is 0 only when every one is right.
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path');
 const args = process.argv.slice(2), given = args.length && fs.existsSync(args[0]) ? path.resolve(args.shift()) : '', only = args;
@@ -53,6 +55,7 @@ const calc = [
   ['frac-sign', 'frac(interval(2.2, 3.1))', 'interval(0, 1)'],
   ['frac-sign', 'mod(interval(-7, -5), 3)', 'interval(0, 3)'], ['frac-sign', 'mod(interval(-7, -5), -3)', '−interval(0, 3)'],
 ];
+calc.push(...JSON.parse(fs.readFileSync(path.join(__dirname, 'values.json'), 'utf8')));
 // グラフ：g の値から、|g|・√(g²)・sgn(g)・g < 0 を確かめる（mod は、直す前から正しい）
 const trunc = Math.trunc, floor = Math.floor;
 const plots = [['rem(x, 1)', x => x - trunc(x)], ['rem(x, 3)', x => x % 3], ['rem(x, -2)', x => x % 2], ['frac(x)', x => x - trunc(x)],
@@ -65,7 +68,7 @@ if (!only.length || only.includes('frac-sign')) for (const [e, f] of plots)
     reqs.push({ g: 'frac-sign', name: 'plot ' + shape.replace('#', e), at: x => h(f(x)),
       req: { cmd: 'plot', exprs: [shape.replace('#', e)], min: '-3.37', max: '2.71', steps: 40, var: 'x', opts: { angle: 'rad', approx: 'approx', precision: 15 }, timeout: 20000 } });
 const number = s => { // 「式 ≈ 値」「分数 = 帯分数 = 小数」「√(…) × … ≈ 値」の、いちばん後ろの数
-  const m = /(−?\d+(?:\.\d+)?)(?:\s*×\s*10\^\(?(−?\d+)\)?)?$/.exec(String(s)); if (!m) return NaN;
+  const m = /(−?\d+(?:\.\d+)?)(?:(?:\s*×\s*10\^\(?|E)(−?\d+)\)?)?$/.exec(String(s)); if (!m) return NaN;
   const n = t => Number(String(t).replace('−', '-')); return n(m[1]) * (m[2] ? 10 ** n(m[2]) : 1); };
 const p = spawn(QEMU || EXE, QEMU ? [EXE] : [], { stdio: ['pipe', 'pipe', 'inherit'] }); let buf = '', got = {}, ended = false;
 p.stdout.setEncoding('utf8'); p.stdout.on('data', d => { buf += d; });
