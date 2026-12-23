@@ -4918,13 +4918,12 @@ var parse = core.tree.parse;
 var variables = core.write.variables, bare = core.write.bare, parts = core.write.parts;
 var CIRCULAR = core.functions.CIRCULAR;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
-let last = '', of = null, kept = null;
+let of = null, kept = null;
 function asked(t) {
  const tree = parse(t);
- if (tree === of && t === last)
+ if (tree === of)
   return kept;
  const calls = [], names = new Set();
- last = t;
  of = tree;
  kept = null;
  if (tree.k === 'other' || tree.k === 'refused')

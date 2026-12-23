@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice } from '../src/asks.ts';
+import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -69,4 +69,11 @@ test('the readings in the order they are said, and what has an uncertainty', () 
   assert.deepEqual(readings('αlb(¬(3))').map((r) => r.kind), ['greek', 'not-bits', 'lb-log']);
   for (const t of ['9 ± 1', 'uncertainty(9, 1)', 'interval(1, 2)']) assert.equal(unsure(t), true, t);
   for (const t of ['>', '9 + 1', 'max(1, 2)']) assert.equal(unsure(t), false, t);
+});
+
+test('converted: what is done to all of an expression apart from what it is done to, for M+ (NG-327)', () => {
+  assert.deepEqual(converted('3*km to m'), ['', '3*km', ' to m']);
+  assert.deepEqual(converted('3*km to m to cm'), ['', '3*km', ' to m to cm']);
+  assert.deepEqual(converted('expand (x+1)^2'), ['expand ', '(x+1)^2', '']);
+  assert.deepEqual(converted('2+3'), ['', '2+3', '']);
 });
