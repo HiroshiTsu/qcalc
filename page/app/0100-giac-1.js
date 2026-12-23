@@ -134,7 +134,7 @@
   // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
   //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
   //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
-  //   dsolve(eq[, y0])          the solution, its constants given values, put into the equation at 3 points; y(0) = y0
+  //   dsolve(eq[, y0[, x0]])    the solution, its constants given values, put into the equation at 3 points; y(x0) = y0 (x0: 0)
   //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
   //   partfrac(f[, v])          the same values as f at 5 points
   //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
@@ -201,12 +201,12 @@
       return all ? 'verified' : 'unknown';
     }
     if (f === 'dsolve') {
-      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null;
+      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null, x0 = a.length > 2 ? '(' + a[2].trim() + ')' : '0';
       const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
       if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
       let S = ans;
       ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
-      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = 0', opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
+      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = ' + x0, opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
       return atPoints(CK_PTS.slice(0, 3), async (p) => {
         const Y = await casNum('(' + S + ') where x = ' + p, opts);
         if (Y === null) return null;

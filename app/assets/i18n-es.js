@@ -167,6 +167,7 @@
     "t.row.f3d69d": "fila {0}: {1}",
     "t.the-solution-of-the.4ef068": "solución de la ecuación diferencial {0}",
     "t.the-solution-of-the.98c96d": "solución de la ecuación diferencial {0} con y de 0 igual a {1}",
+    "t.the-solution-of-the.a59959": "solución de la ecuación diferencial {0} con y de {2} igual a {1}",
     "t.of.7388d6": "{0} de {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "t.press-to-calculate-it-with.3bac77": "Pulsa = para calcularlo con Giac (cálculo simbólico)",
