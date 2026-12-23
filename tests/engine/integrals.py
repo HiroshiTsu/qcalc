@@ -119,7 +119,8 @@ KINDS = {'table': [table], 'power': [power], 'trig': [trig, power], 'root': [roo
 # always asked: what was wrong before the patch integrals (NG-115 and what was found with it)
 FIXED = ['(2*x)^x', '2^x*x^x', '(0.6*x)^x', '(x/3)^x', 'x^(1/x)*3^x', '7*x^x*e^x',  # (NG-115: the formula of x^n*a^x with x in n)
          'erf(x^2)', 'x^(-2)*e^(-x^2)', 'x^2*e^(-x^4)', 'x^3*erf(1/x)', 'x^(-2)*Ei(-x^2)', 'sin(x^2)', 'x^3*erf(3*x-2)', 'x*e^(-x^2)',  # (NG-400: the sign below 0, y = x^2)
-         '1/(x*sqrt(x^2+x+1))', '1/(x*sqrt(2*x-x^2))', '1/(x*sqrt(3*x^2+5*x))', 'asinh(1-x)/x^2', 'acos(1-x)/x^2']  # (NG-401: the formula of 1/(x*sqrt(ax+bx^2+c)) with b = 1, c = 0)
+         '1/(x*sqrt(x^2+x+1))', '1/(x*sqrt(2*x-x^2))', '1/(x*sqrt(3*x^2+5*x))', 'asinh(1-x)/x^2', 'acos(1-x)/x^2',  # (NG-401: the formula of 1/(x*sqrt(ax+bx^2+c)) with b = 1, c = 0)
+         'ln(root(x,4))', 'ln(root(3*x,5))', 'ln(root(x,3))', 'log10(root(x,2))', 'ln(root(2*x+1,4))']  # (NG-504: the formula of ln(root(ax, n)) with n not 3)
 
 
 def made():
