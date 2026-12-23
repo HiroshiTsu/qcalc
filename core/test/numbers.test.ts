@@ -421,9 +421,9 @@ test('sliderText, sliderShort: typed as typed, by the finger with the places of 
 import { readField, withoutGroups, sigText } from '../src/numbers.ts';
 const got = (t: unknown, nf = DOT, rule = {}): string => { const r = readField(t, nf, rule); return r.kind === 'num' ? r.dec : r.kind === 'empty' ? '' : '!' + r.why; };
 test('readField: as it was read before (the decimal point; a space between groups of three; + _ and powers of ten)', () => {
-  for (const [t, want] of [['12 000', '12000'], ['1 234 567.25', '1234567.25'], ['0.333 333 3', '0.3333333'], ['- 5', '-5'], ['1_000', '1000'], [' 7 ', '7'], ['+3', '3'], ['5.', '5'], ['.5', '0.5'],
+  for (const [t, want] of [['12 000', '12000'], ['1 234 567.25', '1234567.25'], ['0.333 333 3', '0.3333333'], ['.333 333 3', '0.3333333'], ['- 5', '-5'], ['1_000', '1000'], [' 7 ', '7'], ['+3', '3'], ['5.', '5'], ['.5', '0.5'],
     ['1.50', '1.50'], ['1e3', '1e3'], ['1.5E-3', '1.5e-3'], ['−2.5', '-2.5'], ['007', '007'], ['', ''], [null, ''], ['  ', '']] as [unknown, string][]) assert.equal(got(t), want, String(t));
-  for (const t of ['1 2', '1 2.5', '12 34 567', '1 0000', '3 .5', 'abc', '1.2.3', '--5', '1e', 'e5', '.', '-', '1,5', '1,50', '5 %', '100円', '1万', '0x10', 'Infinity', 'NaN']) assert.equal(got(t), '!chars', t);
+  for (const t of ['1 2', '1 2.5', '12 34 567', '1 0000', '3 .5', 'abc', '1.2.3', '--5', '1e', 'e5', '.', '-', '1,5', '1,50', '5 %', '100円', '1万', '100株', '100 shares', '0x10', 'Infinity', 'NaN']) assert.equal(got(t), '!chars', t);
 });
 test('readField: the separators of the groups in both formats (NG-700), never a decimal cut to a thousandth', () => {
   for (const [t, want] of [['1,000', '1000'], ['1,234,567.5', '1234567.5'], ['１２', '12']]) assert.equal(got(t), want, t);
