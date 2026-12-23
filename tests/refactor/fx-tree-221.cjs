@@ -26,12 +26,12 @@ test('FT02 the functions', () => {
   assert.ok(Number.isNaN(at('root(x, 2)', -1)));
 });
 test('FT03 what is drawn is the text the engine is given', () => {
-  for (const t of ['x^2(x+1)/2x', '-x^2 + 2e3π', 'sin²x cos x', '2log(x)', '5% x', 'x!', '2k x']) near(at(engFx(t), 3), at(t, 3), t);
+  for (const t of ['x^2(x+1)/2x', '-x^2 + 2e3π', 'sin²x cos x', '2log(x)', '5% x', 'x!', '2k x', '0.005k! x']) near(at(engFx(t), 3), at(t, 3), t);
   assert.match(engFx('2log(x)'), /log10\(/);
 });
-test('FT04 what has no value here is said; nothing typed is null', () => {
+test('FT04 what has no value here is said; nothing typed is null', () => { // (2k! was in this list until NG-91: it is (2k)! now, as = reads it, D-140)
   assert.equal(fxParse(' '), null); assert.equal(engFx(''), '');
-  for (const t of ['y', 'zeta(x)', '2 km', 'x+', 'x = 2', '2 3x', '[x, 2]', '2k!', 'x'.repeat(201)]) assert.throws(() => fxParse(t), undefined, t);
+  for (const t of ['y', 'zeta(x)', '2 km', 'x+', 'x = 2', '2 3x', '[x, 2]', 'x'.repeat(201)]) assert.throws(() => fxParse(t), undefined, t);
 });
 test('FT05 the errors of floating point', () => {
   const { exRead, exFloat, exDec, dText, exShow } = W.QIT._.num, v = (t) => exFloat(exRead(t).t, (x) => x, []);
