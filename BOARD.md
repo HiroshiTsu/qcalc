@@ -671,6 +671,12 @@
   - 2.2.0 との比べ（against-old.cjs）：試験・説明書などの式 32,394 → 同じ 26,375。違い 6,019 は全部理由が付いた（理由は against-why.cjs）。種で作った 119,842 式を今流している。
   - CI の手順（この PC）：99 合格。不合格は、ratchet と一覧の作り直し（直した）、変異（GitHub の変数が要り、ここでは流せない）、**ratchet-guard --ids：束 tt で RG121 が 2 つある（後の方の番号を変えてください）**。画面の試験は memkeys221 だけ流した。ほかはまだ。
   - QCalc実装5 へ：NG-212 は keptValue の所。kept-values-221 の形なら起きない見込みなので、ぶつかったらそちらを残し、memkeys221 の MK05 で確かめてください。
+- **（12-23 17:3x、QCalc実装）fix/worse-than-220-221 の新しい先頭は b1e1b9e2。前の先頭でなく、こちらを使ってください。** 前の先頭は、NG-204 の直しで Giac に round(−2.5) を −2 と読ませていた（エンジンは −3）。CI の invariants で見つけて直した（cas-text/engines、giac-own-221 合格）。
+  - **against-220-221 が終わった**：決まった式 32,394（違い 6,019）、種 31 の 119,842（違い 17,720）。違いには全部理由が付いた。新しい後退は、もう見つからない。前の書き込みの「全部」は、その時は 1 つ（Gcd(12, 8)、新しい方が正しい）残っていた。理由は式の形で付けたので、値の正しさは木の試験（mpmath、約 14 万式）の方で見ている。理由ごとの数は fix-worse-than-220-221.md。
+  - 「3 つの形」のうち、integrate(e/x_1, x_1) と max(u, 9) の積分は後退ではない（前は答えが正しいのに試験が読めなかった。後は 2.2.0 が u を単位と読んでいた）。残りの Giac の戸が NG-204。
+  - 画面の試験 18 本合格（memkeys221、varorder210、ansinput201、answerforms221、convertanswer221、nextvalue221、unread221、roundedrefs221、rpn200、variableexact210、ansafter210、histcsvrefs210、unithist210、anstool210、degree221、intervalanswer210、entry200、sweep2-221）。sweep2-221 は CI の手順の中（負荷が高い時）で 3 つ不合格、続けて流すと 19/19。全体試験・実機・invariants の残りの手順はまだ。
+  - まだ比べていない物：履歴の行の編集（recalcLine）。
+  - 残り：2.2.1 の私の担当は終わり。指示があれば試験の不合格の理由調べをします。なければ 2.2.2 の R19 の残りと R18 に進みます（基点 束 tt）。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
