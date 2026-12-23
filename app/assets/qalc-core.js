@@ -5748,8 +5748,9 @@ function some(of) { let r = false; for (const f of of) {
 const alike = (a, b) => (isNone(a) || isNone(b) ? NONE : a === b);
 const noValue = (at) => Object.assign(new Error('no value'), { noValue: true, at });
 const isNoValue = (e) => e instanceof Error && e.noValue === true;
-function need(v, at) { if (isNone(v) || !Number.isFinite(v))
- throw noValue(at); return v; }
+function need(v, at) { if (isNone(v) || Number.isNaN(v))
+ throw noValue(at); if (!Number.isFinite(v))
+ throw noValue(); return v; }
 const ratio = (a, b) => div(a, b);
 const shown = (v, write) => (isNone(v) || !Number.isFinite(v) ? '—' : write(v));
 function bisect(f, a, b, tol) {

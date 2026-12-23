@@ -31,7 +31,7 @@ test('RL04 a comparison with no value is neither true nor false, and so is what 
   eq(alike(true, true), true); eq(alike(false, true), false); eq(alike(false, false), true); eq(alike(NONE, true), NONE); eq(alike(true, NONE), NONE);
 });
 test('RL05 a number is needed, or a share shown', () => {
-  eq(need(3), 3); for (const v of [NONE, Infinity, -Infinity, NaN]) assert.throws(() => need(v, 2), (e: unknown) => isNoValue(e) && (e as { at: number }).at === 2);
+  eq(need(3), 3); for (const [v, at] of [[NONE, 2], [NaN, 2], [Infinity, undefined], [-Infinity, undefined]] as const) assert.throws(() => need(v, 2), (e: unknown) => isNoValue(e) && (e as { at?: number }).at === at);
   eq(ratio(1, 4), 0.25); eq(ratio(0, 0), NONE); eq(shown(0.25, String), '0.25'); eq(shown(NONE, String), '—'); eq(shown(Infinity, String), '—'); eq(shown(0, String), '0');
 });
 const near = (a: number, b: number, d: number): void => assert.ok(Math.abs(a - b) <= d, a + ' for ' + b);

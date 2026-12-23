@@ -41,3 +41,8 @@ test('FT05 the errors of floating point', () => {
   assert.equal(exRead(' '), null);
   for (const t of ['x', 'sin(1)', '1+', '5!', '0x1F']) assert.throws(() => exRead(t), undefined, t);
 });
+test('FT06 no number is refused in words: where f is not defined, and what is too large (D-146)', () => {
+  const { need, NONE } = W.QalcCore.real, api = { tr: (id, en) => en, trf: (id, en) => en };
+  const words = (v, at) => { try { need(v, at); } catch (e) { return W.QIT.errText(e, api); } return ''; };
+  assert.match(words(NONE, 0), /^f is not defined at a point/); for (const [v, at] of [[NONE], [Infinity], [Infinity, 1]]) assert.match(words(v, at), /^These values give no number/);
+});

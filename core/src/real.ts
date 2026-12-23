@@ -46,8 +46,8 @@ export const alike = (a: Truth, b: Truth): Truth => (isNone(a) || isNone(b) ? NO
 /** What need throws, and the writer of numbers of the tools: there is no number. at: the x where f has none. */
 export const noValue = (at?: number): Error & { noValue: true; at: number | undefined } => Object.assign(new Error('no value'), { noValue: true as const, at });
 export const isNoValue = (e: unknown): boolean => e instanceof Error && (e as { noValue?: boolean }).noValue === true;
-/** v as a finite number, or noValue is thrown (also for what is too large). */
-export function need(v: Real, at?: number): number { if (isNone(v) || !Number.isFinite(v)) throw noValue(at); return v; }
+/** v as a finite number, or noValue is thrown: with the x where f has none, and without it for what is too large (f is defined there, its number is not one here). */
+export function need(v: Real, at?: number): number { if (isNone(v) || Number.isNaN(v)) throw noValue(at); if (!Number.isFinite(v)) throw noValue(); return v; }
 /** a / b, or NONE when b is 0: a share, a mean. */
 export const ratio = (a: number, b: number): Real => div(a, b);
 /** What write says of v, or the sign of no value. */

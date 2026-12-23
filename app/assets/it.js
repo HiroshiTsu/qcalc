@@ -143,7 +143,7 @@
   const SetErr = (id, en, ja, ...p) => { const e = new Error(en); e.id = id; e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
   // the one form of "no value" of the tools (core/src/real.ts, D-146): f(x), the conditions of sets and of ∀ and ∃, and what they show. Never NaN, 0 or false
   const REAL = window.QalcCore.real;
-  const noNumber = () => noNumber();
+  const noNumber = () => T('t.these-values-give-no-number.92bc43', 'These values give no number as the answer (it would be infinite, or not a number: a division by 0, or too large on the way). Check the values.', 'この値では答えが数になりません（無限大か、数でない値になります。0 で割る、途中で大きくなりすぎる など）。値を確かめてください。');
   const errText = (e) => (REAL.isNoValue(e) ? (e.at === undefined ? noNumber() : T('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません')) : e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
   // ((2.2.0, QRF-37 of ChatGPT's review) a number is the same element as another only when it is the same number: its key and its text
   // are its exact decimal (the sign, the digits without leading zeros, the fraction without trailing zeros: 1.0 = 1, −0 = 0, 1.50 = 1.5).
@@ -5778,7 +5778,7 @@
       if (!r) return;
       // ((2.0.0, the review of 12-07 14:38, 5) a result with an infinite value or a value that is not a number (1 ÷ 0, an overflow, 0 ÷ 0) is
       // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
-      if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = T('t.these-values-give-no-number.92bc43', 'These values give no number as the answer (it would be infinite, or not a number: a division by 0, or too large on the way). Check the values.', 'この値では答えが数になりません（無限大か、数でない値になります。0 で割る、途中で大きくなりすぎる など）。値を確かめてください。'); return; }
+      if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = noNumber(); return; }
       const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
       out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => tidyEq(r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim()),
