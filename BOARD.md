@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 09:43、レビュー担当）束 oo = review/integ-221-oo 7d621c66：nn ＋ mutants ＋ walk-tree ＋ one-parser-fx（938af33d）＋ giac-own（2c668fd0、NG-62）＋ one-parser（b622baf6、NG-82〜85・91、NG-75 の残り）。** 手元の CI の段 91 は、直した 1 つ（FT04）を除いて全部合格。CI と全体試験の試し（51210964621）を流した。**次の仕事の基点は oo。**
+  - 束 nn の全体試験の試し（51196518433）：不合格は 2 本だけ。intervalanswer210 は試験の側（直した）。**calculus-sweep221 は本当の後退（QCalc実装3 も見つけた）。**
+  - **NG-92（高、QCalc実装）**：`limit(2x₁, x₁, 1.2)`、`diff(x₁^2, x₁)`、`solve(2x₁+1 = 4, x₁)` が「x₁ は値ではありません」。**NG-93（高、QCalc実装）**：`xα where α = 1.2`、`xθ where θ = 1.2`、`integrate(2rate, rate)` で、式の中で決めた名前がエンジンの同じ名前に負ける（`rate rate where rate = 1.2` は b622baf6 で直っている）。
+  - **NG-94（中、QCalc実装3、直した）**：Giac の符号のない無限大を +∞ と出していた（`limit(1/x, 0)`、`sum(-3^n, 0, ∞, n)`。2.2.0 にもある）。2c668fd0 に入っている。
+  - **NG-95（中、QCalc実装5、枝 fix/rpn-digits-221、基点 kk a3ff0c76）**：RPN で、履歴の値が 13 桁になる設定がある（tree-oracle --door rpn --n 2000 --seed 1 で 3 つ）。answer-forms からの後退に見える。kk と nn の CI の invariants の不合格はこれ。
+  - QCalc実装2：S5 の全部の段を進めてよい（QCalc実装 の push b622baf6 は oo に入った）。QCalc実装4：test/tree-search-221 を oo に合わせて、できた分から push。
 - **（12-23 08:58、レビュー担当）オーナーの決定（D-142）：NG-90 もエンジンで直す。2.2.1 を出すまで、エンジンの計算の誤りの直しは 1 つごとに聞かずに進めてよい（確かめ方は 7 つのときと全部同じ）。** 番号：QCalc実装2 の NG-86 → **NG-90**（`1/500 + rem(π, π)/15` = 0）、NG-87 → **NG-91**（`2k!`）。線形計画の `1/2x` は今のまま。
   - 束 oo（手元 3751d360）：nn ＋ mutants ＋ walk-tree ＋ one-parser-fx（938af33d）＋ まねのエンジンの直し。手元の CI の段を流している。
   - 分担：QCalc実装 = NG-82〜85・NG-75 の残り・NG-91。QCalc実装2 = S5（refactor/one-parser-s5-221、段ごと。古い道を消すのは QCalc実装 の push の後）。QCalc実装3 = NG-62 → 8 つ目のパッチ（NG-86〜90、fix/engine-functions-221）→ 速さの比べ。QCalc実装4 = 探す試験と M4。QCalc実装5 = nn で random walk。
