@@ -1,6 +1,6 @@
   // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
   // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
-  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as resolveRefs() reads it: the text
   // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
   // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
   // ((2.2.1, R2 of the review of 12-22) ans … ans9 as the engine reads them (QalcCore.lex: also ans², outside texts in quotes)
