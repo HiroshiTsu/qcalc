@@ -5,7 +5,7 @@
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
 // --report: what has no reason is listed and is no failure (corpus and made, which grow with every branch: the full test; the table is what must hold at every push)
-// --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
+// --texts: table (those of against-right.json, people.txt and people-doors.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
@@ -163,6 +163,7 @@ function differ(o, n) {
   if (which.includes('corpus')) L.push(...corpus());
   if (which.includes('table')) {
     for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });
+    for (const l of fs.readFileSync(path.join(__dirname, 'people-doors.txt'), 'utf8').split('\n')) if (l.trim() && !l.startsWith('# ')) L.push({ t: l.replace(/^,\t/, '').trim(), comma: l.startsWith(',\t'), from: 'doors' });
     for (const t of fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n')) if (t.trim() && !/^#/.test(t)) L.push({ t: t.trim(), from: 'people' });
   }
   if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : { t: a, from: 'also' }); }

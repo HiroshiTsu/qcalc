@@ -89,7 +89,7 @@ class Side {
       await this.rest(p);
     } catch (e) { return { hist: ['HARNESS ' + String(e.message).split('\n')[0]], expr: [], field: '', msg: '' }; }
     const h = (await this.hist(p)).filter((x) => x.n > first), rel = (t) => String(t).replace(/#(\d+)/g, (m, n) => (n > first ? '#' + (n - first) : m));
-    const end = await p.evaluate(() => ({ field: document.getElementById('expr').value, msg: ((document.getElementById('msg') || {}).textContent || '').trim(), sheet: document.querySelector('#sheet.open') ? document.querySelector('#sheet.open').textContent.trim().slice(0, 60) : '' }));
+    const end = await p.evaluate(() => ({ field: document.getElementById('expr').value, msg: ((document.getElementById('msg') || {}).textContent || (document.getElementById('toast') || {}).textContent || '').trim(), sheet: document.querySelector('#sheet.open') ? document.querySelector('#sheet.open').textContent.trim().slice(0, 60) : '' }));
     if (end.sheet) await p.keyboard.press('Escape');
     if (await p.evaluate(() => !document.getElementById('hist-edit').hidden)) { await p.keyboard.press('Escape'); await sleep(150); }
     return { hist: h.map((x) => (x.approx ? '≈ ' : '= ') + x.result), expr: h.map((x) => rel(x.expr)), notes: h.map((x) => x.msgs.join(' / ')), field: rel(end.field), msg: end.msg, sheet: end.sheet };

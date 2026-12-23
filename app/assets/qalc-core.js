@@ -2298,6 +2298,7 @@ function meant(t) {
  }
  return out;
 }
+const COMING = '.&*+-−/^|~\\?∈∉∌∖∠∩⊆⊇⊋⊖□([{,;:=<>¬±·×÷•‹›⁄⁽⁾→∕∙∧∨∪≠≤≥≦≧⊕⊻⊼⊽⋅➕➖➗⨯…√∛∜∫∬∮∑∏∞\'"`_';
 function opened(t, s) {
  let n = t.length;
  if (t.some((x) => x.k === 'name' && x.v === 'where'))
@@ -2305,6 +2306,8 @@ function opened(t, s) {
  const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
  while (n > 0) {
   const x = t[n - 1];
+  if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v))
+   break;
   if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
    n--;
   else
@@ -2599,8 +2602,14 @@ class Reader {
     x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n.v, a: n.a, b: n.b }, a: n.a, b: s.b } });
    }
   }
-  if (v === '′' && x.length === 1 && this.peek() && this.peek().k === 'num')
-   this.wrong('feet');
+  const i = v === '′' && x.length === 1 ? this.peek() : undefined;
+  if (i && i.k === 'num') {
+   const z = this.peek(1);
+   if (l.k !== 'post' || l.x.k !== 'num' || /^\d{3}/.test(i.v) || (z && !(z.k === 'op' && '+-−×*·)]},;=<>≤≥≠'.includes(z.v)) && z.v !== 'to' && z.v !== 'where'))
+    this.wrong('feet');
+   this.p++;
+   x.push({ sign: '+', v: { k: 'post', op: '″', x: { k: 'num', text: i.v, a: i.a, b: i.b }, a: i.a, b: i.b } });
+  }
   return x.length === 1 ? l : this.put({ k: 'group', x: this.put({ k: 'sum', x }, from) }, from);
  }
  row(l, op, r, from) {
@@ -5024,12 +5033,27 @@ const infinite = (n) => !!n && within(n, (x) => x.k === 'name' && INFINITE.has(x
 const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinity|π|pi|e)$/.test(x.name)) || x.k === 'call');
 const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 const unsure = (t) => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
+const PARTS = Object.freeze({ percent: '(1/100)', permille: '(1/1000)', permyriad: '(1/10000)' });
 function converted(t) {
- const n = parse(t), number = (e) => e.replace(/(?<![\p{L}\p{N}_"'\\])(percent|permille|permyriad)(?![\p{L}\p{N}_"'])/gu, (w) => (w === 'percent' ? '(1/100)' : w === 'permille' ? '(1/1000)' : '(1/10000)'));
+ const n = parse(t), at = [];
+ const look = (x, after) => {
+  if (x.k === 'name' && Object.prototype.hasOwnProperty.call(PARTS, x.name)) {
+   if (!after)
+    at.push([x.a, x.b]);
+  }
+  else if (x.k === 'sum')
+   x.x.forEach((q, i) => look(q.v, i > 0));
+  else
+   for (const p of parts(x))
+    look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
+ };
+ if (n.k !== 'other' && n.k !== 'refused')
+  look(n, false);
+ const number = (e, from = 0) => at.filter(([a, b]) => a >= from && b <= from + e.length).sort((p, q) => q[0] - p[0]).reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
  if (n.k !== 'to')
   return ['', number(t), ''];
  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
- return k > 0 ? [first, number(s.slice(0, k)), s.slice(k)] : ['', t, ''];
+ return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));

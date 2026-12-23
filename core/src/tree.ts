@@ -502,12 +502,15 @@ function meant(t: Tok[]): Tok[] {
 }
 // 1.5 + 2.25 /, max(5, , 2 × ( : the signs at the end that something is still to come after are taken away (D-144), as is typed: what is worked out is what
 // is before them, and the page says which were left out (cut). '' when there are none, or nothing but them
+// (a sign that is none of the calculation, sin 30˚ with a ring for a degree, 5©: 2.2.0 said so and gave no answer; left out, the sine was that of 30 radians, NG-340)
+const COMING = '.&*+-−/^|~\\?∈∉∌∖∠∩⊆⊇⊋⊖□([{,;:=<>¬±·×÷•‹›⁄⁽⁾→∕∙∧∨∪≠≤≥≦≧⊕⊻⊼⊽⋅➕➖➗⨯…√∛∜∫∬∮∑∏∞\'"`_';
 function opened(t: Tok[], s: string): string {
   let n = t.length;
   if (t.some((x) => x.k === 'name' && x.v === 'where')) return '';
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
   while (n > 0) {
     const x = t[n - 1];
+    if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v)) break;
     if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
@@ -722,7 +725,13 @@ class Reader {
       const n = this.peek(), s = this.peek(1);
       if (n && n.k === 'num' && s && s.k === 'op' && s.v === m) { this.p += 2; x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n.v, a: n.a, b: n.b }, a: n.a, b: s.b } }); }
     }
-    if (v === '′' && x.length === 1 && this.peek() && this.peek()!.k === 'num') this.wrong('feet');
+    // (5'2, 5'11 to cm: the inches without their sign, as a height is written and as 2.2.0 read it, NG-339. 5'6', 5' 1/2, 5'2 m and 1'234 are not one height: said)
+    const i = v === '′' && x.length === 1 ? this.peek() : undefined;
+    if (i && i.k === 'num') {
+      const z = this.peek(1);
+      if (l.k !== 'post' || l.x.k !== 'num' || /^\d{3}/.test(i.v) || (z && !(z.k === 'op' && '+-−×*·)]},;=<>≤≥≠'.includes(z.v)) && z.v !== 'to' && z.v !== 'where')) this.wrong('feet');
+      this.p++; x.push({ sign: '+', v: { k: 'post', op: '″', x: { k: 'num', text: i.v, a: i.a, b: i.b }, a: i.a, b: i.b } });
+    }
     return x.length === 1 ? l : this.put({ k: 'group' as const, x: this.put({ k: 'sum' as const, x }, from) }, from);
   }
   // l op r, in the row of values with the same sign that l is

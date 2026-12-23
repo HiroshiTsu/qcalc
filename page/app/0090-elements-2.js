@@ -1,7 +1,9 @@
   // Japanese keyboards produce full-width characters (１＋２, ｘ, （）), 円 or ￥ for yen, and
-  // "ー" for minus. Each replacement is one character for one, so the caret position stays valid.
+  // "ー" for minus. Each replacement is one character for one, but for the letters of the notation (𝑥).
   // "ー" is only replaced next to numbers, so names such as コーヒー stay as they are.
   function normalizeJa(s) {
+    // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
+    if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
     return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
@@ -39,7 +41,7 @@
     if (n === v) return;
     const a = exprEl.selectionStart, b = exprEl.selectionEnd;
     exprEl.value = n;
-    exprEl.setSelectionRange(a, b);
+    exprEl.setSelectionRange(normalizeJa(v.slice(0, a)).length, normalizeJa(v.slice(0, b)).length); // (𝑥 is two characters, x one)
   }
   exprEl.addEventListener('compositionend', () => { normalizeField(); exprChanged(true); });
 

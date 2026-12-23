@@ -82,4 +82,7 @@ test('converted: what is done to all of an expression apart from what it is done
   assert.deepEqual(converted('3 percent'), ['', '3 (1/100)', '']);
   assert.deepEqual(converted('3 permille'), ['', '3 (1/1000)', '']);
   assert.deepEqual(converted('3 permyriad'), ['', '3 (1/10000)', '']);
+  // (after a + or a − it is a part of what is before it: 100 − 20 percent is 80, NG-341)
+  for (const t of ['100-(20*percent)', '100 - 20 percent', '2*(100-(20*percent))', '100+(5+3)*percent']) assert.deepEqual(converted(t), ['', t, '']);
+  assert.deepEqual(converted('(3*percent)+5'), ['', '(3*(1/100))+5', '']); assert.deepEqual(converted('((3-1)*percent) to hex'), ['', '((3-1)*(1/100))', ' to hex']); assert.deepEqual(converted('5+sqrt(4*percent)'), ['', '5+sqrt(4*(1/100))', '']);
 });
