@@ -3954,6 +3954,7 @@ function factorial(op, x, w) {
   w.said.large = true;
  return tight(x, w) + op;
 }
+const spreads = (n) => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
 const single = (n) => !(n.k === 'matrix' || n.k === 'list' || n.k === 'ref' || (n.k === 'name' && (n.as === 'own' || n.as === 'ans')) || (n.k === 'call' && !isBare(n.name))) && parts(n).every(single);
 const perSecond = (s, one = false) => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
@@ -4004,7 +4005,7 @@ function write1(n, w) {
     other('no value');
    return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
   case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : (n.l.k === 'range' && n.l.op === '±' ? write1(n.l, w) : as(n.l, w)) + '±' + as(n.r, w);
+  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r));
   case 'not':
    if (n.x.k === 'hole')
     other('no value');
