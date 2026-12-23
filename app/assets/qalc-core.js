@@ -1096,10 +1096,12 @@ function givenNames() {
   return [];
  }
 }
-function useDefined(f, funcs, whole, body) { namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
+function useDefined(f, funcs, whole, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
 let bodyOf = null;
 const ownBody = (n) => (bodyOf === null ? null : bodyOf(n));
 let functionOf = null, wholeOf = null;
+let valueOf = null;
+const ownValue = (n) => (valueOf === null ? null : valueOf(n));
 const ownFunction = (n) => functionOf !== null && functionOf(n);
 const ownWhole = (n) => wholeOf !== null && wholeOf(n);
 function toEngine(expr) { return readSymbols(String(expr)); }
@@ -1506,7 +1508,7 @@ function pinDropped(list, id) {
 function candidates(typed, lang, max) {
  return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, powersEnd, BARE, POWER, ownWord, barsOf, partPowers, readSymbols, givenNames, useDefined, ownBody, ownFunction, ownWhole, toEngine, ENGINE_GREEK, GREEK_FN, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, powersEnd, BARE, POWER, ownWord, barsOf, partPowers, readSymbols, givenNames, useDefined, ownBody, ownValue, ownFunction, ownWhole, toEngine, ENGINE_GREEK, GREEK_FN, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 // ---- core/src/answer.ts
 core.answer = (function () {
@@ -4273,8 +4275,8 @@ return Object.freeze({ other, unread, angles, mapped, parse, nameAs });
 core.write = (function () {
 var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped;
-var isWhole = core.functions.isWhole;
-var ownBody = core.symbols.ownBody, ownWhole = core.symbols.ownWhole;
+var CIRCULAR = core.functions.CIRCULAR, isWhole = core.functions.isWhole;
+var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue, ownWhole = core.symbols.ownWhole;
 var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
 const NONE = Object.freeze({});
 const GAMMA_IN = new Set(['diff', 'extremum', 'elasticity']);
@@ -4540,6 +4542,46 @@ const binds = (n, deep = 0) => {
  return (t !== null && t.k !== 'other' && t.k !== 'refused' && binds(t, deep + 1)) || parts(n).some((x) => binds(x, deep));
 };
 const WRITTEN_MAX = 20000;
+const namesIn = (n) => (n.k === 'name' ? [n] : parts(n).flatMap(namesIn));
+const radians = (n, inside) => (n.k === 'name' && n.name === 'rad' && n.as === 'word' && inside ? { k: 'num', text: '1', a: n.a, b: n.b } : mapped(n, (x) => radians(x, inside || (n.k === 'call' && CIRCULAR.includes(n.name)))));
+function opened(n) {
+ const f = n.k === 'call' && ownFunction(n.name) ? n : null;
+ if (!f && !(n.k === 'name' && (n.as === 'own' || (n.as === 'word' && ownFunction(n.name)))))
+  return undefined;
+ const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
+ if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length)))
+  return null;
+ const read = parse(text);
+ if (read.k === 'other' || read.k === 'refused')
+  return null;
+ const t = radians(read, false);
+ const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
+ if (names.some((x) => (x.as === 'word' && !/^[xyz]$/.test(x.name)) || x.as === 'ans' || (x.as === 'own' && /^[xyz]$/.test(x.name))))
+  return null;
+ if (f && binds(t) && f.args.some((x) => namesIn(x).some((y) => y.as !== 'const')))
+  return null;
+ const tree = f ? putIn(params.reduce(free, t), params, f.args, []) : t;
+ return { tree, letters: names.filter((x) => x.as === 'unknown' || x.as === 'word').map((x) => x.name) };
+}
+function withOwn(typed) {
+ const seen = new Set();
+ let out = typed;
+ (function add(s) {
+  for (const [w] of s.matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu))
+   for (let i = 0; i < w.length; i++)
+    for (const n of i ? [w.slice(i)] : [w].concat(Array.from(w))) {
+     if (seen.has(n))
+      continue;
+     seen.add(n);
+     const b = bodyOf(n), t = b ? b.expr : ownValue(n);
+     if (t) {
+      out += ' ' + t;
+      add(t);
+     }
+    }
+ })(typed);
+ return out;
+}
 function written(n, w) {
  if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX)
   return null;
@@ -4753,7 +4795,7 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ ordered, variables, namesTyped, forEngine, letters });
+return Object.freeze({ free, ordered, variables, opened, withOwn, namesTyped, forEngine, letters });
 })();
 // ---- core/src/fx.ts
 core.fx = (function () {
