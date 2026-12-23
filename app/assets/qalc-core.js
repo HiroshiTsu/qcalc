@@ -4226,8 +4226,13 @@ const roundTo = (v, p, x) => {
  const q = 10n ** BigInt(k), h = q / 2n;
  return v >= 0n ? (v + h) / q : -((-v + h) / q);
 };
+const PM_BASED = /(0x[\dA-F]+(?:\.[\dA-F]+)?|(?<![\d.])(?:[01]{4} )*[01]{4}(?:\.[01]+)?(?=±0)|(?<![\d.])0[0-7]+(?:\.[0-7]+)?(?=±0\d))±(0x[\dA-F]+(?:\.[\dA-F]+)?|0\d+(?:\.\d+)?)(?![\dE])/g;
+const settleBased = (text) => text.replace(PM_BASED, (all, a, b) => {
+ const m = /^(?:0x)?0+(?:\.(0*))?/.exec(b), [w, f] = a.split('.');
+ return /^(?:0x)?0+(?:\.|$)/.test(b) ? (f && m[1] ? w + '.' + f.slice(0, m[1].length) : w) : all.replace('±', '\u0001');
+});
 function settlePM(text) {
- return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+ return (/±0[x\d]/.test(text) ? settleBased(String(text)) : String(text)).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
   try {
    const A = parts(am, ae), B = parts(bm, be);
    if (B.d === 0n || Math.abs(A.x - B.x) > 4000)
@@ -4262,7 +4267,7 @@ function settlePM(text) {
   catch (e) {
    return all;
   }
- });
+ }).replace(/\u0001/g, '±');
 }
 function pmRight(text) {
  let least = Infinity;
