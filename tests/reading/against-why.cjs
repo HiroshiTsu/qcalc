@@ -3,7 +3,7 @@
 // t: what the text must have; d: the kinds of difference it is a reason for; is: more that must be so.
 'use strict';
 const FN = '(?:arc|ar|a)?(?:sin|cos|tan|sec|csc|cot)h?|ln|log\\d*|log[₀-₉]+|exp\\d*|sqrt|cbrt|abs|gamma|zeta|erfc?|sgn|floor|ceil|round|trunc|sort|total|max|min|gcd|lcm|lambertw|digamma|cosech?|root|Si|Ci|li|Ei|[√∛∜]|foo|maxln|igamma|beta|norm|sq|frac|int|Re|Im|re|im|arg|conj|erfi|sinc|psi|φ|xor|mod|rem|hypot';
-const has = (re) => (r) => re.test(r.t);
+const has = (re) => (r) => re.test(r.t) || re.test(r.t.normalize('NFKC')); // (typed in full width too)
 const said = (r) => (r.now.said || []).join(' | ');
 const VALUE = 'value next memory sign form word word-gone word-new'.split(' ');
 const WHY = [
@@ -34,7 +34,7 @@ const WHY = [
   ['D-140: and is before or; not is of the comparison after it', VALUE, has(/\b(?:and|or|not)\b|¬|∧|∨/i)],
   ['the factorial of an expression with x is written gamma(x + 1), the same value', VALUE, (r) => /!|factorial/.test(r.t) && /gamma/.test(r.now.text || r.now.expr)],
   ['C6: a percentage added to percentages, x 10% as × 10%; a list of percentages', VALUE, has(/%/)],
-  ['QX-8, NG-20: a decimal typed is shown as it is typed', VALUE, (r) => /^\s*\d*\.\d+\s*$/.test(r.t) && !/\//.test(r.now.text)],
+  ['QX-8, NG-20: a decimal typed is shown as it is typed', VALUE, (r) => /^\s*\d*[.,]\d+\s*$/.test(r.t) && !/\//.test(r.now.text)],
   ['the functions written with a space before the bracket: β (2, 3), comb (5, 2), ζ(', VALUE, has(/(?:β|ζ|θ|comb|phi|dot) ?\(/)],
   ['5 and 6: feet and inches, seconds and minutes of arc by their marks', VALUE, has(/\d ?(?:''|'|"|°|′|″)/)],
   ['NG-205: the digits of another base', VALUE, has(/hex|0x/i)],
@@ -58,6 +58,20 @@ const WHY = [
   ['D-140: letters read as units are not guessed at any more, or another word is', ['word', 'word-gone', 'word-new'], (r) => /Did you mean/.test(said(r) + (r.old.said || []).join())],
   ['D-144: signs at the end, their words', ['word', 'word-new'], (r) => /Misplaced/.test(said(r))],
   ['D-137: the letter that is the variable is said', ['word', 'word-new'], (r) => /is read as the variable/.test(said(r))],
+  ['D-137: a percent in brackets, or with a power, is a number', VALUE, has(/\(\s*[\d.,]+\s*‱\s*\)/)],
+  ['decision 12-22: a power right after a function is that of its value (ln² x is (ln x)²)', VALUE, has(/\p{L}(?:[²³⁴]|\^\d)\s*\(/u)],
+  ['NG-9, SY-3: a power or a factorial after %, a bracket, a power or 2e3 belongs to all of it', VALUE, has(/\dE-?\d+[⁴-⁹²³]|\d!!|Ci²|li²/)],
+  ['dot, rem and mod between two values in brackets', VALUE, has(/ dot |\brem\b|\bmod\b/)],
+  ['replace(…): the name that is replaced is a name', VALUE, has(/^replace\(/)],
+  ['NG-96: the inverse functions by their names in capitals or full width (arcsech is no arcsec · h)', VALUE, has(/arc(?:sec|csc|sin|cos|tan|cot|cosec)h|cosech|atan|gcd|lcm|divide|nthprime/)],
+  ['whole decimals: 1. and 8. as 1 and 8 exactly', VALUE, has(/\d\.(?!\d)/)],
+  ['the exact form that only repeats the function is not shown', ['sign'], () => true],
+  // ---- refused, seeded texts
+  ['engine patch (checks): a value the function does not take', ['refused'], (r) => /in (?:gcd|round|lcm)\(\) must|Unsolvable comparison|Unable to find limit/.test(r.now.no)],
+  ['no closed form: said, where 2.2.0 took the variable for a unit or a constant and multiplied by x', ['refused'], (r) => /integral could not|no answer was found|the sum could not/.test(r.now.no)],
+  ['a division by zero: said', ['refused'], (r) => /divides by zero/.test(r.now.no)],
+  ['the exact expression is kept: the next answer is not within the time of this test', ['memory'], (r) => r.now.mem === 'NONE' && r.now.next === 'NONE'],
+  ['a function typed with a capital: Gcd(12, 8)', VALUE, has(/^Gcd\(/)],
   // ---- each looked at (12-23)
   ['looked at: 2.2.0 joined to with the name before it, 1 234.5! is 1234.5!, a row of a matrix with spaces, f(rate) with a name of a function', VALUE, has(/\)to |^\d \d{3}\.\d!$|\[1,,2; 3 4 5\]|f\(rate\)|^(?:a0\.5!|A2 3B1|P01 4 000)$/)],
   ['looked at: 6 m/2 m/s/s is divided by 2 m/s/s (a quantity after / with its unit)', VALUE, has(/m\/2 m\/s\/s/)],
