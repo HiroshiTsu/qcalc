@@ -18,8 +18,8 @@
 //   RV06 a solid of "Solids" (the cone, ⟳3D): the row is there; its GLB well formed, POSITION min/max = the box sent = the box of the
 //        positions in it
 //   RV07 Settings › More settings: "Realistic view: draw with Vulkan" (on) and "Realistic view: show the frames per second" (off);
-//        "Technologies in use": the row "Realistic 3D view": Filament 1.81.2 · gltfio · Vulkan (a phone with Vulkan 1.3), available, used
-//        after a look ("The last realistic view was drawn with Filament 1.81.2 · Vulkan"); Vulkan off: OpenGL ES and why; a phone with
+//        "Technologies in use": the row "Realistic 3D view": Filament 1.82.0 · gltfio · Vulkan (a phone with Vulkan 1.3), available, used
+//        after a look ("The last realistic view was drawn with Filament 1.82.0 · Vulkan"); Vulkan off: OpenGL ES and why; a phone with
 //        Vulkan 1.0: OpenGL ES and why; Vulkan that could not start: said; a build without the viewer: not available
 //   RV08 the 10 languages: the button, the two settings and the row in the language (none left in English)
 // Usage: node test-realview210.js <url>
@@ -245,12 +245,12 @@ function readGlb(b64parts) {
   await P7.ctx.close();
   check('RV07', 'settings: Vulkan ' + sv.on + ', fps ' + sf.on + '; the row: "' + (t1 && t1.ver) + '" ' + (t1 && t1.state) + ' (' + (t1 && t1.why) + '); after a look ' + (t2 && t2.state) + ' (' + (t2 && t2.why) + '); Vulkan 1.0 "' + (t3 && t3.ver) + '" (' + (t3 && t3.why) + '); failed (' + (t4 && t4.why) + '); no viewer ' + (t5 && t5.state) + '; Vulkan off "' + (t6 && t6.ver) + '" (' + (t6 && t6.why) + ')',
     sv.on === true && /^Off: drawn with OpenGL ES/.test(sv.sub) && sf.on === false && /time it took to open/.test(sf.sub) &&
-    t1 && t1.name === 'Realistic 3D view' && t1.ver === 'Filament 1.81.2 · gltfio · Vulkan' && t1.state === 'ok' && /^Used when "Realistic view" is tapped/.test(t1.why) &&
-    t2 && t2.state === 'use' && t2.why === 'The last realistic view was drawn with Filament 1.81.2 · Vulkan' &&
-    t3 && t3.ver === 'Filament 1.81.2 · gltfio · OpenGL ES' && /This phone has no Vulkan 1\.1 or later: drawn with OpenGL ES/.test(t3.why) &&
+    t1 && t1.name === 'Realistic 3D view' && t1.ver === 'Filament 1.82.0 · gltfio · Vulkan' && t1.state === 'ok' && /^Used when "Realistic view" is tapped/.test(t1.why) &&
+    t2 && t2.state === 'use' && t2.why === 'The last realistic view was drawn with Filament 1.82.0 · Vulkan' &&
+    t3 && t3.ver === 'Filament 1.82.0 · gltfio · OpenGL ES' && /This phone has no Vulkan 1\.1 or later: drawn with OpenGL ES/.test(t3.why) &&
     t4 && /The last realistic view was drawn with Filament 1\.81\.2 · OpenGL ES\. Vulkan could not be started, so it was drawn with OpenGL ES$/.test(t4.why) &&
     t5 && t5.state === 'no' && /Not in this version of the app/.test(t5.why) &&
-    t6 && t6.ver === 'Filament 1.81.2 · gltfio · OpenGL ES' && /Vulkan turned off in Settings \("Realistic view: draw with Vulkan"\)/.test(t6.why), { sv, sf, t1, t2, t3, t4, t5, t6 });
+    t6 && t6.ver === 'Filament 1.82.0 · gltfio · OpenGL ES' && /Vulkan turned off in Settings \("Realistic view: draw with Vulkan"\)/.test(t6.why), { sv, sf, t1, t2, t3, t4, t5, t6 });
 
   // RV08 the 10 languages
   const EN8 = ['Realistic view', 'Realistic view: draw with Vulkan', 'Realistic view: show the frames per second', 'Realistic 3D view'];

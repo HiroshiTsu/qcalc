@@ -42,7 +42,7 @@ import java.nio.FloatBuffer;
 import java.nio.ShortBuffer;
 
 /**
- * (2.1.0, feature/ar-filament, D-026, PoC-5) The camera's picture behind the AR screen, drawn by Filament 1.81.2 (OpenGL ES 3 backend)
+ * (2.1.0, feature/ar-filament, D-026, PoC-5) The camera's picture behind the AR screen, drawn by Filament 1.82.0 (OpenGL ES 3 backend)
  * instead of GLSurfaceView with OpenGL ES 2.0 (D-027: OpenGL ES for AR, ARCore gives its pictures as an OpenGL ES texture). As Sceneform did: an EGL context of this app made current on the main thread holds ARCore's
  * external texture (Session.setCameraTextureName, filled by Session.update on this thread); Filament's own context shares it
  * (Engine.Builder.sharedContext) and draws it with the material app/filament/camera.mat (assets/filament/camera.filamat) over
@@ -305,6 +305,6 @@ final class FilamentBackdrop implements Backdrop, UiHelper.RendererCallback, Cho
 
     @Override
     public String label() {
-        return "Filament 1.81.2 · OpenGL ES";
+        return "Filament 1.82.0 · OpenGL ES";
     }
 }
