@@ -975,7 +975,7 @@
     if (!commaMode || !t) return t;
     t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || QalcCore.lex.hexPoint(t, i) ? '.' : ',';
+      if (c === ',') return QalcCore.lex.commaPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
       return c;
@@ -987,7 +987,8 @@
   function toDisplay(t) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
-      if (c === '.') return isDigit(t[i + 1] || '') || basedPoint(t, i) ? ',' : '.';
+      // ((2.2.1, NG-614) π.8, typed before the format was changed, was shown "π,8", which is [π 8] when it is worked out again: π0,8, with no space (1 / π 0,5 is another value)
+      if (c === '.') return basedPoint(t, i) ? ',' : isDigit(t[i + 1] || '') ? QalcCore.lex.pointShown(t, i) : '.';
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });
@@ -35168,11 +35169,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return { tool: t ? t[0] : 'unknown', icon, tin: e.slice(sp + 1) };
   }
   // (the expression of a line as the lines of a file and of the history are matched: a line of a tool by its tool and input)
-  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : String(h.expr));
+  // ((2.2.1, NG-614) .8 and 0.8 are one: with the decimal comma π.8 is written π0,8)
+  const withZeros = (e) => QalcCore.lex.withZeros(String(e));
+  const histKeyExpr = (h) => (h.tool !== undefined ? '\u0001' + h.tool + '\u0001' + (h.tin || '') : withZeros(h.expr));
   // a text written with the decimal comma (";" between arguments) → the engine's form ("." and ",")
   function histFromComma(x) {
     return mapSeps(x, (c, i, inB) => {
-      if (c === ',') return (isDigit(x[i + 1] || '') && (isDigit(x[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(x[i - 1] || ''))) ? '.' : ',';
+      if (c === ',') return QalcCore.lex.commaPoint(x, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       return c;
     });
@@ -35216,7 +35219,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const present = new Map(hist.map((x) => [x.n, x.n]));
     for (const h of lines) {
       let ok = true;
-      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
+      const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(withZeros(h.expr), (all, k) => {
         const to = k === '?' || !numbered ? undefined : nos.get(Number(k)); // num-ok: index
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
@@ -35380,7 +35383,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // cannot keep (QalcCore.history.lossOf). A column of the key without its cell here stops the page (KEY_CELL[c] is not a function)
   const KEY_CELL = Object.freeze({
     tool: (h) => !!h.tool,
-    expr: (h) => (h.tool ? h.tool + '\u0001' + h.tin : h.expr),
+    expr: (h) => (h.tool ? h.tool + '\u0001' + h.tin : withZeros(h.expr)),
     result: (h) => ungroupText(displayResult(h)).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'),
     star: (h) => !!h.star,
     note: (h) => String(h.note || '').trim(),

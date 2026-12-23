@@ -3,7 +3,9 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, fromAnswer } from '../src/lex.ts';
+import { scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, fromAnswer, commaPoint, pointShown, withZeros } from '../src/lex.ts';
+import { parse, type Tree } from '../src/tree.ts';
+import { forEngine } from '../src/write.ts';
 
 const kinds = (s: string): string => scan(s).filter((k) => k.k !== 'space').map((k) => k.k + ':' + s.slice(k.a, k.b)).join(' ');
 
@@ -181,4 +183,11 @@ test('the point of a number of base 16, 8 or 2: with a digit after it', () => {
   assert.equal(kinds('0x7B.C'), 'num:0x7B.C'); assert.equal(kinds('0x7B.CAFE+1'), 'num:0x7B.CAFE op:+ num:1'); assert.equal(kinds('0b1.01'), 'num:0b1.01'); assert.equal(kinds('0x7B+C'), 'num:0x7B op:+ name:C');
   for (const [t, first] of [['0x7B.', 'num:0x7B'], ['0x7B.g', 'num:0x7B'], ['0b1.2', 'num:0b1']]) assert.ok(kinds(t).startsWith(first + ' '), t + ': ' + kinds(t));
   assert.equal(kinds('0x.5'), 'num:0x.5'); assert.ok(!kinds('0x.g').startsWith('num:0x.')); // (0x.8 is 0.5, NG-209)
+});
+test('the point with the decimal comma: read, shown, and read again as the same (NG-614)', () => {
+  const read = (t: string): string => Array.from(t, (c, i) => (c === ',' && commaPoint(t, i) ? '.' : c)).join(''), shown = (t: string): string => Array.from(t, (c, i) => (c === '.' ? pointShown(t, i) : c)).join('');
+  for (const [a, b] of [['π.8', 'π0,8'], ['1/π.5', '1/π0,5'], ['(2).5^2', '(2)0,5^2'], ['[1 2].5', '[1 2]0,5'], ['2*.8', '2*,8'], ['.8+1', ',8+1'], ['1.5', '1,5'], ['5!.5', '5!,5'], ['x_1.5', 'x_1,5'], ['50%.5', '50%,5'], ['0x7B.C', '0x7B,C'], ['0xB.5', '0xB,5']] as const) { assert.equal(shown(a), b); assert.equal(withZeros(read(b)), withZeros(a)); }
+  assert.equal(read('π,8'), 'π,8'); assert.equal(read('),8'), '),8'); assert.equal(withZeros('.8 + 1.5 − x.25'), '0.8 + 1.5 − x0.25');
+  // (the same value: with the space 1 / π 0.5 is (1 / π) × 0.5)
+  for (const t of ['π.8', '1/π.5', 'ln.5^2', '(2).5^2', '1/(2).5', 'x.5!', '2^π.5', '1/2π.5', 'ans.5', '5 km.5', 'π.5e3']) assert.equal(withZeros(String(forEngine(parse(t) as Tree))), withZeros(String(forEngine(parse(withZeros(t)) as Tree))), t);
 });

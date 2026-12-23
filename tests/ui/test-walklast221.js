@@ -4,6 +4,7 @@
 //   WL03 (NG-609) graphs: "," alone is not understood (two vertices named undefined)
 //   WL04 (NG-613, fix/walk-b2-221) the natural display: after = the expression and its #n stand over the answer (x + 1: the answer stood alone)
 //   WL05 (NG-612) an answer of two lines with room for one (320 × 640): the "…" does not stand over its end (= Si(1) …)
+//   WL06 (NG-614) π.8, 1/π.5 and 0x7B.C typed, then the decimal comma: the lines typed again as they are shown are the same, and the file of the history keeps them
 //   WL-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-walklast221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -38,6 +39,11 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('WL');
     H = await open(browser, BASE, C, { w: 320, h: 640, store: { settings: BASIC } }); await H.calc('integrate(sin(x)/x,0,1)'); await sleep(1500);
     const e = await H.page.evaluate(() => { const v = document.getElementById('preview'), l = v.querySelector('.r-line'), g = document.createRange(); g.selectNodeContents(l); const end = Math.max(...Array.from(g.getClientRects(), (r) => r.right)), dots = parseFloat(getComputedStyle(v, '::after').width) || 0; return { cls: v.className, text: l.textContent, room: Math.round(v.getBoundingClientRect().right - end), dots: Math.round(dots + parseFloat(getComputedStyle(v, '::after').paddingLeft || 0)) }; }); await H.ctx.close();
     C.check('WL05', 'the end of the line and the "…"', !/kept-more/.test(e.cls) || e.room >= e.dots - 9, e);
+    H = await open(browser, BASE, C, { store: { settings: BASIC } }); p = H.page; const L = ['3π.8', '1/π.5', '(2).5^2', '0x7B.C'], one = [], again = []; for (const x of L) one.push((await H.calc(x)).result); await H.numfmt('comma'); await sleep(800);
+    await p.evaluate(() => { const x = document.getElementById('expr'); x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(500);
+    const lines = await p.evaluate(() => Array.from(document.querySelectorAll('#history > .h-item .h-expr'), (x) => x.textContent)); for (const x of lines) again.push((await H.calc(x)).result);
+    const csv = await H.exportCsv().catch((x) => String(x.message).slice(0, 80)); await H.ctx.close();
+    C.check('WL06', 'the decimal comma', one.join('|') === again.join('|') && one.length === 4 && /π0,8/.test(csv), { lines, one, again, csv: csv.slice(0, 80) });
   } catch (e) { C.check('WL..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('WL--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
