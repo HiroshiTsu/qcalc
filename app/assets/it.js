@@ -5675,6 +5675,51 @@
   // and shows at most 15 digits of its answer; countIn: a whole number, a count or a key
   const realIn = (t, what, o) => Number(numIn(t, what, o));
   const countIn = (t, what, o) => realIn(t, what, Object.assign({}, o, { int: true }));
+  // ------------------------------------------------------------ exact fractions { n, d } of BigInts, for money, probabilities, sizes and steps ((2.2.1, R20) one for
+  // all the tools: it-mgmt.js and it-sys.js had each its own)
+  const FR = (() => {
+    const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+    const R = (n, d) => { d = d === undefined ? 1n : d; if (d === 0n) throw SetErr('t.division-by-0.bd3624', 'Division by 0', '0 で割っています'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
+    const ONE = R(1n), ZERO = R(0n);
+    const add = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d), sub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
+    const mul = (a, b) => R(a.n * b.n, a.d * b.d), div = (a, b) => R(a.n * b.d, a.d * b.n), neg = (a) => R(-a.n, a.d);
+    const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x < 0n ? -1 : 0; };
+    const isZ = (a) => a.n === 0n;
+    const toNum = (r) => { const s = Number(r.n) / Number(r.d); if (Number.isFinite(s)) return s; const k = r.n.toString().length - r.d.toString().length; return Number(r.n / 10n ** BigInt(Math.max(0, k - 15))) / Number(r.d) * 10 ** Math.max(0, k - 15); };
+    function rDec(s) {
+      const m = /^(-?)(\d*)(?:\.(\d*))?(?:e([-+]?\d+))?$/i.exec(String(s).trim());
+      if (!m || !(m[2] + (m[3] || ''))) throw SetErr('t.not-a-number.505a7b', 'Not a number: {0}', '数として読めません：{0}', s);
+      let n = BigInt((m[2] || '0') + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
+      const e = Number(m[4] || 0);
+      if (Math.abs(e) > 400) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', s);
+      if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
+      return R(m[1] ? -n : n, d);
+    }
+    function rDecStr(r) {
+      let d = r.d, a = 0, b = 0;
+      while (d % 2n === 0n) { d /= 2n; a++; }
+      while (d % 5n === 0n) { d /= 5n; b++; }
+      if (d !== 1n || Math.max(a, b) > 60) return null;
+      const k = Math.max(a, b), q = (r.n < 0n ? -r.n : r.n) * 10n ** BigInt(k) / r.d;
+      let s = q.toString();
+      if (k) { s = s.padStart(k + 1, '0'); s = s.slice(0, s.length - k) + '.' + s.slice(s.length - k); s = s.replace(/\.?0+$/, ''); }
+      return (r.n < 0n ? '-' : '') + s;
+    }
+    // a number typed as a fraction: 0.95, 3/4, 5 % (divided by 100)
+    function rIn(t, what, o) {
+      o = o || {};
+      const s = String(t == null ? '' : t).trim();
+      if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
+      const fr = /^(-?\d+)\s*\/\s*(\d+)$/.exec(s);
+      let r = fr ? R(BigInt(fr[1]), BigInt(fr[2])) : rDec(numIn(s.replace(/\s*%$/, ''), what));
+      if (/%$/.test(s)) r = div(r, R(100n));
+      if (o.min !== undefined && toNum(r) < o.min) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
+      if (o.max !== undefined && toNum(r) > o.max) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
+      if (o.pos && !(r.n > 0n)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
+      return r;
+    }
+    return { gcd, R, ONE, ZERO, add, sub, mul, div, neg, cmp, isZ, num: toNum, rDec, rDecStr, rIn };
+  })();
   // whole numbers written in groups of digits, as copied from a book (1 000 007, 12345 67890: groups as long as each other, of 3 or more, the first
   // no longer) → without the spaces; 1 2 is two numbers, and said ((2.2.1, NT-1): it was 12 without a word)
   function joinDigits(t, what) {
@@ -5934,7 +5979,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, numParts, joinDigits, numList, exampleOf,
+    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, FR, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {

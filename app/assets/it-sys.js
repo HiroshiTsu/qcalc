@@ -11,49 +11,10 @@
   const S = (x, d) => showN(x, d || 6);
 
   // ------------------------------------------------------------ exact fractions (BigInt) for decimals typed
-  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
-  const R = (n, d) => { d = d === undefined ? 1n : d; if (d === 0n) throw SetErr('t.division-by-0.bd3624', 'Division by 0', '0 で割っています'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
-  const ONE = R(1n), ZERO = R(0n);
-  const add = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d), sub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
-  const mul = (a, b) => R(a.n * b.n, a.d * b.d), div = (a, b) => R(a.n * b.d, a.d * b.n);
+  const { R, ONE, ZERO, add, sub, mul, div, num, rDec, rDecStr, rIn } = H.FR;
   const pw = (a, k) => { let r = ONE; for (let i = 0; i < k; i++) r = mul(r, a); return r; };
-  const num = (r) => { const s = Number(r.n) / Number(r.d); if (Number.isFinite(s)) return s; const k = r.n.toString().length - r.d.toString().length; return Number(r.n / 10n ** BigInt(Math.max(0, k - 15))) / Number(r.d) * 10 ** Math.max(0, k - 15); };
-  // an internal decimal text ("0.95", "1e-3") as a fraction
-  function rDec(s) {
-    const m = /^(-?)(\d*)(?:\.(\d*))?(?:e([-+]?\d+))?$/i.exec(String(s).trim());
-    if (!m || !(m[2] + (m[3] || ''))) throw SetErr('t.not-a-number.505a7b', 'Not a number: {0}', '数として読めません：{0}', s);
-    let n = BigInt((m[2] || '0') + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
-    const e = Number(m[4] || 0);
-    if (Math.abs(e) > 400) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', s);
-    if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
-    return R(m[1] ? -n : n, d);
-  }
-  // the decimal of a fraction when it ends (the denominator only 2s and 5s), else null
-  function rDecStr(r) {
-    let d = r.d, a = 0, b = 0;
-    while (d % 2n === 0n) { d /= 2n; a++; }
-    while (d % 5n === 0n) { d /= 5n; b++; }
-    if (d !== 1n || Math.max(a, b) > 60) return null;
-    const k = Math.max(a, b), q = (r.n < 0n ? -r.n : r.n) * 10n ** BigInt(k) / r.d;
-    let s = q.toString();
-    if (k) { s = s.padStart(k + 1, '0'); s = s.slice(0, s.length - k) + '.' + s.slice(s.length - k); s = s.replace(/\.?0+$/, ''); }
-    return (r.n < 0n ? '-' : '') + s;
-  }
   // a fraction shown: exact when it ends in up to 10 decimals (=), else ≈ with 10 digits
   const rs = (r, d) => { const s = rDecStr(r); return s !== null ? show(s, false) : showN(num(r), d || 10); };
-  // a number typed (in the language of the page) as a fraction; % divides by 100; "9/10" as a fraction
-  function rIn(t, what, o) {
-    o = o || {};
-    const s = String(t == null ? '' : t).trim();
-    if (!s && o.empty !== undefined) return o.empty;
-    const fr = /^(\d+)\s*\/\s*(\d+)$/.exec(s);
-    let r = fr ? R(BigInt(fr[1]), BigInt(fr[2])) : rDec(numIn(s.replace(/\s*%$/, ''), what));
-    if (/%$/.test(s)) r = div(r, R(100n));
-    if (o.min !== undefined && num(r) < o.min) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, S(o.min));
-    if (o.max !== undefined && num(r) > o.max) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, S(o.max));
-    if (o.pos && !(r.n > 0n)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
-    return r;
-  }
   const prIn = (t, what) => { const r = rIn(t, what); if (r.n < 0n || r.n > r.d) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', what); return r; };
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
