@@ -5475,6 +5475,8 @@
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
     kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
+    // ((2.2.1, NG-613) nothing is typed in the notation now: with it the field was out of sight (nat-same, x + 1), and after = the answer stood alone, with no expression and no #n)
+    entryEl.classList.remove('natural', 'nat-same');
     entryEl.classList.add('kept');
     keptNoEl.textContent = '#' + h.n;
     keptNoEl.hidden = false;
@@ -5620,6 +5622,9 @@
       }
     }
     if (over()) previewEl.classList.add('kept-more');
+    // ((2.2.1, NG-612) the "…" stands over the end of the last line in sight: a line that is whole gets out of its way ("= Si(1)" was "= Si(…" with ≈ 0.946… under it)
+    const shown = previewEl.classList.contains('kept-more') && Array.from(previewEl.querySelectorAll(':scope > .r-line'))[n - 1];
+    if (shown && shown.scrollWidth <= shown.clientWidth + 2) { shown.style.paddingRight = '1.35em'; if (shown.scrollWidth > shown.clientWidth + 2) shown.style.paddingRight = ''; }
   }
   // (from saveHistory) a line kept that is no longer the newest one (another line came by other means) or that is gone
   function keptStillNewest() {
