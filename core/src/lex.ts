@@ -72,6 +72,8 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
 // aC is read as abcoulomb. One place for them (NG-113, NG-117): what the engine writes is not what is typed. A letter that is an unknown is in quotes there ('γ').
 const ANSWER_FN: Readonly<Record<string, string>> = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
 const ANSWER_NAME: Readonly<Record<string, string>> = { 'γ': 'euler', 'α': 'fine_structure', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
+// (since the engine writes the text that is read again with their own names, answer-text in bridge/qalc-engine.cc, this is for the lines kept by 2.2.0 and before, and
+// changes nothing in the others: tests/reading/answer-text.cjs)
 /** An answer of the engine (the exact form of a line, or its text) as an expression that is typed: the names of ANSWER_FN and ANSWER_NAME by those that are read as they are meant. */
 export function fromAnswer(s: string): string {
   if (!/[ℑℜθδφαγ☉°\u0304]|aC|cis/.test(s)) return s;
