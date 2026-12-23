@@ -277,3 +277,7 @@ test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
 test('TR44 a unit of two letters with a power: kWh² is (kWh)² (NG-139)', () => {
   all({ '5 kWh²': '5*((kWh)^2)', '30 kWh^-1': '30*((kWh)^(-1))', '3 mAh^2': '3*((mAh)^2)', '5 kWh^√4': '5*((kWh)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(Nm^2)' });
 });
+test('TR45 a tree as deep as that of brackets nested too deeply is refused too, however it grew (NG-140)', () => {
+  for (const u of ['"', "'", '1±', '(1+']) assert.deepEqual(parse(u.repeat(6000)), { k: 'other', why: 'too deep' }, u);
+  for (const u of ['1+', '2×', '5 ']) assert.notEqual(parse(u.repeat(6000) + '1').k, 'other', u); // (long, not deep)
+});

@@ -537,6 +537,16 @@ const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 // (nested too deeply: the engine takes fewer levels than are read here)
 const DEEPER = 'too deep';
+// (nor a tree that grew deep without brackets, 5″″″… and 1±1±1…: what walks through it afterwards has a stack too, NG-140. 2 levels for each one read: sin²sin²x)
+const shallow = (n: Tree): Tree => {
+  const rest: [object, number][] = [[n, 0]];
+  for (let at = rest.pop(); at; at = rest.pop()) {
+    const d = at[1] + ('k' in at[0] ? 1 : 0);
+    if (d > 2 * DEEP + 100) return other(DEEPER);
+    for (const x of Object.values(at[0])) if (x && typeof x === 'object') rest.push([x as object, d]);
+  }
+  return n;
+};
 const RELATIONS = '=≠<>≤≥∈∉', LOGIC: Readonly<Record<string, string>> = { and: 'and', or: 'or', xor: 'xor', '⊻': 'xor', '⊕': 'xor', nand: 'nand', nor: 'nor' };
 const TIMES: ReadonlySet<string> = new Set(['mod', 'rem', 'div', 'cross', 'dot', 'hadamard', 'xor', 'nand', 'nor']);
 
@@ -1160,7 +1170,7 @@ function parseIn(typed: string, holes: boolean): Tree {
   // (a letter with a number below it that nobody gave a value, and that is no variable, H₃, m₁: the engine leaves the number out, NG-71)
   if (!holes) for (const x of t) if (!x.mine && x.k === 'name' && !x.unk && /[₀-₉]$/.test(x.v) && !own(x.v)) refuse('value', x.v);
   if (!holes) seconds(t, s);
-  const cut = holes ? '' : opened(t, s), r = new Reader(t, s, holes).read(), n = /[′″'"]/.test(s) ? angles(r) : r;
+  const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;
   return cut ? { ...n, cut } : n;
 }
 /** What a name is (\\t, an unknown, is told by its sign). */

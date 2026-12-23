@@ -2211,6 +2211,18 @@ const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 const DEEPER = 'too deep';
+const shallow = (n) => {
+ const rest = [[n, 0]];
+ for (let at = rest.pop(); at; at = rest.pop()) {
+  const d = at[1] + ('k' in at[0] ? 1 : 0);
+  if (d > 2 * DEEP + 100)
+   return other(DEEPER);
+  for (const x of Object.values(at[0]))
+   if (x && typeof x === 'object')
+    rest.push([x, d]);
+ }
+ return n;
+};
 const RELATIONS = '=≠<>≤≥∈∉', LOGIC = { and: 'and', or: 'or', xor: 'xor', '⊻': 'xor', '⊕': 'xor', nand: 'nand', nor: 'nor' };
 const TIMES = new Set(['mod', 'rem', 'div', 'cross', 'dot', 'hadamard', 'xor', 'nand', 'nor']);
 class Reader {
@@ -3177,7 +3189,7 @@ function parseIn(typed, holes) {
     refuse('value', x.v);
  if (!holes)
   seconds(t, s);
- const cut = holes ? '' : opened(t, s), r = new Reader(t, s, holes).read(), n = /[′″'"]/.test(s) ? angles(r) : r;
+ const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;
  return cut ? { ...n, cut } : n;
 }
 const nameAs = (n) => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
@@ -4079,7 +4091,7 @@ var givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
 let last = '', kept = null;
 function asked(t) {
- const key = [t, ...givenNames(), ...Array.from(t.matchAll(/[\p{L}_][\p{L}\p{N}_]*(?=\s*\()/gu), (m) => String(ownFunction(m[0])))].join('\n');
+ const key = [t, ...givenNames(), ...Array.from(t.matchAll(/([\p{L}_][\p{L}\p{N}_]*)(\s*\()?/gu), (m) => (m[2] ? String(ownFunction(m[1])) : ''))].join('\n');
  if (key === last)
   return kept;
  const tree = parse(t), calls = [], names = new Set();
