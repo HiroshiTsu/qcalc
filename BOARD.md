@@ -677,6 +677,8 @@
   - 画面の試験 18 本合格（memkeys221、varorder210、ansinput201、answerforms221、convertanswer221、nextvalue221、unread221、roundedrefs221、rpn200、variableexact210、ansafter210、histcsvrefs210、unithist210、anstool210、degree221、intervalanswer210、entry200、sweep2-221）。sweep2-221 は CI の手順の中（負荷が高い時）で 3 つ不合格、続けて流すと 19/19。全体試験・実機・invariants の残りの手順はまだ。
   - まだ比べていない物：履歴の行の編集（recalcLine）。
   - 残り：2.2.1 の私の担当は終わり。指示があれば試験の不合格の理由調べをします。なければ 2.2.2 の R19 の残りと R18 に進みます（基点 束 tt）。
+- **（12-23 17:4x、QCalc実装）【束 vv に直しが 1 つ要ります】fix/giac-round-221 684323f9（基点 束 vv f3edc884）。** vv に入った c54db612 には私の誤りがある：NG-204 の直しで、**Giac に round(−2.5) を −2 と読ませる（正しくは −3。2.2.0 は正しい）。知らせなし**：`laplace(round(-2.5)*t, t, s)` が −2/s²（正しくは −3/s²）。直しは cas.js から 2 行を減らすだけ。cas-text/engines、giac-own-221（45/45）、npm test 合格。画面の試験 giactext221 の GT03 がこれを見る（流し直しはまだ）。
+  - against-old の 119,842 式を、この枝（vv ＋ 直し）で今から流す。終わったら書く。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
