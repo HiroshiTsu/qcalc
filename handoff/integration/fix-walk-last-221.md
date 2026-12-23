@@ -25,4 +25,4 @@ D-154 で 2.2.1 に入れる（どれも 2.2.0 にもある）。基点は束 yy
 不具合でなかった物：種 4698（範囲が読めず描けなかったグラフで、前の絵の欄が残っていた）。種 4647 は NG-606（fix/endless-draw-221）。
 
 ## 流した試験
-npm test、ratchet、型 219。tool-fields・low・values・numbers・code-221、graph-area-221、graph-review8、k4-fresh-persist 合格。toolgarbage221 3/3、walklast221 4/4。
+束 zz を取り込んだ後：npm test 346・0、ratchet、型 219、core 430,290 バイト、walklast221 4・freshloop221 6・oneref221 6：不合格 0。取り込む前（yy）：tool-fields・low・values・numbers・code-221、graph-area-221、graph-review8、k4-fresh-persist 合格。toolgarbage221 3/3、walklast221 4/4。
