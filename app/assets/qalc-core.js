@@ -1630,7 +1630,17 @@ function tokens(s, given = []) {
   for (const m of s.matchAll(/(?<![\p{L}\p{N}_])[d∂](\p{L})(?![\p{L}\p{N}_])/gu))
    told.add(m[1]);
  const ofLetters = (w) => Array.from(w).some((c) => (told.has(c) || letters().has(c)) && inWord(w, c, '').length > 0);
- const allGiven = (w) => w.length > 1 && w.length < 9 && Array.from(w).every((c) => all.includes(c) || given.includes(c) || told.has(c));
+ const here = (c) => all.includes(c) || given.includes(c) || told.has(c);
+ const factorsOf = (w) => {
+  const l = [];
+  for (let i = 0; i < w.length; i += l[l.length - 1].length) {
+   const n = own.find((x) => x.length > 1 && w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) || ownSet.has(w[i]) ? w[i] : '');
+   if (!n)
+    return null;
+   l.push(n);
+  }
+  return l.length > 1 && l.some(here) ? l : null;
+ };
  let values = null;
  const unitAt = (a) => (values || (values = unitsOfValues(s, all))).has(a) || out.some((x, j) => x.k === 'name' && x.v === 'to' && !x.mine && !out.slice(j).some((y) => y.k === 'name' && y.v === 'where'));
  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
@@ -1743,10 +1753,12 @@ function tokens(s, given = []) {
     put('name', r.length);
     continue;
    }
-   if (whole && allGiven(r) && !(next === '(' && (CALLS.has(r) || functionOf(r) || usersFunction(r))) && !(i === 0 && unitAt(at))) {
-    while (i < w.length) {
-     push('name', w[i], a + i, a + i + 1);
-     i++;
+   const parts = whole && r.length < 24 && !(next === '(' && (CALLS.has(r) || functionOf(r) || usersFunction(r))) ? factorsOf(r) : null;
+   if (parts && !(i === 0 && unitAt(at))) {
+    let k = at;
+    for (const n of parts) {
+     push('name', n, k, k + n.length, markOf(n));
+     k += n.length;
     }
     return;
    }
