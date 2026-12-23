@@ -85,5 +85,6 @@ test('NG-225 a number typed beside a function is not the answer’s decimal, kno
   assert.deepEqual(nearIn('2 × cos(3 rad)² × √(cos(3 rad))', 'interval(1.950337418774419452916841768673103908550979022, 1.950337418774419452916841768673103908550979034)*i', 15), []);
   assert.deepEqual(nearIn('cos(1 t·rad) + sin(30 rad)', 'cos(rad*t)+interval(-0.9880316240928617899877489072944581504868079489, -0.9880316240928617899877489072944581504868079474)', 15), []);
   assert.deepEqual(nearIn('1.13 m', 'interval(1.129999999999999999999999999999999, 1.130000000000000000000000000000001)*m', 15), ['1.13000000000000']);
+  assert.equal(nearIn('390.24186186 mm', 'interval(0.39024186186353257157, 0.3902418618642754878)*m', 15).length, 1);
   assert.equal(nearIn('0.39 + 2i', 'interval(0.3866, 0.3934)+2*i', 15).length, 1);
 });

@@ -116,7 +116,8 @@ export function nearIn(input: string, value: string, prec: number): string[] {
       // digits or its width let it be, no further: #1 × 3 was 6i for 5.85i, with 2±0.05 in it, NG-225)
       if (lo && hi) {
         const y = Math.min(x, place(p) - prec - 1), v = up(p, y), l = up(lo, y), h = up(hi, y), out2 = v < l ? l - v : v > h ? v - h : 0n;
-        if (y > x - 1e5 && out2 > abs(h - l) * 2n + 10n ** BigInt(place(p) - prec - y)) continue;
+        // (390.24186186 mm of 390.241861863…4: rounded at a digit no more than two places before its width)
+        if (y > x - 1e5 && out2 > abs(h - l) * 2n + 10n ** BigInt(place(p) - prec - y) && 10n ** BigInt(p.x - y) > abs(h - l) * 100n) continue;
       }
       if (to !== t || abs(p.d).toString().length >= prec || (lo && hi && abs(up(hi, x) - up(lo, x)) >= up({ d: 1n, x: p.x - 2 }, x))) { out.add(to); break; }
     }
