@@ -50,6 +50,8 @@ jobs:
         run: "! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ."
       - name: Every script of the tests reads as one (a merge once left two heads of a loop in tests/ci/invariants.sh)
         run: for f in $(git ls-files 'tests/*.sh'); do bash -n "$f" || exit 1; done
+      - name: The list of the full test for each of its runners (a fault in it stopped the engines' group after an hour's wait, 2.2.1, 12-24)
+        run: python3 tests/ci/plan.py
       - name: Type check (strict, erasableSyntaxOnly)
         run: npm run typecheck
       - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)

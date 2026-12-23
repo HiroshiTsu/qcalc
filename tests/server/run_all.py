@@ -98,12 +98,12 @@ def main():
     root = os.getcwd()
     os.makedirs(os.path.join(o.out, 'logs'), exist_ok=True)
     jobs = []
+    # (Codex's tests load playwright-core: where the playwright of the computer is, NODE_PATH)
+    npath = {'NODE_PATH': os.pathsep.join(x for x in [os.environ.get('QCALC_NODE_PATH', '/opt/npm-tools/node_modules'), os.environ.get('NODE_PATH', '')] if x)}
+    if o.chrome:
+        npath['CHROME'] = o.chrome
     if o.only in ('', 'phase'):
         q = o.qemu
-        # (Codex's tests load playwright-core: where the playwright of the computer is, NODE_PATH)
-        npath = {'NODE_PATH': os.pathsep.join(x for x in [os.environ.get('QCALC_NODE_PATH', '/opt/npm-tools/node_modules'), os.environ.get('NODE_PATH', '')] if x)}
-        if o.chrome:
-            npath['CHROME'] = o.chrome
         jav = {'JAVA_TOOL_OPTIONS': '', '_JAVA_OPTIONS': ''}
         jobs += [
             ('P1-engine', 'python3 tests/phase1/engine.py ' + q, {}, root, 1800),
