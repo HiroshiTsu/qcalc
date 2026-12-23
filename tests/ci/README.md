@@ -69,7 +69,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | engine | EN-complex-forms | 複素数の 5 つの形 × 角の単位 3 つ：書いた文を読み戻して値と比べる（tests/engine/complex-forms.py） |
 | engine | EN-factorial-gcd | x!（整数でない数、where、微分、積分、極限）と、0 を含む gcd・lcm を mpmath と比べる（tests/engine/factorial-gcd.py） |
 | engine | EN-cancel | 数にして初めて消える π²・e² の項を持つ式を mpmath と比べる（tests/engine/cancel.py） |
-| engine | EN-against-old | 2.2.0 と今の両方に同じ式を打ち、値が違う物は計算した値か決めた番号があるか（tests/reading/against-old.cjs、against-right.json、worked.py。2.2.0 は GitHub から取る） |
+| engine | EN-against-old | 2.2.0 と今の両方に同じ式を打ち、値が違う物は計算した値か決めた番号があるか（tests/reading/against-old.cjs、against-right.json、worked.py。2.2.0 は GitHub から取る。理由のない物は一覧に出すだけで、不合格にしない。表の式は check が不合格にする） |
 | engine | EN-unit-prefixes | 単位の名前の全部 × 接頭語の全部を、エンジンと画面に読ませる（tests/reading/unit-prefixes.cjs、約 1 万 7 千語） |
 | engine | EN-integrals | 不定積分を微分して元の式に戻す。種で作った式（tests/engine/integrals.py） |
 | engine | EN-powers | べきと根の整理を、0 の両側の点で元の式の値（mpmath）と比べる。種で作った式（tests/engine/powers.py） |
