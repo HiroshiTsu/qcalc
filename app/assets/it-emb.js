@@ -245,7 +245,7 @@
           ans = TF('t.v-code.38cec3', '{0} V → code {1}', '{0} V → コード {1}', SN(vIn), G(code)) + ' (LSB ' + SN(lsb * 1e3, 6) + ' mV)';
         }
         if (opt(v.c)) {
-          const c = countIn(v.c, T('t.code.adac69', 'Code', 'コード'), { min: 0, max: N - 1 });
+          const c = countIn(v.c, TC('converter', 't.code.adac69', 'Code', 'コード'), { min: 0, max: N - 1 });
           steps.push(TF('t.d-a-v.63347c', 'D/A: {0} + {1} × {2} = {3} V', 'D/A：{0} + {1} × {2} = {3} V', SN(vmin), G(c), SN(lsb, 8), SN(vmin + c * lsb, 8)));
           rows.push([TF('t.d-a-of-code.d76a27', 'D/A of code {0}', 'コード {0} の D/A', G(c)), SN(vmin + c * lsb, 8) + ' V']);
           if (!opt(v.v)) ans = TF('t.code-v.856a60', 'Code {0} → {1} V', 'コード {0} → {1} V', G(c), SN(vmin + c * lsb, 8));
@@ -343,7 +343,7 @@
           note: T('t.within-1-within-2-more.9fa2ae', '✓ within ±1 % · △ within ±2 % · ✗ more', '✓ ±1 % 以内・△ ±2 % 以内・✗ それより大きい'), blocks: [chart, table(head, rows)], answer: G(b) + ' @ ' + fShow(f) + ': ' + ans, table: { head, rows: rows.map((x) => x.cells), title: T('t.baud-rate-error.8d4a7e', 'Baud rate error', 'ボーレート誤差') } };
       } },
     { k: 'timer', label: T('t.timer-prescaler.6a13a2', 'Timer prescaler', 'タイマーの分周'),
-      fields: [['f', T('t.clock.04f6b3', 'Clock', 'クロック'), '16 MHz', {}], ['want', T('t.wanted-frequency-or-period.74d9a8', 'Wanted frequency or period', '欲しい周波数か周期'), '1 kHz', {}], ['bits', T('t.counter.f40180', 'Counter', 'カウンター'), '8', { pick: [['8', T('t.8-bits.6c0b76', '8 bits', '8 ビット')], ['16', T('t.16-bits.66977e', '16 bits', '16 ビット')], ['32', T('t.32-bits.9c2d25', '32 bits', '32 ビット')]] }],
+      fields: [['f', T('t.clock.04f6b3', 'Clock', 'クロック'), '16 MHz', {}], ['want', T('t.wanted-frequency-or-period.74d9a8', 'Wanted frequency or period', '欲しい周波数か周期'), '1 kHz', {}], ['bits', TC('timer', 't.counter.f40180', 'Counter', 'カウンター'), '8', { pick: [['8', T('t.8-bits.6c0b76', '8 bits', '8 ビット')], ['16', T('t.16-bits.66977e', '16 bits', '16 ビット')], ['32', T('t.32-bits.9c2d25', '32 bits', '32 ビット')]] }],
         ['pre', T('t.prescalers-empty-any-from-1.826fd5', 'Prescalers (empty: any from 1 to 65536)', 'プリスケーラー（空なら 1〜65536 のどれでも）'), '1 8 64 256 1024', {}]],
       ex: [[T('t.1-khz-on-an-8-bit-timer.f5664a', '1 kHz on an 8-bit timer', '8 ビットで 1 kHz'), { f: '16 MHz', want: '1 kHz', bits: '8', pre: '1 8 64 256 1024' }], [T('t.1-s-tick-16-bits.b80e87', '1 s tick, 16 bits', '16 ビットで 1 秒'), { f: '16 MHz', want: '1 s', bits: '16', pre: '1 8 64 256 1024' }], [T('t.any-prescaler.a6786a', 'Any prescaler', '任意のプリスケーラー'), { f: '72 MHz', want: '50 Hz', bits: '16', pre: '' }]],
       hint: T('t.the-timer-counts-clock.9e1ac2', 'The timer counts clock ÷ prescaler; after N counts it overflows (or matches the compare value): f = clock ÷ (prescaler × N), with N from 1 to 2^bits. Each prescaler gives the N nearest to the wanted value; the best one has the smallest error, then the largest N (the finest PWM steps). Registers usually hold N − 1 (and on some parts the prescaler − 1).', 'タイマーはクロック ÷ プリスケーラーで数え、N 回でオーバーフロー（または比較値に一致）します：f = クロック ÷ (プリスケーラー × N)、N は 1〜2^ビット数。プリスケーラーごとに欲しい値にいちばん近い N を求め、誤差が最小、その中で N が最大（PWM の刻みが細かい）ものを選びます。レジスタにはふつう N − 1（部品によってはプリスケーラー − 1 も）を書きます。'),

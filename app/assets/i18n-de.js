@@ -1,6 +1,12 @@
 // German texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.paid-in-all.8246a8 (buying)": "Gesamt gezahlt",
+    "t.each-month.b34569 (saving)": "Monatlich",
+    "t.date.eb9a4b (time)": "Datum",
+    "t.ok.9ce3bd (notice)": "OK",
+    "t.a-day.4286c1 (rate)": "Pro Tag",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} kann in einer Rechnung nicht verwendet werden: {1}",
     "t.letters-unknowns-not.0d7890": "{0}: Buchstaben (Unbekannte), keine Konstanten. Konstanten mit Namen: fine_structure, golden …",
@@ -2536,7 +2542,7 @@
     "t.the-days-must-be-a-whole.902509": "Die Tage müssen eine ganze Zahl über 0 sein",
     "t.lending-fee.3492be": "Leihgebühr",
     "t.days-rounded-down.b35c95": "{0} Tage, abgerundet",
-    "t.a-day.4286c1": "Pro Tag",
+    "t.a-day.4286c1": "Ein Tag",
     "t.a-share.7275eb": "Je Aktie",
     "t.the-price-must-fall-this.ec8cd0": "der Kurs muss um so viel mehr fallen, um die Gewinnschwelle zu erreichen",
     "t.the-price-must-rise-this.0cfc8d": "der Kurs muss um so viel mehr steigen, um die Gewinnschwelle zu erreichen",

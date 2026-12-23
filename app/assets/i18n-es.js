@@ -13,6 +13,12 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.paid-in-all.8246a8 (buying)": "Total pagado",
+    "t.each-month.b34569 (saving)": "Cada mes",
+    "t.date.eb9a4b (time)": "Fecha",
+    "t.ok.9ce3bd (notice)": "Entendido",
+    "t.a-day.4286c1 (rate)": "Por día",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} no se puede usar en un cálculo: {1}",
     "t.letters-unknowns-not.0d7890": "{0}: letras (incógnitas), no constantes. Las constantes, por su nombre: fine_structure, golden…",
@@ -2548,7 +2554,7 @@
     "t.the-days-must-be-a-whole.902509": "Los días deben ser un número entero mayor que 0",
     "t.lending-fee.3492be": "Comisión de préstamo",
     "t.days-rounded-down.b35c95": "{0} días, redondeado hacia abajo",
-    "t.a-day.4286c1": "Por día",
+    "t.a-day.4286c1": "Un día",
     "t.a-share.7275eb": "Por acción",
     "t.the-price-must-fall-this.ec8cd0": "el precio debe bajar esto más para no perder",
     "t.the-price-must-rise-this.0cfc8d": "el precio debe subir esto más para no perder",
@@ -3907,7 +3913,7 @@
     "t.updating-the-exchange-rates.7e0736": "Actualizar los tipos de cambio → Ajustes",
     "t.exporting-and-clearing-the.5f2ce8": "Exportar y borrar el historial → 🕘 arriba a la derecha",
     "t.the-menu-is-shorter-now.628cbd": "El menú ahora es más corto. Se movió:",
-    "t.ok.9ce3bd": "Entendido",
+    "t.ok.9ce3bd": "Aceptar",
     "t.export-the-history-csv-file.b16525": "Exportar el historial (archivo CSV)",
     "t.clear-the-whole-history.88e639": "Borrar todo el historial",
     "t.length-of-the-curve.bce23c": "Longitud de la curva",

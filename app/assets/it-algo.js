@@ -399,7 +399,7 @@
           }
           rows.push([line, res, a.length ? (v.kind === 'stack' ? '[' + a.join(' ') + ' ←' : v.kind === 'queue' ? '← ' + a.join(' ') + ' ←' : a.join(' → ')) : T('t.empty.48b2f0', '(empty)', '（空）')]);
         }
-        return { ans: a.length ? a.join(' ') : T('t.empty.48b2f0', '(empty)', '（空）'), sub: outs.length ? TF('t.out.7a7681', '(out: {0})', '（取り出し：{0}）', outs.join(' ')) : '', blocks: [table([TC('bits', 't.operation.430d32', 'Operation', '操作'), T('t.out.220e06', 'Out', '出力'), T('t.contents.f5cbdf', 'Contents', '中身')], rows)],
+        return { ans: a.length ? a.join(' ') : T('t.empty.48b2f0', '(empty)', '（空）'), sub: outs.length ? TF('t.out.7a7681', '(out: {0})', '（取り出し：{0}）', outs.join(' ')) : '', blocks: [table([TC('bits', 't.operation.430d32', 'Operation', '操作'), TC('bits', 't.out.220e06', 'Out', '出力'), T('t.contents.f5cbdf', 'Contents', '中身')], rows)],
           note: v.kind === 'stack' ? T('t.is-the-bottom-the-top.b8b685', '[ is the bottom, ← the top', '[ が底、← が先頭（top）') : v.kind === 'queue' ? T('t.out-on-the-left-in-on-the.91b1c6', 'Out on the left, in on the right', '左から出て、右から入る') : '', answer: v.kind + ': ' + (a.join(' ') || '∅') + (outs.length ? ' (out ' + outs.join(' ') + ')' : '') };
       } },
     { k: 'bst', label: T('t.binary-search-tree.a88a9c', 'Binary search tree', '2 分探索木'),
@@ -505,8 +505,8 @@
         const fns = [(x) => 0, (x) => Math.log10(Math.max(1, Math.log2(x))), (x) => Math.log10(x), (x) => Math.log10(x * Math.max(1, Math.log2(x))), (x) => 2 * Math.log10(x), (x) => 3 * Math.log10(x), (x) => x * Math.log10(2), (x) => lf(x)];
         s.append(svg('line', { x1: 30, y1: Hh - 20, x2: W - 6, y2: Hh - 20, class: 'it-st-e' }), svg('line', { x1: 30, y1: 6, x2: 30, y2: Hh - 20, class: 'it-st-e' }), svg('text', { x: 2, y: 14, class: 'it-bar-t' }, '10¹⁵'), svg('text', { x: W - 30, y: Hh - 4, class: 'it-bar-t' }, 'n=' + N));
         fns.forEach((f, i) => { let d = ''; for (let x = 1; x <= N; x++) { const y = Math.min(ymax, f(x)); d += (x === 1 ? 'M' : ' L') + (30 + (x - 1) / Math.max(1, N - 1) * (W - 40)) + ' ' + (Hh - 20 - y / ymax * (Hh - 30)); } s.append(svg('path', { d, class: 'it-bigo-l c' + i })); });
-        return { ans: TF('t.o-n-steps.463c99', 'O(n²): {0} steps', 'O(n²)：{0} 回', rows[4][1]), sub: '(' + rows[4][2] + ')', blocks: [table([T('t.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows), el('div', { class: 'it-tw' }, s), el('div', { class: 'it-note it-bigo-key', text: orders.map((o) => o[0]).join(' · ') })],
-          answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [T('t.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
+        return { ans: TF('t.o-n-steps.463c99', 'O(n²): {0} steps', 'O(n²)：{0} 回', rows[4][1]), sub: '(' + rows[4][2] + ')', blocks: [table([TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows), el('div', { class: 'it-tw' }, s), el('div', { class: 'it-note it-bigo-key', text: orders.map((o) => o[0]).join(' · ') })],
+          answer: 'n = ' + v.n + ': ' + rows.map((r) => r[0] + ' ' + r[2]).join('; '), table: { head: [TC('growth', 't.order.1d7577', 'Order', 'オーダー'), TC('count', 't.steps.cdde4f', 'Steps', '回数'), T('t.time.6c82e6', 'Time', '時間')], rows, title: 'n = ' + v.n } };
       } },
     { k: 'knap', label: T('t.knapsack-dp.b92046', 'Knapsack (DP)', 'ナップサック（DP）'),
       fields: [['it', T('t.items-weight-value-one-a.4dbf79', 'Items: weight value (one a line)', '品物：重さ 価値（1 行に 1 つ）'), '3 40\n4 50\n2 15\n5 65', { multi: true, rows: 4 }], ['c', T('t.capacity.45bd90', 'Capacity', '容量'), '7', { mode: 'numeric' }]],

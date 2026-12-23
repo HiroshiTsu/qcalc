@@ -1,6 +1,12 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.paid-in-all.8246a8 (buying)": "취득 총액",
+    "t.each-month.b34569 (saving)": "매월 적립액",
+    "t.date.eb9a4b (time)": "날짜와 시간",
+    "t.ok.9ce3bd (notice)": "확인",
+    "t.a-day.4286c1 (rate)": "1일당",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0}은(는) 계산에 쓸 수 없습니다. {1}",
     "t.letters-unknowns-not.0d7890": "{0}은(는) 상수가 아니라 문자(미지수)입니다. 상수는 이름으로: fine_structure, golden 등",
@@ -590,7 +596,7 @@
     "t.measure.d4fd0a": "지표",
     "t.function-points.d4679a": "기능 점수",
     "t.japanese-names.24ab32": "일본어 이름",
-    "t.type.3deb74": "종류",
+    "t.type.3deb74": "유형",
     "t.low.a12494": "저",
     "t.high.b1a595": "고",
     "t.embedded.0fd17b": "내장형",
@@ -2536,7 +2542,7 @@
     "t.the-days-must-be-a-whole.902509": "일수는 1 이상의 정수로 넣어 주세요",
     "t.lending-fee.3492be": "대주 수수료",
     "t.days-rounded-down.b35c95": "{0}일분(끝수 버림)",
-    "t.a-day.4286c1": "1일당",
+    "t.a-day.4286c1": "1일",
     "t.a-share.7275eb": "1주당",
     "t.the-price-must-fall-this.ec8cd0": "손익분기까지 이만큼 더 내려야 함",
     "t.the-price-must-rise-this.0cfc8d": "손익분기까지 이만큼 더 올라야 함",
@@ -3086,7 +3092,7 @@
     "t.duo.bd84b1": "12진",
     "t.damped-wave.724a8b": "감쇠하는 파동",
     "t.dark.ae1ef0": "어둡게",
-    "t.date.eb9a4b": "날짜와 시간",
+    "t.date.eb9a4b": "날짜",
     "t.dates.842b7b": "날짜",
     "t.days-between-two-dates.02bf91": "두 날짜 사이의 일수",
     "t.decimal.e4c3a2": "소수",
@@ -3777,7 +3783,7 @@
     "t.typical.ef0c1b": " (대략)",
     "t.x-axis.9ea187": "x축",
     "t.y-axis.47d535": "y축",
-    "t.could-not-calculate-the.038fe0": "회전체를 계산할 수 없습니다",
+    "t.could-not-calculate-the.038fe0": "입체를 계산할 수 없습니다",
     "t.r-and-r-change-at-calculated.ccf972": "R과 r이 x = {0}에서 바뀌므로 {1}개로 나누어 계산",
     "t.h-changes-at-calculated-in.dcf0ce": "h가 {0}에서 바뀌므로 {1}개로 나누어 계산",
     "t.the-region-is-on-both-sides.7f4b91": " (영역이 축의 양쪽에 있으므로 양쪽을 회전한 입체의 합으로, 겹치는 부분은 한 번만 셉니다)",
