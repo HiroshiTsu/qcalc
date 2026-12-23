@@ -156,6 +156,7 @@
     "t.row.f3d69d": "第 {0} 列：{1}",
     "t.the-solution-of-the.4ef068": "微分方程 {0} 的解",
     "t.the-solution-of-the.98c96d": "y(0) 等於 {1} 時微分方程 {0} 的解",
+    "t.the-solution-of-the.a59959": "y({2}) 等於 {1} 時微分方程 {0} 的解",
     "t.of.7388d6": "{0} {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "t.press-to-calculate-it-with.3bac77": "按 = 就會用 Giac（符號計算）計算",

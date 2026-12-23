@@ -9,17 +9,13 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{Nd}_])*/gu; // (θ and π end a name: kθ is k times θ)
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
-      const s = QalcCore.vars.readCalls(String(t || '')).expr; // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own, \k: no slider)
-      for (const m of s.matchAll(SL_TOKEN)) {
-        const w = m[0];
-        if (!slIsLetter(w) || s[m.index - 1] === '\\' || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
-        if (/^\s*\(/.test(s.slice(m.index + 1))) continue; // (f(x): a function)
+      for (const { name: w } of QalcCore.asks.lettersAt(String(t || ''))) { // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own: no slider)
+        if (!slIsLetter(w) || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
         out.push(w);
       }
     }
@@ -28,7 +24,10 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return QalcCore.vars.readCalls(String(s)).expr.replace(SL_TOKEN, (w, off, all) => (w.length === 1 && all[off - 1] !== '\\' && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
+    const t = String(s);
+    let out = '', at = 0;
+    for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(vals, name)) { out += t.slice(at, a) + '(' + vals[name] + ')'; at = b; }
+    return out + t.slice(at);
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -721,10 +720,10 @@
   // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
   // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
   // fewer than the digits asked (opts.precision) are right
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer>} */
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer & { parsed: string }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()); // num-ok: count (the digits asked)
+    return Object.assign(QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
   // a number from an expression (π/2, √2, 1/3), or NaN
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the

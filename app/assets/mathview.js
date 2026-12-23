@@ -336,6 +336,8 @@
   const word = (s) => /^[A-Za-z0-9_]+$/.test(s) ? '\\mathrm{' + esc(s) + '}' : '\\text{' + esc(s) + '}';
   const strip = (n) => (n && n.t === 'paren' ? n.e : n);
 
+  // ((2.2.1, answer-text) the constants that an answer gives by their own names, drawn as people write them; not in the textbook input (UNK), where γ is a letter)
+  const SHOWN = Object.assign(Object.create(null), { euler: '\\gamma', fine_structure: '\\alpha', solar_radius: 'R_{\\odot}', solar_mass: 'M_{\\odot}', solar_luminosity: 'L_{\\odot}' });
   // ((2.1.0, feature/mathlive) an unknown written \t drawn \mathit{t} while UNK is set (toTeX's opts.unk, for the textbook input, which
   // reads it back as \t): drawn t, the letter t was read back as the tonne, and 2\t + 1 changed its meaning)
   let UNK = false;
@@ -568,7 +570,7 @@
         if (K && n.tk && n.tk.cm) return at(n.tk, numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm)));
         return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
       }
-      case 'id': return cb(n.tk) + at(n.tk, texId(n.v, n.tk && n.tk.unk)) + ca(n.tk);
+      case 'id': return cb(n.tk) + at(n.tk, (!UNK && !(n.tk && n.tk.unk) && SHOWN[n.v]) || texId(n.v, n.tk && n.tk.unk)) + ca(n.tk);
       case 'list': return n.open ? n.args.map(T).join(',\\, ') : cb(n.o) + paren(ca(n.o) + n.args.map(T).join(',\\, ') + cb(n.c)) + ca(n.c);
       case 'date': return '\\text{' + n.v + '}';
       case 'str': return cb(n.tk) + at(n.tk, '\\text{“' + esc(n.v) + '”}') + ca(n.tk);
@@ -725,7 +727,7 @@
           return T(x);
         };
         let s = eq(strip(a[0]));
-        if (has(1)) s += ',\\quad y(0) = ' + A(1);
+        if (has(1)) s += ',\\quad y(' + (has(2) ? A(2) : '0') + ') = ' + A(1); // ((2.2.1, NG-98) y(1) = 2 for dsolve(…, 2, 1): it was drawn y(0) = 2)
         return '\\operatorname{dsolve}' + paren(s);
       }
     }
@@ -1090,7 +1092,7 @@
           if (x.t === 'bin') return W.bin(x.op, eq(x.a), eq(x.b));
           return S(x);
         };
-        return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null);
+        return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null, has(2) ? A(2) : null);
       }
     }
     return W.fn(n.said || (n.inv ? 'arc' + name : name), a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));

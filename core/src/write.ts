@@ -70,6 +70,16 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
 }
 
 /** Is the value a whole number for sure (true), a number not whole for sure (false), or not known to be a number (null)? */
+// the units of a level: a number before them is no factor (3 dBm + 3 dBm is not 6 dBm)
+const LEVELS: ReadonlySet<string> = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
+// 3 dBm with a minus before it, as (−3) dBm; null: something else
+function leveled(n: Tree): Tree | null {
+  if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×') return null;
+  const u = n.x[1].v, v = n.x[0].v;
+  if (u.k !== 'name' || !LEVELS.has(u.name) || (v.k !== 'num' && v.k !== 'name')) return null;
+  const less: Tree = { k: 'neg', x: v, a: v.a, b: v.b };
+  return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
+}
 function whole(n: Tree, w: Where): boolean | null {
   const all = (l: readonly Tree[]): boolean | null => { let r: boolean | null = true; for (const x of l) { const v = whole(x, w); if (v === null) return null; r = r && v; } return r; };
   switch (n.k) {
@@ -335,7 +345,8 @@ function write1(n: Tree, w: Where): string {
     case 'call': return call(n, w);
     case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);
-    case 'neg': return '-' + as(n.x, w);
+    // (−3 dBm is the level (−3) dBm, 0.5 mW, not −(3 dBm): the minus goes with the number, NG-201)
+    case 'neg': { const l = leveled(n.x); return l ? write1(l, w) : '-' + as(n.x, w); }
     case 'time': { const [h, m, s] = n.text.split(':'); return '(' + h + '+' + m + '/60' + (s ? '+' + s + '/3600' : '') + ')'; }
     case 'hole': return ''; // (the engine says what it leaves out)
     case 'sum': {

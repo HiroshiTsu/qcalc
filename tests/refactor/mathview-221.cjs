@@ -78,3 +78,6 @@ test('MV10 the elements of a matrix written with spaces are those of the engine;
 test('MV08 KaTeX draws them', () => {
   for (const f of ['exp(x)^2', 'exp(2)²', '2e3^2', 'diff(x^2)^2', 'sum(k, 1, 3, k)^2', '0xFF^2', '1 000 000/2']) katex.renderToString(tex(f), { throwOnError: true, strict: 'ignore' });
 });
+test('MV11 the constants that an answer gives by their own names are drawn as people write them (γ, R☉), but not in the textbook input, where γ is a letter', () => {
+  for (const [f, want] of [['−euler × π', '-\\gamma \\times \\pi'], ['x solar_radius', 'x\\,R_{\\odot}'], ['fine_structure x', '\\alpha\\,x']]) { assert.equal(tex(f), want, f); katex.renderToString(tex(f), { throwOnError: true, strict: 'ignore' }); }
+});

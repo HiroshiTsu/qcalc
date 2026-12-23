@@ -155,6 +155,7 @@
     "t.row.f3d69d": "riga {0}: {1}",
     "t.the-solution-of-the.4ef068": "soluzione dell’equazione differenziale {0}",
     "t.the-solution-of-the.98c96d": "soluzione dell’equazione differenziale {0} con y di 0 uguale a {1}",
+    "t.the-solution-of-the.a59959": "soluzione dell’equazione differenziale {0} con y di {2} uguale a {1}",
     "t.of.7388d6": "{0} di {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "t.press-to-calculate-it-with.3bac77": "Premi = per calcolarlo con Giac (calcolo simbolico)",

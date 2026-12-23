@@ -139,7 +139,7 @@
     return f;
   }
   const isPrime = (n) => { if (!Number.isInteger(n) || n < 2) return false; if (n < 4) return true; if (n % 2 === 0) return false; for (let d = 3; d * d <= n; d += 2) if (n % d === 0) return false; return true; };
-  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); if (!Number.isInteger(a) || !Number.isInteger(b)) return NaN; while (b) [a, b] = [b, a % b]; return a; };
   function numEval(e, env) {
     switch (e.op) {
       case 'n': return e.v;
@@ -149,10 +149,10 @@
       case '+': return numEval(e.a, env) + numEval(e.b, env);
       case '-': return numEval(e.a, env) - numEval(e.b, env);
       case '*': return numEval(e.a, env) * numEval(e.b, env);
-      case '/': return numEval(e.a, env) / numEval(e.b, env);
+      case '/': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : a / b; }
       case 'mod': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : ((a % b) + b) % b; }
       case 'div': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : Math.floor(a / b); }
-      case '^': return Math.pow(numEval(e.a, env), numEval(e.b, env));
+      case '^': { const a = numEval(e.a, env), b = numEval(e.b, env); return Number.isNaN(a) || (a === 0 && b < 0) ? NaN : Math.pow(a, b); }
       case 'fn': { const a = e.args.map((x) => numEval(x, env)); return e.f === 'abs' ? Math.abs(a[0]) : e.f === 'gcd' ? gcdN(a[0], a[1]) : e.f === 'sqrt' ? Math.sqrt(a[0]) : a[0] * a[0]; }
       default: throw SetErr('t.x.5bab61', '?', '?');
     }
@@ -171,6 +171,7 @@
       case 'iff': return prEval(f.a, env, ctx) === prEval(f.b, env, ctx);
       case 'cmp': {
         const a = numEval(f.a, env), b = numEval(f.b, env);
+        if (Number.isNaN(a) || Number.isNaN(b)) return false; // (NG-116: 1/x for x = 0 has no value: no comparison with it is true, ≠ neither)
         switch (f.c) { case '=': return near(a, b); case '≠': return !near(a, b); case '<': return a < b && !near(a, b); case '>': return a > b && !near(a, b); case '≤': return a < b || near(a, b); case '≥': return a > b || near(a, b); case '|': {
           // ((2.0.0, the review of 12-07 16:14, 31) a | b: b = a×k for some integer k, so 0 | 0 is true (and x | 0 for every x); a divisor 0 is
           // said once under the answer)

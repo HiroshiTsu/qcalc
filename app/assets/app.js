@@ -1043,7 +1043,7 @@
   function digitSpaces(raw) {
     // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
     let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
-    t = QalcCore.symbols.partPowers(t.replace(/cosec/g, 'csc')); // ((2.2.1, fix/reading-calc-221) sin^2 30: the power of the function, and its argument)
+    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?:[.,]\d+)?(?= )/gu, (w, f) => (Array.from(f).some((c, k, l) => (!k || /^(?:[xyzeiπ]|pi)+$/.test(l.slice(0, k).join(''))) && QalcCore.functions.isBare(l.slice(k).join('').replace('cosec', 'csc'))) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30, xsin^2 3: the power of the function, and its argument)
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
@@ -1079,16 +1079,14 @@
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   // ((2.2.1, fix/reading-last-221, C9: the owner, 12-22 18:06) ln^-1(x), ln⁻¹ x: 1/ln(x) or eˣ? Not worked out; what to type instead. The engine read
   // ln(−x). Asked for what is typed, and for every expression that goes to the engine (the graphs, the tools)
-  function inverseProblem(t) {
-    const h = QalcCore.lex.hideTexts(String(t)), u = QalcCore.forms.unclearInverse(h.text), b = u ? null : QalcCore.forms.unclearBars(h.text);
+  function barsProblem(t) {
     // ((2.2.1, NG-9, the reviewer 12-23) |-2|-3|-4|: the bars pair in two ways, and the value is another: not worked out; the two to type instead)
-    if (b) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back));
-    if (!u) return '';
-    return u.inverse ? trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', u.typed, u.reciprocal, u.inverse) : trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', u.typed, u.reciprocal);
+    const n = QalcCore.tree.parse(String(t)), h = QalcCore.lex.hideTexts(String(t)), b = n.k === 'refused' ? QalcCore.forms.unclearBars(h.text) : null;
+    return b ? trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back)) : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
-    if (sent) return inverseProblem(raw) || treeProblem(raw, true);
+    if (sent) return barsProblem(raw) || treeProblem(raw, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -1104,8 +1102,8 @@
     // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
     // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
     // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
-    const iv = inverseProblem(raw);
-    if (iv) return iv;
+    const bars = barsProblem(raw);
+    if (bars) return bars;
     const sp = digitSpaces(raw);
     if (sp) {
       return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)
@@ -1402,7 +1400,7 @@
   }
   // (1.16.0, the review of 11-24, C3) "… to mi" with one unit: the result in that unit as a decimal (≈ 3.106 86 mi), not split into
   // mixed units (3 mi + 188 yd + 2.39 in), as the converter gives it
-  const TO_ONE = /(?:\bto|→|->)\s*[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*\s*$/u;
+  const TO_ONE = { test: (e) => { const a = QalcCore.asks.asked(e); return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
   // (1.16.0, fix/result-forms, the review of 11-24 (4), V1) an expression of decimal numbers only (123456.789, 2.5, 0.1 + 0.2,
   // 1.5 × 2.25): decimals, not fractions, when the setting is automatic (until then 123456.789 = 123,456 + 789/1000 and
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
@@ -1424,7 +1422,7 @@
   // (2/9)·ln 2 − 1879/22680 ≈ …); a form with a number of 13 digits or more stays only a decimal, as Giac's (Σ 1/n², 1 … 30)
   const exactBeside = (expr, form) => {
     const e = String(expr || '');
-    return /(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) && !/\d\.\d/.test(e) && !/\d{13,}/.test(form);
+    return QalcCore.asks.calls(e, 'integrate', 'sum').length > 0 && !QalcCore.asks.asked(e).decimal && !/\d{13,}/.test(form);
   };
   function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
@@ -2401,7 +2399,7 @@
     const r = String(h.result || ''), x = insertText(h);
     const it = { v: r.length > SHORT_RESULT ? r.slice(0, SHORT_RESULT) + '…' : r, n: h.n, t: Number(h.t) || 0 };
     if (h.approx) it.a = true;
-    if (x && x.length <= SHORT_RESULT) it.x = x;
+    if (x && x.length <= SHORT_RESULT) it.x = approxDecimal(h.input, h.approx && !h.shownRound) || x; // ((2.2.1, NG-97) with the zeros that are sure
     if (h.prec) it.p = Number(h.prec); // ((2.0.0, 0-B) the digits its line was worked out with)
     return it;
   }
@@ -2450,7 +2448,7 @@
       if (!/^−?\d+(?:\.\d+)?$/.test(x)) x = wrapValue(x);
     }
     const d = approxDecimal(x, approx);
-    if (d) { unc.push({ d, p: Number(it.p) || 0 }); return /^−/.test(d) ? '(' + d + ')' : d; } // ((2.0.0, 0-B) p: the digits it was worked out with)
+    if (d) { unc.push({ d, p: Number(it.p) || 0 }); const s = QalcCore.width.bare(d); return /^−/.test(s) ? '(' + s + ')' : s; } // ((2.0.0, 0-B) p: the digits it was worked out with)
     return x;
   }
   // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field). unc: the
@@ -3315,6 +3313,7 @@
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
+    if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
@@ -3507,10 +3506,11 @@
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
-  async function withNotes(r, expr, opts) {
+  // done: after = (not while typing)
+  async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); } catch (e) { notes = []; }
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -3948,7 +3948,7 @@
         : trW('t.the-sum-of-for-from-to.f89b07', 'the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
       mat: (rows) => [trW('t.the-by-matrix.1c43cf', 'the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
         .concat(rows.map((r, i) => trW('t.row.f3d69d', 'row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep())))).join(JA ? '。' : '; '),
-      dsolve: (eq, y0) => (y0 === null ? trW('t.the-solution-of-the.4ef068', 'the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+      dsolve: (eq, y0, x0) => (x0 ? trW('t.the-solution-of-the.a59959', 'the solution of the differential equation {0} with y of {2} equal to {1}', 'y({2}) が {1} の時の微分方程式 {0} の解')(eq, y0, x0) : y0 === null ? trW('t.the-solution-of-the.4ef068', 'the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
         : trW('t.the-solution-of-the.98c96d', 'the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
       fn: (name, args) => trW('t.of.7388d6', '{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep()))
     };
@@ -4375,7 +4375,7 @@
   // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
   //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
   //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
-  //   dsolve(eq[, y0])          the solution, its constants given values, put into the equation at 3 points; y(0) = y0
+  //   dsolve(eq[, y0[, x0]])    the solution, its constants given values, put into the equation at 3 points; y(x0) = y0 (x0: 0)
   //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
   //   partfrac(f[, v])          the same values as f at 5 points
   //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
@@ -4441,12 +4441,12 @@
       return all ? 'verified' : 'unknown';
     }
     if (f === 'dsolve') {
-      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null;
+      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null, x0 = a.length > 2 ? '(' + a[2].trim() + ')' : '0';
       const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
       if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
       let S = ans;
       ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
-      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = 0', opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
+      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = ' + x0, opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
       return atPoints(CK_PTS.slice(0, 3), async (p) => {
         const Y = await casNum('(' + S + ') where x = ' + p, opts);
         if (Y === null) return null;
@@ -5270,7 +5270,7 @@
     const uncs = rx && given !== undefined && commitUnc ? commitUnc.filter((u) => applyUnc(rx.expr, [u.d]) !== rx.expr) : [];
     const unc = uncs.map((u) => u.d);
     if (unc.length) rx.expr = applyUnc(rx.expr, unc);
-    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: u.d, p: u.p, low: !!u.p && u.p < precAt }))) : [];
+    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: QalcCore.width.bare(u.d), p: u.p, low: !!u.p && u.p < precAt }))) : [];
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
@@ -5342,7 +5342,7 @@
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined, true);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
@@ -5387,7 +5387,7 @@
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
       entry.msgs.push({ type: 'warning', text: cutMessage(r) });
     }
-    if (earlyInputs.has(r.id)) { setInput(entry, earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
+    if (earlyInputs.has(r.id)) { setInput(entry, ...earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
     else {
       sessionEntries.set(r.id, entry);
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
@@ -5712,10 +5712,11 @@
       if (CF.id) formChanged(); else exprChanged();
     }]);
   }
-  function setInput(h, input) {
+  function setInput(h, input, value) {
     if (typeof input !== 'string' || !input) return;
     input = ansResolved(h, input);
     if (input === null) return;
+    if (h.approx && value) input = withZeros(h, input, value); // ((2.2.1, NG-97)
     if (input.length > MAX_INPUT) h.big = true;
     else h.input = input;
     rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
@@ -5796,8 +5797,8 @@
     ev.input = QalcCore.answer.fullInput(String(ev.input), String(ev.value)); // ((2.2.1, fix/answer-forms-221) all the digits of a complex number in polar form
     setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);
-    if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
-    earlyInputs.set(ev.id, ev.input);
+    if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input, String(ev.value)); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
+    earlyInputs.set(ev.id, [ev.input, String(ev.value)]);
     if (earlyInputs.size > 20) earlyInputs.delete(earlyInputs.keys().next().value);
   });
   // screen readers hear only the newest result (and only the beginning of a long one)
@@ -7514,6 +7515,7 @@
     if (h.big || h.cut || h.tool) return null; // ((2.0.0) a line of a tool of IT: its answer is text)
     // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
     // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
+    if (wideDec(h)) return QalcCore.width.bare(h.input); // ((2.2.1, NG-97) without the zeros kept for its width
     if (h.input && !hasAns(h.input)) return wrapValue(QalcCore.lex.fromAnswer(h.input).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
     return legacyInsertText(h);
   }
@@ -7574,6 +7576,26 @@
     const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
     return approx && APPROX_DEC.test(t) ? t.replace(/^-/, '−') : '';
   }
+  // ((2.2.1, fix/rounded-refs-221, NG-97) the decimal of an approximate line as it is kept, with the zeros at its end that are sure (1.13000000000000
+  // of exp(ln(1.13)): ± 5E-15; it was 1.13 ± 0.005, and #1 + 9.49 × 2 was 20.1), or ''. Its width is always that of this text (halfUlp); it is shown,
+  // and put into an expression, without them (bare)
+  function wideDec(h) { return h && h.input && typeof h.input === 'string' && !h.big && !h.cut && !h.tool ? approxDecimal(h.input, h.approx && !h.shownRound) : ''; }
+  // what the engine gave of a value (the event "ans": input, and value with its two ends) → the decimal kept, with the zeros that are sure
+  function withZeros(h, input, value) {
+    widthKnown.add(h);
+    const d = approxDecimal(input, true), at = d ? QalcCore.width.ends(value) : null;
+    return at ? QalcCore.width.padSure(d, at, Number(h.prec)) : input; // num-ok: count
+  }
+  // the same where the engine only answers (nothing kept as ans): how far the value of ex may be is asked, when dec has fewer digits than asked for
+  async function sureZeros(dec, ex, opts, ms) {
+    const prec = Number(opts.precision) || curPrecision(); // num-ok: count
+    if (!approxDecimal(dec, true) || sigDigits(dec) >= prec || ms < 200) return dec;
+    try {
+      const r = await lineAgain('errorPart(' + ex + ')', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms);
+      const err = r && r.ok && !r.timeout && !r.deferred ? approxDecimal(String(r.result).split(/ [=≈] /).pop(), true) : '';
+      return err ? QalcCore.width.padSure(dec, { err }, prec) : dec;
+    } catch (e) { return dec; }
+  }
   // half a unit of the last digit of a decimal: "0.78343051" → "5E-9", "12" → "5E-1", "1.25E7" → "5E4"
   function halfUlp(dec) {
     const m = /^[−-]?\d+(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec));
@@ -7588,22 +7610,24 @@
   // ± of such a value has its digits that are right (settleUnc). '' when there is no value. Until then the memory kept the answer shown:
   // 2^0.3 M+ kept 1.23114441334492, and MR^10 was ≈ 8.00000000000024 (8 with #n); an approximate value had no ±, and what was worked
   // out from it was shown "="
-  function keptValue(r, engineExpr, shownExpr) {
+  async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
     const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : legacyInsertText({ result: r.result, base: 10 }) || '';
-    const d = approxDecimal(t, r.approx);
-    return d ? d + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
+    const d = await sureZeros(approxDecimal(t, r.approx), engineExpr, opts, 2000);
+    return d ? QalcCore.width.bare(d) + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
   }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
   // not a part of a longer number or of a name)
   function applyUnc(expr, unc) {
     let e = String(expr);
     if (!Array.isArray(unc) || !unc.length) return e;
-    for (const d of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
+    for (const w of new Set(unc.map((x) => String(x || '').replace(/^[−-]/, '')).filter((x) => APPROX_DEC.test(x)))) {
+      // ((2.2.1, NG-97) in the list with the zeros that are sure, in the expression without them
+      const d = QalcCore.width.bare(w);
       // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
-      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])' + d.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
-      e = e.replace(re, () => '(' + d + '±' + halfUlp(d) + ')');
+      const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
+      e = e.replace(re, () => '(' + d + '±' + halfUlp(w) + ')');
     }
     return e;
   }
@@ -7625,12 +7649,13 @@
       const label = (refs || []).map((x) => x && x.label).filter(Boolean).slice(0, 2).join(', ') || 'ans';
       return { ok: true, result: '', lossDone: true, lossFail: true, messages: [{ type: 'error', text: trf('t.no-digit-of-this-answer-is.470b4c', 'No digit of this answer is sure: {0} is an approximate value, and this calculation lost its digits (⋯ of {0} › Work it out with other digits may give them)', '確かな桁が残りませんでした（{0} は近似値で、この計算でその桁が失われました。{0} の ⋯ ›「桁数を変えて計算し直す」で出ることがあります）', label) }] };
     }
-    if (typeof r.result === 'string' && r.result.indexOf('±') >= 0) r.result = settlePM(r.result);
+    const right = typeof r.result === 'string' && r.result.indexOf('±') >= 0 ? settlePM(r.result) : r.result; // (with every digit that is right, a 0 too)
+    if (right !== r.result) r.result = QalcCore.width.bareIn(right); // ((2.2.1, NG-97) shown without the zeros at the end, as every answer (20.11, not 20.110000000000)
     if (r.result && !r.comparison) r.approx = true; // (made from an approximate value: ≈, also when the engine's digits hide the uncertainty)
     if (typeof r.input === 'string' && r.input.indexOf('±') >= 0) r.input = settlePM(r.input);
     const low = (refs || []).filter((x) => x && x.low);
     if (low.length && r.result && !r.comparison) {
-      const m = /[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?/.exec(String(r.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, ''));
+      const m = /[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?/.exec(String(right).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, ''));
       const got = m ? sigDigits(m[0]) : 0;
       if (got && got < (prec || curPrecision())) r.messages = (r.messages || []).concat(low.slice(0, 2).map((x) => ({ type: 'warning',
         text: trf('t.was-worked-out-with-digits.3d00ee', '{0} was worked out with {1} digits, so the answer is right to about {2} digits', '{0} は {1} 桁で計算した値なので、答えは約 {2} 桁まで正しい', x.label, x.p, got) })));
@@ -7652,7 +7677,6 @@
   //   'short'     the same expressions, ≈ a decimal with 5 digits or more fewer than the setting (its digits are right: if no more are
   //               found, it stays as it was)
   // 'zero' and 'short' only with the settings that show the engine's digits as they are (no fixed decimals, base 10 …: casShownPlain)
-  const LOSS_FN = /(^|[^\p{L}\p{N}_])(integrate|sum|product|limit|diff|derivative)\s*\(/u;
   // the significant digits right in each "a±b" of a text, the fewest of them (0 when one has none: "−1.1E37±2.2E37", "0±2048")
   // ((R3) moved as it was to the core: QalcCore.engine.pmRight)
   function pmRight(text) { return QalcCore.engine.pmRight(text); }
@@ -7662,10 +7686,10 @@
     if (String(expr || '').indexOf('±') >= 0) return '';
     // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
     // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
-    if (/(^|[^\p{L}\p{N}_])montecarlo\s*\(/u.test(String(expr || ''))) return '';
+    if (QalcCore.asks.calls(String(expr || ''), 'montecarlo').length) return '';
     const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
     if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
-    if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
+    if (!r.approx || !casShownPlain(o) || !QalcCore.asks.calls(String(expr || ''), 'integrate', 'sum', 'product', 'limit', 'diff').length || NUM_APPROXED(r)) return '';
     const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
     if (/^[−-]?0(?:\.0+)?$/.test(last)) return 'zero';
     if (APPROX_DEC.test(last) && sigDigits(last) <= prec - 5) return 'short';
@@ -7802,7 +7826,7 @@
   // ((2.2.1, fix/next-value-221, HL-1) a decimal that is exact and only shown rounded by the settings (255.5 with 0 decimal places is 256, 151.29 in
   // base 16): the engine says ≈ of what it shows, and #n took it for an approximate value, 255.5±0.05: #1 × 1000 was ≈ 260000. Asked of the
   // engine once more with every decimal place in base 10 (knowSure), and then used as it is. Kept for this session only
-  const sureCache = new WeakMap();
+  const sureCache = new WeakMap(), widthKnown = new WeakSet(); // cache-ok: state (the session). widthKnown: the lines whose zeros came with the answer
   const isSure = (h) => { const c = sureCache.get(h); return !!c && c.sure && c.src === h.result; };
   // ((fix/hist-table-220, HT-2) a line whose exact answer is too long to keep (h.big: over MAX_INPUT characters, 2^100000; or its text taken
   // away by fitHistory): its expression, worked out again now and giving the same answer as the line, is what #n uses, exact (as the engine's
@@ -7839,17 +7863,17 @@
   function refApprox(h, v, prec) {
     if (isSure(h)) return null;
     if (h.shownRound && h.input) return null; // ((2.1.0, B-10 R6-06) shown rounded, its value exact: 1648, not 1648 ± 0.5
-    let d = v ? approxDecimal(v, h.approx) : '';
+    let d = v ? wideDec(h) || approxDecimal(v, h.approx) : '';
     if (!d) d = bigDecimal(h);
     if (!d) return null;
     if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
     const p = Number(h.prec) || sigDigits(d), hp = hpGet(h, prec);
     let use = hp || d, u = halfUlp(use);
     if (sigDigits(use) > prec + 10) { const r = roundSig(use, prec + 10); use = r.text; u = r.ulp; }
-    return { text: use + '±' + u, label: '#' + h.n, p, low: !hp && p < prec };
+    return { text: QalcCore.width.bare(use) + '±' + u, label: '#' + h.n, p, low: !hp && p < prec };
   }
   // (what is never the same worked out again: random numbers, the time of now)
-  const NO_AGAIN = /(?<![\p{L}\p{N}_])(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)(?![\p{L}\p{N}_])/iu;
+  const NO_AGAIN = { test: (e) => { const a = QalcCore.asks.asked(String(e || '')); return !!a && Array.from(a.names).concat(a.calls.map((c) => c.name)).some((n) => /^(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)$/i.test(n)); } };
   // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
@@ -7866,7 +7890,7 @@
       // line read from a history file (the expressions of a file are not worked out on their own: its digits shown with their ±, nothing
       // made up), nor one of before 2.0.0. Until then such a line was worked out again from its expression (an integral of the file, with
       // the variables of now), its digits taken as those shown. (A long line, h.big, is one of this phone: a file does not make one)
-      const d = approxDecimal(insertText(h), h.approx);
+      const d = wideDec(h) || approxDecimal(insertText(h), h.approx);
       if (!d || !h.prec || hpGet(h, prec) || Number(h.prec) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();
@@ -7876,10 +7900,10 @@
         const rx = editRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h, prec + 5);
         if (rx.error || !history.includes(h)) continue;
         const ex = rx.expr;
-        const r = settleUnc(await lineAgain(ex, Object.assign(lineOpts(h), { precision: prec + 5 }), Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
+        const o = Object.assign(lineOpts(h), { precision: prec + 5 }), r = settleUnc(await lineAgain(ex, o, Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
         if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
-        if (got && decAgree(got, d)) hpCache.set(h, { p: prec + 5, v: got, src: h.result });
+        if (got && decAgree(got, d)) hpCache.set(h, { p: prec + 5, v: await sureZeros(got, ex, o, Math.min(deadline - clock.now(), 8000)), src: h.result }); // await-ok: of the answer it was asked for (src)
       } catch (e) { try { console.warn('history: #' + n + ' not worked out again', e && e.message); } catch (e2) { } }
     }
   }
@@ -7890,8 +7914,9 @@
   // whose value may be worked out on the page another way than expr says (its own angle, the drawn points): taken only when the number shown
   // is of it, to a unit of its last digit; else the number shown, as until then }. text: what is kept, in the engine's form
   async function askExact(x, text) {
-    const now = engineOpts.shown(), r = x.ask ? await lineAgain(x.ask, engineOpts.value({ fraction: 'auto' }, x.opts || {}), 4000) : null;
-    const input = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
+    const now = engineOpts.shown(), o = engineOpts.value({ fraction: 'auto' }, x.opts || {}), r = x.ask ? await lineAgain(x.ask, o, 4000) : null;
+    const given = r && r.ok && !r.timeout && !r.deferred && typeof r.input === 'string' && !hasAns(r.input) ? r.input : '';
+    const input = approxDecimal(given, r && r.approx) ? await sureZeros(given, x.ask, o, 2000) : given; // ((2.2.1, NG-97)
     if (x.near) return { input: input && await sameAsShown(input, text) ? input : '', asked: true, base: 10, rounded: false, exact: !approxDecimal(input, r && r.approx), dec: false };
     return { input, asked: true, base: x.base || now.base, rounded: !!x.rounded, exact: !!input && !approxDecimal(input, r.approx), dec: !!approxDecimal(input, true) };
   }
@@ -7913,16 +7938,25 @@
     if (!h || !h.approx || h.cmp || h.tool || h.noans || h.big || h.cas || !h.prec) return;
     const c = sureCache.get(h);
     if (c && c.src === h.result) return c.work;
-    const d = approxDecimal(insertText(h), true);
-    if (!d || (String(h.base) === '10' && String(h.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '') === d) || !QalcCore.engine.isAutoSafe(String(h.expr || '')) || NO_AGAIN.test(h.expr)) return;
+    const d = QalcCore.width.bare(approxDecimal(insertText(h), true));
+    // ((2.2.1, NG-97) shown whole: only its zeros may be missing (a line kept before 2.2.1, or edited), when it has fewer digits than it was worked out with;
+    // not before the engine's event has given its value (no input yet)
+    const whole = String(h.base) === '10' && String(h.result).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '') === d;
+    if (!d || (whole && (widthKnown.has(h) || !wideDec(h) || sigDigits(wideDec(h)) >= ansPrecision(h))) || !QalcCore.engine.isAutoSafe(String(h.expr || '')) || NO_AGAIN.test(h.expr)) return;
     const own = { src: h.result, sure: false, work: null };
     sureCache.set(h, own); // (asked once: who asks meanwhile waits for the same answer)
     return (own.work = (async () => {
       for (const n of new Set(lineRefs(h.expr))) if (n !== '?' && n < h.n && (depth || 0) < 4) await knowSure(history.find((x) => x && x.n === n), prec, (depth || 0) + 1);
       const rx = editRefs(h.expr, h, prec);
       if (rx.error || rx.hidden || !history.includes(h)) return;
-      const r = await lineAgain(rx.expr, engineOpts.value(h.angle ? { angle: h.angle } : {}, { precision: h.prec, approx: 'auto', fraction: 'auto' }), 1500);
-      if (r && r.ok && !r.timeout && !r.deferred) own.sure = !r.approx && approxDecimal(String(r.input || r.result), true) === d; // await-ok: own is of the answer it was asked for (src). (no answer in the time: approximate, as it says)
+      const o = engineOpts.value(h.angle ? { angle: h.angle } : {}, { precision: h.prec, approx: 'auto', fraction: 'auto' });
+      const r = await lineAgain(rx.expr, o, 1500), got = r && r.ok && !r.timeout && !r.deferred ? QalcCore.width.bare(approxDecimal(String(r.input || r.result), true)) : '';
+      if (whole) {
+        const z = got === d && r.approx ? await sureZeros(d, rx.expr, o, 1500) : d;
+        if (z !== d && own.src === h.result && history.includes(h)) { h.input = z; saveHistory(); } // await-ok: of the answer it was asked for (src)
+        return;
+      }
+      if (got) own.sure = !r.approx && got === d; // await-ok: own is of the answer it was asked for (src). (no answer in the time: approximate, as it says)
     })().catch((e) => { try { console.warn('history: #' + h.n + ' not looked at again', e && e.message); } catch (e2) { } }));
   }
   // the lines a text uses; the newest line as soon as it is kept (the preview puts #n in at once)
@@ -8837,10 +8871,10 @@
       const run = debounce(async () => {
         const my = vtGen.next(), live = () => vtGen.current(my) && panelStack.indexOf(p) >= 0;
         msg.textContent = ''; status.textContent = '';
-        const f = normalizeExpr(inF.value);
-        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !hasX(f)) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        const f = normalizeExpr(inF.value), has = (v) => QalcCore.asks.uses(f, v) || QalcCore.vars.uses(f, v); // ((2.2.1, NG-101) as the tree reads it, as = and the graph do (sinx, 2cosx), or beside a letter read as a unit (ax)
+        if (!f || f.length > 2000 || /[[\]=<>≤≥≠]/.test(f) || !has('x')) { msg.textContent = tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         // ((2.0.0, 0-C) another letter (x*y): the table is of x only; until then each row was "—" or "−5 y" without a word)
-        if (QalcCore.vars.uses(f, 'y') || QalcCore.vars.uses(f, 'z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
+        if (has('y') || has('z') || /(?<![\p{L}\p{N}_.\\])(?![xei])[a-zA-Z](?![\p{L}\p{N}_(])/u.test(f)) { msg.textContent = tr('t.use-an-expression-in-x-only.acb078', 'Use an expression in x only', 'x だけの式にしてください'); inF.setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
         const X = await vtXs(toInternal(inA.value).trim(), toInternal(inB.value).trim(), toInternal(inS.value).trim());
         if (!live()) return;
         if (X.msg) { msg.textContent = X.msg; if (X.bad && p.in[X.bad]) p.in[X.bad].setAttribute('aria-invalid', 'true'); tbody.textContent = ''; p.rows = []; btns.hidden = true; return; }
@@ -10354,39 +10388,20 @@
     return { command, build, lineText, lineHist, ev, show, qtext, dv: (L, xv) => dval(L.n, xv, L.g) };
   })();
   // the expression typed, cut where the engine reads it: { L, R } (the two sides of the equation) or { F } (the function)
-  function stepSplit(s, ch) {
-    const out = [];
-    let d = 0, from = 0;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (c === '(' || c === '[' || c === '{') d++;
-      else if (c === ')' || c === ']' || c === '}') d--;
-      else if (d === 0 && c === ch && !(ch === '=' && (s[i + 1] === '=' || /[<>!≤≥=]/.test(s[i - 1] || '')))) { out.push(s.slice(from, i)); from = i + 1; }
-    }
-    out.push(s.slice(from));
-    return out.map((t) => t.trim());
-  }
+  // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors". (2.2.1, S5) the parts as typed, cut
+  // where the tree of the expression says)
   function stepRaw(expr) {
-    let s = String(expr || '').trim(), kind = 'eq';
-    // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors")
-    const tf = /\s+(?:to|→)\s+factors?\s*$/i;
-    if (tf.test(s)) { s = s.replace(tf, '').trim(); if (s[0] === '(') { let d = 0, end = -1; for (let i = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')' && --d === 0) { end = i; break; } } if (end === s.length - 1) s = s.slice(1, -1); } return s ? { kind: 'factor', F: s } : null; }
-    const mi = /^(integrate|factor)\s*\(/.exec(s);
-    if (mi && s[s.length - 1] === ')') {
-      const a = stepSplit(s.slice(mi[0].length, -1), ',');
-      if (mi[1] === 'factor') return a.length === 1 && a[0] ? { kind: 'factor', F: a[0] } : null;
-      return a[0] && (a.length === 1 || a.length >= 3) ? Object.assign({ kind: 'int', F: a[0] }, a.length >= 3 ? { a: a[1], b: a[2] } : {}) : null;
-    }
-    if (!/^(solve|diff)\s*\(/.test(s) && stepSplit(s, '=').length === 1) return s ? { kind: 'expr', F: s } : null;
-    const m = /^(solve|diff)\s*\(/.exec(s);
-    if (m && s[s.length - 1] === ')') {
-      let d = 0, end = -1;
-      for (let i = m[0].length - 1; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[' || c === '{') d++; else if ((c === ')' || c === ']' || c === '}') && --d === 0) { end = i; break; } }
-      if (end === s.length - 1) { kind = m[1] === 'diff' ? 'diff' : 'eq'; s = stepSplit(s.slice(m[0].length, -1), ',')[0]; }
-    }
-    if (kind === 'diff') return s ? { kind: 'diff', F: s } : null;
-    const p = stepSplit(s, '=');
-    return p.length === 2 && p[0] && p[1] ? { kind: 'eq', L: p[0], R: p[1] } : null;
+    const s = String(expr || '').trim(), A = QalcCore.asks.asked(s);
+    if (!A) return null;
+    const text = (n) => s.slice(n.a, n.b), eq = (n) => (n.k === 'rel' && n.op === '=' ? { kind: 'eq', L: text(n.l), R: text(n.r) } : null), n = A.tree;
+    if (n.k === 'to') return /^factors?$/i.test(n.to) ? { kind: 'factor', F: text(n.x.k === 'group' ? n.x.x : n.x) } : { kind: 'expr', F: s };
+    const c = A.calls.find((q) => q.whole && /^(?:integrate|factor|solve|diff)$/.test(q.name));
+    if (!c) return n.k === 'rel' ? eq(n) : { kind: 'expr', F: s };
+    if (c.name === 'factor') return c.typed === 1 ? { kind: 'factor', F: c.args[0] } : null;
+    if (c.name === 'diff') return { kind: 'diff', F: c.args[0] };
+    if (c.name === 'solve') return eq(c.trees[0]);
+    const I = QalcCore.asks.integral(s);
+    return I.definite ? { kind: 'int', F: I.f, a: I.from, b: I.to } : { kind: 'int', F: I.f };
   }
   // ((1.22.0, 8) the kind of the steps and the kind of the expression typed go together)
   const stepFits = (cmd, raw) => !!raw && (cmd.kind === 'eq' ? raw.kind === 'eq' : cmd.kind === 'diff' || cmd.kind === 'int' ? raw.kind === cmd.kind
@@ -10736,13 +10751,13 @@
   // out again (the lines below, other digits) and making its definitions again use it, not the setting of now (until then
   // sin(30) worked out in degrees gave −0.988… after the setting went back to radians, without a word). A line of an earlier
   // version has none: the setting of now, and the band says so when its expression has a function of angles.
-  const ANGLE_FN = new RegExp('(^|[^\\p{L}\\p{N}_])(?:a|arc)?(?:' + QalcCore.functions.CIRCULAR.join('|') + ')(?!h)\\s*\\(|atan2\\s*\\(|arg\\s*\\(|cis\\b|°', 'u');
+  const angleIn = (e) => QalcCore.asks.angled(e) || QalcCore.asks.calls(e, 'arg').length > 0 || e.indexOf('°') >= 0;
   const ANGLE_NAME = () => ({ rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') });
   const lineOpts = (h) => engineOpts.shown(h && h.angle ? { angle: h.angle } : {});
   function angleNote(h) {
     const N = ANGLE_NAME();
     if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
-    if (!h.angle && ANGLE_FN.test(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
+    if (!h.angle && angleIn(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
     return '';
   }
   function startHistEdit(h) {
@@ -11126,7 +11141,7 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts, true);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
@@ -11135,7 +11150,8 @@
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
-    const inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
+    let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
+    if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
     if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
@@ -12471,6 +12487,25 @@
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
   };
+  // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
+  // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
+  Bridge.wordNotes = async (expr) => {
+    const e = Bridge.typedOf(String(expr || '')), out = [];
+    if (!/[A-Za-z]{4}/.test(e)) return out;
+    const n = QalcCore.tree.parse(e);
+    if (n.k === 'other' || n.k === 'refused') return out;
+    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
+      let read = w.read;
+      if (!read) {
+        try { if (!sugData) await loadSugData(); } catch (er) { }
+        if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
+        const r = await askEngine(w.word, engineOpts.value(), 800);
+        if (r.ok) read = QalcCore.words.readingOf(w.word, r.parsed);
+      }
+      if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
+    }
+    return out;
+  };
   // after "to", before anything is typed
   function conversionChips(src) {
     const found = unitsIn(src);
@@ -13035,17 +13070,13 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{Nd}_])*/gu; // (θ and π end a name: kθ is k times θ)
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
-      const s = QalcCore.vars.readCalls(String(t || '')).expr; // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own, \k: no slider)
-      for (const m of s.matchAll(SL_TOKEN)) {
-        const w = m[0];
-        if (!slIsLetter(w) || s[m.index - 1] === '\\' || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
-        if (/^\s*\(/.test(s.slice(m.index + 1))) continue; // (f(x): a function)
+      for (const { name: w } of QalcCore.asks.lettersAt(String(t || ''))) { // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own: no slider)
+        if (!slIsLetter(w) || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
         out.push(w);
       }
     }
@@ -13054,7 +13085,10 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return QalcCore.vars.readCalls(String(s)).expr.replace(SL_TOKEN, (w, off, all) => (w.length === 1 && all[off - 1] !== '\\' && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
+    const t = String(s);
+    let out = '', at = 0;
+    for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(vals, name)) { out += t.slice(at, a) + '(' + vals[name] + ')'; at = b; }
+    return out + t.slice(at);
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -13747,10 +13781,10 @@
   // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
   // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
   // fewer than the digits asked (opts.precision) are right
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer>} */
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer & { parsed: string }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()); // num-ok: count (the digits asked)
+    return Object.assign(QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
   // a number from an expression (π/2, √2, 1/3), or NaN
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
@@ -26707,9 +26741,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
     const ex = '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + m.ex + ')';
-    const r = await Bridge.send('calc', { expr: ex, opts: engineOpts.value({ fraction: 'auto' }), timeout: 3000, store: false, preview: true, input: true }); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
+    const o = engineOpts.value({ fraction: 'auto' }), r = await Bridge.send('calc', { expr: ex, opts: o, timeout: 3000, store: false, preview: true, input: true }); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
-    const t = r.ok && !r.timeout ? keptValue(r, ex, m.v) : '';
+    const t = r.ok && !r.timeout ? await keptValue(r, ex, m.v, o) : '';
+    if (!memGen.current(g)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (!t || err) { toast(localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;

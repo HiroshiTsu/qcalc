@@ -159,13 +159,15 @@ function mapOutsideTexts(s, f) {
  return out.join('');
 }
 const ANSWER_FN = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
-const ANSWER_NAME = { 'γ': 'euler', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
+const ANSWER_NAME = { 'γ': 'euler', 'α': 'fine_structure', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
 function fromAnswer(s) {
- if (!/[ℑℜθδφγ☉°\u0304]|aC/.test(s))
+ if (!/[ℑℜθδφαγ☉°\u0304]|aC|cis/.test(s))
   return s;
  return mapOutsideTexts(s, (part) => part.replace(/(?<![\p{L}\p{N}_])(?:[ℑℜθδφ]|x\u0304)(?=\()/gu, (f) => ANSWER_FN[f])
-  .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?![\p{L}\p{N}_])/gu, (n) => ANSWER_NAME[n])
-  .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg'));
+  .replace(/(?<![\p{L}_])(?:[RML]_☉|aC)(?![\p{L}\p{Nd}_])/gu, (n) => ANSWER_NAME[n])
+  .replace(/(?<![\p{L}_])[παγxyzei]+(?![\p{L}\p{Nd}_])/gu, (run) => (/[αγ]/.test(run) ? Array.from(run, (c) => ANSWER_NAME[c] || c).join(' × ') : run))
+  .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg')
+  .replace(/ cis ([−-]?\d[\d.]*(?:E[−-]?\d+)?π?)(\)?) (rad|gra|°)(?![\p{L}\p{N}_])/gu, ' cis ($1 $3)$2'));
 }
 function defName(s) {
  const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
@@ -3479,8 +3481,10 @@ class Reader {
   const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
   if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|')))
    return mine([this.put({ k: 'hole' }, x.a)], false);
-  if (v === 'arcsec' && !this.starts(n, 0))
+  if (v === 'arcsec' && !this.starts(n, 0)) {
+   this.p = from;
    return { k: 'name', name: v, as: 'word', a: x.a, b: x.b };
+  }
   if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) {
    this.p = from;
    return this.holes ? this.letters(x) : this.wrong('()');
@@ -3934,6 +3938,16 @@ function factors(all, side, w) {
  }
  return s;
 }
+const LEVELS = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
+function leveled(n) {
+ if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×')
+  return null;
+ const u = n.x[1].v, v = n.x[0].v;
+ if (u.k !== 'name' || !LEVELS.has(u.name) || (v.k !== 'num' && v.k !== 'name'))
+  return null;
+ const less = { k: 'neg', x: v, a: v.a, b: v.b };
+ return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
+}
 function whole(n, w) {
  const all = (l) => { let r = true; for (const x of l) {
   const v = whole(x, w);
@@ -4276,7 +4290,10 @@ function write1(n, w) {
   case 'call': return call(n, w);
   case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
   case 'prod': return factors(n.x, n.side, w);
-  case 'neg': return '-' + as(n.x, w);
+  case 'neg': {
+   const l = leveled(n.x);
+   return l ? write1(l, w) : '-' + as(n.x, w);
+  }
   case 'time': {
    const [h, m, s] = n.text.split(':');
    return '(' + h + '+' + m + '/60' + (s ? '+' + s + '/3600' : '') + ')';
@@ -4457,6 +4474,22 @@ function giacKind(t, only) {
 }
 const uses = (t, v) => { const a = asked(t); return !!a && a.names.has(v); };
 const bitwise = (t) => { const a = asked(t); return !!a && within(a.tree, (x) => x.k === 'bits' || (x.k === 'logic' && /^(?:[&|]|xor)$/.test(x.op)) || (x.k === 'not' && x.op === '~') || (x.k === 'call' && /^(?:shift|xor|bit)/.test(x.name))); };
+function lettersAt(t) {
+ const s = asked(t), out = [], seen = new Set();
+ if (s)
+  (function look(n) {
+   if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a))
+    for (const m of n.name.matchAll(/[^θπ]+/gu)) {
+     const at = n.a + m.index, to = at + m[0].length;
+     if (/^[a-zA-Z]$/.test(m[0]) && !/^(?:(?![θπ])\p{L}|\s*\()/u.test(t.slice(to)) && !/(?![θπ])\p{L}/u.test(t.charAt(at - 1))) {
+      seen.add(n.a);
+      out.push({ name: m[0], a: at, b: to });
+     }
+    }
+   (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
+  })(s.tree);
+ return out.sort((x, y) => x.a - y.a);
+}
 const angled = (t) => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
 const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));
 function notices(t) {
@@ -4494,7 +4527,7 @@ function notices(t) {
  const m = list && /^[^]*?(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t);
  return { list, thousands: m ? m[1] : '', calls: called, angle, root, many };
 }
-return Object.freeze({ asked, calls, integral, giacKind, uses, bitwise, angled, notices });
+return Object.freeze({ asked, calls, integral, giacKind, uses, bitwise, lettersAt, angled, notices });
 })();
 // ---- core/src/async.ts
 core.async = (function () {
@@ -5026,6 +5059,8 @@ function readOf(typed, vars) {
   return { text: '' };
  if (n.k === 'refused')
   return { text: n.text };
+ if (n.cut)
+  return { text: n.cut };
  const src = forEngine(ofTools(n, vars), undefined, true);
  if (typeof src !== 'string')
   return { text: '' };
@@ -6721,5 +6756,149 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
  return angles(e);
 }
 return Object.freeze({ readTeX });
+})();
+// ---- core/src/width.ts
+core.width = (function () {
+const DEC = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/;
+const abs = (v) => (v < 0n ? -v : v);
+function parse(t) {
+ const m = DEC.exec(t.trim());
+ if (!m)
+  return null;
+ const f = m[3] || '', x = (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length;
+ return Math.abs(x) > 1e6 ? null : { d: BigInt((m[2] || '') + f) * (m[1] ? -1n : 1n), x };
+}
+const up = (v, x) => v.d * 10n ** BigInt(v.x - x);
+function ends(value) {
+ const m = /^interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)$/.exec(value);
+ return m ? [m[1] || '', m[2] || ''] : value.length <= 40000 && DEC.test(value) ? [value, value] : null;
+}
+function bare(dec) {
+ const at = dec.indexOf('.');
+ if (at < 0)
+  return dec;
+ let e = dec.indexOf('E');
+ if (e < 0)
+  e = dec.length;
+ let k = e;
+ while (dec[k - 1] === '0')
+  k--;
+ return dec.slice(0, k - 1 === at ? at : k) + dec.slice(e);
+}
+const bareIn = (t) => (/\d0(?!\d)/.test(t) ? t.replace(/(?<![\d.])\d+\.\d+/g, bare) : t);
+function padSure(dec, known, prec) {
+ const p = parse(dec);
+ if (!p || p.d === 0n || !(prec > 0))
+  return dec;
+ const have = abs(p.d).toString().length, room = Math.min(prec, 20000) - have;
+ if (room <= 0)
+  return dec;
+ let far;
+ if ('err' in known) {
+  const e = parse(known.err);
+  if (!e)
+   return dec;
+  far = { d: abs(e.d), x: e.x };
+ }
+ else {
+  const a = parse(known[0]), b = parse(known[1]);
+  if (!a || !b)
+   return dec;
+  const x = Math.min(p.x, a.x, b.x);
+  if (p.x - x > 1e5 || a.x - x > 1e5 || b.x - x > 1e5)
+   return dec;
+  const v = up(p, x), u = abs(v - up(a, x)), w = abs(v - up(b, x));
+  far = { d: u > w ? u : w, x };
+ }
+ let k = room;
+ if (far.d !== 0n)
+  k = Math.min(room, p.x - far.x - far.d.toString().length + 1);
+ while (k > 0) {
+  const x = Math.min(p.x - k - 1, far.x);
+  if (up({ d: 5n, x: p.x - k - 1 }, x) >= up(far, x))
+   break;
+  k--;
+ }
+ if (k <= 0)
+  return dec;
+ const e = dec.indexOf('E'), m = e < 0 ? dec : dec.slice(0, e);
+ return m + (m.includes('.') ? '' : '.') + '0'.repeat(k) + (e < 0 ? '' : dec.slice(e));
+}
+return Object.freeze({ ends, bare, bareIn, padSure });
+})();
+// ---- core/src/words.ts
+core.words = (function () {
+var isUnit = core.vars.isUnit, VARIABLE_AT = core.vars.VARIABLE_AT;
+var givenNames = core.symbols.givenNames;
+var parts = core.write.parts;
+const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
+const same = (a, f) => { f(a); parts(a).forEach((x) => same(x, f)); };
+function wordsOf(n, s) {
+ if (n.k === 'define')
+  return [];
+ const own = new Set(givenNames()), out = [], name = (x) => { if (x)
+  own.add(s.slice(x.a, x.b)); };
+ same(n, (x) => {
+  if (x.k === 'where')
+   x.by.forEach((b) => name(b.k === 'rel' ? b.l : undefined));
+  if (x.k === 'call')
+   (VARIABLE_AT[x.name] || []).concat(VARIABLE_AT[x.name] ? [1] : []).forEach((i) => name(x.args[i]));
+ });
+ const put = (word, read) => { if (!out.some((w) => w.word === word))
+  out.push({ word, read }); };
+ same(n, (x) => {
+  if (x.k === 'name' && x.as === 'word' && RUN.test(x.name) && !isUnit(x.name) && !own.has(x.name))
+   put(x.name, '');
+  if (x.k !== 'call' || !x.bare || x.args.length !== 1)
+   return;
+  const t = s.slice(x.a, x.b), rest = s.slice(x.args[0].a, x.args[0].b);
+  if (RUN.test(t) && rest && t.endsWith(rest) && !FREE.test(rest) && !own.has(rest) && !own.has(t))
+   put(t, t.slice(0, t.length - rest.length) + '(' + rest + ')');
+ });
+ return out;
+}
+const SHORT = Object.freeze({ byte: ['o'], AtomicMassUnit: ['u', 'amu'], SpeedOfLight: ['c'], false: ['not', 'no'], true: ['not', 'no'], pound: ['lb'], ounce: ['oz'], BGN: ['lev'] });
+const PREFIX = /^(?:quecto|ronto|yocto|zepto|atto|femto|pico|nano|micro|milli|centi|deci|deca|hecto|kilo|mega|giga|tera|peta|exa|zetta|yotta|ronna|quetta)(?=\p{L}{3})/u;
+function readingOf(word, parsed) {
+ const T = parsed.replace(/\s*×?\s*\b(?:radian|degree|gradian)s?(?=\))/g, '').replace(/\(\(([^()]*)\)\)/g, '($1)').match(/[\p{L}_$€¥]+|\d[\d.⁰¹²³⁴-⁹⁻]*|[(),]/gu) || [];
+ const calls = (i) => T[i + 1] === '(' && /\p{L}/u.test(T[i]) && parsed.includes(T[i] + '('), N = T.map((_, i) => i).filter((i) => !/^[(),]$/.test(T[i]));
+ if (N.length < 2 || (N.length < 3 && !N.some((i) => calls(i) && T[i + 2] !== ')')) || N.every((i) => FREE.test(T[i])))
+  return '';
+ const low = word.toLowerCase(), cut = new Array(N.length + 1).fill(0);
+ const forms = (i, at, loose) => {
+  const name = T[i], one = name.replace(/s$/, ''), out = [];
+  for (const v of [name, one, name.replace(/^arc/, 'a')].concat(SHORT[name] || SHORT[one] || []))
+   if (low.startsWith(v.toLowerCase(), at))
+    out.push(v.length);
+  if (calls(i)) {
+   for (let l = low.length - at; loose && l > 1; l--)
+    out.push(l);
+   return out;
+  }
+  const m = PREFIX.exec(one), micro = one.startsWith('micro'), u = m ? SHORT[one.slice(m[0].length)] : undefined;
+  if (m)
+   for (const p of [m[0].slice(0, 1), m[0].slice(0, 2), 'u'])
+    if (low.startsWith(p + one.slice(m[0].length), at))
+     out.push(p.length + one.length - m[0].length);
+  const of = (micro ? 'u' + one.slice(5) : m && u ? m[0] + u[0] : one).toLowerCase();
+  for (let l = 1, j = 0; l < 5 && at + l <= low.length; l++) {
+   j = of.indexOf(low[at + l - 1], j) + 1;
+   if (j === 0 || (l === 1 && j !== 1))
+    break;
+   if (l > 1 || !m)
+    out.push(l);
+  }
+  return out;
+ };
+ const fit = (k, at, loose) => { cut[k] = at; return k === N.length ? at === word.length : forms(N[k], at, loose).some((l) => fit(k + 1, at + l, loose)); };
+ const ok = N.length < 24 && word.length < 40 && (fit(0, 0, false) || fit(0, 0, true));
+ let k = 0, out = '';
+ T.forEach((t, i) => {
+  const v = t === ',' ? ', ' : /^[()]$/.test(t) ? t : ok ? word.slice(cut[k], cut[++k]) : t;
+  out += (out === '' || t === ')' || t === ',' || /[(\s]$/.test(out) || (t === '(' && calls(i - 1)) ? '' : ' × ') + v;
+ });
+ return out;
+}
+return Object.freeze({ wordsOf, readingOf });
 })();
 })();

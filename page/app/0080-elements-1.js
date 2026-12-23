@@ -721,7 +721,7 @@
     const r = String(h.result || ''), x = insertText(h);
     const it = { v: r.length > SHORT_RESULT ? r.slice(0, SHORT_RESULT) + '…' : r, n: h.n, t: Number(h.t) || 0 };
     if (h.approx) it.a = true;
-    if (x && x.length <= SHORT_RESULT) it.x = x;
+    if (x && x.length <= SHORT_RESULT) it.x = approxDecimal(h.input, h.approx && !h.shownRound) || x; // ((2.2.1, NG-97) with the zeros that are sure
     if (h.prec) it.p = Number(h.prec); // ((2.0.0, 0-B) the digits its line was worked out with)
     return it;
   }
@@ -770,7 +770,7 @@
       if (!/^−?\d+(?:\.\d+)?$/.test(x)) x = wrapValue(x);
     }
     const d = approxDecimal(x, approx);
-    if (d) { unc.push({ d, p: Number(it.p) || 0 }); return /^−/.test(d) ? '(' + d + ')' : d; } // ((2.0.0, 0-B) p: the digits it was worked out with)
+    if (d) { unc.push({ d, p: Number(it.p) || 0 }); const s = QalcCore.width.bare(d); return /^−/.test(s) ? '(' + s + ')' : s; } // ((2.0.0, 0-B) p: the digits it was worked out with)
     return x;
   }
   // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field). unc: the

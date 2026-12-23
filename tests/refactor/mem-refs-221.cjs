@@ -34,7 +34,7 @@ toast = (t) => { window.qa.msg.push(String(t)); };`, {});
   q.sent = [];
   q.Bridge.send = async (cmd, p) => { if (cmd === 'calc') q.sent.push(p.expr); return { ok: true, result: '1', input: '1', approx: false, messages: [] }; };
   q.exprEl.value = field || '';
-  q.plus = async () => { await q.memOp('M+'); return q.sent[q.sent.length - 1]; };
+  q.plus = async () => { await q.memOp('M+'); const l = q.sent.filter((t) => !/^errorPart\(/.test(t)); return l[l.length - 1]; }; // (NG-97: then how far the answer may be is asked)
   return q;
 }
 test('MR-01 the line kept in the field', async () => {

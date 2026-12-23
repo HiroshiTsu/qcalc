@@ -1946,6 +1946,7 @@
     "t.f-a-and-f-b-need-opposite.186dbe": "f(a) e f(b) precisam de sinais opostos (agora {0} e {1})",
     "t.f-x-is-0-at-x-newton-stops.bd8ac8": "f′(x) é 0 em x = {0}: Newton para",
     "t.newton-does-not-converge.32d2ba": "Newton não converge a partir deste início",
+    "t.the-sign-changes-at-x-but-f.5ead70": "O sinal muda em x = {0}, mas f(x) não é 0 ali (salta ou vai ao infinito): nenhuma raiz encontrada",
     "t.steps.a6aec1": "({0} passos)",
     "t.points-x-y-one-a-line.c7ea6d": "Pontos x y (um por linha)",
     "t.x-to-find.97cbda": "x procurado",

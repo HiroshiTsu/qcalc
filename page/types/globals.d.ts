@@ -6,6 +6,7 @@ declare const QalcCore: {
   numbers: typeof import('../../core/src/numbers.ts');
   shop: typeof import('../../core/src/shop.ts');
   vars: typeof import('../../core/src/vars.ts');
+  words: typeof import('../../core/src/words.ts');
   tree: typeof import('../../core/src/tree.ts');
   write: typeof import('../../core/src/write.ts');
   texread: typeof import('../../core/src/texread.ts');
@@ -17,6 +18,7 @@ declare const QalcCore: {
   codec: typeof import('../../core/src/codec.ts');
   result: typeof import('../../core/src/result.ts');
   engine: typeof import('../../core/src/engine.ts');
+  width: typeof import('../../core/src/width.ts');
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
   native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)

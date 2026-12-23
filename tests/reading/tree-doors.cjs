@@ -79,8 +79,9 @@ const tool = {
       c.window = c;
       c.lossy = () => { w.shared.lossy = true; };
       c.now = P;
-      script(w.root, ['qalc-core.js', 'it.js'], c);
+      script(w.root, ['qalc-core.js'], c); // (Math is changed before it.js, which keeps Math.tan as it finds it)
       vm.runInContext("for (const f of ['sin', 'cos', 'tan']) { const g = Math[f]; Math[f] = (v) => { const r = g(v); if (Math.abs(v) > 1e5 || Math.abs(r) < 1e-9) lossy(); return r; }; }", c);
+      script(w.root, ['it.js'], c);
       c.QIT.add('x', () => 0);
       c.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => c.now === comma, toInternal: (t) => c.now.toInternal(t), toDisplay: (t) => c.now.toDisplay(t), decSign: (t) => t });
       return c;
@@ -142,7 +143,7 @@ const refs = {
     // (the line as = makes it, page/app/0100: its answer, and the exact form that comes after it)
     for (let i = 0; i < 40 && !(e1 && e1.id === id1); i++) await new Promise((yes) => setTimeout(yes, 5));
     const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: (more && more.angle) || 'rad', msgs: [], t: 0, prec: 15 };
-    if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value));
+    if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value), e1.value);
     P.histStore.set([h]);
     const now = typed.replace(/[#＃][1１]/, '#' + n), no = field(P, now);
     if (no) return no;
@@ -184,7 +185,7 @@ async function lineOf(w, P, expr, opts, shown, refs) {
   if (!r || !r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return { r };
   for (let i = 0; i < 40 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 5));
   const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
-  if (event && event.id === id) P.setInput(h, P.fullInput(event.input, event.value));
+  if (event && event.id === id) P.setInput(h, P.fullInput(event.input, event.value), event.value);
   return { r, h };
 }
 // a number as it is shown: { v, ulp } (ulp: one of its last digit), or null. Not a function of the app
@@ -288,7 +289,7 @@ const rpn = {
         if (n.k === 'neg') return await go(n.a[0], at) && await num('−1', at + 2) && key('×', {}, at + 1);
         if (n.k === 'pow' && n.a[1].k === 'num' && n.a[1].v === '2') return await go(n.a[0], at) && key('x²', {}, at + 1);
         if (BIN[n.k]) return await go(n.a[0], at) && await go(n.a[1], at + 1) && key(BIN[n.k], {}, at + 1);
-        if (n.k === 'fn') { const f = n.n === '∛' ? 'cbrt' : n.n; return await go(n.a[0], at) && key(n.f === 'sqrt' ? '√' : f, n.f === 'sqrt' ? {} : { ins: f + '()', back: 1 }, at + 1); }
+        if (n.k === 'fn') return await go(n.a[0], at) && key(n.f === 'sqrt' ? '√' : /^[a-z]/.test(n.n) ? n.n : n.f, /* (∛x: the key cbrt) */ n.f === 'sqrt' ? {} : { ins: (/^[a-z]/.test(n.n) ? n.n : n.f) + '()', back: 1 }, at + 1);
         throw new Error('no RPN of ' + n.k);
       };
       const done = await go(tree, 0), sent = keys.join(' ') + '  [' + JSON.stringify(tree.set).replace(/["{}]/g, '') + ']';

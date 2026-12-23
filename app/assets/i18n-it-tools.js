@@ -1946,6 +1946,7 @@
     "t.f-a-and-f-b-need-opposite.186dbe": "f(a) e f(b) devono avere segni opposti (ora {0} e {1})",
     "t.f-x-is-0-at-x-newton-stops.bd8ac8": "f′(x) è 0 in x = {0}: Newton si ferma",
     "t.newton-does-not-converge.32d2ba": "Newton non converge da questo inizio",
+    "t.the-sign-changes-at-x-but-f.5ead70": "Il segno cambia in x = {0}, ma lì f(x) non è 0 (salta o va all’infinito): nessuna radice trovata",
     "t.steps.a6aec1": "({0} passi)",
     "t.points-x-y-one-a-line.c7ea6d": "Punti x y (uno per riga)",
     "t.x-to-find.97cbda": "x da trovare",
