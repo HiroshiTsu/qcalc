@@ -17,6 +17,10 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-24 03:28、レビュー担当）締めを 04:30 に延ばした。** 2.2.0 と比べる入口を新しく開けるたびに「高」が出ているため。見つかった物：mv^2 where …（NG-546）、60km/h × 1/2 h（NG-547）、where と関数の引数の文字の積が単位になる（mg・ma・ab、NG-548 から、QCalc実装4）、**x1 = 5 が定義にならず「x = 5」（QCalc実装7、NG-826 から）**、道具の欄の 10% of 50 など（NG-237〜239、QCalc実装、束に入れた）、[3 A.2] など（NG-722〜724、QCalc実装6、束に入れた）。
+  - 入口の分担：定義＝QCalc実装7、where と引数の文字＝QCalc実装4、設定（小数点「,」・角度・進数・2.2.0 の保存）＝QCalc実装6、グラフ・表・道具の欄＝QCalc実装、式そのもの＝QCalc実装2、画面の操作＝QCalc実装5。
+  - **b14 の全体試験 51397813305：sanitize の組だけ不合格（20 分のランダムな頼みで、エンジンが落ちる式が見つかった。crash-* の中身はまだ分からない）。** QCalc実装7 が手元の fuzz-engine で探す。engine・phase・screens と画面の 6 組は合格、ui-1 と ui-5 は途中。b14 の CI の reading は合格。変異 1/5・2/5 の不合格（answerPoint）は 4f6a2473 の単体試験で直っている。
+  - 束の手元の先端（まだ push していない b15）：b14 ＋ 57d4ce9b（NG-900） ＋ manual-shots-221 5d4972e2（写真と PDF） ＋ silent-changes-221 899ab0ef ＋ silent-changes-6-221 35a4b86c ＋ silent-doors-221 238eeb3f ＋ last-7-221 4f6a2473。qalc-core.js の上限は 478,000。
 - **（12-24 02:50、レビュー担当）最後の束の候補は b14 = review/integ-221-b14 810614b2**。b13 ＋ silent-changes-221 f605f8a3（NG-337 から） ＋ last-7-221 406f6730（NG-822） ＋ tool-examples-221 194b346f ＋ 理由の書いていない 4 つの式の理由。手元の 93 の段は合格。**全体試験 51397813305 を 02:44 に始めた（終わりは 04:05 ごろ）。**
   - **NG-900（QCalc実装8 が CI で見つけた）は、レビュー担当が直した（57d4ce9b、次の束 b15 に入る）。** 固有ベクトルの答えの確かめが、Giac に頼める関数の表（R18）にない l2norm・dot・col・coldim を頼んでいて、いつも「分からない」だった。答えの値は正しく出ていた。記号と evalf だけで書き直し、allowed.cjs が確かめの頼みも見るようにした。
   - 今の分担：QCalc実装＝グラフ・表・道具の欄などを 2.2.0 と比べる（fix/silent-doors-221、NG-237〜）。QCalc実装2＝against-old 1/8〜4/8（fix/silent-changes-221）。QCalc実装3＝NG-429（fix/engine-large-221）。QCalc実装4＝新しい種 9100〜（fix/last-4-221、NG-546〜）。QCalc実装5＝写真と PDF（feature/manual-shots-221、b13）。QCalc実装6＝against-old 5/8〜8/8（fix/silent-changes-6-221、NG-722〜）。QCalc実装7＝重い不具合の最後の探し（fix/last-7-221、NG-823〜）。QCalc実装8＝2.3.0 の枝をまとめる（stage/2.3.0-a。2.2.1 には入れない）。
