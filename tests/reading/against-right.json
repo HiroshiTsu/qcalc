@@ -647,6 +647,7 @@
 ".sin|x|cos|y|": {"calc":"sin(abs(x))*cos(abs(y))"},
 ".sin² ln^2(8)^2": {"calc":"sin(ln(8)**4)**2"},
 ".sin²1 000% mod 7": {"calc":"sin(10)**2"},
+".sin⁻¹(0.6)!": {"calc":"fact(M.asin(0.6))"},
 ".sln(100, 10%, 5)": {"calc":"(100 - 0.1)/5"},
 ".sln(6, 200%, 3)": {"calc":"(6 - 2)/3"},
 ".solve(log x = 2)": {"calc":"e**2"},
