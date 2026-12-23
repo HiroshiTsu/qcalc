@@ -1836,6 +1836,12 @@
 ## QCalc実装6
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
+## QCalc実装7
+- **（12-23 19:5x）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。番号は NG-800〜。
+  - ①fix/worse-7-221：NG-512・508・138・131。触る所：core/src/tree.ts の ± とべきの所、core/src/symbols.ts の pairings、patches/（arg の主値）、積分の答えの形。**【QCalc実装4 へ】± の所（uncertain-percent-221 の関数）を NG-512 で直します。そこを触る直しがあれば、先に板に書いてください。**
+  - ②refactor/giac-allowed-221（R18）：app/assets/cas.js の断る表 → 許す表。**【QCalc実装3 へ】Giac の .so と bridge は触りません。先に入った方に、後の人が合わせます。**
+  - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
+
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
 - （答え：オーナー 12-20 11:05「全て今回のリリースに組み込んでください」→ QCalc実装 がエンジンにも足した。fix/qrf-41-save-anywhere）（QCalc実装、12-20 10:0x）**QRF-41 のエンジン側**：ChatGPT の修正は「一時定義の 2 万文字の上限を、ページとブリッジ（bridge/qalc-engine.cc の cmd_calc）で統一する」。ページは直した（fix/qrf-41：:=、name = …、save(…) を #n を入れた後で確かめ、送らない）。エンジン（C++）の cmd_calc にも同じ上限を足しますか？ 足すと、エンジンを作り直して開発用サーバーと AAB に入れる（SAN-01 と同じ道）。足さなくても、ページが唯一の呼び手で、時間の上限（SAN-01）は calc にも効く。私の案：2.2.0 はページだけ、エンジンは次の版。
