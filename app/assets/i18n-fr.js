@@ -19,6 +19,8 @@
     "t.symbolic-calculations-free.3a1545": "Calcul symbolique (gratuit, avec Giac) : transformées de Laplace, valeurs et vecteurs propres, fractions partielles et formes exactes des intégrales, sommes et limites ; une réponse qui ne passe pas sa vérification n’est pas affichée",
     "t.statistics-an-example-is.fe6a73": "Statistiques : un exemple s’essaie sans remplacer votre tableau, un fichier CSV ou des valeurs collées sont vérifiés avant d’être lus, et la plus petite ou la plus grande valeur peut être utilisée seule",
     "t.what-is-new-in-2-1-user.2f3909": "Nouveautés de la 2.1 (manuel) ›",
+    "t.the-way-expressions-are-read.a1b6c0": "La lecture des expressions et leurs résultats ont été corrigés : sin^2 x est (sin x)², 50%² est 0,25, 3²! est 9!. Les résultats de l’historique restent tels quels. Les notes de calcul, les tableaux et les graphiques sont calculés avec la nouvelle lecture : leurs valeurs peuvent changer. Recalculez les résultats importants pour les vérifier",
+    "t.also-new-in-2-2.b33a49": "Aussi nouveau dans la 2.2",
     "t.also-new-in-2-1.a2113d": "Aussi nouveau dans la 2.1",
     "t.symbol-keys-by-field.78b089": "Touches de symboles par domaine : relations, ensembles, logique, analyse, lettres grecques et plus",
     "t.pinned-to-my-symbols.1f81ca": "Épinglé dans Mes symboles : {0}",

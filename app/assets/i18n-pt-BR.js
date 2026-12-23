@@ -19,6 +19,8 @@
     "t.symbolic-calculations-free.3a1545": "Cálculo simbólico (grátis, com Giac): transformadas de Laplace, autovalores e autovetores, frações parciais e formas exatas de integrais, somas e limites; uma resposta que não passa na verificação não é mostrada",
     "t.statistics-an-example-is.fe6a73": "Estatística: um exemplo é testado sem substituir sua tabela, um arquivo CSV ou valores colados são conferidos antes de serem lidos, e o menor ou o maior valor pode ser usado sozinho",
     "t.what-is-new-in-2-1-user.2f3909": "Novidades da 2.1 (manual) ›",
+    "t.the-way-expressions-are-read.a1b6c0": "A leitura das expressões e os resultados foram corrigidos: sin^2 x é (sin x)², 50%² é 0,25, 3²! é 9!. Os resultados do histórico ficam como estão. As notas de cálculo, as tabelas e os gráficos são calculados com a nova leitura, então os valores podem mudar. Calcule de novo os resultados importantes para conferir",
+    "t.also-new-in-2-2.b33a49": "Também novo na 2.2",
     "t.also-new-in-2-1.a2113d": "Também novo na 2.1",
     "t.symbol-keys-by-field.78b089": "Teclas de símbolos por área: relações, conjuntos, lógica, cálculo, letras gregas e mais",
     "t.pinned-to-my-symbols.1f81ca": "Fixado em Meus símbolos: {0}",
