@@ -1,4 +1,4 @@
-# fix/engine-factorial-222：x!・gcd・lcm をエンジンで直し、書き換えを消す（R16、NG-410・411）【2.2.2】
+# fix/engine-factorial-222：x!・gcd・lcm をエンジンで直し、書き換えを消す（R16、NG-410）【2.2.2】
 
 - 担当：QCalc実装3。基点：束 uu 2ac06123（fix/engine-complex-forms-222、fix/capital-k-222 の上）。
 - エンジンのパッチ `factorial-gcd`（ほかのパッチと独立）と、core/src/write.ts の書き換えの削除。コミットは分けてある。
@@ -7,7 +7,7 @@
 |---|---|---|
 | R16 | 中・E | エンジンの `factorial()` は整数だけで、`0.5!` は式のまま。`gcd(0, 4)`・`lcm(0, 4)` は断る。画面が式を書き換えて避けていた（NG-1〜3・7・18・23、GC-1、NG-91 の型） |
 | NG-410 | 中・E（前から、知らせなし） | `limit(x!/x, ∞)`・`limit(x!/3^x, ∞)` が 0（正しくは ∞）、`limit(gamma(x)/x^x, ∞)` が ∞（正しくは 0）、`limit(x^x/gamma(x), ∞)` が 0（正しくは ∞） |
-| NG-411 | 低・E（前から、**直していない**） | `limit(x!^(1/x)/x, ∞)` が 0（正しくは 1/e）。`gamma(x)^(1/x)/x` も同じ |
+| NG-411 | 中・E（前から） | `limit(x!^(1/x)/x, ∞)` が 0（正しくは 1/e）。元は ln の極限。次の枝 fix/engine-interval-square-222 で直した（この 1 式だけは 0 のまま残る） |
 
 1. 発生原因：エンジンが整数でない x! と 0 の gcd を受け付けない。極限は x! を知らず、Γ(x) を xˣ より速いと決めていた。
 2. 根本原因：エンジンの足りない所を、画面が式の書き換え（`0.5!` → `gamma(0.5+1)`、gcd(0, n) を画面で計算）で埋めていた。「整数と分かるか」の判定が要り、入り口（where、グラフ、自分の関数、微分）ごとに抜けが出た。
@@ -26,7 +26,7 @@
 | engine-fixes.cjs、engine-defs.py、factorial-gcd.py、precision.sh（arm64 の .so、qemu） | 616/616、41/41、誤り 0、20 万桁 合格 |
 | 20 万桁の 21 式（arm64、前の .so と） | 21 とも同じ |
 | 本家の試験 17 本（PC 用、前後） | 17 とも同じ |
-| 関数の全部とでたらめな式 15,600 の前後（PC 用） | 違い 14：factorial の 12（直した物）と時刻の関数の 2 |
+| 関数の全部とでたらめな式 15,600 の前後（PC 用） | 違い 14：factorial の 13（直した物）と meandev の 1（続けて聞いた時だけ。単独で聞くと前後で同じ） |
 | npm test、typecheck、数の関門 | 314 合格、合格、合格 |
 | tests/reading（cross 1,500、oracle 20,000、forms 8,000、letters、names、道 5 つ各 2,000、broken 20,000、answer-text、read-twice、still-read、unit-names、unit-prefixes、words-said） | 誤り 0 |
 | tests/refactor：typed-before（4 つの形、45 万式）、gcd-product、reading-calc、k4b-readers ほか | 合格（下の 1 つのほか） |
