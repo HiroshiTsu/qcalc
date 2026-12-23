@@ -74,10 +74,12 @@ const ANSWER_FN: Readonly<Record<string, string>> = { 'ℑ': 'im', 'ℜ': 're', 
 const ANSWER_NAME: Readonly<Record<string, string>> = { 'γ': 'euler', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
 /** An answer of the engine (the exact form of a line, or its text) as an expression that is typed: the names of ANSWER_FN and ANSWER_NAME by those that are read as they are meant. */
 export function fromAnswer(s: string): string {
-  if (!/[ℑℜθδφγ☉°\u0304]|aC/.test(s)) return s;
+  if (!/[ℑℜθδφγ☉°\u0304]|aC|cis/.test(s)) return s;
   return mapOutsideTexts(s, (part) => part.replace(/(?<![\p{L}\p{N}_])(?:[ℑℜθδφ]|x\u0304)(?=\()/gu, (f) => ANSWER_FN[f])
-    .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?![\p{L}\p{N}_])/gu, (n) => ANSWER_NAME[n])
-    .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg')); // (x / °)
+    .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?=π|(?![\p{L}\p{Nd}_]))/gu, (n, at: number, all: string) => ANSWER_NAME[n] + (all.charAt(at + n.length) === 'π' ? ' × ' : ''))
+    .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg') // (x / °)
+    // (1 cis −0.2π rad, (−1 cis 1) rad: the angle is −0.2π rad; read as they stand, the whole is times rad, NG-128)
+    .replace(/ cis ([−-]?\d[\d.]*(?:E[−-]?\d+)?π?)(\)?) (rad|gra|°)(?![\p{L}\p{N}_])/gu, ' cis ($1 $3)$2'));
 }
 
 /** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */

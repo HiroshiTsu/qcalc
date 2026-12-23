@@ -161,11 +161,12 @@ function mapOutsideTexts(s, f) {
 const ANSWER_FN = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
 const ANSWER_NAME = { 'γ': 'euler', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
 function fromAnswer(s) {
- if (!/[ℑℜθδφγ☉°\u0304]|aC/.test(s))
+ if (!/[ℑℜθδφγ☉°\u0304]|aC|cis/.test(s))
   return s;
  return mapOutsideTexts(s, (part) => part.replace(/(?<![\p{L}\p{N}_])(?:[ℑℜθδφ]|x\u0304)(?=\()/gu, (f) => ANSWER_FN[f])
-  .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?![\p{L}\p{N}_])/gu, (n) => ANSWER_NAME[n])
-  .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg'));
+  .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?=π|(?![\p{L}\p{Nd}_]))/gu, (n, at, all) => ANSWER_NAME[n] + (all.charAt(at + n.length) === 'π' ? ' × ' : ''))
+  .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg')
+  .replace(/ cis ([−-]?\d[\d.]*(?:E[−-]?\d+)?π?)(\)?) (rad|gra|°)(?![\p{L}\p{N}_])/gu, ' cis ($1 $3)$2'));
 }
 function defName(s) {
  const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
