@@ -1323,6 +1323,13 @@ const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w) => { for (const n of givenNames())
  if (n === w)
   return true; return false; };
+function runOn(w) {
+ for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++)
+  for (let b = Math.min(w.length - 1, a + 8); b > a + 1; b--)
+   if (isBare(w.slice(a, b)))
+    return [a, b];
+ return [0, 0];
+}
 function lettersBefore(w, after) {
  if (isFunction(w))
   return 0;
@@ -1337,6 +1344,9 @@ function inWord(w, v, after) {
  for (let i = w.length - 1; i > 1; i--)
   if (/[\d₀-₉]/.test(w.charAt(i - 1)) && !/[\d₀-₉]/.test(w.charAt(i)) && given(w.slice(0, i)))
    return inWord(w.slice(i), v, after).map((k) => k + i);
+ const [from, at] = runOn(w);
+ if (at && !isUnit(w) && Array.from(w.slice(at)).every((c) => c === v || 'xyzπ0123456789'.includes(c)))
+  return Array.from(w).flatMap((c, i) => (c === v && (i < from || i >= at) ? [i] : []));
  const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
  if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v))))))
   return [];
@@ -1369,11 +1379,12 @@ function placesOf(s, v) {
  return out;
 }
 const uses = (s, v) => placesOf(s, v).length > 0;
+const ended = (t) => { const w = (/\p{L}*$/u.exec(t) || [''])[0]; return isBare(w) || lettersBefore(w, '') > 0; };
 function putAll(s, by) {
  const t = String(s == null ? '' : s), all = Object.keys(by).flatMap((v) => placesOf(t, v).map((p) => ({ p, to: by[v] }))).sort((q, r) => q.p.a - r.p.a);
  let out = '', at = 0;
  for (const { p, to } of all) {
-  out += t.slice(at, p.a) + (p.word && to[0] === '(' ? ' × ' : '') + to;
+  out += t.slice(at, p.a) + (p.word && to[0] === '(' && !ended(t.slice(0, p.a)) ? ' × ' : '') + to;
   at = p.b;
  }
  return out + t.slice(at);
