@@ -1421,6 +1421,8 @@ function decidedNames(s, S = scan(s)) {
  }
  while (open.length)
   shut(open.pop());
+ if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c)))
+  out.delete(text(0));
  return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
 }
 const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
@@ -1793,6 +1795,10 @@ function tokens(s, given = []) {
     const n = m[0].length;
     word(m[0], at, r.charAt(n));
     i += n;
+    continue;
+   }
+   if (whole && (m = /^([A-Za-z]+)[xyz]\d+$/.exec(r)) && !functionOf(r) && ofLetters(m[1])) {
+    put('name', m[1].length);
     continue;
    }
    if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && ((/^[a-ce-zA-Z][xyz]+$/.test(r) && !longUnit(r)) || (r.length > 1 && ofLetters(r)))) {

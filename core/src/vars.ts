@@ -139,6 +139,7 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
     else if (v !== '\\') { if (q.any || !isName(i)) q.now = null; else q.now = [v]; q.any = true; }
   }
   while (open.length) shut(open.pop()!);
+  if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c))) out.delete(text(0)); // (pV = nRT where p = 1, V = 2 …: p · V, not the name pv, NG-548)
   return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
 }
 // f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out
