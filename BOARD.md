@@ -583,6 +583,7 @@
   - test-calculus-sweep221：13/13。decided.cjs に 7 つと、値の行 2 つ。tree-oracle --kind names に 31 の名前 × where・diff・limit・sum・product・integrate・solve・replace を足し、種を変えて 2 万式以上で誤り・断り 0。
   - 一緒に直した：|rate| の縦棒、0x31 F4arg(6)（桁のすぐ後の関数）、∫ … d rate と d/dx₁ を教科書入力から読む。
   - 核の上限を 401,000 にした（400,174 バイト。S5 まで）。
+- QCalc実装 から（12-23 10:31）：**NG-96 だけ先に push：refactor/one-parser-221 fee6c737。** 2 seconds = 2 s、3 m/second、arcsecond、section、second_radiation。エンジンの単位・定数の名前 721 を全部打って、違うのは剰余の rem だけ（unit-names.cjs。混ぜる時は KNOWN の NG-96 を消してください）。次：NG-102 → 103 → 99、その後、2.2.0 で答えが出て今は断る式の一覧。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
