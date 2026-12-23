@@ -104,6 +104,7 @@ class P:
     def func(z):
         k,name,sp=z.pk();z.i+=1;f=FN[name];pw=None
         if z.pk()[0]=='s':pw=z.pk()[1];z.i+=1
+        if pw==-1:raise No # (sin⁻¹ is the arcsin, not 1/sin: not read here)
         if z.pk()[0]=='(' :
             z.i+=1;a=[z.sum()]
             while z.pk()[0]==',':z.i+=1;a.append(z.sum())

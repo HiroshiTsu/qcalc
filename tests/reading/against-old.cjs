@@ -110,7 +110,7 @@ class Version {
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
       let kept = P.insertText(h) || '';
-      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, q = await P.send('calc', { expr: ex, opts, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, typed, opts) : ''; }
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, q = await P.send('calc', { expr: ex, opts, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, opts) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
     P.histStore.set([]);
