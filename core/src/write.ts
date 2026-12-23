@@ -370,7 +370,7 @@ function write1(n: Tree, w: Where): string {
       const given: Record<string, boolean | null> = Object.assign({}, w.given);
       for (const y of n.by) if (y.k === 'rel' && y.op === '=' && y.l.k === 'name') given[y.l.name] = whole(y.r, w);
       // (the letters given a value are unknowns in it: 2k where k = 3)
-      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && y.l.as === 'word' ? [y.l.name] : [])), f = (x: Tree): Tree => names.reduce(free, x);
+      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x: Tree): Tree => names.reduce(free, x);
       return as(f(n.x), { ...w, given, keep: w.keep.concat(Object.keys(given)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
     }
     case 'define': return define(n, w);

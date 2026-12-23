@@ -64,3 +64,10 @@ NG-17・18・19・22・23・29・31、NG-35〜40、NG-1・2・3・7・9〜13・1
 - NG-86（この仕事で見つけた。高、前から、知らせなし）：小数点が「,」の時、37" や 5" の後ろ全部を文と見て「,」を変えず、`(75°29'37" / (1°)) × 1,72` が 2 つの値の並びになった。mapSeps・ungroupDots を core の lex.scan に合わせた（打ったままの読み方が 1 つになる）。
 - エンジンで直った物の避け方：NG-19（percentArgs）と subtract を外した（forms.ts、write.ts）。NG-18（微分の中の x! を gamma で書く）は残す：エンジンは factorial(0.5) を数にしないので、外すと diff(x!, x, 1, 0.5) の答えが数にならない。
 - 余った「)」は読む（D-140）。補ったかっこは「読み方」の行に出る（test-unread221 UR04）。
+
+## NG-92・93：式の中で決めた名前は、エンジンの同じ名前より先
+- core/src/vars.ts の decidedNames(s)：where で値を渡した名前と、変数を持つ関数（VARIABLE_AT・LIMITS）の変数の場所に 1 つで立つ名前（[a₁, a₂] の並びも）。tree.ts の tokens が 1 回だけ聞き、語の切り分け（xθ、2rate）・添え字の断り・関数や単位や演算子の語（rate、km、dot）・縦棒の組（|rate|）の全部で、この 1 つの答えを使う。
+- 前は、添え字は「where の = の前」だけ、名前は 2 文字以上だけ、と別々の決まりだった（それが漏れの原因）。
+- 例外：min(1, 2) where min = 3 は関数（値が 2 つ以上のかっこ）。and・or・to・where は名前にならない。
+- LaTeX の読み：d/d\text{x₁}、∫ … d\mathrm{rate} も変数。
+- 試験：tree-oracle --kind names の 3 つに 1 つは、この型（31 の名前：下付き、ギリシャ文字、関数・単位・定数・演算子と同じ名前 × where・diff・limit・sum・product・integrate・solve・replace）。
