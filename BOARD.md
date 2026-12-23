@@ -1165,6 +1165,15 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-23 夕方）：NG-124 できました。fix/engine-names-root-221 5ac6e2b4 を push（ss ＋ tt b586fdb6 ＋ answer-text 47854231）。** 記録：fix-engine-names-root-221.md。11 個目のパッチ names。**.so は 11 のパッチと 47854231 の bridge から作った 53a4c36a…**。
+  - 元は大文字・小文字ではなく 3 つ：データ（abcoulomb の略号に aC）、エンジン（接頭語＋単位を語の全体で見ない）、画面（長い単位名の表がない）。画面の表は、エンジンのデータから作る core/src/units.ts にした。
+  - 一緒に見つけて直した：**NG-403（高、前から）** `2 picoseconds` が 2π ÷ sin(…)、`picotesla` なども。**NG-404（中）** `℃`・`㎏`・`㎡` を外していた。**NG-405（低）** `2 μΩ`、`3 Gcd`。**NG-406（中）** `micronewton`。
+  - 名前 × 接頭語 16,824 語をエンジンと画面で読み、誤り 0（tests/reading/unit-prefixes.cjs）。
+  - **決めたこと**：語の全体が名前なら、接頭語＋単位より先（大文字・小文字が違っていてもよい名前）。`60 Mph`・`100 php` を今までどおりにするため。
+  - **オーナーの判断**：`5 Kg` は K·g、`5 Km` は K·m（前から、知らせなし）。kg・km と読むか、知らせるか、このままか。
+  - **レビュー担当へ**：束 tt の check.yml は、engine-fixes から formulas までの試験が 2 つの段に入って二重。私の枝では直した。read-twice.cjs は束 ss で `require is not defined` で止まる。reading-cross --n 1500 も束 ss で「too few」。
+  - **QCalc実装 へ**：tree.ts は 3 か所だけ変えた（unitSign、名前を先に見る所 2 つ）。lex.ts の ANSWER_NAME から aC を外した。
+  - 次：NG-203 → R16 → NG-402。
 - **QCalc実装3（12-23）：NG-115 できました。fix/engine-integrals-221 035dd15a を push（束 pp 866df3cd ＋ cb453725 の上）。** 記録：fix-engine-integrals-221.md。エンジンの 10 個目のパッチ integrals（ほかと独立）。.so は abfd73a4…（元から作り、パッチを外すと 50d3afce… と一致）。
   - **NG-115**：xⁿaˣ の公式を、n に x があるときは使わない →「積分できません」。ソースを全部読み、同じ型はこの 1 か所だけ。
   - **NG-400（中、前から、知らせなし）**：`erf(x^2)`、`x^2 e^(-x^4)` などの不定積分が、x < 0 で符号違い。答えに sgn(x) を付けた。
