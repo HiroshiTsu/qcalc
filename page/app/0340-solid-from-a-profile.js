@@ -270,7 +270,8 @@
         if (!D.smooth) {
           const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts.value(), timeout: 4000 });
           if (!D.gen.current(seq)) return;
-          if (r.ok && r.result && !r.timeout) { const ex = r.result.split(' ≈ ')[0].split(' = ')[0].trim(); if (!(r.approx && r.result.indexOf(' ≈ ') < 0)) outerText = '= ' + ex + u3 + (/π|√/.test(ex) ? ' ≈ ' + pk(so.volume, 'vol') + u3 : ''); outerExpr = '(' + pfExact(o) + ') ' + u + '^3'; }
+          const k = kindOf(r);
+          if (k.kind === 'value') { const ex = k.first; if (k.exact) outerText = '= ' + ex + u3 + (/π|√/.test(ex) ? ' ≈ ' + pk(so.volume, 'vol') + u3 : ''); outerExpr = '(' + pfExact(o) + ') ' + u + '^3'; }
         }
         row(tr('t.outer-volume.47c938', 'Outer volume', '外側の体積'), inCm3(so.volume), outerText, outerExpr).classList.add('tool-main');
         let cap = 0;

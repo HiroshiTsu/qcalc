@@ -42,9 +42,8 @@
   // an expression worked out, as text for the next step, or ''
   async function symText(expr) {
     const r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
-    if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return '';
-    const t = r.result.split(' ≈ ')[0].trim();
-    return QalcCore.answer.leftCall(t) || t.indexOf('=') >= 0 ? '' : t;
+    const k = kindOf(r);
+    return (k.kind === 'value' || k.kind === 'form') && !k.text.includes('=') ? k.first : ''; // (none, and no answer alike: the expression goes on as it is written)
   }
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
   // shows them at once. Emptied when the user's definitions change (Bridge.fresh); the
@@ -62,14 +61,15 @@
     let res = null;
     // (1.11.0: nor a decimal the engine marks as approximate without saying so, as for
     // integrate(2π x² √(4x² + 1), 0, 1) = 3.809729705: it was shown with "=" as if it were exact)
-    if (r.ok && r.result && !QalcCore.answer.leftCall(r.result) && !(r.approx && r.result.indexOf(' ≈ ') < 0) && !(r.messages || []).some((m) => m.type === 'error' || /integrate|approximated/i.test(m.text))) {
-      const v = Number(numberPart(r.result));
+    const k = kindOf(r);
+    if ((k.kind === 'value' || k.kind === 'form') && k.exact && !k.numeric) {
+      const v = Number(numberPart(k.last));
       // ((2.2.1, GR-26) nor a real value written with i: the slanted disk x + 3 had the area "π − i × √(−2) × π"; the numeric one is shown)
-      if (isFinite(v) && !/(^|[\s(−×])i($|[\s)×])/.test(r.result)) res = { text: r.result, exact: r.result.split(' ≈ ')[0].trim(), v };
+      if (isFinite(v) && !/(^|[\s(−×])i($|[\s)×])/.test(k.text)) res = { text: k.text, exact: k.text.split(' ≈ ')[0].trim(), v };
     }
     // (an engine that did not answer, after a restart or a lost request, is not remembered)
-    if (r.ok || r.timeout) {
-      exactCache.set(key, { res, ms: r.timeout ? ms : Infinity });
+    if (k.kind !== 'absent' || k.why === 'late') {
+      exactCache.set(key, { res, ms: k.kind === 'absent' ? ms : Infinity });
       if (exactCache.size > EXACT_CACHE_MAX) exactCache.delete(exactCache.keys().next().value);
     }
     return res;
@@ -78,8 +78,9 @@
   // to a and b, and 1 − tanh must not round to 0 there), several at once ("[s1, s2, …]"), or null
   async function sumVector(expr, digits) {
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'approx', precision: digits }), timeout: Math.max(20000, timeLimit() * 1000) });
-    if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return null;
-    const t = numberPartVec(r.result);
+    const k = kindOf(r);
+    if (k.kind !== 'value' && k.kind !== 'form') return null;
+    const t = numberPartVec(k.text);
     // ((2.2.1, GR-23) a vector of one value comes as the value alone: "[3]" is 3; until then a region given by one inequality had no pieces)
     const m = parseMatrix(t) || { rows: [[numberPart(t)]] };
     if (!m.rows.length) return null;
@@ -237,8 +238,9 @@
   // the exact form of an expression of exact values (calculated with "exact"), or ''
   async function exactForm(expr) {
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 3000 });
-    if (!r.ok || !r.result || r.timeout || r.approx || (r.messages || []).some((m) => m.type === 'error')) return '';
-    const t = r.result.split(' ≈ ')[0].split(' = ')[0].trim();
-    return QalcCore.answer.leftCall(t) || /^[−-]?[\d.]+(e[−+-]?\d+)?$/.test(t) ? '' : t;
+    const k = kindOf(r);
+    if ((k.kind !== 'value' && k.kind !== 'form') || k.approx) return '';
+    const t = k.first;
+    return /^[−-]?[\d.]+(e[−+-]?\d+)?$/.test(t) ? '' : t;
   }
 

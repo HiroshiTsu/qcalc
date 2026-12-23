@@ -180,9 +180,10 @@
       }
       const rs = await Bridge.send('calc', { expr: `solve(${eq}, y)`, opts: engineOpts.value({ precision: 15, grouping: false, approx: 'exact' }), timeout: 3000 });
       if (seq()) return null;
-      if (!rs.ok || !rs.result || rs.timeout || /solve\(|=|≠|∨|∧|\bor\b|\band\b/.test(rs.result) || (rs.messages || []).some((m) => m.type === 'error')) return null;
-      const m = parseMatrix(rs.result.trim());
-      const list = m ? m.rows[0] : [rs.result.trim()];
+      const k = kindOf(rs);
+      if ((k.kind !== 'value' && k.kind !== 'form') || /=|≠|∨|∧|\bor\b|\band\b/.test(k.text)) return null;
+      const m = parseMatrix(k.text);
+      const list = m ? m.rows[0] : [k.text];
       for (const t of list) { const e = t.replace(/^\((.*)\)$/, '$1').trim(); if (e && !hasY(e)) curves.push(e); else return null; }
     }
     if (curves.length > 10) return null;

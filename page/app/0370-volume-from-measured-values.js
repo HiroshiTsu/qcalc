@@ -108,17 +108,19 @@
         const u = M.unit, withUnit = `(${e}) × 1 ${u}^3`;
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
         if (!M.gen.current(seq)) return false;
-        if (!v.ok || !v.result || v.timeout || (v.messages || []).some((m) => m.type === 'error')) { r.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
-        const exact = v.result.split(' ≈ ')[0].split(' = ')[0].trim(), dec = numberPart(v.result).replace(/-/g, '−');
+        const k = kindOf(v);
+        if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
+        const exact = k.first, dec = numberPart(k.last).replace(/-/g, '−');
         // ((2.2.1, GR-22) a value the engine gives by its digits alone (14.5/3): "≈", and the expression itself for the input field, not those digits)
-        const about = !!v.approx && v.result.indexOf(' ≈ ') < 0;
+        const about = !k.exact, twice = k.approx || k.text.includes(' ≈ ');
         let text = (about ? '≈ ' : '= ') + exact + ' ' + u + '³';
-        if (dec !== exact) text += (v.result.indexOf(' ≈ ') >= 0 || v.approx ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
+        if (dec !== exact) text += (twice ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
         for (const to of (u === 'm' ? [] : ['m^3']).concat(['L'])) {
           const c = await Bridge.send('calc', { expr: `${withUnit} to ${to}`, opts: iOpts({ approx: 'approx', precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
           if (!M.gen.current(seq)) return false;
           // ("21333.33333 L", "0.0000025 m³": the number and its unit)
-          if (c.ok && c.result) text += (c.result.indexOf('≈') >= 0 || v.approx || v.result.indexOf(' ≈ ') >= 0 ? ' ≈ ' : ' = ') + numberPart(c.result).replace(/-/g, '−').replace(/^([−\d.Ee+×^]+)(.*)$/, (all, n, un) => n + ' ' + (un || (to === 'L' ? 'L' : 'm³')));
+          const kc = kindOf(c);
+          if (kc.kind === 'value') text += (twice || kc.text.includes('≈') ? ' ≈ ' : ' = ') + numberPart(kc.last).replace(/-/g, '−').replace(/^([−\d.Ee+×^]+)(.*)$/, (all, n, un) => n + ' ' + (un || (to === 'L' ? 'L' : 'm³')));
         }
         // (as plain text: the math notation would put the unit into the fraction; BG13: in the number format)
         r.val.textContent = valueShown(text, 'sections');

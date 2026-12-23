@@ -1732,7 +1732,9 @@ function kindOf(r, want = 0) {
  if (leftCall(t.split(' ≈ ').pop() || ''))
   return { kind: 'left', why: 'none' };
  const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
- return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx: !!r.approx || t !== t0 };
+ const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
+ const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1].split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
+ return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), notAt };
 }
 function numberOf(k) {
  if (k.kind === 'absent')
@@ -1754,7 +1756,14 @@ function ofReply(k, on) { return k.kind === 'value' || k.kind === 'form' ? on.va
 function numberOr(n, none, absent) { return n.kind === 'number' ? n.x : n.kind === 'novalue' ? none : absent(n.why); }
 function textOf(k) { return ofReply(k, { value: (a) => ({ kind: 'text', text: a.first }), none: (x) => ({ kind: 'novalue', why: x.kind === 'novalue' ? x.why : x.kind }), absent: (why) => ({ kind: 'absent', why }) }); }
 function textOr(t, none, absent) { return t.kind === 'text' ? t.text : t.kind === 'novalue' ? none : absent(t.why); }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr });
+function cellsOf(r) {
+ const k = r && r.ok && !r.timeout ? null : kindOf(r);
+ if (k && k.kind === 'absent')
+  return k;
+ const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
+ return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error };
+}
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {

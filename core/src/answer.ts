@@ -148,8 +148,9 @@ export type Reply = { readonly ok?: unknown; readonly timeout?: unknown; readonl
 export type Absent = 'late' | 'stopped' | 'lost' | 'later';
 /** Why it has no value, besides what undone says: error: the engine refused it, with message; refused: it was not sent; unsure: no digit of it is certain; empty. */
 export type NoValue = Exclude<Undone['why'], '' | 'large' | 'integral' | 'sum' | 'limit' | 'none' | 'matpower'> | 'error' | 'refused' | 'unsure' | 'empty';
-/** text: all of the answer; first: its first form (the exact one, when there are two); last: its last (the decimals). */
-type Answered = { readonly text: string; readonly first: string; readonly last: string; readonly approx: boolean };
+/** text: all of the answer; first: its first form (the exact one, when there are two); last: its last (the decimals). exact: is first exact, not decimals that were
+ * rounded; numeric: an integral, or a part of it, was worked out by numbers; notAt: the x that the engine says it must not be ("x != 2"). */
+export type Answered = { readonly text: string; readonly first: string; readonly last: string; readonly approx: boolean; readonly exact: boolean; readonly numeric: boolean; readonly notAt: readonly string[] };
 export type Kind =
   | ({ readonly kind: 'value' } & Answered) // a number, a unit, true, a matrix or a list of them
   | ({ readonly kind: 'form' } & Answered) // an expression with letters: 2x + C, x = 3
@@ -191,7 +192,9 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
   if (u.why) return { kind: 'novalue', why: u.why, ...at };
   if (leftCall(t.split(' ≈ ').pop() || '')) return { kind: 'left', why: 'none' };
   const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
-  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx: !!r.approx || t !== t0 };
+  const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
+  const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1]!.split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
+  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), notAt };
 }
 
 /** The number that an answer is, for a graph, a table, a tool; or why there is none, a complex number and a form among them; or that no answer came. */
@@ -219,3 +222,12 @@ export function numberOr<A, B>(n: Num, none: A, absent: (why: Absent) => B): num
 export type Txt = { readonly kind: 'text'; readonly text: string } | Exclude<Num, { kind: 'number' }>;
 export function textOf(k: Kind): Txt { return ofReply<Txt>(k, { value: (a) => ({ kind: 'text', text: a.first }), none: (x) => ({ kind: 'novalue', why: x.kind === 'novalue' ? x.why : x.kind }), absent: (why) => ({ kind: 'absent', why }) }); }
 export function textOr<A, B>(t: Txt, none: A, absent: (why: Absent) => B): string | A | B { return t.kind === 'text' ? t.text : t.kind === 'novalue' ? none : absent(t.why); }
+
+/** The cells of a row that was asked, "[f(1), f(2), …]": their last forms, each by itself: one of them without a value is no fault of the others. error: the engine said one. */
+export type Cells = { readonly kind: 'cells'; readonly cells: readonly string[]; readonly error: boolean } | { readonly kind: 'absent'; readonly why: Absent };
+export function cellsOf(r: Reply | null | undefined): Cells {
+  const k = r && r.ok && !r.timeout ? null : kindOf(r);
+  if (k && k.kind === 'absent') return k;
+  const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
+  return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error };
+}

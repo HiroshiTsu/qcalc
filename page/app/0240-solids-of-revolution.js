@@ -42,8 +42,9 @@
     const key = e;
     if (revSolveCache.has(key)) return revSolveCache.get(key);
     const rs = await Bridge.send('calc', { expr: `solve((${e}) = 0)`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
-    if (!rs.ok || rs.timeout) return []; // ((PG-4) no answer: not kept, the crossings found by secantsolve() this time)
-    const res = rs.result && !/solve\(/.test(rs.result) ? splitRoots(rs.result) : [];
+    const k = kindOf(rs);
+    if (k.kind === 'absent') return []; // ((PG-4) no answer: not kept, the crossings found by secantsolve() this time)
+    const res = k.kind === 'value' || k.kind === 'form' ? splitRoots(k.text) : [];
     revSolveCache.set(key, res);
     if (revSolveCache.size > 60) revSolveCache.delete(revSolveCache.keys().next().value);
     return res;
@@ -682,12 +683,12 @@
   // a number and a text worked out with the angle in radians (the parameter of a line), whatever the settings say
   async function radValue(expr) {
     const r = await Bridge.send('calc', { expr: String(expr), opts: engineOpts.value({ angle: 'rad', approx: 'approx', precision: 20, grouping: false, fraction: 'decimal' }), timeout: 3000 });
-    return r.ok && r.result ? Number(numberPart(r.result)) : NaN;
+    return numberOr(numberOf(kindOf(r)), NaN, () => NaN); // (no number, and no answer: the solid is "could not be calculated")
   }
   async function radText(expr) {
     const r = await Bridge.send('calc', { expr: String(expr), opts: engineOpts.value({ angle: 'rad', approx: 'exact', grouping: false, base: 10 }), timeout: 4000 });
-    if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error') || /diff|∂/.test(r.result)) return '';
-    return r.result.split(' ≈ ')[0].trim();
+    const k = kindOf(r);
+    return (k.kind === 'value' || k.kind === 'form') && !/diff|∂/.test(k.text) ? k.first : '';
   }
   // The region turned, from the drawn points of the line: { kind ('open': between the line and the axis, 'inside': a
   // closed line on one side, 'half': the half of a closed line on one side, 'union': the two halves together), side,
