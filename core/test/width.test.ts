@@ -18,9 +18,10 @@ test('WD2 a value the engine knows to fewer digits gets none it does not know', 
   assert.equal(pad('1.5', 'interval(1.49995, 1.50005)'), '1.5000'); assert.equal(pad('1.5', 'interval(1.499949, 1.50005)'), '1.500');
   assert.equal(pad('1.5', 'interval(1.4, 1.6)'), '1.5'); assert.equal(pad('3', '8'), '3'); // (not of this value: as it was)
 });
-test('WD3 by how far the value may be (errorPart of the engine)', () => {
+test('WD3 by how far the value may be from it (asked of the engine)', () => {
   assert.equal(padSure('1.13', { err: '4.20389539297445E−45' }, 15), '1.13000000000000');
   assert.equal(padSure('0.390241861864', { err: '0.000000000000371458145418486' }, 15), '0.390241861864');
+  assert.equal(padSure('2.631869608418', { err: '0.000000000000055' }, 15), '2.631869608418'); // (NG-126: rounded from 2.63186960841805 ± 5E−15)
   assert.equal(padSure('1.13', { err: '0' }, 6), '1.13000'); assert.equal(padSure('1.13', { err: 'ans' }, 6), '1.13');
 });
 test('WD4 as it was: enough digits, 0, no decimal', () => {
