@@ -802,7 +802,7 @@ class Reader {
       if (this.taking && !x.mine && CALLS.has(x.v) && takingOf(x.v) && this.peek() && this.peek()!.sp && this.commaAt(false)) return this.called(x); // (taylor e^x, x, 3)
       if (INFIX.has(x.v) && !x.mine) return TIMES.has(x.v) && ((this.taking && takingOf(x.v) && this.peek() && this.peek()!.sp && this.commaAt(false)) || this.op('(') || (this.peek() && this.peek()!.k === 'sup' && this.op('(', 1)) || (this.op('^') && this.op('(', 2))) ? this.called(x) : this.wrong(x.v);
       if (/^n[CP]r$/.test(x.v)) return this.wrong(x.v);
-      const as = /^ans[1-9]?$/.test(x.v) ? 'ans' as const : CONST.has(x.v) ? 'const' as const : own(x.v) ? 'own' as const : 'word' as const;
+      const as = /^ans[1-9]?$/.test(x.v) ? 'ans' as const : CONST.has(x.v) && !(x.v === 'π' && own('π')) ? 'const' as const : own(x.v) ? 'own' as const : 'word' as const;
       if (x.mine && CALLS.has(x.v) && this.op('(') && (this.peek()!.many || 0) > 1) return this.called(x); // (min(1, 2) where min = 3)
       if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek()!.sp) || (!isMeasure(x.v) && this.poweredCall(true)))) return this.called(x); // (a function that is not the engine's: laplace( … ), foo²(3), tr([ … ]))
       return { k: 'name', name: x.v, as, ...at };
@@ -1392,6 +1392,8 @@ export function parse(t: string, h = false): Tree | Unread | Refused {
 function readOnce(typed: string, holes = false): Tree | Unread | Refused {
   try { return parseIn(typed, holes); } catch (e) { const n = unread(e); return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
+// (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5 and ln2 = 1 stay equations: NG-828)
+const newName = (n: string): boolean => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t.some((x) => x.k === 'fn') && (t[0].v === n || /[xyz\d₀-₉]/.test(n))) && !unitOf(n) && !isConstant(n); };
 const knownCall = (head: string): boolean => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
@@ -1402,7 +1404,9 @@ function parseIn(typed: string, holes: boolean): Tree {
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');
   // (sum(k, k, 1, 10) = 55 is a comparison: a function of the engine is not given a value by =, NG-215)
-  if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]) && !/^\s*log[_\d₀-₉]/.test(d[1])))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
+  if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]) && !/^\s*log[_\d₀-₉]/.test(d[1])))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
+  const name = d && !holes && !d[1].includes('(') ? d[1].slice(0, -1).trim() : '';
+  if (name && !/=|[,;]/.test(d![2]) && d![2].trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d![2]))) && newName(name)) return { k: 'define', head: d![1].trim(), x: new Reader(tokens(d![2]), d![2], holes).read(), a: 0, b: s.length };
   const t = closed(tokens(s)), Z = t[t.length - 1];
   if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '='))) t.pop(); // (2 + 3 =, as on a calculator)
   // (brackets with nothing in them, and the name undefined alone, are no value: ( was 0)
@@ -1414,6 +1418,8 @@ function parseIn(typed: string, holes: boolean): Tree {
   if (!holes) t.forEach((x, j) => {
     const y = t[j + 2], name = (q: Tok | undefined): boolean => !!q && q.k === 'name' && !q.unk && !q.mine;
     // (5 d/dx, d/dx + 1: the same beside something else, it was 5/x and 1/x + 1, NG-329)
+    // (f'(2) where f is the user's: a derivative to the one who writes it, and f · 1 ft · 2 to the engine, without a word: said, NG-832)
+    if (x.k === 'name' && usersFunction(x.v) && t[j + 1] && t[j + 1].k === 'op' && /^['′″]$/.test(t[j + 1].v) && y && y.k === 'op' && y.v === '(') refuse('unread', s.slice(x.a, t[j + 1].b));
     if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
   });
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);

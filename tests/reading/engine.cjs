@@ -16,7 +16,7 @@ function engineOf(root, own) {
 }
 const OPTS = { angle: 'rad', approx: 'approximate', fraction: 'off', precision: 20, max_decimals: -1, base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect', grouping: false };
 class Engine {
-  constructor(at) { this.at = at; this.home = fs.mkdtempSync(path.join(os.tmpdir(), 'read-')); this.wait = new Map(); this.id = 0; this.start(); }
+  constructor(at, home) { this.at = at; this.home = home || fs.mkdtempSync(path.join(os.tmpdir(), 'read-')); this.wait = new Map(); this.id = 0; this.start(); }
   start() {
     const env = Object.assign({}, process.env, { HOME: this.home, QALCULATE_USER_DIR: path.join(this.home, 'q'), LANG: 'C.UTF-8', TZ: 'JST-9', QALC_CURRENCY: 'JPY' });
     this.p = spawn(this.at.QEMU || this.at.EXE, this.at.QEMU ? [this.at.EXE] : [], { env, cwd: this.home, stdio: ['pipe', 'pipe', 'ignore'] });

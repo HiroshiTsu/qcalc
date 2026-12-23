@@ -6,6 +6,7 @@
 //   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
 // --report: what has no reason is listed and is no failure (corpus and made, which grow with every branch: the full test; the table is what must hold at every push)
 // --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
+// --texts defs (alone): names given by the user and used after it, --only REGEXP some of them, --seconds N stop after it (against-defs.cjs)
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
@@ -76,6 +77,14 @@ class Version {
     for (const p of [this.P.dot, this.P.comma]) p.connect((q) => this.E.ask(q).then((r) => { if (q.store) this.sent = r && r.id; return r; }));
     return this;
   }
+  // (QCalc closed and opened again, its files kept: what was saved is there, with a new page)
+  async again(home) {
+    this.E.killed = true; this.E.p.kill('SIGKILL');
+    this.E = new Engine(engineOf(this.root, this.own), home); if (this.E.p.stdin) this.E.p.stdin.on('error', () => {});
+    this.P = pages(this.root); await this.E.send({ cmd: 'init' });
+    for (const p of [this.P.dot, this.P.comma]) p.connect((q) => this.E.ask(q).then((r) => { if (q.store) this.sent = r && r.id; return r; }));
+    await this.P.dot.defs.refresh();
+  }
   async ask(P, expr, opts, store) { return P.send('calc', { expr, opts, store: !!store, timeout: LIMIT, max_chars: 2000 }); }
   // the expression that is sent for a text, or why none is
   read(P, typed, own) {
@@ -89,7 +98,7 @@ class Version {
     if (x.no) return x;
     const opts = P.optsFor(x.expr); let event = null;
     this.E.event = (o) => { if (o.event === 'ans') event = o; };
-    const r0 = await this.ask(P, x.expr, opts, true), id = this.sent;
+    const r0 = await this.ask(P, x.expr, opts, true), id = this.sent; this.last = r0; // (last: against-defs.cjs)
     if (!r0 || r0.timeout || !r0.ok) return { expr: x.expr, no: r0 && r0.timeout ? 'TIME' : 'ERROR ' + ((r0 && r0.error) || '') };
     // (what the page itself says to the expression, before the engine's own words: foo²(3) is no function and has no answer, NG-325)
     let own = []; if (P.inputNotes && !r0.deferred) { try { own = await P.inputNotes(x.expr, opts); } catch (e) { own = []; } }
@@ -154,6 +163,14 @@ function differ(o, n) {
 
 (async () => {
   const which = opt('texts', 'corpus,made').split(','), L = [];
+  if (which.includes('defs')) { // (alone: names given by the user and used, against-defs.cjs)
+    const [part, of] = opt('part', '1/1').split('/').map(Number), only = opt('only', ''), R = await require('./against-defs.cjs').defs({ make: (old) => new Version(old ? path.resolve(argv[0]) : ROOT, old).start(), differ, part, of, jobs: JOBS, only: only && new RegExp(only, 'u'), seconds: Number(opt('seconds', 0)) });
+    if (OUT) fs.writeFileSync(OUT, R.rows.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    const none = R.rows.filter((x) => !x.why && !['word', 'word gone', 'word new', 'form', 'sign'].includes(x.d)), say = (o) => (o.no ? 'no: ' + o.no : o.text) + ((o.said || []).length ? ' {' + o.said.join(' / ') + '}' : '');
+    for (const x of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + x.d + '] ' + x.t + (x.right === undefined ? '' : '   right ' + x.right) + '   2.2.0: ' + say(x.old).slice(0, 90) + '   now: ' + say(x.now).slice(0, 90) + (x.d === 'names' ? '   names ' + x.old.names + ' → ' + x.now.names : ''));
+    console.log(JSON.stringify({ steps: R.asked, of: R.all, count: R.count, none: none.length }));
+    process.exit(none.length || R.asked < R.all ? 1 : 0);
+  }
   if (which.includes('corpus')) L.push(...corpus());
   if (which.includes('table')) {
     for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });

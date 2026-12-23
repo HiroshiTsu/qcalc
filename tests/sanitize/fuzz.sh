@@ -37,5 +37,12 @@ tail -3 log.txt | cut -c1-300
 n=$(find "$O" -maxdepth 1 -name 'crash-*' | wc -l)
 echo "=== $(date +%T) crashes: $n, not stopped in time: $(find slow -type f | wc -l), ooms: $(find "$O" -maxdepth 1 -name 'oom-*' | wc -l), new units: $(find new -type f | wc -l)"
 grep -aE "SUMMARY|runtime error|no reply that can be read" log.txt | sort | uniq -c | sort -rn | head -30 | cut -c1-240
+# (on GitHub: each unit found and its report as an annotation, read where the files of the run cannot be)
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+  for f in $(find "$O" -maxdepth 1 -name 'crash-*' | head -8); do
+    FUZZ_SLOW= timeout 60 "$W/fuzz-engine" "$f" > one.txt 2>&1
+    echo "::error title=fuzz-engine $(basename "$f" | cut -c1-20)::unit (base64): $(base64 -w0 "$f" | cut -c1-900)%0A$(grep -aE 'SUMMARY|runtime error|ERROR:|^ +#[0-9] ' one.txt | head -14 | cut -c1-220 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+  done
+fi
 grep -qE '^#[0-9]+: cov' log.txt || { echo "it did not run"; tail -20 log.txt | cut -c1-300; exit 2; }
 [ "$n" = 0 ]
