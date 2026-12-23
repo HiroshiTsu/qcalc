@@ -32360,8 +32360,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const raw = String(t || '').trim();
     // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
     const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
-    const n = ex ? boxAmount(ex[1]) * Math.pow(10, Number(String(ex[2] || ex[3]).replace('−', '-'))) : boxAmount(raw);
-    if (isFinite(n)) return { e: '(' + engineNum(n) + (unit ? (unit === '°' ? '°' : ' ' + unit) : '') + ')', assumed: !!unit };
+    // ((2.2.1, NG-710) the digits typed go to the engine: 5.97E24 kg was 5.969999999999999E+24, 5.97 × 10²⁴ in JavaScript's numbers, in the formula and in the line kept)
+    const n = readBox(ex ? ex[1] : raw);
+    if (n.kind === 'num') return { e: '(' + n.dec + (ex ? 'E' + String(ex[2] || ex[3]).replace('−', '-') : '') + (unit ? (unit === '°' ? '°' : ' ' + unit) : '') + ')', assumed: !!unit };
     let e = normalizeExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
     else if (unit === 'K' && /°C|℃|°F|℉/.test(e)) e = '((' + e + ') to K)';
@@ -32375,7 +32376,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const s = lastForm(' ' + String(r.result || '')).replace(/^[≈=]\s*/, '').replace(/[  ]/g, '').trim(); // reply-ok: the number and its unit, shown
     const m = /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)\s*(.*)$/.exec(s);
     if (!m) return null;
-    return { num: Number(m[1].replace('−', '-').replace(/E−/, 'E-')), unit: m[2], shown: s, approx: !!r.approx };
+    return { num: Number(m[1].replace('−', '-').replace(/E−/, 'E-')), dec: m[1].replace(/−/g, '-'), unit: m[2], shown: s, approx: !!r.approx };
   }
   // the answer of a formula: rows, or a message
   async function physSolve(F, find, vals) {
@@ -32395,7 +32396,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const rk = await Bridge.send('calc', { expr: '(' + normalizeExpr(t) + ') to K', opts: engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10 }), timeout: 2000 });
         const pk = rk.ok && rk.result ? physParse(rk) : null;
         if (!pk || pk.unit !== 'K') return { msg: tr('t.write-the-temperature-as-300.41aba7', 'Write the temperature as 300 K or 27 °C', '温度は 300 K や 27 °C のように書いてください'), bad: k };
-        v.e = '(' + engineNum(pk.num) + ' K)';
+        v.e = '(' + pk.dec + ' K)';
       }
       known[k] = v.e;
       if (v.assumed) assumed.push(sym + ' = ' + decSign(t) + (unit === '°' ? '°' : ' ' + unitShow(unit)));

@@ -458,3 +458,7 @@ test('decIs, decWhole: the checks of a box on the decimal typed', () => {
   for (const [t, want] of [['3', true], ['3.0', true], ['3.5', false], ['-2', true], ['9007199254740993', true], ['1.00000000000000000001', false], ['0', true]] as [string, boolean][]) assert.equal(decWhole(D(t)), want, t);
   assert.equal(decWhole(dec(5n, 3)), true); assert.equal(decWhole(null), false);
 });
+test('readAmount: a number does not begin with a group of 0 (NG-711): 0.125 with the decimal comma was 125, 0,125 with the point too', () => {
+  for (const [t, nf] of [['0.125', COMMA], ['0.125', SPACE], ['0,125', DOT], ['-0.500', COMMA], ['00.125', COMMA], ['0 125', DOT], ['012,500', DOT]] as [string, typeof DOT][]) assert.equal(readAmount(t, nf).kind, 'bad', t);
+  assert.deepEqual(readAmount('0,125', COMMA), num('0.125')); assert.deepEqual(readAmount('100.125', COMMA), num('100125')); assert.deepEqual(readAmount('0.125', DOT), num('0.125')); assert.deepEqual(readAmount('1 000', DOT), num('1000'));
+});

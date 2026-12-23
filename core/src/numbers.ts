@@ -159,6 +159,7 @@ export function decQuotText(a: Dec, b: Dec, n: number): string {
   return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
 }
 
+// ((2.2.1, NG-711) the first group does not begin with 0: 0.125 with the decimal comma was 125)
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
 // (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
 // and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
@@ -169,10 +170,10 @@ function plainDec(s: string, nf: NumberFormat): Dec | null {
   const fp = at < 0 ? '' : s.slice(at + 1);
   if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;
   if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
-    if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip)) return null;
+    if (ip.indexOf(grp) >= 0 || !/^-?[1-9]\d{0,2}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip)) return null;
     ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
   } else if (ip.indexOf(grp) >= 0) {
-    if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
+    if (!new RegExp('^-?[1-9]\\d{0,2}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
     ip = ip.split(grp).join('');
   }
   const t = ip + (at < 0 ? '' : '.' + fp);
