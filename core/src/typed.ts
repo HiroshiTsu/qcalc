@@ -6,6 +6,7 @@ import { forEngine, ordered } from './write.ts';
 import { isBare, isPowered } from './functions.ts';
 import { LIMITS } from './vars.ts';
 
+const OPEN = '\uE000'; // (nothing typed yet)
 const word = (c: string): boolean => /[\p{L}\p{N}_.]/u.test(c);
 // how strongly n binds where it stands: 9 one thing, 8 with ^ or !, 7 ±, 6 side by side, 5 with × ÷, 4 a sign, 3 a sum, 2 a relation, 1 logic, 0 the rest
 function binds(n: Tree): number {
@@ -40,7 +41,7 @@ function write(n: Tree): string {
     case 'num': return n.text;
     case 'text': case 'ref': case 'time': return n.text;
     case 'date': return n.text.replace(/"/g, '');
-    case 'hole': return '□';
+    case 'hole': return n.open ? OPEN : '□';
     case 'name': return ((n.as === 'unknown' && (how.mark || !/^[xyz]$/.test(n.name))) || bound.includes(n.name) ? '\\' : '') + n.name;
     case 'group': if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3)))) return n.x.x.map((t) => (t.v.k === 'post' ? write(t.v.x) + ({ arcmin: '′', arcsec: '″' }[t.v.op] || t.v.op) : write(t.v))).join('');
       return '(' + write(n.x) + ')';
@@ -51,14 +52,15 @@ function write(n: Tree): string {
     case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); return at(9)(n.l) + (n.op === '±%' ? ' ± ' : ' ± ') + at(9)(n.r) + (n.op === '±%' ? '%' : '');
     case 'neg': return '-' + at(5)(n.x);
     case 'prod': {
-      const f = (q: Factor): string => at(q.op === '×' && !n.side ? 6 : 7)(q.v);
+      const f = (q: Factor, i: number): string => (n.side && i + 1 < n.x.length && q.v.k === 'post' && q.v.op === '%' ? '(' + write(q.v) + ')' : at(q.op === '×' && !n.side ? 6 : 7)(q.v)); // ((5%)x: 5%x is a remainder)
       const one = n.x[0].v, rest = one.k === 'prod' && !one.side && one.x.some((q) => /^(?:mod|rem)$/.test(q.op)); // ((7 mod 4)/2, so that it is not read as 7 mod (4/2))
-      let s = at(n.side || rest ? 7 : 5)(one);
+      let s = n.side ? f(n.x[0], 0) : at(rest ? 7 : 5)(one);
       // (a quotient is one thing in the notation: (a/b) in brackets, but for the whole of it)
-      for (const q of n.x.slice(1)) {
-        if (n.side) { s = beside(s, f(q)); continue; }
+      for (const [i, q] of n.x.entries()) {
+        if (!i) continue;
+        if (n.side) { s = beside(s, f(q, i)); continue; }
         const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? '×' : ' ' + q.op + ' ';
-        s += op + f(q);
+        s += op + f(q, i);
       }
       return s;
     }
@@ -98,9 +100,11 @@ function meaning(n: Tree): string {
     case 'text': case 'ref': case 'date': case 'time': return n.text;
     case 'hole': return '□';
     case 'prod': {
+      // (the sign of (−a / b) mod c is of a / b)
+      const signed = (y: Tree): boolean => y.k === 'neg' || (y.k === 'prod' && signed(bare(y.x[0].v)));
       const out: { op: string; v: Tree }[] = [], go = (x: Tree, op: string): void => {
         const y = bare(x);
-        if (y.k === 'prod' && (op === '' || (op === '×' && plain(y)))) y.x.forEach((q, i) => go(q.v, i ? q.op : op)); else out.push({ op, v: y });
+        if (y.k === 'prod' && ((op === '' && !(signed(y) && n.x.some((q) => q.op && !/^[×/]$/.test(q.op)))) || (op === '×' && plain(y)))) y.x.forEach((q, i) => go(q.v, i ? q.op : op)); else out.push({ op, v: y });
       };
       n.x.forEach((q) => go(q.v, q.op));
       // (−a × b is −(a × b): the sign in front; not of a remainder)
@@ -128,7 +132,7 @@ function meaning(n: Tree): string {
       // (f(2): the function f that is defined, or f × 2: the field has the same text for both)
       if (/^.$/u.test(n.name)) return M({ k: 'prod', side: true, x: [{ op: '', v: { k: 'name', name: n.name, as: 'word', a: n.a, b: n.b } }, { op: '×', v: n.args.length === 1 ? n.args[0] : { k: 'list', x: n.args, a: n.a, b: n.b } }], a: n.a, b: n.b });
       if (/^(?:mod|rem)$/.test(n.name) && n.args.length === 2) return M({ k: 'prod', side: false, x: [{ op: '', v: n.args[0] }, { op: n.name, v: n.args[1] }], a: n.a, b: n.b });
-      const a = ordered(n.name, n.args, n.sure).map(M), f = (n.inverse ? 'arc' : '') + n.name;
+      const a = ordered(n.name, n.args, n.sure).map(M), f = ((n.inverse ? 'arc' : '') + n.name).replace(/^a(?:rc?)?(.+)$/, (s: string, b: string) => (isPowered(b) ? 'arc' + b : s));
       if (n.base !== undefined || f === 'log10' || f === 'log2') return 'log(' + a[0] + ', ' + (n.base || f.slice(3)) + ')';
       if (f === 'integrate') return f + '(' + [a[0], a[1] === undefined || a[1] === 'undefined' || a.length === 2 ? '' : a[1] + ', ' + a[2], (a.length === 2 ? a[1] : a[3]) || 'x'].join('; ') + ')';
       if (a.length < ({ sum: 4, product: 4, limit: 3, diff: 2 }[f] || 0)) a.push('x');
@@ -140,14 +144,17 @@ function meaning(n: Tree): string {
 /** The text of a tree for the field. Throws for one that has none. */
 export function typedText(n: Tree): string {
   const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
-  if (first.includes('□')) return first;
+  // (not typed to its end: read back with a box where nothing is typed yet, and written without it: 2+, sin(), max(1,)
+  const holes = /[□\uE000]/.test(first), done = (s: string): string => s.replace(/ ?\uE000/g, '').trim();
   const same = (s: string): boolean => {
-    const back = parse(s);
+    const back = parse(s.replace(/\uE000/g, '□'), holes);
     if (back.k === 'other' || back.k === 'refused') return false;
     // (f(x) = x², a definition when it is read again)
     return back.k === 'define' && n.k === 'rel' && n.op === '=' ? s.startsWith(back.head) && meaning(back.x) === meaning(n.r) : meaning(back) === want;
   };
   // (2238 − 1 − 4 and 4697 / 1 / 3 with spaces: 2238-1-4 and 4697/1/3 are days)
-  for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first]) if (same(s)) return s;
-  return other('no text that is read as this');
+  for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first]) if (same(s)) return done(s);
+  if (holes) return done(first);
+  // (a form the tree does not read, a conversion inside a bracket: as written; one that it reads as something else has no text)
+  return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that is read as this');
 }

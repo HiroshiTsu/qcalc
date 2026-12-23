@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
 import { SYMBOLS, LANGS, FIELDS, STAGES, readSymbols, toEngine, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, hasTopComma, operandAt,
-  KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, useDefined, candidates } from '../src/symbols.ts';
+  KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, useDefined, ownValue, candidates } from '../src/symbols.ts';
 import { rand } from './gen.ts';
 
 test('the ledger: ids and characters once, names in English and Japanese, fields and stages known, a reason only where it stops', () => {
@@ -574,4 +574,8 @@ test('NG-15 ";" between the values of a call is ","; the rows of a matrix keep i
 });
 test('NG-11 a number after a power is one of its own: x²2log₂ 8 is x² · 2 log₂ 8', () => {
   for (const [s, want] of [['x²2log₂ 8', 'x²2log(8, 2)'], ['3²2log₂(8)', '3²2log(8, 2)'], ['2^3²1.5log₂ 8', '2^3²1.5log(8, 2)'], ['cos²3log₂.8', 'cos²3log(.8, 2)'], ['4e3log₂ 8', '4e3log(8, 2)'], ['1.5E−2log₂ 8', '1.5E−2log(8, 2)'], ['xe3log₂ 8', 'xe3log₂ 8'], ['x2log₂ 8', 'x2log₂ 8'], ['x₂2log₂ 8', 'x₂2log₂ 8']] as const) assert.equal(readSymbols(s), want, s);
+});
+test('NG-62 the value of a variable of the user is the one the page gives, null without it', () => {
+  assert.equal(ownValue('q'), null);
+  try { useDefined(() => ['q'], undefined, undefined, undefined, (n) => (n === 'q' ? '√(2)' : null)); assert.equal(ownValue('q'), '√(2)'); assert.equal(ownValue('r'), null); useDefined(() => ['q']); assert.equal(ownValue('q'), null); } finally { useDefined(null); }
 });

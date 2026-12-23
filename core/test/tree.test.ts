@@ -111,6 +111,9 @@ test('TR17 what is after to is read: up to a where, and no sum with a number (NG
 test('TR20 !! before = is the double factorial; one ! before = is ≠', () => {
   all({ '5!!=15': '(5!!) = 15', '5!!!=10': '(5!!!) = 10', 'x!=6': 'x != 6', '5! = 120': '(5!) = 120', '5! != 6': '(5!) != 6', '3!!==3': '(3!!) = 3' });
 });
+test('TR21 a unit whose name begins as a function is the unit (NG-96)', () => {
+  all({ '2 second': '2*second', '3 m/seconds': '(3*m)/seconds', arcsecond: 'arcsecond', section: 'section', second_radiation: 'second_radiation', secx: 'sec(x)', 'sec 2': 'sec(2)', 'arcsec(2)': 'arcsec(2)' });
+});
 test('TR19 a word the engine knows is not cut at a name of the user (NG-74), a variable before a function is a factor (NG-77)', () => {
   useDefined(() => ['ab', 'si', 'ma', 'mi', 'an', 't']);
   try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't*ln(2)' }); } finally { useDefined(null); }

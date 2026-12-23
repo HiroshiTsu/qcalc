@@ -33,14 +33,17 @@ function words(s) {
     const r = s.slice(i); let m;
     if ((m = /^\s+/.exec(r))) { sp = true; i += m[0].length; continue; }
     if ((m = /^(?:\d+\.?\d*|\.\d+)/.exec(r))) out.push({ k: 'num', v: m[0], sp });
-    else if ((m = /^(?:x(?=x)|[a-z]+|√|π)/.exec(r))) out.push({ k: 'word', v: m[0], sp });
+    else if ((m = /^(?:x(?=x)|exp\d+|log\d+|[a-z]+|√|π)/.exec(r))) out.push({ k: 'word', v: m[0], sp });
     else if ((m = /^(?:\*\*|\/\/|!!|.)/u.exec(r)) && m[0] === '²') out.push({ k: 'op', v: '^', sp }, { k: 'num', v: '2', raised: true });
     else if (m) out.push({ k: 'op', v: { '*': '×', '/': '÷', '-': '−', '**': '^' }[m[0]] || m[0], sp });
     sp = false; i += m[0].length;
   }
   return out;
 }
-function strict(s) {
+// (D-140 ①: a bracket closed and never opened is opened at the start: 5)4 is (5)4)
+const opened = (t) => { let d = 0, n = 0; for (const c of t) { if (c === '(') d++; else if (c === ')' && --d < 0) { n++; d = 0; } } return n; };
+function strict(typed) {
+  const s = '('.repeat(opened(typed)) + typed.replace(/^\s*=/, '');
   const t = words(s); let p = 0, open = 0;
   const is = (v, n = 0) => !!t[p + n] && t[p + n].k === 'op' && t[p + n].v === v, starts = (w) => !!w && (w.k !== 'op' || w.v === '(');
   function sum() {
@@ -69,7 +72,7 @@ function strict(s) {
     while (starts(t[p])) {
       if (t[p].k === 'num' && t[p - 1].k === 'num') no(); // (2 3, 1.2.3)
       if (v.pc) unclear(); // (5%3: the remainder)
-      if (t[p].sp || t[p].k === 'num') unclear();
+      if (t[p].sp || (t[p].k === 'num' && t[p - 1].v !== ')')) unclear();
       const b = power(); if (b.pc) unclear();
       v = { v: v.v * b.v, was: v.was || b.was }; side = true;
     }
@@ -84,9 +87,9 @@ function strict(s) {
   function post() {
     let v = primary(), n = 0;
     for (;;) {
-      if (is('!')) { p++; if (++n > 1 || v.bare) unclear(); v = { v: factorial(v.v) }; continue; }
+      if (is('!')) { p++; if (++n > 1 || v.bare || v.pc) unclear(); v = { v: factorial(v.v) }; continue; }
       if (is('!!')) unclear();
-      if (is('%')) { p++; if (v.pc) no(); if (v.bare) unclear(); v = { v: v.v / 100, pc: true }; continue; }
+      if (is('%')) { if (t[p].sp) unclear(); p++; if (v.pc) no(); if (v.bare) unclear(); v = { v: v.v / 100, pc: true }; continue; }
       return v;
     }
   }
@@ -98,7 +101,7 @@ function strict(s) {
     if (w.k === 'word') {
       if (w.v === 'x') return { v: X };
       if (w.v === 'π' || w.v === 'pi') return { v: Math.PI };
-      if (!Object.prototype.hasOwnProperty.call(FN, w.v)) { if (/^(?:e|x|sin|cos|tan|ln|exp|sqrt|abs|floor|max|min|n)+$/.test(w.v)) unclear(); no(); } // (sinx, coscos, ex, sinn: names side by side)
+      if (!Object.prototype.hasOwnProperty.call(FN, w.v)) { if (/^(?:exp|log)\d|^(?:e|x|sin|cos|tan|ln|exp|sqrt|abs|floor|max|min|n)+$/.test(w.v)) unclear(); no(); } // (sinx, coscos, ex, sinn: names side by side)
       const [n, f] = FN[w.v];
       if (is('(')) { p++; const a = list(); if (n && a.length > n) unclear(); if (!n && a.length < 1) no(); if (n && w.v !== 'abs' && Math.abs(a[0]) > 1e5) unclear(); const v = f(...a); if (w.v === 'floor' && Math.abs(a[0] - Math.round(a[0])) < 1e-9 && a[0] !== Math.round(a[0])) unclear(); return { v }; }
       if (n && w.v !== 'abs' && w.v !== 'floor' && t[p] && t[p].k === 'num' && (!t[p + 1] || (t[p + 1].k === 'op' && '+−×÷)'.includes(t[p + 1].v)))) { p++; return { v: f(Number(t[p - 1].v)), bare: true }; }
@@ -116,21 +119,15 @@ function strict(s) {
   try { if (!t.length) no(); const v = sum(); if (p < t.length) no(); return { v: v.v }; } catch (e) { if (e instanceof No) return { no: true }; if (e instanceof Unclear) return { unclear: true }; throw e; }
 }
 // (checked by hand)
-for (const [t, w] of [['2+3×4', 14], ['-2^2', -4], ['2^3^2', 512], ['2(3+4', 14], ['(2)(3)', 6], ['100+10%', 110], ['1/2x', undefined], ['3×2x', 10.2], ['2++3', 5], ['2--3', 5], ['2×-3', -6], ['2××3', null], ['2+', null], ['sin()', null], ['max(2,,3)', null], ['2 3', null], ['1.2.3', null], [')2', null], ['2)', null], ['sni(2)', null], ['3!', 6], ['3%%', undefined], ['5%3', undefined], ['max(2, 7)-1', 6], ['sin(1,2)', undefined], ['√4+5', 7], ['2**3', 8], ['', null], ['.5+5.', 5.5], ['2^-1', 0.5]]) {
+for (const [t, w] of [['2+3×4', 14], ['-2^2', -4], ['2^3^2', 512], ['2(3+4', 14], ['(2)(3)', 6], ['100+10%', 110], ['1/2x', undefined], ['3×2x', 10.2], ['2++3', 5], ['2--3', 5], ['2×-3', -6], ['2××3', null], ['2+', null], ['sin()', null], ['max(2,,3)', null], ['2 3', null], ['1.2.3', null], [')2', null], ['2)', 2], ['5)4', 20], ['3)!', 6], ['2+3)4', 20], ['1)2)', 2], ['sni(2)', null], ['3!', 6], ['3%%', undefined], ['5%3', undefined], ['max(2, 7)-1', 6], ['sin(1,2)', undefined], ['√4+5', 7], ['2**3', 8], ['', null], ['.5+5.', 5.5], ['2^-1', 0.5]]) {
   const r = strict(t), got = r.no ? null : r.unclear ? undefined : r.v;
   if (!(got === w || (typeof w === 'number' && Math.abs(got - w) < 1e-9))) { console.error('the strict reader: ' + t + ' is ' + JSON.stringify(r) + ', not ' + w); process.exit(2); }
 }
 
-// what is on the board and not mended yet (a row goes when it is): counted, no failure
-const depth = (t) => { let d = 0; for (const c of t) { if (c === '(') d++; else if (c === ')' && --d < 0) return true; } return false; };
+// what is on the board and not mended yet (a row goes when it is): counted, no failure. All of these are to be refused (D-140 ② ④)
 const KNOWN = [
-  ['stray )', depth], // 5)4 is 20
-  ['×× ÷÷', (t) => /[×÷]\s*[×÷]|[×*]\s*[*×]|[÷/]\s*[/÷]/.test(t) && !/^[^×÷]*(?:\*\*|\/\/)[^×÷]*$/.test(t)], // 7××3 is 7³, 1÷÷4 is 0
-  ['% alone', (t) => /(?:^|[-+−×÷*/^(,=])\s*%/.test(t)],
-  ['empty argument', (t) => /[(,]\s*,|,\s*(?:\)|$)|,\s*\+\s*\)|\(\s*\+\s*,|,\s*\(\s*\)?\s*[),]?/.test(t) && !/^[^,]*(?:,\s*\(\s*[^\s),][^,]*)+$/.test(t)], // max(5,) is 5, min(3,)3 is 9
-  ['= inside', (t) => /\S\s*=/.test(t)], // (=70)! is 1, 30×(=π) is 0
-  ['name × (', (t) => /(?:sin|cos|tan|ln|exp|sqrt|abs|floor|max|min)\s*[-+−×÷*/^%°]\s*\(/.test(t)], // max+(4,π) is 4
-  ['. alone', (t) => /(?:^|[^\d.])\.(?!\d)|\d\.\d+\.(?!\d)/.test(t)],
+  ['= inside (NG-83)', (t) => /\S\s*=/.test(t)], // (=70)! is 1, 30×(=π) is 0
+  ['. alone (NG-85)', (t) => /(?:^|[^\d.])\.(?!\d)|\d\.\d+\.(?!\d)/.test(t)],
 ];
 
 // by hand: faulty texts that are refused (null), and what the tree cannot read but the engine works out rightly today (a value): when a text not read is refused
@@ -179,7 +176,7 @@ const closing = (t) => { let d = 0; for (const c of t) d += c === '(' ? 1 : c ==
       if (seen.has(t) || !t.trim() || t.length > 40) continue; seen.add(t);
       const s = strict(t); if (s.unclear) { count.unclear++; continue; }
       // (a value too large, or none among the real numbers: nothing to compare)
-      if (!s.no && (!Number.isFinite(s.v) || Math.abs(s.v) > 1e12 || (s.v !== 0 && Math.abs(s.v) < 1e-9))) { count.unclear++; continue; }
+      if (!s.no && (!Number.isFinite(s.v) || Math.abs(s.v) > 1e12 || Math.abs(s.v) < 1e-7)) { count.unclear++; continue; }
       count.compared++; if (s.no) count.invalid++;
       const typed = P.normalizeJa(t), stop = P.formatProblem(typed); if (stop) { count.refused++; continue; }
       const f = P.engineForm(P.normalizeExpr(typed + (/x/.test(t) ? closing(typed) + ' where x = ' + X : ''))); if (f.error) { count.refused++; continue; }

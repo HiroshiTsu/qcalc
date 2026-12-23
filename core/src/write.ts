@@ -17,7 +17,7 @@ type Where = { readonly diff: boolean; readonly real: boolean; readonly top: Tre
 const NONE: Readonly<Record<string, boolean | null>> = Object.freeze({});
 const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']);
 
-const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
+export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 // (a percentage in brackets is a number: 2 − (3%) is 1.97, D-137)
 const isPercent = (n: Tree): boolean => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && /^[%‰‱]$/.test(x.op); };
@@ -135,7 +135,7 @@ export function free(n: Tree, v: string): Tree {
   const at = { a: n.a, b: n.b };
   return { k: 'prod', side: true, x: Array.from(n.name).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
 }
-const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
+export const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
   case 'call': return n.args; case 'pow': return [n.base, n.exp]; case 'prod': case 'sum': return n.x.map((q: { readonly v: Tree }) => q.v); case 'neg': case 'post': case 'not': case 'group': case 'to': case 'define': return [n.x];
   case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
 } };
@@ -370,7 +370,7 @@ function write1(n: Tree, w: Where): string {
       const given: Record<string, boolean | null> = Object.assign({}, w.given);
       for (const y of n.by) if (y.k === 'rel' && y.op === '=' && y.l.k === 'name') given[y.l.name] = whole(y.r, w);
       // (the letters given a value are unknowns in it: 2k where k = 3)
-      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && y.l.as === 'word' ? [y.l.name] : [])), f = (x: Tree): Tree => names.reduce(free, x);
+      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x: Tree): Tree => names.reduce(free, x);
       return as(f(n.x), { ...w, given, keep: w.keep.concat(Object.keys(given)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
     }
     case 'define': return define(n, w);

@@ -748,6 +748,8 @@
   const binds = (n) => (n.plus ? 4 : n.k === 'prod' ? (n.side ? (binds(n.x[0].v) === 5 ? 5 : 6) : isFrac(n) ? 7 : 5) : n.k in BINDS ? BINDS[n.k] : 7);
   // does the drawing of n begin with a remainder? −(5 mod 3) is not −5 mod 3; and does it end with one: (5 mod 3) x
   const leads = (n) => n.k === 'prod' && !isFrac(n) && (n.side ? leads(n.x[0].v) : n.x.slice(n.x.reduce((k, q, i) => (q.op === '/' && !q.typed ? i + 1 : k), 1)).some((q) => REMAINS[q.op]) || (!n.x.some((q) => q.op === '/' && !q.typed) && leads(n.x[0].v)));
+  // does it end with a percentage? (5%) x, as 5% x is a remainder
+  const cents = (n) => (n.k === 'post' ? n.op === '%' : n.k === 'prod' && !isFrac(n) && cents(last(n).v));
   function fromTree(root, s) {
     const tokens = [], text = s === undefined ? '' : s;
     const tok = (i, j, k, v, more) => { if (s === undefined || i < 0) return more; const t = Object.assign({ k, v, i, j }, more); tokens.push(t); return t; };
@@ -832,9 +834,10 @@
         const g = go(x[1].v);
         return { t: 'call', sure: true, name: one.name, args: [g.e], nt: l.tk, o: g.o, c: g.c };
       }
+      if (n.side && cents(one)) l = { t: 'paren', e: l };
       x.slice(1).forEach((q, i) => {
         const tk = n.side ? undefined : sign(x[i].v.b, q.v.a), op = q.typed === '%' ? '%' : q.op;
-        if (n.side) l = { t: 'imul', a: l, b: at(7)(q.v) };
+        if (n.side) l = { t: 'imul', a: l, b: i + 2 < x.length && cents(q.v) ? { t: 'paren', e: go(q.v) } : at(7)(q.v) };
         else if (op === '/') l = q.typed ? two('bin', '÷', l, at(6)(q.v), tk) : two('frac', '/', l, go(q.v), tk);
         else if (op in BIN) l = two('bin', op, i || op !== '.^' ? l : at(7)(one), at(op === '.^' ? 7 : 6)(q.v), tk);
         else throw new Error('no drawing of ' + op);

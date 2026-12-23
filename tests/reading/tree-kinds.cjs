@@ -1,11 +1,13 @@
 // Trees of other values than real numbers (tests/reading/tree-oracle.cjs --kind …, 2.2.1): each kind has its maker, its writer and the reading of an answer of
 // the engine, all without the app's code; tree-oracle.py works out the values (the kind is at the root of the tree).
-//   deg      the trees of tree-write.cjs with the angle in degrees: sin 30, asin 0.5; and with ° in radians
+//   deg      the trees of tree-write.cjs with the angle in degrees: sin 30, asin 0.5; and with ° in radians; integrals, derivatives and limits
+//   gra      the same in gradians (100 to a right angle)
 //   base     whole numbers in hexadecimal, binary and octal, & | xor << >>, and "to hex", "to bin", "to oct"
 //   complex  i, 2i, 3 + 4i: + − × ÷, powers, |z|, conj, Re, Im, arg, √ of a negative number, e^(iπ)
 //   matrix   [1, 2; 3, 4]: + − ×, powers, the inverse, det, transpose, dot, cross, the norm; [1,5 2; 3 4] with the decimal comma
 //   forms    the rarer ways of writing, tree-forms.cjs
 //   names    the plain trees with variables of the user's named as functions begin (ab, co, ma)
+//   letters  the variable of an integral, a sum …, and where, with other names: x₁, α, rate, day
 //   unit     lengths, masses, times, areas, volumes, speeds, forces: + − × ÷ and the conversion
 'use strict';
 const { maker, write, Undecided } = require('./tree-write.cjs');
@@ -38,8 +40,8 @@ const BASIC = {
 };
 
 // ---------------------------------------------------------------- degrees
-const deg = {
-  opts: (t) => (t.way.rad ? {} : { angle: 'deg' }),
+const angled = (kind) => ({
+  opts: (t) => (t.way.rad ? {} : { angle: kind }),
   maker(seed) {
     const { rnd, pick, N, num: nu } = kit(seed), next0 = maker(seed, { fns: /^(?:sin|cos|tan|sec|csc|cot|asin|acos|atan|arcsin|arccos|arctan|atan2|√|sqrt|ln|exp|abs|sinh|tanh|max|round)$/ });
     const fn = (f, a, bare) => N('fn', a, { f, n: f, bare: bare !== false, s: [0, 0, 0, 0, 0].map(() => rnd(720)) });
@@ -47,15 +49,27 @@ const deg = {
     const Z = (k, a, m) => N(k, a, Object.assign({ s: [0, 0, 0, 0, 0].map(() => rnd(720)) }, m)), plain = (v) => Object.assign(nu(v), { s: [0, 0, 0, 0, 0] });
     const inv = () => pick([() => fn('atan', [plain(1 + rnd(9))]), () => fn(pick(['asin', 'acos']), [plain('0.' + (1 + rnd(9)))])])();
     const sized = () => { const d = Z('sub', rnd(2) ? [inv(), plain(1 + rnd(90))] : [plain(1 + rnd(90)), inv()]); return pick([() => Z('abs', [d]), () => Z('abs', [d]), () => fn(pick(['max', 'min']), [inv(), plain(1 + rnd(90))]), () => fn('sqrt', [Z('pow', [d, plain(2)])]), () => fn('round', [inv()])])(); };
+    // integrals, derivatives and limits with an angle or without one inside (the engine works in radians there since NG-60, whatever the unit is): one letter, bounds
+    // where nothing of it is without a value (|v| < 1 for asin, acos, √(1 − v²))
+    const v0 = () => Z('var', [], { v: 'x' }), sq = () => Z('pow', [v0(), plain(2)]), f1 = (f, e) => fn(f, [e], false);
+    const wave = () => f1(pick(['sin', 'cos']), pick([v0, v0, () => Z('mul', [plain(2 + rnd(4)), v0()]), () => Z('add', [v0(), plain(pick([30, 45, 1, 10]))]), sq])());
+    const inside = () => pick([() => f1(pick(['asin', 'acos']), v0()), () => Z('div', [plain(1 + rnd(3)), f1('sqrt', Z('sub', [plain(1), sq()]))])])();
+    const open = () => pick([wave, wave, () => f1('atan', v0()), () => f1('atan', Z('mul', [plain(2 + rnd(3)), v0()])), () => Z('div', [plain(1 + rnd(4)), Z('add', [plain(1 + rnd(4)), sq()])]), () => Z('div', [v0(), Z('add', [plain(1 + rnd(4)), sq()])]), () => f1('exp', Z('neg', [v0()])), sq])();
+    const calculus = () => {
+      const tight = rnd(4) === 0, one = tight ? inside : open, body = pick([one, () => Z('add', [one(), one()]), () => Z('mul', [plain(1 + rnd(5)), one()]), () => Z('mul', [v0(), one()]), () => Z('sub', [one(), v0()])])(), end = (l) => plain(tight ? pick(['0', '0.1', '0.2', '0.3', '0.5', '0.8'].slice(l, l + 3)) : pick([['0', '1', '0.5'], ['2', '3', '5', '1.5']][l / 3]));
+      const c = pick([() => Z('integral', [body], { v: 'x', lo: end(0), hi: end(3) }), () => Z('integral', [body], { v: 'x', lo: end(0), hi: end(3) }), () => Z('deriv', [body], { v: 'x', at: end(3 * rnd(2)) }), () => Z('limit', [body], { v: 'x', at: end(3) })])();
+      return rnd(3) ? c : Z(pick(['add', 'mul', 'sub']), [c, plain(2 + rnd(5))]);
+    };
     return () => {
-      const t = rnd(5) === 0 ? Z(pick(['add', 'mul', 'sub', 'div']), rnd(2) ? [sized(), plain(1 + rnd(9))] : [plain(1 + rnd(9)), sized()]) : rnd(2) ? next0() : (() => { const ang = nu(pick(['30', '45', '60', '90', '120', '180', '15', '22.5', '10', '270'])), f = pick(['sin', 'cos', 'tan']); ang.s = [0, 0, 0, 0, 0]; const u = fn(f, [ang]); return rnd(3) ? u : N(pick(['add', 'mul', 'sub']), [u, fn(pick(['sin', 'cos', 'atan']), [nu(pick(['60', '1', '2', '30']))])], { s: [0, 0, 0, 0, 0].map(() => rnd(720)) }); })();
-      t.kind = 'deg'; t.way = { comma: rnd(4) === 0, rad: rnd(3) === 0 };
+      const t = rnd(4) === 0 ? calculus() : rnd(5) === 0 ? Z(pick(['add', 'mul', 'sub', 'div']), rnd(2) ? [sized(), plain(1 + rnd(9))] : [plain(1 + rnd(9)), sized()]) : rnd(2) ? next0() : (() => { const ang = nu(pick(['30', '45', '60', '90', '120', '180', '15', '22.5', '10', '270'])), f = pick(['sin', 'cos', 'tan']); ang.s = [0, 0, 0, 0, 0]; const u = fn(f, [ang]); return rnd(3) ? u : N(pick(['add', 'mul', 'sub']), [u, fn(pick(['sin', 'cos', 'atan']), [nu(pick(['60', '1', '2', '30']))])], { s: [0, 0, 0, 0, 0].map(() => rnd(720)) }); })();
+      t.kind = kind; t.way = { comma: rnd(4) === 0, rad: rnd(3) === 0 };
       if (t.way.rad) (function mark(n) { if (n.k === 'fn' && /^(?:sin|cos|tan|sec|csc|cot)$/.test(n.f) && n.a[0].k === 'num') n.a[0] = { k: 'degree', a: [n.a[0]], s: n.a[0].s }; n.a.forEach(mark); })(t);
       return t;
     };
   },
   write
-};
+});
+const deg = angled('deg'), gra = angled('gra');
 
 // ---------------------------------------------------------------- hexadecimal, binary, octal
 const base = {
@@ -165,7 +179,7 @@ const unit = {
     return [minus * sum];
   }
 };
-const { forms, names } = require('./tree-forms.cjs');
-const KINDS = { deg, base, complex, matrix, unit, forms, names };
+const { forms, names, letters } = require('./tree-forms.cjs');
+const KINDS = { deg, gra, base, complex, matrix, unit, forms, names, letters };
 for (const k of Object.values(KINDS)) { const make = k.maker; k.maker = (seed) => Object.assign(make(seed), { rnd: rounds(seed + 1) }); } // (rnd: for what a door changes in a tree)
 module.exports = { KINDS, Undecided };
