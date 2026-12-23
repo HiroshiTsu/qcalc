@@ -2104,6 +2104,9 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- 12-24 **重大 NG-844 を直した**：枝 `fix/own-units-221`（b17 の上、7ded526ba）。単位・定数と同じ名前の変数を、エンジンでは別の名前（m__v）で持つ。`m := 5 kg` のあとの `m c²` は 449 PJ、`m = 3` のあとの `5 cm`・`5 km`・`c`・`7 Da` も正しい。NG-835 も直る。エンジンとパッチは変えていない。試験 own-units.cjs（1,599、違い 0）を CI に追加。core 434 合格、accepted の変わり 0、against-old defs 全部で理由のない違いなし。画面の試験・実機・20 万桁の回帰試験の全部は流していない。
+  - **決めてほしいこと**：(1) 範囲が広い（core・ブリッジ・変数の画面）ので、2.2.1 に入れるか 2.3.0 にするか。(2) `m = 5 kg` のあとの `v = 2 m/s` を、今は 2 × 5 kg / s と読む（2.2.0 と同じ、知らせなし）。メートルと読むか。
+  - qalc-core.js は 489,059 バイト（上限 490,000）。fix/where-limit-221（NG-841）と合わせると上限を上げる必要が出る見込み。
 - 12-24 **重大 NG-844**（NG-835 の根本を調べて見つけた。b17 と 2.2.0 の両方）：m・s・g・J などを自分の変数にすると、エンジンがその単位を止め、式が単位で書かれた定数まで知らせなしに変わる。`m := 5 kg` のあと `m c²` が 11.23 TN·g²/pm（正しくは 4.49E17 J）、`m = 3` のあと `c` が 899 MHz、`5 cm` が 13.49 GHz、`7 Da` が 1/9、`1 inch to cm` も違う。直し方：単位と同じ名前の変数を、エンジンでは別の名前（m__v）で持たせる。エンジンとパッチは変えない。b17 の上の枝 fix/own-units-221 で作業中。
 - 12-24 **重大 NG-841**：かっこの中の where の値が、式と範囲の両方にある文字に入らない（知らせなし）。`(∫ m x, 0〜m where m = 2) + 1` が 0.5 m³ + 1（正しくは 5）、`(limit(a x, a) where a = 2) + 1` が 1 a² + 1（2.2.0 は正しい）。枝 `fix/where-limit-221`（b17 の上、34c751d0、移すだけの e58f6c32 と 2 コミット）に push 済み。試験 where-inside.cjs（264、直す前は 224 違う）を CI に追加。core 432 合格、accepted の変わり 0、same-everywhere 違い 0。qalc-core.js は 485,149 バイト。流していない：画面の試験、実機、20 万桁。記録は handoff/integration/fix-where-limit-221.md。2.3.0 の fix/names-230 は作業中。
 - **（12-24 05:34）fix/same-everywhere-221 1ae58bef（基点 b16 274bc854）を push。2.2.1 に入れてほしい物。**
