@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BARE_NAMES, OTHER_NAMES, isBare, outsideTextCalls } from '../src/functions.ts';
+import { BARE_NAMES, OTHER_NAMES, isBare, outsideTextCalls, takingOf } from '../src/functions.ts';
 
 test('FU1 every name written in the list of the other functions is in it, once', () => {
   const src = readFileSync(new URL('../src/functions.ts', import.meta.url), 'utf8');
@@ -20,4 +20,14 @@ test('FU2 the names of an angle, their inverses and the hyperbolic ones; the lon
 });
 test('the call of a function of digits is taken out whole, with its power', () => {
   for (const [s, want] of [['bin()', '#'], ['hex(1F)+1', '#+1'], ['base²(1A) 3', '# 3'], ['oct^2 (17)', '#'], ['xhex(1F)', 'xhex(1F)'], ['sin(1F)', 'sin(1F)']]) assert.equal(outsideTextCalls(s, '#'), want, s);
+});
+test('FU3 every name of the table of the functions that take the values after a comma is found, with its kind and how many it takes (NG-235)', () => {
+  const src = readFileSync(new URL('../src/functions.ts', import.meta.url), 'utf8');
+  const from = src.indexOf('const TAKING'), text = src.slice(from, src.indexOf('});', from));
+  let n = 0;
+  for (const m of text.matchAll(/'(all|one|two) (\d)': ((?:'[^']*'[\s+]*)+)/g)) {
+    for (const f of Array.from(m[3].matchAll(/'([^']*)'/g), (x) => x[1]).join('').trim().split(/\s+/)) { n++; assert.deepEqual(takingOf(f), { kind: m[1], most: Number(m[2]) || Infinity }, f); }
+  }
+  assert.ok(n > 280, String(n));
+  assert.equal(takingOf('sin'), undefined);
 });

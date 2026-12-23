@@ -10,14 +10,14 @@ export type Call = { readonly name: string; readonly args: readonly string[]; re
 type Asked = { readonly tree: Tree; readonly calls: readonly Call[]; readonly names: ReadonlySet<string>; readonly decimal: boolean };
 
 const lead = (n: Tree): Tree => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
-let last = '', of: ReturnType<typeof parse> | null = null, kept: Asked | null = null;
+let of: ReturnType<typeof parse> | null = null, kept: Asked | null = null;
 /** What is in the expression; null: it is not read. */
 export function asked(t: string): Asked | null {
   // (read again when a name or a function of the user that it was read with is another now: parse gives the same tree only when none is)
   const tree = parse(t);
-  if (tree === of && t === last) return kept;
+  if (tree === of) return kept;
   const calls: Call[] = [], names = new Set<string>();
-  last = t; of = tree; kept = null;
+  of = tree; kept = null;
   if (tree.k === 'other' || tree.k === 'refused') return null;
   let decimal = false;
   const all = bare(tree), first = lead(tree);

@@ -230,3 +230,20 @@ test('control (D-077): one map from the numbers of the file to the new numbers, 
   eq(b.ansAt, [a.n, 0, 0, 0, 0]);
   assert.ok(a.n > 2);
 });
+
+// (fix/walk-b2-221, NG-617) the exact value kept with the answer of a shape or of the converter (since 2.2.1) comes back from the file: 2.2.0 wrote the file, 2.2.1 said "Line #1 would not
+// come back the same" at every one of them
+test('NG-617 the lines kept from the tools: the file keeps what #n takes', async () => {
+  const kept = [['π × 2^2', '4π ≈ 12.5664', '4π'], ['4/3 × π × 2^3', '(32/3) × π ≈ 33.5103', '(32/3) × π'], ['(22) × 1 m^3', '22 m³ = 22000 L', '22 m³'], ['(64/3) × 1 m^3', '64/3 m³ ≈ 21.3333 m³ ≈ 21333.3 L', '(64/3) m³'],
+    ['1 km to mi', '0.62137119 mi', '(15625/25146) mi', true], ['2π × 2', '12.5664', '4π', true], ['a', '1.22837', '(2/3) × π − 0.5 × √(3)', true], ['b', '9.8696 m²', 'π² m²', true], ['c', '1.41421', '√(2)', true], ['d', '5.65685', '4√(2)', true], ['e', '33.3', '(100)/(3)', true]];
+  for (const format of ['dot', 'comma']) for (const [e, r, input, approx] of kept) {
+    const q = setup([row(1, e, r, { input, noans: true, approx: !!approx })], format), was = q.expandHistRefs('#1+1', 2).expr, f = q.historyFileText();
+    assert.ok(f.ok, r + ' is written');
+    const b = setup([], format); await add(b, f.text); assert.equal(b.get().length, 1, r); assert.equal(b.expandHistRefs('#1+1', 2).expr, was, r + ' as #1');
+  }
+  // the value of another answer, of another unit, a word, a root of less than 0: not taken
+  const q = setup();
+  for (const [t, a] of [['5π', '12.5664'], ['√(3)', '1.41421'], ['√(-2)', '1.41421'], ['π^21', '27.4'], ['ln(2)', '0.69315'], ['π(', '3.14159']]) assert.equal(q.histValueFits(t, a, undefined, true), false, t);
+  assert.equal(q.histValueFits('4π', '12.5664'), false); // (a calculation of the history: plain arithmetic only, as before)
+  const b = setup([row(1, '1 km to mi', '0.62137119 mi', { input: '(15625/25146) km', noans: true, approx: true })]); assert.ok(!b.historyFileText().ok);
+});

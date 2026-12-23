@@ -76,10 +76,13 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, refactor/engine-writing-221) R19: units of one value added here and not by the engine (mixed.ts), 1h30m, 5 lbs, Mbps (NG-537 to NG-541): 1,700 bytes more. The budget 453,000 → 458,000)
 // ((2.2.1, perf/last-221, NG-421) the last trees kept, so that an expression is read once for a key and not ten times: 300 bytes more. The budget 456,000 → 457,000)
 // ((2.2.1, fix/bare-args-221) NG-235: the 292 names of functions that take two values or more, and the reading of log 8, 2: 8,300 bytes more. The budget 456,000 → 465,000; with the batch b9 467,000)
-// ((2.2.1, fix/silent-changes-221) NG-324 to NG-334: sets with a row in them, A′ = 3, 5 d/dx, 5 ft in cm, the words of LaTeX, M+ of 3 km to m, [1, 2], 3, T1 = 5, T2 = 6: 2,300 bytes more. The budget 467,000 → 469,000)
-test('the core script app/assets/qalc-core.js stays under 469,000 bytes', () => {
+// ((2.2.1, NG-617) arith.ts, the arithmetic of the values of a history file, moved from app.js, and the one rule of the comma (NG-614): some 4,400 bytes. The budget 453,000 → 457,000.)
+// ((2.2.1, fix/silent-changes-221) NG-324 to NG-330: sets with a row in them, A′ = 3, 5 d/dx, the words of LaTeX, M+ of 3 km to m: 2,000 bytes more. The budget 467,000 → 469,000)
+// ((2.2.1, batch b10) NG-324 to NG-329 and the arithmetic of the history's file (arith.ts, NG-617, from app.js) together. The budget 467,000 → 474,000, with NG-331 and NG-332)
+// ((2.2.1, NG-617) arith.ts, the arithmetic of the values of a history file, moved from app.js: some 4,000 bytes. The budget 467,000 → 471,000.)
+test('the core script app/assets/qalc-core.js stays under 474,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 469000, n + ' bytes');
+  assert.ok(n < 474000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

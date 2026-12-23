@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -55,6 +55,10 @@ test('AN9 the constant of an antiderivative, not a digit C', () => {
   for (const t of ['Si(x) + C', 'x² / 2 + C', 'C + x', 'C − 2']) { assert.equal(withConstant(t), true, t); assert.equal(withConstant(t, 16), true, t); }
   for (const t of ['0x7B.C', '7B,C', 'C', '−C.C', '0xC']) assert.equal(withConstant(t, 16), false, t);
   assert.equal(withConstant('C'), true); assert.equal(withConstant('2.5'), false);
+  // (NG-721: ∫₀² (3 C) x dx = 6 C is an answer in coulombs)
+  for (const t of ['6 C', '−1.5 C', '≈ 1.2 C', '6\u202fC', '5 J/C', '2 m·C']) assert.equal(withConstant(t), false, t);
+  for (const t of ['x × C', '2.7^x × C', '6 C + C', '5 + C', '−C']) assert.equal(withConstant(t), true, t);
+  assert.equal(noCoulombs('5 C/m² + 3x C + 2C + C'), '5 1/m² + 3x C + 2C + C');
 });
 test('AN10 a real number in polar form is the number', () => {
   for (const [a, b] of [['(cos(0) + i × sin(0)) × gamma(1.2)', 'gamma(1.2)'], ['2 × sqrtpi(π)(cos(0) + i × sin(0)) ≈ 6.28', '2 × sqrtpi(π) ≈ 6.28'], ['1 / (cos(0) + i × sin(0))', '1 / (cos(0) + i × sin(0))'], ['ln(cos(0) + i × sin(0))', 'ln(cos(0) + i × sin(0))']] as const) assert.equal(answerForm(a), b, a);
@@ -67,6 +71,9 @@ const num = (r: object | null): string => { const n = numberOf(kindOf(r as Param
 
 test('RK1 a value, and an expression with letters', () => {
   for (const t of ['5000 m', '288/5 = 57 + 3/5 = 57.6', '[1  2]', 'true', '26.85 °C', '"2026-11-19"', '1 − i', '+∞', '1E309', 'π', '√(2) ≈ 1.4142135623731', '1.381616326919808 YC·m⁵', '4.7 GA·B']) assert.equal(kind(ok(t)), 'value', t);
+  // (NG-720: the coulombs are a unit, not the constant)
+  for (const t of ['24 C', '−3 C', '1.2E−4 C', '24\u202fC', '6 J/C', '3 C·m', '3 m·C', '5 C/m²', '10 C²', '[(1 C)  (2 C)]', '1.4142135623731 C', '20 °C']) assert.equal(kind(ok(t)), 'value', t);
+  for (const t of ['x² + C', 'C', '2C', '2.718^x × C', '−1 / (x + C)', '5 + C', '3x C + C', 'C + 1', '1 / C']) assert.equal(kind(ok(t)), 'form', t);
   for (const t of ['2x + 1', '−x²', 'sin(x)²', '[x  −1; 1  2]', 'x² + C', 'x = 3', '1 + ln(x)', '2\\t + 1', '"rate" + 1', '256 − x']) assert.equal(kind(ok(t)), 'form', t);
   const k = kindOf(ok('288/5 = 57 + 3/5 ≈ 57.6', { approx: true }) as { ok: true });
   assert.deepEqual(k, { kind: 'value', text: '288/5 = 57 + 3/5 ≈ 57.6', first: '288/5', last: '57.6', approx: true, exact: true, numeric: false, byZero: false, notAt: [] });

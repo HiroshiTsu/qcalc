@@ -1502,6 +1502,7 @@ function unread(e) {
 }
 const EXPONENT = /^[ \u00a0]*[ᴇE][ \u00a0]*([+\-−]?)[ \u00a0]*(\d+)(?![\d.])/;
 const shutOff = (c, s) => c.args.length === 1 && c.args[0].k !== 'hole' && /^[\p{L}\d_]+ +\($/u.test(s.slice(c.a, c.args[0].a).trimEnd()) && (takingOf(c.name) || { kind: '' }).kind === 'two';
+const factorialOf = (e) => (e.k === 'post' ? (/^!/.test(e.op) ? e : null) : e.k === 'neg' ? factorialOf(e.x) : e.k === 'pow' ? factorialOf(e.exp) || (e.base.k === 'post' ? factorialOf(e.base) : null) : e.k === 'prod' ? factorialOf(e.x[e.x.length - 1].v) : null);
 function goesOn(e, s) {
  const last = (l) => { for (const x of l) {
   const c = goesOn(x, s);
@@ -1538,7 +1539,7 @@ function unitSign(c) {
 const isUnit = (w) => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 const isMeasure = (w) => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 const ONE_VALUE = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
-const FACTORS = /^(?:pi|[xyzπei])/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
+const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
 const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
 const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
@@ -1626,7 +1627,7 @@ function tokens(s, given = []) {
     put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R));
     continue;
    }
-   const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && !/[\d₀-₉]/.test(w.charAt(i + n.length)));
+   const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length)))));
    const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r))) || longest(r).length > mine.length);
    if (mine && !known) {
     put('name', mine.length, undefined, markOf(mine));
@@ -2398,7 +2399,7 @@ class Reader {
   this.stop = Infinity;
   this.ofSign = null;
   this.inNorm = false;
-  this.taking = false;
+  this.taking = '';
   this.t = t;
   this.s = s;
   this.holes = holes;
@@ -2497,7 +2498,7 @@ class Reader {
   if (word)
    while (this.p < this.t.length && this.t[this.p].a < word[0].length)
     this.p++;
-  this.taking = true;
+  this.taking = 'row';
   let e = this.expr(0);
   if (this.op(',')) {
    const l = [e];
@@ -2508,7 +2509,7 @@ class Reader {
    this.rowOf(l);
    e = this.put({ k: 'list', x: l, open: true }, from);
   }
-  this.taking = false;
+  this.taking = '';
   for (;;) {
    if (this.word('to') || this.op('→')) {
     const x = this.t[this.p++], from2 = this.p;
@@ -2597,7 +2598,7 @@ class Reader {
  values(all = false) {
   const by = [];
   const taking = this.taking;
-  this.taking = false;
+  this.taking = '';
   this.p++;
   do {
    by.push(this.expr(4));
@@ -2630,7 +2631,7 @@ class Reader {
  }
  matrix(from) {
   const all = [[]], taking = this.taking;
-  this.taking = false;
+  this.taking = '';
   if (this.op(']') && !this.holes) {
    this.p++;
    this.taking = taking;
@@ -2721,7 +2722,7 @@ class Reader {
     const shut = x.v === '(' ? ')' : '}', inNorm = this.inNorm;
     this.inNorm = false;
     const l = [], taking = this.taking;
-    this.taking = true;
+    this.taking = 'row';
     do {
      if (l.length)
       this.p++;
@@ -2763,7 +2764,7 @@ class Reader {
     if (x.side === undefined)
      this.inNorm = true;
     const taking = this.taking;
-    this.taking = true;
+    this.taking = 'bars';
     const e = this.expr(0), c = this.peek();
     this.taking = taking;
     this.inNorm = was;
@@ -2997,14 +2998,14 @@ class Reader {
    return power ? this.put({ k: 'pow', base: f, exp: power }, x.a) : f;
   };
   const takes = this.taking && base === undefined && !inverse && !index ? takingOf(v) : undefined, ofExpression = isOfExpression(v);
-  if (takes && takes.kind === 'two' && n && n.sp && n.many === undefined && this.op('(') && (ofExpression ? this.commaAt(false) : this.commaAfter()))
+  if (takes && takes.kind === 'two' && n && n.sp && n.many === undefined && this.op('(') && this.commaAt(false) && (ofExpression || !this.rowHere()))
    return mine(this.taken(takes, ofExpression, x.a), true);
   if (this.op('(')) {
    this.p++;
    const was = this.inNorm;
    this.inNorm = false;
    const taking = this.taking;
-   this.taking = false;
+   this.taking = '';
    const a = this.args();
    this.inNorm = was;
    this.taking = taking;
@@ -3040,39 +3041,40 @@ class Reader {
     return i > this.p;
    if (d === 0 && ((tight && i > this.p && x.sp) || (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where')) || v === '→'))
     return false;
-   if (v && '([{'.includes(v))
+   if (v && ('([{'.includes(v) || x.side === 1))
     d++;
-   else if (v && ')]}'.includes(v) && --d < 0)
+   else if (v && (')]}'.includes(v) || x.side === -1) && --d < 0)
     return false;
   }
   return false;
  }
- commaAfter() {
+ rowHere() {
   for (let i = this.p, d = 0; i < this.t.length; i++) {
    const v = this.t[i].k === 'op' ? this.t[i].v : '';
    if (v && '([{'.includes(v))
     d++;
-   else if (v && ')]}'.includes(v) && --d === 0) {
-    const y = this.t[i + 1];
-    return !!y && y.k === 'op' && y.v === ',';
-   }
+   else if (v && ')]}'.includes(v) && --d === 0)
+    return false;
+   else if (v === ',' && d === 1)
+    return true;
   }
   return false;
  }
  taken(f, ofExpression, from) {
-  const a = [];
-  this.taking = false;
+  const a = [], was = this.taking, alone = f.kind === 'two' || was === 'bars';
+  this.taking = '';
   for (;;) {
-   const whole = a.length + 1 < f.most && (a.length === 0 && ofExpression ? this.commaAt(false) : f.kind !== 'all' && this.commaAt(true));
+   const whole = a.length + 1 < f.most && (a.length === 0 && (ofExpression || alone) ? this.commaAt(false) : f.kind !== 'all' && this.commaAt(true));
    a.push(whole ? this.expr(0) : this.expr(24, false, true));
    if (!this.op(',') || a.length >= f.most || !this.peek(1))
     break;
    this.p++;
   }
-  this.taking = true;
+  this.taking = was;
   const last = a[a.length - 1];
-  if (a.length > 1 && last.k === 'post' && /^!/.test(last.op) && !this.holes)
-   this.two(a, a.slice(0, -1).map((e) => this.s.slice(e.a, e.b)).concat(this.s.slice(last.x.a, last.x.b)).join(', '), last.x.b);
+  const f1 = a.length > 1 && !this.holes ? factorialOf(last) : null;
+  if (f1)
+   this.two(a, a.slice(0, -1).map((e) => this.s.slice(e.a, e.b)).concat(this.s.slice(last.a, f1.x.b)).join(', '), f1.x.b);
   if (a.length > 1)
    this.rowOf(a, from);
   return a;
@@ -3086,7 +3088,7 @@ class Reader {
     continue;
    const f = takingOf(c.name), s = this.s, end = l[l.length - 1].b, name = c.bare ? s.slice(c.a, c.args[0].a).trim() : c.name, first = c.bare ? c.args[0].a : s.indexOf('(', c.a), given = c.bare ? c.args[c.args.length - 1].b : c.b, head = s.slice(from, c.a);
    if (c.args.length >= f.most)
-    refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, given) + ')' + s.slice(given, end), head + name + '(' + s.slice(first, c.args[0].b) + ')' + s.slice(c.args[0].b, end));
+    refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, given) + ')' + s.slice(given, end), head + name + '(' + (f.kind === 'two' ? s.slice(first, given) + ')' + s.slice(given, e.b) : s.slice(first, c.args[0].b) + ')' + s.slice(c.args[0].b, end)));
    refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, end) + ')', head + name + (c.bare ? '(' + s.slice(first, given) + ')' : s.slice(first, given)) + s.slice(given, end));
   }
  }
@@ -3575,10 +3577,6 @@ function parseIn(typed, holes) {
    const y = t[j + 2], name = (q) => !!q && q.k === 'name' && !q.unk && !q.mine;
    if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v))
     refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
-   if (j && name(x) && x.v === 'in' && name(t[j - 1]) && isMeasure(t[j - 1].v) && t[j + 1] && t[j + 1].k === 'name' && t.slice(j + 1).every((q) => (name(q) ? isMeasure(q.v) : q.k === 'sup' || (q.k === 'op' && q.v === '/')))) {
-    const u = s.slice(t[j + 1].a, Z.b);
-    refuse('bars', s.slice(x.a, Z.b), 'to ' + u, '× in × ' + u);
-   }
   });
  if (!holes)
   for (const x of t)
@@ -3591,7 +3589,16 @@ function parseIn(typed, holes) {
 }
 const logical = (n, s = '') => (n.k === 'group' ? { ...n, x: logical(n.x, s) } : n.k === 'not' && n.op === '~' && (!s || s.charAt(n.a) === '¬') ? { ...n, op: '!' } : n);
 const nameAs = (n) => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
-return Object.freeze({ other, unread, isQuantity, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, own, parse, logical, nameAs });
+function takesAnswer(t) {
+ const n = /[,;]/.test(t) && /#|ans/.test(t) ? parse(t) : null;
+ let found = false;
+ const look = (x) => { if (x.k === 'call' && x.bare && x.args.length > 1 && /^(?:#|ans)/.test(t.slice(x.args[0].a)))
+  found = true; return mapped(x, look); };
+ if (n && n.k !== 'other' && n.k !== 'refused')
+  look(n);
+ return found;
+}
+return Object.freeze({ other, unread, isQuantity, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, own, parse, logical, nameAs, takesAnswer });
 })();
 // ---- core/src/write.ts
 core.write = (function () {
@@ -4348,7 +4355,8 @@ function answerForm(t) {
 }
 const refusedExact = (r) => /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
  || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
-const withConstant = (t, base = 10) => /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t));
+const noCoulombs = (t) => t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu, '1');
+const withConstant = (text, base = 10) => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
 const NUM = '[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)', ARG = '\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
 const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
 function value(t) {
@@ -4455,7 +4463,7 @@ function kindOf(r, want = 0) {
  const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
  const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
  const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1].split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
- return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
+ return { kind: LETTERS.test(noCoulombs(t)) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
 }
 function numberOf(k) {
  if (k.kind === 'absent')
@@ -4494,7 +4502,424 @@ const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
 const noted = (r, what) => ((Array.isArray(r) ? r : r && r.messages) || []).some((m) => isNote(m, what));
 function truthOf(r) { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 function leftOut(m) { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, withConstant, undone, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, noCoulombs, withConstant, undone, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
+})();
+// ---- core/src/numbers.ts
+core.numbers = (function () {
+function frac(n, d) {
+ if (typeof n !== 'bigint' || typeof d !== 'bigint')
+  throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
+ if (d === 0n)
+  throw new RangeError('frac: a denominator of 0');
+ return (d < 0n ? [-n, -d] : [n, d]);
+}
+function dec(m, e) {
+ if (typeof m !== 'bigint')
+  throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
+ if (!Number.isSafeInteger(e))
+  throw new RangeError('dec: e must be a whole number, not ' + String(e));
+ if (!valueWithin(m.toString().replace(/^-/, ''), e))
+  throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
+ return { m, e };
+}
+const mk = (m, e) => ({ m, e });
+const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
+function sigSpan(digits) {
+ let a = 0, b = digits.length;
+ while (a < b && digits.charCodeAt(a) === 48)
+  a++;
+ while (b > a && digits.charCodeAt(b - 1) === 48)
+  b--;
+ return [a, b];
+}
+function valueWithin(digits, e) {
+ if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
+  return false;
+ const [a, b] = sigSpan(digits);
+ return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
+}
+function expOf(t) {
+ if (!t)
+  return 0;
+ return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
+}
+const FULL_DIGITS = /[０-９]/g;
+const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
+function exactDec(v) {
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
+ if (!m)
+  return null;
+ const f = m[3] || '', x = expOf(m[4]);
+ if (!valueWithin(m[2] + f, x - f.length))
+  return null;
+ let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
+ if (x > 0)
+  n *= 10n ** BigInt(x);
+ else if (x < 0)
+  d *= 10n ** BigInt(-x);
+ return frac(m[1] ? -n : n, d);
+}
+function roundExact(f, mode, u) {
+ const U = exactDec(u);
+ if (!U || U[0] <= 0n)
+  throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
+ if (mode !== 'down' && mode !== 'near' && mode !== 'up')
+  throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
+ if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
+  throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
+ const N = f[0] * U[1], D = f[1] * U[0];
+ const neg = N < 0n, A = neg ? -N : N;
+ let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
+ if (neg)
+  r = -r;
+ return { r };
+}
+function decOf(x) {
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt(m[1] + m[2] + f), e);
+}
+function decText(d) {
+ if (d.m === 0n)
+  return '0';
+ const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
+ const s = all.slice(0, all.length - cut), e = d.e + cut;
+ if (e >= 0)
+  return (neg ? '-' : '') + s + '0'.repeat(e);
+ const k = -e, t = s.padStart(k + 1, '0');
+ return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+}
+const alignDec = (a, b) => {
+ const e = Math.min(a.e, b.e);
+ return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
+};
+function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
+function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
+function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+function decIs(d, op, x) {
+ if (!d)
+  return false;
+ const s = decCmp(d, typeof x === 'number' ? mk(BigInt(x), 0) : x);
+ return op === '=' ? s === 0 : (s === 0 && op.length === 2) || (op[0] === '>' ? s > 0 : s < 0);
+}
+function decWhole(d) { return !!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n); }
+function decQuotText(a, b, n) {
+ if (b.m === 0n)
+  throw new RangeError('decQuotText: a division by 0');
+ if (!Number.isSafeInteger(n) || n < 0)
+  throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
+ const neg = (a.m < 0n) !== (b.m < 0n);
+ let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
+ const k = a.e - b.e + n;
+ if (k >= 0)
+  num *= 10n ** BigInt(k);
+ else
+  den *= 10n ** BigInt(-k);
+ const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+ const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
+ return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
+}
+function plainDec(s, nf) {
+ const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
+ let ip = at < 0 ? s : s.slice(0, at);
+ const fp = at < 0 ? '' : s.slice(at + 1);
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
+  return null;
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
+  if (ip.indexOf(grp) >= 0 || !/^-?[1-9]\d{0,2}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
+   return null;
+  ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
+ }
+ else if (ip.indexOf(grp) >= 0) {
+  if (!new RegExp('^-?[1-9]\\d{0,2}(?:\\' + grp + '\\d{3})+$').test(ip))
+   return null;
+  ip = ip.split(grp).join('');
+ }
+ const t = ip + (at < 0 ? '' : '.' + fp);
+ if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
+  return null;
+ return decOf(t.replace(/^(-?)\./, '$10.'));
+}
+const POLICY = Object.freeze({
+ money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
+ rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
+ count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
+ shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
+ fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
+ data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
+ any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
+});
+function readAmount(text, nf, policy = POLICY.any) {
+ let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
+ if (!s)
+  return { kind: 'empty' };
+ const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
+ if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
+  return { kind: 'bad', why: 'size' };
+ s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
+ let shift = 0;
+ if (policy.currency)
+  s = s.replace(/円$/, '');
+ if (policy.shares)
+  s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+ if (policy.percent) {
+  if (/割(?:引き?)?$/.test(s)) {
+   s = s.replace(/割(?:引き?)?$/, '');
+   shift = 1;
+  }
+  else if (/%$/.test(s))
+   s = s.slice(0, -1);
+ }
+ const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
+ let v;
+ const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
+ if (big && /[億万千]/.test(s)) {
+  if (!policy.bigWords)
+   return bad();
+  v = mk(0n, 0);
+  const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
+  for (const [p, k] of parts) {
+   if (!p)
+    continue;
+   const d = plainDec(p, nf);
+   if (!d)
+    return bad();
+   v = decAdd(v, mk(d.m, d.e + k));
+  }
+ }
+ else {
+  v = plainDec(s, nf);
+  if (!v)
+   return bad();
+ }
+ return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
+}
+const PLAIN = Object.freeze({ percent: false, bigWords: false, currency: false, shares: false });
+const GROUPED = /(?<![\p{L}\p{N}_.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\p{L}\p{N}_.]|,\d+[.,])/gu;
+function withoutGroups(t, nf) {
+ return nf.dec === ',' ? t.replace(GROUPED, (g) => g.replace(/\./g, '')) : t;
+}
+function readField(text, nf, rule = {}) {
+ let s = String(text == null ? '' : text).replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').replace(/，/g, ',').replace(/．/g, '.').trim();
+ if (!s)
+  return { kind: 'empty' };
+ s = withoutGroups(s.replace(/^\+\s*/, '').replace(/(\d)_(?=\d)/g, '$1'), nf);
+ const m = /^(.*?)(?:[eE]([+-]?\d+))?$/s.exec(s), sign = nf.dec === ',' && m[1].indexOf(',') >= 0 ? ',' : '.';
+ const at = m[1].indexOf(sign), tail = at < 0 ? '' : m[1].slice(at + 1);
+ const mant = at < 0 ? m[1] : m[1].slice(0, at) + (tail ? sign + (/^\d{3}(?:\s\d{3})*\s\d{1,3}$/.test(tail) ? tail.replace(/\s/g, '') : tail) : '');
+ const r = /^-?\s*[\d.,]/.test(mant) ? readAmount(mant, sign === ',' ? nf : { dec: '.', group: ',' }, PLAIN) : { kind: 'bad', why: 'chars' };
+ if (r.kind !== 'num')
+  return { kind: 'bad', why: r.kind === 'bad' && r.why === 'size' ? 'size' : 'chars' };
+ const typed = mant.replace(/\s/g, '').split(sign === ',' ? '.' : ',').join('').replace(',', '.').replace(/^(-?)\./, '$10.');
+ const v = parseDec(typed + (m[2] ? 'e' + m[2] : '')), above = (x) => decCmp(v, parseDec(String(x))) > 0;
+ if (!v || above(Number.MAX_VALUE) || !above(-Number.MAX_VALUE))
+  return { kind: 'bad', why: 'size' };
+ if (rule.min !== undefined && decCmp(v, parseDec(String(rule.min))) < 0)
+  return { kind: 'bad', why: 'low' };
+ if (rule.max !== undefined && above(rule.max))
+  return { kind: 'bad', why: 'high' };
+ if (rule.int && !decWhole(v))
+  return { kind: 'bad', why: 'whole' };
+ return { kind: 'num', dec: typed + (m[2] ? 'e' + m[2] : '') };
+}
+function readCell(t, nf) {
+ const s = String(t || '').trim();
+ if (!s)
+  return '';
+ const r = readAmount(s, nf, POLICY.data);
+ if (r.kind === 'num') {
+  const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
+  const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
+  const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+  return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
+ }
+ const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
+ return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function writtenPowers(t) {
+ return String(t)
+  .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
+  const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+  return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+ })
+  .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+  .replace(/−/g, '-');
+}
+function writtenNumber(t) {
+ const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
+ return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
+}
+function exprText(dec) { return dec.replace('-', '−'); }
+function parseDec(t) {
+ const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
+}
+function decEq(a, b) {
+ const x = parseDec(a), y = parseDec(b);
+ return !!x && !!y && decCmp(x, y) === 0;
+}
+function sigText(t, n) {
+ const d = parseDec(t);
+ if (!d)
+  return t;
+ const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;
+ if (cut <= 0)
+  return decText(d);
+ const p = 10n ** BigInt(cut), r = (2n * a + p) / (2n * p);
+ return decText(mk(d.m < 0n ? -r : r, d.e + cut));
+}
+function groupThree(digits, sep) {
+ if (!sep || digits.length <= 3)
+  return digits;
+ const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
+ for (let k = head; k < digits.length; k += 3)
+  parts.push(digits.slice(k, k + 3));
+ return parts.join(sep);
+}
+function fitsShown(value, shown, how = 'near') {
+ const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
+ if (!v || !m || !r)
+  return false;
+ const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
+ const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
+ if (how === 'near') {
+  const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
+  return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
+ }
+ if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
+  return false;
+ const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
+ const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
+ return d.m >= 0n && decCmp(d, unit) < 0;
+}
+const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
+const toPlaces = (d, k) => {
+ if (d.e >= -k)
+  return d;
+ const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
+ return mk(d.m < 0n ? -r : r, -k);
+};
+function sliderText(o) {
+ const d = decOf(o.v), m = placesOf(o.min);
+ if (!d)
+  return String(o.v);
+ return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
+}
+function sliderShort(o) {
+ const t = sliderText(o), d = decOf(t);
+ if (!d)
+  return t;
+ const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
+ return s === t ? t : '≈ ' + s;
+}
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decIs, decWhole, decQuotText, POLICY, readAmount, withoutGroups, readField, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, sigText, groupThree, fitsShown, sliderText, sliderShort });
+})();
+// ---- core/src/arith.ts
+core.arith = (function () {
+var frac = core.numbers.frac, parseDec = core.numbers.parseDec, LIMITS = core.numbers.LIMITS;
+class Bad extends Error {
+}
+const PI = [31415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679n, 10n ** 100n];
+function root(n) {
+ if (n < 2n)
+  return n;
+ let x = 1n << BigInt((n.toString(2).length + 1) >> 1);
+ for (;;) {
+  const y = (x + n / x) >> 1n;
+  if (y >= x)
+   return x;
+  x = y;
+ }
+}
+function fractionOf(t, wide = false) {
+ const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/').replace(/%$/, '');
+ if (!s || s.length > 2000)
+  return null;
+ let i = 0, places = 0;
+ const num = () => {
+  const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)), d = m ? parseDec((m[0][0] === '.' ? '0' : '') + m[0]) : null;
+  if (!m || !d)
+   throw new Bad();
+  places += d.e < 0 ? -d.e : d.e;
+  if (places > LIMITS.input)
+   throw new Bad();
+  i += m[0].length;
+  const p = 10n ** BigInt(d.e < 0 ? -d.e : d.e);
+  return d.e < 0 ? frac(d.m, p) : frac(d.m * p, 1n);
+ };
+ const atom = () => {
+  if (s[i] === '-' || s[i] === '+') {
+   const neg = s[i++] === '-', v = atom();
+   return neg ? frac(-v[0], v[1]) : v;
+  }
+  if (s[i] === '(') {
+   i++;
+   const v = sum();
+   if (s[i] !== ')')
+    throw new Bad();
+   i++;
+   return v;
+  }
+  if (wide && s[i] === 'π') {
+   i++;
+   return PI;
+  }
+  if (wide && s[i] === '√') {
+   i++;
+   const v = atom();
+   if (v[0] < 0n || (v[0] * v[1]).toString().length > 2000)
+    throw new Bad();
+   return frac(root(v[0] * v[1] * 10n ** 200n), v[1] * 10n ** 100n);
+  }
+  return num();
+ };
+ const power = () => {
+  const v = atom(), m = wide ? /^(?:\^(\d{1,2})(?!\d)|([²³]))/.exec(s.slice(i, i + 5)) : null;
+  if (!m)
+   return v;
+  i += m[0].length;
+  const k = m[2] ? (m[2] === '²' ? 2n : 3n) : BigInt(m[1] || '1');
+  if (k > 20n || (String(v[0]) + String(v[1])).length > 1000)
+   throw new Bad();
+  return frac(v[0] ** k, v[1] ** k);
+ };
+ const prod = () => {
+  let v = power();
+  while (s[i] === '*' || s[i] === '/' || (wide && /[π√(]/.test(s[i] || ''))) {
+   const o = s[i] === '*' || s[i] === '/' ? s[i++] : '*', w = power();
+   v = o === '*' ? frac(v[0] * w[0], v[1] * w[1]) : frac(v[0] * w[1], v[1] * w[0]);
+  }
+  return v;
+ };
+ const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') {
+  const o = s[i++], w = prod();
+  v = frac(v[0] * w[1] + (o === '+' ? w[0] : -w[0]) * v[1], v[1] * w[1]);
+ } return v; };
+ try {
+  const v = sum();
+  return i === s.length ? v : null;
+ }
+ catch (e) {
+  if (e instanceof Bad || e instanceof RangeError)
+   return null;
+  throw e;
+ }
+}
+function unitTail(t) {
+ const m = /^(.*[\d)π²³])\s+([\p{L}°µ%][\p{L}°µ%²³⁴⁻¹·/]{0,39})$/u.exec(String(t));
+ return m && !/^E/.test(m[2] || '') ? [m[1] || '', m[2] || ''] : [String(t), ''];
+}
+return Object.freeze({ fractionOf, unitTail });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
@@ -4502,13 +4927,12 @@ var parse = core.tree.parse;
 var variables = core.write.variables, bare = core.write.bare, parts = core.write.parts;
 var CIRCULAR = core.functions.CIRCULAR;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
-let last = '', of = null, kept = null;
+let of = null, kept = null;
 function asked(t) {
  const tree = parse(t);
- if (tree === of && t === last)
+ if (tree === of)
   return kept;
  const calls = [], names = new Set();
- last = t;
  of = tree;
  kept = null;
  if (tree.k === 'other' || tree.k === 'refused')
@@ -5018,326 +5442,6 @@ function readOf(typed, vars) {
  return { tree: back, src };
 }
 return Object.freeze({ readOf });
-})();
-// ---- core/src/numbers.ts
-core.numbers = (function () {
-function frac(n, d) {
- if (typeof n !== 'bigint' || typeof d !== 'bigint')
-  throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
- if (d === 0n)
-  throw new RangeError('frac: a denominator of 0');
- return (d < 0n ? [-n, -d] : [n, d]);
-}
-function dec(m, e) {
- if (typeof m !== 'bigint')
-  throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
- if (!Number.isSafeInteger(e))
-  throw new RangeError('dec: e must be a whole number, not ' + String(e));
- if (!valueWithin(m.toString().replace(/^-/, ''), e))
-  throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
- return { m, e };
-}
-const mk = (m, e) => ({ m, e });
-const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
-function sigSpan(digits) {
- let a = 0, b = digits.length;
- while (a < b && digits.charCodeAt(a) === 48)
-  a++;
- while (b > a && digits.charCodeAt(b - 1) === 48)
-  b--;
- return [a, b];
-}
-function valueWithin(digits, e) {
- if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
-  return false;
- const [a, b] = sigSpan(digits);
- return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
-}
-function expOf(t) {
- if (!t)
-  return 0;
- return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
-}
-const FULL_DIGITS = /[０-９]/g;
-const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
-function exactDec(v) {
- const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
- if (!m)
-  return null;
- const f = m[3] || '', x = expOf(m[4]);
- if (!valueWithin(m[2] + f, x - f.length))
-  return null;
- let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
- if (x > 0)
-  n *= 10n ** BigInt(x);
- else if (x < 0)
-  d *= 10n ** BigInt(-x);
- return frac(m[1] ? -n : n, d);
-}
-function roundExact(f, mode, u) {
- const U = exactDec(u);
- if (!U || U[0] <= 0n)
-  throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
- if (mode !== 'down' && mode !== 'near' && mode !== 'up')
-  throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
- if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
-  throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
- const N = f[0] * U[1], D = f[1] * U[0];
- const neg = N < 0n, A = neg ? -N : N;
- let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
- if (neg)
-  r = -r;
- return { r };
-}
-function decOf(x) {
- const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
- if (!m)
-  return null;
- const f = m[3] || '', e = expOf(m[4]) - f.length;
- if (!valueWithin(m[2] + f, e))
-  return null;
- return mk(BigInt(m[1] + m[2] + f), e);
-}
-function decText(d) {
- if (d.m === 0n)
-  return '0';
- const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
- const s = all.slice(0, all.length - cut), e = d.e + cut;
- if (e >= 0)
-  return (neg ? '-' : '') + s + '0'.repeat(e);
- const k = -e, t = s.padStart(k + 1, '0');
- return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
-}
-const alignDec = (a, b) => {
- const e = Math.min(a.e, b.e);
- return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
-};
-function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
-function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
-function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
-function decIs(d, op, x) {
- if (!d)
-  return false;
- const s = decCmp(d, typeof x === 'number' ? mk(BigInt(x), 0) : x);
- return op === '=' ? s === 0 : (s === 0 && op.length === 2) || (op[0] === '>' ? s > 0 : s < 0);
-}
-function decWhole(d) { return !!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n); }
-function decQuotText(a, b, n) {
- if (b.m === 0n)
-  throw new RangeError('decQuotText: a division by 0');
- if (!Number.isSafeInteger(n) || n < 0)
-  throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
- const neg = (a.m < 0n) !== (b.m < 0n);
- let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
- const k = a.e - b.e + n;
- if (k >= 0)
-  num *= 10n ** BigInt(k);
- else
-  den *= 10n ** BigInt(-k);
- const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
- const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
- return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
-}
-function plainDec(s, nf) {
- const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
- let ip = at < 0 ? s : s.slice(0, at);
- const fp = at < 0 ? '' : s.slice(at + 1);
- if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
-  return null;
- if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
-  if (ip.indexOf(grp) >= 0 || !/^-?[1-9]\d{0,2}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
-   return null;
-  ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
- }
- else if (ip.indexOf(grp) >= 0) {
-  if (!new RegExp('^-?[1-9]\\d{0,2}(?:\\' + grp + '\\d{3})+$').test(ip))
-   return null;
-  ip = ip.split(grp).join('');
- }
- const t = ip + (at < 0 ? '' : '.' + fp);
- if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
-  return null;
- return decOf(t.replace(/^(-?)\./, '$10.'));
-}
-const POLICY = Object.freeze({
- money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
- rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
- count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
- shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
- fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
- data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
- any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
-});
-function readAmount(text, nf, policy = POLICY.any) {
- let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
- if (!s)
-  return { kind: 'empty' };
- const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
- if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
-  return { kind: 'bad', why: 'size' };
- s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
- let shift = 0;
- if (policy.currency)
-  s = s.replace(/円$/, '');
- if (policy.shares)
-  s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
- if (policy.percent) {
-  if (/割(?:引き?)?$/.test(s)) {
-   s = s.replace(/割(?:引き?)?$/, '');
-   shift = 1;
-  }
-  else if (/%$/.test(s))
-   s = s.slice(0, -1);
- }
- const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
- let v;
- const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
- if (big && /[億万千]/.test(s)) {
-  if (!policy.bigWords)
-   return bad();
-  v = mk(0n, 0);
-  const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
-  for (const [p, k] of parts) {
-   if (!p)
-    continue;
-   const d = plainDec(p, nf);
-   if (!d)
-    return bad();
-   v = decAdd(v, mk(d.m, d.e + k));
-  }
- }
- else {
-  v = plainDec(s, nf);
-  if (!v)
-   return bad();
- }
- return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
-}
-const PLAIN = Object.freeze({ percent: false, bigWords: false, currency: false, shares: false });
-const GROUPED = /(?<![\p{L}\p{N}_.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\p{L}\p{N}_.]|,\d+[.,])/gu;
-function withoutGroups(t, nf) {
- return nf.dec === ',' ? t.replace(GROUPED, (g) => g.replace(/\./g, '')) : t;
-}
-function readField(text, nf, rule = {}) {
- let s = String(text == null ? '' : text).replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').replace(/，/g, ',').replace(/．/g, '.').trim();
- if (!s)
-  return { kind: 'empty' };
- s = withoutGroups(s.replace(/^\+\s*/, '').replace(/(\d)_(?=\d)/g, '$1'), nf);
- const m = /^(.*?)(?:[eE]([+-]?\d+))?$/s.exec(s), sign = nf.dec === ',' && m[1].indexOf(',') >= 0 ? ',' : '.';
- const at = m[1].indexOf(sign), tail = at < 0 ? '' : m[1].slice(at + 1);
- const mant = at < 0 ? m[1] : m[1].slice(0, at) + (tail ? sign + (/^\d{3}(?:\s\d{3})*\s\d{1,3}$/.test(tail) ? tail.replace(/\s/g, '') : tail) : '');
- const r = /^-?\s*[\d.,]/.test(mant) ? readAmount(mant, sign === ',' ? nf : { dec: '.', group: ',' }, PLAIN) : { kind: 'bad', why: 'chars' };
- if (r.kind !== 'num')
-  return { kind: 'bad', why: r.kind === 'bad' && r.why === 'size' ? 'size' : 'chars' };
- const typed = mant.replace(/\s/g, '').split(sign === ',' ? '.' : ',').join('').replace(',', '.').replace(/^(-?)\./, '$10.');
- const v = parseDec(typed + (m[2] ? 'e' + m[2] : '')), above = (x) => decCmp(v, parseDec(String(x))) > 0;
- if (!v || above(Number.MAX_VALUE) || !above(-Number.MAX_VALUE))
-  return { kind: 'bad', why: 'size' };
- if (rule.min !== undefined && decCmp(v, parseDec(String(rule.min))) < 0)
-  return { kind: 'bad', why: 'low' };
- if (rule.max !== undefined && above(rule.max))
-  return { kind: 'bad', why: 'high' };
- if (rule.int && !decWhole(v))
-  return { kind: 'bad', why: 'whole' };
- return { kind: 'num', dec: typed + (m[2] ? 'e' + m[2] : '') };
-}
-function readCell(t, nf) {
- const s = String(t || '').trim();
- if (!s)
-  return '';
- const r = readAmount(s, nf, POLICY.data);
- if (r.kind === 'num') {
-  const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
-  const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
-  const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
-  return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
- }
- const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
- return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
-}
-const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-function writtenPowers(t) {
- return String(t)
-  .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
-  const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
-  return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
- })
-  .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
-  .replace(/−/g, '-');
-}
-function writtenNumber(t) {
- const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
- return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
-}
-function exprText(dec) { return dec.replace('-', '−'); }
-function parseDec(t) {
- const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
- if (!m)
-  return null;
- const f = m[3] || '', e = expOf(m[4]) - f.length;
- if (!valueWithin(m[2] + f, e))
-  return null;
- return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
-}
-function decEq(a, b) {
- const x = parseDec(a), y = parseDec(b);
- return !!x && !!y && decCmp(x, y) === 0;
-}
-function sigText(t, n) {
- const d = parseDec(t);
- if (!d)
-  return t;
- const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;
- if (cut <= 0)
-  return decText(d);
- const p = 10n ** BigInt(cut), r = (2n * a + p) / (2n * p);
- return decText(mk(d.m < 0n ? -r : r, d.e + cut));
-}
-function groupThree(digits, sep) {
- if (!sep || digits.length <= 3)
-  return digits;
- const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
- for (let k = head; k < digits.length; k += 3)
-  parts.push(digits.slice(k, k + 3));
- return parts.join(sep);
-}
-function fitsShown(value, shown, how = 'near') {
- const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
- if (!v || !m || !r)
-  return false;
- const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
- const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
- if (how === 'near') {
-  const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
-  return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
- }
- if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
-  return false;
- const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
- const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
- return d.m >= 0n && decCmp(d, unit) < 0;
-}
-const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
-const toPlaces = (d, k) => {
- if (d.e >= -k)
-  return d;
- const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
- return mk(d.m < 0n ? -r : r, -k);
-};
-function sliderText(o) {
- const d = decOf(o.v), m = placesOf(o.min);
- if (!d)
-  return String(o.v);
- return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
-}
-function sliderShort(o) {
- const t = sliderText(o), d = decOf(t);
- if (!d)
-  return t;
- const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
- return s === t ? t : '≈ ' + s;
-}
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decIs, decWhole, decQuotText, POLICY, readAmount, withoutGroups, readField, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, sigText, groupThree, fitsShown, sliderText, sliderShort });
 })();
 // ---- core/src/history.ts
 core.history = (function () {
@@ -6192,7 +6296,7 @@ return Object.freeze({ typedText });
 })();
 // ---- core/src/texread.ts
 core.texread = (function () {
-var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered;
+var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var GREEK_FN = core.symbols.GREEK_FN;
 var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, logical = core.tree.logical;
 var typedText = core.typed.typedText;
@@ -6383,6 +6487,9 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
  }
  function list(end, all) {
   let out = all ? all[0] : [];
+  const was = taking;
+  if (all)
+   taking = false;
   for (;;) {
    spaces();
    out.push(end() || ends() || ch(',') || ch(';') ? none() : whole());
@@ -6392,25 +6499,46 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
     p++;
     continue;
    }
-   if (end() || ends())
+   if (end() || ends()) {
+    taking = was;
     return out;
+   }
    fail(T[p] ? 'left over: ' + T[p].v : 'a bracket is not closed');
   }
  }
- function brackets() {
+ function brackets(alone = false) {
+  const was = taking;
+  taking = alone;
   if (ch('(')) {
    p++;
    const l = list(() => ch(')'));
    shut(')');
+   taking = was;
    return l;
   }
   if (cs('left') && ch('(', 1)) {
    p += 2;
    const l = list(() => cs('right'));
    p += 2;
+   taking = was;
    return l;
   }
+  taking = was;
   return null;
+ }
+ let taking = true;
+ function valuesOf(n) {
+  const f = taking ? takingOf(n) : undefined, l = [side(false, true) || none()];
+  if (!f)
+   return l;
+  taking = false;
+  while (l.length < f.most && (ch(',') || ch(';')) && T[p + 1]) {
+   p++;
+   spaces();
+   l.push(ch('-') || ch('−') ? (p++, spaces(), mk({ k: 'neg', x: side(false, true) || none() })) : side(false, true) || none());
+  }
+  taking = true;
+  return l;
  }
  function digits(n) {
   const a = p + (cs('left') ? 2 : 1), of = n === 'hex' ? /^[\dA-Fa-f]+$/ : /^[\dA-Za-z]+$/;
@@ -6437,7 +6565,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
   }
   if (n === 'hex' || n === 'base')
    digits(n);
-  const args = brackets() || [side(false, true) || none()];
+  const args = brackets() || (sub ? [side(false, true) || none()] : valuesOf(n));
   if (sub && n !== 'log')
    fail('a subscript on ' + n);
   const base = sub && sub.k === 'num' && /^\d+$/.test(sub.text) && args.length === 1 ? sub.text : '';
@@ -6675,7 +6803,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
    }
    if (v === '(') {
     p--;
-    return group(brackets());
+    return group(brackets(true));
    }
    if (v === '[') {
     const l = rows(() => ch(']'));
@@ -6701,7 +6829,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
    const from = p - 1, o = T[p++], b = o ? o.v : '';
    if (b === '(') {
     p -= 2;
-    return group(brackets());
+    return group(brackets(true));
    }
    if (b === '[' || b === 'lbrack') {
     const l = rows(() => cs('right'));
