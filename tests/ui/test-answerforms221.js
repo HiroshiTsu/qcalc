@@ -5,6 +5,8 @@
 //   AF04 (NG-44) cis: the angle in brackets of its own, and #n is the same number
 //   AF05 polar with 5 digits: #n has all the digits (until then the 5 shown)
 //   AF06 "Always exact": sqrtpi(π) is worked out with decimals, and so are ans and #n of it; ans … ans3 count the lines; sqrtpi(−2) is refused
+//   AF07 (NG-95) what the history keeps of a real answer with cos( of a decimal in it (for #n, ans and RPN) is its exact form, not a decimal of 33 digits;
+//        − #n has all its 15 digits (in RPN it was 0.1288444942955±5E−14: tree-oracle --door rpn)
 //   AF-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-answerforms221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -33,6 +35,12 @@ const C = counter('AF');
     C.check('AF05', 'polar with 5 digits: #n has them all', /^7\.29\(cos\(1\.3636\)/.test(r[0]) && Math.abs(Number(r[1].split(' ≈ ').pop().replace('−', '-').replace(/E−/, 'E-'))) < 1e-6 && near(r[2].split(' ≈ ').pop(), 3), r);
     r = await run({ approx: 'exact' }, ['1+1', '2+2', 'sqrtpi(pi)', 'ans', 'ans4', '2*#3', 'sqrtpi(-2)', '4!! mod e']);
     C.check('AF06', '"Always exact": what is refused only there, with decimals; ans … count the lines', r[0] === '2' && near(r[2], Math.PI) && near(r[3], Math.PI) && r[4] === '2' && near(r[5], 2 * Math.PI) && /✗/.test(r[6]) && /factorial2\(4\)/.test(r[7]), r);
+    const H = await open(browser, BASE, C, { store: { settings: { natural: false, auto_rates: false, numfmt: 'dot' } } }), kept7 = [];
+    for (const e of ['cos(1.7)', '2/cos(1.7)', 'cosh(cos(1.7))-2', 'cos(0.5)^2+sin(0.5)']) { await H.calc(e); await sleep(500); }
+    for (const n of [1, 2, 3, 4]) { const a = await H.calc('-1*#' + n); kept7.push(a.result); }
+    await H.page.evaluate(() => window.qalcPause()); await sleep(300);
+    kept7.push(...await H.page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history').replace(/^\u0001g\d+\u0001/, '')).slice(0, 4).map((h) => h.input))); await H.ctx.close();
+    C.check('AF07', 'a real answer with cos( of a decimal: its exact form is kept, and #n has all its digits', kept7.slice(0, 4).join('|') === '0.128844494295525|15.5225879921007|0.991688058871921|−1.24957669153827' && kept7.slice(4).every((t) => /cos\((?:1\.7|0\.5) rad\)/.test(t || '')), kept7);
   } catch (e) { C.check('AF..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('AF--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
