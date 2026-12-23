@@ -10,6 +10,8 @@
 // --saved: what 2.2.0 kept (the lines of its history, its functions and values) opened by this version (with --set: made with that setting)
 // --texts: table (those of against-right.json, people.txt and people-doors.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --texts defs (alone): names given by the user and used after it, --only REGEXP some of them, --seconds N stop after it (against-defs.cjs)
+// --texts joined (alone): names defined, arguments and letters given by where in one expression, made (--n, --seed), with their values (joined-names.cjs)
+// --steps FILE (with --texts defs): lists of steps of one's own, [["m = 3", "2m"], …]
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
@@ -307,8 +309,8 @@ async function saved(T, sets) {
 
 (async () => {
   const which = opt('texts', 'corpus,made').split(','), L = [];
-  if (which.includes('defs')) { // (alone: names given by the user and used, against-defs.cjs)
-    const [part, of] = opt('part', '1/1').split('/').map(Number), only = opt('only', ''), R = await require('./against-defs.cjs').defs({ make: (old) => new Version(old ? path.resolve(argv[0]) : ROOT, old).start(), differ, part, of, jobs: JOBS, only: only && new RegExp(only, 'u'), seconds: Number(opt('seconds', 0)) });
+  if (which.includes('defs') || which.includes('joined')) { // (alone: names given by the user and used, against-defs.cjs)
+    const [part, of] = opt('part', '1/1').split('/').map(Number), only = opt('only', ''), R = await require('./against-defs.cjs').defs({ make: (old) => new Version(old ? path.resolve(argv[0]) : ROOT, old).start(), differ, part, of, jobs: JOBS, only: only && new RegExp(only, 'u'), texts: opt('steps', '') ? JSON.parse(fs.readFileSync(opt('steps', ''), 'utf8')).map((l) => ({ steps: l })) : which.includes('joined') ? require('./joined-names.cjs').made(SEED, N) : null, seconds: Number(opt('seconds', 0)) });
     if (OUT) fs.writeFileSync(OUT, R.rows.map((x) => JSON.stringify(x)).join('\n') + '\n');
     const none = R.rows.filter((x) => !x.why && !['word', 'word gone', 'word new', 'form', 'sign'].includes(x.d)), say = (o) => (o.no ? 'no: ' + o.no : o.text) + ((o.said || []).length ? ' {' + o.said.join(' / ') + '}' : '');
     for (const x of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + x.d + '] ' + x.t + (x.right === undefined ? '' : '   right ' + x.right) + '   2.2.0: ' + say(x.old).slice(0, 90) + '   now: ' + say(x.now).slice(0, 90) + (x.d === 'names' ? '   names ' + x.old.names + ' → ' + x.now.names : ''));
