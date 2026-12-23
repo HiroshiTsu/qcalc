@@ -90,7 +90,7 @@ async function look(W, tree) {
   }
   let got = numberOf(r);
   if (symbolic && got === null && r.ok && !/(?:diff|integrate|∫)\s*\(|\|.*\|.*\|/.test(String(r.result))) { // (left as diff(…), or with bars in bars, which would be read again: no answer. x² + C: its difference between two points; 2x: its value)
-    const called = (tree.way && tree.way.names && tree.way.names[tree.v]) || tree.v, own = (t) => (called === 'x' ? t : t.replace(new RegExp("['\"\\\\]?(?<![A-Za-zα-ορ-ω])" + called + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x)
+    const called = (tree.way && tree.way.names && tree.way.names[tree.v]) || tree.v, own = (t) => (called === 'x' ? t : t.replace(/(?<!\p{L})x(?!\p{L})/gu, '(' + X + ')').replace(new RegExp("['\"\\\\]?(?<![A-Za-zα-ορ-ω])" + called + "(?![\\p{L}(])['\"]?", 'gu'), '(x)')); // (2't', t² + C: its letter put as x; NG-120: an x beside it, ∫ x da = ax + C, is its number first)
     const f = '(' + own(String(r.result).split(/ [≈=] /)[0]).replace(/\bC\b/, '0') + ')', v = [];
     for (const at of tree.k === 'anti' ? [X, '0.6'] : [X]) v.push(numberOf(await W.E.ask({ cmd: 'calc', expr: f + ' where x = ' + at, opts: OPTS, store: false, timeout: 4000, max_chars: 4000 })));
     got = v.includes(null) || /∞/.test(f) ? (/∞/.test(f) ? [Infinity, 0] : null) : [v[0][0] - (v[1] ? v[1][0] : 0), v[0][1] - (v[1] ? v[1][1] : 0)];

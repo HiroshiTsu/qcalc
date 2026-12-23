@@ -17,8 +17,10 @@ const C = counter('AF');
 (async () => {
   const browser = await chromium.launch();
   const run = async (settings, list, shown) => {
+    const lines = () => out.filter((t) => !/^✗/.test(t)).length;
     const H = await open(browser, BASE, C, { store: { settings: Object.assign({ natural: false, auto_rates: false, numfmt: 'dot' }, settings) } }), out = [];
-    try { for (const e of list) { const a = await H.calc(e); for (let i = 0; i < 80 && !a.result && !a.msg; i++) { await sleep(500); const s = await H.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]', l = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return [l.length, (l[l.length - 1] || {}).result, document.getElementById('msg').textContent]; }); if (s[2]) a.msg = s[2]; else if (s[0] > out.filter((t) => !/^✗/.test(t)).length) a.result = s[1]; } await sleep(250); out.push(a.result || '✗ ' + a.msg); if (shown) out.push(await H.page.evaluate(() => { const c = document.getElementById('preview').cloneNode(true); c.querySelectorAll('.sr-only,.katex-mathml').forEach((q) => q.remove()); return c.textContent; })); } } finally { await H.ctx.close(); }
+    try { for (const e of list) { const a = await H.calc(e); for (let i = 0; i < 80 && !a.result && !a.msg; i++) { await sleep(500); const s = await H.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]', l = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return [l.length, (l[l.length - 1] || {}).result, document.getElementById('msg').textContent]; }); if (s[2]) a.msg = s[2];
+      else if (s[0] > lines()) a.result = s[1]; } await sleep(250); out.push(a.result || '✗ ' + a.msg); if (shown) out.push(await H.page.evaluate(() => { const c = document.getElementById('preview').cloneNode(true); c.querySelectorAll('.sr-only,.katex-mathml').forEach((q) => q.remove()); return c.textContent; })); } } finally { await H.ctx.close(); }
     return out;
   };
   const near = (t, v) => Math.abs(Number(String(t).replace('−', '-')) - v) < 1e-9 * Math.max(1, Math.abs(v)); // the shown decimal against the known value

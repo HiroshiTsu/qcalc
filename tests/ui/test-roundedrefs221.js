@@ -12,6 +12,8 @@
 //   RR09 ans + 1, a unit, a variable, i, a list of an approximate answer, × 3: ≈, with the digits that are right only; 1.13 m × 3 = 3.39 m, ≈
 //   RR10 a line 2.2.0 kept (390.241861864 mm, no list of what is approximate): the same    RR11 RPN, the line gone
 //   RR12 (control) an exact value with a unit stays exact: 1.7 m × √2 × 2, 1.23456789012 m × 3
+//   RR14 (NG-118) Σ log₂ 3 × (3 rem 3) for n = 3 to 3 is 0, also with "Expand" ("the answer lost its digits" until then); ∫₀¹ x⁹⁰ ln(1 + x) dx, which the
+//        engine gives as 0 too, is still worked out again
 //   RR-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-roundedrefs221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -70,6 +72,8 @@ const C = counter('RR');
     C.check('RR11', 'RPN, the line gone', r.length === 1 && r[0][1] === '1.17072558559 m' && r[0][2] === true, r);
     H = await page(); r = await lines(H, ['1.7 m*sqrt(2)', '#1*2', '1.23456789012 m', '#3*3']); const h12 = await full(H); await H.ctx.close();
     C.check('RR12', 'exact stays exact', r[1].endsWith('4.80832611206852 m') && r[3] === '= 3.70370367036 m' && !h12.some((h) => h.near && h.near.length), { r, h12: h12.map((h) => [h.input, h.near]) });
+    H = await page({ structuring: 'expand' }); r = await lines(H, ['sum(log2(3)*(3 rem 3),3,3,n)', '#1+2', 'integrate(x^90*ln(1+x),0,1)']); await H.ctx.close();
+    C.check('RR14', 'a 0 that is one', /^[≈=] 0$/.test(r[0]) && /^[≈=] 2$/.test(r[1]) && /0\.0075569545366339/.test(r[2]), r);
   } catch (e) { C.check('RR..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('RR--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

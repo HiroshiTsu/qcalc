@@ -364,12 +364,16 @@
   async function sureZeros(dec, ex, opts, ms) {
     const row = { approx: true, prec: Number(opts.precision) || curPrecision() }; // num-ok: count
     if (!QalcCore.value.asksFar(dec, row) || ms < 200) return dec;
+    return QalcCore.value.replied(dec, await farFrom(dec, ex, opts, ms), row).input;
+  }
+  // how far the value of ex may be from the decimal dec, both its ends taken: a decimal, or '' when the engine does not say
+  async function farFrom(dec, ex, opts, ms) {
     try {
       // ((NG-126) how far the value may be from dec itself, not from its middle: dec may be rounded, 2.631869608418 of 2.63186960841805 ± 5E−15. Until then
       // it got zeros that were not sure, and #n worked out again with more digits did not agree with it)
       const r = await lineAgain('upperEndpoint(abs((' + ex + ')-(' + dec.replace(/−/g, '-') + ')))', Object.assign({}, opts, { approx: 'approx', fraction: 'decimal', base: 10 }), ms);
-      return QalcCore.value.replied(dec, r && r.ok && !r.timeout && !r.deferred ? approxDecimal(String(r.result).split(/ [=≈] /).pop(), true) : '', row).input;
-    } catch (e) { return dec; }
+      return r && r.ok && !r.timeout && !r.deferred ? approxDecimal(String(r.result).split(/ [=≈] /).pop(), true) : '';
+    } catch (e) { return ''; }
   }
   // half a unit of the last digit of a decimal: "0.78343051" → "5E-9", "12" → "5E-1", "1.25E7" → "5E4"
   function halfUlp(dec) { return QalcCore.value.halfUlp(dec); }
@@ -482,6 +486,9 @@
     if (!kind) return r;
     const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t0 = clock.now();
     if (kind === 'settle') return Object.assign({}, r, { result: settlePM(String(r.result)), approx: true, lossDone: true });
+    // ((2.2.1, NG-118) a 0 whose two ends are 0 too is 0: nothing was lost in log₂ 3 × (3 rem 3) summed, that the engine only calls approximate. (∫₀¹ x⁹⁰·ln(1 + x) dx,
+    // shown 0 too, has 0.0083 for its end)
+    if (kind === 'zero' && limitMs > 400 && await farFrom('0', expr, o, Math.min(limitMs, 8000)) === '0') return Object.assign({}, r, { lossDone: true });
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
     // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
@@ -575,7 +582,7 @@
   // same text shown can be another value (2^100000 edited to 2^100000 + 1 shows the same 15 digits)
   function forgetWorked(h) { bigCache.delete(h); hpCache.delete(h); sureCache.delete(h); }
   const bigTried = (h) => { const c = h && bigCache.get(h); return !!c && c.src === h.result; }; // ((HV-7) kept, or marked as not to be kept)
-  const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : ''; };
+  const hpGet = (h, prec) => { const c = hpCache.get(h); return c && c.p >= prec && c.src === h.result ? c.v : null; }; // ('': asked, and it had no more digits; null: not asked)
   // ((2.2.0, ChatGPT's 2nd review, QRF-58) the values of the lines selected (vals: insertText of each, changed in place) with the uncertainty
   // of an approximate line, as #n puts them in (refApprox), and settle(r, sum): the answer of their sum settled as #n's (settleUnc: "no digit
   // is sure" when it lost every digit). For the bar of the lines selected (0400)
@@ -591,7 +598,7 @@
     const k = isSure(h) ? null : QalcCore.value.ofRow(h);
     if (!k || k.exact) return null;
     if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
-    return Object.assign({ label: '#' + h.n }, QalcCore.value.forEngine(k, prec, hpGet(h, prec)));
+    return Object.assign({ label: '#' + h.n }, QalcCore.value.forEngine(k, prec, hpGet(h, prec) || ''));
   }
   // (what is never the same worked out again: random numbers, the time of now)
   const NO_AGAIN = { test: (e) => { const a = QalcCore.asks.asked(String(e || '')); return !!a && Array.from(a.names).concat(a.calls.map((c) => c.name)).some((n) => /^(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)$/i.test(n)); } };
@@ -612,7 +619,7 @@
       // made up), nor one of before 2.0.0. Until then such a line was worked out again from its expression (an integral of the file, with
       // the variables of now), its digits taken as those shown. (A long line, h.big, is one of this phone: a file does not make one)
       const k = QalcCore.value.ofRow(h), d = k && !k.exact && approxDecimal(k.text, true) ? k.near[0] : ''; // (one approximate decimal)
-      if (!d || !h.prec || hpGet(h, prec) || Number(h.prec) >= prec || NO_AGAIN.test(h.expr)) continue;
+      if (!d || !h.prec || hpGet(h, prec) !== null || Number(h.prec) >= prec || NO_AGAIN.test(h.expr)) continue;
       if ((depth || 0) < 4) await refineRefs(h.expr, h.n, prec + 5, deadline, (depth || 0) + 1);
       const left = deadline - clock.now();
       if (left < 300 || stopping) return;
@@ -624,7 +631,12 @@
         const o = Object.assign(lineOpts(h), { precision: prec + 5 }), r = settleUnc(await lineAgain(ex, o, Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
         if (!r || !r.ok || r.timeout || !r.result || r.deferred || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : String(r.result).split(/ [=≈] /).pop(), true);
-        if (got && decAgree(got, d)) hpCache.set(h, { p: prec + 5, v: await sureZeros(got, ex, o, Math.min(deadline - clock.now(), 8000)), src: h.result }); // await-ok: of the answer it was asked for (src)
+        if (!got || !decAgree(got, d)) continue;
+        // ((2.2.1, NG-602) kept only when it is right to more digits than the line's own: worked out from a line that was not worked out again in the time, it has no
+        // more, and until then it took the place of the line's own, with the note "#2 was worked out with 15 digits" gone. An answer the engine gives with no more
+        // digits than that is not asked for again at each =)
+        const v = await sureZeros(got, ex, o, Math.min(deadline - clock.now(), 8000)), more = sigDigits(v) > sigDigits(d);
+        if (more || !lineRefs(h.expr).length) hpCache.set(h, { p: prec + 5, v: more ? v : '', src: h.result }); // await-ok: of the answer it was asked for (src)
       } catch (e) { try { console.warn('history: #' + n + ' not worked out again', e && e.message); } catch (e2) { } }
     }
   }
