@@ -1474,7 +1474,7 @@ function unitsOfValues(s, names) {
   for (const m of s.slice(h.b, end).matchAll(RUN)) {
    const from = h.b + m.index + m[0].length - m[2].length, at = [];
    for (const u of m[2].matchAll(/\p{L}+/gu)) {
-    if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || (u[0].length > 1 && isUnit(u[0]))))
+    if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || isUnit(u[0])))
      break;
     at.push({ w: u[0], a: from + u.index });
    }
@@ -1657,15 +1657,15 @@ function tokens(s, given = []) {
  const factorsOf = (w) => {
   const l = [];
   for (let i = 0; i < w.length; i += l[l.length - 1].length) {
-   const n = own.find((x) => x.length > 1 && w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) || ownSet.has(w[i]) ? w[i] : '');
+   const n = own.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : '');
    if (!n)
     return null;
    l.push(n);
   }
-  return l.length > 1 && l.some(here) ? l : null;
+  return l.some(here) ? l : null;
  };
  let values = null;
- const unitAt = (a) => (values || (values = unitsOfValues(s, all))).has(a) || out.some((x, j) => x.k === 'name' && x.v === 'to' && !x.mine && !out.slice(j).some((y) => y.k === 'name' && y.v === 'where'));
+ const unitAt = (a) => (values || (values = unitsOfValues(s, all))).has(a);
  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
  const word = (w, a, next) => {
   let i = 0;
@@ -1776,7 +1776,7 @@ function tokens(s, given = []) {
     put('name', r.length);
     continue;
    }
-   const parts = whole && r.length < 24 && !(next === '(' && (CALLS.has(r) || functionOf(r) || usersFunction(r))) ? factorsOf(r) : null;
+   const parts = whole && r.length < 24 ? factorsOf(r) : null;
    if (parts && !(i === 0 && unitAt(at))) {
     let k = at;
     for (const n of parts) {
@@ -1839,7 +1839,7 @@ function tokens(s, given = []) {
     put('name', m[1].length);
     continue;
    }
-   if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && ((/^[a-ce-zA-Z][xyz]+$/.test(r) && !longUnit(r)) || (r.length > 1 && ofLetters(r)))) {
+   if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && (/^[a-ce-zA-Z][xyz]+$/.test(r) || ofLetters(r))) {
     put('name', 1);
     continue;
    }
