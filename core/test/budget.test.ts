@@ -74,6 +74,7 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, refactor/engine-writing-221) R19: units of one value added here and not by the engine (mixed.ts), 1h30m, 5 lbs, Mbps (NG-537 to NG-541): 1,700 bytes more. The budget 453,000 → 456,000)
 // ((2.2.1, batch b8) the point of a number shown with a decimal comma (NG-614), ln1.5ᴇ2 (NG-813) and what is mended last before the version: 456,350 bytes. The budget 456,000 → 459,000)
 // ((2.2.1, refactor/engine-writing-221) R19: units of one value added here and not by the engine (mixed.ts), 1h30m, 5 lbs, Mbps (NG-537 to NG-541): 1,700 bytes more. The budget 453,000 → 458,000)
+// ((2.2.1, perf/last-221, NG-421) the last trees kept, so that an expression is read once for a key and not ten times: 300 bytes more. The budget 456,000 → 457,000)
 test('the core script app/assets/qalc-core.js stays under 459,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
   assert.ok(n < 459000, n + ' bytes');

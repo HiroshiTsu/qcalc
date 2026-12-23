@@ -100,8 +100,8 @@ const LOG_BASE = /^([\p{L}\p{N}]*?)log_(?:(\d+(?:\.\d+)?|(?:e|π|pi)(?![\p{L}\d_
 
 function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: the arguments of the function that is defined, names there: f(rate))
   // (the names decided here, but one plain letter: 2alphax where alpha = 3 is 2 · alpha · x, xθ where θ = 1.2 is x · θ, NG-82, NG-93)
-  const all = decidedNames(s), dec = all.filter((n) => !/^[A-Za-z]$/.test(n)), decided = (u: string): boolean => dec.some((n) => u.startsWith(n));
-  const out: Tok[] = [], own = Array.from(givenNames()).concat(given.filter((g) => g.length > 1), dec).sort((x, y) => y.length - x.length), ownSet = new Set(own), L = scan(s);
+  const L = scan(s), all = decidedNames(s, L), dec = all.filter((n) => !/^[A-Za-z]$/.test(n)), decided = (u: string): boolean => dec.some((n) => u.startsWith(n));
+  const out: Tok[] = [], own = Array.from(givenNames()).concat(given.filter((g) => g.length > 1), dec).sort((x, y) => y.length - x.length), ownSet = new Set(own);
   const bars = new Map<number, { side: 1 | -1; norm: boolean }>();
   if (s.includes('|')) {
     const B = barsOf(L.map((t) => (t.k === 'text' || (t.k === 'name' && dec.includes(s.slice(t.a, t.b))) ? 'x'.repeat(t.b - t.a) : s.slice(t.a, t.b))).join(''));
@@ -148,7 +148,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       runs = new Array<boolean>(w.length + 1).fill(false); ends = new Array<boolean>(w.length + 1).fill(false); ends[w.length] = true;
       for (let j = w.length - 1; j >= 0; j--) {
         const u = w.slice(j, j + 24), whole = w.length - j < 24, m = FACTORS.exec(u) || (letters().has(u[0]) ? /^./u.exec(u) : null), f = m !== null && FACTORS.test(u);
-        runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || functionOf(u) !== '')) || (next === '(' && functionsOwn && ownFunction(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || decided(u) || (m !== null && runs[j + m[0].length]);
+        runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || functionOf(u) !== '')) || (next === '(' && functionsOwn && usersFunction(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || decided(u) || (m !== null && runs[j + m[0].length]);
         ends[j] = m !== null && f ? ends[j + m[0].length] : /[0-9]/.test(u[0]) && (j + 1 === w.length || (ends[j + 1] && /[0-9]/.test(w[j + 1])));
       }
     };
@@ -159,7 +159,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       let m: RegExpExecArray | null;
       if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) { word(m[1], a, ' '); push('name', w.slice(-2), a + m[1].length, a + w.length); return; } // (∫ xdx)
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
-      if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && ownFunction(R)))) { put(ownFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
+      if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
       const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && !/[\d₀-₉]/.test(w.charAt(i + n.length)));
       // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74)
       const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r))) || longest(r).length > mine.length);
@@ -560,7 +560,7 @@ const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|
 // is it a unit, or a form of an answer: h + min, m/s, base 7, 1/8; not m + 3, m × 2 (NG-68). What is not read is left to the engine
 function target(t: readonly Tok[], to: string): boolean {
   if (!t.some((x) => x.k === 'op' && /^[+−×]$/.test(x.v))) return true;
-  const n = parse(to), unit = (x: Tree): boolean => (x.k === 'name' ? x.as !== 'const' : x.k === 'prod' ? x.x.some((q) => unit(q.v)) : x.k === 'pow' ? unit(x.base) : x.k === 'group' || x.k === 'neg' ? unit(x.x) : x.k !== 'num');
+  const n = readOnce(to), unit = (x: Tree): boolean => (x.k === 'name' ? x.as !== 'const' : x.k === 'prod' ? x.x.some((q) => unit(q.v)) : x.k === 'pow' ? unit(x.base) : x.k === 'group' || x.k === 'neg' ? unit(x.x) : x.k !== 'num');
   return n.k === 'sum' ? n.x.every((q) => unit(q.v)) : n.k === 'prod' && !n.side ? n.x.every((q, i) => !i || q.op !== '×' || unit(q.v)) : true;
 }
 // factor 360, factorize x²−1, expand (x+1)²: words before an expression that say what is done to it, as (…) to factors does after it (NG-134)
@@ -1257,7 +1257,21 @@ function product(l: Made, op: string, r: Made, side: boolean, from: number, type
 /** The tree of an expression as it is typed (the decimal sign "."; the width of the characters made one); k 'other': a form that is not read yet, and why; k 'refused': one
  * that is not worked out. holes: of a text that is still being typed, for its drawing: □ is a hole too, a name with
  * nothing after it is letters, and no form is refused for having no value. */
-export function parse(typed: string, holes = false): Tree | Unread | Refused {
+// ((2.2.1, NG-421) read once: the page asks for the same expression about ten times for one key and ten for = (what is said of it, its calls, the text for the engine, its
+// drawing), each time from its text. The last few are kept with all that the reading took from outside the text: the names of the user's variables, and what was asked of
+// the user's functions (asked). When one of these is another now, it is read again. A tree is not changed after it is read
+type Kept = { t: string; h: boolean; names: string; asked: [string, boolean][]; n: Tree | Unread | Refused };
+let before: Kept[] = [], asking: Kept['asked'] = [];
+const usersFunction = (n: string): boolean => { const r = ownFunction(n); asking.push([n, r]); return r; };
+export function parse(t: string, h = false): Tree | Unread | Refused {
+  const names = Array.from(givenNames()).join();
+  let k = before.find((q) => q.t === t && q.h === h && q.names === names && q.asked.every(([n, r]) => ownFunction(n) === r));
+  if (!k) k = { t, h, names, asked: asking = [], n: readOnce(t, h) };
+  before = [k, ...before.filter((q) => q !== k)].slice(0, 6);
+  return k.n;
+}
+// (a reading inside another one, the unit after "to", is this: what it asks belongs to the one around it)
+function readOnce(typed: string, holes = false): Tree | Unread | Refused {
   try { return parseIn(typed, holes); } catch (e) { const n = unread(e); return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
 const knownCall = (head: string): boolean => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };

@@ -1331,8 +1331,8 @@ const OTHER_NAME = Object.freeze({ integral: 'integrate', '∫': 'integrate', de
 const WHOLE = Object.freeze(new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']));
 const LIMITS = Object.freeze({ integrate: 2, sum: 2, product: 2, limit: 1 });
 const nameOf = (w) => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
-function decidedNames(s) {
- const out = new Set(), L = scan(s).filter((t) => t.k !== 'space'), text = (i) => (L[i] ? s.slice(L[i].a, L[i].b) : '');
+function decidedNames(s, S = scan(s)) {
+ const out = new Set(), L = S.filter((t) => t.k !== 'space'), text = (i) => (L[i] ? s.slice(L[i].a, L[i].b) : '');
  const isName = (i) => !!L[i] && L[i].k === 'name' && /^\p{L}/u.test(text(i));
  const call = (w) => { if (nameOf(w))
   return nameOf(w); for (let j = 1; j < Math.min(w.length, 24); j++)
@@ -1499,8 +1499,8 @@ function functionOf(w) {
 }
 const LOG_BASE = /^([\p{L}\p{N}]*?)log_(?:(\d+(?:\.\d+)?|(?:e|π|pi)(?![\p{L}\d_]))|\{ *(\d+(?:\.\d+)?|e|π|pi) *\}|\( *(\d+(?:\.\d+)?|e|π|pi) *\)(?= *\())/u;
 function tokens(s, given = []) {
- const all = decidedNames(s), dec = all.filter((n) => !/^[A-Za-z]$/.test(n)), decided = (u) => dec.some((n) => u.startsWith(n));
- const out = [], own = Array.from(givenNames()).concat(given.filter((g) => g.length > 1), dec).sort((x, y) => y.length - x.length), ownSet = new Set(own), L = scan(s);
+ const L = scan(s), all = decidedNames(s, L), dec = all.filter((n) => !/^[A-Za-z]$/.test(n)), decided = (u) => dec.some((n) => u.startsWith(n));
+ const out = [], own = Array.from(givenNames()).concat(given.filter((g) => g.length > 1), dec).sort((x, y) => y.length - x.length), ownSet = new Set(own);
  const bars = new Map();
  if (s.includes('|')) {
   const B = barsOf(L.map((t) => (t.k === 'text' || (t.k === 'name' && dec.includes(s.slice(t.a, t.b))) ? 'x'.repeat(t.b - t.a) : s.slice(t.a, t.b))).join(''));
@@ -1556,7 +1556,7 @@ function tokens(s, given = []) {
    ends[w.length] = true;
    for (let j = w.length - 1; j >= 0; j--) {
     const u = w.slice(j, j + 24), whole = w.length - j < 24, m = FACTORS.exec(u) || (letters().has(u[0]) ? /^./u.exec(u) : null), f = m !== null && FACTORS.test(u);
-    runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || functionOf(u) !== '')) || (next === '(' && functionsOwn && ownFunction(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || decided(u) || (m !== null && runs[j + m[0].length]);
+    runs[j] = (whole && ((next === '(' && (CALLS.has(u) || TIMES.has(u))) || functionOf(u) !== '')) || (next === '(' && functionsOwn && usersFunction(w.slice(j))) || /^log[₀-₉]/.test(u) || longest(u) !== '' || decided(u) || (m !== null && runs[j + m[0].length]);
     ends[j] = m !== null && f ? ends[j + m[0].length] : /[0-9]/.test(u[0]) && (j + 1 === w.length || (ends[j + 1] && /[0-9]/.test(w[j + 1])));
    }
   };
@@ -1571,8 +1571,8 @@ function tokens(s, given = []) {
     return;
    }
    const R = whole || w.length - i > longOwn ? r : w.slice(i);
-   if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && ownFunction(R)))) {
-    put(ownFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R));
+   if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) {
+    put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R));
     continue;
    }
    const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && !/[\d₀-₉]/.test(w.charAt(i + n.length)));
@@ -2309,7 +2309,7 @@ const NO_TARGET = /^(?:the\b.*|simplify|collect|solve|diff|integrate|limit|plot|
 function target(t, to) {
  if (!t.some((x) => x.k === 'op' && /^[+−×]$/.test(x.v)))
   return true;
- const n = parse(to), unit = (x) => (x.k === 'name' ? x.as !== 'const' : x.k === 'prod' ? x.x.some((q) => unit(q.v)) : x.k === 'pow' ? unit(x.base) : x.k === 'group' || x.k === 'neg' ? unit(x.x) : x.k !== 'num');
+ const n = readOnce(to), unit = (x) => (x.k === 'name' ? x.as !== 'const' : x.k === 'prod' ? x.x.some((q) => unit(q.v)) : x.k === 'pow' ? unit(x.base) : x.k === 'group' || x.k === 'neg' ? unit(x.x) : x.k !== 'num');
  return n.k === 'sum' ? n.x.every((q) => unit(q.v)) : n.k === 'prod' && !n.side ? n.x.every((q, i) => !i || q.op !== '×' || unit(q.v)) : true;
 }
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
@@ -3366,7 +3366,17 @@ function product(l, op, r, side, from, typed) {
  }
  return { k: 'prod', side, x: [{ op: '', v: l }, f], a: from, b: r.b };
 }
-function parse(typed, holes = false) {
+let before = [], asking = [];
+const usersFunction = (n) => { const r = ownFunction(n); asking.push([n, r]); return r; };
+function parse(t, h = false) {
+ const names = Array.from(givenNames()).join();
+ let k = before.find((q) => q.t === t && q.h === h && q.names === names && q.asked.every(([n, r]) => ownFunction(n) === r));
+ if (!k)
+  k = { t, h, names, asked: asking = [], n: readOnce(t, h) };
+ before = [k, ...before.filter((q) => q !== k)].slice(0, 6);
+ return k.n;
+}
+function readOnce(typed, holes = false) {
  try {
   return parseIn(typed, holes);
  }
@@ -4313,15 +4323,15 @@ core.asks = (function () {
 var parse = core.tree.parse;
 var variables = core.write.variables, bare = core.write.bare, parts = core.write.parts;
 var CIRCULAR = core.functions.CIRCULAR;
-var givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
-let last = '', kept = null;
+let last = '', of = null, kept = null;
 function asked(t) {
- const key = [t, ...givenNames(), ...Array.from(t.matchAll(/([\p{L}_][\p{L}\p{N}_]*)(\s*\()?/gu), (m) => (m[2] ? String(ownFunction(m[1])) : ''))].join('\n');
- if (key === last)
+ const tree = parse(t);
+ if (tree === of && t === last)
   return kept;
- const tree = parse(t), calls = [], names = new Set();
- last = key;
+ const calls = [], names = new Set();
+ last = t;
+ of = tree;
  kept = null;
  if (tree.k === 'other' || tree.k === 'refused')
   return null;
