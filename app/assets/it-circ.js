@@ -538,7 +538,7 @@
       input: (v) => v.x,
       compute: async (v, ctx) => {
         if (!String(v.x).trim()) return null;
-        const tree = L().logParse(v.x);
+        const tree = L().logTree(v.x);
         const vars = L().sortVars(L().logVars(tree));
         if (vars.length > 6) throw SetErr('t.up-to-inputs.eb244b', 'Up to {0} inputs', '入力は {0} 個までです', 6);
         const root = toGates(tree), lay = circLayout(root);

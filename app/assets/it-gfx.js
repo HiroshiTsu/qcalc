@@ -143,7 +143,7 @@
   // one operation: { k: T R S H F, a: numbers, ax (3D rotation axis x y z or a vector), pl (the mirror), c (a centre), line: text }
   function opLine(l, i, dim) {
     const toks = l.trim().replace(/[()]/g, ' ').split(A.commaMode() ? /[\s;]+/ : /[\s,;]+/).filter(Boolean);
-    const w0 = toks.shift(), w = w0.toLowerCase();
+    const w0 = toks.shift() || l.trim(), w = w0.toLowerCase(); // ((2.2.1, NG-608) "(" or "," alone: not understood, as any other word)
     let k = OPW[w], ax = null;
     if (dim === 3 && /^r[xyz]$/.test(w)) { k = 'R'; ax = w[1]; }
     if (!k) throw SetErr('t.line-not-understood-t-r-s-h.73a5a0', 'Line {0}: not understood: {1} (T, R, S, H, F)', '{0} 行目：読めません：{1}（T、R、S、H、F）', i + 1, H.clipT(w0, 12));

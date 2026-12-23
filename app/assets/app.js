@@ -15218,10 +15218,10 @@
     const ok = (k) => k !== '' && !!P.series[Number(k)];
     U.f1.value = same && ok(keep1) ? keep1 : '0';
     U.f2.value = same && (keep2 === 'axis' || ok(keep2)) ? keep2 : (P.series.length > 1 ? '1' : 'axis');
-    if (U.f2.value === U.f1.value) U.f2.value = 'axis';
+    if (U.f2.value === U.f1.value && !(same && keep2 === keep1)) U.f2.value = 'axis'; // ((2.2.1, NG-610) the same function chosen twice stays so)
     if (U.back && P.series.length) {
       if (U.back.exprs !== U.exprs() || (P.pending && P.pending.area)) U.back = null;
-      else if (ok(U.back.f1) && (U.back.f2 === 'axis' || ok(U.back.f2)) && U.back.f1 !== U.back.f2) { U.f1.value = U.back.f1; U.f2.value = U.back.f2; }
+      else if (ok(U.back.f1) && (U.back.f2 === 'axis' || ok(U.back.f2))) { U.f1.value = U.back.f1; U.f2.value = U.back.f2; }
     }
     syncCurveMode(); // ((1.18.1) the functions and the range shown with functions; with a line, its row)
     if (!U.box.hidden) areaPairChanged();

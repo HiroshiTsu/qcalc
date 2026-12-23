@@ -960,6 +960,14 @@
     Object.defineProperty(tree, 'sugar', { value: sugar, enumerable: false });
     return tree;
   }
+  // ((2.2.1, NG-607) the same where only 0 and 1 have a place (a circuit, the coverage of a decision, an argument): a string of bits, 100, is refused. It was
+  // taken as a gate without inputs: an exception, or a value that is none
+  function logTree(src) {
+    const tree = logParse(src), bits = [], go = (n) => { if (n.op === 'bits') bits.push(n.v); if (n.a) go(n.a); if (n.b) go(n.b); };
+    go(tree);
+    if (bits.length) throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', bits[0]);
+    return tree;
+  }
   // the line that says how a chain was read (under the answer)
   const readsNote = (tree) => {
     const ls = tree ? (tree.sugar || []).slice(0, 3).map((s) => TF('t.read-as.ff6300', 'Read {0} as {1}.', '{0} を {1} と読みました。', s.src, logShow(s.r))).concat((tree.reads || []).slice(0, 3).map((r) => TF('t.read-as-brackets-make-it.893255', 'Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r)))) : [];
@@ -1109,7 +1117,7 @@
     for (let k = 0; k < w; k++) out += at(tree, k);
     return { w, out, bits };
   }
-  window.QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
+  window.QIT._.logic = { logParse, logTree, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
   tools.logic = function (arg) {
     const p = toolPanel('logic', T('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表'), (p) => {
       const sv = kept('logic') || {};
@@ -1174,7 +1182,7 @@
         const m = /^(.*?)(?:⊢|∴|\|-|therefore|ゆえに|よって)(.*)$/i.exec(text);
         try {
           if (!m || !m[2].trim()) throw SetErr('t.write-the-premises-then-and.5d0f4f', 'Write the premises, then ⊢ and the conclusion: p → q, p ⊢ q', '前提、⊢、結論の順に書いてください：p → q, p ⊢ q');
-          const prem = splitTop(m[1]).map(logParse), concl = logParse(m[2]);
+          const prem = splitTop(m[1]).map(logTree), concl = logTree(m[2]);
           const vars = sortVars(Array.from(new Set([].concat(...prem.map((x) => logVars(x)), logVars(concl)))));
           const tb = logTable(concl, vars);
           const bad = tb.rows.filter((r) => prem.every((x) => logEval(x, r.env)) && !r.y);
@@ -4053,7 +4061,7 @@
   const GR_DIR = ['→', '->', '⇒', '=>'], GR_BOTH = ['↔', '<->'], GR_UND = ['—', '–', '--', '-', '―'];
   const GR_OP = /\s*(<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*/;
   function grName(t) {
-    t = String(t).trim();
+    t = String(t === undefined || t === null ? '' : t).trim(); // ((2.2.1, NG-609) "," alone had two vertices named undefined)
     if (!t) throw SetErr('t.a-name-of-a-vertex-is.d9bb00', 'A name of a vertex is missing', '頂点の名前がありません');
     if (Array.from(t).length > GR_NAME) throw SetErr('t.a-name-of-a-vertex-is-up-to.5b75c1', 'A name of a vertex is up to {0} letters: {1}', '頂点の名前は {0} 文字までです：{1}', GR_NAME, clipT(t, 12));
     if (!/^[\p{L}\p{N}_.'’]+$/u.test(t)) throw SetErr('t.not-a-name-of-a-vertex.0fe495', 'Not a name of a vertex: {0}', '頂点の名前として読めません：{0}', clipT(t, 16));
@@ -4134,7 +4142,7 @@
       if (!hasOp(l) || csvRow(l)) {
         const parts = cells(l);
         if (parts.length === 1) { vx(parts[0]); continue; }
-        if (parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
+        if (!parts.length || parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
         dirOps++;
         edge(parts[0], parts[1], parts[2] !== undefined ? grWeightDec(parts[2]) : undefined);
         continue;
