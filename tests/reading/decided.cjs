@@ -151,6 +151,7 @@ const ROWS = [
   , ['hex(1F)', 31, 'NG-205'], ['hex 1F + 1', 32, 'NG-205'], ['100 + 2x% where x = 5', 110, 'NG-211'], ['100 − 2(3)%', 94, 'NG-211'], ['2 kx where x = 3', 6000, 'NG-207'], ['0x.8 + 1', 1.5, 'NG-209']
   , ['6 plus 2', 8, 'NG-216'], ['6 minus 2 per 4', 5.5, 'NG-216'], ['6 times 2', 12, 'NG-216'], ['sum(k, k, 1, 10) = 55', 'true', 'NG-215']
   , ['((x+1) where x = 2) × 3', 9, 'NG-500'], ['(x+1 where x = 2) − 0', 3, 'NG-500'], ['3(x where x = 2)', 6, 'NG-500'], ['sin(x where x = 2)', 0.90929742682568169540, 'NG-500'], ['(diff(x², x) where x = 3) + 1', 7, 'NG-500'], ['3 sec', null, 'NG-125']
+  , ['d/dx x² where x = 3', 6, 'NG-133'], ['d/dx 3x² where x = 3', 18, 'NG-133'], ['2 d/dx x² where x = 3', 12, 'NG-133'], ['1 + d/dx x² where x = 3', 7, 'NG-133'], ['d/dx x²·x where x = 3', 27, 'NG-133'], ['d/dx x²/2 where x = 3', 3, 'NG-133'], ['d/dx (x+1)² where x = 3', 8, 'NG-133'], ['d/dx(x²) x where x = 3', 18, 'NG-133'], ['d²/dx² x³ where x = 3', 18, 'NG-133'], ['d^2/dx^2 x³ where x = 3', 18, 'NG-133'], ['∂/∂x x² where x = 3', 6, 'NG-133'], ['d/dx −x² where x = 3', -6, 'NG-133'], ['d/dx x² (x+1) where x = 3', 33, 'NG-133'], ['d/dx x² + 1', null, 'NG-133'], ['d/dy y³ where y = 2', 12, 'NG-133'], ['d/dx sin x where x = 0', 1, 'NG-133']
   , ['7××3', null, 'NG-84']
   , ['7 × × 3', null, 'NG-84']
   , ['1÷÷4', null, 'NG-84']

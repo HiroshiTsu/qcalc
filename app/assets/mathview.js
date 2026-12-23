@@ -268,7 +268,7 @@
       case 'neg': return cb(n.tk) + '-' + ca(n.tk) + T(n.e);
       case 'pos': return cb(n.tk) + '+' + ca(n.tk) + T(n.e);
       // ((2.2.1, RC-2) what the engine divides by, in brackets where the drawing would not show it: 7÷2π is 7 ÷ (2π), 2÷2e3 is 2 ÷ (2 × 10³))
-      case 'bin': return P('left', n.a, n.op) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + P('right', n.b, n.op);
+      case 'bin': shutDiff(n.a); return P('left', n.a, n.op) + ' ' + cb(n.tk) + BIN[n.op] + ca(n.tk) + ' ' + P('right', n.b, n.op);
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
         const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : P('factor', n.a), b = P('next', n.b); // (MV-1)
@@ -323,6 +323,8 @@
     const o = strip(x.args[2]);
     return o.t === 'num' && /^[123]$/.test(o.v) && !x.args[3] ? Number(o.v) : 0;
   }
+  // (d/dx f is of the whole product after it, and with + after it not clear: before a sign f has its brackets, d/dx(f) × 3, NG-133)
+  function shutDiff(n) { const x = !n ? n : n.t === 'bin' || n.t === 'imul' ? n.b : n.t === 'neg' || n.t === 'pos' ? n.e : n.t === 'call' && /^(?:sum|product|limit)$/.test(n.name) ? n.args[0] : null; if (x) shutDiff(x); else if (n && n.t === 'call' && (n.name === 'diff' || n.name === 'derivative')) n.shut = true; }
   // a node that uses the name v (an id of it anywhere inside)
   function usesId(n, v) {
     if (!n || typeof n !== 'object') return false;
@@ -386,7 +388,7 @@
         rich.v = true;
         const v = has(1) ? A(1) : 'x', order = has(2) ? A(2) : '1';
         const op = order === '1' ? '\\frac{' + d + '}{' + d + v + '}' : '\\frac{' + d + '^{' + order + '}}{' + d + v + '^{' + order + '}}';
-        const body = op + arg(a[0] || { t: 'hole' });
+        const body = op + (n.shut && a[0] && strip(a[0]) === a[0] ? '\\left(' + T(a[0]) + '\\right)' : arg(a[0] || { t: 'hole' }));
         return has(3) ? '\\left.' + body + '\\right|_{' + v + '=' + A(3) + '}' : body;
       }
       case 'limit': {

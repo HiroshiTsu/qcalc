@@ -77,6 +77,7 @@ function write(n: Tree): string {
       if (n.name === 'transpose' && args[0].k === 'matrix') return write(args[0]) + '^T';
       if (n.name === 'sqrt' || n.name === 'cbrt' || n.name === 'root4') return { sqrt: '√', cbrt: '∛', root4: '∜' }[n.name] + '(' + row(args) + ')';
       if (n.base !== undefined && isBare(n.name)) return 'log(' + row(args) + ', ' + n.base + ')';
+      if (n.name === 'diff' && n.bare && n.args[1] && n.args[1].k === 'name') { const o = n.args[2] ? '^' + write(n.args[2]) : ''; return 'd' + o + '/d' + n.args[1].name + o + ' ' + write(n.args[0]); } // (d/dx x² + 1, read in two ways: as it stands)
       const v = n.name === 'diff' ? n.args[1] : n.sure && at0 ? n.args[at0 + 1] || n.args[1] : undefined;
       if (v && v.k === 'name' && /^[^xyzn]$/u.test(v.name)) {
         const w = args.map((x) => { if (x !== v && x !== n.args[0]) return write(x); bound.push(v.name); const s = write(x); bound.pop(); return s; });
@@ -152,6 +153,8 @@ export function typedText(n: Tree): string {
     // (f(x) = x², a definition when it is read again)
     return back.k === 'define' && n.k === 'rel' && n.op === '=' ? s.startsWith(back.head) && meaning(back.x) === meaning(n.r) : meaning(back) === want;
   };
+  const told = parse(first);
+  if (!holes && told.k === 'refused' && told.why === 'bars') return first; // (what can be read in two ways goes to the field as it was written, and is said there)
   // (2238 − 1 − 4 and 4697 / 1 / 3 with spaces: 2238-1-4 and 4697/1/3 are days)
   for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first]) if (same(s)) return done(s);
   if (holes) return done(first);
