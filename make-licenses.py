@@ -54,9 +54,9 @@ texts = {
     # (1.18.2) the Apache License 2.0 of the open source libraries in the version from Google Play (below), as Debian and Ubuntu
     # keep it (/usr/share/common-licenses/Apache-2.0; the text of apache.org)
     'apache2': read('/usr/share/common-licenses', 'Apache-2.0'),
-    # (2.1.0, feature/ar-filament, D-026) Filament and the libraries built into its Android library, from its source (tag v1.81.2),
-    # as kept in third_party/filament-1.81.2-licenses/ (README.md there)
-    **{'fil_' + k: read(P, 'third_party', 'filament-1.81.2-licenses', k + '.txt')
+    # (2.1.0, feature/ar-filament, D-026) Filament and the libraries built into its Android library, from its source (tag v1.82.0),
+    # as kept in third_party/filament-1.82.0-licenses/ (README.md there)
+    **{'fil_' + k: read(P, 'third_party', 'filament-1.82.0-licenses', k + '.txt')
        for k in ('robin-map', 'smol-v', 'vkmemalloc', 'zstd', 'meshoptimizer', 'mikktspace', 'spirv-headers', 'cgltf', 'jsmn', 'stb')},
     # (2.0.0) occt-import-js and Open CASCADE Technology (STEP and IGES files): the LGPL 2.1 and the Open CASCADE exception
     'lgpl21': from_tgz('license.occt-import-js.txt'),
@@ -185,12 +185,12 @@ components = [
      'source': 'Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-0e1782df.tar.xz in the repository of QCalc (git archive of commit 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.',
      'source_ja': 'Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-0e1782df.tar.xz（https://github.com/geogebra/giac のコミット 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。'},
     # (2.1.0, feature/ar-filament, D-026) Filament: the AR screen's camera picture (lib/arm64-v8a/libfilament-jni.so and its Java classes)
-    {'name': 'Filament', 'version': '1.81.2',
+    {'name': 'Filament', 'version': '1.82.0',
      'license': 'Apache License 2.0',
      'copyright': 'Copyright (C) 2018 The Android Open Source Project',
      'url': 'https://github.com/google/filament', 'texts': ['apache2'],
-     'source': 'Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.81.2 and gltfio-android:1.81.2), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.',
-     'source_ja': 'AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.81.2 と gltfio-android:1.81.2）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。'},
+     'source': 'Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.82.0 and gltfio-android:1.82.0), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.',
+     'source_ja': 'AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.82.0 と gltfio-android:1.82.0）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。'},
     {'name': 'Abseil (in Filament)', 'version': '',
      'license': 'Apache License 2.0', 'copyright': 'Copyright The Abseil Authors', 'url': 'https://abseil.io/', 'texts': ['apache2']},
     {'name': 'Perfetto (in Filament)', 'version': '',

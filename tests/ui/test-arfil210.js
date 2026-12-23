@@ -5,11 +5,11 @@
 //        per second" (off at first), each with its explanation; not in the settings shown before "More settings" is opened
 //   AF02 Start gives the AR screen draw "filament" and fps false at first, with the text of its label for Filament (tech_more_fil); the two
 //        switched in Settings: draw "gles" and fps true; kept after a new start of the page
-//   AF03 "Technologies in use", the row of AR measuring: a build with Filament and the setting on: "… · Filament 1.81.2 · OpenGL ES"; the
+//   AF03 "Technologies in use", the row of AR measuring: a build with Filament and the setting on: "… · Filament 1.82.0 · OpenGL ES"; the
 //        setting off: "… · OpenGL ES 2.0" and why ("Filament turned off in Settings (…)"); a build without Filament: "… · OpenGL ES 2.0"
 //        and nothing said of the setting
 //   AF04 what drew the AR screen comes back with its result, its error or its cancel (✕, Back): the row says "The last AR screen was drawn
-//        with Filament 1.81.2 · OpenGL ES" (or OpenGL ES 2.0); a cancel shows nothing else (no message, no values)
+//        with Filament 1.82.0 · OpenGL ES" (or OpenGL ES 2.0); a cancel shows nothing else (no message, no values)
 //   AF05 the 10 languages: the two rows of Settings and the row's new reasons in the language (none left in English); Japanese as written
 //   AF--  no page errors
 // Usage: node tests/ui/test-arfil210.js http://127.0.0.1:8787/
@@ -148,7 +148,7 @@ const arPanel = (H) => H.page.evaluate(() => {
   const err = await arPanel(H);
   const r4d = await techRow(H);
   check('AF04', 'before: "' + r4a.why + '"; a cancel with Filament: "' + r4b.why + '"; values with OpenGL ES 2.0: "' + r4c.why + '"; an error with Filament: "' + r4d.why + '"',
-    !r4a.why.includes(EN.last) && r4b.why.endsWith(EN.last + ' Filament 1.81.2 · OpenGL ES') && r4c.why.endsWith(EN.last + ' OpenGL ES 2.0') && r4d.why.endsWith(EN.last + ' Filament 1.81.2 · OpenGL ES') &&
+    !r4a.why.includes(EN.last) && r4b.why.endsWith(EN.last + ' Filament 1.82.0 · OpenGL ES') && r4c.why.endsWith(EN.last + ' OpenGL ES 2.0') && r4d.why.endsWith(EN.last + ' Filament 1.82.0 · OpenGL ES') &&
     cancel.msg === before.msg && cancel.res === before.res && val.res >= 1 && /used by another app/.test(err.msg), { r4a, r4b, r4c, r4d, before, cancel, val, err });
   await H.ctx.close();
   // AF05

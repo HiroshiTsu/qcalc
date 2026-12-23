@@ -185,15 +185,15 @@ window.QCALC_LICENSES = {
   },
   {
    "name": "Filament",
-   "version": "1.81.2",
+   "version": "1.82.0",
    "license": "Apache License 2.0",
    "copyright": "Copyright (C) 2018 The Android Open Source Project",
    "url": "https://github.com/google/filament",
    "texts": [
     "apache2"
    ],
-   "source": "Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.81.2 and gltfio-android:1.81.2), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.",
-   "source_ja": "AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.81.2 と gltfio-android:1.81.2）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。"
+   "source": "Draws the picture of the camera on the AR screen, and the realistic view of a model of the 3D view with its glTF loader gltfio. From Maven Central (com.google.android.filament:filament-android:1.82.0 and gltfio-android:1.82.0), unchanged. Their libraries have these inside them (below): Abseil, Perfetto, robin-map, SMOL-V, Vulkan Memory Allocator, Zstandard, meshoptimizer, MikkTSpace and SPIRV-Headers; with gltfio also cgltf (with jsmn), stb_image, Draco and Basis Universal.",
+   "source_ja": "AR の画面でカメラの絵を描き、glTF を読む gltfio で 3D の表示のモデルのリアル表示を描きます。Maven Central のもの（com.google.android.filament:filament-android:1.82.0 と gltfio-android:1.82.0）をそのまま使っています。そのライブラリーの中には、下の Abseil、Perfetto、robin-map、SMOL-V、Vulkan Memory Allocator、Zstandard、meshoptimizer、MikkTSpace、SPIRV-Headers が入っています。gltfio にはさらに cgltf（jsmn を含む）、stb_image、Draco、Basis Universal が入っています。"
   },
   {
    "name": "Abseil (in Filament)",

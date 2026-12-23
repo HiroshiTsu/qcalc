@@ -27,23 +27,23 @@ ARCORE_AAR="${ARCORE_AAR:-}"
 ARCORE_SHA256=df53bb8ea8e3a9f32e256b91909959d60b2e4c60d8fcc56b905b4c3e926f5c72
 AR_DIR=""
 # ((2.1.0, feature/ar-filament, D-026) Filament (Apache-2.0), which draws the AR screen's camera picture (optional here; Gradle always has it):
-#   FILAMENT_AAR     filament-android-1.81.2.aar from Maven Central
-#                    (https://repo1.maven.org/maven2/com/google/android/filament/filament-android/1.81.2/, sha256 below). With it,
+#   FILAMENT_AAR     filament-android-1.82.0.aar from Maven Central
+#                    (https://repo1.maven.org/maven2/com/google/android/filament/filament-android/1.82.0/, sha256 below). With it,
 #                    app/src-filament is built in with Filament's classes and arm64-v8a library. Without it the AR screen draws with
 #                    OpenGL ES 2.0, as up to 2.0.x (the page's setting cannot change that). The material it draws with is in
 #                    app/assets/filament/ (compiled from app/filament/*.mat with Filament's matc, of the same version)
 FILAMENT_AAR="${FILAMENT_AAR:-}"
-FILAMENT_SHA256=981f6c1439decfc0eb556741efe12da8da6b5c47f232d8f635f625dfa2e89db2
+FILAMENT_SHA256=37b95538688122a396d3130d21d968ddc28131b5082752c35304ba6e7972641a
 FIL_DIR=""
 # ((2.1.0, feature/filament-viewer, D-026, D-027) Filament's glTF loader, for the realistic view of a model of the 3D view (optional; needs
 # FILAMENT_AAR; Gradle always has it):
-#   GLTFIO_AAR       gltfio-android-1.81.2.aar from Maven Central
-#                    (https://repo1.maven.org/maven2/com/google/android/filament/gltfio-android/1.81.2/, sha256 below). With it,
+#   GLTFIO_AAR       gltfio-android-1.82.0.aar from Maven Central
+#                    (https://repo1.maven.org/maven2/com/google/android/filament/gltfio-android/1.82.0/, sha256 below). With it,
 #                    app/src-gltfio (RealViewActivity, in a process of its own) is built in with gltfio's classes and arm64-v8a library.
 #                    Without it the manifest leaves the viewer out (GLTF-BEGIN to GLTF-END) and the page shows no button for it. Its
 #                    floor's material is app/assets/filament/floor.filamat (app/filament/floor.mat, for OpenGL ES and Vulkan)
 GLTFIO_AAR="${GLTFIO_AAR:-}"
-GLTFIO_SHA256=633723f93dedc95bd692611f23017c3ad6b446f1005cb7a9d074b9895c4f2522
+GLTFIO_SHA256=1ca92fce03f43b25def181c3718be194d2270fb495118222c21fbba01203b58f
 GLTF_DIR=""
 MIN_SDK=24
 TARGET_SDK=36
@@ -75,13 +75,13 @@ check_inputs() {
   fi
   if [ -n "$FILAMENT_AAR" ]; then
     [ -f "$FILAMENT_AAR" ] || { echo "Filament not found: $FILAMENT_AAR (FILAMENT_AAR)"; exit 1; }
-    [ "$(sha256sum "$FILAMENT_AAR" | cut -d' ' -f1)" = "$FILAMENT_SHA256" ] || { echo "FILAMENT_AAR is not filament-android-1.81.2.aar (sha256 differs)"; exit 1; }
+    [ "$(sha256sum "$FILAMENT_AAR" | cut -d' ' -f1)" = "$FILAMENT_SHA256" ] || { echo "FILAMENT_AAR is not filament-android-1.82.0.aar (sha256 differs)"; exit 1; }
     FILAMENT_AAR=$(readlink -f "$FILAMENT_AAR")
   fi
   if [ -n "$GLTFIO_AAR" ]; then
     [ -n "$FILAMENT_AAR" ] || { echo "GLTFIO_AAR needs FILAMENT_AAR too"; exit 1; }
     [ -f "$GLTFIO_AAR" ] || { echo "gltfio not found: $GLTFIO_AAR (GLTFIO_AAR)"; exit 1; }
-    [ "$(sha256sum "$GLTFIO_AAR" | cut -d' ' -f1)" = "$GLTFIO_SHA256" ] || { echo "GLTFIO_AAR is not gltfio-android-1.81.2.aar (sha256 differs)"; exit 1; }
+    [ "$(sha256sum "$GLTFIO_AAR" | cut -d' ' -f1)" = "$GLTFIO_SHA256" ] || { echo "GLTFIO_AAR is not gltfio-android-1.82.0.aar (sha256 differs)"; exit 1; }
     GLTFIO_AAR=$(readlink -f "$GLTFIO_AAR")
   fi
 }

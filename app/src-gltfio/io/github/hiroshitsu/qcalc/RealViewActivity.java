@@ -68,7 +68,7 @@ import java.util.Locale;
 
 /**
  * (2.1.0, feature/filament-viewer, D-026, D-027; PoC-6) "Realistic view": a model of the page's 3D view (a solid of "Shapes", a solid from
- * a profile, a file of the CAD tool) drawn by Filament 1.81.2 with gltfio: physically based materials, the sun with its shadows on a
+ * a profile, a file of the CAD tool) drawn by Filament 1.82.0 with gltfio: physically based materials, the sun with its shadows on a
  * floor, light from the sky, ambient occlusion and edges smoothed. Drawn with Vulkan when the page's setting asks for it and the phone has
  * Vulkan 1.1 or later and Filament can start it; otherwise with OpenGL ES. It runs in a process of its own (":real"), so that a failure of
  * the phone's graphics driver closes only this view.
@@ -80,7 +80,7 @@ import java.util.Locale;
 public class RealViewActivity extends Activity implements Choreographer.FrameCallback, UiHelper.RendererCallback {
     static final String EXTRA_FILE = "file", EXTRA_SETUP = "setup", EXTRA_T0 = "t0", EXTRA_RESULT = "result";
     private static final String TAG = "QCalcReal";
-    private static final String VERSION = "Filament 1.81.2";
+    private static final String VERSION = "Filament 1.82.0";
     /** Vulkan 1.1 (major << 22 | minor << 12), the least Filament's Vulkan backend works with. */
     private static final int VULKAN_1_1 = 0x401000;
 
@@ -443,7 +443,7 @@ public class RealViewActivity extends Activity implements Choreographer.FrameCal
         }
     }
 
-    /** The label at the bottom right: "Filament 1.81.2 · Vulkan", with " · 60 fps · 412 ms" (the time it took to open) when asked for. */
+    /** The label at the bottom right: "Filament 1.82.0 · Vulkan", with " · 60 fps · 412 ms" (the time it took to open) when asked for. */
     private String techText() {
         String s = VERSION + " · " + backendName();
         if (showFps && fps >= 0) s += String.format(Locale.ROOT, " · %.0f fps · %d ms", fps, shownAt - t0);
