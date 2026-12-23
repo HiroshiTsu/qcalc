@@ -927,7 +927,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
       const f: Tree = this.put(Object.assign({ k: 'call' as const, name: v, args: a, bare }, inverse ? { inverse } : {}, base !== undefined ? { base } : {}), x.a);
       return power ? this.put({ k: 'pow' as const, base: f, exp: power }, x.a) : f;
     };
-    if (this.op('(')) { this.p++; const was = this.inNorm; this.inNorm = false; const a = this.args(); this.inNorm = was; return mine(a, false); }
+    if (this.op('(')) { this.p++; const was = this.inNorm; this.inNorm = false; const a = this.args(); this.inNorm = was; if (base !== undefined && v === 'log' && a.length > 1) refuse('value', this.s.slice(x.a, this.t[this.p - 1].b)); return mine(a, false); } // (log₂(12, 3): the 3 was left out, NG-815)
     const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
     if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|'))) return mine([this.put({ k: 'hole' as const }, x.a)], false); // (time, 2 × rand)
     if (v === 'arcsec' && !this.starts(n, 0)) { this.p = from; return { k: 'name', name: v, as: 'word', a: x.a, b: x.b }; } // (3600 arcsec: the unit; its power is read after it, 5 arcsec², NG-202)
@@ -1042,9 +1042,9 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           continue;
         }
         if (v === '±' || v === '…') { // (1…5: the numbers from 1 to 5)
-          if (rbp >= (v === '±' ? 29 : 35) || (v === '±' && rbp === AFTER)) break;
+          if (rbp >= 29 || (v === '±' && rbp === AFTER)) break;
           this.p++;
-          let r: Tree = v === '±' ? this.tens(this.expr(29), 29) : this.expr(35);
+          let r: Tree = v === '±' ? this.tens(this.expr(29), 29) : this.expr(29); // (1…2^2 to 4, NG-814)
           const of = this.peek();
           if (v === '±' && of && of.k === 'op' && PARTS_OF.has(of.v) && !of.sp && !(of.v === '%' && this.starts(this.peek(1), 1))) { this.p++; r = this.put({ k: 'post' as const, op: of.v, x: r }, r.a); }
           left = this.put(v === '±' ? uncertain(left, r) : { k: 'range' as const, op: v, l: left as Tree, r }, from);
@@ -1260,7 +1260,8 @@ const knownCall = (head: string): boolean => { const w = (/^\s*([\p{L}_][\p{L}\p
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 function parseIn(typed: string, holes: boolean): Tree {
-  const s = plain(String(typed == null ? '' : typed)).replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
+  // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
+  const s = plain(String(typed == null ? '' : typed)).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');

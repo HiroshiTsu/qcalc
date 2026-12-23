@@ -2906,6 +2906,8 @@ class Reader {
    this.inNorm = false;
    const a = this.args();
    this.inNorm = was;
+   if (base !== undefined && v === 'log' && a.length > 1)
+    refuse('value', this.s.slice(x.a, this.t[this.p - 1].b));
    return mine(a, false);
   }
   const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
@@ -3080,10 +3082,10 @@ class Reader {
      continue;
     }
     if (v === '±' || v === '…') {
-     if (rbp >= (v === '±' ? 29 : 35) || (v === '±' && rbp === AFTER))
+     if (rbp >= 29 || (v === '±' && rbp === AFTER))
       break;
      this.p++;
-     let r = v === '±' ? this.tens(this.expr(29), 29) : this.expr(35);
+     let r = v === '±' ? this.tens(this.expr(29), 29) : this.expr(29);
      const of = this.peek();
      if (v === '±' && of && of.k === 'op' && PARTS_OF.has(of.v) && !of.sp && !(of.v === '%' && this.starts(this.peek(1), 1))) {
       this.p++;
@@ -3374,7 +3376,7 @@ function parse(typed, holes = false) {
 const knownCall = (head) => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 function parseIn(typed, holes) {
- const s = plain(String(typed == null ? '' : typed)).replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
+ const s = plain(String(typed == null ? '' : typed)).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
  const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
  if (odd && !holes && !/["“”]/.test(s))
   refuse('value', odd[0]);
