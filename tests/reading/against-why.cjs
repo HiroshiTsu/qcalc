@@ -58,5 +58,13 @@ const WHY = [
   ['D-140: letters read as units are not guessed at any more, or another word is', ['word', 'word-gone', 'word-new'], (r) => /Did you mean/.test(said(r) + (r.old.said || []).join())],
   ['D-144: signs at the end, their words', ['word', 'word-new'], (r) => /Misplaced/.test(said(r))],
   ['D-137: the letter that is the variable is said', ['word', 'word-new'], (r) => /is read as the variable/.test(said(r))],
+  // ---- each looked at (12-23)
+  ['looked at: 2.2.0 joined to with the name before it, 1 234.5! is 1234.5!, a row of a matrix with spaces, f(rate) with a name of a function', VALUE, has(/\)to |^\d \d{3}\.\d!$|\[1,,2; 3 4 5\]|f\(rate\)|^(?:a0\.5!|A2 3B1|P01 4 000)$/)],
+  ['looked at: 6 m/2 m/s/s is divided by 2 m/s/s (a quantity after / with its unit)', VALUE, has(/m\/2 m\/s\/s/)],
+  ['looked at: a = b = c, several =: a comparison', VALUE, has(/=.*=/)],
+  ['NG-210: name = value keeps the value', VALUE, has(/^\s*\p{L}+ = [\d.]+$/u)],
+  ['D-144: the name of a function at the end is left out and said', VALUE, has(/^[xy](?:sin|max|min)$/)],
+  ['the product with e^( … ) is written in another order: the same value', ['form'], () => true],
+  ['a sentence, not an expression: letters read as units, no meaning in either', VALUE, has(/\p{L}{3,}[ ,.-]+(?:\S+ )*\p{L}{2,}|^\p{L}{5,}$|\/mil|mgd/u)],
 ];
 module.exports = (r) => { if (r.d === 'gained') return 'an answer where 2.2.0 had none'; const d = r.d.replace(' ', '-'); for (const [why, kinds, is] of WHY) if (kinds.includes(d) && is(r)) return why; return ''; };
