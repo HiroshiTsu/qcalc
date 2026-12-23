@@ -184,3 +184,7 @@ test('TR24 a run of !, of ² or of ₂ is read in the time of its length (NG-112
     assert.ok(b < 100 || b < 10 * a, u + ': ' + a.toFixed(0) + ' ms, ' + b.toFixed(0) + ' ms for four times the length');
   }
 });
+test('TR25 digits in groups by _, and then letters (NG-114)', () => {
+  all({ '9_933x': '9933*x', '5_000km': '5000*km', '1_000π': '1000*pi', '5_000 km': '5000*km', '1_000e3': '1000e3', '1_000e': '1000*e', '1_000sin(1)': '1000*sin(1)', '1_000_000': '1000000' });
+  for (const t of ['1_', '1__0', '1_0_']) assert.equal(parse(t).k, 'refused', t);
+});

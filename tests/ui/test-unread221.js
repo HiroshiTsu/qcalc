@@ -4,6 +4,7 @@
 //   UR02 7 ×× 3, max(5,), 8+%, (=70)!, 1.2.3, ⌊2.5): said in the preview and after =, no answer, no line in the history
 //   UR03 ½, 2½, 5‱, 5_000, 1…5, .* have their answers
 //   UR04 a ")" too many: worked out, and the reading line has the bracket that was put in (5+3)×2 as (5 + 3) × 2
+//   UR05 the answer −γ of digamma(1), and one with ℑ, used by ans and #n: the constant and the function, not letters (NG-113, NG-117)
 //   UR--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-unread221.js
 const { chromium, counter, open } = require('./lib-invariants.js');
@@ -28,6 +29,12 @@ const C = counter('UR');
     C.check('UR03', 'the rare forms have their answers', !c.length, c);
     for (const [t, pv, read] of [['5+3)×2', /= 16$/, /^\(5 \+ 3\) × 2$/], ['5)4', /= 20$/, /^\(?5\)? × 4$/]]) { const p = await type(t); if (!pv.test(p.pv) || !read.test(p.parsed)) d.push([t, p]); }
     C.check('UR04', 'the bracket put in is shown in the reading line', !d.length, d);
+    const e = [];
+    await type('digamma(1)'); await enter();
+    { const p = await type('ans × 3'); if (!/1\.7316469/.test(p.pv.replace(/\s/g, ''))) e.push(['ans × 3', p]); }
+    await type('im(e^(i×π/5)) × x'); await enter();
+    { const t = 'ans where x = 1', p = await type(t); if (!/0\.5877852/.test(p.pv.replace(/\s/g, ''))) e.push([t, p]); }
+    C.check('UR05', 'an answer with γ or ℑ is used as it was meant', !e.length, e);
   } catch (e) { C.check('UR..', String((e && e.stack) || e).slice(0, 500), false); }
   C.check('UR--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();

@@ -68,6 +68,18 @@ export function mapOutsideTexts(s: string, f: (part: string) => string): string 
   return out.join('');
 }
 
+// The names that the engine writes in an answer and that mean something else, or nothing, when they are typed: γ is typed for a letter, θ(x) for θ · x,
+// aC is read as abcoulomb. One place for them (NG-113, NG-117): what the engine writes is not what is typed. A letter that is an unknown is in quotes there ('γ').
+const ANSWER_FN: Readonly<Record<string, string>> = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
+const ANSWER_NAME: Readonly<Record<string, string>> = { 'γ': 'euler', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
+/** An answer of the engine (the exact form of a line, or its text) as an expression that is typed: the names of ANSWER_FN and ANSWER_NAME by those that are read as they are meant. */
+export function fromAnswer(s: string): string {
+  if (!/[ℑℜθδφγ☉°\u0304]|aC/.test(s)) return s;
+  return mapOutsideTexts(s, (part) => part.replace(/(?<![\p{L}\p{N}_])(?:[ℑℜθδφ]|x\u0304)(?=\()/gu, (f) => ANSWER_FN[f])
+    .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?![\p{L}\p{N}_])/gu, (n) => ANSWER_NAME[n])
+    .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg')); // (x / °)
+}
+
 /** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */
 export function defName(s: string): string | null {
   const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
