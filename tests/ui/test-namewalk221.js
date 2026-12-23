@@ -14,7 +14,7 @@ const [s0, s1] = String(opt('--seeds', '1-6')).split('-').map(Number), STEPS = N
 const rng = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
 // (names with a digit, names that begin as a function (cost, tan1, logs), one letter, an index, a word of the language)
-const NAMES = ['x1', 'y1', 'x2', 'cost', 'price', 'tax', 'rate', 'rate2', 'x_2', 'R1', 'a', 'b', 'n', 'total', 'sinus', 'logs', 'expo', 'abc', 'wert', 'k1', 'A1', 'max1', 'time1'];
+const NAMES = ['x1', 'y1', 'x2', 'cost', 'price', 'tax', 'rate', 'rate2', 'x_2', 'R1', 'a', 'b', 'n', 'total', 'sinus', 'logs', 'expo', 'abc', 'wert', 'k1', 'A1', 'max1', 'time1', 'expense', 'cost_1', 'second1'];
 const VALUES = [['5', 5], ['80', 80], ['2.5', 2.5], ['-3', -3], ['1/4', 0.25], ['1200', 1200], ['0.125', 0.125], ['3*4', 12], ['2^5', 32], ['7', 7], ['1234.5', 1234.5]];
 // a function: as written, its values
 const FUNCS = [
@@ -51,9 +51,10 @@ async function walk(browser, seed, plan) {
   let before = null; // (the same line twice: not added a second time)
   const ask = async (t) => { log.push(t); const r = await H.calc(local(t)); if (r.added > 0) before = [t, r.result, numfmt]; else if (before && before[0] === t && before[2] === numfmt && !r.msg) r.result = before[1]; if (r.added > 0) { const h = await H.lines(), l = h[h.length - 1]; said.set(l.n, [l.expr, l.result]); } return r; };
   const want = async (t, v) => { const r = await ask(t), got = valueOf(r.result, false); if (!near(got, v)) fault('value', { typed: local(t), result: r.result, said: r.msg, want: v }); };
+  const twin = (x) => { const m = /^(x)(_?)(\d)$/.exec(x), t = m ? m[1] + (m[2] ? '' : '_') + m[3] : ''; return t && vars.has(t) ? t : x; }; // (x_2 and x2: one name, NG-628)
   const free = (x) => !vars.has(x) && !funcs.has(x);
   const DO = {
-    async give() { const x = pick(NAMES.filter((k) => !funcs.has(k))), [t, v] = pick(VALUES), r = await ask(x + pick([' = ', ' := ', '=']) + t); if (r.added < 1 && !r.msg) return fault('give', { name: x, value: t, r }); vars.set(x, { v, saved: false, file: (vars.get(x) || {}).file }); await want(...pick(ONE)(x, v)); }, // (file: what was saved in the screen before: back when the app is opened again)
+    async give() { const x = pick(NAMES.filter((k) => !funcs.has(k))), [t, v] = pick(VALUES), r = await ask(x + pick([' = ', ' := ', '=']) + t); if (r.added < 1 && !r.msg) return fault('give', { name: x, value: t, r }); vars.set(twin(x), { v, saved: false, file: (vars.get(twin(x)) || {}).file }); await want(...pick(ONE)(x, v)); }, // (file: what was saved in the screen before: back when the app is opened again)
     async makef() { const [x, t, k, of] = pick(FUNCS); if (vars.has(x)) return DO.use(); await ask(t); funcs.set(x, { of, args: k, saved: false, text: t, file: (funcs.get(x) || {}).file }); await DO.callf(x); },
     async use() { const all = Array.from(vars); if (!all.length) return DO.give(); const [x, X] = pick(all), [y, Y] = pick(all); await want(...(all.length > 1 && x !== y && R() < 0.6 ? pick(TWO)(x, X.v, y, Y.v) : pick(ONE)(x, X.v))); },
     async callf(x) {
@@ -62,14 +63,14 @@ async function walk(browser, seed, plan) {
       const t = name + '(' + a.join(', ') + ')', V = F.of(...v), c = R(); await want(c < 0.25 ? '2' + t : c < 0.5 ? t + ' + 1' : t, c < 0.25 ? 2 * V : c < 0.5 ? V + 1 : V);
     },
     // where: the value there only
-    async where() { const x = R() < 0.6 && vars.size ? pick(Array.from(vars.keys())) : pick(NAMES.filter((k) => !funcs.has(k))), q = pick([4, 7, 0.5]), [t, v] = pick(ONE)(x, q); await want(t + ' where ' + x + ' = ' + q, v); if (vars.has(x)) await want('2' + x, 2 * vars.get(x).v); },
+    async where() { const x = R() < 0.6 && vars.size ? pick(Array.from(vars.keys())) : pick(NAMES.filter((k) => !funcs.has(k))), q = pick([4, 7, 0.5]), [t, v] = pick(ONE)(x, q); await want(t + ' where ' + x + ' = ' + q, v); if (vars.has(twin(x))) await want('2' + x, 2 * vars.get(twin(x)).v); },
     async save() { // in the screen of the variables
       const f = R() < 0.4, [x, value, v] = f ? (([a, b, k, of]) => [a, b, of])(pick(FUNCS.filter((q) => q[2] === 1))) : ((q) => [pick(NAMES.filter((k) => !funcs.has(k))), q[0], q[1]])(pick(VALUES)); if (f && vars.has(x)) return DO.use();
       const body = f ? value.replace(/^.*:= /, '').replace(/\b(?:t|n|cost)\b|t(?=\^)|n(?=³)/g, 'x') : value; log.push('save ' + x + ' = ' + body);
       const ok = await p.evaluate(async ([i, name, text]) => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('#drawer button[data-menu="lists"]').click(); await w(900); const t = Array.from(document.querySelectorAll('.panel.open .list-tabs button')).pop(); if (t) t.click(); await w(900); const q = Array.from(document.querySelectorAll('.panel.open')).pop(), f = Array.from(q.querySelectorAll('.form-row input')); if (f.length < 4) return 'no boxes ' + f.length; f[i].value = name; f[i].dispatchEvent(new Event('input', { bubbles: true })); f[i + 1].value = text; f[i + 1].dispatchEvent(new Event('input', { bubbles: true })); q.querySelectorAll('button.primary')[i / 2].click(); await w(1800); return ''; }, [f ? 2 : 0, x, local(body)]);
       const why = await p.evaluate(() => (document.getElementById('toast') || {}).textContent || ''); await H.back(); if (ok) return fault('save', { ok });
-      const d = await H.defs(), there = [].concat(d.variables || [], d.functions || []).find((q) => q.name === x); if (!there) { if (why === H.L('t.saved.c0ae8f') || !why) return fault('save', { name: x, body, why }); log.push('refused: ' + why); return DO.check(); } // (a built-in name: said)
-      if (f) { const F = { of: v, args: 1, saved: true, text: x + '(x) := ' + body }; F.file = F; funcs.set(x, F); await DO.callf(x); } else { const F = { v, saved: true }; F.file = F; vars.set(x, F); await want(...pick(ONE)(x, v)); }
+      const d = await H.defs(), there = [].concat(d.variables || [], d.functions || []).find((q) => q.name === (f ? x : twin(x))); if (!there) { if (why === H.L('t.saved.c0ae8f') || !why) return fault('save', { name: x, body, why }); log.push('refused: ' + why); return DO.check(); } // (a built-in name: said)
+      if (f) { const F = { of: v, args: 1, saved: true, text: x + '(x) := ' + body }; F.file = F; funcs.set(x, F); await DO.callf(x); } else { const F = { v, saved: true }; F.file = F; vars.set(twin(x), F); await want(...pick(ONE)(x, v)); }
     },
     async check() { const all = Array.from(vars); if (!all.length) return DO.give(); const [x, X] = pick(all); await want(x, X.v); },
     async reload() { log.push('the page loaded again'); await p.evaluate(() => window.qalcPause && window.qalcPause()); await sleep(400); await p.reload(); await ready(); await DO.after(); },

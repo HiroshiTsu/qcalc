@@ -6,7 +6,7 @@
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
 import { BARE_NAMES, CALL_START, INFIX_NAMES, OTHER_NAMES, oneOf } from './functions.ts';
-import { scan } from './lex.ts';
+import { mapOutsideTexts, scan } from './lex.ts';
 
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
 export const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'] as const);
@@ -603,6 +603,17 @@ export function givenNames(): Iterable<string> {
   if (!namesOf) return [];
   try { return namesOf() || []; } catch (e) { return []; }
 }
+// ((2.2.1, NG-628) for the engine x_2 and x2 are one name: with x_2 = 2.5 it read x2 as 2.5 (2.2.0), QCalc as 2x, and x2 = 1200 took x_2 away, a saved one too. So the one that is
+// not there is written as the one that is)
+/** The user's name that n is for the engine, x_2 for x2 and x2 for x_2 (x_10, cost_1); '' when n itself is one, or none is. */
+export function twinOf(n: string): string {
+  const m = /^(\p{L}+)(_?)(\d+)$/u.exec(n);
+  if (!m) return '';
+  const t = m[1]! + (m[2] ? '' : '_') + m[3]!, names = Array.from(givenNames());
+  return names.includes(t) && !names.includes(n) ? t : '';
+}
+/** t with such names written as the ones there are. */
+export const withTwins = (t: string): string => (Array.from(givenNames()).some((n) => /\p{L}_?\d+$/u.test(n)) ? mapOutsideTexts(t, (p) => p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu, (n) => twinOf(n) || n)) : t);
 /** The user's variables for the readers and readings when none are passed (the page: () => definedVars; null: none); their functions */
 export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null): void { valueOf = value || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 /** A function of the user's: as it was written, f(a, b), and its expression; body: the engine's own, in \x, \y and \z (so is expr without sig). */
