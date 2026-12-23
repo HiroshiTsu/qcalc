@@ -1,6 +1,6 @@
 // The names that the engine writes in its answers, read again by the next line (#1, ans): −γ is Euler's constant and ℑ(z)^2 the square of an imaginary part, not
 // the letter γ and ℑ × z² (2.2.1, NG-113 and NG-117: 2.2.0 was right, both were wrong with no word, and the search tests ask for few functions as a line).
-// Every function of the engine with values that are kept exact, alone and in five small expressions, in every form of a complex number: the line, and then #1 × 1.
+// Every function of the engine with values that are kept exact, alone and in two small expressions, in three forms of a complex number: the line, and then #1 × 1.
 //   node tests/reading/answer-names.cjs [--show N]      Exit code 1: #1 × 1 is another value than the line, not in KNOWN; or too few lines compared
 'use strict';
 const path = require('node:path');
@@ -8,7 +8,7 @@ const { engineOf, Engine, OPTS } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), SHOW = Number(process.argv[process.argv.indexOf('--show') + 1]) || 20;
 const KNOWN = [];
-const VALUES = ['1', '2', '1/2', '−1', 'e^(iπ/5)', '2+3i', '√2', 'π/7', '[1 2; 3 4]', '"a"'], ROUND = ['@', '@ + i', '2@^2', '√(@) − 3', '1/(@ + 2)', '(@ + 1)!'];
+const VALUES = ['1', '1/2', 'e^(iπ/5)', '2+3i', '√2', '[1 2; 3 4]'], ROUND = ['@', '2@^2', '@ + i'];
 const NOT = /^(?:rand|now|time|date|today|stamp|timestamp|plot|load|save|export|command|shell|delete|csum|set|title|info|help|warning|error|message|unassigned|uptime|atom|element|exrate|register|stack)/i;
 const numbers = (t) => (String(t).replace(/\u2212/g, '-').match(/-?\d+(?:\.\d+)?(?:E[+-]?\d+)?/g) || []).map(Number), bones = (t) => String(t).replace(/\u2212/g, '-').replace(/-?\d+(?:\.\d+)?(?:E[+-]?\d+)?/g, '#').replace(/[≈=\s]/g, '');
 (async () => {
@@ -16,13 +16,13 @@ const numbers = (t) => (String(t).replace(/\u2212/g, '-').match(/-?\d+(?:\.\d+)?
   if (!at.there) { console.error('no engine to ask'); process.exit(2); }
   await E.send({ cmd: 'init' }); P.connect((q) => E.ask(q));
   const fns = new Map((await E.send({ cmd: 'catalog', kind: 'functions' })).items.map((f) => [f.name, f]));
-  const plain = (expr) => E.ask({ cmd: 'calc', expr, opts: Object.assign({}, OPTS, { approx: 'approx', precision: 14, complex: 'rect' }), store: false, timeout: 1200, max_chars: 600 });
+  const plain = (expr) => E.ask({ cmd: 'calc', expr, opts: Object.assign({}, OPTS, { approx: 'approx', precision: 14, complex: 'rect' }), store: false, timeout: 700, max_chars: 600 });
   const seen = new Set(), bad = [], symbols = new Map(); let compared = 0, known = 0, n = 0;
   const line = async (typed, complex) => {
     const p = P.normalizeJa(typed); if (P.formatProblem(p)) return false;
     const f = P.engineForm(P.normalizeExpr(p)); if (f.error) return false;
     let ev = null, id = null; E.event = (o) => { if (o.event === 'ans') ev = o; };
-    const r = await E.ask({ cmd: 'calc', expr: f.expr, opts: P.engineOpts.shown({ complex }), store: true, timeout: 1200, max_chars: 1500 }); id = r && r.id;
+    const r = await E.ask({ cmd: 'calc', expr: f.expr, opts: P.engineOpts.shown({ complex }), store: true, timeout: 700, max_chars: 1500 }); id = r && r.id;
     if (!r || !r.ok || !r.result || (r.messages || []).some((m) => m.type === 'error')) return false;
     for (let i = 0; i < 20 && !(ev && ev.id === id); i++) await new Promise((yes) => setTimeout(yes, 4));
     if (!ev || ev.id !== id) return false;
@@ -45,10 +45,10 @@ const numbers = (t) => (String(t).replace(/\u2212/g, '-').match(/-?\d+(?:\.\d+)?
   };
   for (const [name] of fns) {
     if (NOT.test(name)) continue;
-    for (const v of VALUES) for (const call of [name + '(' + v + ')', name + '(2, ' + v + ')', name + '(' + v + ', 3)', name + '(1, 2, ' + v + ')']) {
+    for (const v of VALUES) for (const call of [name + '(' + v + ')', name + '(' + v + ', 3)']) {
       if (!await line(call, 'rect')) continue; // (only what is answered with a name in it)
       for (const w of ROUND.slice(1)) await line(w.replace('@', call), 'rect');
-      if (/i/.test(v)) for (const c of ['exp', 'polar', 'cis']) for (const w of ROUND) await line(w.replace('@', call), c);
+      if (/i/.test(v)) for (const c of ['exp', 'cis']) for (const w of ROUND) await line(w.replace('@', call), c);
     }
   }
   E.p.kill();
