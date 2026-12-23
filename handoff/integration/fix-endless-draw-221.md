@@ -15,4 +15,4 @@
 
 ## 流した試験
 - npm test 319・0、型 219、ratchet・parts 合格。graph-area-221、graph-review8、k4-fresh-persist 合格。
-- 画面：freshloop221（新）6、i4-fresh 10：不合格 0。grapharea221・graphlow221・calcarea200 の結果は下に足す。
+- 画面：freshloop221（新）6、i4-fresh 10：不合格 0。grapharea221 13、graphlow221 8、calcarea200 7。
