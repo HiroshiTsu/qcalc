@@ -97,7 +97,7 @@ class Version {
   // (first: a line before it, #1 and ans in typed)
   async line(P, typed, first) {
     this.before = null;
-    if (first) { const f = await this.line(P, first); if (f.no) return { no: 'FIRST ' + f.no }; this.before = this.last; typed = typed.replace(/#1(?!\d)/g, '#' + this.last.n); P.histStore.set([this.last]); }
+    if (first) { const f = await this.line(P, first); if (f.no) return { no: 'FIRST ' + f.no }; this.before = this.kept; typed = typed.replace(/#1(?!\d)/g, '#' + this.kept.n); P.histStore.set([this.kept]); }
     let x; try { x = this.read(P, typed, this.n + 1); } catch (e) { return { no: 'THROWS ' + e.message }; }
     if (x.no) return x;
     const opts = P.optsFor(x.expr); let event = null;
@@ -115,7 +115,7 @@ class Version {
     for (let i = 0; i < 20 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 3));
     const h = { n: ++this.n, expr: x.expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
     if (event && event.id === id) { P.setInput(h, P.fullInput ? P.fullInput(event.input, event.value) : event.input, event.value); out.input = h.input; }
-    this.last = h; P.histStore.set(this.before ? [this.before, h] : [h]);
+    this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]);
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
       const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
