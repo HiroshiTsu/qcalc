@@ -246,7 +246,11 @@
   };
   for (const f of 'sin cos tan sec csc cot asin acos atan asec acsc acot sinh cosh tanh asinh acosh atanh exp ln sqrt abs floor ceil erf erfc Si Ci Ei re im arg conj factorial'.split(' ')) FN[f] = { 1: call(f) };
   for (const [f, g, n] of [['arcsin', 'asin', 1], ['arccos', 'acos', 1], ['arctan', 'atan', 1],
+    // (NG-204: written from the tree, the text had these names no more: ∫ arccosh(x) was not asked of Giac, as it was in 2.2.0)
+    ['arcsinh', 'asinh', 1], ['arccosh', 'acosh', 1], ['arctanh', 'atanh', 1], ['arsinh', 'asinh', 1], ['arcosh', 'acosh', 1], ['artanh', 'atanh', 1], ['signum', 'sign', 1],
     ['gamma', 'Gamma', 1], ['zeta', 'Zeta', 1], ['digamma', 'Psi', 1], ['beta', 'Beta', 2], ['sgn', 'sign', 1], ['binomial', 'comb', 2]]) FN[f] = { [n]: call(g) };
+  for (const f of ['max', 'min', 'gcd', 'lcm']) FN[f] = { 2: call(f), 3: call(f), 4: call(f) };
+  FN.round = { 1: call('round'), 2: call('round') };
   FN.invlaplace = FN.ilaplace;
   function alone(s) { return { s, atom: true, k: 'any' }; }
   const eqn = (x) => (x.k === 'cmp' || x.k === 'num' ? x.s : no());

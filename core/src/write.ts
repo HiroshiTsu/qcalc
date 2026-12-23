@@ -20,9 +20,16 @@ const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']
 export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 // (a percentage in brackets is a number: 2 − (3%) is 1.97, D-137)
-const isPercent = (n: Tree): boolean => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && /^[%‰‱]$/.test(x.op); };
+// (2x% is the percentage 2x: 100 + 2x% is 110 for x = 5, as in 2.2.0, NG-211. x 10%, with a space before the number, is x × 10%, C6)
+const isPercent = (n: Tree): boolean => {
+  const x = n.k === 'neg' ? n.x : n;
+  if (x.k === 'post') return /^[%‰‱]$/.test(x.op);
+  if (x.k !== 'prod' || !x.side) return false;
+  const l = x.x[x.x.length - 1], q = x.x[x.x.length - 2].v, v = l.v;
+  return l.op === '×' && !l.typed && v.k === 'post' && /^[%‰‱]$/.test(v.op) && (v.x.k !== 'num' || (q.b === v.a && v.a >= 0)) && x.x.every((f, i) => i === 0 || (f.op === '×' && !f.typed));
+};
 
-function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
+function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^(0[xbo])?\./i, (_m, base: string | undefined) => (base || '') + '0.'); }
 // as an operand: in brackets, unless it is one word
 const as = (n: Tree, w: Where): string => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 

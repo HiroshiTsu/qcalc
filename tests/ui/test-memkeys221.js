@@ -63,6 +63,16 @@ function check(id, name, ok, detail) {
   const zz = await page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); const h = a[a.length - 1]; return h && { expr: h.expr, result: h.result }; });
   const msg = await page.evaluate(() => (document.getElementById('msg') || {}).textContent || '');
   check('MK04', 'save(7, "zz") M+: not run (zz is not 7), the memory stays empty', /empty/.test(memAfter) && !(zz && zz.expr === 'zz' && /^7$/.test(String(zz.result))), { memAfter, zz, msg });
+  // MK05: a value whose text begins and ends with a bracket keeps them both (the first and the last one were taken away: (1 + 2i) − (√3 × i) was 1 + 2i) − (√3 × i, NG-212)
+  await press('MC'); await sleep(500); await setExpr('(3/2 + 8i) − (√3 + 2i)/2'); await sleep(300); await press('M+');
+  for (let i = 0; i < 200 && /empty/.test(await memText()); i++) await sleep(300);
+  const keptC = String(await stored()), balanced = [...keptC].reduce((d, c) => (d < 0 ? d : c === '(' ? d + 1 : c === ')' ? d - 1 : d), 0) === 0;
+  await setExpr(''); await press('MR'); await sleep(500);
+  await setExpr(await page.evaluate(() => document.getElementById('expr').value) + ' × 3'); await sleep(300);
+  await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '='); k.click(); });
+  await sleep(4000);
+  const tripled = await page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); const h = a[a.length - 1]; return h && [h.expr, h.result, h.approx]; });
+  check('MK05', '(3/2 + 8i) − (√3 + 2i)/2 M+: the brackets as they are, MR × 3 the same value', balanced && /^1\.901923788\d* \+ 21i$/.test(String(tripled && tripled[1])), { keptC, tripled });
   check('MK--', 'no page errors', errs.length === 0, errs);
   console.log(`\n${passed} passed, ${failed} failed`);
   await browser.close();

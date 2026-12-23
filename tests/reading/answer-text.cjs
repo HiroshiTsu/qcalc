@@ -41,7 +41,7 @@ const KNOWN = [
     };
     while (k < T.length) {
       const q = T[k++], o = Object.assign({ approx: 'auto', fraction: 'auto' }, q.o), r = await ask(q.t, o);
-      if (!r || !r.ok || !r.result || !r.input || r.timeout || (r.messages || []).some((m) => m.type === 'error') || /undefined|∞|\/ 0(?!\.)|±|nounit|"/.test(r.result + r.input) || r.input.length > 600) continue;
+      if (!r || !r.ok || !r.result || !r.input || r.timeout || (r.messages || []).some((m) => m.type === 'error') || /undefined|(?<!_)∞|\/ 0(?!\.)|"/.test(r.result + r.input) || /±/.test(r.input) || r.input.length > 600) continue;
       const key = JSON.stringify([r.input, q.o && q.o.angle]); if (seen.has(key)) continue; seen.add(key);
       if (P.core.lex.fromAnswer(r.input) !== r.input) changed.add(r.input);
       P.histStore.set([{ n: 1, expr: q.t, result: r.result, input: r.input, approx: false }]);

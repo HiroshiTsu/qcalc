@@ -87,20 +87,29 @@ class Version {
     const out = { expr: x.expr, text: P.resultText(r), raw: String(r.result), said, giac: P.casKind(x.expr) || undefined };
     for (let i = 0; i < 20 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 3));
     const h = { n: ++this.n, expr: x.expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
-    if (event && event.id === id) { P.setInput(h, P.fullInput(event.input, event.value)); out.input = h.input; }
+    if (event && event.id === id) { P.setInput(h, P.fullInput(event.input, event.value), event.value); out.input = h.input; }
     P.histStore.set([h]);
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
       const next = async (e) => { const q = await this.ask(P, e, P.optsFor(e)); return q && q.ok && !q.timeout ? String(q.result) + (words(q.messages || []).length ? '  {' + words(q.messages).join(' / ') + '}' : '') : 'NONE'; };
       const y = this.read(P, '#' + this.n + ' × 3', this.n + 1);
       out.next = y.no ? 'no: ' + y.no : await next(y.expr);
-      const kept = P.keptValue && event && event.id === id ? P.keptValue(Object.assign({}, r, { input: h.input }), x.expr, typed) : P.insertText(h) || '';
+      const kept = P.keptValue && event && event.id === id ? await P.keptValue(Object.assign({}, r, { input: h.input }), x.expr, typed, opts) : P.insertText(h) || '';
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
     P.histStore.set([]);
     return out;
   }
-  async type(q) { try { return await this.line(q.comma ? this.P.comma : this.P.dot, q.t); } catch (e) { return { no: 'THROWS ' + String(e && e.message).slice(0, 80) }; } }
+  // (an engine that does not come back is stopped: a new one, and no answer)
+  async type(q) {
+    let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 12000); });
+    const r = await Promise.race([this.typed(q), late]); clearTimeout(t);
+    // (a text that may define something: a new engine for the next one, x = 3 would be there for all of them)
+    if (r && !/:=|^\s*[\p{L}_][\p{L}\p{N}_]*\s*(?:\([^()]*\))?\s*=|save|store|register|delete|load|import|plot|\bset/iu.test(q.t)) return r;
+    this.E.p.kill('SIGKILL'); await this.start();
+    return r || { no: 'TIME' };
+  }
+  async typed(q) { try { return await this.line(q.comma ? this.P.comma : this.P.dot, q.t); } catch (e) { return { no: 'THROWS ' + String(e && e.message).slice(0, 80) }; } }
 }
 
 // ---------------------------------------------------------------- the two compared
@@ -158,6 +167,7 @@ function differ(o, n) {
     O.E.p.kill(); W.E.p.kill();
   }));
   if (cache) await new Promise((yes) => cache.end(yes));
+  rows.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.t < b.t ? -1 : 1));
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   const by = {}; for (const r of rows) { const w = r.why || 'NONE'; by[w] = by[w] || {}; by[w][r.d] = (by[w][r.d] || 0) + 1; }
   for (const [w, c] of Object.entries(by).sort()) console.log(w.padEnd(40) + JSON.stringify(c));

@@ -227,7 +227,7 @@ test('TD06 letter by letter, against the old way', () => {
       const a = draw(s, 'old'), b = draw(s, 'tree');
       if (a && !b) wrong.push(s + ' is not drawn');
       // (the brackets of an exponent before the argument, sin^(2)(x), are its box now; and what stands after it is one place)
-      if (!a || a !== b || /[²³]sum|\^\(|^not /.test(s)) continue; // (not 1 > 2 is not (1 > 2) now)
+      if (!a || a !== b || /[²³]sum|\^\(|^not |^hex/.test(s)) continue; // (hex(1F): one number now, not 1 × F, NG-205) (not 1 > 2 is not (1 > 2) now)
       const x = all4(s, 'old'), y = all4(s, 'tree');
       for (const k of Object.keys(x)) if (JSON.stringify(x[k]) !== JSON.stringify(y[k])) wrong.push(s + ' ' + k + '\n    ' + JSON.stringify(x[k]) + '\n    ' + JSON.stringify(y[k])); else many[k] = (many[k] || 0) + 1;
       if (wrong.length > 12) break;

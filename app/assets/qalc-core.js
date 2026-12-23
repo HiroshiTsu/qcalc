@@ -70,6 +70,12 @@ function numberEnd(s, i) {
   }
   if (j > i + 2)
    return j;
+  if (s[j] === '.' && digits.test(s.charAt(j + 1))) {
+   j++;
+   while (j < s.length && digits.test(s.charAt(j)))
+    j++;
+   return j;
+  }
  }
  let j = i;
  while (j < s.length && DIGIT.test(s.charAt(j)))
@@ -159,12 +165,12 @@ function mapOutsideTexts(s, f) {
  return out.join('');
 }
 const ANSWER_FN = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
-const ANSWER_NAME = { 'γ': 'euler', 'α': 'fine_structure', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
+const ANSWER_NAME = { 'γ': 'euler', 'α': 'fine_structure', 'R_∞': 'rydberg', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
 function fromAnswer(s) {
- if (!/[ℑℜθδφαγ☉°\u0304]|aC|cis/.test(s))
+ if (!/[ℑℜθδφαγ☉∞°\u0304]|aC|cis/.test(s))
   return s;
  return mapOutsideTexts(s, (part) => part.replace(/(?<![\p{L}\p{N}_])(?:[ℑℜθδφ]|x\u0304)(?=\()/gu, (f) => ANSWER_FN[f])
-  .replace(/(?<![\p{L}_])(?:[RML]_☉|aC)(?![\p{L}\p{Nd}_])/gu, (n) => ANSWER_NAME[n])
+  .replace(/(?<![\p{L}_])(?:[RML]_☉|R_∞|aC)(?![\p{L}\p{Nd}_])/gu, (n) => ANSWER_NAME[n])
   .replace(/(?<![\p{L}_])[παγxyzei]+(?![\p{L}\p{Nd}_])/gu, (run) => (/[αγ]/.test(run) ? Array.from(run, (c) => ANSWER_NAME[c] || c).join(' × ') : run))
   .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg')
   .replace(/ cis ([−-]?\d[\d.]*(?:E[−-]?\d+)?π?)(\)?) (rad|gra|°)(?![\p{L}\p{N}_])/gu, ' cis ($1 $3)$2'));
@@ -2197,6 +2203,8 @@ function decidedNames(s) {
     x.forEach((v) => out.add(v)); });
  };
  let where = false;
+ if (isName(0) && (isBare(text(0)) || isOther(text(0))) && (text(1) === '=' || (text(1) === ':' && text(2) === '=')) && text(2) !== '=')
+  out.add(text(0));
  for (let i = 0; i < L.length; i++) {
   const v = text(i), q = open[open.length - 1];
   if (v === 'where')
@@ -2500,7 +2508,7 @@ function tokens(s, given = []) {
     put('name', r.length);
     continue;
    }
-   if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last().k === 'num' && last().b === a) {
+   if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last().k === 'num' && (last().b === a || sp)) {
     put('name', 1);
     continue;
    }
@@ -2533,7 +2541,7 @@ function tokens(s, given = []) {
     continue;
    }
    const f = longest(r);
-   if (f && ((whole && r.length === f.length) || !whole || !longUnit(r))) {
+   if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) {
     put('fn', f.length, functionOf(f));
     continue;
    }
@@ -2565,6 +2573,12 @@ function tokens(s, given = []) {
    }
    if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) {
     put('name', r.length - 1);
+    continue;
+   }
+   if ((m = /^[A-Za-z]+(?=[α-λν-ορ-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r)) && !r.includes('_') && !/[₀-₉]/.test(r)) {
+    const n = m[0].length;
+    word(m[0], at, r.charAt(n));
+    i += n;
     continue;
    }
    put('name', w.length - i, w.slice(i));
@@ -2599,6 +2613,18 @@ function tokens(s, given = []) {
    if (v === '0' && /^x[\p{L}\d_]/iu.test(s.slice(t.b, t.b + 3))) {
     const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40));
     refuse('value', w ? w[0] : v);
+   }
+   const inBase = /^\d/.test(v) && L[n + 1] && L[n + 1].a === t.b && L[n + 1].k === 'name' ? last() : undefined, by = inBase && (inBase.k === 'fn' ? inBase : isOp(inBase, '(') ? out[out.length - 2] : undefined);
+   if (by && by.k === 'fn' && /^(?:hex|base)$/.test(by.v)) {
+    let q = n;
+    while (q + 1 < L.length && L[q + 1].a === L[q].b && /^(?:num|name)$/.test(L[q + 1].k))
+     q++;
+    const d = s.slice(t.a, L[q].b);
+    if ((by.v === 'hex' ? /^[\dA-Fa-f]+$/ : /^[\dA-Za-z]+$/).test(d)) {
+     push('num', d, t.a, L[q].b);
+     n = q;
+     continue;
+    }
    }
    if (more) {
     if (!/^\.\d/.test(v) || L1.v.includes('.'))
@@ -3179,8 +3205,8 @@ class Reader {
  }
  unit(n) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isUnit(x.v); }
  quantity() { const x = this.peek(); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(1); }
- poweredCall() { const x = this.peek(); if (x && x.k === 'sup')
-  return this.op('(', 1); if (!this.op('^'))
+ poweredCall(near = false) { const x = this.peek(); if (x && x.k === 'sup')
+  return this.op('(', 1) && !(near && this.peek(1).sp); if (!this.op('^'))
   return false; let k = 1; if (this.op('(', 1)) {
   for (let d = 0; this.peek(k); k++) {
    if (this.op('(', k))
@@ -3190,7 +3216,7 @@ class Reader {
   }
  }
  else if (this.op('−', 1))
-  k = 2; return this.op('(', k + 1); }
+  k = 2; return this.op('(', k + 1) && !(near && this.peek(k + 1).sp); }
  args() {
   const out = [];
   if (this.op(')')) {
@@ -3284,7 +3310,7 @@ class Reader {
    const as = /^ans[1-9]?$/.test(x.v) ? 'ans' : CONST.has(x.v) ? 'const' : own(x.v) ? 'own' : 'word';
    if (x.mine && CALLS.has(x.v) && this.op('(') && (this.peek().many || 0) > 1)
     return this.called(x);
-   if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek().sp) || (!isUnit(x.v) && this.poweredCall())))
+   if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek().sp) || (!isUnit(x.v) && this.poweredCall(true))))
     return this.called(x);
    return { k: 'name', name: x.v, as, ...at };
   }
@@ -3882,8 +3908,16 @@ const NONE = Object.freeze({});
 const GAMMA_IN = new Set(['diff', 'extremum', 'elasticity']);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
-const isPercent = (n) => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && /^[%‰‱]$/.test(x.op); };
-function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
+const isPercent = (n) => {
+ const x = n.k === 'neg' ? n.x : n;
+ if (x.k === 'post')
+  return /^[%‰‱]$/.test(x.op);
+ if (x.k !== 'prod' || !x.side)
+  return false;
+ const l = x.x[x.x.length - 1], q = x.x[x.x.length - 2].v, v = l.v;
+ return l.op === '×' && !l.typed && v.k === 'post' && /^[%‰‱]$/.test(v.op) && (v.x.k !== 'num' || (q.b === v.a && v.a >= 0)) && x.x.every((f, i) => i === 0 || (f.op === '×' && !f.typed));
+};
+function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^(0[xbo])?\./i, (_m, base) => (base || '') + '0.'); }
 const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 function mixed(x, w) {
  const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×';
@@ -6230,6 +6264,15 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   }
   return null;
  }
+ function digits(n) {
+  const a = p + (cs('left') ? 2 : 1), of = n === 'hex' ? /^[\dA-Fa-f]+$/ : /^[\dA-Za-z]+$/;
+  if (!T[a] || T[a].t !== 'num' || !/^\d+$/.test(T[a].v))
+   return;
+  let q = a, v = '';
+  while (T[q] && (T[q].t === 'num' || T[q].t === 'ch') && of.test(T[q].v))
+   v += T[q++].v;
+  T.splice(a, q - a, { t: 'num', v });
+ }
  function func(n) {
   let sub = null, sup = null;
   for (;;) {
@@ -6244,6 +6287,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    else if (!spaces())
     break;
   }
+  if (n === 'hex' || n === 'base')
+   digits(n);
   const args = brackets() || [side(false, true) || none()];
   if (sub && n !== 'log')
    fail('a subscript on ' + n);
@@ -6503,7 +6548,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    const s = word().trim();
    if (v === 'mathnormal' || v === 'mathup')
     return /^[\d.]+$/.test(s) ? num(s) : name(s);
-   if (/^(?:0[xX][\dA-Fa-f ]+(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s))
+   if (/^(?:0[xX](?=[ .]*[\dA-Fa-f])[\dA-Fa-f ]*(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s))
     return num(s.replace(/ /g, ''));
    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s))
     return mk({ k: 'date', text: '"' + s + '"' });

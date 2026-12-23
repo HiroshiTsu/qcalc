@@ -113,10 +113,19 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (cs('left') && ch('(', 1)) { p += 2; const l = list(() => cs('right')); p += 2; return l; }
     return null;
   }
+  // hex(1F), base(1F, 16): one number, the digits of another base (NG-205)
+  function digits(n: string): void {
+    const a = p + (cs('left') ? 2 : 1), of = n === 'hex' ? /^[\dA-Fa-f]+$/ : /^[\dA-Za-z]+$/;
+    if (!T[a] || T[a].t !== 'num' || !/^\d+$/.test(T[a].v)) return;
+    let q = a, v = '';
+    while (T[q] && (T[q].t === 'num' || T[q].t === 'ch') && of.test(T[q].v)) v += T[q++].v;
+    T.splice(a, q - a, { t: 'num', v });
+  }
   // a function: its powers before the argument, then (…) or the factors after it (\sin 2x is sin(2x)), up to the next function
   function func(n: string): Tree {
     let sub: Tree | null = null, sup: Tree | null = null;
     for (;;) { if (ch('_') && !sub) { p++; sub = box(); } else if (ch('^') && !sup) { p++; sup = box(); } else if (!spaces()) break; }
+    if (n === 'hex' || n === 'base') digits(n);
     const args = brackets() || [side(false, true) || none()];
     if (sub && n !== 'log') fail('a subscript on ' + n);
     const base = sub && sub.k === 'num' && /^\d+$/.test(sub.text) && args.length === 1 ? sub.text : '';
@@ -275,7 +284,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (TEXT.has(v)) {
       const s = word().trim();
       if (v === 'mathnormal' || v === 'mathup') return /^[\d.]+$/.test(s) ? num(s) : name(s);
-      if (/^(?:0[xX][\dA-Fa-f ]+(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s)) return num(s.replace(/ /g, ''));
+      if (/^(?:0[xX](?=[ .]*[\dA-Fa-f])[\dA-Fa-f ]*(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s)) return num(s.replace(/ /g, ''));
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
       if (/^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$/.test(s)) return mk({ k: 'time' as const, text: s });
       if (/^“[^”]*”$/.test(s)) return mk({ k: 'text' as const, text: '"' + s.slice(1, -1) + '"' });

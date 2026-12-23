@@ -437,9 +437,9 @@
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : legacyInsertText({ result: r.result, base: 10 }) || '';
+    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : (legacyInsertText({ result: r.result, base: 10 }) || '').replace(/^\((.*)\)$/, '$1');
     const d = await sureZeros(approxDecimal(t, r.approx), engineExpr, opts, 2000);
-    return d ? QalcCore.width.bare(d) + '±' + halfUlp(d) : t.replace(/^\((.*)\)$/, '$1');
+    return d ? QalcCore.width.bare(d) + '±' + halfUlp(d) : t; // (as it is: of (1 + 2i) − (√3 × i) the first and the last bracket were taken away, and MR × 3 was another value, NG-212)
   }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
   // not a part of a longer number or of a name)

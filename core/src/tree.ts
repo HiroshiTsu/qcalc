@@ -139,7 +139,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (mine && !known) { put('name', mine.length, undefined, markOf(mine)); continue; }
       if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) { put('num', m[0].length, undefined, { run: true }); continue; }
       if (i === 0 && whole && /[α-ωΑ-Ω]/u.test(r) && ENGINE_GREEK.includes(r.replace('_', ''))) { put('name', r.length); continue; } // (sin2θ_W, NG-78)
-      if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last()!.k === 'num' && last()!.b === a) { put('name', 1); continue; } // (2kx is 2000 x)
+      if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last()!.k === 'num' && (last()!.b === a || sp)) { put('name', 1); continue; } // (2kx and 2 kx are 2000 x, NG-207)
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       if (whole && functionOf(r) && !(r.length === 1 && next !== '(')) { put('fn', r.length, functionOf(r)); continue; }
@@ -149,7 +149,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && longUnit(r) && !/^[xyz]/.test(r)) { put('name', r.length); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
       const f = longest(r);
-      if (f && ((whole && r.length === f.length) || !whole || !longUnit(r))) { put('fn', f.length, functionOf(f)); continue; }
+      if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
+        put('fn', f.length, functionOf(f)); continue; }
       // x, y, z, e, i, π as factors: all that is left, or what is before a function or a number (x2 is x · 2)
       m = FACTORS.exec(r);
       if (!m && letters().has(r[0])) { if (!runs) look(); if (runs![i + 1]) { put('name', 1); continue; } } // (tln t where t = 1.2: t · ln t, NG-77)
@@ -161,6 +162,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (GREEK_SMALL.test(r) && !/^μ[A-Za-z]/.test(r) && !/^.[₀-₉]/u.test(r) && !r.includes('_')) { const c = Array.from(r)[0]; put('name', c.length, c, { unk: true }); continue; }
       // (nx²: n · x²; the engine reads the letters of a word it does not know as factors, and the power belongs to the last)
       if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) { put('name', r.length - 1); continue; }
+      // (aα, xℯ: a letter of its own after others, a × α; the engine reads α there as its constant, NG-206)
+      if ((m = /^[A-Za-z]+(?=[α-λν-ορ-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r)) && !r.includes('_') && !/[₀-₉]/.test(r)) { const n = m[0].length; word(m[0], at, r.charAt(n)); i += n; continue; }
       put('name', w.length - i, w.slice(i));
     }
   };
@@ -179,6 +182,14 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const L1 = last(), more = !!L1 && L1.k === 'num' && L1.b === t.a;
       if (sp && L1 && L1.k === 'num' && !row() && !ofPower() && /^0[xbo]/i.test(v) && !/^0[xbo]/i.test(L1.v)) refuse('digits', L1.v + ' ' + v, L1.v + v, L1.v + ' × ' + v); // (2 0xF, as 1 2)
       if (v === '0' && /^x[\p{L}\d_]/iu.test(s.slice(t.b, t.b + 3))) { const w = /^0[\p{L}\p{N}_]*/u.exec(s.slice(t.a, t.a + 40)); refuse('value', w ? w[0] : v); } // (0xG: digits of base 16 are meant; 0x + 1 and 0x² are 0 · x)
+      // (hex(1F), hex 1F, base(1F, 16): digits of another base, not 1 × F, NG-205)
+      const inBase = /^\d/.test(v) && L[n + 1] && L[n + 1].a === t.b && L[n + 1].k === 'name' ? last() : undefined, by = inBase && (inBase.k === 'fn' ? inBase : isOp(inBase, '(') ? out[out.length - 2] : undefined);
+      if (by && by.k === 'fn' && /^(?:hex|base)$/.test(by.v)) {
+        let q = n;
+        while (q + 1 < L.length && L[q + 1].a === L[q].b && /^(?:num|name)$/.test(L[q + 1].k)) q++;
+        const d = s.slice(t.a, L[q].b);
+        if ((by.v === 'hex' ? /^[\dA-Fa-f]+$/ : /^[\dA-Za-z]+$/).test(d)) { push('num', d, t.a, L[q].b); n = q; continue; }
+      }
       if (more) { // (the .5 of ln2.5x)
         if (!/^\.\d/.test(v) || L1!.v.includes('.')) other('numbers');
         out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue;
@@ -519,7 +530,8 @@ class Reader {
   // a number (or a letter) and a unit after it, at p
   private quantity(): boolean { const x = this.peek(); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(1); }
   // is it name²( or name^2( at p? (a power, then brackets)
-  private poweredCall(): boolean { const x = this.peek(); if (x && x.k === 'sup') return this.op('(', 1); if (!this.op('^')) return false; let k = 1; if (this.op('(', 1)) { for (let d = 0; this.peek(k); k++) { if (this.op('(', k)) d++; else if (this.op(')', k) && --d === 0) break; } } else if (this.op('−', 1)) k = 2; return this.op('(', k + 1); }
+  // (near: no space before the brackets, rydberg² (6π) is a product)
+  private poweredCall(near = false): boolean { const x = this.peek(); if (x && x.k === 'sup') return this.op('(', 1) && !(near && this.peek(1)!.sp); if (!this.op('^')) return false; let k = 1; if (this.op('(', 1)) { for (let d = 0; this.peek(k); k++) { if (this.op('(', k)) d++; else if (this.op(')', k) && --d === 0) break; } } else if (this.op('−', 1)) k = 2; return this.op('(', k + 1) && !(near && this.peek(k + 1)!.sp); }
   private args(): Tree[] {
     const out: Tree[] = [];
     if (this.op(')')) { const h = this.hole(); this.p++; return [h]; }
@@ -570,7 +582,7 @@ class Reader {
       if (/^n[CP]r$/.test(x.v)) return this.wrong(x.v);
       const as = /^ans[1-9]?$/.test(x.v) ? 'ans' as const : CONST.has(x.v) ? 'const' as const : own(x.v) ? 'own' as const : 'word' as const;
       if (x.mine && CALLS.has(x.v) && this.op('(') && (this.peek()!.many || 0) > 1) return this.called(x); // (min(1, 2) where min = 3)
-      if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek()!.sp) || (!isUnit(x.v) && this.poweredCall()))) return this.called(x); // (a function that is not the engine's: laplace( … ), foo²(3), tr([ … ]))
+      if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek()!.sp) || (!isUnit(x.v) && this.poweredCall(true)))) return this.called(x); // (a function that is not the engine's: laplace( … ), foo²(3), tr([ … ]))
       return { k: 'name', name: x.v, as, ...at };
     }
     switch (x.v) {

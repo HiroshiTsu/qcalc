@@ -191,3 +191,8 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
 test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
   all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
 });
+test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG-211)', () => {
+  all({ 'hex(1F)': 'hex(1F)', 'hex 1F + 1': 'hex(1F)+1', 'hex(3)': 'hex(3)', 'base(1F, 16)': 'base(1F, 16)', 'hex(x)': 'hex(x)', 'aα': 'a*\\α', '2aα': '2*a*\\α', 'aθ(2)': 'a*\\θ*(2)', 'xℯ': 'x*e', '2 kx': '2k*x', '2 kπ': '2k*pi', '0x.8': '0x0.8',
+    'rate = 3': 'rate = 3', 'max := 5': 'max := 5', 'max(1, 2) = 5': 'max(1, 2) = 5', 'expand(x)': 'expand(x)',
+    '100 + 2x%': '(100)*(1+(2*(x/100)))', '3x% − 2%': '(3*(x/100))-(2/100)', '4 + x40%': '(4)*(1+(x*(40/100)))', '5 + x 10%': '5+(x*(10/100))', '5 + 3 × x%': '5+(3*(x/100))', '100 − 2(3)%': '(100)*(1-(2*((3)/100)))' });
+});
