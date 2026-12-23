@@ -114,13 +114,14 @@ const loaded = async (p) => { await p.waitForFunction(() => /\d+\.\d+/.test((doc
 // the numbers a text says ("= 64/3 m³ ≈ 21.3333 m³ ≈ 21,333.3 L"): each with one unit of its last digit and its unit; what is no plain decimal is left out
 function numbersOf(text, comma) {
   const out = [];
-  for (const part of String(text).split(/[=≈\n]/)) {
+  for (const piece of String(text).split(/(?=[=≈\n])/)) {
+    const about = piece[0] === '≈', part = piece.replace(/^[=≈\n]/, '');
     let t = part.replace(/[\s\u2009\u202f\u00a0]+/g, ' ').replace(/−/g, '-').trim();
     if (comma) t = t.replace(/\./g, '\u0001').replace(/,/g, '.').replace(/\u0001/g, ',');
     const m = /^(-?\d{1,3}(?:[ ,]\d{3})+(?!\d)|-?\d+)(?:\.(\d[\d ]*))?(?: ?[×·] ?10(?:\^(-?\d+)|([⁻⁰¹²³⁴-⁹]+)))?(.*)$/.exec(t);
     if (!m || /^ ?[/^:°√(+×·*±πe%…]|^ ?[-,.;]|^i\b/.test(m[5])) continue;
     const frac = (m[2] || '').replace(/ /g, ''), e = m[3] ? Number(m[3]) : m[4] ? Number(m[4].replace(/⁻/, '-').replace(/[⁰¹²³⁴-⁹]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c))) : 0;
-    out.push({ n: Number(m[1].replace(/[ ,]/g, '') + '.' + (frac || '0')) * 10 ** e, unit: 10 ** (e - frac.length), of: m[5].trim() });
+    out.push({ n: Number(m[1].replace(/[ ,]/g, '') + '.' + (frac || '0')) * 10 ** e, unit: 10 ** (e - frac.length + (about && !frac ? /0*$/.exec(m[1].replace(/[ ,]/g, ''))[0].length : 0)), of: m[5].trim() });
   }
   return out;
 }
@@ -235,7 +236,8 @@ async function walk(browser, seed, plan) {
       if (tapped) { if (!/^no line/.test(tapped)) DO.noband = (DO.noband || 0) + 1; log[log.length - 1] += ' (' + tapped + ')'; return; }
       await settle(); const now = await p.evaluate(() => [window.__rw.how(), document.getElementById('expr').value, window.__rw.hist().map((x) => x.n)]), t0 = Date.now(); await equals(); await settle();
       const h = await p.evaluate(() => window.__rw.hist()), m = h[h.length - 1]; DO.agains = (DO.agains || 0) + 1;
-      if (!m || now[2].includes(m.n)) { if (Date.now() - t0 < 15000 && !/^\s*$/.test(now[1])) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], result: String(l.result).slice(0, 160), said: await p.evaluate(() => document.getElementById('msg').textContent) }); return; }
+      // (no answer: a fault with the settings of the line only: with "exact" an integral that has decimals alone has none)
+      if (!m || now[2].includes(m.n)) { if (how.get(l.n) === now[0] && Date.now() - t0 < 15000 && !/^\s*$/.test(now[1])) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], result: String(l.result).slice(0, 160), said: await p.evaluate(() => document.getElementById('msg').textContent) }); return; }
       const alike = how.get(l.n) === now[0] && l.angle === m.angle && l.base === m.base && l.prec === m.prec && !l.edited;
       if (alike ? m.result !== l.result || !!m.approx !== !!l.approx : l.base === 10 && m.base === 10 && differ(raw(l.result), raw(m.result)) && l.angle === m.angle) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], was: String(l.result).slice(0, 160), now: String(m.result).slice(0, 160), approx: [l.approx, m.approx], alike, prec: [l.prec, m.prec] });
     },

@@ -16149,11 +16149,13 @@
     });
     Object.assign(R, { box, toggle, kinds, k, kErr, kRow, msg, outs, moreOuts, more, method, pappus, view, proRow, show3d, stlBtn, setAxis, setKind, setShape, skIn, ownIn, open: () => { if (box.hidden) { R.opening = true; try { toggle.click(); } finally { R.opening = false; } } },
       curveSel, curveRow, curveHint, fxHint, slicesRow, curveIdx: 0 });
+    // (NG-618) open or not first: the three below save, and the box still closed was saved over one left open (closed from the second start on)
+    box.hidden = !saved.open;
     showSlices();
     setAxis(R.axis, true);
     setShape(R.shape, true);
     setKind(R.kind, true);
-    if (saved.open) { box.hidden = false; toggle.classList.add('on'); toggle.setAttribute('aria-expanded', 'true'); }
+    if (saved.open) { toggle.classList.add('on'); toggle.setAttribute('aria-expanded', 'true'); }
     return R;
   }
   // The theorem of Pappus and Guldinus (1.12.0, B2): when the region is on one side of the axis, its
