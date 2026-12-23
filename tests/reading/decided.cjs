@@ -80,7 +80,7 @@ const ROWS = [
   ['[5% 10%] × 2', '[0.1  0.2]', 'NG-33'], ['[3% 4%]', '[0.03  0.04]', 'NG-33'] // (a space parts the elements, as in [5 10])
   ,
   // ((the reviewer, 12-23 04:04) kept by the tree)
-  ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x + 1', 1, 'NG-48'], ['3x² + 0x + 1', 3 * x * x + 1, 'NG-48'], ['0x² + 3', 3, 'NG-48'], ['2026 - 12 - 23', 1991, 'NG-47, drawn as NG-26'], ['2020−10−10', 2000, 'NG-47, drawn as NG-26'], ['90°²', '2.4674011002723396547 sr', 'the owner 12-23'], ['1e+1!', 3628800, 'NG-52'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to expand', null, 'NG-40'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
+  ['2 0xF', null, 'NG-35'], ['0xG', null, 'NG-36'], ['0x + 1', 1, 'NG-48'], ['3x² + 0x + 1', 3 * x * x + 1, 'NG-48'], ['0x² + 3', 3, 'NG-48'], ['2026 - 12 - 23', 1991, 'NG-47, drawn as NG-26'], ['2020−10−10', 2000, 'NG-47, drawn as NG-26'], ['90°²', '2.4674011002723396547 sr', 'the owner 12-23'], ['1e+1!', 3628800, 'NG-52'], ['10%%', null, 'NG-37'], ['|[3, 4]|', null, 'NG-38'], ['[1, 2; 3, 4]^T', '[1  3; 2  4]', 'NG-39'], ['(x+1)^2 to solve', null, 'NG-40'], ['(x+1)^2 to expand', (x + 1) * (x + 1), 'NG-134'], ['[5% 10%]', '[0.05  0.1]', 'NG-37'], ['2∗3', 6, 'S1'],
   ['||−3||-3|| +3', 12, 'NG-46'], ['2 ||-3| |4|| - 1', 23, 'NG-46'], ['||-3||4|| - 1', 11, 'NG-46'],
   ['2﹢3', 5, 'S1'], ['3inf', '+∞', 'S1']
   // (the owner, 12-23 05:35, D-137; those with S3 are still drawn the way before)
@@ -223,6 +223,7 @@ const ROWS = [
   , ['2nCr(5, 2)', 20, 'S2']
   , ['-nCr(20, 2)', -190, 'S2']
   , ['5|3', 7, 'S2']
+  , ['ℜ(1+2i)^2', 1, 'NG-135'], ['ℑ(3+2i)²', 4, 'NG-135'], ['2ℜ(3+2i)', 6, 'NG-135'], ['ℑ(1+2i)!', 2, 'NG-135'], ['5•2+1', 11, 'NG-137'], ['len(“abc”)', 3, 'NG-137'], ['2|-3|4|-5|', null, 'NG-136'], ['|-3|4|-5|', null, 'NG-136'], ['|2|-3|+1|', 7, 'NG-136']
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then
