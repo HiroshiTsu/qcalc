@@ -230,6 +230,43 @@ export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy 
   return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
 
+// ---- (2.2.1, R20 and R8 of handoff/quality/root-causes-221.md) one number in a box of a tool that works its answer out itself (it-*.js)
+
+/** What a box asks of its number: from min to max (both taken), a whole number. */
+export type FieldRule = { readonly min?: number; readonly max?: number; readonly int?: boolean };
+/** What readField gives: empty, the number as typed in the engine's form (its zeros kept: "1.50"), or what is wrong with it. */
+export type Field = { kind: 'empty' } | { kind: 'num'; dec: string } | { kind: 'bad'; why: 'chars' | 'size' | 'low' | 'high' | 'whole' };
+const PLAIN: FieldPolicy = Object.freeze({ percent: false, bigWords: false, currency: false, shares: false });
+// (a "." between a digit and exactly three more, the first digit not 0: the groups of a number written with a decimal comma)
+const GROUPED = /(?<![\p{L}\p{N}_.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\p{L}\p{N}_.]|,\d+[.,])/gu;
+/**
+ * A text of a tool with the decimal comma: the "." between groups of three digits taken out (1.000 → 1000, 1.500,5 → 1500,5), so that what the tool
+ * makes of the rest (its decimal comma, an expression, a number with its unit) is the number typed. Any other "." stays (3.14: read with a point,
+ * as the examples of the tools are written; 192.168.1.1). Unchanged with the decimal point.
+ */
+export function withoutGroups(t: string, nf: NumberFormat): string {
+  return nf.dec === ',' ? t.replace(GROUPED, (g) => g.replace(/\./g, '')) : t;
+}
+/** One number typed in a box, against the rule of the box: read by readAmount (with +, _ and a power of ten: 1.5e3), compared as decimals. */
+export function readField(text: unknown, nf: NumberFormat, rule: FieldRule = {}): Field {
+  let s = String(text == null ? '' : text).replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').replace(/，/g, ',').replace(/．/g, '.').trim();
+  if (!s) return { kind: 'empty' };
+  s = withoutGroups(s.replace(/^\+\s*/, '').replace(/(\d)_(?=\d)/g, '$1'), nf);
+  const m = /^(.*?)(?:[eE]([+-]?\d+))?$/s.exec(s)!, sign = nf.dec === ',' && m[1].indexOf(',') >= 0 ? ',' : '.';
+  // (the decimals in groups of three, 0.333 333 3; a decimal sign at the end, 5.)
+  const at = m[1].indexOf(sign), tail = at < 0 ? '' : m[1].slice(at + 1);
+  const mant = at < 0 ? m[1] : m[1].slice(0, at) + (tail ? sign + (/^\d{3}(?:\s\d{3})*\s\d{1,3}$/.test(tail) ? tail.replace(/\s/g, '') : tail) : '');
+  const r = /^-?\s*[\d.,]/.test(mant) ? readAmount(mant, sign === ',' ? nf : { dec: '.', group: ',' }, PLAIN) : { kind: 'bad' as const, why: 'chars' as const };
+  if (r.kind !== 'num') return { kind: 'bad', why: r.kind === 'bad' && r.why === 'size' ? 'size' : 'chars' };
+  const typed = mant.replace(/\s/g, '').split(sign === ',' ? '.' : ',').join('').replace(',', '.').replace(/^(-?)\./, '$10.');
+  const v = parseDec(typed + (m[2] ? 'e' + m[2] : '')), above = (x: number): boolean => decCmp(v!, parseDec(String(x))!) > 0;
+  if (!v || above(Number.MAX_VALUE) || !above(-Number.MAX_VALUE)) return { kind: 'bad', why: 'size' };
+  if (rule.min !== undefined && decCmp(v, parseDec(String(rule.min))!) < 0) return { kind: 'bad', why: 'low' };
+  if (rule.max !== undefined && above(rule.max)) return { kind: 'bad', why: 'high' };
+  if (rule.int && decText(v).indexOf('.') >= 0) return { kind: 'bad', why: 'whole' };
+  return { kind: 'num', dec: typed + (m[2] ? 'e' + m[2] : '') };
+}
+
 /**
  * (2.2.1 stage 4a: statPlain of the page, moved) a cell of a table of data as the decimal typed: '' empty, null not a number. readAmount
  * with POLICY.data; the decimal as typed (1.500, −0) when it is one, else the value read (3万); else a number with an exponent.

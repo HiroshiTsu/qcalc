@@ -296,7 +296,7 @@
   // ------------------------------------------------------------ the modes
   const nums = (t, what, max) => { const a = H.numList(t, what, max); return a; };
   const keysIn = (t, max) => { const a = H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (a.length > max) throw SetErr('t.up-to-keys.a8e3e3', 'Up to {0} keys', 'キーは {0} 個までです', max); return a; };
-  const intKeys = (t, max) => keysIn(t, max).map((x) => { const s = A.toInternal(x).replace(/[−–]/g, '-'); if (!/^-?\d{1,9}$/.test(s)) throw SetErr('t.keys-whole-numbers.12f187', 'Keys: whole numbers ({0})', 'キーは整数です（{0}）', clipT(x, 10)); return Number(s); });
+  const intKeys = (t, max) => keysIn(t, max).map((x) => { const s = H.toEng(x).replace(/[−–]/g, '-'); if (!/^-?\d{1,9}$/.test(s)) throw SetErr('t.keys-whole-numbers.12f187', 'Keys: whole numbers ({0})', 'キーは整数です（{0}）', clipT(x, 10)); return Number(s); });
   // the items of a knapsack: a weight, a value and a name (one a line). ((2.2.1, KN-1) 3 1,000 was a value of 1 named 000)
   const knapItems = (t) => H.lines(t, 40).map((l, i) => {
     const p = H.numParts(l, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);

@@ -15,7 +15,7 @@
   const SHOWOP = { '+': '+', '-': '−', '*': '×', '/': '÷', '^': '^', neg: '~' };
   const TOK_MAX = 200;
   function infixTokens(src) {
-    const s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
+    const s = H.toEng(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
     const out = [];
     let i = 0;
     while (i < s.length) {
@@ -112,7 +112,7 @@
   }
   // RPN or Polish typed (tokens with spaces) → tokens
   function postTokens(src) {
-    const toks = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').trim().split(/\s+/).filter(Boolean);
+    const toks = H.toEng(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').trim().split(/\s+/).filter(Boolean);
     if (toks.length > TOK_MAX) throw SetErr('t.up-to-tokens.2b7b07', 'Up to {0} tokens', '要素は {0} 個までです', TOK_MAX);
     return toks.map((t) => {
       if (OPS[t] && t !== 'neg') return { t: 'op', v: t };

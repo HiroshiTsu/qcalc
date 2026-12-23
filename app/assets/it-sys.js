@@ -289,13 +289,13 @@
         let rhoE, u = '', byInterval = false;
         if (hasU(tt)) {
           if (!(await qtyOr(tt, 's'))) throw SetErr('t.ts-a-time-6-min.d6084e', 'Ts: a time (6 min)', 'Ts は時間です（6 min）');
-          if (await qtyOr(lt, 's')) { byInterval = true; rhoE = '((' + A.toInternal(tt) + ')/(' + A.toInternal(lt) + '))'; }
-          else if (await qtyOr(lt, 'Hz')) rhoE = '((' + A.toInternal(lt) + ')*(' + A.toInternal(tt) + '))';
+          if (await qtyOr(lt, 's')) { byInterval = true; rhoE = '((' + H.toEng(tt) + ')/(' + H.toEng(lt) + '))'; }
+          else if (await qtyOr(lt, 'Hz')) rhoE = '((' + H.toEng(lt) + ')*(' + H.toEng(tt) + '))';
           else throw SetErr('t.per-a-time-6-h-or-a-time-10.6ec0c5', 'λ: per a time (6/h) or a time (10 min)', 'λ は「時間あたり」（6/h）か時間（10 min）です');
           const um = /(ms|µs|s|min|h|d)\s*$/.exec(tt);
           u = um ? um[1] : 's';
         } else rhoE = '((' + numIn(lt, 'λ', { min: 0 }) + ')*(' + numIn(tt, 'Ts', { min: 0 }) + '))';
-        const tsE = u ? '((' + A.toInternal(tt) + ')/(1 ' + u + '))' : '(' + numIn(tt, 'Ts') + ')';
+        const tsE = u ? '((' + H.toEng(tt) + ')/(1 ' + u + '))' : '(' + numIn(tt, 'Ts') + ')';
         const rho = await eng(rhoE);
         if (ctx.stale()) return null;
         if (!rho) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', lt);
@@ -329,7 +329,7 @@
         const at = unitFix(v.a).replace(/×/g, '*');
         if (!at) return null;
         let a;
-        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(A.toInternal(at)); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
+        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(H.toEng(at)); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
         else a = realIn(at, 'A');
         if (!(a > 0 && a <= 5000)) throw SetErr('t.a-more-than-0-at-most.338147', 'A: more than 0, at most {0}', 'A は 0 より大きく {0} 以下です', 5000);
         const c = String(v.c).trim() ? countIn(v.c, 'c', { min: 1, max: 10000 }) : null;
