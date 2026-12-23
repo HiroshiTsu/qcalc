@@ -358,5 +358,5 @@ test('QRF-47: readings says ¬(1≦2) and ¬(1≧2) as not, as readSymbols sends
 });
 test('NG-62 the value of a variable of the user is the one the page gives, null without it', () => {
   assert.equal(ownValue('q'), null);
-  try { useDefined(() => ['q'], undefined, undefined, undefined, (n) => (n === 'q' ? '√(2)' : null)); assert.equal(ownValue('q'), '√(2)'); assert.equal(ownValue('r'), null); useDefined(() => ['q']); assert.equal(ownValue('q'), null); } finally { useDefined(null); }
+  try { useDefined(() => ['q'], undefined, undefined, (n) => (n === 'q' ? '√(2)' : null)); assert.equal(ownValue('q'), '√(2)'); assert.equal(ownValue('r'), null); useDefined(() => ['q']); assert.equal(ownValue('q'), null); } finally { useDefined(null); }
 });

@@ -13,7 +13,7 @@ const F = { f: ['f(x)', 'factorial(\\x)+\\x'], a: ['a(t)', '\\x^2+1'], b: ['b(x)
 for (let i = 0; i < 12; i++) F['h' + (i + 1)] = ['h' + (i + 1) + '(x)', i ? 'h' + i + '(\\x)+h' + i + '(\\x)' : '\\x'];
 const V = { c: '2', k: '−3', q: '√(2)', u: 'y + 1', n: '[1  2; 3  4]', m: '5 g', l: 'k + q' };
 let own = V, bad = 0, all = 0;
-Q.symbols.useDefined(() => Object.keys(own), (n) => n in F, () => false, (n) => (F[n] ? { sig: F[n][0], expr: F[n][1], body: F[n][1] } : null), (n) => (n in own ? own[n] : null));
+Q.symbols.useDefined(() => Object.keys(own), (n) => n in F, (n) => (F[n] ? { sig: F[n][0], expr: F[n][1], body: F[n][1] } : null), (n) => (n in own ? own[n] : null));
 function is(id, e, want) { all++; const got = to(e); if (got !== want) { bad++; console.log('FAIL ' + id + ' ' + e + '  | ' + got + '  wanted ' + want); } }
 is('GO01', 'integrate(f(x), 1, 2)', 'integrate(factorial(x)+x,x,1,2)');
 is('GO01', 'integrate(f(t), t)', 'integrate(factorial(t)+t,t)');

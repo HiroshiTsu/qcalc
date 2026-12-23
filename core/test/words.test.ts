@@ -12,9 +12,9 @@ test('WS1 the words of an expression that may have been divided', () => {
     ['sinx', ''], ['xsinx + lnxy', ''], ['kWh + mAh', ''], ['xyz', ''], ['six', ''], ['sint where t = 2', ''], ['cost where cost = 3', ''], ['integrate(width^2, width)', ''], ['"sixteen"', ''], ['width := 3', ''], ['cos(t) + sin 30', '']]) assert.equal(of(s), want, s);
 });
 test('WS1b not a name of the user\'s', () => {
-  useDefined(() => ['sixteen'], () => false, () => true, () => null);
+  useDefined(() => ['sixteen'], () => false, () => null);
   assert.equal(of('2 sixteen + eighteen'), 'eighteen?');
-  useDefined(() => [], () => false, () => false, () => null);
+  useDefined(() => [], () => false, () => null);
 });
 test('WS2 how the engine read a word, in its letters', () => {
   for (const [w, parsed, want] of [['sixteen', 'second × i × x tonnes × e × e × n', 's × i × x × t × e × e × n'], ['light', 'link·gram·hectotonne', 'li × g × ht'], ['length', 'len("gth")', 'len(gth)'], ['results', 're(second·microliter·tonne·second)', 're(s × ul × t × s)'],

@@ -26,8 +26,8 @@ test('TR2 the names: functions without brackets, letters typed on, unknowns', ()
     'x2': 'x*2', '2xy²': '2*x*(y^2)', '\\t+1': '\\t+1', 'θ+1': '\\θ+1', '3 ln|x|y': '3*ln(abs(x))*y', '||-3|·2|': 'abs(abs(-3)*2)', 'gcd(12; 8)': 'gcd(12, 8)', '₅C₂': 'comb(5, 2)', 'ζ(2)': 'zeta(2)', 'max²(1, 2)': 'max(1, 2)^2'
   });
 });
-test('TR3 factorials: ! of what is surely whole, the gamma function of what is not, and of every unknown that is differentiated', () => {
-  all({ '5!': '5!', '0.5!': 'gamma(0.5+1)', '(6/2)!': '(6/2)!', '(5/2)!': 'gamma((5/2)+1)', 'sin(1)!': 'gamma(sin(1)+1)', 'gcd(4, 6)!': 'gcd(4, 6)!', 'x!': 'x!', 'diff(x!, x)': 'diff(gamma(x+1), x)', 'factorial(3)!': '(3!)!', '5e+1!': '(5e+1)!', '5e-1!': 'gamma(5e-1+1)' });
+test('TR3 factorials: ! of any number is sent as it is (R16: the engine has the value of one that is not whole, and its derivative)', () => {
+  all({ '5!': '5!', '0.5!': '0.5!', '(6/2)!': '(6/2)!', '(5/2)!': '(5/2)!', 'sin(1)!': 'sin(1)!', 'gcd(4, 6)!': 'gcd(4, 6)!', 'x!': 'x!', 'diff(x!, x)': 'diff(x!, x)', 'factorial(3)!': '(3!)!', '5e+1!': '(5e+1)!', '5e-1!': '(5e-1)!' });
 });
 test('TR4 the variable of a sum, an integral, a limit: free in all of the expression, and put where the engine has it', () => {
   all({
@@ -51,8 +51,8 @@ test('TR11 what is not worked out by decision, with what to say (the reviewer, 1
   });
 });
 test('TR8 the user’s names', () => {
-  useDefined(() => ['rate', 'q'], (n) => n === 'f', (n) => n === 'q');
-  try { all({ '2rate+1': '(2*rate)+1', 'q!': 'q!', 'rate!': 'gamma(rate+1)', 'f(3)': 'f(3)', '2f(3)': '2*f(3)' }); } finally { useDefined(null); }
+  useDefined(() => ['rate', 'q'], (n) => n === 'f');
+  try { all({ '2rate+1': '(2*rate)+1', 'q!': 'q!', 'rate!': 'rate!', 'f(3)': 'f(3)', '2f(3)': '2*f(3)' }); } finally { useDefined(null); }
 });
 test('TR9 a number stays as it was typed, whatever its length', () => {
   const n = '1' + '23456789'.repeat(25000);
@@ -72,19 +72,19 @@ test('TR10 in a time that grows with the length, and nested as deep as the engin
 });
 test('TR13 definitions: the arguments are unknowns, and the variable of a call is not one of them (NG-32, NG-61, VA-1)', () => {
   all({
-    'p(r) := r^2 + r!': 'p(\\r) := (\\r^2)+(gamma(\\r+1))', 'f(p, q) := p q + pq+2q²': 'f(\\p, \\q) := (\\p*\\q)+(\\p*\\q)+(2*(\\q^2))', 'f(rate) := 2rate+1': 'f("rate") := (2*"rate")+1', 'f(p;q;r;s) := p+s': 'f("p_";"q_";"r_";"s_") := "p_"+"s_"',
+    'p(r) := r^2 + r!': 'p(\\r) := (\\r^2)+(\\r!)', 'f(p, q) := p q + pq+2q²': 'f(\\p, \\q) := (\\p*\\q)+(\\p*\\q)+(2*(\\q^2))', 'f(rate) := 2rate+1': 'f("rate") := (2*"rate")+1', 'f(p;q;r;s) := p+s': 'f("p_";"q_";"r_";"s_") := "p_"+"s_"',
     'f(p) := p + q where q = 2p': 'f(\\p) := (\\p+\\q) where \\q = (2*\\p)', 'f(x) := 2x+p': 'f(x) := (2*x)+p', 'f(e) := e²': 'f(e) := e^2', 'p := 2p': 'p := 2*p',
     'h(t) := diff(x² t, x)': 'h(\\t) := diff(("x__"^2)*\\t, "x__", 1, x)', 'k(x) := diff(x^3)': 'k(x) := diff("x__"^3, "x__", 1, x)', 'n(t) := integrate(x t, 0, 2, x)': 'n(\\t) := integrate("x__"*\\t, 0, 2, "x__")',
     'diff(x²) where x = 3': 'diff("x__"^2, "x__", 1, x) where x = 3', 'diff(x², x, 2) where x = 3': 'diff("x__"^2, "x__", 2, x) where x = 3', 'sum(k², k, 1, 3) where k = 2': 'sum("k__"^2, 1, 3, "k__") where \\k = 2', 'diff(x² a, x) where a = 3': 'diff((x^2)*\\a, x) where \\a = 3'
   });
 });
-test('TR12 x! where x has a value, in a graph, and in a function of the user’s own that is differentiated', () => {
-  all({ 'x! where x = 1.7': '(gamma(x+1)) where x = 1.7', 'x! where x = 3': '(x!) where x = 3', '(x/2)! where x = 6': '(gamma((x/2)+1)) where x = 6' });
-  const n = parse('x!/x'); assert.ok(n.k !== 'other' && n.k !== 'refused'); assert.equal(forEngine(n, undefined, true), '(gamma(x+1))/x');
+test('TR12 x! where x has a value, in a graph, and in a function of the user’s own that is differentiated: as it is (R16)', () => {
+  all({ 'x! where x = 1.7': '(x!) where x = 1.7', 'x! where x = 3': '(x!) where x = 3', '(x/2)! where x = 6': '((x/2)!) where x = 6' });
+  const n = parse('x!/x'); assert.ok(n.k !== 'other' && n.k !== 'refused'); assert.equal(forEngine(n), '(x!)/x');
   const F: Record<string, { sig?: string; expr: string }> = { h: { expr: 'factorial(\\x)' }, g: { expr: 'factorial(\\x)*\\y' }, k: { expr: 'h(x)+1' }, s: { expr: 'x^2' }, r: { expr: 'r(x)!' } };
-  useDefined(null, (f) => f in F, () => false, (f) => F[f] || null);
+  useDefined(null, (f) => f in F, (f) => F[f] || null);
   try {
-    all({ 'h(x)': 'h(x)', 'diff(h(x), x)': 'diff(((gamma((x)+1))), x)', 'diff(g(x, 2), x)': 'diff(((gamma((x)+1))*(2)), x)', 'diff(k(2x), x)': 'diff((((gamma(((2*x))+1)))+1), x)', 'diff(s(x), x)': 'diff(s(x), x)' });
+    all({ 'h(x)': 'h(x)', 'diff(h(x), x)': 'diff(h(x), x)', 'diff(g(x, 2), x)': 'diff(g(x, 2), x)', 'diff(k(2x), x)': 'diff(k(2*x), x)', 'diff(s(x), x)': 'diff(s(x), x)' });
     assert.match(sent('diff(r(x), x)'), /^diff\(.*r\(/);
   } finally { useDefined(null); }
 });
@@ -129,7 +129,7 @@ test('TR18 minutes beside an angle, % of, a root with its index, and what is sai
 });
 test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), the only letter as the variable; and before or', () => {
   all({
-    'ln 5!': 'ln(5!)', 'log₂ 8!': 'log(8!, 2)', 'sin 0.5!': 'sin(gamma(0.5+1))', '√5!': 'gamma(sqrt(5)+1)', 'ln √5!': 'ln(gamma(sqrt(5)+1))', '3²!': '(3^2)!', '2 - (3%)': '2-(3/100)', '100 + (10%)': '100+(10/100)', '100 + 10%': '(100)*(1+(10/100))', '100 + -10%': '(100)*(1+(-(10/100)))',
+    'ln 5!': 'ln(5!)', 'log₂ 8!': 'log(8!, 2)', 'sin 0.5!': 'sin(0.5!)', '√5!': 'sqrt(5)!', 'ln √5!': 'ln(sqrt(5)!)', '3²!': '(3^2)!', '2 - (3%)': '2-(3/100)', '100 + (10%)': '100+(10/100)', '100 + 10%': '(100)*(1+(10/100))', '100 + -10%': '(100)*(1+(-(10/100)))',
     'diff(2t)': 'diff(2*\\t, \\t)', 'integrate(2t)': 'integrate(2*\\t, undefined, undefined, \\t)', 'integrate(t², 0, 3)': 'integrate(\\t^2, 0, 3, \\t)', 'diff(2t km)': 'diff(2*\\t*km, \\t)', 'diff(πa²)': 'diff(pi*(\\a^2), \\a)', 'diff(x t)': 'diff(x*t)', 'diff(x²)': 'diff(x^2)', 'diff(e^2)': 'diff(e^2)', 'sum(k, 1, 4)': 'sum(\\k, 1, 4, \\k)',
     '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5', '1.5+2.25/': '1.5+2.25', 'max(5,': 'max(5)', '3+sin(': '3', '7 mod': '7', '5+(': '5', '-': 'hole: -', 'union([], [1 2])': 'union([], [1, 2])', '[]': '[]', '2 second': '2*second', 'arcsecond': 'arcsecond', '6 nCr(21, 2)': '6*comb(21, 2)', 'cos nCr(18, 4)': 'cos(comb(18, 4))', '×3': 'hole: ×', '2+*3': 'hole: +*', '7××3': 'hole: ××', 'max(5,)': 'hole: ,)', 'sin': 'sin()', 'max(1,': 'max(1)'
   });
@@ -137,18 +137,18 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
 });
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
-  useDefined(null, (f) => f in F, () => false, (f) => F[f] || null);
+  useDefined(null, (f) => f in F, (f) => F[f] || null);
   try {
-    all({ 'h(2)': '(sum(\\t*(2), 1, 3, \\t)+((2)!))', 'h(t)': '(sum("t__"*(t), 1, 3, "t__")+((t)!))', 'k(3)': '(sum(\\t*(3), 1, 3, \\t))', 'w(x, 2)': '(integrate(((x)*"x__")+(2), 0, 1, "x__"))', 's(3)': 's(3)', 'q(x) := h(x)': 'q(x) := h(x)', 'f(x) := x!': 'f(x) := gamma(x+1)' });
-    assert.match(sent('diff(h(t), t, 1, 2)'), /^diff\(\(\(?sum\("t__"\*\(\\t\), 1, 3, "t__"\)\)?\+\(gamma\(\(\\t\)\+1\)\)\), \\t, 1, 2\)$/);
+    all({ 'h(2)': '(sum(\\t*(2), 1, 3, \\t)+((2)!))', 'h(t)': '(sum("t__"*(t), 1, 3, "t__")+((t)!))', 'k(3)': '(sum(\\t*(3), 1, 3, \\t))', 'w(x, 2)': '(integrate(((x)*"x__")+(2), 0, 1, "x__"))', 's(3)': 's(3)', 'q(x) := h(x)': 'q(x) := h(x)', 'f(x) := x!': 'f(x) := x!' });
+    assert.equal(sent('diff(h(t), t, 1, 2)').replace(/[()]/g, ''), 'diffsum"t__"*\\t, 1, 3, "t__"+\\t!, \\t, 1, 2');
   } finally { useDefined(null); }
-  useDefined(null, (f) => f === 'h', () => false, () => ({ sig: 'h(x)', expr: 'integrate(1/2t x, t, 0, 1)' }));
+  useDefined(null, (f) => f === 'h', () => ({ sig: 'h(x)', expr: 'integrate(1/2t x, t, 0, 1)' }));
   try { // (said where h is made, not at each use)
     const said = { read: [], variable: [], large: false, infinite: false } as Said; forEngine(parse('h(2)') as Tree, said);
     assert.deepEqual([said.read, said.ambiguous], [[], undefined]);
   } finally { useDefined(null); }
-  const G = Object.fromEntries(['a', 'b', 'c', 'd', 'g'].map((f, i, l) => [f + f, { sig: f + f + '(x)', expr: i ? Array(12).fill(l[i - 1] + l[i - 1] + '(x)').join(' + ') : 'x! + x' }]));
-  useDefined(null, (f) => f in G, () => false, (f) => G[f] || null);
+  const G = Object.fromEntries(['a', 'b', 'c', 'd', 'g'].map((f, i, l) => [f + f, { sig: f + f + '(x)', expr: i ? Array(12).fill(l[i - 1] + l[i - 1] + '(x)').join(' + ') : 'sum(t x, 1, 3, t) + x!' }]));
+  useDefined(null, (f) => f in G, (f) => G[f] || null);
   try {
     const said = { read: [], variable: [], large: false, infinite: false }, t0 = performance.now(), e = forEngine(parse('diff(gg(x), x, 1, 2)') as Tree, said); // clock-ok: a time
     assert.ok(said.large && typeof e === 'string' && e.length < 400000 && performance.now() - t0 < 3000);

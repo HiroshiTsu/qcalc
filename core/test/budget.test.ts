@@ -59,9 +59,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // places that judged replies, angles and "no value" by themselves are all gone (R5, R6).)
 // ((2.2.1, D-146, NG-403) units.ts, the names of the engine's units and prefixes: 4,100 bytes. The budget 405,000 → 409,000.)
 // ((2.2.2, D-147) a capital K for the prefix k: 408,200 → 409,700 bytes. The budget 409,000 → 411,000.)
-test('the core script app/assets/qalc-core.js stays under 411,000 bytes', () => {
+// ((2.2.2, R16) x!, gcd and lcm are no longer written in another way for the engine: 409,700 → 406,100 bytes. The budget 411,000 → 408,000.)
+test('the core script app/assets/qalc-core.js stays under 408,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 411000, n + ' bytes');
+  assert.ok(n < 408000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

@@ -731,18 +731,17 @@ export function givenNames(): Iterable<string> {
   if (!namesOf) return [];
   try { return namesOf() || []; } catch (e) { return []; }
 }
-/** The user's variables for the readers and readings when none are passed (the page: () => definedVars; null: none); their functions; is the value of one a whole number? */
-export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, whole?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null): void { valueOf = value || null; namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
+/** The user's variables for the readers and readings when none are passed (the page: () => definedVars; null: none); their functions */
+export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null): void { valueOf = value || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 /** A function of the user's: as it was written, f(a, b), and its expression; body: the engine's own, in \x, \y and \z (so is expr without sig). */
 export type Body = { readonly sig?: string; readonly expr: string; readonly body?: string };
 let bodyOf: ((n: string) => Body | null) | null = null;
 export const ownBody = (n: string): Body | null => (bodyOf === null ? null : bodyOf(n));
-let functionOf: ((n: string) => boolean) | null = null, wholeOf: ((n: string) => boolean) | null = null;
+let functionOf: ((n: string) => boolean) | null = null;
 let valueOf: ((n: string) => string | null) | null = null;
 /** The value of a variable of the user's as the engine writes it to be read again (exact: √(2), 1/3), or null. */
 export const ownValue = (n: string): string | null => (valueOf === null ? null : valueOf(n));
 export const ownFunction = (n: string): boolean => functionOf !== null && functionOf(n);
-export const ownWhole = (n: string): boolean => wholeOf !== null && wholeOf(n);
 // the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
 // the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (a letter or a run of a name,
 // index in src): a run that is a name of the user's (αβ, θ1) stays whole.

@@ -286,13 +286,11 @@ const OTHER_NAMES = Object.freeze(('Chi Ei FV GCD GCF HCF Li Shi Si accrint accr
  + 'union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor '
  + 'yearday yearfrac ymd zero_coupon zeta').trim().split(/\s+/));
 const CALL_NAMES = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
-const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
-const isWhole = (n) => WHOLE_NAMES.has(n);
 const REST_NAMES = Object.freeze(['sgn', 'zeta', 'lambertw', 'productlog', 'norm', 'normdist', 'normdistinv', 'punit', 'bernoulli', 'bitcmp', 'digitSum', 'digitalRoot']);
 const OTHER_SET = new Set(OTHER_NAMES);
 const isOther = (name) => OTHER_SET.has(name);
 const INFIX_NAMES = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, isWhole, REST_NAMES, isOther, INFIX_NAMES });
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, REST_NAMES, isOther, INFIX_NAMES });
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {
@@ -1016,14 +1014,13 @@ function givenNames() {
   return [];
  }
 }
-function useDefined(f, funcs, whole, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
+function useDefined(f, funcs, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 let bodyOf = null;
 const ownBody = (n) => (bodyOf === null ? null : bodyOf(n));
-let functionOf = null, wholeOf = null;
+let functionOf = null;
 let valueOf = null;
 const ownValue = (n) => (valueOf === null ? null : valueOf(n));
 const ownFunction = (n) => functionOf !== null && functionOf(n);
-const ownWhole = (n) => wholeOf !== null && wholeOf(n);
 function kept(src, defined) {
  const names = new Set(defined === undefined ? givenNames() : defined || []);
  const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
@@ -1394,7 +1391,7 @@ function pinDropped(list, id) {
 function candidates(typed, lang, max) {
  return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, operandAt, powersEnd, BARE, POWER, ownWord, barsOf, givenNames, useDefined, ownBody, ownValue, ownFunction, ownWhole, ENGINE_GREEK, GREEK_FN, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, operandAt, powersEnd, BARE, POWER, ownWord, barsOf, givenNames, useDefined, ownBody, ownValue, ownFunction, ENGINE_GREEK, GREEK_FN, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
@@ -3165,11 +3162,9 @@ return Object.freeze({ other, unread, angles, mapped, parse, nameAs });
 core.write = (function () {
 var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped;
-var CIRCULAR = core.functions.CIRCULAR, isWhole = core.functions.isWhole;
-var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue, ownWhole = core.symbols.ownWhole;
+var CIRCULAR = core.functions.CIRCULAR;
+var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
 var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
-const NONE = Object.freeze({});
-const GAMMA_IN = new Set(['diff', 'extremum', 'elasticity']);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n) => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && /^[%‰‱]$/.test(x.op); };
@@ -3237,53 +3232,6 @@ function leveled(n) {
   return null;
  const less = { k: 'neg', x: v, a: v.a, b: v.b };
  return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
-}
-function whole(n, w) {
- const all = (l) => { let r = true; for (const x of l) {
-  const v = whole(x, w);
-  if (v === null)
-   return null;
-  r = r && v;
- } return r; };
- switch (n.k) {
-  case 'num': return /^0[xbo]/i.test(n.text) || wholeText(n.text);
-  case 'group': return whole(n.x, w);
-  case 'neg': return whole(n.x, w);
-  case 'name': return n.as === 'const' ? (/^(?:pi|π|e)$/.test(n.name) ? false : null) : Object.prototype.hasOwnProperty.call(w.given, n.name) ? w.given[n.name] : n.as === 'own' ? ownWhole(n.name) : null;
-  case 'sum': return n.x.some((t) => isPercent(t.v)) ? (all(n.x.map((t) => t.v)) === null ? null : false) : all(n.x.map((t) => t.v));
-  case 'prod': {
-   const r = all(n.x.map((f) => f.v));
-   if (r !== true || n.x.every((f) => f.op !== '/'))
-    return r;
-   const a = bare(n.x[0].v), b = bare(n.x[1].v);
-   return n.x.length === 2 && a.k === 'num' && b.k === 'num' && /^\d+$/.test(a.text) && /^\d+$/.test(b.text) && BigInt(b.text) !== BigInt(0) && BigInt(a.text) % BigInt(b.text) === BigInt(0);
-  }
-  case 'pow': {
-   const r = all([n.base, n.exp]), e = bare(n.exp);
-   return r === true ? e.k !== 'neg' : r;
-  }
-  case 'post': {
-   const r = whole(n.x, w);
-   return r === null ? null : /^!/.test(n.op) && r;
-  }
-  case 'list': return all(n.x);
-  case 'matrix': return all(n.rows.flat());
-  case 'call': {
-   const r = all(n.args);
-   return r === null ? null : r && isWhole(n.name) && !n.inverse && n.base === undefined;
-  }
-  default: return null;
- }
-}
-function wholeText(t) {
- const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(t);
- if (!m)
-  return false;
- const after = m[2] || '', places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, '');
- let zeros = 0;
- while (n[n.length - 1 - zeros] === '0')
-  zeros++;
- return n === '' || zeros >= places;
 }
 const letter = (n) => {
  if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans')
@@ -3409,18 +3357,6 @@ function large(n) {
  const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
  return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8;
 }
-function withZero(f, args) {
- const v = args.map((x) => { const y = bare(x), z = y.k === 'neg' ? bare(y.x) : y; return z.k === 'num' && /^\d+$/.test(z.text) ? BigInt(z.text) : null; });
- if (v.includes(null) || !v.includes(BigInt(0)))
-  return '';
- const g = (a, b) => { while (b) {
-  const c = a % b;
-  a = b;
-  b = c;
- } return a; };
- return (f === 'gcd' ? v.reduce(g) : BigInt(0)).toString();
-}
-const hasFactorial = (n) => (n.k === 'post' && /^!/.test(n.op)) || (n.k === 'call' && (n.name === 'factorial' || ownBody(n.name) !== null)) || parts(n).some(hasFactorial);
 function putIn(n, params, values, keep) {
  const f = (x) => putIn(x, params, values, keep);
  if (n.k === 'call' && VARIABLE_AT[n.name]) {
@@ -3486,7 +3422,7 @@ function written(n, w) {
  if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX)
   return null;
  const b = bodyOf(n.name), t = b ? parse(b.expr) : null, keep = n.args.flatMap(lettersIn);
- if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !((w.diff && hasFactorial(t)) || (!w.define && binds(t))))
+ if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || w.define || !binds(t))
   return null;
  w.spent.n += size(t);
  if (w.spent.n > WRITTEN_MAX) {
@@ -3529,7 +3465,7 @@ function define(n, w) {
   body = named(free(body, v[1]), v[1], own);
   return write1(own, w);
  });
- return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, real: true, define: true, keep });
+ return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep });
 }
 function call(n, w) {
  const own = written(n, w);
@@ -3544,20 +3480,15 @@ function call(n, w) {
   name = 'ar' + name.slice(3);
  if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
   name = 'multisolve';
- const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x, i) => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+ const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x) => write1(bare(x), w);
  if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
   w.said.infinite = true;
  if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
   w.said.large = true;
- if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) {
-  const v = withZero(name, args);
-  if (v !== '')
-   return v;
- }
  if (n.name === 'root4')
-  return 'root(' + arg(args[0], 0) + ', 4)';
+  return 'root(' + arg(args[0]) + ', 4)';
  if (n.base !== undefined)
-  return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
+  return 'log(' + arg(args[0]) + ', ' + n.base + ')';
  if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole')
   return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
  return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
@@ -3565,8 +3496,7 @@ function call(n, w) {
 function factorial(op, x, w) {
  if (large(x))
   w.said.large = true;
- const v = op === '!' ? whole(x, w) : true;
- return v === false || (v === null && (w.diff || w.real)) ? 'gamma(' + as(x, w) + '+1)' : tight(x, w) + op;
+ return tight(x, w) + op;
 }
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
 function write1(n, w) {
@@ -3626,20 +3556,17 @@ function write1(n, w) {
   case 'where': {
    if (n.x.k === 'to')
     return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
-   const given = Object.assign({}, w.given);
-   for (const y of n.by)
-    if (y.k === 'rel' && y.op === '=' && y.l.k === 'name')
-     given[y.l.name] = whole(y.r, w);
+   const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
    const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x) => names.reduce(free, x);
-   return as(f(n.x), { ...w, given, keep: w.keep.concat(Object.keys(given)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
+   return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
   }
   case 'define': return define(n, w);
  }
 }
 const rel = (n, w) => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
-function forEngine(n, said, real = false, inFunction = false) {
+function forEngine(n, said, inFunction = false) {
  try {
-  return write1(n, { diff: false, real, top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], given: NONE, define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } });
+  return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } });
  }
  catch (e) {
   return { other: unread(e).why };
@@ -4571,7 +4498,7 @@ function readOf(typed, vars) {
   return { text: n.text };
  if (n.cut)
   return { text: n.cut };
- const src = forEngine(ofTools(n, vars), undefined, true);
+ const src = forEngine(ofTools(n, vars));
  if (typeof src !== 'string')
   return { text: '' };
  const back = parse(src);

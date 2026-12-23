@@ -70,7 +70,7 @@ test('T1 engineForm leaves the texts as they are: inf, a date, "% of", a factori
   for (const e of ['len("inf")', 'len("30% of 200")', 'len("0.5!")', '"sum(x, x, 1, 3)"', 'len("2026-12-31")+1']) assert.equal(ef(q, e), e, e);
   assert.equal(ef(q, 'inf + 1'), '∞+1');
   assert.equal(ef(q, '30% of 200'), '(30/100)*200');
-  assert.equal(ef(q, '0.5!'), 'gamma(0.5+1)');
+  assert.equal(ef(q, '0.5!'), '0.5!');
   assert.equal(ef(q, 'len("inf") + inf'), 'len("inf")+∞');
   assert.equal(ef(q, '2026-12-31'), '"2026-12-31"');
 });

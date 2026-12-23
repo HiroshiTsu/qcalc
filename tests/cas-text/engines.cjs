@@ -18,7 +18,7 @@ vm.runInNewContext(fs.readFileSync(opt('cas', 'app/assets/cas.js'), 'utf8'), { w
 const { toGiac } = win.QCAS;
 // (2.2.1, S4: the engine is given what the page gives it, written from the same tree)
 // (true: x! of any x)
-const forEngine = (e) => { const t = win.QalcCore.tree.parse(e), s = t.k === 'other' || t.k === 'refused' ? null : win.QalcCore.write.forEngine(t, undefined, true); return typeof s === 'string' ? s : e; };
+const forEngine = (e) => { const t = win.QalcCore.tree.parse(e), s = t.k === 'other' || t.k === 'refused' ? null : win.QalcCore.write.forEngine(t); return typeof s === 'string' ? s : e; };
 
 // what must be compared (the engine's readings of 12-22, and the functions of the table FN each with its arguments)
 // (read by the tree since S4: until then not sure to be read as the engine reads them)
