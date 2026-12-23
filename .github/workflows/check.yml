@@ -154,6 +154,8 @@ jobs:
         run: node --test tests/refactor/busy-let-go-221.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
         run: node tests/refactor/chatgpt-review-221.mjs
+      - name: The functions Giac may be asked for are those QCalc writes, and no others (R18, D-154; bridge/giac-engine.cc GIAC_ALLOWED)
+        run: node tests/cas-text/allowed.cjs
       - name: What the page sends to Giac never stores in Giac's session ("=>" and "=<" are stores there, ≥ and ≤ for the engine; RF-1 of the review of 12-21, K2) - failed before its fix
         run: node --test tests/refactor/giac-no-store.cjs
       - name: The notice of a space between digits quotes the whole number and the value the engine reads (QCalc実装2's two LOW notes on fix/input-hist-220) - failed before its fix
