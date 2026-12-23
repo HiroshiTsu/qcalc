@@ -17,6 +17,8 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 19:31、レビュー担当）D-155：①Java の書き方の版は 27（JDK 27）に、QCalc の C++（bridge）は C++23 に。** Java は QCalc実装 が refactor/update-libs-221 で（app/build.gradle の VERSION_21 → 27、build-apk.sh も。D8 9.5.39 は 27 の形のファイルを受け付けた。通らなければ通る一番新しい版にして、理由を書く）。C++23 はレビュー担当が束 zz で（build-engine.sh、tests/sanitize/build.sh）。②オーナーは寝た。夜の間は確認なしで進めてよい（main・公開・Play Console・署名・削除・外部への投稿は除く）。
+  - 束 zz（途中）：yy ＋ after-s5-221 ＋ undo-221 ＋ interval-square-222（-222 の 4 本）＋ powers-221 ＋ one-refs-221。.so は全部のパッチと C++23 で、レビュー担当が作っている（5d3ab8a3 の次）。Giac の .so は QCalc実装3。
 - **（12-23 19:22、レビュー担当）オーナーの決定 2 つ（2.2.1 の中身が増えた）。D-148 の「ここまで」は、この 2 つで置き換える。**
   - **D-153：ライブラリーは、いつも全部、最新の安定版。2.2.1 も全部上げてから出す。** Android の部品・Billing・Filament・ARCore・Gradle = QCalc実装（refactor/update-libs-221）。Giac = QCalc実装3（refactor/update-giac-221）。アプリに入らない道具 = レビュー担当。
   - **D-154：2.3.0 に回していた不具合の直しも、全部 2.2.1 に入れる。** できている枝（after-s5-221、undo-221、-222 の 4 本 = 204e6214、powers-221、one-refs-221）は、レビュー担当が束 zz にまとめる（.so も全部のパッチで作り直す）。これから直す物：NG-131・138（低）、NG-310・508・512（中）、NG-312（低）、R18、R19・R20 の残り。担当はこの後に書く。新しい画面（ui-230）は 2.3.0 のまま。
