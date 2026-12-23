@@ -25,7 +25,7 @@ function lex(s) {
     const c = s[i], at = (re) => { re.lastIndex = i; const m = re.exec(s); return m && m[0]; };
     if (/\s/u.test(c)) { sp++; i++; continue; }
     let k = 'op', v = null;
-    if (c === '"' || c === "'") { const e = s.indexOf(c, i + 1); if (e < 0) throw new NoRead('quotes'); k = 'name'; v = s.slice(i, e + 1); } else if (c === '\\') { const m = /^\\\p{L}[\p{L}\p{N}_]*/u.exec(s.slice(i)); if (!m) throw new NoRead('\\'); k = 'name'; v = m[0]; } else if ((v = /[\d.]/.test(c) ? at(NUM) : null)) k = 'num'; else if (SUPS.includes(c)) { v = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/u.exec(s.slice(i))[0]; k = 'sup'; } else if ((v = at(NAME))) k = 'name'; else v = ['!=', '<=', '>=', '<<', '>>', '!!!', '!!', '.*', './', '.^', '//'].find((w) => s.startsWith(w, i)) || c;
+    if (c === '"' || c === "'") { const e = s.indexOf(c, i + 1); if (e < 0) throw new NoRead('quotes'); k = 'name'; v = s.slice(i, e + 1); } else if (c === '\\') { const m = /^\\[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i)); if (!m) throw new NoRead('\\'); k = 'name'; v = m[0]; } else if ((v = /[\d.]/.test(c) ? at(NUM) : null)) k = 'num'; else if (SUPS.includes(c)) { v = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/u.exec(s.slice(i))[0]; k = 'sup'; } else if ((v = at(NAME))) k = 'name'; else v = ['!=', '<=', '>=', '<<', '>>', '!!!', '!!', '.*', './', '.^', '//'].find((w) => s.startsWith(w, i)) || c;
     out.push({ k, v, sp, a: i }); sp = 0; i += v.length;
   }
   return out;

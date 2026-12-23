@@ -1535,11 +1535,13 @@ function tokens(s, given = []) {
   let i = 0;
   const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null;
   if (units) {
+   const own1 = units.some((u) => ownSet.has(w.slice(u.a, u.b)) || letters().has(w.slice(u.a, u.b)));
    for (const { v, a: p, b } of units)
-    push(/^\d/.test(v) ? 'num' : 'name', v, a + p, a + b);
+    if (!own1 || b > p)
+     push(/^\d/.test(v) ? 'num' : 'name', own1 ? w.slice(p, b) : v, a + p, a + b);
    return;
   }
-  if (w === 'oz' && l && l.k === 'name' && l.v === 'fl' && a - l.b === 1) {
+  if (w === 'oz' && l && l.k === 'name' && l.v === 'fl' && !ownSet.has('fl') && !ownSet.has(w) && a - l.b === 1) {
    out.pop();
    push('name', 'fl_oz', l.a, a + 2);
    return;

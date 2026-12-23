@@ -136,8 +136,12 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
     const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null; // (1h30m, 6ft2in: NG-537)
-    if (units) { for (const { v, a: p, b } of units) push(/^\d/.test(v) ? 'num' : 'name', v, a + p, a + b); return; }
-    if (w === 'oz' && l && l.k === 'name' && l.v === 'fl' && a - l.b === 1) { out.pop(); push('name', 'fl_oz', l.a, a + 2); return; } // (8 fl oz: femtolitre · ounce, NG-542)
+    if (units) { // (h a variable: 2 · h · 30)
+      const own1 = units.some((u) => ownSet.has(w.slice(u.a, u.b)) || letters().has(w.slice(u.a, u.b)));
+      for (const { v, a: p, b } of units) if (!own1 || b > p) push(/^\d/.test(v) ? 'num' : 'name', own1 ? w.slice(p, b) : v, a + p, a + b);
+      return;
+    }
+    if (w === 'oz' && l && l.k === 'name' && l.v === 'fl' && !ownSet.has('fl') && !ownSet.has(w) && a - l.b === 1) { out.pop(); push('name', 'fl_oz', l.a, a + 2); return; } // (8 fl oz: femtolitre · ounce, NG-542)
     // runs[j]: what begins at j is a function's name, or factors and then one; ends[j]: factors to the end, or to digits at the end
     let runs: boolean[] | null = null, ends: boolean[] = [];
     const look = (): void => {
