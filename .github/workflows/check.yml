@@ -144,16 +144,20 @@ jobs:
         run: node --test tests/refactor/trace-221.cjs
       - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/cad-cylinder-221.cjs
+      - name: The values after a comma of a function without brackets, log 8, 2, for every function that takes two (NG-235) - the calculation, the drawing, Giac, the graphs and the tools read one tree
+        run: node tests/reading/bare-args.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         run: node --test tests/reading/still-read.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
-        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs
+        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
         run: node --test tests/refactor/busy-let-go-221.cjs
       - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
         run: node tests/refactor/chatgpt-review-221.mjs
+      - name: The functions Giac may be asked for are those QCalc writes, and no others (R18, D-154; bridge/giac-engine.cc GIAC_ALLOWED)
+        run: node tests/cas-text/allowed.cjs
       - name: What the page sends to Giac never stores in Giac's session ("=>" and "=<" are stores there, ≥ and ≤ for the engine; RF-1 of the review of 12-21, K2) - failed before its fix
         run: node --test tests/refactor/giac-no-store.cjs
       - name: The notice of a space between digits quotes the whole number and the value the engine reads (QCalc実装2's two LOW notes on fix/input-hist-220) - failed before its fix
@@ -405,6 +409,10 @@ jobs:
       - name: Every function in every way it is written into an expression (tests/reading/function-forms.cjs)
         if: always() && !matrix.variant
         run: node tests/reading/function-forms.cjs --every 40 --seed 1
+      # (2.2.1, NG-235: name a, b for all of them, by the engine, against the answers of 2.2.0 kept in tests/reading/bare-args.json)
+      - name: The values after a comma of every function without brackets, against the answers of 2.2.0 (tests/reading/bare-args.cjs)
+        if: always() && !matrix.variant
+        run: node tests/reading/bare-args.cjs --engine
       # (2.2.2, NG-203: complex answers in five forms and three angle units, read again as they are written)
       - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
         if: always() && !matrix.variant
@@ -443,6 +451,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/old221" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/old221"
           r node tests/reading/tree-shadow.cjs --old "$RUNNER_TEMP/old221" --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
           r node tests/reading/read-twice.cjs --n 1500
+          # (R19: every × and bracket is written for the engine, and what the engine says it read is what was written)
+          r node tests/reading/engine-read.cjs --n 300 --seed 1
           # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (NG-104: words that are no name are said to have been divided, and what is said is what was worked out)
@@ -455,6 +465,8 @@ jobs:
           r node tests/reading/shapes-sum.cjs --n 6 --seed 1
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
+          # (2.2.1, D-154: expressions made towards the parts of the reading that none has gone through; what must hold for any of them)
+          r node tests/reading/explore.cjs --n 3000 --seed 1
           r node tests/reading/cover.cjs
           # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
           r node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
@@ -468,6 +480,8 @@ jobs:
           r node tests/reading/answer-text.cjs
           # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
           r node tests/reading/accepted.cjs
+          # (2.2.1, docs/manual-221) the manual in ten languages, Learn, the examples and the dictionary of signs: every expression and answer written there is what QCalc gives
+          r node tests/reading/manual-answers.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
           exit $bad

@@ -2,9 +2,7 @@ package io.github.hiroshitsu.qcalc;
 
 import android.content.Context;
 import android.content.Intent;
-import android.database.Cursor;
 import android.net.Uri;
-import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.util.Log;
 
@@ -34,6 +32,8 @@ final class CadImport {
 
     /** The bytes of the file read last, until the page has taken them (one file at a time). */
     private static byte[] held;
+    /** The number of the reading begun last. */
+    private static int reads;
 
     private CadImport() {
     }
@@ -51,48 +51,25 @@ final class CadImport {
      * number of its parts, or why it was not read ("too-big", "read").
      */
     static String read(Context c, Uri uri) {
+        int my;
         synchronized (CadImport.class) {
             held = null;
+            my = ++reads;
         }
-        if (uri == null || !"content".equals(uri.getScheme())) return error("read", null);
-        String name = null;
-        long size = -1;
-        try (Cursor cur = c.getContentResolver().query(uri, new String[] {OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE}, null, null, null)) {
-            if (cur != null && cur.moveToFirst()) {
-                int n = cur.getColumnIndex(OpenableColumns.DISPLAY_NAME), s = cur.getColumnIndex(OpenableColumns.SIZE);
-                if (n >= 0 && !cur.isNull(n)) name = cur.getString(n);
-                if (s >= 0 && !cur.isNull(s)) size = cur.getLong(s);
-            }
-        } catch (RuntimeException e) {
-            Log.w(TAG, "cad: name", e);
-        }
-        if (name == null) name = uri.getLastPathSegment();
-        if (size > MAX_BYTES) return error("too-big", name);
-        byte[] bytes;
-        try (InputStream in = c.getContentResolver().openInputStream(uri)) {
-            if (in == null) return error("read", name);
-            ByteArrayOutputStream out = new ByteArrayOutputStream(size > 0 ? (int) Math.min(size, MAX_BYTES) : 65536);
-            byte[] buf = new byte[65536];
-            int k;
-            while ((k = in.read(buf)) > 0) {
-                out.write(buf, 0, k);
-                // (the size the provider gave may be missing or wrong: no more than MAX_BYTES is kept)
-                if (out.size() > MAX_BYTES) return error("too-big", name);
-            }
-            bytes = out.toByteArray();
-        } catch (Exception | OutOfMemoryError e) {
-            Log.w(TAG, "cad: read", e);
-            return error("read", name);
-        }
+        PickedFile f = PickedFile.read(c, uri, MAX_BYTES);
+        String name = f.nameOr(uri);
         synchronized (CadImport.class) {
-            held = bytes;
+            // (NG-229: another file was chosen while this one was read, slowly: its bytes stay, the page may be taking them)
+            if (my != reads) return "{\"event\":\"cadfile\",\"cancelled\":true}";
+            held = f.bytes;
         }
+        if (f.error != null) return error(f.error, name);
         try {
             JSONObject o = new JSONObject();
             o.put("event", "cadfile");
-            if (name != null) o.put("name", clip(name, 200));
-            o.put("size", bytes.length);
-            o.put("parts", (bytes.length + PART - 1) / PART);
+            if (name != null) o.put("name", name);
+            o.put("size", f.bytes.length);
+            o.put("parts", (f.bytes.length + PART - 1) / PART);
             return o.toString();
         } catch (JSONException e) {
             done();
@@ -181,14 +158,10 @@ final class CadImport {
             JSONObject o = new JSONObject();
             o.put("event", "cadfile");
             o.put("error", "too-big".equals(what) ? "too-big" : "read");
-            if (name != null) o.put("name", clip(name, 200));
+            if (name != null) o.put("name", name);
             return o.toString();
         } catch (JSONException e) {
             return "{\"event\":\"cadfile\",\"error\":\"read\"}";
         }
-    }
-
-    private static String clip(String s, int n) {
-        return s.length() <= n ? s : s.substring(0, n);
     }
 }

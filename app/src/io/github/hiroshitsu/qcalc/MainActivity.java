@@ -124,6 +124,8 @@ public class MainActivity extends Activity {
      * number for each save (saveGen), so that a copy written late for a save already closed is not kept.
      */
     private static final String PENDING_SAVE = "pending-save.txt";
+    private static final String NOT_SAVED = "{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}";
+    private static final String NOT_SHARED = "{\"event\":\"shared\",\"ok\":false,\"error\":\"Could not share the image\"}";
     private final Object saveLock = new Object();
     private int saveGen;
     /** The page's setting "Light or dark": "system" (the phone's setting), "light" or "dark". */
@@ -596,12 +598,12 @@ public class MainActivity extends Activity {
 
     /** Text or a .txt or .csv file shared to QCalc (1.15.0): read on a background thread, then given to the page. */
     private void takeShare(final Intent intent) {
-        new Thread(new Runnable() {
+        inBackground("qalc-import", new Runnable() {
             @Override
             public void run() {
                 givePageEvent(NotesImport.fromShare(MainActivity.this, intent));
             }
-        }, "qalc-import").start();
+        }, NotesImport.error("share", "read"));
     }
 
     /** An event to the page now, or when it is ready (any thread). */
@@ -623,6 +625,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        opened = false; // (this screen is in front: a result comes before this)
         if (web != null) web.onResume();
         // a purchase may have been made or completed outside the app (a pending payment, a promo code)
         if (pro != null) pro.refresh();
@@ -873,15 +876,30 @@ public class MainActivity extends Activity {
         if (arSetup != null) outState.putString("arSetup", arSetup);
     }
 
+    /** Another screen (a file picker, the AR screen, the realistic view) is open or about to be, and has not given its result yet. */
+    private boolean opened;
+    /** The question for the camera is on the screen. */
+    private boolean asking;
+
+    /**
+     * (2.2.1, NG-231) The one place that opens another screen for its result, one at a time: a button tapped twice before the screen came
+     * opened two of them, one over the other (the second AR screen found the camera taken by the first).
+     */
+    private void openForResult(Intent i, int request) {
+        if (opened) return; // quiet-ok: the first one is open, and its result is told
+        startActivityForResult(i, request);
+        opened = true;
+    }
+
     /** (2.0.0, item 33) The AR screen opened, with the camera permission given. */
     private void startAr() {
         String setup = arSetup;
         arSetup = null;
         if (setup == null) return;
         try {
-            startActivityForResult(Ar.measure(this, setup), REQUEST_AR);
+            openForResult(Ar.measure(this, setup), REQUEST_AR);
         } catch (RuntimeException e) {
-            sendEvent(Ar.error("absent"));
+            givePageEvent(Ar.error("absent"));
         }
     }
 
@@ -890,6 +908,7 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode != REQUEST_CAMERA) return;
+        asking = false;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startAr();
             return;
@@ -904,6 +923,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        opened = false;
         if (requestCode == REQUEST_OPEN) {
             // "Open a file" in the calculation notes (1.15.0): the file read on a background thread
             final Uri picked = resultCode == RESULT_OK && data != null ? data.getData() : null;
@@ -911,12 +931,12 @@ public class MainActivity extends Activity {
                 givePageEvent("{\"event\":\"import\",\"from\":\"file\",\"cancelled\":true}");
                 return;
             }
-            new Thread(new Runnable() {
+            inBackground("qalc-import", new Runnable() {
                 @Override
                 public void run() {
                     givePageEvent(NotesImport.read(MainActivity.this, picked, "file", null));
                 }
-            }, "qalc-import").start();
+            }, NotesImport.error("file", "read"));
             return;
         }
         if (requestCode == REQUEST_OPEN_BACKUP) {
@@ -926,12 +946,12 @@ public class MainActivity extends Activity {
                 givePageEvent("{\"event\":\"backupfile\",\"cancelled\":true}");
                 return;
             }
-            new Thread(new Runnable() {
+            inBackground("qalc-backup", new Runnable() {
                 @Override
                 public void run() {
                     givePageEvent(NotesImport.readBackup(MainActivity.this, picked));
                 }
-            }, "qalc-backup").start();
+            }, NotesImport.backupError("read"));
             return;
         }
         if (requestCode == REQUEST_OPEN_CAD) {
@@ -942,12 +962,12 @@ public class MainActivity extends Activity {
                 givePageEvent("{\"event\":\"cadfile\",\"cancelled\":true}");
                 return;
             }
-            new Thread(new Runnable() {
+            inBackground("qalc-cad", new Runnable() {
                 @Override
                 public void run() {
                     givePageEvent(CadImport.read(MainActivity.this, picked));
                 }
-            }, "qalc-cad").start();
+            }, CadImport.error("read", null));
             return;
         }
         if (requestCode == REQUEST_REAL) {
@@ -968,14 +988,11 @@ public class MainActivity extends Activity {
         pendingSave = null;
         final Uri uri = data != null ? data.getData() : null;
         if (resultCode != RESULT_OK || uri == null) {
-            new Thread(new Runnable() {
-                @Override
-                public void run() { dropPendingSave(); }
-            }, "qalc-save").start();
+            dropPendingSaveLater();
             givePageEvent("{\"event\":\"saved\",\"ok\":false,\"cancelled\":true}");
             return;
         }
-        new Thread(new Runnable() {
+        inBackground("qalc-save", new Runnable() {
             @Override
             public void run() {
                 // (L1) the activity made again while the picker was open: the text from the cache
@@ -983,7 +1000,7 @@ public class MainActivity extends Activity {
                 dropPendingSave();
                 if (text == null) {
                     // the app was closed while the file picker was open, and nothing was kept
-                    givePageEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
+                    givePageEvent(NOT_SAVED);
                     return;
                 }
                 boolean ok = false;
@@ -991,7 +1008,7 @@ public class MainActivity extends Activity {
                     OutputStream out = getContentResolver().openOutputStream(uri, "wt");
                     if (out != null) {
                         try {
-                            out.write(text.getBytes(Charset.forName("UTF-8")));
+                            SafeFile.write(out, text);
                             ok = true;
                         } finally {
                             out.close();
@@ -1001,37 +1018,54 @@ public class MainActivity extends Activity {
                     Log.w(TAG, "save", e);
                     ok = false;
                 }
-                givePageEvent(ok ? "{\"event\":\"saved\",\"ok\":true}"
-                        : "{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
+                givePageEvent(ok ? "{\"event\":\"saved\",\"ok\":true}" : NOT_SAVED);
             }
-        }, "qalc-save").start();
+        }, NOT_SAVED);
     }
 
     /** (L1) The text being saved, written to the cache on a background thread (a new file, then renamed: never half a text). */
     private void keepPendingSave(final String text) {
         final int gen;
         synchronized (saveLock) { gen = ++saveGen; }
-        new Thread(new Runnable() {
+        Background.start("qalc-save", new Runnable() {
             @Override
             public void run() {
                 synchronized (saveLock) {
                     if (gen != saveGen) return; // (that save is closed already)
-                    File dir = getCacheDir(), part = new File(dir, PENDING_SAVE + ".part");
                     try {
-                        FileOutputStream out = new FileOutputStream(part);
-                        try {
-                            out.write(text.getBytes(Charset.forName("UTF-8")));
-                        } finally {
-                            out.close();
-                        }
-                        if (!part.renameTo(new File(dir, PENDING_SAVE))) part.delete();
+                        SafeFile.replace(new File(getCacheDir(), PENDING_SAVE), text);
                     } catch (Exception e) {
                         Log.w(TAG, "keep the text being saved", e);
-                        part.delete();
                     }
                 }
             }
-        }, "qalc-save").start();
+        }, NOTHING);
+    }
+
+    /** When only the copy in the cache could not be kept or removed: the file itself is saved all the same. */
+    private static final Runnable NOTHING = new Runnable() {
+        @Override
+        public void run() {
+        }
+    };
+
+    private void dropPendingSaveLater() {
+        Background.start("qalc-save", new Runnable() {
+            @Override
+            public void run() {
+                dropPendingSave();
+            }
+        }, NOTHING);
+    }
+
+    /** Work on a thread of its own, which tells the page how it ended; failed: the event told when it could not even be done (Background). */
+    private void inBackground(String name, Runnable work, final String failed) {
+        Background.start(name, work, new Runnable() {
+            @Override
+            public void run() {
+                givePageEvent(failed);
+            }
+        });
     }
 
     /** (L1) The text kept in the cache, or null (none, too old: more than a day, or too long). */
@@ -1050,7 +1084,7 @@ public class MainActivity extends Activity {
                 } finally {
                     in.close();
                 }
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 Log.w(TAG, "read the text being saved", e);
                 return null;
             }
@@ -1062,7 +1096,7 @@ public class MainActivity extends Activity {
         synchronized (saveLock) {
             saveGen++;
             new File(getCacheDir(), PENDING_SAVE).delete();
-            new File(getCacheDir(), PENDING_SAVE + ".part").delete();
+            SafeFile.temporary(new File(getCacheDir(), PENDING_SAVE)).delete();
         }
     }
 
@@ -1090,7 +1124,20 @@ public class MainActivity extends Activity {
 
     /** Hands an event (one JSON object) to the page: engine events, QCalc Pro, saved files. */
     private void sendEvent(String json) {
-        runScript("window.QalcBridge && QalcBridge.receiveEvent && QalcBridge.receiveEvent(" + JSONObject.quote(json) + ")");
+        String script;
+        try {
+            script = eventScript(json);
+        } catch (OutOfMemoryError e) { // (NG-228: a data file of up to 16 MB, on the main thread: the app was closed)
+            Log.e(TAG, "sendEvent", e);
+            String less = PageQueue.tooLarge(json);
+            if (less == null) return;
+            script = eventScript(less);
+        }
+        runScript(script);
+    }
+
+    private static String eventScript(String json) {
+        return "window.QalcBridge && QalcBridge.receiveEvent && QalcBridge.receiveEvent(" + JSONObject.quote(json) + ")";
     }
 
     /** Hands an engine response (one JSON line) to the page; the page parses it. */
@@ -1248,22 +1295,22 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void updateRates(final int id) {
+            final String failed = "{\"id\":" + id + ",\"ok\":false,\"error\":\"Could not update the exchange rates\"}";
             try {
-                new Thread(new Runnable() {
+                Background.start("qalc-rates", new Runnable() {
                     @Override
                     public void run() {
-                        String r;
-                        try {
-                            r = RatesUpdater.update(Engine.get(MainActivity.this), id, versionName());
-                        } catch (RuntimeException e) {
-                            r = "{\"id\":" + id + ",\"ok\":false,\"error\":\"Could not update the exchange rates\"}";
-                        }
-                        deliver(r);
+                        deliver(RatesUpdater.update(Engine.get(MainActivity.this), id, versionName()));
                     }
-                }, "qalc-rates").start();
+                }, new Runnable() {
+                    @Override
+                    public void run() {
+                        deliver(failed);
+                    }
+                });
             } catch (RuntimeException e) {
                 Log.e(TAG, "updateRates", e);
-                deliver("{\"id\":" + id + ",\"ok\":false,\"error\":\"Could not update the exchange rates\"}");
+                deliver(failed);
             }
         }
 
@@ -1754,11 +1801,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void shareImage(final String data, final String mime, final String text) {
             if (data == null || ShareFiles.typeOf(mime) == null || data.length() > ShareFiles.MAX_BYTES / 3 * 4 + 8) {
-                sendEvent("{\"event\":\"shared\",\"ok\":false,\"error\":\"Could not share the image\"}");
+                sendEvent(NOT_SHARED);
                 return;
             }
             try {
-                new Thread(new Runnable() {
+                Background.start("qalc-share", new Runnable() {
                     @Override
                     public void run() {
                         try {
@@ -1790,19 +1837,24 @@ public class MainActivity extends Activity {
                                         sendEvent("{\"event\":\"shared\",\"ok\":true}");
                                     } catch (RuntimeException e) {
                                         // no app to share with (ActivityNotFoundException)
-                                        sendEvent("{\"event\":\"shared\",\"ok\":false,\"error\":\"Could not share the image\"}");
+                                        sendEvent(NOT_SHARED);
                                     }
                                 }
                             });
                         } catch (Exception e) {
                             Log.w(TAG, "shareImage", e);
-                            sendEvent("{\"event\":\"shared\",\"ok\":false,\"error\":\"Could not share the image\"}");
+                            sendEvent(NOT_SHARED);
                         }
                     }
-                }).start();
+                }, new Runnable() {
+                    @Override
+                    public void run() {
+                        sendEvent(NOT_SHARED);
+                    }
+                });
             } catch (RuntimeException e) {
                 Log.e(TAG, "shareImage", e);
-                sendEvent("{\"event\":\"shared\",\"ok\":false,\"error\":\"Could not share the image\"}");
+                sendEvent(NOT_SHARED);
             }
         }
 
@@ -1822,7 +1874,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        startActivityForResult(NotesImport.pickerIntent(), REQUEST_OPEN);
+                        openForResult(NotesImport.pickerIntent(), REQUEST_OPEN);
                     } catch (RuntimeException e) {
                         // no file picker (ActivityNotFoundException), or the system refused
                         sendEvent(NotesImport.error("file", "read"));
@@ -1841,7 +1893,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        startActivityForResult(NotesImport.backupPickerIntent(), REQUEST_OPEN_BACKUP);
+                        openForResult(NotesImport.backupPickerIntent(), REQUEST_OPEN_BACKUP);
                     } catch (RuntimeException e) {
                         // no file picker (ActivityNotFoundException), or the system refused
                         sendEvent(NotesImport.backupError("read"));
@@ -1860,7 +1912,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
-                        startActivityForResult(CadImport.pickerIntent(), REQUEST_OPEN_CAD);
+                        openForResult(CadImport.pickerIntent(), REQUEST_OPEN_CAD);
                     } catch (RuntimeException e) {
                         // no file picker (ActivityNotFoundException), or the system refused
                         sendEvent(CadImport.error("read", null));
@@ -1949,7 +2001,7 @@ public class MainActivity extends Activity {
                         return;
                     }
                     try {
-                        startActivityForResult(in, REQUEST_REAL);
+                        openForResult(in, REQUEST_REAL);
                     } catch (RuntimeException e) {
                         sendEvent(Real.error("absent"));
                     }
@@ -2020,7 +2072,10 @@ public class MainActivity extends Activity {
                     }
                     arSetup = setup;
                     if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) startAr();
-                    else requestPermissions(new String[] { Manifest.permission.CAMERA }, REQUEST_CAMERA);
+                    else if (!asking) { // (NG-231: asked twice, Android refuses the second at once: "not allowed", with the question still open)
+                        asking = true;
+                        requestPermissions(new String[] { Manifest.permission.CAMERA }, REQUEST_CAMERA);
+                    }
                 }
             });
         }
@@ -2064,6 +2119,21 @@ public class MainActivity extends Activity {
                     w.setWebViewClient(new WebViewClient() {
                         private boolean started;
 
+                        /**
+                         * (2.2.1, NG-227) All the pages of the app are drawn by one renderer, and Android closes the app when it goes away
+                         * unless each WebView has this: this one, kept after a printing, had none, and the app was closed where it
+                         * starts the page again (above) without it.
+                         */
+                        @Override
+                        public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                            if (view == printView) {
+                                printView = null;
+                                if (!started) nativeFailed("printHtml", "");
+                            }
+                            view.destroy();
+                            return true;
+                        }
+
                         @Override
                         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                             return true;
@@ -2097,7 +2167,7 @@ public class MainActivity extends Activity {
                     || !(("text/csv".equals(mime) && name.endsWith(".csv")) || ("model/stl".equals(mime) && name.endsWith(".stl"))
                         || ("text/plain".equals(mime) && name.endsWith(".txt")) || ("application/json".equals(mime) && name.endsWith(".json")))
                     || text.length() > MAX_SAVE) {
-                sendEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
+                sendEvent(NOT_SAVED);
                 return;
             }
             onUi("saveFile", new Runnable() {
@@ -2107,18 +2177,16 @@ public class MainActivity extends Activity {
                     i.addCategory(Intent.CATEGORY_OPENABLE);
                     i.setType(mime);
                     i.putExtra(Intent.EXTRA_TITLE, name);
+                    if (opened) return; // quiet-ok: the picker of the first tap is open, and its end is told
                     pendingSave = text;
                     keepPendingSave(text);
                     try {
-                        startActivityForResult(i, REQUEST_SAVE);
+                        openForResult(i, REQUEST_SAVE);
                     } catch (RuntimeException e) {
                         // no file picker (ActivityNotFoundException), or the system refused
                         pendingSave = null;
-                        new Thread(new Runnable() {
-                            @Override
-                            public void run() { dropPendingSave(); }
-                        }, "qalc-save").start();
-                        sendEvent("{\"event\":\"saved\",\"ok\":false,\"error\":\"Could not save the file\"}");
+                        dropPendingSaveLater();
+                        sendEvent(NOT_SAVED);
                     }
                 }
             });

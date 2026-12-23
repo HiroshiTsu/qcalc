@@ -24,6 +24,22 @@ const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts',
 const TESTS = { 'undo.ts': ['core/test/undo.test.ts'], 'asks.ts': ['core/test/symbols.test.ts', 'core/test/asks.test.ts'], 'angles.ts': ['core/test/angles.test.ts'], 'real.ts': ['core/test/real.test.ts'], 'vars.ts': ['core/test/vars.test.ts'], 'functions.ts': ['core/test/forms.test.ts', 'core/test/bars.test.ts', 'core/test/functions.test.ts'], 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts', 'core/test/cells.test.ts', 'core/test/written.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts', 'core/test/rows.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts', 'core/test/operand.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts', 'core/test/histtable.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/bars.test.ts', 'core/test/forms.test.ts', 'core/test/symbols.test.ts', 'core/test/nested-log.test.ts'] , 'fresh.ts': ['core/test/k4.test.ts'], 'persist.ts': ['core/test/k4.test.ts'], 'lex.ts': ['core/test/lex.test.ts'], 'forms.ts': ['core/test/forms.test.ts', 'core/test/bars.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  // ((2.2.1, R20) sigText and decWhole at the ends)
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '<→<=', '(sigText) at m = 0, −0 is 0'],
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '0n→1n', '(sigText) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', 'if (cut <= 0) return decText(d);', '<=→<', '(sigText) at cut = 0, p = 1 and (2a + 1)/2 is a: the same number'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '<→<=', '(sigText) m = 0 went back before (one digit)'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '0n→1n', '(sigText) as <→<='],
+  ['numbers.ts', '!!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n)', '>=→>', '(decWhole) at e = 0, m % 1 is 0'],
+  ['symbols.ts', 'if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0])) return null;', '<→<=', '(pairings) only quicker: with no row taken out the bars are the same ones, and no way has fewer than the fewest: null'],
+  // ((2.2.1, fix/tool-mutants-221) decWhole, readField, sigText (R20))
+  ['numbers.ts', 'return !!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n); }', '>=→>', '(decWhole) at e = 0 the other side is m % 1 = 0: true too'],
+  ['numbers.ts', "if (rule.int && decText(v).indexOf('.') >= 0) return", '>=→>', '(readField) decText writes a digit before the point (0.5): never at 0'],
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '<→<=', '(sigText) at m = 0, −0 is 0'],
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '0n→1n', '(sigText) for a BigInt m < 1 is m ≤ 0: as the line above'],
+  ['numbers.ts', 'if (cut <= 0) return decText(d);', '<=→<', '(sigText) at cut = 0, p = 1 and r = (2a + 1) / 2 = a: the same number'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '<→<=', '(sigText) at m = 0, r = 0 and −0 is 0'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '0n→1n', '(sigText) for a BigInt m < 1 is m ≤ 0: as the line above'],
   // ((2.2.1, fix/percent-args-221) writtenOut
   ['forms.ts', 'for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {', '<→<=', '(writtenOut) a stop for a text that grows without end: 20,000 or 20,001 characters'],
   ['forms.ts', 'm.index > last && close[k] !== -1', '>→>=', '(writtenOut) last is a ")" (or the start): no name begins there'],
@@ -92,7 +108,7 @@ const EQUIVALENT = [
   ['shop.ts', "if (!c) throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m));", '+→-', 'the words of the error only (the test checks that it is a RangeError)'],
   ['numbers.ts', "if (/[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '||→&&', 'a space, a second decimal sign or a separator of groups after the decimal sign is refused again by the last pattern of plainDec (digits only)'],
   ['numbers.ts', "if (/[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '>=→>', 'a sign at the very start of the decimals (position 0) is refused again by the last pattern of plainDec'],
-  ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?\\d{1,3}(?:[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
+  ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?[1-9]\\d{0,2}(?:[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
   ['numbers.ts', '} else if (ip.indexOf(grp) >= 0) {', '>=→>', 'a separator at the start of the whole part is left in it and refused by the last pattern of plainDec'],
   ['shop.ts', 'if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return null;', '<→<=', 'at k = 0, d.m % 10^0 = 0: no difference'],
   ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1'],

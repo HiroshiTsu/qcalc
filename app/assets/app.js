@@ -315,6 +315,7 @@
   // ((2.2.0, refactor/parts-qc, D-056 【３】) the decimals of the tools from the script qc-num.js (QC.num, before app.js in index.html),
   // under the names they had here; first in the function, so that they are there wherever they are used
   const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;
+  const { decIs, decWhole } = QalcCore.numbers; // (what a tool asks of a box, on the decimal typed: 0440)
   const { clip } = QC.text; // ((2.2.1) the same script: the beginning of a long text, for titles and announcements, which 21 parts use)
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
@@ -1415,7 +1416,7 @@
   }
   // (1.16.0, the review of 11-24, C3) "… to mi" with one unit: the result in that unit as a decimal (≈ 3.106 86 mi), not split into
   // mixed units (3 mi + 188 yd + 2.39 in), as the converter gives it
-  const TO_ONE = { test: (e) => { const a = QalcCore.asks.asked(e); return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
+  const TO_ONE = { test: (e) => { const a = /to|→|->/i.test(e) ? QalcCore.asks.asked(e) : null; return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
   // (1.16.0, fix/result-forms, the review of 11-24 (4), V1) an expression of decimal numbers only (123456.789, 2.5, 0.1 + 0.2,
   // 1.5 × 2.25): decimals, not fractions, when the setting is automatic (until then 123456.789 = 123,456 + 789/1000 and
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
@@ -3523,7 +3524,7 @@
     }
     // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
     // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
-    for (const n of await Bridge.letterNotes([expr0], '', true)) if (notes.length < 5) notes.push(n);
+    for (const n of await Bridge.letterNotes([Bridge.typedOf(expr0)], '', true)) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
@@ -4075,7 +4076,7 @@
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
-    const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line');
+    const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line'), fit = [], slackOf = (l) => (l.classList.contains('math') ? 3 : 1);
     for (const l of lines) {
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
       // ((2.1.0, feature/math-display) a line MathJax drew breaks by itself: drawn again when its width changed (the phone turned)
@@ -4087,9 +4088,15 @@
       if (l.textContent.length > 3000) { l.style.fontSize = (base * 0.8).toFixed(3) + 'em'; l.classList.toggle('nw', wrapMode() === 'none'); continue; }
       l.style.fontSize = base === 1 ? '' : base + 'em';
       l.classList.add('nw');
+      if (lines.length > 1) { fit.push(l); continue; }
+      one(l, base);
+    }
+    // ((NG-423) all written, then all measured, and only those too wide fitted: written and measured one by one, the browser laid out the whole list for each line)
+    for (const l of fit.filter((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    function one(l, base) {
       // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
       // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
-      const slack = l.classList.contains('math') ? 3 : 1;
+      const slack = slackOf(l);
       let k = 1;
       for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack; i++) {
         k = Math.max(0.8, k * (l.clientWidth - 1) / l.scrollWidth - 0.005);
@@ -4384,206 +4391,12 @@
     // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
     return kindOf(p).kind !== 'absent' && p.ok ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
-  // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
-  // ((2.2.1, stage 1, K2) the checks of Giac's answers and the forms of the integrals ask (Bridge.ask): with preview false, a definition ran
-  async function casSame(a, b, opts) {
-    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000 });
-    const t = r && r.ok ? String(r.result || '').trim() : '';
-    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
-  }
-  // ((2.1.0, B-7, PoC-10, D-024; R-9 of the review of 12-13) the check of an answer that only Giac gave (the engine had none):
-  // 'verified', 'contradicted' (not shown: CAS_FAIL check) or 'unknown' (shown as before, "Calculated with Giac"; D-024 leaves a mark
-  // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
-  //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
-  //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
-  //   dsolve(eq[, y0[, x0]])    the solution, its constants given values, put into the equation at 3 points; y(x0) = y0 (x0: 0)
-  //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
-  //   partfrac(f[, v])          the same values as f at 5 points
-  //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
-  // At points: 'contradicted' when 2 or more disagree and none agrees, 'verified' when 2 or more agree and none disagrees, else unknown.
-  // Not checked (unknown): what the engine has no value of (a definite integral or a limit), infinite sums, laplace, ilaplace,
-  // eigenvectors, and whether the solutions are all of them (x² = 4 answered {2} is not found out; R-9)
-  const CK_PTS = ['0.37', '1.23', '2.71', '−0.83', '0.59'], CK_CONST = ['0.7', '−1.3', '1.9', '−0.4', '2.3', '−2.1'];
-  // the engine's value of expr as a decimal (30 digits, a real or a complex number, as text), or null
-  // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
-  // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
-  async function casNum(expr, opts) {
-    const r = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000 });
-    const k = kindOf(r);
-    if (k.kind !== 'value' && k.kind !== 'form') return null;
-    const v = k.last;
-    return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
-  }
-  // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
-  // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
-  async function casClose(a, b, loose, size) {
-    const r = await Bridge.ask('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
-    return QalcCore.answer.truthOf(r);
-  }
-  const ckVerdict = (agree, disagree) => (disagree >= 2 && !agree ? 'contradicted' : agree >= 2 && !disagree ? 'verified' : 'unknown');
-  const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = topArgs(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
-  async function casCheck(expr, ans, giacAns, opts) {
-    const c = QalcCore.asks.calls(expr, 'integrate', 'solve', 'dsolve', 'eigenvalues', 'partfrac', 'sum', 'product').find((q) => q.first), a = c ? c.args : [];
-    if (!c) return (await (await casLoad()).transforms(expr, async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; })) || 'unknown'; // ((2.2.1, CA-8) laplace, ilaplace
-    if (!c.whole) return 'unknown';
-    const f = c.name, loose = /\d\.\d/.test(ans);
-    // values at the points: [agree, disagree]
-    const atPoints = async (pts, one) => { let ok = 0, bad = 0; for (const p of pts) { const r = await one(p); if (r === true) ok++; else if (r === false) bad++; } return ckVerdict(ok, bad); };
-    if (f === 'integrate' && a.length >= 3 && a[1] !== 'undefined') return casDefinite(a, ans, opts, loose);
-    if (f === 'integrate') {
-      const v = a[3] || 'x';
-      if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
-      try {
-        const C = await casLoad(), fg = C.toGiac(a[0], v.replace(/^\\/, ''));
-        if (fg && giacAns) { const g = await Bridge.giac('eval', { expr: 'simplify(diff(' + giacAns + ',' + v.replace(/^\\/, '') + ')-(' + fg + '))', timeout: 8000 }); if (g && g.ok && String(g.result).trim() === '0') return 'verified'; }
-      } catch (e) { /* the numbers then */ }
-      return atPoints(CK_PTS, async (p) => {
-        const d = await casNum('diff(' + ans + ', ' + v + ', 1, ' + p + ')', opts), y = d === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
-        return d === null || y === null ? null : casClose(d, y, loose);
-      });
-    }
-    if (f === 'partfrac') {
-      const v = a.length > 1 ? a[1].trim() : (await casLoad()).variable(a[0]);
-      return atPoints(CK_PTS, async (p) => {
-        const u = await casNum('(' + ans + ') where ' + v + ' = ' + p, opts), y = u === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
-        return u === null || y === null ? null : casClose(u, y, loose);
-      });
-    }
-    if (f === 'solve') {
-      const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : (await casLoad()).variable(a[0]), sols = listOf(ans);
-      if (!eq || !sols || !sols.length || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
-      let all = true;
-      for (const x of sols) {
-        const L = await casNum('(' + eq[0] + ') where ' + v + ' = (' + x + ')', opts), R = L === null ? null : await casNum('(' + eq[1] + ') where ' + v + ' = (' + x + ')', opts);
-        const ok = L === null || R === null ? null : await casClose(L, R, loose || /\d\.\d/.test(x));
-        if (ok === false) return 'contradicted';
-        if (ok !== true) all = false;
-      }
-      return all ? 'verified' : 'unknown';
-    }
-    if (f === 'dsolve') {
-      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null, x0 = a.length > 2 ? '(' + a[2].trim() + ')' : '0';
-      const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
-      if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
-      let S = ans;
-      ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
-      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = ' + x0, opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
-      return atPoints(CK_PTS.slice(0, 3), async (p) => {
-        const Y = await casNum('(' + S + ') where x = ' + p, opts);
-        if (Y === null) return null;
-        let t = eq, bad = false;
-        const size = ['abs(' + Y + ')'];
-        for (const dm of Array.from(new Set(eq.match(/diff\(y,x(?:,\d+)?\)/g) || []))) {
-          const n = (/,(\d+)\)$/.exec(dm) || [0, '1'])[1], D = await casNum('diff(' + S + ', x, ' + n + ', ' + p + ')', opts);
-          if (D === null) { bad = true; break; }
-          t = t.split(dm).join('(' + D + ')');
-          size.push('abs(' + D + ')');
-        }
-        if (bad || /diff\(/.test(t)) return null;
-        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')'); // var-ok: Giac's own text, with every * written
-        const e2 = topSplit(t, '=');
-        return e2 ? casClose(e2[0], e2[1], loose, size.join(' + ')) : null;
-      });
-    }
-    if (f === 'eigenvalues') {
-      const M = a[0].trim(), n = /^\[\s*\[/.test(M) ? (topArgs(M.slice(1).replace(/\]\s*$/, ')')) || []).length : M.split(';').length, ls = listOf(ans);
-      if (!ls || n < 1 || ls.length !== n) return 'unknown';
-      let all = true;
-      for (const l of ls) {
-        const r = await Bridge.ask('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 30 }), timeout: 8000 });
-        const t = QalcCore.answer.truthOf(r);
-        if (t === false) return 'contradicted';
-        if (t !== true) all = false;
-      }
-      // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
-      // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
-      // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
-      // point (the engine had no answer): not checked
-      if (all) {
-        const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
-        for (let x = 0; x < n; x++) {
-          const r = await Bridge.ask('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 30 }), timeout: 8000 });
-          const t = QalcCore.answer.truthOf(r);
-          if (t === false) return 'contradicted';
-          if (t !== true) all = false;
-        }
-      }
-      return all ? 'verified' : 'unknown';
-    }
-    if (f === 'sum' || f === 'product') {
-      const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : (await casLoad()).variable(a[0]);
-      const L = /^\\?([A-Za-z])$/.exec(hi);
-      if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
-      // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
-      // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
-      // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
-      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
-      const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
-      return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
-        const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
-        if (u === null || w === null) return null;
-        const U = whole(u), W = whole(w);
-        return U !== null && W !== null ? U === W : casClose(u, w, loose);
-      });
-    }
-    return 'unknown';
-  }
-  // the engine's true or false for a condition of numbers (60 digits), or null
-  async function casBoolNum(expr) {
-    const r = await Bridge.ask('calc', { expr, opts: casPlain(engineOpts.shown(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000 });
-    return QalcCore.answer.truthOf(r);
-  }
-  // a definite integral that Giac answered and the engine has no value of (R-9: the ordinary integral, not its principal value): Giac's
-  // antiderivative F, the real singular points of f inside (a, b) and F's one-sided limits there and at a and b. F going to ±∞ (or having
-  // no limit) at one of them: the integral does not exist, and a finite answer is contradicted (∫₀¹ 1/(x − ½) dx = 0 is the principal
-  // value). Else the sum of F's changes on the pieces between them is compared with the answer. A singular point Giac does not list
-  // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
-  async function casDefinite(a, ans, opts, loose) {
-    const C = await casLoad();
-    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0], v), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
-    if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
-    const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
-    // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
-    // inside were looked for between a and b in that order, none was found, and ∫₁⁻¹ 1/x dx = 0 passed its check)
-    const rev = /inf|∞/.test(a[1] + a[2]) ? false : await casBoolNum('(' + a[1] + ') > (' + a[2] + ')');
-    if (rev === null) return 'unknown';
-    const [aLo, aHi, gLo, gHi] = rev ? [a[2], a[1], hi, lo] : [a[1], a[2], lo, hi];
-    const F = await g('integrate(' + fg + ',' + v + ')');
-    if (!F || /\b(integrate|int)\(/.test(F)) return 'unknown';
-    const sing = await g('singular(' + fg + ',' + v + ')');
-    if (!sing || !/^\[.*\]$/.test(sing)) return 'unknown';
-    const inner = [];
-    for (const s0 of (sing.length > 2 ? topArgs(sing.slice(1, -1) + ')') || [] : [])) {
-      const sg = s0.trim();
-      if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg)) continue; // (not real)
-      const e = C.fromGiac(sg);
-      if (e.none || e.letters.length) return 'unknown';
-      const inside = await casBoolNum('((' + e.expr + ') > (' + aLo + ')) and ((' + e.expr + ') < (' + aHi + '))');
-      if (inside === null) return 'unknown';
-      if (inside) inner.push({ g: sg, e: e.expr });
-    }
-    for (let i = 1; i < inner.length; i++) for (let j = i; j > 0; j--) { const lt = await casBoolNum('(' + inner[j].e + ') < (' + inner[j - 1].e + ')'); if (lt === null) return 'unknown'; if (lt) [inner[j], inner[j - 1]] = [inner[j - 1], inner[j]]; else break; }
-    // F's limit at p from the side dir (+1 from the right, −1 from the left; none at ±∞): { e } or { inf } or null
-    const lim = async (p, dir) => {
-      const r = await g('limit(' + F + ',' + v + ',' + p + (/inf/.test(p) ? '' : ',' + dir) + ')');
-      if (!r) return null;
-      if (/infinity|\bundef\b|bounded_function/.test(r)) return { inf: true };
-      const e = C.fromGiac(r);
-      return e.none || e.letters.length ? null : { e: e.expr };
-    };
-    const ends = [gLo].concat(inner.map((q) => q.g)).concat([gHi]), parts = [];
-    let inf = false, gone = false;
-    for (let i = 0; i + 1 < ends.length; i++) {
-      const L = await lim(ends[i], 1), R = await lim(ends[i + 1], -1);
-      if (!L || !R) { gone = true; continue; }
-      if (L.inf || R.inf) { inf = true; continue; }
-      parts.push('(' + R.e + ') − (' + L.e + ')');
-    }
-    if (inf) return /∞/.test(ans) ? 'unknown' : 'contradicted';
-    if (gone || !parts.length || /∞/.test(ans)) return 'unknown';
-    const ok = await casClose(ans, rev ? '−(' + parts.join(' + ') + ')' : parts.join(' + '), loose);
-    return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
-  }
+  // the checks of Giac's answers, by the numbers of the engine and by Giac (cas.js checks): casCheck 'verified', 'contradicted' (not shown) or 'unknown'
+  const casAsks = { calc: (expr, more, opts) => Bridge.ask('calc', { expr, opts: casPlain(opts, more), timeout: 8000 }),
+    giac: async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; } };
+  const casChecks = async () => (await casLoad()).checks(casAsks);
+  const casSame = async (a, b, opts) => (await casChecks()).same(a, b, opts), casClose = async (a, b, loose) => (await casChecks()).close(a, b, loose);
+  const casBoolNum = async (expr) => (await casChecks()).bool(expr), casCheck = async (expr, ans, giacAns, opts) => (await casChecks()).check(expr, ans, giacAns, opts);
   // ((2.1.0, fix/interior-pole, the owner's decision of 12-13 15:31; B-9: interior_pole) a definite integral that has no value found (Giac
   // has none, or its answer did not pass its check: ∫₀¹ 1/(x − ½) dx = 0 is the principal value): when the integrand has a pole inside the
   // interval, it is said so, "The integral diverges (x = ½ is a pole inside the interval)". A pole: a real singular point c of f (Giac's
@@ -4641,16 +4454,6 @@
     if (same !== false) return null;
     return { fail: 'sides', text: trf('t.the-limit-does-not-exist.dda71b', 'The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
   }
-  // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
-  function topSplit(t, rel) {
-    let d = 0;
-    for (let i = 0; i < t.length; i++) {
-      const c = t[i];
-      if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
-      else if (d === 0 && c === rel && t[i + 1] !== '=' && t[i - 1] !== '=' && !/[<>!≤≥≠]/.test(t[i - 1] || '')) return [t.slice(0, i), t.slice(i + 1)];
-    }
-    return /[<>≤≥≠]/.test(t) ? null : [t, '0'];
-  }
   // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
   // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
   // ((2.1.0, fix/cas-wrong) Giac works in radians: with the angle in degrees or gradians, an expression with a trigonometric function
@@ -4686,7 +4489,10 @@
     const r = await Bridge.giac('eval', { expr: 'seq(sign(evalf(subst(' + fg + ',' + v + '=qck))),qck,100,119)', timeout: 8000 }), s = r && r.ok ? String(r.result).replace(/[^-\d.,]/g, '').split(',') : []; // reply-ok: Giac's list of signs
     return s.length === 20 && s.every((x) => /^1(?:\.0*)?$/.test(x)) ? '+infinity' : s.length === 20 && s.every((x) => /^-1(?:\.0*)?$/.test(x)) ? '-infinity' : 'undef';
   }
+  // ((2.2.1, NG-417) store 'later': nothing kept as ans here; what to give the engine as ans is in r.setAns, for who shows the answer
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
+    const later = store === 'later';
+    if (later) store = false;
     expr = ansPutIn(expr);
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
@@ -4713,6 +4519,7 @@
     }
     if (back.none) return (await casPoleFail(expr, C)) || { fail: back.none }; // ((fix/interior-pole) Giac's undef: a pole inside?
     if (casAngled(opts, back.expr)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
+    if (stop && stop()) return { fail: 'stopped' }; // ((NG-417) a search given up asks no more
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     // ((2.1.0, fix/cas-wrong, B-10 H07) a definite integral: a pole inside the interval looked for first, before any check by numbers (a
     // numerical value that agrees can be the principal value, ∫₁⁻¹ 1/x dx = 0): with one, Giac's finite answer is not shown, and it is said
@@ -4724,7 +4531,7 @@
     // engine's value real: −i·√π·erf(i)/2 for ∫₀¹ e^(x²) dx) or letters is not one; else the engine's answer stays as it is
     if (kind === 'exact') {
       if (!libHas || !scalar || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(back.expr)) return { keep: true };
-      if (await casSame(back.expr, lastForm(rLib.result), opts) !== true) return { keep: true };
+      if ((stop && stop()) || await casSame(back.expr, lastForm(rLib.result), opts) !== true || (stop && stop())) return { keep: true };
       // (shown only as "exact ≈ decimal", and not an exact form of numbers of 13 digits or more (a fraction of 40 digits: the decimal
       // stays the answer, as plainerForms does for the engine's own): looked at before anything is kept as ans
       const look = await Bridge.send('calc', { expr: back.expr, opts, timeout: Math.min(limitMs, 5000), store: false, preview: true });
@@ -4769,8 +4576,10 @@
       if (same === true) chk = 'verified';
     }
     // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
-    if (!libHas && chk === 'unknown') {
+    // ((2.2.1, NG-419) also beside an answer of the engine that its number was not compared with (Σ to n, first): the engine's stays then
+    if (chk === 'unknown') {
       try { chk = await casCheck(expr, back.expr, gText, opts); } catch (e) { chk = 'unknown'; }
+      if (chk === 'contradicted' && libHas) return { keep: true };
       if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
     }
     // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
@@ -4800,7 +4609,9 @@
     // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
     const r = await settleLoss(r0, back.expr, opts, limitMs - (clock.now() - t0), stop);
     if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
-    if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    const setAns = r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true }; // num-ok: count
+    if (later) r.setAns = setAns;
+    if (replace) await Bridge.send('set_ans', setAns);
     else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
@@ -4824,8 +4635,10 @@
   // table): Giac as = asks it (at once, first, or when the engine left it unworked
   // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
   // Giac's reason it has none
-  async function withGiac(ex, opts, limitMs, engine) {
+  // (soon: { job }, given by who can put the exact form into its line later (a line edited): as =, the decimal after LATE_MS (NG-417))
+  async function withGiac(ex, opts, limitMs, engine, soon) {
     const k = casKind(ex), t0 = clock.now();
+    if (k) Bridge.late.end();
     let r = k === 'only' || k === 'rule' ? null : await engine();
     if (r) r = await settleLoss(r, ex, opts, limitMs - (clock.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
     if (!k) return r;
@@ -4834,7 +4647,8 @@
     if (k === 'fallback' && !casUnsolved(rP, ex)) {
       const anti = casAntiOdd(rP, ex);
       if (!anti && !casApproxOnly(rP, ex)) return r;
-      const c = await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
+      const c = soon && !anti ? await Bridge.late.soon((stop) => casTry(ex, 'exact', rP, opts, Math.min(limitMs, 8000), 'later', stop), ex, opts, () => stopping) : await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
+      if (soon && Bridge.late.job && !Bridge.late.job.follows) soon.job = Bridge.late.job; // await-ok: the caller's own
       return c && c.r ? c.r : r;
     }
     const c = await casTry(ex, k, rP, opts, limitMs, false);
@@ -5172,13 +4986,15 @@
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
   // than the hand)
   const previewGen = QalcCore.async.latest('preview');
+  const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
   async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
-    try { return await commitWork(given, pasted); }
+    const busy = committing;
+    try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -5189,7 +5005,13 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) { // await-ok(11): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+  // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
+  // its =, 2^0.5 was used as its decimal, 1.4142135623731, and the answer had 13 digits. The engine says it right after the reply of that =, before
+  // the reply of anything asked later: one short question, and it has come (no time to guess). Nothing is asked when none is waited for
+  async function exactCame(ns) {
+    if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
+  }
+  async function commitWork(given, pasted) { // await-ok(14): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -5245,6 +5067,7 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
+    if (!editing && lineRefs(expr).length) await exactCame(lineRefs(expr));
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
@@ -5286,7 +5109,9 @@
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
       return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), again, casOpts), rx.notes));
     };
-    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
+    const soon = { job: null }; // ((NG-417) the exact form still looked for when the line is recorded
+    if (casK) Bridge.late.end();
+    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr, soon), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
     const rEngine = editing ? null : r, stopped = () => stopping; // ((B-10 M02) the engine's answer of this =, kept as ans)
@@ -5317,8 +5142,9 @@
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(again, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
-      if (c && c.r) r = addNotes(c.r, rx.notes);
+      const anti = casAntiOdd(rP, rx.expr), ms = Math.min(limit * 1000, 8000), c = anti ? await casTry(again, 'anti', rP, casOpts, ms, 'replace', stopped) : await Bridge.late.soon((stop) => casTry(again, 'exact', rP, casOpts, ms, 'later', stop), again, casOpts, stopped);
+      if (!anti && Bridge.late.job && !stopping) soon.job = Bridge.late.job; // await-ok: this ='s own
+      if (c && c.r) { if (c.r.setAns && !stopping) await Bridge.send('set_ans', c.r.setAns); r = addNotes(c.r, rx.notes); }
     }
     // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
     // "The calculation was stopped", no line, and ans … ans5 as before this = (ansAgain); until then the answer that came after the stop
@@ -5330,6 +5156,7 @@
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
       return;
     }
     if (came(r)) await withNotes(r, again, casOpts || undefined, true);
@@ -5443,6 +5270,7 @@
     // its own gets no slider in a graph, 1.15.0)
     definitionMade(r, expr);
     startupMark('first');
+    Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
   // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
   // expression stays in the field, gray, with its number before it (#84); its answer is big under it, where the preview was (④). The
@@ -7310,6 +7138,13 @@
   function graphRoute(text) {
     let t = normalizeExpr(text || '');
     if (!t || t.length > 500 || t.indexOf('□') >= 0 || /[<>≤≥≠]| to |→|\bsolve\(|dsolve|integrate\([^)]*,|diff\([^)]*,[^)]*,[^)]*,/.test(t)) return null;
+    if (t.includes(',')) { // ((2.2.1, NG-235) log x, 2 is one function in the field: with its brackets, as the box of the graph has a comma between two graphs)
+      const n = /** @type {any} */ (QalcCore.tree.parse(t));
+      let more = false;
+      const look = /** @param {any} x */ (x) => { if (x.k === 'call' && x.bare && x.args.length > 1) more = true; QalcCore.tree.mapped(x, look); return x; };
+      if (n.k !== 'other' && n.k !== 'refused') look(n);
+      if (more) t = QalcCore.typed.typedText(n);
+    }
     if (outerParens(t)) t = t.slice(1, -1).trim();
     const rows = matrixRows(t);
     if (rows) return (rows[0].length === 2 || rows[0].length === 3) && rows.every((r) => r.every((c) => !['x', 'y', 'z'].some((v) => hasVar(c, v)))) ? { kind: 'points', rows, three: rows[0].length === 3 } : null;
@@ -10929,6 +10764,7 @@
   // (until then such a line had uses: false for good, and was read by the core alone)
   const usesTries = new WeakMap();
   async function askUsesOf(e, h) {
+    if (!/\p{L}/u.test(e)) return { names: [], ans: [] }; // ((NG-423) no letter, #1 × 2: no name to ask of; until then one question a line after an edit) // regex-ok: whether there is a letter at all
     const t = usesTries.get(h), n = t && t.e === e ? t.n + 1 : 1; // (the questions about this text, counted before it is sent)
     usesTries.set(h, { e, n });
     let r = null;
@@ -11030,7 +10866,56 @@
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { forgetWorked(h); for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
-  async function recalcLine(i, expr) {
+  // ((2.2.1, NG-417, the owner's decision of 12-23) an answer the engine has as a decimal is not held back while Giac looks for its exact form (up to 8 s
+  // since Giac e6a23b06, which searches where the one before gave up at once: 1 s became 9 s): after LATE_MS the decimal is recorded, and the exact form is
+  // put beside it when it is found (follow). One search at a time (job): the next thing Giac is asked ends it (end)
+  const LATE_MS = 1000;
+  const late = Bridge.late = { job: null, end() {
+    const j = late.job;
+    if (!j) return;
+    late.job = null; j.stop = true;
+    if (Bridge.giacBusy()) Bridge.giacCancel();
+  },
+  // work(stop): the search (casTry, 'later'), given up when stop() says so. What it gives when it comes within LATE_MS; else null, and it goes on as job
+  async soon(work, expr, opts, stopped) {
+    const j = { stop: false, on: false, expr, opts, work: null, follows: false };
+    j.work = work(() => j.stop || (!j.on && stopped()));
+    j.work.catch(() => { /* (no exact form) */ });
+    const c = await Promise.race([j.work, new Promise((done) => setTimeout(() => done(null), LATE_MS))]);
+    if (c || stopped()) return c || j.work;
+    j.on = true; late.job = j; // await-ok: one = at a time (committing), and end was called before it
+    return null;
+  },
+  // The exact form that comes after the line h was recorded with its decimal: "exact ≈ decimal", the same decimal. Only when nothing has gone on from the
+  // decimal: the line still has the answer that was asked about, is not being edited, and no line uses it (what was worked out from a value keeps it;
+  // not when #n was its exact value already, only not shown: r.input 1/1260).
+  // The engine's ans only when h is ans now, and not while an = is worked out (it would become the ans of that one). The field is not touched.
+  // page: { busy: whether an = is worked out, again: the line kept in the field shown again }
+  async follow(h, j, page) {
+    if (!j) return;
+    j.follows = true;
+    const was = h.result, from = h.expr;
+    let c = null;
+    try { c = await j.work; if (c && c.r && !j.stop) await withNotes(c.r, j.expr, j.opts, true); } catch (e) { c = null; }
+    while (page.busy() && !j.stop) await new Promise((r) => setTimeout(r, 100));
+    if (j.stop) return;
+    if (late.job === j) late.job = null; // await-ok: its own search
+    if (!c || !c.r || !history.includes(h) || h.result !== was || h.expr !== from || h.cas || (histEdit && histEdit.h === h) || (usedBelow(h) && !(QalcCore.value.ofRow(h) || { exact: false }).exact)) return;
+    const r = c.r, s = { expr: h.expr, base: h.base, angle: h.angle, prec: h.prec, result: r.result, approx: r.approx, cmp: r.comparison, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), cas: r.cas };
+    if (lastForm(r.result) !== lastForm(' ' + was).trim()) return; // (the decimal shown stays the same)
+    if (h.edited) s.edited = h.edited;
+    if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx };
+    putEntry(h, s);
+    saveHistory();
+    if (isAnsNow(h)) Bridge.send('set_ans', r.setAns);
+    redrawEntries(new Set([h]));
+    page.again(h);
+    if (h === history[history.length - 1]) refreshSteps();
+  } };
+  // whether another line goes on from h (its #n, its ans)
+  const usedBelow = (h) => history.some((x, k) => x !== h && !x.tool && (lineRefs(String(x.expr || '')).includes(h.n) || QalcCore.lex.lineUses(String(x.expr || ''), x.uses).ans.some((d) => history[ansIdx(k, d)] === h)));
+  // soon: see withGiac
+  async function recalcLine(i, expr, soon) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
@@ -11049,7 +10934,7 @@
     const opts = optsFor(expr, lineOpts(target));
     let r;
     try {
-      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
@@ -11134,11 +11019,14 @@
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
   function redrawEntries(set) {
+    // ((NG-423) all put in, then fitted: one by one, the browser laid out the whole list again for each (300 lines: 0.9 s))
+    const put = [];
     for (const it of Array.from(histEl.querySelectorAll('.h-item'))) {
       if (!set.has(it._h)) continue;
       const n = historyItem(it._h);
-      it.replaceWith(n); fitMatrices(n);
+      it.replaceWith(n); put.push(n);
     }
+    if (put.length > 8) fitMatrices(histEl); else put.forEach((n) => fitMatrices(n));
     markEditing();
     if (histFiltered()) filterHistory();
   }
@@ -11761,8 +11649,8 @@
   // [title, [[expression, note], ...]]; a few expressions differ by language (the currencies)
   // ((2.2.1, M4-1, the owner's decision of 12-22) an angle in them has its unit, rad or °: a new phone starts in degrees, and
   // ∫x² sin x was ≈ 0.4249 there, not π² − 4 (tests/ui/test-degree221.js works all of them out in both units)
-  // (written in radians, and for every angle setting)
-  const inRadians = (t) => QalcCore.angles.radians(t, '');
+  // (written in radians, and for every angle setting. ((NG-422) read when the examples are opened: at the start of the app it took 19 ms, 110 ms on a slow phone))
+  const inRadians = (t, note) => Object.defineProperty(['', note], 0, { get: () => QalcCore.angles.radians(t, ''), enumerable: true });
   const EXAMPLES = [
     [tr('t.basics.5fcebe', 'Basics', '基本の計算'), [
       ['1/3 + 1/4', tr('t.fractions-stay-fractions-the.d517f4', 'Fractions stay fractions (the decimal is shown too)', '分数は分数のまま計算（小数も並べて表示）')],
@@ -11807,20 +11695,20 @@
     ]],
     [tr('t.integrals.58ee21', 'Integrals', '積分'), [
       ['integrate(1/x)', tr('t.indefinite-integral-key-c-is.898273', 'Indefinite integral (∫ key). C is the constant of integration', '不定積分（∫ キー）。C は積分定数')],
-      [inRadians('integrate(x^2 × sin(x), 0, π)'), tr('t.definite-integral-key-lower.d393d6', 'Definite integral (∫ₐᵇ key): lower limit, then upper limit', '定積分（∫ₐᵇ キー）。下端、上端の順')],
+      inRadians('integrate(x^2 × sin(x), 0, π)', tr('t.definite-integral-key-lower.d393d6', 'Definite integral (∫ₐᵇ key): lower limit, then upper limit', '定積分（∫ₐᵇ キー）。下端、上端の順')),
       ['integrate(e^(−x^2), −∞, ∞)', tr('t.improper-integral-key-the.eeba53', 'Improper integral (∞ key): the Gaussian integral', '広義積分（∞ キー）。ガウス積分')],
       ['integrate(integrate(x × y, 0, 1, x), 0, 2, y)', tr('t.double-integral-the-fourth.9b5345', 'Double integral (the fourth argument is the variable)', '重積分（4 つ目が積分する変数）')],
       ['integrate(√(1 − x^2), −1, 1)', tr('t.area-of-a-half-circle-the.a1d17b', 'Area of a half circle. The result is exactly π/2', '半円の面積。結果は厳密に π/2')],
-      [inRadians('romberg(sin(x)/x, 1, 2)'), tr('t.numerical-integration.5396ff', 'Numerical integration (Romberg method)', '数値積分（ロンバーグ法）')]
+      inRadians('romberg(sin(x)/x, 1, 2)', tr('t.numerical-integration.5396ff', 'Numerical integration (Romberg method)', '数値積分（ロンバーグ法）'))
     ]],
     [tr('t.limits-series-and.683f6b', 'Limits, series and differential equations', '極限・級数・微分方程式'), [
-      [inRadians('limit(sin(x)/x, 0)'), tr('t.limit-lim-key.5ce86a', 'Limit (lim key)', '極限（lim キー）')],
+      inRadians('limit(sin(x)/x, 0)', tr('t.limit-lim-key.5ce86a', 'Limit (lim key)', '極限（lim キー）')),
       ['limit((1 + 1/x)^x, ∞)', tr('t.limit-at-infinity.55d3df', 'Limit at infinity', '無限大での極限')],
       ['limit(1/x, 0, x, 1)', tr('t.limit-from-the-right-the.810000', 'Limit from the right (the last 1 means from the right, −1 from the left)', '右からの極限（最後の 1 が右側、−1 が左側）')],
       ['sum(x^2, 1, 10)', tr('t.sum-key-from-x-1-to-10.bd193e', 'Sum (Σ key) from x = 1 to 10', '総和（Σ キー）。x = 1 から 10 まで')],
       ['product(x, 1, 5)', tr('t.product-key.e54fba', 'Product (Π key)', '総乗（Π キー）')],
       ['dsolve(diff(y, x) = −2y, 5)', tr('t.differential-equation-y-2y.b790a7', 'Differential equation y′ = −2y with y(0) = 5 (dsolve key)', '微分方程式 y′ = −2y、y(0) = 5（dsolve キー）')],
-      [inRadians('newtonsolve(cos(x) = x, 1)'), tr('t.numerical-solution-newton-s.cdd7dc', "Numerical solution (Newton's method, starting at 1)", '方程式の数値解（ニュートン法、初期値 1）')]
+      inRadians('newtonsolve(cos(x) = x, 1)', tr('t.numerical-solution-newton-s.cdd7dc', "Numerical solution (Newton's method, starting at 1)", '方程式の数値解（ニュートン法、初期値 1）'))
     ]],
     [tr('t.matrices.cff7d0', 'Matrices', '行列'), [
       ['[1, 2; 3, 4] × [5, 6; 7, 8]', tr('t.matrix-product-type-matrices.fcaffd', 'Matrix product. Type matrices with the Matrix keys (";" ends a row)', '行列の積。「行列」のキーで入力（; が行の区切り）')],
@@ -26754,7 +26642,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.0, D-054 S1, D-058) the card of 2.2, for those who used 2.1 or earlier: the signs of the textbooks (≦, ₅C₂, log₂, Greek letters
   // as letters) and the readings shown where calculators differ (log, 6 ÷ 2 (1 + 2), 0⁰, ≈). The other new things of 2.2 join it as
   // they come into integration/2.2.0 (handoff/integration/feature-symbols-d054.md)
-  const NEWS_VERSION = '2.2';
+  // ((2.2.1, NG-322, the reviewer's decision of 12-23 22:41) the card of 2.2.1, for those who used 2.2.0 or earlier: one row, the readings that were
+  // corrected. The notes, the tables and the graphs keep only their text, so their values change when they are opened, and nothing said why. For one who
+  // did not see the card of 2.2 its rows are under it, as they were
+  const NEWS_VERSION = '2.2.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -26764,6 +26655,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   const NEWS = () => [
+    ['✓', tr('t.the-way-expressions-are-read.a1b6c0', 'The way expressions are read, and their answers, were corrected: sin^2 x is (sin x)², 50%² is 0.25, 3²! is 9!. The answers in the history stay as they are. Calculation notes, tables and graphs are worked out with the new reading, so their values may change. Please work out important answers again to check them',
+      '式の読み方と答えを直しました：sin^2 x は (sin x)²、50%² は 0.25、3²! は 9!。履歴の答えはそのままです。計算メモ・表・グラフは新しい読み方で計算するので、値が変わることがあります。大事な答えは、もう一度計算してお確かめください'),
+      () => { if (kept) releaseKept('clear'); setExpr('sin^2 30°'); focusExpr(); }]
+  ];
+  const NEWS_22 = () => [
     // ((2.2.0, D-054 S1) Try it: the signs typed in the field, not yet worked out: the answer and how each was read under it)
     ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs as textbooks write them are worked out: ≦ ≧, ₅C₂, log₂ 8, ∜16',
       '教科書の書き方の記号を計算：≦ ≧、₅C₂、log₂ 8、∜16'),
@@ -26775,7 +26671,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['≦∈α', tr('t.symbol-keys-and-a-dictionary.652677', 'Symbol keys by field (≦∈α), and 📖 Learn › Symbols explains 183 signs',
       '分野ごとの記号のキー（≦∈α）と、📖 学ぶの「記号」で 183 個の記号の説明'),
       () => { const t = document.getElementById('tab-sym'); if (t) t.click(); }]
-  ].filter(Boolean);
+  ];
   // ((2.2.0, D-061 ②, the owner's decision of 12-20 05:3x) the rows of the card of 2.1, as they were (c0b1698c), under the rows of 2.2 for
   // one who did not see that card (2.0 or earlier, or a phone from before the cards: qalc.news older than 2.1), with its link. Try it of ∫
   // works the integral out (=), as on the card of 2.1: Giac's exact form 1/1260 comes with = only. (commit, a name of another part, is paid
@@ -26789,10 +26685,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
       '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ];
-  // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1"), by its numbers
+  // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1", "2.2.1"), by its numbers
   const newsOlder = (v, w) => {
     const a = String(v || '').split('.').map(Number), b = w.split('.').map(Number);
-    for (let i = 0; i < 2; i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x < y; }
+    for (let i = 0; i < 3; i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x < y; }
     return false;
   };
   // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
@@ -26807,21 +26703,27 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function showNews() {
     // not on an empty history (the first screen with its examples stays whole): shown when there is one
     const seen = store.get('qalc.news', '');
-    if (!usedBefore || !history.length || seen === NEWS_VERSION) return;
+    // (a new phone: nothing of an earlier version was seen on it, so the card does not come at its second start either, when it has a history)
+    if (!usedBefore && !seen && store.kept('qalc.notes', null) === null) { store.persist('qalc.news', NEWS_VERSION); return; }
+    if (!usedBefore || !history.length || !newsOlder(seen, NEWS_VERSION)) return;
     store.persist('qalc.news', NEWS_VERSION); // once: also when it is not closed
     newsShown = true;
     const card = el('div', { class: 'news-card', role: 'region', 'aria-label': tr('t.what-is-new.d5afe7', 'What is new', '新しい機能') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: tr('t.new-in-this-version.7c260d', 'New in this version', 'この版の新しい機能') }),
       el('button', { class: 'icon-btn news-x', type: 'button', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), text: '×', onclick: () => closeNews() })));
-    const rows = (list) => {
+    const rows = (list, long) => { // (long: the button under the text, which has the whole width: all of it is seen on a phone 360 px wide)
       for (const [ico, text, run, btn] of list) {
-        card.append(el('div', { class: 'news-row' }, el('span', { class: 'ico', text: ico, 'aria-hidden': 'true' }), el('span', { class: 'news-x-t', text }),
+        card.append(el('div', { class: 'news-row' + (long ? ' news-long' : '') }, el('span', { class: 'ico', text: ico, 'aria-hidden': 'true' }), el('span', { class: 'news-x-t', text }),
           el('button', { class: 'btn news-try', type: 'button', text: btn || tr('t.try-it.7ddd66', 'Try it', '試す'), 'aria-label': (btn || tr('t.try-it.7ddd66', 'Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
       }
     };
-    rows(NEWS());
-    // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›') }, () => openManual('new-2-2'))));
+    rows(NEWS(), true);
+    if (newsOlder(seen, '2.2')) {
+      card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も') }));
+      rows(NEWS_22());
+      // (1.12.0, H) everything new, step by step: the section of the user manual
+      card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›') }, () => openManual('new-2-2'))));
+    }
     // ((2.2.0, D-061 ②) the card of 2.1 not seen: its rows and its link too, under a line of their own
     if (newsOlder(seen, '2.1')) {
       card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-1.a2113d', 'Also new in 2.1', '2.1 の新しい機能も') }));
@@ -27405,7 +27307,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.2.1, R20, NG-708) what a tool asks of a box (above 0, a whole number, a number of months), asked of the decimal typed: until then of the
   // JavaScript number near it, so that 0.(400 zeros)1 was not above 0, and an entry and a stop 10⁻¹⁵ apart were the same price)
-  const decIs = QalcCore.numbers.decIs, decWhole = QalcCore.numbers.decWhole;
   // about how much a quotient { n, d } of decimals is (the value beside an exact input n/d of the history)
   const quotNum = (q) => { const N = QalcCore.numbers; return Number(N.decQuotText(N.dec(q.n.m, q.n.e), N.dec(q.d.m, q.d.e), 25 + Math.max(0, -q.n.e - q.d.e) + q.d.m.toString().length)); }; // num-ok: approx
   // a number of years as its months, a whole number up to 1,200; 0 when it is none

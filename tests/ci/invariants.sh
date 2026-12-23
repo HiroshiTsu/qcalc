@@ -55,6 +55,7 @@ TESTS=(
   degree221
   failed-kept221
   giactext221
+  giaclate221
   nextvalue221
   bars221
 )
@@ -92,7 +93,7 @@ if [ -z "$V" ]; then
   tail -4 "$OUT/sweep221.log"
   QALC_BIN="$ROOT/app/jniLibs/arm64-v8a/libqalcengine.so"; RUN=; [ "$(uname -m)" = aarch64 ] || RUN="$(command -v qemu-aarch64-static) "
   if [ -n "$GIAC" ]; then
-    for t in engines transforms; do
+    for t in engines transforms checks; do
       node "tests/cas-text/$t.cjs" --giac "$GIAC" --engine "${RUN}$QALC_BIN" > "$OUT/cas-text-$t.log" 2>&1 || fail=1
       cut -c1-1500 "$OUT/cas-text-$t.log"
     done

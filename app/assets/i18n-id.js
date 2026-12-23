@@ -19,6 +19,8 @@
     "t.symbolic-calculations-free.3a1545": "Perhitungan simbolik (gratis, dengan Giac): transformasi Laplace, nilai eigen dan vektor eigen, pecahan parsial, serta bentuk eksak integral, jumlah, dan limit; jawaban yang tidak lolos pemeriksaannya tidak ditampilkan",
     "t.statistics-an-example-is.fe6a73": "Statistik: contoh dicoba tanpa mengganti tabel Anda, berkas CSV atau nilai yang ditempel diperiksa sebelum dibaca, dan nilai terkecil atau terbesar bisa dipakai sendiri",
     "t.what-is-new-in-2-1-user.2f3909": "Yang baru di 2.1 (panduan) ›",
+    "t.the-way-expressions-are-read.a1b6c0": "Cara membaca ekspresi dan hasilnya sudah diperbaiki: sin^2 x adalah (sin x)², 50%² adalah 0,25, 3²! adalah 9!. Hasil di riwayat tetap seperti semula. Catatan perhitungan, tabel, dan grafik dihitung dengan cara baca yang baru, jadi nilainya bisa berubah. Hitung ulang hasil yang penting untuk memastikannya",
+    "t.also-new-in-2-2.b33a49": "Juga baru di 2.2",
     "t.also-new-in-2-1.a2113d": "Juga baru di 2.1",
     "t.symbol-keys-by-field.78b089": "Tombol simbol per bidang: relasi, himpunan, logika, kalkulus, huruf Yunani, dan lainnya",
     "t.pinned-to-my-symbols.1f81ca": "Disematkan ke Simbolku: {0}",

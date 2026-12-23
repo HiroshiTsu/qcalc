@@ -39,6 +39,12 @@ final class QuickText {
         return t.substring(0, end).trim() + "…";
     }
 
+    /** The first max characters of s, not half of one (an emoji, a rare kanji) at the end. */
+    static String clip(String s, int max) {
+        if (s.length() <= max) return s;
+        return s.substring(0, Character.isHighSurrogate(s.charAt(max - 1)) ? max - 1 : max);
+    }
+
     /** A label from the page in at most 40 characters, or the fallback when the page gave none. */
     static String label(String s, String fallback) {
         String t = cut(s, 40);

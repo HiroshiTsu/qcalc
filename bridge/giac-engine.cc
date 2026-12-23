@@ -27,6 +27,7 @@
 #include <sstream>
 #include <string>
 #include <map>
+#include <set>
 #include <chrono>
 #include <mutex>
 #include <condition_variable>
@@ -186,7 +187,7 @@ struct Job {
 	string result, texout, error, messages;
 	long ms = 0;
 	bool renew = false;  // the request changed what the process keeps (below): answered, then the engine ends
-	string code, name;   // (refused: a function of GIAC_REFUSED, its name)
+	string code, name;   // (refused: a function that is not in GIAC_ALLOWED, its name)
 };
 
 static std::mutex mu;
@@ -218,59 +219,62 @@ namespace giac {
 }
 static bool rule_name(const char *s);
 static bool rule_name(const giac::gen &n) { return n.type == giac::_IDNT && rule_name(n._IDNTptr->id_name); }
-// ((2.2.1, the owner's decision of 12-22 08:2x) the functions of Giac QCalc does not use: refused at once in any request, whatever its
-// form or place (by the function itself, so also under another of its names), each with why:
-//   ends   the engine ends (DROP, SWAP … read an empty RPN stack, read … a file, VAS_positive(0), hadamard(x) …)
-//   waits  it never ends (input, getKey … wait for a key, draw_pixel … a screen): stopped only by ending the engine 2 s after its time
-//   keeps  ((R1-a) it keeps a value the engine cannot put back (polygone_rempli: the fill colour in its own static variables)
-// Found by tests/phase1/giac-store.py GS07 (every built-in function as name(0), name(1), name(x)): 68 requests on a PC (37 ended the
-// engine, 31 did not stop), 70 under qemu (draw_pixel(x), set_pixel(x) ended it). ((R1-a of the review b, 12-22) GS07 with two
-// arguments, 13 numbers and a list found 27 more requests of 18 functions on a PC (23 ended it: proot, revert, conic(1, 2) …; 4 did not
-// stop: interactive_odeplot, interactive_plotode). None of these is one the page asks Giac for (cas.js MAP, SPECIAL).) tests/phase1/
-// giac-order.py (GS07 in both orders, a request that answered differently asked again in new engines) found heappop([…]) (it reads freed
-// memory: an answer of another request, or the engine ended) and polygone_rempli. GS07: none any more; GS11: the table.
-//   files  ((the owner's decision of 12-22 12:20) it changes the files or gives their names: rm("d") removed a folder with what was in it, in
-//          Giac's secure mode too (that refuses cp, write, cd, more and fopen). The page never sent them (cas.js)
-// (set_timeout, 12-22, found by giac-order.py: Giac's own time limit, of the whole process; the requests after set_timeout(1, 2) were
-// "User interrupt" now and then. The engine has a limit of its own for each request)
-// ((GT-b of the review 221g, 12-22) locate walks every file under the parent folder and never looks at the stop: as long as the files there
-// take (1.8 s in one folder, past the limit in another). RANDSEED is srand by another name, with a function of its own, so that
-// keeps_something, which looks for srand and RandSeed, let it pass: the numbers drawn after it were those of its seed)
-struct Refused { const char *name, *why; };
-static const Refused GIAC_REFUSED[] = {
-	{"DROP", "ends"}, {"DUP", "ends"}, {"OVER", "ends"}, {"PICK", "ends"}, {"POLYROOT", "ends"}, {"RPN_CASE", "ends"}, {"RPN_FOR", "ends"},
-	{"RPN_LOCAL", "ends"}, {"RPN_WHILE", "ends"}, {"SWAP", "ends"}, {"VAS_positive", "ends"}, {"conic", "ends"},
-	{"conjugate_gradient", "ends"}, {"galoisconj", "ends"}, {"gauss_seidel_linsolve", "ends"}, {"hadamard", "ends"}, {"heappop", "ends"},
-	{"implicitplot", "ends"}, {"implicitplot3d", "ends"}, {"jacobi_linsolve", "ends"}, {"moyal", "ends"}, {"plotimplicit", "ends"},
-	{"proot", "ends"}, {"quadric", "ends"}, {"ramene", "ends"}, {"read", "ends"}, {"read16", "ends"}, {"read32", "ends"},
-	{"realproot", "ends"}, {"revert", "ends"}, {"spread2mathml", "ends"}, {"write16", "ends"}, {"write32", "ends"}, {"znprimroot", "ends"},
-	{"GETKEY", "waits"}, {"Input", "waits"}, {"InputStr", "waits"}, {"click", "waits"}, {"debut_enregistrement", "waits"},
-	{"draw_pixel", "waits"}, {"fin_enregistrement", "waits"}, {"getKey", "waits"}, {"get_key", "waits"}, {"input", "waits"},
-	{"interactive_odeplot", "waits"}, {"interactive_plotode", "waits"}, {"lis", "waits"}, {"lis_phrase", "waits"}, {"set_pixel", "waits"},
-	{"textinput", "waits"}, {"locate", "waits"}, {"polygone_rempli", "keeps"}, {"RANDSEED", "keeps"}, {"set_timeout", "keeps"},
-	{"ls", "files"}, {"mkdir", "files"}, {"pwd", "files"}, {"rm", "files"},
+// ((2.2.1, R18, D-154) the functions of Giac that QCalc uses: those that app/assets/cas.js and the page write, those of the rules (RULES), and those
+// that an answer of Giac may have, which is asked about again (its derivative, its limits). Any other function in a request, whatever its form or
+// place (known by the function itself, so also under another of its names), is refused before Giac works it out. Until then there was a table of
+// the functions refused, 58 of about 1,630, each found by asking them all: those that end the engine (DROP, conic(1, 2) …), never end (input,
+// getKey …), keep a value the engine cannot put back (RANDSEED, polygone_rempli), or touch files (rm, ls); a form nobody asked could still do so.
+// tests/phase1/giac-store.py GS11: every other name is refused; tests/cas-text/allowed.cjs: all that cas.js and the page write is here, and no more
+static const char *const GIAC_ALLOWED[] = {
+	// cas.js, one by one as FN has them
+	"sin", "cos", "tan", "sec", "csc", "cot", "asin", "acos", "atan", "asec", "acsc", "acot", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+	"exp", "ln", "sqrt", "surd", "abs", "sign", "floor", "ceil", "erf", "erfc", "Si", "Ci", "Ei", "Gamma", "Zeta", "Psi", "Beta",
+	"re", "im", "arg", "conj", "factorial", "comb", "gcd", "lcm", "max", "min", "det", "transpose", "inv", "eigenvals", "eigenvects",
+	"diff", "integrate", "limit", "sum", "product", "solve", "desolve", "laplace", "invlaplace", "partfrac",
+	// the checks of the page and of cas.js (transforms)
+	"evalf", "simplify", "singular", "subst", "seq", "romberg",
+	// the rules (polylog is no function of this Giac: a name before brackets, as f in f(x))
+	"append", "has", "irem", "lname", "lvar", "normal", "op", "size", "sommet", "type", "when",
+	// in the answers
+	"Heaviside", "Dirac", "rootof", "piecewise", "igamma", "LambertW",
+	// put into a rule by Giac itself as it reads it (a := b)
+	"copy"
 };
-static const size_t N_REFUSED = sizeof GIAC_REFUSED / sizeof GIAC_REFUSED[0];
-static std::map<const void *, size_t> refused_fn;  // Giac's function (its unary_function_abstract) → its row; made once at the start
-static std::vector<string> refused_unknown;        // (a name of the table that is no function of this Giac: "functions" says it)
-static void make_refused(giac::context *c) {
-	for(size_t i = 0; i < N_REFUSED; i++) {
-		giac::gen f(string(GIAC_REFUSED[i].name), c);  // (each name is one of Giac's functions: name(0) only for one that is not)
-		giac::gen call = f.type == giac::_FUNC ? f : giac::gen(string(GIAC_REFUSED[i].name) + "(0)", c);
-		const void *p = f.type == giac::_FUNC ? (const void *) f._FUNCptr->ptr()
-		                : call.type == giac::_SYMB && !call.is_symb_of_sommet(giac::at_of) ? (const void *) call._SYMBptr->sommet.ptr() : nullptr;
-		if(p) refused_fn.emplace(p, i); else refused_unknown.push_back(GIAC_REFUSED[i].name);
-	}
+// the signs, by the functions Giac reads in them
+static const char *const GIAC_SIGNS[] = {
+	"x+y-z", "x*y/z", "-x^2", "x!", "x=y", "x<y", "x<=y", "x>y", "x>=y", "[x,y]", "x,y", "y(x)",
+	"qr_x(qrE):={ local qrJ; if (qrE!=1 && qrE==2 || !qrE) return qrE[0]; for (qrJ:=0;qrJ<=2;qrJ++) { if (qrJ>1) { qrJ:=qrJ+1; qrJ:=1; } qrJ:=qrJ+1; } return -qrJ^2/3; }"
+};
+static std::set<const void *> allowed_fn;       // Giac's functions (each its unary_function_abstract); made once at the start
+static std::vector<string> allowed_unknown;     // (a name of the table that is no function of this Giac: "functions" says it)
+// (QCALC_GIAC_ANY=1, for tests/phase1/giac-store.py only: any function, so that what puts the settings back is still tested by itself)
+static const bool any_function = getenv("QCALC_GIAC_ANY") != nullptr;
+static const giac::unary_function_abstract *function_of(const giac::gen &g) {
+	return g.type == giac::_FUNC ? g._FUNCptr->ptr() : g.type == giac::_SYMB ? g._SYMBptr->sommet.ptr() : nullptr;
 }
-// the row of the first refused function in g, or -1
-static long refused_in(const giac::gen &g, int depth = 0) {
-	if(depth > 300) return -1;  // (keeps_something refuses what is nested so deep)
-	if(g.type == giac::_FUNC) { auto r = refused_fn.find((const void *) g._FUNCptr->ptr()); return r == refused_fn.end() ? -1 : (long) r->second; }
-	if(g.type == giac::_VECT) { for(const giac::gen &e : *g._VECTptr) { long k = refused_in(e, depth + 1); if(k >= 0) return k; } return -1; }
-	if(g.type != giac::_SYMB) return -1;
-	auto r = refused_fn.find((const void *) g._SYMBptr->sommet.ptr());
-	if(r != refused_fn.end()) return (long) r->second;
-	return refused_in(g._SYMBptr->feuille, depth + 1);
+static void allow_all_of(const giac::gen &g, int depth = 0) {
+	if(depth > 300) return;
+	if(g.type == giac::_VECT) { for(const giac::gen &e : *g._VECTptr) allow_all_of(e, depth + 1); return; }
+	if(const void *p = function_of(g)) allowed_fn.insert(p);
+	if(g.type == giac::_SYMB) allow_all_of(g._SYMBptr->feuille, depth + 1);
+}
+// the function that Giac has by this name (or one of its other names), or null (each name is one of Giac's functions: name(0) only for one that is not)
+static const void *named(const string &n, giac::context *c) {
+	giac::gen f(n, c);
+	if(f.type != giac::_FUNC) f = giac::gen(n + "(0)", c);
+	return f.is_symb_of_sommet(giac::at_of) ? nullptr : function_of(f);
+}
+static void make_allowed(giac::context *c) {
+	for(const char *e : GIAC_SIGNS) allow_all_of(giac::gen(string(e), c));
+	for(const char *n : GIAC_ALLOWED) if(const void *p = named(n, c)) allowed_fn.insert(p); else allowed_unknown.push_back(n);
+}
+// the first function in g that is not allowed, or null
+static const giac::unary_function_abstract *not_allowed(const giac::gen &g, int depth = 0) {
+	if(any_function || depth > 300) return nullptr;  // (keeps_something refuses what is nested so deep)
+	if(g.type == giac::_VECT) { for(const giac::gen &e : *g._VECTptr) if(const giac::unary_function_abstract *p = not_allowed(e, depth + 1)) return p; return nullptr; }
+	const giac::unary_function_abstract *f = function_of(g);
+	if(f && !allowed_fn.count(f)) return f;
+	return g.type == giac::_SYMB ? not_allowed(g._SYMBptr->feuille, depth + 1) : nullptr;
 }
 
 static bool keeps_something(const giac::gen &g, int depth = 0) {
@@ -470,10 +474,14 @@ static string functions_json() {
 	names.erase(std::unique(names.begin(), names.end()), names.end());
 	string o = "\"functions\":[";
 	for(size_t i = 0; i < names.size(); i++) o += (i ? "," : "") + jstr(names[i]);
-	o += "],\"refused\":[";  // ((2.2.1) the table of the functions refused: [name, why]; and its names that are no function here)
-	for(size_t i = 0; i < N_REFUSED; i++) o += string(i ? "," : "") + "[" + jstr(GIAC_REFUSED[i].name) + "," + jstr(GIAC_REFUSED[i].why) + "]";
-	o += "],\"refused_unknown\":[";
-	for(size_t i = 0; i < refused_unknown.size(); i++) o += (i ? "," : "") + jstr(refused_unknown[i]);
+	o += "],\"allowed\":[";  // ((R18) the functions QCalc uses; and those of the table that are no function here)
+	bool first = true;
+	for(const char *n : GIAC_ALLOWED) { o += (first ? "" : ",") + jstr(n); first = false; }
+	o += "],\"allowed_names\":[";  // (of the names above, those of a function allowed, by whatever name)
+	first = true;
+	for(const string &n : names) if(allowed_fn.count(named(n, ctx))) { o += (first ? "" : ",") + jstr(n); first = false; }
+	o += "],\"allowed_unknown\":[";
+	for(size_t i = 0; i < allowed_unknown.size(); i++) o += (i ? "," : "") + jstr(allowed_unknown[i]);
 	return o + "]";
 }
 
@@ -491,10 +499,9 @@ static void run_job(Job &j) {
 		giac::gen g(j.expr, ctx);
 		if(giac::first_error_line(ctx) > 0) {
 			j.error = "Syntax error at line " + std::to_string(giac::first_error_line(ctx)) + " near " + giac::error_token_name(ctx);
-		} else if(refused_in(g) >= 0) {
-			long k = refused_in(g);
+		} else if(const giac::unary_function_abstract *f = not_allowed(g)) {
 			j.code = "refused";
-			j.name = GIAC_REFUSED[k].name;
+			j.name = f->s;
 			j.error = "The function " + j.name + " cannot be used in QCalc";
 		} else if(keeps_something(g)) {
 			j.error = GIAC_KEEPS;
@@ -583,7 +590,7 @@ int main() {
 	proto = fdopen(pfd, "w");
 	if(!proto) return 1;
 	ctx = new giac::context;
-	make_refused(ctx);
+	make_allowed(ctx);
 	if(!start_worker()) { write_line("{\"id\":null,\"ok\":false,\"error\":\"no worker thread\"}"); return 1; }
 	string line;
 	char buf[1 << 16];

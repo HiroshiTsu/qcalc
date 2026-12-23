@@ -4,6 +4,7 @@
 #   EngineTest.java                    the engines' processes, stop, ans given back, the purchases (stand-ins: stubs/, fake-engine.py)
 #   tests/phase1/state.sh, tests/state-gen/state-gen.sh   the files of the saved state and their generations
 #   PageQueueTest.java                 what the page is told when it is ready (JV-4)
+#   SafeTest.java, java-rules.cjs      work on threads, files written whole, texts cut (2.2.1, NG-226 to NG-232), and that the app uses only them
 #   tests/ar/ArGeomTest.java           the arithmetic of AR measuring
 # Run: bash tests/java/run.sh [the tree tested, default this one]
 set -u
@@ -13,7 +14,7 @@ d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
 A=$TREE/app/src/io/github/hiroshitsu/qcalc
 fail=0
 step() { echo "== $1"; shift; "$@" || { echo "FAILED"; fail=1; }; }
-engine() { javac -nowarn -d "$d/e" $(find "$HERE/tests/java/stubs" -name '*.java') "$A/Engine.java" "$A/GiacEngine.java" "$d/Pro.java" "$TREE/app/src-billing/io/github/hiroshitsu/qcalc/PlayBilling.java" "$HERE/tests/java/EngineTest.java" && java -cp "$d/e" io.github.hiroshitsu.qcalc.EngineTest "$HERE/tests/java/fake-engine.py"; }
+engine() { javac -nowarn -d "$d/e" $(find "$HERE/tests/java/stubs" -name '*.java') "$A/Engine.java" "$A/GiacEngine.java" "$d/Pro.java" "$A/Review.java" "$TREE/app/src-billing/io/github/hiroshitsu/qcalc/PlayBilling.java" "$HERE/tests/java/EngineTest.java" && java -cp "$d/e" io.github.hiroshitsu.qcalc.EngineTest "$HERE/tests/java/fake-engine.py"; }
 # (of Pro.java, the two interfaces PlayBilling is written against)
 python3 -I - "$A/Pro.java" > "$d/Pro.java" <<'P'
 import re, sys
@@ -28,6 +29,8 @@ step "the engines and the purchases" engine
 step "the saved state (tests/phase1/state.sh)" bash -c "cd '$TREE' && sh tests/phase1/state.sh"
 step "the generations of the saved state (tests/state-gen)" bash -c "cd '$TREE' && bash tests/state-gen/state-gen.sh"
 step "what waits for the page (PageQueueTest)" bash -c "javac -d '$d/pq' '$A/PageQueue.java' '$HERE/tests/java/PageQueueTest.java' && java -cp '$d/pq' io.github.hiroshitsu.qcalc.PageQueueTest"
+step "threads, files and texts (SafeTest)" bash -c "javac -d '$d/sf' '$A/Background.java' '$A/SafeFile.java' '$A/QuickText.java' '$A/PageQueue.java' '$HERE/tests/java/SafeTest.java' && java -Xmx160m -cp '$d/sf' io.github.hiroshitsu.qcalc.SafeTest"
+step "the rules of the Java (java-rules.cjs)" node "$HERE/tests/java/java-rules.cjs" "$TREE"
 step "AR measuring (tests/ar)" bash -c "javac -d '$d/ar' '$TREE/app/src-ar/io/github/hiroshitsu/qcalc/ArGeom.java' '$TREE/tests/ar/ArGeomTest.java' && java -cp '$d/ar' io.github.hiroshitsu.qcalc.ArGeomTest"
 echo "java: exit $fail"
 exit $fail

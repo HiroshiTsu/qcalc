@@ -138,6 +138,13 @@
   function graphRoute(text) {
     let t = normalizeExpr(text || '');
     if (!t || t.length > 500 || t.indexOf('□') >= 0 || /[<>≤≥≠]| to |→|\bsolve\(|dsolve|integrate\([^)]*,|diff\([^)]*,[^)]*,[^)]*,/.test(t)) return null;
+    if (t.includes(',')) { // ((2.2.1, NG-235) log x, 2 is one function in the field: with its brackets, as the box of the graph has a comma between two graphs)
+      const n = /** @type {any} */ (QalcCore.tree.parse(t));
+      let more = false;
+      const look = /** @param {any} x */ (x) => { if (x.k === 'call' && x.bare && x.args.length > 1) more = true; QalcCore.tree.mapped(x, look); return x; };
+      if (n.k !== 'other' && n.k !== 'refused') look(n);
+      if (more) t = QalcCore.typed.typedText(n);
+    }
     if (outerParens(t)) t = t.slice(1, -1).trim();
     const rows = matrixRows(t);
     if (rows) return (rows[0].length === 2 || rows[0].length === 3) && rows.every((r) => r.every((c) => !['x', 'y', 'z'].some((v) => hasVar(c, v)))) ? { kind: 'points', rows, three: rows[0].length === 3 } : null;

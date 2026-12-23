@@ -1,0 +1,6 @@
+{
+  "ends": ["DROP", "DUP", "OVER", "PICK", "POLYROOT", "RPN_CASE", "RPN_FOR", "RPN_LOCAL", "RPN_WHILE", "SWAP", "VAS_positive", "conic", "conjugate_gradient", "galoisconj", "gauss_seidel_linsolve", "hadamard", "heappop", "implicitplot", "implicitplot3d", "jacobi_linsolve", "moyal", "plotimplicit", "proot", "quadric", "ramene", "read", "read16", "read32", "realproot", "revert", "spread2mathml", "write16", "write32", "znprimroot"],
+  "waits": ["GETKEY", "Input", "InputStr", "click", "debut_enregistrement", "draw_pixel", "fin_enregistrement", "getKey", "get_key", "input", "interactive_odeplot", "interactive_plotode", "lis", "lis_phrase", "set_pixel", "textinput", "locate"],
+  "keeps": ["polygone_rempli", "RANDSEED", "set_timeout"],
+  "files": ["ls", "mkdir", "pwd", "rm"]
+}

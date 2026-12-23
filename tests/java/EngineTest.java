@@ -172,7 +172,39 @@ public class EngineTest {
             same(said.get(said.size() - 1), "No purchase of QCalc Pro was found");
             same(said.size(), 2);
         });
+        test("JB-02", "a purchase found by the number of its product (getProductsList, Billing 9.2.1): paid, pending, another product, none", () -> {
+            List<String> told = new ArrayList<>();
+            PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
+                @Override public void owned(boolean o, boolean p) { told.add(o + "," + p); }
+                @Override public void price(String f) { }
+                @Override public void message(String m) { }
+            });
+            Object[][] cases = { {"qcalc_pro", 1, "true,false"}, {"qcalc_pro", 2, "false,true"}, {"other", 1, "false,false"} };
+            for (Object[] c : cases) {
+                com.android.billingclient.api.BillingClient.purchases = java.util.Collections.singletonList(new com.android.billingclient.api.Purchase((String) c[0], (Integer) c[1]));
+                b.refresh();
+                same(told.get(told.size() - 1), c[2]);
+            }
+            com.android.billingclient.api.BillingClient.purchases = new ArrayList<>();
+            b.refresh();
+            same(told.get(told.size() - 1), "false,false");
+        });
+        test("JB-03", "Google Play goes away before it is connected: said, and what was asked for is not done later by itself (NG-231)", () -> {
+            List<String> said = new ArrayList<>();
+            PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
+                @Override public void owned(boolean o, boolean p) { }
+                @Override public void price(String f) { }
+                @Override public void message(String m) { said.add(m); }
+            });
+            com.android.billingclient.api.BillingClient.lost = true;
+            b.buy(new android.app.Activity());
+            b.restore();
+            same(said, "[Could not connect to Google Play. Try again later., Could not connect to Google Play. Try again later.]");
+            com.android.billingclient.api.BillingClient.lost = false;
+            b.refresh();
+            same(said.size(), 2);
+        });
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 8 ? 0 : 1);
+        System.exit(failed == 0 && passed == 10 ? 0 : 1);
     }
 }

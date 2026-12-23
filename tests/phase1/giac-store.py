@@ -26,21 +26,21 @@ the same numbers).
        evalf(pi) and sin(90) as before
   GS10 a rule defined in a request stays, with a setting function in the same request (qr_gs10(x) := x + 1; DIGITS(30)): the state
        after it differs from the state before by the rule only
-((2.2.1, the owner's decision of 12-22 08:2x) the functions of Giac that end the engine (DROP, SWAP … on an empty stack, read …) or never
-end (input, getKey … wait for a key; draw_pixel …) are refused, from one table of the engine (giac-engine.cc GIAC_REFUSED, each with why:
-"ends" or "waits"), at once: {"ok": false, "code": "refused", "name"}; the page says "the function … cannot be used in QCalc". Until then
-GS07 found 68 such requests on a PC (37 ended the engine, 31 did not stop and the engine was ended after 2 s); ((R1-a) with the
-other forms, 27 more (23 ended it, 4 did not stop) of 18 functions, and 2 replies not UTF-8 (char, chr of −1)).
+((2.2.1, R18, D-154) the engine works out only the functions QCalc uses (giac-engine.cc GIAC_ALLOWED): any other is refused at once: {"ok": false,
+"code": "refused", "name"}; the page says "the function … cannot be used in QCalc". GS11 and GS13 to GS15 ask the engine as the app has it; all the
+others run it with QCALC_GIAC_ANY=1, which lets any function through, so that what puts the settings back is still tested by itself, whatever is
+allowed later. There the functions of giac-dangers.json are left out: they end the engine, never end, keep a value or touch files (found by GS07 of
+12-22 and giac-order.py while the engine had a table of the functions refused).
   GS07 also: no request ends the engine or fails to stop (each answers, is stopped in its time, or is refused); with GIAC_STORE_OUT, the
        answer of each request is written too (to compare two engines: the answers of the functions not refused the same)
   GS12 (R1-a of the review b of 12-22) xyztrange(…13 numbers), gbasis_max_pairs(0), modgcd_cachesize(5), debug(1), watch(x), and what
        tests/phase1/giac-order.py found (draw_line, pixon, SetFold(x), ZoomSto, plotfield, strassen_limit, invd_blocksize, grobx_on): what
        the process keeps; xyztrange(0), modgcd_cachesize(x), gbasis_max_pairs(x), a rule (qcalc_defint, with its notes), get_pixel, show,
        SetFold(0), ZoomRcl(0), plotfield(0) … after them as before
-  GS11 the table: at least 58 functions (set_timeout, Giac's own time limit for the whole process: found by giac-order.py in the full test,
-       a light request after set_timeout(1, 2) was "User interrupt" now and then; (the owner's decision of 12-22 12:20) rm, mkdir, ls, pwd: "files"; (GT-b of the review 221g) locate, which walks every file under the parent folder: its time is that
-       of the files there; RANDSEED, another name of srand), each "ends", "waits" or ((R1-a) "keeps"); each asked as name(0), name(1), name(x) and inside an expression
-       (laplace(t, t, s) + name(0)) answers "refused" with its name within 2 s; a rule (RULES) and a function not in the table as before
+  GS11 the engine as the app has it: every name of "functions" that is no other name of an allowed one is refused with a name, in 2 forms and inside
+       an expression; those of giac-dangers.json in all 6 forms; none ends it. The rules, and factor (not used by QCalc): refused
+  GS14 there each allowed function in the 6 forms: none ends the engine or fails to stop, and the state after it is the state before
+  GS15 there what the page asks: the forms of cas.js, the checks (singular, seq(sign(evalf(subst( …, romberg), y(x), stores refused as before
 Usage: python3 -I tests/phase1/giac-store.py <giac-engine> [qemu] [--quick] [--reverse]
   (the engine runs in a new empty folder: a built-in function that writes a file writes it there. --quick: GS07 with name(x) only)
 """
@@ -59,6 +59,7 @@ rules = [json.loads(m) for m in re.findall(r'"(?:[^"\\]|\\.)*"', body)]
 folder = tempfile.mkdtemp(prefix='giac-store-')
 n = [0]
 results = []
+KEEPS = 'A calculation in Giac cannot define or save anything'
 E = {}
 
 
@@ -70,10 +71,11 @@ def limit():  # (on a PC: at most 3 GB of memory, so that a built-in function th
 not_utf8 = []
 
 
-def start():
+def start(app=False):  # (app: the engine as the app has it; else any function may be asked)
     # ((R1-a forms) a reply that is not UTF-8 (a byte of a file read) is read with U+FFFD, and GS07 counts it)
     E['p'] = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8',
                               errors='replace', cwd=folder,
+                              env={k: v for k, v in os.environ.items() if k != 'QCALC_GIAC_ANY'} if app else dict(os.environ, QCALC_GIAC_ANY='1'),
                               preexec_fn=None if len(args) > 1 else limit)
     send({'cmd': 'init'})
 
@@ -150,9 +152,11 @@ names = send({'cmd': 'functions'}).get('functions') or []
 # ((R1-a of QCalc実装2's review b, 12-22) also two arguments, four numbers and more, and a list: a function that changes something only
 # with more (xyztrange) was not found with one)
 forms = ['({})'.format(v) for v in (['x'] if quick else ['0', '1', 'x', '1, 2', '-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, 1', '[1, 2, 3]'])]
+dangers = {n for l in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'giac-dangers.json'))).values() for n in l}
+all_forms = ['({})'.format(v) for v in ('0', '1', 'x', '1, 2', '-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, 1', '[1, 2, 3]')]
 base = state()
 asked, changed, ended, renewed, unstopped, stopped, refusals, said, answers = 0, [], [], [], [], 0, 0, [], {}
-for name in (names[::-1] if reverse else names):
+for name in (n for n in (names[::-1] if reverse else names) if n not in dangers):
     for f in (forms[::-1] if reverse else forms):
         q = ask(name + f, 2000)
         asked += 1
@@ -185,27 +189,9 @@ check('GS07', len(names) > 1000 and base.get('ok') and base.get('settings') and 
       'every built-in function (%d names, %d requests): the state after each is the state before; none ends the engine or fails to stop; '
       'each reply is UTF-8' % (len(names), asked), [changed[:20], ended, unstopped, not_utf8[:20]])
 
-# GS11: the table of the functions refused
 if E['p'].poll() is not None:
     start()
     ask(';'.join(rules))
-table = send({'cmd': 'functions'}).get('refused') or []
-bad, slow = [], []
-for row in table:
-    nm = row[0] if isinstance(row, list) and row else None
-    for e in (nm + '(0)', nm + '(1)', nm + '(x)', 'laplace(t, t, s) + ' + nm + '(0)') if nm else ():
-        q = ask(e, 2000)
-        if not (q.get('ok') is False and q.get('code') == 'refused' and q.get('name') == nm and nm in (q.get('error') or '')):
-            bad.append([e, q])
-        if q.get('timeout') or q.get('ended') or q.get('restart') or (q.get('ms') or 0) > 2000:
-            slow.append([e, q])
-rule_ok = ask('qcalc_defint(ln(1+x)/x, x, 0, 1)')
-plain = ask('factor(x^2 - 1)')
-check('GS11', len(table) >= 58 and {'set_timeout', 'locate', 'RANDSEED', 'rm', 'mkdir', 'ls', 'pwd'} <= {r[0] for r in table if isinstance(r, list) and r} and all(isinstance(r, list) and len(r) == 2 and r[1] in ('ends', 'waits', 'keeps', 'files') for r in table) and not bad and not slow
-      and rule_ok.get('ok') and 'pi' in (rule_ok.get('result') or '') and plain.get('result') == '(x-1)*(x+1)',
-      'the table of the functions refused (%d): each in 4 forms refused at once with its name; a rule and factor as before' % len(table),
-      [table[:4], bad[:4], slow[:4], rule_ok, plain])
-
 look = lambda: [ask(e).get('result') for e in ('cas_setup()', 'maple_mode()', 'python_compat()', 'integrate(x^2, x, 0, 1)', 'normald(0)')]
 before = look()
 sets = ['approx_mode(1)*0', 'cas_setup(1, 1, 1, 0, 0, [1e-3, 1e-9], 30, [1, 50, 0, 5], 1, 0, 1, 0)*0', 'epsilon(1e-3)*0', 'with_sqrt(0)*0',
@@ -213,26 +199,15 @@ sets = ['approx_mode(1)*0', 'cas_setup(1, 1, 1, 0, 0, [1e-3, 1e-9], 30, [1, 50, 
 done = [ask(s) for s in sets]
 later = look()
 seeds = [ask(s) for s in ('srand(5)', 'randseed(5)', 'RandSeed(5)', '1 + srand(5)*0')]
-seed2 = [ask(s) for s in ('RANDSEED(5)', '1 + RANDSEED(5)*0')]  # (GT-b: the same function by another name)
-check('GS08', before[3] == '1/3' and all(q.get('ok') for q in done) and later == before and all(refused(q) for q in seeds)
-      and all(q.get('code') == 'refused' for q in seed2),
-      'approx_mode, cas_setup, epsilon, with_sqrt, maple_mode, python_compat do not stay; srand, randseed, RandSeed, RANDSEED refused',
-      [before, done, later, seeds, seed2])
-# GS13 (the owner's decision of 12-22 12:20) no request touches a file or a folder, or says its name (each with a text, as they work; in the
-# engine's own empty folder). Until then rm("d13") removed the folder with the file in it, mkdir made one, ls and pwd gave the names
-os.makedirs(os.path.join(folder, 'd13'), exist_ok=True)
-open(os.path.join(folder, 'd13', 'f13.txt'), 'w').close()
-walk = lambda: sorted(os.path.join(d, f) for d, s, fs in os.walk(folder) for f in fs + s)
-files = walk()
-touch = [ask(s) for s in ('mkdir("m13")', 'ls(".")', 'pwd()', 'rm("d13/f13.txt")', 'rm("d13")', '1 + rm("d13")*0', '[mkdir("n13")]')]
-others = [ask(s) for s in ('cp("d13/f13.txt", "c13.txt")', 'write("w13.txt", 5)', 'cd("d13")', 'more("d13/f13.txt")', 'fopen("o13.txt")')]
-check('GS13', all(q.get('ok') is False and q.get('code') == 'refused' for q in touch) and not any(q.get('ok') for q in others) and walk() == files,
-      'mkdir, ls, pwd, rm refused; cp, write, cd, more, fopen give an error (Giac\'s own); the files are as they were', [touch, others, files, walk()])
+check('GS08', before[3] == '1/3' and all(q.get('ok') for q in done) and later == before and all(refused(q) for q in seeds),
+      'approx_mode, cas_setup, epsilon, with_sqrt, maple_mode, python_compat do not stay; srand, randseed, RandSeed refused',
+      [before, done, later, seeds])
 # GS12 (R1-a): what the whole process keeps, read with the functions themselves (the state of the engine before 2.2.1 has none of it)
 see = lambda: [ask('xyztrange(0)').get('result'), ask('modgcd_cachesize(x)').get('result'), ask('gbasis_max_pairs(x)').get('result'),
                {k: v for k, v in ask('qcalc_defint(ln(1+x)/x, x, 0, 1)').items() if k not in ('id', 'ms')}] + [
                str(ask(e).get('result')) for e in ('get_pixel(1, 2)', 'pixon([])', 'show(0)', 'SetFold(0)', 'ZoomRcl(0)', 'plotfield(0)',
                                                     'strassen_limit(x)', 'invd_blocksize(x)', 'grobx_on(x)')]
+ask('qcalc_defint(ln(1+x)/x, x, 0, 1)')  # (Giac says some of its notes once)
 was = see()
 moved = [ask(s) for s in ('xyztrange(-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, 1)', 'gbasis_max_pairs(0)', 'modgcd_cachesize(5)', 'debug(1)',
                           'watch(x)', 'laplace(t, t, s) + xyztrange(-7, 7, -7, 7)*0', 'draw_line(0, 2, 5, 2, 4)', 'pixon(3)', 'pixon(1, 2)',
@@ -257,6 +232,72 @@ mid = state()
 used = ask('qr_gs10(2)')
 check('GS10', rule.get('ok') and used.get('result') == '3' and differences(base, mid) == ['variables.qr_gs10'],
       'a rule defined in a request (with DIGITS(30)) stays; nothing else of the request does', [rule, differences(base, mid), used])
+# the engine as the app has it: only the functions of its table (R18)
+E['p'].kill()
+E['p'].wait()
+renewals = []
+
+
+def again(what, q):  # (an engine that ended or did not stop: noted, and a new one)
+    if q.get('ended') or q.get('restart'):
+        renewals.append([what, 'ended' if q.get('ended') else 'did not stop' if q.get('timeout') else 'the process changed'])
+        E['p'].kill()
+        E['p'].wait()
+        start(True)
+        ask(';'.join(rules))
+    return q
+
+
+start(True)
+rule0, table = ask(';'.join(rules)), send({'cmd': 'functions'})
+may, unknown = set(table.get('allowed_names') or []), table.get('allowed_unknown')
+no = lambda q: q.get('ok') is False and q.get('code') == 'refused' and bool(q.get('name')) and q['name'] in (q.get('error') or '')
+bad = []
+# (constants of Giac's, no functions: red(0) is red × 0)
+CONSTANTS = {'MAXREAL', 'MINREAL', 'black', 'blue', 'cyan', 'filled', 'green', 'hidden_name', 'magenta', 'red', 'white', 'yellow'}
+for nm in names:
+    if nm in may or nm in CONSTANTS:
+        continue
+    for f in all_forms if nm in dangers else ['(0)', '(x, 1)']:
+        if not no(again(nm + f, ask(nm + f, 2000))):
+            q = ask(nm + f, 2000)
+            bad.append([nm + f, {k: q.get(k) for k in ('ok', 'code', 'name', 'error', 'result')}])
+    if nm in dangers and not no(again(nm, ask('laplace(t, t, s) + ' + nm + '(0)', 2000))):
+        bad.append(['laplace + ' + nm])
+# (words of the language, and constants, which are no functions: name(0) is a mistake in the text or a letter times nothing)
+words = [b for b in bad if b[1:] and (str(b[1].get('error')).startswith('Syntax error') or b[1].get('error') == KEEPS)]
+bad = [b for b in bad if b not in words]
+rule_ok, fact = ask('qcalc_defint(ln(1+x)/x, x, 0, 1)'), ask('factor(x^2 - 1)')
+check('GS11', len(names) > 1000 and 75 <= len(table.get('allowed') or []) <= 120 and unknown == [] and not may & dangers and dangers <= set(names) | {'read16', 'read32'} and not bad and not renewals
+      and rule0.get('ok') and rule_ok.get('ok') and 'pi' in (rule_ok.get('result') or '') and no(fact) and fact.get('name') == 'factor',
+      'of %d names, %d of the %d functions allowed; each other refused at once (%d no function); the rules as before' % (len(names), len(may), len(table.get('allowed') or []), len(words)),
+      [unknown, sorted(may & dangers), sorted(dangers - set(names)), len(bad), bad[:12], renewals[:8], rule0, rule_ok, fact])
+renewals.clear()
+base, moved14 = state(), []
+for nm in sorted(may):
+    for f in all_forms:
+        again(nm + f, ask(nm + f, 2000))
+        now = state()
+        if differences(base, now) and not (renewals and renewals[-1][0] == nm + f):
+            moved14.append([nm + f, differences(base, now)[:4]])
+        base = now
+check('GS14', not moved14 and not [r for r in renewals if r[1] != 'the process changed'], 'each allowed function in %d forms (%d names): none ends the engine or fails to stop; the state as before' % (len(all_forms), len(may)), [moved14[:10], renewals[:10]])
+asks = ['singular(1/(x-1),x)', 'seq(sign(evalf(subst(sin(x),x=qck))),qck,100,119)', 'evalf(romberg(exp(-qcu),qcu,0,1))', 'simplify(diff(x^2/2,x)-(x))', 'desolve([diff(y(x),x,2)=-y(x),y(0)=5],x,y)',
+        'limit((x-(1))*(1/(x-1)),x,1,1)', 'evalf(abs((1)-(2)))<1/10*(evalf(abs(2))+10^(-9))', 'integrate(abs(x-1),x,0,2)', 'surd(x,3)+factorial(5)*comb(5,2)', 'solve(x^2=4,x)', 'eigenvals([[2,1],[1,3]])', '[[1,2],[3,4]]^2*inv([[1,2],[3,4]])']
+got = [ask(e) for e in asks]
+kept15 = [ask(e) for e in ('k := 3', '3 => k', 'f(x) := x^2', '1 + (k := 3)')]
+check('GS15', all(q.get('ok') for q in got) and all(refused(q) for q in kept15) and all(ask(e).get('ok') is False for e in ('purge(x)', 'assume(x > 0)', 'srand(5)')) and ask('k').get('result') == 'k',
+      'what the page asks; stores refused', [[e, q] for e, q in zip(asks, got) if not q.get('ok')] + kept15)
+# GS13 (the owner's decision of 12-22 12:20) no request touches a file or a folder, or says its name (each with a text, as they work; in the
+# engine's own empty folder). Until then rm("d13") removed the folder with the file in it, mkdir made one, ls and pwd gave the names
+os.makedirs(os.path.join(folder, 'd13'), exist_ok=True)
+open(os.path.join(folder, 'd13', 'f13.txt'), 'w').close()
+walk = lambda: sorted(os.path.join(d, f) for d, s, fs in os.walk(folder) for f in fs + s)
+files = walk()
+touch = [ask(s) for s in ('mkdir("m13")', 'ls(".")', 'pwd()', 'rm("d13/f13.txt")', 'rm("d13")', '1 + rm("d13")*0', '[mkdir("n13")]')]
+touch += [ask(s) for s in ('cp("d13/f13.txt", "c13.txt")', 'write("w13.txt", 5)', 'cd("d13")', 'more("d13/f13.txt")', 'fopen("o13.txt")')]
+check('GS13', all(q.get('ok') is False and q.get('code') == 'refused' for q in touch) and walk() == files,
+      'mkdir, ls, pwd, rm, cp, write, cd, more, fopen refused; the files are as they were', [touch, files, walk()])
 send({'cmd': 'exit'})
 bad = [x['case'] for x in results if not x['ok']]
 print(json.dumps({'cases': len(results), 'failed': bad}))

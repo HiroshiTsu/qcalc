@@ -88,3 +88,11 @@ test('NG-225 a number typed beside a function is not the answer’s decimal, kno
   assert.equal(nearIn('390.24186186 mm', 'interval(0.39024186186353257157, 0.3902418618642754878)*m', 15).length, 1);
   assert.equal(nearIn('0.39 + 2i', 'interval(0.3866, 0.3934)+2*i', 15).length, 1);
 });
+
+test('W12 a value with its width beside it, 4.5±2.3 m, has no approximate decimal (NG-233)', () => {
+  const v = 'interval(2.250000000000000000000, 6.750000000000000000000)';
+  assert.deepEqual(nearIn('4.5±2.3 m', v + ' m', 15), []);
+  assert.deepEqual(nearIn('26±13 MJ·W·s', 'interval(12.96, 38.88) MJ*W*s', 15), []);
+  assert.deepEqual(nearIn('[4.5±2.3  1.13]', '[' + v + ' interval(1.129999999999999999999999999999996, 1.130000000000000000000000000000005)]', 15), ['1.13000000000000']);
+  assert.deepEqual(longIn('0.390241861864123±0.000000000012345 m', '', 15), []);
+});

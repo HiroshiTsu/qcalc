@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BARE_NAMES, OTHER_NAMES, isBare } from '../src/functions.ts';
+import { BARE_NAMES, OTHER_NAMES, isBare, outsideTextCalls } from '../src/functions.ts';
 
 test('FU1 every name written in the list of the other functions is in it, once', () => {
   const src = readFileSync(new URL('../src/functions.ts', import.meta.url), 'utf8');
@@ -17,4 +17,7 @@ test('FU1 every name written in the list of the other functions is in it, once',
 test('FU2 the names of an angle, their inverses and the hyperbolic ones; the longest first', () => {
   for (const f of ['sin', 'cos', 'tan', 'sec', 'csc', 'cot']) for (const n of [f, f + 'h', 'a' + f, 'arc' + f, 'a' + f + 'h', 'ar' + f + 'h', 'arc' + f + 'h']) assert.ok(isBare(n), n);
   assert.equal(BARE_NAMES[0].length, 7); BARE_NAMES.forEach((n, i) => assert.ok(!i || n.length <= BARE_NAMES[i - 1].length, n));
+});
+test('the call of a function of digits is taken out whole, with its power', () => {
+  for (const [s, want] of [['bin()', '#'], ['hex(1F)+1', '#+1'], ['base²(1A) 3', '# 3'], ['oct^2 (17)', '#'], ['xhex(1F)', 'xhex(1F)'], ['sin(1F)', 'sin(1F)']]) assert.equal(outsideTextCalls(s, '#'), want, s);
 });

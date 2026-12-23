@@ -21,7 +21,7 @@ const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]
 // prefix. 2 picoseconds was 2π/sin(…), pi · cosec(onds); 2 μBa was the Bohr magneton and a. A phone's keyboard begins with a capital: 2 Second; a long name has no case)
 const longName = (w: string): boolean => { const l = w.toLowerCase(); return (l.length > 3 && LONG.has(l)) || COMPOSITE.has(l) || LONG_PREFIXES.some((p) => l.startsWith(p) && LONG.has(l.slice(p.length))); };
 const shortName = (w: string): boolean => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length)));
-export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || ((w.length > 2 || /[^\x00-\x7f]/.test(w.slice(1))) && shortName(w))));
+export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || shortName(w)));
 /** A constant of the engine by its name (a value of its own: [1  euler] has two elements; million, percent, ppm stay with their number, and π, e, i are not here). */
 export const isConstant = (w: string): boolean => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
 // a capital K for the prefix k (D-147): Kg is kg, Khz kHz, KW kW, and it is said (words.ts). The rest is a unit, letter for letter, or whatever its case where it is one only (KHZ;
@@ -36,6 +36,12 @@ export function kiloOf(w: string): string {
   const unit = some.includes(r) || ONE_LETTER.test(r) ? r : ONE[r] || (some.length === 1 ? some[0] : '');
   return unit && 'k' + unit + m[2];
 }
+// (5 lbs, 30 mins, 2 kgs: the unit, as it is written of more than one; the engine read pound · second. Not Ns, Js, Vs, As: products that are written so; NG-539)
+const MANY = /^(lb|oz|yd|yr|min|deg|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
+// (2 quarts, 2 pints, 5 qt: qu · a · r · ts, pi · nt and quectotonnes for the engine, which has them as liq_qt and liq_pt; NG-542)
+const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt' });
+/** A unit written in another way than the engine has it: Kg, lbs, quarts; '': no such word. */
+export const unitOf = (w: string): string => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
@@ -103,8 +109,8 @@ export const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) 
 
 /** The names that an expression decides itself, for all of it: those that where gives a value (rate rate where rate = 1.2) and those that stand where a function has
  * its variable (diff(x₁², x₁), integrate(2rate, rate), solve(…, [a₁, a₂])). They are read before the names of the engine (NG-92, NG-93). */
-export function decidedNames(s: string): readonly string[] {
-  const out = new Set<string>(), L = scan(s).filter((t) => t.k !== 'space'), text = (i: number): string => (L[i] ? s.slice(L[i].a, L[i].b) : '');
+export function decidedNames(s: string, S = scan(s)): readonly string[] {
+  const out = new Set<string>(), L = S.filter((t) => t.k !== 'space'), text = (i: number): string => (L[i] ? s.slice(L[i].a, L[i].b) : '');
   const isName = (i: number): boolean => !!L[i] && L[i].k === 'name' && /^\p{L}/u.test(text(i));
   const call = (w: string): string => { if (nameOf(w)) return nameOf(w); for (let j = 1; j < Math.min(w.length, 24); j++) if (nameOf(w.slice(j))) return nameOf(w.slice(j)); return ''; };
   // args: of each value the names it is (a name alone, or a list of them), null: something else
@@ -121,7 +127,7 @@ export function decidedNames(s: string): readonly string[] {
   };
   let where = false;
   // (rate = 3, max = 5: a variable with the name of a function of the engine, not a function without values, NG-210; Area = 4 too, NG-320)
-  if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && (text(1) === '=' || (text(1) === ':' && text(2) === '=')) && text(2) !== '=') out.add(text(0));
+  if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=') out.add(text(0)); // (max := 3 is a definition, read before it comes here)
   for (let i = 0; i < L.length; i++) {
     const v = text(i), q = open[open.length - 1];
     if (v === 'where') where = true;

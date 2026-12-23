@@ -1,0 +1,265 @@
+2 + 3 × 4	deg	14
+(2 + 3) × 4	deg	20
+6 / 2 × 3	deg	9
+-3 - 5	deg	−8
+(-3) × (-4)	deg	12
+-2^2	deg	−4
+1/3 + 1/6	deg	1/2 = 0.5
+(2/3) / (4/9)	deg	3/2 = 1 + 1/2 = 1.5
+3/8 × 40	deg	15
+200 × 15%	deg	30
+50 + 10%	deg	55
+2000 × (1 - 30%)	deg	1400
+2^10	deg	1024
+10^(-3)	deg	0.001
+2^0.5	deg	1.4142135623731
+sqrt(2)	deg	1.4142135623731
+sqrt(144)	deg	12
+sqrt(8)	deg	2 × √(2) ≈ 2.82842712474619
+cbrt(27)	deg	3
+cbrt(-8)	deg	−2
+cbrt(1000)	deg	10
+pi	deg	3.14159265358979
+2 × pi × 5	deg	10π ≈ 31.4159265358979
+pi × 5^2	deg	25π ≈ 78.5398163397448
+abs(-7)	deg	7
+abs(3 - 10)	deg	7
+abs(3 + 4i)	deg	5
+round(2.5)	deg	3
+round(3.14159 × 100) / 100	deg	3.14
+trunc(-2.7)	deg	−2
+gcd(12, 18)	deg	6
+lcm(12, 18)	deg	36
+gcd(84, 126)	deg	42
+360 to factors	deg	2³ × 3² × 5
+isprime(97)	deg	1
+1001 to factors	deg	7 × 11 × 13
+mod(17, 5)	deg	2
+mod(100, 7)	deg	2
+mod(-7, 3)	deg	2
+solve(500 + 100x = 1700)	deg	12
+solve(3(x - 2) = x + 4)	deg	5
+multisolve([x + y = 10, 800x + 500y = 6500], [x, y])	deg	[5  5]
+multisolve([x + y = 10, x - y = 2], [x, y])	deg	[6  4]
+200 × 3 + 1000	deg	1600
+solve(200x + 1000 = 2400)	deg	7
+sqrt(3^2 + 4^2)	deg	5
+hypot(88, 50)	deg	2 × √(2561) ≈ 101.21264743104
+sqrt(13^2 - 5^2)	deg	12
+5 km to mi	deg	3 mi + 188 yd + 2.39370078740157 in
+100 °F to °C	deg	37.7777777777778 °C
+1 kWh to J	deg	3600000 J
+98 × 102	deg	9996
+(x^2 - 1) to factors	deg	(x − 1)(x + 1)
+(x^2 + 5x + 6) to factors	deg	(x + 2)(x + 3)
+3.6 × 2.7	deg	9.72
+1/2 × 6 × 4	deg	12
+pi × 3^2	deg	9π ≈ 28.2743338823081
+pi × 4^2 × 10	deg	160π ≈ 502.654824574367
+1/3 × pi × 3^2 × 4	deg	12π ≈ 37.6991118430775
+4/3 × pi × 2^3	deg	(32/3) × π ≈ 33.5103216382911
+sin(30°)	deg	1/2 = 0.5
+sin(30°)	rad	1/2 = 0.5
+4 × sin(5°)	deg	0.348622970990633
+4 × sin(5°)	rad	4 × sin(π / 36) ≈ 0.348622970990633
+sin(pi/6 rad)	deg	1/2 = 0.5
+sin(pi/6 rad)	rad	1/2 = 0.5
+cos(60°)	deg	1/2 = 0.5
+cos(60°)	rad	1/2 = 0.5
+5 × cos(70°)	deg	1.71010071662834
+5 × cos(70°)	rad	5 × cos((7/18) × π) ≈ 1.71010071662834
+cos(0°)	deg	1
+cos(0°)	rad	1
+tan(45°)	deg	1
+tan(45°)	rad	1
+20 × tan(35°)	deg	14.0041507641942
+20 × tan(35°)	rad	20 × tan((7/36) × π) ≈ 14.0041507641942
+tan(60°)	deg	√(3) ≈ 1.73205080756888
+tan(60°)	rad	√(3) ≈ 1.73205080756888
+asin(0.5) to deg	deg	30°
+asin(0.5) to deg	rad	30°
+atan(0.1) to deg	deg	5.71059313749964°
+atan(0.1) to deg	rad	5.71059313749964°
+acos(0.5) to deg	deg	60°
+acos(0.5) to deg	rad	60°
+30° to rad	deg	0.523598775598299 rad
+pi rad to deg	deg	180°
+1 rad to deg	deg	57.2957795130823°
+log10(1000)	deg	3
+log10(2)	deg	ln(2) / ln(10) ≈ 0.301029995663981
+log10(2^30)	deg	(30 × ln(2)) / ln(10) ≈ 9.03089986991944
+ln(e^2)	deg	2
+ln(2) / ln(1.07)	deg	10.2447683510587
+e	deg	2.71828182845905
+exp(1)	deg	e ≈ 2.71828182845905
+100 × 2^10	deg	102400
+exp(ln(5))	deg	5
+5!	deg	120
+10!	deg	3628800
+0!	deg	1
+perm(5, 2)	deg	20
+comb(5, 2)	deg	10
+comb(43, 6)	deg	6096454
+solve(x^2 - 5x + 6 = 0)	deg	[3  2]
+solve(5x^2 - 20x + 15 = 0)	deg	[3  1]
+solve(x^2 - 2x - 1 = 0)	deg	[(√(2) + 1)  (1 − √(2))] ≈ [2.4142135623731  −0.414213562373095]
+i^2	deg	−1
+(1 + 2i)(3 - i)	deg	5 + 5i
+sqrt(-4)	deg	2i
+sum(x, 1, 100)	deg	5050
+sum(100x, 1, 30)	deg	46500
+sum(2^x, 0, 10)	deg	2047
+diff(x^3)	deg	3x²
+diff(x^3, x, 1, 2)	deg	12
+diff(e^(2x))	deg	2e^(2x) ≈ 2 × 7.38905609893065^x
+integrate(x^2, 0, 3)	deg	9
+integrate(2x)	deg	x² + C
+integrate(1/x, 1, e)	deg	1
+6.02E23 × 2	deg	1204000000000000000000000
+5.97E24 / 7.35E22	deg	81.2244897959184
+1.5E-3 × 1000	deg	1.5
+255 to hex	deg	0xFF
+0b1011	deg	11
+0x88	deg	136
+dot([1, 2], [3, 4])	deg	11
+cross([1, 0, 0], [0, 1, 0])	deg	[0  0  1]
+sqrt(dot([3, 4], [3, 4]))	deg	5
+mean(2, 4, 4, 4, 5, 5, 7, 9)	deg	5
+stdev(2, 4, 4, 4, 5, 5, 7, 9)	deg	(4/7) × √(14) ≈ 2.1380899352994
+median(3, 1, 4, 1, 5)	deg	3
+60 kg × 9.8 m/s^2 to N	deg	588 N
+72 km/h to m/s	deg	20 m/s
+(1/2) × 2 kg × (3 m/s)^2 to J	deg	9 J
+6/4 - 3/2	deg	0
+2(3 + 1) - (2 × 3 + 2)	deg	0
+limit((1 + 1/x)^x, ∞)	deg	e ≈ 2.71828182845905
+limit((x^2 - 1)/(x - 1), 1)	deg	2
+limit(1/x, ∞)	deg	0
+taylor(e^x, x, 0, 4)	deg	1 + x + x² / 2 + x³ / 6 + x⁴ / 24 + O(x⁵)
+taylor(ln(1 + x), x, 0, 3)	deg	x − x² / 2 + x³ / 3 + O(x⁴)
+product(x, 1, 5)	deg	120
+1.03 × 1.05 × 1.02	deg	1.10313
+product(2x - 1, 1, 4)	deg	105
+dsolve(diff(y, x) = y)	deg	e^x × C ≈ 2.71828182845905^x × C
+dsolve(diff(y, x) = 2x)	deg	x² + C
+[1, 2; 3, 4] × [5; 6]	deg	[17; 39]
+transpose([1, 2; 3, 4])	deg	[1  3; 2  4]
+[1, 2; 3, 4] × [1, 0; 0, 1]	deg	[1  2; 3  4]
+det([1, 2; 3, 4])	deg	−2
+det([2, 0, 0; 0, 3, 0; 0, 0, 4])	deg	24
+det([1, 2; 2, 4])	deg	0
+inverse([1, 2; 3, 4])	deg	[−2  1; 3/2  −1/2] = [−2  1; 1.5  −0.5]
+inverse([2, 0; 0, 4])	deg	[1/2  0; 0  1/4] = [0.5  0; 0  0.25]
+inverse([1, 2; 3, 4]) × [5; 6]	deg	[−4; 9/2] = [−4; 4.5]
+solve(det([2, 1; 1, 2] - x × identity(2)) = 0)	deg	[3  1]
+solve(det([4, 1; 2, 3] - x × identity(2)) = 0)	deg	[5  2]
+diff(x^2 y, y)	deg	x²
+diff(x^2 y, x)	deg	2xy
+3^2 + 4^2	deg	25
+integrate(x - x^2, 0, 1)	deg	1/6 ≈ 0.166666666666667
+integrate(sqrt(1 + (2x)^2), 0, 1)	deg	√(5) / 2 + ln(√(5) + 2) / 4 ≈ 1.4789428575446
+pi × integrate(x, 0, 4)	deg	8π ≈ 25.1327412287183
+pi × integrate((sqrt(4 - x^2))^2, -2, 2)	deg	(32/3) × π ≈ 33.5103216382911
+2980 × 0.8 × 1.1	deg	2622.4
+1100 / 1.1	deg	1000
+398 / 500 × 100	deg	398/5 = 79 + 3/5 = 79.6
+898 / 1200 × 100	deg	449/6 = 74 + 5/6 ≈ 74.8333333333333
+12800 / 6	deg	2133 + 1/3 ≈ 2133.33333333333
+ceil(12800 / 6 / 100) × 100	deg	2200
+2200 × 6 - 12800	deg	400
+30000000 × (0.01/12) × (1 + 0.01/12)^420 / ((1 + 0.01/12)^420 - 1)	deg	84685.7096810057
+1000000 × 1.05^20	deg	2653297.7051444201339454307651519775390625
+10000 × ((1 + 0.03/12)^240 - 1) / (0.03/12)	deg	3283019.98126594
+72 / 6	deg	12
+30 + 31 + 30 - 1	deg	90
+mod(90, 7)	deg	6
+(17 + 45/60) - (9 + 15/60) - 1	deg	15/2 = 7 + 1/2 = 7.5
+7.5 h to min	deg	450 min
+100 min to h	deg	1 h + 40 min
+(1680 - 1500) × 100 - 220	deg	17780
+17780 × (1 - 0.20315)	deg	14167.993
+(1200 × 100 + 1000 × 300) / 400	deg	1050
+(1200 + 1000) / 2	deg	1100
+(1000000 - 400000) / 3000000 to %	deg	20%
+20000 / (2500 - 2400)	deg	200
+(2800 - 2500) / (2500 - 2400)	deg	3
+60 / 2000 to %	deg	3%
+(150 / 100)^(1/5) - 1	deg	3^(1/5) / 2^(1/5) − 1 ≈ 0.0844717711976986
+2000 / 125	deg	16
+3000000 × 0.028 × 45 / 365	deg	10356.1643835616
+1.1 × 0.95 - 1	deg	0.045
+185.5 × 20 × 150	deg	556500
+pi × 0.5^2 × 2	deg	1.5707963267949
+pi × 0.5^2 × 2 / 2	deg	0.785398163397448
+20 × (12 + 2 × 15 + 11) / 2	deg	530
+20 / 3 × (12 + 4 × 15 + 11)	deg	553 + 1/3 ≈ 553.333333333333
+pi × 10 × (8^2 + 8 × 12 + 12^2) / 12 + pi × 10 × (12^2 + 12 × 6 + 6^2) / 12	deg	(1390/3) × π ≈ 1455.60459616327
+85000 + 6200 + 3100	deg	94300
+(85000 + 6200 + 3100) × 12	deg	1131600
+2x + 1	deg	2x + 1
+x^2 + y^2	deg	x² + y²
+1/3 + 1/4	deg	7/12 ≈ 0.583333333333333
+√(2) × √(8)	deg	4
+20!	deg	2432902008176640000
+2400 × 15%	deg	360
+e^(i × π)	deg	−1
+(3 + 4i) × (1 − 2i)	deg	11 − 2i
+1000000 / 7 to fraction	deg	142857 + 1/7
+170 cm to ft	deg	5 ft + 6.92913385826772 in
+60 mph to km/h	deg	96.56064 km/h
+30 坪 to m²	deg	99.1735537190083 m²
+1.5 h + 45 min	deg	2 h + 15 min
+80 kg × 9.8 m/s² to N	deg	784 N
+500 GB / (20 MB/s) to h	deg	6 h + 56 min + 40 s
+solve(x^2 − 5x + 6 = 0)	deg	[3  2]
+x^2 = 16	deg	x = 4 or x = −4
+multisolve([x + y = 5, x − y = 1], [x, y])	deg	[3  2]
+3x + 2 > 11	deg	x > 3
+diff(x^3 + 2x)	deg	3x² + 2
+diff(x^2 × ln(x))	deg	x + 2 × ln(x) × x { To avoid division by zero, the following must be true: x != 0. }
+diff(x^5, x, 2)	deg	20x³
+diff(x^2 × y^3, y)	deg	3x²y²
+extremum(x^3 − 3x)	deg	[1  −1]
+integrate(1/x)	deg	ln(|x|) + C
+integrate(x^2 × sin(x rad), 0, π)	deg	π² − 4 ≈ 5.86960440108936
+integrate(x^2 × sin(x rad), 0, π)	rad	π² − 4 ≈ 5.86960440108936
+integrate(e^(−x^2), −∞, ∞)	deg	√(π) ≈ 1.77245385090552
+integrate(integrate(x × y, 0, 1, x), 0, 2, y)	deg	1
+integrate(√(1 − x^2), −1, 1)	deg	π / 2 ≈ 1.5707963267949
+romberg(sin(x rad)/x, 1, 2)	deg	0.659329906435512
+romberg(sin(x rad)/x, 1, 2)	rad	0.659329906435512
+limit(sin(x rad)/x, 0)	deg	1
+limit(sin(x rad)/x, 0)	rad	1
+limit(1/x, 0, x, 1)	deg	+∞
+sum(x^2, 1, 10)	deg	385
+dsolve(diff(y, x) = −2y, 5)	deg	5 / e^(2x) ≈ 5 × 0.135335283236613^x
+newtonsolve(cos(x rad) = x, 1)	deg	0.739085133215161
+newtonsolve(cos(x rad) = x, 1)	rad	0.739085133215161
+[1, 2; 3, 4] × [5, 6; 7, 8]	deg	[19  22; 43  50]
+[1, 2; 3, 4]^−1	deg	[−2  1; 3/2  −1/2] = [−2  1; 1.5  −0.5]
+det([1, 2, 3; 4, 5, 6; 7, 8, 10])	deg	−3
+transpose([1, 2, 3; 4, 5, 6])	deg	[1  4; 2  5; 3  6]
+[2, 1; 1, 3]^−1 × [3; 5]	deg	[4/5; 7/5] = [0.8; 1.4]
+rref([2, 1, 3; 1, 3, 5])	deg	[1  0  4/5; 0  1  7/5] = [1  0  0.8; 0  1  1.4]
+rk([1, 2; 2, 4])	deg	1
+solve(det([2, 1; 1, 2] − x × identity(2)) = 0)	deg	[3  1]
+dot([1, 2, 3], [4, 5, 6])	deg	32
+norm([3, 4])	deg	5
+[1, 2, 3] + 2 × [4, 5, 6]	deg	[9  12  15]
+0xFF + 0b1010	deg	265
+2026 to roman	deg	MMXXVI
+factor(360)	deg	[2  2  2  3  3  5]
+gcd(84, 36)	deg	12
+"2026-12-25" − 3 weeks	deg	"2026-12-04"
+mean(3, 5, 8, 12)	deg	7
+(5 ± 0.2) m × (3 ± 0.1) m	deg	15.00±0.78 m²
+1 g × c^2 to kWh	deg	24965421.6315783 kW·h
+planck × 500 THz to eV	deg	2.06783384846193 eV
+gamma(1/2)	deg	√(π) ≈ 1.77245385090552
+= diff(x^3, x) = 3x²	deg	3x²
+= dsolve(diff(y, x) = 2y) = C e^(2x)	deg	e^(2x) × C ≈ 7.38905609893065^x × C
+= factor(x^2 − 1) = (x + 1)(x − 1)	deg	[(x + 1)  (x − 1)]
+= taylor(sin(x rad), x, 0, 5) = x − x³/6 + x⁵/120	deg	x − x³ / 6 + x⁵ / 120 + O(x⁶)
+= inverse([1, 2; 3, 4]) = [−2, 1; 3/2, −1/2]	deg	[−2  1; 3/2  −1/2] = [−2  1; 1.5  −0.5]
+= transpose([1, 2; 3, 4]) = [1, 3; 2, 4]	deg	[1  3; 2  4]
+= cross([1, 0, 0], [0, 1, 0]) = [0, 0, 1]	deg	[0  0  1]

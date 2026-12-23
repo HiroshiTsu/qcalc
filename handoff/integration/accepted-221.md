@@ -73,3 +73,10 @@
 - tree-shadow の diff(x!, x)：同じ値（Γ(x+1) と x!）。shadow-why.json に理由。
 - cover：accepted.cjs も数えることにした（tree.ts 92.6 %）。write.ts の下がりの理由は cover.json。
 - 19:5x の私のコミットに node_modules への近道（symlink）が入っていた。消して .gitignore も直した。
+
+## NG-144（低、2.2.1 の途中だけ。レビュー担当、12-23 23:35）：`8 fl  oz`（空白 2 つ）が 8 fL·oz
+
+- 原因の種類：主 D（同じ物を 2 か所で違う決まりで見る）。`fl oz` を 1 つの単位にする所（tree.ts の word、NG-542）が、空白をちょうど 1 つだけ見ていた。ほかの所は空白の数を見ない。
+- 直し：`fl` と `oz` の間が空白だけなら、いくつでも。試験は core/test/tree.test.ts（NG-537〜541 の表に `8 fl  oz`）。
+- 見つけた試験：tests/reading/explore.cjs の「空白を 1 つ足しても同じ」（CI）。
+- 同じ時に直した試験の側：unit-prefixes（qt は画面ではクォート）、tree-shadow の判定（説明書の新しい例 5 つ）、explore の `dBm to‘`、vars.ts の単位の表の変異（unitOf の単体の試験）、k2-ask-commit、giac-order、eval800 の N19。

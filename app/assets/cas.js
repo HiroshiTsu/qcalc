@@ -196,6 +196,15 @@
     return all.length < 2 || !used.size || first(all.filter((l) => !used.has(l))) === v ? v : null;
   }
   const free = (q) => freeLetter(q) || no();
+  // the letters of an expression that need a value, not those that a function inside goes over (x of ∫₀¹ x·y dx)
+  function openLetters(q, got = new Set()) {
+    if (isLetter(q)) got.add(q.v);
+    const l = q.t === 'call' && has(NAMED, q.f) && q.f !== 'solve' ? q.a[NAMED[q.f](q.a.length)] : undefined, own = new Set();
+    for (const c of [].concat(q.a || [], q.b || [])) openLetters(c, own);
+    if (q.t === 'call' && has(NAMED, q.f) && q.f !== 'diff') own.delete(l ? l.v : q.f === 'limit' ? 'x' : freeLetter(q.a[0]));
+    own.forEach((x) => got.add(x));
+    return got;
+  }
   // (the transforms are not functions of the engine: t and s; a function of other letters only is not sure to be meant as a constant)
   const freeIs = (q, v) => { const l = letters(q); return !l.size || l.has(v) ? v : no(); };
   const both = (a, i) => (a[i].k === 'num' || a[i].k === 'vec' ? a[i] : no()); // (worked out for each element by both)
@@ -470,5 +479,365 @@
     for (const c of consts) letters.add(c);
     return { expr: s, letters: Array.from(letters) };
   }
-  window.QCAS = { toGiac, fromGiac, rulesDefs, rulesCall, transforms, variable, picks };
+  // The checks of Giac's answers (moved here from the page in 2.2.1, NG-418, so that they can be tried without it): by the numbers of the engine
+  // (calc(expression, options, the page's options): its reply) and by Giac (giac(text): its answer, or null)
+  function checks({ calc, giac }) {
+    const top = (rest) => { const a = args(rest, 0); return a && a.args; };
+    // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
+    function topSplit(t, rel) {
+      let d = 0;
+      for (let i = 0; i < t.length; i++) {
+        const c = t[i];
+        if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
+        else if (d === 0 && c === rel && t[i + 1] !== '=' && t[i - 1] !== '=' && !/[<>!≤≥≠]/.test(t[i - 1] || '')) return [t.slice(0, i), t.slice(i + 1)];
+      }
+      return /[<>≤≥≠]/.test(t) ? null : [t, '0'];
+    }
+    // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
+    // ((2.2.1, stage 1, K2) the checks of Giac's answers and the forms of the integrals ask (Bridge.ask): with preview false, a definition ran
+    async function same(a, b, opts) {
+      const r = await calc('abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', { approx: 'approx', precision: 30 }, opts);
+      const t = r && r.ok ? String(r.result || '').trim() : '';
+      return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
+    }
+    // ((2.1.0, B-7, PoC-10, D-024; R-9 of the review of 12-13) the check of an answer that only Giac gave (the engine had none):
+    // 'verified', 'contradicted' (not shown: CAS_FAIL check) or 'unknown' (shown as before, "Calculated with Giac"; D-024 leaves a mark
+    // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
+    //   integrate(f) (no limits)  F′ (a difference of F, 60 digits) = f at points; where f is a real number and F′ is another one, F is wrong there, and one such
+    //                             point is enough ((2.2.1, NG-418) until then two, and none that agreed: F right for x > 0 only was shown). With no such points, Giac's
+    //                             simplify(diff(F) − f) = 0 (the numbers first: what is shown is the engine's reading of F)
+    //   integrate(f, a, b)        definite, below
+    //   limit(f, p[, v[, side]])  f near p, from each side asked: it comes to the answer, or it settles on another value
+    //   sum, product to ∞         the partial ones to 1024 terms, and what they come to (Richardson)
+    //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
+    //   dsolve(eq[, y0[, x0]])    the solution, its constants given values, put into the equation at 3 points; y(x0) = y0 (x0: 0)
+    //                             (a list of solutions: each of them)
+    //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
+    //   eigenvectors(A)           each column v: A·v is a multiple of v, and v is not 0
+    //   partfrac(f[, v])          the same values as f at 5 points
+    //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
+    // At points: 'contradicted' when 2 or more disagree and none agrees, 'verified' when 2 or more agree and none disagrees, else unknown. The other letters have
+    // values (CK_LET). In an expression of several (1 + 2∫ f dx, NG-419) each is looked at by itself; one that is wrong is enough. Not found out: whether the
+    // solutions are all of them (x² = 4 answered {2}; R-9)
+    const CK_PTS = ['0.37', '1.23', '2.71', '−0.83', '0.59'], CK_CONST = ['0.7', '−1.3', '1.9', '−0.4', '2.3', '−2.1'], CK_MORE = ['5.3', '−3.7', '13.1', '0.07', '−14.3', '113.7'], CK_LET = ['1.4', '1.7', '2.3', '2.9', '3.1'];
+    const CHECKED = ['integrate', 'limit', 'solve', 'dsolve', 'eigenvalues', 'eigenvectors', 'partfrac', 'sum', 'product'], bare = (v) => String(v || '').replace(/^\\/, '');
+    const put = (t, by) => window.QalcCore.vars.putAll(t, by);
+    // the values of the letters of f (as typed) and of its answer that are not the variable v: { a: '(1.4)' … }
+    function letterValues(f, ans, v) {
+      const by = {};
+      try { openLetters(read(plain(f), bare(v))).forEach((l) => { by[l] = ''; }); } catch (e) { if (!(e instanceof NoRead)) throw e; }
+      for (const m of String(ans).matchAll(/'([A-Za-z])'/g)) by[m[1]] = '';
+      delete by[bare(v)];
+      Object.keys(by).sort().forEach((k, i) => { by[k] = '(' + CK_LET[i % CK_LET.length] + ')'; });
+      return by;
+    }
+    const inGiac = (g, by) => Object.keys(by).reduce((t, k) => t.replace(new RegExp('(?<![A-Za-z0-9_])' + k + '(?![A-Za-z0-9_])', 'g'), by[k]), g); // var-ok: Giac's own text, with every * written
+    const isReal = (t) => !/i/.test(t);
+    // the engine's value of expr as a decimal (30 digits, a real or a complex number, as text), or null
+    // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
+    // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
+    async function num(expr, opts) {
+      const r = await calc(expr, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }, opts);
+      const k = window.QalcCore.answer.kindOf(r);
+      if (k.kind !== 'value' && k.kind !== 'form') return null;
+      const v = k.last;
+      return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
+    }
+    // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
+    // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
+    async function close(a, b, loose, size) {
+      const r = await calc('abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', { approx: 'approx', precision: 60, units: 'none' });
+      return window.QalcCore.answer.truthOf(r);
+    }
+    const ckVerdict = (agree, disagree) => (disagree >= 2 && !agree ? 'contradicted' : agree >= 2 && !disagree ? 'verified' : 'unknown');
+    const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = top(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
+    // every one of them in an expression, by itself: its own answer of Giac's
+    async function checkEach(expr, opts) {
+      let all = true;
+      for (const c of window.QalcCore.asks.calls(expr, ...CHECKED)) {
+        const e = c.name + '(' + c.args.join(', ') + ')', g = toGiac(e), r = g && await giac(g), b = r ? fromGiac(r) : { none: 'unread' };
+        const v = b.none ? 'unknown' : await check(e, b.expr, r, opts);
+        if (v === 'contradicted') return v;
+        if (v !== 'verified') all = false;
+      }
+      const t = await transforms(expr, giac);
+      return t === 'contradicted' ? t : all && (t === null || t === 'verified') ? 'verified' : 'unknown';
+    }
+    async function check(expr, ans, giacAns, opts) {
+      const L = window.QalcCore.asks.calls(expr, ...CHECKED), c = L.find((q) => q.whole), a = c ? c.args : [];
+      if (!L.length) return (await transforms(expr, giac)) || 'unknown'; // ((2.2.1, CA-8) laplace, ilaplace
+      if (!c) return checkEach(expr, opts);
+      const f = c.name, loose = /\d\.\d/.test(ans);
+      // values at the points: [agree, disagree]
+      const atPoints = async (pts, one) => { let ok = 0, bad = 0; for (const p of pts) { const r = await one(p); if (r === true) ok++; else if (r === false) bad++; } return ckVerdict(ok, bad); };
+      if (f === 'integrate' && a.length >= 3 && a[1] !== 'undefined') return definite(a, ans, opts, loose);
+      if (f === 'integrate') {
+        const v = a[3] || variable(a[0]) || 'x';
+        if (!/^\\?[A-Za-z]$/.test(v)) return 'unknown';
+        const by = letterValues(a[0], ans, v), n = await primitive(ans, a[0], v, by, CK_PTS, opts, loose);
+        if (n !== 'unknown') return n;
+        const more = await primitive(ans, a[0], v, by, CK_MORE, opts, loose);
+        if (more !== 'unknown') return more;
+        const fg = toGiac(a[0], bare(v));
+        return fg && giacAns && await giac('simplify(diff(' + giacAns + ',' + bare(v) + ')-(' + fg + '))') === '0' ? 'verified' : 'unknown';
+      }
+      if (f === 'limit') return limitIs(a, ans, opts);
+      if (f === 'eigenvectors') {
+        const M = toGiac(a[0]);
+        if (!M || !giacAns || !/^\[\[/.test(giacAns) || /[A-Za-df-hj-z]/.test(M.replace(/sqrt|pi/g, ''))) return 'unknown';
+        const col = 'col(' + giacAns + ',qck)', av = '(' + M + ')*' + col, n2 = 'dot(conj(' + col + '),' + col + ')';
+        const off = await giac('evalf(max(seq(abs(l2norm(' + av + '-(dot(conj(' + col + '),' + av + ')/' + n2 + ')*' + col + ')),qck,0,coldim(' + giacAns + ')-1)))'), size = await giac('evalf(min(seq(abs(' + n2 + '),qck,0,coldim(' + giacAns + ')-1)))');
+        const small = off && size && /^[\d.e+-]+$/.test(off + size) ? await bool('(' + off.replace(/e/, 'E') + ') < 10^(−8) and (' + size.replace(/e/, 'E') + ') > 10^(−8)') : null;
+        return small === null ? 'unknown' : small ? 'verified' : 'contradicted';
+      }
+      if (f === 'partfrac') {
+        const v = a.length > 1 ? a[1].trim() : variable(a[0]), by = letterValues(a[0], ans, v);
+        return atPoints(CK_PTS, async (p) => {
+          const at = Object.assign({}, by, { [bare(v)]: '(' + p + ')' }), u = await num(put(ans, at), opts), y = u === null ? null : await num(put(a[0], at), opts);
+          return u === null || y === null ? null : close(u, y, loose);
+        });
+      }
+      if (f === 'solve') {
+        const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : variable(a[0]), sols = listOf(ans);
+        if (!eq || !sols || !sols.length || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
+        let all = true;
+        const by = letterValues(a[0], ans, v);
+        for (const x of sols) {
+          const at = Object.assign({}, by, { [bare(v)]: '(' + put(x, by) + ')' }), L = await num(put(eq[0], at), opts), R = L === null ? null : await num(put(eq[1], at), opts);
+          const ok = L === null || R === null ? null : await close(L, R, loose || /\d\.\d/.test(x));
+          if (ok === false) return 'contradicted';
+          if (ok !== true) all = false;
+        }
+        return all ? 'verified' : 'unknown';
+      }
+      if (f === 'dsolve') {
+        // ((NG-418) 2y and x y³ too: until then only y with a sign before it was found, and x·y³ was not looked at)
+        const eq = a[0], D1 = window.QalcCore.asks.calls(eq, 'diff').filter((q) => q.args[0] === 'y'), by = letterValues(a[0], ans.replace(/'C[₀-₉]+'/g, '1'), 'x'), y0 = a.length > 1 ? a[1].trim() : null, x0 = a.length > 2 ? '(' + a[2].trim() + ')' : '0';
+        const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
+        if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
+        const several = /^\[/.test(ans.trim()) ? listOf(ans) : null; // ((NG-418) [y₁, y₂]: until then not looked at)
+        if (several) {
+          let all = several.length > 0;
+          for (const y of several) { const r = /^\[/.test(y) ? 'unknown' : await check(expr, y, giacAns, opts); if (r === 'contradicted') return r; if (r !== 'verified') all = false; }
+          return all ? 'verified' : 'unknown';
+        }
+        delete by.y;
+        let S = put(ans, by);
+        ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
+        if (y0 !== null) { const v0 = await num('(' + S + ') where x = ' + x0, opts); if (v0 !== null && await close(v0, y0, loose) === false) return 'contradicted'; }
+        return atPoints(CK_PTS.slice(0, 3), async (p) => {
+          const Y = await num('(' + S + ') where x = ' + p, opts);
+          if (Y === null) return null;
+          let t = eq, bad = false;
+          const size = ['abs(' + Y + ')'];
+          for (const q of D1) {
+            const n = q.args[2] || '1', D = q.args.length > 3 || !/^\d+$/.test(n) || (q.args[1] && q.args[1] !== 'x' && q.args.length > 1 && q.typed > 1) ? null : await num('diff(' + S + ', x, ' + n + ', ' + p + ')', opts);
+            if (D === null) { bad = true; break; }
+            t = t.split(q.text).join('(' + D + ')');
+            size.push('abs(' + D + ')');
+          }
+          if (bad || /diff\(/.test(t)) return null;
+          t = put(t, Object.assign({}, by, { y: '(' + Y + ')', x: '(' + p + ')' }));
+          const e2 = topSplit(t, '=');
+          return e2 ? close(e2[0], e2[1], loose, size.join(' + ')) : null;
+        });
+      }
+      if (f === 'eigenvalues') {
+        const M = a[0].trim(), n = /^\[\s*\[/.test(M) ? (top(M.slice(1).replace(/\]\s*$/, ')')) || []).length : M.split(';').length, ls = listOf(ans);
+        if (!ls || n < 1 || ls.length !== n) return 'unknown';
+        let all = true;
+        for (const l of ls) {
+          const r = await calc('abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', { approx: 'approx', precision: 30 });
+          const t = window.QalcCore.answer.truthOf(r);
+          if (t === false) return 'contradicted';
+          if (t !== true) all = false;
+        }
+        // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
+        // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
+        // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
+        // point (the engine had no answer): not checked
+        if (all) {
+          const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
+          for (let x = 0; x < n; x++) {
+            const r = await calc('abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', { approx: 'approx', precision: 30 });
+            const t = window.QalcCore.answer.truthOf(r);
+            if (t === false) return 'contradicted';
+            if (t !== true) all = false;
+          }
+        }
+        return all ? 'verified' : 'unknown';
+      }
+      if (f === 'sum' || f === 'product') {
+        const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : variable(a[0]);
+        if (/^\+?(?:∞|inf|infinity)$/.test(hi)) return toInfinity(f, a[0], lo, k, ans, opts);
+        const L = /^\\?([A-Za-z])$/.exec(hi);
+        if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
+        // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
+        // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
+        // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
+        const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
+        const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
+        return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
+          const u = await num('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await num(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
+          if (u === null || w === null) return null;
+          const U = whole(u), W = whole(w);
+          return U !== null && W !== null ? U === W : close(u, w, loose);
+        });
+      }
+      return 'unknown';
+    }
+    // whether F is an antiderivative of f at the points: 'contradicted' at the first one where f is a real number and F′ is another one
+    async function primitive(F, f, v, by, pts, opts, loose) {
+      let ok = 0;
+      for (const p of pts) {
+        const at = (q) => Object.assign({}, by, { [bare(v)]: '(' + q + ')' }), y = await num(put(f, at(p)), opts);
+        if (y === null) continue;
+        const d = await num('((' + put(F, at(p + ' + 10^(−12)')) + ') − (' + put(F, at(p + ' − 10^(−12)')) + ')) × 5 × 10^11', opts);
+        const same = d === null ? null : await close(d, y, true);
+        if (same === true) ok++; else if (same === false && isReal(y)) return 'contradicted';
+      }
+      return ok >= 2 ? 'verified' : 'unknown';
+    }
+    // a limit: the values of f nearer and nearer to p (60 digits), from the side asked or from both. 'contradicted' when they settle on another value than the answer;
+    // 'verified' when they come to it. A slow one (1/ln x at 0) is neither
+    async function limitIs(a, ans, opts) {
+      const v = a[2] || variable(a[0]) || 'x', p = String(a[1] || '').trim(), dir = a[3] ? a[3].trim().replace('−', '-') : '', inf = /^([+−-]?)(?:∞|inf|infinity)$/.exec(p);
+      if (!/^\\?[A-Za-z]$/.test(v) || (dir && !/^[+-]?1$/.test(dir)) || /^\[/.test(ans)) return 'unknown';
+      const by = letterValues(a[0] + ' + 0 × (' + (inf ? '0' : p) + ')', ans, v), L = put(ans, by), Li = /^\s*([+−-]?)\s*(?:∞|\(\+?∞\))\s*$/.exec(ans), sides = inf ? [inf[1] && inf[1] !== '+' ? '−' : '+'] : dir ? [/^-/.test(dir) ? '−' : '+'] : ['+', '−'];
+      const near = inf ? ['10', '20', '50', '10^2', '10^3', '10^4', '10^6', '10^8', '10^12'] : ['0.1', '0.05', '0.02', '10^(−2)', '10^(−4)', '10^(−7)', '10^(−10)', '10^(−13)', '10^(−16)'], got = [];
+      for (const s of sides) {
+        const V = [];
+        for (const h of near) { const y = await num(put(a[0], Object.assign({}, by, { [bare(v)]: inf ? '(' + s + h + ')' : '((' + p + ') ' + s + ' ' + h + ')' })), opts); if (y !== null) V.push('(' + y + ')'); }
+        if (V.length < 4) { got.push('unknown'); continue; }
+        const [w, x, y, z] = V.slice(-4), gap = (q, r) => 'abs(' + q + ' − ' + r + ')', still = gap(z, y) + ' ≤ 10^(−3) × (T) and ' + gap(y, x) + ' ≤ 10^(−2) × (T)';
+        if (Li) {
+          const g = Li[1] && Li[1] !== '+' ? '−' : '', up = isReal(z + y + x);
+          if (up && await bool(g + z + ' > 100 and ' + g + z + ' > 1.5 × (' + g + y + ') and ' + g + y + ' > 1.5 × (' + g + x + ')')) got.push('verified');
+          else got.push(await bool(gap(z, y) + ' ≤ 10^(−6) × (1 + abs(' + z + ')) and ' + gap(y, x) + ' ≤ 10^(−4) × (1 + abs(' + z + '))') || (up && await bool(g + z + ' < −100 and ' + g + z + ' < 1.5 × (' + g + y + ')')) ? 'contradicted' : 'unknown');
+          continue;
+        }
+        const d = gap(z, '(' + L + ')'), one = '(1 + abs(' + L + '))';
+        // (settled: how far the last two are apart says how near the last one is)
+        if (await bool(gap(z, y) + ' ≤ 10^(−6) × (1 + abs(' + z + '))')) { got.push(await bool(d + ' ≤ 100 × ' + gap(z, y) + ' + 10^(−9) × ' + one) ? 'verified' : await bool(d + ' > 1000 × ' + gap(z, y) + ' + 10^(−6) × ' + one) ? 'contradicted' : 'unknown'); continue; }
+        if (isReal(z + y + x) && await bool('abs' + z + ' > 100 × ' + one + ' and abs' + z + ' > 1.5 × abs' + y + ' and abs' + y + ' > 1.5 × abs' + x)) { got.push('contradicted'); continue; } // (it goes to ±∞)
+        if (await bool(d + ' ≤ 10^(−3) × ' + one + ' and ' + d + ' ≤ ' + gap(w, '(' + L + ')') + ' + 10^(−20)')) got.push('verified');
+        else got.push(await bool(d + ' > 10^(−2) × ' + one + ' and ' + still.split('(T)').join('(' + d + ')')) ? 'contradicted' : 'unknown');
+      }
+      return got.includes('contradicted') ? 'contradicted' : got.every((g) => g === 'verified') ? 'verified' : 'unknown';
+    }
+    // Σ or Π to ∞: those to 32, 64 … 1024 terms (Giac's decimals), and what they come to, the terms of 1/n, 1/n² … taken out (Richardson). When the last two such
+    // values agree, they are the sum; else (it converges slowly in another way, or not at all) nothing is said
+    async function toInfinity(f, t, lo, k, ans, opts) {
+      if (!/^\\?[A-Za-z]$/.test(k || '')) return 'unknown';
+      const by = letterValues(t, ans, k), g = toGiac(t, bare(k));
+      if (!g) return 'unknown';
+      const term = 'evalf(' + inGiac(g, Object.assign({}, by, { [bare(k)]: '(qck)' })) + ')', from = toGiac(lo);
+      const S = [];
+      for (const n of ['32', '64', '128', '256', '512', '1024']) { const r = await giac((f === 'sum' ? 'sum' : 'product') + '(seq(' + term + ',qck,' + from + ',' + from + '+' + n + '-1))'); if (r === null || !/^-?\d+(?:\.\d*)?(?:e[-+]?\d+)?$/.test(r)) return 'unknown'; S.push(r); }
+      const rich = (l) => { for (const c of ['2', '4', '8', '16']) l = l.slice(1).map((x, i) => '((' + c + '*(' + x + ')-(' + l[i] + '))/(' + c + '-1))'); return l; };
+      const [u, w] = rich(S), last = S[5], E = await giac('evalf([' + u + ',' + w + '])'), q = E && /^\[(-?[\d.e+-]+),(-?[\d.e+-]+)\]$/.exec(E);
+      if (!q) return 'unknown';
+      const [x, y] = [q[1], q[2]].map((z) => '(' + z.replace(/e/, 'E') + ')'), z = '(' + last.replace(/e/, 'E') + ')';
+      if (await bool('abs(' + x + ' − ' + y + ') ≤ 10^(−7) × (1 + abs(' + y + ')) and abs(' + y + ' − ' + z + ') ≤ 0.1 × (1 + abs(' + y + '))') !== true) return 'unknown';
+      if (/∞/.test(ans)) return 'contradicted';
+      const ok = await bool('abs((' + put(ans, by) + ') − ' + y + ') ≤ 10^(−5) × (1 + abs(' + y + '))');
+      return ok === null ? 'unknown' : ok ? 'verified' : 'contradicted';
+    }
+    // the integral of f from lo to hi by its values alone (the double exponential rule: ends where f is ∞ but its integral is not, and intervals without an end, too),
+    // with two steps: { v, size } (size: of |f|) when the two agree, else null (a jump, a pole inside, a slow end)
+    async function byNumbers(fg, v, lo, hi, by) {
+      const inf = (t) => /inf/.test(t), H = '1.5707963267949*sinh(qck*qch)', C = '1.5707963267949*cosh(qck*qch)', L = '(' + inGiac(lo, by) + ')', U = '(' + inGiac(hi, by) + ')';
+      const [X, W] = inf(lo) && inf(hi) ? ['sinh(' + H + ')', C + '*cosh(' + H + ')'] : inf(hi) ? [L + '+exp(' + H + ')', C + '*exp(' + H + ')'] : inf(lo) ? [U + '-exp(' + H + ')', C + '*exp(' + H + ')']
+        : ['((' + L + '+' + U + ')/2+(' + U + '-' + L + ')/2*tanh(' + H + '))', '(' + U + '-' + L + ')/2*' + C + '/cosh(' + H + ')^2'];
+      const one = '(' + inGiac(fg, Object.assign({}, by, { [v]: 'evalf(' + X + ')' })) + ')*evalf(' + W + ')*qch', sum = (e, h, a, b) => 'sum(seq(evalf(' + e.split('qch').join(h) + '),qck,' + a + ',' + b + '))';
+      for (const [a, b] of [[-34, 34], [-34, 18]]) { // (so far that e^x is too large for a number of Giac's: nearer)
+        const r = await giac('[' + sum(one, '0.1', a, b) + ',' + sum(one, '0.05', 2 * a, 2 * b) + ',' + sum('abs(' + one + ')', '0.1', a, b) + ']'), q = r && /^\[(-?[\d.]+(?:e[-+]?\d+)?),(-?[\d.]+(?:e[-+]?\d+)?),([\d.]+(?:e[-+]?\d+)?)\]$/.exec(r);
+        if (!q) continue;
+        const [x, y, z] = [q[1], q[2], q[3]].map((t) => '(' + t.replace(/e/, 'E') + ')');
+        return await bool('abs(' + x + ' − ' + y + ') ≤ 10^(−7) × ' + z) === true ? { v: y, size: z } : null;
+      }
+      return null;
+    }
+    // the engine's true or false for a condition of numbers (60 digits), or null
+    async function bool(expr) {
+      const r = await calc(expr, { approx: 'approx', precision: 60, units: 'none' });
+      return window.QalcCore.answer.truthOf(r);
+    }
+    // a definite integral that Giac answered and the engine has no value of (R-9: the ordinary integral, not its principal value): Giac's
+    // antiderivative F, the real singular points of f inside (a, b) and F's one-sided limits there and at a and b. F going to ±∞ (or having
+    // no limit) at one of them: the integral does not exist, and a finite answer is contradicted (∫₀¹ 1/(x − ½) dx = 0 is the principal
+    // value). Else the sum of F's changes on the pieces between them is compared with the answer. A singular point Giac does not list
+    // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
+    // ((2.2.1, NG-420) F is Giac's own, and a wrong F gave the wrong answer back: ∫₁² ³√x·sinh x dx "verified". So the values of f decide first (byNumbers), but where F
+    // goes to ±∞; and without them an answer is right only when F′ = f inside the interval)
+    async function definite(a, ans, opts, loose) {
+      const v = a.length > 3 ? a[3].trim() : variable(a[0]);
+      if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
+      const g = [toGiac(a[0], bare(v)), toGiac(a[1]), toGiac(a[2])], by = letterValues('(' + a[0] + ') + 0 × (' + a.slice(1, 3).filter((t) => !/∞|inf/.test(t)).map((t) => '(' + t + ')').join(' + ') + ')', ans, v), p = await byPieces(a, ans, opts, loose);
+      if (p === 'diverges') return /∞/.test(ans) ? 'unknown' : 'contradicted';
+      const N = g.every(Boolean) ? await byNumbers(g[0], bare(v), g[1], g[2], by) : null;
+      if (N) {
+        const ok = /∞/.test(ans) ? false : await bool('abs((' + put(ans, by) + ') − ' + N.v + ') ≤ 10^(−6) × ' + N.size);
+        if (ok !== null) return ok ? 'verified' : 'contradicted';
+      }
+      // (a jump, ⌊3x⌋: F has jumps of its own, that Giac does not list, and the pieces do not give the answer; the mean of 1,000 values says whether it is near)
+      if (p === 'contradicted' && g.every(Boolean) && !/∞|inf/.test(a[1] + a[2])) {
+        const [L, U] = [inGiac(g[1], by), inGiac(g[2], by)], w = '((' + U + ')-(' + L + '))', x = '(' + inGiac(g[0], Object.assign({}, by, { [bare(v)]: 'evalf((' + L + ')+' + w + '*(qck-1/2)/1000)' })) + ')*' + w + '/1000';
+        const r = await giac('[sum(seq(evalf(' + x + '),qck,1,1000)),sum(seq(evalf(abs(' + x + ')),qck,1,1000))]'), q = r && /^\[(-?[\d.]+(?:e[-+]?\d+)?),([\d.]+(?:e[-+]?\d+)?)\]$/.exec(r);
+        return q && await bool('abs((' + put(ans, by) + ') − (' + q[1].replace(/e/, 'E') + ')) ≤ 0.005 × (' + q[2].replace(/e/, 'E') + ')') === true ? 'unknown' : p;
+      }
+      if (p !== 'verified') return p;
+      const ends = /∞|inf/.test(a[1]) || /∞|inf/.test(a[2]), at = ends ? ['0.31', '1.7', '4.3'].map((t) => (/∞|inf/.test(a[1]) ? (/∞|inf/.test(a[2]) ? t : '(' + a[2] + ') − ' + t) : '(' + a[1] + ') + ' + t)) : ['0.13', '0.39', '0.62', '0.87'].map((t) => '(' + a[1] + ') + ((' + a[2] + ') − (' + a[1] + ')) × ' + t);
+      const F = await giac('integrate(' + g[0] + ',' + bare(v) + ')'), b = F ? fromGiac(F) : { none: 'unread' };
+      return b.none ? 'unknown' : (await primitive(b.expr, a[0], v, by, at, opts, loose)) === 'verified' ? p : 'unknown';
+    }
+    async function byPieces(a, ans, opts, loose) {
+      const v = ((a.length > 3 ? a[3] : variable(a[0])) || '').trim().replace(/^\\/, ''), fg = toGiac(a[0], v), lo = toGiac(a[1]), hi = toGiac(a[2]);
+      if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
+      const g = giac;
+      // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
+      // inside were looked for between a and b in that order, none was found, and ∫₁⁻¹ 1/x dx = 0 passed its check)
+      const rev = /inf|∞/.test(a[1] + a[2]) ? false : await bool('(' + a[1] + ') > (' + a[2] + ')');
+      if (rev === null) return 'unknown';
+      const [aLo, aHi, gLo, gHi] = rev ? [a[2], a[1], hi, lo] : [a[1], a[2], lo, hi];
+      const F = await g('integrate(' + fg + ',' + v + ')');
+      if (!F || /\b(integrate|int)\(/.test(F)) return 'unknown';
+      const sing = await g('singular(' + fg + ',' + v + ')');
+      if (!sing || !/^\[.*\]$/.test(sing)) return 'unknown';
+      const inner = [];
+      for (const s0 of (sing.length > 2 ? top(sing.slice(1, -1) + ')') || [] : [])) {
+        const sg = s0.trim();
+        if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg)) continue; // (not real)
+        const e = fromGiac(sg);
+        if (e.none || e.letters.length) return 'unknown';
+        const inside = await bool('((' + e.expr + ') > (' + aLo + ')) and ((' + e.expr + ') < (' + aHi + '))');
+        if (inside === null) return 'unknown';
+        if (inside) inner.push({ g: sg, e: e.expr });
+      }
+      for (let i = 1; i < inner.length; i++) for (let j = i; j > 0; j--) { const lt = await bool('(' + inner[j].e + ') < (' + inner[j - 1].e + ')'); if (lt === null) return 'unknown'; if (lt) [inner[j], inner[j - 1]] = [inner[j - 1], inner[j]]; else break; }
+      // F's limit at p from the side dir (+1 from the right, −1 from the left; none at ±∞): { e } or { inf } or null
+      const lim = async (p, dir) => {
+        const r = await g('limit(' + F + ',' + v + ',' + p + (/inf/.test(p) ? '' : ',' + dir) + ')');
+        if (!r) return null;
+        if (/infinity|\bundef\b|bounded_function/.test(r)) return { inf: true };
+        const e = fromGiac(r);
+        return e.none || e.letters.length ? null : { e: e.expr };
+      };
+      const ends = [gLo].concat(inner.map((q) => q.g)).concat([gHi]), parts = [];
+      let inf = false, gone = false;
+      for (let i = 0; i + 1 < ends.length; i++) {
+        const L = await lim(ends[i], 1), R = await lim(ends[i + 1], -1);
+        if (!L || !R) { gone = true; continue; }
+        if (L.inf || R.inf) { inf = true; continue; }
+        parts.push('(' + R.e + ') − (' + L.e + ')');
+      }
+      if (inf) return 'diverges';
+      if (gone || !parts.length || /∞/.test(ans)) return 'unknown';
+      const ok = await close(ans, rev ? '−(' + parts.join(' + ') + ')' : parts.join(' + '), loose);
+      return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
+    }
+    return { same, num, close, bool, check };
+  }
+
+  window.QCAS = { toGiac, fromGiac, rulesDefs, rulesCall, transforms, variable, picks, checks };
 })();

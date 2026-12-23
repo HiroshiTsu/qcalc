@@ -13,7 +13,7 @@ const all = (rows: Readonly<Record<string, string>>): void => { for (const [t, w
 test('TR1 the order of the signs, every bracket and × written', () => {
   all({
     '1+2×3': '1+(2*3)', '-2^2': '-(2^2)', '2^3^2': '2^(3^2)', '2^-1': '2^(-1)', '1/2x': '1/(2*x)', '1/2 x': '(1/2)*x', '2 x/3 π': '(2*x)/(3*pi)', '6/2(1+2)': '6/(2*(1+2))', '2^3!': '2^(3!)', 'x²⁻¹': 'x^(2-1)', '3⁻¹⁻¹': '3^(-1-1)', 'x²³': 'x^23',
-    '3²!': '(3^2)!', '3! !': '3!!', '7 mod 3 + 1': '(mod(7, 3))+1', '5%3': 'rem(5, 3)', '100+10%': '(100)*(1+(10/100))', '100-10%+5': '(100)*(1-(10/100))+5', '50%-10%': '(50/100)-(10/100)', '200×15%': '200*(15/100)',
+    '3²!': '(3^2)!', '3! !': '3!!', '7 mod 3 + 1': '(mod(7, 3))+1', '5%3': 'rem(5, 3)', '100+10%': '(100)*(1+(10/100))', '100-10%+5': '((100)*(1-(10/100)))+5', '50%-10%': '(50/100)-(10/100)', '200×15%': '200*(15/100)',
     '12±2π': '(12±2)*pi', '1<<2+1': '1 << (2+1)', '5|3&1': '5 | (3 & 1)', '1<2<3': '(1 < 2) and (2 < 3)', '(2+3': '(2+3)'
   });
 });
@@ -37,7 +37,7 @@ test('TR4 the variable of a sum, an integral, a limit: free in all of the expres
   });
 });
 test('TR5 units: a number and its unit are divided by together, and 4 h 7 min is one value', () => {
-  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4 h 7 min)', '30°15′': '((30*deg)+(15*arcmin))', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2k)+1', '6 m/2 m/s/s': '(6*m)/((2*m)/s/s)', 'km²': 'km^2' });
+  all({ '6 m/2 m/s': '(6*m)/((2*m)/s)', '6/2 m/s': '((6/2)*m)/s', '5 J/kg K': '((5*J)/kg)*K', '4 h 7 min': '(4*h)+(7*min)', '30°15′': '((30*deg)+(15*arcmin))', '20 °C to °F': '(20*°C) to °F', '2k+1': '(2*1000)+1', '6 m/2 m/s/s': '(6*m)/((2*m)/s/s)', 'km²': 'km^2' });
 });
 test('TR6 matrices: a space parts two elements where the row has no comma', () => {
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
@@ -91,7 +91,7 @@ test('TR12 x! where x has a value, in a graph, and in a function of the user’s
 });
 test('TR14 times, values between commas, not, sets, a transpose, a root with its index; brackets alone are no value', () => {
   all({
-    '10:30 + 1:45': '(10+30/60)+(1+45/60)', '1:30:15.5': '(1+30/60+15.5/3600)', '1:30:00 to s': '(1+30/60+00/3600)*h to s', '10:30 to time': '(10+30/60) to time', '2 × 1:30': '2*(1+30/60)', '(1:30)': '((1+30/60))', '[1:30]': '[1:30]', '1, 2+3': '1, 2+3',
+    '10:30 + 1:45': '(10+(30/60))+(1+(45/60))', '1:30:15.5': '(1+(30/60)+(15.5/3600))', '1:30:00 to s': '(1+(30/60)+(00/3600))*h to s', '10:30 to time': '(10+(30/60)) to time', '2 × 1:30': '2*(1+(30/60))', '(1:30)': '((1+(30/60)))', '[1:30]': '[colon(1, 30)]', '1, 2+3': '[1, 2+3]',
     'not 5': '!(5)', 'not 1 > 2': '!(1 > 2)', '!(1 > 2)': '!((1 > 2))', 'not 1 > 2 and 3 > 1': '(!(1 > 2)) and (3 > 1)', '{1, 2} ∪ {2, 3}': 'union([1, 2], [2, 3])', '({1, 2} ∪ {2, 3}) ∩ {2}': '((union([1, 2], [2, 3]))∩(2))',
     '[1, 2; 3, 4]ᵀ': 'transpose([1, 2; 3, 4])', '[1, 2; 3, 4]⊤': 'transpose([1, 2; 3, 4])', '³√27': 'root(27, 3)', '2 × ³√27x': '2*root(27*x, 3)', '3 ³√8': '3*root(8, 3)', '3³√8': '(3^3)*sqrt(8)', '+x': 'x',
     '(': 'value: (', '()': 'value: ()', 'undefined': 'value: undefined', '|': 'value: |'
@@ -118,7 +118,7 @@ test('TR21 a unit whose name begins as a function is the unit (NG-96)', () => {
 test('TR19 a word the engine knows is not cut at a name of the user (NG-74), a variable before a function is a factor (NG-77)', () => {
   useDefined(() => ['ab', 'si', 'ma', 'mi', 'an', 't']);
   try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't*ln(2)' }); } finally { useDefined(null); }
-  all({ 'f(t) := tln t': 'f(\\t) := \\t*ln(\\t)', 'atan t where t = 1': 'atan(\\t) where \\t = 1', 'sin2θ_W': 'sin2θ_W', '0x5F 4D': '0x5F4D', '0x75 42π': '0x7542*pi', '2k!': '(2k)!', '2M!': '(2M)!', 'ln 0xF e': 'ln(0xF)*e', '2kx': '2k*x' });
+  all({ 'f(t) := tln t': 'f(\\t) := \\t*ln(\\t)', 'atan t where t = 1': 'atan(\\t) where \\t = 1', 'sin2θ_W': 'sin2θ_W', '0x5F 4D': '0x5F4D', '0x75 42π': '0x7542*pi', '2k!': '(2*1000)!', '2M!': '(2*1000000)!', 'ln 0xF e': 'ln(0xF)*e', '2kx': '2*1000*x' });
 });
 test('TR18 minutes beside an angle, % of, a root with its index, and what is said, not guessed (NG-69 to 71)', () => {
   all({
@@ -193,7 +193,7 @@ test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-2
   all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
 });
 test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG-211)', () => {
-  all({ 'hex(1F)': 'hex(1F)', 'hex 1F + 1': 'hex(1F)+1', 'hex(3)': 'hex(3)', 'base(1F, 16)': 'base(1F, 16)', 'hex(x)': 'hex(x)', 'aα': 'a*\\α', '2aα': '2*a*\\α', 'aθ(2)': 'a*\\θ*(2)', 'xℯ': 'x*e', '2 kx': '2k*x', '2 kπ': '2k*pi', '0x.8': '0x0.8',
+  all({ 'hex(1F)': 'hex(1F)', 'hex 1F + 1': 'hex(1F)+1', 'hex(3)': 'hex(3)', 'base(1F, 16)': 'base(1F, 16)', 'hex(x)': 'hex(x)', 'aα': 'a*\\α', '2aα': '2*a*\\α', 'aθ(2)': 'a*\\θ*(2)', 'xℯ': 'x*e', '2 kx': '2*1000*x', '2 kπ': '2*1000*pi', '0x.8': '0x0.8',
     'rate = 3': 'rate = 3', 'max := 5': 'max := 5', 'max(1, 2) = 5': 'max(1, 2) = 5', 'expand(x)': 'expand(x)',
     '100 + 2x%': '(100)*(1+(2*(x/100)))', '3x% − 2%': '(3*(x/100))-(2/100)', '4 + x40%': '(4)*(1+(x*(40/100)))', '5 + x 10%': '5+(x*(10/100))', '5 + 3 × x%': '5+(3*(x/100))', '100 − 2(3)%': '(100)*(1-(2*((3)/100)))' });
 });
@@ -223,7 +223,7 @@ test('NG-306 a Greek letter after others in a word is a letter of its own', () =
   const long = 'aθ'.repeat(5000), t0 = Date.now(); assert.equal(sent(long).split('\\').length, 5001); assert.ok(Date.now() - t0 < 4000);
 });
 test('NG-132 a whole word that is a unit is not cut after its k', () => {
-  all({ '2 kyd': '2*kyd', '2kyd': '2*kyd', '2 kx': '2k*x', '2kx': '2k*x', '2 kxy': '2k*x*y' });
+  all({ '2 kyd': '2*kyd', '2kyd': '2*kyd', '2 kx': '2*1000*x', '2kx': '2*1000*x', '2 kxy': '2*1000*x*y' });
 });
 test('TR30 a where inside brackets: its values are put in there (NG-500)', () => {
   all({ '(x+1 where x = 2) − 0': '((2)+1)-0', 'sin(x where x = 2)': 'sin(2)', '((x+1) where x = 2) * 3': '(((2)+1))*3', '(x+y where x = 2, y = 3)²': '((2)+(3))^2', 'max(x where x = 1, 3)': 'max(1, 3)', '(x where x = 2) + x': '((2))+x',
@@ -318,4 +318,17 @@ test('TR47 a function that gives a text, in one that takes a text, is worked out
 test('TR40 a function with a sign right after it, not its value: the value is missing (NG-320); at the end more may come', () => {
   for (const t of ['log2 + 1', 'exp2·3', 'log10!', 'sin%', 'ln² + 1', '(ln)', '√·3', 'max(ln, 3)', 'sin to 3']) assert.match(sent(t), /^hole/, t);
   all({ 'log2': 'log2()', 'sin²': 'sin()^2', 'exp2−1': 'exp2(-1)', 'rate = 3': 'rate = 3', 'Area = 4': 'Area = 4', '√+x': 'sqrt(x)' });
+});
+
+test('R19 units that are parts of one value are added, others multiplied, and nothing is written side by side (mixed.ts)', () => {
+  all({ '5 ft 3 in × 2': '((5*ft)+(3*in))*2', '1 mi 3 yd 2 ft 5 in': '(1*mi)+(3*yd)+(2*ft)+(5*in)', '2 L 30 cL': '(2*L)+(30*cL)', '3 in 5 ft': '3*in*5*ft', '9 m 3 in': '9*m*3*in', '3 m 20 cm 5 kg': '((3*m)+(20*cm))*5*kg',
+    '3 m 20 km': '3*m*20*km', '2k²': '(2*1000)^2', '3M^2': '(3*1000000)^2', '100+8%+2-5%': '(((100)*(1+(8/100)))+2)*(1-(5/100))', '10%+20%+5': '(10/100)+(20/100)+5' });
+});
+
+test('NG-537 to NG-541 quantities written together, parts of one kind, units of more than one, and what has no value', () => {
+  all({ '1h30m': '(1*h)+(30*min)', '1h30': '(1*h)+(30*min)', '1 h 30 m 5 s': '(1*h)+(30*min)+(5*s)', '6ft2in': '(6*ft)+(2*in)', '1m80': '(1*m)+(80*cm)', '1.5m80': '1.5*m80', '6ft2': '6*ft2', '5m30s': '5*m30s', '1h75': '1*h75', '2h30 where h = 3': '(2*\\h*30) where \\h = 3', '1h30m where m = 2': '(1*h*30*\\m) where \\m = 2', '3d4h/2': '((3*d)+(4*h))/2', '(1h05)': '((1*h)+(05*min))',
+    '2 kg 300 g': '(2*kg)+(300*g)', '300 g 2 kg': '300*g*2*kg', '2 kg 5 lb': '2*kg*5*lb', '10 s 5 ms': '(10*s)+(5*ms)', '2 cups 3 tbsp': '(2*cups)+(3*tbsp)',
+    '5 lbs': '5*lb', '30 mins to h': '(30*min) to h', '3 secs': '3*s', '10 lb to kgs': '(10*lb) to kg', '5 Ns': '5*Ns', '8 fl  oz': '8*fl_oz', '5 qt': '5*liq_qt', '2 gal 3 quarts': '(2*gal)+(3*liq_qt)', '2 L to pints': '(2*L) to liq_pt', '8 fl oz/2': '(8*fl_oz)/2', '3 GB / 50 Mbps': '(3*GB)/(50*(Mbit/s))', '6 MB/s to Mbps': '((6*MB)/s) to Mbit/s', '5 ms': '5*ms', 'mins = 3': 'mins = 3', 'mins(3)': 'mins(3)' });
+  const why = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why : n.k; };
+  assert.deepEqual(['2 to the 3', 'd/dx', 'dy/dx', '1E-31.000', '1e5.5', '1e5', '0x1E.8'].map(why), ['target', 'hole', 'hole', 'value', 'value', 'num', 'num']);
 });

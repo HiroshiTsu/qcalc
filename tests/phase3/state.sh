@@ -12,7 +12,7 @@ public class Context {
 JAVA
 git show "15d102b:$src" > "$d/StateStore.java"
 javac -d "$d/old" "$d/Context.java" "$d/StateStore.java" tests/phase3/StateQA.java
-javac -d "$d/new" "$d/Context.java" "$src" tests/phase3/StateQA.java
+javac -d "$d/new" "$d/Context.java" "$src" "$(dirname "$src")/SafeFile.java" tests/phase3/StateQA.java
 cd "$d"
 class=io.github.hiroshitsu.qcalc.StateQA
 java -cp old "$class" seed

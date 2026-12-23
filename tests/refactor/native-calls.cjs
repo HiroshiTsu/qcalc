@@ -106,6 +106,15 @@ test('NC07 a request refused fails itself, not the one being worked out (NG-6)',
   const g = B.giac('eval', { expr: '1' }); assert.equal((await B.giac('eval', { expr: '2' })).ok, false);
   B.receiveGiac(JSON.stringify({ id: JSON.parse(sent[2]).id, ok: true, result: '1' })); assert.equal((await g).result, '1');
 });
+test('NC08 a page loaded again does not take the answers of the page before it for its own (NG-226)', async () => {
+  const page = () => { const w = { setTimeout, clearTimeout, sent: [] }; w.window = w; vm.runInNewContext(read('app', 'assets', 'engine-bridge.js'), w); w.B = w.QalcEngineBridge((id, en) => en); w.QalcNative = { send: (t) => w.sent.push(JSON.parse(t)), giacSend: (t) => w.sent.push(JSON.parse(t)) }; return w; };
+  const old = page(), now = page(), ids = (w) => { for (let i = 0; i < 50; i++) { w.B.send('calc', { expr: '1', timeout: 1 }); w.B.giac('eval', { expr: '1', timeout: 1 }); } return w.sent.map((m) => m.id); };
+  const a = new Set(ids(old)), b = ids(now);
+  assert.equal(b.filter((x) => a.has(x)).length, 0); assert.equal(new Set(b).size, 100);
+  assert.ok(b.every((x) => (typeof x === 'number' ? Number.isInteger(x) && x > 0 && x < 2 ** 31 : /^g\d+$/.test(x))), 'an int for the Java (updateRates)');
+  for (const m of now.sent) if (typeof m.id === 'number') now.B.receive({ id: m.id, ok: true }); else now.B.receiveGiac(JSON.stringify({ id: m.id, ok: true }));
+  for (const m of old.sent) if (typeof m.id === 'number') old.B.receive({ id: m.id, ok: true }); else old.B.receiveGiac(JSON.stringify({ id: m.id, ok: true }));
+});
 test('NC06 the test finds what it is for', () => {
   const at = JAVA.indexOf('        @JavascriptInterface'), add = (t) => JAVA.slice(0, at) + t + JAVA.slice(at);
   assert.ok(methods(add('        @JavascriptInterface\n        public void more() {\n        }\n\n')).has('more'));

@@ -55,3 +55,17 @@ test('BR12 the name of the user around a place: whole, with the numbers before i
     for (const [s, i, want] of [['xlog', 1, true], ['xlog', 0, true], ['xlog', 3, true], ['xlog|', 4, false], ['xlogs', 1, false], ['2xlog', 2, true], ['12xlog', 3, true], ['yxlog', 2, false], ['y2xlog', 3, false], ['ylog', 1, false]] as const) assert.equal(ownWord(s, i), want, s + ' ' + i);
   } finally { useDefined(null); }
 });
+// (each kills mutants that the tests before left alive, found by comparing texts made at random, 12-23)
+test('BR13 rows of whole numbers beside absolute values, and a second way that opens before a -', () => {
+  const said = (s: string): string => { const b = barsOf(s), w = (l: typeof b.pairs): string => l.map((p) => p.a + '-' + p.b).join(' '); return w(b.pairs) + (b.plain ? ' plain' : '') + (b.unclear ? ' or ' + w(b.other) : ''); };
+  for (const [s, want] of [
+    // 5|3|1 is "or"; with a bar left that pairs, a product
+    ['5|3|1', ''], ['5|3|x', '1-3 plain'], ['x|3|1', '1-3 plain'], ['2|2||', '1-3'], ['5|²|', '1-3 plain'], ['|3|3|3|2', '0-2 4-6 plain'], ['5|5|5||', '3-5 1-6 plain'], ['|3|3|-3|2', '2-4 0-7 or 0-2 4-7'],
+    // a row that is "or" beside |2|: both ways are shown, 2|2|2 and 2 · |2| · 2 (NG-800)
+    ['|2|+2|2|2', '0-2 or 0-2 5-7'], ['x|2|-3|2|2', '1-3 or 1-3 6-8'], ['3||+2|3|2', '2-5 1-7 plain'],
+    // both ways the same product
+    ['|3|3|3|', '0-2 4-6 plain'], ['|x|x|x|', '0-2 4-6 or 2-4 0-6'],
+    // the second way opens before a -, not before a +, nor beside a space, nor when it puts a plain number in bars
+    ['|x|x|-3|', '2-4 0-7 or 0-2 4-7'], ['|x|x|+3|', '2-4 0-7 plain'], ['|2|2|+2|', '2-4 0-7 plain'], ['|2|3|-x|', '2-4 0-7 or 0-2 4-7'], [' |3|2|-x|', '3-5 1-8 plain'], ['|2|x|-1|', '2-4 0-7 plain'], ['|2 |-3|a|', '0-3 6-8 or 3-6 0-8']
+  ]) assert.equal(said(s), want, s);
+});

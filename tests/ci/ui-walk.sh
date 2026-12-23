@@ -13,7 +13,12 @@ if ! node -e "require('playwright')" 2>/dev/null; then echo "ui-walk: node canno
 P=${UI_PORT:-8794}
 DEV_HOME=$(mktemp -d) python3 tests/server/dev_server.py "$P" > "$OUT/server.log" 2>&1 &
 S=$!
-trap 'kill $S 2>/dev/null' EXIT
+# (a second server with the app's Giac, as in invariants.sh, for the tests that ask it: test-oneref221.js, OR02)
+G=$((P + 1)); SG=; GIAC_BIN="$ROOT/app/jniLibs/arm64-v8a/libgiacengine.so"; GIAC=; GBASE="http://127.0.0.1:$P/"
+if [ "$(uname -m)" = aarch64 ]; then GIAC="$GIAC_BIN"
+elif command -v qemu-aarch64-static > /dev/null; then GIAC="$OUT/giac-under-qemu.sh"; printf '#!/bin/sh\nexec %s %s "$@"\n' "$(command -v qemu-aarch64-static)" "$GIAC_BIN" > "$GIAC"; chmod +x "$GIAC"; fi
+if [ -n "$GIAC" ]; then DEV_HOME=$(mktemp -d) DEV_GIAC="$GIAC" python3 tests/server/dev_server.py "$G" > "$OUT/server-giac.log" 2>&1 & SG=$!; GBASE="http://127.0.0.1:$G/"; fi
+trap 'kill $S $SG 2>/dev/null' EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$P/" && break; sleep 1; done
 export BASE="http://127.0.0.1:$P/"
 code=0
@@ -23,7 +28,10 @@ cat "$OUT/walkfix.log"
 node tests/ui/test-answerforms221.js "$BASE" > "$OUT/answerforms.log" 2>&1 || code=1
 cat "$OUT/answerforms.log"
 # ((2.2.1, fix/rounded-refs-221) an approximate answer in the next calculation (NG-97), the function of the table of values (NG-101))
-for t in roundedrefs221 tableread221 freshloop221 oneref221 walklast221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for t in roundedrefs221 tableread221 freshloop221 rpnexact221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for i in $(seq 1 60); do curl -s -o /dev/null "$GBASE" && break; sleep 1; done
+# (walklast221, WL05: the integral of sin(x)/x is worked out by Giac)
+for t in oneref221 walklast221; do BASE="$GBASE" node "tests/ui/test-$t.js" "$GBASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
 node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots" > "$OUT/walk.log" 2>&1 || code=1
 cat "$OUT/walk.log"
 echo "ui-walk: exit $code (logs and pictures in $OUT)"

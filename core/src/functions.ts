@@ -77,3 +77,43 @@ const OTHER_SET: ReadonlySet<string> = new Set(OTHER_NAMES);
 export const isOther = (name: string): boolean => OTHER_SET.has(name);
 /** Names that stand between two values (x mod y): what follows is no argument of theirs. */
 export const INFIX_NAMES: readonly string[] = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
+
+/**
+ * (2.2.1, NG-235) The functions that take the values after a comma when they stand without brackets, gcd 12, 18, as the engine of 2.2.0 had them (asked of it one by one,
+ * tests/reading/bare-args.cjs keeps this to its answers), by how many they take (0: any number) and by what their first value is:
+ *   all  their values are one list: max 3, 5
+ *   one  one value is enough: log 8, 2 (log (8), 2 is a row: the call is closed)
+ *   two  two or more are needed: gcd 12, 18, and gcd (4 + 4), 12
+ * The others take one value, and a comma ends them: sin 1, 2 is a row.
+ */
+const TAKING: Readonly<Record<string, string>> = Object.freeze({
+  'all 0': 'horzcat vector vertcat add average dimension geomean harmmean magnitude max mean meandev median mode number range rms stderr stdev stdevp subtract total unique var varp',
+  'one 0': 'combine concatenate cubicfit function hadamard linearfit mergevectors multiply quadraticfit strcat string times',
+  'one 2': 'atom bernoulli bijective dec digitSum digitalRoot errorPart extremum flip iqr kronecker kronecker_delta lambertw latex lcoeff ldegree log '
+    + 'nextlunarphase norm oct pcontent planet primpart productlog punit rand randexp randpoisson randrayleigh rank roman sgn solve sort tcoeff weekday zeta',
+  'one 3': 'bcd bin bitcmp clip code dsolve hex integerDigits normdistinv randnorm round',
+  'one 4': 'date derivative diff float floatBits floatError floatParts floatValue normdist taylor',
+  'one 5': 'integral integrate',
+  'one 6': 'datetime',
+  'two 0': 'GCD GCF HCF cor correl cov covar cross csum dot entrywise gcd gcf hcf lcm matrix multilimit multisolve parallel pearson poolvar pttest spearman stack '
+    + 'triple triple_product ttest weighmean',
+  'two 2': 'Li addDays addMonths addTime addYears allroots arctan2 atan2 besselj bessely beta binomial bmi chisqdistinv column comb cone cone_sa count cylinder '
+    + 'cylinder_sa div divide dollarde dollarfr effect expinv gammainc hypot igamma kron lxor mod multifactorial nominal parallelogram '
+    + 'parallelogram_perimeter perm polylog pow power powertower raise rdivide rect rect_perimeter root row tdistinv triangle trimmean variations winsormean '
+    + 'xor',
+  'two 3': 'betainc betaincinv bitget chisqdist circshift coeff cofactor colon continuous decile digitGet elasticity element expondist fdistinv g_duration '
+    + 'intersect interval isMember limits multiples numberDigit percentile poisson power_mod powmod pyramid qError quartile randbetween randuniform rayleigh '
+    + 'rayleightail rectprism rectprism_sa reshape setdiff setxor shift slice sln tbilleq tbillprice tbillyield tdist trapezoid triangle_perimeter '
+    + 'triangleprism uncertainty union wblinv ymd zero_coupon',
+  'two 4': 'base betadist binomdist bitrot cauchydist compound coupnum digitSet dof fdist gammadist gpsdistance if isSubset ispmt limit linearfunction logistic '
+    + 'pareto product qFormat raid ramlatency replace select solve2 sum syd weibulldist while yearfrac',
+  'two 5': 'FV accrintm area bitset disc find foreach fv intrate level_coupon montecarlo newtonsolve nper part pmt pricedisc process pv received',
+  'two 6': 'genvector ipmt ppmt pricemat processm rate replacePart romberg secantsolve setbits',
+  'two 7': 'accrint for'
+});
+export type Taking = { readonly most: number; readonly kind: 'all' | 'one' | 'two' };
+const TAKES: ReadonlyMap<string, Taking> = new Map(Object.entries(TAKING).flatMap(([k, l]) => { const [kind, n] = k.split(' '); return l.split(' ').map((f): [string, Taking] => [f, Object.freeze({ most: Number(n) || Infinity, kind: kind as Taking['kind'] })]); })); // num-ok: count
+export const takingOf = (name: string): Taking | undefined => TAKES.get(name);
+const OF_EXPRESSION: ReadonlySet<string> = new Set('sum product integrate integral romberg montecarlo diff derivative limit solve solve2 dsolve extremum newtonsolve secantsolve taylor if for foreach while'.split(' '));
+/** Those whose first value is an expression, whatever signs and spaces are in it, not a number: sum x^2 + 1, 1, 5; limit sin(x)/x, 0; if 1 < 2, 3, 4. */
+export const isOfExpression = (name: string): boolean => OF_EXPRESSION.has(name);

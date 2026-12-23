@@ -31,6 +31,7 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 ## new-2-2-1 | Novidades da 2.2.1
 O QCalc 2.2.1 começa em graus num celular novo e usa o valor exato mesmo quando a resposta aparece arredondada.
 - **Lido como nos livros**: `sin^2 x` é (sin x)², `ln²(x)` é (ln x)², `√5e-2` é √0,05, `50%²` é 1/4 e `√|-16|` é 4. As versões anteriores podiam ler de outra forma e dar uma resposta errada. `2 gcd(12; 8)`, que dava 24, agora dá 8. As respostas de versões anteriores continuam como estão no histórico: recalcule as importantes ([Como as expressões são lidas](#reading)).
+- **Horas e minutos, quilogramas e gramas**: `1h30m` é 1 h + 30 min e `3 kg 200 g` é 3,2 kg; as versões anteriores multiplicavam. ± vale depois das potências, como em `x^2 ± 1` ([Como as expressões são lidas](#reading)).
 - **Graus desde o início**: num celular em que o QCalc é usado pela primeira vez, a unidade de ângulo é o grau (DEG). Um celular com configurações ou histórico de antes mantém a sua unidade. Em radianos, uma linha sob a resposta avisa quando se calcula `sin(30)` e parecidos ([Digitar uma expressão](#typing)).
 - **Abrir como calculadora**: você pode escolher o QCalc para a tecla de calculadora de um teclado externo e para “abrir a calculadora” em outro app ([Widget, bloco e atalhos](#widget)).
 - **M+ e M−** somam e subtraem o valor exato, também quando a resposta aparece arredondada ([Teclas de memória (M+ M− MR MC)](#memory-keys)).
@@ -216,11 +217,11 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
 :tip: RAD ou DEG, no alto, é a unidade de ângulo: `sin(30)` é 1/2 em graus e ≈ −0,988 em radianos. Em radianos, uma linha sob a resposta avisa quando o ângulo é comum em graus (15, 30, 45 … 360). Para usar graus, toque em RAD ou escreva `sin(30°)`, calculado em graus nos dois casos.
 :tip: “in” entre um valor e uma unidade é a polegada, como o motor lê: `5 km in m` é 5 km × 1 in × 1 m = 127 m³. Uma linha embaixo da resposta avisa e oferece `5 km to m`; um toque coloca isso no campo. Para converter, escreva “to”.
-:tip: Um operador a mais, como em `2+*3`, é deixado de lado e avisado embaixo da resposta (calculado como 2 + 3); a linha do histórico fica com uma marca.
+:tip: Um operador ao qual falta um valor, como em `2+*3`, interrompe o cálculo, e uma mensagem diz onde ele falta. O que sobra no fim, como em `5+`, é deixado de lado (= 5) e avisado embaixo da resposta.
 :tip: ÷ × + e parecidos em um campo de entrada vazio continuam a partir da última resposta, “ans”.
 :tip: Uma coluna ou uma tabela copiada de uma planilha (Excel, Planilhas Google) — dois ou mais valores em linhas ou separados por tabulação — colada no campo de entrada pergunta o que fazer: somá-los com +, colocá-los como linhas nas notas de cálculo, usá-los como dados da estatística ou montar uma matriz (duas ou mais colunas). Células só de palavras (os cabeçalhos) ficam de fora. Uma linha só é colada como está.
 :tip: [[Make them lines of the history (worked out one by one)]] pega uma expressão de cada linha e as calcula de cima para baixo como se cada uma fosse digitada e [[!=]] pressionado, adicionando-as ao histórico (do [[Copy as a table]] do QCalc, a coluna das expressões). Linhas que não podem ser calculadas ficam de fora e são indicadas; [[⤶ Undo]] retira todas as linhas colocadas.
-:mistake: Parênteses que não fecham dão erro. A mensagem diz o que corrigir.
+:tip: Parênteses que não fecham são completados: `(2+3` é calculado como (2+3) = 5. Se houver vários, veja acima do campo como a expressão foi lida.
 :mistake: Um espaço entre algarismos (`2 3/4`, `1 2`) não é calculado: uma mensagem mostra como escrever (`2 + 3/4`, `1 × 2`). Grupos de três, como `1 000`, são lidos como um só número.
 :tip: Um `=` digitado no início, como em uma planilha, é deixado de fora: `=2+3` → `= 5`
 
@@ -231,6 +232,11 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 - **Potências de uma função, de um número com expoente e de uma porcentagem**: `sin^2 x` e `sin²(x)` são (sin x)², e `ln²(x)` é (ln x)²; em graus, `sin^2 30` = 1/4. Só `sin^-1 x` é a função inversa, arcsin x. Com a potência no fim, `sin x^2` é sin(x²). `√5e-2` é √(5 × 10⁻²) = √0,05, `2e3²` é (2 × 10³)² = 4 × 10⁶ e `50%²` é (50%)² = 1/4.
 - **|…|, ! e %**: `|…|` é o valor absoluto, também logo depois de √, de uma função ou de um número: `√|-16|` = 4, `2|-3|+1` = 7. Só entre números inteiros, `5|3` é o OR dos bits deles (7). `!` depois de uma função pega o valor da função: `sin(0,5)!` é (sin 0,5)!, e `sin(0,5!)` é o seno de 0,5!. % logo entre dois números é o resto de uma divisão: `5%3` = 2. Escreva 5 por cento de 3 com ×: `5% × 3` = 0,15.
 - **Letras gregas minúsculas**: todas, exceto π (α, β, γ, θ, σ, φ…), são letras (incógnitas): `α + β`, `sin(θ)`. As constantes são digitadas pelo nome ou escolhidas na lista de constantes: a constante de estrutura fina `fine_structure`, a razão áurea `golden`, a constante de Euler `euler`, a constante de Stefan-Boltzmann `stefan`. Depois de `α = 0,5`, α vale 0,5. As unidades ficam como estão: Ω, e μ antes de uma unidade (μm, μs). Σ e Π também. Antes de um parêntese, uma letra é a letra vezes o parêntese: `θ(x)` é θ × (x), `σ(12)` é 12σ; a função degrau de Heaviside, o delta de Dirac e a função φ de Euler têm seus nomes: `heaviside(x)`, `dirac(x)` e `totient(n)`. Só `ζ(s)`, `ψ(x)`, `β(a, b)` e `Γ(x)` são calculadas como funções: `zeta`, `digamma`, `beta` e `gamma`. Abaixo do resultado, o QCalc mostra como cada uma foi lida.
+- **±**: vale depois das potências e de uma potência de dez: `x^2 ± 1` é (x²) ± 1, e `1,5×10^3 ± 5` é 1500 ± 5. Para um expoente com incerteza, escreva `2^(3±1)`.
+- **Quantidades lado a lado**: unidades maiores e menores do mesmo tipo são somadas: `1h30m` é 1 h + 30 min, `6 ft 2 in` é 6 ft + 2 in, e `3 kg 200 g` é 3,2 kg. `1:30` é 1,5 (horas e minutos). Outras unidades lado a lado são multiplicadas: `9 m 3 in` é uma área.
+- **Espaços depois de uma função, e !**: `sin 2x` é sin(2x), e `sin 2 x` é sin(2) × x. `3²!` é (3²)! = 362880, mas `3^2!` é 3^(2!) = 9.
+- **Base de um logaritmo, quociente e resto**: `log_3(9)` é o logaritmo de 9 na base 3 (= 2). `7//2` é o quociente sem as casas decimais (= 3; `-7//2` = −3), `-7 mod 3` é 2 e `-7 rem 3` é −1.
+- **Duas leituras**: quando as barras podem formar pares de duas maneiras, como em `2|-3|4|-5|`, o QCalc não escolhe: uma mensagem mostra as duas formas de escrever com abs( ).
 - **0⁰**: não é calculado. 0⁰ não tem um valor definido: o a⁰ = 1 dos livros vale para a ≠ 0, e algumas regras, como no teorema binomial, convencionam tomá-lo como 1.
 - **¬**: antes de um parêntese com uma comparação ou com lógica, é o “não” lógico: `¬(1 > 2)` = 1 (verdadeiro). Antes de um número, inverte os bits: `¬5` = −6. Com letras (`¬p ∨ q`), a ferramenta de lógica calcula.
 - **Sinais para escrever**: ≈, ≒, ∀, ⊥ e outros sinais que não são para calcular interrompem o cálculo, com o motivo. Entre aspas (uma nota) podem ser escritos: `1/3 "≈ 0,333"`.
@@ -1177,7 +1183,7 @@ O QCalc 2.0 tem 27 ferramentas para a matemática da computação. Elas são cal
 :what: Filas M/M/1 e Erlang, disponibilidade de sistemas em série e em paralelo, MTBF e MTTR, CPI e MIPS, tempos de acesso de cache e disco, RAID, tempos de transferência, utilização de linha, sub-redes IPv4 e o tamanho de imagens e vídeo.
 :step: Abra [[Queues, reliability, performance and networks]] e escolha um modo. Os valores podem ter unidades: 6/h, 6 min, 100 Mbps.
 :example: 6 chegadas por hora e 6 minutos de atendimento: Wq = 9 min (ρ = 0,6); 192.168.10.77/26 está em 192.168.10.64/26, com 62 hosts.
-:tip: Disponibilidade: `0.9 (0.8 | 0.8) 0.95` é um equipamento de 0,9, dois de 0,8 em paralelo e um de 0,95 em série: 0,8208.
+:tip: Disponibilidade: `0,9 (0,8 | 0,8) 0,95` é um equipamento de 0,9, dois de 0,8 em paralelo e um de 0,95 em série: 0,8208.
 
 ## mgmt | PO, projetos e contabilidade
 :what: Programação linear, jogos de soma zero, decisões sob incerteza, árvores de decisão, quantidades de pedido, análise ABC, estimativas de três pontos, EVM, pontos de função, COCOMO, ponto de equilíbrio, depreciação, VPL e TIR, e índices financeiros.
@@ -1500,7 +1506,7 @@ O preço aparece na tela de compra do Google Play.
 ## errors | Mensagens de erro e como corrigi-las
 :what: Uma mensagem de erro diz o que está errado e como corrigir. As mais comuns:
 | Mensagem | Como corrigir |
-| Os parênteses não fecham | Coloque o mesmo número de ( e de ) |
+| Falta um valor em “+*” | Digite ali o número ou a expressão que falta, ou apague o operador a mais |
 | 1.5 não pode ser lido (com a vírgula decimal) | Digite 1,5; separe os argumentos com “;” |
 | As unidades não combinam | Some grandezas com o mesmo tipo de unidade (m e kg não podem ser somados) |
 | Desenhe uma função antes | Pressione [[Draw]] no gráfico antes de abrir a área ou o sólido |

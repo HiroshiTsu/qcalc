@@ -31,6 +31,7 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 ## new-2-2-1 | Neu in 2.2.1
 QCalc 2.2.1 beginnt auf einem neuen Gerät in Grad und rechnet mit dem genauen Wert weiter, wo ein Ergebnis gerundet angezeigt wird.
 - **Gelesen wie im Lehrbuch**: `sin^2 x` ist (sin x)², `ln²(x)` ist (ln x)², `√5e-2` ist √0,05, `50%²` ist 1/4 und `√|-16|` ist 4. Frühere Versionen konnten das anders lesen und ein falsches Ergebnis liefern. `2 gcd(12; 8)` ergab 24 und ergibt jetzt 8. Ergebnisse früherer Versionen bleiben im Verlauf unverändert: Rechne wichtige neu ([Wie Ausdrücke gelesen werden](#reading)).
+- **Stunden und Minuten, Kilogramm und Gramm**: `1h30m` ist 1 h + 30 min und `3 kg 200 g` ist 3,2 kg; frühere Versionen haben multipliziert. ± gilt nach Potenzen, wie in `x^2 ± 1` ([Wie Ausdrücke gelesen werden](#reading)).
 - **Grad von Anfang an**: Wo QCalc zum ersten Mal benutzt wird, ist die Winkeleinheit Grad (DEG). Ein Gerät mit Einstellungen oder einem Verlauf von früher behält seine Einheit. Im Bogenmaß weist eine Zeile unter dem Ergebnis darauf hin, wenn `sin(30)` und Ähnliches berechnet wird ([Einen Ausdruck eingeben](#typing)).
 - **Als Rechner öffnen**: QCalc ist für die Rechner-Taste einer externen Tastatur und für „Rechner öffnen“ in einer anderen App wählbar ([Widget, Kachel und Verknüpfungen](#widget)).
 - **M+ und M−** addieren und subtrahieren den genauen Wert, auch wenn das Ergebnis gerundet angezeigt wird ([Speichertasten (M+ M− MR MC)](#memory-keys)).
@@ -148,7 +149,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 - **Nächste Schritte**: Schaltflächen unter der neuesten Antwort für Details, Graph, Faktorisieren, Ableitung und mehr; die Rechnung wird eine neue Zeile ([Antworten lesen](#results)).
 - **Details**: exakter Wert, Dezimalzahl, Bruch, Basen und Primfaktoren einer Antwort oder Graph, Nullstellen, Ableitung, Integral und Taylorreihe eines Ausdrucks auf einem Blatt ([Antworten lesen](#results)).
 - **Zwei Zeilen**: Ein exaktes Ergebnis mit Näherung zeigt „= exakt“ in einer Zeile und „≈ Näherung“ in der nächsten. Brüche und Wurzeln erscheinen in derselben Schrift wie die anderen Ergebnisse.
-- **Zahlen**: keine Endnullen bei Näherungen; sehr große oder kleine Zahlen als 1,606 938 × 10⁶⁰ (kopiert als 1.606938E60); ganze Zahlen und abbrechende Dezimalzahlen erscheinen bis 60 Stellen vollständig, auch über die Genauigkeit hinaus (zum Beispiel 30!).
+- **Zahlen**: keine Endnullen bei Näherungen; sehr große oder kleine Zahlen als 1,606 938 × 10⁶⁰ (kopiert als 1,606938E60); ganze Zahlen und abbrechende Dezimalzahlen erscheinen bis 60 Stellen vollständig, auch über die Genauigkeit hinaus (zum Beispiel 30!).
 - **Lange Ergebnisse und Einheiten**: Ein Ergebnis, das nicht in eine Zeile passt, wird etwas kleiner und erst dann zwischen Dreiergruppen umbrochen; ein Ergebnis mit Einheiten bleibt in einer Zeile (m/s).
 - **Der Verlauf**: Seine Ausdrücke erscheinen mit ×, √, π und hochgestellten Exponenten (2^10 → 2¹⁰).
 - **Eine Zeile des Verlaufs bearbeiten**: Tippe auf den Ausdruck einer Zeile, um sie an Ort und Stelle zu bearbeiten; = setzt dort das neue Ergebnis, und die Zeilen darunter lassen sich neu berechnen ([Eine Zeile des Verlaufs bearbeiten](#edit-line)).
@@ -216,11 +217,11 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
 :tip: RAD oder DEG oben ist die Winkeleinheit: `sin(30)` ist 1/2 in Grad und ≈ −0,988 im Bogenmaß. Im Bogenmaß weist eine Zeile unter dem Ergebnis bei Winkeln, die in Grad üblich sind (15, 30, 45 … 360), darauf hin. Für Grad tippe auf RAD oder schreibe `sin(30°)`; das wird mit beiden Einstellungen in Grad gerechnet.
 :tip: „in“ zwischen einem Wert und einer Einheit ist der Zoll, so wie die Engine es liest: `5 km in m` ist 5 km × 1 in × 1 m = 127 m³. Eine Zeile unter der Antwort sagt es und bietet `5 km to m` an; ein Tippen setzt es ins Feld. Zum Umrechnen schreibe „to“.
-:tip: Ein Operator zu viel, wie in `2+*3`, wird weggelassen und unter der Antwort genannt (als 2 + 3 berechnet); die Zeile des Verlaufs behält eine Markierung.
+:tip: Ein Operator, dem ein Wert fehlt, wie in `2+*3`, hält die Rechnung an, und eine Meldung sagt, wo ein Wert fehlt. Ein am Ende übrig gebliebener Operator, wie in `5+`, wird weggelassen (= 5) und unter der Antwort genannt.
 :tip: ÷ × + und Ähnliches in einem leeren Eingabefeld rechnen mit dem letzten Ergebnis „ans“ weiter.
 :tip: Eine in einer Tabellenkalkulation (Excel, Google Tabellen) kopierte Spalte oder Tabelle – zwei oder mehr Werte in Zeilen oder mit Tabs – fragt beim Einfügen ins Eingabefeld, was damit geschehen soll: mit + addieren, als Zeilen in die Rechennotizen, als Daten der Statistik oder als Matrix (ab zwei Spalten). Zellen nur mit Wörtern (Überschriften) werden weggelassen. Eine Zeile wird wie bisher eingefügt.
 :tip: [[Make them lines of the history (worked out one by one)]] nimmt aus jeder Zeile einen Ausdruck und berechnet sie von oben, als würde jeder eingetippt und [[!=]] gedrückt, und fügt sie dem Verlauf hinzu (bei [[Copy as a table]] von QCalc die Spalte der Ausdrücke). Zeilen, die sich nicht berechnen lassen, werden weggelassen und genannt; [[⤶ Undo]] nimmt alle eingefügten Zeilen zurück.
-:mistake: Klammern, die nicht paarweise stehen, führen zu einem Fehler. Die Meldung sagt, was zu korrigieren ist.
+:tip: Klammern, die nicht paarweise stehen, werden ergänzt: `(2+3` wird als (2+3) = 5 berechnet. Bei mehreren Klammern zeigt die Zeile über dem Feld, wie der Ausdruck gelesen wurde.
 :mistake: Ein Leerzeichen zwischen Ziffern (`2 3/4`, `1 2`) wird nicht berechnet: Eine Meldung zeigt die Schreibweise (`2 + 3/4`, `1 × 2`). Dreiergruppen wie `1 000` werden als eine Zahl gelesen.
 :tip: Ein `=` am Anfang, wie in einer Tabellenkalkulation, wird weggelassen: `=2+3` → `= 5`
 
@@ -231,6 +232,11 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 - **Potenzen einer Funktion, einer Zahl mit Exponent und eines Prozentwerts**: `sin^2 x` und `sin²(x)` sind (sin x)², `ln²(x)` ist (ln x)²; in Grad ist `sin^2 30` = 1/4. Nur `sin^-1 x` ist die Umkehrfunktion arcsin x. Steht die Potenz am Ende, ist `sin x^2` gleich sin(x²). `√5e-2` ist √(5 × 10⁻²) = √0,05, `2e3²` ist (2 × 10³)² = 4 × 10⁶ und `50%²` ist (50 %)² = 1/4.
 - **|…|, ! und %**: `|…|` ist der Betrag, auch direkt nach √, einer Funktion oder einer Zahl: `√|-16|` = 4, `2|-3|+1` = 7. Nur zwischen ganzen Zahlen allein ist `5|3` das bitweise ODER (7). `!` nach einer Funktion nimmt den Wert der Funktion: `sin(0,5)!` ist (sin 0,5)!, und `sin(0,5!)` ist der Sinus von 0,5!. % direkt zwischen zwei Zahlen ist der Rest einer Division: `5%3` = 2. Schreibe 5 Prozent von 3 mit ×: `5% × 3` = 0,15.
 - **Kleine griechische Buchstaben**: alle außer π (α, β, γ, θ, σ, φ …) sind Buchstaben (Unbekannte): `α + β`, `sin(θ)`. Konstanten gibt man mit ihrem Namen ein oder wählt sie aus der Liste der Konstanten: die Feinstrukturkonstante `fine_structure`, der Goldene Schnitt `golden`, die Euler-Mascheroni-Konstante `euler`, die Stefan-Boltzmann-Konstante `stefan`. Nach `α = 0,5` ist α gleich 0,5. Einheiten bleiben: Ω, und μ vor einer Einheit (μm, μs). Σ und Π bleiben auch. Vor Klammern ist ein Buchstabe ein Buchstabe mal die Klammer: `θ(x)` ist θ × (x), `σ(12)` ist 12σ; Heaviside-Funktion, Dirac-Delta und Eulersche Phi-Funktion haben ihre Namen `heaviside(x)`, `dirac(x)` und `totient(n)`. Nur `ζ(s)`, `ψ(x)`, `β(a, b)` und `Γ(x)` werden als Funktionen gerechnet: `zeta`, `digamma`, `beta` und `gamma`. Unter dem Ergebnis steht, wie alles gelesen wurde.
+- **±**: gilt nach Potenzen und nach einer Zehnerpotenz: `x^2 ± 1` ist (x²) ± 1, und `1,5×10^3 ± 5` ist 1500 ± 5. Für einen unsicheren Exponenten `2^(3±1)` schreiben.
+- **Größen nebeneinander**: Größere und kleinere Einheiten derselben Art werden addiert: `1h30m` ist 1 h + 30 min, `6 ft 2 in` ist 6 ft + 2 in, und `3 kg 200 g` ist 3,2 kg. `1:30` ist 1,5 (Stunden und Minuten). Andere Einheiten nebeneinander werden multipliziert: `9 m 3 in` ist eine Fläche.
+- **Leerzeichen nach einer Funktion, und !**: `sin 2x` ist sin(2x), und `sin 2 x` ist sin(2) × x. `3²!` ist (3²)! = 362880, aber `3^2!` ist 3^(2!) = 9.
+- **Basis eines Logarithmus, Quotient und Rest**: `log_3(9)` ist der Logarithmus von 9 zur Basis 3 (= 2). `7//2` ist der Quotient ohne Nachkommastellen (= 3; `-7//2` = −3), `-7 mod 3` ist 2 und `-7 rem 3` ist −1.
+- **Zwei Lesarten**: Lassen sich Striche auf zwei Arten paaren, wie in `2|-3|4|-5|`, wählt QCalc nicht: Eine Meldung zeigt beide Schreibweisen mit abs( ).
 - **0⁰**: wird nicht berechnet. 0⁰ hat keinen festen Wert: Das a⁰ = 1 der Schulbücher gilt für a ≠ 0, und manche Regeln, etwa im binomischen Lehrsatz, setzen es als 1 fest.
 - **¬**: Vor Klammern mit einem Vergleich oder mit Logik ist es „nicht“: `¬(1 > 2)` = 1 (wahr). Vor einer Zahl kehrt es die Bits um: `¬5` = −6. Mit Buchstaben (`¬p ∨ q`) rechnet das Werkzeug für Logik.
 - **Zeichen zum Schreiben**: ≈, ≒, ∀, ⊥ und andere Zeichen, die nicht zum Rechnen sind, halten die Rechnung an, mit dem Grund. In Anführungszeichen (einer Notiz) dürfen sie stehen: `1/3 "≈ 0,333"`.
@@ -321,7 +327,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 ## latex | Als LaTeX kopieren
 :what: Kopiert eine Zeile des Verlaufs als LaTeX, für einen Bericht oder eine Arbeit: Brüche, Wurzeln, Potenzen, Integrale und Matrizen wie in der mathematischen Darstellung, mit = und ≈ wie angezeigt.
 :step: Tippe auf ⋯ an einer Zeile des Verlaufs und wähle [[Copy as LaTeX]].
-:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5`
+:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0{,}5`
 :tip: Einheiten werden als \mathrm{…} geschrieben; mit Dezimalkomma haben die Zahlen {,}.
 
 ## pins-notes | Anheften, Notizen und Suche
@@ -788,7 +794,7 @@ Die Formeln:
 :what: Die Zeilen der Notizen haben ihre Nummern. #3 verwendet das Ergebnis von Zeile 3 (einer Zeile darüber). Ändert sich eine Zeile darüber, werden die Zeilen, die sie verwenden, sofort neu berechnet.
 :step: Tippe auf die Nummer einer Zeile für [[Insert a line above]], [[Insert a line below]], [[Move up]], [[Move down]] und [[Delete this line]].
 :step: Während eine andere Zeile geschrieben wird, tippe auf eine Zeilennummer, um #3 (oder ihre Nummer) hineinzuschreiben.
-:example: Zeilen 1 bis 3 Miete, Strom und Wasser, Zeile 4 „Summe“, Zeile 5 `#4 / 2` → ¥47,150 (94.300 / 2)
+:example: Zeilen 1 bis 3 Miete, Strom und Wasser, Zeile 4 „Summe“, Zeile 5 `#4 / 2` → ¥47.150 (94.300 / 2)
 :tip: Werden Zeilen eingefügt, gelöscht oder verschoben, folgen die in den Zeilen geschriebenen Nummern und meinen weiter dieselben Zeilen. Ein Verweis auf eine gelöschte Zeile wird zu #?, und die Zeile sagt es.
 :note: #3 kann nur eine Zeile über der Zeile sein, in der es steht.
 :tip: Eine Zeile, die über eine von ihr verwendete Zeile (ihr #4) verschoben wird, lässt sich nicht berechnen: Die App sagt es („Zeile 1 verwendet #2 und lässt sich deshalb nicht über #2 berechnen“) und bietet [[Undo]] an.
@@ -799,7 +805,7 @@ Die Formeln:
 :step: Gib einen Wert in eine Zelle ein: Formelspalten, Summen und Mittelwerte werden sofort neu berechnet.
 :step: Tippe auf den Namen einer Spalte für [[Rename]], [[Work it out by a formula]] (zum Beispiel Menge × Preis) und zum Einfügen, Verschieben oder Löschen einer Spalte; auf eine Zeilennummer zum Einfügen, Verschieben oder Löschen einer Zeile.
 :step: [[+ Row]] und [[+ Column]] fügen eine Zeile und eine Spalte hinzu. Eine als „Betrag = Menge × Preis“ hinzugefügte Spalte ist eine Formelspalte.
-:example: 3 Äpfel zu 120 JPY, 2 Brot zu 250 JPY, 1 Milch zu 180 JPY → Beträge ¥360, ¥500, ¥180, Summe ¥1040, Mittelwert ≈ ¥346.67
+:example: 3 Äpfel zu 120 JPY, 2 Brot zu 250 JPY, 1 Milch zu 180 JPY → Beträge ¥360, ¥500, ¥180, Summe ¥1040, Mittelwert ≈ ¥346,67
 :tip: Tippe auf den Namen einer Spalte und dann auf [[See it in the statistics]]: Die Werte der Spalte werden eine Datenspalte. [[Draw it in a graph (the number of each row and its value)]] zeichnet sie mit der Nummer der Zeile nach rechts und dem Wert nach oben. Beide nehmen die Zahlen ohne ihre Einheit.
 :tip: Eine Zelle nur mit Wörtern (der Name eines Artikels) zählt nicht zu den Summen. Werte in verschiedenen Einheiten derselben Größe (3 kg und 500 g) werden zusammengezählt.
 :tip: Eine Zelle mit einer Ziffer, die sich nicht als Wert lesen lässt („Äpfel 2 Stück“), zählt ebenfalls nicht zu Summe und Durchschnitt.
@@ -1003,7 +1009,7 @@ Die Formeln:
 
 ## unit-check | Mit Einheiten prüfen
 :what: Unter einem Ergebnis mit Einheiten nennt eine kleine Zeile die Größe und gibt das Ergebnis in SI-Basiseinheiten. Eine Summe, deren Einheiten nicht zusammenpassen und die die Engine so stehen lässt, bekommt eine Warnung.
-:example: `5 kg × 9.8 m/s^2` → 49 N, darunter „Kraft · SI: 49 kg·m/s²“
+:example: `5 kg × 9,8 m/s^2` → 49 N, darunter „Kraft · SI: 49 kg·m/s²“
 :example: `1 m + 1 s` → „Nicht zusammenpassende Einheiten werden addiert (m und s): das Ergebnis ist keine einzelne Größe“
 :tip: Die Zeile erscheint unter dem Ergebnis während der Eingabe und unter dem Ergebnis, das nach = stehen bleibt; die Warnung steht auch in der Zeile des Verlaufs. Für einen Winkel, Geld, eine Unbekannte oder ein langes Ergebnis gibt es keine.
 :tip: Abschalten mit [[Check the units of the answer]] in [[More settings]].
@@ -1177,7 +1183,7 @@ QCalc 2.0 hat 27 Werkzeuge für die Mathematik der Informatik. Sie sind Rechner 
 :what: M/M/1- und Erlang-Warteschlangen, Verfügbarkeit in Reihe und parallel, MTBF und MTTR, CPI und MIPS, Zugriffszeiten von Cache und Platte, RAID, Übertragungszeiten, Leitungsauslastung, IPv4-Subnetze und die Größe von Bildern und Videos.
 :step: Öffne [[Queues, reliability, performance and networks]] und wähle einen Modus. Werte dürfen Einheiten haben: 6/h, 6 min, 100 Mbps.
 :example: 6 Ankünfte pro Stunde und 6 Minuten Bedienzeit: Wq = 9 min (ρ = 0,6); 192.168.10.77/26 liegt in 192.168.10.64/26 mit 62 Hosts.
-:tip: Verfügbarkeit: `0.9 (0.8 | 0.8) 0.95` ist ein Gerät mit 0,9, zwei mit 0,8 parallel und eines mit 0,95 in Reihe: 0,8208.
+:tip: Verfügbarkeit: `0,9 (0,8 | 0,8) 0,95` ist ein Gerät mit 0,9, zwei mit 0,8 parallel und eines mit 0,95 in Reihe: 0,8208.
 
 ## mgmt | OR, Projekte und Rechnungswesen
 :what: Lineare Optimierung, Nullsummenspiele, Entscheidungen unter Unsicherheit, Entscheidungsbäume, Bestellmengen, ABC-Analyse, Dreipunktschätzung, EVM, Function Points, COCOMO, Gewinnschwelle, Abschreibung, Kapitalwert und interner Zinsfuß sowie Kennzahlen.
@@ -1500,7 +1506,7 @@ Der Preis wird im Kaufbildschirm von Google Play angezeigt.
 ## errors | Fehlermeldungen und ihre Behebung
 :what: Eine Fehlermeldung sagt, was falsch ist und wie es zu beheben ist. Die häufigsten:
 | Meldung | Behebung |
-| Klammern passen nicht zusammen | Gleich viele ( und ) setzen |
+| Bei „+*“ fehlt ein Wert | Die fehlende Zahl oder den fehlenden Ausdruck dort eingeben oder den überzähligen Operator löschen |
 | 1.5 lässt sich nicht lesen (mit Dezimalkomma) | 1,5 tippen; Argumente mit „;“ trennen |
 | Die Einheiten passen nicht | Größen gleicher Art addieren (m und kg lassen sich nicht addieren) |
 | Zuerst eine Funktion zeichnen | Im Graphen [[Draw]] drücken, bevor Fläche oder Körper geöffnet werden |

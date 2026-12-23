@@ -17,6 +17,7 @@ cat > "$O/engine.sh" <<W
 #!/bin/sh
 export ASAN_OPTIONS="detect_leaks=1:detect_stack_use_after_return=1:strict_string_checks=1:check_initialization_order=1:hard_rss_limit_mb=2500"
 export UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=0"
+export QCALC_GIAC_ANY=1
 exec "$E" "\$@" 2>>"$O/san.\$\$"
 W
 chmod +x "$O/engine.sh"
