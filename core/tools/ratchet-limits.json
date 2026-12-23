@@ -63,7 +63,7 @@
   "tech.js": 0
  },
  "shared": {
-  "app.js": 630
+  "app.js": 625
  },
  "stores": {
   "history": 0
@@ -193,7 +193,7 @@
   "tech.js": 0
  },
  "engine": {
-  "app.js": 90,
+  "app.js": 85,
   "ar.js": 0,
   "cad.js": 0,
   "cadp.js": 0,
@@ -565,7 +565,7 @@
   "tech.js": 0
  },
  "exprRegex": {
-  "app.js": 83,
+  "app.js": 81,
   "ar.js": 0,
   "cad.js": 0,
   "cadp.js": 0,

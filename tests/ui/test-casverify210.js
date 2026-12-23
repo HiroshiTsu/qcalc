@@ -4,7 +4,7 @@
 // for that expression answered here (page.route on the test server's __dev/giac), the rest by Giac itself.
 //   CV01 answers Giac gives and the check passes (verified): ∫ 1/(1 + eˣ) dx (F′ = f), solve(ln x + ln(x − 1) = ln 6) = 3 (put in),
 //        eigenvalues([[2,1],[1,2]]) = [1 3] (det(A − λI) = 0), y″ + y = 0 (put in), partfrac(1/(x² − 1)) (values), Σ x² to n (n = 1 … 5)
-//   CV02 answers that cannot be checked, shown as before: Σ 1/x² to ∞ = π²/6, laplace(sin t) = 1/(s² + 1) (verified since 2.2.1, CA-8: its integral is looked at)
+//   CV02 answers that could not be checked until 2.2.1, shown as before: Σ 1/x² to ∞ = π²/6 (NG-418: what the partial sums come to), laplace(sin t) = 1/(s² + 1) (verified since 2.2.1, CA-8: its integral is looked at)
 //   CV03 a wrong antiderivative (x − ln(eˣ + 1) + x): not shown, "the answer found did not pass its check", no line
 //   CV04 solutions with one outside the domain ([3, −2] for ln x + ln(x − 1) = ln 6): not shown
 //   CV05 wrong eigenvalues ([1 4]): not shown
@@ -95,7 +95,7 @@ const NOPASS = /Could not calculate: the answer found did not pass its check/;
     Object.values(v).every((r) => r.line && r.giac && r.check === 'verified') && /x − ln\(e\^x \+ 1\)/.test(v.int.line) && v.solve.line === '3' && /^\[1\s+3\]$/.test(v.eig.line), v);
   // CV02
   const u1 = await P.calc('sum(1/x^2, 1, ∞)'), u2 = await P.calc('laplace(sin(t), t, s)');
-  check('CV02', 'not checked, or checked since 2.2.1 (the transform), shown as before: ' + u1.line + ' (' + u1.check + '); ' + u2.line + ' (' + u2.check + ')', /^π² \/ 6 ≈ 1\.6449/.test(u1.line) && u1.check === 'unknown' && u1.giac && /1 \/ \('s'² \+ 1\)/.test(u2.line) && u2.check === 'verified', { u1, u2 });
+  check('CV02', 'checked since 2.2.1 (the sum, the transform), shown as before: ' + u1.line + ' (' + u1.check + '); ' + u2.line + ' (' + u2.check + ')', /^π² \/ 6 ≈ 1\.6449/.test(u1.line) && u1.check === 'verified' && u1.giac && /1 \/ \('s'² \+ 1\)/.test(u2.line) && u2.check === 'verified', { u1, u2 });
   // CV10, CV11
   const pv = await P.calc('integrate(1/(x-1/2), 0, 1)');
   check('CV10', '∫₀¹ 1/(x − ½) dx (Giac: 0, the principal value; the integral does not exist): ' + (pv.msg || pv.line), pv.line === null && pv.msg === 'The integral diverges (x = 1/2 is a pole inside the interval)' && pv.lines === 0, pv);
