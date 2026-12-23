@@ -3,7 +3,8 @@
 //   node --test tests/refactor/undo-221.cjs
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
-const dir = path.join(__dirname, '../../page/app');
+const { treeOf } = require('../lib/tree.cjs');
+const dir = treeOf().at('page/app');
 const parts = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => [f, fs.readFileSync(path.join(dir, f), 'utf8').replace(/^\s*\/\/ .*$/gm, '')]);
 test('UD1 no Undo of a message is written by hand', () => {
   const hand = parts.flatMap(([f, t]) => Array.from(t.matchAll(/\[tr\('t\.undo\.[^\]]{0,90}?\), ?[^\]\s]{0,30}/g), (m) => f + ': ' + m[0]));
