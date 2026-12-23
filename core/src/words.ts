@@ -2,7 +2,7 @@
 // engine, and cost is cos(t). The answer stays; after = it is said once. Said of 4 letters or more, when the whole is no unit, constant, function or name of the
 // user's, and it was read as 3 parts or more, or as the name of a function and the rest.
 // The engine divides a word that the tree does not know, and only it knows all its names: its own reading (parsed) is asked and put beside the letters of the word.
-import { isUnit, VARIABLE_AT } from './vars.ts';
+import { isUnit, kiloOf, VARIABLE_AT } from './vars.ts';
 import { givenNames } from './symbols.ts';
 import { parts } from './write.ts';
 import type { Tree } from './tree.ts';
@@ -23,7 +23,11 @@ export function wordsOf(n: Tree, s: string): Word[] {
     if (x.k === 'call') (VARIABLE_AT[x.name] || []).concat(VARIABLE_AT[x.name] ? [1] : []).forEach((i) => name(x.args[i]));
   });
   const put = (word: string, read: string): void => { if (!out.some((w) => w.word === word)) out.push({ word, read }); };
+  // (Kg read as kg, D-147; after "to" too)
+  const kilo = (word: string, read?: string): void => { const k = kiloOf(word); if (k && (read === undefined || read === k)) put(word, k); };
   same(n, (x) => {
+    if (x.k === 'name' && s[x.a] === 'K' && x.name !== s.slice(x.a, x.b)) kilo(s.slice(x.a, x.b), x.name);
+    if (x.k === 'to') for (const m of s.slice(x.x.b, x.b).matchAll(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu)) kilo(m[0]);
     if (x.k === 'name' && x.as === 'word' && RUN.test(x.name) && !isUnit(x.name) && !own.has(x.name)) put(x.name, '');
     if (x.k !== 'call' || !x.bare || x.args.length !== 1) return;
     const t = s.slice(x.a, x.b), rest = s.slice(x.args[0].a, x.args[0].b); // (sinx, lnxy, sint where t = 2: as they are meant)
