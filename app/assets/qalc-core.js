@@ -250,7 +250,28 @@ function lineUses(s, kept) {
 const commaPoint = (t, i) => (/[0-9]/.test(t.charAt(i + 1)) && (/[0-9]/.test(t.charAt(i - 1)) || !/[\p{L}\p{N}_)\]]/u.test(t.charAt(i - 1)))) || hexPoint(t, i);
 const pointShown = (t, i) => (/[0-9]/.test(t.charAt(i + 1)) && !commaPoint(t, i) ? '0,' : ',');
 const withZeros = (t) => t.replace(/(?<![0-9])\.(?=[0-9])/g, '0.');
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, answerPoint, matrixRows, giacRefused, replaceAns, usesText, lineUses, commaPoint, pointShown, withZeros });
+const inBrackets = (u) => {
+ let d = 0;
+ for (let i = 0; i < u.length; i++) {
+  if (u[i] === '(')
+   d++;
+  else if (u[i] === ')' && --d === 0 && i < u.length - 1)
+   return false;
+ }
+ return u[0] === '(' && d === 0;
+};
+function percentOnly(text) {
+ let t = String(text).trim();
+ while (inBrackets(t))
+  t = t.slice(1, -1).trim();
+ const m = /^(.*?)\s*[%‰]$/s.exec(t);
+ return m && (/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(m[1]) || inBrackets(m[1])) ? t : '';
+}
+function putValue(v, before, after) {
+ const p = percentOnly(v);
+ return p && /(?:^|[(,;=+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
+}
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, answerPoint, matrixRows, giacRefused, replaceAns, usesText, lineUses, commaPoint, pointShown, withZeros, percentOnly, putValue });
 })();
 // ---- core/src/functions.ts
 core.functions = (function () {

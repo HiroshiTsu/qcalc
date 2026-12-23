@@ -309,6 +309,9 @@
   // replaced in the line as the longer names had left it, so that the value put for one could be read again for another. 距離 = 5 m,
   // m = 2, then 距離 × 4 was (5 (2)) × 4 = 40 (the unit m of 5 m taken for the name m), not 20 m. At each place the longest name that
   // is a whole word there is taken)
+  // ((2.2.1, NG-833, NG-625) price + tax with tax = 10% is 1320, as price + 10% typed, and as in 2.2.0: in brackets, 1200 + (10%), it is 1200.1. A line that is a percentage and
+  // nothing else is kept as it is written (c.pct), not in the engine's form (10/100, no percentage any more); its name, #n, ans and the total put it in so (putValue of the core)
+  const notePercent = QalcCore.lex.percentOnly, notePut = QalcCore.lex.putValue;
   function noteExpand(text, names, prev) {
     const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
     const s = String(text);
@@ -321,10 +324,9 @@
       let hit = null;
       if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
       if (hit === null || (/^e$/i.test(hit) && /\d$/.test(out) && /^[+\-−]?\d/.test(s.slice(i + 1)))) { out += s[i]; i++; continue; } // (2e+3 is a number)
-      const v = String(hit === 'ans' && !(hit in names) ? prev : names[hit]), pc = /^[(\s]*(\d[\d.]*\s*%)[)\s]*$/.exec(v);
+      const v = String(hit === 'ans' && !(hit in names) ? prev : names[hit]);
       i += hit.length;
-      // ((2.2.1, NG-833) price + tax with tax = 10% is 1320, as price + 10% typed, and as in 2.2.0: in brackets, 1200 + (10%), it is 1200.1)
-      out += pc && /[^\s(+\-−×*÷/^,;=]\s*[+\-−]\s*$/.test(out) && /^\s*(?:$|[+\-−),;])/.test(s.slice(i)) ? pc[1] : '(' + v + ')';
+      out += notePut(v, out, s.slice(i));
     }
     return { expr: out };
   }
@@ -917,8 +919,8 @@
           const c = N.cache[i];
           // (a line not finished, or changed meanwhile, is calculated again from there)
           if (!c || !c.done || c.text !== String(L[i] || '')) { from = i; break; }
-          if (c.name) names[c.name] = c.expr;
-          if (c.ok) { prev = c.expr; prevErr = 0; } else if (c.err) prevErr = c.root || i + 1;
+          if (c.name) names[c.name] = c.pct || c.expr;
+          if (c.ok) { prev = c.pct || c.expr; prevErr = 0; } else if (c.err) prevErr = c.root || i + 1;
           if (c.aname) { if (c.ok) delete errNames[c.aname]; else if (c.err) errNames[c.aname] = c.root || i + 1; }
           if (c.total) { sumFrom = i + 1; sumErr = 0; } else if (c.err && !sumErr) sumErr = c.root || i + 1;
         }
@@ -939,7 +941,7 @@
           let body = text, name = null;
           if (NOTE_TOTAL.test(text)) {
             const parts = [];
-            for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push('(' + N.cache[k].expr + ')');
+            for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push(notePut(N.cache[k].pct || N.cache[k].expr, parts.length ? '+' : '', ''));
             body = parts.length ? parts.join(' + ') : '0'; c.total = true; sumFrom = i + 1;
             // ((R3-12) a line above it in error: no total)
             if (sumErr) {
@@ -968,6 +970,9 @@
           // (#n: the result of line n, a line above this one)
           let refErr = '';
           if (!c.total) {
+            // (a line above that is a percentage: 1200 + #2, NG-625)
+            ex = { expr: replaceRefs(ex.expr, (all, k, at, str) => { const q = N.cache[Number(k) - 1]; return q && q.ok && q.pct && Number(k) <= i ? notePut(q.pct, str.slice(0, at), str.slice(at + all.length)) : all; }) }; // num-ok: index
+            c.pct = notePercent(ex.expr);
             const rx = expandLineRefs(ex.expr, (n) => {
               if (n === '?') return { error: tr('t.the-line-it-referred-to-was.ca0898', '#?: the line it referred to was deleted', '#?：参照していた行は消されました') };
               const q = N.cache[n - 1];
@@ -993,8 +998,8 @@
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
           if (!und) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
-            if (name) { c.name = name; c.aname = name; names[name] = ex.expr; delete errNames[name]; }
-            prev = ex.expr; prevErr = 0;
+            if (name) { c.name = name; c.aname = name; names[name] = c.pct || ex.expr; delete errNames[name]; }
+            prev = c.pct || ex.expr; prevErr = 0;
             if (res) { res.textContent = (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
             if (res && r.cas) res.append(el('span', { class: 'note-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, LOW-5, as D-021)
           } else {
@@ -1240,7 +1245,7 @@
         // the total and the average of each column of values (the words and the empty cells left out)
         for (let j = 0; j < nc; j++) {
           const f = TB.foot[j] || {}, parts = [];
-          for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push('(' + ex[i][j] + ')');
+          for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push(notePut(ex[i][j], parts.length ? '+' : '', ''));
           if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
           let tot = await calcOne(parts.join(' + '));
           if (!TB.gen.current(seq)) return;
@@ -1252,7 +1257,7 @@
               if (ex[i][j] === null) continue;
               const v = await calcOne(ex[i][j]);
               if (!TB.gen.current(seq)) return;
-              if (v.ok) parts.push('(' + ex[i][j] + ')');
+              if (v.ok) parts.push(notePut(ex[i][j], parts.length ? '+' : '', ''));
             }
             if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
             tot = await calcOne(parts.join(' + '));
