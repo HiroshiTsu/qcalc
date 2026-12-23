@@ -287,7 +287,7 @@ const rpn = {
         if (n.k === 'neg') return await go(n.a[0], at) && await num('−1', at + 2) && key('×', {}, at + 1);
         if (n.k === 'pow' && n.a[1].k === 'num' && n.a[1].v === '2') return await go(n.a[0], at) && key('x²', {}, at + 1);
         if (BIN[n.k]) return await go(n.a[0], at) && await go(n.a[1], at + 1) && key(BIN[n.k], {}, at + 1);
-        if (n.k === 'fn') return await go(n.a[0], at) && key(n.f === 'sqrt' ? '√' : n.n, n.f === 'sqrt' ? {} : { ins: n.n + '()', back: 1 }, at + 1);
+        if (n.k === 'fn') return await go(n.a[0], at) && key(n.f === 'sqrt' ? '√' : /^[a-z]/.test(n.n) ? n.n : n.f, /* (∛x: the key cbrt) */ n.f === 'sqrt' ? {} : { ins: (/^[a-z]/.test(n.n) ? n.n : n.f) + '()', back: 1 }, at + 1);
         throw new Error('no RPN of ' + n.k);
       };
       const done = await go(tree, 0), sent = keys.join(' ') + '  [' + JSON.stringify(tree.set).replace(/["{}]/g, '') + ']';
