@@ -18,3 +18,9 @@
 9. 残存リスク：E を自分の変数にしている人は、名前に続く数の ᴇ が今までどおり読めない。
 
 試験の側：engine.cjs は、時間で終わったエンジンに書いた時に試験ごと落ちていた（EPIPE）のを直し、信号で落ちた時（SIGSEGV など）は explore.cjs が不具合として出す。
+
+## 流した試験（束 b5 の上で）
+
+- 合格：npm test 378、check:core・app・map・types、ratchet、描く・読むの試験（still-read ほか）、tree-oracle（入口 8 つ、種類 8 つ、種 801）、read-twice、tree-broken、words-said、explore.cjs（種 1）、accepted.cjs。
+- 不合格 1：reading-cross の種 5・2,000 式の 4 つ（道具の f(x) の大きい数の mod・rem の桁）。束 zz でも同じ 4 つで、この枝の物ではない。CI の種 1 とは別の種。
+- 流していない：画面の試験、20 万桁、実機、全体試験、AAB。
