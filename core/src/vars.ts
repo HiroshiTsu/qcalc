@@ -155,6 +155,11 @@ function readDefinition(s: string): string {
   });
   return m[1] + args.join('') + m[3] + putAll(m[4], by);
 }
+/** f(p, q) := p² + q as it was typed: { sig: f(p, q), expr: p² + q }; null: no such definition, or one with ans in it (its value is of then). */
+export function definitionOf(s: string): { sig: string; expr: string } | null {
+  const m = DEFINITION.exec(s);
+  return m && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(m[4]) ? { sig: (m[1] + m[2]).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: m[4].trim() } : null;
+}
 /** The name and the arguments, and the expression, of a function as the engine writes them, as they were typed: q("rate", \p), 'p'² → q(rate, p), p². */
 export function definitionTyped(sig: string, expr: string): { sig: string; expr: string } {
   const names = (/\(([^()]*)\)/.exec(sig) || ['', ''])[1].split(/[,;]/).map((a) => a.trim().replace(/^(?:\\|["'])|["']$/g, '')), typed = (n: string): string => n.replace(/^([a-w])_$/, '$1');

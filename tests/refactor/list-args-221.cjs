@@ -44,10 +44,10 @@ test('LA01 no function given the place in the list by accident', () => {
   assert.deepEqual(files.flatMap((f) => wrong(f)), []);
 });
 test('LA02 each function of a graph is read the same', () => {
-  const q = pageVm(path.join(T.root, 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { plotExprs, normalizeExpr, engineForm };', {});
+  const q = pageVm(path.join(T.root, 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { plotExprs, normalizeExpr };', {});
   const L = ['log₂ x', '∜x', 'α x', 'y ≦ 2'];
   assert.deepEqual(Array.from(q.plotExprs(['x'].concat(L).join('\n'), 8)), ['x'].concat(L.map((t) => q.normalizeExpr(t))));
-  assert.equal(q.engineForm(q.plotExprs('x, log₂ x', 8)[1]).expr, 'log(x, 2)'); // (2.2.1, D-137: as typed up to the tree)
+  assert.equal(q.plotExprs('x, log₂ x', 8)[1], 'log(x, 2)');
 });
 test('LA03 the points of a CAD measurement', () => {
   assert.doesNotMatch(T.read('app/assets', 'cad.js'), /\.map\(fmtPt\)/);

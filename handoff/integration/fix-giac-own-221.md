@@ -22,9 +22,9 @@
 | laplace(q t, t, s) | 'q'/s² | √2/s² |
 | a(t) := t² + 1、laplace(a(t), t, s) | 断る | 1/s + 2/s³ |
 | x := 5、integrate(e^(−x), 0, ∞, x) | 断る | 1 |
-| f(x) := x!+x、integrate(f(x), 1, 2) | 3/2 × f（2.2.0）、断る（S4） | 断る（「積分が見つかりません」） |
+| f(x) := x!+x、integrate(f(x), 1, 2) | 3/2 × f（2.2.0）、断る（S4） | 2.88528138214665（束 nn の NG-64 の直しと合わせて。エンジンの数値） |
 
-9. 残存リスク：最後の式の数値は 2.88528…（x! を gamma(x+1) と打てば出る）。x! のままではエンジンも Giac も積分しない。
+9. 残存リスク：`integrate(x!+x, 1, 2)` と式を直接打つと「積分が見つかりません」のまま（f(x) にすれば出る）。値は間違えない。
 
 ### 符号のない無限大（高、番号はまだ、原因の種類：主 V）`limit(1/x, 0)` が知らせなしに +∞
 
@@ -37,6 +37,13 @@
 7. 再発防止試験：GO12（giac-own-221）、GW05（test-giacown221）。対照：1/x² は +∞、Σ3ⁿ は +∞。
 8. 効果確認：上のとおり。2.2.0 の cas.js にも同じ行がある（2.2.0 の画面では流していない）。
 9. 残存リスク：項の符号は 20 個の実測で、証明ではない（和が発散することは Giac の答え）。
+
+## 流した試験（束 nn を取り込んだ後）
+
+- npm test 301、check.yml の tests/refactor の段 94、regex-scan（遅いもの 0）、cas-text/engines（2,500 式、食い違い 0）、transforms：合格。
+- 画面：giacown221 6/6、giactext221 20/20、giacrefused221 4/4、limitsides210、letternotice221、defineletters221 合格。取り込む前に、Giac と道具の 21 本も合格。
+- **calculus-sweep221 は不合格（7 つ）。束 nn だけの版でも、見本の式で同じ結果**（limit(2x₁, x₁, 1.2)、integrate(2rate, rate)、xα where α = 1.2）。refactor/one-parser-221 の 3222347c からの後退で、この枝の直しではない。板に書いた。
+- 全体試験、実機：未実施。
 
 ## 知らせるだけ（直していない）
 

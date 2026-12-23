@@ -504,16 +504,18 @@
   const READ = Bridge.READ = { way: 'tree' };
   // the text for the engine and what is said beside it (QalcCore.write), or null: the old way
   // (NG-47) what the tree wrote is not read once more on its way out (the last 64 texts, by the text itself: the same text means the same)
-  const written = new Set(); // cache-ok: state (texts, no answers)
-  const treeForm = Bridge.treeForm = (e, real) => {
+  // each with the text that it was written from (typed) and whether that has a divisor side by side, 6/2(1 + 2)
+  const written = new Map(); // cache-ok: state (texts, no answers)
+  Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
+  const treeForm = Bridge.treeForm = (e, real, inFunction) => {
     if (READ.way !== 'tree') return null;
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
-    const expr = QalcCore.write.forEngine(n, said, real);
+    const expr = QalcCore.write.forEngine(n, said, real, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.add(expr);
-    if (written.size > 64) written.delete(written.values().next().value);
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous });
+    if (written.size > 64) written.delete(written.keys().next().value);
     return { expr, said };
   };
   // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
@@ -551,14 +553,55 @@
   {
     // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
     // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (real) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    const raw = Bridge.send, forms = (real, inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real, inFunction); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
+    const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
+    const said = (r, ambiguous) => {
+      if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
+      return r;
+    };
+    // ((NG-66) a definition saved is shown, and kept in the data file, as it was typed (x^2 + 1), not as it was written for the engine ((x^2)+1): the text typed beside the
+    // one the engine has, and only for that one. A definition saved by another version, or gone, has none
+    const DEFS_TYPED = 'qalc.defs.typed';
+    const typedDefs = {
+      put(cmd, p, q) {
+        const f = cmd === 'define_func', at = f ? 'f' : 'v', name = String(p.name), text = f ? 'expr' : 'value', all = store.get(DEFS_TYPED, {}), d = Object.assign({ f: {}, v: {} }, all && typeof all === 'object' ? all : {});
+        d[at] = Object.assign({}, d[at]);
+        if (p[text] === q[text]) { if (!d[at][name]) return; delete d[at][name]; } else d[at][name] = [q[text], p[text]];
+        store.persist(DEFS_TYPED, d);
+      },
+      shown(r) {
+        const d = r && r.ok ? store.get(DEFS_TYPED, null) : null;
+        if (!d) return r;
+        const as = (l, at, text) => (l || []).map((x) => { const t = (d[at] || {})[x.name]; return Array.isArray(t) && t[0] === x[text] ? Object.assign({}, x, { [text]: t[1] }) : x; });
+        return Object.assign({}, r, { variables: as(r.variables, 'v', 'value'), functions: as(r.functions, 'f', 'expr') });
+      }
+    };
     const send = (cmd, p) => {
+      if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
-      const q = {}, read = forms(/^plot/.test(cmd)); // (a graph: x! is of every x)
+      const q = {}, read = forms(/^(?:plot|define_func)/.test(cmd), cmd === 'define_func'); // (a graph, a function: x! is of every x)
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
-      return raw(cmd, q);
+      const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
+      if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
+      const names = typeof q.expr === 'string' && q.expr.includes('__');
+      if (cmd !== 'calc') return names ? raw(cmd, q).then((r) => said(r)) : raw(cmd, q);
+      // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
+      // number is written so that it is read again as it is (NG-44)
+      const asked = (o) => Promise.resolve(raw(cmd, o)).then((r) => {
+        if (!r || typeof r !== 'object') return r;
+        const O = o.opts || {};
+        // (with "Always exact" the engine refuses a number it has not worked out, sqrtpi(π): "must be a number >= 0", and leaves an ans
+        // that is a decimal as "ans"; worked out with decimals then; what it
+        // kept of the refused one as ans is taken back first)
+        if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        r.asked = QalcCore.answer.askedAs(O);
+        if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        return r;
+      });
+      return (w && w.ambiguous) || names ? asked(q).then((r) => said(r, w && w.ambiguous)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
@@ -911,11 +954,13 @@
       return c;
     });
   }
+  // whether the sign at i is the point of a number with letters among its digits: 0x7B.C, in base 12 0.A9 ((2.2.1, NG-41) base 11 to 36)
+  const basedPoint = (t, i) => QalcCore.lex.hexPoint(t, i) || QalcCore.lex.basePoint(t, i, Number(S.base) > 10); // num-ok: count
   // the engine's form → as typed and shown (decimal comma, ";" between arguments, spaces in [ ])
   function toDisplay(t) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
-      if (c === '.') return isDigit(t[i + 1] || '') || QalcCore.lex.hexPoint(t, i) ? ',' : '.';
+      if (c === '.') return isDigit(t[i + 1] || '') || basedPoint(t, i) ? ',' : '.';
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });
@@ -944,7 +989,7 @@
     if (!commaMode) return t;
     // (as toInternal, but the narrow spaces between groups stay)
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || QalcCore.lex.hexPoint(t, i) ? '.' : ',';
+      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || basedPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       return c;
     });
@@ -3182,9 +3227,11 @@
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     const typed = plain.replace(/^=\s*(?=[^=\s])/, '');
-    // ((2.2.1, D-137) what the tree reads goes to it as typed: log₂ 8! was log(8, 2)! before it saw the text)
-    if (Bridge.READ.way === 'tree' && typed && !/^(?:other|refused)$/.test(QalcCore.tree.parse(typed).k)) return typed;
-    return QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    const read = QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    // ((2.2.1, D-137) where the tree reads the two in different ways, what is typed goes to it: log₂ 8! was log(8, 2)! before it saw the text)
+    if (read === typed || Bridge.READ.way !== 'tree') return read;
+    const as = (t) => { const n = QalcCore.tree.parse(t), e = n.k === 'other' || n.k === 'refused' ? null : QalcCore.write.forEngine(n); return typeof e === 'string' ? e : null; }, a = as(typed);
+    return a === null || a === as(read) ? read : typed;
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -3366,7 +3413,7 @@
   // sin(30) inside a text was noted)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
   async function inputNotes(expr0, opts) {
-    const notes = [], expr = QalcCore.lex.outsideTexts(expr0);
+    const notes = [], expr = QalcCore.lex.outsideTexts(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
     let d = 0, top = false;
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
     if (top && !commaMode) {
@@ -3381,7 +3428,7 @@
     for (const [n, called] of names) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
         // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
-        if (QalcCore.lex.giacRefused(expr)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        if (QalcCore.lex.giacRefused(expr0)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
         continue;
       }
       if (!callKind.has(n)) {
@@ -3480,7 +3527,7 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (r.timeout) return { note: '…' };
-    const undone = undoneMessage(r.result, r.messages, r.srcExpr);
+    const undone = undoneMessage(r.result, r.messages, r.srcExpr, r.asked);
     if (undone) return { note: undone, error: true };
     if (err) return { note: localMessage(err.text), error: true };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
@@ -4215,7 +4262,6 @@
     return '';
   }
   const TOO_LARGE = () => tr('t.could-not-calculate-the.afbc36', 'Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
-  const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');
   // ------------------------------------------------------------ Giac (2.1.0, feature/cas-giac, D-018 to D-020)
   // What goes to Giac, the symbolic calculations (a program of its own, Bridge.giac; cas.js translates both ways):
   //   only      the functions libqalculate does not have (eigenvalues, eigenvectors, laplace, ilaplace, partfrac): Giac at once
@@ -4263,8 +4309,8 @@
     if (!r || !r.ok) return !(r && (r.code === 'cancelled'));
     if (r.timeout) return true;
     if (!r.result) return true;
-    if (undoneMessage(r.result, r.messages, expr)) return true;
-    return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve|dsolve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
+    if (undoneMessage(r.result, r.messages, expr, r.asked)) return true;
+    return QalcCore.answer.leftCall(QalcCore.answer.lastForm(String(r.result)));
   }
   // ((2.1.0, feature/cas-rules, D-028) the engine's answer of a definite integral or a sum only a decimal: the engine found no exact form
   // (not one it found and the page does not show first, a fraction of 5 digits or more: plainerForms), the setting "Automatic", no
@@ -4803,16 +4849,18 @@
     if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
     return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
   }
-  function undoneMessage(result, messages, expr) {
-    const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
+  // ((2.2.1, fix/answer-forms-221, NG-42, NG-43) what the text of the answer says is told by QalcCore.answer.undone, the one place; here its reason in
+  // words, with what the messages and the expression say. asked: how it was asked (r.asked, put by Bridge.send)
+  function undoneMessage(result, messages, expr, asked) {
+    const all = String(result || ''), t = all.split(' ≈ ')[0], last = QalcCore.answer.lastForm(all), how = asked || QalcCore.answer.askedAs(engineOpts.shown()), u = QalcCore.answer.undone(all, how);
     const M = messages || [];
-    // ((2.2.1, NG-32) f(x) := [x 1] − [1 1]: the answer is the text of the function made, nothing left undone. Not with an integral, a sum or a limit in it: the engine
-    // keeps it without its variable, and f(x) would then be another value, so it is refused as before)
-    if (/^".*"$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split)) && !/(?:integrate|sum|product|limit)\(/.test(all)) return '';
+    // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
+    // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
+    if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
     if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
-    if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
-    if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return tr('t.could-not-calculate-the.5d9cff', 'Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
+    if (u.why === 'sizes') return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
+    if (u.why === 'negfact') return tr('t.could-not-calculate-the.5d9cff', 'Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
     // ((2.0.0, 0-C) a bit operation on a number that is not whole: the engine leaves it as it is (5.5 & 3, ~5.5), or says so of shift())
     if (/&|\||xor|~|<<|>>|shift\(/i.test(String(expr || '')) && (/(?:^|[^&|])\s(?:&|\||xor)\s(?![&|])|(?:^|[^\p{L}\p{N}_])~|(?:^|[^\p{L}\p{N}_])(?:shift|xor)\(/u.test(last) || M.some((m) => /in shift\(\) must be an integer/.test(String(m.text || '')))))
       return tr('t.and-or-xor-and-the-shifts.7f25ee', 'AND, OR, XOR and the shifts work on whole numbers', 'AND・OR・XOR・シフトは整数で使えます');
@@ -4829,30 +4877,20 @@
       return unk ? unk.text : localMessage(err.text) || tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
     }
     // ((2.2.0, D-058 ③, as corrected 12-19 22:05) 0⁰ left as it is, with why: no set value (a⁰ = 1 is for a ≠ 0; 1 by agreement in places)
-    if (QalcCore.symbols.hasZeroPow(last)) return tr('t.0-has-no-set-value-the.af2189', '0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
+    if (u.why === 'zeropow') return tr('t.0-has-no-set-value-the.af2189', '0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
     // (G1) ∞ − ∞, 0⁰, ∞/∞, 0 × ∞: not defined
-    if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return UNDEFINED(prettyExpr(last.trim()));
+    if (u.why === 'notdefined') return UNDEFINED(prettyExpr(last.trim()));
     // (F1, G1) a function of numbers left as it is: why, where it can be told
-    const fn = UNEVAL_FN.exec(last);
-    if (fn) {
-      const f = fn[1], num = (x) => (x === 'π' ? Math.PI : Number(String(x).replace('−', '-'))), a = num(fn[2]), b = fn[3] === undefined ? null : num(fn[3]);
-      if ((f === 'mod' || f === 'rem') && b === 0) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
-      if (!isFinite(a) || Math.abs(a) >= 1e15) return TOO_LARGE();
-      // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
-      const call = sayable(fn[0].replace(/^[^\p{L}]+/u, '')) || typedCall(expr, f);
-      if (/^(gamma|lgamma|digamma)$/.test(f) && Number.isInteger(a) && a <= 0) return POLE(call);
-      if (f === 'factorial' && Number.isInteger(a) && a < 0) return POLE(call);
-      if (f === 'zeta' && a === 1) return POLE(call);
-      if (/^(tan|sec|cot|csc)$/.test(f)) return POLE(call);
-      if (/^(factorial|gamma|lgamma|fibonacci|lucas)$/.test(f) && (f !== 'factorial' || Number.isInteger(a))) return TOO_LARGE(); // (factorial(0.5), left by something not read as a number: no answer, not "too large")
-      return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
-    }
-    if (/\d(?:E[−+-]?\d+)?\)?\s*!(?!=)/.test(all)) return TOO_LARGE();
+    if (u.why === 'zero') return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
+    // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
+    if (u.why === 'pole') return POLE(sayable(u.call) || typedCall(expr, u.name));
+    if (u.why === 'large') return TOO_LARGE();
+    if (u.why === 'none') return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
     // (W5) an integral, a sum or a limit left as it is, a power of a matrix the engine leaves (√([1 2; 3 4]))
-    if (/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last)) return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
-    if (/[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:sum|product)\(/u.test(last)) return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
-    if (/(?:^|[^\p{L}\p{N}_])limit\(/u.test(last)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
-    if (/√\(\s*\[|\]\s*\)?\s*\^\s*\(?[−-]?\d*\.\d/.test(last)) return tr('t.could-not-calculate-this.27f816', 'Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
+    if (u.why === 'integral') return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+    if (u.why === 'sum') return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
+    if (u.why === 'limit') return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    if (u.why === 'matpower') return tr('t.could-not-calculate-this.27f816', 'Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
     // (G1: fibonacci(10^12)) an overflow left the formula with its decimals
     if (M.some((m) => /^Floating point (?:overflow|underflow)/.test(String(m.text || ''))) && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
     // (G4) a limit not found: the answer still has the variable (limit(sin(1/x), x, 0) = sin(1/x))
@@ -4865,7 +4903,7 @@
     const itg = expr && /^\s*integrate\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
     if (itg && itg.length >= 3) {
       const iv = varOf(itg.length >= 4 ? itg[3] : (window.QCAS && window.QCAS.variable(itg[0])) || 'x');
-      if (iv && itg[1].trim() !== 'undefined' && !hasVar(itg[1], iv) && !hasVar(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || hasVar(last, iv))) {
+      if (iv && itg[1].trim() !== 'undefined' && !hasVar(itg[1], iv) && !hasVar(itg[2], iv) && (QalcCore.answer.withConstant(t, how.base) || hasVar(last, iv))) {
         return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
     }
@@ -5091,7 +5129,7 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) previewEl.textContent = tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
     else if (r.timeout) previewEl.textContent = '…';
-    else if (undoneMessage(r.result, r.messages, r.srcExpr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
+    else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
       showResult(previewEl, resultText(r));
@@ -5306,7 +5344,10 @@
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
         if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
-        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        else if (!r) { // (a function of Giac alone with something in it that Giac does not take, eigenvalues([2 1; 1 3 km]): named)
+          const n = GIAC_ONLY.filter((f) => rx.expr.includes(f + '(')).sort((p, q) => q.length - p.length)[0];
+          r = { ok: true, result: '', messages: [{ type: 'error', text: n ? trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n) : tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        }
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
@@ -5359,7 +5400,7 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
+    if (undoneMessage(r.result, r.messages, rx.expr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: clock.now()
@@ -5683,7 +5724,9 @@
     const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
-    if (kind === 'function') tempFuncs.set(name, { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^"(.+)"$/.exec(String(r.result)) || [])[1] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
+    const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
@@ -5779,6 +5822,7 @@
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
     if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
+    ev.input = QalcCore.answer.fullInput(String(ev.input), String(ev.value)); // ((2.2.1, fix/answer-forms-221) all the digits of a complex number in polar form
     setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);
     if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
@@ -6581,7 +6625,7 @@
       if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
       const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
       if (!CF.gen.current(seq) || !CF.id) return;
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : '';
+      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr, r.asked) : '';
       CF.nodes.msg.className = 'cf-msg error';
       if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
       else if (r.timeout && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
@@ -9097,7 +9141,7 @@
         if (!live()) return;
         const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
         const shown = r.ok && r.result && !r.timeout && !err ? resultText(r).replace(/^= /, '') : '';
-        if (!shown || /\b(?:diff|integrate|solve|taylor)\(/.test(r.result) || seen.some((q) => same(q, shown) || same(q, '≈ ' + shown) || same('≈ ' + q, shown))
+        if (!shown || QalcCore.answer.leftCall(r.result) || seen.some((q) => same(q, shown) || same(q, '≈ ' + shown) || same('≈ ' + q, shown))
           || (row.id === 'exact' && r.approx) || (row.id === 'mixed' && !/ \+ /.test(r.result)) || (row.id === 'frac' && !/\//.test(r.result))
           || (row.id === 'sci' && !/E[−-]?\d/.test(r.result))) continue;
         seen.push(shown);
@@ -9161,7 +9205,7 @@
         const shown = r.ok && r.result && !r.timeout && !err ? shownOf(r) : '';
         // (left out: what could not be had, what says nothing new, and a value of the engine that is not a value)
         const prev = nodes.slice(0, nodes.indexOf(it)).map((q) => q.row.shown).filter(Boolean);
-        if (!shown || /\b(?:diff|integrate|solve|taylor)\(/.test(r.result) || prev.some((q) => same(q, shown))
+        if (!shown || QalcCore.answer.leftCall(r.result) || prev.some((q) => same(q, shown))
           || (row.id === 'exact' && (r.approx || same(r.result, plainNumber(h)))) || (row.id === 'mixed' && !/ \+ /.test(r.result)) || (row.id === 'frac' && !/\//.test(r.result))
           || (row.id === 'sci' && !/E[−-]?\d/.test(r.result)) || ((row.id === 'factor' || row.id === 'expand') && same(r.result, fx))
           || (row.id === 'dec' && same(r.result, h.result))) { n.remove(); continue; }
@@ -11113,7 +11157,7 @@
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
     }
-    const und = undoneMessage(r.result, r.messages, ex);
+    const und = undoneMessage(r.result, r.messages, ex, r.asked);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
@@ -13406,7 +13450,7 @@
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = !r.ok || r.timeout || err || !r.result || QalcCore.answer.leftCall(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -14477,7 +14521,7 @@
     const items0 = P.items, g = P.tangentGen.next(), live = () => P.items === items0 && P.tangentGen.current(g);
     const y0 = await exactText(`(${f.expr}) where x = ${a}`), m = await exactText(`diff(${f.expr}, x, 1, ${a})`);
     if (!live()) return '';
-    if (!y0 || !m || /diff\(|where/.test(y0 + m)) { toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
+    if (!y0 || !m || (QalcCore.answer.leftCall(y0 + ' ' + m) || /where/.test(y0 + m))) { toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
     const line = `(${m}) × (x − (${a})) + (${y0})`;
     const x = await numValue(a), y = await numValue(y0);
     const eq = await exactText(line);
@@ -14509,7 +14553,7 @@
       if ([a, b, c].some((v) => v === null || !isFinite(v))) continue;
       const d0 = b - a, d1 = c - b;
       if ((d0 > 0 && d1 < 0) || (d0 < 0 && d1 > 0)) {
-        const r = df && !/diff\(/.test(df) ? await Bridge.send('calc', { expr: `secantsolve(${df}, ${engineNum(f.x[k - 1])}, ${engineNum(f.x[k + 1])})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 }) : {};
+        const r = df && !QalcCore.answer.leftCall(df) ? await Bridge.send('calc', { expr: `secantsolve(${df}, ${engineNum(f.x[k - 1])}, ${engineNum(f.x[k + 1])})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 }) : {};
         if (!live()) { gone(); return; }
         let x = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
         if (!isFinite(x) || x < f.x[k - 1] - (f.x[k + 1] - f.x[k - 1]) || x > f.x[k + 1] + (f.x[k + 1] - f.x[k - 1])) x = f.x[k];
@@ -14583,7 +14627,7 @@
     const r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
     if (!r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return '';
     const t = r.result.split(' ≈ ')[0].trim();
-    return /integrate|∫|diff\(|=/.test(t) ? '' : t;
+    return QalcCore.answer.leftCall(t) || t.indexOf('=') >= 0 ? '' : t;
   }
   // exact values already looked for (1.8.2): drawing a surface again, or going back to a region,
   // shows them at once. Emptied when the user's definitions change (Bridge.fresh); the
@@ -14601,7 +14645,7 @@
     let res = null;
     // (1.11.0: nor a decimal the engine marks as approximate without saying so, as for
     // integrate(2π x² √(4x² + 1), 0, 1) = 3.809729705: it was shown with "=" as if it were exact)
-    if (r.ok && r.result && !/∫|integrate/.test(r.result) && !(r.approx && r.result.indexOf(' ≈ ') < 0) && !(r.messages || []).some((m) => m.type === 'error' || /integrate|approximated/i.test(m.text))) {
+    if (r.ok && r.result && !QalcCore.answer.leftCall(r.result) && !(r.approx && r.result.indexOf(' ≈ ') < 0) && !(r.messages || []).some((m) => m.type === 'error' || /integrate|approximated/i.test(m.text))) {
       const v = Number(numberPart(r.result));
       // ((2.2.1, GR-26) nor a real value written with i: the slanted disk x + 3 had the area "π − i × √(−2) × π"; the numeric one is shown)
       if (isFinite(v) && !/(^|[\s(−×])i($|[\s)×])/.test(r.result)) res = { text: r.result, exact: r.result.split(' ≈ ')[0].trim(), v };
@@ -14778,7 +14822,7 @@
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 3000 });
     if (!r.ok || !r.result || r.timeout || r.approx || (r.messages || []).some((m) => m.type === 'error')) return '';
     const t = r.result.split(' ≈ ')[0].split(' = ')[0].trim();
-    return /integrate|∫|^[−-]?[\d.]+(e[−+-]?\d+)?$/.test(t) ? '' : t;
+    return QalcCore.answer.leftCall(t) || /^[−-]?[\d.]+(e[−+-]?\d+)?$/.test(t) ? '' : t;
   }
 
   // ------------------------- only where the functions have real values (1.9.3)
@@ -14936,7 +14980,7 @@
     if (!r.ok || r.timeout) return undefined;
     if (bad(r)) return null;
     const text = r.result.split(' ≈ ')[0].trim();
-    if (/integrate|∫|diff\(|=/.test(text)) return null;
+    if (QalcCore.answer.leftCall(text) || text.indexOf('=') >= 0) return null;
     const points = [];
     for (const m of r.messages || []) {
       const k = /must be true:\s*(.*?)\.?\s*$/.exec(m.text || '');
@@ -17121,11 +17165,11 @@
     const e2 = e.replace(R, '(x)');
     if (hasVar(e.replace(R, '(1)'), 'x') || hasVar(e.replace(R, '(1)'), 'y')) return d1;
     const g = await exactText(`diff(${e2}, x)`);
-    if (!g || /diff\(|undefined/.test(g)) return d1;
+    if (!g || QalcCore.answer.leftCall(g) || /undefined/.test(g)) return d1;
     const rr = 'x^2 + y^2';
     const g2 = QalcCore.vars.put(g, 'x', '\u0001').replace(/\u0001(?:²|\^2)(?![\p{N}])/gu, '(' + rr + ')').replace(/\u0001/g, '√(' + rr + ')');
     const d2 = g2 === '0' ? '0' : `(${g2}) × ${v} / √(${rr})`;
-    return !d1 || /diff\(|undefined/.test(d1) || toDisplay(d2).length < toDisplay(d1).length ? d2 : d1;
+    return !d1 || QalcCore.answer.leftCall(d1) || /undefined/.test(d1) || toDisplay(d2).length < toDisplay(d1).length ? d2 : d1;
   }
   function buildPartial3d() {
     const f = el('select', { 'aria-label': tr('t.surface.cda05c', 'Surface', '曲面') });
@@ -17136,7 +17180,7 @@
       // see y, so diff(f, y) would be drawn wrong
       const d = await partialOf(s1.label || s1.expr, v);
       if (!live()) return;
-      if (!d || /diff\(|undefined/.test(d)) { toast(tr('t.could-not-find-the-partial.09125e', 'Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
+      if (!d || QalcCore.answer.leftCall(d) || /undefined/.test(d)) { toast(tr('t.could-not-find-the-partial.09125e', 'Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
       const expr = normalizeExpr(d);
       const lines = Q3.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;
@@ -26382,7 +26426,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // every reason. text: what is said. key: the lines' versions it was judged for
     const done = (async () => {
       const r = unc.settle(await Bridge.send('calc', { expr: sum, opts: engineOpts.shown(dec ? { fraction: 'decimal' } : {}), timeout: 3000 }), sum); // shown-only: the sum on the bar
-      const why = selUnitsWhy(list, r), undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages) : '';
+      const why = selUnitsWhy(list, r), undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, '', r.asked) : '';
       const reason = r.lossFail ? 'loss' : r.timeout ? 'timeout' : !r.ok || !r.result ? 'error' : undone ? 'undone' : why ? 'units' : '';
       const text = reason === 'loss' ? r.messages[0].text : reason === 'error' || reason === 'timeout' ? localMessage(r.error) || tr('t.could-not-add-them-up.106be2', 'Could not add them up', '合計を計算できませんでした') : reason === 'undone' ? undone : why;
       const j = { r, sum, unc, why, key, reason, text, state: reason === 'units' ? 'refused' : 'allowed' };
@@ -26395,7 +26439,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the reason the units of the lines cannot be added up, from the engine's answer of their sum, or ''
   function selUnitsWhy(list, r) {
     // a sum of different kinds of units stays a sum ("5 km + 3 kg"): said, not given as a total
-    if (!r.ok || !r.result || r.timeout || r.lossFail || undoneMessage(r.result, r.messages)) return '';
+    if (!r.ok || !r.result || r.timeout || r.lossFail || undoneMessage(r.result, r.messages, '', r.asked)) return '';
     const exact = r.result.split(' ≈ ')[0];
     // ((fix/input-hist-220, N-4, D-072) not when the engine says the sum is one quantity (r.units: 3 h and 20 min are "3 h + 20 min", 7 d + 3 h),
     // and not when no line selected has a unit (2 + i, 1 + sin(1), 3x + 1 are sums as they are written): until then all of these were
@@ -29924,7 +29968,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           c.slow = !!(r.ok && r.timeout);
           c.done = !!r.ok && !(c.slow && !(was && was.slow && was.text === text));
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
-          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
+          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr, r.asked) : '';
           if (r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error')) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
             if (name) { c.name = name; c.aname = name; names[name] = ex.expr; delete errNames[name]; }
@@ -29950,7 +29994,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (TB.calc.has(key)) return TB.calc.get(key);
         const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
         const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
-        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
+        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr, r.asked) : ''; // ((2.1.0) as a line of the notes
         const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
           : { ok: false, err: r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした') };
         if (TB.calc.size > 3000) TB.calc.clear(); // await-ok: the cache's own size kept down; each run of the table checks TB.gen
@@ -34412,7 +34456,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function updateChips() {
     $('#chip-angle').textContent = ANGLE_LABEL[S.angle] || 'RAD';
     $('#chip-approx').textContent = APPROX_LABEL[S.approx] || APPROX_LABEL.auto;
-    $('#chip-base').textContent = BASE_LABEL[String(S.base)] || String(S.base);
+    const base = String(S.base);
+    $('#chip-base').textContent = BASE_LABEL[base] || base;
     // (1.15.0) the precision at once: "15 dig" (short in every language), said "Precision: 15 significant digits"
     const pc = $('#chip-prec');
     pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', S.precision);

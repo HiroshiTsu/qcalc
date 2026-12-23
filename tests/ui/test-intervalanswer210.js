@@ -13,7 +13,8 @@
 //   IA05 "Always approximate": ∫₀^{2π} sin x dx stays ≈ 0; ∫₀¹ x⁹⁰·ln(1 + x) dx is ≈ 0.00755695453663391
 //   IA06 4 decimals: ∫₀¹ x⁶⁰·eˣ dx is ≈ 0.0439 (the interval was shown, "−1.1E37±2.2E37")
 //   IA07 (simulation) no digit found with up to 1,380 digits: "Could not calculate exactly … also with 1380 digits", no line; past the
-//        time limit: "… took longer than the time limit"; ans then as before them (none: undefined)
+//        time limit: "… took longer than the time limit"; ans then as before them (none: said, no line. ((2.2.1, 12-23) until
+//        fix/random-walk-221, RW-1, the line "ans = undefined": the expected value changed with it, there is still no ans))
 //   IA08 (simulation) the message in Japanese and German
 //   IA09 (simulation, with Giac) the engine finds no digit, Giac answers ∫₀¹ x⁶⁰·eˣ dx and ∫₀¹ x⁸⁰·cos x dx as "[exact, its numerical
 //        value]" (its own sign that the exact value cancels): not shown as a vector with an interval in it ("[−1.1E37±2.2E37  0.0438…]");
@@ -97,9 +98,9 @@ const TRUE = {
     // IA07 (simulation)
     const S = await page(SIM);
     const s1 = await S.eq('integrate(x^60*e^x, 0, 1)'), s2 = await S.eq('integrate(x^80*cos(x), 0, 1)'), s3 = await S.eq('ans');
-    check('IA07', '(simulation) "Could not calculate exactly … also with 1380 digits", no line; past the time limit said so; ans undefined',
+    check('IA07', '(simulation) "Could not calculate exactly … also with 1380 digits", no line; past the time limit said so; no ans',
       s1.result === null && s1.msg === 'Could not calculate exactly: the answer lost its digits, also with 1380 digits' && s2.result === null &&
-      s2.msg === 'Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit' && s3.result === 'undefined', { s1: brief(s1), s2: brief(s2), ans: brief(s3) });
+      s2.msg === 'Could not calculate exactly: the answer lost its digits, and working it out with more digits took longer than the time limit' && s3.result === null && s3.msg === 'There is no answer for “ans” yet', { s1: brief(s1), s2: brief(s2), ans: brief(s3) });
     await S.ctx.close();
     // IA08 (simulation)
     const words = {};

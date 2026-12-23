@@ -2,8 +2,8 @@
 // are asked of the engine by tests/reading (READ=tree); here: what stands where, that nothing is lost, the time and the depth.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse } from '../src/tree.ts';
-import { forEngine, letters } from '../src/write.ts';
+import { parse, type Tree } from '../src/tree.ts';
+import { forEngine, letters, type Said } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
@@ -72,7 +72,7 @@ test('TR10 in a time that grows with the length, and nested as deep as the engin
 });
 test('TR13 definitions: the arguments are unknowns, and the variable of a call is not one of them (NG-32, NG-61, VA-1)', () => {
   all({
-    'p(r) := r^2 + r!': 'p(\\r) := (\\r^2)+(\\r!)', 'f(p, q) := p q + pq+2q²': 'f(\\p, \\q) := (\\p*\\q)+(\\p*\\q)+(2*(\\q^2))', 'f(rate) := 2rate+1': 'f("rate") := (2*"rate")+1', 'f(p;q;r;s) := p+s': 'f("p_";"q_";"r_";"s_") := "p_"+"s_"',
+    'p(r) := r^2 + r!': 'p(\\r) := (\\r^2)+(gamma(\\r+1))', 'f(p, q) := p q + pq+2q²': 'f(\\p, \\q) := (\\p*\\q)+(\\p*\\q)+(2*(\\q^2))', 'f(rate) := 2rate+1': 'f("rate") := (2*"rate")+1', 'f(p;q;r;s) := p+s': 'f("p_";"q_";"r_";"s_") := "p_"+"s_"',
     'f(p) := p + q where q = 2p': 'f(\\p) := (\\p+\\q) where \\q = (2*\\p)', 'f(x) := 2x+p': 'f(x) := (2*x)+p', 'f(e) := e²': 'f(e) := e^2', 'p := 2p': 'p := 2*p',
     'h(t) := diff(x² t, x)': 'h(\\t) := diff(("x__"^2)*\\t, "x__", 1, x)', 'k(x) := diff(x^3)': 'k(x) := diff("x__"^3, "x__", 1, x)', 'n(t) := integrate(x t, 0, 2, x)': 'n(\\t) := integrate("x__"*\\t, 0, 2, "x__")',
     'diff(x²) where x = 3': 'diff("x__"^2, "x__", 1, x) where x = 3', 'diff(x², x, 2) where x = 3': 'diff("x__"^2, "x__", 2, x) where x = 3', 'sum(k², k, 1, 3) where k = 2': 'sum("k__"^2, 1, 3, "k__") where \\k = 2', 'diff(x² a, x) where a = 3': 'diff((x^2)*\\a, x) where \\a = 3'
@@ -90,7 +90,7 @@ test('TR12 x! where x has a value, in a graph, and in a function of the user’s
 });
 test('TR14 times, values between commas, not, sets, a transpose, a root with its index; brackets alone are no value', () => {
   all({
-    '10:30 + 1:45': '(10+30/60)+(1+45/60)', '1:30:15.5': '(1+30/60+15.5/3600)', '1:30:00 to s': '(1+30/60+00/3600)*h to s', '10:30 to time': '(10+30/60) to time', '2 × 1:30': '2*(1+30/60)', '(1:30)': '(1:30)', '1, 2+3': '1, 2+3',
+    '10:30 + 1:45': '(10+30/60)+(1+45/60)', '1:30:15.5': '(1+30/60+15.5/3600)', '1:30:00 to s': '(1+30/60+00/3600)*h to s', '10:30 to time': '(10+30/60) to time', '2 × 1:30': '2*(1+30/60)', '(1:30)': '((1+30/60))', '[1:30]': '[1:30]', '1, 2+3': '1, 2+3',
     'not 5': '!(5)', 'not 1 > 2': '!(1 > 2)', '!(1 > 2)': '!((1 > 2))', 'not 1 > 2 and 3 > 1': '(!(1 > 2)) and (3 > 1)', '{1, 2} ∪ {2, 3}': 'union([1, 2], [2, 3])', '({1, 2} ∪ {2, 3}) ∩ {2}': '((union([1, 2], [2, 3]))∩(2))',
     '[1, 2; 3, 4]ᵀ': 'transpose([1, 2; 3, 4])', '[1, 2; 3, 4]⊤': 'transpose([1, 2; 3, 4])', '³√27': 'root(27, 3)', '2 × ³√27x': '2*root(27*x, 3)', '3 ³√8': '3*root(8, 3)', '3³√8': '(3^3)*sqrt(8)', '+x': 'x',
     '(': 'value: (', '()': 'value: ()', 'undefined': 'value: undefined', '|': 'value: |'
@@ -108,11 +108,19 @@ test('TR17 what is after to is read: up to a where, and no sum with a number (NG
     '2+3)': '(2+3)', '2)+3)*2': '((2)+3)*2', 'sin(30)) + 1': '(sin(30))+1', '¬p ∨ q': '(~(p)) | q', '¬true': '!(true)', '5|3': '5 | 3', '-nCr(20, 2)': '-comb(20, 2)'
   });
 });
+test('TR20 !! before = is the double factorial; one ! before = is ≠', () => {
+  all({ '5!!=15': '(5!!) = 15', '5!!!=10': '(5!!!) = 10', 'x!=6': 'x != 6', '5! = 120': '(5!) = 120', '5! != 6': '(5!) != 6', '3!!==3': '(3!!) = 3' });
+});
+test('TR19 a word the engine knows is not cut at a name of the user (NG-74), a variable before a function is a factor (NG-77)', () => {
+  useDefined(() => ['ab', 'si', 'ma', 'mi', 'an', 't']);
+  try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't*ln(2)' }); } finally { useDefined(null); }
+  all({ 'f(t) := tln t': 'f(\\t) := \\t*ln(\\t)', 'atan t where t = 1': 'atan(\\t) where \\t = 1', 'sin2θ_W': 'sin2θ_W', '0x5F 4D': '0x5F4D', '2kx': '2k*x' });
+});
 test('TR18 minutes beside an angle, % of, a root with its index, and what is said, not guessed (NG-69 to 71)', () => {
   all({
     '90° − 30′': '(90*deg)-(30*arcmin)', '15′ + 20′ + 30°': '(15*arcmin)+(20*arcmin)+(30*deg)', '1°/1′': '(1*deg)/(1*arcmin)', '6 ft − 3″': '(6*ft)-(3*in)', '30° + 5 ft': '(30*deg)+(5*ft)',
     '2 × 10% of 50': '2*(10/100)*50', '50% of 30% of 200': '(50/100)*(30/100)*200', '√[3]8': 'root(8, 3)', '√[n](x)': 'root(x, n)', '√[4]': 'sqrt([4])', '√[3, 4]': 'sqrt([3, 4])',
-    '5 nCr 2²': 'comb(5, 2^2)', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
+    '5 nCr 2²': 'comb(5, 2^2)', 'x1 nCr 2': 'other: nCr', '2^5 nCr 2': 'other: nCr', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
     'ln⁻¹(2)': 'inverse: ln⁻¹ | 1/ln(x) | e^x', 'exp^-1(2)': 'inverse: exp^-1 | 1/exp(x) | ln(x)', 'H₃': 'value: H₃', 'x₁ x₂ where x₁ = 3, x₂ = 4': '("x₁"*"x₂") where "x₁" = 3 and "x₂" = 4', 'a : b': 'value: : b', '|5|3|': 'value: |5|3|', 'z̄': 'value: z̄', '2ⁿ': 'value: 2ⁿ'
   });
 });
@@ -123,6 +131,25 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
     '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5+', '×3': '*3', '2+*3': '2+(*3)', 'sin': 'sin()', 'max(1,': 'max(1)'
   });
   const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
+});
+test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
+  const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
+  useDefined(null, (f) => f in F, () => false, (f) => F[f] || null);
+  try {
+    all({ 'h(2)': '(sum(\\t*(2), 1, 3, \\t)+((2)!))', 'h(t)': '(sum("t__"*(t), 1, 3, "t__")+((t)!))', 'k(3)': '(sum(\\t*(3), 1, 3, \\t))', 'w(x, 2)': '(integrate(((x)*"x__")+(2), 0, 1, "x__"))', 's(3)': 's(3)', 'q(x) := h(x)': 'q(x) := h(x)', 'f(x) := x!': 'f(x) := gamma(x+1)' });
+    assert.match(sent('diff(h(t), t, 1, 2)'), /^diff\(\(\(?sum\("t__"\*\(\\t\), 1, 3, "t__"\)\)?\+\(gamma\(\(\\t\)\+1\)\)\), \\t, 1, 2\)$/);
+  } finally { useDefined(null); }
+  useDefined(null, (f) => f === 'h', () => false, () => ({ sig: 'h(x)', expr: 'integrate(1/2t x, t, 0, 1)' }));
+  try { // (said where h is made, not at each use)
+    const said = { read: [], variable: [], large: false, infinite: false } as Said; forEngine(parse('h(2)') as Tree, said);
+    assert.deepEqual([said.read, said.ambiguous], [[], undefined]);
+  } finally { useDefined(null); }
+  const G = Object.fromEntries(['a', 'b', 'c', 'd', 'g'].map((f, i, l) => [f + f, { sig: f + f + '(x)', expr: i ? Array(12).fill(l[i - 1] + l[i - 1] + '(x)').join(' + ') : 'x! + x' }]));
+  useDefined(null, (f) => f in G, () => false, (f) => G[f] || null);
+  try {
+    const said = { read: [], variable: [], large: false, infinite: false }, t0 = performance.now(), e = forEngine(parse('diff(gg(x), x, 1, 2)') as Tree, said); // clock-ok: a time
+    assert.ok(said.large && typeof e === 'string' && e.length < 400000 && performance.now() - t0 < 3000);
+  } finally { useDefined(null); }
 });
 test('TR19 !! right before = is the double factorial; one ! before = is ≠', () => {
   all({ '5!!=15': '(5!!) = 15', '5!!!=10': '(5!!!) = 10', 'x!=6': 'x != 6', '5! = 120': '(5!) = 120', '5! !=6': '(5!) != 6' });

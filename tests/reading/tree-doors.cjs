@@ -22,7 +22,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
+  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, fullInput: QalcCore.answer.fullInput, normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 function pages(root) {
   const assets = path.join(root, 'app/assets');
@@ -140,7 +140,7 @@ const refs = {
     // (the line as = makes it, page/app/0100: its answer, and the exact form that comes after it)
     for (let i = 0; i < 40 && !(e1 && e1.id === id1); i++) await new Promise((yes) => setTimeout(yes, 5));
     const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: (more && more.angle) || 'rad', msgs: [], t: 0, prec: 15 };
-    if (e1 && e1.id === id1) P.setInput(h, e1.input);
+    if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value));
     P.histStore.set([h]);
     const now = typed.replace(/[#＃][1１]/, '#' + n), no = field(P, now);
     if (no) return no;
@@ -182,7 +182,7 @@ async function lineOf(w, P, expr, opts, shown, refs) {
   if (!r || !r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return { r };
   for (let i = 0; i < 40 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 5));
   const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
-  if (event && event.id === id) P.setInput(h, event.input);
+  if (event && event.id === id) P.setInput(h, P.fullInput(event.input, event.value));
   return { r, h };
 }
 // a number as it is shown: { v, ulp } (ulp: one of its last digit), or null. Not a function of the app
@@ -204,6 +204,8 @@ function shownNumber(text, comma, base) {
   const d = /^(-?\d+(?:\.(\d+))?)(?:E([+-]?\d+))?$/.exec(t);
   return d ? { v: Number(t), ulp: Math.pow(10, Number(d[3] || 0) - (d[2] || '').length) } : null;
 }
+// (an answer as a person would type it again: without the groups of its digits)
+const ungroup = (t, comma) => { t = t.replace(/[\u202f\u2009]/g, ''); return comma ? t.replace(/(\d)\.(?=\d{3})/g, '$1') : t.replace(/(\d),(?=\d{3}(?!\d))/g, '$1'); };
 // 5/2, 2 + 1/2 as they are shown, or null
 function shownFraction(t, comma) {
   const m = /^(−?)(?:([\d., \u202f]+) \+ )?([\d., \u202f]+)\/([\d., \u202f]+)$/.exec(t), q = (y) => (y === undefined ? 0 : (shownNumber(y, comma, 10) || { v: NaN }).v);
@@ -228,7 +230,7 @@ const settings = {
       const { r, h } = await lineOf(w, P, s.expr, P.optsFor(s.expr));
       const set = JSON.stringify(tree.set).replace(/["{}]/g, ''), at = s.expr + '  [' + set + ']';
       // (what the page itself says of the answer, page/app/0100: "Could not calculate" in its place. With this setting and not with the usual ones: a failure)
-      const undone = (q) => (!q || !q.ok || !q.result || q.timeout ? says(q) || (q && q.error) || 'no answer' : P.undoneMessage(q.result, q.messages, s.expr)), no = h ? undone(r) : says(r) || 'no answer';
+      const undone = (q) => (!q || !q.ok || !q.result || q.timeout ? says(q) || (q && q.error) || 'no answer' : P.undoneMessage(q.result, q.messages, s.expr, q.asked)), no = h ? undone(r) : says(r) || 'no answer';
       if (no) {
         Object.assign(P.S, was, more || {});
         const usual = await P.send('calc', { expr: s.expr, opts: P.optsFor(s.expr), store: false, timeout: 4000, max_chars: 4000 });
@@ -241,7 +243,7 @@ const settings = {
         if (frac !== null) { out.push({ sign: forms[i], t, v: [frac, 0], ulp: 0 }); continue; }
         if (one) { out.push({ sign: forms[i], t, v: [one.v, 0], ulp: one.ulp, point: comma && base !== 10 && /\./.test(t) }); continue; }
         // (√2 + 1, 2 × e^(iπ/3): worked out by the engine with its usual settings, as it is written)
-        const back = await w.E.ask({ cmd: 'calc', expr: P.toInternal(t.replace(/[\u202f\u2009]/g, '')), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
+        const back = await w.E.ask({ cmd: 'calc', expr: P.toInternal(ungroup(t, comma)), opts: Object.assign({}, OPTS, more), store: false, timeout: 4000 });
         out.push({ sign: forms[i], t, reply: back, ulp: -1 });
       }
       P.histStore.set([h]);
@@ -269,7 +271,7 @@ const rpn = {
         if (!no && P.lineRefs(line).length) await P.refineRefs(line, top, Number(P.S.precision), Date.now() + 8000, 0); // (a line only shown rounded, 0.3 as 0: as it is)
         const rx = no ? { error: no.refused } : P.expandHistRefs(line, top);
         if (rx.error) { why = String(rx.error); return; }
-        const { r, h } = await lineOf(w, P, rx.expr, P.optsFor(rx.expr), typed, rx.approx), bad = h ? P.undoneMessage(r.result, r.messages, rx.expr) : says(r) || 'no answer';
+        const { r, h } = await lineOf(w, P, rx.expr, P.optsFor(rx.expr), typed, rx.approx), bad = h ? P.undoneMessage(r.result, r.messages, rx.expr, r.asked) : says(r) || 'no answer';
         if (bad) { why = String(bad); return; }
         P.histStore.add(h);
       });
@@ -292,7 +294,7 @@ const rpn = {
       const it = R.RPN.stack[0], text = R.shown(it), base = 10, forms = [], ap = /^≈ /.test(text), frac = shownFraction(text, comma), one = shownNumber(text.replace(/^≈ /, ''), comma, base);
       if (frac !== null) forms.push({ sign: '=', t: text, v: [frac, 0], ulp: 0 });
       else if (one) forms.push({ sign: ap ? '≈' : '=', t: text, v: [one.v, 0], ulp: one.ulp });
-      else forms.push({ sign: '=', t: text, reply: await w.E.ask({ cmd: 'calc', expr: P.toInternal(text.replace(/^≈ /, '').replace(/[\u202f\u2009]/g, '')), opts: OPTS, store: false, timeout: 4000 }), ulp: -1 });
+      else forms.push({ sign: '=', t: text, reply: await w.E.ask({ cmd: 'calc', expr: P.toInternal(ungroup(text.replace(/^≈ /, ''), comma)), opts: OPTS, store: false, timeout: 4000 }), ulp: -1 });
       const unc = [], arg = R.arg(it, unc), rx = /^#/.test(arg) ? P.expandHistRefs(arg, (w.shared.n || 0) + 1) : { expr: arg }, ref = rx.error ? null : await w.E.ask({ cmd: 'calc', expr: rx.expr, opts: OPTS, store: false, timeout: 4000 });
       return { check: { forms, ref, refExpr: rx.expr || rx.error, digits: Number(P.S.precision), places: Number(P.S.max_decimals), base, text }, sent, word: '' };
     } finally { Object.assign(P.S, was); P.busy = null; free1(); }

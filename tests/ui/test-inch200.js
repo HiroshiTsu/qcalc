@@ -22,13 +22,14 @@ const C = counter(), check = C.check;
   const b = await st();
   check('IN01', 'the note while typing and after =, the answer kept', a.msg === 'in はインチとして計算しました。換算なら：2.5 km to m' && /63\.5 m³/.test(a.pre) && b.msg === a.msg && /63\.5 m³/.test(b.pre) && b.chip === '2.5 km to m', [a, b]);
   await page.evaluate(() => document.querySelector('#msg .inch-fix').click()); await sleep(1400);
-  const c = await st();
+  let c = await st(); for (let i = 0; i < 40 && !/ m$/.test(c.pre); i++) { await sleep(250); c = await st(); } // (the answer, up to 10 s on a busy computer)
   const hist = await page.evaluate(() => Array.from(document.querySelectorAll('#history .h-msg .inch-note')).map((x) => x.textContent));
   check('IN02', 'one tap puts the conversion into the field; the history line keeps the note', c.field === '2.5 km to m' && /= 2500 m/.test(c.pre) && !c.msg && hist.length === 1, [c, hist]);
   const r3 = [];
   for (const [e, fix, ans] of [['10 in in cm', '10 in to cm', /= 25\.4 cm/], ['2 ft in in', '2 ft to in', /= 24 in/], ['100 USD in JPY', '100 USD to JPY', /JPY|¥/]]) {
-    await typ(e); const s = await st();
-    await typ(fix); const t = await st();
+    const till = async (ok) => { let v = await st(); for (let i = 0; i < 40 && !ok(v); i++) { await sleep(250); v = await st(); } return v; };
+    await typ(e); const s = await till((v) => v.chip);
+    await typ(fix); const t = await till((v) => ans.test(v.pre) && !v.msg);
     r3.push([e, s.chip === fix && ans.test(t.pre) && !t.msg, s.chip, t.pre]);
   }
   check('IN03', '10 in in cm, 2 ft in in, 100 USD in JPY: the conversions offered work', r3.every((x) => x[1]), r3);

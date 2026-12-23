@@ -2,17 +2,18 @@
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
 import { parse, other, unread, mapped, type Tree, type Factor } from './tree.ts';
-import { isWhole } from './functions.ts';
+import { CIRCULAR, isWhole } from './functions.ts';
 import { ownBody, ownFunction, ownValue, ownWhole } from './symbols.ts';
 import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, type LetterRead } from './vars.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
-export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean };
+export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
 // diff: in what is differentiated; real: x is any number (a graph); given: the letters that have a value here (x! where x = 1.7), and whether it is whole;
-// keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them
-type Where = { readonly diff: boolean; readonly real: boolean; readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly given: Readonly<Record<string, boolean | null>>; readonly said: Said };
+// keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
+// define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
+type Where = { readonly diff: boolean; readonly real: boolean; readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly given: Readonly<Record<string, boolean | null>>; readonly said: Said; readonly define: boolean; readonly spent: { n: number } };
 const NONE: Readonly<Record<string, boolean | null>> = Object.freeze({});
 const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']);
 
@@ -45,6 +46,7 @@ const noDay = (s: string, i: number, sign: string, x: readonly { readonly v: Tre
   const one = x[i + 1], two = x[i + 2], is = (t: typeof one): boolean => !!t && (t.op === sign || t.sign === sign);
   return /^\d{4}$/.test(s) && is(one) && is(two) && /^\d\d?$/.test(as(one.v, w)) && /^\d\d?(?![\d.])/.test(as(two.v, w)) ? '(' + s + ')' : s;
 };
+const ofUnit = (n: Tree): boolean => n.k === 'num' || (n.k === 'name' && n.as === 'word') || (n.k === 'pow' && ofUnit(n.base)); // (10 km/2 h is said by nobody to be anything else)
 const hasUnit = (n: Tree): boolean => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
 const hasTime = (n: Tree): boolean => n.k === 'time' || parts(n).some(hasTime); // (1:30:00 to s: hours)
 function factors(all: readonly Factor[], side: boolean, w: Where): string {
@@ -57,7 +59,7 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
     last = v;
     if (big) s += v.k === 'pow' ? write1(v, w) : (u as { name: string }).name;
     else if (op === '×') s += '*' + noDay(as(v, w), i, '/', x, w);
-    else if (op === '/') s += '/' + as(v, w);
+    else if (op === '/') { s += '/' + as(v, w); if (v.k === 'prod' && v.side && !v.x.every((q) => ofUnit(q.v))) w.said.ambiguous = true; }
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
     else if (op === '∪') s = 'union(' + s + ', ' + write1(v, w) + ')';
     else if (op === '//') s = 'trunc(' + s + '/' + as(v, w) + ')';
@@ -153,7 +155,7 @@ function onlyLetter(n: Tree): string {
   return v.length === 1 && v[0] !== 'x' ? v[0] : '';
 }
 /** The arguments of a call as the engine has them: the variable in its place, and free where it stands. */
-export function variables(f: string, typed: readonly Tree[], said: Said = { read: [], variable: [], large: false, infinite: false }, sure = false): readonly Tree[] {
+export function variables(f: string, typed: readonly Tree[], said: Said = { read: [], variable: [], large: false, infinite: false }, sure = false, keep: readonly string[] = []): readonly Tree[] {
   const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
   const own: Tree = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
   if (v && !said.variable.includes(v)) said.variable.push(v);
@@ -172,7 +174,7 @@ export function variables(f: string, typed: readonly Tree[], said: Said = { read
     out = [F, u, u, args[1]];
   } else if (!sure && n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
     const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
-    const first = !B ? true : A.unknown !== B.unknown ? A.unknown : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
+    const first = !B ? true : (A.unknown && !keep.includes(A.v)) !== (B.unknown && !keep.includes(B.v)) ? A.unknown && !keep.includes(A.v) : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
     if (first) { if (!said.read.includes(f)) said.read.push(f); }
     if (first) out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
   }
@@ -200,18 +202,32 @@ function withZero(f: string, args: readonly Tree[]): string {
 // a function of the user's own with a factorial in it, where it is differentiated: its expression with the values put in, for the engine's derivative of x! is wrong
 // (NG-18); null: none, or it stays (its body is not read, or defined by itself)
 const hasFactorial = (n: Tree): boolean => (n.k === 'post' && /^!/.test(n.op)) || (n.k === 'call' && (n.name === 'factorial' || ownBody(n.name) !== null)) || parts(n).some(hasFactorial);
-function putIn(n: Tree, params: readonly string[], values: readonly Tree[]): Tree {
-  const f = (x: Tree): Tree => putIn(x, params, values);
+// the values in the place of the names; a variable of its own in it (sum(t x, 1, 3, t)) that a value has too is given another name first (NG-64)
+function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep: readonly string[]): Tree {
+  const f = (x: Tree): Tree => putIn(x, params, values, keep);
+  if (n.k === 'call' && VARIABLE_AT[n.name]) {
+    const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure), own = apart(n.name, args, keep);
+    if (own !== args) return { ...n, args: own.map(f), sure: true };
+  }
   if (n.k !== 'name') return mapped(n, f);
   const i = n.as === 'const' ? -1 : params.indexOf(n.name);
   return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
 }
+const lettersIn = (n: Tree): readonly string[] => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
+const size = (n: Tree): number => parts(n).reduce((s, x) => s + size(x), 1);
+// has n a sum, an integral, a limit … with a variable of its own, or a function of the user's with one? The engine keeps a function without the variable of such a call,
+// sum(t x, 1, 3), and takes any unknown there is for it: such a function is written out wherever it is used (NG-63, NG-64)
+const binds = (n: Tree, deep = 0): boolean => {
+  if (n.k === 'call' && (BOUND.has(n.name) || n.name === 'diff')) return true;
+  const b = n.k === 'call' && deep < 7 ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+  return (t !== null && t.k !== 'other' && t.k !== 'refused' && binds(t, deep + 1)) || parts(n).some((x) => binds(x, deep));
+};
+// (what is written out in one expression: 20,000 parts; more, functions in functions in functions, is said to be too large: NG-65)
+const WRITTEN_MAX = 20000;
 // the names in n
 const namesIn = (n: Tree): readonly Extract<Tree, { k: 'name' }>[] => (n.k === 'name' ? [n] : parts(n).flatMap(namesIn));
-const binds = (n: Tree): boolean => (n.k === 'call' && (BOUND.has(n.name) || !!VARIABLE_AT[n.name])) || parts(n).some(binds);
 // sin(\x rad), as the engine writes the sin of a definition made in radians: sin(\x). (One in degrees keeps its deg, a unit: not for Giac)
-const TRIG = /^(?:arc)?(?:sin|cos|tan|sec|csc|cot)$/;
-const radians = (n: Tree, inside: boolean): Tree => (n.k === 'name' && n.name === 'rad' && n.as === 'word' && inside ? { k: 'num', text: '1', a: n.a, b: n.b } : mapped(n, (x) => radians(x, inside || (n.k === 'call' && TRIG.test(n.name)))));
+const radians = (n: Tree, inside: boolean): Tree => (n.k === 'name' && n.name === 'rad' && n.as === 'word' && inside ? { k: 'num', text: '1', a: n.a, b: n.b } : mapped(n, (x) => radians(x, inside || (n.k === 'call' && CIRCULAR.includes(n.name)))));
 /** A name of the user's own with what it stands for in its place, for Giac, which has neither the functions nor the values (NG-62): f(t) as f's expression with t in it, q as its value;
  * letters: the unknowns that come with it. null where that is not sure to be what the engine works out: a unit in it (5 g), a letter given a value since, a variable of its own that an argument
  * could be taken for (f(x) := integrate(x t, t, 0, 1), f(t)). undefined: not the user's own */
@@ -226,7 +242,7 @@ export function opened(n: Tree): { readonly tree: Tree; readonly letters: readon
   const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
   if (names.some((x) => (x.as === 'word' && !/^[xyz]$/.test(x.name)) || x.as === 'ans' || (x.as === 'own' && /^[xyz]$/.test(x.name)))) return null;
   if (f && binds(t) && f.args.some((x) => namesIn(x).some((y) => y.as !== 'const'))) return null;
-  const tree = f ? putIn(t, params, f.args) : t;
+  const tree = f ? putIn(params.reduce(free, t), params, f.args, []) : t;
   return { tree, letters: names.filter((x) => x.as === 'unknown' || x.as === 'word').map((x) => x.name) };
 }
 /** typed with the expressions and the values of the user's own that it uses after it: what is looked for in it (a sin in degrees) is found in them too. */
@@ -244,9 +260,12 @@ export function withOwn(typed: string): string {
   return out;
 }
 function written(n: Extract<Tree, { k: 'call' }>, w: Where): Tree | null {
-  if (!w.diff || w.deep > 7 || ownBody(n.name) === null) return null;
-  const b = bodyOf(n.name), t = b ? parse(b.expr) : null;
-  return !b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !hasFactorial(t) ? null : putIn(t, b.params, n.args);
+  if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX) return null;
+  const b = bodyOf(n.name), t = b ? parse(b.expr) : null, keep = n.args.flatMap(lettersIn);
+  if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !((w.diff && hasFactorial(t)) || (!w.define && binds(t)))) return null;
+  w.spent.n += size(t);
+  if (w.spent.n > WRITTEN_MAX) { w.said.large = true; return null; }
+  return putIn(b.params.reduce(free, t), b.params, n.args, keep);
 }
 // diff(x², x) where x = 3, and in h(t) := diff(x² t, x): the engine puts the value, or its own first argument, in the place of the variable too (diff(9, 3); 3x² for
 // h(x)). So the variable has a name of its own there; a derivative is the one at x: diff(x__² t, x__, 1, x) (NG-61, VA-1)
@@ -254,13 +273,15 @@ const BOUND: ReadonlySet<string> = new Set(['integrate', 'sum', 'product', 'limi
 function apart(f: string, args: readonly Tree[], keep: readonly string[]): readonly Tree[] {
   if (!keep.length || !(f === 'diff' || BOUND.has(f)) || (f === 'integrate' && args.length < 3)) return args;
   const i = VARIABLE_AT[f][0], at = { a: args[0].a, b: args[0].b }, given = args.length > i, V = given ? letter(args[i]) : { v: 'x' };
-  if (!V || !keep.includes(V.v) || (!given && !uses(args[0], 'x'))) return args;
+  if (!V || V.v.endsWith('__') || !keep.includes(V.v) || (!given && !uses(args[0], 'x'))) return args;
   const x = given ? args[i] : { k: 'name' as const, name: 'x', as: 'unknown' as const, ...at }, own: Tree = { k: 'name', name: V.v + '__', as: 'unknown', quoted: true, ...at };
   const out = args.slice();
   out[0] = named(args[0], V.v, own); out[i] = own;
   if (f === 'diff') { out[2] = args[2] || { k: 'num', text: '1', ...at }; out[3] = args[3] || x; }
   return out;
 }
+/** A text of the engine with such names as they were typed: "t__" is \t. */
+export const namesTyped = (t: string): string => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v: string) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 // n with another name in the place of the unknown v
 const named = (n: Tree, v: string, to: Tree): Tree => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 // f(p, q) := p² + q: the arguments are unknowns, there and in what they are in (NG-32; the engine's own are \\x \\y \\z, then a, b …: with more than three, p_)
@@ -276,15 +297,19 @@ function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
     keep.push(own.name); body = named(free(body, v[1]), v[1], own);
     return write1(own, w);
   });
-  return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, keep });
+  return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, real: true, define: true, keep }); // (real: f(x) := x! may be given 0.5, NG-67)
 }
 function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   const own = written(n, w);
-  if (own) return '(' + write1(own, { ...w, deep: w.deep + 1 }) + ')';
+  if (own) { // (how its body was read is said where it is made, not where it is used)
+    const said: Said = { read: [], variable: [], large: false, infinite: false }, s = '(' + write1(own, { ...w, deep: w.deep + 1, said }) + ')';
+    w.said.large = w.said.large || said.large; w.said.infinite = w.said.infinite || said.infinite;
+    return s;
+  }
   let name = (n.inverse ? 'arc' : '') + n.name; // (the engine has arsinh, not arcsinh)
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
-  const args = apart(n.name, variables(n.name, n.args, w.said, n.sure), w.keep), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+  const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x: Tree, i: number): string => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
@@ -307,7 +332,7 @@ function write1(n: Tree, w: Where): string {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
     case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !n.name.includes('_') && Array.from(n.name).length > 1) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' ? 'pi' : n.name === 'inf' ? '∞' : n.name;
-    case 'group': return n.x.k === 'time' ? '(' + n.x.text + ')' : '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (1:30) is 1 to 30 to the engine)
+    case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
     case 'prod': return factors(n.x, n.side, w);
@@ -338,7 +363,7 @@ function write1(n: Tree, w: Where): string {
     case 'range': return n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     case 'list': return n.open ? n.x.map((x) => write1(x, w)).join(', ') : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
-    case 'matrix': return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
+    case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? x.text : write1(x, w))).join(', ')).join('; ') + ']'; // ([10:30]: the row 10 to 30, D-138)
     case 'to': return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + n.to;
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
@@ -354,9 +379,10 @@ function write1(n: Tree, w: Where): string {
 }
 const rel = (n: Tree, w: Where): string => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
 
-/** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it; real: x is any number (a graph). */
-export function forEngine(n: Tree, said?: Said, real = false): string | { readonly other: string } {
-  try { return write1(n, { diff: false, real, top: n, deep: 0, keep: [], given: NONE, said: said || { read: [], variable: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
+/** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it; real: x is any number (a graph, the expression of a
+ * function); inFunction: the expression of a function saved, in x, y and z. */
+export function forEngine(n: Tree, said?: Said, real = false, inFunction = false): string | { readonly other: string } {
+  try { return write1(n, { diff: false, real, top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], given: NONE, define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
 }
 /** Each letter of an expression that the engine reads as a unit, a constant or a prefix, once (S4; until then read from its text, vars.ts): in 2a, ax, a(x + 1),
  * a²x; not an unknown (\t), a variable, a letter that where gives a value, one of except, of a unit as it is written (kg), or of a longer name. calls: only in

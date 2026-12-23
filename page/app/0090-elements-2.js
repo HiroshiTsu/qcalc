@@ -23,9 +23,11 @@
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     const typed = plain.replace(/^=\s*(?=[^=\s])/, '');
-    // ((2.2.1, D-137) what the tree reads goes to it as typed: log₂ 8! was log(8, 2)! before it saw the text)
-    if (Bridge.READ.way === 'tree' && typed && !/^(?:other|refused)$/.test(QalcCore.tree.parse(typed).k)) return typed;
-    return QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    const read = QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    // ((2.2.1, D-137) where the tree reads the two in different ways, what is typed goes to it: log₂ 8! was log(8, 2)! before it saw the text)
+    if (read === typed || Bridge.READ.way !== 'tree') return read;
+    const as = (t) => { const n = QalcCore.tree.parse(t), e = n.k === 'other' || n.k === 'refused' ? null : QalcCore.write.forEngine(n); return typeof e === 'string' ? e : null; }, a = as(typed);
+    return a === null || a === as(read) ? read : typed;
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -207,7 +209,7 @@
   // sin(30) inside a text was noted)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
   async function inputNotes(expr0, opts) {
-    const notes = [], expr = QalcCore.lex.outsideTexts(expr0);
+    const notes = [], expr = QalcCore.lex.outsideTexts(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
     let d = 0, top = false;
     for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
     if (top && !commaMode) {
@@ -222,7 +224,7 @@
     for (const [n, called] of names) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
         // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
-        if (QalcCore.lex.giacRefused(expr)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        if (QalcCore.lex.giacRefused(expr0)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
         continue;
       }
       if (!callKind.has(n)) {
@@ -321,7 +323,7 @@
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
     if (r.timeout) return { note: '…' };
-    const undone = undoneMessage(r.result, r.messages, r.srcExpr);
+    const undone = undoneMessage(r.result, r.messages, r.srcExpr, r.asked);
     if (undone) return { note: undone, error: true };
     if (err) return { note: localMessage(err.text), error: true };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
@@ -1056,4 +1058,3 @@
     return '';
   }
   const TOO_LARGE = () => tr('t.could-not-calculate-the.afbc36', 'Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
-  const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');

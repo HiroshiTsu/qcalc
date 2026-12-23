@@ -365,6 +365,8 @@ def value(t, env):
     k = t['k']
     if k == 'degree':  # (30°: in radians)
         return mul(value(t['a'][0], env), mp.pi / 180)
+    if k == 'form':
+        return value(t['m'], env)
     if k == 'num':
         return Q(t['v'])
     if k == 'var':
@@ -394,7 +396,7 @@ def value(t, env):
             raise No('integral')
         return ok(v)
     if k in ('deriv', 'derivx'):
-        at = f(value(t['at'], env)) if k == 'deriv' else f(env[t['v']])
+        at = f(value(t['at'], env)) if k == 'deriv' else f(env['x'])
 
         def g2(p):
             return f(value(t['a'][0], dict(env, **{t['v']: p})))
@@ -654,7 +656,7 @@ def main():
         signal.alarm(60 if DIGITS else 10)
         try:
             t = q['t']
-            if t.get('kind', 'deg') != 'deg':
+            if t.get('kind', 'deg') not in ('deg', 'forms', 'names'):
                 r = {'v': [text(v) for v in kinds(t)]}
             else:
                 r = {'v': text(value(t, {'x': Q(q['x']), 'deg': t.get('kind') == 'deg' and not t['way'].get('rad')}))}

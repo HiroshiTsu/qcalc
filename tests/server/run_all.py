@@ -5,7 +5,7 @@ repository, was lost with its work area). What it runs, each a "job" with its lo
   ui      every tests/ui/test-*.js against the test server (tests/server/dev_server.py); those that take a language run in ja and en
   phase   tests/phase1–4 (the engine, the bridge, the state files, 200,000 digits, the 3D rotation, the timers), tests/ar,
           tests/state-gen, handoff/integration/audit.cjs (on the trees given by --audit), tests/refcheck (the engine alone)
-  engine  ((2.2.1, fix/full-test-ci-221) run by hand until then) tests/phase1/engine-defs.py, giac-store.py (every function of Giac),
+  engine  ((2.2.1, fix/full-test-ci-221) run by hand until then) tests/phase1/engine-defs.py, tests/engine/engine-fixes.cjs (2.2.1: the patches), giac-store.py (every function of Giac),
           giac-order.py (the same in the other order, and the two compared), and the 800 problems for development (tests/eval800)
   sanitize  the calculation engine built with the sanitizers of GCC, from its sources, and run (tests/sanitize/ci.sh): on a PC, about an
           hour; only with --only sanitize
@@ -132,6 +132,7 @@ def main():
         store = 'GIAC_STORE_OUT="%s/giac-%%s.json" python3 -I tests/phase1/giac-store.py %s' % (os.path.abspath(o.out), g)
         jobs += [
             ('EN-engine-defs', 'python3 -I tests/phase1/engine-defs.py', {}, root, 1800),
+            ('EN-engine-fixes', 'node tests/engine/engine-fixes.cjs', {}, root, 600), # (2.2.1: the patches to libqalculate)
             ('EN-giac-store', store % 'forward', {}, root, 7200),
             # (the answers of the job before it, made here when it did not run)
             ('EN-giac-order', '{ [ -s "{0}/giac-forward.json" ] || {1}; } && {2} --reverse && python3 -I tests/phase1/giac-order.py app/jniLibs/arm64-v8a/libgiacengine.so "{0}/giac-forward.json" "{0}/giac-reverse.json" {3}'
