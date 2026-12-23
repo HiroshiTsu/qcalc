@@ -8,8 +8,7 @@
 'use strict';
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { spawn } = require('node:child_process');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const { chromium } = require('playwright');
-const { open, counter } = require('../ui/lib-review210.js');
+const { chromium, open, counter } = require('../ui/lib-review210.js');
 const { Version, differ, sameValue, words } = require('./against-old.cjs');
 const JOBS = Number(opt('jobs', 2)), MINUTES = Number(opt('minutes', 60)), OLD = path.resolve(argv[0] || '.');
 
@@ -108,6 +107,8 @@ if (require.main === module) (async () => {
     while (k < T.length && Date.now() - t0 < MINUTES * 60000) {
       const t = T[k++], [o, n, node] = [await O.ask(t), await W.ask(t), await N.type({ t })], a = asked(o), b = asked(n), bad = [];
       if (a.mem) a.mem = await times3(a.mem); if (b.mem) b.mem = await times3(b.mem);
+      // (an equation solved, a set, "1 (true)": no line that goes on, or its number and no longer "x"; the text is compared only)
+      const text = !b.no && (n.ref.no ? /cannot be used in a calculation/.test(n.ref.no) : /^[a-z]\s*=/.test(b.text || ''));
       if (/^TIME/.test((b.no || '') + (node.no || ''))) { add('time'); continue; }
       // (3/2 = 1.5 and 1.5; the same written another way, (9/4)x² + 3C and 2.25x² + 3C: their difference is 0. A width typed with ± is not compared: ans has it and #n only the
       // digits that are right, as in 2.2.0, NG-734)
@@ -115,7 +116,7 @@ if (require.main === module) (async () => {
       const zero = async (x, y) => { const P = N.P.dot, f = (z) => P.core.answer.constantKept(bare(z).split(/ [≈=] /)[0]); try { const e = P.engineForm('(' + f(x) + ') − (' + f(y) + ')').expr, r = e && await N.ask(P, e, Object.assign(P.optsFor(e), { approx: 'approx', structuring: 'simplify' })), v = r && r.ok && String(r.result).replace(/−/g, '-').replace(/\s?[^\d.E-].*$/u, ''); return !!v && Math.abs(Number(v)) < 1e-9; } catch (q) { return false; } };
       const same = async (x, y) => x === undefined || y === undefined || sameValue(x, y) || sameValue(last(x), last(y)) || sameValue(bare(last(x)), bare(last(y))) || await zero(x, y);
       // the screen and the functions in Node
-      if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no) {
+      if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no && !text) {
         if (!await same(b.raw, node.raw)) bad.push('Node: ' + node.text);
         if (node.next && !wide && !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
         if (node.mem && node.mem !== 'NONE' && b.mem && !await same(b.mem.replace(/±.*$/, ''), node.mem.replace(/±.*$/, ''))) bad.push('Node: MR × 3 ' + node.mem);
@@ -123,9 +124,12 @@ if (require.main === module) (async () => {
         if ((!n.ans.no !== !n.ref.no && !wide) || !await same(n.ans.raw, n.ref.raw)) bad.push('ans × 3 ' + (n.ans.no || n.ans.res));
         if (n.edit && (n.edit.no || !await same(n.edit.raw, n.first.raw))) bad.push('edited: ' + (n.edit.no || n.edit.res));
         if (n.after && !wide) for (const [x, y, w] of [[n.after[0], n.ans, 'ans × 3'], [n.after[1], n.ref, '#n × 3']]) if (x && !y.no && !await same(x.raw, y.raw)) bad.push('edited, ' + w + ': ' + x.res);
-        if (!n.mem) bad.push('no memory');
+        if (!n.mem && !DEFINES.test(t.replace(/where.*$/, ''))) bad.push('no memory'); // (what defines something is not run by M+)
       }
-      let d = differ(a, b); if (/^(?:next|memory)$/.test(d) && await same(d === 'next' ? a.next : a.mem, d === 'next' ? b.next : b.mem)) d = ''; if (!d && !bad.length) { add('same'); continue; }
+      let d = differ(a, b); if (/^(?:next|memory)$/.test(d) && (text || await same(d === 'next' ? a.next : a.mem, d === 'next' ? b.next : b.mem))) d = ''; 
+      // (2.2.0 lost it on the way: here M+ gives what #n gives, and #n what the engine's own ans gives)
+      if ((d === 'memory' && await same(b.mem, b.next)) || (d === 'next' && !n.ans.no && await same(n.ans.raw, n.ref.raw))) d = '';
+      if (!d && !bad.length) { add('same'); continue; }
       const r = { t, d, old: a, now: b, bad, o, n, by: 'reading' }; r.why = d ? require('./against-why.cjs')(r) : ''; rows.push(r);
     }
     N.E.p.kill(); for (const s of [O, W]) if (s.H) await s.H.ctx.close().catch(() => {});
