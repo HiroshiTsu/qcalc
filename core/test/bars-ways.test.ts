@@ -70,7 +70,8 @@ test('BW1 BW2 the bars of texts made at random, beside every way they can pair',
     assert.ok(ways.size, t);
     const b = barsOf(t);
     if (b.unclear && /[\dx)!]\|\|.*\|\|[\dx(√l]/.test(t)) continue; // (2||x||3: "or" too, BR9)
-    if (b.unclear) { refused++; least.sort((p, q) => p - q); assert.equal(least[0], least[1], t + ' refused, but one way is better'); if (ways.size === 1) same++; continue; }
+    if (b.unclear) { refused++; least.sort((p, q) => p - q); if (least[0] !== least[1]) assert.ok(least[1] - least[0] === 1 && /[\dx)!2]\|-[^|]*\|(?![\dx(√l|])/.test(t), t + ' refused, but one way is better'); // (|−3|4|−5|: the last pair right before a −, as good, NG-223)
+    if (ways.size === 1) same++; continue; }
     const u = Array.from(t); for (const p of b.pairs) { u[p.a] = '⟦'; u[p.b] = '⟧'; if (p.norm) { u[p.a + 1] = '⟦'; u[p.b - 1] = '⟧'; } }
     const got = worth(u.join(''));
     assert.ok(got !== null && ways.has(got), t + ' read ' + u.join(''));

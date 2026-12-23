@@ -222,7 +222,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   // ¬ and the factors after it: false or true of a comparison, else its bits turned over; not and the comparison after it (as tree.ts reads them in the field)
   function not(sign: boolean): Tree {
     const x = sign ? side(false, false) || none() : compare(), y = x.k === 'group' ? x.x : x;
-    return mk({ k: 'not' as const, op: !sign || y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
+    return mk({ k: 'not' as const, op: !sign || y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
   }
   // one thing, without what stands after it (^, !, %)
   function one(): Tree {

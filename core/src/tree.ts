@@ -61,7 +61,7 @@ type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number
 const SUP: Readonly<Record<string, string>> = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s: string): string => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
 /** The names that are written another way for the engine. */
-const ALIAS: Readonly<Record<string, string>> = { ...OTHER_NAME, cosec: 'csc', cosech: 'csch', 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im' };
+const ALIAS: Readonly<Record<string, string>> = { ...OTHER_NAME, cosec: 'csc', cosech: 'csch', 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' };
 const CALLS: ReadonlySet<string> = new Set(CALL_NAMES), RESTS: ReadonlySet<string> = new Set(REST_NAMES), INFIX: ReadonlySet<string> = new Set(INFIX_NAMES);
 const CONST: ReadonlySet<string> = new Set(['pi', 'π', 'e', 'i', 'inf', 'infinity', '∞', 'undefined', 'true', 'false']);
 // (the functions that the engine works out with no value in their brackets: the time now, a random number, the day of today)
@@ -697,7 +697,7 @@ class Reader {
     }
     if (x.v === '!') return this.put({ k: 'not' as const, op: '!', x: this.expr(25) as Tree }, x.a);
     if (x.v === '¬' || x.v === '~') { // (¬ of a comparison is false or true, of a number or a letter its bits turned over, as ~: the engine's ¬, and its ∨ is |)
-      const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name));
+      const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name));
       return this.put({ k: 'not' as const, op: x.v === '¬' && logic ? '!' : '~', x: e as Tree }, x.a);
     }
     if (!this.holes && /^[₀-₉]$/.test(x.v)) refuse('value', this.s.slice(0, x.b).trim());

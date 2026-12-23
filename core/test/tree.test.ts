@@ -231,3 +231,7 @@ test('TR31 3 sec with nothing after it: s or sec(…) is said (NG-125)', () => {
   assert.equal(said('3 sec'), '3 s | 3 sec(…)'); assert.equal(said('5 m/sec'), 'm/s | m/sec(…)'); assert.equal(said('100 m / 9.58 sec'), '9.58 s | 9.58 sec(…)'); assert.equal(said('2 min 3 sec + 1'), '3 s | 3 sec(…)');
   for (const t of ['3 sec 2', '3 sec x', 'sec(3)', '3 sec(2)', '2 sec²(3)', '3 sec |x|', '10 arcsec', 'sec 3', '3 seconds']) assert.notEqual(said(t).includes('|'), true, t);
 });
+test('TR32 ¬ of ¬5 turns the bits back, ℑ( … ) typed is im, and |−3|4|−5| is read in two ways (NG-221 to NG-223)', () => {
+  all({ '¬(¬5)': '~((~(5)))', '¬¬5': '~(~(5))', '¬(¬(1 > 2))': '!((!((1 > 2))))', 'ℑ((−1)^(1/5))^2': 'im((-1)^(1/5))^2', '2ℜ(3 + 4i)': '2*re(3+(4*i))', '|x|+2|−3|': 'abs(x)+(2*abs(-3))', '|x−1|−2|y|': 'abs(x-1)-(2*abs(y))', '|2 |−3|−4|': 'abs((2*abs(-3))-4)' });
+  for (const t of ['2|−3|4|−5|', '|−3|4|−5|', '|2|x|−1|']) assert.equal(parse(t).k, 'refused', t);
+});

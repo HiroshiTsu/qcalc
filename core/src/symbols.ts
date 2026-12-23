@@ -568,7 +568,11 @@ function pairings(s: string, bars: readonly Bar[]): boolean[][] | null {
     return turned ? out : null;
   };
   const first = walk(false) as boolean[], second = walk(true);
-  return second ? [first, second] : [first];
+  if (second) return [first, second];
+  // (|−3|4|−5|: |−3| · 4 · |−5| or |−3·|4| − 5|. One after the other, with one of them, the last, right after a value and before a −: as good as the other, NG-223)
+  const flat = bars.map((b, k) => k % 2 === 0), odd = bars.filter((b, k) => k > 0 && k % 2 === 0 && b.value && b.next); // (the first one opens in every way)
+  if (n > 2 && first.some((up, k) => up !== flat[k]) && odd.length === 1 && odd[0] === bars[n - 2] && odd[0].next === 1 && bars.every((b, k) => !b.before && !b.touch && (k % 2 === 0 ? b.next !== 3 : b.value && !b.head))) return [flat, first];
+  return [first];
 }
 // the pairs of bars that are all told
 function paired(bars: readonly Bar[], ways: readonly boolean[]): BarPair[] {

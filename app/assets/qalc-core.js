@@ -820,7 +820,12 @@ function pairings(s, bars) {
   return turned ? out : null;
  };
  const first = walk(false), second = walk(true);
- return second ? [first, second] : [first];
+ if (second)
+  return [first, second];
+ const flat = bars.map((b, k) => k % 2 === 0), odd = bars.filter((b, k) => k > 0 && k % 2 === 0 && b.value && b.next);
+ if (n > 2 && first.some((up, k) => up !== flat[k]) && odd.length === 1 && odd[0] === bars[n - 2] && odd[0].next === 1 && bars.every((b, k) => !b.before && !b.touch && (k % 2 === 0 ? b.next !== 3 : b.value && !b.head)))
+  return [flat, first];
+ return [first];
 }
 function paired(bars, ways) {
  const open = [], out = [], end = new Map();
@@ -1669,7 +1674,7 @@ function unread(e) {
 }
 const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s) => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
-const ALIAS = { ...OTHER_NAME, cosec: 'csc', cosech: 'csch', 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im' };
+const ALIAS = { ...OTHER_NAME, cosec: 'csc', cosech: 'csch', 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' };
 const CALLS = new Set(CALL_NAMES), RESTS = new Set(REST_NAMES), INFIX = new Set(INFIX_NAMES);
 const CONST = new Set(['pi', 'π', 'e', 'i', 'inf', 'infinity', '∞', 'undefined', 'true', 'false']);
 const NO_VALUE = new Set(['time', 'rand', 'randnorm', 'timestamp', 'timevalue', 'weekday', 'yearday', 'daysInMonth', 'lunarphase']);
@@ -2749,7 +2754,7 @@ class Reader {
   if (x.v === '!')
    return this.put({ k: 'not', op: '!', x: this.expr(25) }, x.a);
   if (x.v === '¬' || x.v === '~') {
-   const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name));
+   const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name));
    return this.put({ k: 'not', op: x.v === '¬' && logic ? '!' : '~', x: e }, x.a);
   }
   if (!this.holes && /^[₀-₉]$/.test(x.v))
@@ -6160,7 +6165,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
  }
  function not(sign) {
   const x = sign ? side(false, false) || none() : compare(), y = x.k === 'group' ? x.x : x;
-  return mk({ k: 'not', op: !sign || y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
+  return mk({ k: 'not', op: !sign || y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
  }
  function one() {
   const t = T[p++] || fail('something is missing at the end'), v = t.v;
