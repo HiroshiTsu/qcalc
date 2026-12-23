@@ -2102,6 +2102,7 @@ const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St
  + ' second seconds arcsecond arcseconds section sections second_radiation').split(' '));
 const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|eV|Hz|Pa|cd|lm|lx|ly|oz|Bq|Gy|Sv|Wb|mol|bar|bit|cal|rad|dyn|ohm|pc|ha|hp|ft|in|yd)$/;
 const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w) || (w.length > 5 && w.length < 24 && UNITS.has(w.toLowerCase()));
+const isConstant = (w) => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
 const isFunction = (w) => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w) => { for (const n of givenNames())
@@ -2392,7 +2393,7 @@ function apart(s) {
  }).join('');
 }
 const LETTERS = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
-return Object.freeze({ isUnit, lettersBefore, inWord, placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, decidedNames, definitionOf, definitionTyped, readCalls, apart, LETTERS });
+return Object.freeze({ isUnit, isConstant, lettersBefore, inWord, placesOf, uses, putAll, put, variableIn, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, decidedNames, definitionOf, definitionTyped, readCalls, apart, LETTERS });
 })();
 // ---- core/src/tree.ts
 core.tree = (function () {
@@ -2400,7 +2401,7 @@ var scan = core.lex.scan;
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction;
 var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered;
-var decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, longUnit = core.vars.isUnit;
+var decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 const CIRCLED_PLUS = '⊕';
 function other(form) { throw Object.assign(new Error('other: ' + form), { form }); }
@@ -2710,6 +2711,7 @@ function tokens(s, given = []) {
    if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) {
     const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v), one = m[0];
     out.pop();
+    sp = L1.sp;
     push('name', one, L1.a, t.a + one.length, { unk: true });
     if (one.length < v.length)
      word(v.slice(one.length), t.a + one.length, c);
@@ -3058,7 +3060,7 @@ function rows(t, own) {
  const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '([√∛∜') || x.side === 1);
  t.forEach((x, j) => {
   const p = out[out.length - 1], q = t[j + 1];
-  const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
+  const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(/^\p{Sc}$/u.test(x.v) && q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
   unitBefore = unit;
   if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+') && q && !q.sp && starts(q))))
    out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
@@ -3940,7 +3942,7 @@ const noDay = (s, i, sign, x, w) => {
  const one = x[i + 1], two = x[i + 2], is = (t) => !!t && (t.op === sign || t.sign === sign);
  return /^\d{4}$/.test(s) && is(one) && is(two) && /^\d\d?$/.test(as(one.v, w)) && /^\d\d?(?![\d.])/.test(as(two.v, w)) ? '(' + s + ')' : s;
 };
-const ofUnit = (n) => n.k === 'num' || (n.k === 'name' && n.as === 'word') || (n.k === 'pow' && ofUnit(n.base));
+const ofUnit = (n) => n.k === 'num' || (n.k === 'name' && n.as === 'word' && !/^[xyz]$/.test(n.name)) || (n.k === 'pow' && ofUnit(n.base));
 const hasUnit = (n) => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
 const hasTime = (n) => n.k === 'time' || parts(n).some(hasTime);
 function factors(all, side, w) {
