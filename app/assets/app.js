@@ -315,6 +315,7 @@
   // ((2.2.0, refactor/parts-qc, D-056 【３】) the decimals of the tools from the script qc-num.js (QC.num, before app.js in index.html),
   // under the names they had here; first in the function, so that they are there wherever they are used
   const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;
+  const { decIs, decWhole } = QalcCore.numbers; // (what a tool asks of a box, on the decimal typed: 0440)
   const { clip } = QC.text; // ((2.2.1) the same script: the beginning of a long text, for titles and announcements, which 21 parts use)
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
@@ -27395,7 +27396,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.2.1, R20, NG-708) what a tool asks of a box (above 0, a whole number, a number of months), asked of the decimal typed: until then of the
   // JavaScript number near it, so that 0.(400 zeros)1 was not above 0, and an entry and a stop 10⁻¹⁵ apart were the same price)
-  const decIs = QalcCore.numbers.decIs, decWhole = QalcCore.numbers.decWhole;
   // about how much a quotient { n, d } of decimals is (the value beside an exact input n/d of the history)
   const quotNum = (q) => { const N = QalcCore.numbers; return Number(N.decQuotText(N.dec(q.n.m, q.n.e), N.dec(q.d.m, q.d.e), 25 + Math.max(0, -q.n.e - q.d.e) + q.d.m.toString().length)); }; // num-ok: approx
   // a number of years as its months, a whole number up to 1,200; 0 when it is none
