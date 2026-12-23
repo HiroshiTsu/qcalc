@@ -308,7 +308,7 @@
           const step = nice(top), rows = [], raw = [];
           for (let k = 0; k * step < top * (1 - 1e-9); k++) { const v = sh.volumeTo(k * step); rows.push([statNum(k * step, 6), pk(inMl(v), 'vol'), pk(v / total * 100, 'pct')]); raw.push([k * step, inMl(v), v / total * 100]); }
           rows.push([statNum(top, 6), pk(inMl(total), 'vol'), pk(100, 'pct')]); raw.push([top, inMl(total), 100]);
-          showTable(quickBox, { title: si ? tr('t.the-amount-inside-for-each.393064', 'The amount inside for each height', '高さごとの内側の量') : tr('t.the-volume-up-to-each-height.c126a4', 'The volume up to each height', '高さごとの体積'), head: [tr('t.height.3f608b', 'Height', '高さ') + ' (' + u + ')', (si ? tr('t.amount.43dc85', 'Amount', '量') + ' (mL)' : tr('t.volume.3b18e8', 'Volume', '体積') + ' (cm³)'), '%'], rows, raw, name: 'profile' });
+          showTable(quickBox, { title: si ? tr('t.the-amount-inside-for-each.393064', 'The amount inside for each height', '高さごとの内側の量') : tr('t.the-volume-up-to-each-height.c126a4', 'The volume up to each height', '高さごとの体積'), head: [tr('t.height.3f608b', 'Height', '高さ') + ' (' + u + ')', (si ? tr('t.amount.43dc85 (volume)', 'Amount', '量') + ' (mL)' : tr('t.volume.3b18e8', 'Volume', '体積') + ' (cm³)'), '%'], rows, raw, name: 'profile' });
         }
       };
       p.body.append(chips, el('div', { class: 'geo-size tool-choice' }, el('span', { class: 'geo-lbl', text: tr('t.sizes-as.83e302', 'Sizes as', '大きさ') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.sizes-as.83e302', 'Sizes as', '大きさ') }, bD, bR)),

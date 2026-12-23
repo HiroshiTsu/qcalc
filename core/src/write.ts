@@ -272,6 +272,8 @@ function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
   if (!m) return n.head + ' ' + write1(n.x, w);
   const many = m[2].split(/[,;]/).length > 3, keep = ['x', 'y', 'z'];
   let body = n.x;
+  // (f(x, kx): the longer names are unknowns before the letters in them, NG-557)
+  for (const v of m[2].split(/[,;]/).map((t) => t.trim()).filter((t) => /^\p{L}{2,}$/u.test(t))) body = free(body, v);
   const args = m[2].split(/([,;]\s*)/).map((t, i) => {
     const v = /^\\?([\p{L}_][\p{L}\p{N}_]*)$/u.exec(t.trim());
     if (i % 2 || !v || /^(?:e|i|π|pi)$/.test(v[1])) return t;
@@ -359,7 +361,7 @@ function write1(n: Tree, w: Where): string {
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
       const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
       // (the letters given a value are unknowns in it: 2k where k = 3)
-      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x: Tree): Tree => names.reduce(free, x);
+      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x: Tree): Tree => names.sort((p, q) => q.length - p.length).reduce(free, x); // (kx where x = 4, kx = 5: the longer name first, or it was k · x, NG-557)
       return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
     }
     case 'define': return define(n, w);

@@ -6,7 +6,7 @@
  * area, a volume and a weight to 3 digits), always as approximate (≈). */
 (function () {
   let A = null; // the parts of app.js (arApi)
-  const T = (id, en, ja) => A.tr(id, en, ja), TF = (id, en, ja, ...a) => A.trf(id, en, ja, ...a); // ((2.2.0, D-060【１】) the sentence's ID first
+  const T = (id, en, ja) => A.tr(id, en, ja), TC = (ctx, id, en, ja) => A.tr(id + ' (' + ctx + ')', en, ja), TF = (id, en, ja, ...a) => A.trf(id, en, ja, ...a); // ((2.2.0, D-060【１】) the sentence's ID first
   const el = (...a) => A.el(...a);
   const MODES = ['dist', 'height', 'area', 'box'];
   const S = { p: null, ui: null, state: '', forced: null, polls: 0, timer: 0 };
@@ -272,7 +272,7 @@
       const own = el('input', { class: 'ar-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
       sel.addEventListener('change', () => { mat.k = sel.value; save(); drawResult(); });
       own.addEventListener('change', () => { mat.own = own.value.slice(0, 40); save(); drawResult(); });
-      res.append(el('div', { class: 'ar-matrow' }, el('span', { class: 'geo-lbl', text: T('t.material.d81697', 'Material', '材料') }), sel, own),
+      res.append(el('div', { class: 'ar-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),
         el('div', { class: 'form-hint', text: T('t.the-weight-is-that-of-a.e52082', 'The weight is that of a solid block of the material, from its typical density: a box with air or other things in it weighs less.', '重さは、その材料が詰まった塊として、密度の目安から出した値です。中に空気やほかの物が入った箱は軽くなります。') }));
     }
     const all = rows.filter((r) => r.copy).map((r) => r.what + ': ' + r.copy).join('\n');
@@ -288,7 +288,7 @@
     // comes with Start measuring)
     const proM = (m) => ((m === 'area' || m === 'box') && A.proMark ? A.proMark('ar_work') : '');
     for (const m of MODES) modes.append(A.tapButton({ class: 'chip ar-mode', role: 'radio', 'aria-checked': 'false', 'data-m': m, text: modeLabel(m) + proM(m) }, () => { d.mode = m; save(); drawMode(); }));
-    const units = el('div', { class: 'ar-units', role: 'radiogroup', 'aria-label': T('t.units.127482', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: T('t.units.127482', 'Units', '単位') }));
+    const units = el('div', { class: 'ar-units', role: 'radiogroup', 'aria-label': TC('CAD', 't.units.127482', 'Units', '単位') }, el('span', { class: 'geo-lbl', text: TC('CAD', 't.units.127482', 'Units', '単位') }));
     for (const [u, label] of [['metric', T('t.metric-m-cm.f4f4b7', 'Metric (m, cm)', 'メートル法（m・cm）')], ['imperial', T('t.imperial-ft-in.d926ee', 'Imperial (ft, in)', 'ヤード・ポンド法（ft・in）')]])
       units.append(A.tapButton({ class: 'chip ar-unit', role: 'radio', 'aria-checked': 'false', 'data-u': u, text: label }, () => { d.units = u; save(); drawMode(); drawResult(); }));
     const how = el('div', { class: 'ar-how' });

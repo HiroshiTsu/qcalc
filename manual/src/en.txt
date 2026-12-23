@@ -283,7 +283,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :what: The expressions and answers stay in the history, up to 300 lines. 🕘 at the top right searches, adds up chosen lines, exports and clears.
 :step: A line works in two ways, by where you tap it: **tap its answer** to use the value ([[!=]] makes a new line; [Tap to insert a result](#tap-insert)); **tap its expression** to edit the line ([[!=]] replaces it; [Editing a line of the history](#edit-line)).
 :step: ⋯ at the left of a line offers [[☆ Pin at the top]] and [[Add a short note]].
-:step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] and [[Clear the whole history]].
+:step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] and [[Clear the whole history]].
 :shot: history | The history menu of 🕘
 :tip: Lines pinned with a star stay when the history is full.
 :tip: A short calculation whose expression and answer fit in one row at the text size of now shows in one row: "#12  12 × 7 = 84". A line that does not fit, a matrix, the exact and the approximate answers, a line with a note and the line being edited keep two rows. In one row too, a tap on the expression edits the line, a tap on the answer puts it in, and the number, touching and holding and ⋯ work as before.

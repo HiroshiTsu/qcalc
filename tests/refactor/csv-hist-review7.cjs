@@ -247,3 +247,13 @@ test('NG-617 the lines kept from the tools: the file keeps what #n takes', async
   assert.equal(q.histValueFits('4π', '12.5664'), false); // (a calculation of the history: plain arithmetic only, as before)
   const b = setup([row(1, '1 km to mi', '0.62137119 mi', { input: '(15625/25146) km', noans: true, approx: true })]); assert.ok(!b.historyFileText().ok);
 });
+
+// (fix/walk-222, NG-619) a matrix typed with "," and the format changed to the decimal comma after it: shown, and written, with spaces between its entries. It is the same line
+test('NG-619 a matrix typed with "," is the same line with the decimal comma', async () => {
+  const lines = [['[1,2,3]', '[1  2  3]'], ['[1.5,2,3]', '[1.5  2  3]'], ['[1,2;3,4]', '[1  2; 3  4]'], ['[[1,2],[3,4]]', '[1  2; 3  4]'], ['[1, -2]', '[1  −2]'], ['[max(1,2),.5]', '[2  0.5]']];
+  for (const format of ['dot', 'comma']) for (const [e, r] of lines) {
+    const q = setup([row(1, e, r)], format), f = q.historyFileText(); assert.ok(f.ok, format + ' ' + e + ' is written');
+    await add(q, f.text); assert.equal(q.get().length, 1, format + ' ' + e + ' is there already');
+  }
+  const f = setup([row(1, '[1,2,3]', '[1  2  3]')], 'comma').historyCsv(), q = setup([row(1, '[1,23]', '[1  2  3]')], 'comma'); await add(q, f); assert.equal(q.get().length, 2); // (another matrix is another line)
+});

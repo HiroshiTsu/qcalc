@@ -5,7 +5,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn } = H;
   Q._.mgmt = Q._.mgmt || {};
   const S = (x, d) => showN(x, d || 6);
 
@@ -912,7 +912,7 @@
       compute: async (v) => {
         const L = abcItems(v.x);
         if (!L.length) return null;
-        const cut = rList(v.cut || '70 90', T('t.limits.61a0ae', 'Limits', '境'), 2).map((x) => num(x) / 100);
+        const cut = rList(v.cut || '70 90', TC('border', 't.limits.61a0ae', 'Limits', '境'), 2).map((x) => num(x) / 100);
         if (cut.length !== 2 || !(cut[0] > 0 && cut[0] < cut[1] && cut[1] <= 1)) throw SetErr('t.limits-two-percentages-the.b40306', 'Limits: two percentages, the first smaller (70 90)', '境は % を 2 つ、最初を小さく（70 90）');
         const s = L.slice().sort((a, b) => cmp(b.v, a.v)), tot = s.reduce((t, x) => add(t, x.v), ZERO);
         if (isZ(tot)) throw SetErr('t.the-values-add-up-to-0.a1e54e', 'The values add up to 0', '値の合計が 0 です');
@@ -923,8 +923,8 @@
         const line = [[0, 0]].concat(rows.slice(0, 40).map((r, i) => [i + 1, num(s.slice(0, i + 1).reduce((t, x) => add(t, x.v), ZERO)) / num(tot) * 100]));
         const sum = ['A', 'B', 'C'].map((c) => c + ': ' + cnt[c][0] + ' (' + pcR(div(cnt[c][1], tot)) + ')').join(' · ');
         return { ans: sum, sub: TF('t.total.debd8d', '(total {0})', '（合計 {0}）', rs(tot)), note: TF('t.a-the-items-whose-cumulative.1361ef', 'A: the items whose cumulative share is up to {0}, B: up to {1}, C: the rest', 'A：累積構成比が {0} までの品目、B：{1} まで、C：残り', pc(cut[0], 3), pc(cut[1], 3)) + (s.length > 40 ? ' · ' + TF('t.the-first-drawn.855178', 'The first {0} drawn', '最初の {0} 件を描いています', 40) : ''),
-          blocks: [chart([{ pts: line, c: 6, marks: s.length <= 20 }], { x0: 0, x1: Math.min(40, s.length), y0: 0, y1: 100, yl: '%', bars, aria: T('t.pareto-chart.4cc0f3', 'Pareto chart', 'パレート図') }), table(['#', T('t.item.ecdda5', 'Item', '品目'), T('t.value.8dce17', 'Value', '値'), T('t.share.09ca55', 'Share', '構成比'), T('t.cumulative.ae6ade', 'Cumulative', '累積'), T('t.class.41ff35', 'Class', '区分')], rows.slice(0, 200))].concat(s.length > 200 ? [el('div', { class: 'it-note', text: TF('t.the-first-of-rows-shown-all.9087d1', 'The first {0} of {1} rows shown (all in the table copy)', '{1} 行のうち最初の {0} 行を表示（表としてコピーにはすべて）', 200, s.length) })] : []),
-          answer: 'ABC: ' + sum, table: { head: ['#', T('t.item.ecdda5', 'Item', '品目'), T('t.value.8dce17', 'Value', '値'), T('t.share.09ca55', 'Share', '構成比'), T('t.cumulative.ae6ade', 'Cumulative', '累積'), T('t.class.41ff35', 'Class', '区分')], rows, title: 'ABC' } };
+          blocks: [chart([{ pts: line, c: 6, marks: s.length <= 20 }], { x0: 0, x1: Math.min(40, s.length), y0: 0, y1: 100, yl: '%', bars, aria: T('t.pareto-chart.4cc0f3', 'Pareto chart', 'パレート図') }), table(['#', T('t.item.ecdda5', 'Item', '品目'), T('t.value.8dce17', 'Value', '値'), TC('part', 't.share.09ca55', 'Share', '構成比'), T('t.cumulative.ae6ade', 'Cumulative', '累積'), T('t.class.41ff35', 'Class', '区分')], rows.slice(0, 200))].concat(s.length > 200 ? [el('div', { class: 'it-note', text: TF('t.the-first-of-rows-shown-all.9087d1', 'The first {0} of {1} rows shown (all in the table copy)', '{1} 行のうち最初の {0} 行を表示（表としてコピーにはすべて）', 200, s.length) })] : []),
+          answer: 'ABC: ' + sum, table: { head: ['#', T('t.item.ecdda5', 'Item', '品目'), T('t.value.8dce17', 'Value', '値'), TC('part', 't.share.09ca55', 'Share', '構成比'), T('t.cumulative.ae6ade', 'Cumulative', '累積'), T('t.class.41ff35', 'Class', '区分')], rows, title: 'ABC' } };
       } },
     { k: 'three', label: T('t.three-point-estimate.b36e91', 'Three-point estimate', '三点見積り'),
       fields: [['x', T('t.tasks-name-optimistic-most.bef5f3', 'Tasks: name, optimistic, most likely, pessimistic', '作業：名前、楽観値、最頻値、悲観値'), 'Design 4 6 10\nBuild 8 12 22\nTest 3 5 9', { multi: true, rows: 4 }], ['due', T('t.due-to-find-the-probability.7ed4eb', 'Due (to find the probability, optional)', '期限（確率を求める、なくてもよい）'), '26', {}]],
@@ -1007,7 +1007,7 @@
           steps.push(TF('t.vaf-0-65-0-01-fp.4198d2', 'VAF = 0.65 + 0.01 × {0} = {1}; FP = {2} × {1} = {3}', 'VAF = 0.65 + 0.01 × {0} = {1}、FP = {2} × {1} = {3}', rs(tdi), rs(vaf), ufp, rs(fp)));
         }
         if (opt(v.prod)) { const pr = rIn(v.prod, T('t.productivity.e14046', 'Productivity', '生産性'), { pos: true }); note = TF('t.effort-person-months.b542ea', 'Effort {0} ÷ {1} = {2} person-months', '工数 {0} ÷ {1} = {2} 人月', rs(fp), rs(pr), rsD(div(fp, pr))); steps.push(note); }
-        const head = [T('t.type.3deb74', 'Type', '種類'), T('t.low.a12494', 'Low', '低'), T('t.average.15f86c', 'Average', '中'), T('t.high.b1a595', 'High', '高'), T('t.subtotal.97f735', 'Subtotal', '小計')];
+        const head = [T('t.type.3deb74', 'Type', '種類'), T('t.low.a12494', 'Low', '低'), TC('grade', 't.average.15f86c', 'Average', '中'), T('t.high.b1a595', 'High', '高'), T('t.subtotal.97f735', 'Subtotal', '小計')];
         return { ans: el('span', { 'data-lk': 'fpA', tabindex: '0', text: 'FP = ' + rs(fp) }), sub: '(UFP = ' + ufp + ')', note, steps, blocks: [fpDraw(subT, ufp, vafR, fp), table(head, rows.map((r, i) => lkRow(lks[i], r)))],
           answer: 'FP = ' + rs(fp) + ' (UFP ' + ufp + ')', table: { head, rows, title: T('t.function-points.d4679a', 'Function points', 'ファンクションポイント') } };
       } },
@@ -1052,7 +1052,7 @@
         if (unit) {
           bepQ = div(F, sub(s0, v0));
           steps.push(TF('t.units.91d5e3', 'Units = {0} ÷ ({1} − {2}) = {3}', '数量 = {0} ÷ ({1} − {2}) = {3}', rs(F), rs(s0), rs(v0), rsD(bepQ)));
-          if (opt(v.q)) { const q = rIn(v.q, T('t.units.127482', 'Units', '数量'), { min: 0 }); S0 = mul(s0, q); V0 = mul(v0, q); } else S0 = null;
+          if (opt(v.q)) { const q = rIn(v.q, TC('quantity', 't.units.127482', 'Units', '数量'), { min: 0 }); S0 = mul(s0, q); V0 = mul(v0, q); } else S0 = null;
         }
         if (S0) {
           const cm = sub(S0, V0), prof = sub(cm, F), mos = isZ(S0) ? null : div(sub(S0, bepS), S0);
@@ -1075,7 +1075,7 @@
         if (!opt(v.c) || !opt(v.n)) return null;
         const c = rIn(v.c, T('t.cost.64ae43', 'Cost', '取得価額'), { pos: true }), n = countIn(v.n, T('t.life.d438aa', 'Life', '耐用年数'), { min: 1, max: 100 }), sal = rIn(v.sal || '0', T('t.salvage.fcf576', 'Salvage', '残存価額'), { min: 0 });
         if (cmp(sal, c) > 0) throw SetErr('t.the-salvage-value-is-more.66f3d8', 'The salvage value is more than the cost', '残存価額が取得価額より大きいです');
-        const rate = opt(v.r) ? rIn(v.r, T('t.rate.3a9c73', 'Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
+        const rate = opt(v.r) ? rIn(v.r, TC('percent', 't.rate.3a9c73', 'Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
         // the schedule of a method: for each year the book value at the start, the depreciation, the total so far, the book value at the end
         const sched = (m) => {
           const out = []; let bv = c, cum = ZERO;
@@ -1095,7 +1095,7 @@
         const head = [T('t.year.879e32', 'Year', '年'), T('t.book-value-at-the-start.b959ee', 'Book value at the start', '期首帳簿価額'), T('t.depreciation.599edd', 'Depreciation', '償却額'), T('t.total.b25928', 'Total', '累計'), T('t.book-value-at-the-end.b9e26d', 'Book value at the end', '期末帳簿価額')];
         return { ans: el('span', { 'data-lk': 'y1', tabindex: '0', text: TF('t.year-1.97c14c', 'Year 1: {0}', '1 年目：{0}', rows[0][2]) }), sub: v.m === 'db' ? TF('t.rate.04f1a9', '(rate {0})', '（償却率 {0}）', rs(rate)) : TF('t.each-year-years.f015d4', '(each year, {0} years)', '（毎年、{0} 年）', n), steps, note,
           blocks: [depDraw(c, n, sal, S1, S2, v.m === 'db' ? 'db' : 'sl'), table(head, rows.map((r, i) => lkRow('y' + (i + 1), r)))],
-          answer: (v.m === 'sl' ? T('t.straight-line.92fc94', 'Straight-line', '定額法') : T('t.declining-balance.b51567', 'Declining balance', '定率法')) + ': ' + rows.map((r) => r[2]).join(LJ()), table: { head: [T('t.year.879e32', 'Year', '年'), T('t.start.952f37', 'Start', '期首'), T('t.depreciation.599edd', 'Depreciation', '償却額'), T('t.total.b25928', 'Total', '累計'), T('t.end.a2bb9d', 'End', '期末')], rows, title: T('t.depreciation.599edd', 'Depreciation', '減価償却') } };
+          answer: (v.m === 'sl' ? T('t.straight-line.92fc94', 'Straight-line', '定額法') : T('t.declining-balance.b51567', 'Declining balance', '定率法')) + ': ' + rows.map((r) => r[2]).join(LJ()), table: { head: [T('t.year.879e32', 'Year', '年'), TC('year', 't.start.952f37', 'Start', '期首'), T('t.depreciation.599edd', 'Depreciation', '償却額'), T('t.total.b25928', 'Total', '累計'), T('t.end.a2bb9d', 'End', '期末')], rows, title: T('t.depreciation.599edd', 'Depreciation', '減価償却') } };
       } },
     { k: 'npv', label: 'NPV, IRR',
       fields: [['cf', T('t.cash-flows-from-year-0-the.1d6152', 'Cash flows from year 0 (the investment negative)', '0 年目からのキャッシュフロー（投資は負）'), '-1000 300 400 500 200', {}], ['r', T('t.discount-rate.8880e2', 'Discount rate', '割引率'), '8 %', {}]],
@@ -1105,7 +1105,7 @@
       compute: async (v, ctx) => {
         const cf = rList(v.cf, T('t.cash-flows.b4845c', 'Cash flows', 'キャッシュフロー'), 60);
         if (cf.length < 2) return null;
-        const r = opt(v.r) ? rIn(String(v.r).trim().replace(/%?$/, '%'), T('t.rate.3a9c73', 'Rate', '割引率'), { min: -0.99 }) : ZERO;
+        const r = opt(v.r) ? rIn(String(v.r).trim().replace(/%?$/, '%'), TC('percent', 't.rate.3a9c73', 'Rate', '割引率'), { min: -0.99 }) : ZERO;
         const f = add(ONE, r);
         let npv = ZERO, cum = ZERO, cumP = ZERO, pay = null, payD = null; const rows = [];
         cf.forEach((x, t) => {
@@ -1156,7 +1156,7 @@
         const steps = roe !== null && q(net, sales) !== null ? [TF('t.roe.27f32f', 'ROE = {0} × {1} × {2} = {3}', 'ROE = {0} × {1} × {2} = {3}', pc(q(net, sales), 4), S(q(sales, ta), 4), S(q(ta, eq), 4), pc(roe, 5))] : [];
         return { ans: roe !== null ? 'ROE = ' + pc(roe, 5) : rows[0][0] + ' = ' + rows[0][2], sub: q(eq, ta) !== null ? '(' + T('t.equity-ratio.30f240', 'equity ratio', '自己資本比率') + ' ' + pc(q(eq, ta), 5) + ')' : '', steps,
           note: T('t.marks-current-ratio-200-or.9f6c1c', 'Marks: current ratio ◎ 200 % or more, ○ 100 % or more; fixed ratio ○ 100 % or less (common rules of thumb)', '目安：流動比率 ◎ 200 % 以上・○ 100 % 以上、固定比率 ○ 100 % 以下（よく使われる目安）'),
-          blocks: [table([T('t.ratio.794f65', 'Ratio', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値'), ''], rows)], answer: rows.map((r) => r[0] + ' ' + r[2]).join(LJ()), table: { head: [T('t.ratio.794f65', 'Ratio', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.slice(0, 3)), title: T('t.financial-ratios.ef9907', 'Financial ratios', '財務指標') } };
+          blocks: [table([T('t.ratio.794f65', 'Ratio', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値'), ''], rows)], answer: rows.map((r) => r[0] + ' ' + r[2]).join(LJ()), table: { head: [T('t.ratio.794f65', 'Ratio', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows: rows.map((r) => r.slice(0, 3)), title: T('t.financial-ratios.ef9907', 'Financial ratios', '財務指標') } };
       } }
   ];
   Q.add('mgmt', (arg) => H.modeTool('mgmt', T('t.or-projects-and-accounting.c96d19', 'OR, projects and accounting', 'OR・プロジェクト・会計'), MODES(), arg));

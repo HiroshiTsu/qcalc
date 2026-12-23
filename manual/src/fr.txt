@@ -283,7 +283,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :what: Les calculs et les résultats restent dans l'historique, jusqu'à 300 lignes. 🕘 en haut à droite recherche, additionne les lignes choisies, exporte et efface.
 :step: Une ligne réagit selon l’endroit touché : **toucher son résultat** pour utiliser la valeur ([[!=]] crée une nouvelle ligne ; [Insérer un résultat d'un toucher](#tap-insert)) ; **toucher son expression** pour modifier la ligne ([[!=]] la remplace ; [Modifier une ligne de l’historique](#edit-line)).
 :step: ⋯ à gauche d'une ligne propose [[☆ Pin at the top]] et [[Add a short note]].
-:step: 🕘 propose [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] et [[Clear the whole history]].
+:step: 🕘 propose [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] et [[Clear the whole history]].
 :shot: history | Le menu de l'historique de 🕘
 :tip: Les lignes épinglées avec une étoile restent même quand l'historique est plein.
 :tip: Un calcul court dont le calcul et la réponse tiennent sur une rangée à la taille de texte actuelle s'affiche sur une rangée : « #12  12 × 7 = 84 ». Une ligne qui ne tient pas, une matrice, les réponses exacte et approchée, une ligne avec une note et la ligne en cours de modification gardent deux rangées. Sur une rangée aussi, toucher le calcul modifie la ligne, toucher la réponse la met dans le champ, et le numéro, l'appui long et ⋯ marchent comme avant.

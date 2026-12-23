@@ -8,7 +8,7 @@
   // ((2.0.0, group 6) a word whose translation depends on where it is used: the edge of a model is not the edge of a graph
   // (Indonesian "Sisi" was both Face and Edge, Italian "Arco" is the edge of a graph). "Edge (CAD)" is looked up first, then "Edge".)
   // ((2.2.0, D-060【１】) "<ID> (CAD)" first, then the ID)
-  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = A.tr(k, k, ja); return t === k ? A.tr(id, en, ja) : t; };
+  const TC = (ctx, id, en, ja) => A.tr(id + ' (' + ctx + ')', en, ja);
   const el = (...a) => A.el(...a);
   const NS = 'http://www.w3.org/2000/svg';
   const fin = (x) => typeof x === 'number' && isFinite(x);
@@ -1273,7 +1273,7 @@
     sel.addEventListener('change', () => { mat.k = sel.value; own.hidden = mat.k !== 'own'; draw(); if (onChange) onChange(); });
     own.addEventListener('input', () => { mat.own = own.value; draw(); if (onChange) onChange(); });
     box.append(el('div', { class: 'cad-mtitle', text: T('t.values-on-all-the-triangles.36a328', 'Values (on all the triangles)', '値（すべての三角形で）') }), rows,
-      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: T('t.material.d81697', 'Material', '材料') }), sel, own),
+      el('div', { class: 'cad-matrow' }, el('span', { class: 'geo-lbl', text: TC('matter', 't.material.d81697', 'Material', '材料') }), sel, own),
       el('div', { class: 'form-hint', text: T('t.a-mesh-is-flat-faces.27b594', 'A mesh is flat faces standing for the surface of the part: its values are close (≈), not exact. Volume, centroid and weight need a closed shape.', 'メッシュは部品の表面を平らな面で表したものなので、値は近い値（≈）です。体積・重心・重さは閉じた形でだけ出せます。') }));
     draw();
     box.redraw = draw;

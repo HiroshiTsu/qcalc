@@ -1466,7 +1466,7 @@ function decidedNames(s, S = scan(s)) {
  }
  while (open.length)
   shut(open.pop());
- if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c)))
+ if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c)) && !L.some((_, i) => i > 1 && text(i) === text(0) && text(i + 1) === '='))
   out.delete(text(0));
  return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
 }
@@ -1681,7 +1681,7 @@ function tokens(s, given = []) {
     return null;
    l.push(n);
   }
-  return l.some(here) ? l : null;
+  return l.some(here) || (isMeasure(w) && !(last() && last().k === 'num') && !isOp(last(), '×')) ? l : null;
  };
  let values = null;
  const unitAt = (a) => (values || (values = unitsOfValues(s, all))).has(a);
@@ -4909,6 +4909,8 @@ function define(n, w) {
   return n.head + ' ' + write1(n.x, w);
  const many = m[2].split(/[,;]/).length > 3, keep = ['x', 'y', 'z'];
  let body = n.x;
+ for (const v of m[2].split(/[,;]/).map((t) => t.trim()).filter((t) => /^\p{L}{2,}$/u.test(t)))
+  body = free(body, v);
  const args = m[2].split(/([,;]\s*)/).map((t, i) => {
   const v = /^\\?([\p{L}_][\p{L}\p{N}_]*)$/u.exec(t.trim());
   if (i % 2 || !v || /^(?:e|i|π|pi)$/.test(v[1]))
@@ -5017,7 +5019,7 @@ function write1(n, w) {
    if (n.x.k === 'to')
     return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
    const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
-   const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x) => names.reduce(free, x);
+   const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x) => names.sort((p, q) => q.length - p.length).reduce(free, x);
    return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
   }
   case 'define': return define(n, w);

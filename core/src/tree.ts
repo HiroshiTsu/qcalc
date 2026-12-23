@@ -161,7 +161,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const factorsOf = (w: string): string[] | null => {
     const l: string[] = [];
     for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = own.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
-    return l.some(here) ? l : null;
+    // (letters that all are the user's own, spelled as a unit: dd with d = 4 is d · d, but 5 Pa and 6ft, right after a number or ×, stay the unit, as the engine's text 5*Pa is read again for M+, NG-554)
+    return l.some(here) || (isMeasure(w) && !(last() && last()!.k === 'num') && !isOp(last(), '×')) ? l : null;
   };
   let values: ReadonlySet<number> | null = null;
   const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a);

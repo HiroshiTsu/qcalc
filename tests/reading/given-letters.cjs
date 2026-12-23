@@ -11,7 +11,7 @@ function made(seed0, n) {
   const rnd = (k) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return Math.floor(seed / 256) % k; }, pick = (l) => l[rnd(l.length)], out = [], seen = new Set();
   while (out.length < n) {
     const word = rnd(3) ? pick(OFTEN.filter((w) => !w.includes('o'))) : Array.from({ length: 2 + rnd(2) }, () => pick(LETTERS)).join('');
-    if (/^(?:ln|abs|bin|sin|cos|tan|min|max|det|dim|sgn|lcm|gcd|Ei|Si|Ci|mod|rem|div|and|not|nor|dot|log|exp|cot|sec|csc)$/i.test(word) || /[eixyzπ]/.test(word)) continue;
+    if (/^(?:ln|abs|bin|sin|cos|tan|min|max|det|dim|sgn|lcm|gcd|Ei|Si|Ci|mod|rem|div|and|not|nor|dot|log|exp|cot|sec|csc|sq)$/i.test(word) || /[eixyzπ]/.test(word)) continue;
     const by = rnd(3) === 0 ? pick(LETTERS.filter((c) => !word.includes(c))) : '', names = Array.from(new Set(word + by)), units = rnd(2) === 0, value = {};
     for (const c of names) value[c] = units && rnd(4) ? (2 + rnd(8)) + pick(['', '.5']) + ' ' + pick(UNITS) : String(2 + rnd(8));
     const lead = pick(['', '', '2', '½', '1/2 ', '3 × ']), p = pick(['', '', '²', '^2', '^3']), join = pick([' and ', ' and ', ', ']), l = Array.from(word), last = l.pop();
