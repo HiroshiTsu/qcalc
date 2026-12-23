@@ -73,8 +73,6 @@ export function putAll(s: string, by: Readonly<Record<string, string>>): string 
   return out + t.slice(at);
 }
 export const put = (s: string, v: string, by: string): string => putAll(s, { [v]: by });
-// how the engine is given the variable v: x, y and z are its unknowns; \t (t alone is the tonne); a longer name in quotes
-const unknown = (v: string): string => (v.length > 1 ? '"' + v + '"' : 'xyz'.includes(v) ? v : '\\' + v);
 
 /** Where each function has its variables among its arguments (the engine's order). The first is the variable of the expression, the first argument; a function with more
  *  than one, or with others than the first to work out (a loop), has them in all its arguments (WHOLE). Kept to the engine's data by tests/refactor/vars-names-221.cjs. */
@@ -88,7 +86,8 @@ export const OTHER_NAME: Readonly<Record<string, string>> = Object.freeze({ inte
 export const WHOLE: ReadonlySet<string> = Object.freeze(new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']));
 // the limits: the two or the one it has before the variable, which people write after it
 export const LIMITS: Readonly<Record<string, number>> = Object.freeze({ integrate: 2, sum: 2, product: 2, limit: 1 });
-const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
+/** The function of VARIABLE_AT that a word names, by another name or in capitals too; '' for none. */
+export const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
 
 /** The names that an expression decides itself, for all of it: those that where gives a value (rate rate where rate = 1.2) and those that stand where a function has
  * its variable (diff(x₁², x₁), integrate(2rate, rate), solve(…, [a₁, a₂])). They are read before the names of the engine (NG-92, NG-93). */

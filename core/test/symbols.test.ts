@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
-import { SYMBOLS, LANGS, FIELDS, STAGES, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, textIn, symbolById, closeOf, operandAt, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates, useDefined, ownValue } from '../src/symbols.ts';
+import { SYMBOLS, LANGS, FIELDS, STAGES, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, textIn, symbolById, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates, useDefined, ownValue, ownWhole, ownFunction, ownBody } from '../src/symbols.ts';
+import { readings } from '../src/asks.ts';
 
 
 test('the ledger: ids and characters once, names in English and Japanese, fields and stages known, a reason only where it stops', () => {
@@ -25,6 +26,9 @@ test('the ledger: ids and characters once, names in English and Japanese, fields
   assert.equal(symbolById('integral')?.chars[0], '∫');
   assert.equal(symbolById('no-such'), null);
 });
+
+// (with names that the user has defined)
+function given<T>(names: string[], f: () => T): T { try { useDefined(() => names); return f(); } finally { useDefined(null); } }
 
 // [typed, sent to the engine]
 
@@ -57,8 +61,8 @@ test('readings: what the page says under the field, one entry for each rule that
     // (the bracket as said: up to 24 characters whole, then (…); a short bracket far from the start whole)
     ['ζ(' + '1+'.repeat(11) + '12)', 'greek-fn:ζ(' + '1+'.repeat(11) + '12)'], ['ζ(' + '1+'.repeat(11) + '123)', 'greek-fn:ζ(…)'],
     ['1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 + ζ(2)', 'greek-fn:ζ(2)'],
-    // (a bracket not closed: the letter is an unknown in the list, not said with a bracket)
-    ['θ(2', 'greek:θ'], ['ζ(2 + 1', 'greek:ζ'],
+    // (a bracket not closed is closed at the end, as it is worked out: until 2.2.1, S5's end, "ζ: a letter" was said of zeta(2 + 1))
+    ['θ(2', 'greek-times:θ(2)'], ['ζ(2 + 1', 'greek-fn:ζ(2 + 1)'],
     // ¬
     ['¬(1 > 2)', 'not-logic:(1 > 2)'], ['¬true', 'not-logic:true'], ['¬5', 'not-bits:5'], ['¬(5)', 'not-bits:(5)'], ['¬x', ''], ['x ∨ ¬x', ''],
     // a division before a space and brackets or π: from the left (the engine's adaptive reading; without the space it warns itself)
@@ -138,28 +142,10 @@ test('findSymbols: within 16 ms a keystroke (§4): 20,000 queries, the slowest o
   assert.ok(worst < 16, 'the slowest query: ' + worst.toFixed(2) + ' ms');
 });
 
-test('textIn and the bracket helpers', () => {
+test('textIn', () => {
   assert.equal(textIn({ en: 'a', ja: 'あ' }, 'ja'), 'あ');
   assert.equal(textIn({ en: 'a', ja: 'あ' }, 'de'), 'a');
   assert.equal(textIn({ en: 'a', ja: 'あ', de: 'ä' }, 'de'), 'ä');
-  assert.equal(closeOf('(a(b)[c]{d})x', 0), 11);
-  assert.equal(closeOf('(a(b)', 0), -1);
-  assert.deepEqual(operandAt('  12.5+', 0), [2, 6]);
-  assert.deepEqual(operandAt('sin(x) + 1', 0), [0, 6]);
-  assert.deepEqual(operandAt('(a(b))c', 0), [0, 6]);
-  assert.equal(operandAt('  ', 0), null);
-  assert.deepEqual(operandAt('+1', 0), [0, 2]); // (since fix/log-product-221, SY-3: with its sign, as ln −8, and what follows with no space)
-  assert.equal(operandAt('(1', 0), null);
-});
-
-test('the scans: closeOf, operandAt (nested brackets, unclosed ones, spaces, numbers, names with arguments)', () => {
-  assert.equal(closeOf('(1 + (2)) + 3', 0), 8); assert.equal(closeOf('(1 + (2)) + 3', 5), 7); assert.equal(closeOf('[1, {2}]', 0), 7);
-  assert.equal(closeOf('(1 + (2', 0), -1); assert.equal(closeOf(') (1)', 2), 4);
-  const O = (s: string, i: number) => { const r = operandAt(s, i); return r ? s.slice(r[0], r[1]) : null; };
-  assert.equal(O('  (1 + 2) x', 0), '(1 + 2)'); assert.equal(O('12.5x', 0), '12.5x'); assert.equal(O('sin(x) + 1', 0), 'sin(x)'); assert.equal(O('abc + 1', 0), 'abc');
-  assert.equal(O('sin (x)', 0), 'sin'); assert.equal(O('(1 + 2', 0), null); assert.equal(O('sin(x', 0), null); assert.equal(O('  + 1', 0), null); assert.equal(O('', 0), null);
-  assert.equal(O('x', 1), null); assert.equal(O('[1, 2]', 0), '[1, 2]');
-  assert.equal(O('−2x y', 0), '−2x'); assert.equal(O('− 2', 0), null); assert.equal(O('(1)x', 0), '(1)'); assert.equal(O('2 x', 0), '2');
 });
 
 test('readSymbols and readings at their edges (each rule once more, where a near miss would read it differently)', () => {
@@ -167,7 +153,7 @@ test('readSymbols and readings at their edges (each rule once more, where a near
     ['‖v‖ + ‖w‖', 'norm(v) + norm(w)'], ['‖v', '‖v'], ['"α" α', '"α" \\α'], ['α "α"', '\\α "α"'], ['∜(16) + ∜2', 'root((16), 4) + root(2, 4)']];
   const R = (s: string) => readings(s).map((r) => r.kind + ':' + r.part).join(' | ');
   const rs: readonly (readonly [string, string])[] = [['"α" + β', 'greek:β'], ["'x' + β + 'γ'", 'greek:β'], ['¬(2x)', ''], ['¬(−1)', 'not-bits:(−1)'], ['¬ (π)', ''],
-    ['6÷2  (1)', 'spaced-div:6÷2  (1)'], ['1/2 √2', 'spaced-div:1/2 √2'], ['1/2 √', 'spaced-div:1/2 √'], ['1/2 √(2)x', 'spaced-div:1/2 √(2)'], ['3 + 1/2 √(2)x', 'spaced-div:1/2 √(2)'], ['x6 ÷ 2 (1)', ''], ['(6 ÷ 2) (1)', ''],
+    ['6÷2  (1)', 'spaced-div:6÷2  (1)'], ['1/2 √2', 'spaced-div:1/2 √2'], ['1/2 √', ''], ['1/2 √(2)x', 'spaced-div:1/2 √(2)'], ['3 + 1/2 √(2)x', 'spaced-div:1/2 √(2)'], ['x6 ÷ 2 (1)', ''], ['(6 ÷ 2) (1)', ''],
     ['(1) + lb(8)', 'lb-log:lb(8)'], ['lb(8) + 1', 'lb-log:lb(8)'], ['lb(8', 'lb-log:lb(8'], ['5 lb (8)', 'lb-log:lb (8)'], ['albedo(1)', '']];
   for (const [s, want] of rs) assert.equal(R(s), want, s);
   assert.equal(stopSymbol('5 P'), null); assert.equal(stopSymbol('E(X) + B(n, p)'), null); const st = stopSymbol('x ∥ y "≈"'); assert.equal(st && st.char, '∥');
@@ -199,18 +185,18 @@ test('the merged reading at its edges: brackets of other kinds, edits not in ord
 });
 
 test('a Greek letter defined by the user (β = 5) and the letter of a definition stay a variable of the user: not made an unknown, not said', () => {
-  assert.equal(readings('β = 5').length, 0); assert.equal(readings(' θ := 30°').length, 0); assert.equal(readings('  β = α').map((r) => r.part).join(), 'α'); assert.deepEqual(readings('β + α', ['β']).map((r) => r.part), ['α']);
+  assert.equal(readings('β = 5').length, 0); assert.equal(readings(' θ := 30°').length, 0); assert.equal(readings('  β = α').map((r) => r.part).join(), 'α'); assert.deepEqual(given(['β'], () => readings('β + α')).map((r) => r.part), ['α']);
 });
 
 test('D-061 ①: the function each Greek letter before brackets is said with, and a letter of the user before brackets stays theirs', () => {
-  const N = (s: string, d?: string[]) => readings(s, d).map((r) => r.kind + ':' + (r.name || '')).join(' | ');
+  const N = (s: string, d: string[] = []) => given(d, () => readings(s)).map((r) => r.kind + ':' + (r.name || '')).join(' | ');
   // θ δ φ: a letter times the bracket, and the function of the engine by its name (heaviside, dirac, totient: D-061 ①)
   assert.equal(N('θ(x)'), 'greek-times:heaviside'); assert.equal(N('δ(0)'), 'greek-times:dirac'); assert.equal(N('φ(10)'), 'greek-times:totient');
   // σ τ μ λ: no function of the engine to give; ζ ψ β with other arguments: a letter times the bracket, no name
   assert.equal(N('σ(12) + τ(6) + μ(6) + λ(2)'), 'greek-times: | greek-times: | greek-times: | greek-times:'); assert.equal(N('β(2)'), 'greek-times:');
   assert.equal(N('ζ(2) + ψ(1) + β(2, 3)'), 'greek-fn:zeta | greek-fn:digamma | greek-fn:beta');
   assert.equal(N('ζ(2) + θ(1)', ['ζ', 'θ']), ''); assert.equal(N('ζ(2)', ['β']), 'greek-fn:zeta');
-  assert.equal(readings('αβ', ['αβ']).length, 0);
+  assert.equal(given(['αβ'], () => readings('αβ')).length, 0);
 });
 
 // ---- D-054 S2 (12-20): the page of symbol keys, recent and pinned symbols, the user's variables given once ---------------------------
@@ -359,4 +345,22 @@ test('QRF-47: readings says ¬(1≦2) and ¬(1≧2) as not, as readSymbols sends
 test('NG-62 the value of a variable of the user is the one the page gives, null without it', () => {
   assert.equal(ownValue('q'), null);
   try { useDefined(() => ['q'], undefined, undefined, undefined, (n) => (n === 'q' ? '√(2)' : null)); assert.equal(ownValue('q'), '√(2)'); assert.equal(ownValue('r'), null); useDefined(() => ['q']); assert.equal(ownValue('q'), null); } finally { useDefined(null); }
+});
+test('the same expression is asked again after a name or a function of the user is defined', () => {
+  const said = (t: string): string => readings(t).map((r) => r.kind).join();
+  assert.equal(said('ζ(2)'), 'greek-fn');
+  try {
+    useDefined(() => ['ζ']); assert.equal(said('ζ(2)'), '');
+    useDefined(() => [], (n) => n === 'aθ'); assert.equal(said('aθ(2)'), ''); useDefined(() => []); assert.equal(said('aθ(2)'), 'greek');
+  } finally { useDefined(null); }
+  assert.equal(said('ζ(2)'), 'greek-fn');
+});
+test('what the page gives of the names of the user: each is asked, and is nothing when it is not given', () => {
+  assert.equal(ownWhole('n'), false); assert.equal(ownFunction('f'), false); assert.equal(ownBody('f'), null);
+  try {
+    const body = { sig: 'f(a)', expr: 'a' };
+    useDefined(() => ['n'], (n) => n === 'f', (n) => n === 'n', (n) => (n === 'f' ? body : null), (n) => (n === 'n' ? '3' : null));
+    assert.equal(ownWhole('n'), true); assert.equal(ownWhole('m'), false); assert.equal(ownFunction('f'), true); assert.equal(ownFunction('g'), false); assert.equal(ownBody('f'), body); assert.equal(ownBody('g'), null); assert.equal(ownValue('n'), '3');
+  } finally { useDefined(null); }
+  assert.equal(ownWhole('n'), false); assert.equal(ownFunction('f'), false); assert.equal(ownBody('f'), null); assert.equal(ownValue('n'), null);
 });

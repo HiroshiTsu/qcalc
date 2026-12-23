@@ -1,8 +1,9 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, lettersBefore } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
+import { isOther } from '../src/functions.ts';
 
 const marked = (s: string, v: string): string => put(s, v, '□');
 const same = (l: [string, string, string][]): void => { for (const [s, v, want] of l) assert.equal(marked(s, v), want, s + ' in ' + v); };
@@ -65,4 +66,11 @@ const DECIDED: [string, string][] = [
   ['aaaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)', 'bar'], ['aaaaaaaaaaaaaaaaaaaaaaaadiff(foo, bar)', ''], ['diff(foo, bar)[2]', 'bar']];
 test('VA18 the names that an expression decides itself: where gives them a value, or they are the variable of a call (NG-92, NG-93)', () => {
   for (const [t, want] of DECIDED) assert.equal(decidedNames(t).join(' '), want, t);
+});
+test('VA20 a unit, in capitals too when it is a word; the longest name of a function at the end of a word', () => {
+  for (const u of ['km', 'atm', 'second', 'Second', 'SECONDS', 'Arcseconds']) assert.ok(isUnit(u), u);
+  for (const u of ['acre', 'Acres', 'sqkm', 'SQKM', 'cucm', 'picosecond', 'KiloCup', 'μBa', 'kpsi', 'kΩ']) assert.ok(isUnit(u), u);
+  for (const u of ['Atm', 'KM', 'DAY', 'Cup', 'secon', 'kilosqkm', 'kacre', 'kilo', 'kn', 'me', '']) assert.ok(!isUnit(u), u);
+  assert.equal(lettersBefore('xarcsin', ''), 1); assert.equal(lettersBefore('xlog10', ''), 1); assert.equal(lettersBefore('arcsin', ''), 0); assert.equal(lettersBefore('xgamma', ''), 0); assert.equal(lettersBefore('xgamma', '('), 1);
+  for (const f of ['randpoisson', 'superfactorial', 'matrix2vector', 'timevalue', 'rounding', 'hyperfactorial']) if (isOther(f)) assert.equal(lettersBefore('x' + f, '('), 1, f);
 });
