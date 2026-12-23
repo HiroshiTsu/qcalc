@@ -5765,6 +5765,7 @@ const LOGIC = new Map([['land', 'and'], ['wedge', 'and'], ['and', 'and'], ['lor'
 const WORDS = ['mod', 'rem', 'div', 'cross', 'dot', 'hadamard'];
 const TO = new Set(['to', 'rightarrow', 'longrightarrow', 'mapsto']);
 const TEXT = new Set(['text', 'mathrm', 'mathit', 'textrm', 'mathbf', 'mathsf', 'operatorname', 'textit', 'mbox', 'mathnormal', 'mathup']);
+const TIME = /^\d+:\d{1,2}(?::\d{1,2})?(?:\.\d+)?$/;
 const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 };
 const QUOTED = /\\text\{“((?:[^”\\]|\\[\s\S])*)”\}/;
 const UNESCAPED = Object.freeze({ '\\backslash{}': '\\', '\\sim{}': '~', '\\hat{}': '^' });
@@ -5797,6 +5798,19 @@ function signs(s) {
     break;
    out.splice(i, 3, { t: 'num', v: out[i].v + n.v });
   }
+ }
+ for (let i = 0; i + 2 < out.length; i++) {
+  if (out[i].v === '{' && i > 0 && TEXT.has(out[i - 1].v)) {
+   while (i < out.length && out[i].v !== '}')
+    i++;
+   continue;
+  }
+  let n = i;
+  while (n + 2 < out.length && n < i + 4 && out[n].t === 'num' && out[n + 1].t === 'ch' && out[n + 1].v === ':' && out[n + 2].t === 'num')
+   n += 2;
+  const s = out.slice(i, n + 1).map((t) => t.v).join('');
+  if (n > i && TIME.test(s))
+   out.splice(i, n - i + 1, { t: 'cs', v: 'text' }, { t: 'ch', v: '{' }, ...Array.from(s, (v) => ({ t: 'ch', v })), { t: 'ch', v: '}' });
  }
  if (!owns('E'))
   for (let i = 0; i < out.length; i++) {
@@ -5953,7 +5967,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
  const body = () => {
   let e = side(false, false) || fail('a big operator without its expression');
   for (spaces(); ch('/') || cs('bmod'); spaces()) {
-   const op = T[p++].v === '/' ? '/' : 'mod', of = quantity();
+   const op = T[p++].v === '/' ? '/' : 'mod', of = (op === 'mod' || isQuantity(e)) && quantity();
    e = prod(false, [...(e.k === 'prod' && !e.side ? e.x : [{ op: '', v: e }]), { op, v: of ? perUnits(side(false, false)) : side(true, false) || none() }]);
   }
   return e;
@@ -6142,6 +6156,11 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    }
    if (!/^(?:\.|\||l?vert|\{|lbrace|langle|lfloor|lceil|Vert|lVert)$/.test(b))
     fail('\\left' + b);
+   if (b === '{' || b === 'lbrace') {
+    const l = list(() => cs('right'));
+    p += 2;
+    return l.length > 1 ? mk({ k: 'matrix', rows: [l] }) : group(l);
+   }
    spaces();
    const e = cs('right') ? none() : whole();
    if (!cs('right'))
@@ -6229,12 +6248,12 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return num(s.replace(/ /g, ''));
    if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s))
     return mk({ k: 'date', text: '"' + s + '"' });
-   if (/^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$/.test(s))
+   if (TIME.test(s))
     return mk({ k: 'time', text: s });
    if (v === 'mathit')
     return name(s, true);
    if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call'))
-    return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
+    return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
    return s ? name(s) : fail('\\' + v + ' without a word');
   }
   if (v === '$')
@@ -6272,6 +6291,18 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     p += 6;
     e = mk({ k: 'post', op: '°', x: e });
     continue;
+   }
+   {
+    const from = p;
+    spaces();
+    const n = T[p] && TEXT.has(T[p].v) ? (isWord('nCr') ? 'comb' : isWord('nPr') ? 'perm' : '') : '';
+    if (n) {
+     p += 6;
+     spaces();
+     e = call(n, [e, starts() ? factor() : none()]);
+     continue;
+    }
+    p = from;
    }
    if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) {
     const op = isWord('‰') ? '‰' : '‱';
@@ -6378,7 +6409,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   return side(toSpace, false) || (posts() ? factor(none()) : none());
  }
  function unit() {
-  const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v)) && isUnitName(one());
+  const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v) || LETTERS.has(T[p].v)) && isUnitName(one());
   p = was;
   return yes;
  }
