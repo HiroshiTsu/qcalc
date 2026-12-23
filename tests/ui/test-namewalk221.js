@@ -35,6 +35,7 @@ function valueOf(t, comma) {
   let s = String(t == null ? '' : t).replace(/[\u2009\u202f\u00a0]/g, '').replace(/−/g, '-');
   if (comma) s = s.replace(/\.(?=\d{3}(?!\d))/g, '').replace(/,/g, '.'); else s = s.replace(/,(?=\d{3}(?!\d))/g, '');
   const p = s.split(/[=≈]/).pop().replace(/(\d) (?=\d)/g, '$1').trim(), f = /^\(?(-?\d+)\)? ?\/ ?(\d+)$/.exec(p), d = /^(-?\d+(?:\.\d+)?)(?:E([+-]?\d+)|\s*[×·]\s*10\^\(?(-?\d+)\)?)?$/.exec(p);
+  const mixed = /^(-?)(\d+) ?([+-]) ?(\d+) ?\/ ?(\d+)$/.exec(p); if (mixed) return Number(mixed[1] + mixed[2]) + (mixed[3] === '-' ? -1 : 1) * mixed[4] / mixed[5];
   return f ? f[1] / f[2] : d ? Number(d[1]) * 10 ** Number(d[2] || d[3] || 0) : null;
 }
 const near = (a, b) => a !== null && Math.abs(a - b) <= Math.max(1e-12, Math.abs(b) * 1e-9);
@@ -47,12 +48,13 @@ async function walk(browser, seed, plan) {
   const local = (t) => (numfmt === 'comma' ? t.replace(/(\([^()]*)\)/g, (a) => a.replace(/,/g, ';')).replace(/(\d)\.(?=\d)/g, '$1,') : t);
   const fault = (kind, what) => { faults.push({ kind, seed, step: n, lang, numfmt, what, vars: Object.fromEntries(Array.from(vars, ([k, x]) => [k, x.v + (x.saved ? ' saved' : '')])), funcs: Array.from(funcs, ([, x]) => x.text), did: log.slice(-9) }); };
   const ready = async () => { await p.waitForFunction(() => window.QMath && document.getElementById('grid') && /\d\.\d/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 90000 }); await sleep(1200); };
-  const ask = async (t) => { log.push(t); const r = await H.calc(local(t)); if (r.added > 0) { const h = await H.lines(), l = h[h.length - 1]; said.set(l.n, [l.expr, l.result]); } return r; };
+  let before = null; // (the same line twice: not added a second time)
+  const ask = async (t) => { log.push(t); const r = await H.calc(local(t)); if (r.added > 0) before = [t, r.result, numfmt]; else if (before && before[0] === t && before[2] === numfmt && !r.msg) r.result = before[1]; if (r.added > 0) { const h = await H.lines(), l = h[h.length - 1]; said.set(l.n, [l.expr, l.result]); } return r; };
   const want = async (t, v) => { const r = await ask(t), got = valueOf(r.result, false); if (!near(got, v)) fault('value', { typed: local(t), result: r.result, said: r.msg, want: v }); };
   const free = (x) => !vars.has(x) && !funcs.has(x);
   const DO = {
-    async give() { const x = pick(NAMES.filter((k) => !funcs.has(k))), [t, v] = pick(VALUES), r = await ask(x + pick([' = ', ' := ', '=']) + t); if (r.added < 1 && !r.msg) return fault('give', { name: x, value: t, r }); vars.set(x, { v, saved: false }); await want(...pick(ONE)(x, v)); },
-    async makef() { const [x, t, k, of] = pick(FUNCS); if (vars.has(x)) return DO.use(); await ask(t); funcs.set(x, { of, args: k, saved: false, text: t }); await DO.callf(x); },
+    async give() { const x = pick(NAMES.filter((k) => !funcs.has(k))), [t, v] = pick(VALUES), r = await ask(x + pick([' = ', ' := ', '=']) + t); if (r.added < 1 && !r.msg) return fault('give', { name: x, value: t, r }); vars.set(x, { v, saved: false, file: (vars.get(x) || {}).file }); await want(...pick(ONE)(x, v)); }, // (file: what was saved in the screen before: back when the app is opened again)
+    async makef() { const [x, t, k, of] = pick(FUNCS); if (vars.has(x)) return DO.use(); await ask(t); funcs.set(x, { of, args: k, saved: false, text: t, file: (funcs.get(x) || {}).file }); await DO.callf(x); },
     async use() { const all = Array.from(vars); if (!all.length) return DO.give(); const [x, X] = pick(all), [y, Y] = pick(all); await want(...(all.length > 1 && x !== y && R() < 0.6 ? pick(TWO)(x, X.v, y, Y.v) : pick(ONE)(x, X.v))); },
     async callf(x) {
       if (!funcs.size) return DO.makef(); const name = x || pick(Array.from(funcs.keys())), F = funcs.get(name), all = Array.from(vars), a = [], v = [];
@@ -66,19 +68,19 @@ async function walk(browser, seed, plan) {
       const body = f ? value.replace(/^.*:= /, '').replace(/\b(?:t|n|cost)\b|t(?=\^)|n(?=³)/g, 'x') : value; log.push('save ' + x + ' = ' + body);
       const ok = await p.evaluate(async ([i, name, text]) => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); document.querySelector('#drawer button[data-menu="lists"]').click(); await w(900); const t = Array.from(document.querySelectorAll('.panel.open .list-tabs button')).pop(); if (t) t.click(); await w(900); const q = Array.from(document.querySelectorAll('.panel.open')).pop(), f = Array.from(q.querySelectorAll('.form-row input')); if (f.length < 4) return 'no boxes ' + f.length; f[i].value = name; f[i].dispatchEvent(new Event('input', { bubbles: true })); f[i + 1].value = text; f[i + 1].dispatchEvent(new Event('input', { bubbles: true })); q.querySelectorAll('button.primary')[i / 2].click(); await w(1800); return ''; }, [f ? 2 : 0, x, local(body)]);
       const why = await p.evaluate(() => (document.getElementById('toast') || {}).textContent || ''); await H.back(); if (ok) return fault('save', { ok });
-      const d = await H.defs(), there = [].concat(d.variables || [], d.functions || []).find((q) => q.name === x); if (!there) return fault('save', { name: x, body, why });
-      if (f) { funcs.set(x, { of: v, args: 1, saved: true, text: x + '(x) := ' + body }); await DO.callf(x); } else { vars.set(x, { v, saved: true }); await want(...pick(ONE)(x, v)); }
+      const d = await H.defs(), there = [].concat(d.variables || [], d.functions || []).find((q) => q.name === x); if (!there) { if (why === H.L('t.saved.c0ae8f') || !why) return fault('save', { name: x, body, why }); log.push('refused: ' + why); return DO.check(); } // (a built-in name: said)
+      if (f) { const F = { of: v, args: 1, saved: true, text: x + '(x) := ' + body }; F.file = F; funcs.set(x, F); await DO.callf(x); } else { const F = { v, saved: true }; F.file = F; vars.set(x, F); await want(...pick(ONE)(x, v)); }
     },
     async check() { const all = Array.from(vars); if (!all.length) return DO.give(); const [x, X] = pick(all); await want(x, X.v); },
     async reload() { log.push('the page loaded again'); await p.evaluate(() => window.qalcPause && window.qalcPause()); await sleep(400); await p.reload(); await ready(); await DO.after(); },
     // the app closed and opened: what was given with = is gone (it is said "temporary"), what was saved stays
-    async restart() { log.push('the app closed and opened'); await p.evaluate(async () => { if (window.qalcPause) window.qalcPause(); await new Promise((r) => setTimeout(r, 400)); await fetch('__dev/engine-end?sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' }); }); await p.reload(); await ready(); for (const m of [vars, funcs]) for (const [k, x] of Array.from(m)) if (!x.saved) m.delete(k); await DO.after(true); },
+    async restart() { log.push('the app closed and opened'); await p.evaluate(async () => { if (window.qalcPause) window.qalcPause(); await new Promise((r) => setTimeout(r, 400)); await fetch('__dev/engine-end?sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' }); }); await p.reload(); await ready(); for (const m of [vars, funcs]) for (const [k, x] of Array.from(m)) if (x.file) m.set(k, x.file); else m.delete(k); await DO.after(true); },
     async after(closed) {
       const h = await H.lines(); for (const [k, [e, r]] of said) { const l = h.find((q) => q.n === k); if (!l || l.expr !== e || l.result !== r) { fault('history', { line: k, was: [e, r], now: l ? [l.expr, l.result] : null }); said.delete(k); } }
       const d = await H.defs(), have = new Set([].concat(d.variables || [], d.functions || []).map((q) => q.name));
       for (const [k, x] of vars) if (!have.has(k)) fault('lost', { name: k, saved: x.saved, closed });
       if (closed) for (const k of have) if (free(k)) fault('left', { name: k });
-      if (vars.size) await DO.check(); if (funcs.size) await DO.callf(); if (notes) await DO.readnotes();
+      if (closed) for (const [k, x] of vars) await want(k, x.v); else if (vars.size) await DO.check(); if (funcs.size) await DO.callf(); if (notes) await DO.readnotes();
     },
     async language() { lang = pick(LANGS); log.push('language ' + lang); await p.evaluate((l) => { window.qalcPause(); localStorage.setItem('qalc.lang', JSON.stringify(l)); }, lang); await sleep(300); await p.reload(); await ready(); await DO.after(); },
     async decimal() { numfmt = numfmt === 'comma' ? 'dot' : 'comma'; log.push('decimal ' + numfmt); if (!await H.numfmt(numfmt)) return fault('busy', 'no number format'); if (vars.size) await DO.use(); if (funcs.size) await DO.callf(); if (notes) await DO.readnotes(); },

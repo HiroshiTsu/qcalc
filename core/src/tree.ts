@@ -870,7 +870,7 @@ class Reader {
         if (x.v === '|' && e.k === 'matrix') { const m = this.s.slice(e.a, e.b); refuse('bars', this.s.slice(x.a, this.at(x.a).b), 'abs(' + m + ')', 'norm(' + m + ')'); } // (|[3, 4]|: of each element, or the length)
         return this.put({ k: 'call' as const, name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, x.a);
       }
-      case '∠': return this.put({ k: 'call' as const, name: 'cis', args: [this.expr(20) as Tree], bare: false }, x.a); // (∠30°: 1∠30°)
+      case '∠': return product(this.put({ k: 'num' as const, text: '1' }, x.a), '∠', this.expr(20), false, x.a); // (∠30: 1∠30, its angle in the unit set; cis(30) is of radians whatever is set, NG-347)
       case '√': case '∛': case '∜': return this.called({ ...x, k: 'fn', v: x.v === '√' ? 'sqrt' : x.v === '∛' ? 'cbrt' : 'root4' });
       case '−': case '+': {
         const e = this.expr(Math.max(22, rbp), tight, root, true);
