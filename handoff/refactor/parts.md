@@ -1,6 +1,6 @@
 # app.js の部品のつながり（core/tools/parts.mjs で作った。手で直さない）
 
-2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2442**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
+2.2.0 の D-056【３】：部品を本当の script にするための数。部品の外の名前（ページの関数 start() の名前でほかの部品にあるもの）を使う数 **2441**、start() の let（共有の状態）**124**。どちらも下がるだけ（core/tools/parts-limits.json、CI）。
 名前空間 QC の script から start() に入る名前（今は 16：decAlign、decAdd、decMul、decNeg、decCmp、decDivText、decText、clip、rotAzEl、rotMul、rotAxis、rotFix、flipZ、rotQuat、quatRot、quatSlerp）は数えない。
 
 ## 部品ごと
@@ -17,14 +17,14 @@
 | 0080-elements-1.js | 1674〜3164 | 83 | 25 | S, histEdit, histSel, histFiltered, setTextFactor, applyTextSize, history, syncLiveRow, textFactor, clampText |
 | 0085-key-tabs-fit.js | 3165〜3201 | 0 | 0 |  |
 | 0090-elements-2.js | 3202〜4282 | 69 | 39 | toInternal, Bridge, exprEl, debounce, kept, releaseKept, ML, mlFromField, pruneTapMarks, wholeBtn |
-| 0100-giac-1.js | 4283〜5769 | 128 | 28 | Bridge, S, engineOpts, tr, MAX_RESULT, settleLoss, plainerForms, trf, TAIL_RESULT, ansAgain |
+| 0100-giac-1.js | 4283〜5769 | 128 | 27 | Bridge, S, engineOpts, tr, MAX_RESULT, settleLoss, plainerForms, trf, TAIL_RESULT, ansAgain |
 | 0110-giac-2.js | 5770〜7222 | 86 | 26 | history, referenceParts, ansOf, insertText, setAnsFromPage, ansLaterGiven, ansLater, Bridge, ansNowIndex, setAnsNos |
 | 0120-giac-3.js | 7223〜8600 | 132 | 21 | formGraphable, CF, FORMS, formValue, toast, tr, matrixExpr, boxText, resultNumbers, exactText |
 | 0130-next-steps-and-details-1.js | 8601〜9309 | 81 | 11 | stepJob, tr, insertText, parseMatrix, functionOfX, outerParens, plainNumber, MONEY, toolFresh, answerNumber |
 | 0140-next-steps-and-details-2.js | 9310〜10730 | 28 | 8 | STEPX, tr, trf, Bridge, engineOpts, toast, sheetResolve, closeSheet, kept, releaseKept |
 | 0150-a-line-of-the.js | 10731〜11845 | 132 | 45 | tr, fromBand, trf, history, exprEl, exprChanged, engineOpts, S, kept, releaseKept |
 | 0160-examples.js | 11846〜12058 | 15 | 8 | tr, setExpr, exprEl, commit, toolWith, decSign, openLoanTool, openPlotWith, panelStack, closePanel |
-| 0170-catalogs.js | 12059〜12809 | 31 | 12 | Bridge, tr, own, regionCurrency, fxRate, I18N, panel, listTabs, trf, debounce |
+| 0170-catalogs.js | 12059〜12809 | 30 | 12 | Bridge, tr, own, regionCurrency, fxRate, I18N, panel, listTabs, trf, debounce |
 | 0180-plot.js | 12810〜13092 | 13 | 13 | tr, commaMode, isDigit, normalizeExpr, hasVar, Bridge, engineNum, engineOpts, localMessage, sliderLetters |
 | 0190-sliders.js | 13093〜14427 | 87 | 27 | definedVars, decSign, tr, trf, promptSheet, normalizeExpr, toast, sheetResolve, closeSheet, PRO_GATES |
 | 0200-calculus-in-the-2d.js | 14428〜14623 | 21 | 2 | tr, P, toast, toDisplay, tapButton, shownExpr, normalizeExpr, Bridge, engineOpts, displayResult |

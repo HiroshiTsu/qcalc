@@ -12527,7 +12527,7 @@
     if (n.k === 'other' || n.k === 'refused') return out;
     for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
       let read = w.read;
-      if (!read && !definedVars.has(w.word)) {
+      if (!read) {
         try { if (!sugData) await loadSugData(); } catch (er) { }
         if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
         const r = await askEngine(w.word, engineOpts.value(), 800);

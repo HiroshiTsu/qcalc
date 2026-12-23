@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse } from '../src/tree.ts';
+import { useDefined } from '../src/symbols.ts';
 import { wordsOf, readingOf } from '../src/words.ts';
 
 const of = (s: string): string => { const n = parse(s); return n.k === 'other' || n.k === 'refused' ? n.k : wordsOf(n, s).map((w) => w.word + (w.read ? ':' + w.read : '?')).join(' '); };
@@ -9,6 +10,11 @@ const of = (s: string): string => { const n = parse(s); return n.k === 'other' |
 test('WS1 the words of an expression that may have been divided', () => {
   for (const [s, want] of [['2 sixteen', 'sixteen?'], ['cost + 1', 'cost:cos(t)'], ['costs', 'costs:cos(ts)'], ['5 light days to ly', 'light? days?'], ['sixteen + 2sixteen', 'sixteen?'],
     ['sinx', ''], ['xsinx + lnxy', ''], ['kWh + mAh', ''], ['xyz', ''], ['six', ''], ['sint where t = 2', ''], ['cost where cost = 3', ''], ['integrate(width^2, width)', ''], ['"sixteen"', ''], ['width := 3', ''], ['cos(t) + sin 30', '']]) assert.equal(of(s), want, s);
+});
+test('WS1b not a name of the user\'s', () => {
+  useDefined(() => ['sixteen'], () => false, () => true, () => null);
+  assert.equal(of('2 sixteen + eighteen'), 'eighteen?');
+  useDefined(() => [], () => false, () => false, () => null);
 });
 test('WS2 how the engine read a word, in its letters', () => {
   for (const [w, parsed, want] of [['sixteen', 'second × i × x tonnes × e × e × n', 's × i × x × t × e × e × n'], ['light', 'link·gram·hectotonne', 'li × g × ht'], ['length', 'len("gth")', 'len(gth)'], ['results', 're(second·microliter·tonne·second)', 're(s × ul × t × s)'],

@@ -6474,13 +6474,14 @@ return Object.freeze({ readTeX });
 // ---- core/src/words.ts
 core.words = (function () {
 var isUnit = core.vars.isUnit, VARIABLE_AT = core.vars.VARIABLE_AT;
+var givenNames = core.symbols.givenNames;
 var parts = core.write.parts;
 const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
 const same = (a, f) => { f(a); parts(a).forEach((x) => same(x, f)); };
 function wordsOf(n, s) {
  if (n.k === 'define')
   return [];
- const own = new Set(), out = [], name = (x) => { if (x)
+ const own = new Set(givenNames()), out = [], name = (x) => { if (x)
   own.add(s.slice(x.a, x.b)); };
  same(n, (x) => {
   if (x.k === 'where')

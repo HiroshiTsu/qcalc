@@ -3,6 +3,7 @@
 // user's, and it was read as 3 parts or more, or as the name of a function and the rest.
 // The engine divides a word that the tree does not know, and only it knows all its names: its own reading (parsed) is asked and put beside the letters of the word.
 import { isUnit, VARIABLE_AT } from './vars.ts';
+import { givenNames } from './symbols.ts';
 import { parts } from './write.ts';
 import type { Tree } from './tree.ts';
 
@@ -15,8 +16,8 @@ const same = (a: Tree, f: (n: Tree) => void): void => { f(a); parts(a).forEach((
 /** The words of an expression (s: the text that n was read from) that may have been divided, each once. */
 export function wordsOf(n: Tree, s: string): Word[] {
   if (n.k === 'define') return []; // (a name is given there, not worked out)
-  // the names that the expression itself gives a meaning: where cost = 3, integrate(cost, cost)
-  const own = new Set<string>(), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
+  // the user's names, and those that the expression itself gives a meaning: where cost = 3, integrate(cost, cost)
+  const own = new Set<string>(givenNames()), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
   same(n, (x) => {
     if (x.k === 'where') x.by.forEach((b) => name(b.k === 'rel' ? b.l : undefined));
     if (x.k === 'call') (VARIABLE_AT[x.name] || []).concat(VARIABLE_AT[x.name] ? [1] : []).forEach((i) => name(x.args[i]));

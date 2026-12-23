@@ -44,7 +44,7 @@
 | QalcCore.symbols.powersEnd | core の中で 4 回 | ない |
 | QalcCore.symbols.BARE | core の中で 10 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 7 回 | ない |
-| QalcCore.symbols.givenNames | core の中で 11 回 | ない |
+| QalcCore.symbols.givenNames | core の中で 13 回 | ない |
 | QalcCore.symbols.ownBody | core の中で 6 回 | ない |
 | QalcCore.symbols.ownValue | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWhole | core の中で 5 回 | ない |
