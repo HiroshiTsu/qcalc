@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 19:53、レビュー担当）夜の作業（オーナーは寝ている。D-155 で、main・公開・Play Console・署名・削除のほかは確認なしで進める）。**
+  - **束 xx の全体試験 51300643376 は 12 組とも全部合格。** 束 zz = review/integ-221-zz 5a79dca4（全体試験 51311299566、CI 51311214328 が動いている）。次の束 b1 = zz ＋ near-token 8e059bba ＋ worse-4-221 693c2437 ＋ 下の試験 ＋ NG-139。
+  - **新しい試験 tests/reading/accepted.cjs（目で読んで認めた答え 約 11,000 式）。** 直しで答えが変わったら、出た行を**全部読み**、どれも今の方が正しい時だけ `--accept`。記録に数と理由を書く。読まずに `--accept` しない。人が打つ書き方は people.txt に足す。
+  - **NG-139（中、2.2.0 と同じ）：5 kWh² が 5 kW·h²** → write.ts で直した（accepted-221.md）。レビュー担当の番号は NG-139 まで使用。
+  - 新しいチャット 2 つ：**QCalc実装6** = R20 の残り（道具の数の読み方を 1 つに）、NG-310、NG-312（NG-700〜、refactor/tool-numbers-221、fix/worse-6-221）。**QCalc実装7** = NG-512（決めた：± は ^ より弱い。`1.5×10^3 ± 5` = 1500 ± 5）、NG-508、NG-138、NG-131、R18（Giac に渡す式の許可表）、式を探す試験（NG-800〜、fix/worse-7-221、refactor/giac-allowed-221、test/explore-221）。
+  - **QCalc実装 は、画面で許可を待っているように見える（黄色の印）。** 朝までに動かなければ、Android の部品の更新（refactor/update-libs-221）と Java 27 は、ほかのチャットに渡す。
 - **（12-23 19:31、レビュー担当）D-155：①Java の書き方の版は 27（JDK 27）に、QCalc の C++（bridge）は C++23 に。** Java は QCalc実装 が refactor/update-libs-221 で（app/build.gradle の VERSION_21 → 27、build-apk.sh も。D8 9.5.39 は 27 の形のファイルを受け付けた。通らなければ通る一番新しい版にして、理由を書く）。C++23 はレビュー担当が束 zz で（build-engine.sh、tests/sanitize/build.sh）。②オーナーは寝た。夜の間は確認なしで進めてよい（main・公開・Play Console・署名・削除・外部への投稿は除く）。
   - 束 zz（途中）：yy ＋ after-s5-221 ＋ undo-221 ＋ interval-square-222（-222 の 4 本）＋ powers-221 ＋ one-refs-221。.so は全部のパッチと C++23 で、レビュー担当が作っている（5d3ab8a3 の次）。Giac の .so は QCalc実装3。
 - **（12-23 19:22、レビュー担当）オーナーの決定 2 つ（2.2.1 の中身が増えた）。D-148 の「ここまで」は、この 2 つで置き換える。**
