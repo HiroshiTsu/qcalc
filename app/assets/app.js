@@ -35266,7 +35266,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // and [1 2 3] [123], when the groups of a result were taken out of it too)
   function histExprFromFile(t, comma) {
     const x = String(t || '').trim();
-    return comma ? histFromComma(x) : x;
+    return unApart(comma ? histFromComma(x) : x); // ((2.3.0, NG-902) the EM SPACE that stands for a "," in [1, s] is the "," again (unApart, NG-545)
   }
   // the key of a line for "already in the history": the minute and the expression, with the numbers of its references left out
   // (they change when lines are read back, M3)

@@ -255,5 +255,12 @@ test('NG-619 a matrix typed with "," is the same line with the decimal comma', a
     const q = setup([row(1, e, r)], format), f = q.historyFileText(); assert.ok(f.ok, format + ' ' + e + ' is written');
     await add(q, f.text); assert.equal(q.get().length, 1, format + ' ' + e + ' is there already');
   }
+  // (stage/2.3.0-a, with NG-545 of fix/next-230: where spaces would be read another way an EM SPACE stands for the ",") the same, and what comes back is the matrix typed
+  for (const format of ['dot', 'comma']) for (const [e, r] of [['[1, s]', '[1  1 s]'], ['[5 m, 3 x]', '[5 m  3x]'], ['[1.5, s]', '[1.5  1 s]']]) {
+    const q = setup([row(1, e, r)], format), f = q.historyFileText(); assert.ok(f.ok, format + ' ' + e + ' is written');
+    if (format === 'comma') assert.ok(f.text.includes('\u2003'), e + ' is written with the EM SPACE');
+    await add(q, f.text); assert.equal(q.get().length, 1, format + ' ' + e + ' is there already');
+    const n = setup([], format); await add(n, f.text); assert.equal(n.get().length, 1); assert.equal(n.get()[0].expr.replace(/\s+/g, ''), e.replace(/\s+/g, ''), format + ' ' + e + ' comes back');
+  }
   const f = setup([row(1, '[1,2,3]', '[1  2  3]')], 'comma').historyCsv(), q = setup([row(1, '[1,23]', '[1  2  3]')], 'comma'); await add(q, f); assert.equal(q.get().length, 2); // (another matrix is another line)
 });
