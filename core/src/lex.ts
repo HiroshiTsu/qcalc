@@ -17,9 +17,8 @@ function numberEnd(s: string, i: number): number {
     const digits = base[1].toLowerCase() === 'x' ? /[0-9A-Fa-f]/ : base[1].toLowerCase() === 'b' ? /[01]/ : /[0-7]/;
     let j = i + 2;
     while (j < s.length && digits.test(s.charAt(j))) j++;
-    if (j > i + 2 && s[j] === '.' && digits.test(s.charAt(j + 1))) { j++; while (j < s.length && digits.test(s.charAt(j))) j++; } // (0x7B.C is 123.75)
+    if (s[j] === '.' && digits.test(s.charAt(j + 1))) { j++; while (j < s.length && digits.test(s.charAt(j))) j++; } // (0x7B.C is 123.75, 0x.8 is 0.5, NG-209)
     if (j > i + 2) return j;
-    if (s[j] === '.' && digits.test(s.charAt(j + 1))) { j++; while (j < s.length && digits.test(s.charAt(j))) j++; return j; } // (0x.8 is 0.5, NG-209)
   }
   let j = i;
   while (j < s.length && DIGIT.test(s.charAt(j))) j++;

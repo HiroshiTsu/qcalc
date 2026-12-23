@@ -13,19 +13,13 @@ function numberEnd(s, i) {
   let j = i + 2;
   while (j < s.length && digits.test(s.charAt(j)))
    j++;
-  if (j > i + 2 && s[j] === '.' && digits.test(s.charAt(j + 1))) {
+  if (s[j] === '.' && digits.test(s.charAt(j + 1))) {
    j++;
    while (j < s.length && digits.test(s.charAt(j)))
     j++;
   }
   if (j > i + 2)
    return j;
-  if (s[j] === '.' && digits.test(s.charAt(j + 1))) {
-   j++;
-   while (j < s.length && digits.test(s.charAt(j)))
-    j++;
-   return j;
-  }
  }
  let j = i;
  while (j < s.length && DIGIT.test(s.charAt(j)))
@@ -727,11 +721,12 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
  const least = new Float64Array((n + 1) * wide).fill(NONE);
  least[n * wide] = 0;
  const at = (k, open, up) => least[k * wide + open * 2 + (up ? 1 : 0)];
+ const odd = (b) => (b.value && !b.before && !b.touch ? b.next : 0);
  const opens = (k, open, up) => {
-  const b = bars[k], value = b.touch ? !up : b.value;
-  if (open === DEEP || b.next === 3 || (value && b.after))
+  const b = bars[k];
+  if (open === DEEP || b.next === 3 || ((b.touch ? !up : b.value) && b.after))
    return NONE;
-  return at(k + 1, open + 1, true) + (value && !b.before && !b.touch ? b.next : 0);
+  return at(k + 1, open + 1, true) + odd(b);
  };
  const closes = (k, open, up) => {
   const b = bars[k];
@@ -747,11 +742,9 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
     least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
  if (least[0] >= Math.min(under, NONE))
   return null;
- if (least[0] > 0 && or.includes(true)) {
-  const rest = bars.filter((b, k) => !(or[k] && (or[k - 1] || or[k + 1])));
-  if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0]))
-   return null;
- }
+ const rest = bars.filter((b, k) => !(or[k] && (or[k - 1] || or[k + 1])));
+ if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0]))
+  return null;
  const walk = (other) => {
   const out = [];
   let open = 0, turned = !other;
@@ -768,8 +761,8 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
  };
  const first = walk(false), second = walk(true);
  if (second) {
-  let a = 0, b = 0;
-  const one = bars.slice(1).every((n, k) => { const t = s.slice(bars[k].i + 1, n.i); a += first[k] ? 1 : -1; b += second[k] ? 1 : -1; return /^\d[\d.]*$/.test(t) || (/^(?:\d[\d.]*)?[xyzπ]$/.test(t) && a > 0 && b > 0); });
+  let a = 0;
+  const one = bars.slice(1).every((n, k) => { const t = s.slice(bars[k].i + 1, n.i); a += first[k] ? 1 : -1; return /^\d[\d.]*$/.test(t) || (/^(?:\d[\d.]*)?[xyzπ]$/.test(t) && a > 0); });
   return one ? [first] : [first, second];
  }
  if (bars.some((b) => b.before || b.touch))
@@ -780,12 +773,8 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
   const up = !!soon[k - 1], shut = closes(k, open, up) < NONE;
   if (shut && up && none && number(k))
    return [first];
-  if (!shut) {
-   const more = opens(k, open, up);
-   if (more >= NONE)
-    return [first];
-   cost += more - at(k + 1, open + 1, true);
-  }
+  if (!shut)
+   cost += odd(bars[k]);
   soon.push(!shut);
   open += shut ? -1 : 1;
  }
