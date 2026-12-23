@@ -2538,6 +2538,7 @@
     "t.a-remainder-comes-back-the.fc9f48": "Sisa muncul lagi: digit “{0}” berulang",
     "t.the-fraction-the-whole-parts.2a52d0": "Pecahan: bagian bulat dibaca dari yang pertama",
     "t.recurring-digits-repeat.ef53d2": "Berulang ({0} digit berulang): {1}",
+    "t.too-many-digits.1dca93": "Terlalu banyak digit: {0}",
     "t.more-than-digits-cut.b08d1f": "Lebih dari {0} digit: dipotong",
     "t.exact-in-this-base-the.695f4e": "Tepat di basis ini (pecahan berhenti)",
     "t.a-fraction-ends-in-base-2.95a878": "Di basis 2 pecahan berhenti hanya jika penyebutnya pangkat 2 (0,5; 0,25; 0,625 …); 0,1 tidak",

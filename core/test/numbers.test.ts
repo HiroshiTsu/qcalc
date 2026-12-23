@@ -418,7 +418,7 @@ test('sliderText, sliderShort: typed as typed, by the finger with the places of 
 });
 
 // ---- (2.2.1, R20) one number in a box of a tool
-import { readField, withoutGroups } from '../src/numbers.ts';
+import { readField, withoutGroups, sigText } from '../src/numbers.ts';
 const got = (t: unknown, nf = DOT, rule = {}): string => { const r = readField(t, nf, rule); return r.kind === 'num' ? r.dec : r.kind === 'empty' ? '' : '!' + r.why; };
 test('readField: as it was read before (the decimal point; a space between groups of three; + _ and powers of ten)', () => {
   for (const [t, want] of [['12 000', '12000'], ['1 234 567.25', '1234567.25'], ['0.333 333 3', '0.3333333'], ['- 5', '-5'], ['1_000', '1000'], [' 7 ', '7'], ['+3', '3'], ['5.', '5'], ['.5', '0.5'],
@@ -445,4 +445,7 @@ test('withoutGroups: the groups of a text with the decimal comma only', () => {
   for (const [t, want] of [['1.000 Hz', '1000 Hz'], ['44.1 kHz', '44.1 kHz'], ['1.500,5 + 2.000', '1500,5 + 2000'], ['192.168.10.77', '192.168.10.77'], ['10.100.200.1/24', '10.100.200.1/24'], ['x1.000', 'x1.000'], ['0.125', '0.125'],
     ['1.000.000 B', '1000000 B'], ['v1.234', 'v1.234'], ['1.0000', '1.0000'], ['(1.000;2.000)', '(1000;2000)']]) assert.equal(withoutGroups(t, COMMA), want, t);
   assert.equal(withoutGroups('1.000', DOT), '1.000');
+});
+test('sigText: significant digits of a decimal, half away from 0', () => {
+  for (const [t, n, want] of [['0.99840064995', 10, '0.99840065'], ['0.998400649949', 10, '0.9984006499'], ['-2.5', 1, '-3'], ['2.4', 1, '2'], ['9.995', 3, '10'], ['12345', 3, '12300'], ['1.5E-7', 1, '0.0000002'], ['1.50', 3, '1.5'], ['0', 3, '0'], ['x', 3, 'x'], ['-0.05', 2, '-0.05']] as [string, number, string][]) assert.equal(sigText(t, n), want, t);
 });

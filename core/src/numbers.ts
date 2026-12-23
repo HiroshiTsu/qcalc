@@ -325,6 +325,16 @@ export function decEq(a: string, b: string): boolean {
   return !!x && !!y && decCmp(x, y) === 0;
 }
 
+/** The decimal t with n significant digits at most, half away from 0 (0.99840064995 with 10: 0.99840065, where the JavaScript number is a hair below); t when it is no decimal. */
+export function sigText(t: string, n: number): string {
+  const d = parseDec(t);
+  if (!d) return t;
+  const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;
+  if (cut <= 0) return decText(d);
+  const p = 10n ** BigInt(cut), r = (2n * a + p) / (2n * p);
+  return decText(mk(d.m < 0n ? -r : r, d.e + cut));
+}
+
 /** The digits of a whole part in groups of three with sep, in linear time (the regular expression with a look-ahead takes the square). */
 export function groupThree(digits: string, sep: string): string {
   if (!sep || digits.length <= 3) return digits;

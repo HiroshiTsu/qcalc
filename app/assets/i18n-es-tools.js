@@ -2538,6 +2538,7 @@
     "t.a-remainder-comes-back-the.fc9f48": "Un resto vuelve: las cifras «{0}» se repiten",
     "t.the-fraction-the-whole-parts.2a52d0": "Parte decimal: las partes enteras leídas desde la primera",
     "t.recurring-digits-repeat.ef53d2": "Periódico ({0} cifras se repiten): {1}",
+    "t.too-many-digits.1dca93": "Demasiados dígitos: {0}",
     "t.more-than-digits-cut.b08d1f": "Más de {0} dígitos: cortado",
     "t.exact-in-this-base-the.695f4e": "Exacto en esta base (la parte decimal termina)",
     "t.a-fraction-ends-in-base-2.95a878": "En base 2 la parte decimal termina solo si el denominador es potencia de 2 (0,5; 0,25; 0,625…); 0,1 no",

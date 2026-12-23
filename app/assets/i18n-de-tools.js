@@ -2538,6 +2538,7 @@
     "t.a-remainder-comes-back-the.fc9f48": "Ein Rest kommt wieder: die Ziffern „{0}“ wiederholen sich",
     "t.the-fraction-the-whole-parts.2a52d0": "Nachkommastellen: die ganzen Teile vom ersten an gelesen",
     "t.recurring-digits-repeat.ef53d2": "Periodisch ({0} Ziffern wiederholen sich): {1}",
+    "t.too-many-digits.1dca93": "Zu viele Stellen: {0}",
     "t.more-than-digits-cut.b08d1f": "Mehr als {0} Stellen: abgeschnitten",
     "t.exact-in-this-base-the.695f4e": "In dieser Basis exakt (die Nachkommastellen enden)",
     "t.a-fraction-ends-in-base-2.95a878": "Zur Basis 2 enden die Nachkommastellen nur, wenn der Nenner eine Zweierpotenz ist (0,5, 0,25, 0,625 …); 0,1 nicht",

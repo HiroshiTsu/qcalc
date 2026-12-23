@@ -4834,6 +4834,16 @@ function decEq(a, b) {
  const x = parseDec(a), y = parseDec(b);
  return !!x && !!y && decCmp(x, y) === 0;
 }
+function sigText(t, n) {
+ const d = parseDec(t);
+ if (!d)
+  return t;
+ const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;
+ if (cut <= 0)
+  return decText(d);
+ const p = 10n ** BigInt(cut), r = (2n * a + p) / (2n * p);
+ return decText(mk(d.m < 0n ? -r : r, d.e + cut));
+}
 function groupThree(digits, sep) {
  if (!sep || digits.length <= 3)
   return digits;
@@ -4878,7 +4888,7 @@ function sliderShort(o) {
  const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
  return s === t ? t : '≈ ' + s;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, withoutGroups, readField, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, withoutGroups, readField, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, sigText, groupThree, fitsShown, sliderText, sliderShort });
 })();
 // ---- core/src/history.ts
 core.history = (function () {

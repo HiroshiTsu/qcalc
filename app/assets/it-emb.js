@@ -133,7 +133,15 @@
     let rise = null; const i10 = zs.findIndex((y) => y >= 0.1 * r), i90 = zs.findIndex((y) => y >= 0.9 * r); if (i10 >= 0 && i90 >= 0) rise = out[i90][0] - out[i10][0];
     return { over, settle, rise, err: sp - yEnd, yEnd, peak: s * mx, tPeak: out[zs.indexOf(mx)][0] };
   }
-  Object.assign(Q._.emb, { wrap, dft, fft, pidSim, stepInfo, freqIn, timeIn });
+  // ((2.2.1, NG-705) the stored word of a value, value × 2ⁿ to the nearest (half away from 0, as the product below and as round() of C), and the code of an A/D, from
+  // the decimal typed: 0.1 in Q0.63 ended in 632 for 581, and 0.3 V of 0.1..0.9 V was one code low with 16 bits
+  const FR = H.FR, downTo = (r) => { const q = r.n / r.d; return r.n < 0n && r.n % r.d !== 0n ? q - 1n : q; };
+  const wordOf = (x, n) => { const r = FR.add(FR.mul(x.n < 0n ? FR.neg(x) : x, FR.R(1n << BigInt(n))), FR.R(1n, 2n)), w = downTo(r); return x.n < 0n ? -w : w; };
+  const codeOf = (v, lo, hi, n, how) => {
+    const top = (1n << BigInt(n)) - 1n, q = FR.div(FR.mul(FR.sub(v, lo), FR.R(top + 1n)), FR.sub(hi, lo)), c = downTo(how === 'round' ? FR.add(q, FR.R(1n, 2n)) : q);
+    return Number(c < 0n ? 0n : c > top ? top : c); // num-ok: count (32 bits at most)
+  };
+  Object.assign(Q._.emb, { wordOf, codeOf, wrap, dft, fft, pidSim, stepInfo, freqIn, timeIn });
 
   // ------------------------------------------------------------ the modes
   const MODES = () => [
@@ -154,9 +162,8 @@
         const sx = String(v.x).trim();
         if (/^(0x|0b)/i.test(sx)) { raw = wrap(BigInt(sx.replace(/_/g, '')), w, sg); steps.push(TF('t.the-word-read-as-bits.99ece5', 'The word {0} read as {1} bits {2}', '語 {0} を {1} ビットの{2}として読む', sx, w, sg ? T('t.two-s-complement.2519bc', 'two’s complement', '2 の補数') : T('t.unsigned.9861ca', 'unsigned', '符号なし'))); }
         else {
-          x = realIn(sx, T('t.value.8dce17', 'Value', '値'));
-          const r = Math.round(x * sc);
-          raw = BigInt(r);
+          const typed = FR.rDec(H.numIn(sx, T('t.value.8dce17', 'Value', '値')));
+          x = FR.num(typed); raw = wordOf(typed, n);
           steps.push(TF('t.2-round.a27f40', '{0} × 2^{1} = {2} → round → {3}', '{0} × 2^{1} = {2} → 丸め → {3}', SN(x, 10), n, SN(x * sc, 12), bs(raw)));
           if (raw > hi || raw < lo) { notes.push(TF('t.out-of-range-held-at.c2af6e', 'Out of range: held at {0} (saturation)', '範囲外：{0} にしました（飽和）', bs(raw > hi ? hi : lo))); raw = raw > hi ? hi : lo; }
         }
@@ -169,7 +176,7 @@
         if (x !== null) rows.push([T('t.rounding-error.667050', 'Rounding error', '丸め誤差'), SN(val - x, 6)]);
         let ans = TF('t.word.5e4610', '{0} → {1} (word {2})', '{0} → {1}（語 {2}）', x === null ? sx : SN(x, 10), SN(val, 10), hexW(raw, Math.ceil(w / 4) * 4));
         if (opt(v.y)) {
-          const y = realIn(v.y, T('t.multiply-by.ec0087', 'Multiply by', '掛ける値')), ry = BigInt(Math.max(Number(lo), Math.min(Number(hi), Math.round(y * sc))));
+          const yT = FR.rDec(H.numIn(v.y, T('t.multiply-by.ec0087', 'Multiply by', '掛ける値'))), y = FR.num(yT), yw = wordOf(yT, n), ry = yw > hi ? hi : yw < lo ? lo : yw;
           const prod = raw * ry, half = n ? 1n << BigInt(n - 1) : 0n, sh = n ? (prod + (prod >= 0n ? half : -half)) / (1n << BigInt(n)) : prod;
           let r2 = sh; const ovf = r2 > hi || r2 < lo; if (ovf) r2 = r2 > hi ? hi : lo;
           steps.push(TF('t.words-2n-fraction-bits.748131', '× {0}: words {1} × {2} = {3} (2n = {4} fraction bits)', '× {0}：語 {1} × {2} = {3}（小数部 2n = {4} ビット）', SN(y, 8), bs(raw), bs(ry), bs(prod), 2 * n), TF('t.shift-right-by-with-rounding.52de8a', 'Shift right by {0} with rounding: {1} → {2}', '丸めつきで {0} ビット右へ：{1} → {2}', n, bs(sh), SN(Number(r2) / sc, 10)));
@@ -221,16 +228,17 @@
         if (!opt(v.n) || !opt(v.r)) return null;
         const n = countIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 32 }), N = 2 ** n;
         const rm = /^\s*([−-]?[\d.,]+)\s*(?:\.\.|〜|～)\s*([−-]?[\d.,]+)\s*V?\s*$/.exec(v.r);
-        const vmin = rm ? realIn(rm[1].replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲')) : 0, vmax = rm ? realIn(rm[2].replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲')) : realIn(String(v.r).replace(/\s*V$/, ''), T('t.range.a16c5b', 'Range', '範囲'));
-        if (!(vmax > vmin)) throw SetErr('t.the-range-must-go-up-0-3-3.9b5453', 'The range must go up (0..3.3)', '範囲は小さい方から（0..3.3）');
+        const volt = (t, what) => FR.rDec(H.numIn(String(t).replace(/\s*V$/, ''), what)), rg = T('t.range.a16c5b', 'Range', '範囲');
+        const loV = rm ? volt(rm[1], rg) : FR.ZERO, hiV = volt(rm ? rm[2] : v.r, rg), vmin = FR.num(loV), vmax = FR.num(hiV);
+        if (FR.cmp(hiV, loV) <= 0) throw SetErr('t.the-range-must-go-up-0-3-3.9b5453', 'The range must go up (0..3.3)', '範囲は小さい方から（0..3.3）');
         const lsb = (vmax - vmin) / N;
         const rows = [[T('t.steps.cdde4f', 'Steps', '段数'), '2^' + n + ' = ' + G(N)], ['LSB', SN(lsb * 1e3, 6) + ' mV'], [T('t.top-code.2ac4f8', 'Top code', '最大のコード'), G(N - 1) + ' → ' + SN(vmax - lsb, 8) + ' V'], [T('t.ideal-snr.8e2074', 'Ideal SNR', '理想の SNR'), SN(6.02 * n + 1.76, 4) + ' dB']];
         const steps = [TF('t.lsb-v-2-mv.cbae0c', 'LSB = {0} V ÷ 2^{1} = {2} mV', 'LSB = {0} V ÷ 2^{1} = {2} mV', SN(vmax - vmin), n, SN(lsb * 1e3, 6))];
         let ans = 'LSB = ' + SN(lsb * 1e3, 6) + ' mV', vIn = null, code = null;
         if (opt(v.v)) {
-          vIn = realIn(String(v.v).replace(/\s*V$/, '').replace('−', '-'), T('t.input-voltage.cc0d2c', 'Input voltage', '入力電圧'));
-          const q = (vIn - vmin) / lsb;
-          code = Math.max(0, Math.min(N - 1, v.how === 'round' ? Math.round(q) : Math.floor(q + 1e-12)));
+          const inV = volt(v.v, T('t.input-voltage.cc0d2c', 'Input voltage', '入力電圧'));
+          vIn = FR.num(inV); code = codeOf(inV, loV, hiV, n, v.how);
+          const q = FR.num(FR.div(FR.mul(FR.sub(inV, loV), FR.R(1n << BigInt(n))), FR.sub(hiV, loV)));
           steps.push(TF('t.code.40f81a', '({0} − {1}) ÷ {2} = {3} → code {4}', '({0} − {1}) ÷ {2} = {3} → コード {4}', SN(vIn), vmin < 0 ? '(' + SN(vmin) + ')' : SN(vmin), SN(lsb, 8), SN(q, 8), G(code)));
           rows.push([T('t.code-of-the-input.0dba78', 'Code of the input', '入力のコード'), G(code) + ' = 0x' + code.toString(16).toUpperCase() + ' = ' + code.toString(2).padStart(n, '0')], [T('t.it-stands-for.e85382', 'It stands for', '表す電圧'), SN(vmin + code * lsb, 8) + ' V (' + T('t.error.11f957', 'error', '誤差') + ' ' + SN((vmin + code * lsb - vIn) * 1e3, 4) + ' mV)']);
           if (q < 0 || q >= N) rows.push([T('t.note.2c924e', 'Note', '注意'), T('t.out-of-the-range-the-code-is.34cddb', 'Out of the range: the code is held at the end', '範囲外：コードは端の値になります')]);

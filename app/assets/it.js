@@ -3955,8 +3955,8 @@
     let s = x.v, ap = x.approx;
     const [i, f] = s.replace('-', '').split(/E/i)[0].split('.');
     if (/E/i.test(s) || (f && f.length > 10) || (i.length > 15)) {
-      const n = Number(s), r = n.toPrecision(10);
-      ap = ap || Number(r) !== n || /E/i.test(s) && !/e/.test(r) && String(n) !== s.toLowerCase().replace('+', '');
+      const r = Number(NUMS.sigText(s, 10)).toPrecision(10); // num-ok: count (10 digits, rounded as decimals: the number near 0.99840064995 is below it)
+      ap = ap || !NUMS.decEq(r, s); // ((2.2.1, NG-707) of the decimal: 1234567890.00000000000000001 is not = 1234567890)
       s = r.replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1');
       if (/e/.test(s)) s = s.replace(/e\+?(-?)(\d+)/, ' × 10^$1$2');
     }
@@ -5712,6 +5712,8 @@
       if (k) { s = s.padStart(k + 1, '0'); s = s.slice(0, s.length - k) + '.' + s.slice(s.length - k); s = s.replace(/\.?0+$/, ''); }
       return (r.n < 0n ? '-' : '') + s;
     }
+    // the number of n significant digits nearest to a fraction (rounded as decimals), to be shown with as many
+    const near = (r, n) => { const N = NUMS, d = (x) => N.dec(x, 0); return Number(N.sigText(N.decQuotText(d(r.n), d(r.d), n + 2 + Math.max(0, r.d.toString().length - r.n.toString().length)), n)); }; // num-ok: count
     // a number typed as a fraction: 0.95, 3/4, 5 % (divided by 100)
     function rIn(t, what, o) {
       o = o || {};
@@ -5725,7 +5727,7 @@
       if (o.pos && !(r.n > 0n)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
       return r;
     }
-    return { gcd, R, ONE, ZERO, add, sub, mul, div, neg, cmp, isZ, num: toNum, rDec, rDecStr, rIn };
+    return { gcd, R, ONE, ZERO, add, sub, mul, div, neg, cmp, isZ, num: toNum, near, rDec, rDecStr, rIn };
   })();
   // whole numbers written in groups of digits, as copied from a book (1 000 007, 12345 67890: groups as long as each other, of 3 or more, the first
   // no longer) → without the spaces; 1 2 is two numbers, and said ((2.2.1, NT-1): it was 12 without a word)
@@ -5746,13 +5748,13 @@
     return raw.split(sep).filter(Boolean);
   }
   // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
-  function numList(t, what, max) {
+  function numList(t, what, max, read) {
     const raw = String(t || '').trim();
     if (!raw) return [];
     // ((2.2.1, M4-5) with the decimal comma, a comma and a space separate too: 1, 2, 3 typed before the format was changed)
     const a = numParts(raw, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (a.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
-    return a.map((x) => realIn(x, what));
+    return a.map((x) => (read || realIn)(x, what));
   }
   // a decimal shown with the decimal sign and the groups of the settings (≈ when approx)
   // (beyond the doubles, 1E309 or 1E-400: from the digits themselves); the minus sign −
