@@ -17,6 +17,10 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 21:45、レビュー担当）今の基点は束 b3 = review/integ-221-b3 61493289**。b2 ＋ tool-numbers-221 491551ab ＋ worse-7-221 2d37b889（新しい libqalcengine.so 021562b0） ＋ mutants-b1-221 63a899fa ＋ update-libs-build-221 d3bfe58a（**新しい部品でのビルドが通った**） ＋ explore-221 fd7a3b7a。b2 の全体試験 51327769779 は続けている（ここまで合格だけ）。
+  - b2 の CI の不合格は、試験の側だけだった：√+24（√24 と読む。2.2.0 も同じ。tree-broken の判定を直した）、ratchet の上限、walk の OR02（Giac のない見本のサーバーで流していた。Giac つきの 2 つ目を足した）、変異（b3 で QCalc実装2 の試験が入った）。
+  - 縦棒の並びと絶対値が 1 つの式にある時（`|2|+2|2|2`）は、NG-800 のとおり断って 2 つの書き方を見せる。BR13 の 2 行をこれに合わせた。
+  - QCalc実装：Gradle のビルドは済んだ（QCalc実装2 の記録）。19:21・21:06 の頼みのうち、残りは Java の部分の見直し（fix/java-review-221、NG-226〜）。QCalc実装3：NG-417（待ち時間）、NG-418〜。QCalc実装5：fix/walk-b2-221（NG-612〜）。
 - **（12-23 21:20、レビュー担当）今の基点は束 b2 = review/integ-221-b2 d019c144**（CI 51327772121、全体試験 51327769779）。b1 ＋ walk-last-221 b8625318 ＋ tool-numbers-221 8f8fb659 ＋ worse-2b-221 d33b63fb ＋ worse-4b-221 79249937 ＋ update-libs-221 36776299 ＋ update-tools-221 6608611c ＋ **update-giac-221 f709992c（新しい Giac）** ＋ 下の直し。b1 の CI と全体試験は止めた（b2 が全部含む）。
   - **NG-142（高、知らせなし、b1 だけにあった）**：`1.5ᴇ2ln(5)` の ln が消えて 750 → 直した（tree.ts の upTo、「ここまで読んだ」と進む所は 1 つ）。**NG-143（中）**：`code(char(87))` が打った文字の番号 → 直した（functions.ts の TEXT_GIVING）。レビュー担当の番号は NG-143 まで。
   - CI の reading の engine の 3 つの試験（powers・factorial-gcd・cancel）は、mpmath のない python3 で始まっていなかった → $QCALC_CI_VENV/bin/python3 に。新しい試験を CI に足す時は、これを使ってください。
