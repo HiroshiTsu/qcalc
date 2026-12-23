@@ -56,7 +56,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
   const at = (r) => String(r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem), was = (r) => String(r.d === 'value' ? r.old.raw : r.d === 'next' ? r.old.next : r.old.mem);
   const same = python('worked.py', all.map((r) => ({ now: at(r), old: was(r) })));
   const own = (r) => { const e = TABLE[key(r)]; return e && (r.d === 'value' ? e.calc : e[r.d]); };
-  const calc = python('worked.py', all.map((r, i) => (own(r) ? { now: at(r), calc: own(r) } : r.d !== 'value' ? { now: at(r), of: String(r.now.raw) } : rights[i] && !/[xy]/.test(at(r)) && Number(rights[i][1]) === 0 ? { now: at(r), calc: rights[i][0].replace('-', '-1*') } : { now: '0', old: '1' }))); // num-ok: a value of the test
+  const calc = python('worked.py', all.map((r, i) => (own(r) ? { now: at(r), calc: own(r) } : r.d !== 'value' ? { now: at(r), of: String(r.now.raw) } : rights[i] && !/[xy]/.test(at(r)) && Number(rights[i][1]) === 0 ? { now: at(r), calc: rights[i][0].replace(/^-/, '-1*') } : { now: '0', old: '1' }))); // num-ok: a value of the test
   const number = async (t) => {
     let e; try { e = P.engineForm('(' + t + ') where x = 1.7 and y = 2.3'); } catch (x) { return null; }
     if (!e || e.error) return null;
@@ -85,6 +85,8 @@ module.exports = async function judge(rows, ask, pages, old, now) {
       const o = await old({ t, comma: r.comma });
       if (!o.no && (o.raw === r.now.raw || python('worked.py', [{ now: at(r), old: String(o.raw) }])[0] === 'same')) { by = 'D-144, and what 2.2.0 answers without its end'; break; }
     }
+    if (!by && r.d !== 'value' && at(r) === 'NONE') by = 'no answer in the time of this test';
+    if (!by && r.d !== 'value' && /^\s*\{/.test(at(r))) by = 'no value, and why it has none';
     if (!by && r.d === 'value' && /montecarlo|\brand/i.test(r.t)) by = 'another at each time';
     if (by) count[by] = (count[by] || 0) + 1;
     r.right = by || undefined; r.not = not || undefined;

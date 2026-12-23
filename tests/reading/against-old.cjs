@@ -28,7 +28,7 @@ const KNOWN = new Set([].concat(FNS.OTHER_NAMES, FNS.BARE_NAMES, FNS.INFIX_NAMES
   'simplify factor factorize expand factors fraction decimal hex bin oct dec base roman time utc solve true false infinity plus minus times per percent the with diff integral lim limit sum product montecarlo ans'.split(' ')).map((w) => String(w).toLowerCase()));
 function words(t) {
   const l = Array.from(t.matchAll(/(?<![\\\p{L}\p{N}_"'])\p{L}{3,}(?![\p{L}\p{N}_"']|\s*(?:[(⁻⁰¹²³⁴-⁹^]|\*\*|:=))/gu), (m) => m[0]).filter((w) => !KNOWN.has(w.toLowerCase()) && !VRS.isUnit(w) && !VRS.isConstant(w) && !/^[xyzeiπ]+$|^[xyz]?(?:sin|cos|tan|ln|log|sqrt|exp|max|min)[xyz]?$/.test(w));
-  return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was)\b|\\U\+/.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
+  return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was)\b|\\U\+|\\p\{/.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
 }
 function corpus() {
   const ts = require('typescript'), out = new Map();
