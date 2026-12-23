@@ -46,6 +46,11 @@ const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
 
+// where a function's name begins and ends in w, after factors, something run on after it: sinx 0 3, xln2x 1 3
+function runOn(w: string): readonly [number, number] {
+  for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++) for (let b = Math.min(w.length - 1, a + 8); b > a + 1; b--) if (isBare(w.slice(a, b))) return [a, b];
+  return [0, 0];
+}
 // a function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none
 export function lettersBefore(w: string, after: string): number {
   if (isFunction(w)) return 0;
@@ -58,6 +63,9 @@ export function inWord(w: string, v: string, after: string): number[] {
   if (!w.includes(v) || given(w) || isFunction(w)) return [];
   // (x1x, rate2x with the names x1 and rate2: the name and what is after it, as tree.ts reads them, NG-831)
   for (let i = w.length - 1; i > 1; i--) if (/[\d₀-₉]/.test(w.charAt(i - 1)) && !/[\d₀-₉]/.test(w.charAt(i)) && given(w.slice(0, i))) return inWord(w.slice(i), v, after).map((k) => k + i);
+  // (sinx, 2sint, xlnx: a function and what is run on after it, NG-837)
+  const [from, at] = runOn(w);
+  if (at && !isUnit(w) && Array.from(w.slice(at)).every((c) => c === v || 'xyzπ0123456789'.includes(c))) return Array.from(w).flatMap((c, i) => (c === v && (i < from || i >= at) ? [i] : []));
   const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
   // (x1, x_2: names of their own; ym with the variable m is y times m; four letters or more: a word)
   if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v)))))) return [];
@@ -85,12 +93,14 @@ export function placesOf(s: string, v: string): Place[] {
 }
 /** Is v a variable of s? */
 export const uses = (s: string, v: string): boolean => placesOf(s, v).length > 0;
+// does a function's name end t: sin, xln
+const ended = (t: string): boolean => { const w = (/\p{L}*$/u.exec(t) || [''])[0]; return isBare(w) || lettersBefore(w, '') > 0; };
 /** s with by[v] in every place of each variable v of by: at once, so that what is put in is not read again. */
 export function putAll(s: string, by: Readonly<Record<string, string>>): string {
   const t = String(s == null ? '' : s), all = Object.keys(by).flatMap((v) => placesOf(t, v).map((p) => ({ p, to: by[v] }))).sort((q, r) => q.p.a - r.p.a);
   let out = '', at = 0;
   // (brackets after a letter are a product: πx is π × (…), not a function π(…))
-  for (const { p, to } of all) { out += t.slice(at, p.a) + (p.word && to[0] === '(' ? ' × ' : '') + to; at = p.b; }
+  for (const { p, to } of all) { out += t.slice(at, p.a) + (p.word && to[0] === '(' && !ended(t.slice(0, p.a)) ? ' × ' : '') + to; at = p.b; }
   return out + t.slice(at);
 }
 export const put = (s: string, v: string, by: string): string => putAll(s, { [v]: by });
