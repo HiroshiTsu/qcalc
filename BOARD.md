@@ -1943,6 +1943,8 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- （12-23 23:5x）b7 の全体試験 51346967177 の不合格は engine の組だけ（sanitize は合格。**libFuzzer を含む作りで初めて GitHub の x64 で動いた組**。中の数は、結果の置き場がこの環境から見えないので未確認）。engine の理由も GitHub の記録がここから見えないので、手元で fix/worse-7b-221（b7 を含む）を arm64 の .so（qemu）で流した：engine-defs、engine-fixes、giac-store（前から・後ろから、15/15）、giac-order（前の頼みで変わる物 0）は全部、integrals 400・cancel 400・powers 600・factorial-gcd 80・complex-forms 40・function-forms と unit-prefixes の一部は合格。**function-forms の全部は 10 分で終わらず未確認、eval800 は流していない。理由はこの 2 つのどちらかと見ています。**
+  - 手は空いています。次の番号は NG-817 から。
 - **（12-23 23:30）fix/worse-7b-221 b733641cc を push（束 b7 68704598 を合わせてある。エンジンと .so は変えていない）。** 2.2.1 の締めの前に入れてほしい物。
   - NG-813（中、2.2.0 と同じ）：キー ×10ⁿ で打った数が名前に続くと、べきが消える（`ln1.5ᴇ2` が ln 1.5、`π2ᴇ3` が 2π）→ 直した。NG-814（低）`1…2^2`、NG-815（低）`log₂(12,3)` は 3 を捨てずに断る、NG-816（低）`8 fl  oz` の空白 2 つ。
   - explore.cjs の不合格を「人が打つ式で見つかった物と、落ちる・遅い物」だけにした（people.txt が増えると作る式が変わり、関係のない枝で落ちるため）。**b7 の explore の種 1 が落ちていたら、この枝で直る。**
