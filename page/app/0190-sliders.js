@@ -740,7 +740,8 @@
   async function askText(expr) { return QalcCore.answer.textOf(await askEngine(expr, engineOpts.value({ grouping: false }), 3000)); }
   // what is said when no answer came
   /** @param {import('../../core/src/answer.ts').Absent} why */
-  const noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません') : tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'));
+  const noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません')
+    : why === 'stopped' ? tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました') : tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'));
   // ((2.2.1, GR-23) the formulas of a graph for its tools (area, length, solid, tangent, volume): an indefinite integral as the antiderivative that is drawn, C = 0.
   // Until then the engine's C went on into the answer: the area under integrate(2x, x) was |3C + 7| / 3
   // (vals: what was drawn; a line with no values stays as it is, and is named so in the note)

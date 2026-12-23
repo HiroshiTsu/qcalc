@@ -926,14 +926,14 @@
     if (!progEl) return;
     let r = progLast;
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
-    let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
+    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
     if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
       const seq = progGen.next(), fg = exprEl.gen.now();
       const rx = memValue(); // ((MM-3) the line kept in the field is its answer: with ans in it, the band had another number (63 for ans × 3 = 21))
       if (!rx.error) {
         const q = await Bridge.send('calc', { expr: rx.ex, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
         if (!progGen.current(seq) || !exprEl.gen.current(fg)) return;
-        v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
+        v = came(q) ? progInt(q.result, q.approx) : null;
       }
     }
     const P = v === null ? null : progParts(v);

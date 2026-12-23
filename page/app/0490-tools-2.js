@@ -468,8 +468,8 @@
     list.append(row);
     return Bridge.send('calc', { expr: sent || expr, opts: engineOpts.shown({ mixed_units: false }, o.rad ? { angle: 'rad' } : {}), timeout: 4000 }).then((r) => { // shown-only: an example on a card
       if (!live()) return false;
-      const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
+      const k = kindOf(r);
+      if (!came(r) || (k.kind === 'novalue' && k.why === 'error')) { row.remove(); return false; }
       val.textContent = '';
       showResult(val, resultText(r));
       row.dataset.res = r.result;
@@ -683,8 +683,8 @@
           if (!live()) return;
           const e = it.name + '(' + s.join(', ') + ')';
           const r = await Bridge.send('calc', { expr: e, opts: engineOpts.shown({ mixed_units: false }), timeout: 2500 }); // shown-only: only whether the example works
-          const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-          if (r && r.ok && r.result && !r.timeout && !err && !/\b[a-z]{2,}\(/.test(r.result.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
+          const k = kindOf(r);
+          if (k.kind === 'value' && !/\b[a-z]{2,}\(/.test(k.text.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
         }
         if (!exList.children.length) exList.append(el('div', { class: 'lc-text muted', text: tr('t.no-example-could-be-worked.16b5d9', 'No example could be worked out with plain numbers', '数だけの例は計算できませんでした') }));
         if (n === 1 && exList.querySelector('.lc-ex')) { if (!(await cardGraph(graphBox, it.name + '(x)', -5, 5))) graphBox.remove(); } else graphBox.remove();

@@ -1,7 +1,7 @@
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
   // ((2.2.1, R5 and R6 of handoff/quality/root-causes-221.md) what a reply of the engine is: by its kind, not by its text
-  const { kindOf, cellsOf, numberOf, numberOr, textOr } = QalcCore.answer;
+  const { kindOf, cellsOf, numberOf, numberOr, textOr, came, firstForm, lastForm, lastPlain, noted, isNote } = QalcCore.answer;
   // ((2.2.1, S2 and S5 of handoff/plan/one-parser-221.md, D-133) how an expression is read for the engine: once, into one tree (core/src/tree.ts), and written from it with
   // every bracket and × (core/src/write.ts): the text for the engine and what is said beside it; what is not read is said (refused) and not sent. Until S5 there was another
   // way beside it, the text rewritten step by step (QalcCore.forms, vars, symbols; tokenize and parse of mathview.js; mltex.js)
@@ -139,7 +139,7 @@
           // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
           // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
           const a = ansLater, res = Promise.resolve(send(cmd, p));
-          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
+          const g = res.then((r) => { if (ansLater === a && came(r)) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
           gate = g;
           g.then(() => { if (gate === g) gate = null; }); // await-ok: the bridge's own gate, opened only by the promise that set it (gate === g)
           return res;

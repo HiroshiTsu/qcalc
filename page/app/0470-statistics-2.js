@@ -1049,7 +1049,7 @@
       };
       // ((2.2.1, fix/convert-ignored-221, UL-14) what the engine left out of the value is said, as the calculator does: 1.2.3 was converted as
       // 1.23 with no word
-      const leftOut = (r) => { const left = (r.messages || []).find((x) => x && / ignored\b/.test(String(x.text || ''))); if (left) msg.textContent = '⚠ ' + localMessage(left.text); };
+      const leftOut = (r) => { const left = (r.messages || []).find((x) => x && isNote(x, 'left')); if (left) msg.textContent = '⚠ ' + localMessage(left.text); };
       const convert = debounce(async () => {
         const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
@@ -1063,7 +1063,8 @@
           if (!Number.isFinite(x)) {
             const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
             if (!C.gen.current(seq)) return;
-            const res = r.ok && !r.timeout && r.result && !(r.messages || []).some((e) => e.type === 'error') ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : '';
+            const k = kindOf(r), res = k.kind === 'value' ? k.last : '';
+            if (k.kind === 'absent') { dst.value = ''; msg.textContent = noAnswer(k.why); return; } // (NG-303)
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
             leftOut(r); // (UL-14)
@@ -1096,7 +1097,7 @@
         const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
         const ask = (prec) => Bridge.send('calc', { expr: q, opts: engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
-        const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
+        const answer = (r) => { const k = kindOf(r); return (k.kind === 'value' ? k.last : '').match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
         if (!C.gen.current(seq)) return;
@@ -1105,7 +1106,8 @@
           const p2 = digitsPrecision('convert', auto, Math.abs(Number(m[1].replace('−', '-'))));
           if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
-        if (!r.ok || r.timeout || !m || (!temp && m[2]) || (r.messages || []).some((x) => x.type === 'error')) { msg.textContent = localMessage(r.error) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
+        const none = kindOf(r);
+        if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
         leftOut(r);
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)

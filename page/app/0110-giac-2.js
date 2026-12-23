@@ -24,7 +24,7 @@
   // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
   const unkeptAns = new Set(); // cache-ok: state (the session)
   function ansAgain(r) {
-    if (!r || !r.ok || r.timeout || !r.result) return; // (the engine kept no new ans)
+    if (!came(r)) return; // (the engine kept no new ans)
     unkeptAns.add(r.id);
     if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
     // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records
@@ -874,15 +874,16 @@
       if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
       const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
       if (!CF.gen.current(seq) || !CF.id) return;
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null, undone = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr, r.asked) : '';
+      const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', none = whyNone(r, expr);
       CF.nodes.msg.className = 'cf-msg error';
-      if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
-      else if (r.timeout && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
-      else if (r.timeout) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
+      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
+      else if (late) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
       // ((2.2.1, fix/form-preview-221, FM-1) an answer the engine did not work out, as after = and in the notes (undoneMessage): the form of ∫ showed
       // "= Si(x) + C" for sin(x)/x from 0 to ∞, where "Calculate" says that it could not be found
-      else if (undone) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = undone; }
-      else if (err || !r.result) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = err ? localMessage(err.text) : tr('t.check-the-boxes.b02edb', 'Check the boxes', '欄を確認してください'); markFaultyBox(seq); }
+      else if (none) {
+        CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = k.kind === 'novalue' && k.why === 'empty' ? tr('t.check-the-boxes.b02edb', 'Check the boxes', '欄を確認してください') : none;
+        if (k.kind === 'novalue' && (k.why === 'empty' || k.why === 'error')) markFaultyBox(seq);
+      }
       else {
         showReply(CF.nodes.res, r);
         const warn = (r.messages || []).find((m) => m.type === 'warning');
@@ -1403,7 +1404,8 @@
     for (const k of ks) {
       const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether it has an error
       if (!CF.gen.current(seq) || !CF.id) return;
-      if (r.ok && !r.timeout && (r.messages || []).some((m) => m.type === 'error') && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
+      const b = kindOf(r);
+      if (b.kind === 'novalue' && b.why === 'error' && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
     }
   }
 
@@ -1440,8 +1442,9 @@
   // the numbers in a result ("[4/5; 7/5] = [0.8; 1.4]", "[3  2]", "x = 2"), or null
   async function resultNumbers(expr) {
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 12, grouping: false }), timeout: 3000 });
-    if (!r.ok || !r.result || /\bi\b|undefined|solve/.test(r.result)) return null;
-    const t = r.result.split(' ≈ ').pop().split(' = ').pop().trim();
+    const k = kindOf(r);
+    if ((k.kind !== 'value' && k.kind !== 'form') || /\bi\b|undefined/.test(k.text)) return null; // (the points and the range of a graph: without them it is drawn all the same)
+    const t = k.last;
     const m = parseMatrix(t);
     const cells = m ? [].concat(...m.rows) : [t];
     // ((R3) approximate numbers of 12 digits, marked so for the ratchet: to draw with (formGraph: the points and the range of a graph)

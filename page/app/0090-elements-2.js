@@ -242,8 +242,8 @@
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
           const r = await Bridge.send('calc', { expr: Bridge.asIs(n + '()'), opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
-          known = !!r.ok && !r.timeout;
-          fn = known && !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
+          known = kindOf(r).kind !== 'absent';
+          fn = known && !noted(r, 'unnamed');
         }
         // ((2.2.1, T6) only an answer is kept: the engine stopped or started again gives none, and nothing is said of the name this time.
         // Until then it was kept as a function until a definition was made, and foo(3) was worked out as letters multiplied without a word)
@@ -324,13 +324,11 @@
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
     const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
-    if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
-    const err = (r.messages || []).find((m) => m.type === 'error');
-    if (r.deferred) return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
-    if (r.timeout) return { note: '…' };
-    const undone = undoneMessage(r.result, r.messages, r.srcExpr, r.asked);
-    if (undone) return { note: undone, error: true };
-    if (err) return { note: localMessage(err.text), error: true };
+    const k = kindOf(r);
+    if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
+    if (k.kind === 'absent' && k.why === 'late') return { note: '…' };
+    const none = whyNone(r, r.srcExpr);
+    if (none) return { note: none, error: true };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     return { result: resultText(r), note: warns.join(' ') };
   }

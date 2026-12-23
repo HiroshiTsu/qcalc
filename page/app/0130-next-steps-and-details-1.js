@@ -115,16 +115,18 @@
     if (s.opts) { await keepWithOpts(s.expr, s.opts, s.note); return; }
     commit(s.expr); // (1.16.0, R5: the field is not touched)
   }
+  // whether another form of an answer is one: an exact form that is exact, a mixed number with its whole part, a fraction, a power of ten
+  const formSays = (id, k, r) => (id === 'exact' ? !r.approx : id === 'mixed' ? k.text.includes(' + ') : id === 'frac' ? k.text.includes('/') : id === 'sci' ? /E[−-]?\d/.test(k.text) : true);
   // a value worked out with other settings of the display, kept as a line of the history with a note
   async function keepWithOpts(expr, opts, note) {
     const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(opts), timeout: timeLimit() * 1000 }); // shown-only: the text of the line; its value is asked by keepResult
-    const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-    if (!r.ok || !r.result || r.timeout || err) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
+    const k = kindOf(r);
+    if (k.kind === 'absent' || (k.kind === 'novalue' && /^(?:error|refused|empty)$/.test(k.why))) { toast(k.kind === 'absent' ? noAnswer(k.why) : tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 2000); return; }
     // ((2.2.1, KS-1) in the engine's form, and with its value: with "," the line kept "0,125", two values, and #n × 1000 was [0  125000])
     await keepResult({ expr, shown: resultText(r), value: { ask: expr, opts: opts.angle ? { angle: opts.angle } : {} } });
-    const k = history[history.length - 1];
-    if (k && opts.angle) k.angle = opts.angle; // ((DT-1) the exact form of a line in another unit than now)
-    if (k && note) { k.note = note; historyChanged(); }
+    const line = history[history.length - 1];
+    if (line && opts.angle) line.angle = opts.angle; // ((DT-1) the exact form of a line in another unit than now)
+    if (line && note) { line.note = note; historyChanged(); }
   }
   // the row under the newest answer (drawn again with the history, after a result, and when its value comes)
   // ((2.0.0, 0-A-1) the row of the next steps never stops what calls it (a calculation, the start, the history drawn again): an error
@@ -199,26 +201,24 @@
   const vtAsk = (expr, opts) => Bridge.send('calc', { expr, opts, timeout: 4000 });
   async function vtShown(expr, r) {
     const o = engineOpts.shown(), q = o.max_decimals >= 0 ? await vtAsk(expr, o) : r; // num-ok: count
-    return q && q.ok && q.result && !q.timeout ? q : r;
+    return came(q) ? q : r;
   }
   async function vtValue(f, x) {
     const expr = `(${f}) where x = (${x})`, ask = () => vtAsk(expr, engineOpts.value());
     let r = await ask();
     // ((2.0.0, the review of 12-06, 5) after a row that took too long the engine starts again: the next row had no answer and showed "no
     // real value"; it is asked again a little later)
-    for (let k = 0; k < 3 && r && !r.ok && !r.timeout && r.error && !(r.messages || []).length; k++) { await new Promise((res) => setTimeout(res, 400 * (k + 1))); r = await ask(); }
-    const msgs = (r && r.messages) || [];
-    const t = r && r.ok ? String(r.result || '') : '';
-    if (r && r.timeout) return { none: true, slow: true }; // ((2.0.0, 0-C) "…": it took too long, not "—" (no real value))
+    let k = kindOf(r);
+    for (let n = 0; n < 3 && k.kind === 'absent' && k.why !== 'late'; n++) { await new Promise((res) => setTimeout(res, 400 * (n + 1))); r = await ask(); k = kindOf(r); }
+    // ((NG-304) nor when the engine did not come back: "—" says that there is no real value there)
+    if (k.kind === 'absent') return { none: true, slow: true }; // ((2.0.0, 0-C) "…": it took too long, not "—" (no real value))
     // ((2.0.0, the review of 12-06, 5) the engine gave the expression back (3^1000000000, "Floating point overflow"): too large, "…" too)
-    if (t && (msgs.some((m) => /overflow/i.test(m.text || '')) || /\^\(?[−-]?\d{5,}/.test(t.split(/ [≈=] /).pop()))) return { none: true, slow: true, big: true };
-    if (!t || msgs.some((m) => m.type === 'error' || /division by zero|undefined/i.test(m.text || '')) || /∞|undefined|nan|\/ 0\b/i.test(t) ||
-      /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(t) || hasX(t)) return { none: true };
+    if (k.kind === 'large' || (k.kind === 'value' && /\^\(?[−-]?\d{5,}/.test(k.last))) return { none: true, slow: true, big: true };
+    // ((NG-305) nor an expression that was left as it is, diff(atan2(2, y), y, 1, 2) / 1.7: it stood in the row as its value)
+    if (k.kind !== 'value' || k.byZero || /∞|undefined|nan|\/ 0\b/i.test(k.text) || /(^|[^\p{L}_])i($|[^\p{L}_])/u.test(k.text) || hasX(k.text)) return { none: true };
     const shown = resultText(await vtShown(expr, r)).replace(/^= /, '');
     const plain = (v) => ungroupText(displayText(v)).trim();
-    const ap = t.split(/ [≈=] /);
-    const copy = plain(ap[ap.length - 1].replace(/^≈\s*/, ''));
-    const num = Number(numberPart(t));
+    const copy = plain(k.last), num = Number(numberPart(k.last));
     return { shown, copy, num };
   }
   function openValueTable(fx) {
@@ -561,11 +561,8 @@
       for (const row of rows) {
         const r = await Bridge.send('calc', { expr: row.expr, opts: engineOpts.shown(row.opts || {}), timeout: 3000 }); // shown-only: a form of the answer, to read and copy
         if (!live()) return;
-        const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
-        const shown = r.ok && r.result && !r.timeout && !err ? resultText(r).replace(/^= /, '') : '';
-        if (!shown || QalcCore.answer.leftCall(r.result) || seen.some((q) => same(q, shown) || same(q, '≈ ' + shown) || same('≈ ' + q, shown))
-          || (row.id === 'exact' && r.approx) || (row.id === 'mixed' && !/ \+ /.test(r.result)) || (row.id === 'frac' && !/\//.test(r.result))
-          || (row.id === 'sci' && !/E[−-]?\d/.test(r.result))) continue;
+        const k = kindOf(r), shown = k.kind === 'value' || k.kind === 'form' ? resultText(r).replace(/^= /, '') : '';
+        if (!shown || !formSays(row.id, k, r) || seen.some((q) => same(q, shown) || same(q, '≈ ' + shown) || same('≈ ' + q, shown))) continue;
         seen.push(shown);
         if (!forms.children.length) forms.append(el('div', { class: 'wv-lbl wv-head', text: tr('t.other-forms.e9b9ac', 'Other forms', 'ほかの形') }));
         const v = el('div', { class: 'wv-val' });
@@ -623,13 +620,10 @@
         }
         const r = await Bridge.send('calc', { expr: row.expr, opts: engineOpts.shown(row.opts || {}), timeout: 3000 }); // shown-only: a form of the answer, to read and copy
         if (!live()) return;
-        const err = r.ok ? (r.messages || []).find((x) => x.type === 'error') : null;
-        const shown = r.ok && r.result && !r.timeout && !err ? shownOf(r) : '';
+        const k = kindOf(r), shown = k.kind === 'value' || k.kind === 'form' ? shownOf(r) : '';
         // (left out: what could not be had, what says nothing new, and a value of the engine that is not a value)
         const prev = nodes.slice(0, nodes.indexOf(it)).map((q) => q.row.shown).filter(Boolean);
-        if (!shown || QalcCore.answer.leftCall(r.result) || prev.some((q) => same(q, shown))
-          || (row.id === 'exact' && (r.approx || same(r.result, plainNumber(h)))) || (row.id === 'mixed' && !/ \+ /.test(r.result)) || (row.id === 'frac' && !/\//.test(r.result))
-          || (row.id === 'sci' && !/E[−-]?\d/.test(r.result)) || ((row.id === 'factor' || row.id === 'expand') && same(r.result, fx))
+        if (!shown || !formSays(row.id, k, r) || prev.some((q) => same(q, shown)) || (row.id === 'exact' && same(r.result, plainNumber(h))) || ((row.id === 'factor' || row.id === 'expand') && same(r.result, fx))
           || (row.id === 'dec' && same(r.result, h.result))) { n.remove(); continue; }
         row.shown = shown;
         val.textContent = '';
@@ -675,7 +669,7 @@
   async function unitRows(v, live) {
     // ((2.2.1, CV-6) every decimal place: with 2 of them 1 mm was 0 m and 0 km here)
     const opts = engineOpts.value({ mixed_units: false, approx: 'approx' });
-    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); return r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop() : ''; };
+    const to = async (u) => { const r = await Bridge.send('calc', { expr: `(${v}) to ${u}`, opts, timeout: 1500 }); const k = kindOf(r); return k.kind === 'value' ? k.last : ''; };
     const ends = (res, u) => new RegExp('^[−-]?[\\d.\\s\\u202f\\u2009]+(?:E[−-]?\\d+)?\\s*' + u.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '$').test(res);
     const own = v.replace(UNIT_RES, (m) => m).replace(/^\(?[−-]?\d[\d.]*(?:E[−-]?\d+)?\)?\s+/, '').trim();
     for (const fam of UNIT_FAMILIES) {

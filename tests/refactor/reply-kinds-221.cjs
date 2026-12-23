@@ -20,7 +20,7 @@ function page(reply) {
   return q;
 }
 const ok = (result, more) => Object.assign({ ok: true, result, messages: [] }, more);
-const BLAME = /enter|must be|not a number|check|positive/i, SAYS = /took too long|No reply/;
+const BLAME = /enter|must be|not a number|check|positive/i, SAYS = /took too long|No reply|was stopped/;
 // each: what is said of an input for which the engine gave this reply
 const SAYERS = {
   'the table of values': async (q) => (await q.vtXs('π/6', '2π', 'π/6')).msg,
