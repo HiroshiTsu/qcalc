@@ -84,6 +84,9 @@ export function padSure(dec: string, known: readonly [string, string] | { err: s
 
 // ---- a value that is more than one decimal (1.13 m, 0.39x + 2i, [1.17  2], 20.1 + 1): which of its decimals are approximate (NG-119)
 const TOKEN = /(?<![\p{L}\p{N}_.])\d+(?:\.\d+)?(?:E[−+-]?\d+)?(?![\p{N}.]|E[−+-]?\d)/gu;
+// (4.5±2.3 m has its width beside it: neither of the two is an approximate decimal of a value. The 2.3, near the end of the interval, 2.25…6.75, was taken for one, and
+// the next line, #1 × 3, said that no digit was sure, NG-233)
+const tokens = (input: string): string[] => [...input.matchAll(TOKEN)].filter((m) => !/±\s?$/.test(input.slice(Math.max(0, m.index - 2), m.index)) && !/^\s?±/.test(input.slice(m.index + m[0].length, m.index + m[0].length + 2))).map((m) => m[0]);
 const plain = (t: string): string => t.replace(/^[−-]/, '');
 const place = (v: Dec): number => abs(v.d).toString().length + v.x; // (the place of its first digit)
 const moved = (t: string, by: number): string => { const [m, e] = t.split('E'); return m + 'E' + (Number((e || '0').replace('−', '-')) + by); }; // num-ok: count (an exponent)
@@ -100,7 +103,7 @@ export function nearIn(input: string, value: string, prec: number): string[] {
     if (v && v.d !== 0n && parse(b)) spans.push({ a, b, v });
     if (spans.length >= 200) break;
   }
-  for (const t of new Set(input.match(TOKEN) || [])) {
+  for (const t of new Set(tokens(input))) {
     const p = parse(t);
     if (!p || p.d === 0n) continue;
     for (const { a, b, v } of spans) {
@@ -132,5 +135,5 @@ export function nearIn(input: string, value: string, prec: number): string[] {
 export function longIn(input: string, typed: string, prec: number): string[] {
   if (input.length > 40000) return [];
   const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
-  return [...new Set(input.match(TOKEN) || [])].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
+  return [...new Set(tokens(input))].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
 }
