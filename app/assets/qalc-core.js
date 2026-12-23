@@ -4019,7 +4019,6 @@ function undone(result, asked = {}) {
 }
 const STOPPED = new Set(['cancelled', 'crash']);
 const text = (v) => String(v === null || v === undefined ? '' : v);
-const overflow = (t) => /^Floating point (?:overflow|underflow)/.test(t);
 const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
 function kindOf(r, want = 0) {
  if (!r)
@@ -4036,7 +4035,7 @@ function kindOf(r, want = 0) {
  if (r.deferred)
   return { kind: 'absent', why: 'later' };
  const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find((m) => !!m && m.type === 'error');
- if (messages.some((m) => !!m && overflow(text(m.text))) && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0)))
+ if (noted(messages, 'overflow') && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0)))
   return { kind: 'large' };
  if (error)
   return { kind: 'novalue', why: 'error', message: text(error.text) };
@@ -4046,7 +4045,7 @@ function kindOf(r, want = 0) {
   return { kind: 'novalue', why: 'unsure' };
  const t = t0.includes('±') && want ? settlePM(t0) : t0, u = undone(t, r.asked);
  const at = u.call === undefined ? {} : { call: u.call, name: u.name || '' };
- if (messages.some((m) => !!m && /^Division by zero/.test(text(m.text))) && /\/\s*0(?![\d.,])/.test(t))
+ if (noted(messages, 'zero') && /\/\s*0(?![\d.,])/.test(t))
   return { kind: 'novalue', why: 'zero' };
  if (u.why === 'large')
   return { kind: 'large' };
@@ -4059,7 +4058,7 @@ function kindOf(r, want = 0) {
  const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
  const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
  const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1].split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
- return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), notAt };
+ return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
 }
 function numberOf(k) {
  if (k.kind === 'absent')
@@ -4088,7 +4087,18 @@ function cellsOf(r) {
  const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
  return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error };
 }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf });
+const came = (r) => !!r && !!r.ok && !r.timeout && !r.deferred && !!r.result;
+const firstForm = (t) => t.split(' ≈ ')[0].split(' = ')[0].trim();
+const lastPlain = (t) => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
+const NOTES = {
+ numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, overflow: /^Floating point (?:overflow|underflow)/,
+ bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i
+};
+const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
+const noted = (r, what) => ((Array.isArray(r) ? r : r && r.messages) || []).some((m) => isNote(m, what));
+function truthOf(r) { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
+function leftOut(m) { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {

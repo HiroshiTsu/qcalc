@@ -149,8 +149,8 @@ export type Absent = 'late' | 'stopped' | 'lost' | 'later';
 /** Why it has no value, besides what undone says: error: the engine refused it, with message; refused: it was not sent; unsure: no digit of it is certain; empty. */
 export type NoValue = Exclude<Undone['why'], '' | 'large' | 'integral' | 'sum' | 'limit' | 'none' | 'matpower'> | 'error' | 'refused' | 'unsure' | 'empty';
 /** text: all of the answer; first: its first form (the exact one, when there are two); last: its last (the decimals). exact: is first exact, not decimals that were
- * rounded; numeric: an integral, or a part of it, was worked out by numbers; notAt: the x that the engine says it must not be ("x != 2"). */
-export type Answered = { readonly text: string; readonly first: string; readonly last: string; readonly approx: boolean; readonly exact: boolean; readonly numeric: boolean; readonly notAt: readonly string[] };
+ * rounded; numeric: an integral, or a part of it, was worked out by numbers ; byZero: the engine divided by 0 on the way; notAt: the x that the engine says it must not be ("x != 2"). */
+export type Answered = { readonly text: string; readonly first: string; readonly last: string; readonly approx: boolean; readonly exact: boolean; readonly numeric: boolean; readonly byZero: boolean; readonly notAt: readonly string[] };
 export type Kind =
   | ({ readonly kind: 'value' } & Answered) // a number, a unit, true, a matrix or a list of them
   | ({ readonly kind: 'form' } & Answered) // an expression with letters: 2x + C, x = 3
@@ -161,7 +161,6 @@ export type Kind =
 
 const STOPPED = new Set(['cancelled', 'crash']);
 const text = (v: unknown): string => String(v === null || v === undefined ? '' : v);
-const overflow = (t: string): boolean => /^Floating point (?:overflow|underflow)/.test(t);
 // letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C), a name in quotes or with \ (not "2026-12-23", a date)
 const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
 
@@ -180,13 +179,13 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
   }
   if (r.deferred) return { kind: 'absent', why: 'later' };
   const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find((m) => !!m && m.type === 'error');
-  if (messages.some((m) => !!m && overflow(text(m.text))) && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0))) return { kind: 'large' };
+  if (noted(messages, 'overflow') && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0))) return { kind: 'large' };
   if (error) return { kind: 'novalue', why: 'error', message: text(error.text) };
   if (!t0) return { kind: 'novalue', why: 'empty' };
   if (t0.includes('±') && want && pmRight(t0) < want) return { kind: 'novalue', why: 'unsure' };
   const t = t0.includes('±') && want ? settlePM(t0) : t0, u = undone(t, r.asked);
   const at = u.call === undefined ? {} : { call: u.call, name: u.name || '' };
-  if (messages.some((m) => !!m && /^Division by zero/.test(text(m.text))) && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
+  if (noted(messages, 'zero') && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
   if (u.why === 'large') return { kind: 'large' };
   if (u.why === 'integral' || u.why === 'sum' || u.why === 'limit' || u.why === 'none' || u.why === 'matpower') return { kind: 'left', why: u.why, ...at };
   if (u.why) return { kind: 'novalue', why: u.why, ...at };
@@ -194,7 +193,7 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
   const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
   const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
   const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1]!.split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
-  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), notAt };
+  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
 }
 
 /** The number that an answer is, for a graph, a table, a tool; or why there is none, a complex number and a form among them; or that no answer came. */
@@ -231,3 +230,23 @@ export function cellsOf(r: Reply | null | undefined): Cells {
   const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
   return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error };
 }
+
+/** Whether a text came at all, whatever it says: for a reply that is passed on (kept as ans, worked out again, its notes looked for); what it says is told by kindOf. */
+export const came = (r: Reply | null | undefined): boolean => !!r && !!r.ok && !r.timeout && !r.deferred && !!r.result;
+/** The first form of an answer ("√(2) ≈ 1.41…": √(2)), of a line kept; the last is lastForm. */
+export const firstForm = (t: string): string => t.split(' ≈ ')[0]!.split(' = ')[0]!.trim();
+/** The last form with no space inside its number: "≈ 1 234.5" is 1234.5. */
+export const lastPlain = (t: string): string => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
+/** What the messages of the engine are about: its English is read here only (a number of each message from the engine itself would take the place of this table). */
+const NOTES = {
+  numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, overflow: /^Floating point (?:overflow|underflow)/,
+  bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i
+} as const;
+export type Noted = keyof typeof NOTES;
+/** Whether a message is of this kind; whether a reply (or its messages) has one. */
+export const isNote = (m: { readonly text?: unknown } | null | undefined, what: Noted): boolean => !!m && NOTES[what].test(text(m.text));
+export const noted = (r: Reply | Reply['messages'] | null | undefined, what: Noted): boolean => ((Array.isArray(r) ? r : r && (r as Reply).messages) || []).some((m: { readonly text?: unknown } | null | undefined) => isNote(m, what));
+/** What the engine says of a comparison: true or false; null: neither, or no answer came (nothing is known of it then). */
+export function truthOf(r: Reply | null | undefined): boolean | null { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
+/** The sign or the text that a message says was left out of the expression ('Misplaced operator(s) "*" ignored'); null: another message. */
+export function leftOut(m: { readonly text?: unknown } | null | undefined): string | null { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }

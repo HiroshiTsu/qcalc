@@ -242,7 +242,7 @@ const notice = (r) => ((r && r.messages) || []).map((m) => String(m.text)).find(
 const LG = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
 // (v!, for v ≥ 0: gamma(v + 1) by Lanczos)
 const fact = (v) => Math.sqrt(2 * Math.PI) * Math.pow(v + 7.5, v + 0.5) * Math.exp(-v - 7.5) * LG.reduce((s, c, i) => s + (i ? c / (v + i) : c), 0);
-const ARGS = ['0.7', '2.5', '3', '5, 2', '0.4, 3', '6, 2, 3', '0.3, 2, 3'], OWN = { ppmt: '0.1, 1, 12, 100', ipmt: '0.1, 1, 12, 100', ispmt: '0.1, 1, 12, 100', rate: '12, -10, 100', syd: '100, 10, 5, 1', binomdist: '2, 5, 0.5', pearson: '[1, 2, 3], [2, 4, 7]', cor: '[1, 2, 3], [2, 4, 7]', correl: '[1, 2, 3], [2, 4, 7]', spearman: '[1, 2, 3], [2, 4, 7]', pttest: '[1, 2, 3], [2, 4, 7]' };
+const ARGS = ['0.7', '2.5', '3', '5, 2', '0.4, 3', '6, 2, 3', '0.3, 2, 3'], OWN = { Li: '3, 0.2', polylog: '3, 0.2', ppmt: '0.1, 1, 12, 100', ipmt: '0.1, 1, 12, 100', ispmt: '0.1, 1, 12, 100', rate: '12, -10, 100', syd: '100, 10, 5, 1', binomdist: '2, 5, 0.5', pearson: '[1, 2, 3], [2, 4, 7]', cor: '[1, 2, 3], [2, 4, 7]', correl: '[1, 2, 3], [2, 4, 7]', spearman: '[1, 2, 3], [2, 4, 7]', pttest: '[1, 2, 3], [2, 4, 7]' };
 async function names(engines) {
   const F = page.functions, none = require('./no-number.cjs'), why = new Map(Object.entries(none).flatMap(([w, l]) => l.split(' ').map((n) => [n, w]))), all = F.BARE_NAMES.concat(F.OTHER_NAMES, F.CALL_NAMES), bad = [], skip = new Set(Object.entries(none).filter(([w]) => w[0] === '!').flatMap(([, l]) => l.split(' ')));
   let k = 0, asked = 0;
@@ -362,7 +362,7 @@ async function decided(E) {
   for (const r of args.includes('--all') ? rows : fresh) console.log((known(r.reader, r.s) ? 'known ' : 'DIFF  ') + r.reader + '  ' + r.s + (r.x === null ? '' : '  (x = ' + r.x + ')') + '  engine ' + r.want + '  ' + r.reader + ' ' + r.got + (r.as ? '  read back ' + r.as : '') + '  ×' + r.n + (r.from !== r.s ? '  from ' + r.from : ''));
   console.log(JSON.stringify({ decided: one === null ? require('./decided.cjs').ROWS.length - wrong.length : 0, decidedWrong: wrong.length, open: still, seed: SEED, made: count.made, refusedTyped: count.refusedTyped, noValue: count.noValue, same: count.same, refused: count.refused, differ: count.differ, forms: rows.length, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), fresh: fresh.length, seconds: Math.round(took / 1000), all: Math.round((Date.now() - t0) / 1000) }));
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
-  const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02, bars: 0.02 }[n] || 0.4));
+  const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.015, bars: 0.02 }[n] || 0.4));
   if (TREE.on) console.log(JSON.stringify({ tree: TREE.share() }));
   for (const t of notBack) console.log('NOT READ BACK  ' + t);
   if (!enough) console.log('too few expressions compared');

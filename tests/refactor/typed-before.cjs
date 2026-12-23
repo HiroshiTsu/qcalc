@@ -33,8 +33,10 @@ const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone
   ['2.5! right after a letter: of the root or the function before it, or in brackets of its own', /(?:[√∛∜]|l[bgn])[ \u00a0]*\p{L}+\d*[.,]\d+!|inf\d+[.,]\d+!/u, 'NG-3, D-130 (2.2.1)'],
   // ((2.2.1, S5) x0.1! was xgamma(0.1 + 1), one word with the letter before it (igamma is a function of its own): the tree writes the factorial by itself; 1,000! of a number with
   // zeros after its decimal sign goes to the engine as it is)
-  ['the factorial of a decimal after a letter, and of one that is whole', /\p{L}\d+[.,]\d+!|\d[.,]0+!|factorial\(\s*\d+[.,]0+\)/u, 'NG-1, D-130 (2.2.1)'],
+  ['the factorial of a decimal after a letter, and of one that is whole', /[\p{L}_]\d+[.,]\d+!|\d[.,]0+!|factorial\(\s*\d+[.,]0+\)/u, 'NG-1, D-130 (2.2.1)'],
   ['\\inf (the sign \\ takes one letter), and inf before a sign of inch or foot or := (∞" began a text)', /\\inf|inf\s*(?:["\']|:=)|(?:to|→).*inf /, 'S5 (2.2.1): no expression of the keys of 2.1.1'],
+  // ((2.2.1, NG-129) #12.5! is line 12 times .5!, as #12.5 is line 12 times .5 (a line's number has no decimals); 2.1.1 sent #gamma(12.5 + 1), a # with no number
+  ['the factorial of a decimal after the number of a line', /#\d+[.,]\d+!/, 'NG-129 (2.2.1)'],
   // ((2.2.1, RD-4) 0x1F2.5! is the factorial of one number of base 16: its last digits were taken for 2.5!, 0x1F · gamma(3.5))
   ['a factorial after the point of a number of base 16', /0[xX][\dA-Fa-f]*\.[\dA-Fa-f]+!/, 'RD-4, D-130 (2.2.1)'],
   ...(fmt === 'comma' ? [['the decimal comma of a number of base 16', /0[xX][\dA-Fa-f]*,[\dA-Fa-f]/, 'SW-3, D-130 (2.2.1): 0xA,8 is 0xA.8'],

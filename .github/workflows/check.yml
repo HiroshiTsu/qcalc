@@ -433,6 +433,8 @@ jobs:
           r node tests/reading/words-said.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
           r node tests/reading/own-angles.cjs
+          # (the shapes, the tanks, a profile, drawings and meshes, against sums over small pieces; R21)
+          r node tests/reading/shapes-sum.cjs --n 6 --seed 1
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
           r node tests/reading/cover.cjs
@@ -444,6 +446,8 @@ jobs:
           r node tests/reading/unit-prefixes.cjs --every 8
           # (NG-113, NG-127: the names in the answers, −γ, ℑ(z)², read by the next line; all of them: without --every, 8 minutes)
           r node tests/reading/answer-names.cjs --every 6
+          # (NG-200, NG-202: an answer written to be read again, all the units, constants and functions: written, read, the same value)
+          r node tests/reading/answer-text.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
           exit $bad
