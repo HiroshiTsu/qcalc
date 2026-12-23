@@ -90,6 +90,20 @@ function same(a, b) {
   const of = (t) => { const l = t.split(/ [≈=] /).pop(); return [l.replace(NUM, '#').replace(/\s/g, ''), (l.match(NUM) || []).map((x) => Number(x.replace(/−/g, '-').replace(/\s?×\s?10([⁻⁰¹²³⁴-⁹]+)/, (m, e) => 'E' + e.replace(/⁻/, '-').replace(/[⁰¹²³⁴-⁹]/g, (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)))))]; }, [x, l] = of(a), [y, m] = of(b);
   return x === y && l.length === m.length && l.every((v, i) => Math.abs(v - m[i]) <= 1e-8 * Math.max(1e-300, Math.abs(m[i])));
 }
+// other than in 2.2.0, looked at one by one (12-24): the reasons. What has none is written, and the exit status is 1
+const FN = '(?:' + Array.from(new Set(TWO)).join('|') + ')', WHY = [
+  ['an answer (#n) as the first value: a row in 2.2.0, log #1, 2 is log 8, 2 now (NG-427)', (r) => new RegExp(FN + '(?:²|\\^2)? #\\d').test(r.t)],
+  ['a comparison, and, or: 2.2.0 split the values at it', (r) => /[<>=]| and | or /.test(r.t)],
+  ['a comma or a sign at the end is left out (D-144); 2.2.0 had a 0 there', (r) => /[,;]\s*\)*\s*(?:to|→|$|[×*/+²!%^|÷-])/.test(r.t)],
+  ['gcd, lcm, round and then a sign: 2.2.0 lost a part, gcd 12, 18 + 1 was 6', (r) => /(?:gcd|lcm|round)²? [^,;]*[,;].*[-+×*÷/· ]/.test(r.t)],
+  ['| | after a comma: 2.2.0 took it for "or"', (r) => /\|/.test(r.t)],
+  ['the first value ends with !: a row in 2.2.0', (r) => /!²?\s*[,;]/.test(r.t)],
+  ['the factorial of a value that is not whole is worked out', (r) => /factorial/.test(r.o.v + r.w.v)],
+  ['min is the minute, in both', (r) => /min/.test(r.t)],
+  ['a power after %, °, ! or a bracket: of all of it (NG-9)', (r) => /[%°)!]\)?(?:\^|²)/.test(r.t)],
+  ['7mod 5, 2: mod stands between two values', (r) => /[\p{L}\d)](?:mod|div) /u.test(r.t)],
+  ['gammainc of a large value: the engine works it out', (r) => /igamma/.test(r.o.v)]
+];
 (async () => {
   const O = await version(path.resolve(argv[0]), opt('old-engine', '')), W = await version(ROOT), seen = new Set(), rows = [], count = {}, T = [];
   if (opt('also', '')) T.push(...fs.readFileSync(opt('also', ''), 'utf8').split('\n').filter(Boolean));
@@ -104,7 +118,9 @@ function same(a, b) {
     if (opt('all', '') || !['same', 'none'].includes(d)) rows.push({ d, t: q, comma, o, w });
   }
   if (opt('out', '')) fs.writeFileSync(opt('out', ''), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
-  for (const r of rows.filter((x) => /^[A-Z]/.test(x.d) || x.d === 'crash').slice(0, Number(opt('show', 60)))) console.log(r.d + '  ' + r.t + '   2.2.0: ' + (r.o.v || r.o.no) + '   now: ' + (r.w.v || r.w.no));
-  console.log(JSON.stringify({ expressions: T.length, count }));
-  O.E.p.kill(); W.E.p.kill(); process.exit(0);
+  const why = {}, none = rows.filter((r) => { const w = r.d === 'OTHER' ? WHY.find((q) => q[1](r)) : r.d === 'COMMA' || r.d === 'crash' ? null : [r.d]; if (w) why[w[0]] = (why[w[0]] || 0) + 1; return !w; });
+  for (const [k, n] of Object.entries(why)) console.log(String(n).padStart(6) + '  ' + k);
+  for (const r of none.slice(0, Number(opt('show', 60)))) console.log('NO REASON  ' + r.d + '  ' + r.t + '   2.2.0: ' + (r.o.v || r.o.no) + '   now: ' + (r.w.v || r.w.no));
+  console.log(JSON.stringify({ expressions: T.length, count, none: none.length }));
+  O.E.p.kill(); W.E.p.kill(); process.exit(none.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
