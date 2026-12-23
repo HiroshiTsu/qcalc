@@ -6,11 +6,12 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const { treeOf } = require('../lib/tree.cjs');
 const { pageVm } = require('../lib/page-vm.cjs');
-const root = path.resolve(process.argv[2] || path.join(__dirname, '../..'));
+const T = treeOf(process.argv[2] || path.join(__dirname, '../..'));
 const list = JSON.parse(fs.readFileSync(path.join(__dirname, 'still-read.json'), 'utf8'));
 const HOOK = 'window.qa = { normalizeExpr, engineForm, formatProblem, normalizeJa };';
-const page = (comma) => pageVm(path.join(root, 'app/assets'), comma ? 'de-DE' : 'en-US', comma ? 'comma' : 'dot', comma ? 'de' : 'en', [], HOOK);
+const page = (comma) => pageVm(T.at('app/assets'), comma ? 'de-DE' : 'en-US', comma ? 'comma' : 'dot', comma ? 'de' : 'en', [], HOOK);
 const pages = { dot: page(false), comma: page(true) };
 // why the page sends nothing to the engine; '' when it does
 const refusal = (P, text) => {

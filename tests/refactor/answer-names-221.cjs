@@ -4,9 +4,9 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
+const { treeOf } = require('../lib/tree.cjs');
 const { pageVm } = require('../lib/page-vm.cjs');
-const P = pageVm(path.join(__dirname, '../../app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, expandHistRefs, histStore };');
+const P = pageVm(treeOf().at('app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { normalizeExpr, expandHistRefs, histStore };');
 const sent = (line, typed = '#1 × 3') => { P.histStore.set([Object.assign({ n: 1, expr: 'a' }, line)]); const r = P.expandHistRefs(P.normalizeExpr(typed), 2); return r.error ? 'refused: ' + r.error : r.expr; };
 
 test('AN01 the exact form of a line: γ, ℑ, ℜ, θ(, the units with ☉, ° alone', () => {
