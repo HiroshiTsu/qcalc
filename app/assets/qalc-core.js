@@ -1363,6 +1363,12 @@ function inWord(w, v, after) {
  return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
 }
 const ownName = given;
+function namesIn(w, names, after = '', value = false) {
+ const l = Array.from(w), one = names.filter((n) => Array.from(n).length === 1);
+ if (l.length > 1 && !value && !isFunction(w) && !given(w) && l.every((c) => one.includes(c)))
+  return l.map((name, at) => ({ at, name }));
+ return one.flatMap((name) => inWord(w, name, after).map((at) => ({ at, name }))).sort((p, q) => p.at - q.at);
+}
 function placesOf(s, v) {
  const t = String(s == null ? '' : s), out = [];
  if (!v || !t.includes(v))
@@ -1436,8 +1442,9 @@ function decidedNames(s, S = scan(s)) {
     x.forEach((v) => out.add(v)); });
  };
  let where = false;
- if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=')
-  out.add(text(0));
+ const f = L.findIndex((t, i) => text(i) !== '(');
+ if (isName(f) && [text(f), text(f).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(f + 1) === '=' && text(f + 2) !== '=')
+  out.add(text(f));
  for (let i = 0; i < L.length; i++) {
   const v = text(i), q = open[open.length - 1];
   if (v === 'where')
@@ -1513,7 +1520,7 @@ function unitsOfValues(s, names) {
    r.at.forEach((u) => out.add(u.a));
  return out;
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues });
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues });
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {
@@ -2333,7 +2340,8 @@ function meant(t) {
    j = D.last;
    continue;
   }
-  if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) {
+  const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
+  if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) {
    out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' });
    continue;
   }
@@ -2349,12 +2357,9 @@ function meant(t) {
    continue;
   }
   if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
-   const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
-   if (k && is(k, '(')) {
-    if (t[k].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v)) {
-     out.push({ ...x, k: 'fn' });
-     continue;
-    }
+   if (o > j + 1 && is(o, '(') && (t[o].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v))) {
+    out.push({ ...x, k: 'fn' });
+    continue;
    }
   }
   out.push(x);
@@ -3400,7 +3405,7 @@ class Reader {
      if (q)
       b = this.perUnits(b);
      left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
-     if (v === '×' && b.k === 'range')
+     if (v === '×' && beginsMeasured(b))
       left = oneNumber(left.x, from);
      continue;
     }
@@ -3486,7 +3491,7 @@ const timesNumber = (n) => { if (n.k !== 'prod' || n.side || n.spaced)
 const UNDER = 20.5;
 const AFTER = 24.5;
 const PARTS_OF = new Set(['%', '‰', '‱']);
-const isMeasuredNumber = (n) => n.k === 'num' || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
+const isMeasuredNumber = (n) => n.k === 'num' || isTens(n) || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
 function uncertain(l, r) {
  return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
 }
@@ -3496,17 +3501,23 @@ function oneNumber(x, a) {
  return y.length === 1 ? y[0].v : { k: 'prod', side: false, x: y, a, b: f.v.b };
 }
 const isNumber = (n) => n.k === 'num' || (n.k === 'neg' && n.x.k === 'num');
+const isTens = (n) => n.k === 'pow' && n.base.k === 'num' && n.base.text === '10';
+const beginsMeasured = (n) => (n.k === 'prod' ? n.side && beginsMeasured(n.x[0].v) : n.k === 'range' && n.op !== '…');
 function tenTimes(l, n) {
  if (n.k === 'range') {
   const q = n.op === '…' ? null : tenTimes(l, n.l);
   return q && { ...n, l: q, a: l.a };
  }
  const u = n.k === 'prod' ? n.x[0].v : n;
+ if (n.k === 'prod' && beginsMeasured(n)) {
+  const q = tenTimes(l, u);
+  return q && { ...n, x: [{ op: '', v: q }, ...n.x.slice(1)], a: l.a };
+ }
  if (n.k === 'prod' && !n.side) {
   const q = tenTimes(l, u);
   return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null;
  }
- return u.k === 'pow' && u.base.k === 'num' && u.base.text === '10' ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
+ return isTens(u) ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
 function measured(n) {
  if (n.k !== 'prod' || n.side)
@@ -3622,12 +3633,26 @@ function variableFirst(f, args, n, keep) {
 }
 const lettered = (n, v) => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 function valued(n, v, x) {
- if (n.k === 'name')
-  return n.name === v ? x : n;
- const is = (q) => !!q && q.k === 'name' && q.name === v, has = (q) => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
- if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
+ if (n.k === 'name') {
+  if (n.name === v)
+   return x;
+  const at = n.as === 'word' && !n.unit && v.length === 1 ? inWord(n.name, v, '') : [];
+  if (!at.length)
+   return n;
+  const parts = [];
+  for (let i = 0, k = 0; i <= at.length; k = at[i++] + 1) {
+   const to = i < at.length ? at[i] : n.name.length;
+   if (to > k)
+    parts.push({ op: parts.length ? '×' : '', v: { k: 'name', name: n.name.slice(k, to), as: nameAs(n.name.slice(k, to)), a: n.a + k, b: n.a + to } });
+   if (i < at.length)
+    parts.push({ op: parts.length ? '×' : '', v: x });
+  }
+  return { k: 'group', x: { ...product(parts[0].v, '×', parts[1].v, true, n.a), x: parts, a: n.a, b: n.b }, a: n.a, b: n.b };
+ }
+ const is = (q) => !!q && q.k === 'name' && q.name === v;
+ if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (uses(n.args[0], v) || n.args.slice(1).some(is))) {
   const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
-  const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !has(n.args[0]) || (v !== 'x' && lettered(n.args[0], 'x'));
+  const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !uses(n.args[0], v) || (v !== 'x' && lettered(n.args[0], 'x'));
   const [f, ...rest] = n.args, own = !lim && of.length > 0, one = { k: 'num', text: '1', a: n.a, b: n.b };
   if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length))
    return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
@@ -3778,7 +3803,7 @@ function takesAnswer(t) {
   look(n);
  return found;
 }
-return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, letter, parts, uses, variableFirst, single, setOf, own, parse, logical, nameAs, takesAnswer });
+return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, beginsMeasured, measured, isUnitName, angles, mapped, letter, parts, uses, variableFirst, valued, single, setOf, own, parse, logical, nameAs, takesAnswer });
 })();
 // ---- core/src/angles.ts
 core.angles = (function () {
@@ -3908,7 +3933,7 @@ function pmLost(text) {
  return lost;
 }
 async function raiseDigits(o) {
- let P = o.prec, found = null, zeros = 0, timedOut = false;
+ let P = o.prec, found = null, zeros = 0, few = '', timedOut = false;
  for (let i = 0; i < 3 && !found; i++) {
   const next = Math.min(4 * P + 20, o.max);
   if (next <= P)
@@ -3930,8 +3955,14 @@ async function raiseDigits(o) {
     found = { exact: '', dec: '0', zero: true };
    continue;
   }
+  if (f && f.few) {
+   if (f.dec !== few) {
+    few = f.dec;
+    continue;
+   }
+  }
   if (f)
-   found = Object.assign(f, { input: (q && q.input) || '' });
+   found = Object.assign({}, f, { input: (q && q.input) || '' });
  }
  return { found, P, timedOut };
 }
@@ -4615,7 +4646,8 @@ return Object.freeze({ fractionOf, unitTail });
 // ---- core/src/write.ts
 core.write = (function () {
 var bodyOf = core.forms.bodyOf;
-var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped, single = core.tree.single, letter = core.tree.letter, parts = core.tree.parts, uses = core.tree.uses, variableFirst = core.tree.variableFirst;
+var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped, single = core.tree.single, valued = core.tree.valued, letter = core.tree.letter, parts = core.tree.parts, uses = core.tree.uses, variableFirst = core.tree.variableFirst;
+var scan = core.lex.scan;
 var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
 var CIRCULAR = core.functions.CIRCULAR;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
@@ -4901,6 +4933,20 @@ function substituted(s, by, put = putAll) {
  const w = read(s), bare = (t) => t.replace(/\((7\.0\d+03)\)/g, '$1');
  return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
 }
+function namesPut(s, names, typed) {
+ const all = names.map((n, i) => ({ n, to: '#' + (9000001 + i) })).filter((v) => s.includes(v.n));
+ if (!all.length)
+  return typed;
+ const measured = scan(s).some((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && w.length > 1 && isUnit(w) && !names.includes(w) && Array.from(w).every((c) => names.includes(c)) && /[\p{L}\p{N})½¼¾⅓][ \u00a0]*$/u.test(s.slice(0, k.a)); });
+ const o = measured ? parse(s) : null, cut = (t) => t.length - (/\s*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)(?!.*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)).*$/su.exec(t) || [''])[0].length;
+ if (o)
+  return o.k === 'to' && names.includes(o.to) ? typed.slice(0, cut(typed)) + s.slice(cut(s)) : typed;
+ const n = parse(s + ' where ' + all.map((v) => v.n + ' = ' + v.to).join(' and '));
+ if (n.k !== 'where' || n.by.length !== all.length)
+  return typed;
+ const put = all.reduce((x, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = put && forEngine(put), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
+ return typeof w !== 'string' || w === same ? typed : w;
+}
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 function define(n, w) {
@@ -5085,13 +5131,14 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, namesPut, namesTyped, forEngine, letters });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
 var parse = core.tree.parse, parts = core.tree.parts;
 var variables = core.write.variables, bare = core.write.bare;
 var CIRCULAR = core.functions.CIRCULAR;
+var namesIn = core.vars.namesIn;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
 let of = null, kept = null;
 function asked(t) {
@@ -5181,14 +5228,14 @@ function lettersAt(t) {
  const s = asked(t), out = [], seen = new Set();
  if (s)
   (function look(n) {
-   if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a))
-    for (const m of n.name.matchAll(/[^θπ]+/gu)) {
-     const at = n.a + m.index, to = at + m[0].length;
-     if (/^[a-zA-Z]$/.test(m[0]) && !/^(?:(?![θπ])\p{L}|\s*\()/u.test(t.slice(to)) && !/(?![θπ])\p{L}/u.test(t.charAt(at - 1))) {
-      seen.add(n.a);
-      out.push({ name: m[0], a: at, b: to });
-     }
-    }
+   if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a)) {
+    seen.add(n.a);
+    const other = new Set(Array.from(n.name).filter((c) => !'xyzθπ'.includes(c)));
+    if (other.size < 2)
+     for (const { at, name } of namesIn(n.name, Array.from(new Set(n.name)).filter((c) => /[a-zA-Z]/.test(c)), t[n.b] || ''))
+      if (!(n.a + at + 1 === n.b && /^\s*\(/.test(t.slice(n.b))))
+       out.push({ name, a: n.a + at, b: n.a + at + 1 });
+   }
    (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
   })(s.tree);
  return out.sort((x, y) => x.a - y.a);
@@ -6492,7 +6539,7 @@ return Object.freeze({ typedText });
 core.texread = (function () {
 var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var GREEK_FN = core.symbols.GREEK_FN;
-var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, isMeasuredNumber = core.tree.isMeasuredNumber, setOf = core.tree.setOf, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, logical = core.tree.logical;
+var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, isMeasuredNumber = core.tree.isMeasuredNumber, setOf = core.tree.setOf, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, beginsMeasured = core.tree.beginsMeasured, logical = core.tree.logical;
 var typedText = core.typed.typedText;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -7393,7 +7440,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
    const f = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
    row = row ? row.concat(f) : [{ op: '', v: l }, f];
    l = prod(false, row);
-   if (op === '×' && r.k === 'range') {
+   if (op === '×' && beginsMeasured(r)) {
     l = oneNumber(row, 0);
     row = l.k === 'prod' && !l.side ? l.x.slice() : null;
    }

@@ -46,3 +46,9 @@ test('FT06 no number is refused in words: where f is not defined, and what is to
   const words = (v, at) => { try { need(v, at); } catch (e) { return W.QIT.errText(e, api); } return ''; };
   assert.match(words(NONE, 0), /^f is not defined at a point/); for (const [v, at] of [[NONE], [Infinity], [Infinity, 1]]) assert.match(words(v, at), /^These values give no number/);
 });
+test('FT07 what is left after whole turns of a number too large for the computer: no value, not 0 (NG-825)', () => {
+  W.QIT.add('x', () => 0); W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: (t) => t, toDisplay: (t) => t, decSign: (t) => t });
+  const none = W.QalcCore.real.isNone;
+  for (const t of ['7³³ rem x', '2^80 mod 3', 'sin(10^13 x)', 'tan(10^13 x)', 'x mod 10^400', 'x rem 0']) assert.ok(none(fxParse(t)({ x: 1.7 })), t);
+  for (const [t, v] of [['10^15 mod 7', 6], ['x mod 1', 0.7], ['−7 mod 3', 2], ['−7 rem 3', -1], ['sin(10^5 x)', Math.sin(1.7e5)], ['6 mod 3', 0]]) assert.ok(Math.abs(fxParse(t)({ x: 1.7 }) - v) < 1e-9, t);
+});

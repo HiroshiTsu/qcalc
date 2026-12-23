@@ -73,6 +73,13 @@ export function inWord(w: string, v: string, after: string): number[] {
   return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
 }
 const ownName = given;
+/** The places in the word w (as it is typed, letters run on) of the one-letter names, each a factor: xy with x and y, ax with a, 2sinθ's θ. All of w names: their product, but not
+ * where it is the unit of a number (value: 3 ma). The one way in for who puts values in for names in a text of one's own: the notes and the sliders (NG-836, NG-839). */
+export function namesIn(w: string, names: readonly string[], after = '', value = false): readonly { readonly at: number; readonly name: string }[] {
+  const l = Array.from(w), one = names.filter((n) => Array.from(n).length === 1);
+  if (l.length > 1 && !value && !isFunction(w) && !given(w) && l.every((c) => one.includes(c))) return l.map((name, at) => ({ at, name }));
+  return one.flatMap((name) => inWord(w, name, after).map((at) => ({ at, name }))).sort((p, q) => p.at - q.at);
+}
 /** Every place of s where v (a letter, or a longer name: rate, x_1) is the variable; not in a text, a unit (lx) or a function's name (exp). */
 export function placesOf(s: string, v: string): Place[] {
   const t = String(s == null ? '' : s), out: Place[] = [];
@@ -147,7 +154,9 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
   };
   let where = false;
   // (rate = 3, max = 5: a variable with the name of a function of the engine, not a function without values, NG-210; Area = 4 too, NG-320)
-  if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=') out.add(text(0)); // (max := 3 is a definition, read before it comes here)
+  // (in brackets the same: (lg = 0) xor 1, as lg = 0 xor 1 is written back, NG-823)
+  const f = L.findIndex((t, i) => text(i) !== '(');
+  if (isName(f) && [text(f), text(f).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(f + 1) === '=' && text(f + 2) !== '=') out.add(text(f)); // (max := 3 is a definition, read before it comes here)
   for (let i = 0; i < L.length; i++) {
     const v = text(i), q = open[open.length - 1];
     if (v === 'where') where = true;
