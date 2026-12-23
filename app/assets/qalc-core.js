@@ -158,6 +158,15 @@ function mapOutsideTexts(s, f) {
  out.push(f(part));
  return out.join('');
 }
+const ANSWER_FN = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
+const ANSWER_NAME = { 'γ': 'euler', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
+function fromAnswer(s) {
+ if (!/[ℑℜθδφγ☉°\u0304]|aC/.test(s))
+  return s;
+ return mapOutsideTexts(s, (part) => part.replace(/(?<![\p{L}\p{N}_])(?:[ℑℜθδφ]|x\u0304)(?=\()/gu, (f) => ANSWER_FN[f])
+  .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?![\p{L}\p{N}_])/gu, (n) => ANSWER_NAME[n])
+  .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg'));
+}
 function defName(s) {
  const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
  return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
@@ -285,7 +294,7 @@ function lineUses(s, kept) {
   }
  return { names, ans, refs: refsIn(s), hidden };
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, matrixRows, giacRefused, replaceAns, usesText, lineUses });
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, matrixRows, giacRefused, replaceAns, usesText, lineUses });
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {
@@ -2719,9 +2728,13 @@ function tokens(s, given = []) {
     continue;
    }
    if (v[0] === '_' && last() && last().k === 'num' && last().b === t.a) {
-    if (!/^_\d+(?:_\d+)*$/.test(v))
+    const m = /^_\d+(?:_\d+)*(?![\d_])/.exec(v);
+    if (!m)
      other('_ after');
-    out[out.length - 1] = Object.assign({}, last(), { v: last().v + v.replace(/_/g, ''), b: t.b });
+    const g = m[0], rest = v.slice(g.length), e = /^[eE]\d+/.exec(rest), n1 = g.length + (e ? e[0].length : 0);
+    out[out.length - 1] = Object.assign({}, last(), { v: last().v + g.replace(/_/g, '') + (e ? e[0] : ''), b: t.a + n1 });
+    if (n1 < v.length)
+     word(v.slice(n1), t.a + n1, c);
     continue;
    }
    word(v, t.a, c === ' ' || c === '\u00a0' ? (/^[ \u00a0]*\(/.test(s.slice(t.b, t.b + 8)) ? '(' : c) : c);

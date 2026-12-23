@@ -252,8 +252,12 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         continue;
       }
       if (v[0] === '_' && last() && last()!.k === 'num' && last()!.b === t.a) { // (5_000 is 5000)
-        if (!/^_\d+(?:_\d+)*$/.test(v)) other('_ after');
-        out[out.length - 1] = Object.assign({}, last(), { v: last()!.v + v.replace(/_/g, ''), b: t.b }); continue;
+        const m = /^_\d+(?:_\d+)*(?![\d_])/.exec(v);
+        if (!m) other('_ after');
+        const g = m![0], rest = v.slice(g.length), e = /^[eE]\d+/.exec(rest), n1 = g.length + (e ? e[0].length : 0);
+        out[out.length - 1] = Object.assign({}, last(), { v: last()!.v + g.replace(/_/g, '') + (e ? e[0] : ''), b: t.a + n1 });
+        if (n1 < v.length) word(v.slice(n1), t.a + n1, c); // (5_000km, 9_933x; NG-114)
+        continue;
       }
       word(v, t.a, c === ' ' || c === '\u00a0' ? (/^[ \u00a0]*\(/.test(s.slice(t.b, t.b + 8)) ? '(' : c) : c);
       continue;
