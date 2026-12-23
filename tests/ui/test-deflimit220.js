@@ -3,7 +3,7 @@
 // with each definition (10 s) and the engine stops one past it (+3 s), saying so; a definition longer than 20,000 characters (the
 // page's MAX_INPUT) is refused at once.
 //   DL01 "Save function" sends define_func with timeout 10000
-//   DL02 a function of 20,000 ẋ (20 s on a computer to define), sent with a limit of 1 s by the test: "定義に時間がかかりすぎたため
+//   DL02 a function of x + 19,998 ẋ (20 s on a computer to define; with an x since 2.2.1: one without x, y or z is refused, NG-354), sent with a limit of 1 s by the test: "定義に時間がかかりすぎたため
 //        中止しました（保存していません）" within 1 + 3 s (and a margin), and it is not in the list (not saved)
 //   DL03 then, on the new engine, f2 = x^2 is saved ("保存しました"), and f2(3) = 9
 //   DL04 a variable of 20,001 characters: "定義が長すぎます（2 万文字まで）" at once (1 s)
@@ -62,13 +62,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const opened = await openDefs(J);
     // (ẋ, U+1E8B, 3 bytes: 20,000 of them took 20 s on a computer, 20,000 x 7.9 s; sent with a limit of 1 s, see spy)
     await J.page.evaluate(() => { window.__short = true; });
-    const [m2, s2] = await save(J, { 2: 'f20k', 3: '\u1e8b'.repeat(20000) }, '関数を保存', 40);
+    const [m2, s2] = await save(J, { 2: 'f20k', 3: 'x+' + '\u1e8b'.repeat(19998) }, '関数を保存', 40);
     await J.page.evaluate(() => { window.__short = false; });
     const sent = await J.page.evaluate(() => window.__sent.slice());
     check('DL01', 'define_func sent with ' + JSON.stringify(sent[0] || null), opened && sent.length === 1 && sent[0].cmd === 'define_func' && sent[0].timeout === 10000 && sent[0].len === 20000, sent);
     await sleep(800);
     const names2 = await listed(J);
-    check('DL02', '20,000 ẋ: "' + m2 + '" in ' + s2.toFixed(1) + ' s; listed ' + JSON.stringify(names2),
+    check('DL02', 'x + 19,998 ẋ: "' + m2 + '" in ' + s2.toFixed(1) + ' s; listed ' + JSON.stringify(names2),
       m2 === '定義に時間がかかりすぎたため中止しました（保存していません）' && s2 < 1 + 3 + 4 && !names2.some((n) => /f20k/.test(n)), { m2, s2, names2 });
     const [m3, s3] = await save(J, { 2: 'f2', 3: 'x^2' }, '関数を保存', 60);
     await sleep(800);
