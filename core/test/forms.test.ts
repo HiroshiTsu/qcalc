@@ -23,7 +23,7 @@ test('RF12 a function right after a letter that is a factor', () => {
 test('RF18 a function of the user: its arguments as they were typed, or x, y and z of the engine', () => {
   const B: Record<string, { sig?: string; expr: string; body?: string }> = { f: { sig: 'f(a, b)', expr: 'a+b', body: '\\x+\\y' }, g: { expr: '\\x+\\z' }, h: { sig: 'h(p)', expr: 'p²' }, k: { sig: 'k((a,b), [c,d]; e)', expr: 'e' } };
   try {
-    useDefined(() => [], undefined, undefined, (n) => B[n] || null);
+    useDefined(() => [], undefined, (n) => B[n] || null);
     assert.deepEqual(bodyOf('f'), { params: ['x', 'y'], expr: '\\x+\\y' }); assert.deepEqual(bodyOf('g'), { params: ['x', 'z'], expr: '\\x+\\z' }); assert.deepEqual(bodyOf('h'), { params: ['p'], expr: 'p²' });
     assert.deepEqual(bodyOf('k'), { params: ['(a,b)', '[c,d]', 'e'], expr: 'e' }); assert.equal(bodyOf('q'), null);
   } finally { useDefined(null); }

@@ -10,16 +10,16 @@ import { fileURLToPath } from 'node:url';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..'), OUT = join(repo, 'core', 'src', 'units.ts');
 const D = 'libqalculate-5.13.2', dir = mkdtempSync(join(tmpdir(), 'units-'));
-let units, prefixes;
+let units, prefixes, currencies;
 try {
-  execFileSync('tar', ['-xJf', join(repo, 'third_party', D + '.tar.xz'), '-C', dir, D + '/data/units.xml.in', D + '/data/prefixes.xml.in']);
+  execFileSync('tar', ['-xJf', join(repo, 'third_party', D + '.tar.xz'), '-C', dir].concat(['units', 'prefixes', 'currencies'].map((f) => D + '/data/' + f + '.xml.in')));
   for (const p of readdirSync(join(repo, 'patches')).filter((f) => f.startsWith(D + '-') && f.endsWith('.patch')).sort()) {
     const text = readFileSync(join(repo, 'patches', p), 'utf8'), at = text.indexOf('--- a/data/units.xml.in');
     if (at < 0) continue;
     const end = text.indexOf('\n--- a/', at + 1);
     execFileSync('patch', ['-s', '-p1', '-d', join(dir, D)], { input: end < 0 ? text.slice(at) : text.slice(at, end + 1) });
   }
-  [units, prefixes] = ['units', 'prefixes'].map((f) => readFileSync(join(dir, D, 'data', f + '.xml.in'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''));
+  [units, prefixes, currencies] = ['units', 'prefixes', 'currencies'].map((f) => readFileSync(join(dir, D, 'data', f + '.xml.in'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''));
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
 // (the flags before a name: a an abbreviation, whose case counts; without it the case does not)
@@ -35,6 +35,8 @@ for (const m of units.matchAll(/<(unit|builtin_unit)\b([^>]*)>([\s\S]*?)<\/\1>/g
 }
 // (acre+: acre and acres)
 const both = (l) => { const all = new Set(l); return sorted(l).filter((n) => !(n.endsWith('s') && all.has(n.slice(0, -1)))).map((n) => (all.has(n + 's') ? n + '+' : n)); };
+// (whole names that a capital K and a unit would be too, whatever their case: KHR, KYD, kph)
+const low = new Set(abbr.map((n) => n.toLowerCase())), kWhole = [units, currencies].flatMap(namesOf).map((n) => n.name.toLowerCase()).filter((n) => n[0] === 'k' && low.has(n.slice(1)));
 const pre = namesOf(prefixes), wrap = (l) => { const out = []; let line = ''; for (const w of l) { if (line.length + w.length > 180) { out.push(line); line = ''; } line += (line ? ' ' : '') + w; } out.push(line); return out.map((x, i) => "'" + (i ? ' ' : '') + x + "'").join('\n  + '); };
 const text = `// QCalc core: the names of the units and of the prefixes, as the engine has them. Made by core/tools/unit-table.mjs from libqalculate's data with the patches: not by hand.
 const set = (s: string): ReadonlySet<string> => Object.freeze(new Set(s.split(' ').flatMap((n) => (n.endsWith('+') ? [n.slice(0, -1), n.slice(0, -1) + 's'] : [n]))));
@@ -45,6 +47,8 @@ export const LONG: ReadonlySet<string> = set(${wrap(both(single))});
 export const COMPOSITE: ReadonlySet<string> = set(${wrap(both(whole.filter((n) => !single.includes(n))))});
 /** The short names that a short prefix may stand before (μBa, kpsi): letter for letter. One letter: only those that are not a to z. */
 export const SHORT: ReadonlySet<string> = set(${wrap(sorted(abbr))});
+/** The names that begin with k and are no kilo-, though the rest is a unit: riel, Cayman dollar, km/h. */
+export const K_WHOLE: ReadonlySet<string> = set(${wrap(sorted(kWhole))});
 export const LONG_PREFIXES: readonly string[] = Object.freeze([${sorted(pre.filter((p) => !p.short).map((p) => p.name)).map((p) => "'" + p + "'").join(', ')}]);
 export const SHORT_PREFIXES: readonly string[] = Object.freeze([${sorted(pre.filter((p) => p.short).map((p) => p.name)).map((p) => "'" + p + "'").join(', ')}]);
 `;

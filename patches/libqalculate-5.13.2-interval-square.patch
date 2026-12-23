@@ -1,0 +1,23 @@
+QCalc 2.2.2 (NG-402): a square completed with a coefficient that may be 0. Before it works out a*pi^2 + b*pi + c with numbers, the engine writes pi once: (sqrt(a)*pi +
+b/(2*sqrt(a)))^2 - ... Where a is what is left of terms that cancel, pi^2*ln(3*pi) - pi^2*ln(3) - pi^2*ln(pi), it is an interval around 0: the answer had (1/(0 + 0i))^2 in it.
+Such an a now gives pi*(a*pi + b) + c. Not fixed in libqalculate's main branch (2026-12-23). Depends on no other patch.
+
+--- a/libqalculate/MathStructure-eval.cc
++++ b/libqalculate/MathStructure-eval.cc
+@@ -94,6 +94,16 @@ void factorize_variable(MathStructure &mstruct, const MathStructure &mvar, bool
+ 		else if(a_struct.isMultiplication() && a_struct.size() == 1) a_struct.setToChild(1);
+ 		if(b_struct.isMultiplication() && b_struct.size() == 0) b_struct.set(1, 1, 0);
+ 		else if(b_struct.isMultiplication() && b_struct.size() == 1) b_struct.setToChild(1);
++		if(!b_struct.representsNonZero(true)) {
++			// a square cannot be completed if the coefficient of x^2 may be 0 (what is left of pi^2*ln(3*pi)-pi^2*ln(3)-pi^2*ln(pi) is an interval around 0): x*(b*x+a)
++			b_struct *= mvar;
++			b_struct += a_struct;
++			b_struct *= mvar;
++			if(!mul_struct.isOne()) b_struct *= mul_struct;
++			if(mstruct.size() == 0) mstruct = b_struct;
++			else mstruct.addChild(b_struct);
++			return;
++		}
+ 		if(!b_struct.isOne()) {
+ 			b_struct.raise(nr_half);
+ 			a_struct.divide(b_struct);

@@ -23,7 +23,7 @@ const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8787/', C 
     C.check('OD02', 'used with the letter of its own sum, and one in another', !b.length, b);
     const c = await ask([['f(x) := x!+x', /./], ['f(0.5)', /1\.3862269/], ['f(3)', /^9$/], ['f(25)', /^15 ?,?511[, ]?210[, ]?043[, ]?330[, ]?985[, ]?984[, ]?000[, ]?025$/]]);
     C.check('OD03', 'x! in a function, of a number that is not whole and of one that is', !c.length, c);
-    for (const e of ['aa(x) := x! + x', 'ab(x) := ' + Array(12).fill('aa(x)').join(' + '), 'ac(x) := ' + Array(12).fill('ab(x)').join(' + '), 'ad(x) := ' + Array(12).fill('ac(x)').join(' + '), 'ae(x) := ' + Array(12).fill('ad(x)').join(' + ')]) await H.calc(e);
+    for (const e of ['aa(x) := sum(t x, 1, 3, t) + x!', 'ab(x) := ' + Array(12).fill('aa(x)').join(' + '), 'ac(x) := ' + Array(12).fill('ab(x)').join(' + '), 'ad(x) := ' + Array(12).fill('ac(x)').join(' + '), 'ae(x) := ' + Array(12).fill('ad(x)').join(' + ')]) await H.calc(e);
     const long = await H.page.evaluate(() => { const t = performance.now(), T = window.QalcCore.write.forEngine(window.QalcCore.tree.parse('diff(ae(x), x, 1, 2)')); return { ms: performance.now() - t, length: String(T).length }; }), d = await H.calc('diff(ae(x), x, 1, 2)');
     C.check('OD04', 'functions in functions in functions, differentiated: too large, at once', !d.result && /large/.test(d.msg || '') && long.ms < 1500 && long.length < 400000, { long, d });
     const list = () => H.page.evaluate(async () => {

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
-import { SYMBOLS, LANGS, FIELDS, STAGES, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, textIn, symbolById, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates, useDefined, ownValue, ownWhole, ownFunction, ownBody } from '../src/symbols.ts';
+import { SYMBOLS, LANGS, FIELDS, STAGES, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, textIn, symbolById, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates, useDefined, ownValue, ownFunction, ownBody } from '../src/symbols.ts';
 import { readings } from '../src/asks.ts';
 
 
@@ -344,7 +344,7 @@ test('QRF-47: readings says ¬(1≦2) and ¬(1≧2) as not, as readSymbols sends
 });
 test('NG-62 the value of a variable of the user is the one the page gives, null without it', () => {
   assert.equal(ownValue('q'), null);
-  try { useDefined(() => ['q'], undefined, undefined, undefined, (n) => (n === 'q' ? '√(2)' : null)); assert.equal(ownValue('q'), '√(2)'); assert.equal(ownValue('r'), null); useDefined(() => ['q']); assert.equal(ownValue('q'), null); } finally { useDefined(null); }
+  try { useDefined(() => ['q'], undefined, undefined, (n) => (n === 'q' ? '√(2)' : null)); assert.equal(ownValue('q'), '√(2)'); assert.equal(ownValue('r'), null); useDefined(() => ['q']); assert.equal(ownValue('q'), null); } finally { useDefined(null); }
 });
 test('the same expression is asked again after a name or a function of the user is defined', () => {
   const said = (t: string): string => readings(t).map((r) => r.kind).join();
@@ -356,11 +356,11 @@ test('the same expression is asked again after a name or a function of the user 
   assert.equal(said('ζ(2)'), 'greek-fn');
 });
 test('what the page gives of the names of the user: each is asked, and is nothing when it is not given', () => {
-  assert.equal(ownWhole('n'), false); assert.equal(ownFunction('f'), false); assert.equal(ownBody('f'), null);
+  assert.equal(ownFunction('f'), false); assert.equal(ownBody('f'), null);
   try {
     const body = { sig: 'f(a)', expr: 'a' };
-    useDefined(() => ['n'], (n) => n === 'f', (n) => n === 'n', (n) => (n === 'f' ? body : null), (n) => (n === 'n' ? '3' : null));
-    assert.equal(ownWhole('n'), true); assert.equal(ownWhole('m'), false); assert.equal(ownFunction('f'), true); assert.equal(ownFunction('g'), false); assert.equal(ownBody('f'), body); assert.equal(ownBody('g'), null); assert.equal(ownValue('n'), '3');
+    useDefined(() => ['n'], (n) => n === 'f', (n) => (n === 'f' ? body : null), (n) => (n === 'n' ? '3' : null));
+    assert.equal(ownFunction('f'), true); assert.equal(ownFunction('g'), false); assert.equal(ownBody('f'), body); assert.equal(ownBody('g'), null); assert.equal(ownValue('n'), '3');
   } finally { useDefined(null); }
-  assert.equal(ownWhole('n'), false); assert.equal(ownFunction('f'), false); assert.equal(ownBody('f'), null); assert.equal(ownValue('n'), null);
+  assert.equal(ownFunction('f'), false); assert.equal(ownBody('f'), null); assert.equal(ownValue('n'), null);
 });

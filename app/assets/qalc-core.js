@@ -298,13 +298,11 @@ const DIGIT_NAMES = Object.freeze({ hex: /^[\dA-Fa-f]+$/, base: /^[\dA-Za-z]+$/,
 const TEXT_CALL = new RegExp('(?<![\\p{L}\\p{N}_])(?:' + TEXT_NAMES.concat(Object.keys(DIGIT_NAMES)).join('|') + ')(?:[⁰¹²³⁴-⁹]+|\\^\\d+)? *\\([^()]*\\)', 'gu');
 const outsideTextCalls = (t, sign) => t.replace(TEXT_CALL, sign);
 const OBJECT_NAMES = Object.freeze(['atom', 'planet']);
-const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
-const isWhole = (n) => WHOLE_NAMES.has(n);
 const REST_NAMES = Object.freeze(['sgn', 'zeta', 'lambertw', 'productlog', 'norm', 'normdist', 'normdistinv', 'punit', 'bernoulli', 'bitcmp', 'digitSum', 'digitalRoot']);
 const OTHER_SET = new Set(OTHER_NAMES);
 const isOther = (name) => OTHER_SET.has(name);
 const INFIX_NAMES = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, isWhole, REST_NAMES, isOther, INFIX_NAMES });
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, REST_NAMES, isOther, INFIX_NAMES });
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {
@@ -891,14 +889,13 @@ function givenNames() {
   return [];
  }
 }
-function useDefined(f, funcs, whole, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
+function useDefined(f, funcs, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 let bodyOf = null;
 const ownBody = (n) => (bodyOf === null ? null : bodyOf(n));
-let functionOf = null, wholeOf = null;
+let functionOf = null;
 let valueOf = null;
 const ownValue = (n) => (valueOf === null ? null : valueOf(n));
 const ownFunction = (n) => functionOf !== null && functionOf(n);
-const ownWhole = (n) => wholeOf !== null && wholeOf(n);
 function ncrStopped(s) {
  const runs = Array.from(s.matchAll(/[^\s+\-−×÷*/()[\]{}]+/g)), num = /^\d+(?:\.\d+)?$/;
  const beside = (i, j) => (runs[j] && /^[ \u00a0]*$/.test(s.slice(runs[Math.min(i, j)].index + runs[Math.min(i, j)][0].length, runs[Math.max(i, j)].index)) ? runs[j][0] : '');
@@ -1154,7 +1151,7 @@ function pinDropped(list, id) {
 function candidates(typed, lang, max) {
  return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, BARE, POWER, ownWord, barsOf, givenNames, useDefined, ownBody, ownValue, ownFunction, ownWhole, ENGINE_GREEK, GREEK_FN, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, BARE, POWER, ownWord, barsOf, givenNames, useDefined, ownBody, ownValue, ownFunction, ENGINE_GREEK, GREEK_FN, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
@@ -1221,15 +1218,16 @@ const COMPOSITE = set('cucm cuin cum millidarcy recf recm sqdeg sqft sqin sqkm s
 const SHORT = set('AMU Ba Bi Bq Btu CC Ci Da Fr Gal Gy Ha Hart Hz Mx Np Oe PS Pa RU Rd Ry St Sv TOR Torr Wb abA abC abH abV abΩ amp arcmin arcsec atm au bbl bu cal cc cd cfm cfs ch cwt cyc dB dBW dBm'
  + ' da dd deg dr dyn eV esu fc ft fur gTNT gal gf gi gph gpm gr gra ha hp hr hrs in inHg inWC iwg kat kmph kph ksi lb lbf li lm lx ly mHg mWC mi min mmHg mol mpg mph mwg nmi oC oF oR'
  + ' oRa oz ozf pc pdl ph pk pla psi pt pts pwt rad rd rem rev rpm sb sr statC statV statΩ tTNT tbsp th thm tr tsp yd yr Å Ω ℓ Ω K Å');
+const K_WHOLE = set('khr kmph kph kyd');
 const LONG_PREFIXES = Object.freeze(['atto', 'centi', 'deca', 'deci', 'exa', 'exbi', 'femto', 'gibi', 'giga', 'hecto', 'kibi', 'kilo', 'mebi', 'mega', 'micro', 'milli', 'nano', 'pebi', 'peta', 'pico', 'quebi', 'quecto', 'quetta', 'robi', 'ronna', 'ronto', 'tebi', 'tera', 'yobi', 'yocto', 'yotta', 'zebi', 'zepto', 'zetta']);
 const SHORT_PREFIXES = Object.freeze(['E', 'Ei', 'G', 'Gi', 'Ki', 'M', 'Mi', 'P', 'Pi', 'Q', 'Qi', 'R', 'Ri', 'T', 'Ti', 'Y', 'Yi', 'Z', 'Zi', 'a', 'c', 'd', 'da', 'f', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'y', 'z', 'µ', 'μ']);
-return Object.freeze({ LONG, COMPOSITE, SHORT, LONG_PREFIXES, SHORT_PREFIXES });
+return Object.freeze({ LONG, COMPOSITE, SHORT, K_WHOLE, LONG_PREFIXES, SHORT_PREFIXES });
 })();
 // ---- core/src/vars.ts
 core.vars = (function () {
 var scan = core.lex.scan;
 var givenNames = core.symbols.givenNames;
-var COMPOSITE = core.units.COMPOSITE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
+var COMPOSITE = core.units.COMPOSITE, K_WHOLE = core.units.K_WHOLE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
 var BARE_NAMES = core.functions.BARE_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
 const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
 const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
@@ -1240,6 +1238,15 @@ const longName = (w) => { const l = w.toLowerCase(); return (l.length > 3 && LON
 const shortName = (w) => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length)));
 const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || ((w.length > 2 || /[^\x00-\x7f]/.test(w.slice(1))) && shortName(w))));
 const isConstant = (w) => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
+const KILO = [...SHORT, 'bit', 'bar', 'ohm', 'Wh', 'Ah', 'VA'], ONE = { w: 'W', v: 'V', j: 'J', n: 'N', G: 'g', M: 'm' };
+function kiloOf(w) {
+ const m = /^K(\p{L}+)([23]?)$/u.exec(w);
+ if (!m || /^[K\u212a]$/.test(m[1]) || K_WHOLE.has('k' + m[1].toLowerCase()))
+  return '';
+ const r = m[1], l = r.toLowerCase(), some = KILO.filter((u) => u.toLowerCase() === l);
+ const unit = some.includes(r) || /^[gmstLJWVNACFHTSBdabhlΩ]$/.test(r) ? r : ONE[r] || (some.length === 1 ? some[0] : '');
+ return unit && 'k' + unit + m[2];
+}
 const isFunction = (w) => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w) => { for (const n of givenNames())
@@ -1375,7 +1382,7 @@ function definitionTyped(sig, expr) {
  return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
 }
 const LETTERS = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
-return Object.freeze({ isUnit, isConstant, lettersBefore, inWord, placesOf, uses, putAll, put, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS });
+return Object.freeze({ isUnit, isConstant, kiloOf, lettersBefore, inWord, placesOf, uses, putAll, put, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS });
 })();
 // ---- core/src/tree.ts
 core.tree = (function () {
@@ -1383,7 +1390,7 @@ var fromAnswer = core.lex.fromAnswer, mapOutsideTexts = core.lex.mapOutsideTexts
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction;
 var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered;
-var OTHER_NAME = core.vars.OTHER_NAME, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf;
+var OTHER_NAME = core.vars.OTHER_NAME, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, kiloOf = core.vars.kiloOf, nameOf = core.vars.nameOf;
 var SHORT = core.units.SHORT;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 const CIRCLED_PLUS = '⊕';
@@ -1525,6 +1532,13 @@ function tokens(s, given = []) {
    if (whole && CALLS.has(r) && next === '(') {
     put('fn', r.length);
     continue;
+   }
+   if (i === 0 && whole && r[0] === 'K') {
+    const k = Array.from(r).some((c) => letters().has(c)) ? '' : kiloOf(r);
+    if (k) {
+     put('name', r.length, k);
+     continue;
+    }
    }
    if (whole && next === '(' && CALLS.has(nameOf(r))) {
     put('fn', r.length, nameOf(r));
@@ -2308,7 +2322,7 @@ class Reader {
     while (this.peek() && !this.word('where'))
      this.p++;
     const end = this.peek();
-    e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+    e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => kiloOf(w) || w).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
     if (e.to === '' && !this.holes)
      this.wrong('to');
     if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to)))
@@ -3165,11 +3179,9 @@ return Object.freeze({ other, unread, uncertain, measured, isUnitName, angles, m
 core.write = (function () {
 var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped;
-var CIRCULAR = core.functions.CIRCULAR, isWhole = core.functions.isWhole;
-var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue, ownWhole = core.symbols.ownWhole;
+var CIRCULAR = core.functions.CIRCULAR;
+var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
 var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
-const NONE = Object.freeze({});
-const GAMMA_IN = new Set(['diff', 'extremum', 'elasticity']);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n) => {
@@ -3245,53 +3257,6 @@ function leveled(n) {
   return null;
  const less = { k: 'neg', x: v, a: v.a, b: v.b };
  return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
-}
-function whole(n, w) {
- const all = (l) => { let r = true; for (const x of l) {
-  const v = whole(x, w);
-  if (v === null)
-   return null;
-  r = r && v;
- } return r; };
- switch (n.k) {
-  case 'num': return /^0[xbo]/i.test(n.text) || wholeText(n.text);
-  case 'group': return whole(n.x, w);
-  case 'neg': return whole(n.x, w);
-  case 'name': return n.as === 'const' ? (/^(?:pi|π|e)$/.test(n.name) ? false : null) : Object.prototype.hasOwnProperty.call(w.given, n.name) ? w.given[n.name] : n.as === 'own' ? ownWhole(n.name) : null;
-  case 'sum': return n.x.some((t) => isPercent(t.v)) ? (all(n.x.map((t) => t.v)) === null ? null : false) : all(n.x.map((t) => t.v));
-  case 'prod': {
-   const r = all(n.x.map((f) => f.v));
-   if (r !== true || n.x.every((f) => f.op !== '/'))
-    return r;
-   const a = bare(n.x[0].v), b = bare(n.x[1].v);
-   return n.x.length === 2 && a.k === 'num' && b.k === 'num' && /^\d+$/.test(a.text) && /^\d+$/.test(b.text) && BigInt(b.text) !== BigInt(0) && BigInt(a.text) % BigInt(b.text) === BigInt(0);
-  }
-  case 'pow': {
-   const r = all([n.base, n.exp]), e = bare(n.exp);
-   return r === true ? e.k !== 'neg' : r;
-  }
-  case 'post': {
-   const r = whole(n.x, w);
-   return r === null ? null : /^!/.test(n.op) && r;
-  }
-  case 'list': return all(n.x);
-  case 'matrix': return all(n.rows.flat());
-  case 'call': {
-   const r = all(n.args);
-   return r === null ? null : r && isWhole(n.name) && !n.inverse && n.base === undefined;
-  }
-  default: return null;
- }
-}
-function wholeText(t) {
- const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(t);
- if (!m)
-  return false;
- const after = m[2] || '', places = after.length - Number((m[3] || '0').replace('−', '-')), n = (m[1] + after).replace(/^0+/, '');
- let zeros = 0;
- while (n[n.length - 1 - zeros] === '0')
-  zeros++;
- return n === '' || zeros >= places;
 }
 const letter = (n) => {
  if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans')
@@ -3417,18 +3382,6 @@ function large(n) {
  const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
  return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8;
 }
-function withZero(f, args) {
- const v = args.map((x) => { const y = bare(x), z = y.k === 'neg' ? bare(y.x) : y; return z.k === 'num' && /^\d+$/.test(z.text) ? BigInt(z.text) : null; });
- if (v.includes(null) || !v.includes(BigInt(0)))
-  return '';
- const g = (a, b) => { while (b) {
-  const c = a % b;
-  a = b;
-  b = c;
- } return a; };
- return (f === 'gcd' ? v.reduce(g) : BigInt(0)).toString();
-}
-const hasFactorial = (n) => (n.k === 'post' && /^!/.test(n.op)) || (n.k === 'call' && (n.name === 'factorial' || ownBody(n.name) !== null)) || parts(n).some(hasFactorial);
 function putIn(n, params, values, keep) {
  const f = (x) => putIn(x, params, values, keep);
  if (n.k === 'call' && VARIABLE_AT[n.name]) {
@@ -3494,7 +3447,7 @@ function written(n, w) {
  if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX)
   return null;
  const b = bodyOf(n.name), t = b ? parse(b.expr) : null, keep = n.args.flatMap(lettersIn);
- if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || !((w.diff && hasFactorial(t)) || (!w.define && binds(t))))
+ if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || w.define || !binds(t))
   return null;
  w.spent.n += size(t);
  if (w.spent.n > WRITTEN_MAX) {
@@ -3537,7 +3490,7 @@ function define(n, w) {
   body = named(free(body, v[1]), v[1], own);
   return write1(own, w);
  });
- return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, real: true, define: true, keep });
+ return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep });
 }
 function call(n, w) {
  const own = written(n, w);
@@ -3552,20 +3505,15 @@ function call(n, w) {
   name = 'ar' + name.slice(3);
  if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
   name = 'multisolve';
- const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x, i) => write1(bare(x), { ...w, diff: w.diff || (GAMMA_IN.has(name) && i === 0) });
+ const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x) => write1(bare(x), w);
  if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
   w.said.infinite = true;
  if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
   w.said.large = true;
- if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) {
-  const v = withZero(name, args);
-  if (v !== '')
-   return v;
- }
  if (n.name === 'root4')
-  return 'root(' + arg(args[0], 0) + ', 4)';
+  return 'root(' + arg(args[0]) + ', 4)';
  if (n.base !== undefined)
-  return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
+  return 'log(' + arg(args[0]) + ', ' + n.base + ')';
  if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole')
   return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
  return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
@@ -3573,8 +3521,7 @@ function call(n, w) {
 function factorial(op, x, w) {
  if (large(x))
   w.said.large = true;
- const v = op === '!' ? whole(x, w) : true;
- return v === false || (v === null && (w.diff || w.real)) ? 'gamma(' + as(x, w) + '+1)' : tight(x, w) + op;
+ return tight(x, w) + op;
 }
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
 function write1(n, w) {
@@ -3637,20 +3584,17 @@ function write1(n, w) {
   case 'where': {
    if (n.x.k === 'to')
     return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
-   const given = Object.assign({}, w.given);
-   for (const y of n.by)
-    if (y.k === 'rel' && y.op === '=' && y.l.k === 'name')
-     given[y.l.name] = whole(y.r, w);
+   const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
    const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x) => names.reduce(free, x);
-   return as(f(n.x), { ...w, given, keep: w.keep.concat(Object.keys(given)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
+   return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
   }
   case 'define': return define(n, w);
  }
 }
 const rel = (n, w) => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
-function forEngine(n, said, real = false, inFunction = false) {
+function forEngine(n, said, inFunction = false) {
  try {
-  return write1(n, { diff: false, real, top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], given: NONE, define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } });
+  return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } });
  }
  catch (e) {
   return { other: unread(e).why };
@@ -4623,7 +4567,7 @@ function readOf(typed, vars) {
   return { text: n.text };
  if (n.cut)
   return { text: n.cut };
- const src = forEngine(ofTools(n, vars), undefined, true);
+ const src = forEngine(ofTools(n, vars));
  if (typeof src !== 'string')
   return { text: '' };
  const back = parse(src);
@@ -6848,7 +6792,7 @@ return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, appro
 })();
 // ---- core/src/words.ts
 core.words = (function () {
-var isUnit = core.vars.isUnit, VARIABLE_AT = core.vars.VARIABLE_AT;
+var isUnit = core.vars.isUnit, kiloOf = core.vars.kiloOf, VARIABLE_AT = core.vars.VARIABLE_AT;
 var givenNames = core.symbols.givenNames;
 var parts = core.write.parts;
 const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
@@ -6866,7 +6810,14 @@ function wordsOf(n, s) {
  });
  const put = (word, read) => { if (!out.some((w) => w.word === word))
   out.push({ word, read }); };
+ const kilo = (word, read) => { const k = kiloOf(word); if (k && (read === undefined || read === k))
+  put(word, k); };
  same(n, (x) => {
+  if (x.k === 'name' && s[x.a] === 'K' && x.name !== s.slice(x.a, x.b))
+   kilo(s.slice(x.a, x.b), x.name);
+  if (x.k === 'to')
+   for (const m of s.slice(x.x.b, x.b).matchAll(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu))
+    kilo(m[0]);
   if (x.k === 'name' && x.as === 'word' && RUN.test(x.name) && !isUnit(x.name) && !own.has(x.name))
    put(x.name, '');
   if (x.k !== 'call' || !x.bare || x.args.length !== 1)

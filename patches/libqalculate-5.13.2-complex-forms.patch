@@ -1,0 +1,267 @@
+QCalc 2.2.2 (NG-203, NG-407 to NG-409): the angle of a complex number, and the forms that write it. (1) NG-407. arg() of e^(xi) and of a power of -1 was x radians in every
+angle unit: with degrees arg(e^(2i)) was 2, and e^(i*pi/5) in the polar and the cis form cos(pi/5) + i*sin(pi/5) (NG-203; cos(36) is right). (2) NG-409. arg() of a product is
+the sum of the angles, now with the whole turns taken away: arg(sqrt(-5)*(-1+i)) was 225 degrees, -135 is right. (3) NG-408. The exact exponent of the exponential form had
+arctan(5) without pi/180 with degrees. The polar and the cis form have the unit of the angle from one function (it was written six times, one of them for the wrong factor).
+(4) cis (-3/4) * pi is written cis ((-3/4) * pi). Not fixed in libqalculate's main branch (2026-12-23). Depends on no other patch.
+
+--- a/libqalculate/BuiltinFunctions-number.cc
++++ b/libqalculate/BuiltinFunctions-number.cc
+@@ -2404,11 +2404,39 @@ int ArgFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, c
+ 				}
+ 			}
+ 			if(b) {
+-				for(size_t i = 0; i < mstruct.size(); i++) {
+-					mstruct[i].transform(this);
++				// arg(a*b) is arg(a) + arg(b), and as many whole turns as it takes to be above -1/2 turn and not above 1/2 (sqrt(-5) * (-1 + i): 225 degrees is -135)
++				MathStructure msum(mstruct);
++				for(size_t i = 0; i < msum.size(); i++) {
++					msum[i].transform(this);
++				}
++				msum.setType(STRUCT_ADDITION);
++				MathStructure mturns(msum);
++				MathStructure mturn(angle_units_in_turn(eo, 1, 1));
++				mturns /= mturn;
++				mturns -= nr_half;
++				EvaluationOptions eo2 = eo;
++				eo2.approximation = APPROXIMATION_APPROXIMATE;
++				CALCULATOR->beginTemporaryStopMessages();
++				CALCULATOR->beginTemporaryEnableIntervalArithmetic();
++				mturns.eval(eo2);
++				CALCULATOR->endTemporaryEnableIntervalArithmetic();
++				CALCULATOR->endTemporaryStopMessages();
++				if(mturns.isNumber() && mturns.number().isReal()) {
++					Number n1(mturns.number().lowerEndPoint()), n2(mturns.number().upperEndPoint());
++					n1.ceil();
++					n2.ceil();
++					// (just 1/2 turn, or no number: worked out by the real and the imaginary part, below)
++					if(n1 == n2 && n1.isInteger()) {
++						n1.setApproximate(false);
++						mstruct = msum;
++						if(!n1.isZero()) {
++							n1.negate();
++							mturn *= n1;
++							mstruct += mturn;
++						}
++						return 1;
++					}
+ 				}
+-				mstruct.setType(STRUCT_ADDITION);
+-				return 1;
+ 			}
+ 		}
+ 		if(mstruct.isPower() && mstruct[0].isVariable() && mstruct[0].variable()->id() == VARIABLE_ID_E && mstruct[1].isNumber() && mstruct[1].number().hasImaginaryPart() && !mstruct[1].number().hasRealPart()) {
+@@ -2434,6 +2462,8 @@ int ArgFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, c
+ 						mstruct += nr;
+ 						mstruct.last() *= CALCULATOR->getVariableById(VARIABLE_ID_PI);
+ 					}
++					// (the angle of e^(xi) is x radians, whatever the angle unit)
++					multiply_by_fraction_of_radian(mstruct, eo, 1, 1);
+ 					return true;
+ 				}
+ 			}
+@@ -2442,12 +2472,14 @@ int ArgFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, c
+ 		if(mstruct.isPower() && mstruct[0].isMinusOne() && mstruct[1].representsFraction() && mstruct[1].representsPositive()) {
+ 			mstruct[0] = CALCULATOR->getVariableById(VARIABLE_ID_PI);
+ 			mstruct.setType(STRUCT_MULTIPLICATION);
++			multiply_by_fraction_of_radian(mstruct, eo, 1, 1);
+ 			return true;
+ 		} else if(mstruct.isMultiplication() && mstruct.size() == 2 && mstruct[0].isMinusOne() && mstruct[1].isPower() && mstruct[1][0].isMinusOne() && mstruct[1][1].representsFraction() && mstruct[1][1].representsPositive()) {
+ 			mstruct[1][0] = CALCULATOR->getVariableById(VARIABLE_ID_PI);
+ 			mstruct[1][1].negate();
+ 			mstruct[1][1] += m_one;
+ 			mstruct[1].setType(STRUCT_MULTIPLICATION);
++			multiply_by_fraction_of_radian(mstruct, eo, 1, 1);
+ 			return true;
+ 		}
+ 		MathStructure m_im(CALCULATOR->getFunctionById(FUNCTION_ID_IM), &mstruct, NULL);
+--- a/libqalculate/MathStructure-eval.cc
++++ b/libqalculate/MathStructure-eval.cc
+@@ -1766,16 +1766,26 @@ bool simplify_roots(MathStructure &mstruct, const EvaluationOptions &eo, bool dr
+ 	return b_ret;
+ }
+ 
++// i times an angle, given by arg() in the default angle unit, for e^(xi): in radians (with degrees arctan(5) is 78.69…, and in the exponent it is arctan(5) × π/180)
++void set_exponent(MathStructure &marg, const EvaluationOptions &eo) {
++	if(!DEFAULT_RADIANS(eo.parse_options.angle_unit)) {
++		marg *= CALCULATOR->getVariableById(VARIABLE_ID_PI);
++		marg /= angle_units_in_turn(eo, 1, 2);
++	}
++	marg *= nr_one_i;
++	marg.eval(eo);
++}
++
+ // Convert complex numbers from rectangular form
+ bool MathStructure::complexToExponentialForm(const EvaluationOptions &eo) {
+ 	if(m_type == STRUCT_NUMBER && o_number.hasImaginaryPart()) {
+ 		EvaluationOptions eo2 = eo;
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+-		eo2.parse_options.angle_unit = ANGLE_UNIT_RADIANS;
++		if(DEFAULT_RADIANS(eo.parse_options.angle_unit)) eo2.parse_options.angle_unit = ANGLE_UNIT_RADIANS;
+ 		MathStructure mabs(CALCULATOR->getFunctionById(FUNCTION_ID_ABS), this, NULL);
+ 		MathStructure marg(CALCULATOR->getFunctionById(FUNCTION_ID_ARG), this, NULL);
+-		marg *= nr_one_i;
+ 		marg.eval(eo2);
++		set_exponent(marg, eo2);
+ 		set(CALCULATOR->getVariableById(VARIABLE_ID_E), true);
+ 		raise(marg);
+ 		mabs.eval(eo2);
+@@ -1786,15 +1796,15 @@ bool MathStructure::complexToExponentialForm(const EvaluationOptions &eo) {
+ 		return false;
+ 	} else if(!isVector() && !isComparison() && !isLogicalOr() && !isLogicalAnd()) {
+ 		MathStructure marg(CALCULATOR->getFunctionById(FUNCTION_ID_ARG), this, NULL);
+-		marg *= nr_one_i;
+ 		CALCULATOR->beginTemporaryStopMessages();
+ 		EvaluationOptions eo2 = eo;
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+-		eo2.parse_options.angle_unit = ANGLE_UNIT_RADIANS;
++		if(DEFAULT_RADIANS(eo.parse_options.angle_unit)) eo2.parse_options.angle_unit = ANGLE_UNIT_RADIANS;
+ 		marg.eval(eo2);
+-		if((!marg.isFunction() || marg.function()->id() != FUNCTION_ID_ARG) && (!marg.isMultiplication() || marg.size() != 2 || !marg[1].isFunction() || marg[1].function()->id() != FUNCTION_ID_ARG || marg[0] != nr_one_i) && marg.representsScalar()) {
++		if((!marg.isFunction() || marg.function()->id() != FUNCTION_ID_ARG) && marg.representsScalar()) {
+ 			CALCULATOR->endTemporaryStopMessages(true);
+ 			MathStructure mabs(CALCULATOR->getFunctionById(FUNCTION_ID_ABS), this, NULL);
++			set_exponent(marg, eo2);
+ 			set(CALCULATOR->getVariableById(VARIABLE_ID_E), true);
+ 			raise(marg);
+ 			mabs.eval(eo2);
+@@ -1811,6 +1821,16 @@ bool MathStructure::complexToExponentialForm(const EvaluationOptions &eo) {
+ 	}
+ 	return b;
+ }
++// an angle in radians (in_radians), or in the default angle unit as arg() gives it, with the unit that it is in: the one place for the polar and the cis form
++void set_angle_unit(MathStructure &marg, const EvaluationOptions &eo, bool in_radians) {
++	Unit *u = default_angle_unit(eo);
++	if(!u) return;
++	if(in_radians && u != CALCULATOR->getRadUnit()) {
++		marg.calculateMultiply(angle_units_in_turn(eo, 1, 2), eo);
++		marg.calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo);
++	}
++	marg.multiply(u, true);
++}
+ bool MathStructure::complexToPolarForm(const EvaluationOptions &eo) {
+ 	if(m_type == STRUCT_NUMBER && o_number.hasImaginaryPart()) {
+ 		MathStructure mabs(CALCULATOR->getFunctionById(FUNCTION_ID_ABS), this, NULL);
+@@ -1819,8 +1839,7 @@ bool MathStructure::complexToPolarForm(const EvaluationOptions &eo) {
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+ 		mabs.eval(eo2);
+ 		marg.eval(eo2);
+-		Unit *u = default_angle_unit(eo);
+-		if(u) marg.multiply(u, true);
++		set_angle_unit(marg, eo, false);
+ 		set(marg, true);
+ 		transformById(FUNCTION_ID_SIN);
+ 		multiply(nr_one_i);
+@@ -1832,13 +1851,7 @@ bool MathStructure::complexToPolarForm(const EvaluationOptions &eo) {
+ 		MathStructure marg(CHILD(1).number().imaginaryPart());
+ 		EvaluationOptions eo2 = eo;
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+-		switch(eo2.parse_options.angle_unit) {
+-			case ANGLE_UNIT_DEGREES: {marg.calculateMultiply(Number(180, 1), eo2); marg.calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); marg.multiply(CALCULATOR->getDegUnit(), true); break;}
+-			case ANGLE_UNIT_GRADIANS: {marg.calculateMultiply(Number(200, 1), eo2); marg.calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); marg.multiply(CALCULATOR->getGraUnit(), true); break;}
+-			case ANGLE_UNIT_RADIANS: {marg.multiply(CALCULATOR->getRadUnit(), true); break;}
+-			case ANGLE_UNIT_CUSTOM: {if(CALCULATOR->customAngleUnit()) {marg.calculateMultiply(angle_units_in_turn(eo2, 1, 2), eo2); marg.calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); marg.multiply(CALCULATOR->customAngleUnit(), true);} break;}
+-			default: {break;}
+-		}
++		set_angle_unit(marg, eo2, true);
+ 		set(marg, true);
+ 		transformById(FUNCTION_ID_SIN);
+ 		multiply(nr_one_i);
+@@ -1849,13 +1862,7 @@ bool MathStructure::complexToPolarForm(const EvaluationOptions &eo) {
+ 		MathStructure marg(CHILD(1)[1].number().imaginaryPart());
+ 		EvaluationOptions eo2 = eo;
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+-		switch(eo2.parse_options.angle_unit) {
+-			case ANGLE_UNIT_DEGREES: {marg.calculateMultiply(Number(180, 1), eo2); marg.calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); marg.multiply(CALCULATOR->getDegUnit(), true); break;}
+-			case ANGLE_UNIT_GRADIANS: {marg.calculateMultiply(Number(200, 1), eo2); marg.calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); marg.multiply(CALCULATOR->getGraUnit(), true); break;}
+-			case ANGLE_UNIT_RADIANS: {marg.multiply(CALCULATOR->getRadUnit(), true); break;}
+-			case ANGLE_UNIT_CUSTOM: {if(CALCULATOR->customAngleUnit()) {marg.calculateMultiply(angle_units_in_turn(eo2, 1, 2), eo2); marg.calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); marg.multiply(CALCULATOR->customAngleUnit(), true);} break;}
+-			default: {break;}
+-		}
++		set_angle_unit(marg, eo2, true);
+ 		CHILD(1).set(marg, true);
+ 		CHILD(1).transformById(FUNCTION_ID_SIN);
+ 		CHILD(1).multiply(nr_one_i);
+@@ -1875,8 +1882,7 @@ bool MathStructure::complexToPolarForm(const EvaluationOptions &eo) {
+ 			CALCULATOR->endTemporaryStopMessages(true);
+ 			MathStructure mabs(CALCULATOR->getFunctionById(FUNCTION_ID_ABS), this, NULL);
+ 			mabs.eval(eo2);
+-			Unit *u = default_angle_unit(eo);
+-			if(u) marg.multiply(u);
++			set_angle_unit(marg, eo, false);
+ 			set(marg, true);
+ 			transformById(FUNCTION_ID_SIN);
+ 			multiply(nr_one_i);
+@@ -1902,13 +1908,7 @@ bool MathStructure::complexToCisForm(const EvaluationOptions &eo) {
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+ 		mabs.eval(eo2);
+ 		marg.eval(eo2);
+-		switch(eo2.parse_options.angle_unit) {
+-			case ANGLE_UNIT_RADIANS: {marg.multiply(CALCULATOR->getRadUnit(), true); break;}
+-			case ANGLE_UNIT_DEGREES: {marg.multiply(CALCULATOR->getDegUnit(), true); break;}
+-			case ANGLE_UNIT_GRADIANS: {marg.multiply(CALCULATOR->getGraUnit(), true); break;}
+-			case ANGLE_UNIT_CUSTOM: {if(CALCULATOR->customAngleUnit()) {marg.multiply(CALCULATOR->customAngleUnit(), true);} break;}
+-			default: {break;}
+-		}
++		set_angle_unit(marg, eo2, false);
+ 		set(marg, true);
+ 		transformById(FUNCTION_ID_CIS);
+ 		multiply(mabs);
+@@ -1918,13 +1918,7 @@ bool MathStructure::complexToCisForm(const EvaluationOptions &eo) {
+ 		set(CHILD(1).number().imaginaryPart(), true);
+ 		EvaluationOptions eo2 = eo;
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+-		switch(eo2.parse_options.angle_unit) {
+-			case ANGLE_UNIT_RADIANS: {multiply(CALCULATOR->getRadUnit(), true); break;}
+-			case ANGLE_UNIT_DEGREES: {calculateMultiply(Number(180, 1), eo2); calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); multiply(CALCULATOR->getDegUnit(), true); break;}
+-			case ANGLE_UNIT_GRADIANS: {calculateMultiply(Number(200, 1), eo2); calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); multiply(CALCULATOR->getGraUnit(), true); break;}
+-			case ANGLE_UNIT_CUSTOM: {if(CALCULATOR->customAngleUnit()) {calculateMultiply(angle_units_in_turn(eo2, 1, 2), eo2); calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); multiply(CALCULATOR->customAngleUnit(), true);} break;}
+-			default: {break;}
+-		}
++		set_angle_unit(*this, eo2, true);
+ 		transformById(FUNCTION_ID_CIS);
+ 		multiply(m_one);
+ 		evalSort(true);
+@@ -1933,13 +1927,7 @@ bool MathStructure::complexToCisForm(const EvaluationOptions &eo) {
+ 		CHILD(1).set(CHILD(1)[1].number().imaginaryPart(), true);
+ 		EvaluationOptions eo2 = eo;
+ 		eo2.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+-		switch(eo2.parse_options.angle_unit) {
+-			case ANGLE_UNIT_RADIANS: {multiply(CALCULATOR->getRadUnit(), true); break;}
+-			case ANGLE_UNIT_DEGREES: {CHILD(1).calculateMultiply(Number(180, 1), eo2); CHILD(1).calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); CHILD(1).multiply(CALCULATOR->getDegUnit(), true); break;}
+-			case ANGLE_UNIT_GRADIANS: {CHILD(1).calculateMultiply(Number(200, 1), eo2); CHILD(1).calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); CHILD(1).multiply(CALCULATOR->getGraUnit(), true); break;}
+-			case ANGLE_UNIT_CUSTOM: {if(CALCULATOR->customAngleUnit()) {CHILD(1).calculateMultiply(angle_units_in_turn(eo2, 1, 2), eo2); CHILD(1).calculateDivide(CALCULATOR->getVariableById(VARIABLE_ID_PI), eo2); CHILD(1).multiply(CALCULATOR->customAngleUnit(), true);} break;}
+-			default: {break;}
+-		}
++		set_angle_unit(CHILD(1), eo2, true);
+ 		CHILD(1).transformById(FUNCTION_ID_CIS);
+ 		CHILD_UPDATED(1)
+ 		return true;
+@@ -1955,13 +1943,7 @@ bool MathStructure::complexToCisForm(const EvaluationOptions &eo) {
+ 			CALCULATOR->endTemporaryStopMessages(true);
+ 			MathStructure mabs(CALCULATOR->getFunctionById(FUNCTION_ID_ABS), this, NULL);
+ 			mabs.eval(eo2);
+-			switch(eo2.parse_options.angle_unit) {
+-				case ANGLE_UNIT_RADIANS: {marg.multiply(CALCULATOR->getRadUnit(), true); break;}
+-				case ANGLE_UNIT_DEGREES: {marg.multiply(CALCULATOR->getDegUnit(), true); break;}
+-				case ANGLE_UNIT_GRADIANS: {marg.multiply(CALCULATOR->getGraUnit(), true); break;}
+-				case ANGLE_UNIT_CUSTOM: {if(CALCULATOR->customAngleUnit()) {marg.multiply(CALCULATOR->customAngleUnit(), true);} break;}
+-				default: {break;}
+-			}
++			set_angle_unit(marg, eo2, false);
+ 			set(marg, true);
+ 			transformById(FUNCTION_ID_CIS);
+ 			multiply(mabs);
+--- a/libqalculate/MathStructure-print.cc
++++ b/libqalculate/MathStructure-print.cc
+@@ -4290,7 +4290,10 @@ string MathStructure::print(const PrintOptions &po, bool format, int colorize, i
+ 				print_str += "cis";
+ 				print_str += " ";
+ 				ips_n.wrap = (CHILD(1)[0].size() > 0 && (!CHILD(1)[0].isMultiplication() || CHILD(1)[0].size() != 2 || CHILD(1)[0][1].neededMultiplicationSign(po, ips_n, CHILD(1)[0], 2, false, false, false, false) != MULTIPLICATION_SIGN_NONE) && (!CHILD(1)[0].isNegate() || (CHILD(1)[0][0].size() > 0 && (!CHILD(1)[0][0].isMultiplication() || CHILD(1)[0][0][1].neededMultiplicationSign(po, ips_n, CHILD(1)[0][0], 2, false, false, false, false) != MULTIPLICATION_SIGN_NONE))));
+-				print_str += CHILD(1)[0].print(po, format, colorize, tagtype, ips_n);
++				string str_angle = CHILD(1)[0].print(po, format, colorize, tagtype, ips_n);
++				// (cis (−3/4) × π is cis(−3/4) times π)
++				if(!format && !ips_n.wrap && str_angle.find(SPACE) != string::npos) str_angle = LEFT_PARENTHESIS + str_angle + RIGHT_PARENTHESIS;
++				print_str += str_angle;
+ 				break;
+ 			}
+ 			if(format && tagtype == TAG_TYPE_LATEX && SIZE >= 2 && is_unit_multiexp_strict(LAST)) {

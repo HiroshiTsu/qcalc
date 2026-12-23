@@ -134,6 +134,9 @@ def main():
             ('EN-engine-defs', 'python3 -I tests/phase1/engine-defs.py', {}, root, 1800),
             ('EN-engine-fixes', 'node tests/engine/engine-fixes.cjs', {}, root, 600), # (2.2.1: the patches to libqalculate)
             ('EN-integrals', 'python3 -I tests/engine/integrals.py --n 1500 --seed 1', {}, root, 3600), # (2.2.1, NG-115: differentiated, back to the expression)
+            ('EN-complex-forms', 'python3 -I tests/engine/complex-forms.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, NG-203: five forms, three angle units)
+            ('EN-factorial-gcd', 'python3 -I tests/engine/factorial-gcd.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, R16: x! of any number, gcd and lcm with a 0, limits)
+            ('EN-cancel', 'python3 -I tests/engine/cancel.py --n 1000 --seed 2', {}, root, 3600), # (2.2.2, NG-402: terms of π² that cancel only as numbers)
             ('EN-unit-prefixes', 'node tests/reading/unit-prefixes.cjs', {}, root, 3600), # (2.2.1, NG-403: every unit with every prefix, the engine and the page)
             ('EN-function-forms', 'node tests/reading/function-forms.cjs --every 1 && node tests/reading/function-forms.cjs --every 1 --deg', {}, root, 14400), # (2.2.1, NG-412 to NG-415: every function in every form)
             ('EN-giac-store', store % 'forward', {}, root, 7200),

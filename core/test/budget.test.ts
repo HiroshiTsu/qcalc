@@ -66,6 +66,7 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // (NG-134 to NG-137): 427,900 → 436,200 bytes. The budget 432,000 → 440,000; 2.3.0 takes out what S5 left over (refactor/after-s5-221).)
 // ((2.2.1, refactor/after-s5-221) the second reader of symbols.ts (readings, the operand of a log, ¬, the Greek letters) taken out, its lines are said from the tree (asks.ts): 8,100 bytes less.
 // The budget 440,000 → 436,000)
+// ((2.2.1, D-147) a capital K for the prefix k: 1,500 bytes more. (R16) x!, gcd and lcm are no longer written in another way for the engine: 3,600 bytes less.)
 test('the core script app/assets/qalc-core.js stays under 436,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
   assert.ok(n < 436000, n + ' bytes');

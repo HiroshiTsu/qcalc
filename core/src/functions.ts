@@ -66,9 +66,6 @@ const TEXT_CALL = new RegExp('(?<![\\p{L}\\p{N}_])(?:' + TEXT_NAMES.concat(Objec
 export const outsideTextCalls = (t: string, sign: string): string => t.replace(TEXT_CALL, sign);
 /** Those that look an object up by its name, which may be written without brackets: atom Fe, planet Mars. */
 export const OBJECT_NAMES: readonly string[] = Object.freeze(['atom', 'planet']);
-/** Those that give a whole number for whole numbers: the factorial of such a value is left to the engine, which has all its digits. */
-const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
-export const isWhole = (n: string): boolean => WHOLE_NAMES.has(n);
 /** Those of them that take one number and may take more (a branch, a base …): without brackets the engine takes what follows up to the next value, as after
  *  log (sgn 1.3 + 0.9 was sgn(1.3 +) · 0.9): found by asking the engine, tests/refactor/function-names-221.cjs. Not those of a text, a list or an
  *  expression (hex 1F, sort, integrate x). */

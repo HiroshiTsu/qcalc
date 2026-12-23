@@ -35,6 +35,8 @@ const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone
   // zeros after its decimal sign goes to the engine as it is)
   ['the factorial of a decimal after a letter, and of one that is whole', /[\p{L}_]\d+[.,]\d+!|\d[.,]0+!|factorial\(\s*\d+[.,]0+\)/u, 'NG-1, D-130 (2.2.1)'],
   ['\\inf (the sign \\ takes one letter), and inf before a sign of inch or foot or := (∞" began a text)', /\\inf|inf\s*(?:["\']|:=)|(?:to|→).*inf /, 'S5 (2.2.1): no expression of the keys of 2.1.1'],
+  // ((2.2.2, R16) gcd(1, 0) goes to the engine, which takes a 0 now; the page had worked it out: 1)
+  ['gcd and lcm with a 0 among whole numbers', /(?:gcd|lcm)\([^)]*(?<![\d.])0+(?![\d.]*[1-9])/, 'R16, D-146 (2.2.2)'],
   // ((2.2.1, NG-129) #12.5! is line 12 times .5!, as #12.5 is line 12 times .5 (a line's number has no decimals); 2.1.1 sent #gamma(12.5 + 1), a # with no number
   ['the factorial of a decimal after the number of a line', /#\d+[.,]\d+!/, 'NG-129 (2.2.1)'],
   // ((2.2.1, RD-4) 0x1F2.5! is the factorial of one number of base 16: its last digits were taken for 2.5!, 0x1F · gamma(3.5))
@@ -61,7 +63,8 @@ for (let i = 0; i < N; i++) {
   try { b = read(B, src); } catch (e) { threwB++; }
   if (!a || !b) continue;
   if (b.error || a.error) { refused++; continue; } // (most of what is made at random is no expression: the tree says so)
-  const as = (t) => t.replace(/inf(?!\p{L})/gu, '∞'), x = as(sent(a.expr)), y = as(plain(b.expr)); // (the engine's inf is its ∞)
+  // ((2.2.2, R16) 0.5! goes to the engine as it is: 2.1.1 wrote gamma(0.5 + 1) for it, the same)
+  const as = (t) => t.replace(/inf(?!\p{L})/gu, '∞'), x = as(sent(a.expr.replace(/gamma\((\d*[.,]?\d*(?:[eE][+\-−]?\d+)?) \+ 1\)/g, '(($1)!)'))), y = as(plain(b.expr)); // (the engine's inf is its ∞)
   if (x === y) { same++; continue; }
   const ok = ALLOWED.find((z) => z[1].test(src));
   if (ok) allowed.set(ok[0], allowed.get(ok[0]) + 1); else bad.push([src, a.expr, b.expr]);
