@@ -47,7 +47,7 @@ test('LA02 each function of a graph is read the same', () => {
   const q = pageVm(path.join(T.root, 'app/assets'), 'en-US', 'dot', 'en', [], 'window.qa = { plotExprs, normalizeExpr };', {});
   const L = ['log₂ x', '∜x', 'α x', 'y ≦ 2'];
   assert.deepEqual(Array.from(q.plotExprs(['x'].concat(L).join('\n'), 8)), ['x'].concat(L.map((t) => q.normalizeExpr(t))));
-  assert.equal(q.plotExprs('x, log₂ x', 8)[1], 'log(x, 2)');
+  assert.equal(q.plotExprs('x, log₂ x', 8)[1], 'log₂ x'); // ((2.2.1, S5) as typed: read by the tree on its way to the engine)
 });
 test('LA03 the points of a CAD measurement', () => {
   assert.doesNotMatch(T.read('app/assets', 'cad.js'), /\.map\(fmtPt\)/);

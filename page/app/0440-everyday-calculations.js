@@ -702,13 +702,15 @@
           for (const base of ['g', 'mL']) {
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
             const r = await askEngine(`(${t}) to ${base}`, engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), 1500);
-            const m = r.ok && r.text.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
+            if (r.kind === 'absent') return { gone: Bridge.noAnswer(r.why) }; // ((NG-303) not "write it as 500 g")
+            const m = r.kind === 'value' && r.last.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
             // ((2.2.0, D-060【３】) t: the engine's decimal as it gave it, for the expressions)
             if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base, t: m[1] };
           }
           return null;
         };
-        const a1 = await amount(v.q1), a2 = await amount(v.q2);
+        const a1 = await amount(v.q1), a2 = await amount(v.q2), gone = (a1 && a1.gone) || (a2 && a2.gone);
+        if (gone) return { msg: gone };
         if (!a1) return { msg: tr('t.amount-a-write-it-as-500-g-1.bbdc7a', 'Amount A: write it as 500 g, 1 L or 6 (pieces)', 'A の量は 500 g、1 L、6（個）のように書いてください'), bad: 'q1' };
         if (!a2) return { msg: tr('t.amount-b-write-it-as-500-g-1.5d0c4b', 'Amount B: write it as 500 g, 1 L or 6 (pieces)', 'B の量は 500 g、1 L、6（個）のように書いてください'), bad: 'q2' };
         if (a1.kind !== a2.kind) return { msg: tr('t.a-and-b-must-be-amounts-of.1eab27', 'A and B must be amounts of the same kind (both a weight, both a volume or both pieces)', 'A と B は同じ種類の量にしてください（両方とも重さ、両方とも体積、両方とも個数）') };

@@ -26,10 +26,10 @@ const KNOWN = JSON.parse(fs.readFileSync(path.join(__dirname, 'known.json'), 'ut
 
 // ---------------------------------------------------------------- the readers
 const ASSETS = path.join(ROOT, 'app/assets');
-const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, readForms: QalcCore.forms.readForms, symbols: QalcCore.symbols.readSymbols, gammas: QalcCore.forms.gammas, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
+const page = pageVm(ASSETS, 'en-US', 'dot', 'en', [], 'window.qa = { normalizeJa, normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, functions: QalcCore.functions, useDefined: QalcCore.symbols.useDefined };', {});
 const W = { window: {} };
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
+for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), W);
 const IT = { document: { createElement: () => ({}), head: { append() { } } } };
 IT.window = IT;
 vm.createContext(IT);
@@ -74,11 +74,15 @@ function asAbs(made) {
   }
   return s;
 }
+const g2 = (a, b) => { while (b) [a, b] = [b, a % b]; return a; };
+const worked = (t) => t.replace(/(gcd|lcm)\(\s*(\d+(?:\s*,\s*\d+)+)\s*\)/g, (all, f, l) => { const n = l.split(',').map((x) => BigInt(x.trim())); return 'abs(' + (f === 'gcd' ? n.reduce(g2) : n.reduce((a, b) => (a && b ? (a / g2(a, b)) * b : 0n))) + ')'; });
 // each: (typed, as made) → { expr } for the engine, { f } a function of x, or null: refused
+const notBack = new Set();
 const READERS = {
-  drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
-  // (GC-1) what the page works out before the engine (gcd and lcm of numbers) against the engine alone (after readForms): 2 gcd(12, 8) was sent as 2 4
-  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) ? { expr: page.gammas(page.readForms(page.symbols(page.normalizeExpr(t)))) } : null),
+  // ((2.2.1, S5) what is drawn is read back: one that is not is a fault, there is no second reader behind it. A box is no fault: 2+3= is drawn with one)
+  drawn: (t) => { let d = null; try { d = drawn(t); } catch (e) { if (!/box is still empty/.test(e.message)) notBack.add(t); return null; } return d === null || refused(d) ? null : { expr: forEngine(d), as: d }; },
+  // (GC-1) gcd and lcm of numbers against their values as another function, abs(4): 2 gcd(12, 8) was sent as 2 4
+  asked: (t) => (/gcd|lcm/.test(t) && !/sum|product/.test(t) && worked(t) !== t ? { expr: forEngine(worked(t)) } : null),
   // ((2.2.1, AB-1) |x| written abs(x) by the marks the expression was made with: √|-16| was √0 − 16. After a root or a name it is its operand with its power)
   bars: (t, made) => (made.includes('⟦') && clear(made) ? {
     expr: forEngine(asAbs(made)), as: asAbs(made) } : null),
@@ -360,6 +364,7 @@ async function decided(E) {
   // (a reader that refuses nearly all would pass without a word: a part of the expressions must have been compared)
   const enough = one !== null || args.includes('--divided') ? (count.same.drawn || 0) >= count.made * 0.9 || one !== null : Object.keys(READERS).every((n) => (count.same[n] || 0) >= count.made * ({ tool: 0.1, asked: 0.02, bars: 0.02 }[n] || 0.4));
   if (TREE.on) console.log(JSON.stringify({ tree: TREE.share() }));
+  for (const t of notBack) console.log('NOT READ BACK  ' + t);
   if (!enough) console.log('too few expressions compared');
-  process.exit(fresh.length || wrong.length || !enough ? 1 : 0);
+  process.exit(fresh.length || wrong.length || notBack.size || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

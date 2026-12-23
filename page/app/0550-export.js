@@ -39,7 +39,7 @@
   // ((2.2.1 stage 4, §4) read as the core reads a written number (QalcCore.numbers.writtenNumber), as the table copy and the statistics)
   function plainNumber(h) {
     if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
-    return QalcCore.numbers.writtenNumber(h.result.split(/ [≈=] /).pop()) || '';
+    return QalcCore.numbers.writtenNumber(lastForm(h.result)) || '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
   // exporting. A CSV file of "Export the history" in any of the 10 languages (its header, 1.22.0), "," between the cells or ";" with the decimal

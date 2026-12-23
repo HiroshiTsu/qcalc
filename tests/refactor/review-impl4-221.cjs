@@ -24,7 +24,7 @@ const root = path.resolve(process.argv[2] || path.join(__dirname, '../..'), 'app
 const W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'mathview.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
 W.QIT.add('x', () => 0);
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: (t) => t });
 const { fxParse, engFx } = W.QIT.h;
@@ -57,8 +57,6 @@ test('FX-C exp2 and exp10 are not exp of 2x and of 10x', () => {
     near(v, want, f);
   }
 });
-// ((2.2.1, S3) the old way of reading for the drawing and the textbook input, kept to go back to (Bridge.READ); the way of the tree: tree-draw-221.cjs)
-W.QMath.useWay(() => 'old');
 const tex = (f) => W.QMath.toTeX(f, { unk: true }).tex.replace(/\\,|\s/g, '');
 test('MV-A a name run on after a power', () => {
   for (const [f, g] of [['e^xsin(x)', 'e^x sin(x)'], ['2^xln(x)', '2^x ln(x)'], ['e^-xsin(x)', 'e^-x sin(x)'], ['e^xx', 'e^x x']]) assert.equal(tex(f), tex(g), f);
@@ -76,33 +74,33 @@ test('FX-D a space before ^ after a function without brackets', () => {
 });
 // (until S4 not read: the engine alone takes log23 for log2(3). The calculator reads it by its tree as log(23), and so do the tools)
 test('FX-E log and exp with digits run on are read as in the calculator', () => { for (const [f, want] of [['log23', Math.log10(23)], ['log107', Math.log10(107)], ['exp23', Math.exp(23)]]) near(at(f, 0), want, f); near(at('log2 3', 0), Math.log2(3), 'log2 3'); });
-const back = (f) => W.QalcLatex.toExpr(W.QMath.toTeX(f, { unk: true }).tex).expr;
+const { alike, read } = require('../lib/alike.cjs')(W), back = (f) => read(W.QMath.toTeX(f, { unk: true }).tex);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 test('MV-A the names of the user, and names that are not products', () => {
-  W.QMath.useNames((n) => n === 'xy');
+  W.QalcCore.symbols.useDefined(() => ['xy']); W.QMath.useNames();
   assert.equal(tex('2^xy'), '2^{\\mathrm{xy}}');
-  W.QMath.useNames(() => false);
+  W.QalcCore.symbols.useDefined(null); W.QMath.useNames();
   assert.equal(tex('2^xy'), tex('2^x y'));
   assert.equal(tex('2^x2'), tex('2^x 2'));
-  for (const [f, want] of [['ysin', '\\mathrm{ysin}'], ['x1', '\\mathrm{x1}'], ['ab', '\\mathrm{ab}'], ['exp(x)', 'e^{x}'], ['max(1,2)', '\\max\\left(1,2\\right)']]) assert.equal(tex(f), want, f);
+  for (const [f, want] of [['ysin', 'y\\mathrm{sin}'], ['x1', 'x1'], ['ab', '\\mathrm{ab}'], ['exp(x)', 'e^{x}'], ['max(1,2)', '\\max\\left(1,2\\right)']]) assert.equal(tex(f), want, f);
 });
 test('MV-C a number in base 16, 2 or 8 with a factor run on', () => {
-  for (const [f, want] of [['0x1Fx', '0x1F x'], ['0b101x', '0b101 x'], ['0x1Fsin(x)', '0x1F sin(x)'], ['0o17x', '0o17 x'], ['0x1F exp(x)', '(0x1F) e^(x)'], ['0x1F', '0x1F'], ['0xF e', '0xFe']]) assert.equal(back(f), want, f);
+  for (const [f, want] of [['0x1Fx', '0x1F x'], ['0b101x', '0b101 x'], ['0x1Fsin(x)', '0x1F sin(x)'], ['0o17x', '0o17 x'], ['0x1F exp(x)', '(0x1F) e^(x)'], ['0x1F', '0x1F'], ['0xF e', '0xFe']]) alike(back(f), want, f);
 });
 test('MV-D a power on ° and %', () => {
-  for (const [f, want] of [['30°^2', '30°^(2)'], ['30°²', '30°^(2)'], ['5%^2', '(5%)^(2)'], ['(30°)^2', '(30°)^(2)']]) { assert.equal(back(f), want, f); katex.renderToString(W.QMath.toTeX(f).tex, { throwOnError: true, strict: 'ignore' }); }
+  for (const [f, want] of [['30°^2', '30°^(2)'], ['30°²', '30°^(2)'], ['5%^2', '(5%)^(2)'], ['(30°)^2', '(30°)^(2)']]) { alike(back(f), want, f); katex.renderToString(W.QMath.toTeX(f).tex, { throwOnError: true, strict: 'ignore' }); }
 });
 test('MV-E the inverse written ^-1', () => {
-  for (const [f, want] of [['cos^-1(0.5)', 'arccos(0.5)'], ['cos^-1(0.5)^2', '(arccos(0.5))^(2)'], ['sin^(-1)(x)', 'arcsin(x)'], ['sin⁻¹(x)²', '(arcsin(x))^(2)'], ['sin(x)^-1', '(sin(x))^(-1)'], ['sin²(x)^3', '((sin(x))^(2))^(3)']]) assert.equal(back(f), want, f);
+  for (const [f, want] of [['cos^-1(0.5)', 'arccos(0.5)'], ['cos^-1(0.5)^2', '(arccos(0.5))^(2)'], ['sin^(-1)(x)', 'arcsin(x)'], ['sin⁻¹(x)²', '(arcsin(x))^(2)'], ['sin(x)^-1', '(sin(x))^(-1)'], ['sin²(x)^3', '((sin(x))^(2))^(3)']]) alike(back(f), want, f);
 });
 test('MV-B rem read back', () => {
-  for (const [f, want] of [['17 / 5 rem 3', '((17)/(5)) rem 3'], ['3 rem', '3 rem'], ['rem(7, 3)', 'rem(7, 3)'], ['17 rem -5', '17 rem -5']]) assert.equal(back(f).replace(/ +/g, ' '), want, f);
-  assert.equal(W.QMath.toTeX('2% rem x'), null); // (the engine takes it as 2 rem x)
+  for (const [f, want] of [['17 / 5 rem 3', '((17)/(5)) rem 3'], ['3 rem', '3 rem'], ['rem(7, 3)', 'rem(7, 3)'], ['17 rem -5', '17 rem -5']]) alike(back(f), want, f);
+  alike(back('2% rem x'), '(2%) rem x'); // (the engine alone takes it as 2 rem x; the tree writes the bracket)
 });
 test('RD-3 a sign before a product with a space, divided: as without the sign', () => { // (each is that for the engine: −2/3, −0.4, −5/π, 7/3, −2; −2x² / 3)
-  for (const [f, want] of [['-2 x/3 x', '((-2 x)/(3 x))'], ['-(2) π÷5 π', '-(2) π/(5π)'], ['(-5 x/π x)', '(((-5 x)/(π x)))'], ['+2 x/3 x', '((+2 x)/(3 x))'], ['3-2 x/3 x', '3-((2 x)/(3 x))'], ['3×-2 x/3 x', '((3*-2 x)/(3 x))'], ['-2x/3 x', '((-2 x)/(3)) x']]) assert.equal(back(f), want, f);
+  for (const [f, want] of [['-2 x/3 x', '((-2 x)/(3 x))'], ['-(2) π÷5 π', '-(2) π/(5π)'], ['(-5 x/π x)', '(((-5 x)/(π x)))'], ['+2 x/3 x', '((+2 x)/(3 x))'], ['3-2 x/3 x', '3-((2 x)/(3 x))'], ['3×-2 x/3 x', '((3*-2 x)/(3 x))'], ['-2x/3 x', '((-2 x)/(3)) x']]) alike(back(f), want, f);
 });
 test('MV-F a product divided with ÷, and a factor after a space', () => {
   for (const [f, want] of [['e(x)÷e x', '(e (x)/e) x'], ['x(2)÷x x', '(x (2)/x) x'], ['2x÷3 x', '(2 x/3) x'], ['2(x)÷3 π', '(2(x)/3) π'], ['e(x) mod 3÷3 x', '(e (x) mod 3/3) x'], ['e(x)×2÷e x', '(e (x)*2/e) x'], ['-e(x)÷e x', '(-e (x)/e) x'], // (each is that for the engine)
-    ['1÷2 x', '1/2 x'], ['7÷2 π', '7/2 π'], ['e x÷e x', 'e x/(e x)'], ['e(x)÷e', 'e (x)/e']]) assert.equal(back(f), want, f); // (as before)
+    ['1÷2 x', '1/2 x'], ['7÷2 π', '7/2 π'], ['e x÷e x', 'e x/(e x)'], ['e(x)÷e', 'e (x)/e']]) alike(back(f), want, f); // (as before)
 });

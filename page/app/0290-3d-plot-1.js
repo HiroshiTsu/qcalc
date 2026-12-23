@@ -902,7 +902,7 @@
     if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
-      const a = await numValue(Q3.range[k]), b = await numValue(Q3.range[k + 1]);
+      const a = numberOr(await askNumber(Q3.range[k]), NaN, () => NaN), b = numberOr(await askNumber(Q3.range[k + 1]), NaN, () => NaN);
       if (Q3.gen.current(seq) && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
@@ -1176,11 +1176,9 @@
         const mids = part.map((jb) => [(jb.px + jb.qx) / 2, (jb.py + jb.qy) / 2]);
         const expr = '[' + part.map((jb, n) => '(' + subXY(series[jb.si].expr, engineNum(mids[n][0]), engineNum(mids[n][1])) + ')').join(', ') + ']';
         const r = await Bridge.send('calc', { expr, opts, timeout: 5000, max_chars: 200000 });
-        if (!Q3.gen.current(seq) || !r.ok || !r.result || r.timeout) return false;
-        const t = r.result.split(' ≈ ').pop().split(' = ').pop().trim();
-        if (t[0] !== '[' || t[t.length - 1] !== ']') return false;
-        const cells = t.slice(1, -1).trim().split(/\s{2,}/);
-        if (cells.length !== part.length) return false;
+        const C = cellsOf(r);
+        if (!Q3.gen.current(seq) || C.kind === 'absent' || C.cells.length !== part.length) return false;
+        const cells = C.cells;
         part.forEach((jb, n) => {
           const v = Number(cells[n].replace(/−/g, '-'));
           if (inR(v)) { jb.px = mids[n][0]; jb.py = mids[n][1]; jb.zp = v; } else { jb.qx = mids[n][0]; jb.qy = mids[n][1]; jb.zq = isFinite(v) ? v : NaN; }
@@ -1362,8 +1360,7 @@
         const expr = '[' + part.map((jb, n) => '(' + subXY(series[jb.si].expr, engineNum(mids[n][0]), engineNum(mids[n][1])) + ')').join(', ') + ']';
         const r = await Bridge.send('calc', { expr, opts, timeout: 5000, max_chars: 200000 });
         if (!Q3.gen.current(seq)) return false;
-        const t = r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop().split(' = ').pop().trim() : '';
-        const cells = t[0] === '[' && t[t.length - 1] === ']' ? t.slice(1, -1).trim().split(/\s{2,}/) : [];
+        const C = cellsOf(r), cells = C.kind === 'cells' ? C.cells : []; // (no answer in time: what was found so far)
         // (the engine failed or was too slow: what was found so far, after a few halvings, is kept)
         if (cells.length !== part.length) { if (done >= 4) { keep(); return true; } return false; }
         part.forEach((jb, n) => {
@@ -1405,8 +1402,7 @@
         const expr = '[' + part.map(({ jb }, n) => '(' + subXY(series[jb.si].expr, engineNum(mids[n][0]), engineNum(mids[n][1])) + ')').join(', ') + ']';
         const r = await Bridge.send('calc', { expr, opts, timeout: 5000, max_chars: 200000 });
         if (!Q3.gen.current(seq)) return false;
-        const t = r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop().split(' = ').pop().trim() : '';
-        const cells = t[0] === '[' && t[t.length - 1] === ']' ? t.slice(1, -1).trim().split(/\s{2,}/) : [];
+        const C = cellsOf(r), cells = C.kind === 'cells' ? C.cells : []; // (no answer in time: what was found so far)
         if (cells.length !== part.length) { left = []; break; }
         part.forEach(({ jb }, n) => {
           const v = Number(cells[n].replace(/−/g, '-'));

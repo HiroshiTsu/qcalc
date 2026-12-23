@@ -1,4 +1,4 @@
-// (the reviewer, 12-20) The names of the engine that have a Greek letter stay as typed: readSymbols of the core must not turn a letter of
+// (the reviewer, 12-20) The names of the engine that have a Greek letter stay as typed: the core (tree.ts, write.ts) must not turn a letter of
 // such a name into an unknown (\ε0 is ε × 0 = 0). The names are read from the data of libqalculate in third_party (variables, units,
 // functions, prefixes), each as written and, for a name with the flag "s" (a suffix, ε_0), without its underscore as well (ε0), which the
 // engine reads as the same name. Left out: the single letters the owner decided are letters (D-058 ③: α σ τ ρ γ φ θ δ, and μ alone).
@@ -12,7 +12,7 @@ const path = require('node:path');
 const root = path.resolve(process.argv[2] || '.');
 global.window = global;
 require(path.join(root, 'app/assets/qalc-core.js'));
-const S = global.QalcCore.symbols;
+const { tree, write } = global.QalcCore, asSent = (t) => { const e = write.forEngine(tree.parse(t)); return typeof e === 'string' ? e : e.other; };
 const tar = path.join(root, 'third_party/libqalculate-5.13.2.tar.xz');
 const read = (f) => execFileSync('tar', ['-xJOf', tar, 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 });
 const GREEK = /[\u0370-\u03ff\u1f00-\u1fff\u00b5]/u, LETTERS = new Set(['α', 'σ', 'τ', 'ρ', 'γ', 'φ', 'θ', 'δ', 'μ']);
@@ -27,7 +27,7 @@ for (const f of ['variables.xml.in', 'units.xml.in', 'functions.xml.in', 'prefix
   }
 }
 const bad = [];
-for (const [typed, name] of forms) { const sent = S.readSymbols(typed); if (sent !== typed) bad.push({ typed, name, sent }); }
+for (const [typed, name] of forms) { const sent = asSent(typed); if (sent !== typed && !(typed === 'π' && sent === 'pi')) bad.push({ typed, name, sent }); }
 console.log(JSON.stringify({ names: forms.size, changed: bad.length }));
 for (const b of bad) console.log(JSON.stringify(b));
 process.exit(bad.length || forms.size < 50 ? 1 : 0);

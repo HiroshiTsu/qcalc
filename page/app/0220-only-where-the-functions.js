@@ -41,9 +41,8 @@
   // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0); ((2.2.1, GR-1) undefined: no answer
   async function nonRealAt(e, t) {
     const r = await Bridge.send('calc', { expr: `im(${subXY(e, '(' + t + ')', 'y')})`, opts: iOpts({ approx: 'approx', precision: 12, complex: 'rect' }), timeout: 1500 });
-    if (!r.ok || r.timeout) return undefined;
-    const v = r.result && !(r.messages || []).some((m) => m.type === 'error') ? Number(numberPart(r.result)) : NaN;
-    return isFinite(v) && Math.abs(v) > 1e-9;
+    const v = numberOr(numberOf(kindOf(r)), 0, () => undefined);
+    return v === undefined ? undefined : Math.abs(v) > 1e-9;
   }
   // where e stops having real values, between xn (not real) and xr (real): { v, text } (the text
   // is exact when a simple number lies there, else the number on the real side)
@@ -148,18 +147,11 @@
   // (null: no such text; ((2.2.1, PG-4) undefined: the engine gave no answer in time or at all, which revArc does not keep)
   async function symInfo(expr) {
     let r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 4000 });
-    const bad = (q) => !q.ok || !q.result || q.timeout || (q.messages || []).some((m) => m.type === 'error');
-    if (bad(r)) r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
-    if (!r.ok || r.timeout) return undefined;
-    if (bad(r)) return null;
-    const text = r.result.split(' ≈ ')[0].trim();
-    if (QalcCore.answer.leftCall(text) || text.indexOf('=') >= 0) return null;
-    const points = [];
-    for (const m of r.messages || []) {
-      const k = /must be true:\s*(.*?)\.?\s*$/.exec(m.text || '');
-      if (k) for (const c of k[1].split(' and ')) { const q = /^x\s*(?:!=|≠)\s*(.+)$/.exec(c.trim()); if (q) points.push(q[1].trim()); }
-    }
-    return { text, points };
+    let k = kindOf(r);
+    if (k.kind === 'absent' || k.kind === 'novalue') { r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 }); k = kindOf(r); }
+    if (k.kind === 'absent') return undefined;
+    if ((k.kind !== 'value' && k.kind !== 'form') || k.text.split(' ≈ ')[0].includes('=')) return null;
+    return { text: k.first, points: k.notAt.slice() };
   }
   // the length of the curve of f from a to b: ∫ √(1 + f′²) dx. 1.9.3: cut at the points inside the
   // range where √(1 + f′²) is infinite (the rule needs a smooth integrand inside: the heart has a
@@ -171,7 +163,8 @@
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       for (const p of new Set(s.points)) {
-        const v = await numValue(p);
+        const v = numberOr(await askNumber(p), NaN, () => null);
+        if (v === null) return null; // ((NG-301) whether the curve goes to infinity there is not known: no length, not one over the gap)
         if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
         cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(p) ? (niceNumber(v) || p) : p });
       }
@@ -226,11 +219,11 @@
       lgs.push(lg);
       for (const x of [p.a, p.b]) {
         const e = subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + x + ')', 'y');
-        const n = await numValue(e);
+        const n = numberOr(await askNumber(e), NaN, () => NaN);
         if (!isFinite(n)) {
           const t = await Bridge.send('calc', { expr: e, opts: iOpts({ approx: 'approx', precision: 12 }), timeout: 1500 });
-          if (t.ok && /∞/.test(t.result || '')) return fail(infiniteText());
-          return fail();
+          const k = kindOf(t);
+          return fail(k.kind === 'absent' ? Bridge.noAnswer(k.why) : k.kind === 'value' && k.text.includes('∞') ? infiniteText() : '');
         }
         const side = bestValue(await exactIntegral(e, 3000), n);
         if (side && Math.abs(side.v) > 1e-12) sides.push(side);

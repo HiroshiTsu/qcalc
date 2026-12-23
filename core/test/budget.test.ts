@@ -46,10 +46,17 @@ import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
 // ((2.2.1, batch nn) with core/src/answer.ts and the forms of NG-69 to NG-80 beside it: 396,158 bytes. 400,000 until the old reading is taken away (S5).
-// ((2.2.1, batch oo) NG-82 to NG-91 and the user's own functions for Giac: 400,849 bytes; batch pp, with asks.ts beside the old reading: 410,949. 430,000 (420,146 in batch qq) until S5 has taken the old reading out. 435,000: value.ts, what a line gives the next calculation, moved from app.js (NG-119): 430,881)
-test('the core script app/assets/qalc-core.js stays under 435,000 bytes', () => {
+// ((2.2.1, batch oo) NG-82 to NG-91 and the user's own functions for Giac: 400,849 bytes. 410,000 until S5, which takes the old reading out)
+// Batch pp, with asks.ts beside the old reading: 410,949; batch qq: 420,146 (430,000 until S5 had taken the old reading out).
+// ((2.2.1, S5, step 4) the old reading taken out (readForms, gammas, readSymbols, readCalls and what they used): 420,146 → 392,000 bytes. The budget 430,000 → 395,000, below the
+// 400,000 of batch nn. It does not come below the 300,000 that S1 and S5 step 2 hoped for: tree.ts, write.ts, texread.ts, typed.ts, asks.ts, words.ts and width.ts, the one reader
+// and what it says, are some 130,000 of them. What the app loads all together went down too: mathview.js 80,500 → 56,000 bytes, mltex.js (29,000) no longer loaded.
+// ((2.2.1, refactor/reply-kinds-221) the kinds of a reply in answer.ts (kindOf, numberOf), beside the places of the page that judge replies themselves until they are moved: 392,000 → 396,000 bytes.
+// The budget 395,000 → 400,000)
+// ((2.2.1, NG-119) value.ts, what a line gives the next calculation, moved from app.js: 408,781 bytes. The budget 400,000 → 415,000)
+test('the core script app/assets/qalc-core.js stays under 415,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 435000, n + ' bytes');
+  assert.ok(n < 415000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
