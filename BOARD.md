@@ -17,6 +17,9 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-24 00:10、レビュー担当）今の基点は束 b9 = review/integ-221-b9 e653a401**。b8 ＋ **bare-args-221 0139ed05（NG-235：log 8, 2・gcd 12, 18・mean 4, 6, 10 などが 2.2.0 の答えに戻った）** ＋ walk-b2-221 283c781c（shown-again.cjs） ＋ perf/last-221 ae0bf81f（表）。手元の 93 段は合格。全体試験 51362498100、CI は最後の push の物。
+  - 待っている物：fix/silent-changes-221（QCalc実装2、709 の判定し直し）、test/tool-examples-221（QCalc実装6）、fix/bare-check-221（QCalc実装3、NG-235 の別の目での確かめ、NG-424〜）。
+  - qalc-core.js の上限は 467,000。型の数の上限は 215 のまま（NG-235 で 1 つ増えた分は b9 で直した）。
 - **（12-23 23:48、レビュー担当）今の基点は束 b8 = review/integ-221-b8 46058369**。b7 ＋ walk-b2-221 5a18527d（NG-614〜616） ＋ worse-7b-221 b733641c（NG-813〜816） ＋ engine-writing-221 d7b7fd9c（NG-543） ＋ docs/manual-221 3e6d4c85（NG-713〜717） ＋ feature/news-221 6d32ce5c（2.2.1 のカード） ＋ perf/last-221 af84c77c（NG-421〜423。残す木をすべて凍らせて試験し、後で変える所がないことを確かめた） ＋ explore-221、against-right-221 の記録。CI 51360 台、全体試験 51359942369。
   - **NG-235（高、2.2.0 より悪い、知らせなし）：かっこのない関数の後の「,」**。log 8, 2 が 3 → [3 ln 2, 2]、mean 4, 6, 10 が 20/3 → [4, 6, 10] など。2.2.0 と同じに戻す。QCalc実装、枝 fix/bare-args-221。**2.2.1 はこれを待つ。**
   - これが「目で見ただけの 709」に入っていたので、QCalc実装2 が 709 を判定し直す（fix/silent-changes-221、NG-324〜）。
