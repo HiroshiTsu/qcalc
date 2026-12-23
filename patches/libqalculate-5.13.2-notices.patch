@@ -1,6 +1,6 @@
 QCalc 2.2.1: the notices of the files that the other patches change (GNU GPL, "prominent notices stating that you changed the files and
 the date of any change"). Comments only. A patch taken out: its line here too. Applied after betainc-interval, calculus-angle,
-compare-angle, factorial-diff and frac-sign, by its name.
+compare-angle, factorial-diff, frac-sign and integrals, by its name.
 
 --- a/data/functions.xml.in
 +++ b/data/functions.xml.in
@@ -78,6 +78,18 @@ compare-angle, factorial-diff and frac-sign, by its name.
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: eval() keeps the angle unit in use for compare() (NG-27, NG-28).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/MathStructure-integrate.cc
++++ b/libqalculate/MathStructure-integrate.cc
+@@ -7,6 +7,9 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-23: x^n*a^x with x in n, y = x^a below 0, and
++    1/(x*sqrt(ax+bx^2+c)) with b = 1 or c = 0 (NG-115, NG-400, NG-401).
  */
  
  #include "support.h"
