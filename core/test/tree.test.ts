@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
 import { parse, takesAnswer, type Tree } from '../src/tree.ts';
+import { typedText } from '../src/typed.ts';
 import { forEngine, letters, substituted, type Said } from '../src/write.ts';
 import { putAll } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -156,6 +157,9 @@ test('TR51 nCr and nPr with a power are functions beside something else too, and
 test('TR52 a value in brackets for a letter of a word: kx, xk² (NG-842)', () => {
   // ((kx where k = 3) + 1 left the k in, and the engine said that it does not know it)
   all({ '(kx where k = 3) + 1': '(((3)*x))+1', '1/(kx where k = 3)': '1/(((3)*x))', '(integrate(kx, x, 0, k) where k = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(5 km where m = 3) + 0': '(5*km)+0' });
+});
+test('TR53 a percentage right after a power stays right after it when it is written back (NG-840)', () => {
+  for (const [t, w] of Object.entries({ '3-erf^x(2)60%': '3-(erf(2)^x)60%', '3-erf^2(2)60%': '3-(erf(2)^2)60%', '100-x^y 10%': '100-x^y 10%' })) { assert.equal(typedText(parse(t) as Tree), w); assert.equal(sent(w), sent(t)); }
 });
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
