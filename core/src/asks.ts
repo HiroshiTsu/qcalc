@@ -1,7 +1,7 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
-import { parse, type Tree } from './tree.ts';
-import { variables, bare, parts } from './write.ts';
+import { parse, parts, type Tree } from './tree.ts';
+import { variables, bare } from './write.ts';
 import { CIRCULAR } from './functions.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
