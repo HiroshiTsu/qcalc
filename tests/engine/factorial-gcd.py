@@ -10,11 +10,12 @@ from functools import reduce
 import mpmath as mp
 
 mp.mp.dps = 40
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) # (python3 -I leaves it out)
+from app_engine import command
 args = sys.argv[1:]
 opt = lambda name, d: int(args[args.index(name) + 1]) if name in args else d
 free = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] not in ('--n', '--seed'))]
-CMD = [free[0]] if free else [os.environ.get('QEMU', 'qemu-aarch64-static'), os.path.join(ROOT, 'app/jniLibs/arm64-v8a/libqalcengine.so')]
+CMD = command(free[0] if free else None)
 R, N = random.Random(opt('--seed', 1)), opt('--n', 60)
 OPTS = {'precision': 30, 'base': 10, 'angle': 'rad', 'units': 'auto', 'fraction': 'decimal', 'structuring': 'simplify', 'approx': 'approx', 'complex': 'rect'}
 

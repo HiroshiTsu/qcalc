@@ -7,11 +7,12 @@ No engine: the app's, app/jniLibs/arm64-v8a, under qemu (QEMU, qemu-aarch64-stat
 """
 import cmath, json, math, os, random, re, subprocess, sys, tempfile
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))) # (python3 -I leaves it out)
+from app_engine import command
 args = sys.argv[1:]
 opt = lambda name, d: int(args[args.index(name) + 1]) if name in args else d
 free = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] not in ('--n', '--seed'))]
-CMD = [free[0]] if free else [os.environ.get('QEMU', 'qemu-aarch64-static'), os.path.join(ROOT, 'app/jniLibs/arm64-v8a/libqalcengine.so')]
+CMD = command(free[0] if free else None)
 R = random.Random(opt('--seed', 1))
 UNITS = {'deg': 180 / math.pi, 'rad': 1.0, 'gra': 200 / math.pi}
 FORMS = ['rect', 'exp', 'polar', 'cis', 'angle']  # (angle: 5∠53.1°, by "to angle")
