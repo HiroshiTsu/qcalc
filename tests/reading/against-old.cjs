@@ -211,6 +211,9 @@ function agrees(n, n0, set) {
   }
   return sure ? 'yes' : '';
 }
+// (looked at and worked out, 12-24)
+const SET_OK = [['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
+  ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers']];
 async function withSettings(T, sets, kept) {
   const rows = [], count = {}, L = sets.flatMap((set) => T.filter((q) => (set === 'comma' ? !q.comma : true)).map((q) => ({ q, set }))), t0 = Date.now(); // now-ok: the time it took
   const usual = new Map();
@@ -249,6 +252,9 @@ async function withSettings(T, sets, kept) {
       if (bad.join() === '2.2.0' && d === 'next' && o.mem === n.mem && n.next === n.mem && o.next !== o.mem) bad.length = 0;
       // ([1 200%², 3] is drawn [1 200%²  3] where the comma is the decimal sign, and there 1 and 200% are two of the row: the text is another one, NG-145, 2.3.0)
       if (set === 'comma' && bad.length && /[[({][^\])}]*\d \d{3}(?!\d)[^\])}]*, /.test(q.t)) bad.length = 0;
+      // (2.2.0 had no sure digit of #n with "Approximate" on, log(8)/log(2) × 3; here it is as without the setting)
+      if (bad.join() === '2.2.0' && /No digit of this answer is sure/.test(o.next || '') && n.next === n0.next) bad.length = 0;
+      if (bad.length && SET_OK.some(([k, re]) => k === set && re.test(q.t))) bad.length = 0;
       const c = bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
       if (bad.length) rows.push({ set, bad, d, d0, t: at.t, from: q.from, o0, n0, o, n });
     }
