@@ -6,7 +6,7 @@ import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbo
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
-import { OTHER_NAME, LIMITS, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, unitOf, unitsOfValues } from './vars.ts';
+import { OTHER_NAME, LIMITS, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, ownTyped as typedName, unitOf, unitsOfValues } from './vars.ts';
 import { runTogether } from './mixed.ts';
 import { SHORT } from './units.ts';
 
@@ -168,6 +168,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
+    const stem = typedName(w);
+    if (stem !== w && own.includes(stem)) { push('name', stem, a, a + w.length); return; } // (m__v, a text of the engine read again: the user's m, NG-844)
     const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null; // (1h30m, 6ft2in: NG-537)
     if (units) { // (h a variable: 2 · h · 30)
       const own1 = !unitAt(a) && units.some((u) => ownSet.has(w.slice(u.a, u.b)) || letters().has(w.slice(u.a, u.b)));

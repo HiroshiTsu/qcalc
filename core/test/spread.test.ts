@@ -95,7 +95,7 @@ test('SP7 ∫ and its dx, wherever a page has it: in brackets, over a line, with
 test('SP8 the textbook input: a binomial, digits that come again, groups as they are printed, the comma of a keyboard, mod as a word, a definition (NG-527, NG-528, NG-531 to NG-534)', () => {
   const all = (rows: readonly (readonly [string, string])[], comma: boolean): void => { for (const [tex, want] of rows) assert.equal(loose(sent(readTeX(tex, undefined, comma))), loose(want), tex); };
   all([[T`\binom{5}{2}`, 'comb(5,2)'], [T`{}_5C_2+1`, 'comb(5,2)+1'], [T`2\times{}_{5}\mathrm{P}_{2}`, '2*perm(5,2)'], [T`0.\overline{3}`, '1/3'], [T`1.1\overline{6}`, '7/6'], [T`2\times0.\overline3`, '2*1/3'], [T`1{,}234.5`, '1234.5'], [T`1{,}234{,}567`, '1234567'], [T`1{,}5`, '1.5'],
-    [T`\left|\begin{matrix}1&2\\3&4\end{matrix}\right|`, 'det([1,2;3,4])'], [T`7\operatorname{mod}3`, 'mod(7,3)'], [T`7\mathbin{\mathrm{mod}}3`, 'mod(7,3)'], [T`\operatorname{mod}\left(7,3\right)`, 'mod(7,3)'], [T`a:=5`, 'a:=5']], false);
+    [T`\left|\begin{matrix}1&2\\3&4\end{matrix}\right|`, 'det([1,2;3,4])'], [T`7\operatorname{mod}3`, 'mod(7,3)'], [T`7\mathbin{\mathrm{mod}}3`, 'mod(7,3)'], [T`\operatorname{mod}\left(7,3\right)`, 'mod(7,3)'], [T`a:=5`, 'a__v:=5']], false);
   all([['1.234,5', '1234.5'], ['1.234.567,8', '1234567.8'], ['1.234.567', '1234567'], ['1,5+2', '1.5+2'], [T`1.234{,}5^2`, '1234.5^2'], [T`\max\left(1,5;2\right)`, 'max(1.5,2)'], [T`0{,}1\overline{6}`, '1/6'], [T`0,\overline{3}`, '1/3'], [T`1{,}234`, '1.234'], ['1.234', '1\u2024234']], true);
 });
 // found by tests/reading/explore.cjs (QCalc実装7, 12-23)

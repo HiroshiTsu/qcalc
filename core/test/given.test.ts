@@ -31,8 +31,8 @@ test('GV04 a product, then a fraction of numbers and a unit', () => all([
 test('GV05 a divisor with a sign', () => all([['6 m/s // -2 m/s', 'trunc((6*m)/s/((-(2*m))/s))'], ['6 m / -2 m/s', '(6*m)/((-(2*m))/s)'], ['12 m/s mod -5 m/s', 'mod((12*m)/s, (-(5*m))/s)'], ['6 m / -2 s', '(6*m)/(-(2*s))']]));
 test('GV06 names of the user\'s among them (NG-552, NG-553)', () => {
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k']);
-  all([['f(G) := Gg', 'f(\\G) := \\G*g'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
-    ['ab where a = 4 and b = 5', 'ab where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]);
+  all([['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab__v) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
+    ['ab where a = 4 and b = 5', 'ab__v where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]);
   useDefined(null);
 });
 test('GV07 written again as text, a unit keeps its space and its ·', () => {
@@ -71,14 +71,14 @@ test('GV09 a name of the user\'s followed by a digit, letters that all are the u
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k', 'h'], (n) => n === 'mn');
   all([
   ['at12 where a = 3', 'at12 where \\a = 3'],
-  ['gk + a where a = 2', '(gk+\\a) where \\a = 2'],
-  ['1h30m', '1*h*30*m'],
+  ['gk + a where a = 2', '((g__v*k)+\\a) where \\a = 2'],
+  ['1h30m', '1*h__v*30*m'],
   ['mn(3) where m = 1 and n = 2', 'mn(3) where \\m = 1 and \\n = 2'],
   ['mn + 1 where m = 1 and n = 2', '((\\m*\\n)+1) where \\m = 1 and \\n = 2'],
   ['t1', 't1'],
   ['T0a where a = 2', '(T0*\\a) where \\a = 2'],
   ['q where q = 3 k and k = 2', '\\q where \\q = (3*k) and k = 2'],
-  ['ag² where a = 2', '(\\a*(g^2)) where \\a = 2']
+  ['ag² where a = 2', '(\\a*(g__v^2)) where \\a = 2']
   ]);
   useDefined(null);
 });
