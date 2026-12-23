@@ -4685,7 +4685,10 @@
     const r = await Bridge.giac('eval', { expr: 'seq(sign(evalf(subst(' + fg + ',' + v + '=qck))),qck,100,119)', timeout: 8000 }), s = r && r.ok ? String(r.result).replace(/[^-\d.,]/g, '').split(',') : []; // reply-ok: Giac's list of signs
     return s.length === 20 && s.every((x) => /^1(?:\.0*)?$/.test(x)) ? '+infinity' : s.length === 20 && s.every((x) => /^-1(?:\.0*)?$/.test(x)) ? '-infinity' : 'undef';
   }
+  // ((2.2.1, NG-417) store 'later': nothing kept as ans here; what to give the engine as ans is in r.setAns, for who shows the answer
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
+    const later = store === 'later';
+    if (later) store = false;
     expr = ansPutIn(expr);
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
@@ -4712,6 +4715,7 @@
     }
     if (back.none) return (await casPoleFail(expr, C)) || { fail: back.none }; // ((fix/interior-pole) Giac's undef: a pole inside?
     if (casAngled(opts, back.expr)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
+    if (stop && stop()) return { fail: 'stopped' }; // ((NG-417) a search given up asks no more
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     // ((2.1.0, fix/cas-wrong, B-10 H07) a definite integral: a pole inside the interval looked for first, before any check by numbers (a
     // numerical value that agrees can be the principal value, ∫₁⁻¹ 1/x dx = 0): with one, Giac's finite answer is not shown, and it is said
@@ -4723,7 +4727,7 @@
     // engine's value real: −i·√π·erf(i)/2 for ∫₀¹ e^(x²) dx) or letters is not one; else the engine's answer stays as it is
     if (kind === 'exact') {
       if (!libHas || !scalar || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(back.expr)) return { keep: true };
-      if (await casSame(back.expr, lastForm(rLib.result), opts) !== true) return { keep: true };
+      if ((stop && stop()) || await casSame(back.expr, lastForm(rLib.result), opts) !== true || (stop && stop())) return { keep: true };
       // (shown only as "exact ≈ decimal", and not an exact form of numbers of 13 digits or more (a fraction of 40 digits: the decimal
       // stays the answer, as plainerForms does for the engine's own): looked at before anything is kept as ans
       const look = await Bridge.send('calc', { expr: back.expr, opts, timeout: Math.min(limitMs, 5000), store: false, preview: true });
@@ -4799,7 +4803,9 @@
     // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
     const r = await settleLoss(r0, back.expr, opts, limitMs - (clock.now() - t0), stop);
     if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
-    if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    const setAns = r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true }; // num-ok: count
+    if (later) r.setAns = setAns;
+    if (replace) await Bridge.send('set_ans', setAns);
     else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
@@ -4823,8 +4829,10 @@
   // table): Giac as = asks it (at once, first, or when the engine left it unworked
   // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
   // Giac's reason it has none
-  async function withGiac(ex, opts, limitMs, engine) {
+  // (soon: { job }, given by who can put the exact form into its line later (a line edited): as =, the decimal after LATE_MS (NG-417))
+  async function withGiac(ex, opts, limitMs, engine, soon) {
     const k = casKind(ex), t0 = clock.now();
+    if (k) Bridge.late.end();
     let r = k === 'only' || k === 'rule' ? null : await engine();
     if (r) r = await settleLoss(r, ex, opts, limitMs - (clock.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
     if (!k) return r;
@@ -4833,7 +4841,8 @@
     if (k === 'fallback' && !casUnsolved(rP, ex)) {
       const anti = casAntiOdd(rP, ex);
       if (!anti && !casApproxOnly(rP, ex)) return r;
-      const c = await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
+      const c = soon && !anti ? await Bridge.late.soon((stop) => casTry(ex, 'exact', rP, opts, Math.min(limitMs, 8000), 'later', stop), ex, opts, () => stopping) : await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
+      if (soon && Bridge.late.job && !Bridge.late.job.follows) soon.job = Bridge.late.job; // await-ok: the caller's own
       return c && c.r ? c.r : r;
     }
     const c = await casTry(ex, k, rP, opts, limitMs, false);
@@ -5171,13 +5180,15 @@
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
   // than the hand)
   const previewGen = QalcCore.async.latest('preview');
+  const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
   async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
-    try { return await commitWork(given, pasted); }
+    const busy = committing;
+    try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
@@ -5188,7 +5199,7 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) { // await-ok(11): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+  async function commitWork(given, pasted) { // await-ok(13): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -5285,7 +5296,9 @@
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
       return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), again, casOpts), rx.notes));
     };
-    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
+    const soon = { job: null }; // ((NG-417) the exact form still looked for when the line is recorded
+    if (casK) Bridge.late.end();
+    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr, soon), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
     const rEngine = editing ? null : r, stopped = () => stopping; // ((B-10 M02) the engine's answer of this =, kept as ans)
@@ -5316,8 +5329,9 @@
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(again, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
-      if (c && c.r) r = addNotes(c.r, rx.notes);
+      const anti = casAntiOdd(rP, rx.expr), ms = Math.min(limit * 1000, 8000), c = anti ? await casTry(again, 'anti', rP, casOpts, ms, 'replace', stopped) : await Bridge.late.soon((stop) => casTry(again, 'exact', rP, casOpts, ms, 'later', stop), again, casOpts, stopped);
+      if (!anti && Bridge.late.job && !stopping) soon.job = Bridge.late.job; // await-ok: this ='s own
+      if (c && c.r) { if (c.r.setAns && !stopping) await Bridge.send('set_ans', c.r.setAns); r = addNotes(c.r, rx.notes); }
     }
     // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
     // "The calculation was stopped", no line, and ans … ans5 as before this = (ansAgain); until then the answer that came after the stop
@@ -5329,6 +5343,7 @@
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
       return;
     }
     if (came(r)) await withNotes(r, again, casOpts || undefined, true);
@@ -5442,6 +5457,7 @@
     // its own gets no slider in a graph, 1.15.0)
     definitionMade(r, expr);
     startupMark('first');
+    Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
   // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
   // expression stays in the field, gray, with its number before it (#84); its answer is big under it, where the preview was (④). The
@@ -11024,7 +11040,56 @@
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { forgetWorked(h); for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
-  async function recalcLine(i, expr) {
+  // ((2.2.1, NG-417, the owner's decision of 12-23) an answer the engine has as a decimal is not held back while Giac looks for its exact form (up to 8 s
+  // since Giac e6a23b06, which searches where the one before gave up at once: 1 s became 9 s): after LATE_MS the decimal is recorded, and the exact form is
+  // put beside it when it is found (follow). One search at a time (job): the next thing Giac is asked ends it (end)
+  const LATE_MS = 1000;
+  const late = Bridge.late = { job: null, end() {
+    const j = late.job;
+    if (!j) return;
+    late.job = null; j.stop = true;
+    if (Bridge.giacBusy()) Bridge.giacCancel();
+  },
+  // work(stop): the search (casTry, 'later'), given up when stop() says so. What it gives when it comes within LATE_MS; else null, and it goes on as job
+  async soon(work, expr, opts, stopped) {
+    const j = { stop: false, on: false, expr, opts, work: null, follows: false };
+    j.work = work(() => j.stop || (!j.on && stopped()));
+    j.work.catch(() => { /* (no exact form) */ });
+    const c = await Promise.race([j.work, new Promise((done) => setTimeout(() => done(null), LATE_MS))]);
+    if (c || stopped()) return c || j.work;
+    j.on = true; late.job = j; // await-ok: one = at a time (committing), and end was called before it
+    return null;
+  },
+  // The exact form that comes after the line h was recorded with its decimal: "exact ≈ decimal", the same decimal. Only when nothing has gone on from the
+  // decimal: the line still has the answer that was asked about, is not being edited, and no line uses it (what was worked out from a value keeps it;
+  // not when #n was its exact value already, only not shown: r.input 1/1260).
+  // The engine's ans only when h is ans now, and not while an = is worked out (it would become the ans of that one). The field is not touched.
+  // page: { busy: whether an = is worked out, again: the line kept in the field shown again }
+  async follow(h, j, page) {
+    if (!j) return;
+    j.follows = true;
+    const was = h.result, from = h.expr;
+    let c = null;
+    try { c = await j.work; if (c && c.r && !j.stop) await withNotes(c.r, j.expr, j.opts, true); } catch (e) { c = null; }
+    while (page.busy() && !j.stop) await new Promise((r) => setTimeout(r, 100));
+    if (j.stop) return;
+    if (late.job === j) late.job = null; // await-ok: its own search
+    if (!c || !c.r || !history.includes(h) || h.result !== was || h.expr !== from || h.cas || (histEdit && histEdit.h === h) || (usedBelow(h) && !(QalcCore.value.ofRow(h) || { exact: false }).exact)) return;
+    const r = c.r, s = { expr: h.expr, base: h.base, angle: h.angle, prec: h.prec, result: r.result, approx: r.approx, cmp: r.comparison, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), cas: r.cas };
+    if (lastForm(r.result) !== lastForm(' ' + was).trim()) return; // (the decimal shown stays the same)
+    if (h.edited) s.edited = h.edited;
+    if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx };
+    putEntry(h, s);
+    saveHistory();
+    if (isAnsNow(h)) Bridge.send('set_ans', r.setAns);
+    redrawEntries(new Set([h]));
+    page.again(h);
+    if (h === history[history.length - 1]) refreshSteps();
+  } };
+  // whether another line goes on from h (its #n, its ans)
+  const usedBelow = (h) => history.some((x, k) => x !== h && !x.tool && (lineRefs(String(x.expr || '')).includes(h.n) || QalcCore.lex.lineUses(String(x.expr || ''), x.uses).ans.some((d) => history[ansIdx(k, d)] === h)));
+  // soon: see withGiac
+  async function recalcLine(i, expr, soon) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
@@ -11043,7 +11108,7 @@
     const opts = optsFor(expr, lineOpts(target));
     let r;
     try {
-      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
