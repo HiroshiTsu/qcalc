@@ -122,7 +122,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: x^n*a^x with x in n, y = x^a below 0, and
-+    1/(x*sqrt(ax+bx^2+c)) with b = 1 or c = 0 (NG-115, NG-400, NG-401); ln(root(ax, n)) (NG-504).
++    1/(x*sqrt(ax+bx^2+c)) with b = 1 or c = 0 (NG-115, NG-400, NG-401); ln(root(ax, n)) (NG-504); romberg() (NG-430, NG-432).
  */
  
  #include "support.h"
@@ -168,7 +168,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      Modified for QCalc by HiroshiTsu, 2026-11-16: special functions of real numbers
      at a high precision are calculated with Arb (FLINT) when QALC_USE_ARB is defined.
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: frac() and mod() of an interval that contains
-+    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30), and a sum that is 0 on the way; print() (NG-90); Arb for large arguments (NG-100).
++    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30), and a sum that is 0 on the way; print() (NG-90); Arb for large arguments (NG-100); print() of great exponents (NG-431).
  */
  
  #include "support.h"
@@ -236,6 +236,17 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: limits of factorial() and gamma() (NG-410) and of ln() (NG-411).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/BuiltinFunctions-matrixvector.cc
++++ b/libqalculate/BuiltinFunctions-matrixvector.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: not more than a million elements filled up with zeros (NG-430).
  */
  
  #include "support.h"
