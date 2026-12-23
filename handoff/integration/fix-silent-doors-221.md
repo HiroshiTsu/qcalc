@@ -61,5 +61,5 @@
 
 ## 試験
 
-- 実行した：npm test（402 件合格）、check:core、check:map、check:types（215、上限 215）、ratchet、regex-scan（slow 0）、polar-text-221（2 件合格）、qalc-core.js の大きさ 473,993 バイト（上限 474,000。空きは 7 バイト）。
+- 実行した：npm test（402 件合格）、check:core、check:map、check:types（215、上限 215）、ratchet、regex-scan（slow 0）、tests/refactor の *-221.cjs（305 件合格、落ちた 2 件は chatgpt-review-221 の A5・A6 で、D-080 で決めたとおりの物）、qalc-core.js の大きさ 473,993 バイト（上限 474,000。空きは 7 バイト）。
 - 実行していない：CI の全体、全体試験、実機。回転体の範囲の欄は答えが遅く、比べる前に次の入力に進んだ所があるので、範囲を読む共通の関数（curves-old.cjs の range）で確かめた。グラフは送る式と値を比べ、線の絵は比べていない。
