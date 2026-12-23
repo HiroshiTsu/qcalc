@@ -1,0 +1,86 @@
+QCalc 2.2.1 (NG-433): equations read memory that had been freed.
+- MathStructure-eval.cc (fix_eqs()): the unknown of an equation with the same approximate value twice (x - pi = 2pi, x - e > e) was kept as a place inside the equation; moving the terms freed
+  that place, and it was read after. A copy is used.
+- MathStructure-isolatex.cc (isolate_x_sub()): an equation a*ln(b*x) + c*x = d that is not solved with lambertw() (log(3x, m) = x) is put back as it was from a copy; the two pointers into its
+  terms were read after, though the terms were new. They are set again.
+Checked by tests/sanitize/fuzz.sh (its first units have them: tests/engine/values.json, group freed).
+
+--- a/libqalculate/MathStructure-eval.cc
++++ b/libqalculate/MathStructure-eval.cc
+@@ -345,17 +345,18 @@
+ 	}
+ 	if(m.isComparison()) {
+ 		if(CALCULATOR->aborted()) return false;
+-		const MathStructure *x_var;
+-		if(eo.isolate_var && m.contains(*eo.isolate_var)) x_var = eo.isolate_var;
+-		else x_var = &m.find_x_var();
+-		if(!x_var->isUndefined()) {
++		// (QCalc) a copy: find_x_var() gives a place in m, which is freed below when the terms move
++		MathStructure x_var;
++		if(eo.isolate_var && m.contains(*eo.isolate_var)) x_var = *eo.isolate_var;
++		else x_var = m.find_x_var();
++		if(!x_var.isUndefined()) {
+ 			vector<KnownVariable*> vars;
+-			if(contains_duplicate_interval_variables_eq(m, *x_var, vars)) {
+-				if(!m[0].contains(*x_var)) {
++			if(contains_duplicate_interval_variables_eq(m, x_var, vars)) {
++				if(!m[0].contains(x_var)) {
+ 					m.swapChildren(1, 2);
+ 				} else if(m[0].isAddition()) {
+ 					for(size_t i = 0; i < m[0].size();) {
+-						if(!m[0][i].contains(*x_var)) {
++						if(!m[0][i].contains(x_var)) {
+ 							m[0][i].calculateNegate(eo);
+ 							m[0][i].ref();
+ 							m[1].add_nocopy(&m[0][i], true);
+@@ -371,7 +372,7 @@
+ 				}
+ 				if(m[1].isAddition()) {
+ 					for(size_t i = 0; i < m[1].size();) {
+-						if(m[1][i].contains(*x_var)) {
++						if(m[1][i].contains(x_var)) {
+ 							m[1][i].calculateNegate(eo);
+ 							m[1][i].ref();
+ 							m[0].add_nocopy(&m[1][i], true);
+@@ -384,12 +385,12 @@
+ 					if(m[1].size() == 1) m[1].setToChild(1, true);
+ 					else if(m[1].size() == 0) m[1].clear(true);
+ 					m.childrenUpdated();
+-				} else if(m[1].contains(*x_var)) {
++				} else if(m[1].contains(x_var)) {
+ 					m[0].calculateSubtract(m[1], eo);
+ 					m[1].clear(true);
+ 				}
+ 				vars.clear();
+-				if(m[0].containsType(STRUCT_ADDITION) && contains_duplicate_interval_variables_eq(m[0], *x_var, vars)) m[0].factorize(eo, false, false, 0, false, 1, NULL, m_undefined, false, false, 3);
++				if(m[0].containsType(STRUCT_ADDITION) && contains_duplicate_interval_variables_eq(m[0], x_var, vars)) m[0].factorize(eo, false, false, 0, false, 1, NULL, m_undefined, false, false, 3);
+ 				return true;
+ 			}
+ 		}
+--- a/libqalculate/MathStructure-isolatex.cc
++++ b/libqalculate/MathStructure-isolatex.cc
+@@ -2052,6 +2052,15 @@
+ 						}
+ 						if(!mx.isOne()) {
+ 							MathStructure mbak(*this);
++							// (QCalc) where mvar and mln are: set(mbak) below makes new terms and frees the ones they point to
++							size_t var_i = 0, log_i = 0, log_i2 = 0;
++							for(size_t i = 0; i < CHILD(0).size(); i++) {
++								if(&CHILD(0)[i] == mvar) var_i = i;
++								if(&CHILD(0)[i] == mln) log_i = i;
++								for(size_t i2 = 0; i2 < CHILD(0)[i].size(); i2++) {
++									if(&CHILD(0)[i][i2] == mln) {log_i = i; log_i2 = i2 + 1;}
++								}
++							}
+ 							MathStructure mlns;
+ 							MathStructure mmul1;
+ 							mlns.setType(STRUCT_ADDITION);
+@@ -2146,6 +2155,8 @@
+ 								return true;
+ 							}
+ 							set(mbak);
++							mvar = &CHILD(0)[var_i];
++							mln = log_i2 > 0 ? &CHILD(0)[log_i][log_i2 - 1] : &CHILD(0)[log_i];
+ 						}
+ 						size_t ln_i = 0;
+ 						if(CHILD(0).size() == 2 && &CHILD(0)[0] == mvar) ln_i = 1;

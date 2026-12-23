@@ -536,5 +536,12 @@
 ["sizes", "limits([1 2 3], 2, 5)", "[2  3  0  0]"],
 ["sizes", "replacePart([1 2;3 4], 5, 1e9, 1e9)", "replacePart([1  2; 3  4], 5, 1000000000, 1000000000)"],
 ["sizes", "identity(1e5)", "identity(100000)"],
-["sizes", "identity(2)", "[1  0; 0  1]"]
+["sizes", "identity(2)", "[1  0; 0  1]"],
+["freed", "x-pi=2pi", "x = 3π"],
+["freed", "x-e>e", "x > 5.43656365691809"],
+["freed", "n-e>e1", "n ≥ 6"],
+["freed", "pi+x<pi*3", "x < 6.28318530717959"],
+["freed", "sqrt(2)+x=sqrt(2)*3", "x = 2 × √(2)"],
+["freed", "log(4*n,m)!=n", "ln(4n) / ln(1 m) − n ≠ 0"],
+["freed", "log(x*ln(2),20)=x", "false"]
 ]
