@@ -269,7 +269,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .entry.kept .preview.kept-cut > .r-line.r-pow > .r-exp { flex: 0 0 auto; }
 .entry.kept .preview.kept-more::after { content: '…'; position: absolute; right: 0; bottom: 0; padding-left: .3em; background: var(--surface); line-height: var(--kept-lh, 1.3em); }
 .entry.kept .preview:is(.math, .kept-mx) { font-size: calc(19.8px * var(--fs)); max-height: 4.6em; overflow-y: auto; } /* (a matrix: as large and as high as the preview while typing, it scrolls; ⤢) */
-.entry.kept #mathview { display: none; }
+.entry.kept #mathview, .entry.kept .mv-more { display: none; } /* ((2.2.1, NG-615) and the "…" of a notation wider than its place, which stood over #n) */
 .kept-no { flex: 0 0 auto; margin-right: 6px; font-size: calc(12.5px * var(--fs)); line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .kept-no[hidden] { display: none; }
 /* the kept line back at the end of the history: a short move up */
