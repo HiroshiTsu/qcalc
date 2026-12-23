@@ -142,6 +142,13 @@ test('TR49 a value in brackets for a limit of an integral or a sum (NG-732)', ()
   all({ '1 + (integrate(x, 0, y) where y = 2)': '1+(integrate(x, 0, 2))', '1 + (integrate(x y, 0, y) where y = 2)': '1+(integrate(x*(2), 0, 2))', '1 + (sum(k, k, 1, n) where n = 4)': '1+(sum(\\k, 1, 4, \\k))', '1 + (integrate(x^2, x, 0, 1) where x = 3)': '1+(integrate(x^2, 0, 1, x))' });
   for (const t of ['1 + (integrate(x^2, x) where x = 3)', '1 + (integrate(x^2, 0, x) where x = 3)']) assert.equal(parse(t).k, 'refused', t);
 });
+test('TR50 a value in brackets for a letter that the function has and its limit too (NG-841)', () => {
+  // (each kept its letter, without a word: ∫₀ᵐ m x dx with m = 2 was 0.5 m³, not 4)
+  all({ '(integrate(m x, x, 0, m) where m = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, a, x) where a = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, 3) where a = 2) + 1': '(integrate((2)*x, 0, 3))+1',
+    '(integrate(x y, y, 0, x) where x = 2) + 1': '(integrate((2)*y, 0, 2, y))+1', '(limit(a x, x, a) where a = 2) + 1': '(limit((2)*x, 2, x))+1', '(limit(a x, a) where a = 2) + 1': '(limit((2)*x, 2))+1',
+    '(diff(a x^2, x, 1, a) where a = 2) + 1': '(diff((2)*(x^2), x, 1, 2))+1', '(diff(a x^2) where a = 2) + 1': '(diff((2)*(x^2)))+1', '(sum(n k, k, 1, n) where n = 3) + 1': '(sum((3)*\\k, 1, 3, \\k))+1', '(sum(n, 1, n) where n = 3) + 1': '(sum(\\n, 1, 3, \\n))+1',
+    '(product(n, n, 1, n) where n = 4) + 1': '(product(\\n, 1, 4, \\n))+1', '(taylor(e^(a x), x, 3, a) where a = 2) + 1': '(taylor(e^((2)*x), x, 3, 2))+1', '(diff(a^3, a) where a = 2) + 1': '(diff(\\a^3, \\a, 1, 2))+1', '(solve(a x = 3, x) where a = 2) + 1': '(solve(((2)*x) = 3, x))+1' });
+});
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);

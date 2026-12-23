@@ -50,6 +50,8 @@ jobs:
         run: "! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ."
       - name: Every script of the tests reads as one (a merge once left two heads of a loop in tests/ci/invariants.sh)
         run: for f in $(git ls-files 'tests/*.sh'); do bash -n "$f" || exit 1; done
+      - name: The list of the full test for each of its runners (a fault in it stopped the engines' group after an hour's wait, 2.2.1, 12-24)
+        run: python3 tests/ci/plan.py
       - name: Type check (strict, erasableSyntaxOnly)
         run: npm run typecheck
       - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
@@ -504,6 +506,8 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
           # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)
           r node tests/reading/same-everywhere.cjs
+          # (a value given inside brackets, (∫₀ᵐ m x dx where m = 2) + 1: put in wherever the letter is, NG-841)
+          r node tests/reading/where-inside.cjs
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4

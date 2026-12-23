@@ -356,7 +356,7 @@ return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, i
 // ---- core/src/symbols.ts
 core.symbols = (function () {
 var BARE_NAMES = core.functions.BARE_NAMES, CALL_START = core.functions.CALL_START, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, oneOf = core.functions.oneOf;
-var scan = core.lex.scan;
+var mapOutsideTexts = core.lex.mapOutsideTexts, scan = core.lex.scan;
 const LANGS = Object.freeze(['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW']);
 const FIELDS = Object.freeze(['arith', 'relation', 'number', 'set', 'logic', 'function', 'trig', 'explog', 'calculus', 'vector', 'matrix',
  'complex', 'combinatorics', 'probability', 'geometry', 'greek', 'bracket', 'misc']);
@@ -954,6 +954,14 @@ function givenNames() {
   return [];
  }
 }
+function twinOf(n) {
+ const m = /^(\p{L}+)(_?)(\d+)$/u.exec(n);
+ if (!m)
+  return '';
+ const t = m[1] + (m[2] ? '' : '_') + m[3], names = Array.from(givenNames());
+ return names.includes(t) && !names.includes(n) ? t : '';
+}
+const withTwins = (t) => (Array.from(givenNames()).some((n) => /\p{L}_?\d+$/u.test(n)) ? mapOutsideTexts(t, (p) => p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu, (n) => twinOf(n) || n)) : t);
 function useDefined(f, funcs, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 let bodyOf = null;
 const ownBody = (n) => (bodyOf === null ? null : bodyOf(n));
@@ -1216,7 +1224,7 @@ function pinDropped(list, id) {
 function candidates(typed, lang, max) {
  return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, BARE, POWER, ownWord, barsOf, givenNames, useDefined, ownBody, ownValue, ownFunction, ENGINE_GREEK, GREEK_FN, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, BARE, POWER, ownWord, barsOf, givenNames, twinOf, withTwins, useDefined, ownBody, ownValue, ownFunction, ENGINE_GREEK, GREEK_FN, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
@@ -1291,7 +1299,7 @@ return Object.freeze({ LONG, COMPOSITE, SHORT, K_WHOLE, LONG_PREFIXES, SHORT_PRE
 // ---- core/src/vars.ts
 core.vars = (function () {
 var scan = core.lex.scan;
-var givenNames = core.symbols.givenNames;
+var givenNames = core.symbols.givenNames, twinOf = core.symbols.twinOf;
 var COMPOSITE = core.units.COMPOSITE, K_WHOLE = core.units.K_WHOLE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
 var BARE_NAMES = core.functions.BARE_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
 const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
@@ -1322,7 +1330,7 @@ const isFunction = (w) => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w) => { for (const n of givenNames())
  if (n === w)
-  return true; return false; };
+  return true; return twinOf(w) !== ''; };
 function runOn(w) {
  for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++)
   for (let b = Math.min(w.length - 1, a + 8); b > a + 1; b--)
@@ -1548,10 +1556,10 @@ return Object.freeze({ unitAfter, runTogether, follows });
 // ---- core/src/tree.ts
 core.tree = (function () {
 var fromAnswer = core.lex.fromAnswer, mapOutsideTexts = core.lex.mapOutsideTexts, scan = core.lex.scan;
-var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction;
+var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction, withTwins = core.symbols.withTwins;
 var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
-var OTHER_NAME = core.vars.OTHER_NAME, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, unitOf = core.vars.unitOf, unitsOfValues = core.vars.unitsOfValues;
+var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, unitOf = core.vars.unitOf, unitsOfValues = core.vars.unitsOfValues;
 var runTogether = core.mixed.runTogether;
 var SHORT = core.units.SHORT;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
@@ -3577,20 +3585,56 @@ function mapped(n, f) {
   default: return n;
  }
 }
+const letter = (n) => {
+ if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans')
+  return null;
+ return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
+};
+const parts = (n) => {
+ switch (n.k) {
+  case 'call': return n.args;
+  case 'pow': return [n.base, n.exp];
+  case 'prod':
+  case 'sum': return n.x.map((q) => q.v);
+  case 'neg':
+  case 'post':
+  case 'not':
+  case 'group':
+  case 'to':
+  case 'define': return [n.x];
+  case 'rel':
+  case 'bits':
+  case 'range': return [n.l, n.r];
+  case 'logic':
+  case 'list': return n.x;
+  case 'matrix': return n.rows.flat();
+  case 'where': return [n.x].concat(n.by);
+  default: return [];
+ }
+};
+const uses = (n, v) => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
+function variableFirst(f, args, n, keep) {
+ const A = letter(args[1]), F = args[0];
+ if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text')
+  return false;
+ const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l) => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
+ return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
+}
 const lettered = (n, v) => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 function valued(n, v, x) {
  if (n.k === 'name')
   return n.name === v ? x : n;
  const is = (q) => !!q && q.k === 'name' && q.name === v, has = (q) => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
-  const lim = /^(?:integrate|sum|product)$/.test(n.name) && n.args.length > 2 && n.args.slice(1).some(is) && (!has(n.args[0]) || (n.args.length === 3 && v !== 'x' && lettered(n.args[0], 'x')));
-  const [f, ...rest] = n.args, own = !lim && rest.some(is), one = { k: 'num', text: '1', a: n.a, b: n.b };
-  if (n.name === 'diff' && (own ? is(rest[0]) : !rest.length))
+  const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
+  const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !has(n.args[0]) || (v !== 'x' && lettered(n.args[0], 'x'));
+  const [f, ...rest] = n.args, own = !lim && of.length > 0, one = { k: 'num', text: '1', a: n.a, b: n.b };
+  if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length))
    return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
-  if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : !rest.some((q) => q.k === 'name')))
+  if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : n.name === 'integrate' || !rest.some((q) => q.k === 'name')))
    return null;
-  if (own) {
-   const l = rest.map((q) => (is(q) ? q : valued(q, v, x)));
+  if (own || (!lim && LIMITS[n.name] !== undefined)) {
+   const l = rest.map((q, i) => (is(q) && of.includes(i + 1) ? q : valued(q, v, x)));
    return l.includes(null) ? null : { ...n, args: [f, ...l] };
   }
  }
@@ -3680,11 +3724,11 @@ function readOnce(typed, holes = false) {
  }
 }
 const newName = (n) => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n))
- return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t.some((x) => x.k === 'fn') && (t[0].v === n || /[xyz\d₀-₉]/.test(n))) && !unitOf(n) && !isConstant(n); };
+ return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
 const knownCall = (head) => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 function parseIn(typed, holes) {
- const s = plain(String(typed == null ? '' : typed)).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
+ const s = plain(withTwins(String(typed == null ? '' : typed))).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
  const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
  if (odd && !holes && !/["“”]/.test(s))
   refuse('value', odd[0]);
@@ -3734,526 +3778,12 @@ function takesAnswer(t) {
   look(n);
  return found;
 }
-return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, single, setOf, own, parse, logical, nameAs, takesAnswer });
-})();
-// ---- core/src/write.ts
-core.write = (function () {
-var bodyOf = core.forms.bodyOf;
-var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped, single = core.tree.single;
-var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
-var CIRCULAR = core.functions.CIRCULAR;
-var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
-var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
-const TWO = /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/;
-const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
-const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
-const isPercent = (n) => {
- const x = n.k === 'neg' ? n.x : n;
- if (x.k === 'post')
-  return /^[%‰‱]$/.test(x.op);
- if (x.k !== 'prod' || !x.side)
-  return false;
- const l = x.x[x.x.length - 1], q = x.x[x.x.length - 2].v, v = l.v;
- return l.op === '×' && !l.typed && v.k === 'post' && /^[%‰‱]$/.test(v.op) && (v.x.k !== 'num' || (q.b === v.a && v.a >= 0)) && x.x.every((f, i) => i === 0 || (f.op === '×' && !f.typed));
-};
-function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^(0[xbo])?\./i, (_m, base) => (base || '') + '0.'); }
-const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
-function mixed(x) {
- const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×', name = (i) => x[i].v.name;
- const out = [];
- for (let i = 0; i < x.length;) {
-  let j = i + 2;
-  const units = pair(i) ? [name(i + 1)] : [];
-  for (; units.length && pair(j) && follows(units[units.length - 1], unitAfter(units[units.length - 1], name(j + 1))); j += 2)
-   units.push(unitAfter(units[units.length - 1], name(j + 1)));
-  if (j - i < 4) {
-   out.push(x[i++]);
-   continue;
-  }
-  const terms = [];
-  for (let q = i; q < j; q += 2)
-   terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: { ...x[q + 1].v, name: units[(q - i) / 2] } }], a: x[q].v.a, b: x[q + 1].v.b } });
-  out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
-  i = j;
- }
- return out;
-}
-const raised = (e, w) => (plain(bare(e)) ? as(e, w) : '(' + write1(bare(e), w) + ')');
-const tight = (n, w) => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
-const noDay = (s, i, sign, x, w) => {
- const one = x[i + 1], two = x[i + 2], is = (t) => !!t && (t.op === sign || t.sign === sign);
- return /^\d{4}$/.test(s) && is(one) && is(two) && /^\d\d?$/.test(as(one.v, w)) && /^\d\d?(?![\d.])/.test(as(two.v, w)) ? '(' + s + ')' : s;
-};
-const ofUnit = (n) => n.k === 'num' || (n.k === 'name' && n.as === 'word' && !/^[xyz]$/.test(n.name)) || (n.k === 'pow' && ofUnit(n.base));
-const hasUnit = (n) => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
-const hasTime = (n) => n.k === 'time' || parts(n).some(hasTime);
-function factors(all, side, w) {
- const x = side ? mixed(all) : all;
- if (x.length === 1)
-  return write1(x[0].v, w);
- let s = noDay(as(x[0].v, w), 0, '/', x, w), last = x[0].v, i = 0;
- for (const { op, v } of x.slice(1)) {
-  i++;
-  const u = v.k === 'pow' ? v.base : v, big = side && last.k === 'num' && u.k === 'name' && u.as === 'word' && /^[kM]$/.test(u.name);
-  last = v;
-  if (big) {
-   const n = s + '*' + (u.name === 'k' ? '1000' : '1000000');
-   s = v.k === 'pow' ? '(' + n + ')^' + raised(v.exp, w) : n;
-  }
-  else if (op === '×')
-   s += '*' + noDay(as(v, w), i, '/', x, w);
-  else if (op === '/') {
-   s += '/' + as(v, w);
-   if (v.k === 'prod' && v.side && !v.x.every((q) => ofUnit(q.v)))
-    w.said.ambiguous = true;
-  }
-  else if (op === '∩' || op === '∖' || op === '∠')
-   s = '(' + s + op + as(v, w) + ')';
-  else if (op === '∪')
-   s = 'union(' + s + ', ' + write1(v, w) + ')';
-  else if (op === '.*' || op === './' || op === '.^')
-   s = '(' + s + op + as(v, w) + ')';
-  else if (op === '//')
-   s = 'trunc(' + s + '/' + as(v, w) + ')';
-  else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard')
-   s = op + '(' + s + (v.k === 'hole' ? '' : (x[0].v.k === 'hole' && v === x[1].v ? '' : ', ') + write1(v, w)) + ')';
- }
- return s;
-}
-const LEVELS = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
-function leveled(n) {
- if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×')
-  return null;
- const u = n.x[1].v, v = n.x[0].v;
- if (u.k !== 'name' || !LEVELS.has(u.name) || (v.k !== 'num' && v.k !== 'name'))
-  return null;
- const less = { k: 'neg', x: v, a: v.a, b: v.b };
- return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
-}
-const letter = (n) => {
- if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans')
-  return null;
- return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
-};
-function runOn(x, v) {
- const at = x.findIndex((q, i) => i + 1 < x.length && q.v.k === 'name' && q.v.as === 'word' && q.v.name.slice(0, lettersBefore(q.v.name, '')).includes(v));
- if (at < 0)
-  return x;
- const w = x[at].v, n = lettersBefore(w.name, '');
- let to = at + 2;
- while (to < x.length && x[to].v.a === x[to - 1].v.b)
-  to++;
- const own = x.slice(at + 1, to), first = own[0].v, last = own[own.length - 1].v;
- const arg = own.length > 1 ? { k: 'prod', side: true, x: own.map((q, i) => ({ op: i ? '×' : '', v: q.v })), a: first.a, b: last.b } : first;
- const letters = Array.from(w.name.slice(0, n)).map((c, i) => ({ op: at + i ? '×' : '', v: { k: 'name', name: c, as: /[eiπ]/.test(c) ? 'const' : 'word', a: w.a, b: w.b } }));
- return [...x.slice(0, at), ...letters, { op: '×', v: { k: 'call', name: w.name.slice(n), args: [arg], bare: true, a: w.a + n, b: last.b } }, ...x.slice(to)];
-}
-function free(n, v) {
- if (n.k === 'call') {
-  const i = lettersBefore(n.name, '('), f = n.name.slice(i), args = n.args.map((x) => free(x, v));
-  return i && n.name.slice(0, i).includes(v) ? { k: 'prod', side: true, x: Array.from(n.name.slice(0, i)).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', a: n.a, b: n.b } })).concat({ op: '×', v: { ...n, name: f, args } }), a: n.a, b: n.b } : { ...n, args };
- }
- if (n.k === 'prod' && n.side) {
-  const x = runOn(n.x, v);
-  if (x !== n.x)
-   return free({ ...n, x }, v);
- }
- if (n.k !== 'name')
-  return mapped(n, (x) => free(x, v));
- if (n.unit)
-  return n;
- if (n.name === v && n.as !== 'const')
-  return { ...n, as: 'unknown' };
- if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length)
-  return n;
- const at = { a: n.a, b: n.b };
- return { k: 'prod', side: true, x: Array.from(n.name).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
-}
-const parts = (n) => {
- switch (n.k) {
-  case 'call': return n.args;
-  case 'pow': return [n.base, n.exp];
-  case 'prod':
-  case 'sum': return n.x.map((q) => q.v);
-  case 'neg':
-  case 'post':
-  case 'not':
-  case 'group':
-  case 'to':
-  case 'define': return [n.x];
-  case 'rel':
-  case 'bits':
-  case 'range': return [n.l, n.r];
-  case 'logic':
-  case 'list': return n.x;
-  case 'matrix': return n.rows.flat();
-  case 'where': return [n.x].concat(n.by);
-  default: return [];
- }
-};
-const uses = (n, v) => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
-function ordered(f, args, sure = false) {
- if (!VARIABLE_AT[f])
-  return args;
- const out = variables(f, args, { read: [], variable: [], large: false, infinite: false }, sure);
- return out.map((x) => args.find((y) => y.k === x.k && y.a === x.a && y.b === x.b && y.b > y.a) || x);
-}
-const DEFAULT = new Set(['diff', 'integrate', 'sum', 'product', 'limit', 'solve', 'extremum', 'taylor']);
-function onlyLetter(n) {
- const l = new Set();
- (function look(x) { if (x.k === 'name' && (x.as === 'word' || x.as === 'unknown') && Array.from(x.name).length === 1 && /\p{L}/u.test(x.name))
-  l.add(x.name); parts(x).forEach(look); })(n);
- const v = Array.from(l);
- return v.length === 1 && v[0] !== 'x' ? v[0] : '';
-}
-function variables(f, typed, said = { read: [], variable: [], large: false, infinite: false }, sure = false, keep = []) {
- const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
- const own = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
- if (v && !said.variable.includes(v))
-  said.variable.push(v);
- if (!at || args.length < 2)
-  return args;
- if (WHOLE.has(f)) {
-  const V = at.filter((k) => k < args.length).flatMap((k) => { const x = args[k]; return x.k === 'matrix' ? x.rows.flat() : [x]; }).map(letter);
-  return V.length && V.every((v) => v) ? args.map((x) => V.reduce((q, v) => free(q, v.v), x)) : args;
- }
- const F = args[0], n = LIMITS[f];
- let out = args.slice();
- const A = letter(args[1]);
- if (f === 'integrate' && args.length === 2) {
-  if (!A)
-   return args;
-  if (A.v === 'x' && uses(F, 'x'))
-   return [F];
-  const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
-  out = [F, u, u, args[1]];
- }
- else if (!sure && !v && n && A && variableFirst(f, args, n, keep)) {
-  if (!said.read.includes(f))
-   said.read.push(f);
-  out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
- }
- if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
-  const l = ['y', 'z', 'n'].find((c) => uses(F, c));
-  if (l)
-   out = [F, args[1], { k: 'name', name: l, as: 'unknown', a: F.b, b: F.b }];
- }
- const V = letter(out[at[0]]);
- if (!V || (f === 'replace' && !uses(F, V.v)))
-  return out;
- return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
-}
-function variableFirst(f, args, n, keep) {
- const A = letter(args[1]), F = args[0];
- if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text')
-  return false;
- const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l) => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
- return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
-}
-const infinite = (n) => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
-function large(n) {
- const x = bare(n), e = x.k === 'pow' ? bare(x.exp) : null, b = x.k === 'pow' ? bare(x.base) : null;
- if (e && b && b.k === 'num' && b.text === '10')
-  return e.k === 'num' && /^\d+$/.test(e.text) && (e.text.length > 1 || e.text > '7');
- const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
- return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8;
-}
-function putIn(n, params, values, keep) {
- const f = (x) => putIn(x, params, values, keep);
- if (n.k === 'call' && VARIABLE_AT[n.name]) {
-  const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep);
-  if (own !== args)
-   return { ...n, args: own.map(f), sure: true };
-  const i = VARIABLE_AT[n.name][0], V = args.length > i ? letter(args[i]) : DEFAULT.has(n.name) ? { v: 'x' } : null, k = V ? params.indexOf(V.v) : -1, b = args.length > 1 ? bare(args[1]) : null;
-  if (k >= 0 && (n.name === 'diff' ? args.length < 4 : LIMITS[n.name] && args.length > LIMITS[n.name] && !(b && b.k === 'name' && b.name === 'undefined'))) {
-   const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
-   return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
-  }
- }
- if (n.k !== 'name')
-  return mapped(n, f);
- const i = n.as === 'const' ? -1 : params.indexOf(n.name);
- return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
-}
-const lettersIn = (n) => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
-const size = (n) => parts(n).reduce((s, x) => s + size(x), 1);
-const binds = (n, deep = 0) => {
- if (n.k === 'call' && (BOUND.has(n.name) || n.name === 'diff'))
-  return true;
- const b = n.k === 'call' && deep < 7 ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
- return (t !== null && t.k !== 'other' && t.k !== 'refused' && binds(t, deep + 1)) || parts(n).some((x) => binds(x, deep));
-};
-const WRITTEN_MAX = 20000;
-const namesIn = (n) => (n.k === 'name' ? [n] : parts(n).flatMap(namesIn));
-const radians = (n, inside) => (n.k === 'name' && n.name === 'rad' && n.as === 'word' && inside ? { k: 'num', text: '1', a: n.a, b: n.b } : mapped(n, (x) => radians(x, inside || (n.k === 'call' && CIRCULAR.includes(n.name)))));
-function opened(n) {
- const f = n.k === 'call' && ownFunction(n.name) ? n : null;
- if (!f && !(n.k === 'name' && (n.as === 'own' || (n.as === 'word' && ownFunction(n.name)))))
-  return undefined;
- const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
- if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length)))
-  return null;
- const read = parse(text);
- if (read.k === 'other' || read.k === 'refused')
-  return null;
- const t = radians(read, false);
- const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
- if (names.some((x) => (x.as === 'word' && !/^[xyz]$/.test(x.name)) || x.as === 'ans' || (x.as === 'own' && /^[xyz]$/.test(x.name))))
-  return null;
- if (f && binds(t) && f.args.some((x) => namesIn(x).some((y) => y.as !== 'const')))
-  return null;
- const tree = f ? putIn(params.reduce(free, t), params, f.args, []) : t;
- return { tree, letters: names.filter((x) => x.as === 'unknown' || x.as === 'word').map((x) => x.name) };
-}
-function withOwn(typed) {
- const seen = new Set();
- let out = typed;
- (function add(s) {
-  for (const [w] of s.matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu))
-   for (let i = 0; i < w.length; i++)
-    for (const n of i ? [w.slice(i)] : [w].concat(Array.from(w))) {
-     if (seen.has(n))
-      continue;
-     seen.add(n);
-     const b = bodyOf(n), t = b ? b.expr : ownValue(n);
-     if (t) {
-      out += ' ' + t;
-      add(t);
-     }
-    }
- })(typed);
- return out;
-}
-function written(n, w) {
- if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX)
-  return null;
- const b = bodyOf(n.name), t = b ? parse(b.expr) : null, keep = n.args.flatMap(lettersIn);
- if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || w.define || !binds(t))
-  return null;
- w.spent.n += size(t);
- if (w.spent.n > WRITTEN_MAX) {
-  w.said.large = true;
-  return null;
- }
- return putIn(b.params.reduce(free, t), b.params, n.args, keep);
-}
-const BOUND = new Set(['integrate', 'sum', 'product', 'limit', 'solve', 'extremum', 'newtonsolve', 'secantsolve', 'romberg', 'montecarlo', 'genvector']);
-function apart(f, args, keep) {
- if (!keep.length || !(f === 'diff' || BOUND.has(f)) || (f === 'integrate' && args.length < 3))
-  return args;
- const i = VARIABLE_AT[f][0], at = { a: args[0].a, b: args[0].b }, given = args.length > i, V = given ? letter(args[i]) : { v: 'x' };
- if (!V || V.v.endsWith('__') || !keep.includes(V.v) || (!given && !uses(args[0], 'x')))
-  return args;
- const x = given ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at }, own = { k: 'name', name: V.v + '__', as: 'unknown', quoted: true, ...at };
- const out = args.slice();
- out[0] = named(args[0], V.v, own);
- out[i] = own;
- if (f === 'diff') {
-  out[2] = args[2] || { k: 'num', text: '1', ...at };
-  out[3] = args[3] || x;
- }
- return out;
-}
-function substituted(s, by, put = putAll) {
- const all = Object.keys(by), of = (f) => Object.fromEntries(all.map((v, i) => [v, '(' + f(v, i) + ')'])), num = of((_v, i) => '7.0' + (i + 1) + '03');
- const read = (t) => { const n = parse(t), e = n.k === 'refused' || n.k === 'other' ? '' : forEngine(n); return typeof e === 'string' ? e : ''; };
- const w = read(s), bare = (t) => t.replace(/\((7\.0\d+03)\)/g, '$1');
- return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
-}
-const hundreds = (t) => t.replace(/\(10([²³⁴])\)/g, (_all, p) => '1' + '0'.repeat('  ²³⁴'.indexOf(p)));
-const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
-const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
-function define(n, w) {
- const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
- if (!m)
-  return n.head + ' ' + write1(n.x, w);
- const many = m[2].split(/[,;]/).length > 3, keep = ['x', 'y', 'z'];
- let body = n.x;
- const args = m[2].split(/([,;]\s*)/).map((t, i) => {
-  const v = /^\\?([\p{L}_][\p{L}\p{N}_]*)$/u.exec(t.trim());
-  if (i % 2 || !v || /^(?:e|i|π|pi)$/.test(v[1]))
-   return t;
-  const own = { k: 'name', name: many && /^[a-w]$/.test(v[1]) ? v[1] + '_' : v[1], as: 'unknown', a: 0, b: 0, quoted: many && /^[a-w]$/.test(v[1]) };
-  keep.push(own.name);
-  body = named(free(body, v[1]), v[1], own);
-  return write1(own, w);
- });
- return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep });
-}
-function call(n, w) {
- const own = written(n, w);
- if (own) {
-  const said = { read: [], variable: [], large: false, infinite: false }, s = '(' + write1(own, { ...w, deep: w.deep + 1, said }) + ')';
-  w.said.large = w.said.large || said.large;
-  w.said.infinite = w.said.infinite || said.infinite;
-  return s;
- }
- let name = (n.inverse ? 'arc' : '') + n.name;
- if (/^arc...h$/.test(name))
-  name = 'ar' + name.slice(3);
- if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
-  name = 'multisolve';
- const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x) => write1(bare(x), w);
- if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
-  w.said.infinite = true;
- if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
-  w.said.large = true;
- if (n.name === 'root4')
-  return 'root(' + arg(args[0]) + ', 4)';
- if (n.base !== undefined)
-  return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
- if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole')
-  return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
- const again = LIMITS[name] && !n.sure && args.length > 2 && variableFirst(name, args.map(bare), LIMITS[name], w.keep);
- return name + '(' + args.filter((x) => x.k !== 'hole').map((x, i) => (again && i === 1 ? '(' + arg(x) + ')' : arg(x))).join(', ') + ')';
-}
-function factorial(op, x, w) {
- if (large(x))
-  w.said.large = true;
- return tight(x, w) + op;
-}
-const spreads = (n) => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
-const perSecond = (s, one = false) => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
-const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
-function write1(n, w) {
- switch (n.k) {
-  case 'num': return number(n.text);
-  case 'text':
-  case 'date':
-  case 'ref': return n.text;
-  case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !n.name.includes('_') && Array.from(n.name).length > 1) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.name === 'inf' ? '∞' : perSecond(n.name, true);
-  case 'group': return '(' + write1(n.x, w) + ')';
-  case 'call': return call(n, w);
-  case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && TWO.test(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
-  case 'prod': return factors(n.x, n.side, w);
-  case 'neg': {
-   const l = leveled(n.x);
-   return l ? write1(l, w) : '-' + as(n.x, w);
-  }
-  case 'time': {
-   const [h, m, s] = n.text.split(':');
-   return '(' + h + '+(' + m + '/60)' + (s ? '+(' + s + '/3600)' : '') + ')';
-  }
-  case 'hole': return '';
-  case 'sum': {
-   let s = noDay(as(n.x[0].v, w), 0, '−', n.x, w), only = isPercent(n.x[0].v), i = 0, whole = true;
-   if (n.x[0].sign === '−')
-    s = '-' + s;
-   for (const t of n.x.slice(1)) {
-    i++;
-    const pc = isPercent(t.v), sign = t.sign === '−' ? '-' : '+';
-    s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : (whole ? s : '(' + s + ')') + sign + noDay(as(t.v, w), i, '−', n.x, w);
-    whole = !pc || only;
-    only = only && pc;
-   }
-   return s;
-  }
-  case 'post': {
-   if (n.x.k === 'hole')
-    other('no value');
-   if (/^!/.test(n.op))
-    return factorial(n.op, n.x, w);
-   const x = as(n.x, w);
-   const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
-   if (p) {
-    w.said.percent = true;
-    return x + '/10^' + p;
-   }
-   return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
-  }
-  case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
-  case 'logic':
-   if (n.x.some((x) => x.k === 'hole'))
-    other('no value');
-   return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
-  case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r));
-  case 'not':
-   if (n.x.k === 'hole')
-    other('no value');
-   return n.op + '(' + write1(n.x, w) + ')';
-  case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
-  case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? 'colon(' + x.text.split(':').join(', ') + ')' : write1(x, w))).join(', ')).join('; ') + ']';
-  case 'to':
-   if (/^expand(?: |$)/.test(n.to))
-    return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6);
-   return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(n.to);
-  case 'where': {
-   if (n.x.k === 'to')
-    return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
-   const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
-   const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x) => names.reduce(free, x);
-   return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
-  }
-  case 'define': return define(n, w);
- }
-}
-const rel = (n, w) => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
-function forEngine(n, said, inFunction = false) {
- try {
-  return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } });
- }
- catch (e) {
-  return { other: unread(e).why };
- }
-}
-function letters(n, except = '', calls = false) {
- const out = [];
- const word = (name, not, num) => {
-  const w = name.slice(0, lettersBefore(name, '') || name.length);
-  if (w.length > 4 || /[^\p{L}]/u.test(w) || (w.length > 1 && isUnit(w)))
-   return;
-  Array.from(w).forEach((c, i) => {
-   if ('xyzπei'.includes(c) || not.includes(c) || out.some((r) => r.c === c))
-    return;
-   const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : num && i === 0 && LETTERS.prefix.includes(c) ? 'prefix' : null;
-   if (as)
-    out.push({ c, as });
-  });
- };
- const look = (x, not, told, num) => {
-  if (x.k === 'name') {
-   if (told && x.as === 'word')
-    word(x.name, not, num);
-   return;
-  }
-  if (x.k === 'prod') {
-   x.x.forEach((f, i) => look(f.v, not, told, x.side && i > 0 && x.x[i - 1].v.k === 'num'));
-   return;
-  }
-  if (x.k === 'pow') {
-   look(x.base, not, told, num);
-   look(x.exp, not, told, false);
-   return;
-  }
-  if (x.k === 'where') {
-   look(x.x, not + x.by.map((b) => (b.k === 'rel' && b.l.k === 'name' ? b.l.name : '')).join(''), told, false);
-   x.by.forEach((b) => look(b.k === 'rel' ? b.r : b, not, told, false));
-   return;
-  }
-  if (x.k === 'define') {
-   look(x.x, not + (/\(([^()]*)\)/.exec(x.head) || ['', ''])[1], told, false);
-   return;
-  }
-  if (x.k === 'call') {
-   const before = lettersBefore(x.name, '('), name = before ? x.name.slice(before) : x.name;
-   if (told && before)
-    word(x.name.slice(0, before), not, num);
-   for (const a of variables(name, x.args))
-    look(a, not, told || !!VARIABLE_AT[name] || name === 'dsolve', false);
-   return;
-  }
-  parts(x).forEach((y) => look(y, not, told, false));
- };
- look(n, except, !calls, false);
- return out;
-}
-return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, substituted, hundreds, namesTyped, forEngine, letters });
+return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, letter, parts, uses, variableFirst, single, setOf, own, parse, logical, nameAs, takesAnswer });
 })();
 // ---- core/src/angles.ts
 core.angles = (function () {
 var parse = core.tree.parse;
-var parts = core.write.parts;
+var parts = core.tree.parts;
 var CIRCULAR = core.functions.CIRCULAR, oneOf = core.functions.oneOf;
 const fullTurn = (unit) => ({ deg: '360', gra: '400' }[unit] || '2π');
 const INVERSE = new RegExp('^(?:a(?:rc)?(?:' + oneOf(CIRCULAR) + '|tan2)|arg)$');
@@ -5082,6 +4612,485 @@ function unitTail(t) {
 }
 return Object.freeze({ fractionOf, unitTail });
 })();
+// ---- core/src/write.ts
+core.write = (function () {
+var bodyOf = core.forms.bodyOf;
+var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped, single = core.tree.single, letter = core.tree.letter, parts = core.tree.parts, uses = core.tree.uses, variableFirst = core.tree.variableFirst;
+var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
+var CIRCULAR = core.functions.CIRCULAR;
+var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
+var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
+const TWO = /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/;
+const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
+const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
+const isPercent = (n) => {
+ const x = n.k === 'neg' ? n.x : n;
+ if (x.k === 'post')
+  return /^[%‰‱]$/.test(x.op);
+ if (x.k !== 'prod' || !x.side)
+  return false;
+ const l = x.x[x.x.length - 1], q = x.x[x.x.length - 2].v, v = l.v;
+ return l.op === '×' && !l.typed && v.k === 'post' && /^[%‰‱]$/.test(v.op) && (v.x.k !== 'num' || (q.b === v.a && v.a >= 0)) && x.x.every((f, i) => i === 0 || (f.op === '×' && !f.typed));
+};
+function number(t) { return t.replace('−', '-').replace(/\.$/, '').replace(/^(0[xbo])?\./i, (_m, base) => (base || '') + '0.'); }
+const as = (n, w) => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
+function mixed(x) {
+ const pair = (i) => i + 1 < x.length && x[i].v.k === 'num' && x[i + 1].v.k === 'name' && x[i + 1].v.as === 'word' && x[i + 1].op === '×', name = (i) => x[i].v.name;
+ const out = [];
+ for (let i = 0; i < x.length;) {
+  let j = i + 2;
+  const units = pair(i) ? [name(i + 1)] : [];
+  for (; units.length && pair(j) && follows(units[units.length - 1], unitAfter(units[units.length - 1], name(j + 1))); j += 2)
+   units.push(unitAfter(units[units.length - 1], name(j + 1)));
+  if (j - i < 4) {
+   out.push(x[i++]);
+   continue;
+  }
+  const terms = [];
+  for (let q = i; q < j; q += 2)
+   terms.push({ sign: '+', v: { k: 'prod', side: false, x: [{ op: '', v: x[q].v }, { op: '×', v: { ...x[q + 1].v, name: units[(q - i) / 2] } }], a: x[q].v.a, b: x[q + 1].v.b } });
+  out.push({ op: x[i].op, v: { k: 'sum', x: terms, a: x[i].v.a, b: x[j - 1].v.b } });
+  i = j;
+ }
+ return out;
+}
+const raised = (e, w) => (plain(bare(e)) ? as(e, w) : '(' + write1(bare(e), w) + ')');
+const tight = (n, w) => (n.k === 'num' && /^[^x]*e/i.test(n.text) ? '(' + number(n.text) + ')' : as(n, w));
+const noDay = (s, i, sign, x, w) => {
+ const one = x[i + 1], two = x[i + 2], is = (t) => !!t && (t.op === sign || t.sign === sign);
+ return /^\d{4}$/.test(s) && is(one) && is(two) && /^\d\d?$/.test(as(one.v, w)) && /^\d\d?(?![\d.])/.test(as(two.v, w)) ? '(' + s + ')' : s;
+};
+const ofUnit = (n) => n.k === 'num' || (n.k === 'name' && n.as === 'word' && !/^[xyz]$/.test(n.name)) || (n.k === 'pow' && ofUnit(n.base));
+const hasUnit = (n) => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
+const hasTime = (n) => n.k === 'time' || parts(n).some(hasTime);
+function factors(all, side, w) {
+ const x = side ? mixed(all) : all;
+ if (x.length === 1)
+  return write1(x[0].v, w);
+ let s = noDay(as(x[0].v, w), 0, '/', x, w), last = x[0].v, i = 0;
+ for (const { op, v } of x.slice(1)) {
+  i++;
+  const u = v.k === 'pow' ? v.base : v, big = side && last.k === 'num' && u.k === 'name' && u.as === 'word' && /^[kM]$/.test(u.name);
+  last = v;
+  if (big) {
+   const n = s + '*' + (u.name === 'k' ? '1000' : '1000000');
+   s = v.k === 'pow' ? '(' + n + ')^' + raised(v.exp, w) : n;
+  }
+  else if (op === '×')
+   s += '*' + noDay(as(v, w), i, '/', x, w);
+  else if (op === '/') {
+   s += '/' + as(v, w);
+   if (v.k === 'prod' && v.side && !v.x.every((q) => ofUnit(q.v)))
+    w.said.ambiguous = true;
+  }
+  else if (op === '∩' || op === '∖' || op === '∠')
+   s = '(' + s + op + as(v, w) + ')';
+  else if (op === '∪')
+   s = 'union(' + s + ', ' + write1(v, w) + ')';
+  else if (op === '.*' || op === './' || op === '.^')
+   s = '(' + s + op + as(v, w) + ')';
+  else if (op === '//')
+   s = 'trunc(' + s + '/' + as(v, w) + ')';
+  else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard')
+   s = op + '(' + s + (v.k === 'hole' ? '' : (x[0].v.k === 'hole' && v === x[1].v ? '' : ', ') + write1(v, w)) + ')';
+ }
+ return s;
+}
+const LEVELS = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
+function leveled(n) {
+ if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×')
+  return null;
+ const u = n.x[1].v, v = n.x[0].v;
+ if (u.k !== 'name' || !LEVELS.has(u.name) || (v.k !== 'num' && v.k !== 'name'))
+  return null;
+ const less = { k: 'neg', x: v, a: v.a, b: v.b };
+ return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
+}
+function runOn(x, v) {
+ const at = x.findIndex((q, i) => i + 1 < x.length && q.v.k === 'name' && q.v.as === 'word' && q.v.name.slice(0, lettersBefore(q.v.name, '')).includes(v));
+ if (at < 0)
+  return x;
+ const w = x[at].v, n = lettersBefore(w.name, '');
+ let to = at + 2;
+ while (to < x.length && x[to].v.a === x[to - 1].v.b)
+  to++;
+ const own = x.slice(at + 1, to), first = own[0].v, last = own[own.length - 1].v;
+ const arg = own.length > 1 ? { k: 'prod', side: true, x: own.map((q, i) => ({ op: i ? '×' : '', v: q.v })), a: first.a, b: last.b } : first;
+ const letters = Array.from(w.name.slice(0, n)).map((c, i) => ({ op: at + i ? '×' : '', v: { k: 'name', name: c, as: /[eiπ]/.test(c) ? 'const' : 'word', a: w.a, b: w.b } }));
+ return [...x.slice(0, at), ...letters, { op: '×', v: { k: 'call', name: w.name.slice(n), args: [arg], bare: true, a: w.a + n, b: last.b } }, ...x.slice(to)];
+}
+function free(n, v) {
+ if (n.k === 'call') {
+  const i = lettersBefore(n.name, '('), f = n.name.slice(i), args = n.args.map((x) => free(x, v));
+  return i && n.name.slice(0, i).includes(v) ? { k: 'prod', side: true, x: Array.from(n.name.slice(0, i)).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', a: n.a, b: n.b } })).concat({ op: '×', v: { ...n, name: f, args } }), a: n.a, b: n.b } : { ...n, args };
+ }
+ if (n.k === 'prod' && n.side) {
+  const x = runOn(n.x, v);
+  if (x !== n.x)
+   return free({ ...n, x }, v);
+ }
+ if (n.k !== 'name')
+  return mapped(n, (x) => free(x, v));
+ if (n.unit)
+  return n;
+ if (n.name === v && n.as !== 'const')
+  return { ...n, as: 'unknown' };
+ if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length)
+  return n;
+ const at = { a: n.a, b: n.b };
+ return { k: 'prod', side: true, x: Array.from(n.name).map((c, j) => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
+}
+function ordered(f, args, sure = false) {
+ if (!VARIABLE_AT[f])
+  return args;
+ const out = variables(f, args, { read: [], variable: [], large: false, infinite: false }, sure);
+ return out.map((x) => args.find((y) => y.k === x.k && y.a === x.a && y.b === x.b && y.b > y.a) || x);
+}
+const DEFAULT = new Set(['diff', 'integrate', 'sum', 'product', 'limit', 'solve', 'extremum', 'taylor']);
+function onlyLetter(n) {
+ const l = new Set();
+ (function look(x) { if (x.k === 'name' && (x.as === 'word' || x.as === 'unknown') && Array.from(x.name).length === 1 && /\p{L}/u.test(x.name))
+  l.add(x.name); parts(x).forEach(look); })(n);
+ const v = Array.from(l);
+ return v.length === 1 && v[0] !== 'x' ? v[0] : '';
+}
+function variables(f, typed, said = { read: [], variable: [], large: false, infinite: false }, sure = false, keep = []) {
+ const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
+ const own = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
+ if (v && !said.variable.includes(v))
+  said.variable.push(v);
+ if (!at || args.length < 2)
+  return args;
+ if (WHOLE.has(f)) {
+  const V = at.filter((k) => k < args.length).flatMap((k) => { const x = args[k]; return x.k === 'matrix' ? x.rows.flat() : [x]; }).map(letter);
+  return V.length && V.every((v) => v) ? args.map((x) => V.reduce((q, v) => free(q, v.v), x)) : args;
+ }
+ const F = args[0], n = LIMITS[f];
+ let out = args.slice();
+ const A = letter(args[1]);
+ if (f === 'integrate' && args.length === 2) {
+  if (!A)
+   return args;
+  if (A.v === 'x' && uses(F, 'x'))
+   return [F];
+  const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
+  out = [F, u, u, args[1]];
+ }
+ else if (!sure && !v && n && A && variableFirst(f, args, n, keep)) {
+  if (!said.read.includes(f))
+   said.read.push(f);
+  out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
+ }
+ if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
+  const l = ['y', 'z', 'n'].find((c) => uses(F, c));
+  if (l)
+   out = [F, args[1], { k: 'name', name: l, as: 'unknown', a: F.b, b: F.b }];
+ }
+ const V = letter(out[at[0]]);
+ if (!V || (f === 'replace' && !uses(F, V.v)))
+  return out;
+ return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
+}
+const infinite = (n) => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
+function large(n) {
+ const x = bare(n), e = x.k === 'pow' ? bare(x.exp) : null, b = x.k === 'pow' ? bare(x.base) : null;
+ if (e && b && b.k === 'num' && b.text === '10')
+  return e.k === 'num' && /^\d+$/.test(e.text) && (e.text.length > 1 || e.text > '7');
+ const m = x.k === 'num' ? /^(\d+)(?:\.\d*)?(?:[eE]\+?(\d+))?$/.exec(x.text) : null;
+ return m !== null && m[1].replace(/^0+/, '') !== '' && m[1].replace(/^0+/, '').length + Number((m[2] || '0').slice(0, 9)) > 8;
+}
+function putIn(n, params, values, keep) {
+ const f = (x) => putIn(x, params, values, keep);
+ if (n.k === 'call' && VARIABLE_AT[n.name]) {
+  const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep);
+  if (own !== args)
+   return { ...n, args: own.map(f), sure: true };
+  const i = VARIABLE_AT[n.name][0], V = args.length > i ? letter(args[i]) : DEFAULT.has(n.name) ? { v: 'x' } : null, k = V ? params.indexOf(V.v) : -1, b = args.length > 1 ? bare(args[1]) : null;
+  if (k >= 0 && (n.name === 'diff' ? args.length < 4 : LIMITS[n.name] && args.length > LIMITS[n.name] && !(b && b.k === 'name' && b.name === 'undefined'))) {
+   const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
+   return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
+  }
+ }
+ if (n.k !== 'name')
+  return mapped(n, f);
+ const i = n.as === 'const' ? -1 : params.indexOf(n.name);
+ return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
+}
+const lettersIn = (n) => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
+const size = (n) => parts(n).reduce((s, x) => s + size(x), 1);
+const binds = (n, deep = 0) => {
+ if (n.k === 'call' && (BOUND.has(n.name) || n.name === 'diff'))
+  return true;
+ const b = n.k === 'call' && deep < 7 ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+ return (t !== null && t.k !== 'other' && t.k !== 'refused' && binds(t, deep + 1)) || parts(n).some((x) => binds(x, deep));
+};
+const WRITTEN_MAX = 20000;
+const namesIn = (n) => (n.k === 'name' ? [n] : parts(n).flatMap(namesIn));
+const radians = (n, inside) => (n.k === 'name' && n.name === 'rad' && n.as === 'word' && inside ? { k: 'num', text: '1', a: n.a, b: n.b } : mapped(n, (x) => radians(x, inside || (n.k === 'call' && CIRCULAR.includes(n.name)))));
+function opened(n) {
+ const f = n.k === 'call' && ownFunction(n.name) ? n : null;
+ if (!f && !(n.k === 'name' && (n.as === 'own' || (n.as === 'word' && ownFunction(n.name)))))
+  return undefined;
+ const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
+ if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length)))
+  return null;
+ const read = parse(text);
+ if (read.k === 'other' || read.k === 'refused')
+  return null;
+ const t = radians(read, false);
+ const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
+ if (names.some((x) => (x.as === 'word' && !/^[xyz]$/.test(x.name)) || x.as === 'ans' || (x.as === 'own' && /^[xyz]$/.test(x.name))))
+  return null;
+ if (f && binds(t) && f.args.some((x) => namesIn(x).some((y) => y.as !== 'const')))
+  return null;
+ const tree = f ? putIn(params.reduce(free, t), params, f.args, []) : t;
+ return { tree, letters: names.filter((x) => x.as === 'unknown' || x.as === 'word').map((x) => x.name) };
+}
+function withOwn(typed) {
+ const seen = new Set();
+ let out = typed;
+ (function add(s) {
+  for (const [w] of s.matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu))
+   for (let i = 0; i < w.length; i++)
+    for (const n of i ? [w.slice(i)] : [w].concat(Array.from(w))) {
+     if (seen.has(n))
+      continue;
+     seen.add(n);
+     const b = bodyOf(n), t = b ? b.expr : ownValue(n);
+     if (t) {
+      out += ' ' + t;
+      add(t);
+     }
+    }
+ })(typed);
+ return out;
+}
+function written(n, w) {
+ if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX)
+  return null;
+ const b = bodyOf(n.name), t = b ? parse(b.expr) : null, keep = n.args.flatMap(lettersIn);
+ if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || w.define || !binds(t))
+  return null;
+ w.spent.n += size(t);
+ if (w.spent.n > WRITTEN_MAX) {
+  w.said.large = true;
+  return null;
+ }
+ return putIn(b.params.reduce(free, t), b.params, n.args, keep);
+}
+const BOUND = new Set(['integrate', 'sum', 'product', 'limit', 'solve', 'extremum', 'newtonsolve', 'secantsolve', 'romberg', 'montecarlo', 'genvector']);
+function apart(f, args, keep) {
+ if (!keep.length || !(f === 'diff' || BOUND.has(f)) || (f === 'integrate' && args.length < 3))
+  return args;
+ const i = VARIABLE_AT[f][0], at = { a: args[0].a, b: args[0].b }, given = args.length > i, V = given ? letter(args[i]) : { v: 'x' };
+ if (!V || V.v.endsWith('__') || !keep.includes(V.v) || (!given && !uses(args[0], 'x')))
+  return args;
+ const x = given ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at }, own = { k: 'name', name: V.v + '__', as: 'unknown', quoted: true, ...at };
+ const out = args.slice();
+ out[0] = named(args[0], V.v, own);
+ out[i] = own;
+ if (f === 'diff') {
+  out[2] = args[2] || { k: 'num', text: '1', ...at };
+  out[3] = args[3] || x;
+ }
+ return out;
+}
+function substituted(s, by, put = putAll) {
+ const all = Object.keys(by), of = (f) => Object.fromEntries(all.map((v, i) => [v, '(' + f(v, i) + ')'])), num = of((_v, i) => '7.0' + (i + 1) + '03');
+ const read = (t) => { const n = parse(t), e = n.k === 'refused' || n.k === 'other' ? '' : forEngine(n); return typeof e === 'string' ? e : ''; };
+ const w = read(s), bare = (t) => t.replace(/\((7\.0\d+03)\)/g, '$1');
+ return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
+}
+const hundreds = (t) => t.replace(/\(10([²³⁴])\)/g, (_all, p) => '1' + '0'.repeat('  ²³⁴'.indexOf(p)));
+const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
+const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
+function define(n, w) {
+ const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
+ if (!m)
+  return n.head + ' ' + write1(n.x, w);
+ const many = m[2].split(/[,;]/).length > 3, keep = ['x', 'y', 'z'];
+ let body = n.x;
+ const args = m[2].split(/([,;]\s*)/).map((t, i) => {
+  const v = /^\\?([\p{L}_][\p{L}\p{N}_]*)$/u.exec(t.trim());
+  if (i % 2 || !v || /^(?:e|i|π|pi)$/.test(v[1]))
+   return t;
+  const own = { k: 'name', name: many && /^[a-w]$/.test(v[1]) ? v[1] + '_' : v[1], as: 'unknown', a: 0, b: 0, quoted: many && /^[a-w]$/.test(v[1]) };
+  keep.push(own.name);
+  body = named(free(body, v[1]), v[1], own);
+  return write1(own, w);
+ });
+ return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep });
+}
+function call(n, w) {
+ const own = written(n, w);
+ if (own) {
+  const said = { read: [], variable: [], large: false, infinite: false }, s = '(' + write1(own, { ...w, deep: w.deep + 1, said }) + ')';
+  w.said.large = w.said.large || said.large;
+  w.said.infinite = w.said.infinite || said.infinite;
+  return s;
+ }
+ let name = (n.inverse ? 'arc' : '') + n.name;
+ if (/^arc...h$/.test(name))
+  name = 'ar' + name.slice(3);
+ if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
+  name = 'multisolve';
+ const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x) => write1(bare(x), w);
+ if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
+  w.said.infinite = true;
+ if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
+  w.said.large = true;
+ if (n.name === 'root4')
+  return 'root(' + arg(args[0]) + ', 4)';
+ if (n.base !== undefined)
+  return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
+ if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole')
+  return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
+ const again = LIMITS[name] && !n.sure && args.length > 2 && variableFirst(name, args.map(bare), LIMITS[name], w.keep);
+ return name + '(' + args.filter((x) => x.k !== 'hole').map((x, i) => (again && i === 1 ? '(' + arg(x) + ')' : arg(x))).join(', ') + ')';
+}
+function factorial(op, x, w) {
+ if (large(x))
+  w.said.large = true;
+ return tight(x, w) + op;
+}
+const spreads = (n) => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
+const perSecond = (s, one = false) => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
+const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
+function write1(n, w) {
+ switch (n.k) {
+  case 'num': return number(n.text);
+  case 'text':
+  case 'date':
+  case 'ref': return n.text;
+  case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.name === 'inf' ? '∞' : perSecond(n.name, true);
+  case 'group': return '(' + write1(n.x, w) + ')';
+  case 'call': return call(n, w);
+  case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && TWO.test(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
+  case 'prod': return factors(n.x, n.side, w);
+  case 'neg': {
+   const l = leveled(n.x);
+   return l ? write1(l, w) : '-' + as(n.x, w);
+  }
+  case 'time': {
+   const [h, m, s] = n.text.split(':');
+   return '(' + h + '+(' + m + '/60)' + (s ? '+(' + s + '/3600)' : '') + ')';
+  }
+  case 'hole': return '';
+  case 'sum': {
+   let s = noDay(as(n.x[0].v, w), 0, '−', n.x, w), only = isPercent(n.x[0].v), i = 0, whole = true;
+   if (n.x[0].sign === '−')
+    s = '-' + s;
+   for (const t of n.x.slice(1)) {
+    i++;
+    const pc = isPercent(t.v), sign = t.sign === '−' ? '-' : '+';
+    s = pc && !only ? '(' + s + ')*(1' + sign + as(t.v, w) + ')' : (whole ? s : '(' + s + ')') + sign + noDay(as(t.v, w), i, '−', n.x, w);
+    whole = !pc || only;
+    only = only && pc;
+   }
+   return s;
+  }
+  case 'post': {
+   if (n.x.k === 'hole')
+    other('no value');
+   if (/^!/.test(n.op))
+    return factorial(n.op, n.x, w);
+   const x = as(n.x, w);
+   const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
+   if (p) {
+    w.said.percent = true;
+    return x + '/10^' + p;
+   }
+   return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
+  }
+  case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
+  case 'logic':
+   if (n.x.some((x) => x.k === 'hole'))
+    other('no value');
+   return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
+  case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
+  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r));
+  case 'not':
+   if (n.x.k === 'hole')
+    other('no value');
+   return n.op + '(' + write1(n.x, w) + ')';
+  case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+  case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? 'colon(' + x.text.split(':').join(', ') + ')' : write1(x, w))).join(', ')).join('; ') + ']';
+  case 'to':
+   if (/^expand(?: |$)/.test(n.to))
+    return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6);
+   return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(n.to);
+  case 'where': {
+   if (n.x.k === 'to')
+    return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
+   const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
+   const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x) => names.reduce(free, x);
+   return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
+  }
+  case 'define': return define(n, w);
+ }
+}
+const rel = (n, w) => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
+function forEngine(n, said, inFunction = false) {
+ try {
+  return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } });
+ }
+ catch (e) {
+  return { other: unread(e).why };
+ }
+}
+function letters(n, except = '', calls = false) {
+ const out = [];
+ const word = (name, not, num) => {
+  const w = name.slice(0, lettersBefore(name, '') || name.length);
+  if (w.length > 4 || /[^\p{L}]/u.test(w) || (w.length > 1 && isUnit(w)))
+   return;
+  Array.from(w).forEach((c, i) => {
+   if ('xyzπei'.includes(c) || not.includes(c) || out.some((r) => r.c === c))
+    return;
+   const as = LETTERS.unit.includes(c) ? 'unit' : LETTERS.constant.includes(c) ? 'constant' : num && i === 0 && LETTERS.prefix.includes(c) ? 'prefix' : null;
+   if (as)
+    out.push({ c, as });
+  });
+ };
+ const look = (x, not, told, num) => {
+  if (x.k === 'name') {
+   if (told && x.as === 'word')
+    word(x.name, not, num);
+   return;
+  }
+  if (x.k === 'prod') {
+   x.x.forEach((f, i) => look(f.v, not, told, x.side && i > 0 && x.x[i - 1].v.k === 'num'));
+   return;
+  }
+  if (x.k === 'pow') {
+   look(x.base, not, told, num);
+   look(x.exp, not, told, false);
+   return;
+  }
+  if (x.k === 'where') {
+   look(x.x, not + x.by.map((b) => (b.k === 'rel' && b.l.k === 'name' ? b.l.name : '')).join(''), told, false);
+   x.by.forEach((b) => look(b.k === 'rel' ? b.r : b, not, told, false));
+   return;
+  }
+  if (x.k === 'define') {
+   look(x.x, not + (/\(([^()]*)\)/.exec(x.head) || ['', ''])[1], told, false);
+   return;
+  }
+  if (x.k === 'call') {
+   const before = lettersBefore(x.name, '('), name = before ? x.name.slice(before) : x.name;
+   if (told && before)
+    word(x.name.slice(0, before), not, num);
+   for (const a of variables(name, x.args))
+    look(a, not, told || !!VARIABLE_AT[name] || name === 'dsolve', false);
+   return;
+  }
+  parts(x).forEach((y) => look(y, not, told, false));
+ };
+ look(n, except, !calls, false);
+ return out;
+}
+return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, hundreds, namesTyped, forEngine, letters });
+})();
 // ---- core/src/width.ts
 core.width = (function () {
 const DEC = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/;
@@ -5427,8 +5436,8 @@ return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, appro
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
-var parse = core.tree.parse;
-var variables = core.write.variables, bare = core.write.bare, parts = core.write.parts, withOwn = core.write.withOwn;
+var parse = core.tree.parse, parts = core.tree.parts;
+var variables = core.write.variables, bare = core.write.bare, withOwn = core.write.withOwn;
 var CIRCULAR = core.functions.CIRCULAR;
 var pmRight = core.engine.pmRight;
 var hasOwnSpread = core.value.hasOwnSpread;
@@ -7870,7 +7879,7 @@ return Object.freeze({ offer });
 core.words = (function () {
 var isUnit = core.vars.isUnit, kiloOf = core.vars.kiloOf, VARIABLE_AT = core.vars.VARIABLE_AT;
 var givenNames = core.symbols.givenNames;
-var parts = core.write.parts;
+var parts = core.tree.parts;
 const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
 const same = (a, f) => { f(a); parts(a).forEach((x) => same(x, f)); };
 function wordsOf(n, s) {
