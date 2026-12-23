@@ -111,8 +111,8 @@
     if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
-  // is it an expression that more may be typed to (5 +)? The preview says nothing of it, as until 2.2.0
-  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' && n.why === 'hole' && !!n.open; };
+  // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
+  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -1030,8 +1030,6 @@
     const x = MISPLACED.exec(m.text), op = toDisplay(x[1] || x[2] || '');
     return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
-  // (an expression that ends with an operator or an opening bracket: still being typed)
-  const endsOpen = (t) => /(?:[+\-−×*÷/^·⋅,;(]|\bmod|\band|\bor|\bxor)\s*$/i.test(String(t || '').trim());
   function localMessage(text) {
     if (typeof text !== 'string') return text;
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))

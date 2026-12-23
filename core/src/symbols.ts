@@ -610,7 +610,7 @@ function fromLeft(s: string, bars: readonly Bar[], shut: boolean): BarPair[] {
     if (i === or) continue;
     if (touch ? !shuts.has(bars[k - 1].i) : !value) { open.push({ a: i, head, or: false }); continue; }
     const from = open.pop();
-    if (!from) { if (s.charAt(i + 1) === '|') or = i + 1; else if (!bars[k].after) open.push({ a: i, head: false, or: true }); continue; }
+    if (!from) { if (s.charAt(i + 1) === '|') or = i + 1; else if (!bars[k].after || (!bars[k].before && bars[k + 1] && bars[k + 1].next === 3)) open.push({ a: i, head: false, or: !bars[k].after }); continue; } // (2| y | too: nothing after the next)
     shuts.set(i, from.a);
     if (!from.or || (!before && !orBits(s, from.a, i))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
   }
