@@ -5845,6 +5845,7 @@ const ROW_FIELDS = Object.freeze({
  round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
  formula: f({ kind: 'flag', file: 'kind' }),
  uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
+ read: f({ kind: 'count', file: 'lost', why: 'the way of reading it was worked out with (READING); none: an older one, asked once (NG-323)' }),
  n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
  t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
  ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
@@ -5895,6 +5896,7 @@ function sameRow(there, file, shown) {
   return false;
  return true;
 }
+const READING = 1;
 const FORMAT = Object.freeze({ history: 1 });
 function checkRow(h) {
  if (!(h && typeof h === 'object' && !Array.isArray(h)))
@@ -5932,7 +5934,7 @@ function checkRow(h) {
   }
  return fixed ? 2 : 1;
 }
-return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
+return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, READING, FORMAT, checkRow });
 })();
 // ---- core/src/native.ts
 core.native = (function () {

@@ -972,12 +972,18 @@
     const H = QalcCore.lex.hideTexts(String(t)); // (NG-86)
     return H.back(H.text.replace(GROUP_DOTS, (all, a, g, c) => (c || g.split('.').length > 2 ? a + g.replace(/\./g, '') + (c || '') : all)));
   }
+  // ((2.3.0, NG-545) in a row of a matrix the elements stand apart by spaces where the decimal sign is ",", and [1, s] is then [1  s], one second, [5 m, 3 x] three elements: where the
+  // spaces would be read another way, an EM SPACE stands for the ",". Read as "," in any format (an expression copied, the format changed since)
+  const APART = '\u2003';
+  const unApart = (t) => (t.indexOf(APART) < 0 ? t : mapSeps(t, (c, i, inB) => (c === APART && inB ? ',' : c)));
   function toInternal(t) {
-    if (!commaMode || !t) return t;
+    if (!t) return t;
+    if (!commaMode) return unApart(t);
     t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
       if (c === ',') return QalcCore.lex.commaPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
+      if (inB && (c === APART || (c === ' ' && t.indexOf(APART) >= 0 && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')))) return ','; // (an element typed after them, 1 2: no 12)
       if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
       return c;
     });
@@ -987,10 +993,16 @@
   // the engine's form → as typed and shown (decimal comma, ";" between arguments, spaces in [ ])
   function toDisplay(t) {
     if (!commaMode || !t) return t;
+    const s = displayed(t, '  ');
+    if (t.length > 5000 || !/\[[^\]]*,/.test(t)) return s;
+    const sent = (e) => { const n = QalcCore.tree.parse(e); return n.k === 'refused' || n.k === 'other' ? null : QalcCore.write.forEngine(n); }, want = sent(t);
+    return want === null || want === sent(toInternal(s)) ? s : displayed(t, APART + ' ');
+  }
+  function displayed(t, apart) {
     return mapSeps(t, (c, i, inB) => {
       // ((2.2.1, NG-614) π.8, typed before the format was changed, was shown "π,8", which is [π 8] when it is worked out again: π0,8, with no space (1 / π 0,5 is another value)
       if (c === '.') return basedPoint(t, i) ? ',' : isDigit(t[i + 1] || '') ? QalcCore.lex.pointShown(t, i) : '.';
-      if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
+      if (c === ',') return inB ? (t[i + 1] === ' ' ? apart[0] : apart) : ';';
       return c;
     });
   }
@@ -1020,7 +1032,7 @@
     // (as toInternal, but the narrow spaces between groups stay)
     return mapSeps(t, (c, i, inB) => {
       if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || basedPoint(t, i) ? '.' : ',';
-      if (c === ';') return inB ? ';' : ',';
+      if (c === ';' || (c === APART && inB)) return inB && c === ';' ? ';' : ',';
       return c;
     });
   }
@@ -5071,6 +5083,8 @@
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    // ((2.3.0, NG-544) ans in a definition is the answer it is now: a := ans kept the word ans, and a was the newest answer at each use (5, a := ans → 5, 7, a × 3 = 21, with no word)
+    if (rx && defName(rx.expr)) rx.expr = ansPutIn(rx.expr, precAt);
     // ((2.2.0, ChatGPT's review of 12-20, QRF-41) a definition on = (name := …, f(x) := …, name = …, save(…)) whose right side is longer
     // than the limit of "Save variable" and "Save function" (20,000 characters, the engine's MAX_DEF_INPUT): refused at once, as there,
     // after the lines it uses (#n) are put in. Until then it went to the engine as a calculation, without a limit of length
@@ -5198,6 +5212,7 @@
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
+    entry.read = QalcCore.history.READING; // ((2.3.0, NG-323)
     entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
     entry.ansAt = ansNos.slice(); // ((2.1.0, B-10 A02) ans, ans2 … as the engine had them for this =
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
@@ -10945,7 +10960,7 @@
     if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
     const und = whyNone(r, ex);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec }; // num-ok: count
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec, read: QalcCore.history.READING }; // num-ok: count
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
@@ -11081,10 +11096,28 @@
       for (const it of histEl.querySelectorAll('.h-item.h-flash')) if (!histFlash.has(it._h)) it.classList.remove('h-flash');
     }, 3050);
   }
+  // ((2.3.0, NG-323) a line of before this way of reading expressions, worked out again: with what it was made of as it is now, its answer must be the one it has. One that is
+  // not (3²! was 9 and is 9! now) says so, with both: until then 9 became 362,880 because another line was edited, and nothing told why. Not where the value may
+  // be another one for another reason: the time, a random number, a name defined since, money at the rate of the day
+  const madeOf = (h) => {
+    const e = String(h.expr || ''), a = h.tool || (h.read || 0) === QalcCore.history.READING || Number(h.base) !== 10 || h.cut ? null : QalcCore.asks.asked(e); // num-ok: count (a base)
+    if (!a || NO_AGAIN.test(e) || !QalcCore.engine.isAutoSafe(e) || defName(e) || Array.from(a.names).some((n) => definedVars.has(n) || /^[A-Z]{3}$|\p{Sc}/u.test(n)) || a.calls.some((c) => definedVars.has(c.name))) return null;
+    const rx = resolveRefs(e, { h });
+    return rx.error ? null : { sent: rx.expr, expr: e, was: String(h.result), opts: Object.assign(lineOpts(h), { approx: 'approx', fraction: 'decimal' }) };
+  };
+  // (a number and its unit: 9, 1.5 km; null: another answer, which is not compared)
+  const oneNumber = (t) => /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)((?:[^\d\s=≈±]|\s(?![+−]))*)$/u.exec(lastForm(String(t)).replace(/[\u202f\u2009]/g, '').trim()); // regex-ok: an answer shown, not an expression
+  async function readingNote(made, s) {
+    const a = made && s && s.expr === made.expr ? oneNumber(made.was) : null;
+    if (!a || lastForm(String(s.result)) === lastForm(made.was)) return null;
+    const r = settleUnc(await lineAgain(made.sent, made.opts, 8000), made.sent, made.expr), b = came(r) ? oneNumber(r.result) : null;
+    if (!b || a[2].trim() !== b[2].trim() || QalcCore.value.decAgree(a[1], b[1])) return null;
+    return { type: 'warning', text: trf('t.this-version-reads-this.a68d19', 'This version reads this expression another way: with the same values, {0} is {1} now', 'この式の読み方が変わりました。同じ値で計算しても、{0} は {1} になります', displayText(a[0]), displayText(b[0])) };
+  }
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
   // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
   // the field typed in after = is told by it, also when the same text is typed again)
-  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
+  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(11): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
@@ -11105,7 +11138,7 @@
     // edited with the new expression in the field; the history changed meanwhile: the same. The lines below get the note first, and lose it
     // as they are worked out again
     const below = history.slice(i);
-    const deps = await editDependents(i, new Set(names));
+    const deps = await editDependents(i, new Set(names)), own = await readingNote(madeOf(h), s);
     // ((2.2.1, T2b-6, the reviewer 12-22 09:14) the same check again after this wait (the engine asked about the lines below): the field
     // typed in, Cancel, or the lines moved (one above deleted): nothing changes, and the engine is as the history has it. Until then the
     // text typed was emptied, the question came after Cancel, and with a line above deleted the lines below kept old answers with no word
@@ -11133,6 +11166,8 @@
         d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
       }
     }
+    const made = new Map((a === 'all' ? depLines : []).map((x) => [x, madeOf(x)])); // cache-ok: work (one edit); before the line has its new answer
+    if (own) s.msgs = [own].concat(s.msgs || []);
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
@@ -11195,6 +11230,9 @@
           if (d.expr !== e0) { before.delete(d); continue; }
           if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
+          const other = stop ? null : await readingNote(made.get(d), n);
+          if (!history.includes(d) || d.expr !== e0) { before.delete(d); continue; }
+          if (other) n.msgs = [other].concat(n.msgs || []);
           const dn = defName(d.expr); if (dn) touched.add(dn);
           putEntry(d, Object.assign(n, { edited: clock.now() }));
           done++;

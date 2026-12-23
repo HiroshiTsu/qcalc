@@ -107,12 +107,18 @@
     const H = QalcCore.lex.hideTexts(String(t)); // (NG-86)
     return H.back(H.text.replace(GROUP_DOTS, (all, a, g, c) => (c || g.split('.').length > 2 ? a + g.replace(/\./g, '') + (c || '') : all)));
   }
+  // ((2.3.0, NG-545) in a row of a matrix the elements stand apart by spaces where the decimal sign is ",", and [1, s] is then [1  s], one second, [5 m, 3 x] three elements: where the
+  // spaces would be read another way, an EM SPACE stands for the ",". Read as "," in any format (an expression copied, the format changed since)
+  const APART = '\u2003';
+  const unApart = (t) => (t.indexOf(APART) < 0 ? t : mapSeps(t, (c, i, inB) => (c === APART && inB ? ',' : c)));
   function toInternal(t) {
-    if (!commaMode || !t) return t;
+    if (!t) return t;
+    if (!commaMode) return unApart(t);
     t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
       if (c === ',') return QalcCore.lex.commaPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
+      if (inB && (c === APART || (c === ' ' && t.indexOf(APART) >= 0 && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')))) return ','; // (an element typed after them, 1 2: no 12)
       if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
       return c;
     });
@@ -122,10 +128,16 @@
   // the engine's form → as typed and shown (decimal comma, ";" between arguments, spaces in [ ])
   function toDisplay(t) {
     if (!commaMode || !t) return t;
+    const s = displayed(t, '  ');
+    if (t.length > 5000 || !/\[[^\]]*,/.test(t)) return s;
+    const sent = (e) => { const n = QalcCore.tree.parse(e); return n.k === 'refused' || n.k === 'other' ? null : QalcCore.write.forEngine(n); }, want = sent(t);
+    return want === null || want === sent(toInternal(s)) ? s : displayed(t, APART + ' ');
+  }
+  function displayed(t, apart) {
     return mapSeps(t, (c, i, inB) => {
       // ((2.2.1, NG-614) π.8, typed before the format was changed, was shown "π,8", which is [π 8] when it is worked out again: π0,8, with no space (1 / π 0,5 is another value)
       if (c === '.') return basedPoint(t, i) ? ',' : isDigit(t[i + 1] || '') ? QalcCore.lex.pointShown(t, i) : '.';
-      if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
+      if (c === ',') return inB ? (t[i + 1] === ' ' ? apart[0] : apart) : ';';
       return c;
     });
   }
@@ -155,7 +167,7 @@
     // (as toInternal, but the narrow spaces between groups stay)
     return mapSeps(t, (c, i, inB) => {
       if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || basedPoint(t, i) ? '.' : ',';
-      if (c === ';') return inB ? ';' : ',';
+      if (c === ';' || (c === APART && inB)) return inB && c === ';' ? ';' : ',';
       return c;
     });
   }

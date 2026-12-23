@@ -1,7 +1,8 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
+import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
+import { useDefined } from '../src/symbols.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -79,4 +80,12 @@ test('converted: what is done to all of an expression apart from what it is done
   assert.deepEqual(converted('3 percent'), ['', '3 (1/100)', '']);
   assert.deepEqual(converted('3 permille'), ['', '3 (1/1000)', '']);
   assert.deepEqual(converted('3 permyriad'), ['', '3 (1/10000)', '']);
+});
+
+test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; not of how far a decimal is right', () => {
+  assert.deepEqual(['4.5±2.3', '9 ± 1%', '3', '#1 * 3'].map((t) => spread(t)), [true, true, false, false]);
+  assert.deepEqual([spread('#1*3', '(uncertainty(4.5, 2.3, 0)*m)*3'), spread('#1*3', '(1.13±5E-15)*3')], [true, false]);
+  const V: Record<string, string> = { a: '4.5±2.3', b: '1.13±5E-15', c: 'interval(1, 2)' };
+  useDefined(() => Object.keys(V), () => false, () => null, (n) => V[n] || null);
+  try { assert.deepEqual(['a*3', 'b*3', 'c+1', 'a+b', '2'].map((t) => spread(t)), [true, false, true, true, false]); } finally { useDefined(null); }
 });
