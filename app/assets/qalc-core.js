@@ -7004,6 +7004,7 @@ function padSure(dec, known, prec) {
  return m + (m.includes('.') ? '' : '.') + '0'.repeat(k) + (e < 0 ? '' : dec.slice(e));
 }
 const TOKEN = /(?<![\p{L}\p{N}_.])\d+(?:\.\d+)?(?:E[−+-]?\d+)?(?![\p{N}.]|E[−+-]?\d)/gu;
+const tokens = (input) => [...input.matchAll(TOKEN)].filter((m) => !/±\s?$/.test(input.slice(Math.max(0, m.index - 2), m.index)) && !/^\s?±/.test(input.slice(m.index + m[0].length, m.index + m[0].length + 2))).map((m) => m[0]);
 const plain = (t) => t.replace(/^[−-]/, '');
 const place = (v) => abs(v.d).toString().length + v.x;
 const moved = (t, by) => { const [m, e] = t.split('E'); return m + 'E' + (Number((e || '0').replace('−', '-')) + by); };
@@ -7018,7 +7019,7 @@ function nearIn(input, value, prec) {
   if (spans.length >= 200)
    break;
  }
- for (const t of new Set(input.match(TOKEN) || [])) {
+ for (const t of new Set(tokens(input))) {
   const p = parse(t);
   if (!p || p.d === 0n)
    continue;
@@ -7048,7 +7049,7 @@ function longIn(input, typed, prec) {
  if (input.length > 40000)
   return [];
  const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
- return [...new Set(input.match(TOKEN) || [])].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
+ return [...new Set(tokens(input))].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
 }
 return Object.freeze({ ends, bare, spanOf, bareIn, padSure, nearIn, longIn });
 })();
