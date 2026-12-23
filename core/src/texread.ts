@@ -22,6 +22,7 @@ const LOGIC: ReadonlyMap<string, string> = new Map([['land', 'and'], ['wedge', '
 const WORDS: readonly string[] = ['mod', 'rem', 'div', 'cross', 'dot', 'hadamard']; // (between two values, \mathrm{rem})
 const TO = new Set(['to', 'rightarrow', 'longrightarrow', 'mapsto']);
 const TEXT = new Set(['text', 'mathrm', 'mathit', 'textrm', 'mathbf', 'mathsf', 'operatorname', 'textit', 'mbox', 'mathnormal', 'mathup']);
+const TIME = /^\d+:\d{1,2}(?::\d{1,2})?(?:\.\d+)?$/;
 const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 } as const;
 
 function tokens(s: string): Tok[] {
@@ -42,6 +43,14 @@ function tokens(s: string): Tok[] {
       if (!s || !n || s.t !== 'cs' || s.v !== ',' || n.t !== 'num' || !(dec ? /^\d{1,3}$/ : /^\d{3}(?:\.\d*)?$/).test(n.v)) break;
       out.splice(i, 3, { t: 'num', v: out[i].v + n.v });
     }
+  }
+  // (1:30 and 1:30:15 from a keyboard: a time)
+  for (let i = 0; i + 2 < out.length; i++) {
+    if (out[i].v === '{' && i > 0 && TEXT.has(out[i - 1].v)) { while (i < out.length && out[i].v !== '}') i++; continue; }
+    let n = i;
+    while (n + 2 < out.length && n < i + 4 && out[n].t === 'num' && out[n + 1].t === 'ch' && out[n + 1].v === ':' && out[n + 2].t === 'num') n += 2;
+    const s = out.slice(i, n + 1).map((t) => t.v).join('');
+    if (n > i && TIME.test(s)) out.splice(i, n - i + 1, { t: 'cs', v: 'text' }, { t: 'ch', v: '{' }, ...Array.from(s, (v): Tok => ({ t: 'ch', v })), { t: 'ch', v: '}' });
   }
   // (1.5E3 and 1.5E-3 of the key ×10ⁿ: one number, NG-516)
   if (!owns('E')) for (let i = 0; i < out.length; i++) {
@@ -148,7 +157,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   // (all up to the next sign, × or ÷; a quotient written on one line and a remainder are in it: Σ 1/k, Σ k mod 2, NG-523)
   const body = (): Tree => {
     let e = side(false, false) || fail('a big operator without its expression');
-    for (spaces(); ch('/') || cs('bmod'); spaces()) { const op = T[p++].v === '/' ? '/' : 'mod', of = quantity(); e = prod(false, [...(e.k === 'prod' && !e.side ? e.x : [{ op: '', v: e }]), { op, v: of ? perUnits(side(false, false) as Tree) : side(true, false) || none() }]); }
+    for (spaces(); ch('/') || cs('bmod'); spaces()) { const op = T[p++].v === '/' ? '/' : 'mod', of = (op === 'mod' || isQuantity(e)) && quantity(); e = prod(false, [...(e.k === 'prod' && !e.side ? e.x : [{ op: '', v: e }]), { op, v: of ? perUnits(side(false, false) as Tree) : side(true, false) || none() }]); }
     return e;
   };
   const variable = (): Tree => { const e = one(); return e.k === 'name' ? e : fail('the variable'); };
@@ -259,6 +268,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (b === '(') { p -= 2; return group(brackets() as Tree[]); }
       if (b === '[' || b === 'lbrack') { const l = rows(() => cs('right')); p += 2; return mk({ k: 'matrix' as const, rows: l }); }
       if (!/^(?:\.|\||l?vert|\{|lbrace|langle|lfloor|lceil|Vert|lVert)$/.test(b)) fail('\\left' + b);
+      if (b === '{' || b === 'lbrace') { const l = list(() => cs('right')); p += 2; return l.length > 1 ? mk({ k: 'matrix' as const, rows: [l] }) : group(l); } // ({1, 2}, as in the field)
       spaces();
       const e = cs('right') ? none() : whole();
       if (!cs('right')) fail('a \\left is not closed');
@@ -314,10 +324,10 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (v === 'mathnormal' || v === 'mathup') return /^[\d.]+$/.test(s) ? num(s) : name(s);
       if (/^(?:0[xX](?=[ .]*[\dA-Fa-f])[\dA-Fa-f ]*(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s)) return num(s.replace(/ /g, ''));
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
-      if (/^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$/.test(s)) return mk({ k: 'time' as const, text: s });
+      if (TIME.test(s)) return mk({ k: 'time' as const, text: s });
       if (/^“[^”]*”$/.test(s)) return mk({ k: 'text' as const, text: '"' + s.slice(1, -1) + '"' });
       if (v === 'mathit') return name(s, true);
-      if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
+      if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
       return s ? name(s) : fail('\\' + v + ' without a word');
     }
     if (v === '$') return name('$');
@@ -339,6 +349,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       }
       // ({^{\circ}}: the degree sign that takes a power after it)
       if (ch('{') && ch('^', 1) && ch('{', 2) && cs('circ', 3) && ch('}', 4) && ch('}', 5)) { p += 6; e = mk({ k: 'post' as const, op: '°', x: e }); continue; }
+      // (5 nCr 2 of the key nCr)
+      { const from = p; spaces(); const n = T[p] && TEXT.has(T[p].v) ? (isWord('nCr') ? 'comb' : isWord('nPr') ? 'perm' : '') : ''; if (n) { p += 6; spaces(); e = call(n, [e, starts() ? factor() : none()]); continue; } p = from; }
       if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) { const op = isWord('‰') ? '‰' : '‱'; p += 4; e = mk({ k: 'post' as const, op, x: e }); continue; }
       // (± between two numbers is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π; after anything else side() and products() take it, NG-510)
       { const from = p; spaces(); if (((cs('pm') || ch('±')) && (e.k === 'num' || e.k === 'hole')) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? factor() : none(); e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post' as const, op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
@@ -408,7 +420,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   }
   // is there a unit at p?
   function unit(): boolean {
-    const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v)) && isUnitName(one());
+    const was = p, yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v) || LETTERS.has(T[p].v)) && isUnitName(one());
     p = was;
     return yes;
   }
