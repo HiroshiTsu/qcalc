@@ -232,7 +232,7 @@ async function withSettings(T, sets, kept) {
       const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
       if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
         if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
-        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
       }
       // (no answer in 2.2.0 without the setting, and here the same with it and without it)
       if (bad.join() === '2.2.0' && d0 === 'gained' && !/^(?:deg|gra)$/.test(set) && !n.no && !n0.no && n.input !== undefined && same(n.input, n0.input)) bad.pop();
@@ -269,7 +269,8 @@ const SAVED_OK = [
   [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],
   [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
   [/integrate|d\/dx|lim/, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
-  [/^(?:'x' \+ 'y'|a "x" ≠|log10\(2\.5\(5\)\))$/, "the same letters without their quotes; 2.2.0: 0 for log10(12.5)"], [/±/, 'a ± that was typed is kept in the next line'], [/\\frac|^g3030$/, 'no value in either']];
+  [/^(?:'x' \+ 'y'|a "x" ≠|log10\(2\.5\(5\)\))$/, "the same letters without their quotes; 2.2.0: 0 for log10(12.5)"], [/±/, 'a ± that was typed is kept in the next line'], [/\\frac|^g3030$/, 'no value in either'],
+  [/^\d'\d'\d?$|^\\ln 2$/, "2.2.0 read 5'2' as 5 × an unknown called 2, \\ln 2 as l × n × 2 (6'l'n); such a line is refused now, and said"], [/^diff x²$/, 'the derivative 2x, 3.4 at 1.7; 2.2.0: 0']];
 async function saved(T, sets) {
   const rows = [], count = {}, t0 = Date.now(), L = (sets.length ? sets : ['']).flatMap((set) => T.filter((q) => !q.comma && !q.first).map((q) => ({ t: q.t, from: q.from, set }))); // now-ok: the time it took
   const add = (k) => { count[k] = (count[k] || 0) + 1; }, name = (i) => 'fq' + String.fromCharCode(97 + (i / 26 | 0), 97 + (i % 26));

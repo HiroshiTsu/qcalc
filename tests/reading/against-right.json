@@ -484,10 +484,12 @@
 ".hex 1F + 1": {"calc":"31 + 1"},
 ".if((not (7 < 1) or ¬(5 < 7)) and 6 = 3,3,3) + ⁵√(13 + 1)": {"calc":"3 + 14**(1/5)"},
 ".igamma(2000.5, 2100) / gamma(2000.5)": {"calc":"M.gammainc(q('2000.5'), 2100, regularized=True)"},
+".integral x²": {"next":"x**3 + 3*var('C')"},
 ".integral(2x, x)": {"calc":"x**2 + C"},
 ".integral(ρ, ρ)": {"calc":"var('ρ')**2/2 + C"},
 ".integrate (θ / θ÷(pi× θ), θ)": {"calc":"ln(abs(var('θ')))/pi + C"},
 ".integrate x+1, x": {"calc":"x**2/2 + x + C"},
+".integrate x²": {"next":"x**3 + 3*var('C')"},
 ".integrate(1, x)": {"calc":"x + C"},
 ".integrate(1/(x*sqrt(3*x^2+5*x)), 1, 2)": {"calc":"M.quad(lambda u: 1/(u*sqrt(3*u*u + 5*u)), [1, 2])"},
 ".integrate(1/(x*sqrt(x^2+x+1)), -2, -1)": {"calc":"M.quad(lambda u: 1/(u*sqrt(u*u + u + 1)), [-2, -1])"},
@@ -530,6 +532,7 @@
 ".integrate(x a, a, 1, x)": {"calc":"x*(x**2 - 1)/2"},
 ".integrate(x y, y, 0, x)": {"calc":"x**3/2"},
 ".integrate(x, foo)": {"calc":"var('foo')*x + C"},
+".integrate(x²)": {"next":"x**3 + 3*var('C')"},
 ".integrate(x², 0, x) where x = 3": {"calc":"9"},
 ".integrate(x², x)": {"calc":"x**3/3 + C"},
 ".integrate(x², x, 0, y)": {"calc":"y**3/3"},
@@ -856,8 +859,8 @@
 ".∫∫ x y dx dy": {"calc":"x**2*y**2/4 + C*y + C"},
 ".∫∫(2, 2, 5, y) da": {"calc":"6*var('a') + C"},
 ".∫∫∫ x dx dy dz": {"calc":"x**2*y*z/2 + C*y*z + C*z + C"},
-".𝑚𝑔ℎ where 𝑚 = 2 and 𝑔 = 3 and h = 4": {"calc":"24"},
 ".｜｜−０．０５｜ −｜１｜｜＋π＾４": {"calc":"0.95 + pi**4"},
 ".｜｜ｘ｜−｜−ｘ｜｜": {"calc":"0"},
-".｜｜｜－６｜ ｜６｜｜｜＋０ｘ１ｂ": {"calc":"36 + 27"}
+".｜｜｜－６｜ ｜６｜｜｜＋０ｘ１ｂ": {"calc":"36 + 27"},
+".𝑚𝑔ℎ where 𝑚 = 2 and 𝑔 = 3 and h = 4": {"calc":"24"}
 }

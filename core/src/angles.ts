@@ -3,7 +3,7 @@
 // angle setting of the calculator. Until then each table had its own way ("@" and {…} for " rad", a pattern in the dictionary, " rad" typed by hand), and what was
 // typed without one was worked out in degrees (PH-1, ST-1, SD-1, M4-1). tests/reading/own-angles.cjs works out every one of them in the three units.
 import { parse, type Tree } from './tree.ts';
-import { parts } from './write.ts';
+import { parts } from './tree.ts';
 import { CIRCULAR, oneOf } from './functions.ts';
 
 /** A whole turn in the unit: 2π, 360 or 400, as it is written in an expression. */

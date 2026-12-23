@@ -2,11 +2,11 @@
 // (write.ts) is written from the tree, with every bracket and every ×, so that nothing is left for the engine to guess. The rules are those decided:
 // tests/reading/decided.cjs. A form not read yet is given back as k 'other' with why, and the whole expression goes the old way (forms.ts).
 import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
-import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
+import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction, withTwins } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
-import { OTHER_NAME, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, unitOf, unitsOfValues } from './vars.ts';
+import { OTHER_NAME, LIMITS, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, unitOf, unitsOfValues } from './vars.ts';
 import { runTogether } from './mixed.ts';
 import { SHORT } from './units.ts';
 
@@ -1339,18 +1339,40 @@ export function mapped(n: Tree, f: (x: Tree) => Tree): Tree {
     default: return n;
   }
 }
+// what a call has for its variable (write.ts puts it in its place, valued goes by it)
+export const letter = (n: Tree | undefined): { v: string; unknown: boolean } | null => {
+  if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans') return null;
+  return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
+};
+export const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
+  case 'call': return n.args; case 'pow': return [n.base, n.exp]; case 'prod': case 'sum': return n.x.map((q: { readonly v: Tree }) => q.v); case 'neg': case 'post': case 'not': case 'group': case 'to': case 'define': return [n.x];
+  case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
+} };
+export const uses = (n: Tree, v: string): boolean => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
+/** Is the letter after the expression its variable (integrate(f, x, 0, 1)), not a limit (integrate(f, 0, 1, x))? */
+export function variableFirst(f: string, args: readonly Tree[], n: number, keep: readonly string[]): boolean {
+  const A = letter(args[1]), F = args[0];
+  if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text') return false; // ("x__", a name of the engine's, is the variable)
+  // (x, y and z are written without the sign of an unknown)
+  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l: { v: string; unknown: boolean }): boolean => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
+  // (integrate(x y, y, 0, x) is over y, from 0 to x, as in 2.2.0: x was the variable of every expression with both, and the answer −y³/2, NG-336; integrate(a t, a, b, t) from a to b)
+  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
+}
 const lettered = (n: Tree, v: string): boolean => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 // n with the value of the name v put in; of a derivative by v its value there; null: v is the variable of an integral without limits, and what is meant is not known
 function valued(n: Tree, v: string, x: Tree): Tree | null {
   if (n.k === 'name') return n.name === v ? x : n;
   const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v, has = (q: Tree): boolean => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
   if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
-    // (a limit of it only, integrate(x, 0, y) or sum(k, k, 1, n), is no variable of its own: 1 + (∫₀^y x dx where y = 2) was refused, NG-732)
-    const lim = /^(?:integrate|sum|product)$/.test(n.name) && n.args.length > 2 && n.args.slice(1).some(is) && (!has(n.args[0]) || (n.args.length === 3 && v !== 'x' && lettered(n.args[0], 'x')));
-    const [f, ...rest] = n.args, own = !lim && rest.some(is), one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
-    if (n.name === 'diff' && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
-    if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : !rest.some((q) => q.k === 'name'))) return null;
-    if (own) { const l = rest.map((q) => (is(q) ? q : valued(q, v, x))); return l.includes(null) ? null : { ...n, args: [f, ...(l as Tree[])] }; }
+    // which argument is its variable, as write.ts orders them (null: none is written, and x is it where the expression has one). v is that of the call only when it is that one, else a
+    // letter like any other, a limit too: (integrate(m x, x, 0, m) where m = 2) kept its m, without a word, 0.5 m³ (NG-841); 1 + (∫₀^y x dx where y = 2) was refused (NG-732)
+    const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
+    const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !has(n.args[0]) || (v !== 'x' && lettered(n.args[0], 'x'));
+    const [f, ...rest] = n.args, own = !lim && of.length > 0, one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
+    if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
+    if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : n.name === 'integrate' || !rest.some((q) => q.k === 'name'))) return null;
+    // (sum(n, 1, n) where n = 3: the n of the sum, and its end 3)
+    if (own || (!lim && LIMITS[n.name] !== undefined)) { const l = rest.map((q, i) => (is(q) && of.includes(i + 1) ? q : valued(q, v, x))); return l.includes(null) ? null : { ...n, args: [f, ...(l as Tree[])] }; }
   }
   let ok = true;
   const m = mapped(n, (q) => { const y = valued(q, v, x); if (!y) ok = false; return y || q; });
@@ -1428,14 +1450,14 @@ export function parse(t: string, h = false): Tree | Unread | Refused {
 function readOnce(typed: string, holes = false): Tree | Unread | Refused {
   try { return parseIn(typed, holes); } catch (e) { const n = unread(e); return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
-// (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5 and ln2 = 1 stay equations: NG-828)
-const newName = (n: string): boolean => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t.some((x) => x.k === 'fn') && (t[0].v === n || /[xyz\d₀-₉]/.test(n))) && !unitOf(n) && !isConstant(n); };
+// (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5, sin2x = 0.5 and ln2 = 1 stay equations: NG-828. expense = 5, expert, second1, cost_1 are names, as in 2.2.0: the x of exp is no x: NG-627)
+const newName = (n: string): boolean => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
 const knownCall = (head: string): boolean => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 function parseIn(typed: string, holes: boolean): Tree {
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
-  const s = plain(String(typed == null ? '' : typed)).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
+  const s = plain(withTwins(String(typed == null ? '' : typed))).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');

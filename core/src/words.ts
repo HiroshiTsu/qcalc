@@ -4,7 +4,7 @@
 // The engine divides a word that the tree does not know, and only it knows all its names: its own reading (parsed) is asked and put beside the letters of the word.
 import { isUnit, kiloOf, VARIABLE_AT } from './vars.ts';
 import { givenNames } from './symbols.ts';
-import { parts } from './write.ts';
+import { parts } from './tree.ts';
 import type { Tree } from './tree.ts';
 
 /** read: how the tree read it, "cos(t)"; '': the engine is to be asked (readingOf). */
