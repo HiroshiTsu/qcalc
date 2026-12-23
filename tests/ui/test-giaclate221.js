@@ -27,14 +27,14 @@ const is = (r, want) => (want instanceof RegExp ? want.test(String(r)) : r === w
         await H.page.evaluate((hold) => { const D = window.QalcDev, send = D.giacSend.bind(D); window.__hold = hold; D.giacSend = (line) => (window.__hold ? setTimeout(() => send(line), window.__hold) : send(line)); }, hold);
         H.hist = () => H.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); });
         H.type = (v) => H.page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v);
-        H.key = (k) => H.page.evaluate((k) => Array.from(document.querySelectorAll('#grid .key')).find((b) => b.textContent.trim() === k).click(), k); // text-ok: the sign on a key, the same in every language
+        H.key = (k) => H.page.evaluate((k) => Array.from(document.querySelectorAll('#grid .key')).find((b) => b.textContent.trim() === k).click(), k); // text-ok: the labels = and AC, the same in every language
         H.until = async (f, ms) => { for (const t = Date.now(); Date.now() - t < (ms || 40000);) { if (await f()) return true; await sleep(60); } return false; };
         // the line n: its result once it is there (ms: how long it took), and once it is want
         H.eq = async (e, n) => { await H.type(e); await sleep(350); const t = Date.now(); await H.key('='); await H.until(async () => (await H.hist()).length >= n); return { r: ((await H.hist())[n - 1] || {}).result, ms: Date.now() - t }; };
         H.gets = (n, want) => H.until(async () => is(((await H.hist())[n - 1] || {}).result, want));
         H.field = () => H.page.evaluate(() => { const x = document.getElementById('expr'); return [x.value, x.selectionStart, x.selectionEnd]; });
         H.edit = async () => { await H.key('AC'); await sleep(400); await H.page.locator('#history .h-item .h-expr').first().click(); await H.page.waitForFunction(() => document.querySelector('.h-item.editing'), null, { timeout: 20000 }); await sleep(400); };
-        H.shown = () => H.page.evaluate(() => document.getElementById('preview').textContent.replace(/[\s\u00a0\u202f\u2009\u200b]+/g, ''));
+        H.shown = () => H.page.evaluate(() => document.getElementById('preview').textContent.replace(/[\s\u00a0\u202f\u2009\u200b]+/g, '').replace(/(\d),(\d)/g, '$1.$2'));
         return H;
       };
       {
@@ -88,9 +88,9 @@ const is = (r, want) => (want instanceof RegExp ? want.test(String(r)) : r === w
       {
         const H = await start(6000);
         await H.type('integrate(x^x*sin(x)*ln(x), x)'); await sleep(350); await H.key('=');
-        const seen = await H.until(async () => /[2-9]s\(taptostop|[2-9]s\(taphere/.test(await H.shown()), 15000), t = Date.now(), at = await H.shown();
+        const seen = await H.until(async () => /\D[2-9]\D/.test(await H.shown()), 15000), t = Date.now(), at = await H.shown();
         await H.page.evaluate(() => document.getElementById('preview').click());
-        const stopped = await H.until(async () => /stopped/.test(await H.page.evaluate(() => document.getElementById('msg').textContent)), 9000), ms = Date.now() - t;
+        const stopped = await H.until(async () => !!(await H.page.evaluate(() => document.getElementById('msg').textContent.trim() && !document.getElementById('preview').textContent.trim())), 9000), ms = Date.now() - t;
         await H.page.evaluate(() => { window.__hold = 0; });
         const c = await H.eq('1+1', 1);
         C.check('GL07', 'no answer: the seconds are shown and a tap stops it', seen && stopped && c.r === '2' && (await H.hist()).length === 1, { seen, at, stopped, ms, c });
