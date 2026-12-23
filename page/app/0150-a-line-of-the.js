@@ -377,6 +377,7 @@
     const p = i >= 0 && hidden.every((d) => d === 1) ? history[ansIdx(i, 1)] : null, t = p && !p.approx ? insertText(p) : null;
     if (!t) return false;
     return async (f) => {
+      await Bridge.eqDone(); // ((NG-736)
       let done = () => { };
       Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
       try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); done(); }
@@ -543,7 +544,8 @@
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
   // again (until then the newest line, which may be a line of a tool)
   const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
-  async function engineAsHistory(ansChanged, names) {
+  async function engineAsHistory(ansChanged, names, held) {
+    if (ansChanged === true && !held) { const x = history[ansNowIndex()]; await Bridge.eqDone(); ansChanged = isAnsNow(x); } // ((NG-736) held: the caller holds every = itself
     const k = ansChanged ? ansNowIndex() : -1;
     if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
     for (const nm of names) {
@@ -619,7 +621,14 @@
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
   // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
   // the field typed in after = is told by it, also when the same text is typed again)
-  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
+  // ((2.2.1, fix/ans-race-221, NG-736) until the lines below are worked out again and the engine has the ans of now, an = and what uses ans wait (hold): 100 + 1
+  // pressed meanwhile was right, and the ans of the line edited was given to the engine after it: ans × 1 was then 19 with no word
+  async function heldHistEdit(h, s, raw, typed, fg) {
+    let done = null;
+    const hold = { on: () => { if (!done) Bridge.holdAns(new Promise((r) => { done = () => r(null); })); }, off: () => { if (done) done(); } };
+    try { await applyHistEdit(h, s, raw, typed, fg, hold); } finally { hold.off(); }
+  }
+  async function applyHistEdit(h, s, raw, typed, fg, hold = { on() { }, off() { } }) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
@@ -668,6 +677,7 @@
         d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
       }
     }
+    hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
@@ -743,7 +753,8 @@
         revealHistLine(h);
       }
     }
-    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched, true);
+    hold.off();
     // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
     // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
     let still = '';

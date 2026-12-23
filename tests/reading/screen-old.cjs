@@ -108,7 +108,7 @@ if (require.main === module) (async () => {
       const t = T[k++], [o, n, node] = [await O.ask(t), await W.ask(t), await N.type({ t })], a = asked(o), b = asked(n), bad = [];
       if (a.mem) a.mem = await times3(a.mem); if (b.mem) b.mem = await times3(b.mem);
       // (an equation solved, a set, "1 (true)": no line that goes on, or its number and no longer "x"; the text is compared only)
-      const text = !b.no && (n.ref.no ? /cannot be used in a calculation/.test(n.ref.no) : /^[a-z]\s*=/.test(b.text || ''));
+      const text = !b.no && (n.ref.no ? /cannot be used in a calculation/.test(n.ref.no) : /^[a-z]\s*=/.test(b.text || '') || /^= ?["']/.test(b.text || '')); // (and a definition, h(t) := …, whose answer is a text)
       if (/^TIME/.test((b.no || '') + (node.no || ''))) { add('time'); continue; }
       // (3/2 = 1.5 and 1.5; the same written another way, (9/4)x² + 3C and 2.25x² + 3C: their difference is 0. A width typed with ± is not compared: ans has it and #n only the
       // digits that are right, as in 2.2.0, NG-734)
