@@ -30,7 +30,7 @@ const hook = `
 engineReady = true;
 const data = {};
 sheet = async () => data.choice;
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, { undo: toast.undo }); // (its undo calls toast: the button is args[2])
 window.qa = { data, Bridge, refineRefs, expandHistRefs, readHistoryFile, historyCsv, get: () => history, choose: c => data.choice = c };`;
 const row = (n, expr, result = expr, props = {}) => ({n, expr, result, input: result, base: 10, angle: 'rad', msgs: [], t: 1797303600000 + n * 60000, ...props});
 // the stand-in engine: what it is asked, and an answer with more digits for sqrt(2) and the integral

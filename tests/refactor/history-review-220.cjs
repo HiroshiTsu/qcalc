@@ -28,7 +28,7 @@ const hook = `
 engineReady = true; editBand.querySelector = () => document.createElement('span');
 const data = {};
 renderHistory = () => numberLines();
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, { undo: toast.undo }); // (its undo calls toast: the button is args[2])
 sheet = async () => data.choice;
 exprChanged = () => noteField();
 showPreview = () => {};
@@ -49,7 +49,7 @@ window.qa = {
   showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
   rpnShown, progParts, progInt, PROG, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
   get: () => history, edit: h => histEdit = {h,keep:''}, select: () => histSel = new Set(history),
-  choose: c => data.choice = c, undoClear: () => clearUndo.undo(),
+  choose: c => data.choice = c, undoClear: () => clearUndo.button[1](),
   pending: () => { sheet = () => new Promise(r => data.resolve = r); },
   input: (t,a=t.length,b=a) => { exprEl.value=t; exprEl.setSelectionRange(a,b); },
   search: (h,t) => { const it = {_h:h}; histEl.querySelectorAll = () => [it]; histQuery=t; filterHistory(); return !it.hidden; },
@@ -88,7 +88,7 @@ test('64 do not resolve quoted references',()=>{
 test('control: repeat = with keep_eq and undo of clear',async()=>{
   const q=setup([row(1,'2'),row(2,'3')]);q.input('3');q.kept(q.get()[1]);await q.commitWork();
   same(q.calls,[]);assert.equal(q.get().length,2);
-  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult({expr:'9',engine:'9',value:undefined});p.keepResult({expr:'#1+1',engine:'10',value:undefined});p.undoClear();
+  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult({expr:'9',engine:'9',value:undefined});p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();
   same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
 });
 test('control: range excludes the pin between two unpinned numbers',()=>{

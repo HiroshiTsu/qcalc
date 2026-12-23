@@ -22,7 +22,7 @@ const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1]
 const GOLDEN = path.join(__dirname, 'price-split.golden.json');
 
 const HOOK = [
-  "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
+  "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=Object.assign(()=>{},{undo:()=>{}});sheet=async()=>'keep';",
   'window.qa={price:openPriceTool(),split:openSplitTool(),store,S,toolSaved,historyCsv,expandHistRefs,digitsMark,shownBefore,',
   'hist:()=>history,money:()=>MONEY(),nfKey:()=>nfKey(NF),',
   "keep:async r=>{await(resultSheet.length>1?resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact):resultSheet({title:r.name,expr:r.expr,shown:'= '+r.value,copy:r.value,value:r.exact}));return history[history.length-1]},",
