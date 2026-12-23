@@ -219,7 +219,10 @@ const ROWS = [
   , ['2)+3)*2', 10, 'S2']
   , ['2nCr(5, 2)', 20, 'S2']
   , ['-nCr(20, 2)', -190, 'S2']
-  , ['5|3', 7, 'S2']
+  , ['5|3', 7, 'S2'],
+  // a capital K for the prefix k (2.2.2, the owner's decision D-147), said after =; K · g with a space or a sign
+  ['5 Kg / (1 kg)', 5, 'D-147'], ['5Km/(1 m)', 5000, 'D-147'], ['3 Khz/(1 Hz)', 3000, 'D-147'], ['2 Kw/(1 W)', 2000, 'D-147'], ['2 KWH/(1 J)', 7.2e6, 'D-147'], ['4 KΩ/(1 Ω)', 4000, 'D-147'], ['5 KB/(1 B)', 5000, 'D-147'],
+  ['3 Km²/(1 m²)', 3e6, 'D-147'], ['5 K g/(1 K × 1 g)', 5, 'D-147'], ['6 K·g/(2 K·g)', 3, 'D-147'], ['3 Kph/(1 km/h)', 3, 'D-147: a name of its own, as before'], ['Km where K = 2 and m = 3', 6, 'D-147: variables first']
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then
