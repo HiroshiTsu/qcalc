@@ -853,13 +853,25 @@ class Reader {
         // (of each element: [1 2] .* [3 4] is [3 8]; .^ before it, as ^)
         if (v === '.*' || v === './' || v === '.^') { const n = v === '.^' ? 30 : 20; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n === 30 ? 29 : 20), false, from), false, false); continue; }
         if (v === '//' || v === '\\') { if (rbp >= 20) break; this.p++; left = over(product(left, '//', this.expr(20), false, from), false, false); continue; }
-        // (± is before all but !: 12±2π is (12±2) · π and 2^3±1 2^(3±1), as the engine reads them; 12±5% is 5 % of the 12)
-        if (v === '±' || v === '…') { // (1…5: the numbers from 1 to 5)
-          if (rbp >= 35) break;
+        // (± between two numbers is before all but !: 12±2π is (12±2) · π and 2^3±1 2^(3±1), as the engine reads them; 12±5% is 5 % of the 12, and 12±5 % is (12±5) %. After anything else
+        // it is of all that stands side by side: 9 m ± 1 cm is (9 m)±(1 cm), 2x±1 (2x)±1, 2^x±1 (2^x)±1, and 2 m/s ± 0.1 m/s of the 2 m/s: NG-510)
+        if (v === '±' && left.k !== 'num' && left.k !== 'ref') {
+          if (rbp >= AFTER || (rbp === UNDER && isUnitName(left))) break;
           this.p++;
-          const r = this.expr(35), pc = v === '±' && this.op('%') && !this.starts(this.peek(1), 1);
-          if (pc) this.p++;
-          left = this.put({ k: 'range' as const, op: pc ? '±%' : v, l: left as Tree, r: r as Tree }, from);
+          const q = measured(left), per = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
+          let r = this.expr(AFTER);
+          while (per && (this.op('/') || this.op('÷')) && this.unit(1)) { const at = r.a; this.p++; r = product(r, '/', this.expr(24, true), false, at); }
+          const n = this.put(uncertain(q.l, r), q.l.a);
+          left = q.before.length ? { k: 'prod', side: false, x: q.before.concat({ op: '×', v: n }), a: from, b: n.b } : n;
+          continue;
+        }
+        if (v === '±' || v === '…') { // (1…5: the numbers from 1 to 5)
+          if (rbp >= 35 || (v === '±' && (rbp === POWER_OF_UNIT || (rbp === POWER && !!this.peek(1) && this.peek(1)!.k === 'num' && this.unit(2))))) break;
+          this.p++;
+          let r: Tree = this.expr(35);
+          const of = this.peek();
+          if (v === '±' && of && of.k === 'op' && PARTS_OF.has(of.v) && !of.sp && !(of.v === '%' && this.starts(this.peek(1), 1))) { this.p++; r = this.put({ k: 'post' as const, op: of.v, x: r }, r.a); }
+          left = this.put(v === '±' ? uncertain(left, r) : { k: 'range' as const, op: v, l: left as Tree, r }, from);
           continue;
         }
         if (v === '+' || v === '−') {
@@ -874,7 +886,7 @@ class Reader {
           if (rbp >= 20) break;
           this.p++;
           const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left))), was = left.spaced;
-          let b = this.expr(20, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
+          let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           while (q && (this.op('/') || this.op('÷')) && this.unit(1)) { // (6 m / 2 m/s: the 2 m/s together)
             const at = this.peek(-1)!.a; this.p++;
             b = product(b, '/', this.expr(24, true), false, at);
@@ -886,7 +898,7 @@ class Reader {
           if (rbp >= 30) break;
           const T = this.peek(1);
           if (inner(left).k === 'matrix' && T && T.k === 'name' && !T.unk && T.v === 'T' && !own('T') && !this.op('(', 2)) { this.p += 2; left = this.put({ k: 'call' as const, name: 'transpose', args: [inner(left)], bare: false }, from); continue; } // ([1, 2; 3, 4]^T)
-          this.p++; left = this.put({ k: 'pow' as const, base: left as Tree, exp: this.expr(29, false, root, false, radical) as Tree }, from); continue;
+          this.p++; left = this.put({ k: 'pow' as const, base: left as Tree, exp: this.expr(isUnitName(left) ? POWER_OF_UNIT : left.k === 'num' ? 29 : POWER, false, root, false, radical) as Tree }, from); continue;
         }
         if (v === '⊤' && inner(left).k === 'matrix') { this.p++; left = this.put({ k: 'call' as const, name: 'transpose', args: [inner(left)], bare: false }, from); continue; }
         if (v === '∩' || v === '∖' || v === '∪') { const n = v === '∪' ? 5.4 : v === '∩' ? 5.5 : 5.7; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n), false, from), false, false); continue; }
@@ -911,6 +923,27 @@ function isQuantity(n: Tree): boolean {
   if (n.k === 'prod') return n.x.some((f, i) => (f.v.k === 'prod' ? isQuantity(f.v) : i > 0 && hasUnit(f.v) && !hasUnit(n.x[0].v)));
   return false;
 }
+// ---- a ± b (the field and the notation, texread.ts)
+const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after the unit in 2 m/s ± 0.1 m/s is of all of it)
+const AFTER = 24.5; // (the level of what stands after ±: all that is side by side; a second ± is of the two)
+const POWER = 29.25; // (of the 2 in x^2 ± 1 and (3 m)^2 ± 1 m^2: with a unit after it ± is of all of the power, else of the 2, as the engine reads it)
+const POWER_OF_UNIT = 29.5; // (the level of the 2 in 9 m^2 ± 1 m^2: ± is of the 9 m^2)
+const PARTS_OF: ReadonlySet<string> = new Set(['%', '‰', '‱']);
+/** l ± r: with r in %, ‰ or ‱ so much of l (op '±%', '±‰', '±‱'). */
+export function uncertain(l: Tree, r: Tree): { k: 'range'; op: string; l: Tree; r: Tree } {
+  return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
+}
+/** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, with what stands before it. */
+export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree } {
+  if (n.k !== 'prod' || n.side) return { before: [], l: n };
+  let k = n.x.length - 1;
+  while (k > 0 && n.x[k].op === '/' && isUnitName(n.x[k].v)) k--;
+  if (k <= 0 || n.x[k].op !== '×') return { before: [], l: n };
+  const v = n.x[k].v;
+  return { before: n.x.slice(0, k), l: k === n.x.length - 1 ? v : { k: 'prod', side: false, x: [{ op: '', v }, ...n.x.slice(k + 1)], a: v.a, b: n.b } };
+}
+/** m, s², a name of a unit alone. */
+export const isUnitName = (n: Tree): boolean => hasUnit(n);
 function hasUnit(n: Tree): boolean {
   if (n.k === 'pow') return hasUnit(n.base);
   return n.k === 'name' && n.as === 'word' && isUnit(n.name);
@@ -922,6 +955,7 @@ function angle(n: Tree): boolean {
     case 'neg': case 'group': return angle(n.x);
     case 'prod': return n.x.some((f) => angle(f.v)) && !n.x.some((f) => f.op === '/' && angle(f.v));
     case 'sum': return n.x.some((q) => angle(q.v));
+    case 'range': return n.op !== '…' && (angle(n.l) || angle(n.r));
     case 'name': return n.as === 'word' && /^(?:deg|degrees?|arcmin|arcsec|rad|radians?)$/.test(n.name);
     default: return false;
   }
@@ -929,6 +963,7 @@ function angle(n: Tree): boolean {
 function turned(n: Tree): Tree {
   switch (n.k) {
     case 'post': return n.op === '′' ? { ...n, op: 'arcmin' } : n.op === '″' ? { ...n, op: 'arcsec' } : n;
+    case 'range': return n.op === '…' ? n : { ...n, l: turned(n.l), r: turned(n.r) };
     case 'neg': case 'group': { const x = turned(n.x); return x === n.x ? n : { ...n, x }; }
     case 'prod': case 'sum': { const l: readonly { readonly v: Tree }[] = n.x, x = l.map((q) => { const v = turned(q.v); return v === q.v ? q : { ...q, v }; }); return x.every((q, i) => q === l[i]) ? n : { ...n, x } as unknown as Tree; }
     default: return n;
@@ -939,7 +974,7 @@ export function angles(n: Tree): Tree {
   const m = mapped(n, angles), of = (l: readonly Tree[]): boolean => l.some(angle);
   if (m.k === 'sum') return of(m.x.map((q) => q.v)) ? { ...m, x: m.x.map((q) => ({ ...q, v: turned(q.v) })) } : m;
   if (m.k === 'prod') return m.x.some((q) => q.op === '/') && of(m.x.map((q) => q.v)) ? turned(m) : m;
-  if (m.k === 'rel') return of([m.l, m.r]) ? { ...m, l: turned(m.l), r: turned(m.r) } : m;
+  if (m.k === 'rel' || (m.k === 'range' && m.op !== '…')) return of([m.l, m.r]) ? { ...m, l: turned(m.l), r: turned(m.r) } : m;
   return m;
 }
 // n with f of each of its parts

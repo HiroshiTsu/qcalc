@@ -142,7 +142,7 @@ function differ(o, n) {
   if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim()) L.push({ t: t.trim(), from: 'also' });
   // (with a decimal comma too, where there is one)
   for (const q of L.slice()) if (/\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
-  if (which.includes('made')) L.push(...made());
+  if (which.includes('made')) L.push(...made(), ...require('./shadow-texts.cjs').spread(N, SEED).map((t) => ({ t, from: 'made:spread' })));
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
   const T = L.filter((q) => !CHANCE.test(q.t)), kept = new Map();
   if (CACHE && fs.existsSync(CACHE)) for (const l of fs.readFileSync(CACHE, 'utf8').split('\n')) { if (!l) continue; try { const [k, v] = JSON.parse(l); kept.set(k, v); } catch (e) { /* (a line cut) */ } }

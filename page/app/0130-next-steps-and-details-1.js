@@ -364,7 +364,7 @@
     // line in degrees with the unit of now
     const rx = editRefs(h.expr, history.indexOf(h) >= 0 ? h : null);
     // ((DL-a) nor when an ans is hidden in a word of it: 5, ansπ, 100 showed 100π for the line ansπ)
-    if (!rx.error && !rx.hidden && rx.expr.indexOf('±') < 0) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
+    if (!rx.error && !rx.hidden && !QalcCore.asks.unsure(rx.expr)) R('exact', tr('t.exact.0cae74', 'Exact', '厳密な値'), rx.expr, Object.assign({ approx: 'exact', fraction: 'fraction' }, h.angle ? { angle: h.angle } : {}));
     R('dec', tr('t.decimal.e4c3a2', 'Decimal', '小数'), t, { approx: 'approx', fraction: 'decimal' });
     const num = plainNumber(h);
     const isInt = !!num && /^-?\d+$/.test(num) && !h.approx;

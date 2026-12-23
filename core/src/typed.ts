@@ -1,7 +1,7 @@
 // QCalc core: a tree (tree.ts) written as a person types it, for the field: what the textbook input shows there, goes to the history and is read again (2.2.1, S3 of
 // handoff/plan/one-parser-221.md). As few brackets as the rules of tree.ts leave; and it is read back once: a text that would not mean the same is
 // written with every bracket instead (write.ts), so that a rule missed here costs a bracket, never a value.
-import { parse, other, type Factor, type Tree } from './tree.ts';
+import { isUnitName, parse, other, type Factor, type Tree } from './tree.ts';
 import { forEngine, ordered } from './write.ts';
 import { isBare, isPowered } from './functions.ts';
 import { LIMITS } from './vars.ts';
@@ -14,7 +14,7 @@ function binds(n: Tree): number {
     case 'num': return /[eE][+\-−]/.test(n.text) && !/^0x/i.test(n.text) ? 5 : 9;
     case 'pow': return 8;
     case 'post': return /^!/.test(n.op) ? 8 : 7;
-    case 'range': return 7;
+    case 'range': return n.op === '…' || n.l.k === 'num' || n.l.k === 'ref' ? 7 : 5.5;
     case 'prod': return n.side ? 6 : 5;
     case 'neg': return 4;
     case 'sum': return 3;
@@ -49,10 +49,16 @@ function write(n: Tree): string {
     case 'matrix': return '[' + n.rows.map(row).join('; ') + ']';
     case 'pow': return at(9)(n.base) + '^' + at(n.exp.k === 'neg' && binds(n.exp.x) === 9 ? 4 : 9)(n.exp);
     case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + (n.op === 'arcmin' ? '′' : n.op === 'arcsec' ? '″' : n.op);
-    case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); return at(9)(n.l) + (n.op === '±%' ? ' ± ' : ' ± ') + at(9)(n.r) + (n.op === '±%' ? '%' : '');
+    case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); {
+      // (after a number ± is of that number alone, after anything else of all that stands side by side, on both sides: tree.ts, NG-510)
+      const per = (x: Tree): boolean => x.k === 'prod' && !x.side && x.x.slice(1).every((q) => q.op === '/' && isUnitName(q.v)) && binds(x.x[0].v) >= (x.x[0].v.k === 'neg' ? 4 : 6);
+      const tight = n.l.k === 'num' || n.l.k === 'ref', l = per(n.l) ? write(n.l) : at(6)(n.l), r = !tight && per(n.l) && per(n.r) ? write(n.r) : at(tight ? 9 : 6)(n.r);
+      const end = n.l.k === 'prod' ? n.l.x[n.l.x.length - 1].v : n.l;
+      return (!tight && /\d$/.test(l) && !(end.k === 'pow' && isUnitName(end.base)) ? '(' + l + ')' : l) + ' ± ' + r + n.op.slice(1);
+    }
     case 'neg': return '-' + at(5)(n.x);
     case 'prod': {
-      const f = (q: Factor, i: number): string => (n.side && i + 1 < n.x.length && q.v.k === 'post' && q.v.op === '%' ? '(' + write(q.v) + ')' : at(q.op === '×' && !n.side ? 6 : 7)(q.v)); // ((5%)x: 5%x is a remainder)
+      const f = (q: Factor, i: number): string => (n.side && i + 1 < n.x.length && q.v.k === 'post' && q.v.op === '%' ? '(' + write(q.v) + ')' : at(q.op === '×' && !n.side ? (q.v.k === 'range' && i + 1 === n.x.length ? 5.5 : 6) : 7)(q.v)); // ((5%)x: 5%x is a remainder)
       const one = n.x[0].v, rest = one.k === 'prod' && !one.side && one.x.some((q) => /^(?:mod|rem)$/.test(q.op)); // ((7 mod 4)/2, so that it is not read as 7 mod (4/2))
       let s = n.side ? f(n.x[0], 0) : at(rest ? 7 : 5)(one);
       // (a quotient is one thing in the notation: (a/b) in brackets, but for the whole of it)

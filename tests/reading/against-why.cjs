@@ -24,7 +24,7 @@ const WHY = [
   ['engine patch (checks): a value the function does not take', ['refused'], (r) => /^Argument \d.*(?:must|muss)|Unsolvable comparison/.test(r.now.no) && /dist|tail|inv|∪|union/.test(r.t)],
   ['NG-46: ans with no answer yet', ['refused'], (r) => /There is no answer for/.test(r.now.no)],
   ['D-140: letters that are no name are said (k, p, q, r, v, w)', ['refused'], (r) => /is not a valid variable|was ignored in the number/.test(r.now.no) && !has(/\b(?:plus|minus|times|per)\b|R_|_☉/)(r)],
-  ['the answer lost its digits, said', ['refused'], (r) => /lost its|Could not calculate exactly/.test(r.now.no)],
+  ['the answer lost its digits, said', ['refused'], (r) => /lost its|Could not calculate exactly/.test(r.now.no) && !/±|uncertainty|interval/.test(r.t)] /* (a ± that was typed is no digit lost: NG-509 was hidden here) */,
   ['the hardest numbers: not within the time of this test', ['refused'], (r) => /^TIME/.test(r.now.no)],
   ['≈ is no operation: said', ['refused'], (r) => /≈/.test(r.t)],
   // ---- another value: decided
