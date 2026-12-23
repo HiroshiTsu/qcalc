@@ -34,4 +34,4 @@
 
 束 uu にもある不合格（この枝のせいではない）：画面の roundedrefs221 の RR09（`#8*3` が `= 6i + 3 × ∫…` の形）、tests/refactor/chatgpt-review-221.cjs の A5・A6（CI には入っていない）。
 
-流していないもの：実機、全体試験、サニタイザー、APK・AAB、sweep221。
+流していないもの：実機、全体試験、サニタイザー、APK・AAB。sweep221 は、この上の fix/engine-interval-square-222 で流した（127 合格）。

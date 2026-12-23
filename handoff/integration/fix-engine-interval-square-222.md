@@ -28,6 +28,6 @@
 | 関数の全部とでたらめな式 15,600 の前後（PC 用） | 違い 3：時刻の関数 2 と meandev 1（続けて聞いた時だけ変わる） |
 | integrals.py 3,000 式（種 5） | 誤り 0 |
 | tests/reading（cross 1,500、oracle 10,000、forms 4,000、answer-text、still-read）、npm test | 誤り 0、314 合格 |
-| 画面の試験 sweep221 | 流している途中（ここまで不合格なし） |
+| 画面の試験 sweep221 | 127 項目 合格、不合格 0（PC 用のエンジン） |
 
 流していないもの：実機、全体試験、サニタイザー、APK・AAB。
