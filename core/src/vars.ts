@@ -27,11 +27,13 @@ export const isConstant = (w: string): boolean => /^(?:euler|catalan|golden|omeg
 // a capital K for the prefix k (D-147): Kg is kg, Khz kHz, KW kW, and it is said (words.ts). The rest is a unit, letter for letter, or whatever its case where it is one only (KHZ;
 // of the letters alone w, v, j, n, G and M: Kc is no kC). K · g is written K g or K·g. '': no such word (KHR, Kph, Kelvin, KK)
 const KILO: readonly string[] = [...SHORT, 'bit', 'bar', 'ohm', 'Wh', 'Ah', 'VA'], ONE: Readonly<Record<string, string>> = { w: 'W', v: 'V', j: 'J', n: 'N', G: 'g', M: 'm' };
+const ONE_LETTER = /^[gmstLJWVNACFHTSBdabhlΩ]$/;
 export function kiloOf(w: string): string {
   const m = /^K(\p{L}+)([23]?)$/u.exec(w);
   if (!m || /^[K\u212a]$/.test(m[1]) || K_WHOLE.has('k' + m[1].toLowerCase())) return '';
+  if (m[1][0] === 'i' && ONE_LETTER.test(m[1].slice(1))) return ''; // (KiN, KiB: Ki and N, as MiN)
   const r = m[1], l = r.toLowerCase(), some = KILO.filter((u) => u.toLowerCase() === l);
-  const unit = some.includes(r) || /^[gmstLJWVNACFHTSBdabhlΩ]$/.test(r) ? r : ONE[r] || (some.length === 1 ? some[0] : '');
+  const unit = some.includes(r) || ONE_LETTER.test(r) ? r : ONE[r] || (some.length === 1 ? some[0] : '');
   return unit && 'k' + unit + m[2];
 }
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
