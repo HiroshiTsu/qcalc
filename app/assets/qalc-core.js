@@ -1358,6 +1358,8 @@ function putAll(s, by) {
  return out + t.slice(at);
 }
 const put = (s, v, by) => putAll(s, { [v]: by });
+const angleAsT = (s) => s.replace(/\\?(?:θ|theta)(?=([\p{L}\d_(])?)/gu, (_all, next) => '\\t' + (next ? ' ' : ''));
+const asX = (s, v) => put(s, v, '\\x').replace(/(?<!\p{L}[\p{N}_]*)\\x(?![\p{L}\p{N}_])/gu, 'x');
 const VARIABLE_AT = Object.freeze({ diff: [1], integrate: [3], sum: [3], product: [3], limit: [2], solve: [1], extremum: [1], newtonsolve: [2], secantsolve: [3], romberg: [5], montecarlo: [4],
  taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
  select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
@@ -1471,7 +1473,7 @@ function unitsOfValues(s, names) {
    r.at.forEach((u) => out.add(u.a));
  return out;
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, placesOf, uses, putAll, put, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues });
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues });
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {

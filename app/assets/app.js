@@ -12625,10 +12625,8 @@
     }
     return at;
   }
-  // (put in as " t ": kθ is k times t, not kt, the kilotonne; (2.2.0, D-058 ②) with its backslash: normalizeExpr gives θ as \θ, the unknown)
-  const POLAR_VAR = /\\?(?:θ|theta)/g;
-  // ((2.2.1, NG-237) no space beside a bar, a sign or a root: r = θ|θ| went as t | t |, two bars that open nothing, and sin -θ as sin - t; both refused)
-  const polarText = (t) => t.replace(POLAR_VAR, (m, i) => (/[|\-−(√]$/.test(t.slice(0, i)) ? '' : ' ') + 't' + (/^[|)]/.test(t.slice(i + m.length)) ? '' : ' '));
+  // (θ as the unknown t: QalcCore.vars.angleAsT)
+  const polarText = (t) => QalcCore.vars.angleAsT(t);
   // one line of the box: [{ kind, text (as typed), f (y = f(x)) | x, y (in t) | r (in t) | F (in x and y) }]
   function lineItems(raw) {
     const line = raw.trim();
@@ -13262,7 +13260,7 @@
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
-    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
@@ -13843,9 +13841,10 @@
     const f = raw / p;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
   }
-  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions)
+  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions). ((2.2.1, NG-242) the e of a power of ten alone: a range of θ
+  // from 0 to e went as E and was 0, exp(1) as Exp(1))
   function engineNum(v) {
-    return String(v).replace('e', 'E');
+    return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   // axis label: as many digits as needed to tell neighbouring grid lines apart
   function fmt(v, step) {
@@ -16257,7 +16256,7 @@
   // the expressions of a line in the engine's x (its parameter t or θ): the place along the axis w and the signed
   // distance from it u
   function curveSolidExprs(C, ax) {
-    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     const X = C.kind === 'polar' ? `(${sub(C.r)}) × cos(x)` : `(${sub(C.x)})`, Y = C.kind === 'polar' ? `(${sub(C.r)}) × sin(x)` : `(${sub(C.y)})`;
     const k = ax.k === '0' ? '' : ' − ' + revParen(ax.k);
     return ax.kind === 'h' ? { u: Y + k, w: X } : { u: X + k, w: Y };
@@ -16732,7 +16731,7 @@
   // ds/dt of a line, in the engine's x (its parameter), with the angle in radians: √(r² + r′²) for a polar line, √(x′² + y′²) for a
   // parametric one, as the engine writes it (√(2cos(x) + 2) for the cardioid); '' when it cannot
   async function curveSpeed(C) {
-    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     const e = C.kind === 'polar' ? `√((${sub(C.r)})^2 + (diff(${sub(C.r)}, x))^2)` : `√((diff(${sub(C.x)}, x))^2 + (diff(${sub(C.y)}, x))^2)`;
     return radText(e);
   }
