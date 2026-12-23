@@ -76,4 +76,7 @@ test('converted: what is done to all of an expression apart from what it is done
   assert.deepEqual(converted('3*km to m to cm'), ['', '3*km', ' to m to cm']);
   assert.deepEqual(converted('expand (x+1)^2'), ['expand ', '(x+1)^2', '']);
   assert.deepEqual(converted('2+3'), ['', '2+3', '']);
+  assert.deepEqual(converted('3 percent'), ['', '3 (1/100)', '']);
+  assert.deepEqual(converted('3 permille'), ['', '3 (1/1000)', '']);
+  assert.deepEqual(converted('3 permyriad'), ['', '3 (1/10000)', '']);
 });
