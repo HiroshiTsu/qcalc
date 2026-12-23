@@ -309,3 +309,9 @@ test('TR39 erf2% is of the number, as sin2% and erf 2% (NG-319); not of a functi
   assert.match(sent('max2.5'), /^(?:other|unread)/);
   all({ 'erf2%': 'erf(2/100)', 'zeta2 + 1': 'zeta(2)+1', 'erf2.5': 'erf(2.5)', 'max2': 'max2', '2gamma3!': '2*gamma(3!)', 'atan2(1, 2)': 'atan2(1, 2)', 'min2': 'min2' });
 });
+test('TR46 a name right after the exponent of the key ×10ⁿ stays: 1.5ᴇ2ln(5) (NG-142)', () => {
+  all({ '1.5ᴇ2ln(5)': '1.5E2*ln(5)', '1.5ᴇ2x': '1.5E2*x', '2ᴇ3sin(1)': '2E3*sin(1)', '1.5ᴇ−3x²': '1.5E-3*(x^2)', '1.5ᴇ2log10(x)': '1.5E2*log10(x)', '4ᴇ2kg': '4E2*kg', '1.5 E 3x': '1.5E3*x', '1.5ᴇ2': '1.5E2' });
+});
+test('TR47 a function that gives a text, in one that takes a text, is worked out: code(char(87)) (NG-143)', () => {
+  all({ 'code(char(87))': 'code(char(87))', 'len(roman(5))': 'len(roman(5))', 'code(concatenate("a", "b"))': 'code(concatenate("a", "b"))', 'len(char(5)+char(6))': 'len("char(5)+char(6)")', 'len(2x)': 'len("2x")', 'len(sin(5))': 'len("sin(5)")' });
+});

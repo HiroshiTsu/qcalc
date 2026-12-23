@@ -4,7 +4,7 @@
 import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
-import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOther, isPowered } from './functions.ts';
+import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOther, isPowered } from './functions.ts';
 import { OTHER_NAME, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, kiloOf, nameOf } from './vars.ts';
 import { SHORT } from './units.ts';
 
@@ -44,6 +44,9 @@ function refuse(why: Refused['why'], text: string, first = '', second = '', open
 /** 5 ⊕ 3 as the engine reads ⊕ (0, whether one of them only is true); 'xor': of the bits, 6. */
 const CIRCLED_PLUS = '⊕';
 // (6:2 is a time, 6 h 2 min, not a quotient)
+// is all of t one call of a function that gives a text, its first bracket closed at the end? char(87), not char(5) & char(6)
+const GIVING = new RegExp('^(?:' + TEXT_GIVING.join('|') + ')\\s*\\(');
+const oneCall = (t: string): boolean => { if (!GIVING.test(t)) return false; let d = 0; for (let i = t.indexOf('('); i < t.length; i++) { if ('([{'.includes(t[i])) d++; else if (')]}'.includes(t[i]) && --d === 0) return i === t.length - 1; } return false; };
 /** Throws: a form that is not read into a tree, and which. */
 export function other(form: string): never { throw Object.assign(new Error('other: ' + form), { form }); }
 /** What is given back for an error thrown by other, or by the stack that a deep expression filled. */
@@ -209,8 +212,10 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     for (; q < L.length; q++) { const w = s.slice(L[q].a, L[q].b); if (bare) { if (/^(?:num|name)$/.test(L[q].k) || /^[%‰‱°′″]$/.test(w)) continue; break; } if ('([{'.includes(w)) deep++; else if (')]}'.includes(w) && deep-- === 0) break; else if (deep === 0 && (w === ',' || w === ';')) break; }
     while (q > n && L[q - 1].k === 'space') q--;
     const text = q > n ? s.slice(L[n].a, L[q - 1].b) : '';
-    return !text || (number && /\p{L}/u.test(text)) || /["'#□]|\bans\b|^[\d.]+$/.test(text) || (/^[A-Za-z_]\w*$/.test(text) && functionOf(text) === '') ? null : { n: q - 1, b: L[q - 1].b };
+    return !text || (number && /\p{L}/u.test(text)) || /["'#□]|\bans\b|^[\d.]+$/.test(text) || (/^[A-Za-z_]\w*$/.test(text) && functionOf(text) === '') || oneCall(text) ? null : { n: q - 1, b: L[q - 1].b };
   };
+  // what was read ends at to: the last token that begins before it; what that one has after it is a word of its own (1.5ᴇ2ln(5): the ln, NG-142)
+  const upTo = (n: number, to: number): number => { while (n + 1 < L.length && L[n + 1].a < to) n++; if (L[n].b > to) word(s.slice(to, L[n].b), to, s.charAt(L[n].b)); return n; };
   for (let n = 0; n < L.length; n++) {
     const t = L[n], v = s.slice(t.a, t.b), c = s[t.b] || '';
     if (t.k === 'space') { sp = true; continue; }
@@ -285,7 +290,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (e) {
         const to = b + e[0].length;
         out.pop(); push('num', text + 'E' + e[1].replace('−', '-') + e[2], t.a, to);
-        while (n + 1 < L.length && L[n + 1].a < to) n++;
+        n = upTo(n, to);
       }
       continue;
     }
@@ -299,8 +304,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         const to = t.a + B[0].length, base = B[2] || B[3] || B[4];
         if (B[1]) word(B[1], t.a, 'l');
         push('fn', 'log', t.a + B[1].length, to, { base: base === 'pi' ? 'π' : base.replace(/^0+(?=\d)/, '') });
-        while (n + 1 < L.length && L[n + 1].a < to) n++;
-        if (L[n].b > to) word(s.slice(to, L[n].b), to, s.charAt(L[n].b)); // (log_3x)
+        n = upTo(n, to); // (log_3x)
         continue;
       }
       if (based) other('_ after'); // (log_x(9), log_b(9): a base that is not a number was 0, NG-315)
@@ -315,7 +319,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (E3) {
         const to = t.a + E3[0].length;
         push('num', '1E' + E3[1].replace('−', '-') + E3[2], t.a, to);
-        while (n + 1 < L.length && L[n + 1].a < to) n++;
+        n = upTo(n, to);
         continue;
       }
       const H = /^([CPH])([₀-₉]+|ᵣ)$/.exec(v);

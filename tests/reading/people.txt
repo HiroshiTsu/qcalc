@@ -5083,3 +5083,15 @@ not 1 and 0
 |x|+5|3|1
 |2x+5|3|1+x|
 2|3|4|5|
+1.5ᴇ2ln(5)
+1.5ᴇ2x
+2ᴇ3sin(1)
+4ᴇ2kg
+1.5ᴇ2√4
+1.5ᴇ2π
+code(char(87))
+len(roman(5))
+len(2x)
+2 KiN
+3 Kid
+log_2(5) to cm

@@ -293,6 +293,7 @@ const OTHER_NAMES = Object.freeze(('Chi Ei FV GCD GCF HCF Li Shi Si accrint accr
  + 'yearday yearfrac ymd zero_coupon zeta').trim().split(/\s+/));
 const CALL_NAMES = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
 const TEXT_NAMES = Object.freeze(['len', 'characters', 'code', 'concatenate', 'strcat']);
+const TEXT_GIVING = Object.freeze(['char', 'characters', 'string', 'roman', 'bcd', 'bijective', 'concatenate', 'strcat']);
 const NUMBER_TEXTS = Object.freeze(['hex', 'oct', 'bin', 'dec', 'base', 'bijective', 'bcd', 'float', 'latex', 'awg', 'awgd', 'raid']);
 const DIGIT_NAMES = Object.freeze({ hex: /^[\dA-Fa-f]+$/, base: /^[\dA-Za-z]+$/, bin: /^[01]+$/, oct: /^[0-7]+$/ });
 const TEXT_CALL = new RegExp('(?<![\\p{L}\\p{N}_])(?:' + TEXT_NAMES.concat(Object.keys(DIGIT_NAMES)).join('|') + ')(?:[⁰¹²³⁴-⁹]+|\\^\\d+)? *\\([^()]*\\)', 'gu');
@@ -302,7 +303,7 @@ const REST_NAMES = Object.freeze(['sgn', 'zeta', 'lambertw', 'productlog', 'norm
 const OTHER_SET = new Set(OTHER_NAMES);
 const isOther = (name) => OTHER_SET.has(name);
 const INFIX_NAMES = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, REST_NAMES, isOther, INFIX_NAMES });
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, REST_NAMES, isOther, INFIX_NAMES });
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {
@@ -1412,11 +1413,19 @@ core.tree = (function () {
 var fromAnswer = core.lex.fromAnswer, mapOutsideTexts = core.lex.mapOutsideTexts, scan = core.lex.scan;
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction;
 var unclearInverse = core.forms.unclearInverse;
-var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered;
+var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered;
 var OTHER_NAME = core.vars.OTHER_NAME, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, kiloOf = core.vars.kiloOf, nameOf = core.vars.nameOf;
 var SHORT = core.units.SHORT;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 const CIRCLED_PLUS = '⊕';
+const GIVING = new RegExp('^(?:' + TEXT_GIVING.join('|') + ')\\s*\\(');
+const oneCall = (t) => { if (!GIVING.test(t))
+ return false; let d = 0; for (let i = t.indexOf('('); i < t.length; i++) {
+ if ('([{'.includes(t[i]))
+  d++;
+ else if (')]}'.includes(t[i]) && --d === 0)
+  return i === t.length - 1;
+} return false; };
 function other(form) { throw Object.assign(new Error('other: ' + form), { form }); }
 function unread(e) {
  if (e instanceof Error && e.refused)
@@ -1669,8 +1678,11 @@ function tokens(s, given = []) {
   while (q > n && L[q - 1].k === 'space')
    q--;
   const text = q > n ? s.slice(L[n].a, L[q - 1].b) : '';
-  return !text || (number && /\p{L}/u.test(text)) || /["'#□]|\bans\b|^[\d.]+$/.test(text) || (/^[A-Za-z_]\w*$/.test(text) && functionOf(text) === '') ? null : { n: q - 1, b: L[q - 1].b };
+  return !text || (number && /\p{L}/u.test(text)) || /["'#□]|\bans\b|^[\d.]+$/.test(text) || (/^[A-Za-z_]\w*$/.test(text) && functionOf(text) === '') || oneCall(text) ? null : { n: q - 1, b: L[q - 1].b };
  };
+ const upTo = (n, to) => { while (n + 1 < L.length && L[n + 1].a < to)
+  n++; if (L[n].b > to)
+  word(s.slice(to, L[n].b), to, s.charAt(L[n].b)); return n; };
  for (let n = 0; n < L.length; n++) {
   const t = L[n], v = s.slice(t.a, t.b), c = s[t.b] || '';
   if (t.k === 'space') {
@@ -1799,8 +1811,7 @@ function tokens(s, given = []) {
     const to = b + e[0].length;
     out.pop();
     push('num', text + 'E' + e[1].replace('−', '-') + e[2], t.a, to);
-    while (n + 1 < L.length && L[n + 1].a < to)
-     n++;
+    n = upTo(n, to);
    }
    continue;
   }
@@ -1820,10 +1831,7 @@ function tokens(s, given = []) {
     if (B[1])
      word(B[1], t.a, 'l');
     push('fn', 'log', t.a + B[1].length, to, { base: base === 'pi' ? 'π' : base.replace(/^0+(?=\d)/, '') });
-    while (n + 1 < L.length && L[n + 1].a < to)
-     n++;
-    if (L[n].b > to)
-     word(s.slice(to, L[n].b), to, s.charAt(L[n].b));
+    n = upTo(n, to);
     continue;
    }
    if (based)
@@ -1841,8 +1849,7 @@ function tokens(s, given = []) {
    if (E3) {
     const to = t.a + E3[0].length;
     push('num', '1E' + E3[1].replace('−', '-') + E3[2], t.a, to);
-    while (n + 1 < L.length && L[n + 1].a < to)
-     n++;
+    n = upTo(n, to);
     continue;
    }
    const H = /^([CPH])([₀-₉]+|ᵣ)$/.exec(v);
