@@ -5423,6 +5423,7 @@ var parse = core.tree.parse, other = core.tree.other;
 var forEngine = core.write.forEngine, ordered = core.write.ordered;
 var isBare = core.functions.isBare, isPowered = core.functions.isPowered;
 var LIMITS = core.vars.LIMITS;
+const OPEN = '\uE000';
 const word = (c) => /[\p{L}\p{N}_.]/u.test(c);
 function binds(n) {
  switch (n.k) {
@@ -5459,7 +5460,7 @@ function writer(how) {
    case 'ref':
    case 'time': return n.text;
    case 'date': return n.text.replace(/"/g, '');
-   case 'hole': return '□';
+   case 'hole': return n.open ? OPEN : '□';
    case 'name': return ((n.as === 'unknown' && (how.mark || !/^[xyz]$/.test(n.name))) || bound.includes(n.name) ? '\\' : '') + n.name;
    case 'group':
     if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3))))
@@ -5472,16 +5473,18 @@ function writer(how) {
    case 'range': return at(9)(n.l) + (n.op === '±%' ? ' ± ' : ' ± ') + at(9)(n.r) + (n.op === '±%' ? '%' : '');
    case 'neg': return '-' + at(5)(n.x);
    case 'prod': {
-    const f = (q) => at(q.op === '×' && !n.side ? 6 : 7)(q.v);
+    const f = (q, i) => (n.side && i + 1 < n.x.length && q.v.k === 'post' && q.v.op === '%' ? '(' + write(q.v) + ')' : at(q.op === '×' && !n.side ? 6 : 7)(q.v));
     const one = n.x[0].v, rest = one.k === 'prod' && !one.side && one.x.some((q) => /^(?:mod|rem)$/.test(q.op));
-    let s = at(n.side || rest ? 7 : 5)(one);
-    for (const q of n.x.slice(1)) {
+    let s = n.side ? f(n.x[0], 0) : at(rest ? 7 : 5)(one);
+    for (const [i, q] of n.x.entries()) {
+     if (!i)
+      continue;
      if (n.side) {
-      s = beside(s, f(q));
+      s = beside(s, f(q, i));
       continue;
      }
      const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? '×' : ' ' + q.op + ' ';
-     s += op + f(q);
+     s += op + f(q, i);
     }
     return s;
    }
@@ -5526,9 +5529,10 @@ function meaning(n) {
   case 'time': return n.text;
   case 'hole': return '□';
   case 'prod': {
+   const signed = (y) => y.k === 'neg' || (y.k === 'prod' && signed(bare(y.x[0].v)));
    const out = [], go = (x, op) => {
     const y = bare(x);
-    if (y.k === 'prod' && (op === '' || (op === '×' && plain(y))))
+    if (y.k === 'prod' && ((op === '' && !(signed(y) && n.x.some((q) => q.op && !/^[×/]$/.test(q.op)))) || (op === '×' && plain(y))))
      y.x.forEach((q, i) => go(q.v, i ? q.op : op));
     else
      out.push({ op, v: y });
@@ -5565,7 +5569,7 @@ function meaning(n) {
     return M({ k: 'prod', side: true, x: [{ op: '', v: { k: 'name', name: n.name, as: 'word', a: n.a, b: n.b } }, { op: '×', v: n.args.length === 1 ? n.args[0] : { k: 'list', x: n.args, a: n.a, b: n.b } }], a: n.a, b: n.b });
    if (/^(?:mod|rem)$/.test(n.name) && n.args.length === 2)
     return M({ k: 'prod', side: false, x: [{ op: '', v: n.args[0] }, { op: n.name, v: n.args[1] }], a: n.a, b: n.b });
-   const a = ordered(n.name, n.args, n.sure).map(M), f = (n.inverse ? 'arc' : '') + n.name;
+   const a = ordered(n.name, n.args, n.sure).map(M), f = ((n.inverse ? 'arc' : '') + n.name).replace(/^a(?:rc?)?(.+)$/, (s, b) => (isPowered(b) ? 'arc' + b : s));
    if (n.base !== undefined || f === 'log10' || f === 'log2')
     return 'log(' + a[0] + ', ' + (n.base || f.slice(3)) + ')';
    if (f === 'integrate')
@@ -5580,18 +5584,19 @@ function meaning(n) {
 }
 function typedText(n) {
  const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
- if (first.includes('□'))
-  return first;
+ const holes = /[□\uE000]/.test(first), done = (s) => s.replace(/ ?\uE000/g, '').trim();
  const same = (s) => {
-  const back = parse(s);
+  const back = parse(s.replace(/\uE000/g, '□'), holes);
   if (back.k === 'other' || back.k === 'refused')
    return false;
   return back.k === 'define' && n.k === 'rel' && n.op === '=' ? s.startsWith(back.head) && meaning(back.x) === meaning(n.r) : meaning(back) === want;
  };
  for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first])
   if (same(s))
-   return s;
- return other('no text that is read as this');
+   return done(s);
+ if (holes)
+  return done(first);
+ return parse(first).k === 'other' ? first : other('no text that is read as this');
 }
 return Object.freeze({ typedText });
 })();
@@ -5599,7 +5604,7 @@ return Object.freeze({ typedText });
 core.texread = (function () {
 var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered;
 var GREEK_FN = core.symbols.GREEK_FN;
-var angles = core.tree.angles, nameAs = core.tree.nameAs;
+var angles = core.tree.angles, nameAs = core.tree.nameAs, parse = core.tree.parse;
 var typedText = core.typed.typedText;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -5610,13 +5615,13 @@ const SPACE = new Set([',', ';', ':', '!', ' ', 'quad', 'qquad', 'enspace', 'thi
 const COMPARE = new Map([['=', '='], ['<', '<'], ['>', '>'], ['lt', '<'], ['gt', '>'], ['le', '≤'], ['leq', '≤'], ['ge', '≥'], ['geq', '≥'], ['ne', '≠'], ['neq', '≠'], ['approx', '≈'], ['equiv', '='], ['≤', '≤'], ['≥', '≥'], ['≠', '≠'], ['≈', '≈']]);
 const PRODUCT = new Map([['times', '×'], ['cdot', '×'], ['ast', '×'], ['*', '×'], ['×', '×'], ['·', '×'], ['div', '÷'], ['÷', '÷'], ['/', '/'], ['bmod', 'mod'], ['mod', 'mod']]);
 const LOGIC = new Map([['land', 'and'], ['wedge', 'and'], ['and', 'and'], ['lor', 'or'], ['vee', 'or'], ['or', 'or']]);
-const WORDS = ['rem', 'div', 'cross', 'dot', 'hadamard'];
+const WORDS = ['mod', 'rem', 'div', 'cross', 'dot', 'hadamard'];
 const TO = new Set(['to', 'rightarrow', 'longrightarrow', 'mapsto']);
 const TEXT = new Set(['text', 'mathrm', 'mathit', 'textrm', 'mathbf', 'mathsf', 'operatorname', 'textit', 'mbox', 'mathnormal', 'mathup']);
 const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 };
 function tokens(s) {
  const out = [];
- for (const m of s.matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
+ for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
   if (m[1] !== undefined || m[2] !== undefined)
    out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
   else if (m[3] !== undefined) {
@@ -5655,6 +5660,12 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   p++; return p !== from; };
  const mk = (x) => Object.assign({}, NOWHERE, x);
  const hole = () => mk({ k: 'hole' });
+ const none = () => mk({ k: 'hole', open: true });
+ const ends = () => { const t = T[p]; return !t || (t.t === 'ch' && t.v === '}') || (t.t === 'cs' && (t.v === 'right' || t.v === 'end' || t.v === '\\')) || (t.t === 'ch' && t.v === '&'); };
+ const shut = (v) => { if (!ends())
+  need(v);
+ else if (ch(v))
+  p++; };
  const name = (n, unk) => mk({ k: 'name', name: n, as: unk ? 'unknown' : nameAs(n) });
  const num = (text) => mk({ k: 'num', text });
  const call = (n, args, inv) => mk(inv ? { k: 'call', name: n, args, bare: false, inverse: true } : { k: 'call', name: n, args, bare: false });
@@ -5709,12 +5720,12 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   const out = [];
   for (;;) {
    spaces();
-   out.push(end() || ch(',') || ch(';') ? hole() : whole());
+   out.push(end() || ends() || ch(',') || ch(';') ? none() : whole());
    if (ch(',') || ch(';')) {
     p++;
     continue;
    }
-   if (end())
+   if (end() || ends())
     return out;
    fail(T[p] ? 'left over: ' + T[p].v : 'a bracket is not closed');
   }
@@ -5723,7 +5734,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   if (ch('(')) {
    p++;
    const l = list(() => ch(')'));
-   p++;
+   shut(')');
    return l;
   }
   if (cs('left') && ch('(', 1)) {
@@ -5748,7 +5759,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    else if (!spaces())
     break;
   }
-  const args = brackets() || [side(false, true) || fail('a function without its argument')];
+  const args = brackets() || [side(false, true) || none()];
   if (sub && n !== 'log')
    fail('a subscript on ' + n);
   const base = sub && sub.k === 'num' && /^\d+$/.test(sub.text) && args.length === 1 ? sub.text : '';
@@ -5899,14 +5910,14 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    }
    if (v === '[') {
     const l = list(() => ch(']'));
-    p++;
+    shut(']');
     return mk({ k: 'matrix', rows: [l] });
    }
    if (v === '|') {
     inBars++;
     const e = whole();
     inBars--;
-    need('|');
+    shut('|');
     return call('abs', [e]);
    }
    if (v === '∞' || LETTER.test(v))
@@ -5929,7 +5940,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    if (!/^(?:\.|\||l?vert|\{|lbrace|langle|lfloor|lceil|Vert|lVert)$/.test(b))
     fail('\\left' + b);
    spaces();
-   const e = cs('right') ? hole() : whole();
+   const e = cs('right') ? none() : whole();
    if (!cs('right'))
     fail('a \\left is not closed');
    p += 2;
@@ -6017,8 +6028,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return mk({ k: 'text', text: '"' + s.slice(1, -1) + '"' });
    if (v === 'mathit')
     return name(s, true);
-   if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left'))))
-    return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s);
+   if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call'))
+    return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
    return s ? name(s) : fail('\\' + v + ' without a word');
   }
   if (v === 'placeholder' || v === 'square') {
@@ -6032,8 +6043,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return letter(LETTERS.get(v));
   return fail(v === 'right' ? 'a \\right without \\left' : '\\' + v);
  }
- function factor() {
-  let e = one();
+ function factor(e = one()) {
   for (;;) {
    if (ch('^')) {
     p++;
@@ -6067,13 +6077,13 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     if (cs('pm') || ch('±')) {
      p++;
      spaces();
-     e = mk({ k: 'range', op: '±', l: e, r: factor() });
+     e = mk({ k: 'range', op: '±', l: e, r: starts() ? factor() : none() });
      continue;
     }
     p = from;
    }
    const t = T[p], op = !t ? '' : t.t === 'cs' ? { '%': '%', degree: '°' }[t.v] || '' : '!%°‰'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
-   if (!op)
+   if (!op || (op === '%' && remains()))
     return e;
    p++;
    const twice = op === '!' && ch('!');
@@ -6082,6 +6092,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    e = mk({ k: 'post', op: twice ? '!!' : op === '′' && (ch("'") || ch('′')) && p++ >= 0 ? '″' : op, x: e });
   }
  }
+ const posts = () => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('pm') || ch('±');
+ function remains() { const from = p++; spaces(); const yes = starts(); p = from; return yes; }
  function starts() {
   const t = T[p];
   if (!t)
@@ -6090,7 +6102,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return true;
   if (t.t === 'ch')
    return '{([□∞'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
-  return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isWord)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
+  return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isWord)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
  }
  const isWord = (w) => ch('{', 1) && T.slice(p + 2, p + 2 + w.length).map((x) => x.v).join('') === w && ch('}', 2 + w.length);
  function parted(x) {
@@ -6124,7 +6136,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     break;
   }
   if (!x.length)
-   return minus ? fail('something is missing after −') : null;
+   return minus ? mk({ k: 'neg', x: none() }) : null;
   const y = parted(x), e = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
   return minus ? mk({ k: 'neg', x: e }) : e;
  }
@@ -6134,7 +6146,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    const plus = T[p++].v === '+', e = product(toSpace);
    return plus ? Object.assign({}, e, { plus: true }) : mk({ k: 'neg', x: e });
   }
-  return side(toSpace, false) || hole();
+  return side(toSpace, false) || (posts() ? factor(none()) : none());
  }
  function products() {
   let l = product(false), row = null;
@@ -6146,6 +6158,10 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    let op = PRODUCT.get(t.v) || '';
    if (op)
     p++;
+   else if (t.v === '%' && remains()) {
+    op = '%';
+    p++;
+   }
    else if (t.v === 'mathbin' && ch('{', 1) && cs('%', 2) && ch('}', 3)) {
     op = '%';
     p += 4;
@@ -6216,10 +6232,15 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return l;
   p++;
   const u = whole();
-  return mk({ k: 'to', x: l, to: u.k === 'name' ? u.name : typedText(u) });
+  return mk({ k: 'to', x: l, to: u.k === 'name' ? u.name : u.k === 'hole' && u.open ? '\uE000' : typedText(u) });
  }
  spaces();
  let e = whole();
+ while (ch(')')) {
+  T.unshift({ t: 'ch', v: '(' });
+  p = 0;
+  e = whole();
+ }
  if (p < T.length && ch(',')) {
   const l = [e];
   while (ch(',')) {

@@ -156,7 +156,7 @@ test('TD02 as MathLive writes it, and as it means with every bracket', () => {
   all([['\\sin x\\cos x', '\\sin(x)\\cos(x)'], ['\\ln\\sin x', '\\ln(\\sin(x))'], ['\\sin 2x+1', '\\sin(2x)+1'], ['\\sin\\frac{x}{2}\\cos\\frac{x}{2}', '\\sin(\\frac{x}{2})\\cos(\\frac{x}{2})'], ['\\sin -x', '\\sin(-x)'], ['\\sin^2x', '\\sin(x)^2'], ['\\sin^{-1}x', '\\arcsin(x)'],
     ['\\sin^2(x)^3', '\\left(\\sin(x)^2\\right)^3'], ['\\sin(x)^{-1}', '\\left(\\sin(x)\\right)^{-1}'], ['\\log_2 8', '\\log_{2}(8)'], ['\\log_{3}(9)', '\\log(9,3)'], ['\\operatorname{gamma}(5)!', '\\left(\\operatorname{gamma}(5)\\right)!'], ['\\mathrm{erf}(2)', '\\operatorname{erf}(2)'], ['\\ln|x|', '\\ln(\\left|x\\right|)']]);
   // (the divisor of ÷ goes up to a space or a sign; ×, ÷ and the remainders from the left)
-  all([['7\\div2\\pi', '7\\div(2\\pi)'], ['7\\div2\\,\\pi', '(7\\div2)\\pi'], ['7\\div-2x', '7\\div(-(2x))'], ['8\\div4\\div2', '(8\\div4)\\div2'], ['7\\bmod4\\times2', '(7\\bmod4)\\times2'], ['5\\mathbin{\\%}3x', '5\\mathbin{\\%}(3x)'], ['5\\%x', '(5\\%)x'], ['3!^2', '(3!)^2'], ['-x^2', '-(x^2)'], ['-5\\bmod3', '(-5)\\bmod3']]);
+  all([['7\\div2\\pi', '7\\div(2\\pi)'], ['7\\div2\\,\\pi', '(7\\div2)\\pi'], ['7\\div-2x', '7\\div(-(2x))'], ['8\\div4\\div2', '(8\\div4)\\div2'], ['7\\bmod4\\times2', '(7\\bmod4)\\times2'], ['5\\mathbin{\\%}3x', '5\\mathbin{\\%}(3x)'], ['5\\%x', '5\\mathbin{\\%}x'], ['(5\\%)x', '\\left(5\\%\\right)\\,x'], ['3!^2', '(3!)^2'], ['-x^2', '-(x^2)'], ['-5\\bmod3', '(-5)\\bmod3']]);
   // (∫ up to its d x, also right after a letter; one ∫ in another)
   all([['\\int_0^1xdx', '\\int_{0}^{1}x\\,\\mathrm{d}x'], ['\\int_0^1\\int_0^2xydxdy', '\\int_{0}^{1}(\\int_{0}^{2}(xy)\\,\\mathrm{d}x)\\,\\mathrm{d}y'], ['\\int_0^1dx', '\\int_{0}^{1}1\\,\\mathrm{d}x'], ['\\int_0^1x^2dx+1', '(\\int_{0}^{1}(x^{2})\\,\\mathrm{d}x)+1'], ['\\int xdx', '\\int (x)\\differentialD x']]);
   all([['\\sum_{n=1}^{3}n\\sin x', '\\sum_{n=1}^{3}(n\\sin(x))'], ['\\sum_{n=1}^3n+1', '(\\sum_{n=1}^{3}n)+1'], ['\\prod_{k=1}^{3}k\\times2', '(\\prod_{k=1}^{3}k)\\times2'], ['\\lim_{x\\to0^{+}}\\frac1x', '\\lim_{x\\rightarrow 0^+}\\frac{1}{x}'], ['\\frac{d}{dx}x^2', '\\frac{\\mathrm{d}}{\\mathrm{d}x}(x^2)'], ['\\frac{d^2}{dx^2}x^3', '\\frac{\\mathrm{d}^{2}}{\\mathrm{d}x^{2}}(x^3)']]);
@@ -167,8 +167,15 @@ test('TD02 as MathLive writes it, and as it means with every bracket', () => {
   assert.equal(readTeX('p(2)').k, 'prod'); assert.equal(readTeX('p(2)', (l) => l === 'p').k, 'call'); assert.equal(readTeX('5\\bmod\\left(7\\right)').x[1].op, 'mod');
 });
 test('TD03 no expression', () => {
-  for (const t of ['\\', '\\frac{1}', '(2', '2)', '\\left(2', '\\sin', '\\sum_{k}^{3}k', '\\sum_{k=1}k', '\\int_0 x dx', '\\int x', '\\lim_{x}x', '^2', '\\foo', '2+\\left.x^2\\right|_{x=3}', '\\left.x^2\\right|_{x=3}+1', '\\left.x\\right|_{3}', '\\begin{bmatrix}1', '\\begin{foo}1\\end{foo}', '1\\right)', '\\sin_2(x)', '|x']) { let e = null; try { e = JSON.stringify(readTeX(t)); } catch (x) { continue; } assert.fail(t + ' read ' + e); }
+  for (const t of ['\\', '\\frac{1}', '\\sum_{k}^{3}k', '\\sum_{k=1}k', '\\int_0 x dx', '\\int x', '\\lim_{x}x', '\\foo', '2+\\left.x^2\\right|_{x=3}', '\\left.x^2\\right|_{x=3}+1', '\\left.x\\right|_{3}', '\\begin{bmatrix}1', '\\begin{foo}1\\end{foo}', '1\\right)', '\\sin_2(x)']) { let e = null; try { e = JSON.stringify(readTeX(t)); } catch (x) { continue; } assert.fail(t + ' read ' + e); }
   for (const t of ['2+', '\\frac{1}{}', 'x^{}', '\\sqrt{\\placeholder{}}', '\\square+1']) assert.ok(JSON.stringify(readTeX(t)).includes('"hole"'), t);
+});
+// ((2.2.1, S5) while it is typed the field has what is there so far; until then the old reader, mltex.js, was asked for it)
+test('TD07 not typed to its end: the text of what is there', () => {
+  for (const [t, want] of [['2+', '2+'], ['2\\times ', '2×'], ['5\\bmod ', '5 mod'], ['1<', '1<'], ['x=', 'x='], ['=2', '=2'], ['-', '-'], ['\\ln-', 'ln(-)'], ['2+\\times3', '2+×3'], ['\\sin', 'sin()'], ['\\sin\\left(\\right)', 'sin()'], ['\\max\\left(1,\\right)', 'max(1,)'],
+    ['2,', '2,'], ['(2+3', '(2+3)'], ['\\left(2+3\\right.', '(2+3)'], ['2)', '(2)'], ['2)+3)4', '((2)+3)4'], ['|x', 'abs(x)'], ['[1,2', '[1, 2]'], ['\\frac{(2+x}{3}', '(2+x)/3'], ['x\\to ', 'x to'], ['\\degree ', '°'], ['5\\pm ', '5 ±'], ['5\\%', '5%'], ['5\\%3', '5 rem 3'],
+    ['\\mathrm{ans}\\left(4.5\\right)', 'ans (4.5)'], ['\\sqrt{x\\to y}', '√(x to y)'], ['x²', 'x^2']]) assert.equal(typed.typedText(readTeX(t)), want, t);
+  for (const t of ['\\frac{1}{}', '\\frac{1}{\\placeholder{}}', 'x^{}', '\\sqrt{\\placeholder{}}', '\\left(\\placeholder{}\\right)']) assert.ok(typed.typedText(readTeX(t)).includes('□'), t); // (a box: the page says that it is empty)
 });
 module.exports = { same, readTeX, QMath };
 const { maker, write: typeTree, Undecided } = require('../reading/tree-write.cjs');

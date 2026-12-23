@@ -518,10 +518,14 @@
   };
   // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
   if (window.QMath) QMath.useWay(() => READ.way);
-  // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), or
-  // as until 2.2.0 (mltex.js), which also reads what is not typed to its end yet (2+). Throws while a box is empty and for what is not an expression
+  // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
+  // while it is not typed to its end (2+); or as until 2.2.0 (mltex.js). Throws while a box is empty and for what is not an expression
   Bridge.readTeX = (latex) => {
-    if (READ.way === 'tree') try { const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l))); if (!t.includes('□')) return t; } catch (e) { }
+    if (READ.way === 'tree') {
+      const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l)));
+      if (t.includes('□')) throw new Error('a box is still empty');
+      return t;
+    }
     return window.QalcLatex.tidy(window.QalcLatex.toExpr(latex).expr);
   };
   // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
