@@ -8,7 +8,7 @@
 # What: from Ubuntu's own archive (apt): Java 21 (the tests of the saved state compile Java), /usr/bin/time, the CJK fonts (the pages
 # in Japanese, Korean and Chinese are measured), Inter with the rule of tests/ci/fontconfig/ (the page's system-ui and sans-serif are
 # Inter, as where the expected widths were made: without it they were DejaVu Sans, wider, and 6 items of width failed in full-test #1),
-# python3-venv, and qemu-user-static on a computer that is not arm64 (the engine and Giac are the app's arm64 programs). A venv with mpmath 1.3.0, its hash checked (tests/ci/requirements.txt; tests/refcheck). The
+# python3-venv, and qemu-user-static on a computer that is not arm64 (the engine and Giac are the app's arm64 programs). A venv with mpmath 1.4.1, its hash checked (tests/ci/requirements.txt; tests/refcheck). The
 # Playwright of tests/ci/package-lock.json (npm ci, no install scripts) and its Chromium with the system libraries it needs. On
 # Ubuntu 24.04, Chromium's own sandbox (kept by tests/phase1/ui.cjs) needs user namespaces, which AppArmor limits: allowed for this
 # machine only (the runner is thrown away after the job). With $GITHUB_ENV, the paths are written there for the next steps.
