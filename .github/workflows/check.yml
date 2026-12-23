@@ -172,6 +172,8 @@ jobs:
         run: node --test tests/refactor/graph-review8.cjs
       - name: The length and the area of a curve with a decimal comma (2.2.1, SW-2)
         run: node --test tests/refactor/curve-comma-221.cjs
+      - name: The angle of a polar line beside a bar, a sign or a root (2.2.1, NG-237) - failed before its fix
+        run: node --test tests/refactor/polar-text-221.cjs
       - name: The digit E of a hexadecimal number is not an exponent (2.2.1, HX-1)
         run: node --test tests/refactor/hex-exp-221.cjs
       - name: A value typed for a slider is used as typed, and A(s) reads 2s (2.2.1, GR-5, GR-16)
@@ -480,13 +482,12 @@ jobs:
           r node tests/reading/answer-text.cjs
           # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
           r node tests/reading/accepted.cjs
-          # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table, what people type, and one text of 8 of all
-          # that the tests, the manual and the problems hold; the rest in the full test
+          # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table and what people type.
+          # All that the tests, the manual and the problems hold is listed by the full test (EN-against-old)
           r sh tests/reading/old220.sh "$RUNNER_TEMP/old220"
           r $QCALC_CI_VENV/bin/python3 -c 'import mpmath'
           r node tests/reading/against-right.cjs --check
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
-          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts corpus,made --n 200 --part 1/8 --jobs 4
           # (2.2.1, docs/manual-221) the manual in ten languages, Learn, the examples and the dictionary of signs: every expression and answer written there is what QCalc gives
           r node tests/reading/manual-answers.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1

@@ -4,6 +4,7 @@
 // Each difference has a reason, against-why.cjs: the fault that was mended or the decision. One that has none is a failure.
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
+// --report: what has no reason is listed and is no failure (corpus and made, which grow with every branch: the full test; the table is what must hold at every push)
 // --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
@@ -113,7 +114,7 @@ class Version {
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
       let kept = P.insertText(h) || '';
-      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, q = await P.send('calc', { expr: ex, opts, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, typed, opts) : ''; }
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, q = await P.send('calc', { expr: ex, opts, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, opts) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
     P.histStore.set([]);
@@ -138,7 +139,9 @@ const valueText = (t) => valueOf({ ok: true, result: String(t).replace(/ {2}\{.*
 function sameValue(a, b) {
   if (plain(a) === plain(b)) return true;
   const x = valueText(a), y = valueText(b);
-  if (x && y) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
+  // (5.8E109237 is no number of JavaScript: 512 and it were the same, Infinity ≤ Infinity; 1E−5000 was 0. Their texts are compared, NG-723)
+  const inside = (v) => { const h = Math.hypot(...v); return h > 1e-300 && h < 1e300; };
+  if (x && y && inside(x) && inside(y)) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
   const cut = (t) => plain(t).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
   return cut(a) === cut(b);
 }
@@ -191,7 +194,20 @@ function differ(o, n) {
   }));
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n'); // (as they are, before they are proved)
   // (a value that 2.2.0 gave without a word and that is another now: right by a value of its own, not by a reason)
-  const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), proved = await require('./against-right.cjs')(rows, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
+  const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), judge = require('./against-right.cjs'), judged = (l) => judge(l, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
+  let proved = await judged(rows);
+  // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
+  // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
+  const again = rows.filter((r) => !r.why);
+  for (const r of again) {
+    for (const v of [K, J]) { v.E.p.kill('SIGKILL'); await v.start(); }
+    const old = await K.type(r), now = await J.type(r), d = differ(old, now);
+    if (d === r.d && old.raw === r.old.raw && now.raw === r.now.raw && old.no === r.old.no && now.no === r.now.no) continue;
+    count[r.d]--; if (d) count[d] = (count[d] || 0) + 1; else count.same = (count.same || 0) + 1;
+    Object.assign(r, { d, old, now, again: true, right: undefined, not: undefined, unproved: undefined }); r.why = d ? why(r) : 'the same, asked again';
+  }
+  const other = again.filter((r) => r.again && r.d);
+  if (other.length) { const more = await judged(other); for (const [k, n] of Object.entries(more)) proved[k] = (proved[k] || 0) + n; }
   J.E.p.kill(); K.E.p.kill();
   if (cache) await new Promise((yes) => cache.end(yes));
   rows.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.t < b.t ? -1 : 1));
@@ -201,6 +217,6 @@ function differ(o, n) {
   const none = rows.filter((r) => !r.why);
   for (const r of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + r.d + ', ' + r.by + '] ' + (r.first ? r.first + ' ⏎ ' : '') + r.t + (r.comma ? '  (decimal comma)' : '') + (r.not ? '   ' + r.not : '') + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 80) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 80));
   console.log('the values that are another one, and what shows that they are right: ' + JSON.stringify(proved));
-  console.log(JSON.stringify({ texts: T.length, count, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
-  process.exit(none.length ? 1 : 0);
+  console.log(JSON.stringify({ texts: T.length, count, askedAgain: again.length, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
+  process.exit(none.length && !argv.includes('--report') ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

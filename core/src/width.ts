@@ -134,6 +134,7 @@ export function nearIn(input: string, value: string, prec: number): string[] {
  */
 export function longIn(input: string, typed: string, prec: number): string[] {
   if (input.length > 40000) return [];
-  const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
+  // (typed with groups, 27 435.853 435, or in full width: the same digits, NG-724)
+  const own = new Set((typed + ' ; ' + typed.normalize('NFKC').replace(/(?<=\d)[ \u202f](?=\d)/g, '')).match(TOKEN) || []), least = Math.max(9, prec - 4);
   return [...new Set(tokens(input))].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
 }

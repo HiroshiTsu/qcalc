@@ -581,8 +581,8 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   const starts = (x: Tok | undefined): boolean => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
   t.forEach((x, j) => {
     const p = out[out.length - 1], q = t[j + 1];
-    // ([1  ¥500]: the sign of a currency right before a number is of that number; [1  euler]: a constant is an element, NG-213)
-    const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(/^\p{Sc}$/u.test(x.v) && q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
+    // ([1  ¥500], [3  A.2]: the sign of a currency, or a unit, right before a number is of that number (NG-722: [3 A.2] had become 3 A × 0.2, [2 km5] 2 × 5 km; m2 and m3 are powers); [1  euler]: a constant is an element, NG-213)
+    const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
     unitBefore = unit;
     if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+!') && q && !q.sp && starts(q)))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
     out.push(x);

@@ -2414,7 +2414,7 @@ function rows(t, own) {
  const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
  t.forEach((x, j) => {
   const p = out[out.length - 1], q = t[j + 1];
-  const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(/^\p{Sc}$/u.test(x.v) && q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
+  const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
   unitBefore = unit;
   if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+!') && q && !q.sp && starts(q))))
    out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
@@ -5089,7 +5089,8 @@ function notices(t) {
  const a = asked(t);
  if (!a)
   return null;
- const top = a.tree, list = top.k === 'list' && !!top.open && t.includes(','), called = new Map();
+ const within = (n) => (n.k === 'to' || n.k === 'where' || n.k === 'define' ? within(n.x) : n);
+ const top = a.tree, of = within(top), m = t.includes(',') && /(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t), list = t.includes(',') && ((of.k === 'list' && !!of.open) || (!!m && of.k === 'call' && of.bare)), called = new Map();
  let angle = null, root = null, many = null;
  const sign = (n) => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
  const name = (n, now) => { if (Array.from(n).length > 1)
@@ -5117,8 +5118,7 @@ function notices(t) {
    many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
   parts(n).forEach(look);
  })(top);
- const m = list && /^[^]*?(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t);
- return { list, thousands: m ? m[1] : '', calls: called, angle, root, many };
+ return { list, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
 }
 const LOOKS = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 function readings(t) {
@@ -5277,8 +5277,10 @@ return Object.freeze({ LANES, latest, countValue, once });
 })();
 // ---- core/src/box.ts
 core.box = (function () {
+var mapped = core.tree.mapped, parse = core.tree.parse;
+var VARIABLE_AT = core.vars.VARIABLE_AT;
 function unread(t) {
- const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
+ const s = t.replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^').replace(/\/\/(?!\/)/g, '/');
  if (!s)
   return false;
  if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
@@ -5290,11 +5292,20 @@ function unread(t) {
  return /[.,]{2}|\d\.\d*\./.test(s);
 }
 function unitWords(t) {
- const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
- for (const m of s.matchAll(/\p{L}+/gu))
-  if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
-   out.push(m[0]);
- return out;
+ const s = t.replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = (s.match(/\p{L}+(?![\p{L}(])/gu) || []).filter((w) => w !== 'pi');
+ const n = out.length && t.length < 2000 ? parse(t) : null;
+ let names = '';
+ if (!n || n.k === 'refused' || n.k === 'other' || n.k === 'to')
+  return out;
+ const walk = (x) => {
+  if (x.k === 'name')
+   names += [t.slice(x.a, x.b), x.name];
+  else if (x.k !== 'call' || !VARIABLE_AT[x.name])
+   mapped(x, walk);
+  return x;
+ };
+ walk(n);
+ return out.filter((w) => names.includes(w));
 }
 function numbersOnly(e) {
  return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
@@ -7526,7 +7537,7 @@ function nearIn(input, value, prec) {
 function longIn(input, typed, prec) {
  if (input.length > 40000)
   return [];
- const own = new Set(typed.match(TOKEN) || []), least = Math.max(9, prec - 4);
+ const own = new Set((typed + ' ; ' + typed.normalize('NFKC').replace(/(?<=\d)[ \u202f](?=\d)/g, '')).match(TOKEN) || []), least = Math.max(9, prec - 4);
  return [...new Set(tokens(input))].filter((t) => { const p = parse(t); return !!p && !own.has(t) && (t.includes('.') || t.includes('E')) && abs(p.d).toString().length >= least; });
 }
 return Object.freeze({ ends, bare, spanOf, bareIn, padSure, nearIn, longIn });

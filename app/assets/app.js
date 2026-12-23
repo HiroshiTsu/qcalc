@@ -12627,6 +12627,8 @@
   }
   // (put in as " t ": kθ is k times t, not kt, the kilotonne; (2.2.0, D-058 ②) with its backslash: normalizeExpr gives θ as \θ, the unknown)
   const POLAR_VAR = /\\?(?:θ|theta)/g;
+  // ((2.2.1, NG-237) no space beside a bar, a sign or a root: r = θ|θ| went as t | t |, two bars that open nothing, and sin -θ as sin - t; both refused)
+  const polarText = (t) => t.replace(POLAR_VAR, (m, i) => (/[|\-−(√]$/.test(t.slice(0, i)) ? '' : ' ') + 't' + (/^[|)]/.test(t.slice(i + m.length)) ? '' : ' '));
   // one line of the box: [{ kind, text (as typed), f (y = f(x)) | x, y (in t) | r (in t) | F (in x and y) }]
   function lineItems(raw) {
     const line = raw.trim();
@@ -12644,10 +12646,10 @@
     if (parts.length > 1) return parts.flatMap((p) => lineItems(p));
     const s = parts[0];
     const mr = /^r\s*=\s*([\s\S]+)$/.exec(s);
-    if (mr) return [{ kind: 'polar', text: line, r: N(mr[1]).replace(POLAR_VAR, ' t ') }];
+    if (mr) return [{ kind: 'polar', text: line, r: polarText(N(mr[1])) }];
     const q = topEquals(s);
     if (q < 0) {
-      if (/θ|theta/.test(s) && !hasVar(s, 'x') && !hasVar(s, 'y')) return [{ kind: 'polar', text: 'r = ' + line, r: N(s).replace(POLAR_VAR, ' t ') }];
+      if (/θ|theta/.test(s) && !hasVar(s, 'x') && !hasVar(s, 'y')) return [{ kind: 'polar', text: 'r = ' + line, r: polarText(N(s)) }];
       return [{ kind: 'fx', text: line, f: N(s) }];
     }
     const L = s.slice(0, q).trim(), R = s.slice(q + 1).trim();

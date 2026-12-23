@@ -36,9 +36,9 @@ class Engine {
     this.p.on('exit', (code, signal) => { if (signal && !this.killed) this.crashed = signal; this.killed = false; for (const f of this.wait.values()) f(null); this.wait.clear(); });
   }
   async ask(q) {
-    if (this.p.exitCode !== null) { this.start(); await this.send({ cmd: 'init' }); }
+    if (this.p.exitCode !== null || this.p.signalCode !== null) { this.start(); await this.send({ cmd: 'init' }); }
     const r = await this.send(q);
-    if (r && r.restart) { this.killed = true; this.p.kill(); }
+    if (r && r.restart) { const p = this.p; this.killed = true; await new Promise((ok) => { p.once('exit', ok); p.kill(); }); } // (waited for: the next text was sent to the one that was ending, and had "ERROR engine" in its place)
     return r;
   }
   send(q) { return new Promise((ok) => { const id = ++this.id; this.wait.set(id, ok); this.p.stdin.write(JSON.stringify(Object.assign({}, q, { id })) + '\n'); }); }
