@@ -88,6 +88,7 @@ test('GV10 each letter keeps its place in the text (the drawing and the caret go
   assert.equal(places('1h30m where h = 2 and m = 3'), 'hh mm hh mm');
   assert.equal(places('5ny1 + mv² where n = 2 and v = 3'), 'nn yy mm vv nn vv');
 });
+// (2.3.0, NG-240) a percentage goes over 10^2: the same value, and its exact form is shown
 test('GV11 a divisor with its unit, beside spaces or none; to after them', () => all([
   ['6 m / x m/s', '(6*m)/((x*m)/s)'],
   ['6 m / π m/s', '(6*m)/((pi*m)/s)'],
@@ -97,7 +98,7 @@ test('GV11 a divisor with its unit, beside spaces or none; to after them', () =>
   ['x /2 m/s', 'x/((2*m)/s)'],
   ['6/2 m/s', '((6/2)*m)/s'],
   ['3m(4)/2 kg', '(3*m*(4))/(2*kg)'],
-  ['2×3!%', '2*((3!)/100)'],
+  ['2×3!%', '2*((3!)/10^2)'],
   ['4 × 6 m/2 s ± 1 s', '4*(6*m)/((2*s)±(1*s))'],
   ['ab to cm where a = 2 m and b = 3 and c = 1 and m = 1', '(\\a*\\b) where \\a = (2*m) and \\b = 3 and \\c = 1 and \\m = 1 to cm'],
   ['ma to N where m = 2 kg and a = 3 m/s²', '(\\m*\\a) where \\m = (2*kg) and \\a = ((3*m)/(s^2)) to N'],
