@@ -411,7 +411,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "JetBrains Java Annotations",
-   "version": "23.0.0",
+   "version": "26.1.0",
    "copyright": "Copyright JetBrains s.r.o.",
    "url": "https://github.com/JetBrains/java-annotations"
   },
@@ -422,7 +422,7 @@ window.QCALC_LICENSES = {
     "apache2"
    ],
    "name": "JSpecify",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "copyright": "Copyright The JSpecify Authors",
    "url": "https://jspecify.dev/"
   },
