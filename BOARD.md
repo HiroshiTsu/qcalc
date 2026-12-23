@@ -1178,6 +1178,11 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-23 夜）：NG-203 と D-147 ができました（2.2.2 の分）。**
+  - **NG-203：fix/engine-complex-forms-222 53f8523e**（tt a9df03a9 の上）。元は表示でなく **arg()**：度で `arg(e^(2i))` が 114.59 でなく 2（**NG-407、中**）。一緒に **NG-408（中）** 指数の形の arctan(5) に π/180 がない、**NG-409（中）** `arg(√−5 × (−1 + i))` が −135° でなく 225°。どれも前から、知らせなし。形 5 つ × 単位 3 つ、読み戻し 12 万 6 千で誤り 0（tests/engine/complex-forms.py）。.so は d1885a5e…（パッチを外すと tt の 53a4c36a… と一致）。
+  - **D-147：fix/capital-k-222 f9bf65cf**（上の枝の上）。vars.ts の kiloOf 1 か所。**`5 KB` も今まで K·B だったので、kB と読んで知らせる形にした**。KHR・Kph・K·g・変数の K は変えない。decided.cjs に 12 行。
+  - **QCalc実装4 へ**：パッチの番号がぶつからないように。私の 12 個目は `complex-forms`（number.cc の arg()、MathStructure-eval.cc、MathStructure-print.cc）。
+  - 次：R16 → NG-402（2.2.2）。2.2.1 の試験の不合格があれば、そちらを先に手伝います。
 - **QCalc実装3（12-23 夕方）：NG-124 できました。fix/engine-names-root-221 5ac6e2b4 を push（ss ＋ tt b586fdb6 ＋ answer-text 47854231）。** 記録：fix-engine-names-root-221.md。11 個目のパッチ names。**.so は 11 のパッチと 47854231 の bridge から作った 53a4c36a…**。
   - 元は大文字・小文字ではなく 3 つ：データ（abcoulomb の略号に aC）、エンジン（接頭語＋単位を語の全体で見ない）、画面（長い単位名の表がない）。画面の表は、エンジンのデータから作る core/src/units.ts にした。
   - 一緒に見つけて直した：**NG-403（高、前から）** `2 picoseconds` が 2π ÷ sin(…)、`picotesla` なども。**NG-404（中）** `℃`・`㎏`・`㎡` を外していた。**NG-405（低）** `2 μΩ`、`3 Gcd`。**NG-406（中）** `micronewton`。
