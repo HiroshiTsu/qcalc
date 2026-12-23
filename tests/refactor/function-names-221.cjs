@@ -36,7 +36,7 @@ test('FN02 the tables of the other readers', () => {
 const HAND = {
   '0140-next-steps-and-details-2.js': 1, // the functions of an angle in the steps of ∫ and d/dx (\\b(sin|cos|tan)\\b)
   '0460-statistics-1.js': 1, // the words of a formula in a list of data
-  '0490-tools-2.js': 2, // the cards of trigonometry: sin(…) alone, in radians
+  '0490-tools-2.js': 1, // the cards of trigonometry: sin(…) alone, in radians
   'cas.js': 1, // what Giac is given: its own names
   'functions.ts': 1 // the list
 };

@@ -12,7 +12,7 @@
   let iRad = 0;
   // (the samples of the curves and surfaces stay with the precision of the settings: they are doubles anyway)
   const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
-  const fullTurn = () => ({ deg: '360', gra: '400' })[S.angle] || '2π';
+  const fullTurn = () => QalcCore.angles.fullTurn(S.angle);
   // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
   const subXY = (expr, xs, ys) => QalcCore.vars.putAll(absBars(expr), { x: '(' + xs + ')', y: '(' + ys + ')' });
   // |x − 1| as the engine writes it, as abs(x − 1) (1.9.3): once a number is put in for x,

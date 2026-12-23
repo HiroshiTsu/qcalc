@@ -1,6 +1,7 @@
 // fix/pendulum-angle-221 (2.2.1, PH-1): the exact period of the pendulum integrates over x in radians, whatever the angle setting. Until then "sin(x)" of
 // its formula followed the setting: in degrees (the setting of a new phone) a swing of 60° had 2.007 s, the period of a small swing, not 2.154 s
 //   PH-01  no formula of the physics tool has sin, cos or tan of anything but a box in ° or a value with "rad"
+//          (as the tool sends it, through QalcCore.angles.radians: the formulas are written in radians since D-146)
 //   PH-02  the guard finds one
 // With the app's engine, in the three settings: tests/ui/test-pendulum221.js
 // node --test tests/refactor/pendulum-angle-221.cjs, on another tree: node tests/refactor/pendulum-angle-221.cjs <tree>
@@ -27,7 +28,7 @@ function bare(vars, expr) {
 }
 test('PH-01 no angle that follows the setting', () => {
   let n = 0;
-  for (const F of q.PHYS()) for (const [k, f] of Object.entries(F[5])) { n++; assert.deepEqual(bare(F[4], f[1]), [], F[0] + ' ' + k); }
+  for (const F of q.PHYS()) for (const [k, f] of Object.entries(F[5])) { n++; assert.deepEqual(bare(F[4], core.angles.radians(f[1], '')), [], F[0] + ' ' + k); }
   assert.ok(n > 100, String(n));
 });
 test('PH-02 one put in is found', () => {
