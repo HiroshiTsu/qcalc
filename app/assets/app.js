@@ -12756,10 +12756,11 @@
   // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
   // Q3.fresh() the same for the 3D graph (0290)
   P.fresh = () => {
-    if (!P.sampleKey || P.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !P.drawAgain) return null;
+    if (!P.fresh.stale() || !P.drawAgain) return null;
     if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
     return P.freshJob;
   };
+  P.fresh.stale = () => !!P.sampleKey && P.sampleKey !== Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // (its samples are those of other settings)
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
@@ -13594,12 +13595,15 @@
         P.marks = []; P.meas = null;
         if (P.calcUI) P.calcUI.out.textContent = '';
         if (P.measUI) { P.measUI.out.textContent = ''; P.measUI.info.textContent = ''; }
-        const keep = !!P.view;
+        const keep = !!P.view, was = P.sampleKey;
         // ((2.2.1, stage 2) compute takes its generation of the lane plot before its first wait: a newer drawing meanwhile leaves its view
         // and its area tools as they are)
         const job = compute(...P.xr(), keep), gen = P.drawGen.now();
         await job;
         if (!P.drawGen.current(gen)) return;
+        // ((NG-606) not drawn (an end of the range that cannot be read, the time limit): the samples are still those of the other settings. Said, and nothing is worked
+        // out from them: the area tools asked for the graph to be drawn again (P.fresh), which failed again, for ever, some 25 requests a second to the engine
+        if (P.sampleKey === was && P.fresh.stale()) { areaNotDrawn(P.msg.textContent); return; }
         if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
         if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
       };
@@ -15386,6 +15390,17 @@
     else await computeAreaOnly(auto);
     if (U.rev && !U.rev.box.hidden) await computeRevolution(auto);
     revealArea();
+  }
+  // ((2.2.1, NG-606) the graph could not be drawn again for the settings of now: why (text), in the place of the results of the area and the solid
+  function areaNotDrawn(text) {
+    const U = P.areaUI;
+    P.area = null;
+    if (U && !U.box.hidden) {
+      U.areaKey = U.lenKey = ''; U.ins.hidden = true; U.cross.textContent = '';
+      if (U.areaOpen) U.out.textContent = U.len.textContent = text;
+      if (U.rev && !U.rev.box.hidden) { const R = U.rev; R.gen.next(); R.go3d = 0; R.view.hidden = true; R.three = null; R.msg.textContent = text; R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); }
+    }
+    draw();
   }
   // what the result depends on: when it is the same, a result already calculated is shown at once
   function areaKey() {

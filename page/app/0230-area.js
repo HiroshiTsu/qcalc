@@ -425,6 +425,17 @@
     if (U.rev && !U.rev.box.hidden) await computeRevolution(auto);
     revealArea();
   }
+  // ((2.2.1, NG-606) the graph could not be drawn again for the settings of now: why (text), in the place of the results of the area and the solid
+  function areaNotDrawn(text) {
+    const U = P.areaUI;
+    P.area = null;
+    if (U && !U.box.hidden) {
+      U.areaKey = U.lenKey = ''; U.ins.hidden = true; U.cross.textContent = '';
+      if (U.areaOpen) U.out.textContent = U.len.textContent = text;
+      if (U.rev && !U.rev.box.hidden) { const R = U.rev; R.gen.next(); R.go3d = 0; R.view.hidden = true; R.three = null; R.msg.textContent = text; R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); }
+    }
+    draw();
+  }
   // what the result depends on: when it is the same, a result already calculated is shown at once
   function areaKey() {
     const U = P.areaUI, f = P.series[Number(U.f1.value)], g = areaG();

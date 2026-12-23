@@ -101,10 +101,11 @@
   // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
   // Q3.fresh() the same for the 3D graph (0290)
   P.fresh = () => {
-    if (!P.sampleKey || P.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !P.drawAgain) return null;
+    if (!P.fresh.stale() || !P.drawAgain) return null;
     if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
     return P.freshJob;
   };
+  P.fresh.stale = () => !!P.sampleKey && P.sampleKey !== Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // (its samples are those of other settings)
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
