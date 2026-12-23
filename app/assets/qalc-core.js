@@ -1686,6 +1686,7 @@ function unread(e) {
   return { k: 'other', why: e.form };
  throw e;
 }
+const EXPONENT = /^ *[ᴇE] *([+\-−]?) *(\d+)(?![\d.])/;
 const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '−', '⁺': '+' };
 const subDigits = (s) => Array.from(s).map((c) => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).filter((d) => d >= 0).join('');
 const ALIAS = { ...OTHER_NAME, cosec: 'csc', cosech: 'csch', 'Γ': 'gamma', nCr: 'comb', nPr: 'perm', Re: 're', Im: 'im', 'ℜ': 're', 'ℑ': 'im' };
@@ -1925,7 +1926,7 @@ function tokens(s, given = []) {
     out.push(Object.assign({}, L1, { v: L1.v + v, b: t.b }));
     continue;
    }
-   const h = /^\d{1,9}$/.test(v) && c === ':' && s[t.a - 1] !== ':' ? /^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?(?![\d:.\p{L}_])/u.exec(s.slice(t.a, t.a + 40)) : null;
+   const h = /^\d{1,9}$/.test(v) && c === ':' && s[t.a - 1] !== ':' ? /^\d+:\d{1,2}(?::\d{1,2})?(?:\.\d+)?(?![\d:.\p{L}_])/u.exec(s.slice(t.a, t.a + 40)) : null;
    if (h) {
     push('time', h[0], t.a, t.a + h[0].length);
     while (n + 1 < L.length && L[n + 1].a < t.a + h[0].length)
@@ -1981,19 +1982,13 @@ function tokens(s, given = []) {
     word(tail, b, s.charAt(b + tail.length));
     continue;
    }
-   const z = L[n + 1], e = z && z.a === b && z.k === 'name' ? /^ᴇ(\d*)$/.exec(s.slice(z.a, z.b)) : null;
+   const e = ended || based || row() || (s.charAt(b) !== 'ᴇ' && (isGiven('E') || given.includes('E'))) ? null : EXPONENT.exec(s.slice(b, b + 40));
    if (e) {
-    const o = L[n + 2], q = L[n + 3];
-    if (e[1] !== '') {
-     out.pop();
-     push('num', text + 'E' + e[1], t.a, z.b);
+    const to = b + e[0].length;
+    out.pop();
+    push('num', text + 'E' + e[1].replace('−', '-') + e[2], t.a, to);
+    while (n + 1 < L.length && L[n + 1].a < to)
      n++;
-    }
-    else if (o && q && /^[+\-−]$/.test(s.slice(o.a, o.b)) && q.k === 'num') {
-     out.pop();
-     push('num', text + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a, q.b);
-     n += 3;
-    }
    }
    continue;
   }
@@ -2014,6 +2009,14 @@ function tokens(s, given = []) {
     push('name', one, L1.a, t.a + one.length, { unk: true });
     if (one.length < v.length)
      word(v.slice(one.length), t.a + one.length, c);
+    continue;
+   }
+   const E3 = v === 'E' && !row() && !isGiven('E') && !given.includes('E') ? EXPONENT.exec(s.slice(t.a, t.a + 40)) : null;
+   if (E3) {
+    const to = t.a + E3[0].length;
+    push('num', '1E' + E3[1].replace('−', '-') + E3[2], t.a, to);
+    while (n + 1 < L.length && L[n + 1].a < to)
+     n++;
     continue;
    }
    const H = /^([CPH])([₀-₉]+|ᵣ)$/.exec(v);
@@ -2306,7 +2309,7 @@ function opened(t, s) {
  const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
  while (n > 0) {
   const x = t[n - 1];
-  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
+  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
    n--;
   else
    break;
@@ -3310,6 +3313,7 @@ function valued(n, v, x) {
  return ok ? m : null;
 }
 const inner = (n) => (n.k === 'group' ? n.x : n);
+const isGiven = (n) => own(n);
 const own = (n) => { for (const m of givenNames())
  if (m === n)
   return true; return false; };
@@ -3390,7 +3394,7 @@ function parseIn(typed, holes) {
  return cut ? { ...n, cut } : n;
 }
 const nameAs = (n) => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
-return Object.freeze({ other, unread, uncertain, measured, isUnitName, angles, mapped, parse, nameAs });
+return Object.freeze({ other, unread, isQuantity, uncertain, measured, isUnitName, angles, mapped, own, parse, nameAs });
 })();
 // ---- core/src/write.ts
 core.write = (function () {
@@ -5813,7 +5817,10 @@ function writer(how) {
     return s;
    }
    case 'sum': return n.x.map((t, i) => (i ? (t.sign === '−' ? '-' : '+') : t.sign === '−' ? '-' : '') + (t.v.k === 'neg' && t.v.x.k === 'post' && t.v.x.op === '%' ? write(t.v) : at(i ? 5 : 4)(t.v))).join('');
-   case 'rel': return at(3)(n.l) + n.op + at(3)(n.r);
+   case 'rel': {
+    const l = at(3)(n.l);
+    return l + (n.op === '=' && l.endsWith('!') ? ' = ' : n.op) + at(3)(n.r);
+   }
    case 'logic': return n.x.map((x, i) => { const q = n.x[i - 1]; return i && n.op === 'and' && x.k === 'rel' && q.k === 'rel' && (q.r === x.l || (q.r.a === x.l.a && x.l.b > x.l.a)) ? x.op + at(3)(x.r) : (i ? ' ' + n.op + ' ' : '') + at(2)(x); }).join('');
    case 'bits': return at(3)(n.l) + ' ' + n.op + ' ' + at(3)(n.r);
    case 'not': return (n.op === '~' || /^(?:rel|logic|not)$/.test(n.x.k === 'group' ? n.x.x.k : n.x.k) ? '¬(' : 'not (') + write(n.x.k === 'group' ? n.x.x : n.x) + ')';
@@ -5936,7 +5943,7 @@ return Object.freeze({ typedText });
 core.texread = (function () {
 var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered;
 var GREEK_FN = core.symbols.GREEK_FN;
-var angles = core.tree.angles, isUnitName = core.tree.isUnitName, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, measured = core.tree.measured;
+var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, measured = core.tree.measured;
 var typedText = core.typed.typedText;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -5978,6 +5985,19 @@ function tokens(s) {
    out.splice(i, 3, { t: 'num', v: out[i].v + n.v });
   }
  }
+ if (!owns('E'))
+  for (let i = 0; i < out.length; i++) {
+   if (out[i].t !== 'ch' || out[i].v !== 'E')
+    continue;
+   const at = out[i + 1], sign = !!at && at.t === 'ch' && /^[-−+]$/.test(at.v) ? 1 : 0, n = out[i + 1 + sign], l = out[i - 1], one = !!l && l.t === 'num' && !/e/i.test(l.v);
+   if (n && n.t === 'num' && /^\d+$/.test(n.v)) {
+    out.splice(one ? i - 1 : i, (one ? 3 : 2) + sign, { t: 'num', v: (one ? l.v : '1') + 'E' + (sign ? at.v.replace('−', '-') : '') + n.v });
+    if (one)
+     i--;
+   }
+   else if (one && i === out.length - 1)
+    out.pop();
+  }
  return out;
 }
 function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
@@ -6028,7 +6048,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     deep++;
    else if (ch('}'))
     deep--;
-   s += t.t === 'cs' ? (t.v === '_' || t.v === ' ' ? t.v : SPACE.has(t.v) ? ' ' : LETTERS.get(t.v) || '') : t.v;
+   s += t.t === 'cs' ? (/^[_ $%#&]$/.test(t.v) ? t.v : SPACE.has(t.v) ? ' ' : LETTERS.get(t.v) || '') : t.v;
   }
   return fail('a { is not closed');
  }
@@ -6048,12 +6068,19 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   }
   return one();
  }
- function list(end) {
-  const out = [];
+ function rows(end) {
+  const all = [[]];
+  list(end, all);
+  return all;
+ }
+ function list(end, all) {
+  let out = all ? all[0] : [];
   for (;;) {
    spaces();
    out.push(end() || ends() || ch(',') || ch(';') ? none() : whole());
    if (ch(',') || ch(';')) {
+    if (all && ch(';'))
+     all.push(out = []);
     p++;
     continue;
    }
@@ -6261,9 +6288,9 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return group(brackets());
    }
    if (v === '[') {
-    const l = list(() => ch(']'));
+    const l = rows(() => ch(']'));
     shut(']');
-    return mk({ k: 'matrix', rows: [l] });
+    return mk({ k: 'matrix', rows: l });
    }
    if (v === '|') {
     inBars++;
@@ -6287,9 +6314,9 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return group(brackets());
    }
    if (b === '[' || b === 'lbrack') {
-    const l = list(() => cs('right'));
+    const l = rows(() => cs('right'));
     p += 2;
-    return mk({ k: 'matrix', rows: [l] });
+    return mk({ k: 'matrix', rows: l });
    }
    if (!/^(?:\.|\||l?vert|\{|lbrace|langle|lfloor|lceil|Vert|lVert)$/.test(b))
     fail('\\left' + b);
@@ -6390,6 +6417,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
    return s ? name(s) : fail('\\' + v + ' without a word');
   }
+  if (v === '$')
+   return name('$');
   if (v === 'placeholder' || v === 'square') {
    if (v === 'placeholder' && ch('{'))
     word();
@@ -6438,7 +6467,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
      p++;
      spaces();
      const r = starts() ? factor() : none();
-     e = mk(op === '±' ? uncertain(e, r) : { k: 'range', op, l: e, r });
+     e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post', op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range', op, l: e, r });
      continue;
     }
     p = from;
@@ -6525,6 +6554,33 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   }
   return side(toSpace, false) || (posts() ? factor(none()) : none());
  }
+ function quantity() {
+  const was = p;
+  spaces();
+  let yes = !!T[p] && T[p].t === 'num';
+  if (yes) {
+   p++;
+   spaces();
+   yes = !!T[p] && (T[p].t === 'ch' ? LETTER.test(T[p].v) : TEXT.has(T[p].v)) && isUnitName(one());
+  }
+  p = was;
+  return yes;
+ }
+ function perUnits(l) {
+  for (let r = l;;) {
+   spaces();
+   const was = p;
+   if (!ch('/') && !cs('div'))
+    return r;
+   p++;
+   const u = side(true, false);
+   if (!u || !isUnitName(u)) {
+    p = was;
+    return r;
+   }
+   r = prod(false, [...(r.k === 'prod' && !r.side ? r.x : [{ op: '', v: r }]), { op: '/', v: u }]);
+  }
+ }
  function products() {
   let l = product(false), row = null;
   for (;;) {
@@ -6536,16 +6592,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     const q = measured(l), per = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
     p++;
     let r = side(false, false, true) || none();
-    for (spaces(); per && (ch('/') || cs('div')); spaces()) {
-     const was = p;
-     p++;
-     const u = side(true, false);
-     if (!u || !isUnitName(u)) {
-      p = was;
-      break;
-     }
-     r = prod(false, [...(r.k === 'prod' && !r.side ? r.x : [{ op: '', v: r }]), { op: '/', v: u }]);
-    }
+    if (per)
+     r = perUnits(r);
     const n = mk(uncertain(q.l, r));
     row = q.before.length ? q.before.concat({ op: '×', v: n }) : null;
     l = row ? prod(false, row) : n;
@@ -6578,7 +6626,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    }
    else
     return l;
-   const r = product(op === '÷' || op === '/');
+   const by = (op === '÷' || op === '/') && isQuantity(l) && quantity(), r = by ? perUnits(side(false, false)) : product(op === '÷' || op === '/');
    const f = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
    row = row ? row.concat(f) : [{ op: '', v: l }, f];
    l = prod(false, row);

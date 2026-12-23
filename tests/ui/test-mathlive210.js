@@ -9,6 +9,7 @@
 //   ML06 = with a box still empty: "Fill in the empty boxes first", no line
 //   ML07 ⌫ ◀ ▶ in the math-field: 1 2 3 ◀ ⌫ → 13, ▶ 4 → 134
 //   ML08 the keys sin, π, x², xʸ: sin(π) + 2² + 2^3 = 12
+//   ML30 the key ×10ⁿ: 1.5E3 + 2E−1 = 1500.2 (NG-516)
 //   ML09 an answer of the history touched: put in the math-field (and the field)
 //   ML10 a letter of the x key held (t, an unknown \t): drawn t, the field \t; ∫₀³ t² dt typed = 9 (t is not the tonne)
 //   ML11 German (decimal comma): 2,5 + 1 → the field 2,5+1, the answer 3,5
@@ -147,6 +148,11 @@ async function techRow(page) {
   s = await P.state();
   line = await P.eq();
   check('ML08', 'sin, π, x², xʸ: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), s.expr === 'sin(π)+2^2+2^3' && line && /^\s*=?\s*12\s*$/.test(line.res.replace(/#\d+.*/, '')), { s, line });
+  await P.key('AC');
+  // ML30 (NG-516: the key ×10ⁿ was a letter E here: 1.5E3 was 0)
+  await P.keys('1', '.', '5', '×10ⁿ'); await sleep(500); const sE = await P.state();
+  await P.keys('3', '+', '2', '×10ⁿ', '−', '1'); await sleep(500); s = await P.state(); line = await P.eq();
+  check('ML30', 'the key ×10ⁿ: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), !/\b0\b/.test(sE.pre || '') && line && /1,?500\.2/.test(line.res), { sE, s, line });
   await P.key('AC');
   // ML09
   await P.page.evaluate(() => { const it = Array.from(document.querySelectorAll('#history .h-item')).find((x) => /2\.914/.test(x.textContent)); const r = it.querySelector('.h-res'); const b = r.getBoundingClientRect(); const ev = (t) => r.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); ev('pointerdown'); ev('pointerup'); r.click(); });
