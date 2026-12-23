@@ -61,5 +61,5 @@ const timed = async (fn) => { const t0 = Date.now(); const v = await fn(); retur
     // (LA08 looked for the pattern of the note on "!!" in app.js: since S5 the note comes from the tree, core/src/asks.ts, and LA04 times it)
   } catch (e) { failed++; console.log('FAIL LA--  ' + String(e && e.stack || e).slice(0, 600)); }
   console.log(JSON.stringify({ passed, failed, ok: failed === 0 && passed === 7 }));
-  process.exitCode = failed === 0 && passed === 8 ? 0 : 1;
+  process.exitCode = failed === 0 && passed === 7 ? 0 : 1;
 })();
