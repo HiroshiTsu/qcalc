@@ -340,6 +340,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       }
       if (based) other('_ after'); // (log_x(9), log_b(9): a base that is not a number was 0, NG-315)
       if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) { // (\t: an unknown; \tx is t · x)
+        const tex = TEX.exec(s.slice(L1.a));
+        if (tex) refuse('unread', tex[0]); // (LaTeX in the field: \pi was i · p, \neg x the letters n, e, g beside x; pasted, it is read as LaTeX. NG-328)
         const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v)!, one = m[0];
         out.pop(); sp = L1.sp; push('name', one, L1.a, t.a + one.length, { unk: true });
         if (one.length < v.length) word(v.slice(one.length), t.a + one.length, c);
@@ -586,6 +588,8 @@ function target(t: readonly Tok[], to: string): boolean {
 }
 // factor 360, factorize x²−1, expand (x+1)²: words before an expression that say what is done to it, as (…) to factors does after it (NG-134)
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
+// words of LaTeX, after \
+const TEX = /^\\(?:d?frac|sqrt|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|gamma|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|lim|sin|cos|tan|ln|log|exp|math[a-z]+|text|to|le|ge|leq|geq|neq?|circ|degree|cup|cap|begin|end)(?![a-zA-Z])/;
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 // (nested too deeply: the engine takes fewer levels than are read here)
@@ -633,6 +637,12 @@ class Reader {
       }
     });
     return of;
+  }
+  // (A′ = 3, y′ = 2x)
+  private primed(left: Tree): void {
+    let n = left, marks = 0;
+    for (; n.k === 'post' && (n.op === '′' || n.op === '″'); n = n.x) marks += n.op === '′' ? 1 : 2;
+    if (n.k === 'name') refuse('bars', this.s.slice(left.a, left.b), n.name + ' × 1' + (marks === 1 ? '′' : '″'), n.name === 'y' ? 'dsolve(diff(y, x' + (marks === 1 ? '' : ', 2') + ') = …)' : n.name + '_2');
   }
   // ∫(2x, x) dx, ∫(0, 1) x² dx: what is meant is asked
   private twoWays(f: number, k: number): never {
@@ -805,8 +815,11 @@ class Reader {
         if (l.length > 1) this.rowOf(l);
         if (this.op(shut)) this.p++; else if (this.peek()) this.wrong('in (: ' + this.peek()!.v);
         if (x.v === '{' && l.length > 1) { // (a set: a row, as the engine has it; of pairs, {(1, 2), (3, 4)}, a row for each, NG-219)
+          // (rows of other lengths, or a row beside a number, {(1, 2), 3}: each stays itself, as in 2.2.0; [(1, 2), 3] is [1 2 3] for the engine, NG-325)
           const pairs = l.map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
-          return this.put({ k: 'matrix' as const, rows: n > 1 && pairs.every((p) => p.length === n) ? pairs : [l] }, x.a);
+          const same = n > 1 && pairs.every((p) => p.length === n);
+          if (!same && pairs.some((p) => p.length > 1)) return this.put({ k: 'list' as const, x: l }, x.a);
+          return this.put({ k: 'matrix' as const, rows: same ? pairs : [l] }, x.a);
         }
         return l.length === 1 ? this.put({ k: 'group' as const, x: l[0] }, x.a) : this.put({ k: 'list' as const, x: l }, x.a);
       }
@@ -1097,6 +1110,8 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         }
         if (RELATIONS.includes(v)) {
           if (rbp >= 5) break;
+          // (A′ = 3, y′ = x: ′ after a name before = is another name or a derivative to the one who writes it, and a foot to the engine; 2.2.0 left ′ out of A′ = 3. Said, NG-326)
+          if (v === '=' && !this.holes && left.k === 'post' && (left.op === '′' || left.op === '″')) this.primed(left);
           this.p++;
           const r = this.expr(5);
           // (1 < 2 < 3: 1 < 2 and 2 < 3)
@@ -1377,6 +1392,13 @@ function parseIn(typed: string, holes: boolean): Tree {
   if (!holes) for (const x of t) if (!x.mine && x.k === 'name' && !x.unk && /[₀-₉]$/.test(x.v) && !own(x.v)) refuse('value', x.v);
   // (d/dx and dy/dx with nothing to differentiate, which the engine gives as 0; 1E-31.5, where it leaves the .5 out: NG-541)
   if (!holes && t.length === 3 && /^\s*d\p{L}?\s*[/÷]\s*d(?![mlLgB])\p{L}\s*$/u.test(s)) refuse('hole', s.trim(), '', '', true);
+  if (!holes) t.forEach((x, j) => {
+    const y = t[j + 2], name = (q: Tok | undefined): boolean => !!q && q.k === 'name' && !q.unk && !q.mine;
+    // (5 d/dx, d/dx + 1: the same beside something else, it was 5/x and 1/x + 1, NG-329)
+    if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
+    // (3 h 20 min in s, 5 ft in cm: "in" between a unit and a unit at the end is "to" to the one who writes it, and an inch to the engine, NG-330)
+    if (j && name(x) && x.v === 'in' && name(t[j - 1]) && isMeasure(t[j - 1].v) && t[j + 1] && t[j + 1].k === 'name' && t.slice(j + 1).every((q) => (name(q) ? isMeasure(q.v) : q.k === 'sup' || (q.k === 'op' && q.v === '/')))) { const u = s.slice(t[j + 1].a, Z.b); refuse('bars', s.slice(x.a, Z.b), 'to ' + u, '× in × ' + u); }
+  });
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);
   if (!holes) seconds(t, s);
   const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;

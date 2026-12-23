@@ -1946,6 +1946,9 @@ function tokens(s, given = []) {
    if (based)
     other('_ after');
    if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) {
+    const tex = TEX.exec(s.slice(L1.a));
+    if (tex)
+     refuse('unread', tex[0]);
     const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v), one = m[0];
     out.pop();
     sp = L1.sp;
@@ -2370,6 +2373,7 @@ function target(t, to) {
  return n.k === 'sum' ? n.x.every((q) => unit(q.v)) : n.k === 'prod' && !n.side ? n.x.every((q, i) => !i || q.op !== '×' || unit(q.v)) : true;
 }
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
+const TEX = /^\\(?:d?frac|sqrt|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|gamma|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|lim|sin|cos|tan|ln|log|exp|math[a-z]+|text|to|le|ge|leq|geq|neq?|circ|degree|cup|cap|begin|end)(?![a-zA-Z])/;
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 const DEEPER = 'too deep';
@@ -2438,6 +2442,13 @@ class Reader {
    }
   });
   return of;
+ }
+ primed(left) {
+  let n = left, marks = 0;
+  for (; n.k === 'post' && (n.op === '′' || n.op === '″'); n = n.x)
+   marks += n.op === '′' ? 1 : 2;
+  if (n.k === 'name')
+   refuse('bars', this.s.slice(left.a, left.b), n.name + ' × 1' + (marks === 1 ? '′' : '″'), n.name === 'y' ? 'dsolve(diff(y, x' + (marks === 1 ? '' : ', 2') + ') = …)' : n.name + '_2');
  }
  twoWays(f, k) {
   const t = this.t, s = this.s;
@@ -2723,7 +2734,10 @@ class Reader {
      this.wrong('in (: ' + this.peek().v);
     if (x.v === '{' && l.length > 1) {
      const pairs = l.map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
-     return this.put({ k: 'matrix', rows: n > 1 && pairs.every((p) => p.length === n) ? pairs : [l] }, x.a);
+     const same = n > 1 && pairs.every((p) => p.length === n);
+     if (!same && pairs.some((p) => p.length > 1))
+      return this.put({ k: 'list', x: l }, x.a);
+     return this.put({ k: 'matrix', rows: same ? pairs : [l] }, x.a);
     }
     return l.length === 1 ? this.put({ k: 'group', x: l[0] }, x.a) : this.put({ k: 'list', x: l }, x.a);
    }
@@ -3180,6 +3194,8 @@ class Reader {
     if (RELATIONS.includes(v)) {
      if (rbp >= 5)
       break;
+     if (v === '=' && !this.holes && left.k === 'post' && (left.op === '′' || left.op === '″'))
+      this.primed(left);
      this.p++;
      const r = this.expr(5);
      const last = left.k === 'logic' && left.op === 'and' ? left.x[left.x.length - 1] : left;
@@ -3550,6 +3566,16 @@ function parseIn(typed, holes) {
     refuse('value', x.v);
  if (!holes && t.length === 3 && /^\s*d\p{L}?\s*[/÷]\s*d(?![mlLgB])\p{L}\s*$/u.test(s))
   refuse('hole', s.trim(), '', '', true);
+ if (!holes)
+  t.forEach((x, j) => {
+   const y = t[j + 2], name = (q) => !!q && q.k === 'name' && !q.unk && !q.mine;
+   if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v))
+    refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
+   if (j && name(x) && x.v === 'in' && name(t[j - 1]) && isMeasure(t[j - 1].v) && t[j + 1] && t[j + 1].k === 'name' && t.slice(j + 1).every((q) => (name(q) ? isMeasure(q.v) : q.k === 'sup' || (q.k === 'op' && q.v === '/')))) {
+    const u = s.slice(t[j + 1].a, Z.b);
+    refuse('bars', s.slice(x.a, Z.b), 'to ' + u, '× in × ' + u);
+   }
+  });
  if (!holes)
   for (const x of t)
    if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v))
@@ -4500,6 +4526,13 @@ const infinite = (n) => !!n && within(n, (x) => x.k === 'name' && INFINITE.has(x
 const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinity|π|pi|e)$/.test(x.name)) || x.k === 'call');
 const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 const unsure = (t) => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
+function converted(t) {
+ const n = parse(t);
+ if (n.k !== 'to')
+  return [t, ''];
+ const s = t.trimEnd(), k = s.lastIndexOf(' to ', s.length - n.to.length);
+ return k > 0 ? [s.slice(0, k), s.slice(k)] : [t, ''];
+}
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
  return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
@@ -4632,7 +4665,7 @@ function readings(t) {
  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
  return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }
-return Object.freeze({ asked, calls, unsure, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
+return Object.freeze({ asked, calls, unsure, converted, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
 })();
 // ---- core/src/async.ts
 core.async = (function () {
@@ -7369,16 +7402,21 @@ const isNear = (t) => typeof t === 'string' && NEAR.test(t);
 const decOf = (near) => (NEAR.exec(String(near || '')) || [])[1] || '';
 const spanIn = (near) => (NEAR.exec(String(near || '')) || [])[2] || '';
 function applyUnc(expr, unc) {
- let e = String(expr);
+ const e = String(expr);
  if (!Array.isArray(unc) || !unc.length)
   return e;
+ const to = new Map();
  for (const one of new Set(unc.filter(isNear))) {
   const w = decOf(one).replace(/^[−-]/, ''), span = spanIn(one).replace(/^[−-]/, '');
-  const d = bare(w);
-  const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
-  e = e.replace(re, () => '(' + (span || d + '±' + halfUlp(w)) + ')');
+  const d = bare(w), put = '(' + (span || d + '±' + halfUlp(w)) + ')';
+  for (const q of [w, d])
+   if (!to.has(q))
+    to.set(q, put);
  }
- return e;
+ if (!to.size)
+  return e;
+ const any = Array.from(to.keys()).sort((a, b) => b.length - a.length).map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+ return e.replace(new RegExp('(?<![\\p{L}\\p{N}_.±]|\\dE[−+-])(?:' + any + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu'), (q) => to.get(q));
 }
 function decParts(dec) {
  const m = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/.exec(String(dec || '').trim());
