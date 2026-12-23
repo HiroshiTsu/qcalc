@@ -5016,3 +5016,28 @@ limit(x!/x, ∞)
 6!!
 gcd(0, 5)
 lcm(0, 4)
+log_3(9)
+log_{3}(9)
+log_2√3
+log_2.5(9)
+log_e(9)
+log_x(9)
+log_a(9)
+log₂(x) = 3
+log₃(9) = 2
+9//2 g
+7//2 m
+7//2x
+not 1 ∧ 0
+not 1 & 0
+not 0 ∨ 1
+not 0 | 1
+0 ∨ ¬1
+¬0 ∨ 0
+¬5 ∨ 2
+0 | ¬1
+not 1 and 0
+7 m/s // 2 m/s
+3 kWh / 2 kWh
+2 kWh^-1
+5″″
