@@ -125,7 +125,7 @@
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: await numValue(s) } : null; };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, () => NaN) } : null; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)

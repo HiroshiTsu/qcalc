@@ -104,7 +104,7 @@
   async function revIntegral(F, p, points) {
     const cuts = [];
     for (const t of new Set(points || [])) {
-      const v = await numValue(t);
+      const v = numberOr(await askNumber(t), NaN, () => NaN);
       if (!(v > p.lo + (p.hi - p.lo) * 1e-12 && v < p.hi - (p.hi - p.lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
       cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(t) ? (niceNumber(v) || t) : t });
     }
@@ -122,7 +122,7 @@
   }
   // a value of an expression without x (an end face): { text, exact, v } or null
   async function revConst(e) {
-    const num = await numValue(e);
+    const num = numberOr(await askNumber(e), NaN, () => NaN);
     if (!isFinite(num)) return null;
     return bestValue(await exactIntegral(e, 3000), num, 10);
   }
@@ -184,7 +184,7 @@
     const one = cases.size === 1 && pieces.length === 1;
     const method = hole ? tr('t.washers-thin-rings-stacked.0ffa73', 'Washers (thin rings stacked along the axis): V = π∫(R² − r²) dx (R, r: the distances of the outer and the inner curve from the axis)', 'ワッシャー法（穴のあいた薄い円板を軸に沿って重ねる）：V = π∫(R² − r²) dx（R・r：外側・内側の曲線と軸の距離）')
       : tr('t.disks-thin-disks-stacked.0b3878', 'Disks (thin disks stacked along the axis): V = π∫R² dx (R: the distance of the curve from the axis)', '円板の方法（薄い円板を軸に沿って重ねる）：V = π∫R² dx（R：曲線と軸の距離）');
-    const simple = async (e) => revPretty(ax.k === '0' ? e : (await exactText(e)) || e);
+    const simple = async (e) => revPretty(ax.k === '0' ? e : (textOr(await askText(e), '', () => '')) || e);
     const detail = one ? 'R = ' + await simple(pieces[0].R) + (pieces[0].r ? ', r = ' + await simple(pieces[0].r) : '')
       : trf('t.r-and-r-change-at-calculated.ccf972', 'R and r change at {0}: calculated in {1} pieces', 'R と r は x = {0} で替わるので、{1} 個に分けて計算', pieceCuts(pieces, parts), pieces.length);
     return { pieces, ends, method, detail, three, span: [lo, hi], stl: { kind: 'h', u, v, parts } };
@@ -200,8 +200,8 @@
     const left = [];
     for (const p of parts.filter((q) => q.lo < kv)) {
       const hi = Math.min(p.hi, kv), ht = p.hi > kv ? k : p.b;
-      const ta = (await exactText(`2 × ${revParen(k)} − ${revParen(ht)}`)) || `2 × ${revParen(k)} − ${revParen(ht)}`;
-      const tb = (await exactText(`2 × ${revParen(k)} − ${revParen(p.a)}`)) || `2 × ${revParen(k)} − ${revParen(p.a)}`;
+      const ta = (textOr(await askText(`2 × ${revParen(k)} − ${revParen(ht)}`), '', () => '')) || `2 × ${revParen(k)} − ${revParen(ht)}`;
+      const tb = (textOr(await askText(`2 × ${revParen(k)} − ${revParen(p.a)}`), '', () => '')) || `2 × ${revParen(k)} − ${revParen(p.a)}`;
       left.push({ lo: 2 * kv - hi, hi: 2 * kv - p.lo, a: ta, b: tb });
     }
     left.sort((p, q) => p.lo - q.lo);
@@ -325,7 +325,7 @@
     const three = { exprs, range: ['−' + w, w, '−' + w, w], axis: 'v', rims: { kind: 'v', groups: [exprs.map((e, n) => n)], surf: rimSurf } };
     const method = tr('t.shells-thin-cylinders-around.5a3303', 'Shells (thin cylinders around the axis): V = 2π∫ρ h dρ (ρ: the distance from the axis, h: the height of the region there)', '殻の方法（薄い円筒を軸のまわりに重ねる）：V = 2π∫ρ h dρ（ρ：軸からの距離、h：その距離での領域の高さ）');
     const one = pieces.length === 1;
-    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (await exactText(rho)) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('t.h-changes-at-calculated-in.dcf0ce', 'h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => p.a).slice(0, 4).join(', '), pieces.length))
+    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (textOr(await askText(rho), '', () => '')) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('t.h-changes-at-calculated-in.dcf0ce', 'h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => p.a).slice(0, 4).join(', '), pieces.length))
       + (sides.length === 2 ? tr('t.the-region-is-on-both-sides.7f4b91', ' (the region is on both sides of the axis: the two sides turned make one solid, the overlap counted once)', '（領域が軸の両側にあるので、両側を回した立体の和として、重なりは 1 回だけ数えています）') : '');
     return { pieces, ends, method, detail, three, span: [X.lo, X.hi], stl: { kind: 'v', sides: sideF.map((q) => ({ f: q.s.f, g: q.s.g, a: q.a, b: q.b })), kv } };
   }
@@ -379,7 +379,7 @@
       F = QalcCore.lex.putName(own || '', 's', `(abs${s})`);
       if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
-      const kk = normalizeExpr(R.skIn.value), kv = kk ? await numValue(kk) : NaN;
+      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, () => NaN) : NaN;
       if (stale()) return;
       if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
       R.skIn.removeAttribute('aria-invalid');
@@ -415,7 +415,7 @@
     P.revVolText = shortValue('V', vrow.result); draw();
     // the STL file (D3): the sections lofted; not for a shape of one's own A(s), which has no form
     if (d[0] !== 'own' && V && isFinite(V.v)) {
-      const kk = d[0] === 'rect' ? await numValue(normalizeExpr(R.skIn.value)) : 1;
+      const kk = d[0] === 'rect' ? numberOr(await askNumber(normalizeExpr(R.skIn.value)), NaN, () => NaN) : 1;
       if (stale()) return;
       R.stlSpec = { kind: 'sec', f: f.expr, g: g ? g.expr : null, parts, shape: d[0], k: kk, volume: Math.abs(V.v) }; stlShow(R.stlBtn);
     }
@@ -935,7 +935,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? await numValue(k) : NaN;
+      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
       if (stale()) return;
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
@@ -1280,7 +1280,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? await numValue(k) : NaN;
+      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
       if (stale()) return;
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');

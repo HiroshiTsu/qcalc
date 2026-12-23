@@ -4,12 +4,12 @@
   // as the variable, whichever is shorter. (The engine's for the doughnut was twice as long, and its long formula made
   // the edges slow to find on a phone.)
   async function partialOf(e, v) {
-    const d1 = await exactText(`diff(${e}, ${v})`);
+    const d1 = textOr(await askText(`diff(${e}, ${v})`), '', () => '');
     const R = /(?:√|sqrt)\(\s*x\s*\^\s*2\s*\+\s*y\s*\^\s*2\s*\)/g;
     if (!R.test(e)) return d1;
     const e2 = e.replace(R, '(x)');
     if (hasVar(e.replace(R, '(1)'), 'x') || hasVar(e.replace(R, '(1)'), 'y')) return d1;
-    const g = await exactText(`diff(${e2}, x)`);
+    const g = textOr(await askText(`diff(${e2}, x)`), '', () => '');
     if (!g || QalcCore.answer.leftCall(g) || /undefined/.test(g)) return d1;
     const rr = 'x^2 + y^2';
     const g2 = QalcCore.vars.put(g, 'x', '\u0001').replace(/\u0001(?:²|\^2)(?![\p{N}])/gu, '(' + rr + ')').replace(/\u0001/g, '√(' + rr + ')');

@@ -902,7 +902,7 @@
     if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
-      const a = await numValue(Q3.range[k]), b = await numValue(Q3.range[k + 1]);
+      const a = numberOr(await askNumber(Q3.range[k]), NaN, () => NaN), b = numberOr(await askNumber(Q3.range[k + 1]), NaN, () => NaN);
       if (Q3.gen.current(seq) && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;

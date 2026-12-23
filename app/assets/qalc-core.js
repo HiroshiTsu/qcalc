@@ -1506,22 +1506,6 @@ async function raiseDigits(o) {
  }
  return { found, P, timedOut };
 }
-function toolAnswer(r, want) {
- if (!r || !r.ok)
-  return { ok: false, why: 'failed' };
- if (r.timeout)
-  return { ok: false, why: 'timeout' };
- if ((r.messages || []).some((m) => !!m && m.type === 'error'))
-  return { ok: false, why: 'error' };
- const t = String(r.result == null ? '' : r.result).trim();
- if (!t)
-  return { ok: false, why: 'empty' };
- if (t.indexOf('±') < 0)
-  return { ok: true, text: t, approx: !!r.approx };
- if (pmRight(t) < want)
-  return { ok: false, why: 'interval' };
- return { ok: true, text: settlePM(t), approx: true };
-}
 const MAX_DEF_INPUT = 20000;
 function definitionLength(expr) {
  const t = String(expr).trim();
@@ -1582,7 +1566,7 @@ function firstArgLength(rest) {
  }
  return -1;
 }
-return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
+return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
 })();
 // ---- core/src/answer.ts
 core.answer = (function () {
@@ -1748,7 +1732,7 @@ function kindOf(r, want = 0) {
  if (leftCall(t.split(' ≈ ').pop() || ''))
   return { kind: 'left', why: 'none' };
  const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
- return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx: !!r.approx };
+ return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx: !!r.approx || t !== t0 };
 }
 function numberOf(k) {
  if (k.kind === 'absent')
@@ -1767,7 +1751,10 @@ function numberOf(k) {
 }
 function ofNumber(n, on) { return n.kind === 'number' ? on.number(n.x) : n.kind === 'novalue' ? on.novalue(n.why) : on.absent(n.why); }
 function ofReply(k, on) { return k.kind === 'value' || k.kind === 'form' ? on.value(k, k.kind === 'form') : k.kind === 'absent' ? on.absent(k.why) : on.none(k); }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply });
+function numberOr(n, none, absent) { return n.kind === 'number' ? n.x : n.kind === 'novalue' ? none : absent(n.why); }
+function textOf(k) { return ofReply(k, { value: (a) => ({ kind: 'text', text: a.first }), none: (x) => ({ kind: 'novalue', why: x.kind === 'novalue' ? x.why : x.kind }), absent: (why) => ({ kind: 'absent', why }) }); }
+function textOr(t, none, absent) { return t.kind === 'text' ? t.text : t.kind === 'novalue' ? none : absent(t.why); }
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {

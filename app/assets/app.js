@@ -7129,7 +7129,7 @@
       if (M.op === 'eig') {
         const rows = [];
         for (let i = 0; i < M.rows; i++) { const r = []; for (let j = 0; j < M.cols; j++) r.push(cell(i, j)); rows.push(r.join(', ')); }
-        const p = await exactText(`det([${rows.join('; ')}] − x × identity(${M.rows}))`);
+        const p = textOr(await askText(`det([${rows.join('; ')}] − x × identity(${M.rows}))`), '', () => '');
         if (!p || !hasX(p)) return sorry('t.could-not-draw-the.415b23', 'Could not draw the characteristic polynomial', '固有多項式を描けませんでした');
         const ev = await resultNumbers(m);
         return openPlotWith([p], { zeros: true, range: ev ? around(ev, Math.max(2, (Math.max(...ev) - Math.min(...ev)) * 0.3)) : null });
@@ -7152,11 +7152,11 @@
       return R === '0' ? openPlotWith([L], { zeros: true, range }) : openPlotWith([L, R], { roots: true, range });
     }
     const f = CF.boxes.f ? g('f') : '';
-    const near = async (a, w) => { const x = await numValue(a); return isFinite(x) ? { x, range: around([x], w) } : null; };
+    const near = async (a, w) => { const x = numberOr(await askNumber(a), NaN, () => NaN); return isFinite(x) ? { x, range: around([x], w) } : null; };
     if (id === 'int') {
       const a = g('a'), b = g('b');
       if (!a && !b) return openPlotWith([f, `integrate(${f})`]);
-      const an = await numValue(a), bn = await numValue(b);
+      const an = numberOr(await askNumber(a), NaN, () => NaN), bn = numberOr(await askNumber(b), NaN, () => NaN);
       if (!isFinite(an) || !isFinite(bn)) return openPlotWith([f]);
       const w = Math.abs(bn - an) * 0.4 || 1;
       return openPlotWith([f], { area: { a, b }, range: around([an, bn], w) });
@@ -7184,15 +7184,15 @@
       const inf = /∞|infinity|inf\b/.test(a);
       if (inf) return openPlotWith([f], { range: /^[−-]/.test(a) ? ['-60', '0'] : ['0', '60'] });
       const p = await near(a, 5);
-      const y = await numValue(F.build(g, CF.dir));
+      const y = numberOr(await askNumber(F.build(g, CF.dir)), NaN, () => NaN);
       const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? short(y) : '') : pairText(p ? p.x : a, y);
       return openPlotWith([f], { range: p && p.range, pts: p && isFinite(y) ? [{ x: p.x, y, label: lbl }] : null, marks: p && !isFinite(y) ? [{ x: a }] : null });
     }
     if (id === 'dsolve') {
-      const sol = await exactText(F.build(g));
+      const sol = textOr(await askText(F.build(g)), '', () => '');
       if (!sol || /dsolve|diff\(|[=|]/.test(sol) || hasVar(sol, 'y')) return sorry('t.could-not-draw-the-solution.ef6954', 'Could not draw the solution', '解をグラフにできませんでした');
       if (/(^|[^\p{L}_])C(?![\p{L}\p{Nd}_])/u.test(sol)) return sorry('t.enter-y-0-to-draw-the.33e64d', 'Enter y(0) to draw the solution (the general solution has a constant C)', 'y(0) を入れると解をグラフにできます（一般解は定数 C を含むため）');
-      const y0 = await numValue(g('y0'));
+      const y0 = numberOr(await askNumber(g('y0')), NaN, () => NaN);
       return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + short(y0) }] : null });
     }
   }
@@ -7201,7 +7201,7 @@
     const pts = [];
     for (const r of rows) {
       const v = [];
-      for (const c of r) v.push(await numValue(c));
+      for (const c of r) v.push(numberOr(await askNumber(c), NaN, () => NaN));
       if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
       pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
     }
@@ -7213,7 +7213,7 @@
     const v = eqs.length === 2 ? 'y' : 'z';
     const fs = [];
     for (const e of eqs) {
-      const t = await exactText(`solve(${e}, ${v})`);
+      const t = textOr(await askText(`solve(${e}, ${v})`), '', () => '');
       if (!t || /[=|[\]]|solve/.test(t) || hasVar(t, v)) {
         return toast(eqs.length === 2 ? tr('t.an-equation-cannot-be.c84d28', 'An equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c)', 'y = … の形にできない式（縦の直線 x = 一定 など）があるため描けません')
           : tr('t.an-equation-cannot-be.c40150', 'An equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式があるため描けません'), 3000);
@@ -7294,7 +7294,7 @@
       return true;
     }
     // solved for y (2D) or z (3D): one solution, or a list of them ("[√(4 − x²)  −√(4 − x²)]")
-    const s = await exactText(`solve(${g.eq}, ${g.v})`);
+    const s = textOr(await askText(`solve(${g.eq}, ${g.v})`), '', () => '');
     const m = s && parseMatrix(s);
     const fs = !s || /solve|[=|<>]/.test(s) ? null : m ? [].concat(...m.rows) : [s];
     if (!fs || !fs.length || fs.some((f) => hasVar(f, g.v))) {
@@ -8706,7 +8706,7 @@
       return { xs, exact: true };
     }
     // (expressions: π/6 and the like)
-    const [na, nb, ns] = [await numValue(A), await numValue(B), await numValue(St)];
+    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, () => NaN), numberOr(await askNumber(B), NaN, () => NaN), numberOr(await askNumber(St), NaN, () => NaN)];
     if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('t.the-start-the-end-and-the.78ff21', 'The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
     if (ns === 0) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
     const q = (nb - na) / ns;
@@ -8775,7 +8775,7 @@
         const out = [];
         for (const r of p.rows) {
           if (r.v.none) continue;
-          const x = Number.isFinite(r.xNum) ? r.xNum : await numValue(r.x), y = Number.isFinite(r.v.num) ? r.v.num : await numValue(r.v.copy ? toInternal(r.v.copy) : 'nan');
+          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, () => NaN), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, () => NaN);
           if (Number.isFinite(x) && Number.isFinite(y)) out.push([x, y]);
         }
         return out;
@@ -12439,7 +12439,7 @@
         try { if (!sugData) await loadSugData(); } catch (er) { }
         if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
         const r = await askEngine(w.word, engineOpts.value(), 800);
-        if (r.ok) read = QalcCore.words.readingOf(w.word, r.parsed);
+        if (r.kind === 'value' || r.kind === 'form') read = QalcCore.words.readingOf(w.word, r.parsed);
       }
       if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
     }
@@ -13111,7 +13111,7 @@
       const o = cur(l);
       const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
       if (v === null || !String(v).trim()) return;
-      const n = await numValue(normalizeExpr(String(v)));
+      const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, () => NaN);
       if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
       S.stop(true);
       // (a value outside the range widens it)
@@ -13136,7 +13136,7 @@
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
-      const [n0, n1, ns] = await Promise.all([a, b, st].map((i) => numValue(normalizeExpr(i.value || ''))));
+      const [n0, n1, ns] = await Promise.all([a, b, st].map((i) => (async () => numberOr(await askNumber(normalizeExpr(i.value || '')), NaN, () => NaN))()));
       if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
       if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
       S.stop(true);
@@ -13427,7 +13427,7 @@
     for (const c of C) { c.error = ''; if (c.kind === 'param' || c.kind === 'polar') await sampleCurve(c); if (P.curves !== C) return; } // ((2.2.1, GR-2) other lines meanwhile: their own run draws them)
     const imp = C.filter((c) => c.kind === 'implicit');
     if (imp.length) {
-      const lo = P.view ? 0 : await numValue(min), hi = P.view ? 0 : await numValue(max);
+      const lo = P.view ? 0 : numberOr(await askNumber(min), NaN, () => NaN), hi = P.view ? 0 : numberOr(await askNumber(max), NaN, () => NaN);
       if (P.curves !== C) return;
       // ((2.2.1, GR-3) the range typed from its larger end: turned round, as for y = f(x))
       const win = P.view ? implicitWindow() : implicitWindow(Math.min(lo, hi), Math.max(lo, hi));
@@ -13717,35 +13717,36 @@
   }
   // ((2.2.0, refactor/engine-gate-tools, D-056 【１】 EngineGate) the one place where the tools ask the engine a question through the gate
   // (numValue and exactText for now; core/tools/ratchet.mjs counts, as "engine", the places of app.js that ask it directly)
-  // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
-  // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
-  // fewer than the digits asked (opts.precision) are right
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer & { parsed: string }>} */
+  // ((2.2.1, refactor/reply-kinds-221, R5, R6) the reply by its kind (QalcCore.answer.kindOf): a value, one without, or no answer that came. Until then a number
+  // that never came was NaN and a text '', as one that has no value
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/answer.ts').Kind & { parsed: string }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return Object.assign(QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
+    return Object.assign({}, QalcCore.answer.kindOf(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
-  // a number from an expression (π/2, √2, 1/3), or NaN
+  const { numberOr, textOr } = QalcCore.answer;
+  // the number of an expression (π/2, √2, 1/3): { kind: 'number', x }, 'novalue' or 'absent' (numberOr: what is done with each)
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
-  async function numValue(expr) {
-    if (!String(expr).trim() || QalcCore.box.unread(expr)) return NaN; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
-    const a = await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500);
-    return a.ok ? Number(numberPart(a.text)) : NaN;
+  /** @param {unknown} expr @returns {Promise<import('../../core/src/answer.ts').Num>} */
+  async function askNumber(expr) {
+    if (!String(expr).trim() || QalcCore.box.unread(String(expr))) return { kind: 'novalue', why: 'empty' }; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
+    return QalcCore.answer.numberOf(await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500));
   }
-  // the exact text of a result, as an expression (the part before ≈ or "="), or ''
-  async function exactText(expr) {
-    const a = await askEngine(expr, engineOpts.value({ grouping: false }), 3000);
-    return a.ok ? a.text.split(' ≈ ')[0].split(' = ')[0].trim() : '';
-  }
+  // the exact text of a result, as an expression (the part before ≈ or "="): { kind: 'text', text }, 'novalue' or 'absent' (textOr)
+  /** @param {string} expr @returns {Promise<import('../../core/src/answer.ts').Txt>} */
+  async function askText(expr) { return QalcCore.answer.textOf(await askEngine(expr, engineOpts.value({ grouping: false }), 3000)); }
+  // what is said when no answer came
+  /** @param {import('../../core/src/answer.ts').Absent} why */
+  const noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません') : tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'));
   // ((2.2.1, GR-23) the formulas of a graph for its tools (area, length, solid, tangent, volume): an indefinite integral as the antiderivative that is drawn, C = 0.
   // Until then the engine's C went on into the answer: the area under integrate(2x, x) was |3C + 7| / 3
   // (vals: what was drawn; a line with no values stays as it is, and is named so in the note)
   async function withoutC(exprs, vals) {
     const out = [];
     for (const [i, e] of exprs.entries()) {
-      const t = vals[i] && vals[i].some((v) => typeof v === 'number') && /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? await exactText(e) : '';
+      const t = vals[i] && vals[i].some((v) => typeof v === 'number') && /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? textOr(await askText(e), '', () => '') : '';
       out.push(t && QalcCore.vars.uses(t, 'C') ? QalcCore.vars.put(t, 'C', '(0)') : e);
     }
     return out;
@@ -13761,7 +13762,7 @@
     const items0 = P.items, live = () => P.items === items0;
     if (o.marks && f) {
       for (const m of o.marks) {
-        const x = await numValue(m.x);
+        const x = numberOr(await askNumber(m.x), NaN, () => NaN);
         if (!live()) return;
         if (isFinite(x)) P.marks.push({ x, y: seriesY(f, x), label: m.label || '' });
       }
@@ -13830,7 +13831,7 @@
     if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places
-      const a = await numValue(min), b = await numValue(max);
+      const a = numberOr(await askNumber(min), NaN, () => NaN), b = numberOr(await askNumber(max), NaN, () => NaN);
       if (!P.drawGen.current(gen)) return;
       if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
         const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;
@@ -14394,7 +14395,7 @@
     const dist = three ? `sqrt((${d('x')})^2 + (${d('y')})^2 + (${d('z')})^2)` : `sqrt((${d('x')})^2 + (${d('y')})^2)`;
     const rows = [[tr('t.distance.423208', 'Distance', '距離'), dist, await measShow(dist)]];
     if (!three) {
-      const dx = await numValue(d('x'));
+      const dx = numberOr(await askNumber(d('x')), NaN, () => NaN);
       if (dx === 0) rows.push([tr('t.slope.638d02', 'Slope', '傾き'), '', tr('t.none-a-vertical-line.a4d7c0', 'none (a vertical line)', 'なし（縦の線）')]);
       else { const sl = `(${d('y')}) / (${d('x')})`; rows.push([tr('t.slope.638d02', 'Slope', '傾き'), sl, await measShow(sl)]); }
       const an = `atan2(${d('y')}, ${d('x')})`;
@@ -14432,9 +14433,9 @@
     const pt = {};
     if (best && best.expr && best.t === undefined && !best.kind) {
       pt.x = measRound(best.x, v.x1 - v.x0);
-      const ye = await exactText(`(${best.expr}) where x = (${pt.x})`);
+      const ye = textOr(await askText(`(${best.expr}) where x = (${pt.x})`), '', () => '');
       if (!ye || /where/.test(ye) || !live()) return true;
-      pt.y = ye; pt.nx = Number(pt.x); pt.ny = await numValue(ye); pt.on = toDisplay(shownExpr(best.expr));
+      pt.y = ye; pt.nx = Number(pt.x); pt.ny = numberOr(await askNumber(ye), NaN, () => NaN); pt.on = toDisplay(shownExpr(best.expr));
       if (!live()) return true;
     } else if (best) { pt.x = measRound(best.x, v.x1 - v.x0); pt.y = measRound(best.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
     else { pt.x = measRound(d.x, v.x1 - v.x0); pt.y = measRound(d.y, v.y1 - v.y0); pt.nx = Number(pt.x); pt.ny = Number(pt.y); }
@@ -14466,12 +14467,12 @@
   // message. Until then the tangent of the function drawn before was added to the new graph
   async function drawTangent(f, a) {
     const items0 = P.items, g = P.tangentGen.next(), live = () => P.items === items0 && P.tangentGen.current(g);
-    const y0 = await exactText(`(${f.expr}) where x = ${a}`), m = await exactText(`diff(${f.expr}, x, 1, ${a})`);
+    const y0 = textOr(await askText(`(${f.expr}) where x = ${a}`), '', () => ''), m = textOr(await askText(`diff(${f.expr}, x, 1, ${a})`), '', () => '');
     if (!live()) return '';
     if (!y0 || !m || (QalcCore.answer.leftCall(y0 + ' ' + m) || /where/.test(y0 + m))) { toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
     const line = `(${m}) × (x − (${a})) + (${y0})`;
-    const x = await numValue(a), y = await numValue(y0);
-    const eq = await exactText(line);
+    const x = numberOr(await askNumber(a), NaN, () => NaN), y = numberOr(await askNumber(y0), NaN, () => NaN);
+    const eq = textOr(await askText(line), '', () => '');
     if (!live()) return '';
     P.marks = (P.marks || []).filter((k) => !k.tangent);
     if (isFinite(x) && isFinite(y)) P.marks.push({ x, y, label: 'y = ' + (eq || line), tangent: true });
@@ -14493,7 +14494,7 @@
     if (!live()) { gone(); return; }
     const ext = [];
     // secantsolve() does not work out diff() inside it: the derivative first, as an expression
-    const df = await exactText(`diff(${f.expr})`);
+    const df = textOr(await askText(`diff(${f.expr})`), '', () => '');
     if (!live()) { gone(); return; }
     for (let k = 1; k + 1 < f.x.length && ext.length < 12; k++) {
       const a = f.y[k - 1], b = f.y[k], c = f.y[k + 1];
@@ -14510,7 +14511,7 @@
     // (the values at the extrema first, then everything written at once: a newer drawing in the meantime leaves the marks as they are)
     const ys = [];
     for (const e of ext) {
-      const y = await numValue(`(${f.expr}) where x = ${engineNum(e.x)}`);
+      const y = numberOr(await askNumber(`(${f.expr}) where x = ${engineNum(e.x)}`), NaN, () => NaN);
       if (!live()) { gone(); return; }
       ys.push(isFinite(y) ? y : seriesY(f, e.x));
     }
@@ -14945,7 +14946,7 @@
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       for (const p of new Set(s.points)) {
-        const v = await numValue(p);
+        const v = numberOr(await askNumber(p), NaN, () => NaN);
         if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
         cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(p) ? (niceNumber(v) || p) : p });
       }
@@ -15000,7 +15001,7 @@
       lgs.push(lg);
       for (const x of [p.a, p.b]) {
         const e = subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + x + ')', 'y');
-        const n = await numValue(e);
+        const n = numberOr(await askNumber(e), NaN, () => NaN);
         if (!isFinite(n)) {
           const t = await Bridge.send('calc', { expr: e, opts: iOpts({ approx: 'approx', precision: 12 }), timeout: 1500 });
           if (t.ok && /∞/.test(t.result || '')) return fail(infiniteText());
@@ -15233,7 +15234,7 @@
     let top, w;
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
-    const n = await numValue(w);
+    const n = numberOr(await askNumber(w), NaN, () => NaN);
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
     openPlotWith([top, '−' + top], { range: [r6(-n * 1.3), r6(n * 1.3)], equal: true, area: { a: neg, b: w, between: true, length: true } });
@@ -15305,7 +15306,7 @@
         const span = P.view ? Math.abs(P.view.y1 - P.view.y0) : 1;
         for (const p of real.parts) for (const [x, t] of [[p.lo, p.a], [p.hi, p.b]]) {
           if (x <= view.lo || x >= view.hi || pts.some((c) => Math.abs(c.x - x) < 1e-9 * Math.max(1, Math.abs(x)))) continue;
-          const dv = await numValue(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y'));
+          const dv = numberOr(await askNumber(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y')), NaN, () => NaN);
           if (isFinite(dv) && dv <= 1e-9 * Math.max(1, span)) pts.push({ x, text: t });
         }
         pts.sort((p, q) => p.x - q.x);
@@ -15802,7 +15803,7 @@
   async function revIntegral(F, p, points) {
     const cuts = [];
     for (const t of new Set(points || [])) {
-      const v = await numValue(t);
+      const v = numberOr(await askNumber(t), NaN, () => NaN);
       if (!(v > p.lo + (p.hi - p.lo) * 1e-12 && v < p.hi - (p.hi - p.lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
       cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(t) ? (niceNumber(v) || t) : t });
     }
@@ -15820,7 +15821,7 @@
   }
   // a value of an expression without x (an end face): { text, exact, v } or null
   async function revConst(e) {
-    const num = await numValue(e);
+    const num = numberOr(await askNumber(e), NaN, () => NaN);
     if (!isFinite(num)) return null;
     return bestValue(await exactIntegral(e, 3000), num, 10);
   }
@@ -15882,7 +15883,7 @@
     const one = cases.size === 1 && pieces.length === 1;
     const method = hole ? tr('t.washers-thin-rings-stacked.0ffa73', 'Washers (thin rings stacked along the axis): V = π∫(R² − r²) dx (R, r: the distances of the outer and the inner curve from the axis)', 'ワッシャー法（穴のあいた薄い円板を軸に沿って重ねる）：V = π∫(R² − r²) dx（R・r：外側・内側の曲線と軸の距離）')
       : tr('t.disks-thin-disks-stacked.0b3878', 'Disks (thin disks stacked along the axis): V = π∫R² dx (R: the distance of the curve from the axis)', '円板の方法（薄い円板を軸に沿って重ねる）：V = π∫R² dx（R：曲線と軸の距離）');
-    const simple = async (e) => revPretty(ax.k === '0' ? e : (await exactText(e)) || e);
+    const simple = async (e) => revPretty(ax.k === '0' ? e : (textOr(await askText(e), '', () => '')) || e);
     const detail = one ? 'R = ' + await simple(pieces[0].R) + (pieces[0].r ? ', r = ' + await simple(pieces[0].r) : '')
       : trf('t.r-and-r-change-at-calculated.ccf972', 'R and r change at {0}: calculated in {1} pieces', 'R と r は x = {0} で替わるので、{1} 個に分けて計算', pieceCuts(pieces, parts), pieces.length);
     return { pieces, ends, method, detail, three, span: [lo, hi], stl: { kind: 'h', u, v, parts } };
@@ -15898,8 +15899,8 @@
     const left = [];
     for (const p of parts.filter((q) => q.lo < kv)) {
       const hi = Math.min(p.hi, kv), ht = p.hi > kv ? k : p.b;
-      const ta = (await exactText(`2 × ${revParen(k)} − ${revParen(ht)}`)) || `2 × ${revParen(k)} − ${revParen(ht)}`;
-      const tb = (await exactText(`2 × ${revParen(k)} − ${revParen(p.a)}`)) || `2 × ${revParen(k)} − ${revParen(p.a)}`;
+      const ta = (textOr(await askText(`2 × ${revParen(k)} − ${revParen(ht)}`), '', () => '')) || `2 × ${revParen(k)} − ${revParen(ht)}`;
+      const tb = (textOr(await askText(`2 × ${revParen(k)} − ${revParen(p.a)}`), '', () => '')) || `2 × ${revParen(k)} − ${revParen(p.a)}`;
       left.push({ lo: 2 * kv - hi, hi: 2 * kv - p.lo, a: ta, b: tb });
     }
     left.sort((p, q) => p.lo - q.lo);
@@ -16023,7 +16024,7 @@
     const three = { exprs, range: ['−' + w, w, '−' + w, w], axis: 'v', rims: { kind: 'v', groups: [exprs.map((e, n) => n)], surf: rimSurf } };
     const method = tr('t.shells-thin-cylinders-around.5a3303', 'Shells (thin cylinders around the axis): V = 2π∫ρ h dρ (ρ: the distance from the axis, h: the height of the region there)', '殻の方法（薄い円筒を軸のまわりに重ねる）：V = 2π∫ρ h dρ（ρ：軸からの距離、h：その距離での領域の高さ）');
     const one = pieces.length === 1;
-    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (await exactText(rho)) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('t.h-changes-at-calculated-in.dcf0ce', 'h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => p.a).slice(0, 4).join(', '), pieces.length))
+    const detail = (one ? 'ρ = ' + revPretty(k === '0' ? rho : (textOr(await askText(rho), '', () => '')) || rho) + ', h = ' + revPretty(pieces[0].h) : trf('t.h-changes-at-calculated-in.dcf0ce', 'h changes at {0}: calculated in {1} pieces', 'h は {0} で替わるので、{1} 個に分けて計算', pieces.slice(1).map((p) => p.a).slice(0, 4).join(', '), pieces.length))
       + (sides.length === 2 ? tr('t.the-region-is-on-both-sides.7f4b91', ' (the region is on both sides of the axis: the two sides turned make one solid, the overlap counted once)', '（領域が軸の両側にあるので、両側を回した立体の和として、重なりは 1 回だけ数えています）') : '');
     return { pieces, ends, method, detail, three, span: [X.lo, X.hi], stl: { kind: 'v', sides: sideF.map((q) => ({ f: q.s.f, g: q.s.g, a: q.a, b: q.b })), kv } };
   }
@@ -16077,7 +16078,7 @@
       F = QalcCore.lex.putName(own || '', 's', `(abs${s})`);
       if (!own || F === own) return fail(tr('t.enter-a-s-in-s-for-example-s.cb5d4a', 'Enter A(s) in s, for example s^2/2', 'A(s) を s の式で入れてください（例：s^2/2）'));
     } else if (d[0] === 'rect') {
-      const kk = normalizeExpr(R.skIn.value), kv = kk ? await numValue(kk) : NaN;
+      const kk = normalizeExpr(R.skIn.value), kv = kk ? numberOr(await askNumber(kk), NaN, () => NaN) : NaN;
       if (stale()) return;
       if (!isFinite(kv) || kv <= 0) { R.skIn.setAttribute('aria-invalid', 'true'); return fail(tr('t.enter-a-positive-number-for.a4402d', 'Enter a positive number for k (for example 1/2)', 'k に正の数を入れてください（例：1/2）')); }
       R.skIn.removeAttribute('aria-invalid');
@@ -16113,7 +16114,7 @@
     P.revVolText = shortValue('V', vrow.result); draw();
     // the STL file (D3): the sections lofted; not for a shape of one's own A(s), which has no form
     if (d[0] !== 'own' && V && isFinite(V.v)) {
-      const kk = d[0] === 'rect' ? await numValue(normalizeExpr(R.skIn.value)) : 1;
+      const kk = d[0] === 'rect' ? numberOr(await askNumber(normalizeExpr(R.skIn.value)), NaN, () => NaN) : 1;
       if (stale()) return;
       R.stlSpec = { kind: 'sec', f: f.expr, g: g ? g.expr : null, parts, shape: d[0], k: kk, volume: Math.abs(V.v) }; stlShow(R.stlBtn);
     }
@@ -16633,7 +16634,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? await numValue(k) : NaN;
+      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
       if (stale()) return;
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
@@ -16978,7 +16979,7 @@
     let k = '0', kv = 0;
     if (R.axis === 'h' || R.axis === 'v') {
       k = normalizeExpr(R.k.value);
-      kv = k ? await numValue(k) : NaN;
+      kv = k ? numberOr(await askNumber(k), NaN, () => NaN) : NaN;
       if (stale()) return;
       if (!k || !isFinite(kv)) {
         R.kErr.textContent = tr('t.enter-a-number-for-k-for.011e9a', 'Enter a number for k (for example −1 or 1/2)', 'k に数を入れてください（例：−1、1/2）');
@@ -17106,12 +17107,12 @@
   // as the variable, whichever is shorter. (The engine's for the doughnut was twice as long, and its long formula made
   // the edges slow to find on a phone.)
   async function partialOf(e, v) {
-    const d1 = await exactText(`diff(${e}, ${v})`);
+    const d1 = textOr(await askText(`diff(${e}, ${v})`), '', () => '');
     const R = /(?:√|sqrt)\(\s*x\s*\^\s*2\s*\+\s*y\s*\^\s*2\s*\)/g;
     if (!R.test(e)) return d1;
     const e2 = e.replace(R, '(x)');
     if (hasVar(e.replace(R, '(1)'), 'x') || hasVar(e.replace(R, '(1)'), 'y')) return d1;
-    const g = await exactText(`diff(${e2}, x)`);
+    const g = textOr(await askText(`diff(${e2}, x)`), '', () => '');
     if (!g || QalcCore.answer.leftCall(g) || /undefined/.test(g)) return d1;
     const rr = 'x^2 + y^2';
     const g2 = QalcCore.vars.put(g, 'x', '\u0001').replace(/\u0001(?:²|\^2)(?![\p{N}])/gu, '(' + rr + ')').replace(/\u0001/g, '√(' + rr + ')');
@@ -17346,7 +17347,7 @@
   // scale on all axes), with its volume and surface area
   async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
-    const n = await numValue(r);
+    const n = numberOr(await askNumber(r), NaN, () => NaN);
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const r2 = (await symText(`(${r})^2`)) || `(${r})^2`;
     const top = `√(${r2} − x^2 − y^2)`;
@@ -17384,7 +17385,7 @@
     const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     if (!S || !D) { Q3.volShade = null; requestDraw3d(); return; }
     let R = 0;
-    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); }
+    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => NaN); }
     if (!live()) return;
     Q3.volShade = S.disk && !(R > 0) ? null : { D, fi: D.series.indexOf(S.f), gi: S.g ? D.series.indexOf(S.g) : -1, disk: S.disk, R };
     // 1.11.0: the enclosed part: d (above 0 inside, with the sign found) at the points of the drawn grid
@@ -17506,7 +17507,7 @@
     const X0 = D.xs[0], X1 = D.xs[D.nx - 1], Y0 = D.ys[0], Y1 = D.ys[D.ny - 1];
     const inner = Math.min(-X0, X1, -Y0, Y1); // the largest disk around the origin in the grid (≤ 0: the origin is outside)
     let R = NaN;
-    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); if (!(R > 0)) return null; }
+    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => NaN); if (!(R > 0)) return null; }
     if (!S.disk || R <= inner) {
       let gap = false;
       for (let j = 0; j < D.ny && !gap; j++) for (let i = 0; i < D.nx; i++) {
@@ -18157,7 +18158,7 @@
     const num = async (k) => {
       const t = need(k);
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
-      const v = await numValue(t);
+      const v = numberOr(await askNumber(t), NaN, () => NaN);
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
@@ -18201,7 +18202,7 @@
         if (span > full * (1 + 1e-12)) return bad('t2', tr('t.the-angle-must-be-one-turn.0a11d7', 'The angle must be one turn or less', '角度の幅は 1 回転以内にしてください'));
         // the angles in the unit of the setting (the integral in θ is in it, times 2π/turn)
         const same = (unit === 'deg' && S.angle === 'deg') || (unit === 'rad' && S.angle === 'rad');
-        const conv = async (k) => (same ? tx(k) : (await exactText(`${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`)) || `${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`);
+        const conv = async (k) => (same ? tx(k) : (textOr(await askText(`${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`), '', () => '')) || `${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`);
         t0 = await conv('t1'); t1 = await conv('t2');
         const a1 = nums.t1 * 2 * Math.PI / full, a2 = nums.t2 * 2 * Math.PI / full;
         const c1 = `${engineNum(-Math.sin(a1))} × (x − ${cusP(cx)}) + ${engineNum(Math.cos(a1))} × (y − ${cusP(cy)})`;
@@ -18250,7 +18251,7 @@
   // inequalities cut into pieces between curves, inside the drawn range: [{ t: 'xs', a, b, lo, hi }]
   // or null (the conditions cannot be solved for y, or a piece has no single interval of y)
   async function ineqPieces(conds, S, seq) {
-    const X0 = await numValue(S.x0), X1 = await numValue(S.x1), Y0 = await numValue(S.y0), Y1 = await numValue(S.y1);
+    const X0 = numberOr(await askNumber(S.x0), NaN, () => NaN), X1 = numberOr(await askNumber(S.x1), NaN, () => NaN), Y0 = numberOr(await askNumber(S.y0), NaN, () => NaN), Y1 = numberOr(await askNumber(S.y1), NaN, () => NaN);
     if (![X0, X1, Y0, Y1].every(isFinite)) return null;
     const hasY = (e) => QalcCore.vars.uses(e, 'y');
     // the curves where a condition holds with equality, as functions of x (y = …); conditions in x
@@ -19801,7 +19802,7 @@
     if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
-      const a = await numValue(Q3.range[k]), b = await numValue(Q3.range[k + 1]);
+      const a = numberOr(await askNumber(Q3.range[k]), NaN, () => NaN), b = numberOr(await askNumber(Q3.range[k + 1]), NaN, () => NaN);
       if (Q3.gen.current(seq) && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
@@ -23643,7 +23644,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
     const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
     const ez = QalcCore.vars.putAll(best.s.expr, { x: '(' + x + ')', y: '(' + y + ')' });
-    const z = await exactText(ez);
+    const z = textOr(await askText(ez), '', () => '');
     if (!z || !live()) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });
     U.info.textContent = M.pts.map((q) => q.label + ' (' + toDisplay(q.x) + ', ' + toDisplay(q.y) + ', ' + toDisplay(q.z) + ')').join('   ') + (M.pts.length < 2 ? '   ' + tr('t.now-tap-point-b.f42643', 'Now tap point B', '次に点 B をタップ') : '');
@@ -23998,7 +23999,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const s = {};
     for (const n of Object.keys(v)) {
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
-      s[n] = await numValue(e);
+      s[n] = numberOr(await askNumber(e), NaN, () => NaN);
     }
     // ((2.2.1, PG-4) a size with no value (the engine did not answer, or a text half typed) is not kept: asked again
     if (!Object.keys(s).every((n) => isFinite(s[n]))) return s;
@@ -24017,7 +24018,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     let val = x, unit = '';
     if (dim === 3 && ctx.base) {
       unit = ' ' + ctx.base + '³';
-      if (ctx.vu) { const f = await numValue(`(1 ${ctx.base}^3) / (1 ${ctx.vu})`); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
+      if (ctx.vu) { const f = numberOr(await askNumber(`(1 ${ctx.base}^3) / (1 ${ctx.vu})`), NaN, () => NaN); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
     } else if (dim === 1 && ctx.base) unit = ' ' + ctx.base;
     if (pct) unit = ' %';
     // (the number worked out here: rounded from all its digits for the shared digits, its kind by its power)
@@ -24113,7 +24114,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const nums = [];
     for (const n of ['a', 'b', 'c']) {
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
-      const x = await numValue(e);
+      const x = numberOr(await askNumber(e), NaN, () => NaN);
       if (!(x > 0)) return null;
       nums.push(x);
     }
@@ -24329,7 +24330,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, () => NaN);
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -24337,7 +24338,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!Object.values(s).every((x) => x > 0)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         let f = 1, vName = base ? base + '³' : '';
-        if (base && G.vu) { const x = await numValue(`(1 ${base}^3) / (1 ${G.vu})`); if (!G.gen.current(seq)) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
+        if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${base}^3) / (1 ${G.vu})`), NaN, () => NaN); if (!G.gen.current(seq)) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
         // (the steps as typed or chosen; the heights, the amounts and the % with the shared digits of their kind)
         const n6 = (x) => statNum(x, 6), pct = (x) => fmtDigits('shapes', x / full * 100, null, 'pct'), nh = (x) => fmtDigits('shapes', x, null, 'len'), nv = (x) => fmtDigits('shapes', x, null, 'vol');
         const nice = (span) => { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5]) if (m * p >= raw * 0.999) return m * p; return 10 * p; };
@@ -24383,12 +24384,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, () => NaN);
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
-        const want = await numValue(ve);
+        const want = numberOr(await askNumber(ve), NaN, () => NaN);
         if (!G.gen.current(seq)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         if (!(want >= 0) || !Object.values(s).every((x) => x > 0)) { amtVal.textContent = tr('t.enter-an-amount-such-as-1000.4aa8ce', 'Enter an amount, such as 1000 L', '1000 L のように液量を入れてください'); return; }
@@ -24599,7 +24600,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const s = {}, { target, base } = baseOf(sh, v);
         for (const [n, , kind, , dl] of sh.p) {
           const e = geoValue(v[n], kind, G.unit || target), pw = kind === 'a2' ? 2 : 1;
-          const x = await numValue(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e);
+          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e), NaN, () => NaN);
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         return s;
@@ -24643,7 +24644,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let scale = null;
         if (model.tank) {
           let f = 1, unit = base ? base + '³' : '';
-          if (base && G.vu) { const x = await numValue(`(1 ${base}^3) / (1 ${G.vu})`); if (x > 0) { f = x; unit = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
+          if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${base}^3) / (1 ${G.vu})`), NaN, () => NaN); if (x > 0) { f = x; unit = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
           const span = model.tank.full * f, raw = span / 10, p10 = Math.pow(10, Math.floor(Math.log10(raw)));
           let step = 10 * p10;
           for (const m of [1, 2, 2.5, 5]) if (m * p10 >= raw * 0.999) { step = m * p10; break; }
@@ -25769,7 +25770,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: await numValue(s) } : null; };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, () => NaN) } : null; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
       // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
@@ -27998,7 +27999,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (const base of ['g', 'mL']) {
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval
             const r = await askEngine(`(${t}) to ${base}`, engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', notation: 'auto', base: 10, units: 'none' }), 1500);
-            const m = r.ok && r.text.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
+            const m = r.kind === 'value' && r.last.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
             // ((2.2.0, D-060【３】) t: the engine's decimal as it gave it, for the expressions)
             if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base, t: m[1] };
           }
@@ -28690,7 +28691,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   async function fxRateText(cur, home) {
     // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine), as the unit price's amounts
     const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 16 }), 3000);
-    const t = r.ok ? r.text.split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-') : '';
+    const t = r.kind === 'value' ? r.last.replace(/−/g, '-') : '';
     return /^-?[\d.]+(E[-+]?\d+)?$/.test(t) && Number(t) > 0 ? t : '';
   }
   function openFxStockTool() {

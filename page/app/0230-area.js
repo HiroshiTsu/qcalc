@@ -203,7 +203,7 @@
     let top, w;
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
-    const n = await numValue(w);
+    const n = numberOr(await askNumber(w), NaN, () => NaN);
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
     openPlotWith([top, '−' + top], { range: [r6(-n * 1.3), r6(n * 1.3)], equal: true, area: { a: neg, b: w, between: true, length: true } });
@@ -275,7 +275,7 @@
         const span = P.view ? Math.abs(P.view.y1 - P.view.y0) : 1;
         for (const p of real.parts) for (const [x, t] of [[p.lo, p.a], [p.hi, p.b]]) {
           if (x <= view.lo || x >= view.hi || pts.some((c) => Math.abs(c.x - x) < 1e-9 * Math.max(1, Math.abs(x)))) continue;
-          const dv = await numValue(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y'));
+          const dv = numberOr(await askNumber(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y')), NaN, () => NaN);
           if (isFinite(dv) && dv <= 1e-9 * Math.max(1, span)) pts.push({ x, text: t });
         }
         pts.sort((p, q) => p.x - q.x);

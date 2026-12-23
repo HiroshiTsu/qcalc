@@ -180,7 +180,7 @@
       return { xs, exact: true };
     }
     // (expressions: π/6 and the like)
-    const [na, nb, ns] = [await numValue(A), await numValue(B), await numValue(St)];
+    const [na, nb, ns] = [numberOr(await askNumber(A), NaN, () => NaN), numberOr(await askNumber(B), NaN, () => NaN), numberOr(await askNumber(St), NaN, () => NaN)];
     if (![na, nb, ns].every(Number.isFinite)) return { msg: tr('t.the-start-the-end-and-the.78ff21', 'The start, the end and the step must be numbers (π/6 and the like can be used)', '始め・終わり・きざみは数にしてください（π/6 なども使えます）') };
     if (ns === 0) return { msg: tr('t.the-step-must-not-be-0.a54bfa', 'The step must not be 0', 'きざみは 0 以外にしてください'), bad: 'step' };
     const q = (nb - na) / ns;
@@ -249,7 +249,7 @@
         const out = [];
         for (const r of p.rows) {
           if (r.v.none) continue;
-          const x = Number.isFinite(r.xNum) ? r.xNum : await numValue(r.x), y = Number.isFinite(r.v.num) ? r.v.num : await numValue(r.v.copy ? toInternal(r.v.copy) : 'nan');
+          const x = Number.isFinite(r.xNum) ? r.xNum : numberOr(await askNumber(r.x), NaN, () => NaN), y = Number.isFinite(r.v.num) ? r.v.num : numberOr(await askNumber(r.v.copy ? toInternal(r.v.copy) : 'nan'), NaN, () => NaN);
           if (Number.isFinite(x) && Number.isFinite(y)) out.push([x, y]);
         }
         return out;

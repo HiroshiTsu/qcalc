@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant, kindOf, numberOf, ofNumber, ofReply } from '../src/answer.ts';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -111,4 +111,9 @@ test('RK6 each kind has its way', () => {
   const by = { number: (x: number): string => 'x' + x, novalue: (w: string): string => 'n' + w, absent: (w: string): string => 'a' + w }, all = { value: (a: { last: string }, form: boolean): string => a.last + form, none: (k: { kind: string }): string => k.kind, absent: (w: string): string => w };
   assert.deepEqual([ok('2'), ok('i'), null].map((r) => ofNumber(numberOf(kindOf(r as { ok: true })), by)), ['x2', 'ncomplex', 'alost']);
   assert.deepEqual([ok('2 = 4/2'), ok('x + 1'), ok('0⁰'), ok('factorial(1E12)'), ok('Σ(x)'), { ok: true, deferred: true }].map((r) => ofReply(kindOf(r as { ok: true }), all)), ['4/2false', 'x + 1true', 'novalue', 'large', 'left', 'later']);
+});
+test('RK7 with what stands for none, and what is done when no answer came', () => {
+  const n = (r: object | null): string => String(numberOr(numberOf(kindOf(r as { ok: true })), 'none', (w) => 'no answer: ' + w)), s = (r: object | null): string => textOr(textOf(kindOf(r as { ok: true })), 'none', (w) => 'no answer: ' + w);
+  assert.deepEqual([ok('2.5'), ok('i'), { ok: true, timeout: true }].map(n), ['2.5', 'none', 'no answer: late']);
+  assert.deepEqual([ok('√(2) ≈ 1.41', { approx: true }), ok('2x + C'), ok('integrate(x^x)'), ok('gamma(−1)'), ok('factorial(1E12)'), null].map(s), ['√(2)', '2x + C', 'none', 'none', 'none', 'no answer: lost']);
 });

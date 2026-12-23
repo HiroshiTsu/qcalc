@@ -191,7 +191,7 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
   if (u.why) return { kind: 'novalue', why: u.why, ...at };
   if (leftCall(t.split(' ≈ ').pop() || '')) return { kind: 'left', why: 'none' };
   const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
-  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx: !!r.approx };
+  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx: !!r.approx || t !== t0 };
 }
 
 /** The number that an answer is, for a graph, a table, a tool; or why there is none, a complex number and a form among them; or that no answer came. */
@@ -212,3 +212,10 @@ export type OfNum<T> = { readonly number: (x: number) => T; readonly novalue: (w
 export function ofNumber<T>(n: Num, on: OfNum<T>): T { return n.kind === 'number' ? on.number(n.x) : n.kind === 'novalue' ? on.novalue(n.why) : on.absent(n.why); }
 export type OfKind<T> = { readonly value: (a: Answered, form: boolean) => T; readonly none: (k: Exclude<Kind, { kind: 'value' | 'form' | 'absent' }>) => T; readonly absent: (why: Absent) => T };
 export function ofReply<T>(k: Kind, on: OfKind<T>): T { return k.kind === 'value' || k.kind === 'form' ? on.value(k, k.kind === 'form') : k.kind === 'absent' ? on.absent(k.why) : on.none(k); }
+/** The number of a reply; none: what stands for it where there is no value; absent: what is done where no answer came (always given: see OfNum). */
+export function numberOr<A, B>(n: Num, none: A, absent: (why: Absent) => B): number | A | B { return n.kind === 'number' ? n.x : n.kind === 'novalue' ? none : absent(n.why); }
+
+/** The text of an answer to go on with, its first form (√(2), not 1.41…); one that was not worked out has none. */
+export type Txt = { readonly kind: 'text'; readonly text: string } | Exclude<Num, { kind: 'number' }>;
+export function textOf(k: Kind): Txt { return ofReply<Txt>(k, { value: (a) => ({ kind: 'text', text: a.first }), none: (x) => ({ kind: 'novalue', why: x.kind === 'novalue' ? x.why : x.kind }), absent: (why) => ({ kind: 'absent', why }) }); }
+export function textOr<A, B>(t: Txt, none: A, absent: (why: Absent) => B): string | A | B { return t.kind === 'text' ? t.text : t.kind === 'novalue' ? none : absent(t.why); }

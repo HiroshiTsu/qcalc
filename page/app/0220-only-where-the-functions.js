@@ -171,7 +171,7 @@
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       for (const p of new Set(s.points)) {
-        const v = await numValue(p);
+        const v = numberOr(await askNumber(p), NaN, () => NaN);
         if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
         cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(p) ? (niceNumber(v) || p) : p });
       }
@@ -226,7 +226,7 @@
       lgs.push(lg);
       for (const x of [p.a, p.b]) {
         const e = subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + x + ')', 'y');
-        const n = await numValue(e);
+        const n = numberOr(await askNumber(e), NaN, () => NaN);
         if (!isFinite(n)) {
           const t = await Bridge.send('calc', { expr: e, opts: iOpts({ approx: 'approx', precision: 12 }), timeout: 1500 });
           if (t.ok && /∞/.test(t.result || '')) return fail(infiniteText());

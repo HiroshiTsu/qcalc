@@ -1,5 +1,5 @@
 // The net for the gate of the tools' questions to the engine (2.2.0, refactor/engine-gate-tools, D-056 【１】 EngineGate): what the two
-// helpers that most tools ask the engine through (exactText: 18 places, numValue: 54) give for the replies the engine can give (an
+// helpers that most tools ask the engine through (askText, until 2.2.1 exactText: 18 places, askNumber, until then numValue: 54) give for the replies the engine can give (an
 // answer, an approximation, an error, a warning, a time out, no reply, an interval "a±b" with enough right digits or with too few),
 // recorded as a golden file and compared, as tests/refactor/price-split.cjs does. The engine is a stub that gives those replies.
 // Usage: node tests/refactor/engine-tools.cjs [checkout]            compare with the original golden and the approved changes
@@ -38,7 +38,7 @@ const REPLIES = {
 const HOOK = [
   'window.qaReplies=' + JSON.stringify(REPLIES) + ';window.qaAsked=[];',
   "Bridge.send=async(op,x)=>{window.qaAsked.push([op,x&&x.expr,x&&x.opts?Number(x.opts.precision)||null:null]);return JSON.parse(JSON.stringify(window.qaReplies[x&&x.expr]||{ok:false}))};",
-  'window.qa={exactText,numValue,asked:()=>window.qaAsked.splice(0)};'].join('\n');
+  'window.qa={exactText:async(k)=>textOr(await askText(k),"",()=>""),numValue:async(k)=>numberOr(await askNumber(k),NaN,()=>NaN),asked:()=>window.qaAsked.splice(0)};'].join('\n');
 const str = (x) => (typeof x === 'number' ? (Number.isNaN(x) ? 'NaN' : String(x)) : x);
 
 async function collect() {
