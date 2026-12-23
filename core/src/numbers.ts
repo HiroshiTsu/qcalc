@@ -131,6 +131,16 @@ export function decMul(a: Dec, b: Dec): Dec { return mk(a.m * b.m, a.e + b.e); }
 export type Sign = -1 | 0 | 1;
 /** −1, 0 or 1 as a is below, equal to or above b. */
 export function decCmp(a: Dec, b: Dec): Sign { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+// (a decimal of the page: QC.num's are not branded as the core's)
+type Plain = { readonly m: bigint; readonly e: number };
+/** Whether d stands so to x (a whole number of the code: 0, 1, 100); false when there is no number (d null): the check of a box, on the decimal typed. */
+export function decIs(d: Plain | null, op: '>' | '>=' | '<' | '<=' | '=', x: number | Plain): boolean {
+  if (!d) return false;
+  const s = decCmp(d as Dec, typeof x === 'number' ? mk(BigInt(x), 0) : x as Dec);
+  return op === '=' ? s === 0 : (s === 0 && op.length === 2) || (op[0] === '>' ? s > 0 : s < 0);
+}
+/** Whether d is a whole number; false when there is none. */
+export function decWhole(d: Plain | null): boolean { return !!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n); }
 /**
  * ((2.2.0, D-060【３】: the tools' values worked out in decimal) a / b written with n decimals, cut towards 0, and a last digit 1 after
  * them when something is left over ("0.33333…3" + "1"): rounded to fewer decimals or significant digits (roundDigits of the page, down,
@@ -149,6 +159,7 @@ export function decQuotText(a: Dec, b: Dec, n: number): string {
   return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
 }
 
+// ((2.2.1, NG-711) the first group does not begin with 0: 0.125 with the decimal comma was 125)
 // a plain number in the number format: groups of three only before the decimal sign, with the format's separator or with spaces
 // (1 500, the format "space"); returns its decimal, or null. ((QRF-24) a space is one of the spaces of Unicode (Zs: the space, the no-break
 // and narrow no-break spaces, the thin spaces, the ideographic space): a tab, a new line or another control is not, and "1<tab>500" is not
@@ -159,10 +170,10 @@ function plainDec(s: string, nf: NumberFormat): Dec | null {
   const fp = at < 0 ? '' : s.slice(at + 1);
   if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;
   if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
-    if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip)) return null;
+    if (ip.indexOf(grp) >= 0 || !/^-?[1-9]\d{0,2}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip)) return null;
     ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
   } else if (ip.indexOf(grp) >= 0) {
-    if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
+    if (!new RegExp('^-?[1-9]\\d{0,2}(?:\\' + grp + '\\d{3})+$').test(ip)) return null;
     ip = ip.split(grp).join('');
   }
   const t = ip + (at < 0 ? '' : '.' + fp);
@@ -230,6 +241,43 @@ export function readAmount(text: unknown, nf: NumberFormat, policy: FieldPolicy 
   return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
 
+// ---- (2.2.1, R20 and R8 of handoff/quality/root-causes-221.md) one number in a box of a tool that works its answer out itself (it-*.js)
+
+/** What a box asks of its number: from min to max (both taken), a whole number. */
+export type FieldRule = { readonly min?: number; readonly max?: number; readonly int?: boolean };
+/** What readField gives: empty, the number as typed in the engine's form (its zeros kept: "1.50"), or what is wrong with it. */
+export type Field = { kind: 'empty' } | { kind: 'num'; dec: string } | { kind: 'bad'; why: 'chars' | 'size' | 'low' | 'high' | 'whole' };
+const PLAIN: FieldPolicy = Object.freeze({ percent: false, bigWords: false, currency: false, shares: false });
+// (a "." between a digit and exactly three more, the first digit not 0: the groups of a number written with a decimal comma)
+const GROUPED = /(?<![\p{L}\p{N}_.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\p{L}\p{N}_.]|,\d+[.,])/gu;
+/**
+ * A text of a tool with the decimal comma: the "." between groups of three digits taken out (1.000 → 1000, 1.500,5 → 1500,5), so that what the tool
+ * makes of the rest (its decimal comma, an expression, a number with its unit) is the number typed. Any other "." stays (3.14: read with a point,
+ * as the examples of the tools are written; 192.168.1.1). Unchanged with the decimal point.
+ */
+export function withoutGroups(t: string, nf: NumberFormat): string {
+  return nf.dec === ',' ? t.replace(GROUPED, (g) => g.replace(/\./g, '')) : t;
+}
+/** One number typed in a box, against the rule of the box: read by readAmount (with +, _ and a power of ten: 1.5e3), compared as decimals. */
+export function readField(text: unknown, nf: NumberFormat, rule: FieldRule = {}): Field {
+  let s = String(text == null ? '' : text).replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').replace(/，/g, ',').replace(/．/g, '.').trim();
+  if (!s) return { kind: 'empty' };
+  s = withoutGroups(s.replace(/^\+\s*/, '').replace(/(\d)_(?=\d)/g, '$1'), nf);
+  const m = /^(.*?)(?:[eE]([+-]?\d+))?$/s.exec(s)!, sign = nf.dec === ',' && m[1].indexOf(',') >= 0 ? ',' : '.';
+  // (the decimals in groups of three, 0.333 333 3; a decimal sign at the end, 5.)
+  const at = m[1].indexOf(sign), tail = at < 0 ? '' : m[1].slice(at + 1);
+  const mant = at < 0 ? m[1] : m[1].slice(0, at) + (tail ? sign + (/^\d{3}(?:\s\d{3})*\s\d{1,3}$/.test(tail) ? tail.replace(/\s/g, '') : tail) : '');
+  const r = /^-?\s*[\d.,]/.test(mant) ? readAmount(mant, sign === ',' ? nf : { dec: '.', group: ',' }, PLAIN) : { kind: 'bad' as const, why: 'chars' as const };
+  if (r.kind !== 'num') return { kind: 'bad', why: r.kind === 'bad' && r.why === 'size' ? 'size' : 'chars' };
+  const typed = mant.replace(/\s/g, '').split(sign === ',' ? '.' : ',').join('').replace(',', '.').replace(/^(-?)\./, '$10.');
+  const v = parseDec(typed + (m[2] ? 'e' + m[2] : '')), above = (x: number): boolean => decCmp(v!, parseDec(String(x))!) > 0;
+  if (!v || above(Number.MAX_VALUE) || !above(-Number.MAX_VALUE)) return { kind: 'bad', why: 'size' };
+  if (rule.min !== undefined && decCmp(v, parseDec(String(rule.min))!) < 0) return { kind: 'bad', why: 'low' };
+  if (rule.max !== undefined && above(rule.max)) return { kind: 'bad', why: 'high' };
+  if (rule.int && decText(v).indexOf('.') >= 0) return { kind: 'bad', why: 'whole' };
+  return { kind: 'num', dec: typed + (m[2] ? 'e' + m[2] : '') };
+}
+
 /**
  * (2.2.1 stage 4a: statPlain of the page, moved) a cell of a table of data as the decimal typed: '' empty, null not a number. readAmount
  * with POLICY.data; the decimal as typed (1.500, −0) when it is one, else the value read (3万); else a number with an exponent.
@@ -286,6 +334,16 @@ export function parseDec(t: string): Dec | null {
 export function decEq(a: string, b: string): boolean {
   const x = parseDec(a), y = parseDec(b);
   return !!x && !!y && decCmp(x, y) === 0;
+}
+
+/** The decimal t with n significant digits at most, half away from 0 (0.99840064995 with 10: 0.99840065, where the JavaScript number is a hair below); t when it is no decimal. */
+export function sigText(t: string, n: number): string {
+  const d = parseDec(t);
+  if (!d) return t;
+  const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;
+  if (cut <= 0) return decText(d);
+  const p = 10n ** BigInt(cut), r = (2n * a + p) / (2n * p);
+  return decText(mk(d.m < 0n ? -r : r, d.e + cut));
 }
 
 /** The digits of a whole part in groups of three with sep, in linear time (the regular expression with a look-ahead takes the square). */

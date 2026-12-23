@@ -443,30 +443,45 @@ type Bar = { readonly i: number; readonly head: boolean; readonly value: boolean
 const DEEP = 12; // (absolute values in one another: more are read from the left only)
 // (5|3|1, whole numbers alone: "or"; a the bar that opens after a number, b the next one)
 const orBits = (s: string, a: number, b: number): boolean => INT_BEFORE.test(s.slice(Math.max(0, a - 60), a)) && INT.test(s.slice(a + 1, b)) && INT_AFTER.test(s.slice(b + 1, b + 60));
+// ((NG-138) for each bar, is it one of such a row? All of the row are "or", or none: 3|4|5|6| ends with a bar that is no "or", so it is 3·|4|·5·|6|, not 3 or 4 or 5·|6|)
+function orRows(s: string, bars: readonly Bar[]): boolean[] {
+  const out: boolean[] = [];
+  for (let k = 0; k < bars.length;) {
+    let e = k;
+    while (e + 1 < bars.length && INT.test(s.slice(bars[e].i + 1, bars[e + 1].i))) e++;
+    const or = INT_BEFORE.test(s.slice(Math.max(0, bars[k].i - 60), bars[k].i)) && INT_AFTER.test(s.slice(bars[e].i + 1, bars[e].i + 60));
+    for (; k <= e; k++) out.push(or);
+  }
+  return out;
+}
 // ((2.2.1, NG-9 and NG-10) the bars between the same two brackets, each as one that opens (true) or closes, so that all of them pair: 2||-3|-5| is 2·||−3| − 5| and |2|-3||
 // is |2·|−3||. Until then from the left only: a bar after a value closed when one was open, and 2||-3|-5| was 2 "or" …, 1 without a word. Where there is more than one
 // way, the one with the fewest that open after a value and right before a sign, a + twice a −: |x|+2|y| is |x| + 2·|y|, not |x·|+2|·y|, and |-1|+2|-3| is |−1| + 2·|−3|. null: there is none. From the
 // right: least[k][open ones][was the one before an opening one] is the fewest from bar k on)
-function pairings(s: string, bars: readonly Bar[]): boolean[][] | null {
+function pairings(s: string, bars: readonly Bar[], or = orRows(s, bars), under = Infinity): boolean[][] | null { // (under: null too when the way has as many as that)
   const n = bars.length, wide = (DEEP + 1) * 2, NONE = 1e9;
   // (bars with a space inside, | x |, tell by it which they are: from the left)
   if (n % 2 || bars.some((b) => !b.value && !b.touch && b.after && b.next !== 3)) return null;
   const least = new Float64Array((n + 1) * wide).fill(NONE);
   least[n * wide] = 0;
   const at = (k: number, open: number, up: boolean): number => least[k * wide + open * 2 + (up ? 1 : 0)];
+  const odd = (b: Bar): number => (b.value && !b.before && !b.touch ? b.next : 0); // (what one that opens there counts)
   const opens = (k: number, open: number, up: boolean): number => {
-    const b = bars[k], value = b.touch ? !up : b.value;
-    if (open === DEEP || b.next === 3 || (value && b.after)) return NONE;
-    return at(k + 1, open + 1, true) + (value && !b.before && !b.touch ? b.next : 0);
+    const b = bars[k];
+    if (open === DEEP || b.next === 3 || ((b.touch ? !up : b.value) && b.after)) return NONE;
+    return at(k + 1, open + 1, true) + odd(b);
   };
   const closes = (k: number, open: number, up: boolean): number => {
     const b = bars[k];
     if (open === 0 || (b.touch ? up : !b.value) || b.head) return NONE;
-    if (up && k > 0 && bars[k - 1].value && (b.before || orBits(s, bars[k - 1].i, b.i))) return NONE;
+    if (up && k > 0 && bars[k - 1].value && (b.before || (or[k] && or[k - 1] && INT.test(s.slice(bars[k - 1].i + 1, b.i))))) return NONE;
     return at(k + 1, open - 1, false);
   };
   for (let k = n - 1; k >= 0; k--) for (let o = 0; o <= DEEP; o++) for (const up of [false, true]) least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
-  if (least[0] >= NONE) return null;
+  if (least[0] >= Math.min(under, NONE)) return null;
+  // (|-2|+5|3|1: a row that is "or" beside |−2|, where the bars would pair only with one that opens before a sign, |−2·|+5|·3|·1)
+  const rest = bars.filter((b, k) => !(or[k] && (or[k - 1] || or[k + 1])));
+  if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0])) return null;
   // (the first way closes as soon as it can; the second opens at the first bar where both are as good)
   const walk = (other: boolean): boolean[] | null => {
     const out: boolean[] = [];
@@ -481,16 +496,21 @@ function pairings(s: string, bars: readonly Bar[]): boolean[][] | null {
     return turned ? out : null;
   };
   const first = walk(false) as boolean[], second = walk(true);
-  if (second) return [first, second];
+  // (3|4|5|x|: both ways are the product of them all, where what is in no bars in one of them is a number)
+  if (second) {
+    let a = 0; // (how many are open in the first way, which closes as soon as it can: never more than in the second)
+    const one = bars.slice(1).every((n, k) => { const t = s.slice(bars[k].i + 1, n.i); a += first[k] ? 1 : -1; return /^\d[\d.]*$/.test(t) || (/^(?:\d[\d.]*)?[xyzπ]$/.test(t) && a > 0); });
+    return one ? [first] : [first, second];
+  }
   // ((2.2.1, NG-136 and NG-223) each closes as soon as it can: |−3|4|−5| is |−3|·4·|−5| as well as |−3·|4| − 5|, one more that opens before a − is no reason to say nothing. But
   // nobody types the absolute value of a plain number: |2|x|−1| is |2·|x| − 1|. A space or two bars together tell which it is)
   if (bars.some((b) => b.before || b.touch)) return [first];
-  const soon: boolean[] = [];
+  const soon: boolean[] = [], number = (k: number): boolean => /^\d[\d.,]*$/.test(s.slice(bars[k - 1].i + 1, bars[k].i)), none = !first.some((up, k) => !up && first[k - 1] && number(k)); // (none: no such in the first way: 3|4|5|-6| has one in both)
   let open = 0, cost = 0;
   for (let k = 0; k < n; k++) {
     const up = !!soon[k - 1], shut = closes(k, open, up) < NONE;
-    if (shut && up && /^\d[\d.,]*$/.test(s.slice(bars[k - 1].i + 1, bars[k].i))) return [first];
-    if (!shut) { const more = opens(k, open, up); if (more >= NONE) return [first]; cost += more - at(k + 1, open + 1, true); }
+    if (shut && up && none && number(k)) return [first];
+    if (!shut) cost += odd(bars[k]); // (where none may close one may open: there is a way from here on)
     soon.push(!shut); open += shut ? -1 : 1;
   }
   return soon.some((up, k) => up !== first[k]) && cost <= least[0] + 1 ? [first, soon] : [first];
@@ -529,7 +549,9 @@ export function barsOf(s: string): Bars {
   let stray = false, unclear = false; // (stray: a closing bracket of none)
   const done = (bars: readonly Bar[], shut: boolean): void => {
     if (!bars.length) return;
-    const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut);
+    const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut), or = ways || bars.length % 2 ? [] : orRows(s, bars);
+    // (|-2|+5|3|1, 5|3|1+|x|: a row that is "or" beside an absolute value, or 5·|3|·1: in two ways, NG-800)
+    const mixed = or.includes(true) && or.includes(false) ? pairings(s, bars, bars.map(() => false)) : null;
     // (x||y||z is x · ‖y‖ · z, or "or" between three: in two ways; between conditions, x > 1||y > 2||z > 3, "or")
     const valued = new Set(bars.filter((b) => b.value).map((b) => b.i)), open = new Set(bars.filter((b) => b.next === 0 && !/^[ \u00a0]*\|/.test(s.slice(b.i + 1, b.i + 60))).map((b) => b.i));
     const chain = (p: BarPair): boolean => p.norm && valued.has(p.a) && open.has(p.b);
@@ -538,8 +560,8 @@ export function barsOf(s: string): Bars {
     const kept = without(list, said);
     for (const p of kept) out.push(p);
     const two = ways !== null && ways.length > 1;
-    if (two || kept.some(chain)) unclear = true;
-    for (const p of two ? paired(bars, ways[1]) : without(kept, chain)) other.push(p);
+    if (two || mixed || kept.some(chain)) unclear = true;
+    for (const p of mixed ? paired(bars, mixed[0]) : two ? paired(bars, ways[1]) : without(kept, chain)) other.push(p);
   };
   const levels: Bar[][] = [[]];
   for (const m of s.matchAll(/[([{)\]}]|\|/g)) {

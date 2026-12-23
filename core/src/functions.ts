@@ -57,6 +57,8 @@ export const OTHER_NAMES: readonly string[] = Object.freeze(('Chi Ei FV GCD GCF 
 export const CALL_NAMES: readonly string[] = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
 /** Those whose arguments are texts, taken as they are typed: len(2x) is 2, characters(1+2i) has four. */
 export const TEXT_NAMES: readonly string[] = Object.freeze(['len', 'characters', 'code', 'concatenate', 'strcat']);
+/** Those whose value is a text: code(char(87)) is of the text W, not of what is typed (NG-143). */
+export const TEXT_GIVING: readonly string[] = Object.freeze(['char', 'characters', 'string', 'roman', 'bcd', 'bijective', 'concatenate', 'strcat']);
 /** Those that read a value out of a text, in their own way: hex(20%) is 0x20 / 100, not 0x20 / 0x100. (As typed too, where no letter in it can be a name.) */
 export const NUMBER_TEXTS: readonly string[] = Object.freeze(['hex', 'oct', 'bin', 'dec', 'base', 'bijective', 'bcd', 'float', 'latex', 'awg', 'awgd', 'raid']);
 /** Those that read digits of a base, hex(1F), with the spaces of their groups too, bin(1010 1100). */

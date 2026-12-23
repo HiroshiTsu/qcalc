@@ -103,7 +103,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
    return js.slice(i,j);
  }
  const hook=[
- "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
+ "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};toast.undo=()=>{};sheet=async()=>'keep';",
  "window.qa={price:openPriceTool(),unit:openUnitPriceTool(),split:openSplitTool(),loan:openLoanTool(),pct:openPercentTool(),avg:openAvgCostTool(),pos:openPosSizeTool(),time:openTimeTool(),day:openDateTool(),",
  "statVal,statNumAll,statSum,boxAmount,store,statOne,applyNumFmt,insertText,shownBefore,digitsMark,S,saveSettings,ansSkip,ansOf,renumberRead,historyCsv,parseHistoryFile,histFileSame,displayResult,ansBack,backupValue,backupCheck,digits,toolSaved,expandHistRefs,",
  "setFmt:k=>{const old=NF;S.numfmt=k;applyNumFmt();numFmtTools(old);saveSettings()},",

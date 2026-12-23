@@ -27,7 +27,7 @@
     if (!k) return;
     let n = Number(k);
     if (k === 'other') {
-      const v = await promptSheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), String(Math.max(30, Number(S.precision))), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), tr('t.calculate.8e5903', 'Calculate', '計算する'), true);
+      const v = await promptSheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), String(Math.max(30, Number(S.precision))), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), tr('t.calculate.8e5903', 'Calculate', '計算する'), true); // num-ok: count
       if (v === null) return;
       n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
     }

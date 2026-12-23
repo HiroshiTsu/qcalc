@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, engOpts } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.ml = Q._.ml || {};
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
@@ -48,9 +48,9 @@
       svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, lab(x0)), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, lab(x1)));
     if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
     if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
-    for (const p of o.fill ? [o.fill] : []) s.append(svg('path', { d: p.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' }));
+    for (const p of o.fill ? [o.fill] : []) s.append(svg('path', { d: p.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' })); // num-ok: draw
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) + (sr.dash ? ' it-ml-dash' : '') }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) + (sr.dash ? ' it-ml-dash' : '') })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: sr.r || 3.5, class: 'it-ml-p k' + (sr.cls ? sr.cls[k] : (sr.c !== undefined ? sr.c : i)) + (sr.big ? ' big' : '') })));
     });
     return el('div', { class: 'it-tw' }, s);
@@ -110,7 +110,7 @@
       hint: T('t.lower-the-threshold-step-by.4c8710', 'Lower the threshold step by step: each step gives a point (false positive rate, true positive rate). AUC is the area under that curve: 1 is perfect, 0.5 is guessing. It equals the probability that a random positive scores higher than a random negative (ties half) — checked here by counting every pair.', 'しきい値を順に下げると、各段階で点（偽陽性率、真陽性率）ができます。AUC はその曲線の下の面積で、1 なら完全、0.5 ならあてずっぽうと同じ。ランダムな陽性がランダムな陰性より高いスコアになる確率（同点は半分）に等しく、ここではすべての組を数えて確かめます。'),
       input: (v) => H.oneLine(v.x).slice(0, 60),
       compute: async (v) => {
-        const data = H.lines(v.x, 20000).map((l, i) => { const p = l.split(/[\s;\t]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-score-and-1-or-0.2d7b2a', 'Line {0}: a score and 1 or 0', '{0} 行目：スコアと 1 か 0', i + 1); const y = /^(1|yes|pos|\+|true|y)$/i.test(p[1]) ? 1 : /^(0|no|neg|-|false|n)$/i.test(p[1]) ? 0 : null; if (y === null) throw SetErr('t.line-the-actual-class-is-1.d5fa97', 'Line {0}: the actual class is 1 or 0', '{0} 行目：実際のクラスは 1 か 0 です', i + 1); return { s: Number(numIn(p[0], T('t.score.489f48', 'Score', 'スコア'))), y }; });
+        const data = H.lines(v.x, 20000).map((l, i) => { const p = l.split(/[\s;\t]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-score-and-1-or-0.2d7b2a', 'Line {0}: a score and 1 or 0', '{0} 行目：スコアと 1 か 0', i + 1); const y = /^(1|yes|pos|\+|true|y)$/i.test(p[1]) ? 1 : /^(0|no|neg|-|false|n)$/i.test(p[1]) ? 0 : null; if (y === null) throw SetErr('t.line-the-actual-class-is-1.d5fa97', 'Line {0}: the actual class is 1 or 0', '{0} 行目：実際のクラスは 1 か 0 です', i + 1); return { s: realIn(p[0], T('t.score.489f48', 'Score', 'スコア')), y }; });
         if (!data.length) return null;
         const r = rocOf(data);
         if (!r.P || !r.N) throw SetErr('t.both-positives-and-negatives.da955d', 'Both positives and negatives are needed', '陽性と陰性の両方が要ります');
@@ -119,7 +119,7 @@
         if (pos.length * neg.length <= 2e7) { for (const a of pos) for (const b of neg) { pairs++; win += a > b ? 1 : a === b ? 0.5 : 0; } }
         const notes = [];
         if (pairs) notes.push(Math.abs(win / pairs - r.auc) < 1e-12 ? TF('t.checked-by-counting-all.3b6d1f', 'Checked by counting all {0} positive–negative pairs: {1} ÷ {0}', '陽性と陰性のすべての組 {0} 個を数えて確かめました：{1} ÷ {0}', S(pairs), S(win)) : 'CHECK FAILED');
-        if (opt(v.t)) { const t = Number(numIn(v.t, T('t.threshold.c51f7b', 'Threshold', 'しきい値'))); const tp = pos.filter((x) => x >= t).length, fp = neg.filter((x) => x >= t).length; notes.push(TF('t.at-score-positive-tpr-fpr-tp.a0eb9b', 'At {0} (score ≥ {0} positive): TPR {1}, FPR {2} (TP {3}, FP {4})', 'しきい値 {0}（スコア ≥ {0} を陽性）：真陽性率 {1}、偽陽性率 {2}（TP {3}、FP {4}）', S(t), frac(tp, r.P), frac(fp, r.N), tp, fp)); }
+        if (opt(v.t)) { const t = realIn(v.t, T('t.threshold.c51f7b', 'Threshold', 'しきい値')); const tp = pos.filter((x) => x >= t).length, fp = neg.filter((x) => x >= t).length; notes.push(TF('t.at-score-positive-tpr-fpr-tp.a0eb9b', 'At {0} (score ≥ {0} positive): TPR {1}, FPR {2} (TP {3}, FP {4})', 'しきい値 {0}（スコア ≥ {0} を陽性）：真陽性率 {1}、偽陽性率 {2}（TP {3}、FP {4}）', S(t), frac(tp, r.P), frac(fp, r.N), tp, fp)); }
         const rows = r.th.slice(0, 200).map(([t, tp, fp]) => [S(t), String(tp), String(fp), frac(tp, r.P), frac(fp, r.N)]);
         const aucT = pairs && Math.abs(win / pairs - r.auc) < 1e-12 ? frac(Math.round(2 * win), 2 * pairs) : S(r.auc, 6);
         return { ans: 'AUC = ' + aucT, sub: TF('t.positives-negatives.87cb28', '({0} positives, {1} negatives)', '（陽性 {0}、陰性 {1}）', r.P, r.N), note: notes.join(' · '),
@@ -168,7 +168,7 @@
       compute: async (v) => {
         const P = H.lines(v.p, 5000).map((l, i) => { const a = H.numList(l, T('t.point.f79a28', 'Point', '点'), 2); if (a.length !== 2) throw SetErr('t.line-x-and-y.026c8d', 'Line {0}: x and y', '{0} 行目：x と y', i + 1); return a; });
         if (!P.length) return null;
-        const k = Number(numIn(v.k, 'k', { int: true, min: 1, max: 10 }));
+        const k = countIn(v.k, 'k', { min: 1, max: 10 });
         if (k > P.length) throw SetErr('t.k-must-not-be-more-than-the.072368', 'k must not be more than the points ({0})', 'k は点の数（{0}）以下です', P.length);
         const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
         // the first centres: given, or the first point and then each time the point farthest from the centres so far
@@ -198,7 +198,7 @@
       input: (v) => 'f = ' + v.f + ', x0 = ' + v.x0 + ', η = ' + v.eta,
       compute: async (v, ctx) => {
         if (!opt(v.f) || !opt(v.x0) || !opt(v.eta)) return null;
-        const fx = fxParse(v.f), f = (x) => REAL.need(fx(x), x), x0 = Number(numIn(v.x0, 'x₀')), eta = Number(numIn(v.eta, 'η', { min: 0 })), n = Number(numIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { int: true, min: 1, max: 1000 }));
+        const fx = fxParse(v.f), f = (x) => REAL.need(fx(x), x), x0 = realIn(v.x0, 'x₀'), eta = realIn(v.eta, 'η', { min: 0 }), n = countIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { min: 1, max: 1000 });
         const src = H.engFx(v.f);
         const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ', x)', opts: engOpts({ approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
         if (ctx.stale()) return null;
@@ -231,7 +231,7 @@
       compute: async (v) => {
         const D = H.lines(v.d, 500).map((l, i) => { const a = H.numList(l, T('t.data.e5e429', 'Data', 'データ'), 3); if (a.length !== 3) throw SetErr('t.line-x-x-and-the-class.502868', 'Line {0}: x₁ x₂ and the class', '{0} 行目：x₁ x₂ とクラス', i + 1); const y = a[2] === -1 ? 0 : a[2]; if (y !== 0 && y !== 1) throw SetErr('t.line-the-class-is-1-or-0.59dbce', 'Line {0}: the class is 1 or 0', '{0} 行目：クラスは 1 か 0 です', i + 1); return [a[0], a[1], y]; });
         if (!D.length) return null;
-        const eta = Number(numIn(v.eta, 'η', { min: 0 }));
+        const eta = realIn(v.eta, 'η', { min: 0 });
         let w = opt(v.w) ? H.numList(v.w, T('t.weights.c4f103', 'Weights', '重み'), 3) : [0, 0, 0];
         if (w.length !== 3) throw SetErr('t.three-numbers-w-w-b.1c6dd1', 'Three numbers: w₁ w₂ b', 'w₁ w₂ b の 3 つの数です');
         w = w.slice();
@@ -259,7 +259,7 @@
       input: (v) => 'n = ' + v.n + ', k = ' + v.k,
       compute: async (v) => {
         if (!opt(v.n) || !opt(v.k)) return null;
-        const n = Number(numIn(v.n, T('t.samples.0fb594', 'Samples', 'データ数'), { int: true, min: 2, max: 1e9 })), k = Number(numIn(v.k, 'k', { int: true, min: 2, max: Math.min(n, 50) }));
+        const n = countIn(v.n, T('t.samples.0fb594', 'Samples', 'データ数'), { min: 2, max: 1e9 }), k = countIn(v.k, 'k', { min: 2, max: Math.min(n, 50) });
         const sz = Array.from({ length: k }, (z, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
         const W = 300, rowH = 18, Hh = k * rowH + 24, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-cv', role: 'img', 'aria-label': T('t.folds.2d8b81', 'Folds', '分割') });
         let acc = 0; const L = 54, span = W - L - 6;
@@ -285,7 +285,7 @@
       compute: async (v, ctx) => {
         const x = nums(v.x, T('t.values.b1564f', 'Values', '値'), 50);
         if (!x.length) return null;
-        const t = opt(v.t) ? Number(numIn(v.t, 'T', { min: 1e-6 })) : 1;
+        const t = opt(v.t) ? realIn(v.t, 'T', { min: 1e-6 }) : 1;
         const sm = (T0) => { const m = Math.max(...x.map((a) => a / T0)), e = x.map((a) => Math.exp(a / T0 - m)), s = e.reduce((p, q) => p + q, 0); return e.map((q) => q / s); };
         const p1 = sm(1), pt = sm(t);
         const chk = await eng('exp(' + x[0] + '/' + t + ')/(' + x.map((a) => 'exp(' + a + '/' + t + ')').join('+') + ')');

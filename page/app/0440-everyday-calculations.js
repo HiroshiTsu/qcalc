@@ -70,6 +70,12 @@
     const r = readBox(t, policy, nf);
     return r.kind === 'num' ? QalcCore.numbers.decOf(r.dec) : null;
   }
+  // ((2.2.1, R20, NG-708) what a tool asks of a box (above 0, a whole number, a number of months), asked of the decimal typed: until then of the
+  // JavaScript number near it, so that 0.(400 zeros)1 was not above 0, and an entry and a stop 10⁻¹⁵ apart were the same price)
+  // about how much a quotient { n, d } of decimals is (the value beside an exact input n/d of the history)
+  const quotNum = (q) => { const N = QalcCore.numbers; return Number(N.decQuotText(N.dec(q.n.m, q.n.e), N.dec(q.d.m, q.d.e), 25 + Math.max(0, -q.n.e - q.d.e) + q.d.m.toString().length)); }; // num-ok: approx
+  // a number of years as its months, a whole number up to 1,200; 0 when it is none
+  const monthsOf = (d) => { const m = d && decMul(d, { m: 12n, e: 0 }); return decIs(m, '>', 0) && decIs(m, '<=', 1200) && decWhole(m) ? Number(decText(m)) : 0; }; // num-ok: count
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: a number of a box as the decimal it was typed as
   // (the fewest digits that give it back, String(x): 0.1 is 1/10, not 0.1000000000000000055…), and sums, products and comparisons of
   // them with BigInt; { m, e } is m × 10^e. A comparison worked out with these says "=" when the decimals are equal (29 % of 100 is 29:
@@ -380,7 +386,7 @@
         const extra = moreRows.filter((x) => !x.hidden).map((x) => x._f).map((f) => {
           if (f.opts) return chosen[f.k] !== f.def ? [f.label, (f.opts.find((o) => o[0] === chosen[f.k]) || [, ''])[1]] : null;
           const t = inputs[f.k].value.trim(), d = decSign(String(defOf(f) == null ? '' : defOf(f))).trim();
-          return t !== d && !(d === '' && boxAmount(t, f.read) === 0) ? [f.label, t] : null;
+          return t !== d && !(d === '' && decIs(boxDec(t, f.read), '=', 0)) ? [f.label, t] : null;
         }).filter(Boolean);
         extraEl.textContent = extra.length ? tr('t.from-more.948224', 'From “More”: ', '「詳しく」の値：') + extra.map((x) => trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', x[0], x[1])).join(' · ') : '';
         extraEl.hidden = !extra.length || !!(more && more.open);
@@ -645,7 +651,7 @@
       ],
       hint: tr('t.change-is-b-a-a-for-an.c8f603', '"Change" is (B − A) / A: + for an increase, − for a decrease.', '増減率は (B − A) ÷ A です（増えたら ＋、減ったら −）。'),
       run: async (v) => {
-        const a = boxAmount(v.a, FP.money), b = boxAmount(v.b, FP.money), aE = boxExpr(v.a, FP.money), bE = boxExpr(v.b, FP.money);
+        const aE = boxExpr(v.a, FP.money), bE = boxExpr(v.b, FP.money);
         if (!v.a || !v.b) return { msg: tr('t.enter-a-and-b.2139de', 'Enter A and B', 'A と B を入れてください') };
         // ((2.2.0, D-060【３】 continued) the values worked out from the decimals typed (boxDec), with BigInt: a / b × 100 was a JavaScript
         // number of about 15 digits. ((QRF-42) a number and 0 told from the same decimals too: 309 nines were Infinity, "not a number", and
@@ -682,9 +688,8 @@
       caution: tr('t.the-price-per-unit-is.523abd', 'The price per unit is rounded for showing; the comparison uses the exact values.', '前提：単価は表示のため丸めています（比べるときは丸める前の値）。'),
       run: async (v) => {
         if (!v.p1 || !v.q1 || !v.p2 || !v.q2) return { msg: tr('t.enter-the-price-and-the.27f338', 'Enter the price and the amount of A and B', 'A と B の値段と量を入れてください') };
-        const p1 = boxAmount(v.p1, FP.money), p2 = boxAmount(v.p2, FP.money);
-        if (!(p1 >= 0)) return { msg: tr('t.the-price-must-be-a-number.23c622', 'The price must be a number', '値段は数にしてください'), bad: 'p1' };
-        if (!(p2 >= 0)) return { msg: tr('t.the-price-must-be-a-number.23c622', 'The price must be a number', '値段は数にしてください'), bad: 'p2' };
+        if (!decIs(boxDec(v.p1, FP.money), '>=', 0)) return { msg: tr('t.the-price-must-be-a-number.23c622', 'The price must be a number', '値段は数にしてください'), bad: 'p1' };
+        if (!decIs(boxDec(v.p2, FP.money), '>=', 0)) return { msg: tr('t.the-price-must-be-a-number.23c622', 'The price must be a number', '値段は数にしてください'), bad: 'p2' };
         // the amounts: a unit of mass or volume (per 100 g / 100 mL), or pieces
         // ((2.1.0, fix/unit-count-format, B-10 R6-15: ChatGPT's sixth review of 12-14) a count is one number in the number format (spaces
         // only between groups of three digits: 1 000) and at most one word of pieces after it (2個, 6 Stück, 6 buah, 6 pezzi, 6 peças);
@@ -693,8 +698,7 @@
           const s = String(q).trim(), m = UP_PIECES.exec(s), num = (m ? m[1] : s).trim();
           if (num && !/[^\d.,\s\u00a0\u202f]/.test(num)) {
             if (/[\s\u00a0\u202f]/.test(num) && !/^\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(num)) return null;
-            const n = boxAmount(num, FP.count);
-            return n > 0 ? { n, kind: 'pc', t: boxExpr(num, FP.count) } : null;
+            return decIs(boxDec(num, FP.count), '>', 0) ? { kind: 'pc', t: boxExpr(num, FP.count) } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
           const t = normalizeExpr(s);
@@ -705,7 +709,7 @@
             if (r.kind === 'absent') return { gone: Bridge.noAnswer(r.why) }; // ((NG-303) not "write it as 500 g")
             const m = r.kind === 'value' && r.last.replace(/^≈\s*/, '').match(new RegExp('^([0-9.]+(?:E[−+-]?\\d+)?)\\s*' + base + '$'));
             // ((2.2.0, D-060【３】) t: the engine's decimal as it gave it, for the expressions)
-            if (m && Number(m[1]) > 0) return { n: Number(m[1].replace('−', '-')), kind: base, t: m[1] };
+            if (m && decIs(QalcCore.numbers.parseDec(m[1].replace('−', '-')), '>', 0)) return { kind: base, t: m[1] };
           }
           return null;
         };
@@ -715,9 +719,8 @@
         if (!a2) return { msg: tr('t.amount-b-write-it-as-500-g-1.5d0c4b', 'Amount B: write it as 500 g, 1 L or 6 (pieces)', 'B の量は 500 g、1 L、6（個）のように書いてください'), bad: 'q2' };
         if (a1.kind !== a2.kind) return { msg: tr('t.a-and-b-must-be-amounts-of.1eab27', 'A and B must be amounts of the same kind (both a weight, both a volume or both pieces)', 'A と B は同じ種類の量にしてください（両方とも重さ、両方とも体積、両方とも個数）') };
         const per = a1.kind === 'pc' ? 1 : 100, unit = a1.kind === 'pc' ? tr('t.1-piece.e45550', '1 piece', '1 個') : '100 ' + a1.kind;
-        const u1 = p1 / a1.n * per, u2 = p2 / a2.n * per;
         // (the price per unit: a digit more than the smallest unit of the money, two more below 1)
-        const upAuto = (x) => ({ m: 'dec', n: MONEY().dec + (Math.abs(x) < 1 ? 2 : 1), zeros: true });
+        const upAuto = (u) => ({ m: 'dec', n: MONEY().dec + (decCmp(u.n, u.d) < 0 ? 2 : 1), zeros: true });
         // ((2.1.0, fix/unit-history, R5-12) the unit price before rounding, for the history: 100/3, not 33.3)
         const exactOf = (p, q, u) => ({ input: p + '/' + q + (per === 1 ? '' : '×' + per), value: u });
         const p1E = boxExpr(v.p1, FP.money), p2E = boxExpr(v.p2, FP.money);
@@ -746,8 +749,8 @@
             : trf('t.less-per.7641ec', '{0} less per {1} ({2} %)', '{1}あたり {0}安い（{2} %）', dText, perU, pText);
         return { rows: [
           { name: better, small: less, value: '', expr: '' },
-          { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p1, a1), upAuto(u1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, u1) },
-          { name: tr('t.b-per.4365e7', 'B per ', 'B の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p2, a2), upAuto(u2)), expr: `${p2E} / ${a2.t} × ${per}`, exact: exactOf(p2E, a2.t, u2) }] };
+          { name: tr('t.a-per.e3fc9e', 'A per ', 'A の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p1, a1), upAuto(U1)), expr: `${p1E} / ${a1.t} × ${per}`, exact: exactOf(p1E, a1.t, quotNum(U1)) },
+          { name: tr('t.b-per.4365e7', 'B per ', 'B の単価（') + unit + tr('t.x.da39a3', '', '）'), value: fmtDigitsDec('unitprice', uD(v.p2, a2), upAuto(U2)), expr: `${p2E} / ${a2.t} × ${per}`, exact: exactOf(p2E, a2.t, quotNum(U2)) }] };
       }
     });
   }
@@ -818,12 +821,13 @@
       hint: tr('t.monthly-payments-with-the.62131b', 'Monthly payments with the interest of a year divided by 12. Equal principal: the first payment is the largest.', '毎月返す場合です（年利の 12 分の 1 を月の利息とします）。元金均等は最初の月がいちばん多くなります。'),
       caution: tr('t.rounded-to-whole-units-at.d6e6f2', 'Rounded to whole units at the end; a bank may round each payment and adjust the last one.', '前提：端数は最後に丸めています。金融機関の額とは、毎月の端数の扱いで少し違うことがあります。'),
       run: async (v) => {
-        const P0 = boxAmount(v.amount, FP.money), y = boxAmount(v.years, FP.count), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate);
+        const rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (!v.amount || !v.years || v.rate === '') return { msg: tr('t.enter-the-amount-the.85d925', 'Enter the amount, the interest and the years', '借りる額、年利、年数を入れてください') };
-        if (!(P0 > 0)) return { msg: tr('t.the-amount-must-be-a-number.469ceb', 'The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
-        if (!(R >= 0 && R < 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
-        if (!(y > 0 && y <= 100) || Math.round(y * 12) !== y * 12) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The years must be a number of months: 35, or 2.5', '年数は 35 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
-        const n = Math.round(y * 12), r = R / 100 / 12;
+        if (!decIs(boxDec(v.amount, FP.money), '>', 0)) return { msg: tr('t.the-amount-must-be-a-number.469ceb', 'The amount must be a number above 0', '借りる額は 0 より大きい数にしてください'), bad: 'amount' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.c54603', 'The years must be a number of months: 35, or 2.5', '年数は 35 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
+        // (the payments and the balances are worked out with the computer's numbers, log1p and expm1: about 15 digits)
+        const P0 = boxAmount(v.amount, FP.money), r = boxAmount(v.rate, FP.rate) / 100 / 12;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
         let monthly, total, interest, first = 0, last = 0;
         const rE = `${boxExpr(v.rate, FP.rate)}% / 12`, P0E = boxExpr(v.amount, FP.money);
@@ -882,20 +886,22 @@
       hint: tr('t.interest-added-every-month.088a9b', 'Interest added every month (the interest of a year divided by 12); a saving at the end of each month.', '利息は毎月（年利の 12 分の 1）付き、積立は毎月の終わりに入れるとします。'),
       caution: tr('t.before-tax-on-the-interest.374ae6', 'Before tax on the interest; the interest rate is taken as fixed.', '前提：利息の税は引いていません。利率は変わらないとします。'),
       run: async (v) => {
-        const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money);
+        const zero = decOf(0), mD = v.monthly === '' ? zero : boxDec(v.monthly, FP.money), s0D = v.start === '' ? zero : boxDec(v.start, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (v.rate === '' || !v.years || (v.monthly === '' && v.start === '')) return { msg: tr('t.enter-the-saving-the.c57804', 'Enter the saving, the interest and the years', '積立額、年利、年数を入れてください') };
-        if (!(m >= 0)) return { msg: tr('t.the-saving-must-be-a-number.aeb61e', 'The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
-        if (!(R >= 0 && R < 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
-        if (!(y > 0 && y <= 100) || Math.round(y * 12) !== y * 12) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
-        if (!(s0 >= 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The amount at the start must be a number', '最初にある額は数にしてください'), bad: 'start' };
-        const n = Math.round(y * 12), i = R / 100 / 12;
+        if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-saving-must-be-a-number.aeb61e', 'The saving must be a number', '積立額は数にしてください'), bad: 'monthly' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-interest-must-be-from-0.28d168', 'The interest must be from 0 to 100 %', '年利は 0〜100 % にしてください'), bad: 'rate' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
+        if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The amount at the start must be a number', '最初にある額は数にしてください'), bad: 'start' };
+        // ((NG-709) what was put in is a sum of what was typed, exactly; the interest is worked out with the computer's numbers, about 15 digits)
+        const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), i = boxAmount(v.rate, FP.rate) / 100 / 12;
+        const paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
         let bal = s0, paid = s0;
         const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('savings', paid), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('savings', paidD(k)), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${boxExpr(v.rate, FP.rate)}% / 12`, s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money);
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
         return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
-          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: fmtDigits('savings', paid) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
+          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: fmtDigitsDec('savings', paidD(n)) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
           table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });

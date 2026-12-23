@@ -35,8 +35,8 @@ const STUB = "const NONE={ok:true,result:'',messages:[{type:'error',text:'no'}]}
 const HOOK = [
   "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';" + STUB,
   // ((2.2.0, refactor/field-policy) the readings of the boxes with their policy, when the page has boxAmount: to check that a tool reads
-  // each box with the policy its field says (read:), which is the one used when the box is written again in another number format)
-  "window.qaCalls=[];if(typeof boxAmount==='function'){const ba=boxAmount;boxAmount=function(t,p,nf){window.qaCalls.push([t,p]);return ba(t,p,nf)}}",
+  // ((2.2.1, R20) readBox, which boxAmount, boxDec and boxExpr read with: the checks ask the decimal now) each box with the policy its field says (read:), which is the one used when the box is written again in another number format)
+  "window.qaCalls=[];if(typeof readBox==='function'){const ba=readBox;readBox=function(t,p,nf){window.qaCalls.push([t,p]);return ba(t,p,nf)}}",
   'window.qa={' + Object.entries(TOOLS).map(([k, f]) => k + ':' + f + '()').join(',') + ',store,toolSaved,statVal,statPlain,money:()=>MONEY(),calls:()=>window.qaCalls};'].join('\n');
 const setup = (locale, numfmt, lang) => pageVm(root, locale, numfmt, lang, undefined, HOOK);
 

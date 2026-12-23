@@ -6,54 +6,15 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, qty, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, qty, show, showN, numIn, countIn, realIn } = H;
   Q._.sys = Q._.sys || {};
   const S = (x, d) => showN(x, d || 6);
 
   // ------------------------------------------------------------ exact fractions (BigInt) for decimals typed
-  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
-  const R = (n, d) => { d = d === undefined ? 1n : d; if (d === 0n) throw SetErr('t.division-by-0.bd3624', 'Division by 0', '0 で割っています'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
-  const ONE = R(1n), ZERO = R(0n);
-  const add = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d), sub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
-  const mul = (a, b) => R(a.n * b.n, a.d * b.d), div = (a, b) => R(a.n * b.d, a.d * b.n);
+  const { R, ONE, ZERO, add, sub, mul, div, num, rDec, rDecStr, rIn } = H.FR;
   const pw = (a, k) => { let r = ONE; for (let i = 0; i < k; i++) r = mul(r, a); return r; };
-  const num = (r) => { const s = Number(r.n) / Number(r.d); if (Number.isFinite(s)) return s; const k = r.n.toString().length - r.d.toString().length; return Number(r.n / 10n ** BigInt(Math.max(0, k - 15))) / Number(r.d) * 10 ** Math.max(0, k - 15); };
-  // an internal decimal text ("0.95", "1e-3") as a fraction
-  function rDec(s) {
-    const m = /^(-?)(\d*)(?:\.(\d*))?(?:e([-+]?\d+))?$/i.exec(String(s).trim());
-    if (!m || !(m[2] + (m[3] || ''))) throw SetErr('t.not-a-number.505a7b', 'Not a number: {0}', '数として読めません：{0}', s);
-    let n = BigInt((m[2] || '0') + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
-    const e = Number(m[4] || 0);
-    if (Math.abs(e) > 400) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', s);
-    if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
-    return R(m[1] ? -n : n, d);
-  }
-  // the decimal of a fraction when it ends (the denominator only 2s and 5s), else null
-  function rDecStr(r) {
-    let d = r.d, a = 0, b = 0;
-    while (d % 2n === 0n) { d /= 2n; a++; }
-    while (d % 5n === 0n) { d /= 5n; b++; }
-    if (d !== 1n || Math.max(a, b) > 60) return null;
-    const k = Math.max(a, b), q = (r.n < 0n ? -r.n : r.n) * 10n ** BigInt(k) / r.d;
-    let s = q.toString();
-    if (k) { s = s.padStart(k + 1, '0'); s = s.slice(0, s.length - k) + '.' + s.slice(s.length - k); s = s.replace(/\.?0+$/, ''); }
-    return (r.n < 0n ? '-' : '') + s;
-  }
   // a fraction shown: exact when it ends in up to 10 decimals (=), else ≈ with 10 digits
   const rs = (r, d) => { const s = rDecStr(r); return s !== null ? show(s, false) : showN(num(r), d || 10); };
-  // a number typed (in the language of the page) as a fraction; % divides by 100; "9/10" as a fraction
-  function rIn(t, what, o) {
-    o = o || {};
-    const s = String(t == null ? '' : t).trim();
-    if (!s && o.empty !== undefined) return o.empty;
-    const fr = /^(\d+)\s*\/\s*(\d+)$/.exec(s);
-    let r = fr ? R(BigInt(fr[1]), BigInt(fr[2])) : rDec(numIn(s.replace(/\s*%$/, ''), what));
-    if (/%$/.test(s)) r = div(r, R(100n));
-    if (o.min !== undefined && num(r) < o.min) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, S(o.min));
-    if (o.max !== undefined && num(r) > o.max) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, S(o.max));
-    if (o.pos && !(r.n > 0n)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
-    return r;
-  }
   const prIn = (t, what) => { const r = rIn(t, what); if (r.n < 0n || r.n > r.d) throw SetErr('t.a-probability-from-0-to-1-or.8883ac', '{0}: a probability from 0 to 1 (or %)', '{0}：確率は 0〜1（または %）です', what); return r; };
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
@@ -109,7 +70,7 @@
     if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
     if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(Math.min(y1, Math.max(y0, p[1]))).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(Math.min(y1, Math.max(y0, p[1]))).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p) => s.append(svg('circle', { cx: X(p[0]), cy: Y(Math.min(y1, Math.max(y0, p[1]))), r: 4, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) })));
     });
     return el('div', { class: 'it-tw' }, s);
@@ -328,13 +289,13 @@
         let rhoE, u = '', byInterval = false;
         if (hasU(tt)) {
           if (!(await qtyOr(tt, 's'))) throw SetErr('t.ts-a-time-6-min.d6084e', 'Ts: a time (6 min)', 'Ts は時間です（6 min）');
-          if (await qtyOr(lt, 's')) { byInterval = true; rhoE = '((' + A.toInternal(tt) + ')/(' + A.toInternal(lt) + '))'; }
-          else if (await qtyOr(lt, 'Hz')) rhoE = '((' + A.toInternal(lt) + ')*(' + A.toInternal(tt) + '))';
+          if (await qtyOr(lt, 's')) { byInterval = true; rhoE = '((' + H.toEng(tt) + ')/(' + H.toEng(lt) + '))'; }
+          else if (await qtyOr(lt, 'Hz')) rhoE = '((' + H.toEng(lt) + ')*(' + H.toEng(tt) + '))';
           else throw SetErr('t.per-a-time-6-h-or-a-time-10.6ec0c5', 'λ: per a time (6/h) or a time (10 min)', 'λ は「時間あたり」（6/h）か時間（10 min）です');
           const um = /(ms|µs|s|min|h|d)\s*$/.exec(tt);
           u = um ? um[1] : 's';
         } else rhoE = '((' + numIn(lt, 'λ', { min: 0 }) + ')*(' + numIn(tt, 'Ts', { min: 0 }) + '))';
-        const tsE = u ? '((' + A.toInternal(tt) + ')/(1 ' + u + '))' : '(' + numIn(tt, 'Ts') + ')';
+        const tsE = u ? '((' + H.toEng(tt) + ')/(1 ' + u + '))' : '(' + numIn(tt, 'Ts') + ')';
         const rho = await eng(rhoE);
         if (ctx.stale()) return null;
         if (!rho) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', lt);
@@ -368,10 +329,10 @@
         const at = unitFix(v.a).replace(/×/g, '*');
         if (!at) return null;
         let a;
-        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(A.toInternal(at)); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
-        else a = Number(numIn(at, 'A'));
+        if (hasU(at)) { if (at.length > 40 || /[;{}[\]]/.test(at)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); const r = await eng(H.toEng(at)); if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', at); a = Number(r.v); }
+        else a = realIn(at, 'A');
         if (!(a > 0 && a <= 5000)) throw SetErr('t.a-more-than-0-at-most.338147', 'A: more than 0, at most {0}', 'A は 0 より大きく {0} 以下です', 5000);
-        const c = String(v.c).trim() ? Number(numIn(v.c, 'c', { int: true, min: 1, max: 10000 })) : null;
+        const c = String(v.c).trim() ? countIn(v.c, 'c', { min: 1, max: 10000 }) : null;
         const tgt = String(v.tgt || '').trim() ? num(prIn(v.tgt, T('t.target.61ad50', 'Target', '目標'))) : null;
         let tsS = null;
         if (String(v.ts || '').trim()) { const t = unitFix(v.ts); const q = hasU(t) ? await qty(t, 's') : { v: numIn(t, 'Ts') }; tsS = Number(q.v); }
@@ -567,7 +528,7 @@
       input: (v) => 'RAID ' + v.lv + ', ' + v.n + ' × ' + v.size,
       compute: async (v) => {
         if (!String(v.n).trim() || !String(v.size).trim()) return null;
-        const n = Number(numIn(v.n, T('t.disks.2b90b6', 'Disks', '台数'), { int: true, min: 1, max: 64 })), lv = String(v.lv);
+        const n = countIn(v.n, T('t.disks.2b90b6', 'Disks', '台数'), { min: 1, max: 64 }), lv = String(v.lv);
         const need = { 0: 2, 1: 2, 5: 3, 6: 4, 10: 4 }[lv];
         if (n < need) throw SetErr('t.raid-needs-at-least-disks.cdd68b', 'RAID {0} needs at least {1} disks', 'RAID {0} にはディスクが {1} 台以上要ります', lv, need);
         if (lv === '10' && n % 2) throw SetErr('t.raid-10-needs-an-even-number.3c50ab', 'RAID 10 needs an even number of disks', 'RAID 10 のディスクは偶数台です');
@@ -680,13 +641,13 @@
       input: (v) => v.w + '×' + v.h + ', ' + (String(v.colors || '').trim() ? v.colors + ' colours' : v.bits + ' bit') + (String(v.fps || '').trim() ? ', ' + v.fps + ' fps × ' + v.sec + ' s' : ''),
       compute: async (v) => {
         if (!String(v.w).trim() || !String(v.h).trim()) return null;
-        const w = BigInt(Number(numIn(v.w, T('t.width.a58ddf', 'Width', '横'), { int: true, min: 1, max: 1e6 }))), hh = BigInt(Number(numIn(v.h, T('t.height.3f608b', 'Height', '縦'), { int: true, min: 1, max: 1e6 })));
+        const w = BigInt(countIn(v.w, T('t.width.a58ddf', 'Width', '横'), { min: 1, max: 1e6 })), hh = BigInt(countIn(v.h, T('t.height.3f608b', 'Height', '縦'), { min: 1, max: 1e6 }));
         let b, steps = [];
         if (String(v.colors || '').trim()) {
-          const c = Number(numIn(v.colors, T('t.colours.eb4e91', 'Colours', '色数'), { int: true, min: 2, max: 2 ** 48 }));
+          const c = countIn(v.colors, T('t.colours.eb4e91', 'Colours', '色数'), { min: 2, max: 2 ** 48 });
           let k = 0; while (2 ** k < c) k++;
           b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colours: 2^{1} ≥ {0}, so {1} bits a pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
-        } else { if (!String(v.bits).trim()) return null; b = Number(numIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { int: true, min: 1, max: 128 })); }
+        } else { if (!String(v.bits).trim()) return null; b = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 128 }); }
         const frameBits = w * hh * BigInt(b), frame = R(frameBits, 8n);
         steps.push(TF('t.bit-bit-b.bbb06e', '{0} × {1} × {2} bit = {3} bit = {4} B', '{0} × {1} × {2} bit = {3} bit = {4} B', S(Number(w)), S(Number(hh)), b, A.groupText(frameBits.toString()), rs(frame)));
         let total = frame, still = !String(v.fps || '').trim(), rate = null;

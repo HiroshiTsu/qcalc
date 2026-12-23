@@ -247,7 +247,7 @@
               S.precision = DEFAULTS.precision; input.value = String(S.precision); settingsChanged();
               p.precisionBack();
             });
-            p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); };
+            p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); }; // num-ok: count
             p.precisionBack();
           }
           part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
@@ -281,7 +281,7 @@
       p.digitsList = () => {
         digitsList.textContent = '';
         digitsList.append(el('div', { class: 'setting digits-main' }, el('div', { class: 'lbl' }, tr('t.calculator-forms-and-notes.028b3d', 'Calculator, forms and notes', '計算の画面・式の画面・計算メモ'),
-          el('div', { class: 's', text: trf('t.precision-significant-digits.86117a', '"Precision (significant digits)" above: {0}', '上の「有効桁数」：{0} 桁', Math.min(Number(S.precision) || 10, maxPrecision())) }))));
+          el('div', { class: 's', text: trf('t.precision-significant-digits.86117a', '"Precision (significant digits)" above: {0}', '上の「有効桁数」：{0} 桁', Math.min(Number(S.precision) || 10, maxPrecision())) })))); // num-ok: count
         for (const [key, name] of DIGIT_SCREENS()) {
           // (a small mark when the screen does not use its default: "changed")
           const nm = el('div', { text: name });
@@ -424,7 +424,7 @@
   }
   const PREC_CHOICES = [10, 15, 20, 30, 50, 100];
   async function precisionSheet() {
-    const cur = Number(S.precision);
+    const cur = Number(S.precision); // num-ok: count
     const k = await sheet(tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数'), PREC_CHOICES.map((n) => [String(n), (n === cur ? '✓ ' : '') + trf('t.digits.bce715', '{0} digits', '{0} 桁', n)])
       .concat([['other', (PREC_CHOICES.indexOf(cur) < 0 ? '✓ ' + trf('t.digits.bce715', '{0} digits', '{0} 桁', cur) + ' · ' : '') + tr('t.other.10cf91', 'Other…', 'その他…')]]));
     if (!k) return;

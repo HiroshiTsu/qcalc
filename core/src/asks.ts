@@ -15,7 +15,7 @@ let last = '', kept: Asked | null = null;
 /** What is in the expression; null: it is not read. */
 export function asked(t: string): Asked | null {
   // (the names and functions of the user it was read with: f(2) and ζ(2) are read again when f or ζ is defined between)
-  const key = [t, ...givenNames(), ...Array.from(t.matchAll(/[\p{L}_][\p{L}\p{N}_]*(?=\s*\()/gu), (m) => String(ownFunction(m[0])))].join('\n');
+  const key = [t, ...givenNames(), ...Array.from(t.matchAll(/([\p{L}_][\p{L}\p{N}_]*)(\s*\()?/gu), (m) => (m[2] ? String(ownFunction(m[1])) : ''))].join('\n');
   if (key === last) return kept;
   const tree = parse(t), calls: Call[] = [], names = new Set<string>();
   last = key; kept = null;

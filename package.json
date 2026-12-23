@@ -3,7 +3,7 @@
   "private": true,
   "description": "Development tools of QCalc only (type check, unit tests, the core build): nothing here goes into the app",
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "node core/tools/typecheck.mjs",
     "build:core": "node core/build-core.mjs",
     "check:core": "node core/build-core.mjs --check",
     "build:app": "node core/tools/build-app.mjs",
@@ -22,7 +22,8 @@
   },
   "devDependencies": {
     "@types/node": "22.20.8",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "typescript-7": "npm:typescript@7.1.2"
   },
   "engines": {
     "node": ">=22.18.0"

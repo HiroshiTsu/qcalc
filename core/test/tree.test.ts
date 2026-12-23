@@ -212,7 +212,7 @@ test('TR27 the long names of units, with a prefix, and the units of one sign, ar
   all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': '2*pin' });
 });
 test('TR28 a capital K for the prefix k (D-147): one rule for every unit; not a name of its own, a variable, or K and a sign', () => {
-  all({ '5 Kg': '5*kg', '5Km': '5*km', '3 Khz': '3*kHz', '3 KHZ': '3*kHz', '2 Kw': '2*kW', '2 KWH': '2*kWh', '1 KPa to atm': '(1*kPa) to atm', '4 KΩ': '4*kΩ', '2 lb to Kg': '(2*lb) to kg', '3 Kcal': '3*kcal', '5 Km²': '5*(km^2)' });
+  all({ '2 KiN': '2*KiN', '3 Kid': '3*Kid', '2 Kin': '2*kin', '5 Kg': '5*kg', '5Km': '5*km', '3 Khz': '3*kHz', '3 KHZ': '3*kHz', '2 Kw': '2*kW', '2 KWH': '2*kWh', '1 KPa to atm': '(1*kPa) to atm', '4 KΩ': '4*kΩ', '2 lb to Kg': '(2*lb) to kg', '3 Kcal': '3*kcal', '5 Km²': '5*(km^2)' });
   all({ '5 K g': '5*K*g', '5 K·g': '(5*K)*g', '100 KHR': '100*KHR', '3 Kph': '3*Kph', '300 K': '300*K', '2 Kelvin': '2*Kelvin', KK: 'KK', Kc: 'Kc', '3 KiB': '3*KiB' });
 });
 // (2.2.0 sent k\\α; as one word the engine read Aωt as A·t, σ, α and θ as its constants and Heaviside's step, without a word)
@@ -273,4 +273,49 @@ test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
   assert.equal(forEngine(parse('log3(9)') as never), forEngine(parse('log₃(9)') as never));
   assert.equal(forEngine(parse('2 log7(x + 1)²') as never), forEngine(parse('2 log₇(x + 1)²') as never));
   all({ 'log2(8)': 'log2(8)', 'log10(100)': 'log10(100)', 'log23': 'log(23)', 'ln2(3)': 'ln(2*(3))' });
+});
+test('TR44 a unit of two letters with a power: kWh² is (kWh)² (NG-139)', () => {
+  all({ '5 kWh²': '5*((kWh)^2)', '30 kWh^-1': '30*((kWh)^(-1))', '3 mAh^2': '3*((mAh)^2)', '5 kWh^√4': '5*((kWh)^sqrt(4))', '2 km²': '2*(km^2)', '6 N m²': '6*N*(m^2)', '6 Nm²': '6*(Nm^2)' });
+});
+test('TR45 a tree as deep as that of brackets nested too deeply is refused too, however it grew (NG-140)', () => {
+  for (const u of ['"', "'", '1±', '(1+']) assert.deepEqual(parse(u.repeat(6000)), { k: 'other', why: 'too deep' }, u);
+  for (const u of ['1+', '2×', '5 ']) assert.notEqual(parse(u.repeat(6000) + '1').k, 'other', u); // (long, not deep)
+});
+test('TR34 log_3(9): the base is after _, in digits, e or π, also in { } and ( ) (NG-313)', () => {
+  const as = (a: string, b: string): void => assert.equal(forEngine(parse(a) as never), forEngine(parse(b) as never), a);
+  for (const t of ['(9)', ' 9', ' x', 'x', '(9)²', '²(9)', '√3', '|x|', '(x) + 1', ' (9)', '(x) = 2']) for (const b of ['log_3', 'log_{3}', 'log_{ 3 }', 'log_03']) as(b + t, 'log₃' + t);
+  as('2xlog_3(9)', '2x log₃(9)'); as('log_2√3', 'log₂√3'); as('log_25(5)', 'log₂₅(5)'); as('log_(3)(9)', 'log₃(9)');
+  all({ 'log_0.5(8)': 'log(8, 0.5)', 'log_2.5x': 'log(x, 2.5)', 'log_e(9)': 'log(9, e)', 'log_π 9': 'log(9, pi)', 'log_{pi}(9)': 'log(9, pi)', 'log_e²(9)': 'log(9, e)^2', 'log_e(x) = 2': 'log(x, e) = 2' });
+});
+test('TR35 log_x(9): a base that is no number is refused, not taken for 0 (NG-315); log_a(x) := … is the own function; log₃(x) = 2 is an equation, not the definition of a function log₃ (NG-316)', () => {
+  for (const t of ['log_x(9)', 'log_a 9', 'log_ex', '2log_b(9)', 'log_', 'log_(3) 9', 'log_a(x) = 2']) assert.match(sent(t), /^(?:other|unread)/, t);
+  assert.equal(parse('log_a(x) := 2x').k, 'define');
+  for (const t of ['log₃(x) = 2', 'log₁₀(x) = 2', 'log_3(x) = 2', 'log3(x) = 2', ' log_{3}(x) = 2']) assert.equal(parse(t).k, 'rel', t);
+  for (const t of ['f(x) = 2x', 'logs(x) = 2x']) assert.equal(parse(t).k, 'define', t);
+});
+test('TR36 9//2 g is (9//2) g, as 9/2 g (NG-314)', () => {
+  const same = (t: string): void => assert.equal(forEngine(parse(t.replace('#', '//')) as never), forEngine(parse(t.replace('#', '\\')) as never), t);
+  ['9#2 g', '7#2x', '9 m#2 m'].forEach(same);
+  all({ '9//2 g': '(trunc(9/2))*g', '7//2 x': '(trunc(7/2))*x', '7//2x': 'trunc(7/(2*x))', '9 m//2 m': 'trunc((9*m)/(2*m))', '10//3//2': 'trunc(trunc(10/3)/2)', '7//2': 'trunc(7/2)' });
+});
+test('TR37 not before ∧, ∨, & and | is of what stands before the sign (NG-317)', () => {
+  all({ 'not 1 ∧ 0': '(!(1)) & 0', 'not 0 | 1': '(!(0)) | 1', 'not 1 > 2 ∧ 1': '(!(1 > 2)) & 1', 'not p ∨ q': '(!(p)) | q', 'not 5 + 1': '!(5+1)', 'not 1 and 0': '(!(1)) and 0' });
+});
+test('TR38 ¬ beside ∧ and ∨ is "not" when all of it is true or false, and turns the bits over when it is not (NG-318)', () => {
+  all({ '0 ∨ ¬1': '0 | (!(1))', '¬0 ∧ 1': '(!(0)) & 1', '¬1 ∨ (1 > 2)': '(!(1)) | (1 > 2)', '¬true ∨ ¬1': '(!(true)) | (!(1))', '1 ∧ (0 ∨ ¬1)': '1 & (0 | (!(1)))', '¬¬1 ∨ 0': '(!(!(1))) | 0', '0 ∨ ¬(1 and 0)': '0 | (!((1 and 0)))', '0 ∨ 1 ∨ ¬1': '0 | 1 | (!(1))' });
+  all({ '¬5 ∨ 2': '(~(5)) | 2', '1 ∨ ¬5': '1 | (~(5))', '5 ∨ ¬1': '5 | (~(1))', '¬x ∨ 1': '(~(x)) | 1', '0 | ¬1': '0 | (~(1))', '1 ∧ ¬2 ∧ ¬1': '1 & (~(2)) & (~(1))' });
+});
+test('TR39 erf2% is of the number, as sin2% and erf 2% (NG-319); not of a function of several, max2, 3)', () => {
+  assert.match(sent('max2.5'), /^(?:other|unread)/);
+  all({ 'erf2%': 'erf(2/100)', 'zeta2 + 1': 'zeta(2)+1', 'erf2.5': 'erf(2.5)', 'max2': 'max2', '2gamma3!': '2*gamma(3!)', 'atan2(1, 2)': 'atan2(1, 2)', 'min2': 'min2' });
+});
+test('TR46 a name right after the exponent of the key ×10ⁿ stays: 1.5ᴇ2ln(5) (NG-142)', () => {
+  all({ '1.5ᴇ2ln(5)': '1.5E2*ln(5)', '1.5ᴇ2x': '1.5E2*x', '2ᴇ3sin(1)': '2E3*sin(1)', '1.5ᴇ−3x²': '1.5E-3*(x^2)', '1.5ᴇ2log10(x)': '1.5E2*log10(x)', '4ᴇ2kg': '4E2*kg', '1.5 E 3x': '1.5E3*x', '1.5ᴇ2': '1.5E2' });
+});
+test('TR47 a function that gives a text, in one that takes a text, is worked out: code(char(87)) (NG-143)', () => {
+  all({ 'code(char(87))': 'code(char(87))', 'len(roman(5))': 'len(roman(5))', 'code(concatenate("a", "b"))': 'code(concatenate("a", "b"))', 'len(char(5)+char(6))': 'len("char(5)+char(6)")', 'len(2x)': 'len("2x")', 'len(sin(5))': 'len("sin(5)")' });
+});
+test('TR40 a function with a sign right after it, not its value: the value is missing (NG-320); at the end more may come', () => {
+  for (const t of ['log2 + 1', 'exp2·3', 'log10!', 'sin%', 'ln² + 1', '(ln)', '√·3', 'max(ln, 3)', 'sin to 3']) assert.match(sent(t), /^hole/, t);
+  all({ 'log2': 'log2()', 'sin²': 'sin()^2', 'exp2−1': 'exp2(-1)', 'rate = 3': 'rate = 3', 'Area = 4': 'Area = 4', '√+x': 'sqrt(x)' });
 });

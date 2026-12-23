@@ -10,40 +10,43 @@
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 ANDROID_JAR="${ANDROID_JAR:-$SDK/platforms/android-36/android.jar}"
 AAPT2_JAR="${AAPT2_JAR:-$SDK/platforms/android-34/android.jar}"
-# (1.18.3) Java 21 (the language of app/src), compiled with a JDK of 21 or later (27 is used) against Android's own core classes:
+# (1.18.3; Java 27 since 2.2.1, D-155) Java 27 (the language of app/src), compiled with JDK 27 against Android's own core classes:
 #   CORE_JAR         core-for-system-modules.jar of API 36 (in the same SDK platform), made into a module java.base for javac
 #                    (--system), as the Android Gradle plugin does: javac allows no -bootclasspath for Java 9 and later
-#   D8               d8 of the Android SDK Build-Tools (sdkmanager "build-tools;35.0.0"; D8 8.6.2), which turns the classes
-#                    into classes.dex (dalvik-exchange, dx, reads Java 8 at most and is no longer used)
+#   R8_JAR           D8, which turns the classes into classes.dex: r8-9.6.3.jar of Google's Maven repository (BSD 3-Clause,
+#                    https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.6.3/r8-9.6.3.jar, sha256 below). The d8 of the SDK
+#                    Build-Tools may be older than Java 27; D8 (its path) is used when R8_JAR is not set
 CORE_JAR="${CORE_JAR:-$SDK/platforms/android-36/core-for-system-modules.jar}"
-D8="${D8:-$SDK/build-tools/35.0.0/d8}"
+D8="${D8:-}"
+R8_JAR="${R8_JAR:-}"
+R8_SHA256=1b6a1ae2e088c7821256c71e1e5df7b0d0b1e4ed397bede779bfe116754895ac
 # (2.0.0, item 33) AR measuring (optional here; Gradle always has it):
-#   ARCORE_AAR       the ARCore library, core-1.57.0.aar from Google's Maven repository
-#                    (https://dl.google.com/dl/android/maven2/com/google/ar/core/1.57.0/core-1.57.0.aar, sha256 below). With it,
+#   ARCORE_AAR       the ARCore library, core-1.58.0.aar from Google's Maven repository
+#                    (https://dl.google.com/dl/android/maven2/com/google/ar/core/1.58.0/core-1.58.0.aar, sha256 below). With it,
 #                    app/src-ar is built in with ARCore's classes, resources, arm64-v8a libraries and the entries of its manifest.
 #                    Without it the app has no AR measuring (the page says so), and the lines of app/AndroidManifest.xml between
 #                    AR-BEGIN and AR-END (the camera, the AR screen) are left out.
 ARCORE_AAR="${ARCORE_AAR:-}"
-ARCORE_SHA256=df53bb8ea8e3a9f32e256b91909959d60b2e4c60d8fcc56b905b4c3e926f5c72
+ARCORE_SHA256=250533f8e8a3190db715bdb704ae6c757d3fe9dac094690c35351d98ddc4a567
 AR_DIR=""
 # ((2.1.0, feature/ar-filament, D-026) Filament (Apache-2.0), which draws the AR screen's camera picture (optional here; Gradle always has it):
-#   FILAMENT_AAR     filament-android-1.81.2.aar from Maven Central
-#                    (https://repo1.maven.org/maven2/com/google/android/filament/filament-android/1.81.2/, sha256 below). With it,
+#   FILAMENT_AAR     filament-android-1.82.0.aar from Maven Central
+#                    (https://repo1.maven.org/maven2/com/google/android/filament/filament-android/1.82.0/, sha256 below). With it,
 #                    app/src-filament is built in with Filament's classes and arm64-v8a library. Without it the AR screen draws with
 #                    OpenGL ES 2.0, as up to 2.0.x (the page's setting cannot change that). The material it draws with is in
 #                    app/assets/filament/ (compiled from app/filament/*.mat with Filament's matc, of the same version)
 FILAMENT_AAR="${FILAMENT_AAR:-}"
-FILAMENT_SHA256=981f6c1439decfc0eb556741efe12da8da6b5c47f232d8f635f625dfa2e89db2
+FILAMENT_SHA256=37b95538688122a396d3130d21d968ddc28131b5082752c35304ba6e7972641a
 FIL_DIR=""
 # ((2.1.0, feature/filament-viewer, D-026, D-027) Filament's glTF loader, for the realistic view of a model of the 3D view (optional; needs
 # FILAMENT_AAR; Gradle always has it):
-#   GLTFIO_AAR       gltfio-android-1.81.2.aar from Maven Central
-#                    (https://repo1.maven.org/maven2/com/google/android/filament/gltfio-android/1.81.2/, sha256 below). With it,
+#   GLTFIO_AAR       gltfio-android-1.82.0.aar from Maven Central
+#                    (https://repo1.maven.org/maven2/com/google/android/filament/gltfio-android/1.82.0/, sha256 below). With it,
 #                    app/src-gltfio (RealViewActivity, in a process of its own) is built in with gltfio's classes and arm64-v8a library.
 #                    Without it the manifest leaves the viewer out (GLTF-BEGIN to GLTF-END) and the page shows no button for it. Its
 #                    floor's material is app/assets/filament/floor.filamat (app/filament/floor.mat, for OpenGL ES and Vulkan)
 GLTFIO_AAR="${GLTFIO_AAR:-}"
-GLTFIO_SHA256=633723f93dedc95bd692611f23017c3ad6b446f1005cb7a9d074b9895c4f2522
+GLTFIO_SHA256=1ca92fce03f43b25def181c3718be194d2270fb495118222c21fbba01203b58f
 GLTF_DIR=""
 MIN_SDK=24
 TARGET_SDK=36
@@ -65,23 +68,26 @@ check_inputs() {
   [ -f "$ANDROID_JAR" ] || { echo "android.jar (API 36) not found: $ANDROID_JAR (set ANDROID_JAR)"; exit 1; }
   [ -f "$AAPT2_JAR" ] || { echo "android.jar (API 34) not found: $AAPT2_JAR (set AAPT2_JAR)"; exit 1; }
   [ -f "$CORE_JAR" ] || { echo "core-for-system-modules.jar (API 36) not found: $CORE_JAR (set CORE_JAR)"; exit 1; }
-  [ -x "$D8" ] || { echo "d8 not found: $D8 (set D8; Android SDK Build-Tools)"; exit 1; }
+  if [ -n "$R8_JAR" ]; then
+    [ "$(sha256sum "$R8_JAR" | cut -d' ' -f1)" = "$R8_SHA256" ] || { echo "R8_JAR is not r8-9.6.3.jar (sha256 differs)"; exit 1; }
+    R8_JAR=$(readlink -f "$R8_JAR")
+  else [ -x "$D8" ] || { echo "d8 not found: set R8_JAR (r8-9.6.3.jar) or D8"; exit 1; }; fi
   local v; v=$(javac -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')
-  [ -n "$v" ] && [ "$v" -ge 21 ] || { echo "javac of JDK 21 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
+  [ -n "$v" ] && [ "$v" -ge 27 ] || { echo "javac of JDK 27 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
   if [ -n "$ARCORE_AAR" ]; then
     [ -f "$ARCORE_AAR" ] || { echo "ARCore not found: $ARCORE_AAR (ARCORE_AAR)"; exit 1; }
-    [ "$(sha256sum "$ARCORE_AAR" | cut -d' ' -f1)" = "$ARCORE_SHA256" ] || { echo "ARCORE_AAR is not core-1.57.0.aar (sha256 differs)"; exit 1; }
+    [ "$(sha256sum "$ARCORE_AAR" | cut -d' ' -f1)" = "$ARCORE_SHA256" ] || { echo "ARCORE_AAR is not core-1.58.0.aar (sha256 differs)"; exit 1; }
     ARCORE_AAR=$(readlink -f "$ARCORE_AAR")
   fi
   if [ -n "$FILAMENT_AAR" ]; then
     [ -f "$FILAMENT_AAR" ] || { echo "Filament not found: $FILAMENT_AAR (FILAMENT_AAR)"; exit 1; }
-    [ "$(sha256sum "$FILAMENT_AAR" | cut -d' ' -f1)" = "$FILAMENT_SHA256" ] || { echo "FILAMENT_AAR is not filament-android-1.81.2.aar (sha256 differs)"; exit 1; }
+    [ "$(sha256sum "$FILAMENT_AAR" | cut -d' ' -f1)" = "$FILAMENT_SHA256" ] || { echo "FILAMENT_AAR is not filament-android-1.82.0.aar (sha256 differs)"; exit 1; }
     FILAMENT_AAR=$(readlink -f "$FILAMENT_AAR")
   fi
   if [ -n "$GLTFIO_AAR" ]; then
     [ -n "$FILAMENT_AAR" ] || { echo "GLTFIO_AAR needs FILAMENT_AAR too"; exit 1; }
     [ -f "$GLTFIO_AAR" ] || { echo "gltfio not found: $GLTFIO_AAR (GLTFIO_AAR)"; exit 1; }
-    [ "$(sha256sum "$GLTFIO_AAR" | cut -d' ' -f1)" = "$GLTFIO_SHA256" ] || { echo "GLTFIO_AAR is not gltfio-android-1.81.2.aar (sha256 differs)"; exit 1; }
+    [ "$(sha256sum "$GLTFIO_AAR" | cut -d' ' -f1)" = "$GLTFIO_SHA256" ] || { echo "GLTFIO_AAR is not gltfio-android-1.82.0.aar (sha256 differs)"; exit 1; }
     GLTFIO_AAR=$(readlink -f "$GLTFIO_AAR")
   fi
 }
@@ -169,12 +175,13 @@ build_dex() {
   if [ -n "$AR_DIR" ]; then src+=("$A/src-ar"); cp="$cp:$AR_DIR/classes.jar"; fi
   if [ -n "$FIL_DIR" ]; then src+=("$A/src-filament"); cp="$cp:$FIL_DIR/classes.jar"; fi
   if [ -n "$GLTF_DIR" ]; then src+=("$A/src-gltfio"); cp="$cp:$GLTF_DIR/classes.jar"; fi
-  find "${src[@]}" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 21 -target 21 \
+  find "${src[@]}" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 27 -target 27 \
     --system "$1/system" -classpath "$cp" -d "$1/classes"
+  local dex=("$D8"); [ -z "$R8_JAR" ] || dex=(java -cp "$R8_JAR" com.android.tools.r8.D8)
   { find "$1/classes" -name '*.class' -print0; if [ -n "$AR_DIR" ]; then printf '%s\0' "$AR_DIR/classes.jar"; fi
     if [ -n "$FIL_DIR" ]; then printf '%s\0' "$FIL_DIR/classes.jar"; fi
     if [ -n "$GLTF_DIR" ]; then printf '%s\0' "$GLTF_DIR/classes.jar"; fi; } |
-    xargs -0 "$D8" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
+    xargs -0 "${dex[@]}" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
   [ -f "$1/classes.dex" ] || { echo "d8 made no classes.dex"; exit 1; }
   [ ! -f "$1/classes2.dex" ] || { echo "d8 made more than one dex file"; exit 1; }
 }

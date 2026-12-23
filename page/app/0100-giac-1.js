@@ -976,7 +976,7 @@
     const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: QalcCore.width.bare(u.d), p: u.p, low: !!u.p && u.p < precAt }))) : [];
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
-    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
+    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle; // num-ok: count
     // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
     const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
     // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the

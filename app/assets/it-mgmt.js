@@ -5,38 +5,12 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn } = H;
   Q._.mgmt = Q._.mgmt || {};
   const S = (x, d) => showN(x, d || 6);
 
   // ------------------------------------------------------------ exact fractions (BigInt)
-  const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
-  const R = (n, d) => { d = d === undefined ? 1n : d; if (d === 0n) throw SetErr('t.division-by-0.bd3624', 'Division by 0', '0 で割っています'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
-  const ONE = R(1n), ZERO = R(0n);
-  const add = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d), sub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
-  const mul = (a, b) => R(a.n * b.n, a.d * b.d), div = (a, b) => R(a.n * b.d, a.d * b.n), neg = (a) => R(-a.n, a.d);
-  const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x < 0n ? -1 : 0; };
-  const isZ = (a) => a.n === 0n;
-  const num = (r) => Number(r.n) / Number(r.d);
-  function rDec(s) {
-    const m = /^(-?)(\d*)(?:\.(\d*))?(?:e([-+]?\d+))?$/i.exec(String(s).trim());
-    if (!m || !(m[2] + (m[3] || ''))) throw SetErr('t.not-a-number.505a7b', 'Not a number: {0}', '数として読めません：{0}', s);
-    let n = BigInt((m[2] || '0') + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
-    const e = Number(m[4] || 0);
-    if (Math.abs(e) > 300) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', s);
-    if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
-    return R(m[1] ? -n : n, d);
-  }
-  function rDecStr(r) {
-    let d = r.d, a = 0, b = 0;
-    while (d % 2n === 0n) { d /= 2n; a++; }
-    while (d % 5n === 0n) { d /= 5n; b++; }
-    if (d !== 1n || Math.max(a, b) > 60) return null;
-    const k = Math.max(a, b), q = (r.n < 0n ? -r.n : r.n) * 10n ** BigInt(k) / r.d;
-    let s = q.toString();
-    if (k) { s = s.padStart(k + 1, '0'); s = s.slice(0, s.length - k) + '.' + s.slice(s.length - k); s = s.replace(/\.?0+$/, ''); }
-    return (r.n < 0n ? '-' : '') + s;
-  }
+  const { R, ONE, ZERO, add, sub, mul, div, neg, cmp, isZ, num, rDec, rDecStr, rIn } = H.FR;
   // shown: a decimal when it ends (in up to 10 places), a fraction a/b when short, else ≈
   const rs = (r) => { const s = rDecStr(r); if (s !== null) return show(s, false); if (r.d < 1000n && (r.n < 0n ? -r.n : r.n) < 100000n) return (r.n < 0n ? '−' : '') + (r.n < 0n ? -r.n : r.n) + '/' + r.d; return showN(num(r), 10); };
   // a share as per cent, exact when it ends
@@ -45,18 +19,6 @@
   const LJ = () => (A.commaMode() ? '; ' : ', ');
   const pn = (r) => (r.n < 0n ? '(' + rs(r) + ')' : rs(r));
   const rsD = (r) => { const s = rDecStr(r); return s !== null ? show(s, false) : showN(num(r), 10); };
-  function rIn(t, what, o) {
-    o = o || {};
-    const s = String(t == null ? '' : t).trim();
-    if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
-    const fr = /^(-?\d+)\s*\/\s*(\d+)$/.exec(s);
-    let r = fr ? R(BigInt(fr[1]), BigInt(fr[2])) : rDec(numIn(s.replace(/\s*%$/, ''), what));
-    if (/%$/.test(s)) r = div(r, R(100n));
-    if (o.min !== undefined && num(r) < o.min) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, S(o.min));
-    if (o.max !== undefined && num(r) > o.max) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, S(o.max));
-    if (o.pos && !(r.n > 0n)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
-    return r;
-  }
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
   const eqv = (t) => (/^≈/.test(t) ? t : '= ' + t);
@@ -98,7 +60,7 @@
     if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
     for (const b of o.bars || []) s.append(svg('rect', { x: X(b[0]) - b[2] / 2, y: Y(b[1]), width: b[2], height: Math.max(0, Y(y0 < 0 ? 0 : y0) - Y(b[1])), class: 'it-mg-bar' + (b[3] ? ' ' + b[3] : '') }));
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) })));
       if (sr.label) { const p = sr.pts[sr.pts.length - 1]; s.append(svg('text', { x: Math.min(W - 10, X(p[0])), y: Y(p[1]) - 5, 'text-anchor': 'end', class: 'it-ch-t' }, sr.label)); }
     });
@@ -256,7 +218,7 @@
     if (poly.length >= 3) {
       const cx = poly.reduce((s1, p) => s1 + p[0], 0) / poly.length, cy = poly.reduce((s1, p) => s1 + p[1], 0) / poly.length;
       poly.sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
-      s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-lp-r' }));
+      s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-lp-r' })); // num-ok: draw
     }
     s.append(svg('line', { x1: L, y1: Hh - B, x2: W - 6, y2: Hh - B, class: 'it-ch-ax' }), svg('line', { x1: L, y1: 6, x2: L, y2: Hh - B, class: 'it-ch-ax' }),
       svg('text', { x: W - 8, y: Hh - 8, 'text-anchor': 'end', class: 'it-ch-t' }, P.names[0]), svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, P.names[1]),
@@ -532,7 +494,7 @@
       const st = Math.pow(10, Math.floor(Math.log10(sdT / 5))), dec = Math.max(0, -Math.floor(Math.log10(st)));
       const rnd = (x) => Number((Math.round(x / st) * st).toFixed(dec));
       const s = svg('svg', { viewBox: `0 0 ${DW} ${Hh}`, width: DW, height: Hh, class: 'it-chart it-mgd it-mgd-norm', role: 'group', 'aria-label': T('t.normal-distribution-of-the.7ed1cf', 'Normal distribution of the whole time', '全体の時間の正規分布') });
-      const curve = (a, b) => { const pts = []; for (let i = 0; i <= 120; i++) { const x = a + (b - a) * i / 120; pts.push(X(x).toFixed(1) + ' ' + Y(pdf(x)).toFixed(1)); } return pts; };
+      const curve = (a, b) => { const pts = []; for (let i = 0; i <= 120; i++) { const x = a + (b - a) * i / 120; pts.push(X(x).toFixed(1) + ' ' + Y(pdf(x)).toFixed(1)); } return pts; }; // num-ok: draw
       const fill = svg('path', { class: 'it-mgd-fill', d: '' });
       s.append(fill, svg('path', { class: 'it-mgd-curve', d: 'M' + curve(x0, x1).join(' L') }), svg('line', { x1: PL, x2: PR, y1: base, y2: base, class: 'it-ch-ax' }));
       // te and the σ lines, their names under the axis (te with its value)
@@ -564,7 +526,7 @@
         const xd = X(Math.max(x0, Math.min(x1, d)));
         dl.setAttribute('x1', xd); dl.setAttribute('x2', xd); hd.setAttribute('cx', xd);
         const b = Math.max(x0, Math.min(x1, d));
-        fill.setAttribute('d', b > x0 ? 'M' + X(x0).toFixed(1) + ' ' + base + ' L' + curve(x0, b).join(' L') + ' L' + X(b).toFixed(1) + ' ' + base + ' Z' : '');
+        fill.setAttribute('d', b > x0 ? 'M' + X(x0).toFixed(1) + ' ' + base + ' L' + curve(x0, b).join(' L') + ' L' + X(b).toFixed(1) + ' ' + base + ' Z' : ''); // num-ok: draw
         const t = 'P(T ≤ ' + axN(d) + ') ' + eqv(pc(Phi((d - ten) / sdT), 4));
         const anchor = xd > DW / 2 ? 'end' : 'start', x = anchor === 'end' ? xd - 12 : xd + 12;
         pt.setAttribute('text-anchor', anchor); pt.setAttribute('x', keepX(x, t, 12, anchor)); pt.textContent = t;
@@ -652,7 +614,7 @@
     s.append(ge);
     // the lines, from 0 at time 0
     const pts = (L, upto) => [[0, 0]].concat(L.slice(0, upto).map((v, i) => [list ? i + 1 : 1, num(v)]));
-    const path = (P) => P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    const path = (P) => P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '); // num-ok: draw
     const pvP = pts(pvL, pvL.length), pvNow = pvP.slice(0, k + 1), pvLater = pvP.slice(k);
     if (!list) pvLater.push([tp, num(bac)]);
     s.append(svg('path', { d: path(pvNow), class: 'it-ch-l c2' }), pvLater.length > 1 ? svg('path', { d: path(pvLater), class: 'it-ch-l c2 it-mgd-plan' }) : '',
@@ -727,7 +689,7 @@
       if (y % every === 0 || y === n) g.append(svg('text', { x: xm, y: base + 12, 'text-anchor': 'middle', class: 'it-ch-t' }, String(y)));
       s.append(g);
     }
-    const line = (Ar, cls) => svg('path', { d: 'M' + X(0).toFixed(1) + ' ' + Y(cn).toFixed(1) + ' ' + Ar.map((r, i) => 'L' + X(i + 1).toFixed(1) + ' ' + Y(num(r.e)).toFixed(1)).join(' '), class: cls });
+    const line = (Ar, cls) => svg('path', { d: 'M' + X(0).toFixed(1) + ' ' + Y(cn).toFixed(1) + ' ' + Ar.map((r, i) => 'L' + X(i + 1).toFixed(1) + ' ' + Y(num(r.e)).toFixed(1)).join(' '), class: cls }); // num-ok: draw
     s.append(line(A1, 'it-mgd-l1' + (sel === 'sl' ? ' sel' : '')), line(A2, 'it-mgd-l2' + (sel === 'db' ? ' sel' : '')));
     const yr = T('t.year.4ff0b1', 'year', '年');
     s.append(svg('text', { x: PR, y: base + 24, 'text-anchor': 'end', class: 'it-ch-t' }, yr));
@@ -1024,7 +986,7 @@
         for (const [i, l] of H.lines(v.x, 20).entries()) {
           const t = l.split(/\s+/); let ty = t[0].toUpperCase(); if (FP_NAMES[t[0]]) ty = FP_NAMES[t[0]];
           if (!FP_W[ty]) throw SetErr('t.line-the-type-is-ei-eo-eq.091591', 'Line {0}: the type is EI, EO, EQ, ILF or EIF', '{0} 行目：種類は EI・EO・EQ・ILF・EIF です', i + 1);
-          const c = t.slice(1).map((x) => Number(numIn(x, ty, { int: true, min: 0, max: 100000 })));
+          const c = t.slice(1).map((x) => countIn(x, ty, { min: 0, max: 100000 }));
           if (!c.length || c.length > 3) throw SetErr('t.line-one-to-three-counts-low.8dfa08', 'Line {0}: one to three counts (low, average, high)', '{0} 行目：個数は 1〜3 個（低・中・高）', i + 1);
           while (c.length < 3) c.push(0);
           const sub_ = c.reduce((s, x, j) => s + x * FP_W[ty][j], 0); ufp += sub_; subT[ty] = (subT[ty] || 0) + sub_; lks.push('fp' + ty);
@@ -1111,7 +1073,7 @@
       input: (v) => v.c + ', ' + v.n + ' y, ' + v.m,
       compute: async (v) => {
         if (!opt(v.c) || !opt(v.n)) return null;
-        const c = rIn(v.c, T('t.cost.64ae43', 'Cost', '取得価額'), { pos: true }), n = Number(numIn(v.n, T('t.life.d438aa', 'Life', '耐用年数'), { int: true, min: 1, max: 100 })), sal = rIn(v.sal || '0', T('t.salvage.fcf576', 'Salvage', '残存価額'), { min: 0 });
+        const c = rIn(v.c, T('t.cost.64ae43', 'Cost', '取得価額'), { pos: true }), n = countIn(v.n, T('t.life.d438aa', 'Life', '耐用年数'), { min: 1, max: 100 }), sal = rIn(v.sal || '0', T('t.salvage.fcf576', 'Salvage', '残存価額'), { min: 0 });
         if (cmp(sal, c) > 0) throw SetErr('t.the-salvage-value-is-more.66f3d8', 'The salvage value is more than the cost', '残存価額が取得価額より大きいです');
         const rate = opt(v.r) ? rIn(v.r, T('t.rate.3a9c73', 'Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
         // the schedule of a method: for each year the book value at the start, the depreciation, the total so far, the book value at the end

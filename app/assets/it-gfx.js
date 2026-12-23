@@ -8,7 +8,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, table, SetErr, showN, numIn, engOpts } = H;
+  const { T, TF, el, svg, table, SetErr, showN, realIn, engOpts } = H;
   // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
   const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = T(k, k, ja); return t === k ? T(id, en, ja) : t; }; // ((2.2.0, D-060【１】) by the ID
   Q._.gfx = Q._.gfx || {};
@@ -143,12 +143,12 @@
   // one operation: { k: T R S H F, a: numbers, ax (3D rotation axis x y z or a vector), pl (the mirror), c (a centre), line: text }
   function opLine(l, i, dim) {
     const toks = l.trim().replace(/[()]/g, ' ').split(A.commaMode() ? /[\s;]+/ : /[\s,;]+/).filter(Boolean);
-    const w0 = toks.shift(), w = w0.toLowerCase();
+    const w0 = toks.shift() || l.trim(), w = w0.toLowerCase(); // ((2.2.1, NG-608) "(" or "," alone: not understood, as any other word)
     let k = OPW[w], ax = null;
     if (dim === 3 && /^r[xyz]$/.test(w)) { k = 'R'; ax = w[1]; }
     if (!k) throw SetErr('t.line-not-understood-t-r-s-h.73a5a0', 'Line {0}: not understood: {1} (T, R, S, H, F)', '{0} 行目：読めません：{1}（T、R、S、H、F）', i + 1, H.clipT(w0, 12));
     const rest = toks.filter((x) => !/^(about|around|at|by|中心|を中心に|deg|°)$/i.test(x)).map((x) => x.replace(/°$/, ''));
-    const nums = (n0, n1) => { if (rest.length < n0 || rest.length > n1) throw SetErr('t.line-numbers-after.126e64', 'Line {0}: {1} numbers after {2}', '{0} 行目：{2} のあとに数を {1} 個', i + 1, n0 === n1 ? n0 : n0 + '–' + n1, w0); return rest.map((x) => Number(numIn(x, TF('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1)))); };
+    const nums = (n0, n1) => { if (rest.length < n0 || rest.length > n1) throw SetErr('t.line-numbers-after.126e64', 'Line {0}: {1} numbers after {2}', '{0} 行目：{2} のあとに数を {1} 個', i + 1, n0 === n1 ? n0 : n0 + '–' + n1, w0); return rest.map((x) => realIn(x, TF('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1))); };
     if (k === 'F') {
       const p = rest.filter((x) => !/^(axis|plane|軸|平面)$/i.test(x)).join('').toLowerCase().replace('−', '-').replace('＝', '='); // ((2.2.1, GX-1) all of it: F y = x was F y, the y axis)
       const ok2 = ['x', 'y', 'o', 'origin', 'y=x', 'y=-x'], ok3 = ['xy', 'yz', 'zx', 'xz', 'o', 'origin'];
@@ -346,7 +346,7 @@
   // ax + by + c = 0 from "3x + 4y − 12 = 0", "y = 2x + 1", "x = 3"
   function linEq(s) {
     if (/\d\s+\d/.test(String(s))) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式'); // (2 3x is not 23x)
-    const t = A.toInternal(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
+    const t = H.toEng(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
     const sides = t.split('=');
     if (sides.length !== 2 || !sides[0] || !sides[1]) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式');
     const co = { x: 0, y: 0, c: 0 };
@@ -465,7 +465,7 @@
     let inv = null;
     if (opt(v.v)) {
       if (kind !== 'num') throw SetErr('t.inverse-lerp-for-numbers.cbc4f1', 'Inverse lerp: for numbers', '逆 lerp：数のときだけです');
-      const x = Number(numIn(v.v, T('t.value.8dce17', 'Value', '値')));
+      const x = realIn(v.v, T('t.value.8dce17', 'Value', '値'));
       if (a[0] === b[0]) throw SetErr('t.a-and-b-must-be-different.d48def', 'a and b must be different', 'a と b を別の値にしてください');
       inv = (x - a[0]) / (b[0] - a[0]);
       steps.push(TF('t.inverse-lerp-t-v-a-b-a.fcae85', 'Inverse lerp: t = (v − a) ÷ (b − a) = ({0} − {1}) ÷ ({2} − {1}) = {3}', '逆 lerp：t = (v − a) ÷ (b − a) = ({0} − {1}) ÷ ({2} − {1}) = {3}', SN(x), SN(a[0]), SN(b[0]), SA(inv)));
@@ -489,7 +489,7 @@
       const lbA = 'a ' + SN(a[0]), lbB = 'b ' + SN(b[0]);
       s.append(svg('text', { x: f1(Math.max(2, Math.min(DW - 2 - txtW(lbA, 11), X(a[0]) - txtW(lbA, 11) / 2))), y: 50, class: 'it-gx-t' }, lbA), svg('text', { x: f1(Math.max(2, Math.min(DW - 2 - txtW(lbB, 11), X(b[0]) - txtW(lbB, 11) / 2))), y: 14, class: 'it-gx-t' }, lbB));
       ts.forEach((t, i) => s.append(grp('t' + i, svg('circle', { cx: f1(X(val(t)[0])), cy: 28, r: 4, class: 'it-gx-d1' }))));
-      if (inv !== null) s.append(svg('circle', { cx: f1(X(Number(numIn(v.v, 'v')))), cy: 28, r: 5.5, class: 'it-gx-dv' }));
+      if (inv !== null) s.append(svg('circle', { cx: f1(X(realIn(v.v, 'v'))), cy: 28, r: 5.5, class: 'it-gx-dv' }));
       blocks.push(el('div', { class: 'it-tw' }, s));
     } else {
       const pts = [a, b].concat(ts.map(val));
@@ -513,7 +513,7 @@
       blocks.push(el('div', { class: 'it-tw' }, s));
     }
     blocks.push(table(head, rows));
-    const ansT = inv !== null ? TF('t.t-for-v.bed1a1', 't = {0} for v = {1}', 'v = {1} のとき t = {0}', SA(inv), SN(Number(numIn(v.v, 'v')))) : ts.length === 1 ? 'lerp = ' + show(val(ts[0])) : ts.map((t) => show(val(t))).slice(0, 6).join(kind === 'num' ? LJ() : ' · ') + (ts.length > 6 ? ' …' : '');
+    const ansT = inv !== null ? TF('t.t-for-v.bed1a1', 't = {0} for v = {1}', 'v = {1} のとき t = {0}', SA(inv), SN(realIn(v.v, 'v'))) : ts.length === 1 ? 'lerp = ' + show(val(ts[0])) : ts.map((t) => show(val(t))).slice(0, 6).join(kind === 'num' ? LJ() : ' · ') + (ts.length > 6 ? ' …' : '');
     return { ans: inv !== null ? ansT : el('span', { 'data-lk': 't0', tabindex: '0', text: ansT }), sub: '', steps, blocks, answer: 'lerp ' + v.a + ' → ' + v.b + ': ' + ansT,
       table: { head, rows: tRows, title: 'lerp' } };
   }
@@ -595,7 +595,7 @@
     const dim = H.numList(first.replace(/[()]/g, ' '), T('t.control-points.a83e53', 'Control points', '制御点'), 4).length === 3 ? 3 : 2;
     const P = ptsIn(v.p, T('t.control-points.a83e53', 'Control points', '制御点'), dim, 10);
     if (P.length < 2) throw SetErr('t.from-2-to-10-points.7e851e', '{0}: from 2 to 10 points', '{0}：2〜10 点です', T('t.control-points.a83e53', 'Control points', '制御点'));
-    const t = opt(v.t) ? Number(numIn(v.t, 't', { min: 0, max: 1 })) : 0.5;
+    const t = opt(v.t) ? realIn(v.t, 't', { min: 0, max: 1 }) : 0.5;
     if (dim === 3) return bezier3(v, ctx, P, t);
     const n = P.length - 1, L = casteljau(P, t), Bt = L[n][0], Dt = mul(sub(L[n - 1][1], L[n - 1][0]), n);
     const cx = powerForm(P, 0), cy = powerForm(P, 1), { L: len, digits: lenD } = arcLen(cx, cy);
@@ -652,7 +652,7 @@
     const nearestT = (p) => { const sm = samp(cur); let bi = 0, bd = Infinity; sm.forEach((q, i) => { const d2 = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d2 < bd) { bd = d2; bi = i; } }); return bi / 80; };
     D.s.addEventListener('pointerdown', (e) => {
       const h = e.target.closest('[data-h]');
-      if (h) drag = Number(h.dataset.h); else if (e.target.closest('.it-gx-bt')) drag = -1; else return;
+      if (h) drag = Number(h.dataset.h); else if (e.target.closest('.it-gx-bt')) drag = -1; else return; // num-ok: index
       moved = false; try { D.s.setPointerCapture(e.pointerId); } catch (e2) { } e.preventDefault();
     });
     D.s.addEventListener('pointermove', (e) => { if (drag < -1) return; const q = fromEv(e); moved = true; if (drag >= 0) cur[drag] = q; else curT = nearestT(q); paint(); });
@@ -680,10 +680,10 @@
   const axAng = (q) => { const w = Math.max(-1, Math.min(1, q[0])), th = 2 * Math.acos(w), s = Math.sqrt(Math.max(0, 1 - w * w)); return { th: th * 180 / Math.PI, ax: s < 1e-12 ? [0, 0, 1] : q.slice(1).map((x) => x / s) }; };
   async function quat(v, ctx) {
     if (!opt(v.ax) || !opt(v.th) || !opt(v.v)) return null;
-    const ax = vecIn(v.ax, T('t.axis.160bbf', 'Axis', '軸'), [3]), th = Number(numIn(v.th, 'θ')), vv = vecIn(v.v, 'v', [3]);
+    const ax = vecIn(v.ax, T('t.axis.160bbf', 'Axis', '軸'), [3]), th = realIn(v.th, 'θ'), vv = vecIn(v.v, 'v', [3]);
     if (!(norm(ax) > 0)) throw SetErr('t.not-0-0-0.b3b85c', '{0}: not (0, 0, 0)', '{0}：(0, 0, 0) 以外にしてください', T('t.axis.160bbf', 'Axis', '軸'));
     const two = opt(v.ax2) || opt(v.th2);
-    const ax2 = two ? vecIn(v.ax2, T('t.axis-2.40fded', 'Axis 2', '軸 2'), [3]) : null, th2 = two ? Number(numIn(v.th2, 'θ₂')) : 0;
+    const ax2 = two ? vecIn(v.ax2, T('t.axis-2.40fded', 'Axis 2', '軸 2'), [3]) : null, th2 = two ? realIn(v.th2, 'θ₂') : 0;
     if (two && !(norm(ax2) > 0)) throw SetErr('t.not-0-0-0.b3b85c', '{0}: not (0, 0, 0)', '{0}：(0, 0, 0) 以外にしてください', T('t.axis-2.40fded', 'Axis 2', '軸 2'));
     const u = mul(ax, 1 / norm(ax)), h = th * Math.PI / 360, q = [Math.cos(h)].concat(mul(u, Math.sin(h)));
     const p1 = qmul(q, [0].concat(vv)), v1 = qmul(p1, qconj(q)).slice(1);

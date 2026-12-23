@@ -927,8 +927,8 @@
     if (!progEl) return;
     let r = progLast;
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
-    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
-    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
+    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null; // num-ok: count
+    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) { // num-ok: count
       const seq = progGen.next(), fg = exprEl.gen.now();
       const rx = memValue(); // ((MM-3) the line kept in the field is its answer: with ans in it, the band had another number (63 for ans × 3 = 21))
       if (!rx.error) {
@@ -1123,6 +1123,8 @@
     }).catch((e) => { if (!ML.error) ML.error = String((e && e.message) || e); try { console.warn('textbook input: ' + ML.error); } catch (x) { } });
   }
   function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) ML.el.focus({ preventScroll: true }); }, 0); }
+  // the notation of a text typed; null: it has none
+  const mlDrawn = (t) => QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
   // the field's expression drawn in the math-field (an answer of the history put in, ans, AC, the undo, another setting): its notation
   // (mathview.js), the decimal comma as MathLive writes it ({,}); what the notation cannot read stays only in the field
   function mlFromField() {
@@ -1130,7 +1132,7 @@
     const t = exprEl.value;
     if (t === ML.last) return;
     ML.last = t;
-    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
+    const r = t.trim() && window.QMath ? mlDrawn(t) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
     const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
     ML.sync = true;
     try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
@@ -1142,9 +1144,9 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex, commaMode); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(expr);
+    const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
@@ -1165,13 +1167,13 @@
     let t = String(text);
     if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
     if (Object.prototype.hasOwnProperty.call(ML_ONE, t)) return ML_ONE[t];
-    if (/^[;,]\s*$/.test(t)) return commaMode && t[0] === ',' ? '{,}' : ',';
+    if (/^[;,]\s*$/.test(t)) return commaMode ? (t[0] === ',' ? '{,}' : ';') : ',';
     if (/^\.$/.test(t)) return '.';
     if (/^\d+$/.test(t) || /^[A-Za-z]$/.test(t)) return t;
     // (a power after what is there: x², x⁻¹, xʸ)
     const pw = /^\^(.*)$/.exec(t);
-    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && QMath.toTeX(normalizeExpr(inner), { nf: NF, unk: true }); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
-    const r = QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
+    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
+    const r = mlDrawn(t);
     if (!r) return null;
     let k = 0;
     return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));

@@ -178,7 +178,7 @@
     if (mathEl.scrollWidth <= mathEl.clientWidth + 2) return;
     const i = normalizeExpr(t) === t ? a : Math.round(a * normalizeExpr(t).length / Math.max(1, n));
     let best = null, bd = Infinity;
-    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } }
+    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } } // num-ok: index
     if (best) revealIn(mathEl, best);
     else mathEl.scrollLeft = Math.max(0, (mathEl.scrollWidth - mathEl.clientWidth) * a / n);
   }
@@ -204,7 +204,7 @@
       if (d < bd) { bd = d; best = { el, r }; }
     }
     if (!best) return;
-    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value;
+    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value; // num-ok: index
     if (!(i >= 0 && j <= v.length && i < j)) return;
     vibrate();
     if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
@@ -663,7 +663,7 @@
   // power after E, nor digits that belong to a name; only in base 10
   // (expr: an expression shown, 1.16.2 R3: "#12345" is a line, not a number)
   function groupText(t, expr) {
-    if (!S.grouping || Number(S.base) !== 10 || !t || t.length > 20000) return t;
+    if (!S.grouping || Number(S.base) !== 10 || !t || t.length > 20000) return t; // num-ok: count
     const re = new RegExp('\\d+(?:' + (NF.dec === '.' ? '\\.' : ',') + '\\d+)?', 'g');
     // (1.16.0, the review of 11-24, N1: an amount of money from 4 digits, ¥6,200 as ¥85,000 beside it in the notes)
     const minG = /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 4 : 5;

@@ -82,3 +82,23 @@ handoff/plan/one-parser-221.md の G。同じ式を、画面の道の全部（fo
 - `read-twice.cjs`：木が書いた文字は、出口でもう一度読まれる。2 回目に別の値にならないこと。
 - `function-forms.cjs`：関数の名前の全部（約 490）× 引数の種類 × 式の中での書き方（2f(x)、f(x)!、f(x)²、f(x) to cm …）。かっこと記号を全部書いた式をエンジンに直接聞いた答えと比べる（NG-412〜415）。
 - 2.2.1 の決まり D-137（`ln 5!`、`2 − (3%)`、`diff(2t)`）は、式の木（tree-write.cjs）と `--groups d137` にある。`√5!` は決まっていないので作らない。
+
+## accepted.cjs：目で読んで認めた答え（2.2.1、D-155）
+
+記号 × 値の組（grid-old.cjs の表、€ と $ を除く）と、人が打つ書き方（people.txt）、合わせて約 11,000 式の答えを accepted.tsv に残してある。1 つでも変わると、式・前の答え・今の答えを出して不合格になる。
+
+- 直しで答えが変わったら、出た行を**全部読み**、どれも今の答えが正しい時だけ `node tests/reading/accepted.cjs --accept` で書き直す。記録に、変わった数と理由を書く。読まずに `--accept` しない。
+- 新しい書き方を見つけたら people.txt に足す（日付・乱数・通貨の式は入れない）。
+- 正しさの元：12-23 に 2.2.0 と並べて、違いを全部目で読んだ。両方の版が同じ間違いをする式は、ここでは分からない（tree-oracle.cjs と formulas.cjs の役目）。
+
+## まだ通っていない所へ進む式を自動で作る試験（explore.cjs、2.2.1、D-154）
+
+```
+node tests/reading/explore.cjs --n 3000 --seed 1        # CI と同じ。people.txt の全部と、作った式 3,000
+node tests/reading/explore.cjs --minutes 10 --seed 77   # 長く探す。--live で見つけたそばから出す
+node tests/reading/explore.cjs --expr "2x^2" "5 ± 1"    # 1 つの式の、書き方ごとの読み方
+```
+
+- もとの式は people.txt。単語を消す・足す・入れ替える・ほかの式の一部を入れる。**qalc-core.js と mathview.js の、まだ通っていない所を通った式**（V8 の coverage、node:inspector）を残して、そこからさらに変える。新しいライブラリはない。
+- 正しい値は知らなくてよい事だけを見る：落ちない、遅くない（300 字までは 60 ms）、書いて読み戻して同じ（back）、描いて教科書入力で読んで同じ（drawn）、かっこ・空白・記号の書き方・小数点「,」を変えて同じ。エンジンに届く文字が違う時だけ、エンジンに両方を聞く。
+- 見つけた式は、同じ失敗のまま一番短くして出す。直さないと決めた形は `explore-known.json` に理由を書く。直したら、その式を people.txt に足す（accepted.cjs も見る）。

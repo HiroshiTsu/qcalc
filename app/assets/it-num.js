@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, block, fold, table, SetErr, show, showN, eng, numIn, clipT } = H;
+  const { T, TF, el, block, fold, table, SetErr, show, showN, eng, numIn, countIn, clipT } = H;
 
   // ------------------------------------------------------------ bases 2 to 36 (exact: a fraction of two BigInts)
   const DIG = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -18,6 +18,8 @@
     let s = String(t).trim().replace(/[−–]/g, '-').replace(/[\s_]/g, '').toUpperCase();
     if (!s) return null;
     if (s.length > B_IN) throw SetErr('t.up-to-digits.c0367e', 'Up to {0} digits', '{0} 桁までです', B_IN);
+    // ((2.2.1, NG-700) a decimal with its groups, 1,000 or 1.000, was 1)
+    if (b === 10) { const r = H.NUMS.readField(t, H.numFormat()); if (r.kind === 'num' && !/e/.test(r.dec)) s = r.dec; }
     let neg = false;
     if (s[0] === '-' || s[0] === '+') { neg = s[0] === '-'; s = s.slice(1); }
     if (b === 16) s = s.replace(/^0X/, ''); else if (b === 2) s = s.replace(/^0B/, ''); else if (b === 8) s = s.replace(/^0O/, '');
@@ -503,7 +505,7 @@
         '10 進数、または 0b のあとにビット列（それぞれの読み方で読みます）。1 の補数：すべてのビットを反転、2 の補数：1 の補数 + 1（= 2ⁿ − x）。n ビットの 2 の補数で表せるのは −2ⁿ⁻¹〜2ⁿ⁻¹ − 1 です。'),
       input: (v) => v.x + ' (' + v.n + ' bit)',
       compute: async (v) => {
-        const n = Number(numIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { int: true, min: 1, max: C_MAX }));
+        const n = countIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: C_MAX });
         const raw = String(v.x).trim().replace(/[\s_]/g, '');
         if (!raw) return null;
         const bm = /^0b([01]+)$/i.exec(raw);
@@ -565,7 +567,7 @@
           const Emax = (1 << F.e) - 1;
           r.kind = r.E === Emax ? (r.M ? 'nan' : 'inf') : r.E === 0 ? (r.M ? 'sub' : 'zero') : 'normal';
         } else {
-          x = decParse(A.toInternal(raw));
+          x = decParse(H.toEng(raw));
           if (!x) return null;
           r = ieeeEncode(x, F);
         }
@@ -636,7 +638,7 @@
             steps: [v.k === 'zoned' ? T('t.each-byte-the-zone-left-and.b7c845', 'Each byte: the zone (left) and a digit (right); the zone of the last byte is the sign', '各バイト：左がゾーン部、右が数値部。最後のバイトのゾーン部が符号') : T('t.two-digits-a-byte-the-last.c56e98', 'Two digits a byte; the last half byte is the sign', '1 バイトに 2 桁、最後の半バイトが符号'),
               TF('t.digits-sign.5c4580', 'Digits {0}, sign {1}', '数字 {0}、符号 {1}', r.digits, r.v < 0n ? '−' : '+')] };
         }
-        const z = zoned(A.toInternal(raw).replace(/^\+/, ''), v.sg === 'yes');
+        const z = zoned(H.toEng(raw).replace(/^\+/, ''), v.sg === 'yes');
         const bin = (b) => parseInt(b, 16).toString(2).padStart(8, '0').replace(/(.{4})/, '$1 ');
         const rows = [[T('t.zoned.3cc722', 'Zoned', 'ゾーン'), z.zoned.join(' '), TF('t.bytes.beedf5', '{0} bytes', '{0} バイト', z.zoned.length)], [T('t.packed.ac9f7c', 'Packed', 'パック'), z.packed.join(' '), TF('t.bytes.beedf5', '{0} bytes', '{0} バイト', z.packed.length)]];
         const steps = [TF('t.zoned-each-digit-with-the.2ea67e', 'Zoned: each digit with the zone F, the last zone the sign {0}: {1}', 'ゾーン：各桁にゾーン F、最後のゾーンを符号 {0} に：{1}', z.zoned[z.zoned.length - 1][0], z.zoned.join(' ')),
@@ -655,7 +657,7 @@
       compute: async (v, ctx) => {
         if (!String(v.x).trim()) return null;
         const { t, src } = exRead(v.x);
-        const k = Number(numIn(v.k, T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), { int: true, min: 1, max: 30 }));
+        const k = countIn(v.k, T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), { min: 1, max: 30 });
         const ex = await eng(src);
         if (ctx.stale()) return null;
         const evD = [], evS = [];
@@ -698,7 +700,7 @@
         const notes = said.map((x) => el('div', { class: 'it-note', text: tidy(x.text) + sep + (x.at ? TF('t.operation.47bf50', 'Operation: {0}', '演算：{0}', x.at) + sep : '') + x.check }));
         const toCalc = dm ? el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.work-it-out-in-the.194076', 'Work it out in the calculator (complex numbers)', '通常の計算画面で計算する（複素数）') + ' ›' }, () => {
           for (let i = 0; i < 20 && A.closePanel(); i++) { /* (every panel: the calculator) */ }
-          A.setExpr(A.toInternal(String(v.x).trim())); A.focusExpr();
+          A.setExpr(H.toEng(String(v.x).trim())); A.focusExpr();
         })) : null;
         return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('t.exact.b55e22', 'exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([T('t.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows)]),
           answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [T('t.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows, title: v.x } };
@@ -710,7 +712,7 @@
       input: (v) => v.a + ' ≈ ' + v.t,
       compute: async (v, ctx) => {
         if (!String(v.t).trim() || !String(v.a).trim()) return null;
-        const tt = A.toInternal(v.t), aa = A.toInternal(v.a);
+        const tt = H.toEng(v.t), aa = H.toEng(v.a);
         if (tt.length > 200 || aa.length > 200) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 200);
         const [tv, av, ab, re] = await Promise.all([eng(tt), eng(aa), eng('abs((' + aa + ') - (' + tt + '))'), eng('abs((' + aa + ') - (' + tt + ')) / abs(' + tt + ')')]);
         if (ctx.stale()) return null;

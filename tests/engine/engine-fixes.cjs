@@ -50,6 +50,8 @@ const calc = [
   ['calculus-angle', 'limit(atan(x)/x, 0)', 57.2957795130823209, 'deg'], ['calculus-angle', 'limit(sin(x)/x, 0)', 0.0174532925199432958, 'deg'], ['calculus-angle', 'limit(atan(x), infinity)', 90, 'deg'],
   ['calculus-angle', 'cauchydist(1, 2, 3, 1)', 0.397583617650433, 'deg'], ['calculus-angle', 'cauchydist(1, 2, 3, 1)', 0.397583617650433, 'rad'], ['calculus-angle', 'atan(2±0.1)', '63.4±1.2', 'deg'], ['calculus-angle', 'atan(2±0.1)', '1.107±0.020', 'rad'],
   ['calculus-angle', 'dsolve(diff(y, x) = 1/(1+x^2))', '(π × arctan(x)) / 180 + C', 'deg'],
+  // (NG-131、bridge の left_undone：解けなかった積分を、厳密な形として小数の前に書かない。2i + 3 × ∫(…) ≈ 4.89… だった)
+  ['left-undone', 'integrate(e^(sin(x)), 0, 1)*3+2*i', '4.8956088252541'], ['left-undone', 'integrate(e^(sin(x)), 0, 1)*sqrt(2)*i', '2.307812132249'], ['left-undone', 'integrate(x^2, 0, 1)+sqrt(2)+i', '√(2) + (1/3 + i) ≈ 1.7475'],
   ['frac-sign', 'rem(-7, 3)', -1], ['frac-sign', 'mod(-7, 3)', 2], ['frac-sign', 'frac(-3.2)', -0.2],
   ['frac-sign', 'frac(interval(-3.2, -2.8))', '−interval(0, 1)'], ['frac-sign', 'frac(interval(-0.2, 1.8))', 'interval(−1, 1)'],
   ['frac-sign', 'frac(interval(2.2, 3.1))', 'interval(0, 1)'],

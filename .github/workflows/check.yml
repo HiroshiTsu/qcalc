@@ -147,7 +147,7 @@ jobs:
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         run: node --test tests/reading/still-read.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
-        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs
+        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
@@ -398,7 +398,7 @@ jobs:
       # (2.2.2, NG-504, NG-506, NG-507: powers and roots of x and of −x, simplified by the engine, against their values by mpmath; made from a seed)
       - name: The powers and roots of the engine, on both sides of 0 (tests/engine/powers.py)
         if: always()
-        run: python3 tests/engine/powers.py --n 1500 --seed 1
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/powers.py --n 1500 --seed 1
       # (2.2.1, NG-115: what the engine integrates is differentiated by numbers and compared with the expression; 300 made from a seed)
       - name: The antiderivatives of the engine, put back (tests/engine/integrals.py)
         if: always() && !matrix.variant
@@ -410,15 +410,15 @@ jobs:
       # (2.2.2, NG-203: complex answers in five forms and three angle units, read again as they are written)
       - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
         if: always() && !matrix.variant
-        run: python3 tests/engine/complex-forms.py --n 60 --seed 1
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/complex-forms.py --n 60 --seed 1
       # (2.2.2, R16, NG-410: by the engine alone, compared with mpmath)
       - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
         if: always() && !matrix.variant
-        run: python3 tests/engine/factorial-gcd.py --n 60 --seed 1
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
-        run: python3 tests/engine/cancel.py --n 200 --seed 1
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/cancel.py --n 200 --seed 1
       # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
       # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
       - name: The readers of an expression side by side (tests/reading)
@@ -455,6 +455,8 @@ jobs:
           r node tests/reading/shapes-sum.cjs --n 6 --seed 1
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
+          # (2.2.1, D-154: expressions made towards the parts of the reading that none has gone through; what must hold for any of them)
+          r node tests/reading/explore.cjs --n 3000 --seed 1
           r node tests/reading/cover.cjs
           # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
           r node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
@@ -466,6 +468,8 @@ jobs:
           r node tests/reading/answer-names.cjs --every 6
           # (NG-200, NG-202: an answer written to be read again, all the units, constants and functions: written, read, the same value)
           r node tests/reading/answer-text.cjs
+          # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
+          r node tests/reading/accepted.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
           exit $bad

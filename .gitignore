@@ -28,4 +28,4 @@
 __pycache__/
 
 # development tools (npm ci): never in the app
-/node_modules/
+/node_modules

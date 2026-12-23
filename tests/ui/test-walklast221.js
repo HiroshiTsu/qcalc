@@ -1,0 +1,34 @@
+// QCalc 2.2.1, fix/walk-last-221: what the random walk found with the seeds 4600 to 4778.
+//   WL01 (NG-611) the tabs of the lists (Functions, Units, Constants, My own): no word broken, 10 languages, 320 to 393 px, the letters of the phone 1 and 1.3 times
+//   WL02 (NG-610) area: the same function chosen twice is so after a start too (it was the x axis or the next function)
+//   WL03 (NG-609) graphs: "," alone is not understood (two vertices named undefined)
+//   WL-- no page errors
+// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-walklast221.js
+const { chromium, sleep, counter, open } = require('./lib-invariants.js');
+const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('WL');
+(async () => {
+  const browser = await chromium.launch(), BASIC = { natural: false, auto_rates: false, numfmt: 'dot' };
+  const tool = async (p, id) => { await p.evaluate(() => window.qalcOpen('tools')); await p.waitForFunction((id) => { const r = document.querySelector('.panel.open .tool-row[data-tool="' + id + '"]'); if (r) r.click(); return !!r; }, id, { timeout: 20000 }); await sleep(4000); };
+  try {
+    const bad = []; let n = 0;
+    for (const lang of ['en', 'ja', 'de', 'es', 'fr', 'ko', 'zh-TW', 'pt-BR', 'id', 'it']) for (const w of [320, 360, 393]) for (const scale of [1, 1.3]) {
+      const H = await open(browser, BASE, C, { w, h: 740, lang, store: Object.assign({ settings: BASIC }, scale > 1 ? { 'dev.fontscale': scale } : {}) });
+      await H.page.evaluate(() => { document.getElementById('btn-menu').click(); document.querySelector('#drawer [data-menu="lists"]').click(); }); await H.page.waitForSelector('.list-tabs button', { timeout: 20000 }); await sleep(300);
+      // (each word on one line: its boxes are at one height)
+      const l = await H.page.evaluate(() => Array.from(document.querySelectorAll('.list-tabs button'), (b) => { const t = document.createTreeWalker(b, 4).nextNode(), out = []; if (!t) return []; for (const m of t.data.matchAll(/[^\s\u2010-]+/g)) { if (/[\u3040-\u9fff\uac00-\ud7af]/.test(m[0])) continue; const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); if (new Set(Array.from(r.getClientRects(), (q) => Math.round(q.top))).size > 1) out.push(m[0]); } if (b.scrollWidth > b.clientWidth + 1) out.push(t.data + ' >'); return out; }).flat());
+      n++; if (l.length) bad.push([lang, w, scale, l]); await H.ctx.close();
+    }
+    C.check('WL01', 'the tabs of the lists, ' + n + ' screens', !bad.length, bad);
+    let H = await open(browser, BASE, C, { store: { settings: BASIC } }), p = H.page; const two = () => p.evaluate(() => Array.from(document.querySelectorAll('.area-common select'), (s) => s.value).join());
+    await tool(p, 'area2d'); const f0 = await two();
+    await p.evaluate(() => { const s = document.querySelectorAll('.area-common select')[1]; s.value = '0'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(2500); const f1 = await two();
+    await p.evaluate(() => window.qalcPause()); await sleep(400); await p.reload(); await sleep(3000); await tool(p, 'area2d'); const f2 = await two(); await H.ctx.close();
+    C.check('WL02', 'the same function twice', f0 === '0,1' && f1 === '0,0' && f2 === '0,0', { f0, f1, f2 });
+    H = await open(browser, BASE, C, { store: { settings: BASIC } }); p = H.page; await tool(p, 'graph');
+    await p.evaluate(() => { const t = document.querySelector('.panel.open textarea.it-in'); t.value = ','; t.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(900);
+    const t = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().textContent); await H.ctx.close();
+    C.check('WL03', 'a comma alone', /Not understood: ,/.test(t) && !/undefined/.test(t), (/.{0,60}(?:undefined|Not understood).{0,40}/.exec(t) || [t.slice(0, 200)])[0]);
+  } catch (e) { C.check('WL..', String(e && e.stack || e).slice(0, 500), false); }
+  C.check('WL--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
+  await browser.close(); C.done();
+})();

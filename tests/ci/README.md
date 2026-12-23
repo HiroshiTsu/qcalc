@@ -86,7 +86,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 
 - .github/workflows/full-test.yml：手で始める workflow（check.yml とは別）。
 - tests/ci/plan.py：job の一覧とグループ。tests/ci/timings.tsv：job ごとの秒（分け方にだけ使う。2.2.1 の版は PC のエンジンで 2 本ずつ流したもの）。
-- tests/ci/setup.sh：runner の道具（--check で確かめるだけ）。tests/ci/package.json・package-lock.json：Playwright 1.63.0。tests/ci/requirements.txt：mpmath 1.3.0（ハッシュ）。
+- tests/ci/setup.sh：runner の道具（--check で確かめるだけ）。tests/ci/package.json・package-lock.json：Playwright 1.66.1。tests/ci/requirements.txt：mpmath 1.4.1（ハッシュ）。
 - tests/ci/run-group.sh：1 つのグループを流す（Java 21 を先頭にする。env.txt に Java と字体）。tests/ci/merge.py：1 つの表と終了コード。tests/ci/test-merge.py：merge.py の試験（10 の場合。plan の job で流す）。
 - tests/ci/fontconfig/56-qcalc-ci-inter.conf：ページの system-ui と sans-serif を Inter にする規則（setup.sh が runner の /etc/fonts/conf.d に置く。番号の 56 に意味がある：ファイルの中の説明）。
 - tests/server/run_all.py：--list（job の一覧だけ書く）、--names（決めた job だけ流す）、終了コード（全部合格のときだけ 0）を足した。tests/server/lossy_engine.py：arm64 ではそのまま動く。

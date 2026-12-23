@@ -7,7 +7,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn, countIn, realIn, FR } = H;
   // ((2.0.0) more than 10 lines at once: the gate prac_many, QCalc Pro (the owner's choice of 12-07 23:58); up to 10 lines are free
   const many = (n) => { if (n > 10 && A.proMark && A.proMark('prac_many')) throw SetErr('t.more-than-10-lines-at-once.601c55', 'More than 10 lines at once is a QCalc Pro feature (up to 10 lines are free)', '11 行以上をまとめて計算するのは QCalc Pro の機能です（10 行までは無料）'); };
   const SY = Q._.sys || {};
@@ -176,18 +176,18 @@
   // ------------------------------------------------------------ amounts with units (read here, checked by the engine where it matters)
   const jpU = (t) => String(t || '').trim().replace(/ミリ秒/g, ' ms').replace(/秒/g, ' s').replace(/分/g, ' min').replace(/時間/g, ' h').replace(/日/g, ' d').replace(/週/g, ' w').replace(/年/g, ' y')
     .replace(/バイト/g, ' B').replace(/ビット/g, ' bit').replace(/／/g, '/').replace(/\s+/g, ' ').trim();
-  const numOf = (t, what) => Number(numIn(t, what));
   const TU = { ms: 1e-3, s: 1, sec: 1, min: 60, h: 3600, hr: 3600, d: 86400, day: 86400, w: 604800, wk: 604800, y: 31536000 };
-  // a time in seconds ("90 s", "4 min", "1.5 h", "2 h 30 min")
-  function timeIn(t, what) {
+  // a time in seconds ("90 s", "4 min", "1.5 h", "2 h 30 min"), as an exact fraction (timeFr) or a number
+  const timeIn = (t, what) => { const r = timeFr(t, what); return r && FR.num(r); };
+  function timeFr(t, what) {
     const s = jpU(t);
     if (!s) return null;
     const parts = s.split(/\s+(?=[\d.,])/);
-    let tot = 0;
+    let tot = FR.ZERO;
     for (const p of parts) {
       const m = /^([\d.,]+)\s*([a-zµ]+)?$/i.exec(p.trim());
       if (!m || (m[2] && TU[m[2].toLowerCase()] === undefined)) throw SetErr('t.a-time-90-s-4-min-1-5-h.2bb702', '{0}: a time (90 s, 4 min, 1.5 h)', '{0}：時間です（90 s、4 min、1.5 h）', what);
-      tot += numOf(m[1], what) * (m[2] ? TU[m[2].toLowerCase()] : 1);
+      tot = FR.add(tot, FR.mul(FR.rIn(m[1], what), FR.rDec(String(m[2] ? TU[m[2].toLowerCase()] : 1))));
     }
     return tot;
   }
@@ -196,11 +196,13 @@
     const s = jpU(t).replace(/\s*per\s*/i, '/');
     if (!s) return null;
     const m = /^([\d.,]+)\s*\/\s*([a-z]+)$/i.exec(s);
-    if (m) { const u = TU[m[2].toLowerCase()]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: per a time (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return numOf(m[1], what) / u; }
+    if (m) { const u = TU[m[2].toLowerCase()]; if (!u) throw SetErr('t.per-a-time-120-h-or-the-mean.745940', '{0}: per a time (120/h) or the mean interval (30 s)', '{0}：時間あたり（120/h）か平均の間隔（30 s）です', what); return realIn(m[1], what) / u; }
     const iv = timeIn(s, what);
     if (!(iv > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
     return 1 / iv;
   }
+  // (1 − an availability) × a period, and a share as per cent: the fraction to the end, then its number
+  const downOf = (av, p) => FR.num(FR.mul(FR.sub(FR.ONE, av), FR.R(BigInt(p)))), pc = (r, d) => S0(FR.near(FR.mul(r, FR.R(100n)), d), d) + ' %';
   // a time in seconds shown as h min s
   function hms(sec) {
     if (!Number.isFinite(sec)) return '∞';
@@ -385,24 +387,36 @@
     const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour === 24 ? 0 : p.hour, p.minute, p.second);
     return Math.round((wall - Math.floor(ms / 1000) * 1000) / 60000);
   }
-  const isoAt = (ms, o) => { const d = new Date(ms + o * 60000); if (!(Math.abs(ms + o * 60000) <= 8.64e15)) return '—'; let s = d.toISOString().replace(/\.000Z$/, 'Z').replace(/Z$/, ''); if (d.getUTCFullYear() < 0 || d.getUTCFullYear() > 9999) s = s.replace(/^([+-])0*(\d+)/, '$1$2'); return s + (o === 0 ? 'Z' : offA(o)); };
+  // ((2.2.1, NG-702) a time is { sec, ms }: the seconds after 1970 as the decimal typed, every digit, and the whole milliseconds of the date (down))
+  function timeAt(sec) {
+    const e = sec.e + 3, p = 10n ** BigInt(Math.abs(e)), n = e >= 0 ? sec.m * p : (sec.m - ((sec.m % p) + p) % p) / p;
+    return { sec, ms: Number(n) }; // num-ok: count (beyond 8.64e15 it is refused as no date)
+  }
+  const secText = (r) => H.NUMS.decText(r.sec);
+  const isoAt = (r, o) => { const d = new Date(Math.floor(r.ms / 1000) * 1000 + o * 60000); if (!(Math.abs(r.ms + o * 60000) <= 8.64e15)) return '—';
+    const f = H.NUMS.decText(H.NUMS.decAdd(r.sec, H.NUMS.dec(BigInt(-Math.floor(r.ms / 1000)), 0))).slice(2); // (0.5 → 5)
+    let s = d.toISOString().replace(/\.000Z$/, '') + (f ? '.' + f.padEnd(3, '0') : ''); if (d.getUTCFullYear() < 0 || d.getUTCFullYear() > 9999) s = s.replace(/^([+-])0*(\d+)/, '$1$2'); return s + (o === 0 ? 'Z' : offA(o)); };
   // a line read as a time: a number (UNIX seconds; milliseconds when "ms" or 13 digits or more) or ISO 8601 (a wall time without an offset is in the zone)
   function timeLine(l, z) {
     const s = String(l).trim();
-    const n = /^(-?\d+(?:\.\d+)?)\s*(ms|s)?$/i.exec(s.replace(/[_,']/g, '').replace(/^−/, '-'));
-    if (n) { const v = Number(n[1]); const ms = n[2] ? (n[2].toLowerCase() === 'ms' ? v : v * 1000) : Math.abs(v) >= 1e11 ? v : v * 1000; return { ms, how: n[2] ? n[2].toLowerCase() : Math.abs(v) >= 1e11 ? 'ms' : 's' }; }
+    const n = /^([-−]?[\d.,\s_']+?)\s*(ms|s)?$/i.exec(s), v = n ? H.NUMS.readField(n[1].replace(/'/g, ''), H.numFormat()) : null;
+    if (v && v.kind === 'num') {
+      const x = H.NUMS.parseDec(v.dec), E11 = H.NUMS.dec(1n, 11), how = n[2] ? n[2].toLowerCase() : H.NUMS.decCmp(x.m < 0n ? H.NUMS.dec(-x.m, x.e) : x, E11) >= 0 ? 'ms' : 's';
+      return Object.assign(timeAt(how === 'ms' ? H.NUMS.dec(x.m, x.e - 3) : x), { how });
+    }
     const m = /^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2})(?:[.,](\d{1,9}))?)?)?\s*(Z|[+\-−]\d{2}:?\d{2})?$/i.exec(s);
     if (!m) throw SetErr('t.not-a-time-1796548260-2026.3ee6f0', 'Not a time: {0} (1796548260, 2026-12-06T18:11:00+09:00)', '時刻として読めません：{0}（1796548260、2026-12-06T18:11:00+09:00）', H.clipT(s, 30));
-    const [Y, Mo, D, h, mi, se] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0, m[6] || 0].map(Number), frac = m[7] ? Number('0.' + m[7]) * 1000 : 0;
-    const wall = Date.UTC(Y, Mo - 1, D, h, mi, se) + frac;
+    const [Y, Mo, D, h, mi, se] = [m[1], m[2], m[3], m[4] || 0, m[5] || 0, m[6] || 0].map(Number);
+    const wall = Date.UTC(Y, Mo - 1, D, h, mi, se);
+    const at = (o, how) => Object.assign(timeAt(H.NUMS.decAdd(H.NUMS.dec(BigInt(wall - o * 60000), -3), H.NUMS.parseDec('0.' + (m[7] || '0')))), { how });
     const back = new Date(wall);
     if (back.getUTCFullYear() !== Y || back.getUTCMonth() !== Mo - 1 || back.getUTCDate() !== D || h > 23 || mi > 59 || se > 59) throw SetErr('t.no-such-date-or-time.c1c7ec', 'No such date or time: {0}', 'その日付や時刻はありません：{0}', s);
     let o;
-    if (m[8]) { o = /z/i.test(m[8]) ? 0 : ((m[8][0] === '+' ? 1 : -1) * (Number(m[8].slice(1, 3)) * 60 + Number(m[8].slice(-2)))); return { ms: wall - o * 60000, how: 'iso' }; }
+    if (m[8]) { o = /z/i.test(m[8]) ? 0 : ((m[8][0] === '+' ? 1 : -1) * (Number(m[8].slice(1, 3)) * 60 + Number(m[8].slice(-2)))); return at(o, 'iso'); }
     o = offAt(z, wall); o = offAt(z, wall - o * 60000);
     // ((2.2.1, TM-2) a time that the clock of the zone leaves out, when summer time begins: it was read an hour early without a word)
     if (offAt(z, wall - o * 60000) !== o) throw SetErr('t.no-such-date-or-time.c1c7ec', 'No such date or time: {0}', 'その日付や時刻はありません：{0}', H.clipT(s, 30));
-    return { ms: wall - o * 60000, how: 'local' };
+    return at(o, 'local');
   }
   function isoWeek(d) {
     const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
@@ -455,7 +469,7 @@
   const lum = (c) => 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const hexC = (c) => '#' + c.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
-  Object.assign(Q._.prac, { timeLine, zoneOf, offAt, isoAt, intIn, colIn, ratio, lum, rgb2hsl });
+  Object.assign(Q._.prac, { downOf, timeLine, secText, zoneOf, offAt, isoAt, intIn, colIn, ratio, lum, rgb2hsl });
 
   // ------------------------------------------------------------ the modes
   const MODES = () => [
@@ -667,13 +681,13 @@
       compute: async (v) => {
         if (![v.size, v.chg, v.rate].every(opt)) return null;
         const B = fracNum(sizeIn(v.size, T('t.data.e5e429', 'Data', 'データ量'), 'si')), rate = bpsIn(v.rate, T('t.throughput.fc65cf', 'Throughput', 'スループット'));
-        let ch = Number(numIn(String(v.chg).replace(/\s*%$/, ''), T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'))); if (/%\s*$/.test(v.chg) || ch > 1) ch /= 100;
+        let ch = realIn(String(v.chg).replace(/\s*%$/, ''), T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量')); if (/%\s*$/.test(v.chg) || ch > 1) ch /= 100;
         if (!(ch >= 0 && ch <= 1)) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', T('t.changed-each-day.17085e', 'Changed each day', '1 日の変更量'));
         if (!(rate > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', T('t.throughput.fc65cf', 'Throughput', 'スループット'));
         const win = opt(v.win) ? timeIn(v.win, T('t.backup-window.05043e', 'Backup window', 'バックアップに使える時間')) : null;
-        const keep = opt(v.keep) ? Number(numIn(v.keep, T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), { int: true, min: 1, max: 520 })) : 1;
+        const keep = opt(v.keep) ? countIn(v.keep, T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), { min: 1, max: 520 }) : 1;
         let comp = 1;
-        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c); comp = m ? Number(numIn(m[1], 'x')) / Number(numIn(m[2], 'x')) : 100 / Number(numIn(c.replace(/\s*%$/, ''), 'x')); if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
+        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : 100 / realIn(c.replace(/\s*%$/, ''), 'x'); if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
         const days = [T('t.day-1.1d3921', 'Day 1', '1 日目')].concat([2, 3, 4, 5, 6, 7].map((d) => TF('t.day.e97faa', 'Day {0}', '{0} 日目', d)));
         const data = [B].concat([1, 2, 3, 4, 5, 6].map((k) => B * ch * (v.type === 'diff' ? k : 1)));
         const rows = data.map((d, i) => { const t = d / rate; return [days[i], i ? (v.type === 'diff' ? T('t.differential.502c5d', 'Differential', '差分') : T('t.incremental.2813f6', 'Incremental', '増分')) : T('t.full.10b28a', 'Full', 'フル'), bShort(d), hms(t), win === null ? '' : t <= win ? '✓' : '✗']; });
@@ -710,17 +724,18 @@
       compute: async (v, ctx) => {
         if (!opt(v.a) && !opt(v.parts)) return null;
         const steps = [], notes = [];
-        const pct = (t, what) => { let x = Number(numIn(String(t).replace(/\s*%$/, ''), what)); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x >= 0 && x <= 1)) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', what); return x; };
+        // ((2.2.1, NG-703) exact fractions: 1 − 0.99999999999 lost its digits after the fifth)
+        const pct = (t, what) => { let x = FR.rIn(t, what); if (!/%$/.test(String(t).trim()) && FR.cmp(x, FR.ONE) > 0) x = FR.div(x, FR.R(100n)); if (x.n < 0n || x.n > x.d) throw SetErr('t.from-0-to-100.f6a46d', '{0}: from 0 to 100 %', '{0}：0〜100 % です', what); return x; };
         let av = null;
         if (opt(v.parts)) {
           const ps = String(v.parts).trim().split(A.commaMode() ? /\s*;\s*|\s+(?![%])/ : /\s*[,;]\s*|\s+(?![%])/).filter(Boolean).map((t) => pct(t, T('t.sla.62b12a', 'SLA', 'SLA')));
           if (ps.length < 2) throw SetErr('t.two-or-more-services.eac771', 'Two or more services', 'サービスは 2 つ以上です');
-          av = ps.reduce((a, b) => a * b, 1);
-          steps.push(ps.map((x) => S0(x * 100, 6) + ' %').join(' × ') + ' = ' + S0(av * 100, 6) + ' %');
+          av = ps.reduce((a, b) => FR.mul(a, b), FR.ONE);
+          steps.push(ps.map((x) => pc(x, 6)).join(' × ') + ' = ' + pc(av, 6));
         }
         if (opt(v.a)) {
           const s = jpU(v.a);
-          if (/^[\d.,]+\s*%?$/.test(s)) { const a0 = pct(v.a, T('t.availability.681b5b', 'Availability', '稼働率')); av = av === null ? a0 : a0 * av; }
+          if (/^[\d.,]+\s*%?$/.test(s)) { const a0 = pct(v.a, T('t.availability.681b5b', 'Availability', '稼働率')); av = av === null ? a0 : FR.mul(a0, av); }
           else {
             // the period in any of the languages: year, Jahr, año, an, anno, ano, tahun, 년, 年 …
             const Y = 365 * 86400, Mo = 30 * 86400, Wk = 604800, D = 86400, per = {};
@@ -728,24 +743,24 @@
             const raw = String(v.a).trim();
             const mm = /^(.+?)\s*(?:\/|\s(?:per|a|pro|im|por|al|ao|par|au|setiap|tiap)?)\s*([^\s\d/]+)$/i.exec(raw);
             if (!mm || !per[mm[2].toLowerCase()]) throw SetErr('t.downtime-a-time-and-the.895408', 'Downtime: a time and the period (4 h a year, 20 min / month)', '停止時間：時間と期間（4 h a year、20 min / month）');
-            const dt = timeIn(mm[1], T('t.downtime.99b2b5', 'Downtime', '停止時間')), P = per[mm[2].toLowerCase()];
-            if (dt > P) throw SetErr('t.the-downtime-is-longer-than.3b74b6', 'The downtime is longer than the period', '停止時間が期間より長いです');
-            const a0 = 1 - dt / P;
-            steps.push(TF('t.1.a968bb', '1 − {0} ÷ {1} = {2}', '1 − {0} ÷ {1} = {2}', hms(dt), hms(P), S0(a0 * 100, 8) + ' %'));
-            if (av !== null) notes.push(TF('t.together-with-the-services.2b4eb6', 'Together with the services: {0}', 'サービスと合わせると {0}', S0(a0 * av * 100, 6) + ' %'));
-            av = av === null ? a0 : a0 * av;
+            const dtF = timeFr(mm[1], T('t.downtime.99b2b5', 'Downtime', '停止時間')), P = per[mm[2].toLowerCase()], PF = FR.R(BigInt(P)), dt = FR.num(dtF);
+            if (FR.cmp(dtF, PF) > 0) throw SetErr('t.the-downtime-is-longer-than.3b74b6', 'The downtime is longer than the period', '停止時間が期間より長いです');
+            const a0 = FR.sub(FR.ONE, FR.div(dtF, PF));
+            steps.push(TF('t.1.a968bb', '1 − {0} ÷ {1} = {2}', '1 − {0} ÷ {1} = {2}', hms(dt), hms(P), pc(a0, 8)));
+            if (av !== null) notes.push(TF('t.together-with-the-services.2b4eb6', 'Together with the services: {0}', 'サービスと合わせると {0}', pc(FR.mul(a0, av), 6)));
+            av = av === null ? a0 : FR.mul(a0, av);
           }
         }
         const P = [[T('t.a-year-365-days.f1bec2', 'A year (365 days)', '1 年（365 日）'), 365 * 86400], [T('t.a-month-30-days.3bfa26', 'A month (30 days)', '1 か月（30 日）'), 30 * 86400], [T('t.a-week.51e2a8', 'A week', '1 週間'), 604800], [T('t.a-day.4286c1', 'A day', '1 日'), 86400]];
-        const rows = P.map(([n, p]) => [n, hms((1 - av) * p), S0((1 - av) * p / 60, 6) + ' min']);
-        steps.push(TF('t.a-year-1-365-24-h.aa19cc', 'A year: (1 − {0}) × 365 × 24 h = {1}', '1 年：(1 − {0}) × 365 × 24 h = {1}', S0(av, 10), hms((1 - av) * 365 * 86400)));
-        const e = await eng('(1-' + av.toPrecision(15) + ')*365*24*60').catch(() => null);
+        const rows = P.map(([n, p]) => [n, hms(downOf(av, p)), S0(downOf(av, p / 60), 6) + ' min']);
+        steps.push(TF('t.a-year-1-365-24-h.aa19cc', 'A year: (1 − {0}) × 365 × 24 h = {1}', '1 年：(1 − {0}) × 365 × 24 h = {1}', S0(FR.near(av, 10), 10), hms(downOf(av, 365 * 86400))));
+        const e = await eng('(1-(' + av.n + ')/(' + av.d + '))*365*24*60').catch(() => null), down = downOf(av, 525600);
         if (ctx.stale()) return null;
-        if (e && Math.abs(Number(e.v) - (1 - av) * 525600) < 1e-6 * Math.max(1, (1 - av) * 525600)) notes.push(T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました'));
-        const nines = av < 1 ? -Math.log10(1 - av) : Infinity;
+        if (e && Math.abs(FR.num(FR.rDec(e.v)) - down) <= 1e-9 * down) notes.push(T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました'));
+        const nines = down > 0 ? -Math.log10(downOf(av, 1)) : Infinity;
         const head = [T('t.period.170a28', 'Period', '期間'), T('t.allowed-downtime.117519', 'Allowed downtime', '許される停止時間'), T('t.minutes.092f99', 'Minutes', '分')];
-        const ans = TF('t.availability.e789e2', 'Availability {0}', '稼働率 {0}', S0(av * 100, 8) + ' %');
-        return { ans, sub: TF('t.a-year-down.a4720f', '({0} a year down)', '（年 {0} 停止）', hms((1 - av) * 365 * 86400)), note: [Number.isFinite(nines) ? TF('t.nines.0daf8a', '{0} nines', '{0} ナイン', S0(nines, 3)) : T('t.no-downtime-at-all.3f2cc3', 'No downtime at all', '停止なし')].concat(notes).join(' · '), steps,
+        const ans = TF('t.availability.e789e2', 'Availability {0}', '稼働率 {0}', pc(av, 8));
+        return { ans, sub: TF('t.a-year-down.a4720f', '({0} a year down)', '（年 {0} 停止）', hms(downOf(av, 365 * 86400))), note: [Number.isFinite(nines) ? TF('t.nines.0daf8a', '{0} nines', '{0} ナイン', S0(nines, 3)) : T('t.no-downtime-at-all.3f2cc3', 'No downtime at all', '停止なし')].concat(notes).join(' · '), steps,
           blocks: [table(head, rows), linkBtn(T('t.parallel-and-k-of-n.e85de5', 'Parallel and k of n: availability', '並列・n 台中 k 台：稼働率'), () => openTool('sysperf', { m: 'rel' }))],
           answer: ans + '; ' + rows.map((r) => r[0] + ' ' + r[1]).join(LJ()), table: { head, rows, title: T('t.sla-and-downtime.dd28cb', 'SLA and downtime', 'SLA と停止時間') } };
       } },
@@ -762,7 +777,7 @@
         const lam = rateIn(v.lam, 'λ'), ts = timeIn(v.ts, 'Ts');
         if (!(ts > 0)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', 'Ts');
         const Aa = lam * ts;
-        const pct = (t, what) => { let x = Number(numIn(String(t).replace(/\s*%$/, ''), what)); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x > 0 && x < 1)) throw SetErr('t.between-0-and-100.e07d15', '{0}: between 0 and 100 %', '{0}：0〜100 % の間です', what); return x; };
+        const pct = (t, what) => { let x = realIn(String(t).replace(/\s*%$/, ''), what); if (/%$/.test(String(t).trim()) || x > 1) x /= 100; if (!(x > 0 && x < 1)) throw SetErr('t.between-0-and-100.e07d15', '{0}: between 0 and 100 %', '{0}：0〜100 % の間です', what); return x; };
         const tt = v.goal !== 'pw' ? timeIn(v.t, T('t.time.6c82e6', 'Time', '時間')) : 0;
         if (v.goal !== 'pw' && tt === null) return null;
         const pp = v.goal !== 'wq' ? (opt(v.p) ? pct(v.p, T('t.share.09ca55', 'Share', '割合')) : null) : null;
@@ -905,30 +920,29 @@
         const lang = document.documentElement.lang || undefined;
         const wd = (ms, o) => { try { return new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(ms + o * 60000)); } catch (e) { return ''; } };
         const R_ = L.map((l, i) => { try { return Object.assign(timeLine(l, z), { l }); } catch (e) { throw SetErr('t.line.d9b8b8', 'Line {0}: {1}', '{0} 行目：{1}', i + 1, H.errText(e)); } });
-        const fmtS = (ms) => (Number.isInteger(ms / 1000) ? G(ms / 1000) : S0(ms / 1000, 13)).replace(/[\s,.  ](?=\d{3}(?!\d))/g, (c) => (/\d{3}$/.test(c) ? c : c)), plain = (ms) => (Number.isInteger(ms / 1000) ? String(ms / 1000) : String(ms / 1000));
+        const plain = (r) => A.toDisplay(secText(r));
         const notes = z.note ? [z.note] : [], steps = [];
         for (const r of R_) if (Math.abs(r.ms / 1000) > 2147483647) { notes.push(TF('t.is-beyond-the-32-bit-signed.927a18', '{0} is beyond the 32-bit signed time (2038-01-19T03:14:07Z)', '{0} は 32 ビット符号付きの時刻（2038-01-19T03:14:07Z）を超えています', H.clipT(r.l, 24))); break; }
         if (!R_.every((r) => Number.isFinite(r.ms) && Math.abs(r.ms) <= 8.64e15)) throw SetErr('t.out-of-the-range-of-dates.6c459f', 'Out of the range of dates', '日付の範囲を超えています');
         const r0 = R_[0], o0 = offAt(z, r0.ms);
-        steps.push(r0.how === 'iso' || r0.how === 'local' ? TF('t.utc-s-after-1970-01-01t00-00.a7ac90', '{0} → UTC {1} → {2} s after 1970-01-01T00:00:00Z', '{0} → UTC {1} → 1970-01-01T00:00:00Z から {2} 秒', r0.l, isoAt(r0.ms, 0), plain(r0.ms)) : TF('t.after-1970-01-01t00-00-00z.d8d434', '{0} {1} after 1970-01-01T00:00:00Z → UTC {2}', '1970-01-01T00:00:00Z から {0} {1} → UTC {2}', r0.l.replace(/\s*(ms|s)$/i, ''), r0.how === 'ms' ? 'ms' : 's', isoAt(r0.ms, 0)));
-        if (o0) steps.push(TF('t.x.afa55c', '{0}: {1} → {2}', '{0}：{1} → {2}', zl, offS(o0), isoAt(r0.ms, o0)));
+        steps.push(r0.how === 'iso' || r0.how === 'local' ? TF('t.utc-s-after-1970-01-01t00-00.a7ac90', '{0} → UTC {1} → {2} s after 1970-01-01T00:00:00Z', '{0} → UTC {1} → 1970-01-01T00:00:00Z から {2} 秒', r0.l, isoAt(r0, 0), plain(r0)) : TF('t.after-1970-01-01t00-00-00z.d8d434', '{0} {1} after 1970-01-01T00:00:00Z → UTC {2}', '1970-01-01T00:00:00Z から {0} {1} → UTC {2}', r0.l.replace(/\s*(ms|s)$/i, ''), r0.how === 'ms' ? 'ms' : 's', isoAt(r0, 0)));
+        if (o0) steps.push(TF('t.x.afa55c', '{0}: {1} → {2}', '{0}：{1} → {2}', zl, offS(o0), isoAt(r0, o0)));
         let blocks, head, rows;
         if (R_.length <= 2) {
           head = [T('t.quantity.44f6af', 'Quantity', '項目')].concat(R_.map((_, i) => '#' + (i + 1)));
-          const col = R_.map((r) => { const o = offAt(z, r.ms), d = new Date(r.ms + o * 60000); return [plain(r.ms), String(r.ms), isoAt(r.ms, 0), isoAt(r.ms, o), wd(r.ms, o), isoWeek(d), String(Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1)]; });
+          const col = R_.map((r) => { const o = offAt(z, r.ms), d = new Date(r.ms + o * 60000); return [plain(r), A.toDisplay(H.NUMS.decText(H.NUMS.dec(r.sec.m, r.sec.e + 3))), isoAt(r, 0), isoAt(r, o), wd(r.ms, o), isoWeek(d), String(Math.floor((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000) + 1)]; });
           const names = [T('t.unix-seconds.91ce21', 'UNIX seconds', 'UNIX 秒'), T('t.unix-milliseconds.33a621', 'UNIX milliseconds', 'UNIX ミリ秒'), 'UTC (ISO 8601)', zl + ' (ISO 8601)', T('t.day-of-the-week.a2dfed', 'Day of the week', '曜日'), T('t.iso-week.9bd22d', 'ISO week', 'ISO 週'), T('t.day-of-the-year.7c9881', 'Day of the year', '年の通算日')];
           const utcOnly = z.fixed === 0 || z.name === 'UTC' || z.name === 'Etc/UTC';
           rows = names.map((n, k) => [n].concat(col.map((c) => c[k]))).filter((r, k) => !(utcOnly && k === 3));
           blocks = [table(head, rows)];
         } else {
           head = [T('t.input.b568d4', 'Input', '入力'), T('t.unix-seconds.91ce21', 'UNIX seconds', 'UNIX 秒'), 'UTC', zl];
-          rows = R_.map((r) => [H.clipT(r.l, 32), plain(r.ms), isoAt(r.ms, 0), isoAt(r.ms, offAt(z, r.ms))]);
+          rows = R_.map((r) => [H.clipT(r.l, 32), plain(r), isoAt(r, 0), isoAt(r, offAt(z, r.ms))]);
           blocks = [table(head, rows.slice(0, 500))];
         }
-        let ans = isoAt(r0.ms, o0), sub = '(' + plain(r0.ms) + ' s)';
-        if (R_.length === 2) { const d = (R_[1].ms - R_[0].ms) / 1000; sub = ''; ans = TF('t.between-them.dd8085', 'Between them: {0}', '間の時間：{0}', (d < 0 ? '−' : '') + hms(Math.abs(d))); notes.unshift(TF('t.s.5cd8bc', '{0} s', '{0} 秒', S0(d, 13))); }
-        void fmtS;
-        return { ans, sub, note: notes.join(' · '), steps, blocks, answer: R_.length === 2 ? ans : rows.length && R_.length > 2 ? rows.slice(0, 10).map((r) => r[0] + ' = ' + r[2]).join(LJ()) : isoAt(r0.ms, o0) + ' = ' + plain(r0.ms), table: { head, rows, title: T('t.unix-time-iso-8601.c40f3d', 'UNIX time, ISO 8601', 'UNIX 時間・ISO 8601') } };
+        let ans = isoAt(r0, o0), sub = '(' + plain(r0) + ' s)';
+        if (R_.length === 2) { const dt = H.NUMS.decAdd(R_[1].sec, H.NUMS.dec(-R_[0].sec.m, R_[0].sec.e)), dT = H.NUMS.decText(dt), d = FR.num(FR.rDec(dT)); sub = ''; ans = TF('t.between-them.dd8085', 'Between them: {0}', '間の時間：{0}', (d < 0 ? '−' : '') + hms(Math.abs(d))); notes.unshift(TF('t.s.5cd8bc', '{0} s', '{0} 秒', G(A.toDisplay(dT)))); }
+        return { ans, sub, note: notes.join(' · '), steps, blocks, answer: R_.length === 2 ? ans : rows.length && R_.length > 2 ? rows.slice(0, 10).map((r) => r[0] + ' = ' + r[2]).join(LJ()) : isoAt(r0, o0) + ' = ' + plain(r0), table: { head, rows, title: T('t.unix-time-iso-8601.c40f3d', 'UNIX time, ISO 8601', 'UNIX 時間・ISO 8601') } };
       } },
     { k: 'perm', label: 'chmod, umask',
       fields: [['x', T('t.permissions-755-rwxr-xr-x-u.e2eb47', 'Permissions (755, rwxr-xr-x, u=rwx,g=rx,o=, 4755)', 'パーミッション（755、rwxr-xr-x、u=rwx,g=rx,o=、4755）'), '754', {}], ['um', T('t.umask-optional.346b5d', 'umask (optional)', 'umask（なくてもよい）'), '027', {}]],
@@ -994,7 +1008,7 @@
         if (a === null) return null;
         const one = v.op === 'not';
         let b = null;
-        if (!one) { if (/^(shl|shr|sar)$/.test(v.op)) { const n = Number(numIn(v.b, T('t.shift.469d5b', 'Shift', 'シフト量'), { int: true, min: 0, max: w })); b = BigInt(n); } else { b = intIn(v.b, T('t.mask.8aadf1', 'Mask', 'マスク'), w); if (b === null) return null; } }
+        if (!one) { if (/^(shl|shr|sar)$/.test(v.op)) { const n = countIn(v.b, T('t.shift.469d5b', 'Shift', 'シフト量'), { min: 0, max: w }); b = BigInt(n); } else { b = intIn(v.b, T('t.mask.8aadf1', 'Mask', 'マスク'), w); if (b === null) return null; } }
         const r = { and: () => a & b, or: () => a | b, xor: () => a ^ b, clr: () => a & ~b & M, not: () => ~a & M, shl: () => (a << b) & M, shr: () => a >> b, sar: () => (signed(a, w) >> b) & M }[v.op]();
         const opn = { and: 'AND', or: 'OR', xor: 'XOR', clr: 'AND NOT', not: 'NOT', shl: '<<', shr: '>>', sar: '>>' }[v.op];
         const line = (lab, x, cls) => el('div', { class: 'it-bitrow' + (cls ? ' ' + cls : '') }, el('span', { class: 'it-bitlab', text: lab }), el('span', { class: 'it-bitv' }, ...binG(x, w).split('').map((c, i, all) => el('span', { class: c === ' ' ? 'it-bitsp' : c === '1' ? 'it-b1' : 'it-b0', text: c }))));

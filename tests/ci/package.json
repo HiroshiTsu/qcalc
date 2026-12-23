@@ -3,6 +3,6 @@
   "private": true,
   "description": "The browser driver of the full test on GitHub Actions (ci/full-test, D-050): a development tool only, nothing here goes into the app",
   "devDependencies": {
-    "playwright": "1.63.0"
+    "playwright": "1.66.1"
   }
 }

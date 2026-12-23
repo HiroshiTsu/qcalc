@@ -101,7 +101,7 @@
   // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
   // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
   // (1.000.000); its "." go. 1.000 alone (1000 or 1,000?) and 1.5 are still refused (formatProblem)
-  const GROUP_DOTS = /(?<![\p{L}\p{N}_.,])(\d{1,3})((?:\.\d{3})+)(,\d+)?(?![\p{N}.])/gu;
+  const GROUP_DOTS = /(?<![\p{L}\p{N}_.,])(\d{1,3})((?:\.\d{3})+)(,\d+)?(?![\p{Nd}.])/gu; // (1.234,5²: the power is no digit of it, NG-526)
   function ungroupDots(t) {
     if (!commaMode || NF.group !== '.' || !t || String(t).indexOf('.') < 0) return t;
     const H = QalcCore.lex.hideTexts(String(t)); // (NG-86)
@@ -123,7 +123,7 @@
   function toDisplay(t) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
-      if (c === '.') return isDigit(t[i + 1] || '') || basedPoint(t, i) ? ',' : '.';
+      if (c === '.') return isDigit(t[i + 1] || '') || basedPoint(t, i) ? (i && !isDigit(t[i - 1]) && !' \u00a0+-−×*·/÷^(,;[{|‖=<>≤≥≠√∛∜±'.includes(t[i - 1]) && !basedPoint(t, i) ? ' 0,' : ',') : '.'; // ((2.5).5 is (2,5) 0,5: with "," alone it was two values)
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });
