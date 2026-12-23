@@ -1,19 +1,62 @@
-// Where a value differs and 2.2.0 said nothing, a reason is not enough (the reviewer 12-23 18:06: the reasons go by the form of a text, and hid d/dx x² and others). Such a
-// difference passes only when the present answer is right by a value worked out without the app: right.py (its own small reading, mpmath), against-right.json (one by one, looked at
-// by eye), the same number written another way, or for the next line and the memory three times the answer.
+// Where a value is another one than in 2.2.0, a reason is not enough, and "looked at" is not either (2.2.1, NG-326; the reviewer 12-23 23:47: log 8, 2 went from 3 to
+// [3 ln 2, 2] without a word, and stood among 709 that had been passed by eye). Such a difference passes only when the present answer is right by a value that is worked out:
+//   right.py             the text read by a small reading of its own, and mpmath
+//   against-right.json   { text: { calc, why } }: calc is what the text is worth, in Python (worked.py; no code of the app), and is compared with the answer at each run;
+//                        why is '' where the text has one ordinary reading, "D-nnn" where a decision made it (DECIDED below), or "2.2.0: other text", which 2.2.0 read this way
+//   worked.py            the same value written another way; for the next line and the memory, three times the answer
+//   D-144                a sign, a point or a name at the end is left out and said: what 2.2.0 itself answers without it
+//   node tests/reading/against-right.cjs --check    the table alone: every entry has its calc, every "why" is one of these (a second; in the tests of core/)
 'use strict';
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { OPTS, valueOf } = require('./engine.cjs');
-const HAND = require('./against-right.json');
+const TABLE = require('./against-right.json');
+const DECIDED = { 'D-137': '% in brackets, or with a power, is a number', 'D-138': 'h:min is a time', 'D-140': 'a value that is missing is said', 'D-144': 'signs at the end are left out and said', 'D-147': 'Kg and Km are kg and km, said' };
 const near = (a, b) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-8 * Math.max(1e-300, Math.hypot(...b));
-const key = (r) => (r.comma ? ',' : '') + r.t;
-/** rows: the differences; ask(P, expr, opts): the present engine; pages: { dot, comma }. Sets r.why, or takes it away. */
-module.exports = async function judge(rows, ask, pages) {
-  const silent = rows.filter((r) => /^(?:value|next|memory)$/.test(r.d) && !(r.old.said || []).length);
-  const out = spawnSync('python3', [path.join(__dirname, 'right.py')], { input: silent.map((r) => JSON.stringify(r.comma ? '' : r.t)).join('\n') + '\n', encoding: 'utf8', maxBuffer: 1e8 });
-  if (out.status !== 0) throw new Error('right.py: ' + out.stderr);
-  const rights = out.stdout.split('\n').filter(Boolean).map((l) => JSON.parse(l)), P = pages.dot, count = {};
+const key = (r) => (r.comma ? ',' : '.') + r.t;
+const PY = process.env.QCALC_CI_VENV ? path.join(process.env.QCALC_CI_VENV, 'bin/python3') : 'python3';
+function python(file, lines) {
+  if (!lines.length) return [];
+  const out = spawnSync(PY, [path.join(__dirname, file)], { input: lines.map((l) => JSON.stringify(l)).join('\n') + '\n', encoding: 'utf8', maxBuffer: 1e8 });
+  if (out.status !== 0) throw new Error(file + ': ' + out.stderr);
+  const l = out.stdout.split('\n').filter(Boolean).map((x) => JSON.parse(x));
+  if (l.length !== lines.length) throw new Error(file + ': ' + l.length + ' answers to ' + lines.length);
+  return l;
+}
+/** What is wrong with the table: a text without a calculation, or with a reason that is none. */
+function faults(table = TABLE) {
+  const out = [];
+  for (const [t, e] of Object.entries(table)) {
+    const more = Object.keys(e).filter((k) => !/^(?:calc|why|next|memory)$/.test(k)), all = [e.calc, e.next, e.memory].filter((c) => c !== undefined); // (next, memory: what #n × 3 and MR × 3 give, where it is not three times what is shown)
+    if (!/^[.,]/.test(t)) out.push(t + ': "." or "," (the decimal point) goes first');
+    if (more.length) out.push(t + ': ' + more.join(', '));
+    if (!all.length || all.some((c) => typeof c !== 'string' || !c.trim())) out.push(t + ': no calculation');
+    else if (all.some((c) => /^\s*shown\([^()]*\)\s*$/.test(c))) out.push(t + ': its calculation is an answer copied');
+    if (e.why !== undefined && !(DECIDED[e.why] || /^2\.2\.0: \S/.test(e.why))) out.push(t + ': no decision and no text of 2.2.0: ' + e.why);
+  }
+  return out;
+}
+// a text without what is at its end, one step after the other (D-144)
+function shorter(t) {
+  const out = [];
+  for (let s = t.trim(), i = 0; i < 6; i++) {
+    const n = s.replace(/(?:\s*[+\-−×÷*/^,;.=([{<>≤≥≠∧∨∪→]|\s*[)\]}](?=\s*$)|\s+(?:to|and|or|mod)|(?:sin|cos|tan|log|ln|max|min|year))\s*$/, '');
+    if (n === s || !n.trim()) break;
+    out.push(s = n);
+  }
+  return out;
+}
+/** rows: the differences; ask(P, expr, opts): the present engine; pages: { dot, comma }; old, now: a text typed in 2.2.0 and today. Sets r.right, or takes r.why away. */
+module.exports = async function judge(rows, ask, pages, old, now) {
+  const bad = faults();
+  if (bad.length) throw new Error('against-right.json:\n' + bad.join('\n'));
+  // (whatever 2.2.0 or this version says beside it: "," separates values was said beside [3 ln 2, 2])
+  const all = rows.filter((r) => /^(?:value|next|memory)$/.test(r.d)), P = pages.dot, count = {};
+  const rights = python('right.py', all.map((r) => (r.comma ? '' : r.t)));
+  const at = (r) => String(r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem), was = (r) => String(r.d === 'value' ? r.old.raw : r.d === 'next' ? r.old.next : r.old.mem);
+  const same = python('worked.py', all.map((r) => ({ now: at(r), old: was(r) })));
+  const own = (r) => { const e = TABLE[key(r)]; return e && (r.d === 'value' ? e.calc : e[r.d]); };
+  const calc = python('worked.py', all.map((r, i) => (own(r) ? { now: at(r), calc: own(r) } : r.d !== 'value' ? { now: at(r), of: String(r.now.raw) } : rights[i] && !/[xy]/.test(at(r)) && Number(rights[i][1]) === 0 ? { now: at(r), calc: rights[i][0].replace('-', '-1*') } : { now: '0', old: '1' }))); // num-ok: a value of the test
   const number = async (t) => {
     let e; try { e = P.engineForm('(' + t + ') where x = 1.7 and y = 2.3'); } catch (x) { return null; }
     if (!e || e.error) return null;
@@ -21,24 +64,38 @@ module.exports = async function judge(rows, ask, pages) {
     if (!r || !r.ok || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
     return valueOf({ ok: true, result: String(r.result).split(/ [≈=] /).pop() });
   };
-  for (const [i, r] of silent.entries()) {
-    const right = rights[i] && rights[i].map(Number), h = HAND[key(r)]; // num-ok: a value of the test
-    const now = r.now.input ? await number(r.now.input) : null, old = r.old.input ? await number(r.old.input) : null;
-    let by = '';
-    if (r.d === 'value') by = right ? (near(now, right) ? 'mpmath' : '') : near(now, old) ? 'the same number' : '';
-    else {
-      // (as the page shows it, 3.39 of 1.13: right as far as its digits go; 3.390±0.015: within its width. Not (…)±(√(…)), which is no number)
-      const t = String(r.now[r.d === 'next' ? 'next' : 'mem']), w = /^([^±()[\]{}]*)±([\d.E−-]+)(.*)$/.exec(t), v = await number(w ? w[1] + w[3] : t), m = /^−?[\d.]+/.exec(t), dot = m ? m[0].indexOf('.') : -1; // num-ok: count
-      const e = /^−?[\d.]+E(−?\d+)/.exec(t), unit = m ? Math.pow(10, (dot < 0 ? -(/0*$/.exec(m[0])[0].length) * -1 : -(m[0].length - dot - 1)) + (e ? Number(e[1].replace('−', '-')) : 0)) : 0, most = Math.max(w ? 2 * Number(w[2].replace('−', '-')) : 0, 0.6 * unit); // num-ok: count
-      if (v && now && (near(v, [3 * now[0], 3 * now[1]]) || (Number.isFinite(most) && now[1] === 0 && Math.abs(v[0] - 3 * now[0]) <= most))) by = 'three times the answer';
-      else if (t.replace(/'([xyz])'/g, '$1') === String(r.old[r.d === 'next' ? 'next' : 'mem']).replace(/'([xyz])'/g, '$1')) by = 'the same letter';
+  for (const [i, r] of all.entries()) {
+    const right = rights[i] && rights[i].map(Number), e = own(r) ? TABLE[key(r)] : undefined; // num-ok: a value of the test
+    let by = '', not = '';
+    if (e) {
+      by = calc[i] === 'right' ? (e.why && DECIDED[e.why] ? e.why + ', and its value' : 'its value') : ''; not = by ? '' : calc[i];
+      // (what 2.2.0 read this way must still be the same: the two are asked)
+      const like = by && /^2\.2\.0: (.*)$/.exec(e.why || '');
+      if (like) { const a = await old({ t: like[1], comma: r.comma }), b = await now({ t: like[1], comma: r.comma }); if (a.no || b.no || a.raw !== b.raw) { by = ''; not = '2.2.0 does not read ' + like[1] + ' as today: ' + (a.no || a.raw) + ', ' + (b.no || b.raw); } }
     }
-    // (each kind of difference of a text has its own: { value, next, memory, how })
-    if (!by && h && h[r.d] !== undefined && h[r.d] === (r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem)) by = 'by eye';
+    if (!by && same[i] === 'same') by = 'the same value';
+    if (!by && !e && calc[i] === 'right') by = 'mpmath';
+    if (!by && calc[i] === 'three') by = 'three times the answer';
+    if (!by && r.d === 'value' && !not) {
+      const v = r.now.input ? await number(r.now.input) : null;
+      if (right) by = near(v, right) ? 'mpmath' : ''; else if (near(v, r.old.input ? await number(r.old.input) : null)) by = 'the same value';
+      not = right && !by ? 'right.py: ' + right : '';
+    }
+    if (!by && r.d === 'value' && !right && (r.now.said || []).length) for (const t of shorter(r.t)) {
+      const o = await old({ t, comma: r.comma });
+      if (!o.no && (o.raw === r.now.raw || python('worked.py', [{ now: at(r), old: String(o.raw) }])[0] === 'same')) { by = 'D-144, and what 2.2.0 answers without its end'; break; }
+    }
     if (!by && r.d === 'value' && /montecarlo|\brand/i.test(r.t)) by = 'another at each time';
     if (by) count[by] = (count[by] || 0) + 1;
-    r.right = by || undefined; r.want = right || undefined; r.number = now || undefined; r.was = old || undefined;
-    if (!by) { r.why = ''; r.unproved = true; }
+    r.right = by || undefined; r.not = not || undefined;
+    if (by) r.why = r.why || 'the value is worked out'; else { r.why = ''; r.unproved = true; }
   }
-  return Object.assign({ silent: silent.length }, count);
+  return Object.assign({ of: all.length }, count);
 };
+module.exports.faults = faults;
+if (require.main === module) {
+  const bad = faults(), l = Object.values(TABLE), read = python('worked.py', l.map((e) => ({ now: '0', calc: e.calc || e.memory || e.next }))).map((s, i) => (/^unread/.test(s) ? Object.keys(TABLE)[i] + ': ' + s : '')).filter(Boolean);
+  for (const b of bad.concat(read)) console.log(b);
+  console.log(JSON.stringify({ texts: l.length, decided: l.filter((e) => DECIDED[e.why]).length, faults: bad.length + read.length }));
+  process.exit(bad.length || read.length ? 1 : 0);
+}

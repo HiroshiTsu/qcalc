@@ -23,6 +23,7 @@ const WHY = [
   ['engine patch (whole numbers): and, or, xor, ¬ of what is no whole number', ['refused'], (r) => /work on whole numbers/.test(r.now.no)],
   ['engine patch (checks): a value the function does not take', ['refused'], (r) => /^Argument \d.*(?:must|muss)|Unsolvable comparison/.test(r.now.no) && /dist|tail|inv|∪|union/.test(r.t)],
   ['NG-46: ans with no answer yet', ['refused'], (r) => /There is no answer for/.test(r.now.no)],
+  ['UF-a: name(…) that is no function has no answer', ['refused'], (r) => /is not a function: check/.test(r.now.no)],
   ['D-140: letters that are no name are said (k, p, q, r, v, w)', ['refused'], (r) => /is not a valid variable|was ignored in the number/.test(r.now.no) && !has(/\b(?:plus|minus|times|per)\b|R_|_☉/)(r)],
   ['the answer lost its digits, said', ['refused'], (r) => /lost its|Could not calculate exactly/.test(r.now.no) && !/±|uncertainty|interval/.test(r.t)] /* (a ± that was typed is no digit lost: NG-509 was hidden here) */,
   ['the hardest numbers: not within the time of this test', ['refused'], (r) => /^TIME/.test(r.now.no)],
@@ -53,6 +54,7 @@ const WHY = [
   ['the memory keeps the digits of the precision set', ['memory'], (r) => (r.now.input || '').includes('E')],
   ['NG-113: aC is attocoulomb', ['next'], (r) => /abC/.test(r.old.next)],
   // ---- words
+  ['a notice of 2.2.0 about a name before a power or a list, no longer needed: the answer is the same', ['word', 'word-gone'], (r) => /interpreted as 10|is not a function|separates values|does not group digits/.test((r.old.said || []).join())],
   ['D-137, NG-214: 1/2x is said once, by the page', ['word', 'word-gone', 'word-new'], (r) => /ambiguous/.test(said(r) + (r.old.said || []).join())],
   ['the words about the rates are said when money is in the answer', ['word', 'word-gone', 'word-new'], (r) => /exchange rates/.test(said(r) + (r.old.said || []).join())],
   ['D-140: letters read as units are not guessed at any more, or another word is', ['word', 'word-gone', 'word-new'], (r) => /Did you mean/.test(said(r) + (r.old.said || []).join())],
