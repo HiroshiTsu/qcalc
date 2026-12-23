@@ -1,7 +1,7 @@
 // QCalc core: an expression as it is typed, read once, from the left, into one tree (2.2.1, D-133, handoff/plan/one-parser-221.md). What goes to the engine
 // (write.ts) is written from the tree, with every bracket and every ×, so that nothing is left for the engine to guess. The rules are those decided:
 // tests/reading/decided.cjs. A form not read yet is given back as k 'other' with why, and the whole expression goes the old way (forms.ts).
-import { scan } from './lex.ts';
+import { scan, fromAnswer } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, isBare, isOther, isPowered } from './functions.ts';
@@ -141,6 +141,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && /[α-ωΑ-Ω]/u.test(r) && ENGINE_GREEK.includes(r.replace('_', ''))) { put('name', r.length); continue; } // (sin2θ_W, NG-78)
       if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last()!.k === 'num' && (last()!.b === a || sp)) { put('name', 1); continue; } // (2kx and 2 kx are 2000 x, NG-207)
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
+      // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3)
+      if (i === 0 && whole && next === ' ' && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|per)$/i.exec(r)) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       if (whole && functionOf(r) && !(r.length === 1 && next !== '(')) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
@@ -232,6 +234,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       }
       continue;
     }
+    // (R_∞ and R_☉, as an answer is shown and copied: rydberg, solar_radius, NG-218)
+    if (t.k === 'name' && /^[RML]_$/.test(s.slice(t.a, t.b)) && '∞☉'.includes(s.charAt(t.b) || ' ')) { const w = s.slice(t.a, t.b + 1), of = fromAnswer(w); if (of !== w) { push('name', of, t.a, t.b + 1); n++; continue; } }
     if (t.k === 'name') {
       const L1 = last();
       if (L1 && L1.k === 'op' && L1.v === '\\' && L1.b === t.a) { // (\t: an unknown; \tx is t · x)
@@ -594,7 +598,10 @@ class Reader {
         while (this.op(',')) { this.p++; l.push(this.expr(0)); }
         this.inNorm = inNorm;
         if (this.op(shut)) this.p++; else if (this.peek()) this.wrong('in (: ' + this.peek()!.v);
-        if (x.v === '{' && l.length > 1) return this.put({ k: 'matrix' as const, rows: [l] }, x.a); // (a set: a row, as the engine has it)
+        if (x.v === '{' && l.length > 1) { // (a set: a row, as the engine has it; of pairs, {(1, 2), (3, 4)}, a row for each, NG-219)
+          const pairs = l.map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
+          return this.put({ k: 'matrix' as const, rows: n > 1 && pairs.every((p) => p.length === n) ? pairs : [l] }, x.a);
+        }
         return l.length === 1 ? this.put({ k: 'group' as const, x: l[0] }, x.a) : this.put({ k: 'list' as const, x: l }, x.a);
       }
       case '[': return this.matrix(x.a);
@@ -939,12 +946,14 @@ function product(l: Made, op: string, r: Made, side: boolean, from: number, type
 export function parse(typed: string, holes = false): Tree | Unread | Refused {
   try { return parseIn(typed, holes); } catch (e) { const n = unread(e); return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
+const knownCall = (head: string): boolean => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
 function parseIn(typed: string, holes: boolean): Tree {
   const s = String(typed == null ? '' : typed).replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');
-  if (d && (d[1].includes(':=') || d[1].includes('('))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
+  // (sum(k, k, 1, 10) = 55 is a comparison: a function of the engine is not given a value by =, NG-215)
+  if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1])))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
   const t = closed(tokens(s)), Z = t[t.length - 1];
   if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '='))) t.pop(); // (2 + 3 =, as on a calculator)
   // (brackets with nothing in them, and the name undefined alone, are no value: ( was 0)

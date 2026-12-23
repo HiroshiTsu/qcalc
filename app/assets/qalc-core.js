@@ -2397,7 +2397,7 @@ return Object.freeze({ isUnit, isConstant, lettersBefore, inWord, placesOf, uses
 })();
 // ---- core/src/tree.ts
 core.tree = (function () {
-var scan = core.lex.scan;
+var scan = core.lex.scan, fromAnswer = core.lex.fromAnswer;
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction;
 var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered;
@@ -2515,6 +2515,10 @@ function tokens(s, given = []) {
    }
    if ((m = /^log([₀-₉]+)/.exec(r))) {
     put('fn', m[0].length, 'log', { base: subDigits(m[1]) });
+    continue;
+   }
+   if (i === 0 && whole && next === ' ' && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|per)$/i.exec(r)) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) {
+    put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/');
     continue;
    }
    if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) {
@@ -2705,6 +2709,14 @@ function tokens(s, given = []) {
     }
    }
    continue;
+  }
+  if (t.k === 'name' && /^[RML]_$/.test(s.slice(t.a, t.b)) && '∞☉'.includes(s.charAt(t.b) || ' ')) {
+   const w = s.slice(t.a, t.b + 1), of = fromAnswer(w);
+   if (of !== w) {
+    push('name', of, t.a, t.b + 1);
+    n++;
+    continue;
+   }
   }
   if (t.k === 'name') {
    const L1 = last();
@@ -3331,8 +3343,10 @@ class Reader {
      this.p++;
     else if (this.peek())
      this.wrong('in (: ' + this.peek().v);
-    if (x.v === '{' && l.length > 1)
-     return this.put({ k: 'matrix', rows: [l] }, x.a);
+    if (x.v === '{' && l.length > 1) {
+     const pairs = l.map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
+     return this.put({ k: 'matrix', rows: n > 1 && pairs.every((p) => p.length === n) ? pairs : [l] }, x.a);
+    }
     return l.length === 1 ? this.put({ k: 'group', x: l[0] }, x.a) : this.put({ k: 'list', x: l }, x.a);
    }
    case '[': return this.matrix(x.a);
@@ -3875,6 +3889,7 @@ function parse(typed, holes = false) {
   return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' };
  }
 }
+const knownCall = (head) => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
 function parseIn(typed, holes) {
  const s = String(typed == null ? '' : typed).replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
  const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
@@ -3882,7 +3897,7 @@ function parseIn(typed, holes) {
   refuse('value', odd[0]);
  if (odd)
   other('a sign');
- if (d && (d[1].includes(':=') || d[1].includes('(')))
+ if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]))))
   return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
  const t = closed(tokens(s)), Z = t[t.length - 1];
  if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '=')))

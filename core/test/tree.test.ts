@@ -199,3 +199,8 @@ test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG
 test('TR28 the elements of a row, parted by spaces: a currency before its number, unknowns (NG-213)', () => {
   all({ '[1  ¥500]': '[1, ¥*500]', '[54  ¥872; 2  -$3]': '[54, ¥*872; 2, -($*3)]', '[5 $ 3 $]': '[5*$, 3*$]', '[\\x  \\y]': '[x, y]', '[\\a \\b 3]': '[\\a, \\b, 3]', '[1 2e5 3]': '[1, 2e5, 3]', '[1 2e−5 3]': '[1, 2e-5, 3]', '[5 m 3 m]': '[5*m, 3*m]' });
 });
+test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-old, NG-215 to NG-219)', () => {
+  all({ 'sum(k, k, 1, 10) = 55': 'sum(\\k, 1, 10, \\k) = 55', 'integrate(t^2, t, 0, 3) = 9': 'integrate(\\t^2, 0, 3, \\t) = 9', 'f(x) = x^2': 'f(x) = x^2', 'sin(x) := 3': 'sin(x) := 3',
+    '6 plus 2': '6+2', '6 MINUS 2': '6-2', '2 + minus 3': '2+(-3)', '6 times 2': '6*2', 'x per y': 'x/y', '100 km per 2 h': '(100*km)/(2*h)', 'times(2, 3)': 'times(2, 3)', 'per = 3': 'per = 3',
+    '3 R_∞': '3*rydberg', '2/R_☉²': '2/(solar_radius^2)', '{(1, 2), (3, 4)}': '[1, 2; 3, 4]', '{(1, 2), 3}': '[(1, 2), 3]', '{1, 2}': '[1, 2]' });
+});
