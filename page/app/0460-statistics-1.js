@@ -961,7 +961,7 @@
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);
           for (const [k, n] of Object.entries(errNames)) namesNow[k] = '\u0000' + n + '\u0000';
-          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
+          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body, false, Object.keys(namesNow)), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
           const dep = c.total ? null : DEP.exec(ex.expr);
           if (dep) {
             c.done = true; c.ok = false; c.err = depErr(Number(dep[1]));
@@ -1237,7 +1237,7 @@
             }
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
             if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
-            const v = await calcOne(noteExpand(normalizeExpr(c.f), names, null).expr);
+            const v = await calcOne(noteExpand(normalizeExpr(c.f, false, Object.keys(names)), names, null).expr);
             if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
             paint(b, v);

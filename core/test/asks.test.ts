@@ -86,3 +86,12 @@ test('converted: what is done to all of an expression apart from what it is done
   for (const t of ['100-(20*percent)', '100 - 20 percent', '2*(100-(20*percent))', '100+(5+3)*percent']) assert.deepEqual(converted(t), ['', t, '']);
   assert.deepEqual(converted('(3*percent)+5'), ['', '(3*(1/100))+5', '']); assert.deepEqual(converted('((3-1)*percent) to hex'), ['', '((3-1)*(1/100))', ' to hex']); assert.deepEqual(converted('5+sqrt(4*percent)'), ['', '5+sqrt(4*(1/100))', '']);
 });
+test('converted: each of several, and after what is done to all of it; 1.5×10-3 is said, as the subtraction that it is (NG-343)', () => {
+  assert.deepEqual(converted('max(3 percent, 4 permille, 5 percent)'), ['', 'max(3 (1/100), 4 (1/1000), 5 (1/100))', '']);
+  assert.deepEqual(converted('expand max(3 percent, 4 permille) to hex'), ['expand ', 'max(3 (1/100), 4 (1/1000))', ' to hex']);
+  assert.deepEqual(converted('3 percent to percent'), ['', '3 (1/100)', ' to percent']); assert.deepEqual(converted('3 percent ('), ['', '3 percent (', '']);
+  assert.deepEqual(converted('expand 3 percent'), ['expand ', '3 (1/100)', '']);
+  const said = (t: string) => readings(t).map((r) => [r.kind, r.part, r.name]);
+  assert.deepEqual(said('1.5×10-3'), [['minus-ten', '1.5×10-3', '1.5×10 − 3']]); assert.deepEqual(said('2*(6.02×10−23)'), [['minus-ten', '6.02×10−23', '6.02×10 − 23']]);
+  for (const t of ['1.5×10 - 3', '1.5×10^-3', '15×10-3', '5×10-2', '1.5×10+3', '1.5×10-300', '1.5×10', '2+1.5×10-3']) assert.deepEqual(said(t), [], t);
+});

@@ -51,7 +51,8 @@ test('SP4 the textbook input reads as the field: degrees after ±, a quantity by
   assert.equal(sent(read(typedText(readTeX(T`9!=2\%`)))), '(9!)=(2/100)');
 });
 test('SP5 the key ×10ⁿ in the field, with spaces or after what is no plain number; the minutes of a time with decimals', () => {
-  for (const [t, want] of [['1.5 E 3', '1.5E3'], ['1.5E 3', '1.5E3'], ['1.5 E −3', '1.5E-3'], ['1000 E 3 m', '1000E3*m'], ['(2)E-3', '(2)*1E-3'], ['π E 3', 'pi*1E3'], ['1.5E', '1.5'], ['1:30.5', '1+30.5/60'], ['1.5E3', '1.5E3']] as const) assert.equal(sent(read(t)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), t);
+  for (const [t, want] of [['1.5 E 3', '1.5E3'], ['1.5E 3', '1.5E3'], ['1.5 E −3', '1.5E-3'], ['1000 E 3 m', '1000E3*m'], ['(2)E-3', '(2)*1E-3'], ['π E 3', 'pi*1E3'], ['1:30.5', '1+30.5/60'], ['1.5E3', '1.5E3']] as const) assert.equal(sent(read(t)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), t);
+  assert.equal(parse('1.5E').k, 'refused'); // (a number not typed to its end: it was 1.5 with a note, 2.2.0 gave no answer, NG-346)
   useDefined(() => ['E']);
   try { assert.equal(sent(read('2 E 3')), '2*E*3'); assert.equal(sent(readTeX('2E3')), '2*E*3'); } finally { useDefined(null); }
 });

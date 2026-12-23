@@ -1107,8 +1107,8 @@
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
     if (sent) return barsProblem(raw) || treeProblem(raw, true);
-    const tex = dollarTeX(raw); // ($\frac{1}{2}$: as the expression that it is, NG-337)
-    if (tex) return barsProblem(tex) || treeProblem(tex, true);
+    const given = givenExpr(raw); // ($\frac{1}{2}$, 5足す3: as the expression that it is, NG-337, NG-342)
+    if (given) return barsProblem(given) || treeProblem(given, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -3258,22 +3258,43 @@
   // changed.
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
-  function normalizeExpr(s, name) {
-    const tex = name ? '' : dollarTeX(s);
-    if (tex) return tex;
+  /** @param {any} s @param {boolean} [name] @param {string[]} [names] */
+  function normalizeExpr(s, name, names) {
+    const given = name ? '' : givenExpr(s, names);
+    if (given) return given;
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
   }
-  // ((2.2.1, NG-337) a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ (and "where r = 2" after it): 1/2+1/3. The engine reads what is between two $ as
-  // LaTeX when there is a \word in it ($2+3$ is money), and so did 2.2.0; the tree does not read a \word (NG-328). '' for anything else
-  function dollarTeX(s) {
-    const m = String(s).length < 5000 ? /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(s) : null;
-    if (!m || !/\\[A-Za-z%({[|$]/.test(m[2])) return '';
-    if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
-    try { return Bridge.readTeX(m[2].trim()) + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : ''); } catch (e) { return ''; }
+  // ((2.3.0, NG-342, NG-344, refactor/given) what is given as another writing of an expression, as it is typed: the one place, asked by all who read a text (normalizeExpr) or say
+  // what is wrong with it (formatProblem). '' when it is typed as it is.
+  //   LaTeX    a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ ((2.2.1, NG-337); "where r = 2" after it, and in a longer text: 2 × $\frac{1}{2}$), as 2.2.0 read it.
+  //            $2+3$ is money. Without dollars, \frac{1}{2}, where the tree has no reading of it
+  //   words    5足す3, 2 to the power of 3 (core/src/spoken.ts). names: those of the notes, which are no words
+  const TEX_IN = /\\[A-Za-z%({[|$]/;
+  /** @param {unknown} s @param {string[]} [names] @returns {string} */
+  function givenExpr(s, names) {
+    const t = String(s);
+    if (t.length > 5000) return '';
+    if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
+      const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
+      const read = (x) => { try { return Bridge.readTeX(x.trim()); } catch (e) { return ''; } };
+      if (m && TEX_IN.test(m[2])) {
+        if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
+        const e = read(m[2]);
+        return e && e + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : '');
+      }
+      if (!/\\[A-Za-z]{2}/.test(t)) return '';
+      let ok = true;
+      const parts = t.replace(/(\$\$?)((?:[^$\\]|\\[^])+)\1/g, (all, d, x) => { if (!TEX_IN.test(x)) return all; const e = read(x); ok = ok && !!e; return '(' + e + ')'; });
+      if (parts !== t) return ok ? toInternal(normalizeJa(parts)).trim() : '';
+      const w = /^([^]*?)(\s+where\s[^$\\]*)?$/.exec(t), e = QalcCore.tree.parse(toInternal(normalizeJa(t)).trim()).k === 'refused' ? read(w[1]) : '';
+      return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
+    }
+    const w = toInternal(normalizeJa(t)).trim();
+    return names && names.some((n) => w.includes(n)) ? '' : QalcCore.spoken.spokenExpr(w);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -4974,7 +4995,7 @@
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
-      if (r.kind === 'ncr') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (r.kind === 'ncr' || r.kind === 'minus-ten') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
@@ -7323,7 +7344,7 @@
       if (own && n >= own) return { error: trf('t.is-not-a-line-above-this-one.4729a8', '#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
       const rv = rowValue(line, pr), a = rv.approx;
       if (a) { if (!used.some((x) => x.label === a.label)) used.push(a); return a.text; }
-      const v = QalcCore.result.operandText(rv.op);
+      const v = QalcCore.result.operandText(rv.op); spreadOf(v, used);
       return v !== null ? v : cannot(n);
     });
     rx.approx = used;
@@ -7332,6 +7353,8 @@
     rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
     return rx;
   }
+  // (a line whose answer has a ± of its own, 10 ± 5: what is worked out from it has the one that was asked for, and no digits were lost, NG-345; settleUnc)
+  const spreadOf = (v, used) => { if (v && v.includes('±') && !used.some((x) => x.spread)) used.push({ spread: true }); };
   // the ans words of expr (read by QalcCore.lex, as the engine reads them: ans² is ans squared) as the answers of their lines (at(n): the index of the line of
   // ans, ans2 …), an approximate one with its width and put into used; an ans with no line stays. ((2.2.0, QRF-55) a long exact line: its exact form kept
   // for this session (bigExact), as #n of it
@@ -7340,6 +7363,7 @@
     return referenceParts(bareOfRefs(expr), (t) => QalcCore.lex.replaceAns(t, (n, m) => {
       const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, a = rv && rv.approx, v = a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
       if (a && !used.some((x) => x.label === a.label)) used.push(a);
+      if (!a) spreadOf(v, used);
       return v === null ? m : '(' + v + ')';
     }));
   }
@@ -7462,7 +7486,7 @@
   // ((2.0.0, 0-B) refs: the approximate values it used ({ label: "#12", p: the digits it was worked out with, low: fewer than now }): the
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
-    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.unsure(String(shownExpr || ''))) return r;
+    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.unsure(String(shownExpr || '')) || (refs || []).some((x) => x && x.spread)) return r;
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
@@ -29858,7 +29882,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);
           for (const [k, n] of Object.entries(errNames)) namesNow[k] = '\u0000' + n + '\u0000';
-          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
+          let ex = c.total ? { expr: body } : noteExpand(normalizeExpr(body, false, Object.keys(namesNow)), namesNow, prevErr ? '\u0000' + prevErr + '\u0000' : prev);
           const dep = c.total ? null : DEP.exec(ex.expr);
           if (dep) {
             c.done = true; c.ok = false; c.err = depErr(Number(dep[1]));
@@ -30134,7 +30158,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             }
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
             if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
-            const v = await calcOne(noteExpand(normalizeExpr(c.f), names, null).expr);
+            const v = await calcOne(noteExpand(normalizeExpr(c.f, false, Object.keys(names)), names, null).expr);
             if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
             paint(b, v);

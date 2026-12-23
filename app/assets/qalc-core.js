@@ -2359,11 +2359,13 @@ function opened(t, s) {
  if (t.some((x) => x.k === 'name' && x.v === 'where'))
   return '';
  const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
+ if (n > 1 && t[n - 1].k === 'name' && t[n - 1].v === 'E' && t[n - 2].k === 'num' && !isGiven('E'))
+  refuse('hole', s.slice(t[n - 2].a).trim(), '', '', true);
  while (n > 0) {
   const x = t[n - 1];
   if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v))
    break;
-  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
+  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
    n--;
   else
    break;
@@ -3134,7 +3136,7 @@ class Reader {
    this.p = from;
    return this.holes ? this.letters(x) : this.wrong('()');
   }
-  if (!this.starts(n, 0) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
+  if (!this.starts(n, 0) && !(this.op('∠') && this.starts(this.peek(1), 1)) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
    if (!this.holes && (n || (base !== undefined && !root)))
     return this.missing();
    if (root || !this.holes)
@@ -3734,7 +3736,7 @@ function takesAnswer(t) {
   look(n);
  return found;
 }
-return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, single, setOf, own, parse, logical, nameAs, takesAnswer });
+return Object.freeze({ other, unread, isUnit, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, single, setOf, own, parse, logical, nameAs, takesAnswer });
 })();
 // ---- core/src/write.ts
 core.write = (function () {
@@ -5242,6 +5244,9 @@ function readings(t) {
    if (m && n.args.length === 2 && n.args[0].a === n.a)
     out.push({ kind: 'ncr', part: w, name: n.name + '(' + of(n.args[0]) + ', ' + of(n.args[1]) + ')' });
   }
+  const S = n.k === 'sum' && n.x.length > 1 && n.x[1].sign === '−' && /^[1-9]\.\d+[×x*]10[−-]\d{1,2}(?!\d)/.exec(t.slice(n.a));
+  if (S)
+   out.push({ kind: 'minus-ten', part: S[0], name: S[0].replace(/[−-]/, ' − ') });
   if (n.k === 'prod' && n.side)
    n.x.forEach(({ v }, i) => {
     if (!i)
@@ -5264,7 +5269,7 @@ function readings(t) {
  }
  if (tree)
   look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
- const ORDER = ['greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+ const ORDER = ['greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr'];
  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
  return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }
@@ -6267,6 +6272,400 @@ function unitsText(a, money) {
  return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
 }
 return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
+})();
+// ---- core/src/spoken.ts
+core.spoken = (function () {
+var isUnit = core.tree.isUnit, own = core.tree.own;
+const table = (s) => new Map(s.trim().split(/\s*\|\s*/).map((p) => p.split('=')));
+const JA_DIGIT = '〇一二三四五六七八九', JA_SMALL = { 十: 1, 百: 2, 千: 3 }, JA_LARGE = { 万: 4, 億: 8, 兆: 12 };
+const JA_NUMBER = /^(?:[\d〇一二三四五六七八九十百千万億兆]|[.点](?=[\d〇一二三四五六七八九]))+/;
+const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
+ '分の=over|乗=power|階乗=!|平方根=root|ルート=√|半分=half|倍=fold|割引き=off10|割引=off10|割=tenth|引き=off|オフ=off|パーセント=%|度=°|の=of|円周率=π|パイ=π|サイン=sin|コサイン=cos|タンジェント=tan|' +
+ 'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
+const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリ=mm|メートル=m|キログラム=kg|ミリグラム=mg|グラム=g|ミリリットル=mL|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
+const longest = (m) => new RegExp('^(?:' + Array.from(m.keys()).sort((a, b) => b.length - a.length).join('|') + ')');
+const JA_WORD = longest(JA_WORDS), JA_UNIT = longest(JA_UNITS);
+function shifted(d, e) {
+ const [i, f = ''] = d.split('.'), all = i + f.slice(0, e).padEnd(e, '0');
+ return (all.replace(/^0+(?=\d)/, '') || '0') + (f.length > e ? '.' + f.slice(e) : '');
+}
+function jaNumber(t) {
+ if (/[千百十]\d{1,2}$/.test(t) && !/千\d{3}$|百\d{2}$|十\d$/.test(t))
+  return '';
+ if (/[万億兆]\d{1,3}$/.test(t))
+  return '';
+ const s = Array.from(t, (c) => (JA_DIGIT.includes(c) ? String(JA_DIGIT.indexOf(c)) : c === '点' ? '.' : c)).join('');
+ if (/^\d+(?:\.\d+)?$/.test(s))
+  return s;
+ let whole = 0n, part = 0n, last = 13;
+ const more = /(\d+(?:\.\d+)?)?([十百千万億兆])|(\d+)$/y;
+ for (let small = 4; more.lastIndex < s.length;) {
+  const at = more.lastIndex, m = more.exec(s);
+  if (!m)
+   return '';
+  if (m[3] !== undefined) {
+   if (m[3].length > small)
+    return '';
+   part += BigInt(m[3]);
+   break;
+  }
+  const e = JA_SMALL[m[2]];
+  if (e !== undefined) {
+   if (e >= small || (m[1] || '').includes('.') || (m[1] || '').length > 1)
+    return '';
+   part += BigInt(m[1] || 1) * 10n ** BigInt(e);
+   small = e;
+   continue;
+  }
+  const g = JA_LARGE[m[2]];
+  if (g >= last || (!part && !m[1]))
+   return '';
+  if ((m[1] || '').includes('.')) {
+   const rest = shifted(m[1], g);
+   return part || whole || more.lastIndex < s.length || at || rest.includes('.') ? '' : rest;
+  }
+  whole += (part + BigInt(m[1] || 0)) * 10n ** BigInt(g);
+  part = 0n;
+  last = g;
+  small = 4;
+ }
+ return String(whole + part);
+}
+const SMALL = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' '), LARGE = ['thousand', 'million', 'billion', 'trillion'];
+const ORDINALS = 'second third fourth fifth sixth seventh eighth ninth tenth'.split(' ');
+const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
+ 'factorial=!|percent off=off%|percent of=of%|of=of|the square root of=√|square root of=√|the cube root of=∛|cube root of=∛|the sine of=sin|sine of=sin|cosine of=cos|tangent of=tan|the natural log of=ln|natural log of=ln|' +
+ 'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point|off=enoff');
+const EN_WORD = new RegExp('^(?:' + Array.from(EN_WORDS.keys()).sort((a, b) => b.length - a.length).map((w) => w.replace(/ /g, ' +')).join('|') + ')(?![\\p{L}\\d])', 'iu');
+const EN_NUMBER = new RegExp('^(?:(?:' + SMALL.concat(TENS, ['hundred'], LARGE).join('|') + ')(?![a-z])[ -]*(?:and +(?=(?:' + SMALL.concat(TENS).join('|') + ')(?![a-z])))?)+', 'i');
+const POINT_DIGIT = /^(zero|one|two|three|four|five|six|seven|eight|nine)(?![a-z])/i;
+function enNumber(words, first = '') {
+ let whole = 0n, part = first ? BigInt(first) : 0n, small = first ? 100n : 1000n, last = LARGE.length, any = first !== '';
+ for (const w of words.toLowerCase().split(/[ -]+/)) {
+  if (!w || w === 'and')
+   continue;
+  const s = SMALL.indexOf(w), t = TENS.indexOf(w), l = LARGE.indexOf(w);
+  if (w === 'hundred') {
+   if (part > 99n || (any && !part))
+    return '';
+   part = (part || 1n) * 100n;
+   small = 100n;
+  }
+  else if (l >= 0) {
+   if (l >= last || (any && !part))
+    return '';
+   whole += (part || 1n) * 1000n ** BigInt(l + 1);
+   part = 0n;
+   last = l;
+   small = 1000n;
+   any = false;
+   continue;
+  }
+  else {
+   const v = BigInt(s >= 0 ? s : (t + 2) * 10);
+   if (small <= (v > 9n ? 10n : 1n) || (first && !whole && part < 100n))
+    return '';
+   part += v;
+   small = v > 19n ? 10n : 1n;
+  }
+  any = true;
+ }
+ return String(whole + part);
+}
+function tokens(t) {
+ const l = [];
+ let s = t.trim(), spoken = false, worded = false, said = false;
+ const cut = (n) => { s = s.slice(n).trimStart(); };
+ for (let m; s;) {
+  if ((m = /^(\d+)(?:st|nd|rd|th)(?![a-z])(?: +power(?![a-z]))?/i.exec(s))) {
+   l.push({ k: 'word', v: 'nth' }, { k: 'num', v: m[1] });
+   cut(m[0].length);
+   spoken = true;
+   continue;
+  }
+  if ((m = JA_NUMBER.exec(s)) && (/[^\d.]/.test(m[0]) || /^[\d.]*\d(?![.\d])/.test(m[0]))) {
+   const v = jaNumber(m[0]);
+   if (!v)
+    return null;
+   l.push({ k: 'num', v });
+   cut(m[0].length);
+   const w = EN_NUMBER.exec(s);
+   if (w && /^(?:hundred|thousand|million|billion|trillion)/i.test(w[0]) && /^\d+$/.test(v)) {
+    const n = enNumber(w[0], v);
+    if (!n)
+     return null;
+    cut(w[0].length);
+    const more = /^\d{1,2}(?![\d.])/.exec(s);
+    l[l.length - 1] = { k: 'num', v: more && /hundred\s*$/i.test(w[0]) ? String(BigInt(n) + BigInt(more[0])) : n };
+    if (more && /hundred\s*$/i.test(w[0])) {
+     cut(more[0].length);
+     spoken = true;
+    }
+   }
+   continue;
+  }
+  if ((m = EN_NUMBER.exec(s)) && !/^one half/i.test(s)) {
+   const v = enNumber(m[0]);
+   if (!v)
+    return null;
+   l.push({ k: 'num', v });
+   cut(m[0].length);
+   worded = true;
+   continue;
+  }
+  if (!/^second(?!s? +power(?![a-z]))/i.test(s) && (m = /^(second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)(s)?(?![a-z])(?: +power(?![a-z]))?/i.exec(s))) {
+   l.push({ k: 'word', v: /power/i.test(m[0]) || !/^(?:num)$/.test((l[l.length - 1] || { k: '' }).k) ? 'nth' : 'part' }, { k: 'num', v: String(ORDINALS.indexOf(m[1].toLowerCase()) + 2) });
+   cut(m[0].length);
+   spoken = true;
+   continue;
+  }
+  if ((m = /^quarters?(?![a-z])/i.exec(s))) {
+   l.push({ k: 'word', v: 'part' }, { k: 'num', v: '4' });
+   cut(m[0].length);
+   spoken = true;
+   continue;
+  }
+  if ((m = EN_WORD.exec(s))) {
+   if (m[0].split(/ +/).some(own))
+    return null;
+   const v = EN_WORDS.get(m[0].toLowerCase().replace(/ +/g, ' '));
+   if (!/^(?:plus|minus|times|percent|percent of|of|degrees?|pi)$/i.test(m[0]))
+    spoken = true;
+   said = true;
+   l.push({ k: 'word', v });
+   cut(m[0].length);
+   if (v === 'point')
+    for (let d; (d = POINT_DIGIT.exec(s));) {
+     l.push({ k: 'num', v: String(SMALL.indexOf(d[1].toLowerCase())) });
+     cut(d[0].length);
+    }
+   continue;
+  }
+  if (l.length && l[l.length - 1].k === 'num' && (m = /^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.exec(s)) && isUnit(m[0])) {
+   l.push({ k: 'unit', v: m[0] });
+   cut(m[0].length);
+   continue;
+  }
+  if ((m = JA_UNIT.exec(s)) && !/^分の/.test(s)) {
+   l.push({ k: 'unit', v: JA_UNITS.get(m[0]) });
+   cut(m[0].length);
+   spoken = true;
+   continue;
+  }
+  if ((m = JA_WORD.exec(s))) {
+   l.push({ k: 'word', v: JA_WORDS.get(m[0]) });
+   cut(m[0].length);
+   spoken = true;
+   continue;
+  }
+  if ((m = /^(?:[x×*]|[÷/]|[+]|[−-]|\^|[()]|[%°!²³]|=|\?|[$¥€£₩])/i.exec(s))) {
+   const c = m[0], v = /[×*]/.test(c) ? '×' : c === '/' ? '÷' : c === '-' ? '−' : c;
+   if (/x/i.test(c)) {
+    if (/^x(?![\p{L}\d_])/iu.test(s)) {
+     l.push(l.length && l[l.length - 1].k === 'num' && /^x\s*\d/i.test(s) ? { k: 'op', v: '×' } : { k: 'name', v: c });
+     cut(1);
+     continue;
+    }
+    return null;
+   }
+   l.push({ k: /[+−×÷^]/.test(v) ? 'op' : 'sign', v });
+   cut(1);
+   continue;
+  }
+  if ((m = /^[yzπ](?![\p{L}\d_])/iu.exec(s))) {
+   l.push({ k: 'name', v: m[0] });
+   cut(1);
+   continue;
+  }
+  return null;
+ }
+ return { l, spoken: spoken || (worded && said) };
+}
+function spokenExpr(t) {
+ if (t.length > 300 || !/[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t))
+  return '';
+ const T = tokens(t);
+ if (!T || !T.spoken)
+  return '';
+ const l = T.l;
+ let p = 0;
+ const NO = {}, fail = () => { throw NO; };
+ const is = (v, n = 0) => !!l[p + n] && l[p + n].k !== 'num' && l[p + n].v === v;
+ const take = (v) => is(v) && !!++p;
+ const num = () => (l[p] && l[p].k === 'num' ? l[p++].v : fail());
+ const plain = (e) => (/^(?:[\d.]+|\w|π|\(.*\))$/.test(e) && !/\).*\(/.test(e) ? e : '(' + e + ')');
+ function sum() {
+  let out = '';
+  for (;;) {
+   const f = factor();
+   out += out.endsWith('÷') && /×/.test(f) ? '(' + f + ')' : f;
+   const o = l[p];
+   if (!o || !/^[+−×÷^]$/.test(o.v) || o.k === 'num')
+    return out;
+   p++;
+   out += o.v;
+   if (o.v === '^') {
+    take('nth');
+    const sign = take('−') ? '−' : '';
+    out += '(' + sign + num() + ')';
+    if (l[p] && /^[+−×÷]$/.test(l[p].v))
+     out += l[p++].v;
+    else
+     return out;
+   }
+  }
+ }
+ function factor() {
+  if (take('−'))
+   return '−' + factor();
+  if (is('√') || is('∛')) {
+   const r = l[p++].v;
+   return r + '(' + inner(factor()) + ')';
+  }
+  if (is('sin') || is('cos') || is('tan') || is('ln')) {
+   const f = l[p++].v;
+   return f + '(' + inner(factor()) + ')';
+  }
+  let e = '';
+  if (take('(')) {
+   e = '(' + sum() + ')';
+   if (!take(')') && p < l.length)
+    fail();
+  }
+  else if (is('½') || is('⅓') || is('¼')) {
+   e = { '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' }[l[p++].v];
+   return p < l.length && !is('of') ? e : after(e);
+  }
+  else if (take('½of'))
+   return '(1/2)×' + factor();
+  else if (l[p] && l[p].k === 'name')
+   e = l[p++].v;
+  else if (take('π'))
+   e = 'π';
+  else if (l[p] && /^[$¥€£₩]$/.test(l[p].v) && l[p].k === 'sign')
+   e = l[p++].v + num();
+  else {
+   e = num();
+   if (take('point')) {
+    let f = '';
+    while (l[p] && l[p].k === 'num' && /^\d+$/.test(l[p].v))
+     f += l[p++].v;
+    e = f && !e.includes('.') ? e + '.' + f : fail();
+   }
+   else if (take('part'))
+    e = '(' + e + '/' + num() + ')';
+   else if (take('+½'))
+    e = '(' + e + '+1/2)';
+   else if (take('over'))
+    e = '(' + inner(factor()) + '/' + e + ')';
+   else
+    while (l[p] && l[p].k === 'unit') {
+     const u = l[p++].v;
+     e += ' ' + u;
+     if (l[p] && l[p].k === 'num' && l[p + 1] && l[p + 1].k === 'unit')
+      e += ' ' + num();
+    }
+   if (l[p] && /^[$¥€£₩]$/.test(l[p].v) && l[p].k === 'sign')
+    e += l[p++].v;
+  }
+  return after(e);
+ }
+ const inner = (e) => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e);
+ const tenths = () => { const n = num(); if (is('off10') || is('tenth'))
+  return shifted(n.includes('.') ? fail() : n, 1); return n; };
+ function after(e) {
+  for (;;) {
+   if (take('²'))
+    e = plain(e) + '^2';
+   else if (take('³'))
+    e = plain(e) + '^3';
+   else if (is('power') && /^[\d.]+$/.test(e))
+    fail();
+   else if (take('!'))
+    e = plain(e) + '!';
+   else if (take('°'))
+    e += '°';
+   else if (take('tenth')) {
+    e = shifted(/^\d+$/.test(e) ? e : fail(), 1) + '%';
+    if (l[p] && l[p].k === 'num' && l[p + 1] && l[p + 1].v === 'min') {
+     e = String(BigInt(e.slice(0, -1)) + BigInt(num())) + '%';
+     p++;
+    }
+   }
+   else if (take('%')) {
+    if (take('enoff'))
+     return '(' + factor() + '−' + e + '%)';
+    e += '%';
+    if (is('of') && l[p + 1] && !/^(?:power|half|root|!)$/.test(l[p + 1].v)) {
+     p++;
+     return e + '×' + factor();
+    }
+   }
+   else if (take('of%'))
+    return e + '%×' + factor();
+   else if (take('off%')) {
+    const w = factor();
+    return '(' + w + '−' + e + '%)';
+   }
+   else if (is('of')) {
+    p++;
+    if (take('half'))
+     e = plain(e) + '/2';
+    else if (take('root'))
+     e = '√(' + inner(e) + ')';
+    else if (take('!'))
+     e = plain(e) + '!';
+    else if (l[p] && l[p].k === 'num') {
+     const n = tenths();
+     if (take('power'))
+      e = plain(e) + '^' + n;
+     else if (take('fold'))
+      e = plain(e) + '×' + n;
+     else if (take('off10') || (take('%') && take('off')))
+      e = '(' + e + '−' + n + '%)';
+     else if (take('tenth')) {
+      let q = n;
+      if (l[p] && l[p].k === 'num' && l[p + 1] && l[p + 1].v === 'min') {
+       q = String(BigInt(n) + BigInt(num()));
+       p++;
+      }
+      e = take('off') ? '(' + e + '−' + q + '%)' : e + '×' + q + '%';
+     }
+     else if (l[p - 1] && l[p - 1].v === '%')
+      e = e + '×' + n + '%';
+     else if (take('over'))
+      e = e + '×(' + num() + '/' + n + ')';
+     else if (/^\((?:\d+)\/\d+\)$/.test(e))
+      e = e + '×' + (p--, factor());
+     else
+      fail();
+    }
+    else if (/^\(\d+\/\d+\)$/.test(e))
+     e = e + '×' + factor();
+    else
+     fail();
+   }
+   else if (l[p] && (l[p].k === 'name' || is('π') || is('(')) && /^[\d.]+$/.test(e))
+    return e + factor();
+   else
+    return e;
+  }
+ }
+ try {
+  take('what');
+  const e = sum();
+  while (is('equals') || is('=') || is('?'))
+   p++;
+  return p === l.length ? e : '';
+ }
+ catch (x) {
+  if (x === NO)
+   return '';
+  throw x;
+ }
+}
+return Object.freeze({ jaNumber, enNumber, spokenExpr });
 })();
 // ---- core/src/typed.ts
 core.typed = (function () {
