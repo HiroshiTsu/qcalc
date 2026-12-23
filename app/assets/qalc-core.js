@@ -1699,6 +1699,7 @@ function unitSign(c) {
  return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
 }
 const isUnit = (w) => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
+const ONE_VALUE = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
 const FACTORS = /^(?:pi|[xyzπei])/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
 const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
@@ -1795,6 +1796,13 @@ function tokens(s, given = []) {
    if (whole && next === '(' && !functionOf(r) && (m = /^log([1-9]\d*)$/.exec(r))) {
     put('fn', r.length, 'log', { base: m[1] });
     continue;
+   }
+   if (i === 0 && whole && next !== '(' && !functionOf(r) && (m = /^([A-Za-z]{2,}?)\d+$/.exec(r)) && !longUnit(m[1])) {
+    const f = functionOf(m[1]);
+    if (ONE_VALUE.has(f)) {
+     put('fn', m[1].length, f);
+     continue;
+    }
    }
    if ((m = /^log([₀-₉]+)/.exec(r))) {
     put('fn', m[0].length, 'log', { base: subDigits(m[1]) });
@@ -2957,7 +2965,7 @@ class Reader {
    this.p = from;
    return { k: 'name', name: v, as: 'word', a: x.a, b: x.b };
   }
-  if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) {
+  if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp ? RESTS.has(v) || isOther(v) : n.k === 'num' && ONE_VALUE.has(v)))))) {
    this.p = from;
    return this.holes ? this.letters(x) : this.wrong('()');
   }

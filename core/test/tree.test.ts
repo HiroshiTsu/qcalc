@@ -283,3 +283,7 @@ test('TR38 ¬ beside ∧ and ∨ is "not" when all of it is true or false, and t
   all({ '0 ∨ ¬1': '0 | (!(1))', '¬0 ∧ 1': '(!(0)) & 1', '¬1 ∨ (1 > 2)': '(!(1)) | (1 > 2)', '¬true ∨ ¬1': '(!(true)) | (!(1))', '1 ∧ (0 ∨ ¬1)': '1 & (0 | (!(1)))', '¬¬1 ∨ 0': '(!(!(1))) | 0', '0 ∨ ¬(1 and 0)': '0 | (!((1 and 0)))', '0 ∨ 1 ∨ ¬1': '0 | 1 | (!(1))' });
   all({ '¬5 ∨ 2': '(~(5)) | 2', '1 ∨ ¬5': '1 | (~(5))', '5 ∨ ¬1': '5 | (~(1))', '¬x ∨ 1': '(~(x)) | 1', '0 | ¬1': '0 | (~(1))', '1 ∧ ¬2 ∧ ¬1': '1 & (~(2)) & (~(1))' });
 });
+test('TR39 erf2% is of the number, as sin2% and erf 2% (NG-319); not of a function of several, max2, 3)', () => {
+  assert.match(sent('max2.5'), /^(?:other|unread)/);
+  all({ 'erf2%': 'erf(2/100)', 'zeta2 + 1': 'zeta(2)+1', 'erf2.5': 'erf(2.5)', 'max2': 'max2', '2gamma3!': '2*gamma(3!)', 'atan2(1, 2)': 'atan2(1, 2)', 'min2': 'min2' });
+});
