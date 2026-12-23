@@ -2359,7 +2359,7 @@ function rows(t, own) {
  const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
  t.forEach((x, j) => {
   const p = out[out.length - 1], q = t[j + 1];
-  const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(/^\p{Sc}$/u.test(x.v) && q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
+  const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
   unitBefore = unit;
   if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+!') && q && !q.sp && starts(q))))
    out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
