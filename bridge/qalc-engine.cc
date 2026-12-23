@@ -991,6 +991,14 @@ struct CalcResult {
 	string evaluated;
 	bool recalc_ok = false;
 };
+// Has it an integral, a derivative, a limit or an equation in it that was not worked out? Such a form is no exact answer beside the decimals.
+static bool left_undone(const MathStructure &m) {
+	static const int undone[] = {FUNCTION_ID_INTEGRATE, FUNCTION_ID_ROMBERG, FUNCTION_ID_MONTE_CARLO, FUNCTION_ID_DIFFERENTIATE, FUNCTION_ID_SOLVE,
+	                             FUNCTION_ID_SOLVE_MULTIPLE, FUNCTION_ID_D_SOLVE, FUNCTION_ID_LIMIT, FUNCTION_ID_NEWTON_RAPHSON, FUNCTION_ID_SECANT_METHOD};
+	for(int id : undone) if(m.containsFunctionId(id, true, true, true)) return true;
+	return false;
+}
+
 static string exact_input(const CalcResult &r) {
 	return print_input(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
 }
@@ -1062,7 +1070,8 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 				// 5: as qalc does. In automatic mode an exact form that is a sum of more than 5 terms
 				// (or very large) is not shown in front of the approximate result.
 				calculate_dual_exact(mexact, &mstruct, str, &parsed_struct, evalops, auto_approx, 0, 5);
-				if(CALCULATOR->aborted()) mexact.setUndefined();
+				// (NG-131: of a sum with i the integral stayed in it where the computer was fast enough, 6i + 3 × ∫(…) ≈ 1.17… + 6i)
+				if(CALCULATOR->aborted() || (!mexact.isUndefined() && mstruct.isApproximate() && left_undone(mexact))) mexact.setUndefined();
 			}
 			if(do_factors) {
 				if((mstruct.isNumber() || mstruct.isVector()) && !fraction_changed) {
@@ -1273,9 +1282,7 @@ static void exact_again(CalcResult &r, EvaluationOptions eo) {
 	bool ok = CALCULATOR->calculate(&mx, r.evaluated, 400, eo);
 	CALCULATOR->endTemporaryStopMessages();
 	if(!ok || mx.isAborted() || mx.isApproximate() || mx.isUndefined() || mx.countTotalChildren(false) > 60) return;
-	static const int undone[] = {FUNCTION_ID_INTEGRATE, FUNCTION_ID_ROMBERG, FUNCTION_ID_MONTE_CARLO, FUNCTION_ID_DIFFERENTIATE, FUNCTION_ID_SOLVE,
-	                             FUNCTION_ID_SOLVE_MULTIPLE, FUNCTION_ID_D_SOLVE, FUNCTION_ID_LIMIT, FUNCTION_ID_NEWTON_RAPHSON, FUNCTION_ID_SECANT_METHOD};
-	for(int id : undone) if(mx.containsFunctionId(id, true, true, true)) return;
+	if(left_undone(mx)) return;
 	if(print_input(as_answer(mx)).size() > 2000) return;
 	r.exact = mx; r.have_exact = true;
 }

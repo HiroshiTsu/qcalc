@@ -58,7 +58,7 @@ export function unread(e: unknown): Unread | Refused {
 }
 
 // ---------------------------------------------------------------- the words
-const EXPONENT = /^ *[ᴇE] *([+\-−]?) *(\d+)(?![\d.])/; // (after a number)
+const EXPONENT = /^[ \u00a0]*[ᴇE][ \u00a0]*([+\-−]?)[ \u00a0]*(\d+)(?![\d.])/; // (after a number)
 type Kind = 'time' | 'frac' | 'num' | 'name' | 'fn' | 'sup' | 'text' | 'date' | 'ref' | 'op';
 type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean }; // (mine: a name that the expression decides itself)
 
@@ -165,7 +165,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && next !== '(' && !functionOf(r) && (m = /^([A-Za-z]{2,}?)\d+$/.exec(r)) && !longUnit(m[1])) { const f = functionOf(m[1]); if (ONE_VALUE.has(f)) { put('fn', m[1].length, f); continue; } }
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
       // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3)
-      if (i === 0 && whole && next === ' ' && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|per)$/i.exec(r)) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
+      if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|per)$/i.exec(r)) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
@@ -194,6 +194,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) { put('name', r.length - 1); continue; }
       // (aα, xℯ: a letter of its own after others, a × α; the engine reads α there as its constant, NG-206)
       if ((m = /^[A-Za-z]+(?=[α-λν-ορ-ωϕϑϵϱℯⅇⅈⅉ])/u.exec(r)) && !r.includes('_') && !/[₀-₉]/.test(r)) { const n = m[0].length; word(m[0], at, r.charAt(n)); i += n; continue; }
+      // (2^nx is (2^n)·x for the engine, as e^xy is (e^x)·y: the tree too, or 2^(nx) was drawn beside the value of (2^n)·x, NG-812)
+      if (i === 0 && whole && /^[a-ce-zA-Z][xyz]+$/.test(r) && next !== '(' && isOp(last(), '^') && !longUnit(r)) { put('name', 1); continue; }
       put('name', w.length - i, w.slice(i));
     }
   };
@@ -315,7 +317,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         continue;
       }
       // (π E 3, (2)E−3, ans E 3: the key ×10ⁿ after what is no plain number)
-      const E3 = v === 'E' && !row() && !isGiven('E') && !given.includes('E') ? EXPONENT.exec(s.slice(t.a, t.a + 40)) : null;
+      const E3 = /^E(?:\d+\p{L}+)?$/u.test(v) && !row() && !isGiven('E') && !given.includes('E') ? EXPONENT.exec(s.slice(t.a, t.a + 40)) : null;
       if (E3) {
         const to = t.a + E3[0].length;
         push('num', '1E' + E3[1].replace('−', '-') + E3[2], t.a, to);
@@ -529,14 +531,14 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   });
   const out: Tok[] = [];
   let unitBefore = false;
-  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]!°′″') || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
+  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
   const starts = (x: Tok | undefined): boolean => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '([√∛∜') || x.side === 1);
   t.forEach((x, j) => {
     const p = out[out.length - 1], q = t[j + 1];
     // ([1  ¥500]: the sign of a currency right before a number is of that number; [1  euler]: a constant is an element, NG-213)
     const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(/^\p{Sc}$/u.test(x.v) && q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
     unitBefore = unit;
-    if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+') && q && !q.sp && starts(q)))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
+    if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+!') && q && !q.sp && starts(q)))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
     out.push(x);
   });
   return out;
@@ -645,7 +647,7 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => kiloOf(w) || w).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => kiloOf(w) || w).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {
@@ -679,7 +681,7 @@ class Reader {
   private quantity(): boolean { const x = this.peek(); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(1); }
   // is it name²( or name^2( at p? (a power, then brackets)
   // (near: no space before the brackets, rydberg² (6π) is a product)
-  private poweredCall(near = false): boolean { const x = this.peek(); if (x && x.k === 'sup') return this.op('(', 1) && !(near && this.peek(1)!.sp); if (!this.op('^')) return false; let k = 1; if (this.op('(', 1)) { for (let d = 0; this.peek(k); k++) { if (this.op('(', k)) d++; else if (this.op(')', k) && --d === 0) break; } } else if (this.op('−', 1)) k = 2; return this.op('(', k + 1) && !(near && this.peek(k + 1)!.sp); }
+  private poweredCall(near = false): boolean { const x = this.peek(); if (x && x.k === 'sup') return this.op('(', 1) && !(near && this.peek(1)!.sp); if (!this.op('^')) return false; let k = 1; if (this.op('(', 1)) { for (let d = 0; this.peek(k); k++) { if (this.op('(', k)) d++; else if (this.op(')', k) && --d === 0) break; } } else if (this.op('−', 1)) k = 2; if (this.peek(k) && this.peek(k)!.k === 'fn') return false; return this.op('(', k + 1) && !(near && this.peek(k + 1)!.sp); }
   // (x + 1 where x = 2) − 0, sin(x where x = 2): a where inside brackets: its values are put in there (NG-500). In a text being typed it stays, to be drawn
   private inside(e: Tree, from: number): Tree {
     if (!this.word('where')) return e;

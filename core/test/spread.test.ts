@@ -95,3 +95,12 @@ test('SP8 the textbook input: a binomial, digits that come again, groups as they
     [T`\left|\begin{matrix}1&2\\3&4\end{matrix}\right|`, 'det([1,2;3,4])'], [T`7\operatorname{mod}3`, 'mod(7,3)'], [T`7\mathbin{\mathrm{mod}}3`, 'mod(7,3)'], [T`\operatorname{mod}\left(7,3\right)`, 'mod(7,3)'], [T`a:=5`, 'a:=5']], false);
   all([['1.234,5', '1234.5'], ['1.234.567,8', '1234567.8'], ['1.234.567', '1234567'], ['1,5+2', '1.5+2'], [T`1.234{,}5^2`, '1234.5^2'], [T`\max\left(1,5;2\right)`, 'max(1.5,2)'], [T`0{,}1\overline{6}`, '1/6'], [T`0,\overline{3}`, '1/3'], [T`1{,}234`, '1.234'], ['1.234', '1\u2024234']], true);
 });
+// found by tests/reading/explore.cjs (QCalc実装7, 12-23)
+test('EX1 the field: a space more or another kind of space, the E of ×10ⁿ before a unit, !! in a row, a constant in capitals to a power', () => {
+  for (const [t, want] of [['5 per  m', '5/m'], ['5\u00a0km\u00a0per\u00a0h', '(5*km)/h'], ['6  plus  2', '6+2'], ['1 to partial  fraction', '1 to partial fraction'], ['5 E3m', '5E3*m'], ['5 E3m²', '5E3*(m^2)'], ['5E\u00a0\u00a02', '5E2'], ['(2) E3m', '(2)*1E3*m'],
+    ['[3!! 4]', '[3!!,4]'], ['[2 !3]', '[2,!(3)]'], ['[3! 4]', '[3!,4]'], ['PI^ln(2)', 'PI^ln(2)'], ['foo²(3)', 'foo(3)^2'], ['2^nx', '(2^n)*x'], ['2^km', '2^km'], ['2^dx', '2^dx']] as const) assert.equal(sent(read(t)), bare(want), t);
+});
+test('EX2 the textbook input: 5!!!, to base 16, a percentage with +, 10% of ln 3, a power of more than a letter', () => {
+  for (const [tex, want] of [['5!!!', '5!!!'], ['\\left(5!!\\right)!', '(5!!)!'], ['255\\to\\operatorname{base}\\left(16\\right)', '255 to base 16'], ['255\\to\\mathrm{hex}', '255 to hex'], ['+10\\%+10\\%', '10%+10%'], ['5-+3\\%', '5-3%'], ['e^{\\mathrm{gm}}', 'e^(gm)']] as const) assert.equal(typedText(readTeX(tex)), want, tex);
+  assert.equal(typedText(read('100-ln(3) 10%')), '100-ln(3) 10%');
+});

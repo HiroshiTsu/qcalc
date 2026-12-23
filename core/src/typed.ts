@@ -48,7 +48,7 @@ function write(n: Tree): string {
       return '(' + write(n.x) + ')';
     case 'list': return n.open ? row(n.x) : '(' + row(n.x) + ')';
     case 'matrix': return '[' + n.rows.map(row).join('; ') + ']';
-    case 'pow': return at(9)(n.base) + '^' + at(n.exp.k === 'neg' && binds(n.exp.x) === 9 ? 4 : 9)(n.exp);
+    case 'pow': if (n.exp.k === 'name' && n.exp.as === 'word' && n.exp.name.length > 1 && !isUnitName(n.exp)) return at(9)(n.base) + '^(' + write(n.exp) + ')'; return at(9)(n.base) + '^' + at(n.exp.k === 'neg' && binds(n.exp.x) === 9 ? 4 : 9)(n.exp);
     case 'post': return at(n.op[0] === '!' && n.x.k !== 'post' ? 9 : n.x.k === 'post' ? 7 : 8)(n.x) + (n.op === 'arcmin' ? '′' : n.op === 'arcsec' ? '″' : n.op);
     case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); {
       // (after a number ± is of that number alone, after anything else of all that stands side by side, on both sides: tree.ts, NG-510)
@@ -65,13 +65,13 @@ function write(n: Tree): string {
       // (a quotient is one thing in the notation: (a/b) in brackets, but for the whole of it)
       for (const [i, q] of n.x.entries()) {
         if (!i) continue;
-        if (n.side) { s = beside(s, f(q, i)); continue; }
+        if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; s = pc && !/[\d.]$/.test(s) ? s + ' ' + t : beside(s, t); continue; } // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
         const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? '×' : ' ' + q.op + ' ';
         s += op + f(q, i);
       }
       return s;
     }
-    case 'sum': return n.x.map((t, i) => (i ? (t.sign === '−' ? '-' : '+') : t.sign === '−' ? '-' : '') + (t.v.k === 'neg' && t.v.x.k === 'post' && t.v.x.op === '%' ? write(t.v) : at(i ? 5 : 4)(t.v))).join(''); // (100 + -10%: in brackets it is a number)
+    case 'sum': return n.x.map((t) => (t.v.plus && t.v.k === 'post' && /^[%‰‱]$/.test(t.v.op) ? { sign: t.sign, v: { ...t.v, plus: undefined } as Tree } : t)).map((t, i) => (i ? (t.sign === '−' ? '-' : '+') : t.sign === '−' ? '-' : '') + (t.v.k === 'neg' && t.v.x.k === 'post' && t.v.x.op === '%' ? write(t.v) : at(i ? 5 : 4)(t.v))).join(''); // (100 + -10%: in brackets it is a number)
     case 'rel': { const l = at(3)(n.l); return l + (n.op === '=' && l.endsWith('!') ? ' = ' : n.op) + at(3)(n.r); } // (9! = 2, not 9 ≠ 2)
     case 'logic': return n.x.map((x, i) => { const q = n.x[i - 1]; return i && n.op === 'and' && x.k === 'rel' && q.k === 'rel' && (q.r === x.l || (q.r.a === x.l.a && x.l.b > x.l.a)) ? x.op + at(3)(x.r) : (i ? ' ' + n.op + ' ' : '') + at(2)(x); }).join('');
     case 'bits': return at(3)(n.l) + ' ' + n.op + ' ' + at(3)(n.r);
