@@ -8,4 +8,11 @@ OUT=${1:?a folder for the reports}
 cd "$(dirname "$0")/../.."
 W=${QCALC_ASAN_DIR:-$(mktemp -d)}
 bash tests/sanitize/build.sh "$W" || { echo "FAIL the build with the sanitizers"; exit 1; }
-bash tests/sanitize/run.sh "$W/qalc-engine-asan" "$OUT" && echo "PASS no memory error, no undefined behaviour" || { echo "FAIL the sanitizers (or the run) found something: $OUT"; exit 1; }
+bad=0
+bash tests/sanitize/run.sh "$W/qalc-engine-asan" "$OUT" && echo "PASS no memory error, no undefined behaviour" || { echo "FAIL the sanitizers (or the run) found something: $OUT"; bad=1; }
+# (2.2.1, D-154: the same entry with random requests, 20 minutes; FUZZ_SECONDS=0: not)
+if [ "${FUZZ_SECONDS:-1200}" != 0 ]; then
+  bash tests/sanitize/fuzz.sh "$W" "$OUT/fuzz" "${FUZZ_SECONDS:-1200}" && echo "PASS random requests: nothing found" || { echo "FAIL random requests: $OUT/fuzz (crash-*, log.txt)"; bad=1; }
+  rm -rf "$OUT/fuzz/units" "$OUT/fuzz/new"
+fi
+exit $bad
