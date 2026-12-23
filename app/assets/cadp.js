@@ -61,27 +61,31 @@ function CADP() {
     }
     return out;
   }
-  // a bulge between two points → points along the arc (a polyline with curves)
-  function bulgeArc(a, b, bulge, out) {
+  // ((2.2.1, D-146, NG-503) how many points a smooth piece of a curve has: a multiple of 8, evenly along its parameter. A shape says which of its points are such a
+  // piece (runs: [first, last]), and shapeMeasure (cad.js) works out its area and its length from them as a curve, not as straight lines
+  const evenly = (n) => 8 * Math.max(1, Math.ceil(n / 8));
+  // a bulge between two points → points along the arc (a polyline with curves); run: with the number of points of a smooth piece
+  function bulgeArc(a, b, bulge, out, run) {
     const th = 4 * Math.atan(bulge), dx = b[0] - a[0], dy = b[1] - a[1], ch = Math.hypot(dx, dy);
     if (!ch || !fin(th)) return;
     const r = ch / (2 * Math.sin(Math.abs(th) / 2)), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     const h = r * Math.cos(Math.abs(th) / 2), sg = bulge > 0 ? 1 : -1;
     const cx = mx - sg * h * dy / ch, cy = my + sg * h * dx / ch;
-    const a0 = Math.atan2(a[1] - cy, a[0] - cx), n = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36)));
+    const a0 = Math.atan2(a[1] - cy, a[0] - cx), m = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36))), n = run ? evenly(m) : m;
     for (let k = 1; k < n; k++) { const t = a0 + th * k / n; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
     return { c: [cx, cy], r, a0, th };
   }
-  // a B-spline (degree p, knots U, control points P with weights W) at about n points
-  function spline(p, U, P, W, n) {
+  // a B-spline (degree p, knots U, control points P with weights W): its points, and its smooth pieces, one from each knot to the next
+  function spline(p, U, P, W) {
     const m = P.length;
-    if (m < 2) return P.slice();
+    if (m < 2) return { pts: P.slice(), runs: [] };
     if (!U.length || U.length !== m + p + 1) { U = []; for (let i = 0; i <= m + p; i++) U.push(i <= p ? 0 : i >= m ? m - p : i - p); }
-    const lo = U[p], hi = U[m], out = [];
-    for (let s = 0; s <= n; s++) {
-      const t = s === n ? hi - 1e-12 * (hi - lo || 1) : lo + (hi - lo) * s / n;
-      let k = p; while (k < m - 1 && !(t >= U[k] && t < U[k + 1])) k++;
-      const d = [];
+    const out = [], runs = [], spans = [];
+    for (let k = p; k < m; k++) if (U[k + 1] > U[k]) spans.push(k);
+    const n = spans.length > 24 ? 8 : 16;
+    for (const k of spans) for (let s = runs.length ? 1 : 0; s <= n; s++) {
+      if (s === n) runs.push([runs.length * n, runs.length * n + n]);
+      const t = U[k] + (U[k + 1] - U[k]) * s / n, d = [];
       for (let j = 0; j <= p; j++) { const q = P[k - p + j] || P[m - 1], w = W ? W[k - p + j] || 1 : 1; d.push([q[0] * w, q[1] * w, w]); }
       for (let r = 1; r <= p; r++) for (let j = p; j >= r; j--) {
         const i = k - p + j, den = U[i + p - r + 1] - U[i], a = den ? (t - U[i]) / den : 0;
@@ -89,7 +93,7 @@ function CADP() {
       }
       const q = d[p]; out.push([q[0] / q[2], q[1] / q[2]]);
     }
-    return out;
+    return { pts: out, runs };
   }
   // the text of an MTEXT without its formatting (\P new line, {\f…;…}, \S fractions …)
   // (2.0.0, the review of 12-07 14:38, 4) the codes of characters in texts: \U+XXXX (a Unicode character), \M+nXXXX (a character of a
@@ -297,9 +301,9 @@ function CADP() {
           if (t === 'CIRCLE') push(Object.assign({ t: 'circle', c: cc, r: r * s }, base));
           else push(Object.assign({ t: 'arc', c: cc, r: r * s, a0: flip ? rot - a1 : rot + a0, a1: flip ? rot - a0 : rot + a1 }, base));
         } else {
-          const n = Math.max(12, Math.ceil((a1 - a0) / (Math.PI / 36))), pts = [];
+          const n = evenly(Math.max(12, Math.ceil((a1 - a0) / (Math.PI / 36)))), pts = [];
           for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; pts.push(ap(MO, [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)])); }
-          push(Object.assign({ t: 'poly', pts, closed: t === 'CIRCLE', curve: true }, base));
+          push(Object.assign({ t: 'poly', pts, closed: t === 'CIRCLE', curve: true, runs: [[0, n]] }, base));
         }
         L.n++; return;
       }
@@ -311,10 +315,10 @@ function CADP() {
         let s0 = num(41, 0), s1 = num(42, 2 * Math.PI);
         if (s1 <= s0) s1 += 2 * Math.PI;
         const a = Math.hypot(maj[0], maj[1], maj[2]); if (!a) { say.bad(NOTE); return; }
-        const mn = cross(N, maj).map((v) => v * ratio), n = Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48))), pts = [];
+        const mn = cross(N, maj).map((v) => v * ratio), n = evenly(Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48)))), pts = [];
         for (let k = 0; k <= n; k++) { const s = s0 + (s1 - s0) * k / n, cs = Math.cos(s), sn = Math.sin(s); pts.push(ap(M, [c[0] + maj[0] * cs + mn[0] * sn, c[1] + maj[1] * cs + mn[1] * sn])); }
         // (its sizes for measuring, when it lies flat and the drawing is not stretched one way more than the other: area π a b)
-        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, ellipse: flat && !maj[2] && uniform(M) ? { a: a * sc(M), b: a * ratio * sc(M), c: ap(M, c) } : null }, base));
+        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, runs: [[0, n]], ellipse: flat && !maj[2] && uniform(M) ? { a: a * sc(M), b: a * ratio * sc(M), c: ap(M, c) } : null }, base));
         L.n++; return;
       }
       if (t === 'LWPOLYLINE') {
@@ -340,8 +344,8 @@ function CADP() {
         for (const [c, v] of e.g) { if (c === 10) { cur = [Number(v), 0]; cps.push(cur); } else if (c === 20 && cur) cur[1] = Number(v); }
         const fit = []; cur = null;
         for (const [c, v] of e.g) { if (c === 11) { cur = [Number(v), 0]; fit.push(cur); } else if (c === 21 && cur) cur[1] = Number(v); }
-        const pts = cps.length >= 2 ? spline(Math.max(1, Math.min(p, cps.length - 1)), U, cps, W.length === cps.length ? W : null, Math.min(400, 24 * cps.length)) : fit;
-        if (pts.length >= 2) { push(Object.assign({ t: 'poly', pts: pts.map((q) => ap(M, q)), closed: !!(parseInt(g[70] || '0', 10) & 1), curve: true }, base)); L.n++; } else say.bad(NOTE);
+        const { pts, runs } = cps.length >= 2 ? spline(Math.max(1, Math.min(p, cps.length - 1)), U, cps, W.length === cps.length ? W : null) : { pts: fit, runs: [] };
+        if (pts.length >= 2) { push(Object.assign({ t: 'poly', pts: pts.map((q) => ap(M, q)), closed: !!(parseInt(g[70] || '0', 10) & 1), curve: true, runs }, base)); L.n++; } else say.bad(NOTE);
         return;
       }
       if (t === 'TEXT' || t === 'MTEXT' || t === 'ATTRIB') {
@@ -401,20 +405,22 @@ function CADP() {
       const vs = verts;
       if (vs.length < 2) { say.bad(NOTE); return; }
       const n = vs.length, curve = vs.some((v) => v[2]);
-      const arcs = [];
+      const arcs = [], runs = [], round = uniform(M);
       for (let k = 0; k < (closed ? n : n - 1); k++) {
         const a = vs[k], b = vs[(k + 1) % n];
         pts.push(ap(M, [a[0], a[1]]));
         if (a[2]) {
           const tmp = [];
-          const A = bulgeArc([a[0], a[1]], [b[0], b[1]], a[2], tmp);
+          const A = bulgeArc([a[0], a[1]], [b[0], b[1]], a[2], tmp, !round);
           for (const q of tmp) pts.push(ap(M, q));
           // (th: the angle turned, negative clockwise, as drawn: a mirror turns it the other way)
-          if (A && uniform(M)) arcs.push({ c: ap(M, A.c), r: A.r * Math.hypot(M[0], M[1]), th: det(M) < 0 ? -A.th : A.th, from: pts.length - tmp.length - 1, to: pts.length });
+          const from = pts.length - tmp.length - 1;
+          if (A && !round) runs.push([from, pts.length]);
+          if (A && round) arcs.push({ c: ap(M, A.c), r: A.r * Math.hypot(M[0], M[1]), th: det(M) < 0 ? -A.th : A.th, from, to: pts.length });
         }
       }
       if (!closed) pts.push(ap(M, [vs[n - 1][0], vs[n - 1][1]]));
-      push(Object.assign({ t: 'poly', pts, closed, curve, arcs, verts: vs.length }, base)); L.n++;
+      push(Object.assign({ t: 'poly', pts, closed, curve, arcs, runs, verts: vs.length }, base)); L.n++;
     }
     walk(ents, I, null, '', 0, null);
     // (2.0.0, the review of 12-07 14:38, 6) an empty file, or one with nothing that can be drawn, says so
@@ -1445,6 +1451,6 @@ function CADP() {
     if (k === 'ply') return ply(bytes);
     throw err('kind', k);
   }
-  return { newNotes, say, straight, loopOf, solidLeft, read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
+  return { evenly, newNotes, say, straight, loopOf, solidLeft, read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
 }
 if (typeof window !== 'undefined') window.CADP = CADP;
