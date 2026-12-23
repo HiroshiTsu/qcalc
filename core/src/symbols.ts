@@ -590,7 +590,7 @@ function fromLeft(s: string, bars: readonly Bar[], shut: boolean): BarPair[] {
     if (i === or) continue;
     if (touch ? !shuts.has(bars[k - 1].i) : !value) { open.push({ a: i, head, or: false }); continue; }
     const from = open.pop();
-    if (!from) { if (s.charAt(i + 1) === '|') or = i + 1; else if (!bars[k].after) open.push({ a: i, head: false, or: true }); continue; }
+    if (!from) { if (s.charAt(i + 1) === '|') or = i + 1; else if (!bars[k].after || (!bars[k].before && bars[k + 1] && bars[k + 1].next === 3)) open.push({ a: i, head: false, or: !bars[k].after }); continue; } // (2| y | too: nothing after the next)
     shuts.set(i, from.a);
     if (!from.or || (!before && !orBits(s, from.a, i))) out.push({ a: from.a, b: i, head: from.head, norm: shuts.get(i - 1) === from.a + 1 });
   }
@@ -731,7 +731,7 @@ export function givenNames(): Iterable<string> {
   if (!namesOf) return [];
   try { return namesOf() || []; } catch (e) { return []; }
 }
-/** The user's variables for readSymbols and readings when none are passed (the page: () => definedVars; null: none); their functions; is the value of one a whole number? */
+/** The user's variables for the readers and readings when none are passed (the page: () => definedVars; null: none); their functions; is the value of one a whole number? */
 export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, whole?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null): void { valueOf = value || null; namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
 /** A function of the user's: as it was written, f(a, b), and its expression; body: the engine's own, in \x, \y and \z (so is expr without sig). */
 export type Body = { readonly sig?: string; readonly expr: string; readonly body?: string };
@@ -887,7 +887,7 @@ const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
 /**
  * The readings of an expression as typed, for the page to say (D-058, and ¬ approved 12-19 22:1x): small Greek letters read as unknowns,
  * ¬ as "not" or as the NOT of the bits, a division before a space and brackets, lb( as the logarithm to base 2. Quoted text is skipped.
- * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear, as readSymbols.
+ * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear.
  */
 export function readings(src: string, defined?: Iterable<string>): readonly Reading[] {
   const greek: string[] = [], calls: Reading[] = [], said = new Set<string>(), nots: Reading[] = [], divs: Reading[] = [], lbs: Reading[] = [], ncrs: Reading[] = [];
@@ -1045,12 +1045,6 @@ export function typedReplace(before: string): string | null {
   }
   return null;
 }
-/** The character of a LaTeX command of the ledger (\leqq → ≦, \in → ∈, \partial → ∂), or null: for the textbook input (mltex.js). */
-export function latexSymbol(cmd: string): string | null {
-  for (const s of SYMBOLS) for (const l of s.latex) if (l === cmd && Array.from(s.chars[0]).length === 1) return s.chars[0];
-  return null;
-}
-
 // ---- the page of symbol keys (D-054 S2, 12-20) ------------------------------------------------------------------------------------
 
 /** The fields of the page of symbols, "mine" (pinned, then recent) first; the fields with keys (probability and misc have none). */

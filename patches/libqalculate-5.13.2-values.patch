@@ -1,0 +1,590 @@
+QCalc 2.2.1 (D-141, D-142: NG-86 to NG-90): functions that gave a wrong value, 0/0 or none where they have a value: at the ends of their range, with an interest
+of 0, without units, at the end of a month, and the remainder of a multiple (rem(pi, pi)). See patches/README.md and tests/engine/engine-values.cjs.
+Applied after the others, by its name.
+
+--- a/data/functions.xml.in
++++ b/data/functions.xml.in
+@@ -666,12 +666,12 @@
+     <function>
+       <title>Hyperfactorial</title>
+       <names>r:hyperfactorial</names>
+-      <expression>product(x^x,1,\x,x)</expression>
++      <expression>if(\x=0,1,product(x^x,1,\x,x),1)</expression>
+       <description>Calculates the hyperfactorial of an integer. Multiplies the argument raised by itself with every lesser positive integer raised by themselves (1^1 * 2^2 ... n^n).</description>
+       <example>$name(3) = (3^3) * (2^2) * (1^1) = 108</example>
+       <argument type="integer" index="1">
+         <title>Value</title>
+-        <min>1</min>
++        <min>0</min>
+       </argument>
+     </function>
+     <function>
+@@ -716,7 +716,7 @@
+       <expression>factorial(\x)*sum(((-1)^"i")/factorial("i"),0,\x,"i")</expression>
+       <argument type="integer" index="1">
+         <title>Number of elements</title>
+-        <min>1</min>
++        <min>0</min>
+       </argument>
+     </function>
+   </category>
+@@ -1420,7 +1420,7 @@ The set of digits used can be selected using the third argument (defaults to 0 f
+     <function>
+       <title>Logit Transformation</title>
+       <names>r:logit</names>
+-      <expression>ln(\x/(1-\x))</expression>
++      <expression>if(\x=1,plus_infinity,ln(\x/(1-\x)),1)</expression>
+       <argument type="number" index="1">
+         <title>Value</title>
+       </argument>
+@@ -2028,7 +2028,7 @@ Obesity &gt; 30
+ 
+ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</description>
+       <example>$name(127 lb, 5ft + 4in) = 21.80</example>
+-      <expression>(\x/(1000g))/(\y/m)^2</expression>
++      <expression>if(isReal(\x/(1000g)),\x/(1000g),\x,1)/if(isReal(\y/m),\y/m,\y,1)^2</expression>
+       <argument type="free" index="1">
+         <title>Weight</title>
+       </argument>
+@@ -2335,7 +2335,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <expression>-ln(rand(0,\Y{1}))/\x</expression>
+         <argument type="number" index="1">
+           <title>Rate parameter</title>
+-          <min>0</min>
++          <min include_equals="false">0</min>
+         </argument>
+         <argument type="integer" index="2">
+           <title>Number of values</title>
+@@ -2381,7 +2381,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>Geometric Mean</title>
+         <names>r:geomean</names>
+         <condition>min(\x)>0</condition>
+-        <expression>exp(total(ln(\x))/dimension(\x))</expression>
++        <expression>if(isReal(total(\x)),exp(total(ln(\x))/dimension(\x)),element(\x,1)*exp(total(ln(\x/element(\x,1)))/dimension(\x)),1)</expression>
+         <argument type="vector" index="1">
+           <title>Data</title>
+           <handle_vector>true</handle_vector>
+@@ -2630,7 +2630,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>Binomial Distribution</title>
+         <names>r:binomdist</names>
+         <description>Returns the probability mass or cumulative distribution function of the binomial distribution.</description>
+-        <expression>if(\A{0},sum(binomial(\y,"i")*\z^"i"*(1-\z)^(\y-"i"),0,\x,"i"),binomial(\y,\x)*\z^\x*(1-\z)^(\y-\x))</expression>
++        <expression>if(\A{0},if((\x&gt;=\y,\z=0,\z=1),(1,1,0),sum(binomial(\y,"i")*\z^"i"*(1-\z)^(\y-"i"),0,\x,"i"),1),if((\x&gt;\y,\z=0,\z=1),(0,if(\x=0,1,0),if(\x=\y,1,0)),binomial(\y,\x)*\z^\x*(1-\z)^(\y-\x),1))</expression>
+         <argument type="integer" index="1">
+           <title>Number of successes (k)</title>
+           <min>0</min>
+@@ -2676,7 +2676,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         </argument>
+         <argument type="number" index="2">
+           <title>Rate (λ)</title>
+-          <min>0</min>
++          <min include_equals="false">0</min>
+         </argument>
+       </function>
+       <function>
+@@ -2711,7 +2711,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         </argument>
+         <argument type="free" index="3">
+           <title>Standard deviation (σ)</title>
+-          <condition>\x^2&gt;0</condition>
++          <condition>\x&gt;0</condition>
+         </argument>
+         <argument type="boolean" index="4">
+           <title>Cumulative</title>
+@@ -2731,7 +2731,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         </argument>
+         <argument type="free" index="3">
+           <title>Standard deviation (σ)</title>
+-          <condition>\x^2&gt;0</condition>
++          <condition>\x&gt;0</condition>
+         </argument>
+       </function>
+       <function>
+@@ -2759,14 +2759,14 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>Poisson Distribution</title>
+         <names>r:poisson</names>
+         <description>Returns the probability density or cumulative distribution function of the Poisson distribution.</description>
+-        <expression>if(\Z{0},e^(-\y)*sum((\y^"i")/("i"!),0,floor(\x),"i"),(\y^\x*e^(-\y))/(\x!))</expression>
++        <expression>if(\y=0,if(\Z{0},1,if(\x=0,1,0)),if(\Z,e^(-\y)*sum((\y^"i")/("i"!),0,floor(\x),"i"),(\y^\x*e^(-\y))/(\x!)),1)</expression>
+         <argument type="integer" index="1">
+           <title>X</title>
+           <min>0</min>
+         </argument>
+         <argument type="number" index="2">
+           <title>Rate (λ)</title>
+-          <min include_equals="false">0</min>
++          <min include_equals="true">0</min>
+         </argument>
+         <argument type="boolean" index="3">
+           <title>Cumulative</title>
+@@ -2802,14 +2802,14 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         </argument>
+         <argument type="number" index="3">
+           <title>Scale (σ)</title>
+-          <min include_equals="true">0</min>
++          <min include_equals="false">0</min>
+         </argument>
+       </function>
+       <function>
+         <title>Gamma Distribution</title>
+         <names>r:gammadist</names>
+         <description>Returns the probability density or cumulative distribution function of the gamma distribution.</description>
+-        <expression>if(\A{0},1-igamma(\y,\x/\z)/gamma(\y),\x^(\y-1)*e^(-\x/\z)/(gamma(\y)*\z^\y))</expression>
++        <expression>if(\A{0},1-igamma(\y,\x/\z)/gamma(\y),if((\y=1,\x=0&amp;&amp;\y&lt;1),(1,plus_infinity),\x^(\y-1),1)*e^(-\x/\z)/(gamma(\y)*\z^\y))</expression>
+         <argument type="number" index="1">
+           <title>X</title>
+           <min include_equals="true">0</min>
+@@ -2847,7 +2847,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>Inverse of Chi-Square Cumulative Distribution</title>
+         <names>r:chisqdistinv</names>
+         <subfunction precalculate="true">(probit(\x)+sqrt(2*\y-1)^2)/2</subfunction>
+-        <expression>if((\x=0,\x=1),(0,plus_infinity),newtonsolve(1-igamma(\y/2,"x"/2)/gamma(\y/2)=\x,if(\1&lt;=0,1e-6,\1),"x"))</expression>
++        <expression>if((\x=0,\x=1),(0,plus_infinity),newtonsolve(1-igamma(\y/2,"x"/2)/gamma(\y/2)=\x,if(\1&lt;=0,2*(\x*gamma(\y/2+1))^(2/\y),\1),"x"))</expression>
+         <argument type="number" index="1">
+           <title>P</title>
+           <min include_equals="true">0</min>
+@@ -2862,7 +2862,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>Weibull Distribution</title>
+         <names>r:weibulldist</names>
+         <description>Returns the probability density or cumulative distribution function of the Weibull distribution.</description>
+-        <expression>if(\A{0},1-e^(-(\x/\y)^\z),\z/\y*(\x/\y)^(\z-1)*e^(-(\x/\y)^\z))</expression>
++        <expression>if(\A{0},1-e^(-(\x/\y)^\z),\z/\y*if((\z=1,\x=0&amp;&amp;\z&lt;1),(1,plus_infinity),(\x/\y)^(\z-1),1)*e^(-(\x/\y)^\z))</expression>
+         <argument type="number" index="1">
+           <title>X</title>
+           <min include_equals="true">0</min>
+@@ -2901,7 +2901,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>Beta Distribution</title>
+         <names>r:betadist</names>
+         <description>Returns the probability density or cumulative distribution function of the beta distribution.</description>
+-        <expression>if(\A{0},betainc(\x,\y,\z),\x^(\y-1)*(1-\x)^(\z-1)/beta(\y,\z))</expression>
++        <expression>if(\A{0},betainc(\x,\y,\z),if((\y=1,\x=0&amp;&amp;\y&lt;1),(1,plus_infinity),\x^(\y-1),1)*if((\z=1,\x=1&amp;&amp;\z&lt;1),(1,plus_infinity),(1-\x)^(\z-1),1)/beta(\y,\z))</expression>
+         <argument type="number" index="1">
+           <title>X</title>
+           <min include_equals="true">0</min>
+@@ -2954,7 +2954,7 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <title>F-distribution</title>
+         <names>r:fdist</names>
+         <description>Returns the probability density or cumulative distribution function of the F-distribution.</description>
+-        <expression>if(\A{0},betainc(\y*\x/(\y*\x+\z),\y/2,\z/2),sqrt((\y*\x)^\y*\z^\z/(\y*\x+\z)^(\y+\z))/(\x*beta(\y/2,\z/2)))</expression>
++        <expression>if(\A{0},betainc(\y*\x/(\y*\x+\z),\y/2,\z/2),if((\x=0&amp;&amp;\y=1,\x=0&amp;&amp;\y=2,\x=0),(plus_infinity,1,0),sqrt((\y*\x)^\y*\z^\z/(\y*\x+\z)^(\y+\z))/(\x*beta(\y/2,\z/2)),1))</expression>
+         <argument type="number" index="1">
+           <title>X</title>
+           <min include_equals="true">0</min>
+@@ -2997,7 +2997,6 @@ Note that you must use units for weight (ex. 59kg) and length (ex. 174cm).</desc
+         <expression>if(\A{0},1/radtodef(pi)*atan((\x-\y)/\z)+1/2,1/(pi*\z*(1+((\x-\y)/(\z))^2)))</expression>
+         <argument type="number" index="1">
+           <title>X</title>
+-          <min include_equals="true">0</min>
+         </argument>
+         <argument type="number" index="2">
+           <title>Location (x_0)</title>
+@@ -4675,7 +4674,7 @@ Cost is the amount you paid for the asset. Salvage is the value of the asset at
+       <description>Returns the present value of an investment.
+ 
+ If type = 1 then the payment is made at the beginning of the period. If type = 0 (or omitted) it is made at the end of each period.</description>
+-      <expression>(-\A{0}-\z*(1+\x*\B{0})*(((1+\x)^\y-1)/\x))/((1+\x)^\y)</expression>
++      <expression>if(\x=0,-\A{0}-\z*\y,(-\A-\z*(1+\x*\B{0})*(((1+\x)^\y-1)/\x))/((1+\x)^\y),1)</expression>
+       <argument type="free" index="1">
+         <title>Interest rate</title>
+       </argument>
+@@ -4793,7 +4792,7 @@ If type = 1 then the payment is made at the beginning of the period. If type = 0
+ 
+ Note that the interest rate here refers to the rate for each period and if you calculate with an annual rate, each period will be interpreted as a whole year. To get monthly payments divide the annual interest rate by 12 and enter the total number of months (12 times number of years) in the periods field.</description>
+       <example>$name(2%/12, 10*12, 100000€) = -€920</example>
+-      <expression>(-\z*((1+\x)^\y)-\A{0})/((1+\x*\B{0})*(((1+\x)^\y-1)/\x))</expression>
++      <expression>if(\x=0,-(\z+\A{0})/\y,(-\z*((1+\x)^\y)-\A)/((1+\x*\B{0})*(((1+\x)^\y-1)/\x)),1)</expression>
+       <argument type="free" index="1">
+         <title>Rate</title>
+       </argument>
+@@ -4819,8 +4818,8 @@ If type = 1 then the payment is made at the beginning of the period. If type = 0
+ 
+ Note that the optional guess is needed because there can be more than one valid result. It defaults to 10%.</description>
+       <example>$name(10, -1500, 10000) ≈ 0.0814</example>
+-      <subfunction precalculate="true">newtonsolve(pmt("rate",\x,\z,\A{0},\B{0})=\y,\C{0.1},"rate",0,20)</subfunction>
+-      <expression>if(isNumber(\1),\1,undefined)</expression>
++      <subfunction precalculate="false">newtonsolve(pmt("rate",\x,\z,\A{0},\B{0})=\y,\C{0.1},"rate",0,20)</subfunction>
++      <expression>if(\x*\y+\z+\A{0}=0,0,if(isNumber(\1),\1,undefined),1)</expression>
+       <argument type="number" index="1">
+         <title>Number of periods</title>
+         <min include_equals="false">0</min>
+@@ -4847,7 +4846,7 @@ Note that the optional guess is needed because there can be more than one valid
+       <description>Calculates number of periods of an investment based on periodic constant payments and a constant interest rate.
+ 
+ Type defines the due date. 1 for payment at the beginning of a period and 0 (default) for payment at the end of a period.</description>
+-      <expression>ln((\y*(1+\x*\B{0})-\A{0}*\x)/(\z*\x+\y*(1+\x*\B)))/ln(1+\x)</expression>
++      <expression>if(\x=0,-(\z+\A{0})/\y,ln((\y*(1+\x*\B{0})-\A*\x)/(\z*\x+\y*(1+\x*\B)))/ln(1+\x),1)</expression>
+       <argument type="free" index="1">
+         <title>Interest rate</title>
+       </argument>
+@@ -4885,7 +4884,7 @@ Type defines the due date. 1 for payment at the beginning of a period and 0 (def
+       <description>Calculates the amount of a payment of an annuity going towards principal.
+ 
+ Type defines the due date. 1 for payment at the beginning of a period and 0 (default) for payment at the end of a period.</description>
+-      <expression>((-\a*(pow(1+\x,\z))-\B{0})/((1+\x*\C{0})*((pow(1+\x,\z)-1)/\x)))+(\a*pow(1+\x,(\y-1))+((-\a*(pow(1+\x,\z))-\B)/((1+\x*\C)*((pow(1+\x,\z)-1)/\x)))*((pow(1+\x,(\y-1))-1)/\x))*\x</expression>
++      <expression>pmt(\x,\z,\a,\B{0},\C{0})-ipmt(\x,\y,\z,\a,\B,\C)</expression>
+       <argument type="free" index="1">
+         <title>Periodic interest rate</title>
+       </argument>
+@@ -4925,7 +4924,7 @@ Type defines the due date. 1 for payment at the beginning of a period and 0 (def
+       <description>Computes the future value of an investment. This is based on periodic, constant payments and a constant interest rate.
+ 
+ If type = 1 then the payment is made at the beginning of the period. If type = 0 (or omitted) it is made at the end of each period.</description>
+-      <expression>-(\A{0}*((1+\x)^\y)+\z*(1+\x*\B{0})*(((1+\x)^\y-1)/\x))</expression>
++      <expression>if(\x=0,-(\A{0}+\z*\y),-(\A*((1+\x)^\y)+\z*(1+\x*\B{0})*(((1+\x)^\y-1)/\x)),1)</expression>
+       <argument type="free" index="1">
+         <title>Interest rate</title>
+       </argument>
+@@ -4981,7 +4980,7 @@ If type = 1 then the payment is made at the beginning of the period. If type = 0
+       <description>Calculates the amount of a payment of an annuity going towards interest.
+ 
+ Type defines the due date. 1 for payment at the beginning of a period and 0 (default) for payment at the end of a period.</description>
+-      <expression>-(\a*pow(1+\x,(\y-1))+((-\a*(pow(1+\x,\z))-\B)/((1+\x*\C)*((pow(1+\x,\z)-1)/\x)))*((pow(1+\x,(\y-1))-1)/\x))*\x</expression>
++      <expression>if(\C{0}&amp;&amp;\y=1,0,fv(\x,\y-1,pmt(\x,\z,\a,\B{0},\C),\a,\C)*\x/(1+\x*\C),1)</expression>
+       <argument type="free" index="1">
+         <title>Periodic interest rate</title>
+       </argument>
+@@ -5168,7 +5167,8 @@ Allowed frequencies are 1 - annual, 2 - semi-annual or 4 - quarterly. Basis is t
+       <description>Returns the number of coupons to be paid between the settlement and the maturity.
+ 
+ Basis is the type of day counting you want to use: 0: US 30/360 (default), 1: real days, 2: real days/360, 3: real days/365 or 4: European 30/360.</description>
+-      <expression>trunc(yearfrac(\x,\y,\A{0},1)*\z)</expression>
++      <expression>floor(\1)+if(\1!=floor(\1)||min(if(day(\y)=daysInMonth(\y),31,day(\y)),daysInMonth(\x))&gt;day(\x),1,0)+(\z+\A{0})*0</expression>
++      <subfunction precalculate="true">((year(\y)-year(\x))*12+month(\y)-month(\x))*\z/12</subfunction>
+       <argument type="date" index="1">
+         <title>Settlement date</title>
+       </argument>
+@@ -5243,7 +5243,7 @@ Basis is the type of day counting you want to use: 0: US 30/360 (default), 1: re
+       <title>Level-Coupon Bond</title>
+       <names>r:level_coupon</names>
+       <description>Calculates the value of a level-coupon bond.</description>
+-      <expression>(\y*\x/\z)*((1-1/(((1+(\b/\z))^(\a*\z))))/(\b/\z))+(\x/((1+(\b/\z))^(\a*\z)))</expression>
++      <expression>if(\b=0,\y*\x*\a+\x,(\y*\x/\z)*((1-1/(((1+(\b/\z))^(\a*\z))))/(\b/\z))+(\x/((1+(\b/\z))^(\a*\z))),1)</expression>
+       <argument type="free" index="1">
+         <title>Face value</title>
+       </argument>
+--- a/libqalculate/BuiltinFunctions-calculus.cc
++++ b/libqalculate/BuiltinFunctions-calculus.cc
+@@ -588,6 +588,71 @@ InverseIncompleteBetaFunction::InverseIncompleteBetaFunction() : MathFunction("b
+ 	setArgumentDefinition(2, new NumberArgument("", ARGUMENT_MIN_MAX_NONE, true, true));
+ 	setArgumentDefinition(3, new NumberArgument("", ARGUMENT_MIN_MAX_NONE, true, true));
+ }
++// the x from 0 to 1 with betainc(x, p, q) = y, for p, q > 0 and 0 < y < 1: Newton's method between two values the answer is known to be between (betainc rises
++// with x); a step that leaves them is replaced by one toward the end it passed. Each step starts from a single value, so that the interval does not grow
++bool betaincinv(MathStructure &mstruct, const Number &y, const Number &p, const Number &q) {
++	Number nr_prec(1, 1, -(PRECISION + 10));
++	Number pm1(p), qm1(q), gq(q), gpq(p), beta(p);
++	pm1--; qm1--;
++	CALCULATOR->beginTemporaryStopMessages();
++	bool b = false;
++	Number x(p);
++	if(gpq.add(q) && gq.gamma() && beta.gamma() && gpq.gamma() && beta.multiply(gq) && beta.divide(gpq)) {
++		Number lower, upper(1, 1, 0);
++		if(x.add(q) && x.recip() && x.multiply(p)) {
++			for(size_t i = 0; i < 10000; i++) {
++				if(CALCULATOR->aborted()) break;
++				x.setToFloatingPoint();
++				x.intervalToMidValue();
++				Number diff(x), xp(x), xq(1, 1, 0);
++				if(!diff.betainc(p, q, true) || !diff.subtract(y)) break;
++				diff.intervalToMidValue();
++				if(diff.isZero()) {b = true; break;}
++				if(diff.isPositive()) upper = x;
++				else lower = x;
++				Number step(diff);
++				if(!xq.subtract(x) || !xp.raise(pm1) || !xq.raise(qm1) || !step.multiply(beta) || !step.divide(xp) || !step.divide(xq)) break;
++				step.intervalToMidValue();
++				Number rel(step);
++				if(!rel.divide(x) || !rel.abs()) break;
++				Number x_next(x);
++				if(!x_next.subtract(step)) break;
++				if(rel < nr_prec) {
++					x = x_next;
++					x.setUncertainty(step);
++					b = true;
++					break;
++				}
++				x_next.intervalToMidValue();
++				if(x_next.isLessThanOrEqualTo(lower) || x_next.isGreaterThanOrEqualTo(upper)) {
++					if(lower.isZero() && x_next.isLessThanOrEqualTo(lower)) {
++						x_next = x;
++						x_next /= 10;
++					} else if(upper.isOne() && x_next.isGreaterThanOrEqualTo(upper)) {
++						x_next = 1;
++						x_next -= x;
++						x_next /= 10;
++						x_next.negate();
++						x_next++;
++					} else {
++						x_next = lower;
++						x_next += upper;
++						x_next /= 2;
++					}
++					x = x_next;
++					continue;
++				}
++				x = x_next;
++			}
++		}
++	}
++	CALCULATOR->endTemporaryStopMessages(b);
++	if(b) {
++		x.setApproximate(true);
++		mstruct = x;
++	}
++	return b;
++}
+ int InverseIncompleteBetaFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+ 	if(eo.approximation == APPROXIMATION_EXACT && !vargs[0].isApproximate() && !vargs[1].isApproximate() && !vargs[2].isApproximate()) return 0;
+ 	if((vargs[0].number().isZero() || vargs[0].number().isOne()) && vargs[1].number().isPositive() && vargs[2].number().isPositive()) {
+@@ -595,6 +660,10 @@ int InverseIncompleteBetaFunction::calculate(MathStructure &mstruct, const MathS
+ 		return 1;
+ 	}
+ 	if(!vargs[0].number().isNonZero()) return 0;
++	if(vargs[1].number().isPositive() && vargs[2].number().isPositive()) {
++		if(!betaincinv(mstruct, vargs[0].number(), vargs[1].number(), vargs[2].number())) return 0;
++		return 1;
++	}
+ 	// Newton's method: x_(i+1) = x_i - 1/beta(p,q)*betainc(x_i, p, q))/(x_i^(p-1)*(1-x_1)^(q-1))
+ 	Number nr_prec(1, 1, -(PRECISION + 10));
+ 	int precbak = PRECISION;
+--- a/libqalculate/BuiltinFunctions-datetime.cc
++++ b/libqalculate/BuiltinFunctions-datetime.cc
+@@ -245,12 +245,18 @@ int YMDFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, c
+ 	years -= date1.year();
+ 	Number months(date2.month());
+ 	months -= date1.month();
+-	date1.addYears(years);
+-	date1.addMonths(months);
++	// the whole months are counted from the first date itself: a month after January 31 ends on February 28, and one less is January 31 again
++	QalculateDateTime date0(date1);
++	Number total_months(years);
++	total_months *= 12;
++	total_months += months;
++	date1.addMonths(total_months);
+ 	Number days(date1.daysTo(date2));
+ 	if(days < 0) {
+ 		months--;
+-		date1.addMonths(-1);
++		total_months--;
++		date1 = date0;
++		date1.addMonths(total_months);
+ 		days = date1.daysTo(date2);
+ 	}
+ 	if(months < 0) {
+--- a/libqalculate/BuiltinFunctions-number.cc
++++ b/libqalculate/BuiltinFunctions-number.cc
+@@ -1167,12 +1167,64 @@ void remove_overflow_message() {
+ 	}
+ 	if(!message_vector.empty()) CALCULATOR->addMessages(&message_vector);
+ }
++// rem(a, b) and mod(a, b) where a / b is exactly a rational number (pi / pi, ln(8) / ln(2)): the remainder is worked out from the quotient, without the interval from 0 to b
++// that comes of approximate values of a and b
++bool exact_quotient_remainder(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo, bool b_mod) {
++	if(vargs[1].isNumber()) return false;
++	if(vargs[0].containsUnknowns() || vargs[1].containsUnknowns() || vargs[0].containsType(STRUCT_UNIT, true) > 0 || vargs[1].containsType(STRUCT_UNIT, true) > 0) return false;
++	if(vargs[0].containsInterval(true, true, false, 1, true) > 0 || vargs[1].containsInterval(true, true, false, 1, true) > 0) return false;
++	EvaluationOptions eo2 = eo;
++	eo2.approximation = APPROXIMATION_EXACT;
++	CALCULATOR->beginTemporaryStopMessages();
++	MathStructure mq(vargs[0]);
++	mq.divide(vargs[1]);
++	mq.eval(eo2);
++	CALCULATOR->endTemporaryStopMessages();
++	if(!mq.isNumber() || !mq.number().isRational() || mq.number().isApproximate()) return false;
++	Number q(mq.number());
++	if(!(b_mod ? q.mod(nr_one) : q.frac())) return false;
++	if(q.isZero()) {
++		mstruct.clear();
++		return true;
++	}
++	mstruct = vargs[1];
++	mstruct *= q;
++	return true;
++}
++// the divisor of rem() and mod(): a real number that is not 0, kept as it is written (pi, not 3.14159...) for the exact quotient
++class DivisorArgument : public NumberArgument {
++	public:
++		DivisorArgument() : NumberArgument("", ARGUMENT_MIN_MAX_NONE, true, false) {setComplexAllowed(false);}
++		DivisorArgument(const DivisorArgument *arg) : NumberArgument() {set(arg);}
++		Argument *copy() const {return new DivisorArgument(this);}
++	protected:
++		bool subtest(MathStructure &value, const EvaluationOptions &eo) const {
++			if(value.isNumber()) return NumberArgument::subtest(value, eo) && value.number().isNonZero();
++			MathStructure m(value);
++			bool b = NumberArgument::subtest(m, eo) && m.number().isNonZero();
++			if(!b) value = m;
++			return b;
++		}
++};
+ RemFunction::RemFunction() : MathFunction("rem", 2) {
+ 	NON_COMPLEX_NUMBER_ARGUMENT_NO_TEST(1)
+-	NON_COMPLEX_NUMBER_ARGUMENT_NO_ERROR_NONZERO(2)
++	setArgumentDefinition(2, new DivisorArgument());
+ }
+ int RemFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+ 	if(vargs[0].isVector()) return 0;
++	if(exact_quotient_remainder(mstruct, vargs, eo, false)) return 1;
++	if(!vargs[1].isNumber()) {
++		MathStructure vargs2(vargs);
++		vargs2[1].eval(eo);
++		if(!vargs2[1].isNumber()) return 0;
++		int ret = calculate(mstruct, vargs2, eo);
++		// not worked out (an unknown in the first argument): the divisor as a number, as for any other function
++		if(ret == 0 || (ret < 0 && mstruct.equals(vargs[0], true, true))) {
++			mstruct = vargs2[1];
++			return -2;
++		}
++		return ret;
++	}
+ 	if(!vargs[1].isInteger()) {
+ 		if(!vargs[0].isNumber()) {
+ 			mstruct = vargs[0];
+@@ -1241,10 +1293,23 @@ int RemFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, c
+ }
+ ModFunction::ModFunction() : MathFunction("mod", 2) {
+ 	NON_COMPLEX_NUMBER_ARGUMENT_NO_TEST(1)
+-	NON_COMPLEX_NUMBER_ARGUMENT_NO_ERROR_NONZERO(2)
++	setArgumentDefinition(2, new DivisorArgument());
+ }
+ int ModFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+ 	if(vargs[0].isVector()) return 0;
++	if(exact_quotient_remainder(mstruct, vargs, eo, true)) return 1;
++	if(!vargs[1].isNumber()) {
++		MathStructure vargs2(vargs);
++		vargs2[1].eval(eo);
++		if(!vargs2[1].isNumber()) return 0;
++		int ret = calculate(mstruct, vargs2, eo);
++		// not worked out (an unknown in the first argument): the divisor as a number, as for any other function
++		if(ret == 0 || (ret < 0 && mstruct.equals(vargs[0], true, true))) {
++			mstruct = vargs2[1];
++			return -2;
++		}
++		return ret;
++	}
+ 	if(!vargs[1].isInteger()) {
+ 		if(!vargs[0].isNumber()) {
+ 			mstruct = vargs[0];
+--- a/libqalculate/Number.cc
++++ b/libqalculate/Number.cc
+@@ -8650,10 +8650,14 @@ bool Number::betainc(const Number &p, const Number &q, bool regularized) {
+ 				term_prev = term;
+ 				term_i = num_q;
+ 				if(!term_i.multiply(nr_mul) || !term_i.divide(div_p) || !term_i.divide(div_fac) || !term_i.multiply(x_pow) || !term.add(term_i)) break;
+-				term_prev.recip();
+-				term_prev *= term_i;
+-				term_prev.abs();
+-				if(term_prev < nr_prec) {
++				// (the sum so far can be 0: 1/4 - 2.5*0.5/5 for p = 4, q = 3.5, x = 1/2)
++				bool prev_nonzero = term_prev.isNonZero();
++				if(prev_nonzero) {
++					term_prev.recip();
++					term_prev *= term_i;
++					term_prev.abs();
++				}
++				if(prev_nonzero && term_prev < nr_prec) {
+ 					term.setUncertainty(term_i);
+ 					int prec = term.precision(true);
+ 					if(prec >= 0 && prec < 5) break;
+@@ -8661,7 +8665,7 @@ bool Number::betainc(const Number &p, const Number &q, bool regularized) {
+ 					break;
+ 				}
+ 				int prec = term.precision(true);
+-				if(prec >= 0 && prec < precbak && PRECISION * 5 < 5000) {
++				if(term.isNonZero() && prec >= 0 && prec < precbak && PRECISION * 5 < 5000) {
+ 					CALCULATOR->setPrecision(PRECISION * 10 > 5000 ? 5000 : PRECISION * 10);
+ 					if(regularized) {
+ 						Number gy(q), gxy(p); nr_mul.set(p);
+@@ -12194,7 +12198,8 @@ string Number::print(const PrintOptions &po, const InternalPrintStruct &ips) con
+ 				mpfr_clears(vu, vl, f_logl, f_logu, f_base, NULL);
+ 				mpq_clear(base_half);
+ 				if(ilogu < ilogl) ilogl = ilogu;
+-				if(ilogl <= 1) {
++				// (an uncertainty of more than half of the digits is more than what is left of a rounding: 0.016±0.016, not 0)
++				if(ilogl <= 1 || ilogl <= PRECISION / 2) {
+ 					PrintOptions po2 = po;
+ 					po2.interval_display = INTERVAL_DISPLAY_PLUSMINUS;
+ 					return print(po2, ips);
+@@ -12360,44 +12365,12 @@ string Number::print(const PrintOptions &po, const InternalPrintStruct &ips) con
+ 			}
+ 
+ 			if(i_precision_base <= 0) {
+-				if(neg) {
+-					mpfr_neg(vl, fl_value, MPFR_RNDN);
+-					mpfr_neg(vu, fu_value, MPFR_RNDN);
+-				} else {
+-					mpfr_set(vl, fl_value, MPFR_RNDN);
+-					mpfr_set(vu, fu_value, MPFR_RNDN);
+-				}
+-				long int ilogl = -integer_log(vl, base, true);
+-				if(ilogl >= 0) {
+-					mpfr_ui_pow_ui(f_logl, (unsigned long int) base, (unsigned long int) ilogl + 1, MPFR_RNDU);
+-					mpfr_mul(vl, fl_value, f_logl, MPFR_RNDD);
+-					mpfr_neg(vl, vl, MPFR_RNDU);
+-					if(mpfr_cmp_q(vl, base_half) <= 0) ilogl++;
+-				}
+-				long int ilogu = -integer_log(vu, base, true);
+-				if(ilogu >= 0) {
+-					mpfr_ui_pow_ui(f_logl, (unsigned long int) base, (unsigned long int) ilogu + 1, MPFR_RNDU);
+-					mpfr_mul(vu, fu_value, f_logl, MPFR_RNDU);
+-					if(mpfr_cmp_q(vu, base_half) <= 0) ilogu++;
+-				}
++				// no digit in common, and 0 is not in the interval (0.2 to 0.4): the value with its uncertainty, not 0
+ 				mpfr_clears(vu, vl, f_logl, f_logu, f_base, NULL);
+ 				mpq_clear(base_half);
+-				if(ilogu < ilogl) ilogl = ilogu;
+-				if(ilogl <= 0) {
+-					PrintOptions po2 = po;
+-					po2.interval_display = INTERVAL_DISPLAY_PLUSMINUS;
+-					return print(po2, ips);
+-				} else {
+-					i_precision_base = ilogl;
+-				}
+-				Number nr_zero;
+-				nr_zero.setApproximate(true);
+ 				PrintOptions po2 = po;
+-				if(!po.use_max_decimals || po2.max_decimals < 0 || po.max_decimals > i_precision_base - 1) {
+-					po2.max_decimals = i_precision_base - 1;
+-					po2.use_max_decimals = true;
+-				}
+-				return nr_zero.print(po2, ips);
++				po2.interval_display = INTERVAL_DISPLAY_PLUSMINUS;
++				return print(po2, ips);
+ 			}
+ 
+ 			str = str_u;
+--- a/libqalculate/QalculateDateTime.cc
++++ b/libqalculate/QalculateDateTime.cc
+@@ -894,14 +894,8 @@ bool QalculateDateTime::addMonths(const Number &nmonths) {
+ 		i_month += 12;
+ 		i_year -= 1;
+ 	}
+-	if(i_day > daysPerMonth(i_month, i_year)) {
+-		i_day -= daysPerMonth(i_month, i_year);
+-		i_month++;
+-		if(i_month > 12) {
+-			i_month -= 12;
+-			i_year += 1;
+-		}
+-	}
++	// one month after January 31 is the last day of February
++	if(i_day > daysPerMonth(i_month, i_year)) i_day = daysPerMonth(i_month, i_year);
+ 	return true;
+ }
+ bool QalculateDateTime::addYears(const Number &nyears) {
+@@ -961,14 +955,8 @@ bool QalculateDateTime::addYears(const Number &nyears) {
+ 	if(i_year > 0 && years > 0 && (unsigned long int) years + i_year > (unsigned long int) LONG_MAX) return false;
+ 	if(i_year < 0 && years < 0 && (unsigned long int) (-years) - i_year > (unsigned long int) LONG_MAX) return false;
+ 	i_year += years;
+-	if(i_day > daysPerMonth(i_month, i_year)) {
+-		i_day -= daysPerMonth(i_month, i_year);
+-		i_month++;
+-		if(i_month > 12) {
+-			i_month -= 12;
+-			i_year += 1;
+-		}
+-	}
++	// one month after January 31 is the last day of February
++	if(i_day > daysPerMonth(i_month, i_year)) i_day = daysPerMonth(i_month, i_year);
+ 	return true;
+ }
+ bool QalculateDateTime::addSeconds(const Number &seconds, bool count_leap_seconds, bool convert_to_utc) {

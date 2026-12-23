@@ -145,7 +145,7 @@ jobs:
       - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
         run: node --test tests/refactor/cad-cylinder-221.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
-        run: node --test tests/refactor/vars-names-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs
+        run: node --test tests/reading/still-read.cjs tests/refactor/vars-names-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
         run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
@@ -364,41 +364,6 @@ jobs:
         run: bash tests/ci/setup.sh
       - name: I1 to I4 (tests/ci/invariants.sh)
         run: bash tests/ci/invariants.sh "$RUNNER_TEMP/invariants"
-      # ((2.2.1, D-135, D-137) the patches to libqalculate: rem and frac below 0, the derivative of x!, a percentage as an argument, comparisons and integrals
-      # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
-      - name: The patches to the engine, each with its right answers (tests/engine/engine-fixes.cjs)
-        if: always() && !matrix.variant
-        run: node tests/engine/engine-fixes.cjs
-      # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
-      # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
-      - name: The readers of an expression side by side (tests/reading)
-        if: always() && !matrix.variant
-        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/reading/reading-cross.cjs --divided && node tests/reading/reading-cross.cjs --names
-      # (2.2.1, the reviewer 12-23: the readers above agree on an expression that all of them read wrong. Here the right value is worked out by mpmath from the
-      # tree the expression was written from; 20,000 of them, a minute or two. The faults handed over are in tests/reading/tree-known.json)
-      - name: Trees of expressions written in many ways, against their values by mpmath (tests/reading/tree-oracle.cjs)
-        if: always() && !matrix.variant
-        run: |
-          node tests/reading/tree-oracle.cjs --n 20000 --seed 1
-          for d in textbook tool graph table refs giac; do node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
-          for k in deg base complex matrix unit; do node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
-          node tests/reading/tree-oracle.cjs --kind deg --door refs --n 4000 --seed 1
-          node tests/reading/tree-oracle.cjs --door settings --n 4000 --seed 1
-          for k in complex deg; do node tests/reading/tree-oracle.cjs --door settings --kind $k --n 1000 --seed 1; done
-          node tests/reading/tree-oracle.cjs --door rpn --n 2000 --seed 1
-          node tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1
-          node tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1
-          # (2.2.1, D-133: the old way of reading and the tree side by side through all of the page; what the tree wrote is not read another way at the exit)
-          # (S5: the old way is out of the app; it is taken from the commit before, 7d621c66)
-          git fetch --no-tags --depth=1 origin 7d621c660b6631afd4cfa07cb92f64def32f5c51
-          mkdir -p "$RUNNER_TEMP/old221" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/old221"
-          node tests/reading/tree-shadow.cjs --old "$RUNNER_TEMP/old221" --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
-          node tests/reading/read-twice.cjs --n 1500
-          # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
-          node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
-          node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
-          node tests/reading/tree-broken.cjs --n 20000 --seed 1
-          node tests/reading/cover.cjs
       - name: Keep the logs
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -407,6 +372,67 @@ jobs:
           path: ${{ runner.temp }}/invariants
           if-no-files-found: warn
           retention-days: 30
+
+  # ((2.2.1, the reviewer 12-23) the readers of an expression and the patches to the engine, until then the last steps of the plain "invariants": with the
+  # tests of the one parser the job was over its 45 minutes, and what came last was not run. The app's engine as there; the same safety
+  reading:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      # ((2.2.1, D-135, D-137) the patches to libqalculate: rem and frac below 0, the derivative of x!, a percentage as an argument, comparisons and integrals
+      # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
+      - name: The patches to the engine, each with its right answers (tests/engine/engine-fixes.cjs)
+        if: always()
+        run: node tests/engine/engine-fixes.cjs
+      # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
+      # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
+      - name: The readers of an expression side by side (tests/reading)
+        if: always()
+        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/reading/reading-cross.cjs --divided && node tests/reading/reading-cross.cjs --names
+      # (2.2.1, the reviewer 12-23: the readers above agree on an expression that all of them read wrong. Here the right value is worked out by mpmath from the
+      # tree the expression was written from; 20,000 of them, a minute or two. The faults handed over are in tests/reading/tree-known.json)
+      - name: Trees of expressions written in many ways, against their values by mpmath (tests/reading/tree-oracle.cjs)
+        if: always()
+        run: |
+          bad=0; r() { "$@" || { bad=1; echo "::error::failed: $*"; }; }
+          r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
+          for d in textbook tool graph table refs giac; do r node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
+          for k in deg base complex matrix unit; do r node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
+          r node tests/reading/tree-oracle.cjs --kind deg --door refs --n 4000 --seed 1
+          r node tests/reading/tree-oracle.cjs --door settings --n 4000 --seed 1
+          for k in complex deg; do r node tests/reading/tree-oracle.cjs --door settings --kind $k --n 1000 --seed 1; done
+          r node tests/reading/tree-oracle.cjs --door rpn --n 2000 --seed 1
+          r node tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1
+          r node tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1
+          # (2.2.1, D-133: the old way of reading and the tree side by side through all of the page; what the tree wrote is not read another way at the exit)
+          # (S5: the old way is out of the app; it is taken from the commit before, 7d621c66)
+          git fetch --no-tags --depth=1 origin 7d621c660b6631afd4cfa07cb92f64def32f5c51
+          mkdir -p "$RUNNER_TEMP/old221" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/old221"
+          r node tests/reading/tree-shadow.cjs --old "$RUNNER_TEMP/old221" --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
+          r node tests/reading/read-twice.cjs --n 1500
+          # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
+          r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
+          # (NG-104: words that are no name are said to have been divided, and what is said is what was worked out)
+          r node tests/reading/words-said.cjs
+          r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
+          r node tests/reading/tree-broken.cjs --n 20000 --seed 1
+          r node tests/reading/cover.cjs
+          # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
+          r node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
+          r node tests/reading/tree-oracle.cjs --kind letters --n 3000 --seed 1
+          r node tests/reading/unit-names.cjs
+          r node tests/reading/formulas.cjs --n 8 --seed 1
+          r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
+          exit $bad
 
   # ((2.2.1, fix/random-walk-221, QCalc実装5) the page used at random: a few walks with fixed seeds, and what earlier walks found; a few minutes.
   # The app's engine as for "invariants"; the same safety

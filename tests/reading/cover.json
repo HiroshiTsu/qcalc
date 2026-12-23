@@ -1,18 +1,19 @@
 {
  "least": {
-  "tree.ts": 94.9,
-  "write.ts": 81
+  "tree.ts": 94.6,
+  "write.ts": 75.1
  },
  "goal": 95,
  "why": [
+  "tree.ts, 95.3 to 94.6 (NG-102, NG-103): the unit rem before ^(, runs of ! after a space, a base with nothing after it; core/test/tree.test.ts TR23 and TR24 and still-read.cjs run them, the generators do not",
   "tree.ts, the holes (□, letters, hole): only the drawing and the textbook input read with holes; they have their own tests (tests/ui)",
   "tree.ts, ref: #n is put in by the page before the calculation; graphs and tables give it to the tree",
   "tree.ts, longOwn and DEEPER: a name of the user's over 64 characters, brackets over 1,000 deep: no expression of that size is made here",
   "tree.ts, no base, a power: 2⁺, log_(…): faulty texts, refused since D-140",
   "write.ts, letters, runOn (S4, d192d04f, for 89.5 until then): the letters that the page says are read as units; core/test/tree.test.ts and test-fxread221.js run them",
-  "write.ts, written, binds: 89.5 for 91 since 813109cb: what is written out of the user's functions with a variable of their own (NG-63 to NG-65) has its values in core/test/tree.test.ts TR15",
   "write.ts, large and infinite: a word for sums and factorials over 10^8, which give no value to compare",
   "write.ts, define: a definition a := 3 has no value of its own; test-upgrade and tests/ui store and read them",
-  "both, the rest: second halves of conditions (&&, ||, ?:) that a form could reach: next to be added"
+  "both, the rest: second halves of conditions (&&, ||, ?:) that a form could reach: next to be added",
+  "write.ts, 81 to about 76 in 7d621c66 (the bundle itself, with no change of the tests): withOwn, opened, radians, namesIn, bodyOf, letters: what is written for Giac out of the user's functions, and the words about letters read as units. tests/refactor/giac-own-221.cjs and core/test have their values"
  ]
 }

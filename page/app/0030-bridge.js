@@ -14,7 +14,7 @@
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, real, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous });
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
     return { expr, said };
   };
@@ -54,7 +54,10 @@
     const raw = Bridge.send, forms = (real, inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, real, inFunction); return T && !T.refused ? T.expr : t; };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
     const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
-    const said = (r, ambiguous) => {
+    // (and the signs at the end that the tree left out, 1.5 + 2.25 /, said as the engine said of them; D-144)
+    const said = (r, w) => {
+      const ambiguous = !!w && w.ambiguous;
+      if (r && r.ok && w && w.cut) r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "' + w.cut + '" ignored' }].concat(r.messages || []);
       if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
       return r;
     };
@@ -99,7 +102,7 @@
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         return r;
       });
-      return (w && w.ambiguous) || names ? asked(q).then((r) => said(r, w && w.ambiguous)) : asked(q);
+      return (w && (w.ambiguous || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));

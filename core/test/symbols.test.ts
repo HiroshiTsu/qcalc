@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
-import { SYMBOLS, LANGS, FIELDS, STAGES, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, latexSymbol, textIn, symbolById, closeOf, operandAt, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates } from '../src/symbols.ts';
+import { SYMBOLS, LANGS, FIELDS, STAGES, readings, stopSymbol, hasZeroPow, typedReplace, findSymbols, nameIndex, textIn, symbolById, closeOf, operandAt, KEY_FIELDS, fieldName, keysOf, keyOf, used, pinned, pinDropped, candidates, useDefined, ownValue } from '../src/symbols.ts';
 
 
 test('the ledger: ids and characters once, names in English and Japanese, fields and stages known, a reason only where it stops', () => {
@@ -138,12 +138,7 @@ test('findSymbols: within 16 ms a keystroke (§4): 20,000 queries, the slowest o
   assert.ok(worst < 16, 'the slowest query: ' + worst.toFixed(2) + ' ms');
 });
 
-test('latexSymbol, textIn and the bracket helpers', () => {
-  assert.equal(latexSymbol('\\leqq'), '≤'); // (≦ is the same entry as ≤: its first character)
-  assert.equal(latexSymbol('\\in'), '∈');
-  assert.equal(latexSymbol('\\notin'), '∉');
-  assert.equal(latexSymbol('\\partial'), '∂');
-  assert.equal(latexSymbol('\\nosuch'), null);
+test('textIn and the bracket helpers', () => {
   assert.equal(textIn({ en: 'a', ja: 'あ' }, 'ja'), 'あ');
   assert.equal(textIn({ en: 'a', ja: 'あ' }, 'de'), 'a');
   assert.equal(textIn({ en: 'a', ja: 'あ', de: 'ä' }, 'de'), 'ä');
@@ -360,4 +355,8 @@ test('QRF-50: typedReplace leaves the text inside quotes (" and \', open or clos
 test('QRF-47: readings says ¬(1≦2) and ¬(1≧2) as not, as readSymbols sends them', () => {
   assert.deepEqual(readings('¬(1≦2)').map((r) => r.kind), ['not-logic']); assert.deepEqual(readings('¬(2≧1)').map((r) => r.kind), ['not-logic']);
   assert.deepEqual(readings('¬(12)').map((r) => r.kind), ['not-bits']);
+});
+test('NG-62 the value of a variable of the user is the one the page gives, null without it', () => {
+  assert.equal(ownValue('q'), null);
+  try { useDefined(() => ['q'], undefined, undefined, undefined, (n) => (n === 'q' ? '√(2)' : null)); assert.equal(ownValue('q'), '√(2)'); assert.equal(ownValue('r'), null); useDefined(() => ['q']); assert.equal(ownValue('q'), null); } finally { useDefined(null); }
 });

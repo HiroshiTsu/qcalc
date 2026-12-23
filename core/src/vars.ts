@@ -16,7 +16,8 @@ const UNITS: ReadonlySet<string> = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np
   + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct'
   + ' second seconds arcsecond arcseconds section sections second_radiation').split(' '));
 const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|eV|Hz|Pa|cd|lm|lx|ly|oz|Bq|Gy|Sv|Wb|mol|bar|bit|cal|rad|dyn|ohm|pc|ha|hp|ft|in|yd)$/;
-export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w);
+// (a phone's keyboard begins with a capital: 2 Second, 2 SECOND; the engine does not mind it in a word)
+export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w) || (w.length > 5 && w.length < 24 && UNITS.has(w.toLowerCase()));
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };

@@ -413,7 +413,7 @@
           return T(x);
         };
         let s = eq(strip(a[0]));
-        if (has(1)) s += ',\\quad y(0) = ' + A(1);
+        if (has(1)) s += ',\\quad y(' + (has(2) ? A(2) : '0') + ') = ' + A(1); // ((2.2.1, NG-98) y(1) = 2 for dsolve(…, 2, 1): it was drawn y(0) = 2)
         return '\\operatorname{dsolve}' + paren(s);
       }
     }
@@ -777,7 +777,7 @@
           if (x.t === 'bin') return W.bin(x.op, eq(x.a), eq(x.b));
           return S(x);
         };
-        return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null);
+        return W.dsolve(eq(strip(a[0])), has(1) ? A(1) : null, has(2) ? A(2) : null);
       }
     }
     return W.fn(n.said || (n.inv ? 'arc' + name : name), a.length === 1 ? [F(0)] : a.map((x) => S(strip(x))));

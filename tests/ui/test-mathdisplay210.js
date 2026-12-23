@@ -79,7 +79,7 @@ async function open(browser, o) {
     ['product(k, 1, n, k)', 'the product of k for k from 1 to n'], ['limit(1/x, 0, x, 1)', 'the limit of 1 over x as x approaches 0 from the right'],
     ['diff(sin(x), x, 2)', 'the derivative of order 2 of sine of x with respect to x'], ['[1 2; 3 4]', 'the 2 by 2 matrix; row 1: 1, 2; row 2: 3, 4'],
     ['2E-3', '2 times 10 to the power of minus 3'], ['sqrt(x^2 + 1)', 'the square root of open bracket x squared plus 1 close bracket'],
-    ['cos(x)^3', 'open bracket cosine of x close bracket cubed'], ['dsolve(diff(y, x, 2) = −y)', 'the solution of the differential equation y prime prime equals minus y'],
+    ['cos(x)^3', 'open bracket cosine of x close bracket cubed'], ['dsolve(diff(y, x) = y, 2, 1)', 'the solution of the differential equation y prime equals y with y of 1 equal to 2'], ['dsolve(diff(y, x, 2) = −y)', 'the solution of the differential equation y prime prime equals minus y'],
     ['= π/2 ≈ 1.5707963267949', 'equals pi over 2 is approximately 1.5707963267949']];
   const got3 = await P.page.evaluate((W) => W.map(([t]) => window.qalcMathWords(t)), W3);
   const bad3 = W3.filter((w, i) => got3[i] !== w[1]).map((w, i) => [w[0], got3[W3.indexOf(w)]]);

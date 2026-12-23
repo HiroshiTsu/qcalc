@@ -19,9 +19,11 @@ for (const u of UNITS) for (const [name, f] of Object.entries(STEPS)) {
   const at = (n) => u.repeat(Math.ceil(n / u.length)), first = time(f, at(3000));
   // (one that is the square already at 3,000: said without waiting for minutes)
   if (first > 400) { bad.push([u, name, 3000, Math.round(first)]); continue; }
-  const a = time(f, at(25000)), b = a > 4000 ? Infinity : time(f, at(50000));
+  const slow = () => b > 250 && b > 3 * a || b > 3000;
+  let a = time(f, at(25000)), b = a > 4000 ? Infinity : time(f, at(50000));
+  for (let i = 0; i < 2 && slow() && b < 8000; i++) { a = Math.min(a, time(f, at(25000))); b = Math.min(b, time(f, at(50000))); } // (the computer may have been busy: once more)
   done++; worst = Math.max(worst, b);
-  if (b > 250 && b > 3 * a || b > 3000) bad.push([u, name, Math.round(a), Math.round(b)]);
+  if (slow()) bad.push([u, name, Math.round(a), Math.round(b)]);
 }
 for (const [u, name, a, b] of bad) console.log('SLOW  ' + JSON.stringify(u) + ' in ' + name + ': ' + a + ' ms, then ' + b + ' ms for twice the length');
 console.log(JSON.stringify({ units: UNITS.length, compared: done, worst: Math.round(worst), slow: bad.length }));

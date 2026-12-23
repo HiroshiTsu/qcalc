@@ -155,6 +155,7 @@
     "t.row.f3d69d": "baris {0}: {1}",
     "t.the-solution-of-the.4ef068": "penyelesaian persamaan diferensial {0}",
     "t.the-solution-of-the.98c96d": "penyelesaian persamaan diferensial {0} dengan y di 0 sama dengan {1}",
+    "t.the-solution-of-the.a59959": "penyelesaian persamaan diferensial {0} dengan y di {2} sama dengan {1}",
     "t.of.7388d6": "{0} dari {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "t.press-to-calculate-it-with.3bac77": "Tekan = untuk menghitungnya dengan Giac (perhitungan simbolik)",

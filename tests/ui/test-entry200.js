@@ -2,8 +2,8 @@
 //   EN01 (13) 3/4+1/6 = at 320 × 640 and 360 × 780: the answer kept after = shows all of 11/12 and ≈ 0.9166… (nothing cut: its box as high
 //        as its content), the history giving the room (56 px kept); on a screen too low for it, one line of text instead
 //   EN02 (14) "1.5+2.25/" while typing (German, decimal comma: "1,5+2,25/"): no warning about the operator, the answer pale; after =: said
-//   EN03 (15) "2+*3": under the answer "「*」を無視して 2 + 3 として計算しました" at 14 px or more, while typing, after = and on the line of the
-//        history (⚠)
+//   EN03 (15) "2+3*": under the answer after = "「*」を無視して 2 + 3 として計算しました" at 14 px or more, and on the line of the history (⚠);
+//        "2+*3", a value missing in the middle, is no longer worked out as 2 + 3 but refused, with where (2.2.1, D-140), and no line is made
 //   EN04 (16) a long expression with the caret moved to its start (360 px, German): the notation shows its start, "…" on the right
 //   EN05 (17) 320 × 640, sin(: the hint of the arguments in one line, the history keeps 60 px or more; ▾ opens it; the keys above the tabs
 //        take a touch 48 px high (as wide as their cells: 8 keys in 320 px); no page errors
@@ -41,11 +41,14 @@ const C = counter(), check = C.check;
   await H.typ('2+*3');
   const c = await H.st();
   await H.eq();
+  const c2 = await H.st(), n0 = await H.page.evaluate(() => document.querySelectorAll('#history .h-item').length);
+  await H.typ('2+3*');
+  await H.eq();
   const d = await H.st();
   await H.typ('');
   const hm = await H.page.evaluate(() => Array.from(document.querySelectorAll('#history .h-ignored')).map((x) => [x.textContent, parseFloat(getComputedStyle(x).fontSize)]));
   const WANT = '⚠ 「*」を無視して 2 + 3 として計算しました';
-  check('EN03', '2+*3: said under the answer (≥ 14 px) while typing and after =, and on the line of the history', c.ign === WANT && c.igFs >= 14 && d.ign === WANT && hm.length === 1 && hm[0][0] === WANT && hm[0][1] >= 13, [c, d, hm]);
+  check('EN03', '2+3*: said under the answer (≥ 14 px) after =, and on the line of the history; 2+*3 refused, with where', /「\+\*」/.test(c.msg) && c.pre === '' && /「\+\*」/.test(c2.msg) && n0 === 0 && d.ign === WANT && d.igFs >= 14 && hm.length === 1 && hm[0][0] === WANT && hm[0][1] >= 13, [c, c2, n0, d, hm]);
   await H.ctx.close();
   H = await page0({ lang: 'de', locale: 'de-DE' });
   await H.typ('integrate(x^2;0;3)+sqrt(2)/3−ln(5)*12345,678+7', 3);

@@ -32,7 +32,7 @@ const READ: readonly (readonly [string, string])[] = [
   ['log2 .5', 'log2(.5)'], ['log2 8 (5)', 'log2(8) (5)'], ['2 + log2 8', '2 + log2(8)'], ['50%²', '(50%)²'], ['50% ^2', '(50%) ^2'], ['50%⁻¹', '(50%)⁻¹'], ['1.5%^2', '(1.5%)^2'], ['x%²', '(x%)²'], ['(x+1)%²', '((x+1)%)²'],
   ['sin(x)%²', '(sin(x)%)²'], ['5!%²', '(5!%)²'], ['2e-3%²', '(2e-3%)²'], ['√50%²', '√((50%)²)'], ['((5)%²)%²', '((((5)%)²)%)²'], ['3×50%²+1', '3×(50%)²+1'], ['log₂ sin x', 'log(sin x, 2)'], ['log₂ sin x y', 'log(sin x, 2) y'],
   ['∜ln 5', 'root(ln 5, 4)'], ['log₂ sin² x', 'log(sin² x, 2)'], ['log₂ sin²x', 'log(sin²x, 2)'], ['log₂²(8)', 'log(8, 2)^(2)'], ['log₂² 8 + 1', 'log(8, 2)^(2) + 1'], ['log₂²(log₃ 9)', 'log(log(9, 3), 2)^(2)'],
-  ['log₂ sin(x)', 'log(sin(x), 2)'], ['log₂ sinx', 'log(sinx, 2)'], ['log₂ sin', 'log(sin, 2)'], ['log₂ ln sin x', 'log(ln sin x, 2)'], ['log(ln sin x, 2)', 'log(ln(sin x), 2)'], ['log₂ 1 000', 'log(1 000, 2)'],
+  ['log₂ sin(x)', 'log(sin(x), 2)'], ['log₂ sinx', 'log(sinx, 2)'], ['log₂ ln sin x', 'log(ln sin x, 2)'], ['log(ln sin x, 2)', 'log(ln(sin x), 2)'], ['log₂ 1 000', 'log(1 000, 2)'],
   ['log₂ 1 000.5x', 'log(1 000.5x, 2)'], ['log₂ 0.333 333 3', 'log(0.333 333 3, 2)'], ['log₂ .333 33', 'log(.333 33, 2)'], ['ln² 1 000 x', 'ln(1000)^(2) x'], ['exp2 5e-2', 'exp2(5e-2)'], ['exp10²(1)', 'exp10(1)^(2)'],
   ['exp2^2 1', 'exp2(1)^(2)'], ['exp2 sin 1', 'exp2(sin 1)'], ['ln exp10 2', 'ln(exp10(2))'], ['exp2 3x', 'exp2(3x)'], ['exp2(5%²)', 'exp2((5%)²)'], ['exp2(2e3²)', 'exp2((2e3)²)'], ['2^+x', '2^x'], ['x^+(2)', 'x^(2)'],
   ['x^ + 2', 'x^2'], ['2**+x', '2^x'], ['2^+√x', '2^√x'], ['atan2(ln sin x, 1)', 'atan2(ln(sin x), 1)'], ['sin atan2(1e-1, 1)', 'sin(atan2(1e-1, 1))'], ['atan2(1, 50%²)', 'atan2(1, (50%)²)'], ['log 100 + 1', 'log(100) + 1'],
@@ -229,4 +229,5 @@ const READ: readonly (readonly [string, string])[] = [
   ['f(k) := 3k²+km', 'f(\\k) := 3\\k²+km'], ['f(rate) := 2rate+1', 'f("rate") := 2"rate"+1'], ['f(p;q;r;s;a) := p+a', 'f("p_";"q_";"r_";"s_";"a_") := "p_"+"a_"'],
   ['f(p) := p + q where q = 2p', 'f(\\p) := \\p + \\q where \\q = 2\\p'], ['f(p,q,r) := p r', 'f(\\p,\\q,\\r) := \\p \\r']
 ];
+// (NG-102: log₂ with a name and nothing after it, log₂ sin, is refused now: taken off)
 test('RD01 what the old way read', () => { for (const [typed, was] of READ) assert.equal(sent(typed), sent(was), typed); });

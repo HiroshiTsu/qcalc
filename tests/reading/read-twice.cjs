@@ -31,6 +31,7 @@ const N = Number(opt('n', 5000)), SEED = Number(opt('seed', 1)), ROOT = path.joi
       const v = []; for (const expr of [a, b]) v.push(await E.ask({ cmd: 'calc', expr: expr + ' where x = 1.7', opts: OPTS, store: false, timeout: 4000, max_chars: 4000 }));
       const [x, y] = v.map(valueOf), text = (r) => String((r && (r.result || r.error)) || '');
       if (x && y ? close(x, y) : text(v[0]) === text(v[1])) { count.sameValue++; continue; }
+      if (/#\d/.test(a)) { count.other++; continue; } // (a line of the history that is not there: no value in both)
       if (/\(\s*,|\(\s*\)/.test(a)) { count.other++; continue; } // (a value left out in it: no expression)
       const kn = KNOWN.find((k) => k.re.test(q.t)); if (kn) { count.known = (count.known || 0) + 1; continue; }
       bad.push([q.t, a, b, text(v[0]).slice(0, 40), text(v[1]).slice(0, 40)]);
