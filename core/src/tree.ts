@@ -5,7 +5,7 @@ import { scan } from './lex.ts';
 import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, isBare, isOther, isPowered } from './functions.ts';
-import { OTHER_NAME, decidedNames, inWord, isUnit as longUnit } from './vars.ts';
+import { OTHER_NAME, decidedNames, inWord, isUnit as longUnit, nameOf } from './vars.ts';
 import { SHORT } from './units.ts';
 
 /** [a, b): the place in the text that was typed. */
@@ -151,6 +151,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
+      if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
       if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) { put('name', r.length); continue; }
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length); continue; }

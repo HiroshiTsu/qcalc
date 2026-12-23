@@ -51,8 +51,11 @@ test('VN02 each name, as sent', () => {
   }
 });
 // (low, for tree.ts: the engine takes a name in capitals as the same function, Taylor(2t², t); the tree knows the capital of the names of the keys only)
-test('VN04 the same names with a capital', { todo: 'tree.ts: the names of vars.ts VARIABLE_AT whatever their case' }, () => {
-  assert.equal(sent('Taylor(2t², t)').toLowerCase(), sent('taylor(2t², t)'));
+test('VN04 the same names with a capital', () => {
+  for (const n of Object.keys(P.vars.VARIABLE_AT)) for (const w of [n[0].toUpperCase() + n.slice(1), n.toUpperCase()]) {
+    const text = (f) => f + '(' + Array.from({ length: 8 }, (_, i) => (P.vars.VARIABLE_AT[n].includes(i) ? 't' : '2t²')).slice(0, Math.max(...P.vars.VARIABLE_AT[n]) + 1).join(', ') + ')';
+    assert.equal(sent(text(w)), sent(text(n)), w);
+  }
 });
 test('VN03 the letters alone that the engine reads as a unit, a constant or a prefix', () => {
   const data = (f) => execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/' + f], { encoding: 'utf8', maxBuffer: 1 << 26 }).replace(/<!--[\s\S]*?-->/g, '');
