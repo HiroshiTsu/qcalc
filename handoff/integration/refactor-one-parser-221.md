@@ -71,3 +71,5 @@ NG-17・18・19・22・23・29・31、NG-35〜40、NG-1・2・3・7・9〜13・1
 - 例外：min(1, 2) where min = 3 は関数（値が 2 つ以上のかっこ）。and・or・to・where は名前にならない。
 - LaTeX の読み：d/d\text{x₁}、∫ … d\mathrm{rate} も変数。
 - 試験：tree-oracle --kind names の 3 つに 1 つは、この型（31 の名前：下付き、ギリシャ文字、関数・単位・定数・演算子と同じ名前 × where・diff・limit・sum・product・integrate・solve・replace）。
+
+- NG-96（12-23 10:28）：エンジンの単位の名前で、関数の名前で始まる物（second、seconds、arcsecond、section、second_radiation）を単位の表に足した。エンジンの単位・定数の名前 721 を全部打って、違いは剰余の rem だけ（QCalc実装4 の unit-names.cjs）。
