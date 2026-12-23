@@ -55,6 +55,7 @@ export function unread(e: unknown): Unread | Refused {
 }
 
 // ---------------------------------------------------------------- the words
+const EXPONENT = /^ *[ᴇE] *([+\-−]?) *(\d+)(?![\d.])/; // (after a number)
 type Kind = 'time' | 'frac' | 'num' | 'name' | 'fn' | 'sup' | 'text' | 'date' | 'ref' | 'op';
 type Tok = { readonly k: Kind; readonly v: string; readonly a: number; b: number; readonly sp: boolean; readonly unk?: boolean; readonly side?: 1 | -1; readonly base?: string; readonly run?: boolean; readonly many?: number; readonly quoted?: boolean; readonly mine?: boolean }; // (mine: a name that the expression decides itself)
 
@@ -73,6 +74,9 @@ function unitSign(c: string): readonly [string, string] | null {
   return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
 }
 const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
+// … of a whole word: those too that are no unit of the engine's by that name (Wh is W · h), or that only a whole word is taken for: °C, €, $, EUR, Ω, dB (NG-521: kWh^√4 was
+// refused, as a function kWh with a power)
+const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 const FACTORS = /^(?:pi|[xyzπei])/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
 // a function that may stand before "(" only (a unit too: min, psi), or whose operand may come without brackets
@@ -238,7 +242,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         if (!/^\.\d/.test(v) || L1!.v.includes('.')) other('numbers');
         out.pop(); out.push(Object.assign({}, L1, { v: L1!.v + v, b: t.b })); continue;
       }
-      const h = /^\d{1,9}$/.test(v) && c === ':' && s[t.a - 1] !== ':' ? /^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?(?![\d:.\p{L}_])/u.exec(s.slice(t.a, t.a + 40)) : null;
+      const h = /^\d{1,9}$/.test(v) && c === ':' && s[t.a - 1] !== ':' ? /^\d+:\d{1,2}(?::\d{1,2})?(?:\.\d+)?(?![\d:.\p{L}_])/u.exec(s.slice(t.a, t.a + 40)) : null;
       if (h) { push('time', h[0], t.a, t.a + h[0].length); while (n + 1 < L.length && L[n + 1].a < t.a + h[0].length) n++; continue; }
       const d = /^\d{4}$/.test(v) && !/[\d."\p{L}_]/u.test(s.charAt(t.a - 1)) ? dateIn(s.slice(t.a, t.a + 11)) : null;
       if (d) {
@@ -269,10 +273,12 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       }
       push('num', text, t.a, b);
       if (tail) { word(tail, b, s.charAt(b + tail.length)); continue; }
-      const z = L[n + 1], e = z && z.a === b && z.k === 'name' ? /^ᴇ(\d*)$/.exec(s.slice(z.a, z.b)) : null;
-      if (e) { // (1.5ᴇ3, 1.5ᴇ−3)
-        const o = L[n + 2], q = L[n + 3];
-        if (e[1] !== '') { out.pop(); push('num', text + 'E' + e[1], t.a, z.b); n++; } else if (o && q && /^[+\-−]$/.test(s.slice(o.a, o.b)) && q.k === 'num') { out.pop(); push('num', text + 'E' + s.slice(o.a, o.b).replace('−', '-') + s.slice(q.a, q.b), t.a, q.b); n += 3; }
+      // (1.5ᴇ3, 1.5ᴇ−3; 1.5 E 3 and 1.5E −3, a number of the E key with spaces in it, NG-516)
+      const e = ended || based || row() || (s.charAt(b) !== 'ᴇ' && (isGiven('E') || given.includes('E'))) ? null : EXPONENT.exec(s.slice(b, b + 40));
+      if (e) {
+        const to = b + e[0].length;
+        out.pop(); push('num', text + 'E' + e[1].replace('−', '-') + e[2], t.a, to);
+        while (n + 1 < L.length && L[n + 1].a < to) n++;
       }
       continue;
     }
@@ -284,6 +290,14 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         const m = /^(?:\p{L}[₀-₉]*(?:_[\p{L}\p{N}_]+)?|[\p{L}_][\p{L}\p{N}_]*)/u.exec(v)!, one = m[0];
         out.pop(); sp = L1.sp; push('name', one, L1.a, t.a + one.length, { unk: true });
         if (one.length < v.length) word(v.slice(one.length), t.a + one.length, c);
+        continue;
+      }
+      // (π E 3, (2)E−3, ans E 3: the key ×10ⁿ after what is no plain number)
+      const E3 = v === 'E' && !row() && !isGiven('E') && !given.includes('E') ? EXPONENT.exec(s.slice(t.a, t.a + 40)) : null;
+      if (E3) {
+        const to = t.a + E3[0].length;
+        push('num', '1E' + E3[1].replace('−', '-') + E3[2], t.a, to);
+        while (n + 1 < L.length && L[n + 1].a < to) n++;
         continue;
       }
       const H = /^([CPH])([₀-₉]+|ᵣ)$/.exec(v);
@@ -426,7 +440,7 @@ function opened(t: Tok[], s: string): string {
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
   while (n > 0) {
     const x = t[n - 1];
-    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
+    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
   const cut = s.slice(t[n].a).trim();
@@ -628,7 +642,7 @@ class Reader {
     if (l.k === 'logic') { if ((LOGIC[l.op] || l.op) === (LOGIC[op] || op)) { (l.x as Tree[]).push(r); (l as { b: number }).b = r.b; return l; } if (/^n/.test(l.op) || /^n/.test(op)) { if (this.holes) other('and or'); refuse('unread', this.s.slice(l.a, r.b)); } } // (nand and nor beside another: no order is known)
     return { k: 'logic', op, x: [l, r], a: from, b: r.b };
   }
-  private unit(n: number): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isUnit(x.v); }
+  private unit(n: number): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && !own(x.v) && !CONST.has(x.v) && !'xyz'.includes(x.v) && isMeasure(x.v); }
   // a number (or a letter) and a unit after it, at p
   private quantity(): boolean { const x = this.peek(); return !!x && (x.k === 'num' || (x.k === 'name' && (CONST.has(x.v) || 'xyz'.includes(x.v)))) && this.unit(1); }
   // is it name²( or name^2( at p? (a power, then brackets)
@@ -699,7 +713,7 @@ class Reader {
       if (/^n[CP]r$/.test(x.v)) return this.wrong(x.v);
       const as = /^ans[1-9]?$/.test(x.v) ? 'ans' as const : CONST.has(x.v) ? 'const' as const : own(x.v) ? 'own' as const : 'word' as const;
       if (x.mine && CALLS.has(x.v) && this.op('(') && (this.peek()!.many || 0) > 1) return this.called(x); // (min(1, 2) where min = 3)
-      if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek()!.sp) || (!isUnit(x.v) && this.poweredCall(true)))) return this.called(x); // (a function that is not the engine's: laplace( … ), foo²(3), tr([ … ]))
+      if (as === 'word' && !x.mine && x.v.length > 1 && ((this.op('(') && !this.peek()!.sp) || (!isMeasure(x.v) && this.poweredCall(true)))) return this.called(x); // (a function that is not the engine's: laplace( … ), foo²(3), tr([ … ]))
       return { k: 'name', name: x.v, as, ...at };
     }
     switch (x.v) {
@@ -844,6 +858,14 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
     return mine([this.expr(24, false, true, false, root)], true);
   }
 
+  // 2 m and the /s after it
+  private perUnits(b: Made): Made {
+    while ((this.op('/') || this.op('÷')) && this.unit(1)) { const at = this.peek(-1)!.a; this.p++; b = product(b, '/', this.expr(24, true), false, at); }
+    return b;
+  }
+  // what stands after mod, rem, //: 7 m/s mod 2 m/s is of the 2 m/s (NG-520)
+  private divisor(): Made { const q = this.quantity(), b = this.expr(20); return q ? this.perUnits(b) : b; }
+
   // (root: the operand of a function or a root without brackets, it ends at a space; radical: of a root, it ends at a ! too: √5! is (√5)!, ln 5! ln(5!), D-137)
   private expr(rbp: number, tight = false, root = false, signed = false, radical = false): Made {
     const barred = root && !signed && this.peek() !== undefined && (this.op('|') || this.op('‖'));
@@ -859,7 +881,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
       if (!(x.k === 'name' && LOGIC[x.v]) && this.between()) {
         if (rbp >= 20) break;
         this.p++;
-        const b = this.expr(20);
+        const b = this.divisor();
         left = over(product(left, x.v, b, false, from), left.spaced || b.spaced, b.lone);
         continue;
       }
@@ -890,7 +912,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           if (v === '%' && this.starts(this.peek(1)) && !(left.k === 'post' && /^!/.test(left.op) && !x.sp) && !(this.peek(1)!.k === 'name' && this.peek(1)!.v === 'of')) {
             if (rbp >= 20) break;
             this.p++;
-            const b = this.expr(20);
+            const b = this.divisor();
             left = over(product(left, 'rem', b, false, from, '%'), left.spaced || b.spaced, b.lone);
             continue;
           }
@@ -926,15 +948,15 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         if (v === '<<' || v === '>>') { if (rbp >= 8) break; this.p++; left = this.put({ k: 'bits' as const, op: v, l: left as Tree, r: this.expr(7) as Tree }, from); continue; }
         // (of each element: [1 2] .* [3 4] is [3 8]; .^ before it, as ^)
         if (v === '.*' || v === './' || v === '.^') { const n = v === '.^' ? 30 : 20; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n === 30 ? 29 : 20), false, from), false, false); continue; }
-        if (v === '//' || v === '\\') { if (rbp >= 20) break; this.p++; left = over(product(left, '//', this.expr(20), false, from), false, false); continue; }
+        if (v === '//' || v === '\\') { if (rbp >= 20) break; this.p++; left = over(product(left, '//', this.divisor(), false, from), false, false); continue; }
         // (± between two numbers is before all but !: 12±2π is (12±2) · π and 2^3±1 2^(3±1), as the engine reads them; 12±5% is 5 % of the 12, and 12±5 % is (12±5) %. After anything else
         // it is of all that stands side by side: 9 m ± 1 cm is (9 m)±(1 cm), 2x±1 (2x)±1, 2^x±1 (2^x)±1, and 2 m/s ± 0.1 m/s of the 2 m/s: NG-510)
-        if (v === '±' && left.k !== 'num' && left.k !== 'ref') {
+        if (v === '±' && left.k !== 'num' && left.k !== 'ref' && left.k !== 'time') {
           if (rbp >= AFTER || (rbp === UNDER && isUnitName(left))) break;
           this.p++;
-          const q = measured(left), per = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
+          const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
           let r = this.expr(AFTER);
-          while (per && (this.op('/') || this.op('÷')) && this.unit(1)) { const at = r.a; this.p++; r = product(r, '/', this.expr(24, true), false, at); }
+          if (per && (whole || (this.peek() && !this.peek()!.sp))) r = this.perUnits(r); // (5 (m/s) ± 1 m/s too; 9 m ± 1 cm / s is all of it by the s)
           const n = this.put(uncertain(q.l, r), q.l.a);
           left = q.before.length ? { k: 'prod', side: false, x: q.before.concat({ op: '×', v: n }), a: from, b: n.b } : n;
           continue;
@@ -961,10 +983,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           this.p++;
           const n = this.peek(), apart = x.sp || (!!n && n.sp), q = v !== '×' && this.quantity() && (apart || (!left.lone && isQuantity(left))), was = left.spaced;
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
-          while (q && (this.op('/') || this.op('÷')) && this.unit(1)) { // (6 m / 2 m/s: the 2 m/s together)
-            const at = this.peek(-1)!.a; this.p++;
-            b = product(b, '/', this.expr(24, true), false, at);
-          }
+          if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
           left = over(product(left, v === '×' ? '×' : '/', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
           continue;
         }
@@ -993,7 +1012,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
   }
 }
 // has a value a unit, 6 m, 6 m/s, 3 × 4 m² / 2? Not in brackets
-function isQuantity(n: Tree): boolean {
+export function isQuantity(n: Tree): boolean {
   if (n.k === 'prod') return n.x.some((f, i) => (f.v.k === 'prod' ? isQuantity(f.v) : i > 0 && hasUnit(f.v) && !hasUnit(n.x[0].v)));
   return false;
 }
@@ -1020,7 +1039,7 @@ export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree
 export const isUnitName = (n: Tree): boolean => hasUnit(n);
 function hasUnit(n: Tree): boolean {
   if (n.k === 'pow') return hasUnit(n.base);
-  return n.k === 'name' && n.as === 'word' && isUnit(n.name);
+  return n.k === 'name' && n.as === 'word' && isMeasure(n.name);
 }
 // 90° − 30′: beside an angle, ′ and ″ are its minutes and seconds, not feet and inches (NG-69)
 function angle(n: Tree): boolean {
@@ -1081,7 +1100,8 @@ function valued(n: Tree, v: string, x: Tree): Tree | null {
   return ok ? m : null;
 }
 const inner = (n: Tree): Tree => (n.k === 'group' ? n.x : n);
-const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
+const isGiven = (n: string): boolean => own(n);
+export const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
 // a date that s begins with, 2026-12-31 or 2026/12/31: as typed, and for the engine
 function dateIn(s: string): readonly [string, string] | null {
   const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d."\p{L}_])/u.exec(s);

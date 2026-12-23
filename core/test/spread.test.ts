@@ -5,6 +5,7 @@ import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { typedText } from '../src/typed.ts';
 import { readTeX } from '../src/texread.ts';
+import { useDefined } from '../src/symbols.ts';
 import { unsure } from '../src/asks.ts';
 
 const bare = (s: unknown): string => String(s).replace(/ /g, ''), sent = (n: Tree): string => bare(forEngine(n)), read = (t: string): Tree => { const n = parse(t); assert.ok(n.k !== 'other' && n.k !== 'refused', t); return n as Tree; };
@@ -34,6 +35,31 @@ test('SP2 what is written from the tree is read back the same', () => {
     assert.equal(shape(read(back)), shape(k), t + ' → ' + back);
   }
   assert.ok(n > 4000, String(n));
+});
+// (NG-513 to NG-517: the comparison of 6,840 pairs with 2.2.0, in LaTeX and with a decimal comma)
+test('SP4 the textbook input reads as the field: degrees after ±, a quantity by a quantity, the key ×10ⁿ, rows of a matrix, $', () => {
+  const T = String.raw, rows: readonly (readonly [string, string])[] = [
+    [T`30\pm1\degree`, '(30±1)*deg'], [T`30\pm1^{\circ}`, '(30±1)*deg'], [T`30\degree\pm1\degree`, '(30*deg)±(1*deg)'],
+    [T`9\,\mathrm{m}\div2\,\mathrm{s}`, '(9*m)/(2*s)'], [T`12\,\mathrm{V}/3\,\mathrm{A}`, '(12*V)/(3*A)'], [T`50\mathrm{m}\div10\mathrm{m}/\mathrm{s}`, '(50*m)/((10*m)/s)'], [T`9\div2\,\mathrm{g}`, '(9/2)*g'], [T`9\mathrm{m}\div2\,x`, '((9*m)/2)*x'],
+    [T`1.5E3`, '1.5E3'], [T`1.5E-3+1`, '1.5E-3+1'], [T`1{,}5E3`, '1.5E3'], [T`\frac{1.5E3}{2E-2}`, '1.5E3/2E-2'], [T`\left(2\right)E3`, '(2)*1E3'], [T`\pi E3`, 'pi*1E3'], [T`1.5E`, '1.5'],
+    [T`\left\lbrack1,2;3,4\right\rbrack`, '[1,2;3,4]'], [T`[1;2]`, '[1;2]'], [T`\max\left(1;2\right)`, 'max(1,2)'], [T`9\text{\$}`, '9*$'], [T`9\$`, '9*$']
+  ];
+  for (const [tex, want] of rows) assert.equal(sent(readTeX(tex)), want, tex);
+  // (a text of the field for each, that reads the same)
+  for (const [tex, want] of rows) assert.equal(sent(read(typedText(readTeX(tex)))).replace(/[()]/g, ''), want.replace(/[()]/g, ''), tex);
+  assert.equal(sent(read(typedText(readTeX(T`9!=2\%`)))), '(9!)=(2/100)');
+});
+test('SP5 the key ×10ⁿ in the field, with spaces or after what is no plain number; the minutes of a time with decimals', () => {
+  for (const [t, want] of [['1.5 E 3', '1.5E3'], ['1.5E 3', '1.5E3'], ['1.5 E −3', '1.5E-3'], ['1000 E 3 m', '1000E3*m'], ['(2)E-3', '(2)*1E-3'], ['π E 3', 'pi*1E3'], ['1.5E', '1.5'], ['1:30.5', '1+30.5/60'], ['1.5E3', '1.5E3']] as const) assert.equal(sent(read(t)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), t);
+  useDefined(() => ['E']);
+  try { assert.equal(sent(read('2 E 3')), '2*E*3'); assert.equal(sent(readTeX('2E3')), '2*E*3'); } finally { useDefined(null); }
+});
+test('SP6 a unit with / after mod and after ±, a unit of any kind under a power, the body of Σ, 5 m/s beside a factor', () => {
+  const T = String.raw;
+  for (const [t, want] of [['7 m/s mod 2 m/s', 'mod((7*m)/s,(2*m)/s)'], ['7 m/s rem 2 m/s × 2', 'rem((7*m)/s,(2*m)/s)*2'], ['7 mod 2/3', 'mod(7,2)/3'], ['5(m/s) ± 1 m/s', '(5*(m/s))±((1*m)/s)'], ['9 m ± 1 cm / s', '((9*m)±(1*cm))/s'], ['2 Wh^2 ± 1 Wh^2', '(2*(Wh^2))±(1*(Wh^2))'],
+    ['5 kWh^max(1,2)', '5*(kWh^max(1,2))'], ['kWh^sqrt(4)', 'kWh^sqrt(4)'], ['20 °C^√4', '20*(°C^sqrt(4))']] as const) assert.equal(sent(read(t)), want, t);
+  for (const [tex, want] of [[T`\sum_{k=1}^{3}1/k`, 'sum(1/\\k,1,3,\\k)'], [T`\sum_{k=1}^{3}k\bmod2`, 'sum(mod(\\k,2),1,3,\\k)'], [T`\sum_{k=1}^{3}k\times2`, 'sum(\\k,1,3,\\k)*2'], [T`\sum_{k=1}^{3}k+1`, '(sum(\\k,1,3,\\k))+1'],
+    [T`5\mathrm{m}/\mathrm{s}3\mathrm{s}`, '((5*m)/s)*(3*s)'], [T`7\mathrm{m}/\mathrm{s}\bmod2\mathrm{m}/\mathrm{s}`, 'mod((7*m)/s,(2*m)/s)'], [T`5\frac{\mathrm{m}}{\mathrm{s}}\pm1\mathrm{m}/\mathrm{s}`, '(5*(m/s))±((1*m)/s)'], [T`20\text{°C}\div2\,\mathrm{min}`, '(20*°C)/(2*min)']] as const) assert.equal(sent(readTeX(tex)).replace(/[()]/g, ''), want.replace(/[()]/g, ''), tex);
 });
 test('SP3 an uncertainty that was asked for is known in both ways it is written to the engine', () => {
   for (const t of ['9±1', 'uncertainty(9, 1/100)/2', '2*interval(1, 2)']) assert.equal(unsure(t), true, t);
