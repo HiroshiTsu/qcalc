@@ -7571,10 +7571,11 @@
   // ± of such a value has its digits that are right (settleUnc). '' when there is no value. Until then the memory kept the answer shown:
   // 2^0.3 M+ kept 1.23114441334492, and MR^10 was ≈ 8.00000000000024 (8 with #n); an approximate value had no ±, and what was worked
   // out from it was shown "="
+  const unwrapped = (t) => t.replace(/^\((.*)\)$/, '$1'); // (of a text that wrapValue may have put brackets round)
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : (legacyInsertText({ result: r.result, base: 10 }) || '').replace(/^\((.*)\)$/, '$1');
+    const t = typeof r.input === 'string' && r.input && !hasAns(r.input) ? QalcCore.lex.fromAnswer(r.input) : unwrapped(legacyInsertText({ result: r.result, base: 10 }) || '');
     const d = await sureZeros(approxDecimal(t, r.approx), engineExpr, opts, 2000);
     return d ? QalcCore.width.bare(d) + '±' + halfUlp(d) : t; // (as it is: of (1 + 2i) − (√3 × i) the first and the last bracket were taken away, and MR × 3 was another value, NG-212)
   }
