@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, lettersBefore } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -73,4 +73,11 @@ test('VA20 a unit, in capitals too when it is a word; the longest name of a func
   for (const u of ['Atm', 'KM', 'DAY', 'Cup', 'secon', 'kilosqkm', 'kacre', 'kilo', 'kn', 'me', '']) assert.ok(!isUnit(u), u);
   assert.equal(lettersBefore('xarcsin', ''), 1); assert.equal(lettersBefore('xlog10', ''), 1); assert.equal(lettersBefore('arcsin', ''), 0); assert.equal(lettersBefore('xgamma', ''), 0); assert.equal(lettersBefore('xgamma', '('), 1);
   for (const f of ['randpoisson', 'superfactorial', 'matrix2vector', 'timevalue', 'rounding', 'hyperfactorial']) if (isOther(f)) assert.equal(lettersBefore('x' + f, '('), 1, f);
+});
+test('VA21 a capital K for the prefix k, the unit letter for letter or in its case (D-147), and no such word', () => {
+  for (const [w, want] of [['Kg', 'kg'], ['KW', 'kW'], ['Khz', 'kHz'], ['KHZ', 'kHz'], ['Km2', 'km2'], ['Ka', 'ka'], ['Kj', 'kJ'], ['KBa', 'kBa'], ['Kbar', 'kbar'],
+    ['', ''], ['K', ''], ['KK', ''], ['K\u212a', ''], ['Kph', ''], ['Ki', ''], ['KiB', ''], ['KiN', ''], ['KHR', ''], ['Kc', '']]) assert.equal(kiloOf(w), want, w);
+});
+test('VA22 a function of the engine given a value by = is a name (NG-210), whatever its first letter; a comparison and := are none', () => {
+  for (const [s, want] of [['max = 5', ['max']], ['rate = 3', ['rate']], ['Area = 4', ['Area']], ['max == 5', []], ['max:', []], ['max := 5', []], ['x = 5', []], ['max x = 5', []], ['2 = max', []]] as const) assert.deepEqual([...decidedNames(s)], want, s);
 });
