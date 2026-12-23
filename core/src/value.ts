@@ -92,17 +92,21 @@ const spanIn = (near: unknown): string => (NEAR.exec(String(near || '')) || [])[
 
 /** The expression with each approximate decimal of the list given its uncertainty (a whole number of its own, not a part of a longer one or of a name). */
 export function applyUnc(expr: unknown, unc: unknown): string {
-  let e = String(expr);
+  const e = String(expr);
   if (!Array.isArray(unc) || !unc.length) return e;
+  // ((2.2.1, NG-324) all of them in one pass, a digit of an exponent never: one after the other, "16" was found again in the ±5E-16 that the decimal before it had just
+  // got, and [0.814920390890472i …, 16.0000000000000] of the memory was sent with ±5E-(16±5E-14): another number, and "E was ignored")
+  const to = new Map<string, string>();
   for (const one of new Set(unc.filter(isNear))) {
     const w = decOf(one).replace(/^[−-]/, ''), span = spanIn(one).replace(/^[−-]/, '');
     // ((2.2.1, NG-97) in the list with the zeros that are sure, in the expression without them
-    const d = bare(w);
-    // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
-    const re = new RegExp('(?<![\\p{L}\\p{N}_.±])(?:' + [w, d].map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu');
-    e = e.replace(re, () => '(' + (span || d + '±' + halfUlp(w)) + ')');
+    const d = bare(w), put = '(' + (span || d + '±' + halfUlp(w)) + ')';
+    for (const q of [w, d]) if (!to.has(q)) to.set(q, put);
   }
-  return e;
+  if (!to.size) return e;
+  // ((2.2.0, QRF-75) the decimal as it is, every sign escaped: the "+" of 1.23E+4 was a repetition of the pattern, so it was not found)
+  const any = Array.from(to.keys()).sort((a, b) => b.length - a.length).map((q) => q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  return e.replace(new RegExp('(?<![\\p{L}\\p{N}_.±]|\\dE[−+-])(?:' + any + ')(?![\\p{N}.]|E[−+-]?\\d)(?!\\s*±)', 'gu'), (q) => to.get(q)!);
 }
 
 /** "1.25E7" → { d: 125n, x: 5 } (125 × 10^5). */
