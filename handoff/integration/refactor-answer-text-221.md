@@ -20,3 +20,7 @@ bridge/qalc-engine.cc の print_input が、次の計算で読み直す文（行
 
 ## 残り（QCalc実装3 へ、番号だけ付けた）
 - **NG-203（中、2.2.0 にもある）**：度で、三角・cis の形の正確な部分が違う：e^(iπ/5) が「cos(π / 5) + i × sin(π / 5) ≈ 1(cos(36) + …)」。度なら cos(36) のはず。見せる文だけで、次の計算の値は正しい。libqalculate の complexToCisForm。
+
+## 束 tt の .so（レビュー担当、2026-12-23 14:50）
+
+10 個目のパッチ integrals（QCalc実装3）と、この bridge を合わせて、元から作った（/home/claude/qalc-android、zig 0.17.1、build-engine.sh）：e_unit などの文と積分の直しの両方が入る。同じ所で bridge だけを前の版（035dd15a）にすると、abfd73a4… と 1 バイトも違わない。

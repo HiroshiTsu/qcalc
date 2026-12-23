@@ -1,0 +1,64 @@
+QCalc 2.2.1 (NG-124, NG-406): names of units. (1) NG-124. "aC" was a second short name of the abcoulomb (10 C), before the attocoulomb (10^-18 C) of the SI: 3 aC was
+30 C. The abcoulomb is abC. (2) NG-406. A whole word that is a prefix and a unit, letter for letter, is read so before the word is cut at a shorter name at its
+beginning: micronewton was micron × e × …, decayard decay × …. Until now only a prefix of one letter was looked for there. A whole word that is a name comes first, as before.
+Not fixed in libqalculate's main branch (2026-12-23); it depends on no other patch here.
+
+--- a/data/units.xml.in
++++ b/data/units.xml.in
+@@ -1167,7 +1167,7 @@
+       <unit type="alias">
+         <system>CGS</system>
+         <title>Abcoulomb</title>
+-        <names>r:abcoulomb,p:abcoulombs,a:abC,a:aC</names>
++        <names>r:abcoulomb,p:abcoulombs,a:abC</names>
+         <base>
+           <unit>C</unit>
+           <relation>10</relation>
+--- a/libqalculate/Calculator-parse.cc
++++ b/libqalculate/Calculator-parse.cc
+@@ -2865,6 +2865,7 @@ void Calculator::parse(MathStructure *mstruct, string str, const ParseOptions &p
+ 			size_t best_pl = 0;
+ 			size_t best_pnl = 0;
+ 			bool moved_forward = false;
++			bool whole_unit = false;
+ 			const string *found_function_name = NULL;
+ 			bool case_sensitive = false;
+ 			size_t found_function_name_length = 0;
+@@ -3078,7 +3079,36 @@ void Calculator::parse(MathStructure *mstruct, string str, const ParseOptions &p
+ 					}
+ 				}
+ 				if(name && name_length >= found_function_name_length && ((case_sensitive && (name_length = compare_name(*name, str, name_length, str_index, base, underscore))) || (!case_sensitive && (name_length = compare_name_no_case(*name, str, name_length, str_index, base, underscore))))) {
+-					if(ufvt != 'p' && po.units_enabled && name_length < name_chars_left && name_chars_left > 2 && name_chars_left - 1 <= UFV_LENGTHS) {
++					// a whole word that is a prefix and a unit, letter for letter, is not cut at a shorter name (micronewton: micron, e, …; decayard: decay, …)
++					whole_unit = false;
++					if(!p_mode && po.units_enabled && name_length < unit_chars_left && unit_chars_left > 2) {
++						for(size_t i7 = 0; !whole_unit && i7 < prefixes.size(); i7++) {
++							for(size_t i9 = 1; !whole_unit && i9 <= prefixes[i7]->countNames(); i9++) {
++								const ExpressionName *name_p = &prefixes[i7]->getName(i9);
++								size_t length_p = name_p->name.length();
++								if(length_p >= unit_chars_left || !(name_p->abbreviation ? compare_name(name_p->name, str, length_p, str_index, base) : compare_name_no_case(name_p->name, str, length_p, str_index, base))) continue;
++								size_t length_u = unit_chars_left - length_p;
++								bool b_long = length_u > UFV_LENGTHS;
++								const vector<void*> &units_u = b_long ? ufvl : ufv[2][length_u - 1];
++								const vector<size_t> &units_i = b_long ? ufvl_i : ufv_i[2][length_u - 1];
++								const vector<size_t> &units_us = b_long ? priv->ufvl_us : priv->ufv_us[2][length_u - 1];
++								for(size_t i8 = 0; i8 < units_u.size(); i8++) {
++									if(b_long && ufvl_t[i8] != 'u') continue;
++									const ExpressionName *name_u = &((ExpressionItem*) units_u[i8])->getName(units_i[i8]);
++									if(name_u->abbreviation != name_p->abbreviation || name_u->name.length() - units_us[i8] != length_u) continue;
++									if(!(name_u->abbreviation || name_u->case_sensitive ? compare_name(name_u->name, str, length_u, str_index + length_p, base, units_us[i8]) : compare_name_no_case(name_u->name, str, length_u, str_index + length_p, base, units_us[i8]))) continue;
++									ufvt = 'u';
++									p = prefixes[i7];
++									object = units_u[i8];
++									name = &name_u->name;
++									name_length = unit_chars_left;
++									whole_unit = true;
++									break;
++								}
++							}
++						}
++					}
++					if(!whole_unit && ufvt != 'p' && po.units_enabled && name_length < name_chars_left && name_chars_left > 2 && name_chars_left - 1 <= UFV_LENGTHS) {
+ 						for(size_t i7 = 0; i7 < ufv[0][0].size(); i7++) {
+ 							if(((Prefix*) ufv[0][0][i7])->getName(ufv_i[0][0][i7]).name[0] == str[str_index]) {
+ 								for(size_t i8 = 0; i8 < ufv[2][name_chars_left - 2].size(); i8++) {

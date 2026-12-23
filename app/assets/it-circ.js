@@ -139,21 +139,23 @@
     return f;
   }
   const isPrime = (n) => { if (!Number.isInteger(n) || n < 2) return false; if (n < 4) return true; if (n % 2 === 0) return false; for (let d = 3; d * d <= n; d += 2) if (n % d === 0) return false; return true; };
-  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); if (!Number.isInteger(a) || !Number.isInteger(b)) return NaN; while (b) [a, b] = [b, a % b]; return a; };
+  // a number, or REAL.NONE (6/x for x = 0, √(−1), gcd(2.5, 2)): core/src/real.ts, D-146
+  const REAL = window.QalcCore.real, sqrtR = REAL.lift(Math.sqrt), absR = REAL.lift(Math.abs), modR = REAL.lift((a, b) => ((a % b) + b) % b), floorR = REAL.lift(Math.floor);
   function numEval(e, env) {
+    const of = (x) => numEval(x, env);
     switch (e.op) {
       case 'n': return e.v;
       case 'id': if (!(e.v in env)) throw SetErr('t.is-not-bound-by-or.2ecbbf', '{0} is not bound by ∀ or ∃', '{0} は ∀ か ∃ で決まっていません', e.v); return env[e.v];
-      case 'neg': return -numEval(e.a, env);
-      case 'abs': return Math.abs(numEval(e.a, env));
-      case '+': return numEval(e.a, env) + numEval(e.b, env);
-      case '-': return numEval(e.a, env) - numEval(e.b, env);
-      case '*': return numEval(e.a, env) * numEval(e.b, env);
-      case '/': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : a / b; }
-      case 'mod': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : ((a % b) + b) % b; }
-      case 'div': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : Math.floor(a / b); }
-      case '^': { const a = numEval(e.a, env), b = numEval(e.b, env); return Number.isNaN(a) || (a === 0 && b < 0) ? NaN : Math.pow(a, b); }
-      case 'fn': { const a = e.args.map((x) => numEval(x, env)); return e.f === 'abs' ? Math.abs(a[0]) : e.f === 'gcd' ? gcdN(a[0], a[1]) : e.f === 'sqrt' ? Math.sqrt(a[0]) : a[0] * a[0]; }
+      case 'neg': return REAL.neg(of(e.a));
+      case 'abs': return absR(of(e.a));
+      case '+': return REAL.add(of(e.a), of(e.b));
+      case '-': return REAL.sub(of(e.a), of(e.b));
+      case '*': return REAL.mul(of(e.a), of(e.b));
+      case '/': return REAL.div(of(e.a), of(e.b));
+      case 'mod': return modR(of(e.a), of(e.b));
+      case 'div': return floorR(REAL.div(of(e.a), of(e.b)));
+      case '^': return REAL.pow(of(e.a), of(e.b));
+      case 'fn': { const a = e.args.map(of); return e.f === 'abs' ? absR(a[0]) : e.f === 'gcd' ? REAL.gcd(a[0], a[1]) : e.f === 'sqrt' ? sqrtR(a[0]) : REAL.mul(a[0], a[0]); }
       default: throw SetErr('t.x.5bab61', '?', '?');
     }
   }
@@ -163,15 +165,15 @@
     if (++ctx.n > PR_EVAL || (ctx.n % 4096 === 0 && Date.now() - ctx.t0 > PR_TIME)) throw SetErr('t.too-many-cases-over-or-s.4139d7', 'Too many cases (over {0} or {1} s): make the ranges smaller', '場合が多すぎます（{0} 回か {1} 秒を超える）：範囲を小さくしてください', PR_EVAL.toLocaleString('en'), PR_TIME / 1000);
     switch (f.op) {
       case 'k': return f.v;
-      case 'not': return !prEval(f.a, env, ctx);
-      case 'and': return prEval(f.a, env, ctx) && prEval(f.b, env, ctx);
-      case 'or': return prEval(f.a, env, ctx) || prEval(f.b, env, ctx);
-      case 'xor': return prEval(f.a, env, ctx) !== prEval(f.b, env, ctx);
-      case 'imp': return !prEval(f.a, env, ctx) || prEval(f.b, env, ctx);
-      case 'iff': return prEval(f.a, env, ctx) === prEval(f.b, env, ctx);
+      case 'not': return REAL.not(prEval(f.a, env, ctx));
+      case 'and': return REAL.all([() => prEval(f.a, env, ctx), () => prEval(f.b, env, ctx)]);
+      case 'or': return REAL.some([() => prEval(f.a, env, ctx), () => prEval(f.b, env, ctx)]);
+      case 'xor': return REAL.not(REAL.alike(prEval(f.a, env, ctx), prEval(f.b, env, ctx)));
+      case 'imp': return REAL.some([() => REAL.not(prEval(f.a, env, ctx)), () => prEval(f.b, env, ctx)]);
+      case 'iff': return REAL.alike(prEval(f.a, env, ctx), prEval(f.b, env, ctx));
       case 'cmp': {
         const a = numEval(f.a, env), b = numEval(f.b, env);
-        if (Number.isNaN(a) || Number.isNaN(b)) return false; // (NG-116: 1/x for x = 0 has no value: no comparison with it is true, ≠ neither)
+        if (REAL.isNone(a) || REAL.isNone(b)) return REAL.NONE;
         switch (f.c) { case '=': return near(a, b); case '≠': return !near(a, b); case '<': return a < b && !near(a, b); case '>': return a > b && !near(a, b); case '≤': return a < b || near(a, b); case '≥': return a > b || near(a, b); case '|': {
           // ((2.0.0, the review of 12-07 16:14, 31) a | b: b = a×k for some integer k, so 0 | 0 is true (and x | 0 for every x); a divisor 0 is
           // said once under the answer)
@@ -183,17 +185,14 @@
       case 'pred': {
         if (!f.args.length) throw SetErr('t.not-known-write-a-comparison.824d69', 'Not known: {0} (write a comparison, or even(x), odd(x), prime(x))', '知らない述語：{0}（比較か even(x)・odd(x)・prime(x) で書いてください）', f.name);
         const x = numEval(f.args[0], env);
+        if (REAL.isNone(x)) return REAL.NONE;
         return f.name === 'even' ? Number.isInteger(x) && x % 2 === 0 : f.name === 'odd' ? Number.isInteger(x) && Math.abs(x % 2) === 1 : isPrime(x);
       }
       case 'all': case 'ex': {
         const D = domOf(f, ctx);
-        for (const x of D) {
-          const e2 = Object.assign({}, env, { [f.v]: x });
-          const r = prEval(f.a, e2, ctx);
-          if (f.op === 'all' && !r) return false;
-          if (f.op === 'ex' && r) return true;
-        }
-        return f.op === 'all';
+        // (ctx.none: the first value for which what is after it is neither true nor false)
+        const at = (x) => () => { const r = prEval(f.a, Object.assign({}, env, { [f.v]: x }), ctx); if (REAL.isNone(r) && !ctx.none) ctx.none = [f.v, x]; return r; };
+        return f.op === 'all' ? REAL.all(D.map(at)) : REAL.some(D.map(at));
       }
       default: throw SetErr('t.x.5bab61', '?', '?');
     }
@@ -478,6 +477,7 @@
         if (!f) return null;
         const ctx = { n: 0, t0: Date.now(), doms: {}, dflt: domParse(v.d), cache: {} };
         const val = prEval(f, {}, ctx);
+        if (REAL.isNone(val)) throw ctx.none ? SetErr('t.for-the-condition-has-no.0cbd6e', 'For {0} = {1} the condition has no value (a division by 0, for example): it is neither true nor false', '{0} = {1} では条件に値がありません（0 で割るなど）。真でも偽でもありません', ctx.none[0], String(ctx.none[1]).replace('-', '−')) : REAL.noValue();
         const why = [];
         // ¬∀x P is read as ∃x ¬P (and ¬∃x P as ∀x ¬P) for the witness
         const negTop = f.op === 'not' && (f.a.op === 'all' || f.a.op === 'ex');
@@ -496,7 +496,7 @@
         // one name: the table of the values
         if ((f.op === 'all' || f.op === 'ex') && f.a.op !== 'all' && f.a.op !== 'ex') {
           const D = domOf(f, ctx).slice(0, 60);
-          const rows = D.map((x) => { const r = prEval(f.a, { [f.v]: x }, ctx); return { cells: [String(x).replace('-', '−'), r ? T('t.true.5ffe53', 'true', '真') : T('t.false.7cb6ef', 'false', '偽')], cls: r ? '' : 'it-bad-r' }; });
+          const rows = D.map((x) => { const r = prEval(f.a, { [f.v]: x }, ctx); return { cells: [String(x).replace('-', '−'), REAL.isNone(r) ? '—' : r ? T('t.true.5ffe53', 'true', '真') : T('t.false.7cb6ef', 'false', '偽')], cls: r === true ? '' : 'it-bad-r' }; });
           blocks.push(block(TF('t.for-each.6b0d8b', '{0} for each {1}', '{1} ごとの {0}', showF(f.a), f.v), table([f.v, showF(f.a)], rows)));
         }
         const ans = val ? T('t.true.88b33e', 'True', '真') : T('t.false.97cdbd', 'False', '偽');

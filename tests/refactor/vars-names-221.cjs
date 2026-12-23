@@ -38,8 +38,8 @@ const { alike } = require('../lib/alike.cjs')(P);
 test('VN01 the table is the engine\'s: an engine with one more function, name or place shows here', () => {
   assert.ok(Object.keys(ENGINE).length > 30, String(Object.keys(ENGINE).length));
   assert.deepEqual(JSON.parse(JSON.stringify(VARIABLE_AT)), Object.assign({}, ENGINE, OWN));
-  // (∏ is no name of the engine: the ledger of symbols writes it product)
-  assert.deepEqual(JSON.parse(JSON.stringify(OTHER_NAME)), Object.assign({ '∏': 'product' }, OTHERS));
+  // (∏ is no name of the engine: the ledger of symbols writes it product; lim and ∂ are QCalc's too (NG-130))
+  assert.deepEqual(JSON.parse(JSON.stringify(OTHER_NAME)), Object.assign({ '∏': 'product', lim: 'limit', '∂': 'diff' }, OTHERS));
 });
 const sent = (t) => P.engineForm(P.normalizeExpr(t)).expr;
 test('VN02 each name, as sent', () => {

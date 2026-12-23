@@ -124,6 +124,9 @@ const cases = [
   ['RG99', 'an expression read by a regular expression of its own in a tool (exprRegex, it-la.js)', ['it-la.js', "\n;(function (t) { return /[\\p{L}_]+/u.exec(t); });\n"], 1],
   ['RG100', 'localStorage written by a tool (rawStorage, mathview.js)', ['mathview.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); });\n"], 1],
   ['RG101', 'a value compared as a Number in a tool (numCompare, it-test.js)', ['it-test.js', "\n;(function (a) { return Number(a) === 1; // num-ok: none\n});\n"], 1],
+  ['RG121', 'a NaN of its own in a tool (toolNaN, it-la.js)', ['it-la.js', "\n;(function (a) { return a ? 1 : NaN; });\n"], 1],
+  ['RG122', 'Number.isNaN in a tool (toolNaN, it.js)', ['it.js', "\n;(function (a) { return Number.isNaN(a); });\n"], 1],
+  ['RG123', 'a NaN in the tool about the computer\'s numbers (it-num.js), and one marked none-ok: not counted', ['it-num.js', "\n;(function (a) { return a ? 1 : NaN; });\n"], 0],
   // ((2.2.1, M4-4) the settings of a value's request
   ['RG102', 'a tool that asks with the settings of the calculator (A.engineOpts()) (looseOpts, it-emb.js)', ['it-emb.js', "\n;(function (A) { return Object.assign(A.engineOpts(), { base: 10 }); });\n"], 1],
   ['RG103', 'a value read by the page with no max_decimals (looseOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { approx: 'approx', grouping: false }); });\n"], 1],
@@ -139,7 +142,7 @@ const cases = [
   ['RG115', 'a value asked in base 10 with the decimal places of the calculator (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { base: 10 }); });\n"], 1],
   ['RG116', 'the same marked digits-ok only (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { grouping: false, base: 10 }); }); // digits-ok: as shown\n"], 1],
   ['RG117', 'marked // shown-only: → not counted', ['app.js', "\n;(function (engineOpts) { return engineOpts.shown({ fraction: 'decimal' }); }); // shown-only: a label\n"], 0],
-  ['RG121', 'one more answer whose number shown is its value (asShown, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', shown: '0.3', value: { asShown: 'the digits chosen' } }); });\n"], 1],
+  ['RG143', 'one more answer whose number shown is its value (asShown, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', shown: '0.3', value: { asShown: 'the digits chosen' } }); });\n"], 1],
   // ((2.2.1, refactor/calculus-sweep-221) varRegex: a pattern of its own for where a variable stands
   ['RG140', 'a pattern that looks for x in an expression (varRegex, app.js)', ['app.js', "\n;(function (s) { return /(^|[^\\p{L}_])x(?![\\p{L}\\p{Nd}_])/u.test(s); // regex-ok: the guard's case\n })('x');\n"], 1],
   ['RG141', 'a pattern with the letter put into it (varRegex, it.js)', ['it.js', "\n;(function (s, v) { return new RegExp('(^|[^A-Za-z])' + v + '(?![A-Za-z0-9_])').test(s); // regex-ok: the guard's case\n });\n"], 1],

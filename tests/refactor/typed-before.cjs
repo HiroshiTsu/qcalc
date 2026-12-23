@@ -41,6 +41,8 @@ const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone
   ['a factorial after the point of a number of base 16', /0[xX][\dA-Fa-f]*\.[\dA-Fa-f]+!/, 'RD-4, D-130 (2.2.1)'],
   ...(fmt === 'comma' ? [['the decimal comma of a number of base 16', /0[xX][\dA-Fa-f]*,[\dA-Fa-f]/, 'SW-3, D-130 (2.2.1): 0xA,8 is 0xA.8'],
     ['the , ; and . after a second or inch sign', /[^\s([{+\-−×÷*/^=<>≤≥≠,;&|√∛\\→"']["'].*[,;.]/, 'NG-86, D-139 (2.2.1): 37" begins no text, the comma after it is the decimal sign']] : [])];
+// (above the generator: tests/reading/shadow-texts.cjs takes the text from atoms to read, and runs it alone)
+const { sent, plain } = require('../lib/alike.cjs')(B);
 let seed = Number(process.argv[5] || 12345) >>> 0;
 const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -49,7 +51,6 @@ const ops = ['+', '-', '−', '×', '*', '÷', '/', '^', ' ', '', ' mod ', ' nCr
 const fns = ['sin(', 'cos(', 'tan(', 'ln(', 'log(', 'log10(', 'log2(', 'sqrt(', 'abs(', 'exp(', 'gamma(', 'root(', 'comb(', 'perm(', 'nCr(', 'nPr(', 'sum(', 'integrate(', 'diff(', 'limit(', 'solve(', 'max(', 'floor(', 'ceil(', 'round(', 'beta(', 'zeta(', 'factorial(', 'det(', 'mean(', '(', '[', '{', '|', 'lg(', 'lb(', 'gcd(', 'arcsin(', 'sinh(', 'cbrt(', 'sgn(', 're(', 'arg(', 'cross(', 'dot(', 'norm(', 'transpose(', 'identity(', 'trace('];
 const close = [')', ']', '}', '|', ')', ')'];
 const gen = () => { let s = ''; const n = 1 + Math.floor(rnd() * 9); for (let i = 0; i < n; i++) { const r = rnd(); s += r < 0.42 ? pick(atoms) : r < 0.74 ? pick(ops) : r < 0.9 ? pick(fns) : pick(close); } return s; };
-const { sent, plain } = require('../lib/alike.cjs')(B);
 const read = (q, src) => { const n = q.normalizeExpr(src), f = q.engineForm(n); return f && f.expr !== undefined ? (f.error ? { error: f.error } : { expr: f.expr }) : { expr: f }; };
 const allowed = new Map(ALLOWED.map((a) => [a[0], 0])), bad = [];
 let same = 0, refused = 0, threwA = 0, threwB = 0;
