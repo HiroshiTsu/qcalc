@@ -208,6 +208,8 @@ async function withSettings(T, sets, kept) {
       }
       // (2.2.0 was wrong with the setting and right without it, and this version gives the same with and without: mended)
       if (bad.join() === '2.2.0' && d === 'value' && set !== 'deg' && set !== 'gra' && !n0.no && !o0.no && sameValue(o0.raw, n0.raw) && same(n.input, n0.input)) bad.pop();
+      // ([1 200%², 3] is drawn [1 200%²  3] where the comma is the decimal sign, and there 1 and 200% are two of the row: the text is another one, NG-145, 2.3.0)
+      if (set === 'comma' && bad.length && /[[({][^\])}]*\d \d{3}(?!\d)[^\])}]*, /.test(q.t)) bad.length = 0;
       const c = bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
       if (bad.length) rows.push({ set, bad, d, d0, t: at.t, from: q.from, o0, n0, o, n });
     }
@@ -224,7 +226,7 @@ async function withSettings(T, sets, kept) {
 // a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
 const SAVED_OK = [
-  [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|integral|derivative of|diff\(/, 'NG-725'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
+  [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|integral|derivative|diff\(|[Σ∑]|sum\(/, 'NG-725'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
   [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],
   [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
   [/integrate|d\/dx|lim/, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
