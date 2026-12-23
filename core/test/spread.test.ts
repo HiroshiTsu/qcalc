@@ -21,7 +21,7 @@ const ROWS: readonly (readonly [string, string, string])[] = [
 ];
 test('SP1 what ± is of: the number before it, or all that stands side by side (typed, and in the notation)', () => {
   for (const [t, want, tex] of ROWS) { assert.equal(sent(read(t)), want, t); assert.equal(sent(readTeX(tex)), want, tex); }
-  for (const [t, want] of [['2^3±1', '2^(3±1)'], ['9 m^2±1 m^2', '(9*(m^2))±(1*(m^2))'], ['9 m^-2±1', '(9*(m^(-2)))±1'], ['9 m/s^2±1 m/s^2', '((9*m)/(s^2))±((1*m)/(s^2))'], ['sin x±1', 'sin(x±1)'], ['30°15′±1′', '((30*deg)+(15*arcmin))±(1*arcmin)'], ['5 ft±3″', '(5*ft)±(3*in)'], ['x^2±1', 'x^(2±1)'], ['(3 m)^2±1 m^2', '((3*m)^2)±(1*(m^2))'], ['x^2±1 m', '(x^2)±(1*m)'], ['√9±2', 'sqrt(9±2)'], ['√9 ± 2', 'sqrt(9)±2'], ['9±1 %', '(9±1)/100'], ['9 m ± 1 %', 'uncertainty(9*m,1/100)'], ['9±1% m', 'rem((9±1),m)']] as const) assert.equal(sent(read(t)), want, t);
+  for (const [t, want] of [['2^3±1', '(2^3)±1'], ['9 m^2±1 m^2', '(9*(m^2))±(1*(m^2))'], ['9 m^-2±1', '(9*(m^(-2)))±1'], ['9 m/s^2±1 m/s^2', '((9*m)/(s^2))±((1*m)/(s^2))'], ['sin x±1', 'sin(x±1)'], ['30°15′±1′', '((30*deg)+(15*arcmin))±(1*arcmin)'], ['5 ft±3″', '(5*ft)±(3*in)'], ['x^2±1', '(x^2)±1'], ['(3 m)^2±1 m^2', '((3*m)^2)±(1*(m^2))'], ['x^2±1 m', '(x^2)±(1*m)'], ['√9±2', 'sqrt(9±2)'], ['√9 ± 2', 'sqrt(9)±2'], ['9±1 %', '(9±1)/100'], ['9 m ± 1 %', 'uncertainty(9*m,1/100)'], ['9±1% m', 'rem((9±1),m)']] as const) assert.equal(sent(read(t)), want, t);
 });
 // the tree without its places and without brackets that change nothing
 const shape = (n: Tree): string => JSON.stringify(n, (k, v) => { if (['a', 'b', 'spaced', 'lone', 'wide', 'typed', 'plus'].includes(k)) return undefined; while (v && v.k === 'group') v = v.x; return v; });
@@ -65,4 +65,19 @@ test('SP6 a unit with / after mod and after ±, a unit of any kind under a power
 test('SP3 an uncertainty that was asked for is known in both ways it is written to the engine', () => {
   for (const t of ['9±1', 'uncertainty(9, 1/100)/2', '2*interval(1, 2)']) assert.equal(unsure(t), true, t);
   for (const t of ['9+1', 'x', 'sin(2)', '']) assert.equal(unsure(t), false, t);
+});
+test('SP7 ± is weaker than a power and is of all of it; 1.5×10^3 is one number, before ± and after it (NG-512)', () => {
+  const rows: readonly (readonly [string, string, string])[] = [
+    ['x^2 ± 1', '(x^2)±1', 'x^{2}\\pm1'], ['x² ± 1', '(x^2)±1', 'x^2\\pm1'], ['10^3 ± 5', '(10^3)±5', '10^{3}\\pm5'], ['5 ± 3^2', '5±(3^2)', '5\\pm3^{2}'], ['5 ± 10^-3', '5±(10^(-3))', '5\\pm10^{-3}'], ['2^3^2 ± 1', '(2^(3^2))±1', '2^{3^{2}}\\pm1'], ['2^-3 ± 1', '(2^(-3))±1', '2^{-3}\\pm1'],
+    ['2x^2 ± 1', '(2*(x^2))±1', '2x^{2}\\pm1'], ['3×2^2 ± 1', '3*((2^2)±1)', '3\\times2^{2}\\pm1'], ['2^(3±1)', '2^(3±1)', '2^{3\\pm1}'], ['(2±1)^2', '(2±1)^2', '\\left(2\\pm1\\right)^{2}'], ['x^2 ± 5%', 'uncertainty(x^2,5/100)', 'x^{2}\\pm5\\%'],
+    ['1.5×10^3 ± 5', '(1.5*(10^3))±5', '1.5\\times10^{3}\\pm5'], ['1.5·10³ ± 5', '(1.5*(10^3))±5', '1.5\\cdot10^3\\pm5'], ['-1.5×10^3 ± 5', '((-1.5)*(10^3))±5', '-1.5\\times10^{3}\\pm5'], ['1.5×10^-3 ± 2×10^-5', '(1.5*(10^(-3)))±(2*(10^(-5)))', '1.5\\times10^{-3}\\pm2\\times10^{-5}'],
+    ['1500 ± 5×10^1', '1500±(5*(10^1))', '1500\\pm5\\times10^{1}'], ['1500 ± 5×2', '(1500±5)*2', '1500\\pm5\\times2'], ['2×1.5×10^3 ± 5', '2*((1.5*(10^3))±5)', '2\\times1.5\\times10^{3}\\pm5'], ['1.5×10^3 ± 5 + 1', '((1.5*(10^3))±5)+1', '1.5\\times10^{3}\\pm5+1'],
+    ['1.5×10^3 ± 5 × 2', '((1.5*(10^3))±5)*2', '1.5\\times10^{3}\\pm5\\times2'], ['1.5×(10^3 ± 5)', '1.5*((10^3)±5)', '1.5\\times\\left(10^{3}\\pm5\\right)'], ['3 m×10^3 ± 5', '(3*m)*((10^3)±5)', '3\\mathrm{m}\\times10^{3}\\pm5'], ['1.5×10^3 ± 5%', 'uncertainty(1.5*(10^3),5/100)', '1.5\\times10^{3}\\pm5\\%'],
+    ['1.5×10^3 m ± 5 m', '(1.5*((10^3)*m))±(5*m)', '1.5\\times10^{3}\\mathrm{m}\\pm5\\mathrm{m}'], ['9.1×10^-31 kg ± 2×10^-33 kg', '(9.1*((10^(-31))*kg))±(2*((10^(-33))*kg))', '9.1\\times10^{-31}\\mathrm{kg}\\pm2\\times10^{-33}\\mathrm{kg}'],
+    ['1.5×10^3 m/s ± 5 m/s', '(1.5*((10^3)*m)/s)±((5*m)/s)', '1.5\\times10^{3}\\mathrm{m}/\\mathrm{s}\\pm5\\mathrm{m}/\\mathrm{s}'], ['1.5×10^3 m/s ± 5×10^1 m/s', '(1.5*((10^3)*m)/s)±(5*((10^1)*m)/s)', '1.5\\times10^{3}\\mathrm{m}/\\mathrm{s}\\pm5\\times10^{1}\\mathrm{m}/\\mathrm{s}'], ['5 ± 2 ± 1', '(5±2)±1', '5\\pm2\\pm1'], ['x ± 5 ± 2', '(x±5)±2', 'x\\pm5\\pm2'], ['1.5×10^3 ± 5 ± 2', '((1.5*(10^3))±5)±2', '1.5\\times10^{3}\\pm5\\pm2']
+  ];
+  for (const [t, want, tex] of rows) {
+    assert.equal(sent(read(t)), want, t); assert.equal(sent(readTeX(tex)), want, tex);
+    assert.equal(shape(read(typedText(read(t)))), shape(read(t)), t);
+  }
 });

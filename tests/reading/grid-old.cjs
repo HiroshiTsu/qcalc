@@ -1,7 +1,6 @@
-// Every sign between every two kinds of value (9 m ± 2 cm, 9% ^ 2, 2e3 mod π …), 6,840 of them, or the expressions of a list, asked in the version that is out
-// and in this one, each with its own page and engine. What is printed is every pair whose answers differ where the old version said nothing: read by eye, no reason
-// is given by the form of the expression (against-why.cjs had hidden 592 of ± under "the answer lost its digits" and others: NG-509 to NG-511; the reviewer, 12-23 17:55).
-// accepted.cjs keeps the answers accepted then.
+// Every sign between every two kinds of value (9 m ± 2 cm, 9% ^ 2, 2e3 mod π …), 6,840 of them, asked in the version that is out and in this one, each with its
+// own page and engine. What is printed is every pair whose answers differ where the old version said nothing: read by eye, no reason is given by the form of
+// the expression (against-why.cjs had hidden 592 of ± under "the answer lost its digits" and others: NG-509 to NG-511; the reviewer, 12-23 17:55).
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a tests/lib | tar -x -C DIR; chmod +x DIR/app/jniLibs/arm64-v8a/*.so
 //   node tests/reading/grid-old.cjs DIR [--deg] [--list FILE (one expression a line, instead of the grid)] [--all (also where the old one said something)]
 //     [--comma]   a German page: the decimal comma, "1.234,5" and "1 234,5", the arguments apart by ";"

@@ -710,6 +710,13 @@ class Reader {
     }
   }
 
+  // r, or r × 10^3 where that stands: one number after ±, as before it (NG-512)
+  private tens(r: Made, level: number): Made {
+    const x = this.peek(1), y = this.peek(2);
+    if (!isNumber(r) || !this.op('×') || !x || x.k !== 'num' || x.v !== '10' || !y || !(y.k === 'sup' || this.op('^', 2))) return r;
+    this.p++;
+    return product(r, '×', this.expr(level), false, r.a);
+  }
   private primary(rbp: number, tight: boolean, root: boolean): Made {
     const x = this.peek(), w = this.peek(-1);
     if (!x && !this.holes && w && w.v === '|' && this.t.some((q, i) => i < this.p - 1 && q.v === '|')) refuse('value', this.s.trim()); // (|5|3|: a bar with nothing after it)
@@ -973,22 +980,22 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         if (v === '<<' || v === '>>') { if (rbp >= 8) break; this.p++; left = this.put({ k: 'bits' as const, op: v, l: left as Tree, r: this.expr(7) as Tree }, from); continue; }
         // (of each element: [1 2] .* [3 4] is [3 8]; .^ before it, as ^)
         if (v === '.*' || v === './' || v === '.^') { const n = v === '.^' ? 30 : 20; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n === 30 ? 29 : 20), false, from), false, false); continue; }
-        // (± between two numbers is before all but !: 12±2π is (12±2) · π and 2^3±1 2^(3±1), as the engine reads them; 12±5% is 5 % of the 12, and 12±5 % is (12±5) %. After anything else
-        // it is of all that stands side by side: 9 m ± 1 cm is (9 m)±(1 cm), 2x±1 (2x)±1, 2^x±1 (2^x)±1, and 2 m/s ± 0.1 m/s of the 2 m/s: NG-510)
+        // (± after a number is of that number, before all but its powers: 12±2π is (12±2) · π, 2^3±1 8±1 and 5±3^2 5±9 (NG-512); 12±5% is 5 % of the 12, and 12±5 % is (12±5) %. After
+        // anything else it is of all that stands side by side: 9 m ± 1 cm is (9 m)±(1 cm), 2x±1 (2x)±1, 2^x±1 (2^x)±1, and 2 m/s ± 0.1 m/s of the 2 m/s: NG-510. 1.5×10^3 is one number)
         if (v === '±' && left.k !== 'num' && left.k !== 'ref' && left.k !== 'time') {
           if (rbp >= AFTER || (rbp === UNDER && isUnitName(left))) break;
           this.p++;
           const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
-          let r = this.expr(AFTER);
-          if (per && (whole || (this.peek() && !this.peek()!.sp))) r = this.perUnits(r); // (5 (m/s) ± 1 m/s too; 9 m ± 1 cm / s is all of it by the s)
+          let r = this.tens(this.expr(AFTER), AFTER);
+          if ((per || (r.k === 'prod' && !r.side && isQuantity(r))) && (whole || (this.peek() && !this.peek()!.sp))) r = this.perUnits(r); // (5 (m/s) ± 1 m/s too; 9 m ± 1 cm / s is all of it by the s)
           const n = this.put(uncertain(q.l, r), q.l.a);
-          left = q.before.length ? { k: 'prod', side: false, x: q.before.concat({ op: '×', v: n }), a: from, b: n.b } : n;
+          left = q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), from) : n;
           continue;
         }
         if (v === '±' || v === '…') { // (1…5: the numbers from 1 to 5)
-          if (rbp >= 35 || (v === '±' && (rbp === POWER_OF_UNIT || (rbp === POWER && !!this.peek(1) && this.peek(1)!.k === 'num' && this.unit(2))))) break;
+          if (rbp >= (v === '±' ? 29 : 35) || (v === '±' && rbp === AFTER)) break;
           this.p++;
-          let r: Tree = this.expr(35);
+          let r: Tree = v === '±' ? this.tens(this.expr(29), 29) : this.expr(35);
           const of = this.peek();
           if (v === '±' && of && of.k === 'op' && PARTS_OF.has(of.v) && !of.sp && !(of.v === '%' && this.starts(this.peek(1), 1))) { this.p++; r = this.put({ k: 'post' as const, op: of.v, x: r }, r.a); }
           left = this.put(v === '±' ? uncertain(left, r) : { k: 'range' as const, op: v, l: left as Tree, r }, from);
@@ -1010,13 +1017,14 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
           left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
+          if (v === '×' && b.k === 'range') left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
           continue;
         }
         if (v === '^') {
           if (rbp >= 30) break;
           const T = this.peek(1);
           if (inner(left).k === 'matrix' && T && T.k === 'name' && !T.unk && T.v === 'T' && !own('T') && !this.op('(', 2)) { this.p += 2; left = this.put({ k: 'call' as const, name: 'transpose', args: [inner(left)], bare: false }, from); continue; } // ([1, 2; 3, 4]^T)
-          this.p++; left = this.put({ k: 'pow' as const, base: left as Tree, exp: this.expr(isUnitName(left) ? POWER_OF_UNIT : left.k === 'num' ? 29 : POWER, false, root, false, radical) as Tree }, from); continue;
+          this.p++; left = this.put({ k: 'pow' as const, base: left as Tree, exp: this.expr(29, false, root, false, radical) as Tree }, from); continue;
         }
         if (v === '⊤' && inner(left).k === 'matrix') { this.p++; left = this.put({ k: 'call' as const, name: 'transpose', args: [inner(left)], bare: false }, from); continue; }
         if (v === '∩' || v === '∖' || v === '∪') { const n = v === '∪' ? 5.4 : v === '∩' ? 5.5 : 5.7; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n), false, from), false, false); continue; }
@@ -1062,12 +1070,25 @@ export function isQuantity(n: Tree): boolean {
 // ---- a ± b (the field and the notation, texread.ts)
 const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after the unit in 2 m/s ± 0.1 m/s is of all of it)
 const AFTER = 24.5; // (the level of what stands after ±: all that is side by side; a second ± is of the two)
-const POWER = 29.25; // (of the 2 in x^2 ± 1 and (3 m)^2 ± 1 m^2: with a unit after it ± is of all of the power, else of the 2, as the engine reads it)
-const POWER_OF_UNIT = 29.5; // (the level of the 2 in 9 m^2 ± 1 m^2: ± is of the 9 m^2)
 const PARTS_OF: ReadonlySet<string> = new Set(['%', '‰', '‱']);
 /** l ± r: with r in %, ‰ or ‱ so much of l (op '±%', '±‰', '±‱'). */
 export function uncertain(l: Tree, r: Tree): { k: 'range'; op: string; l: Tree; r: Tree } {
   return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
+}
+/** The row of factors x with a ± last, where 1.5×10^3 is one number (NG-512): 1.5×(10^3 ± 5) is (1.5×10^3) ± 5. */
+export function oneNumber(x: readonly Factor[], a: number): Tree {
+  const f = x[x.length - 1], g = x[x.length - 2], n = g && f.op === '×' && (g.op === '' || g.op === '×') && isNumber(g.v) ? tenTimes(g.v, f.v) : null;
+  const y = n ? [...x.slice(0, -2), { op: g.op, v: n }] : x;
+  return y.length === 1 ? y[0].v : { k: 'prod', side: false, x: y, a, b: f.v.b };
+}
+/** 1.5, −1.5. */
+export const isNumber = (n: Tree): boolean => n.k === 'num' || (n.k === 'neg' && n.x.k === 'num');
+// l times n where n begins with a power of 10 (10^3, 10^3 m/s, 10^3 ± 5), l with that power; null: it does not
+function tenTimes(l: Tree, n: Tree): Tree | null {
+  if (n.k === 'range') { const q = n.op === '…' ? null : tenTimes(l, n.l); return q && { ...n, l: q, a: l.a }; }
+  const u = n.k === 'prod' ? n.x[0].v : n;
+  if (n.k === 'prod' && !n.side) { const q = tenTimes(l, u); return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null; }
+  return u.k === 'pow' && u.base.k === 'num' && u.base.text === '10' ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
 /** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, with what stands before it. */
 export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree } {
