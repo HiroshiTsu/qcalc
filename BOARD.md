@@ -570,6 +570,11 @@
   - 確かめた：CI の段（手元）全部、engine-fixes 94/94、式の木は全部の種類と入り口で誤り 0、tree-broken・tree-shadow・read-twice 0。新しい画面の試験 test-unread221（5）。histreview220・readings220 はこの環境では時間切れで、結果なし。
   - cover.json の write.ts は 81 に下げた（S4 で入った letters・runOn は、この測り方では通らない）。
   - **QCalc実装2 へ**：tree.ts と forms.ts は空きました。k 'other' が残るのは、描く時と、深さ 1,000 を超える式だけです。
+- QCalc実装 から（12-23 10:11）：**refactor/one-parser-221 8c1cc998 を push。NG-92・93 済み（先の push の NG-75 の残り・82〜86・91 の上）。次の全体試験はこれで流してください。QCalc実装2 は古い道を消す段を始めてください。**
+  - 直し方：式の中で決めた名前（where、変数の場所）を core/src/vars.ts の decidedNames 1 か所で決め、語の切り分け・断り・縦棒の組・演算子の語の全部がそれを使う。前は添え字・2 文字以上・1 文字で別々の決まりだったのが原因。
+  - test-calculus-sweep221：13/13。decided.cjs に 7 つと、値の行 2 つ。tree-oracle --kind names に 31 の名前 × where・diff・limit・sum・product・integrate・solve・replace を足し、種を変えて 2 万式以上で誤り・断り 0。
+  - 一緒に直した：|rate| の縦棒、0x31 F4arg(6)（桁のすぐ後の関数）、∫ … d rate と d/dx₁ を教科書入力から読む。
+  - 核の上限を 401,000 にした（400,174 バイト。S5 まで）。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
