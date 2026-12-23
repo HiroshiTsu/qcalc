@@ -443,7 +443,7 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts, true);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };

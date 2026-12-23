@@ -135,7 +135,7 @@ export function free(n: Tree, v: string): Tree {
   const at = { a: n.a, b: n.b };
   return { k: 'prod', side: true, x: Array.from(n.name).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
 }
-const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
+export const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
   case 'call': return n.args; case 'pow': return [n.base, n.exp]; case 'prod': case 'sum': return n.x.map((q: { readonly v: Tree }) => q.v); case 'neg': case 'post': case 'not': case 'group': case 'to': case 'define': return [n.x];
   case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
 } };

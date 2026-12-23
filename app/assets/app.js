@@ -3511,10 +3511,11 @@
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
-  async function withNotes(r, expr, opts) {
+  // done: after = (not while typing)
+  async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr, opts); } catch (e) { notes = []; }
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -5388,7 +5389,7 @@
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined, true);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
@@ -11172,7 +11173,7 @@
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, expr, opts, true);
     if (!r.ok || r.timeout || !r.result) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
       return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
@@ -12517,6 +12518,25 @@
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
   };
+  // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
+  // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
+  Bridge.wordNotes = async (expr) => {
+    const e = Bridge.typedOf(String(expr || '')), out = [];
+    if (!/[A-Za-z]{4}/.test(e)) return out;
+    const n = QalcCore.tree.parse(e);
+    if (n.k === 'other' || n.k === 'refused') return out;
+    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
+      let read = w.read;
+      if (!read && !definedVars.has(w.word)) {
+        try { if (!sugData) await loadSugData(); } catch (er) { }
+        if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
+        const r = await askEngine(w.word, engineOpts.value(), 800);
+        if (r.ok) read = QalcCore.words.readingOf(w.word, r.parsed);
+      }
+      if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
+    }
+    return out;
+  };
   // after "to", before anything is typed
   function conversionChips(src) {
     const found = unitsIn(src);
@@ -13793,10 +13813,10 @@
   // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
   // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
   // fewer than the digits asked (opts.precision) are right
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer>} */
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer & { parsed: string }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()); // num-ok: count (the digits asked)
+    return Object.assign(QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
   // a number from an expression (π/2, √2, 1/3), or NaN
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the

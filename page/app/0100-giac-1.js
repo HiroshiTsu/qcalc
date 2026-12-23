@@ -1107,7 +1107,7 @@
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined, true);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
