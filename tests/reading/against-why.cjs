@@ -32,7 +32,7 @@ const WHY = [
   ['the hardest numbers: not within the time of this test', ['refused'], (r) => /^TIME/.test(r.now.no)],
   ['≈ is no operation: said', ['refused'], (r) => /≈/.test(r.t)],
   // ---- another value: decided
-  ['NG-548, NG-549: letters that all have a value are their product, a unit in a value stays one (the values: given-letters.cjs)', VALUE, (r) => r.from === 'made:given'],
+  ['NG-548, NG-549: letters that all have a value are their product, a unit in a value stays one (the values: given-letters.cjs)', VALUE, (r) => / where /.test(r.t) && /\\\p{L}\*\(?\\\p{L}| where .*= \(+[\d.]+\*/u.test(r.now.expr || '')],
   ['D-144: signs, points and brackets at the end are left out and said', VALUE, has(/(?:[=.{[∪∧∨<>≤≥≠±→]|->|!=)\s*$/)],
   ['D-138: h:min is a time', VALUE, has(/\d:\d/)],
   ['D-137: the letter of diff, integrate, limit is its variable', VALUE, has(/(?:diff|derivative|integrate|limit|lim)\s*\(|∫|[Ii]ntegral/)],
