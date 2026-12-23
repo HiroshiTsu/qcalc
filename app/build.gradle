@@ -151,13 +151,14 @@ dependencies {
     }
     if (withBilling) {
         // Google Play requires version 8 or later (from August 31, 2026). 9.1.0 since 1.18.2 (the owner's request of
-        // 2026-12-01 12:00: the newest; no API that PlayBilling.java uses was removed or changed in 9.0 and 9.1)
-        implementation 'com.android.billingclient:billing:9.1.0'
+        // 2026-12-01 12:00: the newest; no API that PlayBilling.java uses was removed or changed in 9.0 and 9.1), 9.2.1 since 2.2.1
+        // (D-153; what it brings has not changed)
+        implementation 'com.android.billingclient:billing:9.2.1'
         // Google Play's in-app review sheet (feature/ratings, the author's decision of 2026-11-22): the
         // Play In-App Review Library, the newest stable version
         implementation 'com.google.android.play:review:2.0.2'
         // (1.18.2, the owner's requests of 2026-12-01 10:50 and 10:55) QCalc does not use fragments itself: billing (8.3.0,
-        // and 9.1.0 too) brings play-services-basement 18.9.0 (and play-services-base 18.5.0; review 2.0.2 shares basement),
+        // and 9.2.1 too) brings play-services-basement 18.9.0 (and play-services-base 18.5.0; review 2.0.2 shares basement),
         // and these bring androidx.fragment 1.1.0, which Play Console marks as old (update to 1.2.1 or later). The newest
         // basement (18.12.1) still brings 1.1.0, so the version is raised here, to the newest stable one (1.9.2 since 2.2.1).
         // It brings the Kotlin standard library and newer lifecycle, activity, core and others with it (the owner agreed to
@@ -166,7 +167,7 @@ dependencies {
         // (1.18.3, the owner's requests of 2026-12-01 12:12 and 15:43) the libraries that billing, review and fragment bring, raised to
         // the newest stable versions (constraints: the build takes these or newer), the major versions too (15:43): play-services-location
         // 19 → 21, Google Android DataTransport 3 → 5, the Firebase encoders 17/18/16 → 18/19/17, and the Kotlin parts (the standard
-        // library, coroutines and serialization, which fragment 1.9.1 brings in older versions). Billing 9.1.0 is made with the older
+        // library, coroutines and serialization, which fragment brings in older versions). Billing 9.2.1 is made with the older
         // major versions: the purchase, a pending purchase and the restore are checked with these (the build, the package check after
         // R8, and on the phone with the play debug build).
         constraints {
