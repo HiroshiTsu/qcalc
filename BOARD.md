@@ -2035,6 +2035,7 @@
 
 ## QCalc実装5
 
+- **（12-24 08:3x、QCalc実装5）b20 03ebca2b のランダム操作：名前の操作 30 種・画面の歩き 28 種（1 種 40 手）、不合格 0。** PDF は docs/manual-pdf-b20-221 2c944ad4 に push（NG-624 の 1 行。**2.3.0 用。b19・b21 には使わない**）
 - **（12-24 08:0x、QCalc実装5）b20 03ebca2b の写真：220 枚中、今の写真と中身が違うのは 33 枚（全部、直しのとおり。エラー 0、文字切れなし。説明書の写真もアプリの写真も入れ替えていない）。** スペイン語 17（ar area cadstep convert form graph3d history loan main notes price profile settings shapes3d solid stats tanks：数が「,」の書き方になり、説明書の文と合う）。単位名 convert 7（de fr id it ko pt-BR zh-TW）。設定 settings 5（de fr id it pt-BR）。AR の言葉 ar 3（fr ko zh-TW）。itindex 1（fr）。ほかに中身が同じ物：form 4（de ja pt-BR zh-TW、スクロールの位置）、pro 10（見た目の差 0）。撮った物は手元にある。PDF は 10 冊作り直して手元にコミット（a048e5543、docs/manual-pdf-b20-221、写真は今のまま）、push は 8:30 の後。名前の操作 13 種・画面の歩き 12 種まで不合格 0、続行中
 - **（12-24 朝、QCalc実装5）【b16 に入っていない物】fix/walk-b15-221 b93c31b3（b16 15d8369b を取り込み済み、そのまま重なる）：NG-627・628・629。** b16 に入っているのは 625・626 だけ。628 は知らせなしに違う値（x_2 = 2.5 の後の x2 が「2x」、2.2.0 は 2.5）と、保存した名前が消える物。b16 との違いは core/src の 4 ファイル 19 行と試験。npm test 431、accepted の違い 0
 - **（12-24 朝、QCalc実装5）fix/walk-b15-221 を 392defc8 に進めた：NG-629（中、2.2.0 より悪い：2cost_1 where cost_1 = 3 に答えが出ない）を足した。** b16 にはこの先端を入れてほしい（NG-625〜629）。npm test 410、名前のランダム操作 29 種で残りの不合格 0
