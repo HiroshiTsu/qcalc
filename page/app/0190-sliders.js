@@ -656,12 +656,15 @@
         P.marks = []; P.meas = null;
         if (P.calcUI) P.calcUI.out.textContent = '';
         if (P.measUI) { P.measUI.out.textContent = ''; P.measUI.info.textContent = ''; }
-        const keep = !!P.view;
+        const keep = !!P.view, was = P.sampleKey;
         // ((2.2.1, stage 2) compute takes its generation of the lane plot before its first wait: a newer drawing meanwhile leaves its view
         // and its area tools as they are)
         const job = compute(...P.xr(), keep), gen = P.drawGen.now();
         await job;
         if (!P.drawGen.current(gen)) return;
+        // ((NG-606) not drawn (an end of the range that cannot be read, the time limit): the samples are still those of the other settings. Said, and nothing is worked
+        // out from them: the area tools asked for the graph to be drawn again (P.fresh), which failed again, for ever, some 25 requests a second to the engine
+        if (P.sampleKey === was && P.fresh.stale()) { areaNotDrawn(P.msg.textContent); return; }
         if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
         if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
       };
