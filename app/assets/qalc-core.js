@@ -2,475 +2,6 @@
 (function () {
 'use strict';
 var core = window.QalcCore = window.QalcCore || {};
-// ---- core/src/async.ts
-core.async = (function () {
-const LANES = Object.freeze({
- field: 'the input field: each change of its text',
- preview: 'the live answer (= makes it old too)',
- programmer: 'the programmer\'s bits',
- suggest: 'the suggestions under the field',
- formCard: 'a form of a calculus or matrix card',
- valueTable: 'the table of values',
- details: 'the details sheet of a line',
- wholeAnswer: 'the sheet of the whole answer',
- wholeEdit: 'the live answer of that sheet',
- steps: 'the steps of a line',
- olderLines: 'the older history lines',
- plot: 'the samples of the 2D graph',
- implicit: 'the implicit lines of the 2D graph',
- graphZeros: 'the zeros and extrema of the 2D graph',
- graphTangent: 'the tangent of the 2D graph',
- areaRange: 'the area tool\'s range',
- areaLength: 'the area tool\'s length',
- revolution: 'the solids of revolution',
- plot3d: 'the samples of the 3D graph',
- volume: 'the volume of a 3D graph',
- shapes: 'the shapes and tanks',
- profile: 'the solid from a profile',
- stl: 'the STL file',
- measured: 'the volume from measured values',
- definitions: 'the user\'s definitions',
- selection: 'the bar of the selected lines',
- memory: 'the memory keys',
- everyday: 'the everyday calculations',
- notes: 'the lines of the notes',
- notesTable: 'the table of the notes',
- distribution: 'the distributions',
- convert: 'the unit converter',
- cad: 'a CAD file read in parts',
- cadLoad: 'the CAD file shown (the newest asked for)',
- itPreview: 'the preview of the IT tools',
- physics: 'the physics formulas',
- practice: 'the practice problems',
- cardExample: 'the example of a tool card'
-});
-function latest(lane) {
- if (!Object.prototype.hasOwnProperty.call(LANES, lane))
-  throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
- let g = 0;
- return Object.freeze({
-  next() { g++; return g; },
-  current(x) { return x === g; },
-  end(x) { if (x === g)
-   g++; },
-  now() { return g; }
- });
-}
-function countValue(el, gen) {
- let proto = Object.getPrototypeOf(el), d;
- while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
-  proto = Object.getPrototypeOf(proto);
- const acc = d !== undefined && typeof d.get === 'function' && typeof d.set === 'function' ? d : null;
- let own = String(el.value);
- const read = () => (acc ? String(acc.get.call(el)) : own);
- const write = (v) => { if (acc)
-  acc.set.call(el, v);
- else
-  own = String(v); };
- Object.defineProperty(el, 'value', {
-  configurable: true, enumerable: true,
-  get: read,
-  set(v) { const before = read(); write(v); if (read() !== before)
-   gen.next(); }
- });
-}
-function once(load, rest) {
- let p = null, failed = null, tries = 0;
- const ask = () => {
-  if (p)
-   return p;
-  let started;
-  try {
-   started = Promise.resolve(load());
-  }
-  catch (e) {
-   return Promise.reject(e);
-  }
-  const q = started.then((v) => v, (e) => { if (p === q)
-   p = null; throw e; });
-  p = q;
-  return q;
- };
- if (!rest)
-  return ask;
- return () => {
-  if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
-   return Promise.reject(failed.e);
-  if (p)
-   return p;
-  failed = null;
-  const q = ask();
-  q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
-  return q;
- };
-}
-return Object.freeze({ LANES, latest, countValue, once });
-})();
-// ---- core/src/box.ts
-core.box = (function () {
-function unread(t) {
- const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
- if (!s)
-  return false;
- if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
-  return true;
- if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
-  return true;
- if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
-  return true;
- return /[.,]{2}|\d\.\d*\./.test(s);
-}
-function unitWords(t) {
- const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
- for (const m of s.matchAll(/\p{L}+/gu))
-  if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
-   out.push(m[0]);
- return out;
-}
-function numbersOnly(e) {
- return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
-}
-return Object.freeze({ unread, unitWords, numbersOnly });
-})();
-// ---- core/src/clock.ts
-core.clock = (function () {
-function system() {
- return Object.freeze({ now: () => Date.now(), date: () => new Date() });
-}
-function fixed(ms) {
- if (!Number.isSafeInteger(ms))
-  throw new TypeError('clock: a whole number of ms');
- let t = ms;
- return Object.freeze({
-  now: () => t,
-  date: () => new Date(t),
-  by(step) { if (!Number.isSafeInteger(step))
-   throw new TypeError('clock: a whole number of ms'); t += step; },
-  to(x) { if (!Number.isSafeInteger(x))
-   throw new TypeError('clock: a whole number of ms'); t = x; }
- });
-}
-function localDay(d) {
- const z = (n, w) => String(n).padStart(w, '0');
- return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
-}
-return Object.freeze({ system, fixed, localDay });
-})();
-// ---- core/src/codec.ts
-core.codec = (function () {
-const msg = (e) => (e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e));
-function saveChecked(c, value) {
- let text;
- try {
-  text = c.encode(value);
- }
- catch (e) {
-  return { ok: false, why: 'encode', at: -1, detail: msg(e) };
- }
- if (typeof text !== 'string')
-  return { ok: false, why: 'encode', at: -1, detail: 'not a text' };
- const back = restoreSafely(c, text);
- if (!back.ok)
-  return { ok: false, why: 'decode', at: -1, detail: back.why };
- let a, b;
- try {
-  a = c.keys(value);
-  b = c.keys(back.value);
- }
- catch (e) {
-  return { ok: false, why: 'decode', at: -1, detail: msg(e) };
- }
- if (a.length !== b.length)
-  return { ok: false, why: 'count', at: Math.min(a.length, b.length), detail: a.length + ' written, ' + b.length + ' read' };
- for (let i = 0; i < a.length; i++)
-  if (a[i] !== b[i])
-   return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
- return { ok: true, text };
-}
-function restoreSafely(c, text) {
- if (typeof text !== 'string')
-  return { ok: false, why: 'not a text' };
- let d;
- try {
-  d = c.decode(text);
- }
- catch (e) {
-  return { ok: false, why: 'threw: ' + msg(e) };
- }
- if (!d || typeof d !== 'object')
-  return { ok: false, why: 'nothing read' };
- if (d.ok !== true)
-  return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
- return d;
-}
-function registry() {
- const all = new Map();
- return Object.freeze({
-  add(c) {
-   if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1)
-    throw new TypeError('codec: a kind and a version from 1');
-   if (typeof c.encode !== 'function' || typeof c.decode !== 'function' || typeof c.keys !== 'function')
-    throw new TypeError('codec ' + c.kind + ': encode, decode and keys');
-   if (all.has(c.kind))
-    throw new RangeError('codec ' + c.kind + ' is registered already');
-   all.set(c.kind, c);
-   return c;
-  },
-  get(kind) { return all.get(kind) || null; },
-  kinds() { return Array.from(all.keys()).sort(); }
- });
-}
-return Object.freeze({ saveChecked, restoreSafely, registry });
-})();
-// ---- core/src/engine.ts
-core.engine = (function () {
-const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
-const parts = (m, e) => {
- const [i, f = ''] = m.split('.');
- return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
-};
-const roundTo = (v, p, x) => {
- const k = p - x;
- if (k <= 0)
-  return v * 10n ** BigInt(-k);
- const q = 10n ** BigInt(k), h = q / 2n;
- return v >= 0n ? (v + h) / q : -((-v + h) / q);
-};
-function settlePM(text) {
- return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-  try {
-   const A = parts(am, ae), B = parts(bm, be);
-   if (B.d === 0n || Math.abs(A.x - B.x) > 4000)
-    return all.replace(/±.*$/, '');
-   const x = Math.min(A.x, B.x);
-   const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
-   const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
-   const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
-   let p = lb, got = null;
-   for (; p <= top; p++) {
-    const lo = roundTo(a - b, p, x);
-    if (lo === roundTo(a + b, p, x)) {
-     got = lo;
-     break;
-    }
-   }
-   if (got === null) {
-    p = top;
-    got = roundTo(a, p, x);
-   }
-   const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
-   const neg = got < 0n, s0 = (neg ? -got : got).toString();
-   let s;
-   if (q >= 0)
-    s = s0 + '0'.repeat(q);
-   else {
-    const s1 = s0.padStart(-q + 1, '0');
-    s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q);
-   }
-   return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
-  }
-  catch (e) {
-   return all;
-  }
- });
-}
-function pmRight(text) {
- let least = Infinity;
- String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-  let n = 0;
-  try {
-   const A = parts(am, ae), B = parts(bm, be);
-   if (B.d === 0n)
-    n = Infinity;
-   else if (Math.abs(A.x - B.x) <= 4000) {
-    const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
-    const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
-    const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
-    for (let p = lead(b); p <= top; p++) {
-     const lo = roundTo(a - b, p, x);
-     if (lo === roundTo(a + b, p, x)) {
-      n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length;
-      break;
-     }
-    }
-   }
-  }
-  catch (e) {
-   n = 0;
-  }
-  least = Math.min(least, n);
-  return all;
- });
- return least;
-}
-function pmLost(text) {
- const t = String(text);
- if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
-  return true;
- let lost = false;
- t.replace(PM_NUM, (all, sg, am) => {
-  if (!lost && /[1-9]/.test(am) && pmRight(all) === 0)
-   lost = true;
-  return all;
- });
- return lost;
-}
-async function raiseDigits(o) {
- let P = o.prec, found = null, zeros = 0, timedOut = false;
- for (let i = 0; i < 3 && !found; i++) {
-  const next = Math.min(4 * P + 20, o.max);
-  if (next <= P)
-   break;
-  P = next;
-  const left = o.limitMs - (o.now() - o.start);
-  if (left < 200 || (o.stopped && o.stopped())) {
-   timedOut = left < 200;
-   break;
-  }
-  const q = await o.ask(P, left);
-  if (q && q.timeout) {
-   timedOut = true;
-   break;
-  }
-  const f = o.read(q);
-  if (f && f.zero) {
-   if (o.zeroSettles && ++zeros >= 2)
-    found = { exact: '', dec: '0', zero: true };
-   continue;
-  }
-  if (f)
-   found = Object.assign(f, { input: (q && q.input) || '' });
- }
- return { found, P, timedOut };
-}
-function toolAnswer(r, want) {
- if (!r || !r.ok)
-  return { ok: false, why: 'failed' };
- if (r.timeout)
-  return { ok: false, why: 'timeout' };
- if ((r.messages || []).some((m) => !!m && m.type === 'error'))
-  return { ok: false, why: 'error' };
- const t = String(r.result == null ? '' : r.result).trim();
- if (!t)
-  return { ok: false, why: 'empty' };
- if (t.indexOf('±') < 0)
-  return { ok: true, text: t, approx: !!r.approx };
- if (pmRight(t) < want)
-  return { ok: false, why: 'interval' };
- return { ok: true, text: settlePM(t), approx: true };
-}
-const MAX_DEF_INPUT = 20000;
-function definitionLength(expr) {
- const t = String(expr).trim();
- let longest = -1;
- const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
- if (m && !/^ans\d?$/.test(m[1]))
-  longest = Array.from(t.slice(m[0].length).trim()).length;
- let quote = '';
- for (let i = 0; i < t.length; i++) {
-  const c = t[i];
-  if (quote) {
-   if (c === quote)
-    quote = '';
-   continue;
-  }
-  if (c === '"' || c === "'") {
-   quote = c;
-   continue;
-  }
-  if (c !== 's' || (i > 0 && /[\p{L}\p{N}_]/u.test(t[i - 1])))
-   continue;
-  const s = /^save\s*\(/.exec(t.slice(i, i + 40));
-  if (!s)
-   continue;
-  const n = firstArgLength(t.slice(i + s[0].length));
-  if (n > longest)
-   longest = n;
- }
- return longest;
-}
-function changesSomething(expr) {
- const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
- return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
-}
-function isAutoSafe(expr) {
- return !changesSomething(expr);
-}
-function firstArgLength(rest) {
- let depth = 0, quote = '';
- for (let i = 0; i < rest.length; i++) {
-  const c = rest[i];
-  if (quote) {
-   if (c === quote)
-    quote = '';
-   continue;
-  }
-  if (c === '"' || c === "'")
-   quote = c;
-  else if (c === '(' || c === '[' || c === '{')
-   depth++;
-  else if (c === ')' || c === ']' || c === '}') {
-   if (depth === 0)
-    return -1;
-   depth--;
-  }
-  else if (c === ',' && depth === 0)
-   return Array.from(rest.slice(0, i).trim()).length;
- }
- return -1;
-}
-return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
-})();
-// ---- core/src/functions.ts
-core.functions = (function () {
-const CIRCULAR = Object.freeze(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
-const hyper = (l) => l.map((f) => f + 'h');
-const POWERED_NAMES = Object.freeze(CIRCULAR.concat(hyper(CIRCULAR)));
-const INVERSE_NAMES = ['a', 'arc'].flatMap((p) => CIRCULAR.map((f) => p + f)).concat(['a', 'ar', 'arc'].flatMap((p) => hyper(CIRCULAR).map((f) => p + f)));
-const PLAIN = ['ln', 'log', 'log2', 'log10', 'exp', 'exp2', 'exp10', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round'];
-const BARE_NAMES = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length));
-const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=cos))?)';
-const oneOf = (names) => names.join('|');
-const BARE_SET = new Set(BARE_NAMES), POWERED_SET = new Set(POWERED_NAMES);
-const isBare = (name) => BARE_SET.has(name);
-const isPowered = (name) => POWERED_SET.has(name);
-const OTHER_NAMES = Object.freeze(('Chi Ei FV GCD GCF HCF Li Shi Si accrint accrintm add addDays addMonths addTime addYears adj airy allroots arctan2 area arg atan2 average awg awgd base '
- + 'bcd bernoulli besselj bessely beta betadist betainc betaincinv bijective bin binomdist binomial bitcmp bitget bitrot bitset bmi cauchydist char '
- + 'characters chisqdist chisqdistinv circle circshift circumference cis clip code coeff cofactor colon column columns comb combine command compound '
- + 'concatenate cone cone_sa conj continuous cor correl coshint cosint count coupnum cov covar cross csum cube cube_sa cubicfit cylinder cylinder_sa date '
- + 'datetime daysInMonth dec decile deftorad denominator derangements derivative det diff digamma digitGet digitSet digitSum digitalRoot dimension disc '
- + 'div divide divisors dof dollarde dollarfr dot drillbit dsolve effect elasticity element elements entrywise erf erfc erfi erfinv error errorPart even '
- + 'expint expinv expondist export extremum factor factorial factorial2 fdist fdistinv fibonacci find flip float floatBits floatError floatParts '
- + 'floatValue for foreach frac fresnelc fresnels function fv g_duration gamma gammadist gammainc gcd gcf genvector geodistance geomean gpsdistance '
- + 'hadamard harmmean hcf heaviside hex horzcat hyperfactorial hypot identity if igamma im int integerDigits integral integrate intersect interval intrate '
- + 'inv inverse ipmt iqr isInteger isMember isNumber isRational isReal isSubset ispmt isprime kron kronecker kronecker_delta lambertw latex lcm lcoeff '
- + 'ldegree len level_coupon lg limit limits linearfit linearfunction load log_10 log_2 logint logistic logit lowerEndpoint lunarphase lxor magnitude '
- + 'matrix matrix2vector max mean meandev median mergevectors message midpoint mod mode montecarlo multifactorial multilimit multiples multiply multisolve '
- + 'neg newtonsolve nextlunarphase nextprime nominal norm normdist normdistinv nounit nper nthprime number numberDigit numerator oct odd parallel '
- + 'parallelogram parallelogram_perimeter pareto part pcontent pearson percentile perm permanent plot pmt poisson polylog poolvar popCount pow power '
- + 'power_mod powertower powmod ppmt prevprime pricedisc pricemat primePi prime_pi primes primpart probit process processm product productlog pttest punit '
- + 'pv pyramid qError qFormat quadraticfit quartile radtodef raid raise ramlatency ramp rand randbetween randexp randnorm randpoisson randrayleigh '
- + 'randuniform range rank rate rayleigh rayleightail rdivide re received rect rect_perimeter rectangular rectprism rectprism_sa register replace '
- + 'replacePart representsInteger representsNumber representsRational representsReal reshape rk rms roman romberg root row rows rref save secantsolve '
- + 'select setbits setdiff setxor sgn shift sigmoid sinc sinhint sinint slice sln solve solve2 sort spearman sphere sphere_sa sq sqpyramid '
- + 'sqpyramid_height sqpyramid_sa sqrtpi square square_perimeter stack stamptodate stderr stdev stdevp strcat string strip_units subtract sum '
- + 'superfactorial syd tbilleq tbillprice tbillyield tcoeff tdist tdistinv tetrahedron tetrahedron_height tetrahedron_sa time times timestamp timevalue '
- + 'title total totient transpose trapezoid triangle triangle_perimeter triangleprism triangular trimmean triple triple_product trunc ttest uncertainty '
- + 'union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor '
- + 'yearday yearfrac ymd zero_coupon zeta').trim().split(/\s+/));
-const CALL_NAMES = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
-const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
-const isWhole = (n) => WHOLE_NAMES.has(n);
-const REST_NAMES = Object.freeze(['sgn', 'zeta', 'lambertw', 'productlog', 'norm', 'normdist', 'normdistinv', 'punit', 'bernoulli', 'bitcmp', 'digitSum', 'digitalRoot']);
-const OTHER_SET = new Set(OTHER_NAMES);
-const isOther = (name) => OTHER_SET.has(name);
-const INFIX_NAMES = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
-function beforeNumber(name) {
- const m = isBare(name) ? null : /^(\p{L}+)\d+$/u.exec(name);
- return m ? m[1] : '';
-}
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, isWhole, REST_NAMES, isOther, INFIX_NAMES, beforeNumber });
-})();
 // ---- core/src/lex.ts
 core.lex = (function () {
 const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
@@ -699,6 +230,56 @@ function lineUses(s, kept) {
  return { names, ans, refs: refsIn(s), hidden };
 }
 return Object.freeze({ scan, outsideTexts, mapOutsideTexts, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, matrixRows, giacRefused, replaceAns, usesText, lineUses });
+})();
+// ---- core/src/functions.ts
+core.functions = (function () {
+const CIRCULAR = Object.freeze(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
+const hyper = (l) => l.map((f) => f + 'h');
+const POWERED_NAMES = Object.freeze(CIRCULAR.concat(hyper(CIRCULAR)));
+const INVERSE_NAMES = ['a', 'arc'].flatMap((p) => CIRCULAR.map((f) => p + f)).concat(['a', 'ar', 'arc'].flatMap((p) => hyper(CIRCULAR).map((f) => p + f)));
+const PLAIN = ['ln', 'log', 'log2', 'log10', 'exp', 'exp2', 'exp10', 'sqrt', 'cbrt', 'abs', 'floor', 'ceil', 'round'];
+const BARE_NAMES = Object.freeze(POWERED_NAMES.concat(INVERSE_NAMES, PLAIN).sort((a, b) => b.length - a.length));
+const CALL_START = '(?<=(?:^|[^\\p{L}_\\\\])(?:(?:[xeiπ]|pi){1,8}|z(?=cos))?)';
+const oneOf = (names) => names.join('|');
+const BARE_SET = new Set(BARE_NAMES), POWERED_SET = new Set(POWERED_NAMES);
+const isBare = (name) => BARE_SET.has(name);
+const isPowered = (name) => POWERED_SET.has(name);
+const OTHER_NAMES = Object.freeze(('Chi Ei FV GCD GCF HCF Li Shi Si accrint accrintm add addDays addMonths addTime addYears adj airy allroots arctan2 area arg atan2 average awg awgd base '
+ + 'bcd bernoulli besselj bessely beta betadist betainc betaincinv bijective bin binomdist binomial bitcmp bitget bitrot bitset bmi cauchydist char '
+ + 'characters chisqdist chisqdistinv circle circshift circumference cis clip code coeff cofactor colon column columns comb combine command compound '
+ + 'concatenate cone cone_sa conj continuous cor correl coshint cosint count coupnum cov covar cross csum cube cube_sa cubicfit cylinder cylinder_sa date '
+ + 'datetime daysInMonth dec decile deftorad denominator derangements derivative det diff digamma digitGet digitSet digitSum digitalRoot dimension disc '
+ + 'div divide divisors dof dollarde dollarfr dot drillbit dsolve effect elasticity element elements entrywise erf erfc erfi erfinv error errorPart even '
+ + 'expint expinv expondist export extremum factor factorial factorial2 fdist fdistinv fibonacci find flip float floatBits floatError floatParts '
+ + 'floatValue for foreach frac fresnelc fresnels function fv g_duration gamma gammadist gammainc gcd gcf genvector geodistance geomean gpsdistance '
+ + 'hadamard harmmean hcf heaviside hex horzcat hyperfactorial hypot identity if igamma im int integerDigits integral integrate intersect interval intrate '
+ + 'inv inverse ipmt iqr isInteger isMember isNumber isRational isReal isSubset ispmt isprime kron kronecker kronecker_delta lambertw latex lcm lcoeff '
+ + 'ldegree len level_coupon lg limit limits linearfit linearfunction load log_10 log_2 logint logistic logit lowerEndpoint lunarphase lxor magnitude '
+ + 'matrix matrix2vector max mean meandev median mergevectors message midpoint mod mode montecarlo multifactorial multilimit multiples multiply multisolve '
+ + 'neg newtonsolve nextlunarphase nextprime nominal norm normdist normdistinv nounit nper nthprime number numberDigit numerator oct odd parallel '
+ + 'parallelogram parallelogram_perimeter pareto part pcontent pearson percentile perm permanent plot pmt poisson polylog poolvar popCount pow power '
+ + 'power_mod powertower powmod ppmt prevprime pricedisc pricemat primePi prime_pi primes primpart probit process processm product productlog pttest punit '
+ + 'pv pyramid qError qFormat quadraticfit quartile radtodef raid raise ramlatency ramp rand randbetween randexp randnorm randpoisson randrayleigh '
+ + 'randuniform range rank rate rayleigh rayleightail rdivide re received rect rect_perimeter rectangular rectprism rectprism_sa register replace '
+ + 'replacePart representsInteger representsNumber representsRational representsReal reshape rk rms roman romberg root row rows rref save secantsolve '
+ + 'select setbits setdiff setxor sgn shift sigmoid sinc sinhint sinint slice sln solve solve2 sort spearman sphere sphere_sa sq sqpyramid '
+ + 'sqpyramid_height sqpyramid_sa sqrtpi square square_perimeter stack stamptodate stderr stdev stdevp strcat string strip_units subtract sum '
+ + 'superfactorial syd tbilleq tbillprice tbillyield tcoeff tdist tdistinv tetrahedron tetrahedron_height tetrahedron_sa time times timestamp timevalue '
+ + 'title total totient transpose trapezoid triangle triangle_perimeter triangleprism triangular trimmean triple triple_product trunc ttest uncertainty '
+ + 'union unique unix2date upperEndpoint valuePart var variations varp vector vertcat warning wblinv weekday weibulldist weighmean while winsormean xor '
+ + 'yearday yearfrac ymd zero_coupon zeta').trim().split(/\s+/));
+const CALL_NAMES = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
+const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
+const isWhole = (n) => WHOLE_NAMES.has(n);
+const REST_NAMES = Object.freeze(['sgn', 'zeta', 'lambertw', 'productlog', 'norm', 'normdist', 'normdistinv', 'punit', 'bernoulli', 'bitcmp', 'digitSum', 'digitalRoot']);
+const OTHER_SET = new Set(OTHER_NAMES);
+const isOther = (name) => OTHER_SET.has(name);
+const INFIX_NAMES = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
+function beforeNumber(name) {
+ const m = isBare(name) ? null : /^(\p{L}+)\d+$/u.exec(name);
+ return m ? m[1] : '';
+}
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, isWhole, REST_NAMES, isOther, INFIX_NAMES, beforeNumber });
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {
@@ -2432,99 +2013,6 @@ function unclearBars(s) {
  return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g, ' or ') } : null;
 }
 return Object.freeze({ readForms, unclearInverse, bodyOf, gammas, unclearBars });
-})();
-// ---- core/src/fresh.ts
-core.fresh = (function () {
-const SAMPLES = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'complex', 'units']) });
-const PICK = {
- angle: (s) => s.angle,
- precision: (s) => s.calc.precision,
- approx: (s) => s.calc.approx,
- complex: (s) => s.calc.complex,
- units: (s) => s.calc.units,
- numfmt: (s) => s.nf.dec + s.nf.group,
- fraction: (s) => s.display.fraction
-};
-const known = (f) => Object.prototype.hasOwnProperty.call(PICK, f);
-function settingsKey(fields, s) {
- return JSON.stringify(fields.map((f) => {
-  if (!known(f))
-   throw new TypeError('settingsKey: "' + String(f) + '" is not a setting');
-  return [f, PICK[f](s)];
- }));
-}
-class Derived extends Map {
- constructor(now) {
-  super();
-  this.stamp = null;
-  this.now = now;
- }
- fresh() {
-  const now = this.now();
-  if (now !== this.stamp) {
-   super.clear();
-   this.stamp = now;
-  }
- }
- get(k) { this.fresh(); return super.get(k); }
- has(k) { this.fresh(); return super.has(k); }
- set(k, v) { this.fresh(); return super.set(k, v); }
- delete(k) { this.fresh(); return super.delete(k); }
- get size() { this.fresh(); return super.size; }
- keys() { this.fresh(); return super.keys(); }
- values() { this.fresh(); return super.values(); }
- entries() { this.fresh(); return super.entries(); }
- forEach(f, self) { this.fresh(); super.forEach(f, self); }
- [Symbol.iterator]() { return this.entries(); }
-}
-function checkDeps(what, deps) {
- if (!deps || typeof deps !== 'object')
-  throw new TypeError(what + ': deps { defs, settings } are needed');
- if (deps.settings !== undefined && !Array.isArray(deps.settings))
-  throw new TypeError(what + ': settings must be a list');
- for (const f of deps.settings || [])
-  if (!known(f))
-   throw new TypeError(what + ': "' + String(f) + '" is not a setting');
-}
-function scope() {
- let defs = 0, now = null;
- const registry = new Map();
- const freshKey = (deps) => {
-  checkDeps('freshKey', deps);
-  const fields = deps.settings || [];
-  let set = '';
-  if (fields.length) {
-   if (!now)
-    throw new TypeError('freshKey: the settings are not known yet (useSettings)');
-   set = settingsKey(fields, now());
-  }
-  return (deps.defs ? 'd' + defs : '') + '|' + set;
- };
- return Object.freeze({
-  defsVersion: () => defs,
-  defsChanged: () => { defs += 1; return defs; },
-  useSettings(f) {
-   if (typeof f !== 'function')
-    throw new TypeError('useSettings: a function is needed');
-   now = f;
-  },
-  freshKey,
-  derivedCache(name, deps) {
-   if (typeof name !== 'string' || !name)
-    throw new TypeError('derivedCache: a name is needed');
-   if (registry.has(name))
-    throw new TypeError('derivedCache: "' + name + '" is registered twice');
-   checkDeps('derivedCache', deps);
-   if (!deps.defs && !(deps.settings && deps.settings.length))
-    throw new TypeError('derivedCache: "' + name + '" depends on nothing');
-   const own = Object.freeze({ defs: !!deps.defs, settings: Object.freeze((deps.settings || []).slice()) });
-   registry.set(name, own);
-   return new Derived(() => freshKey(own));
-  },
-  caches: () => Array.from(registry.keys()).sort().map((name) => ({ name, deps: registry.get(name) }))
- });
-}
-return Object.freeze({ SAMPLES, settingsKey, scope });
 })();
 // ---- core/src/vars.ts
 core.vars = (function () {
@@ -4560,7 +4048,624 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ ordered, variables, forEngine, letters });
+return Object.freeze({ bare, parts, ordered, variables, forEngine, letters });
+})();
+// ---- core/src/asks.ts
+core.asks = (function () {
+var parse = core.tree.parse;
+var variables = core.write.variables, bare = core.write.bare, parts = core.write.parts;
+var CIRCULAR = core.functions.CIRCULAR;
+const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
+let last = '', kept = null;
+function asked(t) {
+ if (t === last)
+  return kept;
+ const tree = parse(t), calls = [], names = new Set();
+ last = t;
+ kept = null;
+ if (tree.k === 'other' || tree.k === 'refused')
+  return null;
+ let decimal = false;
+ const all = bare(tree), first = lead(tree);
+ (function look(n) {
+  if (n.k === 'num')
+   decimal = decimal || /\./.test(n.text);
+  if (n.k === 'name')
+   names.add(n.name);
+  if (n.k === 'call') {
+   const trees = variables(n.name, n.args, undefined, n.sure);
+   calls.push({ name: n.name, trees, args: trees.map((x) => (x.b > x.a ? t.slice(x.a, x.b) : x.k === 'name' ? x.name : '')), typed: n.args.length, whole: n === all, first: n === first, text: t.slice(n.a, n.b), inverse: !!n.inverse, bare: n.bare, named: (/^[\p{L}\p{Nd}_₀-₉]+/u.exec(t.slice(n.a, n.b)) || [''])[0] });
+  }
+  parts(n).forEach(look);
+ })(tree);
+ kept = { tree, calls, names, decimal };
+ return kept;
+}
+const INFINITE = new Set(['∞', 'inf', 'infinity']);
+const within = (n, is) => is(n) || parts(n).some((x) => within(x, is));
+const infinite = (n) => !!n && within(n, (x) => x.k === 'name' && INFINITE.has(x.name));
+const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinity|π|pi|e)$/.test(x.name)) || x.k === 'call');
+const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
+function integral(t, first = false) {
+ const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
+ return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined' } : null;
+}
+function ruled(c) {
+ if (c.name !== 'integrate' || c.trees.length < 3 || c.args[1] === 'undefined')
+  return false;
+ const v = c.trees[3] && c.trees[3].k === 'name' ? c.trees[3].name : 'x', isV = (x) => { const y = bare(x); return y.k === 'name' && y.name === v; };
+ const ln1 = (x) => { const y = bare(x), a = y.k === 'prod' ? ln1(y.x[y.x.length - 1].v) : y.k === 'call' && y.name === 'ln' && bare(y.args[0]); return typeof a === 'boolean' ? a : a.k === 'sum' && a.x[0].v.k === 'num' && a.x[0].v.text === '1' && a.x[0].sign === '+' && within(a, isV); };
+ return within(c.trees[0], (x) => {
+  if (x.k === 'call' && x.name === 'ln') {
+   const s = lead(x.args[0]);
+   if (s.k === 'call' && (s.name === 'sin' || s.name === 'cos') && !s.inverse)
+    return true;
+  }
+  return x.k === 'prod' && x.x.some((q, i) => i > 0 && q.op === '/' && isV(q.v) && ln1(x.x[i - 1].v));
+ });
+}
+function giacKind(t, only) {
+ const c = (asked(t) || { calls: [] }).calls;
+ if (c.some((x) => only.includes(x.name)))
+  return 'only';
+ if (c.some((x) => x.trees.length > 2 && ((x.name === 'integrate' && (infinite(x.trees[1]) || infinite(x.trees[2]))) || (x.name === 'sum' && (infinite(x.trees[2]) || letters(x.trees[2]))))))
+  return 'first';
+ if (c.some(ruled))
+  return 'rule';
+ return c.some((x) => /^(?:integrate|limit|sum|product|solve|dsolve)$/.test(x.name)) ? 'fallback' : null;
+}
+const uses = (t, v) => { const a = asked(t); return !!a && a.names.has(v); };
+const bitwise = (t) => { const a = asked(t); return !!a && within(a.tree, (x) => x.k === 'bits' || (x.k === 'logic' && /^(?:[&|]|xor)$/.test(x.op)) || (x.k === 'not' && x.op === '~') || (x.k === 'call' && /^(?:shift|xor|bit)/.test(x.name))); };
+const angled = (t) => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
+const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));
+function notices(t) {
+ const a = asked(t);
+ if (!a)
+  return null;
+ const top = a.tree, list = top.k === 'list' && !!top.open, called = new Map();
+ let angle = null, root = null, many = null;
+ const sign = (n) => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
+ const name = (n, now) => { if (Array.from(n).length > 1)
+  called.set(n, now || !!called.get(n)); };
+ for (const c of a.calls) {
+  if (!c.bare)
+   name(c.named, c.text.slice(c.named.length).trimStart()[0] === '(');
+  const s = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
+  if (s && ANGLES.has(s[1]))
+   angle = [c.name + '(' + s[0] + s[1] + ')', s[0] + s[1]];
+ }
+ (function look(n) {
+  if (n.k === 'prod' && n.side)
+   n.x.forEach((q, i) => { const p = i ? n.x[i - 1].v : q.v, b = p.k === 'pow' ? p.base : p; if (i && b.k === 'name' && (q.v.k === 'group' || q.v.k === 'list'))
+    name(b.name, false); });
+  if (n.k === 'pow' && !root) {
+   const s = n.base.k === 'group' && sign(n.base), e = bare(n.exp);
+   if (s && s[0] && e.k === 'prod' && e.x.length === 2 && e.x[1].op === '/') {
+    const o = bare(e.x[0].v), d = bare(e.x[1].v);
+    if (o.k === 'num' && o.text === '1' && d.k === 'num' && /^\d*[13579]$/.test(d.text))
+     root = [s[1], d.text];
+   }
+  }
+  if (n.k === 'post' && !many && /^!!/.test(n.op))
+   many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
+  parts(n).forEach(look);
+ })(top);
+ const m = list && /^[^]*?(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t);
+ return { list, thousands: m ? m[1] : '', calls: called, angle, root, many };
+}
+return Object.freeze({ asked, calls, integral, giacKind, uses, bitwise, angled, notices });
+})();
+// ---- core/src/async.ts
+core.async = (function () {
+const LANES = Object.freeze({
+ field: 'the input field: each change of its text',
+ preview: 'the live answer (= makes it old too)',
+ programmer: 'the programmer\'s bits',
+ suggest: 'the suggestions under the field',
+ formCard: 'a form of a calculus or matrix card',
+ valueTable: 'the table of values',
+ details: 'the details sheet of a line',
+ wholeAnswer: 'the sheet of the whole answer',
+ wholeEdit: 'the live answer of that sheet',
+ steps: 'the steps of a line',
+ olderLines: 'the older history lines',
+ plot: 'the samples of the 2D graph',
+ implicit: 'the implicit lines of the 2D graph',
+ graphZeros: 'the zeros and extrema of the 2D graph',
+ graphTangent: 'the tangent of the 2D graph',
+ areaRange: 'the area tool\'s range',
+ areaLength: 'the area tool\'s length',
+ revolution: 'the solids of revolution',
+ plot3d: 'the samples of the 3D graph',
+ volume: 'the volume of a 3D graph',
+ shapes: 'the shapes and tanks',
+ profile: 'the solid from a profile',
+ stl: 'the STL file',
+ measured: 'the volume from measured values',
+ definitions: 'the user\'s definitions',
+ selection: 'the bar of the selected lines',
+ memory: 'the memory keys',
+ everyday: 'the everyday calculations',
+ notes: 'the lines of the notes',
+ notesTable: 'the table of the notes',
+ distribution: 'the distributions',
+ convert: 'the unit converter',
+ cad: 'a CAD file read in parts',
+ cadLoad: 'the CAD file shown (the newest asked for)',
+ itPreview: 'the preview of the IT tools',
+ physics: 'the physics formulas',
+ practice: 'the practice problems',
+ cardExample: 'the example of a tool card'
+});
+function latest(lane) {
+ if (!Object.prototype.hasOwnProperty.call(LANES, lane))
+  throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
+ let g = 0;
+ return Object.freeze({
+  next() { g++; return g; },
+  current(x) { return x === g; },
+  end(x) { if (x === g)
+   g++; },
+  now() { return g; }
+ });
+}
+function countValue(el, gen) {
+ let proto = Object.getPrototypeOf(el), d;
+ while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
+  proto = Object.getPrototypeOf(proto);
+ const acc = d !== undefined && typeof d.get === 'function' && typeof d.set === 'function' ? d : null;
+ let own = String(el.value);
+ const read = () => (acc ? String(acc.get.call(el)) : own);
+ const write = (v) => { if (acc)
+  acc.set.call(el, v);
+ else
+  own = String(v); };
+ Object.defineProperty(el, 'value', {
+  configurable: true, enumerable: true,
+  get: read,
+  set(v) { const before = read(); write(v); if (read() !== before)
+   gen.next(); }
+ });
+}
+function once(load, rest) {
+ let p = null, failed = null, tries = 0;
+ const ask = () => {
+  if (p)
+   return p;
+  let started;
+  try {
+   started = Promise.resolve(load());
+  }
+  catch (e) {
+   return Promise.reject(e);
+  }
+  const q = started.then((v) => v, (e) => { if (p === q)
+   p = null; throw e; });
+  p = q;
+  return q;
+ };
+ if (!rest)
+  return ask;
+ return () => {
+  if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
+   return Promise.reject(failed.e);
+  if (p)
+   return p;
+  failed = null;
+  const q = ask();
+  q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
+  return q;
+ };
+}
+return Object.freeze({ LANES, latest, countValue, once });
+})();
+// ---- core/src/box.ts
+core.box = (function () {
+function unread(t) {
+ const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
+ if (!s)
+  return false;
+ if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
+  return true;
+ if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
+  return true;
+ if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
+  return true;
+ return /[.,]{2}|\d\.\d*\./.test(s);
+}
+function unitWords(t) {
+ const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
+ for (const m of s.matchAll(/\p{L}+/gu))
+  if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
+   out.push(m[0]);
+ return out;
+}
+function numbersOnly(e) {
+ return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
+}
+return Object.freeze({ unread, unitWords, numbersOnly });
+})();
+// ---- core/src/clock.ts
+core.clock = (function () {
+function system() {
+ return Object.freeze({ now: () => Date.now(), date: () => new Date() });
+}
+function fixed(ms) {
+ if (!Number.isSafeInteger(ms))
+  throw new TypeError('clock: a whole number of ms');
+ let t = ms;
+ return Object.freeze({
+  now: () => t,
+  date: () => new Date(t),
+  by(step) { if (!Number.isSafeInteger(step))
+   throw new TypeError('clock: a whole number of ms'); t += step; },
+  to(x) { if (!Number.isSafeInteger(x))
+   throw new TypeError('clock: a whole number of ms'); t = x; }
+ });
+}
+function localDay(d) {
+ const z = (n, w) => String(n).padStart(w, '0');
+ return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
+}
+return Object.freeze({ system, fixed, localDay });
+})();
+// ---- core/src/codec.ts
+core.codec = (function () {
+const msg = (e) => (e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e));
+function saveChecked(c, value) {
+ let text;
+ try {
+  text = c.encode(value);
+ }
+ catch (e) {
+  return { ok: false, why: 'encode', at: -1, detail: msg(e) };
+ }
+ if (typeof text !== 'string')
+  return { ok: false, why: 'encode', at: -1, detail: 'not a text' };
+ const back = restoreSafely(c, text);
+ if (!back.ok)
+  return { ok: false, why: 'decode', at: -1, detail: back.why };
+ let a, b;
+ try {
+  a = c.keys(value);
+  b = c.keys(back.value);
+ }
+ catch (e) {
+  return { ok: false, why: 'decode', at: -1, detail: msg(e) };
+ }
+ if (a.length !== b.length)
+  return { ok: false, why: 'count', at: Math.min(a.length, b.length), detail: a.length + ' written, ' + b.length + ' read' };
+ for (let i = 0; i < a.length; i++)
+  if (a[i] !== b[i])
+   return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
+ return { ok: true, text };
+}
+function restoreSafely(c, text) {
+ if (typeof text !== 'string')
+  return { ok: false, why: 'not a text' };
+ let d;
+ try {
+  d = c.decode(text);
+ }
+ catch (e) {
+  return { ok: false, why: 'threw: ' + msg(e) };
+ }
+ if (!d || typeof d !== 'object')
+  return { ok: false, why: 'nothing read' };
+ if (d.ok !== true)
+  return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
+ return d;
+}
+function registry() {
+ const all = new Map();
+ return Object.freeze({
+  add(c) {
+   if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1)
+    throw new TypeError('codec: a kind and a version from 1');
+   if (typeof c.encode !== 'function' || typeof c.decode !== 'function' || typeof c.keys !== 'function')
+    throw new TypeError('codec ' + c.kind + ': encode, decode and keys');
+   if (all.has(c.kind))
+    throw new RangeError('codec ' + c.kind + ' is registered already');
+   all.set(c.kind, c);
+   return c;
+  },
+  get(kind) { return all.get(kind) || null; },
+  kinds() { return Array.from(all.keys()).sort(); }
+ });
+}
+return Object.freeze({ saveChecked, restoreSafely, registry });
+})();
+// ---- core/src/engine.ts
+core.engine = (function () {
+const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
+const parts = (m, e) => {
+ const [i, f = ''] = m.split('.');
+ return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
+};
+const roundTo = (v, p, x) => {
+ const k = p - x;
+ if (k <= 0)
+  return v * 10n ** BigInt(-k);
+ const q = 10n ** BigInt(k), h = q / 2n;
+ return v >= 0n ? (v + h) / q : -((-v + h) / q);
+};
+function settlePM(text) {
+ return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+  try {
+   const A = parts(am, ae), B = parts(bm, be);
+   if (B.d === 0n || Math.abs(A.x - B.x) > 4000)
+    return all.replace(/±.*$/, '');
+   const x = Math.min(A.x, B.x);
+   const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+   const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+   const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
+   let p = lb, got = null;
+   for (; p <= top; p++) {
+    const lo = roundTo(a - b, p, x);
+    if (lo === roundTo(a + b, p, x)) {
+     got = lo;
+     break;
+    }
+   }
+   if (got === null) {
+    p = top;
+    got = roundTo(a, p, x);
+   }
+   const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+   const neg = got < 0n, s0 = (neg ? -got : got).toString();
+   let s;
+   if (q >= 0)
+    s = s0 + '0'.repeat(q);
+   else {
+    const s1 = s0.padStart(-q + 1, '0');
+    s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q);
+   }
+   return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
+  }
+  catch (e) {
+   return all;
+  }
+ });
+}
+function pmRight(text) {
+ let least = Infinity;
+ String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+  let n = 0;
+  try {
+   const A = parts(am, ae), B = parts(bm, be);
+   if (B.d === 0n)
+    n = Infinity;
+   else if (Math.abs(A.x - B.x) <= 4000) {
+    const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+    const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+    const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
+    for (let p = lead(b); p <= top; p++) {
+     const lo = roundTo(a - b, p, x);
+     if (lo === roundTo(a + b, p, x)) {
+      n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length;
+      break;
+     }
+    }
+   }
+  }
+  catch (e) {
+   n = 0;
+  }
+  least = Math.min(least, n);
+  return all;
+ });
+ return least;
+}
+function pmLost(text) {
+ const t = String(text);
+ if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
+  return true;
+ let lost = false;
+ t.replace(PM_NUM, (all, sg, am) => {
+  if (!lost && /[1-9]/.test(am) && pmRight(all) === 0)
+   lost = true;
+  return all;
+ });
+ return lost;
+}
+async function raiseDigits(o) {
+ let P = o.prec, found = null, zeros = 0, timedOut = false;
+ for (let i = 0; i < 3 && !found; i++) {
+  const next = Math.min(4 * P + 20, o.max);
+  if (next <= P)
+   break;
+  P = next;
+  const left = o.limitMs - (o.now() - o.start);
+  if (left < 200 || (o.stopped && o.stopped())) {
+   timedOut = left < 200;
+   break;
+  }
+  const q = await o.ask(P, left);
+  if (q && q.timeout) {
+   timedOut = true;
+   break;
+  }
+  const f = o.read(q);
+  if (f && f.zero) {
+   if (o.zeroSettles && ++zeros >= 2)
+    found = { exact: '', dec: '0', zero: true };
+   continue;
+  }
+  if (f)
+   found = Object.assign(f, { input: (q && q.input) || '' });
+ }
+ return { found, P, timedOut };
+}
+function toolAnswer(r, want) {
+ if (!r || !r.ok)
+  return { ok: false, why: 'failed' };
+ if (r.timeout)
+  return { ok: false, why: 'timeout' };
+ if ((r.messages || []).some((m) => !!m && m.type === 'error'))
+  return { ok: false, why: 'error' };
+ const t = String(r.result == null ? '' : r.result).trim();
+ if (!t)
+  return { ok: false, why: 'empty' };
+ if (t.indexOf('±') < 0)
+  return { ok: true, text: t, approx: !!r.approx };
+ if (pmRight(t) < want)
+  return { ok: false, why: 'interval' };
+ return { ok: true, text: settlePM(t), approx: true };
+}
+const MAX_DEF_INPUT = 20000;
+function definitionLength(expr) {
+ const t = String(expr).trim();
+ let longest = -1;
+ const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
+ if (m && !/^ans\d?$/.test(m[1]))
+  longest = Array.from(t.slice(m[0].length).trim()).length;
+ let quote = '';
+ for (let i = 0; i < t.length; i++) {
+  const c = t[i];
+  if (quote) {
+   if (c === quote)
+    quote = '';
+   continue;
+  }
+  if (c === '"' || c === "'") {
+   quote = c;
+   continue;
+  }
+  if (c !== 's' || (i > 0 && /[\p{L}\p{N}_]/u.test(t[i - 1])))
+   continue;
+  const s = /^save\s*\(/.exec(t.slice(i, i + 40));
+  if (!s)
+   continue;
+  const n = firstArgLength(t.slice(i + s[0].length));
+  if (n > longest)
+   longest = n;
+ }
+ return longest;
+}
+function changesSomething(expr) {
+ const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
+ return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
+}
+function isAutoSafe(expr) {
+ return !changesSomething(expr);
+}
+function firstArgLength(rest) {
+ let depth = 0, quote = '';
+ for (let i = 0; i < rest.length; i++) {
+  const c = rest[i];
+  if (quote) {
+   if (c === quote)
+    quote = '';
+   continue;
+  }
+  if (c === '"' || c === "'")
+   quote = c;
+  else if (c === '(' || c === '[' || c === '{')
+   depth++;
+  else if (c === ')' || c === ']' || c === '}') {
+   if (depth === 0)
+    return -1;
+   depth--;
+  }
+  else if (c === ',' && depth === 0)
+   return Array.from(rest.slice(0, i).trim()).length;
+ }
+ return -1;
+}
+return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
+})();
+// ---- core/src/fresh.ts
+core.fresh = (function () {
+const SAMPLES = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'complex', 'units']) });
+const PICK = {
+ angle: (s) => s.angle,
+ precision: (s) => s.calc.precision,
+ approx: (s) => s.calc.approx,
+ complex: (s) => s.calc.complex,
+ units: (s) => s.calc.units,
+ numfmt: (s) => s.nf.dec + s.nf.group,
+ fraction: (s) => s.display.fraction
+};
+const known = (f) => Object.prototype.hasOwnProperty.call(PICK, f);
+function settingsKey(fields, s) {
+ return JSON.stringify(fields.map((f) => {
+  if (!known(f))
+   throw new TypeError('settingsKey: "' + String(f) + '" is not a setting');
+  return [f, PICK[f](s)];
+ }));
+}
+class Derived extends Map {
+ constructor(now) {
+  super();
+  this.stamp = null;
+  this.now = now;
+ }
+ fresh() {
+  const now = this.now();
+  if (now !== this.stamp) {
+   super.clear();
+   this.stamp = now;
+  }
+ }
+ get(k) { this.fresh(); return super.get(k); }
+ has(k) { this.fresh(); return super.has(k); }
+ set(k, v) { this.fresh(); return super.set(k, v); }
+ delete(k) { this.fresh(); return super.delete(k); }
+ get size() { this.fresh(); return super.size; }
+ keys() { this.fresh(); return super.keys(); }
+ values() { this.fresh(); return super.values(); }
+ entries() { this.fresh(); return super.entries(); }
+ forEach(f, self) { this.fresh(); super.forEach(f, self); }
+ [Symbol.iterator]() { return this.entries(); }
+}
+function checkDeps(what, deps) {
+ if (!deps || typeof deps !== 'object')
+  throw new TypeError(what + ': deps { defs, settings } are needed');
+ if (deps.settings !== undefined && !Array.isArray(deps.settings))
+  throw new TypeError(what + ': settings must be a list');
+ for (const f of deps.settings || [])
+  if (!known(f))
+   throw new TypeError(what + ': "' + String(f) + '" is not a setting');
+}
+function scope() {
+ let defs = 0, now = null;
+ const registry = new Map();
+ const freshKey = (deps) => {
+  checkDeps('freshKey', deps);
+  const fields = deps.settings || [];
+  let set = '';
+  if (fields.length) {
+   if (!now)
+    throw new TypeError('freshKey: the settings are not known yet (useSettings)');
+   set = settingsKey(fields, now());
+  }
+  return (deps.defs ? 'd' + defs : '') + '|' + set;
+ };
+ return Object.freeze({
+  defsVersion: () => defs,
+  defsChanged: () => { defs += 1; return defs; },
+  useSettings(f) {
+   if (typeof f !== 'function')
+    throw new TypeError('useSettings: a function is needed');
+   now = f;
+  },
+  freshKey,
+  derivedCache(name, deps) {
+   if (typeof name !== 'string' || !name)
+    throw new TypeError('derivedCache: a name is needed');
+   if (registry.has(name))
+    throw new TypeError('derivedCache: "' + name + '" is registered twice');
+   checkDeps('derivedCache', deps);
+   if (!deps.defs && !(deps.settings && deps.settings.length))
+    throw new TypeError('derivedCache: "' + name + '" depends on nothing');
+   const own = Object.freeze({ defs: !!deps.defs, settings: Object.freeze((deps.settings || []).slice()) });
+   registry.set(name, own);
+   return new Derived(() => freshKey(own));
+  },
+  caches: () => Array.from(registry.keys()).sort().map((name) => ({ name, deps: registry.get(name) }))
+ });
+}
+return Object.freeze({ SAMPLES, settingsKey, scope });
 })();
 // ---- core/src/fx.ts
 core.fx = (function () {

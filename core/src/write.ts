@@ -16,7 +16,7 @@ type Where = { readonly diff: boolean; readonly real: boolean; readonly top: Tre
 const NONE: Readonly<Record<string, boolean | null>> = Object.freeze({});
 const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']);
 
-const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
+export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 // (a percentage in brackets is a number: 2 − (3%) is 1.97, D-137)
 const isPercent = (n: Tree): boolean => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
@@ -133,7 +133,7 @@ function free(n: Tree, v: string): Tree {
   const at = { a: n.a, b: n.b };
   return { k: 'prod', side: true, x: Array.from(n.name).map((c, j): Factor => ({ op: j ? '×' : '', v: { k: 'name', name: c, as: c === v ? 'unknown' : 'word', ...at } })), ...at };
 }
-const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
+export const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
   case 'call': return n.args; case 'pow': return [n.base, n.exp]; case 'prod': case 'sum': return n.x.map((q: { readonly v: Tree }) => q.v); case 'neg': case 'post': case 'not': case 'group': case 'to': case 'define': return [n.x];
   case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
 } };
