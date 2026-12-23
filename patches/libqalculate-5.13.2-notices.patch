@@ -1,6 +1,6 @@
 QCalc 2.2.1: the notices of the files that the other patches change (GNU GPL, "prominent notices stating that you changed the files and
 the date of any change"). Comments only. A patch taken out: its line here too. Applied after betainc-interval, calculus-angle,
-compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integrals and names, by its name.
+compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integrals, interval-square and names, by its name.
 
 --- a/data/functions.xml.in
 +++ b/data/functions.xml.in
@@ -92,13 +92,14 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
  #include "support.h"
 --- a/libqalculate/MathStructure-eval.cc
 +++ b/libqalculate/MathStructure-eval.cc
-@@ -7,6 +7,9 @@
+@@ -7,6 +7,10 @@
      it under the terms of the GNU General Public License as published by
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: eval() keeps the angle unit in use for compare() (NG-27, NG-28); the angles
-+    of the polar, the cis and the exponential form (NG-203, NG-408).
++    of the polar, the cis and the exponential form (NG-203, NG-408); a square completed only where
++    the coefficient is not 0 (NG-402).
  */
  
  #include "support.h"
@@ -222,7 +223,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: limits of factorial() and gamma() (NG-410).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: limits of factorial() and gamma() (NG-410) and of ln() (NG-411).
  */
  
  #include "support.h"
