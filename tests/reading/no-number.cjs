@@ -11,7 +11,7 @@ module.exports = {
   '!a list or a vector for an answer, no product of two': 'vector',
   'a date or a time': 'day days month week year addDays addMonths addTime addYears date datetime daysInMonth lunarphase nextlunarphase stamptodate timestamp timevalue unix2date weekday yearday yearfrac ymd',
   'a security, by its dates': 'accrint accrintm coupnum disc intrate level_coupon pricedisc pricemat received tbilleq tbillprice tbillyield',
-  'an answer with a unit': 'awg awgd bmi dof drillbit geodistance gpsdistance ramlatency',
+  'an answer with a unit': 'awg awgd dof drillbit geodistance gpsdistance ramlatency',
   'a list, a vector or a matrix': 'allroots area cofactor colon column cross csum divisors element export extremum floatParts genvector identity intersect load matrix part register replacePart reshape row save setbits setxor stack triple triple_product union',
   'a fit or an expression for an answer': 'cubicfit linearfit linearfunction quadraticfit plot',
   'an equation or an expression with an unknown': 'dsolve multilimit multisolve newtonsolve secantsolve solve solve2',

@@ -107,7 +107,7 @@
   // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
   //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
   //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
-  //   dsolve(eq[, y0])          the solution, its constants given values, put into the equation at 3 points; y(0) = y0
+  //   dsolve(eq[, y0[, x0]])    the solution, its constants given values, put into the equation at 3 points; y(x0) = y0 (x0: 0)
   //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
   //   partfrac(f[, v])          the same values as f at 5 points
   //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
@@ -173,12 +173,12 @@
       return all ? 'verified' : 'unknown';
     }
     if (f === 'dsolve') {
-      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null;
+      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null, x0 = a.length > 2 ? '(' + a[2].trim() + ')' : '0';
       const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
       if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
       let S = ans;
       ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
-      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = 0', opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
+      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = ' + x0, opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
       return atPoints(CK_PTS.slice(0, 3), async (p) => {
         const Y = await casNum('(' + S + ') where x = ' + p, opts);
         if (Y === null) return null;
@@ -838,7 +838,7 @@
       showResult(previewEl, resultText(r));
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
-      const typing = endsOpen(exprEl.value);
+      const typing = isOpen(exprEl.value);
       previewEl.classList.toggle('pending', typing);
       const ign = typing ? '' : ignoredNote(r.messages, r.parsed);
       const warns = (r.messages || []).filter((m) => m.type === 'warning' && !isMisplaced(m)).slice(0, 2), warn = warns[0];
@@ -1002,7 +1002,7 @@
     const uncs = rx && given !== undefined && commitUnc ? commitUnc.filter((u) => applyUnc(rx.expr, [u.d]) !== rx.expr) : [];
     const unc = uncs.map((u) => u.d);
     if (unc.length) rx.expr = applyUnc(rx.expr, unc);
-    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: u.d, p: u.p, low: !!u.p && u.p < precAt }))) : [];
+    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: QalcCore.width.bare(u.d), p: u.p, low: !!u.p && u.p < precAt }))) : [];
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
@@ -1074,7 +1074,7 @@
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined);
+    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr, casOpts || undefined, true);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
@@ -1119,7 +1119,7 @@
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
       entry.msgs.push({ type: 'warning', text: cutMessage(r) });
     }
-    if (earlyInputs.has(r.id)) { setInput(entry, earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
+    if (earlyInputs.has(r.id)) { setInput(entry, ...earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
     else {
       sessionEntries.set(r.id, entry);
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
@@ -1444,10 +1444,11 @@
       if (CF.id) formChanged(); else exprChanged();
     }]);
   }
-  function setInput(h, input) {
+  function setInput(h, input, value) {
     if (typeof input !== 'string' || !input) return;
     input = ansResolved(h, input);
     if (input === null) return;
+    if (h.approx && value) input = withZeros(h, input, value); // ((2.2.1, NG-97)
     if (input.length > MAX_INPUT) h.big = true;
     else h.input = input;
     rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)

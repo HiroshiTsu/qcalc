@@ -155,6 +155,7 @@
     "t.row.f3d69d": "Zeile {0}: {1}",
     "t.the-solution-of-the.4ef068": "Lösung der Differentialgleichung {0}",
     "t.the-solution-of-the.98c96d": "Lösung der Differentialgleichung {0} mit y von 0 gleich {1}",
+    "t.the-solution-of-the.a59959": "Lösung der Differentialgleichung {0} mit y von {2} gleich {1}",
     "t.of.7388d6": "{0} von {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "t.press-to-calculate-it-with.3bac77": "Mit = wird es mit Giac (symbolisches Rechnen) berechnet",

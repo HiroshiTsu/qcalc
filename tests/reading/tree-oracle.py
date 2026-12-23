@@ -401,7 +401,7 @@ def value(t, env):
         def g2(p):
             return f(value(t['a'][0], dict(env, **{t['v']: p})))
         v, w = mp.diff(g2, at, h=mp.mpf(10) ** -12), mp.diff(g2, at, h=mp.mpf(10) ** -11)
-        if abs(v - w) > mp.mpf(10) ** -9 * (1 + abs(v)):
+        if abs(v - w) > mp.mpf(10) ** -9 * (1 + abs(v)) or abs(v) > mp.mpf(10) ** 9:  # (a large one has too few digits right for a mod after it)
             raise No('derivative')
         return ok(v if abs(v) > mp.mpf(10) ** -9 else Q(0))
     if k == 'limit':  # (the value there, of what has no step there: two points close by have nearly the same)
@@ -415,11 +415,11 @@ def value(t, env):
         a, b, c = (value(p, env) for p in t['a'])
         return ok(div(add(c, -b), a))
     a = [value(p, env) for p in t['a']]
-    if k == 'fn' and env.get('deg'):  # (the angle in degrees)
+    if k == 'fn' and env.get('deg'):  # (the angle in degrees or gradians: how many to half a turn)
         if t['f'] in ('sin', 'cos', 'tan', 'sec', 'csc', 'cot'):
-            return ok(turn(t['f'], a[0]))
+            return ok(turn(t['f'], mul(a[0], Q(180, env['deg']))))
         if t['f'] in ('asin', 'acos', 'atan', 'asec', 'acsc', 'acot', 'atan2'):
-            return ok(f(F[t['f']](*a)) * 180 / mp.pi)
+            return ok(f(F[t['f']](*a)) * env['deg'] / mp.pi)
     if k == 'ref':  # (a part worked out before, and used as #n or ans)
         return a[0]
     if k == 'fn':
@@ -656,10 +656,10 @@ def main():
         signal.alarm(60 if DIGITS else 10)
         try:
             t = q['t']
-            if t.get('kind', 'deg') not in ('deg', 'forms', 'names'):
+            if t.get('kind', 'deg') not in ('deg', 'gra', 'forms', 'names', 'letters'):
                 r = {'v': [text(v) for v in kinds(t)]}
             else:
-                r = {'v': text(value(t, {'x': Q(q['x']), 'deg': t.get('kind') == 'deg' and not t['way'].get('rad')}))}
+                r = {'v': text(value(t, {'x': Q(q['x']), 'deg': 0 if t.get('way', {}).get('rad') else {'deg': 180, 'gra': 200}.get(t.get('kind'), 0)}))}
                 if 'shown' in q:
                     r.update(right(value(t, {'x': Q(q['x']), 'deg': False}), q['shown']))
         except (No, ZeroDivisionError, OverflowError, mp.libmp.NoConvergence, ValueError) as e:

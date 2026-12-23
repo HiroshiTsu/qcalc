@@ -7,7 +7,7 @@ compare-angle, factorial-diff and frac-sign, by its name.
 @@ -1,5 +1,6 @@
  <?xml version="1.0" encoding="utf-8"?>
  <QALCULATE version="5.13.0">
-+  <!-- Modified for QCalc by HiroshiTsu, 2026-12-23: the formulas of subtract() and cauchydist() (NG-60) -->
++  <!-- Modified for QCalc by HiroshiTsu, 2026-12-23: the formulas of subtract() and cauchydist() (NG-60), and of the functions in the patch values (NG-86 to NG-89) -->
    <category>
      <title>Matrices &amp; Vectors</title>
      <builtin_function name="vector">
@@ -30,7 +30,7 @@ compare-angle, factorial-diff and frac-sign, by its name.
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: integrate() and limit() work in radians, whatever the
-+    angle unit (NG-60).
++    angle unit (NG-60); betaincinv() between two values (values); the limits of igamma() and fresnel (NG-100).
  */
  
  #include "support.h"
@@ -111,7 +111,51 @@ compare-angle, factorial-diff and frac-sign, by its name.
      Modified for QCalc by HiroshiTsu, 2026-11-16: special functions of real numbers
      at a high precision are calculated with Arb (FLINT) when QALC_USE_ARB is defined.
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: frac() and mod() of an interval that contains
-+    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30).
++    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30), and a sum that is 0 on the way; print() (NG-90); Arb for large arguments (NG-100).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/BuiltinFunctions-datetime.cc
++++ b/libqalculate/BuiltinFunctions-datetime.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-23: ymd() counts the months from the first date (values).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/BuiltinFunctions-number.cc
++++ b/libqalculate/BuiltinFunctions-number.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-23: rem() and mod() of values with an exact quotient (NG-90).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/QalculateDateTime.cc
++++ b/libqalculate/QalculateDateTime.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-23: addMonths() and addYears() stop at the last day of the month (values).
+ 
+     Many of the calendar conversion algorithms used here are adapted from
+     CALENDRICA 4.0 -- Common Lisp
+--- a/libqalculate/BuiltinFunctions-special.cc
++++ b/libqalculate/BuiltinFunctions-special.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-23: airy() of any size (NG-100).
  */
  
  #include "support.h"

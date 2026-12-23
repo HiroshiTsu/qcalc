@@ -74,8 +74,8 @@
     ev.input = QalcCore.answer.fullInput(String(ev.input), String(ev.value)); // ((2.2.1, fix/answer-forms-221) all the digits of a complex number in polar form
     setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);
-    if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
-    earlyInputs.set(ev.id, ev.input);
+    if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input, String(ev.value)); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
+    earlyInputs.set(ev.id, [ev.input, String(ev.value)]);
     if (earlyInputs.size > 20) earlyInputs.delete(earlyInputs.keys().next().value);
   });
   // screen readers hear only the newest result (and only the beginning of a long one)

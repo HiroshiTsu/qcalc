@@ -720,10 +720,10 @@
   // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
   // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
   // fewer than the digits asked (opts.precision) are right
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer>} */
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer & { parsed: string }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()); // num-ok: count (the digits asked)
+    return Object.assign(QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
   // a number from an expression (π/2, √2, 1/3), or NaN
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the

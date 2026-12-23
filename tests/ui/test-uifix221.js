@@ -79,7 +79,8 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8787/';
   {
     const G = await lib.open(browser, BASE, C, { w: 360, h: 740, lang: 'pt-BR', numfmt: 'comma' }), r = [];
     await G.page.addStyleTag({ content: '.entry.kept .preview { transition-duration: .6s !important; }' });
-    for (const e of ['2+*3)', '1/3+1/7', '2^200', '100 km/h to m/s']) {
+    // ((2.2.1, D-140) 2+3+ with its note under the answer; it was 2+*3), which is refused now)
+    for (const e of ['2+3+', '1/3+1/7', '2^200', '100 km/h to m/s']) {
       await G.calc(e); await sleep(900);
       r.push(await G.page.evaluate(() => { const v = document.getElementById('preview'); return [v.textContent.slice(0, 12), v.clientHeight, v.scrollHeight, getComputedStyle(v).fontSize]; }));
     }

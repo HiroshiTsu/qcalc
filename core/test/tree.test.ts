@@ -42,7 +42,7 @@ test('TR6 matrices: a space parts two elements where the row has no comma', () =
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
 });
 test('TR7 a form that is not read is said, never guessed', () => {
-  for (const t of ['1.2.3', '1 2 3', '"abc', '7 mod', '%', '!', '5 and', '1 nand 1 nor 0']) assert.match(sent(t), /^(?:unread|hole): /, t);
+  for (const t of ['1.2.3', '1 2 3', '"abc', '%', '!', '1 nand 1 nor 0']) assert.match(sent(t), /^(?:unread|hole): /, t);
 });
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
@@ -131,7 +131,7 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
   all({
     'ln 5!': 'ln(5!)', 'log₂ 8!': 'log(8!, 2)', 'sin 0.5!': 'sin(gamma(0.5+1))', '√5!': 'gamma(sqrt(5)+1)', 'ln √5!': 'ln(gamma(sqrt(5)+1))', '3²!': '(3^2)!', '2 - (3%)': '2-(3/100)', '100 + (10%)': '100+(10/100)', '100 + 10%': '(100)*(1+(10/100))', '100 + -10%': '(100)*(1+(-(10/100)))',
     'diff(2t)': 'diff(2*\\t, \\t)', 'integrate(2t)': 'integrate(2*\\t, undefined, undefined, \\t)', 'integrate(t², 0, 3)': 'integrate(\\t^2, 0, 3, \\t)', 'diff(2t km)': 'diff(2*\\t*km, \\t)', 'diff(πa²)': 'diff(pi*(\\a^2), \\a)', 'diff(x t)': 'diff(x*t)', 'diff(x²)': 'diff(x^2)', 'diff(e^2)': 'diff(e^2)', 'sum(k, 1, 4)': 'sum(\\k, 1, 4, \\k)',
-    '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': 'hole: +', '×3': 'hole: ×', '2+*3': 'hole: +*', '7××3': 'hole: ××', 'max(5,)': 'hole: ,)', 'sin': 'sin()', 'max(1,': 'hole: ,'
+    '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5', '1.5+2.25/': '1.5+2.25', 'max(5,': 'max(5)', '3+sin(': '3', '7 mod': '7', '5+(': '5', '-': 'hole: -', 'union([], [1 2])': 'union([], [1, 2])', '[]': '[]', '2 second': '2*second', 'arcsecond': 'arcsecond', '6 nCr(21, 2)': '6*comb(21, 2)', 'cos nCr(18, 4)': 'cos(comb(18, 4))', '×3': 'hole: ×', '2+*3': 'hole: +*', '7××3': 'hole: ××', 'max(5,)': 'hole: ,)', 'sin': 'sin()', 'max(1,': 'max(1)'
   });
   const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
 });
@@ -172,4 +172,15 @@ test('TR21 (VA13) the letters in the functions that take a variable only, the va
 test('TR22 letters run on before a function without brackets, one of them the variable', () => {
   all({ 'integrate(tln t, t)': 'integrate(\\t*ln(\\t), undefined, undefined, \\t)', 'diff(kln 2k, k)': 'diff(\\k*ln(2*\\k), \\k)', 'diff(2tsin t cos t, t)': 'diff(2*\\t*sin(\\t)*cos(\\t), \\t)', 'integrate(tln t², t)': 'integrate(\\t*ln(\\t^2), undefined, undefined, \\t)',
     'integrate(xln x, x)': 'integrate(x*ln(x))', 'integrate(kg t, t)': 'integrate(kg*\\t, undefined, undefined, \\t)' });
+});
+test('TR23 what 2.2.0 answered and the tree refused at first (NG-102): digits of base 16 after the point, ^^, =<, 1 000e3, the unit rem, time and rand without brackets', () => {
+  all({ '0x7B.C': '0x7B.C', '0x0.F7+1': '0x0.F7+1', '5^^3': '5 xor 3', 'x =< 2': 'x <= 2', 'x => 2': 'x >= 2', '1 000e3 + 1': '1000e3+1', 'rem + 1': 'rem+1', '2 rem': '2*rem', '5 rem 3': 'rem(5, 3)', '5 rem + 1 rem': '(5*rem)+(1*rem)', '1 rem to mSv': '(1*rem) to mSv',
+    '2*time': '2*time()', '1 + rand': '1+rand()', 'max(rand, 1)': 'max(rand(), 1)', 'rand(6)': 'rand(6)', '| x |+2| y |': 'abs(x)+(2*abs(y))', '2 Second': '2*Second', '3 Meter/Second': '(3*Meter)/Second' });
+});
+test('TR24 a run of !, of ² or of ₂ is read in the time of its length (NG-112)', () => {
+  for (const u of ['!', '²', '₂']) {
+    const time = (n: number): number => { let best = Infinity; for (let i = 0; i < 3; i++) { const t = performance.now(); parse('5' + u.repeat(n)); best = Math.min(best, performance.now() - t); } return best; };
+    const a = time(50000), b = time(200000);
+    assert.ok(b < 100 || b < 10 * a, u + ': ' + a.toFixed(0) + ' ms, ' + b.toFixed(0) + ' ms for four times the length');
+  }
 });
