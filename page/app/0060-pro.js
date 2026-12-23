@@ -306,9 +306,10 @@
   function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
     // answer is a number (a limit not found is said as such: undoneMessage)
-    if (r && r.result && (r.messages || []).some((m) => /^limit\(\) is incomplete/.test(String(m.text || ''))) && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(String(r.result).split(/ [=≈] /).pop().trim())) r.messages = r.messages.filter((m) => !/^limit\(\) is incomplete/.test(String(m.text || '')));
-    if (!r || !r.result || r.comparison || S.fraction !== 'auto' || /[\[\]]/.test(r.result)) return r;
-    const parts = String(r.result).split(/( = | ≈ )/);
+    const all = String((r && r.result) || '');
+    if (all && noted(r, 'limit') && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(lastForm(all).trim())) r.messages = r.messages.filter((m) => !isNote(m, 'limit'));
+    if (!all || r.comparison || S.fraction !== 'auto' || /[\[\]]/.test(all)) return r;
+    const parts = all.split(/( = | ≈ )/);
     if (parts.length < 3) return r;
     const forms = parts.filter((x, i) => i % 2 === 0), seps = parts.filter((x, i) => i % 2 === 1);
     const last = forms[forms.length - 1], lastSep = seps[seps.length - 1];

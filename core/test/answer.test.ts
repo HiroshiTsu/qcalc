@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf } from '../src/answer.ts';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -77,7 +77,7 @@ test('RK1 a value, and an expression with letters', () => {
   for (const t of ['5000 m', '288/5 = 57 + 3/5 = 57.6', '[1  2]', 'true', '26.85 °C', '"2026-11-19"', '1 − i', '+∞', '1E309', 'π', '√(2) ≈ 1.4142135623731', '1.381616326919808 YC·m⁵', '4.7 GA·B']) assert.equal(kind(ok(t)), 'value', t);
   for (const t of ['2x + 1', '−x²', 'sin(x)²', '[x  −1; 1  2]', 'x² + C', 'x = 3', '1 + ln(x)', '2\\t + 1', '"rate" + 1', '256 − x']) assert.equal(kind(ok(t)), 'form', t);
   const k = kindOf(ok('288/5 = 57 + 3/5 ≈ 57.6', { approx: true }) as { ok: true });
-  assert.deepEqual(k, { kind: 'value', text: '288/5 = 57 + 3/5 ≈ 57.6', first: '288/5', last: '57.6', approx: true, exact: true, numeric: false, notAt: [] });
+  assert.deepEqual(k, { kind: 'value', text: '288/5 = 57 + 3/5 ≈ 57.6', first: '288/5', last: '57.6', approx: true, exact: true, numeric: false, byZero: false, notAt: [] });
   const n = kindOf(ok('0.7468', { approx: true, messages: [{ type: 'warning', text: 'Definite integral was approximated.' }, { type: 'warning', text: 'To avoid division by zero, the following must be true: x != 0 and x != 1/2.' }] }) as { ok: true });
   assert.ok(n.kind === 'value' && !n.exact && n.numeric); assert.deepEqual(n.kind === 'value' && n.notAt, ['0', '1/2']);
 });
@@ -125,3 +125,11 @@ test('RK8 the cells of a row: one without a value is no fault of the others', ()
   assert.deepEqual([ok('3'), ok('')].map((r) => cellsOf(r as { ok: true })), [{ kind: 'cells', cells: ['3'], error: false }, { kind: 'cells', cells: [], error: false }]);
   assert.deepEqual([null, ok('', { timeout: true })].map((r) => cellsOf(r as { ok: true })), [{ kind: 'absent', why: 'lost' }, { kind: 'absent', why: 'late' }]);
 });
+test('RK9 the forms of a text, whether one came, and what the messages are about', () => {
+  assert.equal(firstForm('√(2) = x ≈ 1.41'), '√(2)'); assert.equal(lastPlain('≈ 1 234.5'), '1234.5'); assert.equal(lastPlain('4/3 = 1 + 1/3 ≈ 1.33'), '1.33');
+  assert.deepEqual([ok('integrate(x^x)'), ok(''), null, ok('2', { timeout: true }), ok('2', { deferred: true }), { ok: false, result: '2' }].map((r) => came(r as { ok: true })), [true, false, false, false, false, false]);
+  assert.deepEqual(['Misplaced operator(s) "*/" ignored', "Misplaced ')' ignored.", 'x'].map((text) => leftOut({ text })), ['*/', ')', null]);
+  const m = [null, { type: 'warning', text: 'limit() is incomplete and unreliable.' }, { type: 'error', text: 'Argument 1 in factorial2() must be an integer.' }];
+  assert.ok(noted(m, 'limit') && noted({ ok: true, messages: m }, 'dfact') && !noted(m, 'zero') && !noted(null, 'zero') && isNote(m[1], 'limit') && !isNote(null, 'limit'));
+});
+test('RK10 a comparison', () => { assert.deepEqual([ok('true'), ok('1'), ok('false'), ok('0'), ok('x > 1'), ok('true', { timeout: true }), null].map((r) => truthOf(r as { ok: true })), [true, true, false, false, null, null, null]); });

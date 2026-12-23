@@ -42,8 +42,9 @@
   async function engX(expr) {
     let r = null;
     try { r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none', angle: 'rad', complex: 'rect', max_decimals: -1 }), timeout: 4000 }); } catch (e) { return null; }
-    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-    const parts = r.result.split(' ≈ ');
+    const k = window.QalcCore.answer.kindOf(r);
+    if (k.kind !== 'value') return null; // (a check of the tool's own numbers: left out)
+    const parts = k.text.split(' ≈ ');
     const v = parts.pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-').trim();
     if (!/^-?\d+(?:\.\d+)?(?:E[-+]?\d+)?$/i.test(v)) return null;
     let ex = parts.length ? tidyEx(parts[0].trim()) : '';

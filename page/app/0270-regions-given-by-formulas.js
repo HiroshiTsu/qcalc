@@ -71,7 +71,7 @@
     const num = async (k) => {
       const t = need(k);
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
-      const v = numberOr(await askNumber(t), NaN, noAnswer);
+      const v = numberOr(await askNumber(t), NaN, Bridge.noAnswer);
       if (typeof v === 'string') return bad('', v); // ((NG-303) no field is marked: none is wrong)
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
       nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)

@@ -109,7 +109,7 @@
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
         if (!M.gen.current(seq)) return false;
         const k = kindOf(v);
-        if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
+        if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
         const exact = k.first, dec = numberPart(k.last).replace(/-/g, '−');
         // ((2.2.1, GR-22) a value the engine gives by its digits alone (14.5/3): "≈", and the expression itself for the input field, not those digits)
         const about = !k.exact, twice = k.approx || k.text.includes(' ≈ ');
@@ -127,7 +127,7 @@
         r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, noAnswer) } : null; };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, Bridge.noAnswer) } : null; };
       // ((NG-303) no answer came for one of them: said so, and no box is marked as wrong)
       const gone = (/** @type {({ v: number | string } | null)[]} */ ...l) => { const q = l.find((x) => !!x && typeof x.v === 'string'); if (q) bad(null, String(q.v)); return !!q; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };

@@ -3926,13 +3926,16 @@
   // angles in radians, as the tools' own JavaScript works, every decimal place, 30 digits (TO-a), complex numbers as a + bi. Until then in degrees, where a
   // new phone starts, ∫₀¹ sin x dx was "exact 0.0087", and with 1 decimal place 1.23456 s was 1.2 s. The digits shown are each tool's own)
   const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, precision: 30, complex: 'rect' }, o);
-  // the engine: a value as a decimal (internal), approx when it is not exact
-  async function eng(expr) {
+  // the engine: a value as a decimal (internal), approx when it is not exact; null: none, and with no answer too: a check that is left out. need: the value is what the tool
+  // is about: no answer is said, not taken for a wrong input (NG-303)
+  async function eng(expr, need) {
     const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
-    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-    const v = r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-').trim();
+    const k = window.QalcCore.answer.kindOf(r); // ((2.2.1, R5) by its kind)
+    if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true }); }
+    if (k.kind !== 'value') return null;
+    const v = k.last.replace(/−/g, '-');
     if (!/^-?\d+(?:\.\d+)?(?:E[-+]?\d+)?$/i.test(v)) return null;
-    return { v, approx: !!r.approx || / ≈ /.test(r.result) };
+    return { v, approx: k.approx || k.text.includes(' ≈ ') };
   }
   // a number typed (with a unit or not) as a number of the unit: "44.1 kHz" → 44100 (Hz)
   async function qty(text, unit) {
@@ -3942,7 +3945,7 @@
     const big = () => SetErr('t.too-large.5e3304', 'Too large: {0}', '大きすぎます：{0}', clipT(String(text), 20));
     if (/^\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)) { if (!Number.isFinite(Number(t))) throw big(); return { v: t, approx: false }; }
     if (t.length > 60 || /[;{}[\]]/.test(t)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', text);
-    const r = await eng('(' + t + ') / (1 ' + unit + ')');
+    const r = await eng('(' + t + ') / (1 ' + unit + ')', true);
     if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', text);
     if (!Number.isFinite(Number(r.v))) throw big();
     return r;
@@ -4931,7 +4934,7 @@
       let eng = null;
       try {
         const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 60, units: 'none' }), timeout: 4000 });
-        if (r && r.ok && r.result && !r.approx) { const t = r.result.replace(/^[=≈]\s*/, '').trim(); const mm = /^\[(.*)\]$/.exec(t); if (mm) eng = mm[1].split(/\s*;\s*/).map((row) => row.trim().split(/\s+/).map((x) => x.replace(/−/g, '-'))); else if (n === 1 && /^\d+$/.test(t)) eng = [[t]]; }
+        const k = window.QalcCore.answer.kindOf(r); if (k.kind === 'value' && !k.approx) { const t = k.text; const mm = /^\[(.*)\]$/.exec(t); if (mm) eng = mm[1].split(/\s*;\s*/).map((row) => row.trim().split(/\s+/).map((x) => x.replace(/−/g, '-'))); else if (n === 1 && /^\d+$/.test(t)) eng = [[t]]; }
       } catch (e) { eng = null; }
       if (o.alive && !o.alive()) return;
       const same = eng && eng.length === n && eng.every((row, i) => row.length === n && row.every((x, j) => x === R[i][j].toString()));

@@ -1155,10 +1155,9 @@
   async function stepValues(exprs) {
     const none = exprs.map(() => null);
     const r = await Bridge.send('calc', { expr: '[' + exprs.join(', ') + ']', opts: STEP_OPTS(), timeout: 5000 });
-    if (!r || !r.ok || !r.result || r.timeout) return none;
-    const t = String(r.result).trim();
-    if (t[0] !== '[' || t[t.length - 1] !== ']') return exprs.length === 1 ? [stepNum(t)] : none;
-    const parts = t.slice(1, -1).trim().split(/\s{2,}/);
+    const C = cellsOf(r);
+    if (C.kind === 'absent') return none; // (not checked: the line is not shown)
+    const parts = C.cells;
     return parts.length === exprs.length ? parts.map((p) => { const v = stepNum(p); return v && isFinite(v.re) && isFinite(v.im) ? v : null; }) : none;
   }
   // which lines agree with the expression typed (see STEPS): [true/false, …], or null when it cannot be checked
@@ -1214,7 +1213,7 @@
           const ex = [`replace(${raw.L}, x, ${c.x})`, `replace(${raw.R}, x, ${c.x})`];
           const [a, b] = await stepValues(ex);
           const r = await Bridge.send('calc', { expr: '[' + ex.join(', ') + ']', opts: engineOpts.value({ approx: 'exact', fraction: 'fraction', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
-          const parts = r && r.ok && r.result && /^\[.*\]$/.test(r.result.trim()) ? r.result.trim().slice(1, -1).trim().split(/\s{2,}/).map((p) => p.replace(/^\((.*)\)$/, '$1')) : null;
+          const C = cellsOf(r), parts = C.kind === 'cells' ? C.cells.map((p) => p.replace(/^\((.*)\)$/, '$1')) : null;
           good = !!(a && b && parts && parts.length === 2 && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(a.re)));
           if (good) L.text = trf('t.left-side-right-side.9ff0cc', 'left side = {0}, right side = {1}', '左辺 = {0}、右辺 = {1}', parts[0], parts[1]);
         }
@@ -1254,8 +1253,9 @@
         else if (c.k === 'vexact') {
           const [v] = await stepValues([c.e]);
           const r = await Bridge.send('calc', { expr: c.e, opts: engineOpts.value({ approx: 'auto', fraction: 'auto', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
-          good = close(v, refV) && !!(r && r.ok && r.result && !r.timeout);
-          if (good) L.text = String(r.result).replace(/ \+ C$/, '');
+          const k = kindOf(r), text = k.kind === 'value' || k.kind === 'form' ? k.text : '';
+          good = close(v, refV) && !!text;
+          if (good) L.text = text.replace(/ \+ C$/, '');
         }
       } catch (e) { good = false; }
       ok.push(good);
@@ -1304,7 +1304,7 @@
     const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
     // whether the line in its own unit has another value than in radians (not known: yes)
     const turned = QalcCore.async.once(async () => {
-      const v = (r) => (r && r.ok && !r.timeout ? String(r.result) : ''), a = v(r0), b = a && v(await inUnit(h.angle));
+      const v = (r) => (came(r) ? String(r.result) : ''), a = v(r0), b = a && v(await inUnit(h.angle));
       return !a || !b || a !== b;
     });
     function render() {
@@ -1364,8 +1364,8 @@
         const e = STEPS.lineHist(lines[j]);
         if (!e) continue;
         const r = await Bridge.send('calc', { expr: e, opts, timeout: timeLimit() * 1000 });
-        const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-        if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
+        const k = kindOf(r);
+        if (!came(r) || (k.kind === 'novalue' && k.why === 'error') || r.truncated) continue;
         add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: clock.now(), noans: true, // (B-10 A02)
           note: clip(j === 0 ? trf('t.steps.d9fdb0', 'Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }

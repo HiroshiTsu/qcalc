@@ -223,7 +223,7 @@
         if (!isFinite(n)) {
           const t = await Bridge.send('calc', { expr: e, opts: iOpts({ approx: 'approx', precision: 12 }), timeout: 1500 });
           const k = kindOf(t);
-          return fail(k.kind === 'absent' ? noAnswer(k.why) : k.kind === 'value' && k.text.includes('∞') ? infiniteText() : '');
+          return fail(k.kind === 'absent' ? Bridge.noAnswer(k.why) : k.kind === 'value' && k.text.includes('∞') ? infiniteText() : '');
         }
         const side = bestValue(await exactIntegral(e, 3000), n);
         if (side && Math.abs(side.v) > 1e-12) sides.push(side);
