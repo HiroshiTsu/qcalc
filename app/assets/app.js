@@ -35061,40 +35061,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 2 e^(0.69x), 3 + 2 ln(x)) taken from a file for #n: numbers, x, + − × / ^, parentheses, e and ln only, 600 characters at most
   const FIT_FORM = /^(?:[0-9.xEe+\-−×*·\/^()\s]|ln)+$/;
   const fitFormOk = (t) => typeof t === 'string' && t.length <= 600 && /x/.test(t) && FIT_FORM.test(t);
-  // ((2.2.1, ChatGPT's 3rd review, A13, D-077) the value as a fraction of whole numbers (BigInt), [numerator, denominator], or null:
-  // worked out exactly, so that it is compared with the answer exactly (histValueFits). Until then in JavaScript numbers: (2^53 + 1) − 2^53
-  // was 0, so a file's value 0.00 was taken for an answer of 1.00; (2E400)/2 was Infinity, so a value of 1E400 was not. The powers of ten
-  // of its numbers are bounded (their exponents together at most LIMITS.input, 200,000 places): beyond, not a value (1e900000 × 1e900000
-  // would make numbers of millions of digits). The grammar is the same: numbers, + − × / and parentheses, 2,000 characters
-  function histArith(t) {
-    // ((2.2.0, QRF-33) a value kept from a row of a % ends with "%" ((100)/(3) %): it is compared in the unit shown (33.333 %)
-    const s = String(t || '').replace(/[\s\u202f]/g, '').replace(/−/g, '-').replace(/[×*]/g, '*').replace(/÷/g, '/').replace(/%$/, '');
-    if (!s || s.length > 2000) return null;
-    const { frac, parseDec, LIMITS } = QalcCore.numbers, BAD = { bad: true };
-    let i = 0, places = 0;
-    const num = () => {
-      const m = /^(\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/i.exec(s.slice(i)), d = m ? parseDec((m[0][0] === '.' ? '0' : '') + m[0]) : null;
-      if (!d) throw BAD;
-      places += d.e < 0 ? -d.e : d.e;
-      if (places > LIMITS.input) throw BAD;
-      i += m[0].length;
-      const p = 10n ** BigInt(d.e < 0 ? -d.e : d.e); // num-ok: count (the places of a power of ten, bounded above)
-      return d.e < 0 ? frac(d.m, p) : frac(d.m * p, 1n);
-    };
-    /** @type {() => readonly [bigint, bigint]} */
-    const atom = () => {
-      if (s[i] === '-' || s[i] === '+') { const neg = s[i++] === '-', v = atom(); return neg ? frac(-v[0], v[1]) : v; }
-      if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') throw BAD; i++; return v; }
-      return num();
-    };
-    /** @type {() => readonly [bigint, bigint]} */
-    const prod = () => { let v = atom(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = atom(); v = o === '*' ? frac(v[0] * w[0], v[1] * w[1]) : frac(v[0] * w[1], v[1] * w[0]); } return v; };
-    /** @type {() => readonly [bigint, bigint]} */
-    const sum = () => { let v = prod(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = prod(); v = frac(v[0] * w[1] + (o === '+' ? w[0] : -w[0]) * v[1], v[1] * w[1]); } return v; };
-    // (a division by 0: frac's RangeError; another error is not of the file, so it is not hidden)
-    try { const v = sum(); return i === s.length ? v : null; } catch (e) { if (e === BAD || (e && e.name === 'RangeError')) return null; throw e; }
-  }
+  const histArith = (t, wide) => QalcCore.arith.fractionOf(t, wide); // (the value as a fraction of whole numbers, or null; moved to core/src/arith.ts, NG-617)
   const histValueOk = (t) => !!histArith(t);
+  // ((NG-617) the value of a line kept from a tool: with the unit of its answer, (15625/25146) mi of 0.62137119 mi; and whether the answer says it itself, before "≈" or
+  // "=" with no decimal: 4π ≈ 12.5664, 22 m³ = 22000 L: that is what #n takes then, and nothing is written beside it)
+  const saysExact = (h) => { const a = QalcCore.answer.firstForm(String(h.result)); return a !== String(h.result).trim() && !/\d\.\d/.test(a); };
+  const keptValueOk = (h) => { const [v, u] = QalcCore.arith.unitTail(h.input), [res, w] = QalcCore.arith.unitTail(h.result); return u === w && histValueFits(v, res, h.shownHow, true); };
   // ((ChatGPT's 2.1.1 review of 12-15, QRF-28) the longest expression a tool writes, so that every line it keeps is read back from the file:
   // the price with its four boxes (price, tax, two discounts), each with the most a box takes (QalcCore.numbers.LIMITS.input significant
   // digits, written with zeros at most twice that, a sign and a decimal point), and the words around them
@@ -35117,7 +35089,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the value of a line that the file writes in its column "QCalc 2.1 value" (what #n takes: a value kept from a tool, the exact value of an
   // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''. ((2.2.1, A1) also what the lines of a file and of
   // the history are compared by, histSameLine)
-  const histValueCell = (h) => (!h.tool && typeof h.input === 'string' && (histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
+  const histValueCell = (h) => (!h.tool && typeof h.input === 'string' && !(h.noans && saysExact(h)) && ((h.noans && !h.formula && !h.cmp && keptValueOk(h)) || histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
   // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
   // answer, in order (a value that is not so is not taken)
   function histSolFits(t, res) {
@@ -35132,7 +35104,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (the value v of a file's line and its answer as kept (res: "33.3", "1458", "0.3333333333"): v is within half a unit of the last
   // digit shown of the answer)
   // (how: how the answer was shown rounded, 'down' or 'up' (QRF-30); else to the nearest)
-  function histValueFits(t, res, how) {
+  function histValueFits(t, res, how, wide) {
     // ((2.2.0, QRF-33) a profit shown with its sign, "+0円": the "+" is not part of the number)
     const sh = String(res).replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\+/, '').replace(/[^\d.E+\-^]+$/i, '').replace(/×10\^([+-]?\d+)$/, 'E$1');
     const mode = how === 'down' || how === 'up' ? how : 'near';
@@ -35141,7 +35113,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ((2.2.1, A13) arithmetic: its fraction n/d (histArith) against the decimal shown r and the unit u of its last digit, as whole numbers
     // (the rule of fitsShown: to the nearest |v − r| ≤ u/2; down and up the size of v from that of r by less than u, the signs the same).
     // ((2.1.0, B-10 R6-06) an integer shown with fewer significant digits ends in zeros: 1,600 of 1,648 (2 digits) is within 50)
-    const v = histArith(t), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(sh), r = m ? QalcCore.numbers.parseDec(sh) : null;
+    const v = histArith(t, wide), m = /^-?(\d+)(?:\.(\d+))?(?:E([+-]?\d+))?$/i.exec(sh), r = m ? QalcCore.numbers.parseDec(sh) : null;
     if (!v || !r) return false;
     const zeros = m[2] || !/[1-9]/.test(m[1]) ? 0 : /0*$/.exec(m[1])[0].length, ue = r.e + zeros, low = r.e < 0 ? r.e : 0;
     if (-low > QalcCore.numbers.LIMITS.input || ue - low > QalcCore.numbers.LIMITS.input) return false; // (a power of ten too large to make)
@@ -35356,7 +35328,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (kinds.indexOf('down') >= 0) h.shownHow = 'down'; else if (kinds.indexOf('up') >= 0) h.shownHow = 'up'; // ((QRF-30)
       }
       const val = col.value >= 0 ? unguard(r[col.value]) : '';
-      const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow));
+      const took = !!val && (h.cmp ? histSolFits(val, res) : histValueFits(val, res, h.shownHow) || (!!h.noans && !h.formula && keptValueOk({ input: val, result: res, shownHow: h.shownHow })));
       if (took) { h.input = val; if (h.noans && h.approx) h.shownRound = true; } // ((B-10 R6-06) the ≈ of a kept value: shown rounded
       if (took) h.fileVal = val; // ((2.2.1, A1) the value taken, for histSameLine (taken out when the line is read: renumberRead)
       if (col.context >= 0 && !readContext(h, String(r[col.context] || ''))) return { error: 'histformat' };
@@ -35392,7 +35364,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     star: (h) => !!h.star,
     note: (h) => String(h.note || '').trim(),
     no: (h) => h.n || h.old || 0,
-    value: (h) => (h.noans && typeof h.input === 'string' ? h.input : ''),
+    value: (h) => (h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
     context: (h) => csvContext(h)
   });
   const histCsvKey = (h) => JSON.stringify(QalcCore.history.FILE_KEY.map((c) => KEY_CELL[c](h)).concat([QalcCore.history.lossOf(h)]));
