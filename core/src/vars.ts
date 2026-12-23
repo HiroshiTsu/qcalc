@@ -56,6 +56,8 @@ export function lettersBefore(w: string, after: string): number {
 export function inWord(w: string, v: string, after: string): number[] {
   if (w === v) return [0];
   if (!w.includes(v) || given(w) || isFunction(w)) return [];
+  // (x1x, rate2x with the names x1 and rate2: the name and what is after it, as tree.ts reads them, NG-831)
+  for (let i = w.length - 1; i > 1; i--) if (/[\d₀-₉]/.test(w.charAt(i - 1)) && !/[\d₀-₉]/.test(w.charAt(i)) && given(w.slice(0, i))) return inWord(w.slice(i), v, after).map((k) => k + i);
   const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
   // (x1, x_2: names of their own; ym with the variable m is y times m; four letters or more: a word)
   if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v)))))) return [];
@@ -139,6 +141,7 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
     else if (v !== '\\') { if (q.any || !isName(i)) q.now = null; else q.now = [v]; q.any = true; }
   }
   while (open.length) shut(open.pop()!);
+  if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c))) out.delete(text(0)); // (pV = nRT where p = 1, V = 2 …: p · V, not the name pv, NG-548)
   return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
 }
 // f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out

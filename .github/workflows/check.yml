@@ -423,6 +423,10 @@ jobs:
       - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
         if: always() && !matrix.variant
         run: $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
+      # (2.2.1, NG-429: compared with mpmath; none may take 5 seconds)
+      - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
@@ -488,6 +492,8 @@ jobs:
           r $QCALC_CI_VENV/bin/python3 -c 'import mpmath'
           r node tests/reading/against-right.cjs --check
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
+          # (names given by the user and used after it: an eighth of them here, all in the full test, EN-against-defs)
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4

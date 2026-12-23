@@ -9,6 +9,7 @@
 // the same without it is a failure, and so is one whose value (what #n takes) the setting changes in this version. comma: the texts written with the decimal comma
 // --saved: what 2.2.0 kept (the lines of its history, its functions and values) opened by this version (with --set: made with that setting)
 // --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
+// --texts defs (alone): names given by the user and used after it, --only REGEXP some of them, --seconds N stop after it (against-defs.cjs)
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
@@ -84,6 +85,14 @@ class Version {
     for (const p of [this.P.dot, this.P.comma]) p.connect((q) => this.E.ask(q).then((r) => { if (q.store) this.sent = r && r.id; return r; }));
     return this;
   }
+  // (QCalc closed and opened again, its files kept: what was saved is there, with a new page)
+  async again(home) {
+    this.E.killed = true; this.E.p.kill('SIGKILL');
+    this.E = new Engine(engineOf(this.root, this.own), home); if (this.E.p.stdin) this.E.p.stdin.on('error', () => {});
+    this.P = pages(this.root); await this.E.send({ cmd: 'init' });
+    for (const p of [this.P.dot, this.P.comma]) p.connect((q) => this.E.ask(q).then((r) => { if (q.store) this.sent = r && r.id; return r; }));
+    await this.P.dot.defs.refresh();
+  }
   async ask(P, expr, opts, store) { return P.send('calc', { expr, opts, store: !!store, timeout: LIMIT, max_chars: 2000 }); }
   // the expression that is sent for a text, or why none is
   read(P, typed, own) {
@@ -95,12 +104,12 @@ class Version {
   // (first: a line before it, #1 and ans in typed)
   async line(P, typed, first) {
     this.before = null;
-    if (first) { const f = await this.line(P, first); if (f.no) return { no: 'FIRST ' + f.no }; this.before = this.last; typed = typed.replace(/#1(?!\d)/g, '#' + this.last.n); P.histStore.set([this.last]); }
+    if (first) { const f = await this.line(P, first); if (f.no) return { no: 'FIRST ' + f.no }; this.before = this.kept; typed = typed.replace(/#1(?!\d)/g, '#' + this.kept.n); P.histStore.set([this.kept]); }
     let x; try { x = this.read(P, typed, this.n + 1); } catch (e) { return { no: 'THROWS ' + e.message }; }
     if (x.no) return x;
     const opts = P.optsFor(x.expr); let event = null;
     this.E.event = (o) => { if (o.event === 'ans') event = o; };
-    const r0 = await this.ask(P, x.expr, opts, true), id = this.sent;
+    const r0 = await this.ask(P, x.expr, opts, true), id = this.sent; this.last = r0; // (last: against-defs.cjs)
     if (!r0 || r0.timeout || !r0.ok) return { expr: x.expr, no: r0 && r0.timeout ? 'TIME' : 'ERROR ' + ((r0 && r0.error) || '') };
     // (what the page itself says to the expression, before the engine's own words: foo²(3) is no function and has no answer, NG-325)
     let own = []; if (P.inputNotes && !r0.deferred) { try { own = await P.inputNotes(x.expr, opts); } catch (e) { own = []; } }
@@ -113,7 +122,7 @@ class Version {
     for (let i = 0; i < 20 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 3));
     const h = { n: ++this.n, expr: x.expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
     if (event && event.id === id) { P.setInput(h, P.fullInput ? P.fullInput(event.input, event.value) : event.input, event.value); out.input = h.input; }
-    this.last = h; P.histStore.set(this.before ? [this.before, h] : [h]); if (this.keepRow) out.row = JSON.parse(JSON.stringify(h));
+    this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]); if (this.keepRow) out.row = JSON.parse(JSON.stringify(h));
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
       const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
@@ -234,6 +243,8 @@ async function withSettings(T, sets, kept) {
       }
       // (the numbers themselves, where they are numbers: as without the setting, whatever 2.2.0 gave)
       if (!n.no && !n0.no && !(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t))) { const a = agrees(n, n0, set); if (a === 'yes') bad.length = 0; else if (a === 'no' && !bad.length) bad.push('another number'); }
+      // ([1 200%², 3] is drawn [1 200%²  3] where the comma is the decimal sign, and there 1 and 200% are two of the row: the text is another one, NG-145, 2.3.0)
+      if (set === 'comma' && bad.length && /[[({][^\])}]*\d \d{3}(?!\d)[^\])}]*, /.test(q.t)) bad.length = 0;
       const c = bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
       if (bad.length) rows.push({ set, bad, d, d0, t: at.t, from: q.from, o0, n0, o, n });
     }
@@ -250,7 +261,7 @@ async function withSettings(T, sets, kept) {
 // a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
 const SAVED_OK = [
-  [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|integral|derivative of|diff\(/, 'NG-725'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
+  [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|integral|derivative|diff\(|[Σ∑]|sum\(/, 'NG-725'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
   [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],
   [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
   [/integrate|d\/dx|lim/, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
@@ -296,6 +307,14 @@ async function saved(T, sets) {
 
 (async () => {
   const which = opt('texts', 'corpus,made').split(','), L = [];
+  if (which.includes('defs')) { // (alone: names given by the user and used, against-defs.cjs)
+    const [part, of] = opt('part', '1/1').split('/').map(Number), only = opt('only', ''), R = await require('./against-defs.cjs').defs({ make: (old) => new Version(old ? path.resolve(argv[0]) : ROOT, old).start(), differ, part, of, jobs: JOBS, only: only && new RegExp(only, 'u'), seconds: Number(opt('seconds', 0)) });
+    if (OUT) fs.writeFileSync(OUT, R.rows.map((x) => JSON.stringify(x)).join('\n') + '\n');
+    const none = R.rows.filter((x) => !x.why && !['word', 'word gone', 'word new', 'form', 'sign'].includes(x.d)), say = (o) => (o.no ? 'no: ' + o.no : o.text) + ((o.said || []).length ? ' {' + o.said.join(' / ') + '}' : '');
+    for (const x of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + x.d + '] ' + x.t + (x.right === undefined ? '' : '   right ' + x.right) + '   2.2.0: ' + say(x.old).slice(0, 90) + '   now: ' + say(x.now).slice(0, 90) + (x.d === 'names' ? '   names ' + x.old.names + ' → ' + x.now.names : ''));
+    console.log(JSON.stringify({ steps: R.asked, of: R.all, count: R.count, none: none.length }));
+    process.exit(none.length || R.asked < R.all ? 1 : 0);
+  }
   if (which.includes('corpus')) L.push(...corpus());
   if (which.includes('table')) {
     for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });
