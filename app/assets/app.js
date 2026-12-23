@@ -635,7 +635,9 @@
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
     // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)
     let held = null;
-    Bridge.holdAns = (p) => { held = p; p.then(() => { if (held === p) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === p)
+    // (one inside another: both are waited for)
+    Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
+    Bridge.heldDone = async () => { while (held) await held; };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
       if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
@@ -1635,6 +1637,7 @@
   // ((2.1.0, fix/tool-lines-csv) the engine's ans set to the history's line that is ans now (ansNowIndex; fresh: the history new, its
   // newest lines the engine's ans, ans2 …), or taken away when there is none or its answer cannot be given (ANS_NONE, as at the start: H04)
   async function ansFollowHistory(fresh) {
+    await Bridge.eqDone(); // ((NG-736)
     if (fresh) {
       const b = [];
       for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
@@ -5001,6 +5004,9 @@
   }
   // ============================================================ commit
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
+  // ((2.2.1, NG-736) an = being worked out is waited for before the engine is given the ans of the history (an edit taken back, a file read): the engine keeps the
+  // answer of that = as ans, and an ans sent after it, that of the line before, took its place
+  Bridge.eqDone = async () => { while (committing) await new Promise((r) => setTimeout(r, 15)); };
   // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
@@ -5031,7 +5037,7 @@
   async function exactCame(ns) {
     if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
   }
-  async function commitWork(given, pasted) { // await-ok(14): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+  async function commitWork(given, pasted) { // await-ok(15): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -5087,6 +5093,7 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
+    if (!editing) await Bridge.heldDone(); // ((NG-736) the lines below an edit being worked out again: their ans and #n are read after it
     if (!editing && lineRefs(expr).length) await exactCame(lineRefs(expr));
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
@@ -5175,7 +5182,7 @@
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
-      await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      await heldHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
       return;
     }
@@ -10869,6 +10876,7 @@
     const p = i >= 0 && hidden.every((d) => d === 1) ? history[ansIdx(i, 1)] : null, t = p && !p.approx ? insertText(p) : null;
     if (!t) return false;
     return async (f) => {
+      await Bridge.eqDone(); // ((NG-736)
       let done = () => { };
       Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
       try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); done(); }
@@ -11035,7 +11043,8 @@
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
   // again (until then the newest line, which may be a line of a tool)
   const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
-  async function engineAsHistory(ansChanged, names) {
+  async function engineAsHistory(ansChanged, names, held) {
+    if (ansChanged === true && !held) { const x = history[ansNowIndex()]; await Bridge.eqDone(); ansChanged = isAnsNow(x); } // ((NG-736) held: the caller holds every = itself
     const k = ansChanged ? ansNowIndex() : -1;
     if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
     for (const nm of names) {
@@ -11111,7 +11120,14 @@
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
   // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
   // the field typed in after = is told by it, also when the same text is typed again)
-  async function applyHistEdit(h, s, raw, typed, fg) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
+  // ((2.2.1, fix/ans-race-221, NG-736) until the lines below are worked out again and the engine has the ans of now, an = and what uses ans wait (hold): 100 + 1
+  // pressed meanwhile was right, and the ans of the line edited was given to the engine after it: ans × 1 was then 19 with no word
+  async function heldHistEdit(h, s, raw, typed, fg) {
+    let done = null;
+    const hold = { on: () => { if (!done) Bridge.holdAns(new Promise((r) => { done = () => r(null); })); }, off: () => { if (done) done(); } };
+    try { await applyHistEdit(h, s, raw, typed, fg, hold); } finally { hold.off(); }
+  }
+  async function applyHistEdit(h, s, raw, typed, fg, hold) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
@@ -11160,6 +11176,7 @@
         d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
       }
     }
+    hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
@@ -11235,7 +11252,8 @@
         revealHistLine(h);
       }
     }
-    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched, true);
+    hold.off();
     // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
     // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
     let still = '';
