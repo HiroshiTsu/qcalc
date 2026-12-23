@@ -407,3 +407,8 @@ test('TR52 what is in a definition stands at its place in the whole text (NG-737
   const t = 'f(x) := 1 + integrate(cos(x))', n = parse(t) as Tree, at = (x: Tree): string => t.slice(x.a, x.b);
   assert.ok(n.k === 'define' && n.x.k === 'sum'); assert.equal(at((n.x as Extract<Tree, { k: 'sum' }>).x[1].v), 'integrate(cos(x))');
 });
+test('TR50b an integral without limits in a function is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and f(x) of integrate(x^2, x) +∞ (NG-728, NG-739)', () => {
+  const F: Record<string, { sig: string; expr: string }> = { ix: { sig: 'ix(x)', expr: 'integrate(x^2)' }, iy: { sig: 'iy(x)', expr: '1 + integrate(x^2, x)' }, ia: { sig: 'ia(a)', expr: 'integrate(a x)' } };
+  useDefined(null, (f) => f in F, (f) => F[f] || null);
+  try { all({ 'ix(2)': '(replace(integrate(x^2), x, 2, 1))', 'iy(x)': '(1+replace(integrate(x^2), x, x, 1))', 'ia(2)': '(integrate((2)*x))' }); } finally { useDefined(null); }
+});

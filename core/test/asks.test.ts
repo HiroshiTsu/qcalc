@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
+import { constantIn, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -90,4 +90,8 @@ test('AK-S one “,” right between digits after a function without brackets is
   const at = (t: string): unknown => { const n = notices(t); return n && n.apart; };
   assert.deepEqual(['total 100,01', 'mean 2,5; 3,5', 'max 1,5'].map(at), [{ name: 'total', n: 2 }, { name: 'mean', n: 4 }, { name: 'max', n: 2 }]);
   for (const t of ['total 1,2,3', 'total 2, 5', 'log 8,2', 'gcd 12,18', 'total(1,5)', 'total 1,000', '[1,5]']) assert.equal(at(t), null, t);
+});
+test('AK-C the C of an answer is the constant only where an integral without limits or a differential equation is in it; else it is coulombs (NG-731, NG-738)', () => {
+  for (const t of ['∫x² dx', 'integrate(x^2)', 'integrate(x^2, x) + 1', 'dsolve(diff(y, x) = y)', '3 ∫x dx']) assert.equal(constantIn(t), true, t);
+  for (const t of ['(4/3) C', 'sqrt(2) C', '2 A × 1 s / 3', 'integrate(2 C x, x, 0, 1)', '#1 × 3', 'ans + 1']) assert.equal(constantIn(t), false, t);
 });

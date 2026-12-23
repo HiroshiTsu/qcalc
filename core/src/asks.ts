@@ -1,7 +1,7 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { parse, parts, type Tree } from './tree.ts';
-import { variables, bare } from './write.ts';
+import { variables, bare, withOwn } from './write.ts';
 import { CIRCULAR, takingOf } from './functions.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
@@ -58,6 +58,13 @@ export function converted(t: string): readonly [string, string, string] {
   if (n.k !== 'to') return ['', number(t), ''];
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
   return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
+}
+/** Can the C of its answer be the constant of an integral: is there an integral without limits, or a differential equation, in it or in a function of the user's that it uses?
+ * Else a C is coulombs: 4/3 C as #n × 3 V was 4C V, not 4 J (NG-738). */
+export function constantIn(t: string): boolean {
+  const word = /∫|integra|(?:^|[^\p{L}])de?solve/iu, a = word.test(t) ? asked(t) : null;
+  if (word.test(t) && (!a || a.calls.some((c) => /^de?solve$/.test(c.name) || (c.name === 'integrate' && (c.args.length < 3 || c.args[1] === 'undefined'))))) return true;
+  return word.test(withOwn(t).slice(t.length));
 }
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {

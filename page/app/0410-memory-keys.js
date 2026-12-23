@@ -25,13 +25,13 @@
     showMemory();
   }
   function showMemory() {
-    const v = $('#mem-val');
+    const v = $('#mem-val'), text = memory.replace(/\\(?=C)/g, ''); // ((NG-738) \C, the constant of an integral)
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
     const pm = QalcCore.value.measuredText(memory) ? null : /^([^±]*)±[^±]*$/.exec(memory); // ((NG-734) 5.00±0.10 is shown whole
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
-    const long = !pm && !!memory && displayText(memory).length > 16;
+    const long = !pm && !!memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
-    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : long && memDec.of === memory && memDec.text ? 'M ' + memDec.text : 'M = ' + clip(displayText(memory), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
+    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : long && memDec.of === memory && memDec.text ? 'M ' + memDec.text : 'M = ' + clip(displayText(text), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
   }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-2) the operations of the memory one after another: each starts when the one before it
   // has ended (an M+ adds to the memory as the M+ before it left it; MR puts in the memory as it is then), and MC makes the operations
@@ -54,11 +54,11 @@
     const g = memGen.now();
     if (op === 'MR' && !memQueue.waiting) { memRecall(); return Promise.resolve(); } // (nothing on its way: at once)
     memQueue.waiting++;
-    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : late ? Bridge.heldDone().then(() => memAdd(op, memPut(m.v, m.h), g)) : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
+    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : late ? Bridge.heldDone().then(() => memAdd(op, m.again(), g)) : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
     return memQueue.last;
   }
   function memRecall() {
-    if (memory) insert(toDisplay(wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
+    if (memory) insert(toDisplay(QalcCore.value.wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
   async function memAdd(op, m, g) {
     if (!memGen.current(g)) return;
@@ -74,7 +74,7 @@
     if (!memGen.current(g)) return;
     if (alone && alone.lossFail) { toast(alone.messages[0].text, 3500); return; }
     const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o, m.refs) : '';
-    const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory ? QalcCore.answer.constantKept(memory) : '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
+    const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
     const r = await settleLoss(await ask(ex), ex, o, 8000); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
     const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o, (m.refs || []).concat({ measured: QalcCore.value.measuredText(memory) })) : '';

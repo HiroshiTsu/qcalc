@@ -394,7 +394,7 @@
     return memPut(v, !own && histEditing() ? histEdit.h : null);
   }
   // (v with the answers of its lines put in; h: the line it is edited in)
-  function memPut(v, h) { const rx = editRefs(v, h); return { v, h, ex: rx.expr, error: rx.error || '', refs: rx.approx }; }
+  function memPut(v, h) { const rx = editRefs(v, h); return { v, ex: rx.expr, error: rx.error || '', refs: rx.approx, again: () => memPut(v, h) }; }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
