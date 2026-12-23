@@ -41,6 +41,14 @@ final class Review {
         asker = a;
     }
 
+    /**
+     * (2.2.1, NG-231) Whether a screen can no longer be shown over the activity: closed, or made again meanwhile (then it is not "finishing",
+     * and Google Play was asked to open its sheet over one that was gone).
+     */
+    static boolean gone(Activity activity) {
+        return activity.isFinishing() || activity.isDestroyed();
+    }
+
     /** Whether this build can ask for the sheet (the build for Google Play). */
     boolean available() {
         return asker != null;

@@ -45,6 +45,17 @@ final class PageQueue {
         return m.find() ? "{\"id\":" + m.group(1) + ",\"ok\":false,\"code\":\"engine\"}" : "";
     }
 
+    /**
+     * (2.2.1, NG-228) The event told instead of one that the memory is too small for (a data file of up to 16 MB, written into a script):
+     * that the file was not read; null for another event.
+     */
+    static String tooLarge(String json) {
+        java.util.regex.Matcher m = FILE_EVENT.matcher(json);
+        return m.lookingAt() ? m.group() + ",\"error\":\"read\"}" : null;
+    }
+
+    private static final java.util.regex.Pattern FILE_EVENT = java.util.regex.Pattern.compile("\\{\"event\":\"(?:import\",\"from\":\"\\w+|backupfile)\"(?=,)");
+
     private static final java.util.regex.Pattern REQUEST = java.util.regex.Pattern.compile("^\\{\"id\":(\\d+|\"g\\d+\"),");
 
     /** The page has been ready once: the first load waits for that alone, however long. */

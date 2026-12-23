@@ -22,7 +22,7 @@ final class PlayReview implements Review.Asker {
         manager.requestReviewFlow().addOnCompleteListener(new OnCompleteListener<ReviewInfo>() {
             @Override
             public void onComplete(Task<ReviewInfo> request) {
-                if (!request.isSuccessful() || activity.isFinishing()) {
+                if (!request.isSuccessful() || Review.gone(activity)) {
                     done.done("unavailable");
                     return;
                 }

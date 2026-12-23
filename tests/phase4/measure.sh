@@ -36,7 +36,7 @@ public class Measure {
 }
 JAVA
 javac -d "$d/base" "$d/Context.java" "$d/Measure.java" "$d/StateStore.java"
-javac -d "$d/current" "$d/Context.java" "$d/Measure.java" "$src"
+javac -d "$d/current" "$d/Context.java" "$d/Measure.java" "$src" "$(dirname "$src")/SafeFile.java"
 cd "$d"
 for i in 1 2 3 4 5; do
   for version in base current; do
