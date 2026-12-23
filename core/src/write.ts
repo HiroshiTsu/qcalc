@@ -181,6 +181,11 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep
       const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x: Tree = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
       return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
     }
+    // (f(x) = ∫ x² dx, without limits, is worked out first, then its x is the value, as d/dx. f(2) was ∫ 2² dx = 4x + C; it is 8/3 + C, NG-728; and f(x) was +∞, its (x) read as a limit, NG-739)
+    if (k >= 0 && n.name === 'integrate') {
+      const at = { a: n.a, b: n.b }, x: Tree = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
+      return { k: 'call', name: 'replace', bare: false, args: [{ ...n, args: [putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), ...args.slice(1)], sure: true }, x, { k: 'group', x: values[k], ...at }, { k: 'num', text: '1', ...at }], ...at };
+    }
   }
   if (n.k !== 'name') return mapped(n, f);
   const i = n.as === 'const' ? -1 : params.indexOf(n.name);
