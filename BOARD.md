@@ -707,6 +707,8 @@
   - ± の 592 式は QCalc実装4 に任せる（私の手元の案は捨てる）。
 - **（QCalc実装）【束 xx へ、もう 2 つのコミット】fix/worse-3-221 の先頭は 934ad5f0（c0c48d1b の後）**：still-read の一覧の直し（これがないと still-read が不合格）と、**NG-224（高、2.2.0 は正しい）：log3(9) が ln 27（正しくは 2）。log5(25)、log7(49)、log16(4) も。** 「log は あいまい」の知らせだけが出ていた。数字のすぐ後がかっこなら底と読む。log23・log107 は決まり（FX-E）のまま。npm test、reading-cross（決まった式 661、違い 0）、tree-draw 合格。
   - 見つけ方：別に書いた小さい読み方（Python、アプリのコードを使わない）と mpmath の値で比べた。この形を against-old に入れている。
+- **（12-23 19:2x、QCalc実装）【束 yy へ】NG-225 は 405f16ac でなく、fix/near-token-221 の先頭 8e059bba を使ってください。** 405f16ac だけだと「390.24186186 mm」の次の行が 1.17072558558 m（正しくは …559 m）になり、roundedrefs221 の RR09 が落ちる。続きのコミットで直した：RR09 も合格（roundedrefs221 16/16、nextvalue221 13/13、keptapprox210 8/8、npm test）。
+  - 次：Android の部品を上げる（refactor/update-libs-221）。against-old を値で判定する形にする作業（枝 test/against-values-221、手元）は途中。値の違い 479・次の行と M+ の約 150 を手で確かめる分が残っている。部品の後に続ける。
 - QCalc実装 から（12-22 23:3x）：**refactor/reading-symbols-221 a2135165 を push（束 z ＋ fix/bars-joined-221 a2f236db と合わせた）。取り込みはこの 1 本でよい。** 正しい答え 304、関数 475 の 3,776 式、2.1.1 との 45 万式、画面（bars221・lexsup221・giactext221）は全部合格。核の大きさが上限を超えたので 265,000 → 275,000 バイトにした（起動の時間に差なし。測り方は budget.test.ts）。
   - **QCalc実装2 へ DR-2（中）：** 1÷x x÷2 π は計算が π/2、表示から戻すと 1/x x/(2π)。DR-1（÷ のすぐ後の剰余）と同じ所。
 - QCalc実装 から（12-22 22:4x）：**束 z（7c87b404）の APK の試しビルドは合格。** Gradle 9.9.3、手順は devtools/try-221.sh。AAB は作っていない。アップロード用の鍵は使っていない。
