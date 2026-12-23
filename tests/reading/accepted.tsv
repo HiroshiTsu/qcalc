@@ -7800,21 +7800,21 @@ log1e-2	−ln(100) ≈ −4.605170185988091368 { log() with a single argument is
 2 log1e-2	−ln(10000) ≈ −9.2103403719761827361 { log() with a single argument is considered ambiguous. Please use ln() or log10() instead. }
 3+log1e-2	3 − ln(100) ≈ −1.605170185988091368 { log() with a single argument is considered ambiguous. Please use ln() or log10() instead. }
 -log1e-2	ln(100) ≈ 4.605170185988091368 { log() with a single argument is considered ambiguous. Please use ln() or log10() instead. }
-log2/3	log2() / 3 ≈ 0.33333333333333333333 × log2() { You need at least 1 argument (Value) in function log2(). }
-2log2/3	(2/3) × log2() ≈ 0.66666666666666666667 × log2() { You need at least 1 argument (Value) in function log2(). }
-2 log2/3	(2/3) × log2() ≈ 0.66666666666666666667 × log2() { You need at least 1 argument (Value) in function log2(). }
-3+log2/3	3 + log2() / 3 { You need at least 1 argument (Value) in function log2(). }
--log2/3	−log2() / 3 ≈ −0.33333333333333333333 × log2() { You need at least 1 argument (Value) in function log2(). }
-log2×3	3 × log2() { You need at least 1 argument (Value) in function log2(). }
-2log2×3	6 × log2() { You need at least 1 argument (Value) in function log2(). }
-2 log2×3	6 × log2() { You need at least 1 argument (Value) in function log2(). }
-3+log2×3	3 + 3 × log2() { You need at least 1 argument (Value) in function log2(). }
--log2×3	−3 × log2() { You need at least 1 argument (Value) in function log2(). }
-log2 + 1	1 + log2() { You need at least 1 argument (Value) in function log2(). }
-2log2 + 1	1 + 2 × log2() { You need at least 1 argument (Value) in function log2(). }
-2 log2 + 1	1 + 2 × log2() { You need at least 1 argument (Value) in function log2(). }
-3+log2 + 1	4 + log2() { You need at least 1 argument (Value) in function log2(). }
--log2 + 1	1 − log2() { You need at least 1 argument (Value) in function log2(). }
+log2/3	REFUSED A value is missing at “log2/”
+2log2/3	REFUSED A value is missing at “log2/”
+2 log2/3	REFUSED A value is missing at “log2/”
+3+log2/3	REFUSED A value is missing at “log2/”
+-log2/3	REFUSED A value is missing at “log2/”
+log2×3	REFUSED A value is missing at “log2×”
+2log2×3	REFUSED A value is missing at “log2×”
+2 log2×3	REFUSED A value is missing at “log2×”
+3+log2×3	REFUSED A value is missing at “log2×”
+-log2×3	REFUSED A value is missing at “log2×”
+log2 + 1	REFUSED A value is missing at “log2 +”
+2log2 + 1	REFUSED A value is missing at “log2 +”
+2 log2 + 1	REFUSED A value is missing at “log2 +”
+3+log2 + 1	REFUSED A value is missing at “log2 +”
+-log2 + 1	REFUSED A value is missing at “log2 +”
 log2i	(iπ) / (2 × ln(2)) ≈ 2.2661800709135969048i
 2log2i	(iπ) / ln(2) ≈ 4.5323601418271938096i
 2 log2i	(iπ) / ln(2) ≈ 4.5323601418271938096i
@@ -8550,21 +8550,21 @@ exp1e-2	e^(1/100) ≈ 1.0100501670841680575
 2 exp1e-2	2e^(1/100) ≈ 2.0201003341683361151
 3+exp1e-2	e^(1/100) + 3 ≈ 4.0100501670841680575
 -exp1e-2	−e^(1/100) ≈ −1.0100501670841680575
-exp2/3	exp2() / 3 ≈ 0.33333333333333333333 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-2exp2/3	(2/3) × exp2() ≈ 0.66666666666666666667 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-2 exp2/3	(2/3) × exp2() ≈ 0.66666666666666666667 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-3+exp2/3	3 + exp2() / 3 { You need at least 1 argument (Exponent) in function exp2(). }
--exp2/3	−exp2() / 3 ≈ −0.33333333333333333333 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-exp2×3	3 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-2exp2×3	6 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-2 exp2×3	6 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-3+exp2×3	3 + 3 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
--exp2×3	−3 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-exp2 + 1	1 + exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-2exp2 + 1	1 + 2 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-2 exp2 + 1	1 + 2 × exp2() { You need at least 1 argument (Exponent) in function exp2(). }
-3+exp2 + 1	4 + exp2() { You need at least 1 argument (Exponent) in function exp2(). }
--exp2 + 1	1 − exp2() { You need at least 1 argument (Exponent) in function exp2(). }
+exp2/3	REFUSED A value is missing at “exp2/”
+2exp2/3	REFUSED A value is missing at “exp2/”
+2 exp2/3	REFUSED A value is missing at “exp2/”
+3+exp2/3	REFUSED A value is missing at “exp2/”
+-exp2/3	REFUSED A value is missing at “exp2/”
+exp2×3	REFUSED A value is missing at “exp2×”
+2exp2×3	REFUSED A value is missing at “exp2×”
+2 exp2×3	REFUSED A value is missing at “exp2×”
+3+exp2×3	REFUSED A value is missing at “exp2×”
+-exp2×3	REFUSED A value is missing at “exp2×”
+exp2 + 1	REFUSED A value is missing at “exp2 +”
+2exp2 + 1	REFUSED A value is missing at “exp2 +”
+2 exp2 + 1	REFUSED A value is missing at “exp2 +”
+3+exp2 + 1	REFUSED A value is missing at “exp2 +”
+-exp2 + 1	REFUSED A value is missing at “exp2 +”
 exp2i	2^i ≈ 0.76923890136397212658 + 0.63896127631363480115i
 2exp2i	2 × 2^i ≈ 1.5384778027279442532 + 1.2779225526272696023i
 2 exp2i	2 × 2^i ≈ 1.5384778027279442532 + 1.2779225526272696023i
@@ -9809,11 +9809,11 @@ arctan2×3	REFUSED “×” cannot be read here: check how it is written
 2 arctan2×3	REFUSED “×” cannot be read here: check how it is written
 3+arctan2×3	REFUSED “×” cannot be read here: check how it is written
 -arctan2×3	REFUSED “×” cannot be read here: check how it is written
-arctan2 + 1	1 + atan2() { You need at least 2 argument (Y, X) in function atan2(). }
-2arctan2 + 1	1 + 2 × atan2() { You need at least 2 argument (Y, X) in function atan2(). }
-2 arctan2 + 1	1 + 2 × atan2() { You need at least 2 argument (Y, X) in function atan2(). }
-3+arctan2 + 1	4 + atan2() { You need at least 2 argument (Y, X) in function atan2(). }
--arctan2 + 1	1 − atan2() { You need at least 2 argument (Y, X) in function atan2(). }
+arctan2 + 1	REFUSED A value is missing at “arctan2 +”
+2arctan2 + 1	REFUSED A value is missing at “arctan2 +”
+2 arctan2 + 1	REFUSED A value is missing at “arctan2 +”
+3+arctan2 + 1	REFUSED A value is missing at “arctan2 +”
+-arctan2 + 1	REFUSED A value is missing at “arctan2 +”
 arctan2i	π / 2 + i × artanh(1/2) ≈ 1.5707963267948966192 + 0.5493061443340548457i
 2arctan2i	π + 2i × artanh(1/2) ≈ 3.1415926535897932385 + 1.0986122886681096914i
 2 arctan2i	π + 2i × artanh(1/2) ≈ 3.1415926535897932385 + 1.0986122886681096914i

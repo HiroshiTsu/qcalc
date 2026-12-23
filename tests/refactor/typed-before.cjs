@@ -33,8 +33,11 @@ const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone
   ['2.5! right after a letter: of the root or the function before it, or in brackets of its own', /(?:[√∛∜]|l[bgn])[ \u00a0]*\p{L}+\d*[.,]\d+!|inf\d+[.,]\d+!/u, 'NG-3, D-130 (2.2.1)'],
   // ((2.2.1, S5) x0.1! was xgamma(0.1 + 1), one word with the letter before it (igamma is a function of its own): the tree writes the factorial by itself; 1,000! of a number with
   // zeros after its decimal sign goes to the engine as it is)
-  ['the factorial of a decimal after a letter, and of one that is whole', /[\p{L}_]\d+[.,]\d+!|\d[.,]0+!|factorial\(\s*\d+[.,]0+\)/u, 'NG-1, D-130 (2.2.1)'],
-  ['\\inf (the sign \\ takes one letter), and inf before a sign of inch or foot or := (∞" began a text)', /\\inf|inf\s*(?:["\']|:=)|(?:to|→).*inf /, 'S5 (2.2.1): no expression of the keys of 2.1.1'],
+  ['the factorial of a decimal after a letter, and of one that is whole', /[\p{L}_⁰¹²³⁴-⁹]\d+[.,]\d+!|\d[.,]0+!|factorial\(\s*\d+[.,]0+\)/u, 'NG-1, D-130 (2.2.1)'],
+  ['\\inf (the sign \\ takes one letter), and inf before a sign of inch or foot or := (∞" began a text)', /\\inf|inf\s*(?:["\']|(?:\(\s*\)\s*)?:=)|(?:to|→).*inf /, 'S5 (2.2.1): no expression of the keys of 2.1.1'],
+  // ((2.2.1, NG-321) in a text whose brackets do not pair, or with a \\ before the name, 2.1.1 put gamma into the name: cos(1.5)!PP) was cosgamma((1.5) + 1)PP), \\re(2.5)! \\regamma(…); it is
+  // (cos(1.5))! · PP. With the brackets right both say cos(1.5)!)
+  ['the factorial of a function of a decimal', /\p{L}\(\d+[.,]\d+\)!/u, 'NG-321 (2.2.1)'],
   // ((2.2.2, R16) gcd(1, 0) goes to the engine, which takes a 0 now; the page had worked it out: 1)
   ['gcd and lcm with a 0 among whole numbers', /(?:gcd|lcm)\([^)]*(?<![\d.])0+(?![\d.]*[1-9])/, 'R16, D-146 (2.2.2)'],
   // ((2.2.1, NG-129) #12.5! is line 12 times .5!, as #12.5 is line 12 times .5 (a line's number has no decimals); 2.1.1 sent #gamma(12.5 + 1), a # with no number

@@ -1352,7 +1352,7 @@ function decidedNames(s) {
     x.forEach((v) => out.add(v)); });
  };
  let where = false;
- if (isName(0) && (isBare(text(0)) || isOther(text(0))) && (text(1) === '=' || (text(1) === ':' && text(2) === '=')) && text(2) !== '=')
+ if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && (text(1) === '=' || (text(1) === ':' && text(2) === '=')) && text(2) !== '=')
   out.add(text(0));
  for (let i = 0; i < L.length; i++) {
   const v = text(i), q = open[open.length - 1];
@@ -2787,8 +2787,8 @@ class Reader {
    this.p = from;
    return this.holes ? this.letters(x) : this.wrong('()');
   }
-  if (!this.starts(n, 0) && !(this.op('−') && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
-   if (base !== undefined && !root && !this.holes)
+  if (!this.starts(n, 0) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
+   if (!this.holes && (n || (base !== undefined && !root)))
     return this.missing();
    if (root || !this.holes)
     return mine([this.hole()], true);
