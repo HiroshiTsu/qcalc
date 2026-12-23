@@ -498,6 +498,8 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
           # (the same expression in the notes, their table and #n as in the field, NG-349)
           r node tests/reading/same-doors.cjs
+          # (what stands in the cells of a row or a matrix and between the values of a function, NG-558 to 564; a quarter here, all in the full test)
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts cells --part 1/4 --jobs 4
           # (names given by the user and used after it: an eighth of them here, all in the full test, EN-against-defs)
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
           # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)

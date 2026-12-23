@@ -10,6 +10,7 @@
 // --saved: what 2.2.0 kept (the lines of its history, its functions and values) opened by this version (with --set: made with that setting)
 // --texts: table (those of against-right.json, people.txt and people-doors.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --texts defs (alone): names given by the user and used after it, --only REGEXP some of them, --seconds N stop after it (against-defs.cjs)
+// --texts cells: a time, a percentage, ±, a unit, a fraction, digits in groups … in the cells of lists, rows, matrices and functions (cell-texts.cjs)
 // --texts joined (alone): names defined, arguments and letters given by where in one expression, made (--n, --seed), with their values (joined-names.cjs)
 // --steps FILE (with --texts defs): lists of steps of one's own, [["m = 3", "2m"], …]
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
@@ -22,6 +23,7 @@ const { pages } = require('./tree-doors.cjs');
 const { maker, write, Undecided } = require('./tree-write.cjs');
 const { KINDS } = require('./tree-kinds.cjs');
 const { GROUPS } = require('./shadow-texts.cjs');
+const CELL = require('./cell-texts.cjs');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const N = Number(opt('n', 1000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', 2)), OUT = opt('out', ''), CACHE = opt('cache', '');
@@ -322,6 +324,7 @@ if (require.main === module) (async () => {
     process.exit(none.length || R.asked < R.all ? 1 : 0);
   }
   if (which.includes('corpus')) L.push(...corpus());
+  if (which.includes('cells')) for (const q of CELL.texts()) L.push({ t: q.t, br: q.br, from: 'cells' });
   if (which.includes('table')) {
     for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });
     for (const l of fs.readFileSync(path.join(__dirname, 'people-doors.txt'), 'utf8').split('\n')) if (l.trim() && !l.startsWith('# ')) L.push({ t: l.replace(/^,\t/, '').trim(), comma: l.startsWith(',\t'), from: 'doors' });
@@ -329,7 +332,7 @@ if (require.main === module) (async () => {
   }
   if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : { t: a, from: 'also' }); }
   // (with a decimal comma too, where there is one)
-  for (const q of L.slice()) if (q.from !== 'table' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
+  for (const q of L.slice()) if (q.from !== 'table' && q.from !== 'cells' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
   const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q, i) => i % OF === PART - 1), kept = new Map();
@@ -350,7 +353,10 @@ if (require.main === module) (async () => {
       const r = Object.assign({ d, old, now }, q);
       // (what makes the difference: the new engine asked for what the old page sent gives the new answer, or the reading)
       if (d !== 'gained' && d !== 'refused' && old.expr && old.expr !== now.expr) { const P = q.comma ? W.P.comma : W.P.dot, x = await W.ask(P, old.expr, P.optsFor(old.expr)); r.by = x && x.ok && x.result && sameValue(x.result, now.raw) ? 'engine' : 'reading'; } else r.by = old.expr === now.expr ? 'engine' : 'reading';
-      r.why = why(r); rows.push(r);
+      r.why = why(r);
+      if (q.br && /^(?:value|next|memory|sign)$/.test(d)) { const b = await W.type(Object.assign({}, q, { t: q.br })), x = differ(now, b); if (!/^(?:value|gained|refused)$/.test(x) && !b.no) r.cell = 'as with each cell in brackets'; else r.cell = CELL.looked(q.t); }
+      else if (q.br && !r.why && /^word/.test(d)) r.why = 'only the words said with it';
+      rows.push(r);
       count[d] = (count[d] || 0) + 1;
       if (argv.includes('--slow') && k % 5000 === 0) console.error(k + '/' + T.length + ' ' + JSON.stringify(count));
     }
@@ -360,13 +366,14 @@ if (require.main === module) (async () => {
   // (a value that 2.2.0 gave without a word and that is another now: right by a value of its own, not by a reason)
   const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), judge = require('./against-right.cjs'), judged = (l) => judge(l, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
   let proved = await judged(rows);
+  for (const r of rows) if (r.cell !== undefined) r.why = r.cell; // (a cell has its own proof)
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
   const again = rows.filter((r) => !r.why);
   for (const r of again) {
     for (const v of [K, J]) { v.E.p.kill('SIGKILL'); await v.start(); }
     const old = await K.type(r), now = await J.type(r), d = differ(old, now);
-    if (d === r.d && old.raw === r.old.raw && now.raw === r.now.raw && old.no === r.old.no && now.no === r.now.no) continue;
+    if (r.cell !== undefined || d === r.d && old.raw === r.old.raw && now.raw === r.now.raw && old.no === r.old.no && now.no === r.now.no) continue;
     count[r.d]--; if (d) count[d] = (count[d] || 0) + 1; else count.same = (count.same || 0) + 1;
     Object.assign(r, { d, old, now, again: true, right: undefined, not: undefined, unproved: undefined }); r.why = d ? why(r) : 'the same, asked again';
   }
