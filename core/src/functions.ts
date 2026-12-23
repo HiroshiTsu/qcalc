@@ -55,6 +55,17 @@ export const OTHER_NAMES: readonly string[] = Object.freeze(('Chi Ei FV GCD GCF 
   + 'yearday yearfrac ymd zero_coupon zeta').trim().split(/\s+/));
 /** Those that are the name of a unit or a variable too (min: the minute), so not in the lists above, and the four that the engine has in its own code: a function right before brackets. */
 export const CALL_NAMES: readonly string[] = Object.freeze(['Ci', 'day', 'days', 'degree', 'dirac', 'lb', 'li', 'min', 'month', 'phi', 'psi', 'rem', 'week', 'year', 'atom', 'planet', 'taylor', 'trace']);
+/** Those whose arguments are texts, taken as they are typed: len(2x) is 2, characters(1+2i) has four. */
+export const TEXT_NAMES: readonly string[] = Object.freeze(['len', 'characters', 'code', 'concatenate', 'strcat']);
+/** Those that read a value out of a text, in their own way: hex(20%) is 0x20 / 100, not 0x20 / 0x100. (As typed too, where no letter in it can be a name.) */
+export const NUMBER_TEXTS: readonly string[] = Object.freeze(['hex', 'oct', 'bin', 'dec', 'base', 'bijective', 'bcd', 'float', 'latex', 'awg', 'awgd', 'raid']);
+/** Those that read digits of a base, hex(1F), with the spaces of their groups too, bin(1010 1100). */
+export const DIGIT_NAMES: Readonly<Record<string, RegExp>> = Object.freeze({ hex: /^[\dA-Fa-f]+$/, base: /^[\dA-Za-z]+$/, bin: /^[01]+$/, oct: /^[0-7]+$/ });
+const TEXT_CALL = new RegExp('(?<![\\p{L}\\p{N}_])(?:' + TEXT_NAMES.concat(Object.keys(DIGIT_NAMES)).join('|') + ')(?:[⁰¹²³⁴-⁹]+|\\^\\d+)? *\\([^()]*\\)', 'gu');
+/** t with a sign in the place of each call of a function of texts, or of the digits of a base. */
+export const outsideTextCalls = (t: string, sign: string): string => t.replace(TEXT_CALL, sign);
+/** Those that look an object up by its name, which may be written without brackets: atom Fe, planet Mars. */
+export const OBJECT_NAMES: readonly string[] = Object.freeze(['atom', 'planet']);
 /** Those that give a whole number for whole numbers: the factorial of such a value is left to the engine, which has all its digits. */
 const WHOLE_NAMES = new Set('floor ceil round abs max min gcd gcf hcf GCD GCF HCF lcm comb perm binomial variations factorial factorial2 multifactorial mod rem div add subtract multiply times total sq square pow power raise int trunc sgn count totient fibonacci digitSum digitalRoot primePi prime_pi nthprime nextprime prevprime popCount xor'.split(' '));
 export const isWhole = (n: string): boolean => WHOLE_NAMES.has(n);
