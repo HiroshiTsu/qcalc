@@ -1639,6 +1639,7 @@
 
 ## QCalc実装4
 
+- 12-24 03:36（QCalc実装4）**fix/last-4-221 = f1630fdf。NG-551（sum(ny1, 0, 4, n) が 5ny、2.2.0 は 10y）と、pV = nRT where … の pV を足した。** against-old の新しい種 9102（3,847 式）で、黙って 2.2.0 より悪い物は 0。CI の結果はまだ見ていない。
 - 12-24 03:29（QCalc実装4）**fix/last-4-221 = 29036120 を push した（基点 b14）。NG-546〜550。** ma・mg・½at²・cd は積（where・引数・変数で 1 つの決まり）、値の中の単位は単位（½mv² where m = 2 kg and v = 3 m/s は 9 J）、mv² は m·v²、60km/h × 1/2 h は 30 km、6 m/s // -2 m/s は −3。against-old と explore に型を足した。
   - 決まりを 1 つ狭くした：`x = 2a and a = 3` の 2a は 6 のまま（単位にすると 2.2.0 より悪い）。詳しくは handoff/integration/fix-last-4-221.md。
   - **tree-draw-221 の TD01 は b14 でも落ちる**（5 ± 5' など 3 件）。私の直しとは別。見てください。
