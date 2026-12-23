@@ -453,6 +453,8 @@ jobs:
           r node tests/reading/shapes-sum.cjs --n 6 --seed 1
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
+          # (2.2.1, D-154: expressions made towards the parts of the reading that none has gone through; what must hold for any of them)
+          r node tests/reading/explore.cjs --n 3000 --seed 1
           r node tests/reading/cover.cjs
           # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
           r node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
