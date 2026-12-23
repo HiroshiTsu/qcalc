@@ -1,8 +1,10 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { parse, type Tree } from './tree.ts';
-import { variables, bare, parts } from './write.ts';
+import { variables, bare, parts, withOwn } from './write.ts';
 import { CIRCULAR } from './functions.ts';
+import { pmRight } from './engine.ts';
+import { hasOwnSpread } from './value.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -41,6 +43,15 @@ const letters = (n: Tree): boolean => within(n, (x) => (x.k === 'name' && !/^(?:
 export const calls = (t: string, ...names: readonly string[]): readonly Call[] => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 /** Is a value with its uncertainty in it: a ± b, or as it is written to the engine for 9 ± 1% (uncertainty(9, 1/100))? Its ± is what was asked, no digits lost (NG-509). */
 export const unsure = (t: string): boolean => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
+/**
+ * Is a ± of its own in what an expression uses, so that the ± of its answer is the answer: typed in it (unsure), of a line it uses (sent: as it goes to the engine, value.ownSpread), or
+ * of a name of the user's (a := 4.5±2.3, f(x) := x (2±0.1)). a := #1 of an approximate line has a ± too: how far its digits are right, 10 of them or more (NG-234)
+ */
+export const spread = (t: string, sent = ''): boolean => {
+  if (unsure(t) || hasOwnSpread(sent)) return true;
+  const own = withOwn(t).slice(t.length);
+  return hasOwnSpread(own) || /(?<![\p{L}\p{N}_])interval\(/u.test(own) || (own.includes('±') && pmRight(own) < 10);
+};
 /**
  * An expression of the engine with what is done to all of it apart: ['', '3*km', ' to m'], ['expand ', '(x+1)^2', '']. What is put around it goes inside: "to" is read only at
  * the end and "expand" only at the beginning. (0) + (3 km to m) was refused, so that M+ added nothing, and in (0) + (expand (x+1)^2) the word was letters (NG-327).
