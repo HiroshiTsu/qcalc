@@ -155,17 +155,16 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const told = new Set<string>(); // (the t of dt)
   if (/[∫∂]|d\/d/.test(s)) for (const m of s.matchAll(/(?<![\p{L}\p{N}_])[d∂](\p{L})(?![\p{L}\p{N}_])/gu)) told.add(m[1]);
   const ofLetters = (w: string): boolean => Array.from(w).some((c) => (told.has(c) || letters().has(c)) && inWord(w, c, '').length > 0);
-  // (what is given: by where, as an argument, or as the variable of a call or a dt; what follows to is a unit)
+  // (what is given: by where, as an argument, or as the variable of a call or a dt)
   const here = (c: string): boolean => all.includes(c) || given.includes(c) || told.has(c);
-  // (and one at least here, the others the user's own: g = 4, then f(G) := Gg, NG-552)
   // (and one at least here, the others the user's own: g = 4, then f(G) := Gg, NG-552; a longer name of the user's among them too: at1 where a = 3 is a · t1, nRT0, NG-553)
   const factorsOf = (w: string): string[] | null => {
     const l: string[] = [];
-    for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = own.find((x) => x.length > 1 && w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) || ownSet.has(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
-    return l.length > 1 && l.some(here) ? l : null;
+    for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = own.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
+    return l.some(here) ? l : null;
   };
   let values: ReadonlySet<number> | null = null;
-  const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a) || out.some((x, j) => x.k === 'name' && x.v === 'to' && !x.mine && !out.slice(j).some((y) => y.k === 'name' && y.v === 'where'));
+  const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a);
   const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
@@ -215,8 +214,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
       if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) { put('name', r.length); continue; }
-      // ((NG-548) ma where m = 2 and a = 3, solve(ma = 6, a) where m = 2, f(a, t) := ½at²: letters that all are variables are their product, not a unit written with them; but a unit of a value, NG-549, and after to)
-      const parts = whole && r.length < 24 && !(next === '(' && (CALLS.has(r) || functionOf(r) || usersFunction(r))) ? factorsOf(r) : null;
+      // ((NG-548) ma where m = 2 and a = 3, solve(ma = 6, a) where m = 2, f(a, t) := ½at²: letters that all are variables are their product, not a unit written with them; but a unit of a value, NG-549)
+      const parts = whole && r.length < 24 ? factorsOf(r) : null; // (a function before its bracket has gone back already)
       if (parts && !(i === 0 && unitAt(at))) { let k = at; for (const n of parts) { push('name', n, k, k + n.length, markOf(n)); k += n.length; } return; }
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
@@ -243,7 +242,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // ((NG-551) sum(ny1, 0, 4, n): n · y · 1, as y1 is y · 1; the word went to the engine whole and its n was not the variable)
       if (whole && (m = /^([A-Za-z]+)[xyz]\d+$/.exec(r)) && !functionOf(r) && ofLetters(m[1])) { put('name', m[1].length); continue; }
       // (2^nx is (2^n)·x for the engine, as e^xy is (e^x)·y: the tree too, or 2^(nx) was drawn beside the value of (2^n)·x, NG-812)
-      if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && ((/^[a-ce-zA-Z][xyz]+$/.test(r) && !longUnit(r)) || (r.length > 1 && ofLetters(r)))) { put('name', 1); continue; } // (2^mv where m = 2 and v = 3 too, and e^-nx, NG-546)
+      if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && (/^[a-ce-zA-Z][xyz]+$/.test(r) || ofLetters(r))) { put('name', 1); continue; } // (2^mv where m = 2 and v = 3 too, and e^-nx, NG-546)
       put('name', w.length - i, w.slice(i), i === 0 && all.length && unitAt(a) ? { unit: true } : undefined);
     }
   };
