@@ -1,9 +1,9 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
-import { parse, other, unread, mapped, type Tree, type Factor, type Term } from './tree.ts';
+import { parse, other, unread, mapped, single, type Tree, type Factor, type Term } from './tree.ts';
 import { follows, unitAfter } from './mixed.ts';
-import { CIRCULAR, isBare } from './functions.ts';
+import { CIRCULAR } from './functions.ts';
 import { ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, type LetterRead } from './vars.ts';
 
@@ -309,8 +309,6 @@ function factorial(op: string, x: Tree, w: Where): string {
 }
 // a ± b ± c: its values
 const spreads = (n: Tree): Tree[] => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
-// is it one value, and no row or what may be one? ([1, 2, 3, 4], 25 are two things: in [ ] the engine makes one row of the five, NG-332)
-const single = (n: Tree): boolean => !(n.k === 'matrix' || n.k === 'list' || n.k === 'ref' || (n.k === 'name' && (n.as === 'own' || n.as === 'ans')) || (n.k === 'call' && !isBare(n.name))) && parts(n).every(single);
 
 // (50 Mbps: megabits per second; the engine read megabarn · picosecond, NG-540)
 const perSecond = (s: string, one = false): string => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
