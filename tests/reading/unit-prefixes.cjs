@@ -15,6 +15,8 @@ const WHOLE = new Set(('Pa PS Rd cd ch cmil cmils dB da dd ft ha kmph kph min mp
   + 'Min MiN add ramp Ramp foR coR doF Tau ' // (functions and τ, whatever their case; the page says that add and ramp want brackets)
   + 'Mph Gph MiL Mil fOe KiBi GiBi aU mRU MRU MiB GiB ' // (a name that has no case: mph, mil, foe, KiB)
   + 'kyd Gyd Grd GRd khr myr GiP TRy php Php Ppt').split(/\s+/)); // (currencies: KYD, KHR, MYR, PHP …)
+// (words the page gives the engine under another name, as people write them: NG-542, the engine alone reads qt as quectotonnes)
+const NAMED = { qt: 'liq_qt' };
 const E10 = { quecto: -30, ronto: -27, yocto: -24, zepto: -21, atto: -18, femto: -15, pico: -12, nano: -9, micro: -6, milli: -3, centi: -2, deci: -1, deca: 1, hecto: 2, kilo: 3, mega: 6, giga: 9, tera: 12, peta: 15, exa: 18, zetta: 21, yotta: 24, ronna: 27, quetta: 30 };
 const E2 = ['kibi', 'mebi', 'gibi', 'tebi', 'pebi', 'exbi', 'zebi', 'yobi', 'robi', 'quebi'];
 const OF = { q: 'quecto', r: 'ronto', y: 'yocto', z: 'zepto', a: 'atto', f: 'femto', p: 'pico', n: 'nano', 'μ': 'micro', 'µ': 'micro', u: 'micro', m: 'milli', c: 'centi', d: 'deci', da: 'deca', h: 'hecto', k: 'kilo', M: 'mega', G: 'giga', T: 'tera', P: 'peta', E: 'exa', Z: 'zetta', Y: 'yotta', R: 'ronna', Q: 'quetta' };
@@ -36,6 +38,7 @@ const factor = (p) => { const l = OF[p] || (/^[A-Z]i$/.test(p) ? E2.find((e) => 
     if (!want) continue;
     const t = P.normalizeJa('2 ' + w), g = P.formatProblem(t) ? { error: 'refused' } : P.engineForm(P.normalizeExpr(t)), page = g.error ? g.error : await ask(g.expr);
     compared++;
+    if (NAMED[w]) { whole++; if (page !== await ask('2*' + NAMED[w])) { bad++; console.log('NAMED   2 ' + w + ' → ' + (g.error || g.expr) + ' = ' + page); } continue; }
     if (WHOLE.has(w)) { whole++; if (engine === want && !/^(?:Pa|cd|da|ha|dB|MiB|GiB)$/.test(w)) { bad++; console.log('WHOLE   ' + w + ' is read as the prefix and the unit: take it out of WHOLE'); } if (page !== engine && !/^(?:add|ramp|Ramp)$/.test(w)) { bad++; console.log('PAGE    2 ' + w + ' → ' + (g.error || g.expr) + ' = ' + page + ', the engine: ' + engine); } continue; }
     for (const [who, v] of [['ENGINE', engine], ['PAGE', page]]) if (v !== want) { bad++; if (bad < 60) console.log(who.padEnd(7), '2 ' + w + ' = ' + v.slice(0, 70) + (who === 'PAGE' ? '  (' + (g.expr || '') + ')' : '') + '   not ' + want.slice(0, 50)); }
   }
