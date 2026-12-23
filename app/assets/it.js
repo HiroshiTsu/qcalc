@@ -141,7 +141,10 @@
   const SET_MAX = 2000, POW_MAX = 12, PROD_MAX = 2000;
   // (an error to show: its English and Japanese texts with {0} … for the parts, translated when shown: errText)
   const SetErr = (id, en, ja, ...p) => { const e = new Error(en); e.id = id; e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
-  const errText = (e) => (e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
+  // the one form of "no value" of the tools (core/src/real.ts, D-146): f(x), the conditions of sets and of ∀ and ∃, and what they show. Never NaN, 0 or false
+  const REAL = window.QalcCore.real;
+  const noNumber = () => noNumber();
+  const errText = (e) => (REAL.isNoValue(e) ? (e.at === undefined ? noNumber() : T('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません')) : e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
   // ((2.2.0, QRF-37 of ChatGPT's review) a number is the same element as another only when it is the same number: its key and its text
   // are its exact decimal (the sign, the digits without leading zeros, the fraction without trailing zeros: 1.0 = 1, −0 = 0, 1.50 = 1.5).
   // The key was made from Number, and 9007199254740993 was the same element as 9007199254740992, 1 as 1.0000000000000001. n (Number) is
@@ -426,23 +429,24 @@
   function setEval(tree, defs, steps, notes) {
     const U = () => setUniverse(defs, tree).u;
     // ((28) the value of a condition of a rule for an element e)
-    const num = (x) => (typeof x === 'number' ? x : NaN);
+    // ((D-146) its values: a number, a word (red), or REAL.NONE (6/x for x = 0, red + 1); its truth: true, false or REAL.NONE)
+    const R = REAL, num = (x) => (typeof x === 'number' ? x : R.NONE);
     const cv = (c, e) => {
       switch (c.op) {
         case 'num': return c.v; case 'str': return c.v;
         case 'var': return e.n !== undefined ? e.n : e.t;
-        case 'ar': { const a = num(cv(c.a, e)), b = num(cv(c.b, e)); return c.o === '+' ? a + b : c.o === '-' ? a - b : b === 0 && c.o !== '*' ? NaN : c.o === '*' ? a * b : c.o === '/' ? a / b : ((a % b) + b) % b; }
+        case 'ar': { const a = num(cv(c.a, e)), b = num(cv(c.b, e)); return c.o === '+' ? R.add(a, b) : c.o === '-' ? R.sub(a, b) : c.o === '*' ? R.mul(a, b) : c.o === '/' ? R.div(a, b) : R.lift((p, q) => ((p % q) + q) % q)(a, b); }
         case 'cmp': {
           const a = cv(c.a, e), b = cv(c.b, e);
-          if (Number.isNaN(a) || Number.isNaN(b)) return false; // (NG-116: 6/x for x = 0 has no value: it is neither = 1, ≠ 1 nor > 1)
+          if (R.isNone(a) || R.isNone(b)) return R.NONE;
           if (c.o === '=' || c.o === '≠') { const same = typeof a === 'number' && typeof b === 'number' ? a === b : String(a) === String(b); return c.o === '=' ? same : !same; }
           if (typeof a !== 'number' || typeof b !== 'number') return false;
           return c.o === '<' ? a < b : c.o === '≤' ? a <= b : c.o === '>' ? a > b : a >= b;
         }
-        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); if (Number.isNaN(x)) return false; const has = s.set.has(c.a.op === 'var' ? e.k : elemOf(String(x)).k); return c.neg ? !has : has; } // ((QRF-37) the element itself, not its Number)
-        case 'and': return !!cv(c.a, e) && !!cv(c.b, e);
-        case 'or': return !!cv(c.a, e) || !!cv(c.b, e);
-        case 'not': return !cv(c.a, e);
+        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); if (R.isNone(x)) return R.NONE; const has = s.set.has(c.a.op === 'var' ? e.k : elemOf(String(x)).k); return c.neg ? !has : has; } // ((QRF-37) the element itself, not its Number)
+        case 'and': return R.all([() => cv(c.a, e), () => cv(c.b, e)]);
+        case 'or': return R.some([() => cv(c.a, e), () => cv(c.b, e)]);
+        case 'not': return R.not(cv(c.a, e));
         default: return false;
       }
     };
@@ -474,7 +478,7 @@
           v = { set: new Map(out.map((e) => [e.k, e])), ordered: true }; break;
         }
         case 'card': v = need(ev(n.a), '| |').set.size; break;
-        case 'build': { const d = need(ev(n.dom), '∈'); v = mkSet(Array.from(d.set.values()).filter((e) => cv(n.cond, e))); break; }
+        case 'build': { const d = need(ev(n.dom), '∈'); const is = Array.from(d.set.values()).map((e) => [e, cv(n.cond, e)]), none = is.find((q) => R.isNone(q[1])); v = mkSet(is.filter((q) => q[1] === true).map((q) => q[0])); if (none && notes) (notes.none || notes).push(TF('t.for-the-condition-has-no.0cbd6e', 'For {0} = {1} the condition has no value (a division by 0, for example): it is neither true nor false', '{0} = {1} では条件に値がありません（0 で割るなど）。真でも偽でもありません', n.v, none[0].t)); break; }
         case 'rel': {
           const a = ev(n.a), b = need(ev(n.b), n.r);
           if (n.r === '∈' || n.r === '∉') { if (isSet(a)) { const k = setKey(a); v = b.set.has(k) === (n.r === '∈'); } else v = b.set.has(a.k) === (n.r === '∈'); break; }
@@ -5712,7 +5716,7 @@
   }
   // a JS number shown: whole numbers as they are, else 10 significant digits (≈ when cut)
   function showN(x, digits) {
-    if (!Number.isFinite(x)) return String(x);
+    x = REAL.need(x); // (no number is not written as one: the form says so)
     if (Number.isInteger(x) && Math.abs(x) < 1e15) return A.groupText(A.toDisplay(String(x))).replace(/-/g, '−');
     const r = Number(x.toPrecision(digits || 10));
     let s = String(r);
@@ -5789,6 +5793,7 @@
       m.fx ? el('div', { class: 'form-hint', 'data-fxlog': '1', text: 'log = ' + T('t.common-logarithm-base-10.f827ff', 'Common logarithm (base 10)', '常用対数（底は 10）') }) : '', msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
     return { node, run, get, set: (v) => { set(v); run(); }, ins };
   }
+  // ((D-146) the second net: showN writes no such word any more, it throws REAL.noValue)
   // ((2.0.0, the review of 12-07 14:38, 5) Infinity or NaN anywhere in what a mode would show (the words of JavaScript: shown values use ∞)
   function hasNonFinite(r) {
     const bad = (t) => /(^|[^A-Za-z])-?(Infinity|NaN)(?![A-Za-z])/.test(String(t == null ? '' : t));
@@ -5812,36 +5817,35 @@
   }
   // a function of x (and y …) for the tables and the charts: the computer's own numbers (the answer itself is the engine's)
   const fxWhole = (x) => Number.isInteger(x);
+  const NO = () => NaN; // none-ok: what lift() takes for "no number"; it never leaves it
   const FX_LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
   function fxFactorial(n, step = 1) { let r = 1; for (let k = n; k > 1 && r < Infinity; k -= step) r *= k; return r; }
   function fxGamma(z) {
-    if (fxWhole(z)) return z > 0 ? fxFactorial(z - 1) : NaN;
+    if (fxWhole(z)) return z > 0 ? fxFactorial(z - 1) : NO();
     if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * fxGamma(1 - z));
     const t = z + 6.5; // num-ok: draw (Lanczos, 15 digits)
     return Math.sqrt(2 * Math.PI) * Math.pow(t, (z - 0.5) / 2) * Math.exp(-t) * Math.pow(t, (z - 0.5) / 2) * FX_LANCZOS.reduce((s, c, i) => s + (i ? c / (z - 1 + i) : c), 0);
   }
-  const fxGcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); if (!fxWhole(a) || !fxWhole(b)) return NaN; while (b) [a, b] = [b, a % b]; return a; };
-  const fxPow = (a, b) => (Number.isNaN(a) ? NaN : Math.pow(a, b)); // (Math.pow gives 1 for no value to the power 0)
   const fxRounded = (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5); // (a half away from 0)
   // (b in a a whole number of times, but for the last digits of the computer's numbers: x rem (x/2590) is 0)
   const fxDivides = (a, b) => { const q = a / b; return Math.abs(q - Math.round(q)) <= 1e-15 * Math.abs(q); };
-  // the functions by the names of the engine, as write.ts writes them, with how many values they take
-  const FX_ONE = Object.freeze({
+  // the functions by the names of the engine, as write.ts writes them, with how many values they take. Each gives a number, or REAL.NONE where it has no value
+  // (core/src/real.ts, D-146: never NaN, 0 or false); those of fxLarge may be too large for the computer's numbers (∞), which is not "no value"
+  const fxAll = (o, large) => Object.freeze(Object.fromEntries(Object.keys(o).map((k) => [k, REAL.lift(o[k], large)])));
+  const fxFactorialOf = (x, step) => (fxWhole(x) && x >= 0 ? fxFactorial(x, step) : NO());
+  const FX_ONE = Object.freeze(Object.assign({}, fxAll({
     sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
-    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, sech: (x) => 1 / Math.cosh(x), csch: (x) => 1 / Math.sinh(x), coth: (x) => 1 / Math.tanh(x),
+    tanh: Math.tanh, sech: (x) => 1 / Math.cosh(x), csch: (x) => 1 / Math.sinh(x), coth: (x) => 1 / Math.tanh(x),
     sin1: Math.asin, cos1: Math.acos, tan1: Math.atan, sec1: (x) => Math.acos(1 / x), csc1: (x) => Math.asin(1 / x), cot1: (x) => Math.atan(1 / x),
     sinh1: Math.asinh, cosh1: Math.acosh, tanh1: Math.atanh, sech1: (x) => Math.acosh(1 / x), csch1: (x) => Math.asinh(1 / x), coth1: (x) => Math.atanh(1 / x),
-    exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), ln: Math.log, log10: Math.log10, lg: Math.log10, log2: Math.log2, lb: Math.log2, sqrt: Math.sqrt, cbrt: Math.cbrt,
-    abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: fxRounded, trunc: Math.trunc, int: Math.trunc, sgn: Math.sign, gamma: fxGamma,
-    factorial: (x) => (fxWhole(x) && x >= 0 ? fxFactorial(x) : NaN)
-  });
-  const FX_TWO = Object.freeze({
+    ln: Math.log, log10: Math.log10, lg: Math.log10, log2: Math.log2, lb: Math.log2, sqrt: Math.sqrt, cbrt: Math.cbrt,
+    abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: fxRounded, trunc: Math.trunc, int: Math.trunc, sgn: Math.sign
+  }, false), fxAll({ sinh: Math.sinh, cosh: Math.cosh, exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), gamma: fxGamma, factorial: (x) => fxFactorialOf(x) }, true)));
+  const FX_TWO = fxAll({
     log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: (a, b) => (fxDivides(a, b) ? 0 : a - b * Math.floor(a / b)), rem: (a, b) => (fxDivides(a, b) ? 0 : a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
-    root: (x, n) => (!fxWhole(n) || n <= 0 ? NaN : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NaN) : Math.pow(x, 1 / n))
-  });
-  // (NG-116: whole numbers only, but for the last digits of the computer's numbers; with any other among them there is no value: lcm(2.5, 2, 2) was 0, gcd(2.5) 2.5)
-  const fxOfWhole = (f, from) => (...x) => { const w = x.map(Math.round); return w.every((r, i) => Math.abs(x[i] - r) <= 1e-15 * Math.abs(x[i])) ? w.reduce(f, from) : NaN; };
-  const FX_MANY = Object.freeze({ max: Math.max, min: Math.min, gcd: fxOfWhole(fxGcd, 0), lcm: fxOfWhole((a, b) => (a && b ? Math.abs(a * b) / fxGcd(a, b) : 0), 1) });
+    root: (x, n) => (!fxWhole(n) || n <= 0 ? NO() : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NO()) : Math.pow(x, 1 / n))
+  }, false);
+  const FX_MANY = Object.freeze({ max: REAL.lift(Math.max), min: REAL.lift(Math.min), gcd: REAL.gcd, lcm: REAL.lcm });
   const FX_BIG = Object.freeze({ k: 1000, M: 1000000 });
   const fxHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   // arcsin, asin, arsinh, asinh: the inverse of sin, sinh
@@ -5849,18 +5853,18 @@
   // the value of a tree that was written for the engine: names, numbers, brackets, × / + − ^, calls (each other form is written with these: 5%, 7 mod 3, 30°)
   function fxValue(n, vars, typed) {
     const unknown = (w) => { throw fxUnknown(w); }, bad = (t) => { throw fxBad(t || typed); };
-    const go = (x) => fxValue(x, vars, typed);
+    const go = (x) => fxValue(x, vars, typed), R = REAL;
     switch (n.k) {
       case 'num': { const v = Number(n.text.replace('−', '-')); if (v !== v) bad(n.text); return () => v; } // num-ok: draw
       case 'name': {
         const name = n.name;
         if (vars.includes(name)) return (at) => at[name];
-        const v = name === 'pi' || name === 'π' ? Math.PI : name === 'e' && n.as === 'const' ? Math.E : name === 'deg' ? Math.PI / 180 : NaN;
-        return v === v ? () => v : unknown(name);
+        const v = name === 'pi' || name === 'π' ? Math.PI : name === 'e' && n.as === 'const' ? Math.E : name === 'deg' ? Math.PI / 180 : null;
+        return v === null ? unknown(name) : () => v;
       }
       case 'group': return go(n.x);
-      case 'neg': { const a = go(n.x); return (at) => -a(at); }
-      case 'pow': { const a = go(n.base), b = go(n.exp); return (at) => fxPow(a(at), b(at)); }
+      case 'neg': { const a = go(n.x); return (at) => R.neg(a(at)); }
+      case 'pow': { const a = go(n.base), b = go(n.exp); return (at) => R.pow(a(at), b(at)); }
       case 'prod': {
         // (2k, 3M: thousands and millions right after a number, as the engine takes them, and 2k² is (2k)²)
         const big = (v) => (n.side && v.k === 'name' && v.as === 'word' && !vars.includes(v.name) && fxHas(FX_BIG, v.name) ? FX_BIG[v.name] : 0), L = [];
@@ -5868,14 +5872,14 @@
           const pow = q.v.k === 'pow', b = i && n.x[i - 1].v.k === 'num' ? big(pow ? q.v.base : q.v) : 0;
           if (!b) { L.push({ op: q.op, v: go(q.v) }); return; }
           const a = L.pop(), e = pow ? go(q.v.exp) : null;
-          L.push({ op: a.op, v: e ? (at) => fxPow(a.v(at) * b, e(at)) : (at) => a.v(at) * b });
+          L.push({ op: a.op, v: e ? (at) => R.pow(R.mul(a.v(at), b), e(at)) : (at) => R.mul(a.v(at), b) });
         });
-        return L.reduce((a, q) => (a === null ? q.v : q.op === '×' ? (at) => a(at) * q.v(at) : q.op === '/' ? (at) => a(at) / q.v(at) : bad()), null);
+        return L.reduce((a, q) => (a === null ? q.v : q.op === '×' ? (at) => R.mul(a(at), q.v(at)) : q.op === '/' ? (at) => R.div(a(at), q.v(at)) : bad()), null);
       }
-      case 'sum': return n.x.map((q) => ({ minus: q.sign === '−', v: go(q.v) })).reduce((a, q) => (a === null ? (q.minus ? (at) => -q.v(at) : q.v) : q.minus ? (at) => a(at) - q.v(at) : (at) => a(at) + q.v(at)), null);
+      case 'sum': return n.x.map((q) => ({ minus: q.sign === '−', v: go(q.v) })).reduce((a, q) => (a === null ? (q.minus ? (at) => R.neg(q.v(at)) : q.v) : q.minus ? (at) => R.sub(a(at), q.v(at)) : (at) => R.add(a(at), q.v(at))), null);
       case 'post': {
         const a = go(n.x), step = n.op.length;
-        return /^!+$/.test(n.op) ? (at) => { const v = a(at); return fxWhole(v) && v >= 0 ? fxFactorial(v, step) : NaN; } : bad(n.op);
+        return /^!+$/.test(n.op) ? (at) => R.lift((v) => fxFactorialOf(v, step), true)(a(at)) : bad(n.op);
       }
       case 'call': {
         const name = fxInverse(n.name), a = n.args.flatMap((x) => (x.k === 'matrix' && fxHas(FX_MANY, name) ? x.rows.flat() : [x])).map(go), // (max([1, x]))
@@ -5885,7 +5889,7 @@
       default: return bad();
     }
   }
-  // vars: the names; the function takes them as { x: … }
+  // vars: the names; the function takes them as { x: … } and gives a number or QalcCore.real.NONE (isNone, need)
   const fxParse = (src, vars) => { const v = vars || ['x'], r = readTyped(src, v, 200); return r && fxValue(r.tree, v, String(src).trim()); };
   const engFx = (src, vars) => { const r = readTyped(src, vars || ['x'], 200); return r ? r.src : ''; };
   // a tool of modes (kept: { m: the mode, v: { mode: its values } })
@@ -5936,17 +5940,17 @@
       if (m && !/[=＝]/.test(m[2])) {
         // a set defined: kept for the next expressions
         const tree = setParse(m[2]);
-        const v = setEval(tree, setDefs(defsText).defs, []);
+        const said = [], v = setEval(tree, setDefs(defsText).defs, [], { none: said, push() { } }); // (of what is said, a condition with no value)
         if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が要ります', m[1]);
         vars[m[1]] = setText(v) === '∅' ? '{}' : setText(v);
         if (!dry) keep('setvars', vars); // (not by the preview)
-        return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('t.a-set-for-a-vector.8f9371', 'A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : '' };
+        return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('t.a-set-for-a-vector.8f9371', 'A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : said.join(' ') };
       }
       const tree0 = setParse(x);
-      const v = setEval(tree0, setDefs(defsText).defs, []);
+      const said = [], v = setEval(tree0, setDefs(defsText).defs, [], { none: said, push() { } }); // (of what is said, a condition with no value)
       const N = nameLits(tree0, defsText), names = setNames(N.tree).filter((n) => n !== 'U');
       // with the decimal comma (German, …) “1,5” in { } is two elements: said
-      const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : '';
+      const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : said.join(' ');
       return { tool: 'sets', input: x, answer: setText(v), note, state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
     }
     if (kind === 'logic') {

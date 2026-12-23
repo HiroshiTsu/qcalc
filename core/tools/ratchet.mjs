@@ -491,6 +491,17 @@ function effectForms() {
 //               and a Map or a Set asked with one (.has, .get, .set, .add, .delete): two values one double apart are the same there
 //               (9007199254740993 and 9007199254740992). Compare decimals with QalcCore.numbers.decEq or decCmp; "// num-ok:
 //               draw|count|index|approx" on the line, as for numbers, when the Number is one of those
+// ((2.2.1, D-146) toolNaN: a NaN, isNaN or Number.isNaN in a script of the tools (it*.js; not it-num.js, whose subject is the computer's numbers). No value has one
+// form there, QalcCore.real.NONE (core/src/real.ts): a NaN is taken as 0, as false or as "not true" (NG-116, NG-122). 0. "// none-ok: <why>" on the line: not counted
+function toolNaN() {
+  if (!/^it(?!-num)[-\w]*\.js$/.test(FILE)) return [];
+  const { sf, lines } = parse(FILE), out = [];
+  (function walk(n) {
+    if (ts.isIdentifier(n) && /^(?:NaN|isNaN)$/.test(n.text)) { const l = sf.getLineAndCharacterOfPosition(n.getStart(sf)).line; if (!/\/\/ none-ok: \S/.test(lines[l])) out.push({ line: l + 1, what: lines[l].trim().slice(0, 100) }); }
+    ts.forEachChild(n, walk);
+  })(sf);
+  return out;
+}
 function numCompare() {
   const { sf, lines } = parse(FILE);
   const out = [];
@@ -853,11 +864,11 @@ const javaClock = () => javaFind(/\bSystem\s*\.\s*currentTimeMillis\b/g, /\/\/\s
 // under (app.js when none).
 // ((2.2.1, T8 of appendix D) the kinds counted in every script of QCalc's own, one count for each file: the limit of a script is its count
 // of 12-22 (ab9aecb1), made to go down as its faults are taken out; a new script starts at 0
-const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['varRegex', varRegex], ['asShown', asShown]];
+const SPREAD = [['latest', handSeq], ['clock', rawTime], ['engine', rawAsks], ['effects', effects], ['caches', caches], ['rawStores', rawStores], ['awaitWrites', awaitWrites], ['effectForms', effectForms], ['lateWrites', lateWrites], ['plainCaches', plainCaches], ['rawStorage', rawStorage], ['numCompare', numCompare], ['toolNaN', toolNaN], ['exprRegex', exprRegex], ['looseOpts', looseOpts], ['results', results], ['mixedOpts', mixedOpts], ['bareOpts', bareOpts], ['varRegex', varRegex], ['asShown', asShown]];
 const APP_KINDS = [['rowLists', rowLists], ['testTree', testTree, 'tests'], ['javaCatches', javaCatches, 'java'], ['javaClock', javaClock, 'java']];
 const KINDS = ['numbers', 'syntax', 'shared', 'stores'].concat(SPREAD.map(([k]) => k), APP_KINDS.map(([k]) => k), ['testTexts', 'texts', 'orphans', 'tools']);
 // (kinds that must be 0 everywhere; tools: written to the limits file never, as before)
-const ZERO = new Set(['syntax', 'stores', 'tools', 'rowLists', 'results', 'mixedOpts', 'bareOpts']);
+const ZERO = new Set(['syntax', 'stores', 'tools', 'rowLists', 'results', 'mixedOpts', 'bareOpts', 'toolNaN']);
 // (0 in app.js, whatever the limits file says; a tool's script has its own limit)
 const ZERO_APP = new Set(['clock']);
 const NOT_WRITTEN = new Set(['tools']);

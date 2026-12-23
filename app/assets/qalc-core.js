@@ -5707,6 +5707,95 @@ const PAGE_KEYS = Object.freeze({
 });
 return Object.freeze({ registry, cellWord, PAGE_KEYS });
 })();
+// ---- core/src/real.ts
+core.real = (function () {
+const NONE = Object.freeze({ none: true });
+const isNone = (v) => v === NONE;
+function lift(f, large = false) {
+ return (...x) => {
+  if (x.some(isNone))
+   return NONE;
+  const r = f(...x);
+  return Number.isFinite(r) || (!Number.isNaN(r) && (large || !x.every(Number.isFinite))) ? r : NONE;
+ };
+}
+const add = lift((a, b) => a + b, true), sub = lift((a, b) => a - b, true), mul = lift((a, b) => a * b, true), neg = lift((a) => -a);
+const quotient = lift((a, b) => a / b, true), powered = lift(Math.pow, true);
+const div = (a, b) => (b === 0 ? NONE : quotient(a, b));
+const pow = (a, b) => (a === 0 && !isNone(b) && b < 0 ? NONE : powered(a, b));
+const whole = lift((x) => { const r = Math.round(x); return Math.abs(x - r) <= 1e-15 * Math.abs(x) ? r : NaN; });
+const divisor = (a, b) => { while (b)
+ [a, b] = [b, a % b]; return Math.abs(a); };
+const overWhole = (f, from) => (...x) => lift((...w) => w.reduce(f, from), true)(...x.map((v) => whole(v)));
+const gcd = overWhole(divisor, 0);
+const lcm = overWhole((a, b) => Math.abs(a * b) / (divisor(a, b) || 1), 1);
+const compare = (a, b, f) => (isNone(a) || isNone(b) ? NONE : f(a, b));
+const not = (a) => (isNone(a) ? NONE : !a);
+function all(of) { let r = true; for (const f of of) {
+ const t = f();
+ if (t === false)
+  return false;
+ if (isNone(t))
+  r = NONE;
+} return r; }
+function some(of) { let r = false; for (const f of of) {
+ const t = f();
+ if (t === true)
+  return true;
+ if (isNone(t))
+  r = NONE;
+} return r; }
+const alike = (a, b) => (isNone(a) || isNone(b) ? NONE : a === b);
+const noValue = (at) => Object.assign(new Error('no value'), { noValue: true, at });
+const isNoValue = (e) => e instanceof Error && e.noValue === true;
+function need(v, at) { if (isNone(v) || !Number.isFinite(v))
+ throw noValue(at); return v; }
+const ratio = (a, b) => div(a, b);
+const shown = (v, write) => (isNone(v) || !Number.isFinite(v) ? '—' : write(v));
+function bisect(f, a, b, tol) {
+ const at = (x) => need(f(x), x), steps = [];
+ let fa = at(a), fb = at(b), x = a, there = false;
+ const changes = (p, q) => p === 0 || Math.sign(p) !== Math.sign(q);
+ if (!changes(fa, fb))
+  return { k: 'same', fa, fb };
+ const most = Math.max(Math.abs(fa), Math.abs(fb));
+ const half = () => { x = (a + b) / 2; const fx = at(x); if (changes(fa, fx)) {
+  b = x;
+  fb = fx;
+ }
+ else {
+  a = x;
+  fa = fx;
+ } return fx; };
+ while (steps.length !== 200 && !there) {
+  const from = a, to = b, fx = half();
+  steps.push([from, to, x, fx]);
+  there = fx === 0;
+  if (b - a < tol)
+   break;
+ }
+ const root = x;
+ for (let k = 0; k !== 200 && !there; k++)
+  there = half() === 0;
+ return { k: there || Math.min(Math.abs(fa), Math.abs(fb)) <= 1e-3 * most ? 'root' : 'jump', x: root, steps };
+}
+function newton(f, x, tol) {
+ const steps = [];
+ while (steps.length !== 300) {
+  const at = x, fx = need(f(at), at), h = 1e-6 * Math.max(1, Math.abs(at)), d = (need(f(at + h), at + h) - need(f(at - h), at - h)) / (2 * h);
+  if (d === 0)
+   return { k: 'flat', x: at, steps };
+  x = at - fx / d;
+  steps.push([at, fx, d, x]);
+  if (!Number.isFinite(x))
+   break;
+  if (Math.abs(x - at) < tol)
+   return { k: 'root', x, steps };
+ }
+ return { k: 'far', x, steps };
+}
+return Object.freeze({ NONE, isNone, lift, add, sub, mul, neg, div, pow, whole, gcd, lcm, compare, not, all, some, alike, noValue, isNoValue, need, ratio, shown, bisect, newton });
+})();
 // ---- core/src/result.ts
 core.result = (function () {
 var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;

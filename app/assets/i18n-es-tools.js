@@ -1946,6 +1946,7 @@
     "t.f-a-and-f-b-need-opposite.186dbe": "f(a) y f(b) necesitan signos opuestos (ahora {0} y {1})",
     "t.f-x-is-0-at-x-newton-stops.bd8ac8": "f′(x) es 0 en x = {0}: Newton se detiene",
     "t.newton-does-not-converge.32d2ba": "Newton no converge desde este inicio",
+    "t.for-the-condition-has-no.0cbd6e": "Para {0} = {1} la condición no tiene valor (por ejemplo, una división por 0): no es ni verdadera ni falsa",
     "t.the-sign-changes-at-x-but-f.5ead70": "El signo cambia en x = {0}, pero f(x) no es 0 allí (salta o tiende a infinito): no se encontró ninguna raíz",
     "t.steps.a6aec1": "({0} pasos)",
     "t.points-x-y-one-a-line.c7ea6d": "Puntos x y (uno por línea)",

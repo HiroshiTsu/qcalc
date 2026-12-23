@@ -23,7 +23,8 @@ test('FT01 the forms of the calculator', () => {
 test('FT02 the functions', () => {
   for (const [t, v] of [['sin^-1(0.5)', Math.asin(0.5)], ['arsinh(2)', Math.asinh(2)], ['5!', 120], ['7!!', 105], ['gamma(0.5)', Math.sqrt(Math.PI)], ['floor(-1.5)', -2], ['round(-2.5)', -3], ['round(2.346, 2)', 2.35], ['trunc(-1.5)', -1], ['root(-8, 3)', -2], ['log(8, 2)', 3],
     ['max(1, x, 3)', 3], ['min([4, x])', 1.7], ['gcd(12, 18)', 6], ['lcm(4, 6)', 12], ['mod(-7, 3)', 2], ['rem(-7, 3)', -1], ['rem(x, x/2590)', 0], ['atan2(-(x-x), -2)', Math.PI], ['atan2(1, 1)', Math.PI / 4]]) near(at(t, 1.7), v, t);
-  assert.ok(Number.isNaN(at('root(x, 2)', -1)));
+  const { isNone } = W.QalcCore.real; for (const [t, x] of [['root(x, 2)', -1], ['1/x', 0], ['ln(x)', 0], ['lcm(x, 2, 2)', 2.5], ['sqrt(x)^0', -1]]) assert.ok(isNone(at(t, x)), t); // (no value is one form, never NaN: D-146)
+  assert.equal(at('1/(1+exp(x))', 1000), 0); // (too large on the way is not "no value")
 });
 test('FT03 what is drawn is the text the engine is given', () => {
   for (const t of ['x^2(x+1)/2x', '-x^2 + 2e3π', 'sin²x cos x', '2log(x)', '5% x', 'x!', '2k x', '0.005k! x']) near(at(engFx(t), 3), at(t, 3), t);

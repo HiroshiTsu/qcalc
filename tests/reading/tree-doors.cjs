@@ -89,7 +89,7 @@ const tool = {
     let f; try { f = IT.QIT.h.fxParse(typed); } catch (e) { return { refused: String((e && (e.message || e.en || e.id)) || e).slice(0, 80) }; }
     w.shared.lossy = false;
     const v = f({ x: Number(X) });
-    return w.shared.lossy || !Number.isFinite(v) ? { got: null, sent: typed, word: 'JavaScript: ' + v } : { got: v, sent: typed, word: '' };
+    return w.shared.lossy || !Number.isFinite(v) ? { got: null, sent: typed, word: typeof v === 'number' ? 'JavaScript: ' + v : 'no value' } : { got: v, sent: typed, word: '' };
   }
 };
 const graph = {
