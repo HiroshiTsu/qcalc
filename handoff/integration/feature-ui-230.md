@@ -115,4 +115,12 @@ QCalc の画面を書き換えて撮った絵。360×740 で数えた。
 - test-ui230 22/22、test-ui230-modes 59/59、npm test 401/0。
 - check.yml の job「check」の 92 段（型の検査、check:core、check:app、tests/refactor、regex-scan、ratchet、parts、Java の試験など）は全部合格。
 - build-apk.sh（ARCore 1.58.0、Filament 1.82.0、JDK 27、D8 9.6.3）で試す APK ができた：27,842,958 バイト。権限は 4 つのまま、targetSdk 36。前にはできなかった Android のビルドは、これで確かめた（Gradle の課金ありの版は未実施）。
-- 画面の見張り（test-uiaudit221）と 4 つの環境の不変の試験は GitHub の CI に任せる。
+- 関係する画面の試験：conv200 13、convertanswer221 7、convwhole210 4、walkfix221 21、walklast221 9、uiimprove221 4、toolsjump221 9、uifix221 11、histtable220 8、memkeys221 7、undo221 45、undowords221 4、notepaste210 6、lang122 30、boot200 7 は全部合格。randomwalk221、growth221、i18nsplit200 は終了コード 0。
+- symkeys220 は 9/10：SK06 が落ちる。**b10 だけのページでも、5 回のうち 4 回、同じ所で落ちた。** 答え（6）は正しく出る。定義の後に関数の一覧を読み直すので、qemu では 1.2〜1.9 秒かかり、試験の決まった待ち 0.9 秒に間に合わない（答えまでの時間は、b10 とこの枝で違いがない）。前に「原因は未確認」と書いた物。試験は直していない。
+- langinput210 は 25 分で終わらず、結果なし（前と同じ）。
+- GitHub の CI（33506ea3、51383026482）：check、merged、guard、mutate 5 組、walk、ui 3 組（画面の見張りの全部の形、48 px の上限 940）は合格。**reading は不合格：b10 の CI（51378668514）と同じ 2 段**（engine-read の `5 ± 2 ± 1`、against-old の「理由なし」の行）。この枝は計算の核の読み方もエンジンも変えていない（core/src の違いは native.ts と persist.ts の 3 行だけ）。
+
+### 残り
+
+- 流していない：20 万桁の回帰、全体試験、Gradle の課金ありの版、実機、TalkBack、説明書と写真。
+- 束がさらに進んだら（b11、b12）、もう一度合わせる。
