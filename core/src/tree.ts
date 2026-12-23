@@ -1363,12 +1363,15 @@ function valued(n: Tree, v: string, x: Tree): Tree | null {
   if (n.k === 'name') return n.name === v ? x : n;
   const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v, has = (q: Tree): boolean => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
   if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
-    // (a limit of it only, integrate(x, 0, y) or sum(k, k, 1, n), is no variable of its own: 1 + (∫₀^y x dx where y = 2) was refused, NG-732)
-    const lim = /^(?:integrate|sum|product)$/.test(n.name) && n.args.length > 2 && n.args.slice(1).some(is) && (!has(n.args[0]) || (n.args.length === 3 && v !== 'x' && lettered(n.args[0], 'x')));
-    const [f, ...rest] = n.args, own = !lim && rest.some(is), one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
-    if (n.name === 'diff' && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
-    if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : !rest.some((q) => q.k === 'name'))) return null;
-    if (own) { const l = rest.map((q) => (is(q) ? q : valued(q, v, x))); return l.includes(null) ? null : { ...n, args: [f, ...(l as Tree[])] }; }
+    // which argument is its variable, as write.ts orders them (null: none is written, and x is it where the expression has one). v is that of the call only when it is that one, else a
+    // letter like any other, a limit too: (integrate(m x, x, 0, m) where m = 2) kept its m, without a word, 0.5 m³ (NG-841); 1 + (∫₀^y x dx where y = 2) was refused (NG-732)
+    const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
+    const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !has(n.args[0]) || (v !== 'x' && lettered(n.args[0], 'x'));
+    const [f, ...rest] = n.args, own = !lim && of.length > 0, one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
+    if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
+    if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : n.name === 'integrate' || !rest.some((q) => q.k === 'name'))) return null;
+    // (sum(n, 1, n) where n = 3: the n of the sum, and its end 3)
+    if (own || (!lim && LIMITS[n.name] !== undefined)) { const l = rest.map((q, i) => (is(q) && of.includes(i + 1) ? q : valued(q, v, x))); return l.includes(null) ? null : { ...n, args: [f, ...(l as Tree[])] }; }
   }
   let ok = true;
   const m = mapped(n, (q) => { const y = valued(q, v, x); if (!y) ok = false; return y || q; });

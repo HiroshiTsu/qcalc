@@ -3618,14 +3618,15 @@ function valued(n, v, x) {
   return n.name === v ? x : n;
  const is = (q) => !!q && q.k === 'name' && q.name === v, has = (q) => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
-  const lim = /^(?:integrate|sum|product)$/.test(n.name) && n.args.length > 2 && n.args.slice(1).some(is) && (!has(n.args[0]) || (n.args.length === 3 && v !== 'x' && lettered(n.args[0], 'x')));
-  const [f, ...rest] = n.args, own = !lim && rest.some(is), one = { k: 'num', text: '1', a: n.a, b: n.b };
-  if (n.name === 'diff' && (own ? is(rest[0]) : !rest.length))
+  const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
+  const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !has(n.args[0]) || (v !== 'x' && lettered(n.args[0], 'x'));
+  const [f, ...rest] = n.args, own = !lim && of.length > 0, one = { k: 'num', text: '1', a: n.a, b: n.b };
+  if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length))
    return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
-  if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : !rest.some((q) => q.k === 'name')))
+  if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : n.name === 'integrate' || !rest.some((q) => q.k === 'name')))
    return null;
-  if (own) {
-   const l = rest.map((q) => (is(q) ? q : valued(q, v, x)));
+  if (own || (!lim && LIMITS[n.name] !== undefined)) {
+   const l = rest.map((q, i) => (is(q) && of.includes(i + 1) ? q : valued(q, v, x)));
    return l.includes(null) ? null : { ...n, args: [f, ...l] };
   }
  }
