@@ -6,322 +6,10 @@
 // end, and a missing operand (x^, an empty function argument, a □ to fill in) is shown as □.
 (function () {
   'use strict';
-  const { BARE_NAMES, INFIX_NAMES, beforeNumber, isBare, isOther, isPowered } = window.QalcCore.functions; // ((2.2.1, refactor/function-names-221) the one list of names)
-  const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
-  const SUP_RE = /^[⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺]+/;
-  const OPS = '+-−×*·÷/^!%=≠<>≤≥±(),;[]√∛∜°→∞□≈|';
 
-  // is the end of the tokens t inside the brackets of a matrix?
-  const inMatrix = (t) => t.reduce((n, x) => n + (x.k !== 'op' ? 0 : x.v === '[' ? 1 : x.v === ']' ? -1 : 0), 0) > 0;
-  // do the tokens t end with √ or a function without brackets? (its argument ends at a space: ln 0xF e is ln(0xF) × e)
-  const afterBare = (t) => { const x = t.filter((y) => y.k !== 'sup').pop(); return !!x && (x.k === 'op' ? '√∛∜'.includes(x.v) : x.k === 'id' && isBare(x.v)); };
-  // do they end with the ^ (and its sign) of a function: sin^2 300 is (sin 300)², not a power 2300
-  const fnPower = (t) => { const n = t.length - (t.length && t[t.length - 1].v === '−' ? 2 : 1), f = t[n - 1]; return n > 0 && t[n].v === '^' && f.k === 'id' && isBare(f.v); };
   // a number in another base, as it is typed
   const isBased = (v) => /^0[xbo]/.test(v);
-  // ((2.2.1, MV-A of handoff/reviews/qcalc-impl2-221c-impl4.md) letters typed on without a space, as the engine takes them apart: xx, xe and exy are
-  // products of x y z e i; so is what stands before the name of a function (xsin is x · sin), of x, e and i alone (ysin is a unit for the
-  // engine: ys·in), before cos of z too; in an exponent x2 is x · 2. A power then ends after the first letter: e^xsin(x) is eˣ · sin(x). Until then
-  // they were one name, drawn in the exponent, and read back as another value. Not a name of the user's own (useNames, given by the page)
-  let ownName = () => false;
-  const GLUED = new RegExp('^([xei]+|z(?=cos))(' + BARE_NAMES.join('|') + '|gcd|lcm|max|min|root|sum|product|integrate|diff|limit)$');
-  function pieces(v, t) {
-    const l = t[t.length - 1], k = l && l.k === 'op' && l.v === '−' ? t[t.length - 2] : l;
-    if (v.length < 2 || ownName(v)) return [v];
-    const g = GLUED.exec(v), d = k && k.k === 'op' && k.v === '^' ? /^([xyzei]+)(\d+)$/.exec(v) : null;
-    return g ? [...g[1], g[2]] : d ? [...d[1], d[2]] : /^[xyzei]+$/.test(v) ? [...v] : [v];
-  }
-  // ((2.2.1) which bars are the two of an absolute value: core/src/symbols.ts (barsOf), for the calculation, the drawing and the textbook input alike;
-  // a formula with other bars (5|3, "or"; ‖x‖) is not drawn)
-  function barSides(s) {
-    const at = new Map();
-    if (!s.includes('|')) return at;
-    const { pairs, plain } = window.QalcCore.symbols.barsOf(window.QalcCore.lex.scan(s).map((k) => (k.k === 'text' ? 'x'.repeat(k.b - k.a) : s.slice(k.a, k.b))).join('')); // (no bar of a text in quotes)
-    if (!plain) throw new Error('bars');
-    for (const p of pairs) { at.set(p.a, 1); if (p.b >= 0) at.set(p.b, -1); }
-    return at;
-  }
-  // ln2|x| and xln2.5x, the number of the argument run into the name: ln(2|x|) and x · ln(2.5x), as the engine reads them (they were drawn as a name ln2, read
-  // back with a space after it: ln(2) · |x|)
-  function numbered(v, on, t) {
-    const n = on && !ownName(v) ? beforeNumber(v) : '', l = n ? pieces(n, t) : [];
-    return n && isBare(l[l.length - 1]) ? l : null; // (the number is the next token)
-  }
-  function tokenize(s) {
-    const t = [], bars = barSides(s);
-    let i = 0, sp = false, last = null;
-    // ((1.16.3, ②) each token knows whether a space was before it: for the elements of a matrix written with spaces)
-    // ((1.20.0, the natural display) and where it is in the text: i its first character, j after its last)
-    const push = (x) => { x.sp = sp; sp = false; x.i = i; t.push(x); last = x; };
-    while (i < s.length) {
-      if (last) { last.j = i; last = null; }
-      const c = s[i], rest = s.slice(i);
-      if (/\s/.test(c)) { i++; sp = true; continue; }
-      let m;
-      // (1.15.0) a number of a result may have its digits in groups (a narrow space between them, as the engine writes
-      // them): one number, not numbers multiplied (that was drawn 0.583 · 333 · 333)
-      // ((2.1.0, fix/mathview-reading) 2e3 and 1.5e−2 too, as the engine reads them (2 × 10³): they were drawn 2 × e3)
-      // ((2.2.1, MV-3) a number in another base (0xFF, 0b101, 0o17) is one number (its groups too: 0xF e is 0xFE), and so are the groups of a number typed with spaces
-      // (1 000 000, outside a matrix), as the engine reads them: they were drawn 0 · xFF and 1 · 000 · 000
-      // ((2.2.1, MV-C) with a name run on after it (0x1Fx is 0x1F · x: it was drawn 0 · x1Fx); 0xF e, with a space, is one number too, 0xFe)
-      // ((RD-6) 0xF e² is 0xF · e² for the engine: a letter with a ² is no digit)
-      // (its groups end at a space after √ or a function without brackets, and in a matrix)
-      if ((m = /^0(?:x[\dA-Fa-f]+(?: +(?:[\dA-Fa-f]*\d|[\dA-Fa-f]+(?![⁰¹²³⁴⁵⁶⁷⁸⁹⁻]))(?![\p{L}\d_.]))*(?![\dA-Fa-f_.])|b[01]+(?: +[01]+(?![\p{L}\d_.]))*(?![\d_.]|E[\d+−-])|o[0-7]+(?: +[0-7]+(?![\p{L}\d_.]))*(?![\d_.]|E[\d+−-]))/u.exec(rest))) { const v = m[0].includes(' ') && (inMatrix(t) || afterBare(t)) ? m[0].split(' ')[0] : m[0]; push({ k: 'num', v: v.replace(/ +/g, '\u202f') }); i += v.length; continue; }
-      if ((m = /^\d{1,3}(?: \d{3})+(?:\.\d+)?(?! *[\d.])/.exec(rest)) && !inMatrix(t) && !fnPower(t)) { push({ k: 'num', v: m[0].replace(/ /g, '\u202f') }); i += m[0].length; continue; }
-      if ((m = /^(?:\d+(?:[\u202f\u2009]\d+)*(?:\.(?:\d+(?:[\u202f\u2009]\d+)*)?)?|\.\d+(?:[\u202f\u2009]\d+)*)(?:[Ee][−+-]?\d+)?/.exec(rest))) { push({ k: 'num', v: m[0] }); i += m[0].length; continue; }
-      if ((m = SUP_RE.exec(rest))) { push({ k: 'sup', v: Array.from(m[0]).map((x) => SUP[x]).join('') }); i += m[0].length; continue; }
-      // an unknown written \t or 't' (a letter that would otherwise be a unit or a constant)
-      // ((2.1.0, feature/mathlive) marked unk: the textbook input draws it \mathit{t} (toTeX's opts.unk), and reads it back as \t)
-      if ((m = /^(?:\\([\p{L}_][\p{L}\p{Nd}_]*)|'([\p{L}_][\p{L}\p{Nd}_]*)')/u.exec(rest))) { push({ k: 'id', v: m[1] || m[2], unk: true }); i += m[0].length; continue; }
-      // a name (π stands alone: iπ is i × π; ² after a name is a power, not part of it)
-      if (c === 'π') { push({ k: 'id', v: 'π' }); i++; continue; }
-      if ((m = /^[\p{L}_][\p{L}\p{Nd}_]*/u.exec(rest))) { const v = m[0].split('π')[0]; for (const w of numbered(v, bars.get(i + v.length) === 1 || (rest[v.length] === '.' && rest[v.length + 1] >= '0' && rest[v.length + 1] <= '9'), t) || pieces(v, t)) { if (last) last.j = i; push({ k: /^\d/.test(w) ? 'num' : 'id', v: w }); i += w.length; } continue; }
-      if ((m = /^"[^"]*"/.exec(rest))) { push({ k: 'str', v: m[0].slice(1, -1) }); i += m[0].length; continue; }
-      if (rest.startsWith('->')) { push({ k: 'op', v: '→' }); i += 2; continue; }
-      if (rest.startsWith('<=')) { push({ k: 'op', v: '≤' }); i += 2; continue; }
-      if (rest.startsWith('>=')) { push({ k: 'op', v: '≥' }); i += 2; continue; }
-      if (rest.startsWith('!=')) { push({ k: 'op', v: '≠' }); i += 2; continue; }
-      if (rest.startsWith('**')) { push({ k: 'op', v: '^' }); i += 2; continue; }
-      if (c === '|') { push({ k: 'op', v: '|', opens: bars.get(i) === 1 }); i++; continue; }
-      if (OPS.indexOf(c) >= 0) { push({ k: 'op', v: c === '-' ? '−' : c === '*' || c === '·' ? '×' : c }); i++; continue; }
-      if (c === '′' || c === "'") { push({ k: 'op', v: '′' }); i++; continue; }
-      throw new Error('char');
-    }
-    if (last) last.j = i;
-    return matrixSpaces(t);
-  }
-  // ((1.16.3, ②, the review of 11-25 07:03; M1 of 07:40) a matrix written with spaces, [1 2 3; 4 5 6] as the engine writes it: a
-  // space between two elements of a row (not inside brackets of their own) separates them as a comma does, as the engine reads
-  // it; until then they were drawn multiplied, 1 · 2 · 3, as one column. As the engine: a unit after a number stays with it
-  // ([5 m 3 m]: 5 m and 3 m; [3 m/s 2 m/s]); "-2" and "+2" after a space (none after the sign) begin an element ([1 +2]: 1 and
-  // 2), "1 - 2" is a subtraction; a row with a comma of its own is not split at its spaces ([1, 2 3] is 1 and 23 for the engine,
-  // drawn as written)
-  const NOUNIT = /^(?:[cefijknpqrvwxyzEGIMOQXYZπ]|pi|phi)$/;
-  function matrixSpaces(t) {
-    // (first: the row of [ ] each token is in, and whether that row has a comma of its own)
-    const rowOf = new Array(t.length).fill(-1), rowComma = [], st = [];
-    for (let j = 0; j < t.length; j++) {
-      const x = t[j], top = st[st.length - 1];
-      if (x.k === 'op' && x.v === '[') { if (top && top.k === '[') rowOf[j] = top.row; st.push({ k: '[', row: rowComma.push(false) - 1 }); continue; }
-      if (x.k === 'op' && x.v === '(') { if (top && top.k === '[') rowOf[j] = top.row; st.push({ k: '(' }); continue; } // (MV-8: [2 (3)] has two elements)
-      if (x.k === 'op' && (x.v === ']' || x.v === ')')) { st.pop(); continue; }
-      if (!top || top.k !== '[') continue;
-      if (x.k === 'op' && x.v === ';') { top.row = rowComma.push(false) - 1; continue; }
-      if (x.k === 'op' && x.v === ',') rowComma[top.row] = true;
-      rowOf[j] = top.row;
-    }
-    const out = [], stack = [];
-    let afterUnit = false;
-    const ends = (x) => x && (x.k === 'num' || x.k === 'id' || x.k === 'str' || x.k === 'sup' || (x.k === 'op' && ')]!%°′∞□'.indexOf(x.v) >= 0));
-    const starts = (x) => x && (x.k === 'num' || x.k === 'id' || x.k === 'str' || (x.k === 'op' && '([√∛∜∞□'.indexOf(x.v) >= 0));
-    for (let j = 0; j < t.length; j++) {
-      const x = t[j], prev = out[out.length - 1];
-      const inRow = x.sp && stack[stack.length - 1] === '[' && rowOf[j] >= 0 && !rowComma[rowOf[j]] && ends(prev);
-      // (5 m: a unit with its number; (2.2.1, MV-8) not what is no unit for the engine: [2 π], [2 x; 3 y], [2 sin(x)] have two elements in a row)
-      const unit = prev && (prev.k === 'num' || afterUnit) && x.k === 'id' && !x.unk && !NOUNIT.test(x.v) && !ownName(x.v) && !isBare(x.v) && !(t[j + 1] && t[j + 1].k === 'op' && t[j + 1].v === '(' && !t[j + 1].sp);
-      // (sin 3, ln x: the argument after the name of the function)
-      const arg = prev && prev.k === 'id' && !prev.unk && isBare(prev.v);
-      const signed = x.k === 'op' && (x.v === '−' || x.v === '+') && t[j + 1] && !t[j + 1].sp && starts(t[j + 1]);
-      afterUnit = !!unit; // (2 kg m: one element)
-      if (inRow && !arg && ((starts(x) && !unit) || signed)) out.push({ k: 'op', v: ',' });
-      out.push(x);
-      if (x.k === 'op' && (x.v === '[' || x.v === '(')) stack.push(x.v);
-      else if (x.k === 'op' && (x.v === ']' || x.v === ')')) stack.pop();
-    }
-    return out;
-  }
-
-  // ---------------------------------------------------------------- parser (precedence climbing)
-  // the functions read without brackets, a power before the argument on their value (sin² x, ln²(x): core/src/forms.ts), and those with ⁻¹ for the inverse: isBare and isPowered of core/src/functions.ts
   const FUNCS_1 = new Set(['f', 'g', 'h', 'O']); // single letters that are written as functions: f(x); O(x⁶), the remainder of a Taylor series (1.15.0)
-  function parse(tokens) {
-    let p = 0;
-    const peek = () => tokens[p];
-    const isOp = (v) => tokens[p] && tokens[p].k === 'op' && tokens[p].v === v;
-    const isId = (v) => tokens[p] && tokens[p].k === 'id' && tokens[p].v === v;
-    const next = () => tokens[p++];
-    const startsOperand = (tk) => tk && (tk.k === 'num' || tk.k === 'id' || tk.k === 'str' ||
-      (tk.k === 'op' && ('([√∛∜∞□'.indexOf(tk.v) >= 0 || !!tk.opens)));
-    const KEYWORDS = new Set(['to', 'where', 'mod', 'and', 'or']);
-    // is the token k "rem" between two operands?
-    const isRem = (k) => {
-      const tk = tokens[k], n = tokens[k + 1], m = n && n.k === 'op' && n.v === '−' ? tokens[k + 2] : n;
-      return !!tk && tk.k === 'id' && tk.v === 'rem' && !!startsOperand(m) && !(n.k === 'op' && n.v === '(' && !n.sp && several(k + 1));
-    };
-    // ((2.2.1, NG-13) are there several values in the brackets that open at k? (7)rem(5) is 7 rem 5, as the calculation reads it (forms.ts, apart); rem(7, 5) the function)
-    const several = (k) => {
-      for (let d = 0; k < tokens.length; k++) {
-        const x = tokens[k], v = x.k === 'op' ? x.v : '';
-        if (d === 1 && (v === ',' || v === ';')) return true;
-        if (v && '([{'.indexOf(v) >= 0) d++; else if (v && ')]}'.indexOf(v) >= 0 && --d === 0) return false;
-      }
-      return false;
-    };
-
-    // (the "," between the arguments and the closing bracket are kept on the list: a.seps, a.close)
-    function args(close) {
-      const a = [];
-      a.seps = [];
-      if (isOp(close)) { a.close = next(); a.push({ t: 'hole' }); return a; }
-      for (;;) {
-        a.push(isOp(',') || isOp(close) || !peek() ? { t: 'hole' } : expr(0));
-        if (isOp(',')) { a.seps.push(next()); continue; }
-        if (isOp(close)) { a.close = next(); return a; }
-        if (!peek()) return a;
-        throw new Error('args');
-      }
-    }
-    function matrix(o) {
-      const rows = [[]];
-      if (isOp(']')) return { t: 'mat', rows: [[{ t: 'hole' }]], o, c: next() };
-      for (;;) {
-        rows[rows.length - 1].push(isOp(',') || isOp(';') || isOp(']') ? { t: 'hole' } : expr(0));
-        if (isOp(',')) { next(); continue; }
-        if (isOp(';')) { next(); rows.push([]); continue; }
-        if (isOp(']') || !peek()) return { t: 'mat', rows, o, c: peek() ? next() : null };
-        throw new Error('matrix');
-      }
-    }
-    const callOf = (name, nt) => { const o = next(), a = args(')'); return { t: 'call', name, args: a, nt, o, c: a.close || null }; };
-    function primary(rbp, tight, root) {
-      const tk = next();
-      if (!tk) return { t: 'hole' };
-      if (tk.k === 'num') return { t: 'num', v: tk.v, tk };
-      if (tk.k === 'str') return { t: 'str', v: tk.v, tk };
-      if (tk.k === 'id') {
-        if (KEYWORDS.has(tk.v)) throw new Error('keyword');
-        // ((2.2.1, RD-6) pi is no function, and a space ends the argument of one without brackets: ln pi (2) is ln(π) · 2; it was drawn ln(pi(2)))
-        if (isRem(p - 1) && (tokens[p].sp || !isOp('('))) throw new Error('rem'); // (- rem (x): nothing to divide; the engine leaves the sign out)
-        if (isOp('(') && !(root && peek().sp) && tk.v !== 'pi' && (tk.v.length > 1 || FUNCS_1.has(tk.v))) return callOf(tk.v, tk);
-        return bare(tk) || { t: 'id', v: tk.v, tk };
-      }
-      switch (tk.v) {
-        case '(': {
-          const e = isOp(')') ? { t: 'hole' } : expr(0);
-          let c = null;
-          if (isOp(')')) c = next(); else if (peek()) throw new Error('paren');
-          return { t: 'paren', e, o: tk, c };
-        }
-        case '[': return matrix(tk);
-        // (|x|: the function abs, with its bars where abs( ) has its brackets; the second one missing while it is typed)
-        case '|': {
-          if (!tk.opens) { p--; return { t: 'hole' }; }
-          const e = isOp('|') && !peek().opens ? { t: 'hole' } : expr(0), c = isOp('|') ? next() : null;
-          if (!c && peek()) throw new Error('bar');
-          return { t: 'call', name: 'abs', args: [e], o: tk, c };
-        }
-        case '√': case '∛': case '∜': {
-          const name = { '√': 'sqrt', '∛': 'cbrt', '∜': 'root4' }[tk.v];
-          // (√²(x), as sin²(x))
-          const x = tk.v !== '∜' && peek() && peek().k === 'sup' && !/^-/.test(peek().v) ? next() : null, up = (f) => (x ? { t: 'pow', a: f, b: { t: 'num', v: x.v }, sup: true, tk: x } : f);
-          if (isOp('(')) return up(callOf(name, tk));
-          // ((2.2.1, fix/nested-log-221, SY-2 and SY-4) without brackets, what follows with no space is under the root, as the engine reads it: its
-          // powers (√16² is √(16²)) and its factors (√2x is √(2x), √2 x is √2 · x; ∜ too since SY-3, fix/log-product-221). ! is on the root. Until then √2x was drawn √2 x,
-          // and worked out as √(2x)
-          return up({ t: 'call', name, args: [expr(24, false, true)], nt: tk });
-        }
-        case '∞': return { t: 'inf', tk };
-        case '□': return { t: 'hole', tk };
-        // ((2.2.1, MV-2) in an exponent the sign takes no factor after it: 10^-3 m is 10⁻³ · m for the engine; it was drawn 10^(−3 m))
-        // (wide: that of what the sign is before, as without it: -2 x/3 x is (-2 x)/(3 x) for the engine; it was drawn (-2x/3) · x (2.2.1, RD-3))
-        case '−': case '+': { const e = expr(Math.max(22, rbp), tight, root && 'signed'); return over({ t: tk.v === '+' ? 'pos' : 'neg', e, tk }, e.spaced, e.lone); }
-        case ')': case ',': case ';': case ']': p--; return { t: 'hole' };
-      }
-      throw new Error('primary');
-    }
-    // ((2.2.1, RC-3) a function without brackets, as the engine reads it: what follows with no space is its argument, with its sign (ln 2x is
-    // ln(2x), ln 2 x is ln(2) · x; ! is on the function), a function too (ln sin x), and a power before the argument is on the function (ln²x, sin^2(x)).
-    // Drawn as a name and a product until then: sin²(x) was read back as another expression)
-    // (the owner, 12-22 16:15) the power after the ^ of sin^2 x, sin^n(1), sin^(n+1) x: a number, a letter or simple brackets that nothing goes on
-    // (core/src/symbols.ts POWER)
-    function powerOf() {
-      const minus = isOp('−') ? next() : null, x = next();
-      if (!x) return null;
-      let b = null;
-      if (x.k === 'num' && !/[eE]/.test(x.v)) b = { t: 'num', v: x.v, tk: x };
-      else if (!minus && x.k === 'id' && Array.from(x.v).length === 1) b = { t: 'id', v: x.v, tk: x, unk: x.unk };
-      else if (!minus && x.k === 'op' && x.v === '(') {
-        const from = p;
-        while (peek() && !isOp(')')) { const y = next(); if (!(y.k === 'num' || (y.k === 'id' && Array.from(y.v).length === 1) || (y.k === 'op' && '+−×·÷/'.includes(y.v)))) return null; }
-        if (!isOp(')') || p === from) return null;
-        const to = p; p = from; b = expr(0); if (p !== to) return null;
-        next();
-        if (to === from + 2 && tokens[from].v === '−' && tokens[from + 1].v === '1') b = Object.assign({}, b, { neg1: true });
-      }
-      if (!b || (peek() && (peek().k === 'sup' || (peek().k === 'op' && '^!%'.includes(peek().v))))) return null;
-      return minus ? { t: 'neg', e: b, tk: minus, neg1: x.v === '1' } : b;
-    }
-    function bare(tk) {
-      const v = tk.v, at = p;
-      const other = !isBare(v) && isOther(v) && !INFIX_NAMES.includes(v);
-      if (!isBare(v) && !other) return null;
-      let pw = null;
-      if (peek() && peek().k === 'sup' && (peek().v !== '-1' || isPowered(v))) { const x = next(); pw = { b: { t: 'num', v: x.v }, sup: true, tk: x, inv: x.v === '-1' }; }
-      else if (isOp('^')) { const x = next(), b = powerOf(); if (!b || (b.neg1 && !isPowered(v)) || !startsOperand(peek())) { p = at; return null; } pw = { b, tk: x }; }
-      const n = peek();
-      // (another function, with a power: gamma²(5), gamma²|x|; without: gamma|x|, and after a space all that is an operand, gamma 9 + 1: it was drawn γ · 9)
-      if (other && !(pw ? isOp('(') || isOp('|') : isOp('|') || (n && n.sp && !isOp('(')))) { p = at; return null; }
-      if (!startsOperand(n) && !(n && n.k === 'op' && n.v === '−' && startsOperand(tokens[p + 1]) && !tokens[p + 1].sp)) { p = at; return null; }
-      const f = n.k === 'op' && n.v === '(' ? callOf(v, tk) : { t: 'call', name: v, args: [expr(24, false, true)], nt: tk };
-      if (!pw) return f;
-      // (sin⁻¹: the inverse)
-      return pw.inv || pw.b.neg1 ? Object.assign(f, { inv: pw.tk }) : { t: 'pow', a: f, b: pw.b, sup: pw.sup, tk: pw.tk };
-    }
-    // What a divisor after n takes in (n.wide): with a space between two factors of n, all up to the next sign: 2 x/3 π is (2 x)/(3 π) for the engine, 2x/3 π is
-    // (2x/3) · π. Not when the last factor is a whole number right after a space: x 9/x y is (x 9/x) · y, but x 9z/x y, x 9²/x y and x 1.5/x y are wide
-    // ((2.2.1, MV-11) until then a number there took the width of all before it: (x) 9x/x x was drawn (9x²/x) · x)
-    // (a quotient before the space is none of the two factors: 1/2 x/2 π, 1÷2 x÷2 π are ((1/2) x/2) · π; the one with ÷ was drawn (1÷2 x)/(2π): DR-2)
-    const quotient = (n) => n.t === 'frac' || (n.t === 'bin' && n.op === '÷');
-    const over = (n, spaced, lone) => Object.assign(n, { spaced: !!spaced, lone: !!lone, wide: !!spaced && !lone });
-    const WHOLE = /^\d[\d\u202f\u2009]*(?:[eE][+\-−]?\d+)?$/;
-    const chain = (op, a, b, tk) => over({ t: 'bin', op, a, b, tk }, a.spaced || b.spaced, b.lone);
-    // binding powers: relations 5, ± 9, + − 10, × ÷ / mod 20, implicit multiplication 25, ^ 30, postfix 40
-    // ((2.1.0, fix/mathview-reading) tight: the divisor of a / or ÷ with no space on either side, as the engine reads it: a factor after a
-    // space is not in it (1/2 π is (1/2)·π, 6/2 (1+2) is (6/2)·(1 + 2); 1/2π, 1 / 2 π and 6/2(1+2) as before). It was drawn 1/(2π))
-    function expr(rbp, tight, root) {
-      // (an absolute value as the operand of a root or a name takes its powers only, as brackets do: ln|x|y is ln(|x|) · y)
-      const barred = root === true && isOp('|');
-      let left = primary(rbp, tight, root && !barred);
-      for (;;) {
-        const tk = peek();
-        if (!tk) break;
-        if (barred && tk.k !== 'sup' && !(tk.k === 'op' && tk.v === '^')) break;
-        if (root && (tk.sp || (tk.k === 'op' && tk.v === '!'))) break;
-        if (tk.k === 'op') {
-          const v = tk.v;
-          // ((2.2.1, RC-4) % with an operand after it is the remainder for the engine, as × and ÷: ln 2%(x) is ln(2) % x)
-          if (v === '%' && isRem(p + 1)) throw new Error('% rem'); // (2% rem x is 2 mod x for the engine, as 2% mod x: not drawn)
-          // (3!%2 is 3!% · 2, 3! %2 the remainder)
-          if (v === '%' && startsOperand(tokens[p + 1]) && !(left.t === 'post' && left.op === '!' && !tk.sp)) { if (rbp >= 20) break; next(); left = chain('%', left, expr(20), tk); continue; }
-          if ('=≠<>≤≥≈'.indexOf(v) >= 0) { if (rbp >= 5) break; next(); left = { t: 'rel', op: v, a: left, b: expr(5), tk }; continue; }
-          if (v === '±') { if (rbp >= 9) break; next(); left = { t: 'bin', op: '±', a: left, b: expr(9), tk }; continue; }
-          if (v === '+' || v === '−') { if (rbp >= 10) break; next(); left = { t: 'bin', op: v, a: left, b: expr(10), tk }; continue; }
-          if (v === '×' || v === '÷' || v === '/') { if (rbp >= 20) break; next(); const nt = peek(); left = { t: v === '/' ? 'frac' : 'bin', op: v, a: left, b: expr(20, v !== '×' && !tk.sp && nt && !nt.sp && !left.wide), tk }; over(left, left.a.spaced || (v === '×' && left.b.spaced), v === '×' && left.b.lone); continue; }
-          if (v === '^') { if (rbp >= 30) break; next(); left = { t: 'pow', a: left, b: expr(29, false, root), tk }; continue; }
-          if (v === '!' || v === '%' || v === '°' || v === '′') { if (rbp >= (v === '!' ? 40 : 29) || (v === '%' && tight && tk.sp)) break; next(); left = { t: 'post', op: v, a: left, tk }; continue; } // (2^3% is (2³)%, as the engine; 2^3! is 2^(3!): PP-1)
-          if (v === '→') break;
-        }
-        if (tk.k === 'sup') { if (rbp >= 40) break; next(); left = { t: 'pow', a: left, b: { t: 'num', v: tk.v }, sup: true, tk }; continue; }
-        if (tk.k === 'id' && tk.v === 'mod') { if (rbp >= 20) break; next(); left = chain('mod', left, expr(20), tk); continue; } // ((2.2.1, RC-1) as × and ÷, from the left: 7 mod 4/2 is (7 mod 4)/2; it was drawn 7 mod (4/2))
-        // ((2.2.1, MV-B) rem between two operands, as mod: 17 / 5 rem 3 is (17/5) rem 3; it was drawn 17/(5 rem 3). (3 rem alone is the unit; rem(7, 3) the function))
-        if (isRem(p)) { if (rbp >= 20) break; next(); left = chain('rem', left, expr(20), tk); continue; }
-        if (tk.k === 'id' && KEYWORDS.has(tk.v)) break;
-        if (startsOperand(tk)) { if (rbp >= 25 || (tight && tk.sp)) break; const a = left, b = expr(25, false, root); left = over({ t: 'imul', a, b }, a.spaced || (tk.sp && !quotient(a)), tk.sp && b.t === 'num' && WHOLE.test(b.v)); continue; }
-        break;
-      }
-      return left;
-    }
-    // top level: an expression, "to" a unit, or "where" a condition
-    let e = expr(0);
-    for (;;) {
-      if (isId('to') || isOp('→')) { const tk = next(); e = { t: 'conv', a: e, b: peek() ? expr(0) : { t: 'hole' }, tk }; continue; }
-      if (isId('where')) { const tk = next(); e = { t: 'where', a: e, b: peek() ? expr(0) : { t: 'hole' }, tk }; continue; }
-      if (isId('and') || isId('or')) { const tk = next(), op = tk.v; e = { t: 'bin', op, a: e, b: expr(0), tk }; continue; }
-      break;
-    }
-    if (p < tokens.length) throw new Error('rest');
-    return e;
-  }
 
   // ---------------------------------------------------------------- TeX
   const GREEK = { alpha: 1, beta: 1, gamma: 1, delta: 1, epsilon: 1, theta: 1, lambda: 1, mu: 1, sigma: 1, tau: 1, phi: 1, omega: 1 };
@@ -915,10 +603,10 @@
     const rich = { v: false };
     try { const t = tex(fromTree(node).root, rich); return { tex: t, rich: rich.v }; } catch (e) { return null; } finally { UNK = false; }
   }
-  // ((2.2.1, S3) how a text is read for the drawing, the caret and the words: 'tree', the one parser, with what is not typed yet as a box; a form that it does not
-  // read, and 'old', by tokenize and parse above. The page has one switch for the calculation and the drawing (Bridge.READ, 0030))
+  // ((2.2.1, S3) how a text is read for the drawing, the caret and the words: by the one parser, with what is not typed yet as a box (5 mod, sin^: the box after
+  // them is put in here); "A ≈ B", an answer, is read as A = B. (S5) What the parser does not read is shown as it is typed; until then a reader of its own drew it)
   // (a letter typed draws the field twice, with the caret and without: the text is read once for one event, within which no definition changes)
-  let way = () => 'tree', read1 = null;
+  let read1 = null;
   function readText(s) {
     if (read1 && read1.s === s && read1.unk === UNK) return read1.r;
     const r = readNow(s);
@@ -927,14 +615,13 @@
     return r;
   }
   function readNow(s) {
-    if (way() === 'tree') {
-      const n = window.QalcCore.tree.parse(s, true);
-      if (n.k !== 'other' && n.k !== 'refused') return fromTree(n, s);
+    const near = (n) => { if (n.k === 'rel') return s.slice(n.l.b, n.r.a).includes('≈') ? Object.assign({}, n, { op: '≈' }) : n; return n.k === 'logic' ? Object.assign({}, n, { x: n.x.map(near) }) : n; };
+    const power = s.replace(/ⁿ/g, '^n'), typed = s.replace(/≈/g, '=');
+    for (const t of [typed, typed + ' □', typed + '□']) {
+      const n = window.QalcCore.tree.parse(t, true);
+      if (n.k !== 'other' && n.k !== 'refused') return fromTree(typed === s ? n : near(n), s + t.slice(typed.length));
     }
-    let depth = 0;
-    for (const c of s) { if (c === '(') depth++; else if (c === ')') depth = Math.max(0, depth - 1); }
-    const tokens = tokenize(s + ')'.repeat(Math.min(depth, 20))); // (missing ")" at the end: the expression is still being typed)
-    return tokens.length ? { tokens, root: parse(tokens) } : null;
+    return power === s ? null : readNow(power);
   }
 
   function toTeX(text, opts) {
@@ -1112,5 +799,5 @@
     }
   }
 
-  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: (f) => { ownName = f; read1 = null; }, useWay: (f) => { way = f; read1 = null; } };
+  window.QMath = { toTeX, treeTeX, render, stops, backspace, speak, useNames: () => { read1 = null; } };
 })();

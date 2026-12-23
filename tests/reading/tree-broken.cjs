@@ -173,7 +173,7 @@ const closing = (t) => { let d = 0; for (const c of t) d += c === '(' ? 1 : c ==
     E.p.kill();
   }
   await Promise.all(Array.from({ length: JOBS }, async () => {
-    const E = new Engine(at), P = pages(ROOT).dot; await E.send({ cmd: 'init' }); P.connect((q) => E.ask(q)); if (argv.includes('--old')) P.way('old');
+    const E = new Engine(at), P = pages(ROOT).dot; await E.send({ cmd: 'init' }); P.connect((q) => E.ask(q));
     while (count.compared < N) {
       const from = right(1 + rnd(2)), t = broken(from);
       if (seen.has(t) || !t.trim() || t.length > 40) continue; seen.add(t);

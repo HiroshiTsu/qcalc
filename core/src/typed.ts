@@ -95,16 +95,16 @@ function meaning(n: Tree): string {
   const plain = (x: Tree): boolean => { const y = bare(x); return y.k !== 'prod' || y.x.every((q) => (!q.op || q.op === '×') && plain(q.v)); }; // (a × (b × c), but not a × (b / c))
   switch (n.k) {
     case 'group': return M(n.x);
-    case 'num': return n.text;
+    case 'num': return n.text.replace(/^\./, '0.'); // (.5 is written 0.5 for the engine)
     case 'name': return n.name === 'pi' ? 'π' : n.name;
     case 'text': case 'ref': case 'date': case 'time': return n.text;
     case 'hole': return '□';
     case 'prod': {
-      // (the sign of (−a / b) mod c is of a / b)
-      const signed = (y: Tree): boolean => y.k === 'neg' || (y.k === 'prod' && signed(bare(y.x[0].v)));
+      // (from the left, one list: ((a / b) mod c) × d. The sign of −(a / b), mod c, is that of a: the same value)
       const out: { op: string; v: Tree }[] = [], go = (x: Tree, op: string): void => {
-        const y = bare(x);
-        if (y.k === 'prod' && ((op === '' && !(signed(y) && n.x.some((q) => q.op && !/^[×/]$/.test(q.op)))) || (op === '×' && plain(y)))) y.x.forEach((q, i) => go(q.v, i ? q.op : op)); else out.push({ op, v: y });
+        const y = bare(x), z = y.k === 'neg' ? bare(y.x) : y;
+        if (y.k === 'neg' && z.k === 'prod' && (op === '×' ? plain(z) : !op && z.x.every((q) => !/^(?:mod|rem)$/.test(q.op)))) z.x.forEach((q, i) => go(i ? q.v : { ...y, x: q.v }, i ? q.op : op));
+        else if (y.k === 'prod' && (op === '' || (op === '×' && plain(y)))) y.x.forEach((q, i) => go(q.v, i ? q.op : op)); else out.push({ op, v: y });
       };
       n.x.forEach((q) => go(q.v, q.op));
       // (−a × b is −(a × b): the sign in front; not of a remainder)

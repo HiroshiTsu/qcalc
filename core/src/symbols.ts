@@ -405,15 +405,6 @@ export const SYMBOLS: readonly Sym[] = deepFreeze<readonly Sym[]>([
   { id: "greek-omega-capital", chars: ["Ω"], ascii: [], latex: ["\\Omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
     name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）", "de": "griechischer Buchstabe Omega (groß)", "es": "letra griega Omega (mayúscula)", "fr": "lettre grecque Oméga (majuscule)", "it": "lettera greca Omega (maiuscola)", "pt-BR": "letra grega Ômega (maiúscula)", "id": "huruf Yunani Omega (kapital)", "ko": "그리스 문자 대문자 오메가", "zh-TW": "希臘字母大寫 Omega" }, reading: { en: "Omega", ja: "オメガ（大文字）", "de": "großes Omega", "es": "Omega mayúscula", "fr": "Oméga majuscule", "it": "Omega maiuscola", "pt-BR": "Ômega maiúsculo", "id": "Omega kapital", "ko": "대문자 오메가", "zh-TW": "大寫 Omega" }, aliases: [], why: null },
 ]);
-
-// ---- reading what was typed or pasted ----------------------------------------------------------------------------------------------
-// (D-054 ③ toEngine, QCalc実装, 12-19 22:02, and S1, QCalc実装2, merged into one: readSymbols, with toEngine kept as its first name.)
-// Each pass reads the text once and matches its brackets once (closers): linear in the length, whatever is typed or pasted
-// (200,000 digits, 30,000 brackets inside each other, 100,000 ¬ in a row: core/test/symbols.test.ts). No number is read (the precision
-// rule): the text only. A text without any of these symbols is given back the same.
-
-const SUBS: { readonly [c: string]: string } = Object.freeze({ '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9', 'ₙ': 'n', 'ᵣ': 'r' });
-const subDigits = (s: string): string => { let o = ''; for (const c of s) o += SUBS[c]; return o; };
 const isWord = (c: string | undefined): boolean => !!c && /[\p{L}\p{N}_]/u.test(c);
 const OPEN = '([{', CLOSE = ')]}';
 
@@ -437,17 +428,6 @@ function closers(s: string): Int32Array {
     else if (open.length && s[open[open.length - 1]] === OPEN[k]) out[open.pop() as number] = m.index;
   }
   return out;
-}
-/** Whether the brackets from i to j (the opening one and its closing one) hold a "," or ";" at their own level: two arguments. */
-export function hasTopComma(s: string, i: number, j: number): boolean {
-  const re = /[([{)\]},;]/g;
-  re.lastIndex = i + 1;
-  let depth = 0;
-  for (let m = re.exec(s); m && m.index !== j; m = re.exec(s)) {
-    const c = m[0];
-    if (c === ',' || c === ';') { if (depth === 0) return true; } else depth += OPEN.includes(c) ? 1 : -1;
-  }
-  return false;
 }
 // the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
 // ((QRF-46 of ChatGPT's review) a number with its exponent, 1E4, 2.5e−3: ∜1E4 was root(1, 4)E4, log₂ 1E3 log(1, 2)E3; the engine reads
@@ -653,9 +633,6 @@ export function barsOf(s: string): Bars {
   const full = (p: BarPair): boolean => !p.norm && s.slice(p.a + 1, p.b === -1 ? undefined : p.b).trim() !== '';
   return { pairs: outer(out), plain: !stray && !unclear && count === s.split('|').length - 1 && out.every(full), unclear, other: outer(other) };
 }
-const POWER_ARG = new RegExp(CALL_START + '(?:' + BARE + ')\\^ *[\\-−]?\\d+(?:[.,]\\d+)? +(?=[\\d.,])', 'gu');
-/** A text with the numbers that are powers of a function (sin^2 30) taken out, for the check of a space between two numbers. */
-export const partPowers = (s: string): string => s.replace(POWER_ARG, '§ ');
 const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
 // the bar that closes the absolute value that opens at i (−1: none does). Those of the last text are kept: it is asked at each of its bars, and 3,000 of
 // log₂|x| took 75 s
@@ -696,15 +673,6 @@ function partsOf(src: string): Part[] {
 
 // edits of s, apart and in order (QCalc実装): each deletes `del` characters at `at` and puts `ins` there
 type Edit = { readonly at: number; readonly del: number; readonly ins: string };
-function apply(s: string, edits: Edit[]): string {
-  if (!edits.length) return s;
-  edits.sort((a, b) => a.at - b.at);
-  let out = '', last = 0;
-  for (const e of edits) { out += s.slice(last, e.at) + e.ins; last = e.at + e.del; }
-  return out + s.slice(last);
-}
-
-const NEEDS = /[;≦≧¬₀-₉ₙᵣΓ∜ℯⅇⅈⅉ‖α-ορ-ωϕϑϵϱ‼ᴇ∏∑∂]|n[CP]r|cosec|lim/u;
 // the small Greek letters but π (π is the constant): a letter alone is an unknown (D-058 ②, as corrected 12-19 22:05)
 const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
 
@@ -742,75 +710,9 @@ function notsOf(s: string, close: Int32Array): NotAt[] {
     if (word === 'true' || word === 'false') out.push({ at: i, op: k, end: w, kind: 'not-logic' });
   }
   return out;
-}
-
-// log₂(x), log₂ x → log(x, 2): "log" not inside a longer name, subscript digits, spaces, then the operand (QCalc実装's logBase took brackets
-// only; S1 reads log₂ 8 and log₂ sin(x) as textbooks write them)
-const AFTER_LOG = /(?<![\p{L}_\\])(?:log[₀-₉]+[ \u00a0]*[\d.]*)+$/u;
-const AFTER_NUM = /(?:^|[^\p{L}\p{Nd}₀-₉\p{M}_\\.])[\d.]+(?:[eE][+\-−]?\d+)?$/u; // (4e3log₂ 8, and x²2log₂ 8: the number after a power is one of its own, NG-11)
-const LOG_START = new RegExp('(?<=\\p{L})' + CALL_START + '$', 'u'); // (xlog₂(8) is x · log₂ 8, as xln(8): it was x · log(0 × 8), −∞, with "₂" named as unknown)
-function logBase(s: string): string {
-  if (s.indexOf('log') === -1) return s;
-  const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
-  for (const g of Array.from(s.matchAll(/log/g)).reverse()) {
-    const i = g.index;
-    const before = s.slice(Math.max(0, i - 64), i);
-    if (isWord(s[i - 1]) && !/[⁰¹²³⁴⁵⁶⁷⁸⁹]$/.test(before) && !AFTER_NUM.test(before) && !AFTER_LOG.test(before) && (!LOG_START.test(before) || ownWord(s, i))) continue; // (log₂log₂ 8 too; 2log₂ 8 is 2 × log₂ 8, as 2ln 8; not x2log₂)
-    const j = runEnd(RUN_SUB, s, i + 3);
-    if (j === i + 3) continue;
-    // ((2.2.1, C1) log₂²(8) is (log₂ 8)², as sin²(x): the power after its brackets; it was log(²(8), 2))
-    const p = runEnd(/[⁰¹²³⁴⁵⁶⁷⁸⁹]*/uy, s, j), up = p === j ? '' : '^(' + s.slice(j, p).normalize('NFKC') + ')';
-    const base = subDigits(s.slice(i + 3, j)), k = runEnd(RUN_SPACE, s, p);
-    if (s[k] === '(') {
-      if (close[k] === -1) continue;
-      known.set(i, close[k] + 1); starts.push({ at: i, del: k - i, ins: 'log' }); ends.push({ at: close[k], del: up ? 1 : 0, ins: ', ' + base + (up ? ')' + up : '') });
-      continue;
-    }
-    const op = operandAt(s, k, close, known);
-    known.set(i, op ? op[1] : -1);
-    if (op) { starts.push({ at: i, del: op[0] - i, ins: 'log(' }); ends.push({ at: op[1], del: 0, ins: ', ' + base + ')' + up }); }
-  }
-  return apply(s, ends.concat(starts));
-}
-// ((SY-1) both from the right, the ends first: where two end at one place (log₂(log₃ 9)), the inner one closes first; where one ends and the
-// next begins (log₂ 8log₃ 9), the end comes first)
-// ∜(x) → root((x), 4), ∜16 → root(16, 4), ∜sin(x) → root(sin(x), 4) (QCalc実装's fourthRoot; a name with its brackets: S1)
-function fourthRoot(s: string): string {
-  if (s.indexOf('∜') === -1) return s;
-  const close = closers(s), starts: Edit[] = [], ends: Edit[] = [], known = new Map<number, number>();
-  for (const g of Array.from(s.matchAll(/∜/g)).reverse()) {
-    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1), op = operandAt(s, k, close, known); // (a bracket that does not close: null there)
-    known.set(i, op ? op[1] : -1);
-    if (op) { starts.push({ at: i, del: k - i, ins: 'root(' }); ends.push({ at: op[1], del: 0, ins: ', 4)' }); }
-  }
-  return apply(s, ends.concat(starts));
-}
+} // (4e3log₂ 8, and x²2log₂ 8: the number after a power is one of its own, NG-11) // (xlog₂(8) is x · log₂ 8, as xln(8): it was x · log(0 × 8), −∞, with "₂" named as unknown)
 // ‖v‖ → norm(v), pairs from the left (a ‖ without its pair is left)
 const norms = (s: string): string => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
-// ℯ ⅇ → e, ⅈ → i, apart from a number or a name next to it (2ℯ → 2 e: QCalc実装's letters)
-function letters(s: string): string {
-  if (!/[ℯⅇⅈⅉ]/u.test(s)) return s;
-  return s.replace(/[ℯⅇⅈⅉ]/gu, (c: string, at: number, all: string) => (isWord(all[at - 1]) ? ' ' : '') + (c === 'ⅈ' || c === 'ⅉ' ? 'i' : 'e') + (isWord(all[at + 1]) ? ' ' : ''));
-}
-
-/**
- * The expression with the symbols the engine does not read (or reads as something else) written as it reads them. Changes nothing in a
- * text without them (the 800 problems, a number of 200,000 digits): see core/test/symbols.test.ts. Quoted text is left as it is.
- *   ≦ ≧ → ≤ ≥ (Japanese textbooks); ¬(a comparison or logic), ¬true → !(…), !true: the engine reads ¬ as ~, a NOT of the bits, which
- *   stays for a number (¬5 = −6), and a letter after ¬ is the logic tool's (approved 12-19 22:1x); ₙCᵣ ₙPᵣ ₙHᵣ → comb, perm,
- *   comb(n + r - 1, r); 5 nCr 2 → comb(5, 2); log₂ x, log₂(x) → log(x, 2); Γ( → gamma(; ∜x → root(x, 4); ℯ ⅇ ⅈ → e e i; ‖v‖ → norm(v);
- *   a small Greek letter but π (not μ of a unit, not in a run with other Greek letters) → \α, an unknown: the engine read α as the
- *   fine-structure constant, σ as Stefan–Boltzmann's, φ as the golden ratio … (D-058 ②; those constants by their names); before brackets
- *   a letter times the bracket, θ(x) too (D-061 ①: heaviside, dirac, totient by name), but ζ(s) → zeta, ψ(x) → digamma, β(a, b) → beta.
- * log without a base stays the natural logarithm, as the engine reads it (D-058 ①, as corrected): the page says so under the field.
- * defined: the names of the user's variables (definedVars of the page): their letters stay theirs.
- */
-export function readSymbols(src: string, defined?: Iterable<string>): string {
-  if (!src || !NEEDS.test(src)) return src;
-  const keep = kept(src, defined);
-  const open: string[] = [];
-  return partsOf(src).map((p) => (p.quoted ? p.s : readPart(commas(p.s, open), keep, p.from))).join('');
-}
 // ((NG-15, high, 2.2.1) integrate(2x; x) → integrate(2x, x): the values of a call may be separated by ";" as by ",", the engine has both, but what the page
 // reads before it (the variable of an integral, gcd (12; 8) with a space) knew "," alone: −∞ and 1 without a word. Every ";" right in ( ) is that; in [ ]
 // it ends a row, and stays. open: the brackets open at the start of the part, kept over the texts in quotes)
@@ -841,8 +743,6 @@ let valueOf: ((n: string) => string | null) | null = null;
 export const ownValue = (n: string): string | null => (valueOf === null ? null : valueOf(n));
 export const ownFunction = (n: string): boolean => functionOf !== null && functionOf(n);
 export const ownWhole = (n: string): boolean => wholeOf !== null && wholeOf(n);
-/** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */
-export function toEngine(expr: string): string { return readSymbols(String(expr)); }
 // the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
 // the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (a letter or a run of a name,
 // index in src): a run that is a name of the user's (αβ, θ1) stays whole.
@@ -884,32 +784,6 @@ const ncrWhy = (f: string): Names => deepFreeze({
   ko: '옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 ' + f + '(으)로 쓰십시오',
   'zh-TW': '旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 ' + f,
 });
-const named = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
-function readPart(s0: string, keep: (c: string, i: number) => boolean, from: number): string {
-  let s = s0.replace(/[≦≧]/g, (c) => (c === '≦' ? '≤' : '≥'));
-  // ((2.2.1, SL-1, SL-2) the signs of the ledger that the engine does not have, by its names for them: cosec 1 was cos(e km/ms) without a word)
-  s = s.replace(/‼/g, '!!').replace(/(\d)ᴇ(?=[+\-−]?\d)/g, '$1E').replace(/[∏∑∂](?=[ \u00a0]*\()/g, (c, at: number) => (isWord(s0.charAt(at - 1)) ? ' ' : '') + (c === '∏' ? 'product' : c === '∑' ? 'sum' : 'diff'))
-    .replace(/(?<![\p{L}\p{M}_\\])(?:cosec(h?)(?![\p{L}\p{Nd}_₀-₉])|lim(?=[ \u00a0]*\())/gu, (all: string, h: string | undefined) => (named(all) ? all : h === undefined ? 'limit' : 'csc' + h));
-  if (s.indexOf('¬') !== -1) s = apply(s, notsOf(s, closers(s)).filter((x) => x.kind === 'not-logic').map((x) => ({ at: x.at, del: x.op - x.at, ins: '!' })));
-  // ₙCᵣ ₙPᵣ ₙHᵣ (the Japanese textbooks' forms; a run of subscripts read from its start only: linear); after a name or a number, apart
-  s = s.replace(/(?<![₀-₉ₙ])([₀-₉ₙ]+)([CPH])([₀-₉ᵣ]+)/gu, (all: string, n: string, k: string, r: string, at: number, whole: string) => {
-    const N = subDigits(n), R = subDigits(r), pre = isWord(whole[at - 1]) ? ' ' : '';
-    return pre + (k === 'C' ? 'comb(' + N + ', ' + R + ')' : k === 'P' ? 'perm(' + N + ', ' + R + ')' : 'comb(' + N + ' + ' + R + ' - 1, ' + R + ')');
-  });
-  // 5 nCr 2, 5 nPr 2 (the keys of other calculators; the engine read nanocoulombs): only those with numbers alone on both sides (QRF-46,
-  // R-2: ncrsOf); the others are stopped by stopSymbol
-  if (s.indexOf('n') !== -1) s = apply(s, ncrsOf(s).filter((x) => x.ok).map((x) => ({ at: x.at, del: x.end - x.at, ins: x.name })));
-  s = norms(s); // ((SY-3) before the logs: log₂ 2‖v‖)
-  s = logBase(s);
-  // ((QRF-32 of ChatGPT's review) Γ( is the gamma function only when Γ begins a name: in a_Γ(x), xΓ(2), x1Γ(2) it is part of the user's
-  // name (a_Γ(x) := … was sent as a_gamma(x)). The run of name characters before it: none, or digits alone (2Γ(5): 2 × Γ(5)))
-  s = s.replace(/Γ(?=[ \u00a0]*\()/g, (g: string, at: number, whole: string) => (/[\p{L}\p{M}_\\][\p{N}]*$/u.test(whole.slice(Math.max(0, at - 64), at)) ? g : 'gamma'));
-  s = fourthRoot(s);
-  s = letters(s);
-  // (the rules above never change the start "β =" of a definition: its place is the same in s)
-  s = apply(s, greekCalls(s, keep, from).filter((g) => g.fn).map((g) => ({ at: g.at, del: 1, ins: g.name })));
-  return greekUnknowns(s, keep, from);
-}
 // Whether the small Greek letter at i is read as an unknown (D-058 ②, 12-19), its run of letters having no other Greek letter:
 //   - not after "\" or "'" (\α is one already), nor before a subscript digit (α₁: the engine has no reading of it yet: handoff);
 //   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units).
@@ -953,10 +827,6 @@ function greekLetters(s: string, keep: (c: string, i: number) => boolean, from: 
     }
   }
   return out;
-}
-// (keep: the user's letters; from: where s is in what was typed, for the letter of a definition)
-function greekUnknowns(s: string, keep: (c: string, i: number) => boolean, from: number): string {
-  return apply(s, greekLetters(s, keep, from).map((i) => ({ at: i, del: 0, ins: '\\' })));
 }
 
 // D-061 ① (the owner, 12-20 05:3x): a small Greek letter alone before brackets is a letter times the bracket (θ(x) = θ × (x), as D-058),

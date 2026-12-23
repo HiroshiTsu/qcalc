@@ -22,12 +22,7 @@
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
-    const typed = plain.replace(/^=\s*(?=[^=\s])/, '');
-    const read = QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
-    // ((2.2.1, D-137) where the tree reads the two in different ways, what is typed goes to it: log₂ 8! was log(8, 2)! before it saw the text)
-    if (read === typed || Bridge.READ.way !== 'tree') return read;
-    const as = (t) => { const n = QalcCore.tree.parse(t), e = n.k === 'other' || n.k === 'refused' ? null : QalcCore.write.forEngine(n); return typeof e === 'string' ? e : null; }, a = as(typed);
-    return a === null || a === as(read) ? read : typed;
+    return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -97,7 +92,7 @@
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
   function treeProblem(raw, sent) { // (sent: already in the engine's form)
     const t = sent ? raw : asRead(raw);
-    if (Bridge.READ.way !== 'tree' || t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
+    if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
     if (n.k !== 'refused') return '';
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));

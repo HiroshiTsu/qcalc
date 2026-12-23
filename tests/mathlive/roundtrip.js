@@ -1,6 +1,6 @@
 // (2.1.0, feature/mathlive) The round trip of the textbook input, through the app (the setting "Textbook input" on): an expression as typed in
 // the field → drawn in the app's math-field as an answer put in or ans would be (QMath.toTeX with \t as \mathit{t}) → read back from it as a
-// key or the keyboard would leave it (mltex.js, QalcLatex.toExpr, and the app's tidying: × for *, no brackets around one number): what the
+// key or the keyboard would leave it (core/src/texread.ts and typed.ts): what the
 // field then holds (window.qalcTextbookSet). (spike/mathlive, PoC-1, gave the math-field's LaTeX to mltex.js itself.) The field's text is
 // compared with the expression as typed, first by the engine's reading ("parsed", the two sent to the engine as they are), then, where
 // the readings differ, by what the app shows for each, typed into the field and worked out with = (tests/refcheck/app-shown.js: the order
@@ -10,7 +10,7 @@
 //             answer and the same message for both
 //   CHANGED   another answer shown: the meaning changed (the case that must not be)
 //   no-tex    QMath.toTeX cannot draw it (the textbook input is not given it)
-//   error     mltex.js could not read the LaTeX (said to the user; nothing is worked out)
+//   error     texread.ts could not read the LaTeX (said to the user; nothing is worked out)
 // The messages under the field that differ (a note such as "Read in the order …") are listed, not counted.
 // The expressions: the 700 cases of tests/refcheck (python3 tests/refcheck/refcheck.py shown --list) and the edge cases of
 // tests/mathlive/edges.json. Usage: node tests/mathlive/roundtrip.js <url of the test server> <cases.json> [out.json]

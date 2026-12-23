@@ -389,7 +389,10 @@ jobs:
           node tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1
           node tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1
           # (2.2.1, D-133: the old way of reading and the tree side by side through all of the page; what the tree wrote is not read another way at the exit)
-          node tests/reading/tree-shadow.cjs --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
+          # (S5: the old way is out of the app; it is taken from the commit before, 7d621c66)
+          git fetch --no-tags --depth=1 origin 7d621c660b6631afd4cfa07cb92f64def32f5c51
+          mkdir -p "$RUNNER_TEMP/old221" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/old221"
+          node tests/reading/tree-shadow.cjs --old "$RUNNER_TEMP/old221" --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
           node tests/reading/read-twice.cjs --n 1500
           # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
           node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1

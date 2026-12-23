@@ -1,5 +1,5 @@
 // (2.1.0, feature/mathlive, B-4 PoC-1, D-014) The textbook input: MathLive's math-field above the field (the setting "Textbook input",
-// off at first), typed with QCalc's keys; the field under it shows what is worked out (mltex.js reads the math-field).
+// off at first), typed with QCalc's keys; the field under it shows what is worked out (core/src/texread.ts reads the math-field).
 //   ML01 off at first: no math-field, MathLive not read; Settings has the row unticked; "Technologies in use": "Textbook input" available,
 //        turned off in Settings
 //   ML02 ticked in Settings: the math-field above the field (MathLive read once), the natural display hidden; the row "in use"

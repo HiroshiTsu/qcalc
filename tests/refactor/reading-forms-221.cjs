@@ -14,7 +14,7 @@ const T = treeOf();
 const W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'mathview.js', 'it.js']) vm.runInContext(T.read('app/assets', f), W);
 W.QIT.add('x', () => 0);
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: (t) => t });
 const near = (a, b, m) => assert.ok(Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)), m + ': ' + a + ' for ' + b);
@@ -26,11 +26,12 @@ test('RF01 the tools read f(x) as the engine', () => {
     assert.notEqual(want, undefined, f); near(g({ x: 1.7 }), want, f);
   }
 });
+const { alike, read } = require('../lib/alike.cjs')(W);
 test('RF02 drawn and read back', () => {
   for (const [f, want] of [['7 mod 4/2', '((7 mod 4)/(2))'], ['3 mod 2 mod 2', '3 mod 2 mod 2'], ['7÷2π', '7/(2π)'], ['7÷2 π', '7/2 π'], ['2÷2e3', '2/(2*10^(3))'], ['7 mod 2e3', '7 mod (2*10^(3))'], ['ln 2x', 'ln(2 x)'], ['ln 2 x', 'ln(2) x'],
     ['ln x^2', 'ln(x^(2))'], ['ln x!', 'ln(x!)'], ['sin²(x)', '(sin(x))^(2)'], ['sin² x', '(sin(x))^(2)'], ['sin^2(x)', '(sin(x))^(2)'], ['sin⁻¹(x)', 'arcsin(x)'], ['sin(x)⁻¹', '(sin(x))^(-1)'], ['sin -2x', 'sin(-2 x)'], ['2^50%', '(2^(50))%'],
     ['2/(3) %', '(((2)/(3)))%'], ['2 x/3 π', '((2 x)/(3π))'], ['2x/3 π', '((2 x)/(3)) π'], ['8/-x x', '((8)/(-x)) x'], ['0xF²', '0xF^(2)']]) {
-    const r = W.QMath.toTeX(f, { unk: true }); assert.ok(r, f); assert.equal(W.QalcLatex.toExpr(r.tex).expr, want, f);
+    const r = W.QMath.toTeX(f, { unk: true }); assert.ok(r, f); alike(read(r.tex), want, f);
   }
 });
 test('RF03 said', () => {

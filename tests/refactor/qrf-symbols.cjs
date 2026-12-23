@@ -21,20 +21,21 @@ const { pageVm } = require('../lib/page-vm.cjs');
 const { spawnSync } = require('node:child_process');
 
 const root = path.resolve(process.argv[2] || '.', 'app/assets');
-const HOOK = 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { itKindOf, store, sy: QalcCore.symbols };';
+const HOOK = 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { itKindOf, store, QalcCore, sy: QalcCore.symbols };';
 let passed = 0, failed = 0;
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 900))); };
 
 (async () => {
   const q = pageVm(root, 'en-US', 'dot', 'en', [], HOOK);
   // QRF-36
+  const { sent: sentAs } = require('../lib/alike.cjs')(q);
   const engine = ['¬0', '¬1', '¬(1)', '¬(10)', '¬5', '¬(π>2)', '¬(1>2)', '¬(1≦2)', '(1<2) ∧ (3>4)', '¬(π > 2) ∨ (1 = 1)'];
   const logic = ['¬p', 'p ∧ q', '1∧0', '1 ⊕ 0', '¬1 ∧ 0', 'p → q', 'A ⇒ B', '¬(p ∨ q)'];
   const got = {};
   for (const x of engine.concat(logic)) got[x] = q.itKindOf(x);
-  const sent = Object.fromEntries(['¬(π>2)', '¬(1≦2)', '¬(10)'].map((x) => [x, q.sy.readSymbols(x)]));
+  const sent = Object.fromEntries(['¬(π>2)', '¬(1≦2)', '¬(10)'].map((x) => [x, sentAs(x)]));
   check('QRF-36', '¬ before numbers and comparisons of numbers go to the engine; names of propositions and 0, 1 joined by logic stay with the tool',
-    engine.every((x) => got[x] === null) && logic.every((x) => got[x] === 'logic') && sent['¬(π>2)'] === '!(π>2)' && sent['¬(1≦2)'] === '!(1≤2)' && sent['¬(10)'] === '¬(10)',
+    engine.every((x) => got[x] === null) && logic.every((x) => got[x] === 'logic') && sent['¬(π>2)'] === '!pi>2' && sent['¬(1≦2)'] === '!1<=2' && sent['¬(10)'] === '~10',
     { wrong: Object.entries(got).filter(([x, k]) => (engine.includes(x) ? k !== null : k !== 'logic')), sent });
   // QRF-46, R-2 (the page: formatProblem, symbolNote)
   {
@@ -46,10 +47,10 @@ const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; conso
   }
   // QRF-47 (the page: symbolNote, in German with the decimal comma)
   {
-    const de = pageVm(root, 'de-DE', 'comma', 'de', [], 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { symbolNote, normalizeExpr };');
-    const n = { beta: de.symbolNote('β(1,5)'), psi: de.symbolNote('ψ(1,5)'), not: de.symbolNote('¬(1≦2)'), sentBeta: de.normalizeExpr('β(1,5)'), sentPsi: de.normalizeExpr('ψ(1,5)') };
+    const de = pageVm(root, 'de-DE', 'comma', 'de', [], 'engineReady = true; userDefs = async () => ({ ok: true, variables: [], functions: [] }); window.qa = { symbolNote, normalizeExpr, engineForm };');
+    const n = { beta: de.symbolNote('β(1,5)'), psi: de.symbolNote('ψ(1,5)'), not: de.symbolNote('¬(1≦2)'), sentBeta: de.engineForm(de.normalizeExpr('β(1,5)')).expr, sentPsi: de.engineForm(de.normalizeExpr('ψ(1,5)')).expr };
     check('QRF-47', 'the note reads as the calculation: β(1,5) a letter times (1,5), ψ(1,5) digamma, ¬(1≦2) not (German, decimal comma)',
-      n.sentBeta === '\\β(1.5)' && /×/.test(n.beta) && !/beta/.test(n.beta) && n.sentPsi === 'digamma(1.5)' && /digamma/.test(n.psi) && /„nicht“|nicht/.test(n.not) && !/Bits/.test(n.not), n);
+      n.sentBeta === '\\β*(1.5)' && /×/.test(n.beta) && !/beta/.test(n.beta) && n.sentPsi === 'digamma(1.5)' && /digamma/.test(n.psi) && /„nicht“|nicht/.test(n.not) && !/Bits/.test(n.not), n);
   }
   // QRF-31 and QRF-37: the tool of sets, each case in a process of its own with a time limit
   const sets = (x) => { const r = spawnSync(process.execPath, [path.join(__dirname, 'qrf-sets-case.cjs'), root, x], { encoding: 'utf8', timeout: 5000 });
