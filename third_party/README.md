@@ -20,7 +20,9 @@ Not part of the engine either: a program of its own beside it, `app/jniLibs/arm6
 
 | File | Contents | Origin | License |
 | --- | --- | --- | --- |
-| `giac-geogebra-0e1782df.tar.xz` | Giac: `src/giac` (its C++ source, headers, the bison and flex sources) and the README of the repository | Made with `git archive` from the commit `0e1782dfcd9d9a79e626c00460a0f82808f9b4e9` of https://github.com/geogebra/giac (GeoGebra's mirror of Giac, https://www-fourier.ujf-grenoble.fr/~parisse/giac.html) | GNU GPL v3 or later (the headers of the source files); `tinymt32` BSD 3-clause (`headers/tinymt32_license.h`) |
+| `giac-geogebra-e6a23b06.tar.xz` | Giac: `src/giac` (its C++ source, headers, the bison and flex sources) and the README of the repository | Made with `git archive` from the commit `e6a23b066e3469e3b67e7288758dad65c84531f6` of https://github.com/geogebra/giac (GeoGebra's mirror of Giac, https://www-fourier.ujf-grenoble.fr/~parisse/giac.html) | GNU GPL v3 or later (the headers of the source files); `tinymt32` BSD 3-clause (`headers/tinymt32_license.h`) |
+
+(`giac-geogebra-0e1782df.tar.xz` is the source of the Giac in QCalc 2.1.0 to 2.2.0; 2.2.1 uses `e6a23b06`.)
 
 `build-giac.sh` compiles the files of `src/giac/cpp` it lists (not `k_csdk.c`, under the AGPL) with zig 0.17.1 for aarch64-linux-musl.
 
@@ -61,7 +63,9 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 
 | ファイル | 内容 | 入手元 | ライセンス |
 | --- | --- | --- | --- |
-| `giac-geogebra-0e1782df.tar.xz` | Giac：`src/giac`（C++ のソース、ヘッダー、bison と flex のソース）と、リポジトリの README | https://github.com/geogebra/giac（GeoGebra による Giac の写し。元は https://www-fourier.ujf-grenoble.fr/~parisse/giac.html）のコミット `0e1782dfcd9d9a79e626c00460a0f82808f9b4e9` を `git archive` で固めたもの | GNU GPL v3 以降（ソースの見出し）。`tinymt32` は BSD 3 条項（`headers/tinymt32_license.h`） |
+| `giac-geogebra-e6a23b06.tar.xz` | Giac：`src/giac`（C++ のソース、ヘッダー、bison と flex のソース）と、リポジトリの README | https://github.com/geogebra/giac（GeoGebra による Giac の写し。元は https://www-fourier.ujf-grenoble.fr/~parisse/giac.html）のコミット `e6a23b066e3469e3b67e7288758dad65c84531f6` を `git archive` で固めたもの | GNU GPL v3 以降（ソースの見出し）。`tinymt32` は BSD 3 条項（`headers/tinymt32_license.h`） |
+
+（`giac-geogebra-0e1782df.tar.xz` は、QCalc 2.1.0〜2.2.0 の Giac のソースです。2.2.1 は `e6a23b06` を使います。）
 
 `build-giac.sh` は、`src/giac/cpp` のうち一覧にあるファイル（AGPL の `k_csdk.c` は入れない）を zig 0.17.1 で aarch64-linux-musl 向けにコンパイルします。
 

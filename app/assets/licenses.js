@@ -170,8 +170,8 @@ window.QCALC_LICENSES = {
   },
   {
    "name": "Giac",
-   "version": "(GeoGebra mirror, commit 0e1782df)",
-   "version_ja": "（GeoGebra の写し、コミット 0e1782df）",
+   "version": "(GeoGebra mirror, commit e6a23b06)",
+   "version_ja": "（GeoGebra の写し、コミット e6a23b06）",
    "license": "GNU GPL v3 or later",
    "license_ja": "GNU GPL v3 以降",
    "copyright": "Copyright (C) B. Parisse and R. De Graeve, Institut Fourier, Université Grenoble Alpes; optimization, signal processing, graph theory (C) Luka Marohnić. TinyMT (in Giac): Copyright (c) 2011 Mutsuo Saito, Makoto Matsumoto, Hiroshima University and The University of Tokyo",
@@ -180,8 +180,8 @@ window.QCALC_LICENSES = {
     "gpl3",
     "tinymt"
    ],
-   "source": "Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-0e1782df.tar.xz in the repository of QCalc (git archive of commit 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.",
-   "source_ja": "Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-0e1782df.tar.xz（https://github.com/geogebra/giac のコミット 0e1782dfcd9d9a79e626c00460a0f82808f9b4e9 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。"
+   "source": "Giac works out what the calculation engine cannot (integrals, limits, sums and equations, eigenvalues, Laplace transforms, partial fractions); it runs as a program of its own (lib/arm64-v8a/libgiacengine.so in the app). Its source: third_party/giac-geogebra-e6a23b06.tar.xz in the repository of QCalc (git archive of commit e6a23b066e3469e3b67e7288758dad65c84531f6 of https://github.com/geogebra/giac), built with build-giac.sh and bridge/giac-engine.cc, linked with the GMP and MPFR above. If you cannot get it, write to hiroshitsu.apps@gmail.com.",
+   "source_ja": "Giac は、計算エンジンが求められないもの（積分・極限・和・方程式、固有値、ラプラス変換、部分分数）を計算します。別のプログラムとして動きます（アプリの lib/arm64-v8a/libgiacengine.so）。ソース：QCalc のリポジトリの third_party/giac-geogebra-e6a23b06.tar.xz（https://github.com/geogebra/giac のコミット e6a23b066e3469e3b67e7288758dad65c84531f6 を git archive で固めたもの）。build-giac.sh と bridge/giac-engine.cc でビルドし、上の GMP と MPFR をリンクしています。入手できないときは hiroshitsu.apps@gmail.com までご連絡ください。"
   },
   {
    "name": "Filament",
