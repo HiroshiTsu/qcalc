@@ -14,7 +14,7 @@
       if (M.op === 'eig') {
         const rows = [];
         for (let i = 0; i < M.rows; i++) { const r = []; for (let j = 0; j < M.cols; j++) r.push(cell(i, j)); rows.push(r.join(', ')); }
-        const p = await exactText(`det([${rows.join('; ')}] − x × identity(${M.rows}))`);
+        const p = textOr(await askText(`det([${rows.join('; ')}] − x × identity(${M.rows}))`), '', () => '');
         if (!p || !hasX(p)) return sorry('t.could-not-draw-the.415b23', 'Could not draw the characteristic polynomial', '固有多項式を描けませんでした');
         const ev = await resultNumbers(m);
         return openPlotWith([p], { zeros: true, range: ev ? around(ev, Math.max(2, (Math.max(...ev) - Math.min(...ev)) * 0.3)) : null });
@@ -37,11 +37,11 @@
       return R === '0' ? openPlotWith([L], { zeros: true, range }) : openPlotWith([L, R], { roots: true, range });
     }
     const f = CF.boxes.f ? g('f') : '';
-    const near = async (a, w) => { const x = await numValue(a); return isFinite(x) ? { x, range: around([x], w) } : null; };
+    const near = async (a, w) => { const x = numberOr(await askNumber(a), NaN, () => NaN); return isFinite(x) ? { x, range: around([x], w) } : null; };
     if (id === 'int') {
       const a = g('a'), b = g('b');
       if (!a && !b) return openPlotWith([f, `integrate(${f})`]);
-      const an = await numValue(a), bn = await numValue(b);
+      const an = numberOr(await askNumber(a), NaN, () => NaN), bn = numberOr(await askNumber(b), NaN, () => NaN);
       if (!isFinite(an) || !isFinite(bn)) return openPlotWith([f]);
       const w = Math.abs(bn - an) * 0.4 || 1;
       return openPlotWith([f], { area: { a, b }, range: around([an, bn], w) });
@@ -69,15 +69,15 @@
       const inf = /∞|infinity|inf\b/.test(a);
       if (inf) return openPlotWith([f], { range: /^[−-]/.test(a) ? ['-60', '0'] : ['0', '60'] });
       const p = await near(a, 5);
-      const y = await numValue(F.build(g, CF.dir));
+      const y = numberOr(await askNumber(F.build(g, CF.dir)), NaN, () => NaN);
       const lbl = id === 'lim' ? tr('t.limit.a69610', 'limit ', '極限 ') + (isFinite(y) ? short(y) : '') : pairText(p ? p.x : a, y);
       return openPlotWith([f], { range: p && p.range, pts: p && isFinite(y) ? [{ x: p.x, y, label: lbl }] : null, marks: p && !isFinite(y) ? [{ x: a }] : null });
     }
     if (id === 'dsolve') {
-      const sol = await exactText(F.build(g));
+      const sol = textOr(await askText(F.build(g)), '', () => '');
       if (!sol || /dsolve|diff\(|[=|]/.test(sol) || hasVar(sol, 'y')) return sorry('t.could-not-draw-the-solution.ef6954', 'Could not draw the solution', '解をグラフにできませんでした');
       if (/(^|[^\p{L}_])C(?![\p{L}\p{Nd}_])/u.test(sol)) return sorry('t.enter-y-0-to-draw-the.33e64d', 'Enter y(0) to draw the solution (the general solution has a constant C)', 'y(0) を入れると解をグラフにできます（一般解は定数 C を含むため）');
-      const y0 = await numValue(g('y0'));
+      const y0 = numberOr(await askNumber(g('y0')), NaN, () => NaN);
       return openPlotWith([sol], { range: ['-4', '4'], pts: isFinite(y0) ? [{ x: 0, y: y0, label: 'y(0) = ' + short(y0) }] : null });
     }
   }
@@ -86,7 +86,7 @@
     const pts = [];
     for (const r of rows) {
       const v = [];
-      for (const c of r) v.push(await numValue(c));
+      for (const c of r) { const x = numberOr(await askNumber(c), NaN, noAnswer); if (typeof x === 'string') { toast(x, 2400); return; } v.push(x); } // ((NG-303) no answer is not "not a number")
       if (!v.every(isFinite)) { toast(tr('t.all-elements-must-be-numbers.4decc3', 'All elements must be numbers', 'すべての要素が数値のときに描けます'), 2400); return; }
       pts.push(r.length === 2 ? { x: v[0], y: v[1] } : { x: v[0], y: v[1], z: v[2] });
     }
@@ -98,7 +98,7 @@
     const v = eqs.length === 2 ? 'y' : 'z';
     const fs = [];
     for (const e of eqs) {
-      const t = await exactText(`solve(${e}, ${v})`);
+      const t = textOr(await askText(`solve(${e}, ${v})`), '', () => '');
       if (!t || /[=|[\]]|solve/.test(t) || hasVar(t, v)) {
         return toast(eqs.length === 2 ? tr('t.an-equation-cannot-be.c84d28', 'An equation cannot be written as y = …, so it cannot be drawn (a vertical line x = c)', 'y = … の形にできない式（縦の直線 x = 一定 など）があるため描けません')
           : tr('t.an-equation-cannot-be.c40150', 'An equation cannot be written as z = …, so it cannot be drawn', 'z = … の形にできない式があるため描けません'), 3000);
@@ -179,7 +179,7 @@
       return true;
     }
     // solved for y (2D) or z (3D): one solution, or a list of them ("[√(4 − x²)  −√(4 − x²)]")
-    const s = await exactText(`solve(${g.eq}, ${g.v})`);
+    const s = textOr(await askText(`solve(${g.eq}, ${g.v})`), '', () => '');
     const m = s && parseMatrix(s);
     const fs = !s || /solve|[=|<>]/.test(s) ? null : m ? [].concat(...m.rows) : [s];
     if (!fs || !fs.length || fs.some((f) => hasVar(f, g.v))) {

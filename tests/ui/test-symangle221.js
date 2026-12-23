@@ -1,7 +1,7 @@
 // QCalc 2.2.1 (fix/symdict-angle-221; SD-1, QCalc実装3, the owner's decision of 12-22): the dictionary of symbols in Learn, the examples that say
 // "(in radians)" with the angle of the settings in degrees or gradians. Until then they were worked out in that unit: sin(π/6) (in radians)
 // ≈ 0.0091, arg(i) (in radians) = 90; since 2.2.1 a new phone starts in degrees.
-//   SA01 radians, degrees and gradians: the 11 examples have the answer of the dictionary's own data (0.5, 1.5707…)
+//   SA01 radians, degrees and gradians: the 12 examples (the limit of sin(x)/x since NG-502, D-146) have the answer of the dictionary's own data (0.5, 1.5707…)
 //   SA02 each tapped: the field gets an expression whose answer in the unit of the settings is the same (sin(π/6 rad), arcsin(1) to rad); in
 //        radians the expression as it is
 //   SA03 an example with no angle said is as it was in degrees (sin(30°) = 0.5, sinh(1))
@@ -21,7 +21,7 @@ const near = (a, b) => Math.abs(a - b) < 1e-6;
 (async () => {
   const browser = await chromium.launch();
   try {
-    C.check('SA00', 'the dictionary has examples of angles', WANT.length === 11, WANT.map((w) => w.ex));
+    C.check('SA00', 'the dictionary has examples of angles', WANT.length === 12, WANT.map((w) => w.ex));
     for (const angle of ['rad', 'deg', 'gra']) {
       const H = await open(browser, BASE, C, { settings: { angle }, store: { learn: { lv: 'sym' } } });
       const card = async (id) => {

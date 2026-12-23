@@ -79,8 +79,10 @@ const unknown = (v: string): string => (v.length > 1 ? '"' + v + '"' : 'xyz'.inc
 export const VARIABLE_AT: Readonly<Record<string, readonly number[]>> = Object.freeze({ diff: [1], integrate: [3], sum: [3], product: [3], limit: [2], solve: [1], extremum: [1], newtonsolve: [2], secantsolve: [3], romberg: [5], montecarlo: [4],
   taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
   select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
-/** The other names the engine has for them; the page and Giac are given the first one. A name of letters is also read in capitals, as the engine does (Integrate). */
-export const OTHER_NAME: Readonly<Record<string, string>> = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
+/** The other names they have, the engine's and those QCalc reads (lim, ∂, ∏); the page and Giac are given the first one. A name of letters is also read in capitals, as
+ * the engine does (Integrate). The one table of them: tree.ts takes it into the names it writes another way (NG-130: lim was in that table alone, so lim(k₂, 4, k₂) did not
+ * know its variable). */
+export const OTHER_NAME: Readonly<Record<string, string>> = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', '∂': 'diff', lim: 'limit', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
 export const WHOLE: ReadonlySet<string> = Object.freeze(new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']));
 // the limits: the two or the one it has before the variable, which people write after it
 export const LIMITS: Readonly<Record<string, number>> = Object.freeze({ integrate: 2, sum: 2, product: 2, limit: 1 });

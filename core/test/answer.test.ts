@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant } from '../src/answer.ts';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, fullInput, refusedExact, withConstant, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -66,4 +66,62 @@ test('AN9 the constant of an antiderivative, not a digit C', () => {
 });
 test('AN10 a real number in polar form is the number', () => {
   for (const [a, b] of [['(cos(0) + i × sin(0)) × gamma(1.2)', 'gamma(1.2)'], ['2 × sqrtpi(π)(cos(0) + i × sin(0)) ≈ 6.28', '2 × sqrtpi(π) ≈ 6.28'], ['1 / (cos(0) + i × sin(0))', '1 / (cos(0) + i × sin(0))'], ['ln(cos(0) + i × sin(0))', 'ln(cos(0) + i × sin(0))']] as const) assert.equal(answerForm(a), b, a);
+});
+
+// ---- the kinds of a reply (2.2.1, refactor/reply-kinds-221, R5 and R6). The texts and the messages are those the engine gave (12-23)
+const ok = (result: string, more: object = {}): object => ({ ok: true, result, messages: [], ...more });
+const kind = (r: object | null, want?: number): string => { const k = kindOf(r as Parameters<typeof kindOf>[0], want); return k.kind + ('why' in k ? ' ' + k.why : ''); };
+const num = (r: object | null): string => { const n = numberOf(kindOf(r as Parameters<typeof kindOf>[0])); return n.kind === 'number' ? String(n.x) : n.kind + ' ' + n.why; };
+
+test('RK1 a value, and an expression with letters', () => {
+  for (const t of ['5000 m', '288/5 = 57 + 3/5 = 57.6', '[1  2]', 'true', '26.85 °C', '"2026-11-19"', '1 − i', '+∞', '1E309', 'π', '√(2) ≈ 1.4142135623731', '1.381616326919808 YC·m⁵', '4.7 GA·B']) assert.equal(kind(ok(t)), 'value', t);
+  for (const t of ['2x + 1', '−x²', 'sin(x)²', '[x  −1; 1  2]', 'x² + C', 'x = 3', '1 + ln(x)', '2\\t + 1', '"rate" + 1', '256 − x']) assert.equal(kind(ok(t)), 'form', t);
+  const k = kindOf(ok('288/5 = 57 + 3/5 ≈ 57.6', { approx: true }) as { ok: true });
+  assert.deepEqual(k, { kind: 'value', text: '288/5 = 57 + 3/5 ≈ 57.6', first: '288/5', last: '57.6', approx: true, exact: true, numeric: false, notAt: [] });
+  const n = kindOf(ok('0.7468', { approx: true, messages: [{ type: 'warning', text: 'Definite integral was approximated.' }, { type: 'warning', text: 'To avoid division by zero, the following must be true: x != 0 and x != 1/2.' }] }) as { ok: true });
+  assert.ok(n.kind === 'value' && !n.exact && n.numeric); assert.deepEqual(n.kind === 'value' && n.notAt, ['0', '1/2']);
+});
+test('RK2 not worked out, no value, too large: three things', () => {
+  for (const [t, w] of [['integrate(x^x, 0, 1)', 'left integral'], ['∫(x^x, 0, 1) ≈ ∫(x^x, 0, 1)', 'left integral'], ['limit(sin(1 / x), 0)', 'left limit'], ['Σ(1 / k, 1, ∞)', 'left sum'], ['solve(x^5 + x = 1)', 'left none'], ['zeta(3)', 'left none'], ['√([1  2; 3  4])', 'left matpower'],
+    ['tan(π / 2) ≈ tan(1.5707963267949)', 'novalue pole'], ['gamma(−1)', 'novalue pole'], ['∞ − ∞', 'novalue notdefined'], ['0⁰', 'novalue zeropow'], ['factorial(−2)', 'novalue negfact'], ['[1  2] + [1  2  3]', 'novalue sizes'], ['', 'novalue empty'],
+    ['factorial(100000000000)', 'large']] as const) assert.equal(kind(ok(t)), w, t);
+  assert.equal(kind(ok('(1 / 0) A·B', { messages: [{ type: 'warning', text: 'Division by zero.' }] })), 'novalue zero');
+  assert.equal(kind(ok('3^1000000000', { messages: [{ type: 'error', text: 'Floating point overflow' }] })), 'large');
+  assert.equal(kind(ok('0', { messages: [{ type: 'warning', text: 'Floating point underflow' }] })), 'value');
+  const e = kindOf({ ok: true, result: '3 fB·B', messages: [{ type: 'warning', text: 'w' }, { type: 'error', text: '"v" is not a valid variable/function/unit.' }] });
+  assert.deepEqual(e, { kind: 'novalue', why: 'error', message: '"v" is not a valid variable/function/unit.' });
+  // (how it was asked: "Always exact" keeps cos(2), its answer)
+  assert.equal(kind(ok('cos(2)', { asked: { exact: true } })), 'value'); assert.equal(kind(ok('cos(2)')), 'left none');
+  const p = kindOf(ok('gamma(−1)') as { ok: true }); assert.deepEqual(p, { kind: 'novalue', why: 'pole', call: 'gamma(−1)', name: 'gamma' });
+});
+test('RK3 no answer came is never "no value"', () => {
+  for (const [r, w] of [[null, 'lost'], [{ ok: false, code: 'timeout', error: 'No reply' }, 'late'], [{ ok: false, timeout: true, restart: true, code: 'timeout' }, 'late'], [ok('', { timeout: true }), 'late'], [ok('12', { timeout: true }), 'late'],
+    [{ ok: false, code: 'cancelled' }, 'stopped'], [{ ok: false, code: 'crash' }, 'stopped'], [{ ok: false, error: 'Not enough memory for the calculation', restart: true }, 'stopped'], [{ ok: false, code: 'engine', error: 'x' }, 'lost'],
+    [{ ok: false, code: 'absent', error: 'giac' }, 'lost'], [{ ok: false, error: 'Cannot connect to the calculation engine' }, 'lost'], [ok('', { deferred: true }), 'later']] as const) { assert.equal(kind(r), 'absent ' + w); assert.equal(num(r), 'absent ' + w); }
+  // (not sent, by the page, with its reason: no value, and asking again gives the same)
+  for (const r of [{ ok: false, error: 'A value is missing', messages: [] }, { ok: false, code: 'ref', error: 'There is no answer for “#3” yet', messages: [] }, { ok: false, refused: true, error: 'Not drawn', messages: [] }, { ok: false, code: 'refused', error: 'giac' }]) assert.equal(kind(r), 'novalue refused');
+});
+test('RK4 the digits that are certain', () => {
+  assert.equal(kind(ok('1.23±0.05'), 10), 'novalue unsure'); assert.equal(kind(ok('1.23±0.05')), 'value');
+  const k = kindOf(ok('1.23456789012345±0.00000000000002') as { ok: true }, 10); assert.ok(k.kind === 'value' && !k.text.includes('±'), JSON.stringify(k));
+});
+test('RK5 the number, or why there is none', () => {
+  for (const [t, w] of [['288/5 = 57 + 3/5 = 57.6', '57.6'], ['−8', '-8'], ['≈ 0.7390851332', '0.7390851332'], ['1.5E−7', '1.5e-7'], ['1 234.5', '1234.5'], ['x = 3', '3'], ['5000 m', 'novalue form'], ['1 − i', 'novalue complex'], ['2 cis 1.5708', 'novalue complex'], ['+∞', 'novalue notdefined'], ['1E309', 'novalue large'],
+    ['2x + 1', 'novalue form'], ['[1  2]', 'novalue form'], ['gamma(−1)', 'novalue pole'], ['integrate(x^x, 0, 1)', 'novalue left'], ['factorial(1E12)', 'novalue large'], ['', 'novalue empty']] as const) assert.equal(num(ok(t)), w, t);
+});
+test('RK6 each kind has its way', () => {
+  const by = { number: (x: number): string => 'x' + x, novalue: (w: string): string => 'n' + w, absent: (w: string): string => 'a' + w }, all = { value: (a: { last: string }, form: boolean): string => a.last + form, none: (k: { kind: string }): string => k.kind, absent: (w: string): string => w };
+  assert.deepEqual([ok('2'), ok('i'), null].map((r) => ofNumber(numberOf(kindOf(r as { ok: true })), by)), ['x2', 'ncomplex', 'alost']);
+  assert.deepEqual([ok('2 = 4/2'), ok('x + 1'), ok('0⁰'), ok('factorial(1E12)'), ok('Σ(x)'), { ok: true, deferred: true }].map((r) => ofReply(kindOf(r as { ok: true }), all)), ['4/2false', 'x + 1true', 'novalue', 'large', 'left', 'later']);
+});
+test('RK7 with what stands for none, and what is done when no answer came', () => {
+  const n = (r: object | null): string => String(numberOr(numberOf(kindOf(r as { ok: true })), 'none', (w) => 'no answer: ' + w)), s = (r: object | null): string => textOr(textOf(kindOf(r as { ok: true })), 'none', (w) => 'no answer: ' + w);
+  assert.deepEqual([ok('2.5'), ok('i'), { ok: true, timeout: true }].map(n), ['2.5', 'none', 'no answer: late']);
+  assert.deepEqual([ok('√(2) ≈ 1.41', { approx: true }), ok('2x + C'), ok('integrate(x^x)'), ok('gamma(−1)'), ok('factorial(1E12)'), null].map(s), ['√(2)', '2x + C', 'none', 'none', 'none', 'no answer: lost']);
+});
+test('RK8 the cells of a row: one without a value is no fault of the others', () => {
+  assert.deepEqual(cellsOf(ok('[1.5  (1 / 0)  2i]', { messages: [{ type: 'warning', text: 'Division by zero.' }] }) as { ok: true }), { kind: 'cells', cells: ['1.5', '(1 / 0)', '2i'], error: false });
+  assert.deepEqual(cellsOf(ok('[√(2)  1] ≈ [1.41  1]', { messages: [{ type: 'error', text: 'x' }] }) as { ok: true }), { kind: 'cells', cells: ['1.41', '1'], error: true });
+  assert.deepEqual([ok('3'), ok('')].map((r) => cellsOf(r as { ok: true })), [{ kind: 'cells', cells: ['3'], error: false }, { kind: 'cells', cells: [], error: false }]);
+  assert.deepEqual([null, ok('', { timeout: true })].map((r) => cellsOf(r as { ok: true })), [{ kind: 'absent', why: 'lost' }, { kind: 'absent', why: 'late' }]);
 });

@@ -12,7 +12,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['it.js', 'it-mgmt.js', 'it-gfx.js', 'cadp.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'it.js', 'it-mgmt.js', 'it-gfx.js', 'cadp.js']) vm.runInContext(T.read('app/assets', f), W);
 W.QIT.add('x', () => 0);
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: (t) => t, toDisplay: (t) => t, groupText: (t) => t });
 const { mgmt, gfx, } = W.QIT._, H = W.QIT.h, near = (a, b, e) => assert.ok(Math.abs(a - b) <= (e || 1e-9) * Math.max(1, Math.abs(b)), a + ' ' + b);

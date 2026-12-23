@@ -187,7 +187,8 @@
   // scale on all axes), with its volume and surface area
   async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
-    const n = await numValue(r);
+    const n = numberOr(await askNumber(r), NaN, noAnswer);
+    if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const r2 = (await symText(`(${r})^2`)) || `(${r})^2`;
     const top = `√(${r2} − x^2 − y^2)`;
@@ -225,7 +226,7 @@
     const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     if (!S || !D) { Q3.volShade = null; requestDraw3d(); return; }
     let R = 0;
-    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); }
+    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => NaN); }
     if (!live()) return;
     Q3.volShade = S.disk && !(R > 0) ? null : { D, fi: D.series.indexOf(S.f), gi: S.g ? D.series.indexOf(S.g) : -1, disk: S.disk, R };
     // 1.11.0: the enclosed part: d (above 0 inside, with the sign found) at the points of the drawn grid
@@ -347,7 +348,7 @@
     const X0 = D.xs[0], X1 = D.xs[D.nx - 1], Y0 = D.ys[0], Y1 = D.ys[D.ny - 1];
     const inner = Math.min(-X0, X1, -Y0, Y1); // the largest disk around the origin in the grid (≤ 0: the origin is outside)
     let R = NaN;
-    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); if (!(R > 0)) return null; }
+    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => { told.unsure = true; return NaN; }); if (!(R > 0)) return null; } // ((NG-302) no answer: not kept as "no region")
     if (!S.disk || R <= inner) {
       let gap = false;
       for (let j = 0; j < D.ny && !gap; j++) for (let i = 0; i < D.nx; i++) {

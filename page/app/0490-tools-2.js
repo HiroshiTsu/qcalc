@@ -527,7 +527,7 @@
   // same answer: sin(π/6 rad), arcsin(1) to rad
   function symExample(list, input, angle) {
     const expr = input, note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
-    const inRad = () => (engineOpts.shown().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
+    const inRad = () => QalcCore.angles.radians(expr, engineOpts.shown().angle, true);
     cardExample(list, expr, () => list.isConnected, undefined, angle ? { rad: true, note, put: inRad } : {});
     const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');
     if (e) e.textContent = prettyExpr(toDisplay(input)) + note;
@@ -756,12 +756,14 @@
   // ③: the line of each lesson, from the values of its sliders, the key and the card
   const lsE = (v) => engineNum(Number(Number(v).toFixed(6)));
   const lsS = (v) => (Number(v) < 0 ? ' − ' + lsE(-v) : ' + ' + lsE(v));
+  // (an expression of a lesson or of practice, written in radians, for the angle setting as it is now)
+  const ownText = (t) => QalcCore.angles.radians(t, S.angle);
   const LESSON_HOW = {
     quad: { card: 'quad', key: 'solve', how: (v) => 'solve(' + lsE(v.a) + ' × (x' + lsS(-v.p) + ')^2' + lsS(v.q) + ' = 0)' },
     sine: { card: 'sin', key: 'π', how: (v) => '2π / ' + lsE(v.w) },
     tangent: { card: 'diff', key: 'd/dx', how: (v) => 'diff(x^3 − 3x, x, 1, ' + lsE(v.a) + ')' },
     riemann: { card: 'int', key: '∫ₐᵇ', how: () => 'integrate(x^2, 0, 2)' },
-    taylor: { card: 'taylor', key: 'taylor', how: (v) => 'taylor(sin(x' + (S.angle === 'rad' ? '' : ' rad') + '), x, 0, ' + (2 * Math.max(0, Math.round(v.n)) + 1) + ')' },
+    taylor: { card: 'taylor', key: 'taylor', how: (v) => ownText('taylor(sin(x), x, 0, ' + (2 * Math.max(0, Math.round(v.n)) + 1) + ')') },
     throw: { card: 'physics', key: 'sin', how: (v) => '(' + lsE(v.v) + ' m/s)^2 × sin(2 × ' + lsE(v.q) + '°) / (9.8 m/s^2)' },
     osc: { card: 'sin', key: 'π', how: (v) => '2π / ' + lsE(v.w) }
   };
@@ -777,7 +779,8 @@
     }).replace(/\+ \(−([\d.E]+)\)(?!\s*\^)/g, '− $1').replace(/− \(−([\d.E]+)\)(?!\s*\^)/g, '+ $1'));
   }
   // ⑤: the same problem done at once
-  const prHow = (P) => (prIsIT(P.u) ? P.how : P.ask === 'x' ? 'solve(' + P.expr + ')' : P.ask === 'fx' ? 'diff(' + P.expr + ')' : 'diff(' + P.expr + ', x, 1, ' + P.a + ')');
+  // (its expressions are written in radians, as their answers are: sin(3x) ′ = 3 cos(3x) with every angle setting)
+  const prHow = (P) => (prIsIT(P.u) ? P.how : ownText(P.ask === 'x' ? 'solve(' + P.expr + ')' : P.ask === 'fx' ? 'diff(' + P.expr + ')' : 'diff(' + P.expr + ', x, 1, ' + P.a + ')'));
   const PR_CARD = { lin: 'eqlin', quad: 'quad', diff: 'diff' };
   // ④: the line of the units, tapped: the card of converting units, the conversion with the value, or "to" typed after it
   async function unitSheet() {

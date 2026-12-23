@@ -125,8 +125,8 @@ async function taylor() {
   for (let i = 0; i < 3 * N; i++) {
     const a = 1 + r(4), f = pick(['e^(' + a + 'x)', 'sin(' + a + 'x)', 'cos(x)', 'ln(1 + x)', '1/(1 − x)', '√(1 + x)', 'atan(x)', 'e^x × sin(x)', 'tan(x)', 'x/(1 + x^2)', 'cosh(x)', '1/(1 + x)^2']), c = pick(['0', '0', '0.5']), k = 2 + r(5), T = await ask('taylor(' + f + ', x, ' + c + ', ' + k + ')');
     if (T.refused || /taylor/.test(T.result)) { out('taylor', f, null, T.refused || T.result); continue; }
-    const t = first(T).replace(/\s*\+\s*O\(.*$/, ''), x = '(' + c + ' + 1e-4)', u = await value('(' + t + ') where x = ' + x), v = await value('(' + f + ') where x = ' + x), d = u && v && await value('((' + t + ') where x = ' + x + ') − 0');
-    if (!d) { out('taylor', f + ' at ' + c, null, 'no value of ' + t.slice(0, 80)); continue; }
+    const t = first(T).replace(/\s*\+\s*O\(.*$/, ''), x = '(' + c + ' + 1e-4)', u = await value('(' + t + ') where x = ' + x), v = await value('(' + f + ') where x = ' + x);
+    if (!u || !v) { out('taylor', f + ' at ' + c, null, 'no value of ' + t.slice(0, 80)); continue; }
     const e = await point(t, x), g = await point(f, x), w = e && g && await value('(' + e + ') − (' + g + ')');
     out('taylor', f + ' at ' + c + ', ' + k + ' terms', (w && Math.hypot(...w) <= 1e4 * 1e-4 ** (k + 1)) || t.slice(0, 120), 'left at 1e-4: ' + (w && w[0]));
   }

@@ -342,7 +342,7 @@ jobs:
   # with the time of Tokyo, and a first use (tests/ui/lib-invariants.js INV_VARIANT); the cases known to fail only there are "I1@<variant>"
   invariants:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 45
+    timeout-minutes: 60 # (batch ss: the plain one was cut at 45 minutes with every test passed until then)
     strategy:
       fail-fast: false
       matrix:
@@ -427,6 +427,8 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (NG-104: words that are no name are said to have been divided, and what is said is what was worked out)
           r node tests/reading/words-said.cjs
+          # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
+          r node tests/reading/own-angles.cjs
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
           r node tests/reading/cover.cjs
@@ -436,7 +438,7 @@ jobs:
           r node tests/reading/unit-names.cjs
           # (2.2.1, NG-124, NG-403 to NG-406: every name with every prefix; all of them in the full test)
           r node tests/reading/unit-prefixes.cjs --every 8
-          # (NG-113, NG-123: the names in the answers, −γ, ℑ(z)², read by the next line; all of them: without --every, 8 minutes)
+          # (NG-113, NG-127: the names in the answers, −γ, ℑ(z)², read by the next line; all of them: without --every, 8 minutes)
           r node tests/reading/answer-names.cjs --every 6
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti

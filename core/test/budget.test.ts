@@ -51,10 +51,16 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, S5, step 4) the old reading taken out (readForms, gammas, readSymbols, readCalls and what they used): 420,146 → 392,000 bytes. The budget 430,000 → 395,000, below the
 // 400,000 of batch nn. It does not come below the 300,000 that S1 and S5 step 2 hoped for: tree.ts, write.ts, texread.ts, typed.ts, asks.ts, words.ts and width.ts, the one reader
 // and what it says, are some 130,000 of them. What the app loads all together went down too: mathview.js 80,500 → 56,000 bytes, mltex.js (29,000) no longer loaded.
-// ((2.2.1, D-146, NG-403) units.ts, the names of the engine's units and prefixes, 3,300 bytes: 393,666 → 397,600 bytes. The budget 395,000 → 399,000.)
-test('the core script app/assets/qalc-core.js stays under 399,000 bytes', () => {
+// ((2.2.1, refactor/reply-kinds-221) the kinds of a reply in answer.ts (kindOf, numberOf), beside the places of the page that judge replies themselves until they are moved: 392,000 → 396,000 bytes.
+// The budget 395,000 → 400,000)
+// ((2.2.1, D-146) angles.ts, the angles of QCalc's own expressions in one place: 393,666 → 395,043 bytes; real.ts, the tools' one form of no value (refactor/tool-value-221), adds 3,424.
+// The budget 395,000 → 400,000 for the two.
+// ((2.2.1, batch tt) the kinds of a reply, angles.ts and real.ts together, each written against its own 392,000: 403,258 bytes. The budget 400,000 → 405,000; it comes down when the
+// places that judged replies, angles and "no value" by themselves are all gone (R5, R6).)
+// ((2.2.1, D-146, NG-403) units.ts, the names of the engine's units and prefixes: 4,100 bytes. The budget 405,000 → 409,000.)
+test('the core script app/assets/qalc-core.js stays under 409,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 399000, n + ' bytes');
+  assert.ok(n < 409000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

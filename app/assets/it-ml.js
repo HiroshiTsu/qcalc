@@ -24,11 +24,11 @@
   }
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
   // (the noise of doubles hidden: 0 − 0.1 × (−6) is 0.6)
-  const SN = (x, d) => (Number.isFinite(x) ? showN(Number(x.toPrecision(12)), d || 8) : String(x));
+  const REAL = window.QalcCore.real, SN = (x, d) => showN(Number(REAL.need(x).toPrecision(12)), d || 8), or0 = (v, d) => REAL.shown(v, (x) => S0(x, d));
   const SP = (x) => (x < 0 ? '(' + SN(x) + ')' : SN(x));
 
   // ------------------------------------------------------------ a function of x in JavaScript (it.js), as a function of the number
-  const fxParse = (src) => { const f = H.fxParse(src); return f && ((x) => f({ x })); };
+  const fxParse = (src) => { const f = H.fxParse(src); return f && ((x) => f({ x })); }; // (a number or REAL.NONE)
   Q._.ml.fxParse = fxParse;
 
   // ------------------------------------------------------------ charts: lines and points, with colours
@@ -89,12 +89,12 @@
         const heat = table([T('t.actual-predicted.0e86c2', 'Actual \\ predicted', '実際 \\ 予測')].concat(M.map((r, j) => nm(j))), M.map((r, i) => [nm(i)].concat(r.map((x, j) => ({ text: String(x), class: (i === j ? 'it-ml-ok' : x ? 'it-ml-ng' : '') })))));
         if (n === 2) {
           const [[tp, fn], [fp, tn]] = M, P = tp + fn, Pp = tp + fp;
-          const prec = Pp ? tp / Pp : NaN, rec = P ? tp / P : NaN, f1 = prec + rec ? 2 * prec * rec / (prec + rec) : NaN;
+          const prec = REAL.ratio(tp, Pp), rec = REAL.ratio(tp, P), f1 = REAL.ratio(2 * tp, 2 * tp + fp + fn);
           const rows = [[T('t.accuracy.12a3a4', 'Accuracy', '正解率'), '(TP + TN) ÷ ' + T('t.all.d87c44', 'all', '全体'), frac(tp + tn, tot)], [T('t.precision.3dd4db', 'Precision', '適合率'), 'TP ÷ (TP + FP)', frac(tp, Pp)], [T('t.recall-sensitivity.fd3f9a', 'Recall (sensitivity)', '再現率（感度）'), 'TP ÷ (TP + FN)', frac(tp, P)],
             [T('t.specificity.e2d3a8', 'Specificity', '特異度'), 'TN ÷ (TN + FP)', frac(tn, tn + fp)], ['F1', '2PR ÷ (P + R)', 2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'], [T('t.false-positive-rate.68a03f', 'False positive rate', '偽陽性率'), 'FP ÷ (FP + TN)', frac(fp, fp + tn)]];
-          return { ans: 'F1 = ' + (2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'), sub: TF('t.precision-recall.c4c108', '(precision {0}, recall {1})', '（適合率 {0}、再現率 {1}）', S0(prec, 4), S0(rec, 4)), note: TF('t.tp-fn-fp-tn-accuracy.6942c4', 'TP {0}, FN {1}, FP {2}, TN {3}; accuracy {4}', 'TP {0}、FN {1}、FP {2}、TN {3}、正解率 {4}', tp, fn, fp, tn, pc((tp + tn) / tot)),
+          return { ans: 'F1 = ' + (2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'), sub: TF('t.precision-recall.c4c108', '(precision {0}, recall {1})', '（適合率 {0}、再現率 {1}）', or0(prec, 4), or0(rec, 4)), note: TF('t.tp-fn-fp-tn-accuracy.6942c4', 'TP {0}, FN {1}, FP {2}, TN {3}; accuracy {4}', 'TP {0}、FN {1}、FP {2}、TN {3}、正解率 {4}', tp, fn, fp, tn, pc((tp + tn) / tot)),
             steps: [TF('t.precision.57399b', 'Precision = {0} ÷ ({0} + {1}) = {2}', '適合率 = {0} ÷ ({0} + {1}) = {2}', tp, fp, frac(tp, Pp)), TF('t.recall.251b47', 'Recall = {0} ÷ ({0} + {1}) = {2}', '再現率 = {0} ÷ ({0} + {1}) = {2}', tp, fn, frac(tp, P)), TF('t.f1-2-2.20a2ee', 'F1 = 2 × {0} ÷ (2 × {0} + {1} + {2}) = {3}', 'F1 = 2 × {0} ÷ (2 × {0} + {1} + {2}) = {3}', tp, fp, fn, frac(2 * tp, 2 * tp + fp + fn))],
-            blocks: [heat, table([T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows)], answer: T('t.precision.3dd4db', 'Precision', '適合率') + ' ' + S0(prec, 4) + ', ' + T('t.recall.3f7e1f', 'Recall', '再現率') + ' ' + S0(rec, 4) + ', F1 ' + S0(f1, 4) + ', ' + T('t.accuracy.12a3a4', 'Accuracy', '正解率') + ' ' + S0((tp + tn) / tot, 4),
+            blocks: [heat, table([T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows)], answer: T('t.precision.3dd4db', 'Precision', '適合率') + ' ' + or0(prec, 4) + ', ' + T('t.recall.3f7e1f', 'Recall', '再現率') + ' ' + or0(rec, 4) + ', F1 ' + or0(f1, 4) + ', ' + T('t.accuracy.12a3a4', 'Accuracy', '正解率') + ' ' + S0((tp + tn) / tot, 4),
             table: { head: [T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows, title: T('t.confusion-matrix.b5baa4', 'Confusion matrix', '混同行列') } };
         }
         const per = M.map((r, i) => { const tp = r[i], act = r.reduce((s, x) => s + x, 0), pred = M.reduce((s, rr) => s + rr[i], 0); const p = pred ? tp / pred : 0, rc = act ? tp / act : 0; return { tp, act, pred, p, rc, f: p + rc ? 2 * p * rc / (p + rc) : 0 }; });
@@ -136,15 +136,15 @@
         if (!y.length || !p.length) return null;
         if (y.length !== p.length) throw SetErr('t.as-many-predicted-values-as.f012ea', 'As many predicted values as actual ones ({0} and {1})', '予測値を実際の値と同じ数にしてください（{0} と {1}）', y.length, p.length);
         const n = y.length, e = y.map((x, i) => x - p[i]), mae = e.reduce((s, x) => s + Math.abs(x), 0) / n, mse = e.reduce((s, x) => s + x * x, 0) / n, mean = y.reduce((s, x) => s + x, 0) / n;
-        const sst = y.reduce((s, x) => s + (x - mean) ** 2, 0), sse = e.reduce((s, x) => s + x * x, 0), r2 = sst ? 1 - sse / sst : NaN, mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
+        const sst = y.reduce((s, x) => s + (x - mean) ** 2, 0), sse = e.reduce((s, x) => s + x * x, 0), r2 = REAL.sub(1, REAL.ratio(sse, sst)), r2S = REAL.shown(r2, (x) => S(x, 6)), mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
         const rm = await eng('sqrt(' + mse + ')');
         if (ctx.stale()) return null;
         const rows = y.slice(0, 200).map((x, i) => [String(i + 1), S(x), S(p[i]), S(e[i]), S(e[i] * e[i])]);
         const lo = Math.min(...y, ...p), hi = Math.max(...y, ...p);
-        return { ans: 'RMSE = ' + (rm ? show(rm.v, rm.approx) : S(Math.sqrt(mse))), sub: '(MAE = ' + S(mae) + ', R² = ' + (Number.isNaN(r2) ? '—' : S(r2, 6)) + ')', note: 'MSE = ' + S(mse) + (mape !== null ? ' · MAPE = ' + pc(mape) : ''),
-          steps: [TF('t.errors-y.777287', 'Errors y − ŷ: {0}', '誤差 y − ŷ：{0}', e.slice(0, 12).map((x) => S(x)).join(LJ()) + (n > 12 ? ' …' : '')), TF('t.mse-rmse.533777', 'MSE = {0} ÷ {1} = {2}; RMSE = √{2} = {3}', 'MSE = {0} ÷ {1} = {2}、RMSE = √{2} = {3}', S(sse), n, S0(mse), S(Math.sqrt(mse))), TF('t.r-1.110e65', 'R² = 1 − {0} ÷ {1} = {2}', 'R² = 1 − {0} ÷ {1} = {2}', S(sse), S(sst), S(r2, 6))],
+        return { ans: 'RMSE = ' + (rm ? show(rm.v, rm.approx) : S(Math.sqrt(mse))), sub: '(MAE = ' + S(mae) + ', R² = ' + r2S + ')', note: 'MSE = ' + S(mse) + (mape !== null ? ' · MAPE = ' + pc(mape) : ''),
+          steps: [TF('t.errors-y.777287', 'Errors y − ŷ: {0}', '誤差 y − ŷ：{0}', e.slice(0, 12).map((x) => S(x)).join(LJ()) + (n > 12 ? ' …' : '')), TF('t.mse-rmse.533777', 'MSE = {0} ÷ {1} = {2}; RMSE = √{2} = {3}', 'MSE = {0} ÷ {1} = {2}、RMSE = √{2} = {3}', S(sse), n, S0(mse), S(Math.sqrt(mse))), TF('t.r-1.110e65', 'R² = 1 − {0} ÷ {1} = {2}', 'R² = 1 − {0} ÷ {1} = {2}', S(sse), S(sst), r2S)],
           blocks: [chart([{ pts: [[lo, lo], [hi, hi]], c: 5, dash: true }, { pts: y.slice(0, 2000).map((x, i) => [x, p[i]]), c: 2, marks: true, noline: true }], { pad: true, xl: T('t.actual.50f461', 'actual', '実際'), yl: T('t.predicted.29660b', 'predicted', '予測'), aria: T('t.actual-and-predicted.114712', 'Actual and predicted', '実際と予測') }), table(['#', 'y', 'ŷ', 'y − ŷ', '(y − ŷ)²'], rows)],
-          answer: 'RMSE ' + S(Math.sqrt(mse)) + ', MAE ' + S(mae) + ', R² ' + S(r2, 6) };
+          answer: 'RMSE ' + S(Math.sqrt(mse)) + ', MAE ' + S(mae) + ', R² ' + r2S };
       } },
     { k: 'scale', label: T('t.standardize-normalize.7679cb', 'Standardize, normalize', '標準化・正規化'),
       fields: [['x', T('t.values.b1564f', 'Values', '値'), '62 75 48 90 81 55', {}], ['sd', T('t.standard-deviation.fd746f', 'Standard deviation', '標準偏差'), 'pop', { pick: [['pop', T('t.population-n.d3d2a9', 'Population (÷ n)', '母集団（÷ n）')], ['smp', T('t.sample-n-1.411f91', 'Sample (÷ (n − 1))', '標本（÷ (n − 1)）')]] }]],
@@ -198,14 +198,14 @@
       input: (v) => 'f = ' + v.f + ', x0 = ' + v.x0 + ', η = ' + v.eta,
       compute: async (v, ctx) => {
         if (!opt(v.f) || !opt(v.x0) || !opt(v.eta)) return null;
-        const f = fxParse(v.f), x0 = Number(numIn(v.x0, 'x₀')), eta = Number(numIn(v.eta, 'η', { min: 0 })), n = Number(numIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { int: true, min: 1, max: 1000 }));
+        const fx = fxParse(v.f), f = (x) => REAL.need(fx(x), x), x0 = Number(numIn(v.x0, 'x₀')), eta = Number(numIn(v.eta, 'η', { min: 0 })), n = Number(numIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { int: true, min: 1, max: 1000 }));
         const src = H.engFx(v.f);
         const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ', x)', opts: engOpts({ approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
         if (ctx.stale()) return null;
         let df = null, dText = '';
         if (dr && dr.ok && dr.result && !(dr.messages || []).some((m) => m.type === 'error')) { dText = dr.result; try { df = fxParse(dText); } catch (e) { df = null; } }
         const numD = (x) => { const h = 1e-6 * Math.max(1, Math.abs(x)); return (f(x + h) - f(x - h)) / (2 * h); };
-        const D = df || numD;
+        const D = df ? (x) => REAL.need(df(x), x) : numD;
         let x = x0; const rows = [], path = [[x, f(x)]]; let div = false;
         for (let k = 0; k < n; k++) {
           const g = D(x), nx = x - eta * g;
@@ -216,7 +216,7 @@
         // growing steps and a growing f: it diverges
         if (!div && path.length > 3) { const L = path.length; if (path[L - 1][1] > path[0][1] && Math.abs(path[L - 1][0] - path[L - 2][0]) > Math.abs(path[1][0] - path[0][0])) div = true; }
         const xs = path.map((p) => p[0]).filter(Number.isFinite), lo = Math.min(...xs, x0) - 1, hi = Math.max(...xs, x0) + 1, curve = [];
-        for (let i = 0; i <= 80; i++) { const t = lo + (hi - lo) * i / 80, y = f(t); if (Number.isFinite(y)) curve.push([t, y]); }
+        for (let i = 0; i <= 80; i++) { const t = lo + (hi - lo) * i / 80, y = fx(t); if (!REAL.isNone(y) && Number.isFinite(y)) curve.push([t, y]); }
         const ys = curve.map((p) => p[1]);
         const steps = [TF('t.f-x.a3b720', 'f′(x) = {0}', 'f′(x) = {0}', dText || T('t.by-a-small-difference.a4569e', '(by a small difference)', '（小さな差で）')), TF('t.x.371510', 'x₁ = {0} − {1} × {2} = {3}', 'x₁ = {0} − {1} × {2} = {3}', SN(x0), SN(eta), SP(D(x0)), SN(x0 - eta * D(x0)))];
         return { ans: div ? T('t.diverges.6846bc', 'Diverges', '発散') : 'x ≈ ' + SN(x).replace(/^≈ /, ''), sub: div ? TF('t.is-too-large.62cf50', '(η = {0} is too large)', '（η = {0} は大きすぎる）', S(eta)) : TF('t.f-x-after-steps.97391b', '(f(x) ≈ {0} after {1} steps)', '（{1} ステップ後 f(x) ≈ {0}）', SN(f(x)).replace(/^≈ /, ''), path.length - 1), note: !div ? TF('t.slope-there-f.29edf1', 'Slope there f′ = {0}', 'そこでの傾き f′ = {0}', S(D(x), 4)) : '', steps,

@@ -87,7 +87,7 @@ const READERS = {
   bars: (t, made) => (made.includes('⟦') && clear(made) ? {
     expr: forEngine(asAbs(made)), as: asAbs(made) } : null),
   // (log is log10 in the tools, by decision: FX-G)
-  tool: (t) => { let f; if (/log(?![\d₀-₉])/.test(t)) return null; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => f({ x }) } : null; }
+  tool: (t) => { let f; if (/log(?![\d₀-₉])/.test(t)) return null; try { f = IT.QIT.h.fxParse(t); } catch (e) { return null; } return f ? { f: (x) => { const v = f({ x }); return typeof v === 'number' ? v : NaN; } } : null; }
 };
 
 const { engineOf, Engine, OPTS, valueOf, close } = require('./engine.cjs'); // (the engine, and the value of its answer)
