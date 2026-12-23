@@ -221,12 +221,17 @@ async function withSettings(T, sets, kept) {
       const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
       if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
         if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
-        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，]/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
       }
       // (no answer in 2.2.0 without the setting, and here the same with it and without it)
       if (bad.join() === '2.2.0' && d0 === 'gained' && !/^(?:deg|gra)$/.test(set) && !n.no && !n0.no && n.input !== undefined && same(n.input, n0.input)) bad.pop();
       // (2.2.0 was wrong with the setting and right without it, and this version gives the same with and without: mended)
       if (bad.join() === '2.2.0' && d === 'value' && set !== 'deg' && set !== 'gra' && !n0.no && !o0.no && sameValue(o0.raw, n0.raw) && same(n.input, n0.input)) bad.pop();
+      // (0x4.FB4B43 yg beside 0x4.FB4B43F6241 yg: the digits that are sure)
+      if (bad.join() === '2.2.0' && SETS[set].base && /^(?:next|memory)$/.test(d)) {
+        const k = d === 'next' ? 'next' : 'mem', cut = (t) => /^([^×{]*)(.*)$/.exec(String(t).replace(/±[^×{]*/, '')), [, x, u] = cut(o[k]), [, y, v] = cut(n[k]), X = based(x, SETS[set].base), Y = based(y, SETS[set].base);
+        if (u === v && X !== null && Y !== null && Math.abs(X - Y) <= 1e-6 * Math.abs(X)) bad.pop();
+      }
       // (the numbers themselves, where they are numbers: as without the setting, whatever 2.2.0 gave)
       if (!n.no && !n0.no && !(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t))) { const a = agrees(n, n0, set); if (a === 'yes') bad.length = 0; else if (a === 'no' && !bad.length) bad.push('another number'); }
       const c = bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
