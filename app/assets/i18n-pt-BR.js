@@ -155,6 +155,7 @@
     "t.row.f3d69d": "linha {0}: {1}",
     "t.the-solution-of-the.4ef068": "solução da equação diferencial {0}",
     "t.the-solution-of-the.98c96d": "solução da equação diferencial {0} com y de 0 igual a {1}",
+    "t.the-solution-of-the.a59959": "solução da equação diferencial {0} com y de {2} igual a {1}",
     "t.of.7388d6": "{0} de {1}",
     // 2.1.0 feature/cas-giac: Giac, the symbolic calculations (its answers, the preview, About, the list "Technologies in use")
     "t.press-to-calculate-it-with.3bac77": "Toque em = para calcular com o Giac (cálculo simbólico)",

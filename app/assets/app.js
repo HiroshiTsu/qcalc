@@ -3945,7 +3945,7 @@
         : trW('t.the-sum-of-for-from-to.f89b07', 'the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
       mat: (rows) => [trW('t.the-by-matrix.1c43cf', 'the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
         .concat(rows.map((r, i) => trW('t.row.f3d69d', 'row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep())))).join(JA ? '。' : '; '),
-      dsolve: (eq, y0) => (y0 === null ? trW('t.the-solution-of-the.4ef068', 'the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+      dsolve: (eq, y0, x0) => (x0 ? trW('t.the-solution-of-the.a59959', 'the solution of the differential equation {0} with y of {2} equal to {1}', 'y({2}) が {1} の時の微分方程式 {0} の解')(eq, y0, x0) : y0 === null ? trW('t.the-solution-of-the.4ef068', 'the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
         : trW('t.the-solution-of-the.98c96d', 'the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
       fn: (name, args) => trW('t.of.7388d6', '{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep()))
     };
@@ -4374,7 +4374,7 @@
   // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
   //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
   //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
-  //   dsolve(eq[, y0])          the solution, its constants given values, put into the equation at 3 points; y(0) = y0
+  //   dsolve(eq[, y0[, x0]])    the solution, its constants given values, put into the equation at 3 points; y(x0) = y0 (x0: 0)
   //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
   //   partfrac(f[, v])          the same values as f at 5 points
   //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
@@ -4440,12 +4440,12 @@
       return all ? 'verified' : 'unknown';
     }
     if (f === 'dsolve') {
-      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null;
+      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null, x0 = a.length > 2 ? '(' + a[2].trim() + ')' : '0';
       const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
       if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
       let S = ans;
       ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
-      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = 0', opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
+      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = ' + x0, opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
       return atPoints(CK_PTS.slice(0, 3), async (p) => {
         const Y = await casNum('(' + S + ') where x = ' + p, opts);
         if (Y === null) return null;

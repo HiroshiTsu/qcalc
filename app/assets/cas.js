@@ -240,7 +240,9 @@
     partfrac: { 1: (a, q) => N('partfrac(' + isNum(a[0]).s + ',' + free(q[0]) + ')', true), 2: (a, q) => N('partfrac(' + isNum(a[0]).s + ',' + letter(q[1]) + ')', true) },
     // ((2.1.0, D-018) a differential equation in y and x, as the page's form writes it: dsolve(diff(y, x, 2) = −y) or with y(0):
     // dsolve(…, 5). Giac's: desolve(diff(y(x),x,2)=-y(x),x,y), with the value at 0 desolve([…, y(0)=5],x,y))
-    dsolve: { 1: (a, q) => alone('desolve(' + ode(q[0]) + ',x,y)'), 2: (a, q) => alone('desolve([' + ode(q[0]) + ',y(0)=' + isNum(a[1]).s + '],x,y)') }
+    dsolve: { 1: (a, q) => alone('desolve(' + ode(q[0]) + ',x,y)'), 2: (a, q) => alone('desolve([' + ode(q[0]) + ',y(0)=' + isNum(a[1]).s + '],x,y)'),
+      // ((2.2.1, NG-98) dsolve(…, 2, 1): y(1) = 2, as the engine has them. Until then no request)
+      3: (a, q) => alone('desolve([' + ode(q[0]) + ',y(' + isNum(a[2]).s + ')=' + isNum(a[1]).s + '],x,y)') }
   };
   for (const f of 'sin cos tan sec csc cot asin acos atan asec acsc acot sinh cosh tanh asinh acosh atanh exp ln sqrt abs floor ceil erf erfc Si Ci Ei re im arg conj factorial'.split(' ')) FN[f] = { 1: call(f) };
   for (const [f, g, n] of [['arcsin', 'asin', 1], ['arccos', 'acos', 1], ['arctan', 'atan', 1],
