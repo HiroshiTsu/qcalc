@@ -40,3 +40,7 @@ test('DF5 x_2 and x2 are one name, as for the engine (NG-628)', () => {
   assert.equal(uses('x2 + 1', 'x'), false);
   names(['x_2', 'x2']); all({ 'x2 + x_2': 'x2+x_2' });
 });
+test('DF6 a name of letters and an index in where: in quotes, for the engine reads \\cost_1 as \\c … (NG-629)', () => {
+  names([]);
+  all({ '2cost_1 where cost_1 = 3': '(2*"cost_1") where "cost_1" = 3', 'x_1 + 1 where x_1 = 3': '(\\x_1+1) where \\x_1 = 3', 'tan_2 where tan_2 = 3': '"tan_2" where "tan_2" = 3' });
+});
