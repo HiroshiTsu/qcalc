@@ -56,7 +56,7 @@ function given(t) {
   let s = w[1].replace(/²/g, '^2').replace(/³/g, '^3'), out = '', d = 0;
   s = s.replace(/^(\(|√\()?1\/2 (?=\p{L})/u, '$1½').replace(/^√(?=[^(])/, '');
   if (/√/.test(w[1]) && !/^√\(.*\)$/.test(w[1])) return null;
-  const part = (p) => { const m = /^(½|\d+(?: ×)?(?= ?\p{L}))? ?((?:\p{L}(?:\^\d)?)*)$/u.exec(p.trim()); if (!m || (!m[1] && !m[2])) return null; const l = Array.from(m[2].matchAll(/(\p{L})(?:\^(\d))?/gu)); return l.some((x) => !value[x[1]]) ? null : '(' + [m[1] === '½' ? 'mpf(1)/2' : m[1] ? m[1].replace(/ ×/, '') : '1'].concat(l.map((x) => value[x[1]] + (x[2] ? '**' + x[2] : ''))).join('*') + ')'; };
+  const part = (p) => { const m = /^(½|\d+(?: ×)?(?= ?\p{L}))? ?((?:\p{L}(?:\^\d)? ?)*)$/u.exec(p.trim()); if (!m || (!m[1] && !m[2])) return null; const l = Array.from(m[2].matchAll(/(\p{L})(?:\^(\d))?/gu)); return l.some((x) => !value[x[1]]) ? null : '(' + [m[1] === '½' ? 'mpf(1)/2' : m[1] ? m[1].replace(/ ×/, '') : '1'].concat(l.map((x) => value[x[1]] + (x[2] ? '**' + x[2] : ''))).join('*') + ')'; };
   const root = s.startsWith('√'), body = s.replace(/^√/, '').replace(/^\((.*)\)$/, '$1');
   if (/[()]/.test(body)) return null;
   const l = body.split('/');
