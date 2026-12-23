@@ -22,11 +22,13 @@
 5. 恒久対策：「=」の左が 1 つの語で、右に「=」「,」がなければ、名前を決める行とする（tree.ts の newName）。`sinx = 0.5`、`ln2 = 1`、`xy = 2x` は、今までどおり方程式。計算メモは noteExpand の 1 か所。
 6. 横展開：グラフの `xy = 6`（曲線）、solve・連立の中の `xy = 6` は変わらない（確認した）。
 7. 再発防止試験：上の道具と core/test/defs.test.ts。
-8. 効果確認：npm test 405、accepted 12,473 式の違い 0、still-read・read-back・bare-args・shown-again・words-said、check:core・app・map・types、ratchet は終了 0。
-9. 残存リスク：NG-835（中）`m = 3` のあと `5 km` は、2.2.0 では 15000（5·1000·3）、今は「k は使えない」という知らせ。2.3.0 で km を単位として読むか決める。`E(m) := mc²`・`mv²/2` の型は QCalc実装4（NG-546〜）。直ったら defs-why.json の行を消す。
+8. 効果確認：npm test 405、accepted 12,473 式の違い 0、still-read・read-back・bare-args・shown-again・words-said、check:core・app・map・types、ratchet は終了 0。道具で全部（7,668 通り、終わりは 04:07）を流し、同じ 7,008、正しくなった物 512、理由のない物 9。9 つを読み、理由を defs-why.json に書いて、その 9 つを流し直した。
+9. 残存リスク：NG-836（低）計算メモで `xy`・`ax`・`sinθ` のように名前がほかの字に続く時は置き換わらない（2.2.0 も同じ。答えに文字が残るので見える）。NG-835（中）`m = 3` のあと `5 km` は、2.2.0 では 15000（5·1000·3）、今は「k は使えない」という知らせ。2.3.0 で km を単位として読むか決める。`E(m) := mc²`・`mv²/2` の型は QCalc実装4（NG-546〜）。直ったら defs-why.json の行を消す。
 
-qalc-core.js の上限を 474,000 → 476,000 バイトに上げた。
+qalc-core.js の上限を 474,000 → 478,000（束 b15 と同じ） バイトに上げた。
 
 ## 落ちる式（全体試験 51397813305 の sanitize の組）
 
 fuzz.sh は、落ちた式（base64）と場所を GitHub の注記（annotation）にも出すようにした。ファイルを取れない所からも読める。
+
+手元で同じ道具を種 8200 と 8300 で流した（2 つ同時）。結果は板に書く。b9・b10 の全体試験の sanitize の組は合格だった。
