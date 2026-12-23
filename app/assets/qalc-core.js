@@ -1542,7 +1542,7 @@ function tokens(s, given = []) {
     push(/^\d/.test(v) ? 'num' : 'name', v, a + p, a + b);
    return;
   }
-  if (w === 'oz' && l && l.k === 'name' && l.v === 'fl' && a > l.b && !s.slice(l.b, a).trim()) {
+  if (w === 'oz' && l && l.k === 'name' && l.v === 'fl' && /^\s+$/.test(s.slice(l.b, a))) {
    out.pop();
    push('name', 'fl_oz', l.a, a + 2);
    return;
