@@ -575,7 +575,7 @@ const TIMES: ReadonlySet<string> = new Set(['mod', 'rem', 'div', 'cross', 'dot',
 class Reader {
   private p = 0;
   private deep = 0;
-  private readonly t: readonly Tok[];
+  private t: readonly Tok[]; // (a dx in the brackets of its ∫ is moved: outOfBrackets)
   private readonly s: string;
   private readonly holes: boolean;
   constructor(t: readonly Tok[], s: string, holes = false) { this.t = t; this.s = s; this.holes = holes; }
@@ -853,6 +853,35 @@ class Reader {
     }
     return this.put({ k: 'call' as const, name: 'diff', args: [(f.k === 'group' ? f.x : f) as Tree, ...by], bare: false }, x.a);
   }
+  // ∫(x dx), ∫(dx/x), ∫(t² dt, 0, 1): the dx in the brackets of the ∫ before p is put where it is read, after them or as the last value (NG-529); false: none is there
+  private outOfBrackets(): boolean {
+    const t = this.t, own = new Set(this.ofSign!.values());
+    let d = 0, at = -1, end = -1, commas = 0;
+    for (let i = this.p; i < t.length; i++) {
+      const v = t[i].k === 'op' ? t[i].v : '';
+      if ('([{'.includes(v || ' ')) d++; else if (')]}'.includes(v || ' ')) { if (--d === 0) { end = i; break; } } else if (d === 1 && (v === ',' || v === ';')) commas++;
+      else if (d === 1 && !commas && at < 0 && t[i].k === 'name' && !t[i].unk && /^d\p{L}$/u.test(t[i].v) && !own.has(i)) at = i;
+    }
+    if (at < 0 || end < 0 || (commas !== 0 && commas !== 2)) return false;
+    const dx = t[at], alone = at === this.p + 1, back: Tok[] = commas ? [{ ...dx, k: 'op', v: ',' }, { ...dx, k: 'name', v: dx.v.slice(1) }] : [];
+    const x = t.slice(this.p, end), rest = [...x.slice(0, at - this.p), ...(alone ? [{ ...dx, k: 'num' as const, v: '1' }] : []), ...x.slice(at - this.p + 1), ...back, t[end], ...(commas ? [] : [dx])];
+    this.t = [...t.slice(0, this.p), ...rest, ...t.slice(end + 1)];
+    return true;
+  }
+  // ∫₀¹, ∫_0^1, ∫_{0}^{2π}, ∫_-1^1: its limits, at p; null: none (NG-529)
+  private limits(): [Tree, Tree] | null {
+    const x = this.peek(), y = this.peek(1), num = (q: Tok, text: string): Tree => ({ k: 'num', text, a: q.a, b: q.b });
+    if (!x || !y) return null;
+    if (x.k === 'op' && /^[₀-₉]+$/.test(x.v) && y.k === 'sup') { this.p += 2; return [num(x, subDigits(x.v)), supOf(y)]; }
+    if (x.k !== 'name' || x.v[0] !== '_') return null;
+    const was = this.p, no = (): null => { this.p = was; return null; }, one = (): Tree => { const n = this.primary(35, false, false); return n.k === 'group' ? n.x : n; };
+    let low: Tree;
+    this.p++;
+    if (x.v.length > 1) { const w = x.v.slice(1); if (/^\d+$/.test(w)) low = num(x, w); else if (/^\p{L}+$/u.test(w)) low = { k: 'name', name: w, as: nameAs(w), a: x.a + 1, b: x.b }; else return no(); } else low = one();
+    if (!this.op('^')) return no();
+    this.p++;
+    return [low, one()];
+  }
   private called(x: Tok): Made {
     const v = x.v, base = x.base, from = this.p;
     if (base !== undefined && /^[CPH]$/.test(v)) { // (₅C₂)
@@ -862,14 +891,19 @@ class Reader {
     }
 if (base !== undefined && v === 'diff') return this.derived(x, base);
     if (v === 'integrate' && !this.ofSign) this.ofSign = this.pairs();
+    if (v === 'integrate' && !this.ofSign!.has(this.p - 1) && this.s.charAt(x.a) === '∫' && this.op('(') && this.outOfBrackets()) this.ofSign = this.pairs();
     const k = v === 'integrate' ? this.ofSign!.get(this.p - 1) || 0 : 0;
     if (k) {
       const was = this.stop, w = this.t[k];
       this.stop = k;
+      const ends = this.s.charAt(x.a) === '∫' ? this.limits() : null;
       const f = this.p === k ? this.put({ k: 'num' as const, text: '1' }, w.a) : this.expr(0); // (∫ dx is x + C)
       if (this.p !== k) this.wrong('∫');
       this.stop = was; this.p = k + 1;
-      return this.put({ k: 'call' as const, name: v, args: [f, { k: 'name' as const, name: w.v.slice(1), as: 'word' as const, a: w.a + 1, b: w.b }], bare: false }, x.a);
+      // (∫ dx/x and ∫ x dx/(1 + x²): what divides the dx divides what is integrated, NG-530)
+      let of: Tree = f;
+      while (this.op('/') || this.op('÷')) { this.p++; const from = of.a; of = this.put(product(this.put({ k: 'group' as const, x: of }, from), '/', this.expr(24), false, from), from); }
+      return this.put({ k: 'call' as const, name: v, args: [of, ...(ends || []), { k: 'name' as const, name: w.v.slice(1), as: 'word' as const, a: w.a + 1, b: w.b }], bare: false }, x.a);
     }
     const index = v === 'sqrt' && this.s.charAt(x.a) === '√' ? this.index() : null;
     let power: Tree | null = null, inverse = false;

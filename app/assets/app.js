@@ -538,8 +538,8 @@
   };
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
-  Bridge.readTeX = (latex) => {
-    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l)));
+  Bridge.readTeX = (latex, comma) => { // (comma: the decimal sign is a comma)
+    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), !!comma));
     if (t.includes('□')) throw new Error('a box is still empty');
     return t;
   };
@@ -965,7 +965,7 @@
   // ((2.0.0, 0-C, the review of 12-06) with the decimal comma and "." between the groups of digits, as the answers are shown (1.000.000,25),
   // a number whose reading is certain is taken: groups of three digits after each "." and a decimal comma (1.000,5), or two "." or more
   // (1.000.000); its "." go. 1.000 alone (1000 or 1,000?) and 1.5 are still refused (formatProblem)
-  const GROUP_DOTS = /(?<![\p{L}\p{N}_.,])(\d{1,3})((?:\.\d{3})+)(,\d+)?(?![\p{N}.])/gu;
+  const GROUP_DOTS = /(?<![\p{L}\p{N}_.,])(\d{1,3})((?:\.\d{3})+)(,\d+)?(?![\p{Nd}.])/gu; // (1.234,5²: the power is no digit of it, NG-526)
   function ungroupDots(t) {
     if (!commaMode || NF.group !== '.' || !t || String(t).indexOf('.') < 0) return t;
     const H = QalcCore.lex.hideTexts(String(t)); // (NG-86)
@@ -2823,6 +2823,8 @@
     }).catch((e) => { if (!ML.error) ML.error = String((e && e.message) || e); try { console.warn('textbook input: ' + ML.error); } catch (x) { } });
   }
   function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) ML.el.focus({ preventScroll: true }); }, 0); }
+  // the notation of a text typed; null: it has none
+  const mlDrawn = (t) => QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
   // the field's expression drawn in the math-field (an answer of the history put in, ans, AC, the undo, another setting): its notation
   // (mathview.js), the decimal comma as MathLive writes it ({,}); what the notation cannot read stays only in the field
   function mlFromField() {
@@ -2830,7 +2832,7 @@
     const t = exprEl.value;
     if (t === ML.last) return;
     ML.last = t;
-    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
+    const r = t.trim() && window.QMath ? mlDrawn(t) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
     const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
     ML.sync = true;
     try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
@@ -2842,9 +2844,9 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex, commaMode); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(expr);
+    const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
@@ -2865,13 +2867,13 @@
     let t = String(text);
     if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
     if (Object.prototype.hasOwnProperty.call(ML_ONE, t)) return ML_ONE[t];
-    if (/^[;,]\s*$/.test(t)) return commaMode && t[0] === ',' ? '{,}' : ',';
+    if (/^[;,]\s*$/.test(t)) return commaMode ? (t[0] === ',' ? '{,}' : ';') : ',';
     if (/^\.$/.test(t)) return '.';
     if (/^\d+$/.test(t) || /^[A-Za-z]$/.test(t)) return t;
     // (a power after what is there: x², x⁻¹, xʸ)
     const pw = /^\^(.*)$/.exec(t);
-    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && QMath.toTeX(normalizeExpr(inner), { nf: NF, unk: true }); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
-    const r = QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
+    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
+    const r = mlDrawn(t);
     if (!r) return null;
     let k = 0;
     return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));

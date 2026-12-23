@@ -9,7 +9,7 @@ import { GREEK_FN } from './symbols.ts';
 import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, measured, isNumber, oneNumber, type Factor, type Term, type Tree } from './tree.ts';
 import { typedText } from './typed.ts';
 
-type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean };
+type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean; readonly dec?: true }; // (dec: a number whose decimal sign is {,})
 const NAMES: ReadonlyMap<string, string> = new Map(BARE_NAMES.map((n) => [n, n] as [string, string]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']],
   ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n] as [string, string])));
 const LETTERS: ReadonlyMap<string, string> = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -23,22 +23,57 @@ const WORDS: readonly string[] = ['mod', 'rem', 'div', 'cross', 'dot', 'hadamard
 const TO = new Set(['to', 'rightarrow', 'longrightarrow', 'mapsto']);
 const TEXT = new Set(['text', 'mathrm', 'mathit', 'textrm', 'mathbf', 'mathsf', 'operatorname', 'textit', 'mbox', 'mathnormal', 'mathup']);
 const TIME = /^\d+:\d{1,2}(?::\d{1,2})?(?:\.\d+)?$/;
+const GROUPED = /^\d{1,3}(?:\.\d{3})+$/;
+/** The point of 1.234 where the decimal sign is a comma: 1234 or 1,234? The field is given the point as it is, and asks. */
+export const ASKED = '\u2024';
 const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 } as const;
 
 // a text in quotes, \text{“50 \%”}, as mathview.js writes it: one token, with its spaces and signs (until then "50%" was read back as "50" and "a b" as "ab", NG-416)
 const QUOTED = /\\text\{“((?:[^”\\]|\\[\s\S])*)”\}/;
 const UNESCAPED: Readonly<Record<string, string>> = Object.freeze({ '\\backslash{}': '\\', '\\sim{}': '~', '\\hat{}': '^' });
-function tokens(s: string): Tok[] {
-  return s.split(QUOTED).flatMap((x, i): Tok[] => (i % 2 ? [{ t: 'str', v: x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g, (c) => UNESCAPED[c] || c.slice(1)) }] : signs(x)));
+// 0.1(6), 0.1666…: the fraction that it is, 1/6 (from the notation with a line above the digits that come again)
+function recurring(t: string): readonly [string, string] {
+  const [, a, b, c] = /^(\d*)\.(\d*)\((\d+)\)$/.exec(t) as RegExpExecArray;
+  const p = BigInt(a + b + c) - BigInt(a + b || '0'), q = 10n ** BigInt(b.length) * (10n ** BigInt(c.length) - 1n);
+  let x = p, y = q;
+  while (y) [x, y] = [y, x % y];
+  return [String(p / x), String(q / x)];
 }
-function signs(s: string): Tok[] {
+// comma: the decimal sign is ",": 1,5 and 1.234,5 as they are typed on a keyboard, and the values are apart by ";" (NG-528)
+function tokens(s: string, comma: boolean): Tok[] {
+  return s.split(QUOTED).flatMap((x, i): Tok[] => (i % 2 ? [{ t: 'str', v: x.replace(/\\(?:backslash|sim|hat)\{\}|\\[{}_#$%& ]/g, (c) => UNESCAPED[c] || c.slice(1)) }] : signs(x, comma)));
+}
+function signs(s: string, comma: boolean): Tok[] {
   const out: Tok[] = [];
   // (a ² from a keyboard; \left.2t: no sign on the left, not 0.2)
+  // (1{,}234.5 and 1{,}234{,}567 with a decimal point: the groups as they are printed, NG-533)
+  if (!comma) s = s.replace(/(?<![\d.}])\d{1,3}(?:(?:\{,\}\d{3}){2,}(?!\d|\{,\})|(?:\{,\}\d{3})+(?=\.\d))/g, (n) => n.replace(/\{,\}/g, ''));
+  // (7 \operatorname{mod} 3, 7 \mathbin{\mathrm{mod}} 3, NG-532)
+  s = s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g, (_m, a: string, b: string) => '\\mathrm{' + (a || b) + '}');
   for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
     if (m[1] !== undefined || m[2] !== undefined) out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
     // (MathLive writes a decimal comma as {,}: 1{,}5)
-    else if (m[3] !== undefined) { if (m[4] === undefined || !m[3].includes('.')) out.push({ t: 'num', v: m[3] + (m[4] === undefined ? '' : '.' + m[4]) }); else out.push({ t: 'num', v: m[3] }, { t: 'ch', v: ',' }, { t: 'num', v: m[4] }); } else if (m[5] !== undefined) throw new Error('a lone \\');
+    else if (m[3] !== undefined) { if (m[4] === undefined || !m[3].includes('.')) out.push(m[4] === undefined ? { t: 'num', v: m[3] } : { t: 'num', v: m[3] + '.' + m[4], dec: true }); else out.push({ t: 'num', v: m[3] }, { t: 'ch', v: ',' }, { t: 'num', v: m[4] }); } else if (m[5] !== undefined) throw new Error('a lone \\');
     else if (m[6] !== undefined) out.push({ t: 'ch', v: m[6] });
+  }
+  if (comma) for (let i = 0; i < out.length; i++) {
+    if (out[i].t !== 'num' || out[i].dec) continue;
+    let whole = out[i].v, n = i;
+    while (out[n + 1] && out[n + 1].t === 'num' && /^\.\d{3}$/.test(out[n + 1].v) && GROUPED.test(whole)) whole += out[++n].v; // (1.234.567 is 1.234 and .567)
+    const sign = out[n + 1], d = out[n + 2], dec = sign && sign.t === 'ch' && sign.v === ',' && d && d.t === 'num' && /^\d+$/.test(d.v) ? d.v : null, grouped = GROUPED.test(whole);
+    if (dec !== null && (grouped || /^\d+$/.test(whole))) out.splice(i, n - i + 3, { t: 'num', v: whole.replace(/\./g, '') + '.' + dec, dec: true });
+    else if (grouped) out.splice(i, n - i + 1, { t: 'num', v: n > i ? whole.replace(/\./g, '') : whole.replace('.', ASKED) });
+  }
+  // (0.1\overline{6}: the digits that come again, NG-527)
+  for (let i = 1; i + 1 < out.length; i++) {
+    if (out[i].t !== 'cs' || out[i].v !== 'overline') continue;
+    const braces = out[i + 1].v === '{', d = out[i + (braces ? 2 : 1)], l = out[i - 1];
+    if (!d || d.t !== 'num' || !/^\d+$/.test(d.v) || (braces && (!out[i + 3] || out[i + 3].v !== '}'))) continue;
+    // (0.1 before it, or 0 and the sign alone: 0. and 0{,})
+    const pointed = l.t === 'num' && l.v.includes('.'), from = pointed ? i - 1 : l.v === '}' && i > 3 && out[i - 2].v === ',' && out[i - 3].v === '{' ? i - 4 : l.v === '.' || (comma && l.v === ',') ? i - 2 : -1, a = out[from];
+    if (!a || a.t !== 'num' || !(pointed || /^\d+$/.test(a.v))) continue;
+    out.splice(from, i - from + (braces ? 4 : 2), { t: 'num', v: a.v + (pointed ? '' : '.') + '(' + d.v + ')' });
+    i = from;
   }
   // (the groups of the digits of one number, 1\,000\,000 and 0.583\,333: two numbers side by side are drawn with a dot)
   for (let i = 0; i < out.length; i++) {
@@ -68,8 +103,8 @@ function signs(s: string): Tok[] {
 }
 
 /** Reads the LaTeX; throws an Error for a layout that is no expression. isFunction: is this letter before a bracket a function (else a factor)? */
-export function readTeX(latex: string, isFunction: (letter: string) => boolean = (l) => 'fghO'.includes(l)): Tree {
-  const T = tokens(latex);
+export function readTeX(latex: string, isFunction: (letter: string) => boolean = (l) => 'fghO'.includes(l), comma = false): Tree {
+  const T = tokens(latex, comma);
   let p = 0, inBars = 0; // (inBars: a | here closes the one that is open)
   const fail = (why: string): never => { throw new Error(why); };
   const ch = (v: string, k = 0): boolean => { const t = T[p + k]; return !!t && t.t === 'ch' && t.v === v; };
@@ -177,8 +212,30 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     : T[k] && ((T[k].t === 'ch' && T[k].v === 'd') || (T[k].t === 'cs' && T[k].v === 'differentialD')) ? 1 : 0);
   // a letter at place k: a variable (\mathit{t} too, and a name, \text{x₁}, \mathrm{rate})
   const letterAt = (k: number): boolean => !!T[k] && ((T[k].t === 'cs' && /^(?:text|mathrm)$/.test(T[k].v) && !!T[k + 2] && T[k + 1].v === '{' && LETTER.test(T[k + 2].v) && !dAt(k)) || (T[k].t === 'ch' && LETTER.test(T[k].v)) || (T[k].t === 'cs' && (T[k].v === 'mathit' || (LETTER.test(LETTERS.get(T[k].v) || '') && T[k].v !== 'pi'))));
+  // ∫ \frac{dx}{x}, ∫ \frac{x\,dx}{1+x^2}: the d and its letter at the end of the numerator put after the fraction, when there is none beside it (NG-530)
+  function overFraction(): void {
+    const close = (k: number): number => { let d = 0; for (let i = k; i < T.length; i++) { if (T[i].t === 'ch' && T[i].v === '{') d++; else if (T[i].t === 'ch' && T[i].v === '}' && --d === 0) return i; } return -1; };
+    let deep = 0, at = -1;
+    for (let k = p; k < T.length; k++) {
+      const { t, v } = T[k];
+      if (t === 'cs' && /^[dtc]?frac$/.test(v) && deep === 0 && T[k + 1] && T[k + 1].v === '{') { if (at < 0) at = k; k = close(k + 1); if (k < 0) return; if (T[k + 1] && T[k + 1].v === '{') { k = close(k + 1); if (k < 0) return; } else k++; continue; }
+      if ((t === 'ch' && '{(['.includes(v)) || (t === 'cs' && v === 'left')) deep++; else if ((t === 'ch' && '})]'.includes(v)) || (t === 'cs' && v === 'right')) { if (--deep < 0) break; }
+      if (deep === 0 && ((dAt(k) && letterAt(k + dAt(k))) || (t === 'cs' && v === 'int'))) return;
+    }
+    if (at < 0) return;
+    const end = close(at + 1);
+    let d = end - 1;
+    while (d > at + 1 && !(dAt(d) && letterAt(d + dAt(d)))) d--;
+    const n = d > at + 1 ? dAt(d) : 0, dx = n ? T.slice(d, end) : [];
+    if (!n || !(dx.length === n + 1 || (dx[n] && dx[n].t === 'cs' && dx.length === n + 1))) return;
+    const stop = T[end + 1] && T[end + 1].v === '{' ? close(end + 1) : end + 1;
+    if (stop < 0 || stop >= T.length) return;
+    const alone = T.slice(at + 2, d).every((q) => q.t === 'cs' && SPACE.has(q.v));
+    T.splice(at, stop - at + 1, ...T.slice(at, d), ...(alone ? [{ t: 'num' as const, v: '1' }] : []), ...T.slice(end, stop + 1), ...dx);
+  }
   function integral(): Tree {
     const { sub, sup } = limits();
+    overFraction();
     // (the last d and a letter at this level ends it)
     let deep = 0, at = -1, inner = 0; // (inner: the ∫ inside, each with a d of its own)
     for (let k = p; k < T.length && deep >= 0; k++) {
@@ -221,6 +278,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (f.k !== 'group' && (ch('+') || ch('-') || ch('−'))) return mk({ k: 'call' as const, name: 'diff', args: order ? [f, v, order] : [f, v], bare: true });
     return call('diff', order ? [f, v, order] : [f, v]);
   }
+  // \frac{dy}{dx} at p: nobody said what y is (NG-535: it was y/x)
+  const rate = (): boolean => { const a = p + 1, n = dAt(a), b = a + n + 1; return ch('{') && !!n && !!letterAt(a + n) && !!T[b] && T[b].v === '}' && !!T[b + 1] && T[b + 1].v === '{' && !!dAt(b + 2) && !!letterAt(b + 2 + dAt(b + 2)); };
   // \left. f \right|_{x=a}: the derivative at a, else f where x = a
   function valueAt(e: Tree, from: number): Tree {
     if (!ch('_')) return group([e]);
@@ -255,12 +314,25 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     const x = sign ? side(false, false) || none() : compare(), y = x.k === 'group' ? x.x : x;
     return mk({ k: 'not' as const, op: !sign || y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
   }
+  // {}_5C_2, _5P_2, {}^5C_2 at p: 5 nCr 2, 5 nPr 2 (NG-527); null: none (p stays)
+  function choose(): Tree | null {
+    const was = p;
+    if (ch('{') && ch('}', 1)) p += 2;
+    if (ch('_') || ch('^')) {
+      p++;
+      const t = T[p], n = t && (ch('{') || t.t === 'num' || (t.t === 'ch' && LETTER.test(t.v))) ? box() : null, c = T[p], w = !n || !c ? '' : c.t === 'ch' ? T[p++].v : TEXT.has(c.v) && p++ >= 0 ? word().trim() : '';
+      if (n && /^[CP]$/.test(w) && ch('_')) { p++; return call(w === 'C' ? 'comb' : 'perm', [n, box()]); }
+    }
+    p = was;
+    return null;
+  }
   // one thing, without what stands after it (^, !, %)
   function one(): Tree {
     const t = T[p++] || fail('something is missing at the end'), v = t.v;
-    if (t.t === 'num') return num(v);
+    if (t.t === 'num') return v.includes('(') ? group([prod(false, recurring(v).map((n, i) => ({ op: i ? '/' : '', v: num(n) })))]) : num(v);
     if (t.t === 'str') return mk({ k: 'text' as const, text: '"' + v + '"' });
     if (t.t === 'ch') {
+      if (v === '_' || v === '^' || v === '{') { p--; const c = choose(); if (c) return c; p++; }
       if (v === '{') { p--; return box(); }
       if (v === '(') { p--; return group(brackets() as Tree[]); }
       if (v === '[') { const l = rows(() => ch(']')); shut(']'); return mk({ k: 'matrix' as const, rows: l }); }
@@ -277,12 +349,13 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (!/^(?:\.|\||l?vert|\{|lbrace|langle|lfloor|lceil|Vert|lVert)$/.test(b)) fail('\\left' + b);
       if (b === '{' || b === 'lbrace') { const l = list(() => cs('right')); p += 2; return l.length > 1 ? mk({ k: 'matrix' as const, rows: [l] }) : group(l); } // ({1, 2}, as in the field)
       spaces();
+      const plain = cs('begin') && T.slice(p + 2, p + 8).map((q) => q.v).join('') === 'matrix' && ch('}', 8); // (a matrix without brackets of its own between two bars: its determinant, NG-531)
       const e = cs('right') ? none() : whole();
       if (!cs('right')) fail('a \\left is not closed');
       p += 2;
       if (b === '.') return valueAt(e, from);
       if (b === 'Vert' || b === 'lVert' || (o.t === 'cs' && b === '|')) return call('norm', [e]);
-      return b === '|' || b === 'vert' || b === 'lvert' ? call('abs', [e]) : b === 'lfloor' ? call('floor', [e]) : b === 'lceil' ? call('ceil', [e]) : group([e]);
+      return b === '|' || b === 'vert' || b === 'lvert' ? call(plain && e.k === 'matrix' ? 'det' : 'abs', [e]) : b === 'lfloor' ? call('floor', [e]) : b === 'lceil' ? call('ceil', [e]) : group([e]);
     }
     if (v === 'vert' || v === 'lvert' || v === 'lfloor' || v === 'lceil') {
       const e = whole(), c = T[p] ? T[p].v : '';
@@ -290,13 +363,14 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       p++;
       return v === 'lfloor' ? call('floor', [e]) : v === 'lceil' ? call('ceil', [e]) : call('abs', [e]);
     }
-    if (/^[dtc]?frac$/.test(v)) { const d = derivative(); if (d) return d; const l = box(); return prod(false, [{ op: '', v: l }, { op: '/', v: box() }]); }
+    if (/^[dtc]?frac$/.test(v)) { const d = derivative(); if (d) return d; if (rate()) fail('a derivative without its function'); const l = box(); return prod(false, [{ op: '', v: l }, { op: '/', v: box() }]); }
     if (v === 'sqrt') {
       let n: Tree | null = null;
       if (ch('[')) { p++; n = ch(']') ? hole() : whole(); need(']'); }
       const e = box();
       return n === null ? call('sqrt', [e]) : n.k === 'num' && n.text === '3' ? call('cbrt', [e]) : call('root', [e, n]);
     }
+    if (/^[dt]?binom$/.test(v)) return call('comb', [box(), box()]);
     if (v === 'neg' || v === 'lnot') return not(true);
     if (v === 'int' || v === 'intop') return integral();
     if (v === 'sum' || v === 'prod') {
@@ -377,6 +451,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     const t = T[p];
     if (!t) return false;
     if (t.t === 'num' || t.t === 'str') return true;
+    if (t.t === 'ch' && t.v === '_') { const was = p, yes = choose() !== null; p = was; return yes; }
     if (t.t === 'ch') return '{([□∞¬'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
     return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|circ|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
   }
@@ -542,6 +617,12 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     return mk({ k: 'to' as const, x: l, to: u.k === 'name' ? u.name : u.k === 'hole' && u.open ? '\uE000' : typedText(u) }); // (hex and ° are read only after to)
   }
   spaces();
+  // (a := 5, f(x) := x²: NG-534)
+  const at = T.findIndex((t, k) => t.t === 'ch' && t.v === ':' && !!T[k + 1] && T[k + 1].v === '=');
+  if (at > 0) {
+    const head = T.slice(p, at).filter((t) => !(t.t === 'cs' && (SPACE.has(t.v) || TEXT.has(t.v) || t.v === 'left' || t.v === 'right')) && !/^[{}]$/.test(t.v)).map((t) => (t.t === 'cs' ? LETTERS.get(t.v) || '\\' + t.v : t.v)).join('');
+    if (/^[\p{L}_][\p{L}\p{N}_]*(?:\([^()]*\))?$/u.test(head)) { p = at + 2; spaces(); const x = whole(); if (p < T.length) fail('left over: ' + T[p].v); return mk({ k: 'define' as const, head: head + ' :=', x: angles(x) }); }
+  }
   let e = whole();
   // (a ")" too many closes all before it: 2)·3 is (2)·3)
   while (ch(')')) { T.unshift({ t: 'ch', v: '(' }); p = 0; e = whole(); }
