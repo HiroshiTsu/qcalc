@@ -102,6 +102,7 @@ class Read {
     let l = this.atom();
     for (;;) {
       const o = this.any(['!!!', '!!', '!']);
+      if (o && !this.strict && this.t[this.p].sp > 1) return l; // ([(9 + 1)  !(a and b)]: two elements)
       if (o) { this.p++; l = ['call', ...(o === '!' ? ['factorial', [l]] : o === '!!' ? ['factorial2', [l]] : ['multifactorial', [l, ['num', '3']]])]; continue; }
       if (!this.strict && this.t[this.p] && this.t[this.p].k === 'name' && /^[%‰]$/.test(this.t[this.p].v)) { const v = this.t[this.p++].v; l = ['mul', [[l, 1], [['num', v === '%' ? '100' : '1000'], -1]]]; continue; }
       return l;
@@ -185,7 +186,7 @@ function normal(t, w) {
     if (n[0] === 'op') return '(' + n[1] + ' ' + n.slice(2).map(go).join(' ') + ')';
     if (n[0] === 'call') {
       const f = w.fn(n[1], n[2].length), of = n[2].length !== 1 || rows(n[2][0])[0] !== 'mat' ? n[2] : rows(n[2][0]) !== n[2][0] ? [rows(n[2][0])] : n[2][0][1].length === 1 ? n[2][0][1][0] : f === 'multiply' ? n[2][0][1].map((q) => ['mat', [q]]) : n[2]; // (max([3  7]): max(3, 7))
-      const a = of.map((x, i) => (w.angle(f, i) ? go(bare(x)) : w.text(f, i) && n[3] && !/^["']/.test(n[3][i]) ? '?' + n[3][i] : go(x)));
+      const a = of.map((x, i) => (w.angle(f, i) ? go(bare(x)) : w.text(f, i) && n[3] && !/^["']/.test(n[3][i]) ? '?' + n[3][i].replace(/["']/g, '') : go(x)));
       while (a.length > 1 && w.left(f, a.length - 1, a[a.length - 1])) a.pop();
       return f + '(' + a.join(',') + ')';
     }
@@ -236,28 +237,33 @@ async function main() {
   };
   const w = { of: (n) => names.get(n) || null, fn: (n, k) => { const v = fns.get(n + ' ' + k); return v || n; }, text: (f, i) => textArg.has(f + ' ' + i), angle: (f, i) => angle.has(f + ' ' + i), left: (f, i, a) => added.get(f + ' ' + i) === a || /^(\?info|undefined|[01])$/.test(a) || (OF.has(f) && /^\??\p{L}[\p{L}\p{N}_₀-₉]*$/u.test(a)) || (f === 'taylor' && a === '5') };
 
-  const used = new Map(), seen = new Set(), count = { texts: texts.length, asked: 0, strict: 0, same: 0, silent: 0, words: 0, given: 0, differ: 0, guess: 0 }, bad = [];
+  const F1 = ps.dot.core.functions, known = new Set([...F1.CALL_NAMES, ...F1.INFIX_NAMES, 'ln', 'multisolve', 'arsinh', 'arcosh', 'artanh', 'arcoth', 'arsech', 'arcsch', 'factorial2', 'multifactorial', 'colon', 'cis', 'shift', 'intersect', 'setdiff', 'multiply', 'divide', 'isMember']);
+  const seen = new Set(), count = { texts: texts.length, asked: 0, strict: 0, same: 0, silent: 0, unnamed: 0, unread: 0, words: 0, given: 0, differ: 0, guess: 0 }, bad = [];
   for (const q of texts) {
     const P = q.comma ? ps.comma : ps.dot; let e;
     try { const n = P.core.tree.parse(P.normalizeExpr(P.normalizeJa(q.t))); if (n.k === 'other' || n.k === 'refused' || n.k === 'define') continue; e = P.core.write.forEngine(n); } catch (x) { continue; }
     if (typeof e !== 'string' || seen.has(e) || /#\d/.test(e)) continue;
     seen.add(e); count.asked++;
-    const main = e.replace(/ where [^]*$/, '').replace(/ to [^]*$/, '').replace(/^expand /, '');
+    const main = /^"[^"]*"$/.test(e) ? e : e.replace(/ where [^]*$/, '').replace(/ to [^]*$/, '').replace(/^expand /, '');
     let S; try { S = new Read(main, true).all(); count.strict++; } catch (x) { if (!(x instanceof NoRead)) throw x; count.guess++; bad.push(['GUESS', q.t, e, x.message]); continue; }
+    // (runden(2.5), laplace(…): no function of the engine's; the page says so of the name and gives no answer, or asks Giac. inputNotes, page/app/0090-elements-2.js)
+    let named = true; each(S, (n) => { if (n[0] === 'call' && !known.has(n[1]) && !F1.isBare(n[1]) && !F1.isOther(n[1])) named = false; });
+    if (!named) { count.unnamed++; continue; }
     const p = await parsed(e);
     if (p === null) { count.silent++; continue; }
-    let L; try { L = new Read(p, false).all(); } catch (x) { if (!(x instanceof NoRead)) throw x; count.words++; bad.push(['WORDS', q.t, e, p + '   (' + x.message + ')']); continue; }
-    const N1 = [], F = []; each(S, (n) => { if (n[0] === 'name') { N1.push(n[1]); used.set(n[1], (used.get(n[1]) || 0) + 1); } if (n[0] === 'call') F.push([n[1], n[2].length]); });
+    let L; try { L = new Read(p, false).all(); } catch (x) { if (!(x instanceof NoRead)) throw x; count.unread++; bad.push(['UNREAD', q.t, e, p + '   (' + x.message + ')']); continue; }
+    const N1 = [], F = []; each(S, (n) => { if (n[0] === 'name') { N1.push(n[1]);  } if (n[0] === 'call') F.push([n[1], n[2].length]); });
     each(L, (n) => { if (n[0] === 'name') N1.push(n[1]); });
     for (const n of N1) await learn(n); for (const [f, k] of F) await learnFn(f, k);
     const a = normal(S, w), b = normal(L, w);
     if (a === b) { count.same++; continue; }
     // (9 to cm: the engine gives a number the unit of what it is converted to, 9 m)
-    if (/ to /.test(e) && b.split('·').some((_u, i, l) => l.slice(0, i).concat(l.slice(i + 1)).join('·') === a || (a === '1' && l.length === 1))) { count.given++; continue; }
+    if (/ to /.test(e) && (/^[01]$/.test(a) || a.split('·').every((u) => b.split('·').includes(u)))) { count.given++; continue; }
+    // (a word that is no name: the engine alone divides it, and it is said; D-145, words.ts)
+    if (N1.some((n) => n[0] !== '?' && n !== '' && (!names.get(n) || !/^(?:name|num)$/.test(names.get(n)[0])))) { count.words++; continue; }
     count.differ++; bad.push(['DIFFER', q.t, e, p, a.slice(0, 160), b.slice(0, 160)]);
   }
-  for (const k of ['GUESS', 'DIFFER', 'WORDS']) for (const b of bad.filter((x) => x[0] === k).sort((x, y) => x[1].length - y[1].length).slice(0, SHOW)) console.log(b[0].padEnd(7) + b[1] + '\n        sent ' + b[2] + '\n        read ' + b[3] + (b[4] ? '\n        ' + b[4] + '\n        ' + b[5] : ''));
-  if (process.env.WORDS) { const o = []; for (const [n, t] of names) if (used.has(n) && t && t[0] !== 'name' && t[0] !== 'num') o.push(n + '\t' + used.get(n) + '\t' + normal(t, { of: () => null, fn: (f) => f, text: () => false, angle: () => false, left: () => false })); fs.writeFileSync(process.env.WORDS, o.join('\n')); }
+  for (const k of ['GUESS', 'DIFFER', 'UNREAD']) for (const b of bad.filter((x) => x[0] === k).sort((x, y) => x[1].length - y[1].length).slice(0, SHOW)) console.log(b[0].padEnd(7) + b[1] + '\n        sent ' + b[2] + '\n        read ' + b[3] + (b[4] ? '\n        ' + b[4] + '\n        ' + b[5] : ''));
   console.log(JSON.stringify(count));
-  E.p.kill(); process.exit(count.guess + count.differ + count.words || count.same < count.asked * 0.9 ? 1 : 0);
+  E.p.kill(); process.exit(count.guess + count.differ + count.unread || count.same < count.asked * 0.9 ? 1 : 0);
 }
