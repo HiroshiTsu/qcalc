@@ -362,7 +362,7 @@
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
     if (a) return { op: one[0] === a.plain ? { kind: 'approx', center: a.plain, radius: one[1], digits: a.p } : R.exactOperand(a.text), approx: a };
-    return { op: v ? R.exactOperand(v.replace(/^\((.*)\)$/, '$1')) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
+    return { op: v ? R.exactOperand(QalcCore.answer.constantKept(v.replace(/^\((.*)\)$/, '$1'))) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
@@ -422,7 +422,7 @@
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const own = typeof r.input === 'string' && r.input && !hasAns(r.input), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
+    const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
     const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     return k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
   }
