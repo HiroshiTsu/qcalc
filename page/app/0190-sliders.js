@@ -388,7 +388,7 @@
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
-    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }

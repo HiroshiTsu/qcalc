@@ -16,7 +16,7 @@
     if (n.k === 'other') return null;
     const expr = QalcCore.write.forEngine(n, said, inFunction);
     if (typeof expr !== 'string') return null;
-    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, cut: n.cut || '' });
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, percent: !!said.percent, cut: n.cut || '' });
     if (written.size > 64) written.delete(written.keys().next().value);
     return { expr, said };
   };
@@ -64,6 +64,7 @@
     const said = (r, w) => {
       const ambiguous = !!w && w.ambiguous;
       if (r && r.ok && w && w.cut) r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "' + w.cut + '" ignored' }].concat(r.messages || []);
+      if (r && r.ok && w && w.percent && typeof r.parsed === 'string') r.parsed = QalcCore.write.hundreds(r.parsed); // (NG-240)
       if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
       return r;
     };
@@ -108,7 +109,7 @@
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         return r;
       });
-      return (w && (w.ambiguous || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
+      return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));

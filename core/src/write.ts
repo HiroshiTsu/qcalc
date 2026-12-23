@@ -10,7 +10,7 @@ import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, typ
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
  * factorial too large to be worked out; infinite: a sum or a product to ∞ (the engine works out neither). */
-export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
+export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number } };
@@ -272,6 +272,8 @@ function apart(f: string, args: readonly Tree[], keep: readonly string[]): reado
   return out;
 }
 /** A text of the engine with such names as they were typed: "t__" is \t. */
+/** What the engine says it read of a percentage, 9 / (10²), as it is said: 9 / 100 (for a text written with said.percent). */
+export const hundreds = (t: string): string => t.replace(/\(10([²³⁴])\)/g, (_all, p: string) => '1' + '0'.repeat('  ²³⁴'.indexOf(p)));
 export const namesTyped = (t: string): string => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v: string) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 // n with another name in the place of the unknown v
 const named = (n: Tree, v: string, to: Tree): Tree => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
@@ -351,7 +353,10 @@ function write1(n: Tree, w: Where): string {
       if (n.x.k === 'hole') other('no value');
       if (/^!/.test(n.op)) return factorial(n.op, n.x, w);
       const x = as(n.x, w);
-      return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : n.op === '‱' ? x + '/10000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
+      // ((NG-240) 9% goes as 9/10^2: of 9/100 + √2 the engine shows the decimals alone, as its exact form is the text itself, and 9% + √2 lost its √2 + 9/100, which 2.2.0 showed)
+      const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
+      if (p) { w.said.percent = true; return x + '/10^' + p; }
+      return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');

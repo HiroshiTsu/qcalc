@@ -45,9 +45,10 @@
     return m;
   }
   // ((2.3.0, stage/2.3.0-a, the parts' "cross") moved as it was from page/app/0190-sliders.js, ten parts use it
-  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions)
+  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions). ((2.3.0, NG-242) the e of a power of ten alone: a range of θ
+  // from 0 to e went as E and was 0, exp(1) as Exp(1))
   function engineNum(v) {
-    return String(v).replace('e', 'E');
+    return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   QC.text = Object.freeze({ clip, numberPart, engineNum });
   QC.fn = Object.freeze({ debounce, own });
