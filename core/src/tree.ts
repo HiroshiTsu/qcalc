@@ -1362,14 +1362,23 @@ export function variableFirst(f: string, args: readonly Tree[], n: number, keep:
 }
 const lettered = (n: Tree, v: string): boolean => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 // n with the value of the name v put in; of a derivative by v its value there; null: v is the variable of an integral without limits, and what is meant is not known
-function valued(n: Tree, v: string, x: Tree): Tree | null {
-  if (n.k === 'name') return n.name === v ? x : n;
-  const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v, has = (q: Tree): boolean => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
-  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
+/** n with x in every place of the variable v; null: it is not put in there (the variable of an integral). */
+export function valued(n: Tree, v: string, x: Tree): Tree | null {
+  if (n.k === 'name') {
+    if (n.name === v) return x;
+    // (xy, ax: a word the engine takes apart, v a factor of it, NG-836)
+    const at = n.as === 'word' && !n.unit && v.length === 1 ? inWord(n.name, v, '') : [];
+    if (!at.length) return n;
+    const parts: Factor[] = [];
+    for (let i = 0, k = 0; i <= at.length; k = at[i++]! + 1) { const to = i < at.length ? at[i]! : n.name.length; if (to > k) parts.push({ op: parts.length ? '×' : '', v: { k: 'name', name: n.name.slice(k, to), as: nameAs(n.name.slice(k, to)), a: n.a + k, b: n.a + to } }); if (i < at.length) parts.push({ op: parts.length ? '×' : '', v: x }); }
+    return { k: 'group', x: { ...product(parts[0]!.v, '×', parts[1]!.v, true, n.a), x: parts, a: n.a, b: n.b } as Tree, a: n.a, b: n.b };
+  }
+  const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v;
+  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (uses(n.args[0], v) || n.args.slice(1).some(is))) {
     // which argument is its variable, as write.ts orders them (null: none is written, and x is it where the expression has one). v is that of the call only when it is that one, else a
     // letter like any other, a limit too: (integrate(m x, x, 0, m) where m = 2) kept its m, without a word, 0.5 m³ (NG-841); 1 + (∫₀^y x dx where y = 2) was refused (NG-732)
     const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
-    const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !has(n.args[0]) || (v !== 'x' && lettered(n.args[0], 'x'));
+    const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !uses(n.args[0], v) || (v !== 'x' && lettered(n.args[0], 'x'));
     const [f, ...rest] = n.args, own = !lim && of.length > 0, one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
     if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
     if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : n.name === 'integrate' || !rest.some((q) => q.k === 'name'))) return null;

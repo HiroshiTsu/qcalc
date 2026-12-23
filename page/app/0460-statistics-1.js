@@ -321,15 +321,16 @@
     // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
     const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
     let out = '', i = 0;
-    const put = [];
+    const put = keys.map((k) => String(k === 'ans' && !(k in names) ? prev : names[k]));
     while (i < s.length) {
       let hit = null;
       if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
       if (hit === null || (/^e$/i.test(hit) && /\d$/.test(out) && /^[+\-−]?\d/.test(s.slice(i + 1)))) { out += s[i]; i++; continue; } // (2e+3 is a number)
-      const v = String(hit === 'ans' && !(hit in names) ? prev : names[hit]);
       i += hit.length;
-      out += '#' + (9000000 + put.push(v));
+      out += '#' + (9000001 + keys.indexOf(hit));
     }
+    // ((2.3.0, NG-836) read as the line with where: xy, ax + 1 and 2sinθ have their names in them, and sin 2θ is of 2θ; as the text is where that is read the same)
+    out = QalcCore.write.namesPut(s, keys, out);
     return { expr: Bridge.putNames(out, put, notePut) };
   }
   // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied

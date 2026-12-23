@@ -153,6 +153,10 @@ test('TR51 nCr and nPr with a power are functions beside something else too, and
   all({ 'mean(2, nCr^2(2,1))': 'mean(2, comb(2, 1)^2)', '3 + nCr²(4,2)': '3+(comb(4, 2)^2)', '-nPr^4(3,2)': '-(perm(3, 2)^4)', '|nPr⁴(3,2)|': 'abs(perm(3, 2)^4)', '5 nCr 2': 'comb(5, 2)', '(lg = 0) xor 1': '(lg = 0) xor 1', 'lg=0 xor 1': '(lg = 0) xor 1' });
   assert.equal(parse('(ln) + 1').k, 'refused');
 });
+test('TR52 a value in brackets for a letter of a word: kx, xk² (NG-842)', () => {
+  // ((kx where k = 3) + 1 left the k in, and the engine said that it does not know it)
+  all({ '(kx where k = 3) + 1': '(((3)*x))+1', '1/(kx where k = 3)': '1/(((3)*x))', '(integrate(kx, x, 0, k) where k = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(5 km where m = 3) + 0': '(5*km)+0' });
+});
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);

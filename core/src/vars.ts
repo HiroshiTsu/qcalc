@@ -73,6 +73,13 @@ export function inWord(w: string, v: string, after: string): number[] {
   return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
 }
 const ownName = given;
+/** The places in the word w (as it is typed, letters run on) of the one-letter names, each a factor: xy with x and y, ax with a, 2sinθ's θ. All of w names: their product, but not
+ * where it is the unit of a number (value: 3 ma). The one way in for who puts values in for names in a text of one's own: the notes and the sliders (NG-836, NG-839). */
+export function namesIn(w: string, names: readonly string[], after = '', value = false): readonly { readonly at: number; readonly name: string }[] {
+  const l = Array.from(w), one = names.filter((n) => Array.from(n).length === 1);
+  if (l.length > 1 && !value && !isFunction(w) && !given(w) && l.every((c) => one.includes(c))) return l.map((name, at) => ({ at, name }));
+  return one.flatMap((name) => inWord(w, name, after).map((at) => ({ at, name }))).sort((p, q) => p.at - q.at);
+}
 /** Every place of s where v (a letter, or a longer name: rate, x_1) is the variable; not in a text, a unit (lx) or a function's name (exp). */
 export function placesOf(s: string, v: string): Place[] {
   const t = String(s == null ? '' : s), out: Place[] = [];
