@@ -48,4 +48,6 @@
 
 manual-answers（違い 0）、manual/build.py --check、symdict.py --check、dict-examples（124 式、違い 0）、npm test（382）、ratchet、画面の試験 test-manual200（23、10 言語・幅 360・文字 200 %）。
 
+CI の reading（GitHub）で manual-answers は合格。説明書に足した式を読む tree-shadow が落ちたので、決めた読み方の理由を shadow-why.json に 4 行足した（手元で合格）。explore の 3 件（`∫dx dy`、`derivative of%x²x²`、空白 2 つの `fl  oz`）は b7 そのままでも落ちる。
+
 流していない：全体試験、実機。PDF は作り直していない（写真と一緒に QCalc実装5 が作る）。ドイツ語などの訳文は、その言語を母語とする人には見てもらっていない。
