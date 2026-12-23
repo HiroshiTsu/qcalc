@@ -72,7 +72,7 @@ function same(n) {
       if (/^(?:mod|rem)$/.test(f) && a.length === 2) return [f, a[0], a[1]];
       if (f === 'log10') return ['log', [a[0], ['num', '10']]];
       if (f === 'log2') return ['log', [a[0], ['num', '2']]];
-      if (n.base !== undefined) return ['log', [a[0], ['num', n.base]]];
+      if (n.base !== undefined) return ['log', [a[0], [/\d/.test(n.base) ? 'num' : 'name', n.base]]];
       if (f === 'sqrt' || f === 'cbrt' || f === 'root4') return ['root', [a[0], ['num', { sqrt: '2', cbrt: '3', root4: '4' }[f]]]];
       if (f === 'factorial') return ['!', a[0]];
       if (f === 'integrate' && a.length === 1) return [f, [a[0], ['name', 'x']]];

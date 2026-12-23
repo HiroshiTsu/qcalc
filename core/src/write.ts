@@ -331,7 +331,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
   if (n.name === 'root4') return 'root(' + arg(args[0], 0) + ', 4)';
-  if (n.base !== undefined) return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
+  if (n.base !== undefined) return 'log(' + arg(args[0], 0) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
   if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole') return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
   return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
 }
