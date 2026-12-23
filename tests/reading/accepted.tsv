@@ -11416,6 +11416,11 @@ T1 = 5, T2 = 6	[5  6]
 A′ = 3	REFUSED A′ can be read in two ways: type A × 1′ or A_2
 1 min in s	REFUSED in s can be read in two ways: type to s or × in × s
 integrate(2x, x, x, 3)	9 − x²
+integrate(x y, y, 0, x)	x³ / 2
+integrate(integrate(x y, y, 0, x), x, 0, 1)	1/8 = 0.125
+integrate(sin(x y), y, 0, x)	(1 − cos(x²)) / x
+integrate(5, y, 0, x)	5x
+limit(x y, y, x)	x² { limit() is incomplete and unreliable. }
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

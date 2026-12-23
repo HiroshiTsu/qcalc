@@ -248,7 +248,7 @@ const ROWS = [
   ['A′ = 3', null, 'NG-326'], ["P1'=(0, 0, 1)", null, 'NG-326'], ['y″ = 3', null, 'NG-326'], ['\\neg x', null, 'NG-328'], ['2\\cdot 3', null, 'NG-328'],
   ['5 d/dx', null, 'NG-329'], ['d/dx + 1', null, 'NG-329'], ['5 ft in cm', null, 'NG-330'], ['3 h 20 min in s', null, 'NG-330'], ['5 ft 3 in/(1 in)', 63, 'NG-330: an inch after its number'],
   ['5 km in m/s', null, 'NG-330'], ['gcd (12), 18', 6, 'NG-235'], ['gcd (12) + 6, 27', null, 'NG-235'], ['3 R_∞ / rydberg', 3, 'NG-215'],
-  ['integrate(2x, x, x, 3) where x = 1', 8, 'NG-333'], ['3 × (¬1 and 1)', 0, 'NG-335'], ['1 + (¬2 or 0)', 1, 'NG-335'], ['(¬1) and 1', 0, 'NG-335'], ['¬5 + 0', -6, 'NG-335: alone, the bits as before'],
+  ['integrate(2x, x, x, 3) where x = 1', 8, 'NG-333'], ['integrate(x y, y, 0, x) where x = 2', 4, 'NG-336'], ['integrate(integrate(x y, y, 0, x), x, 0, 1) where z = 1', 0.125, 'NG-336'], ['limit((x²−y²)/(x−y), y, x) where x = 3', 6, 'NG-336'], ['3 × (¬1 and 1)', 0, 'NG-335'], ['1 + (¬2 or 0)', 1, 'NG-335'], ['(¬1) and 1', 0, 'NG-335'], ['¬5 + 0', -6, 'NG-335: alone, the bits as before'],
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then

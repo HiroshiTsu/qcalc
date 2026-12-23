@@ -5318,3 +5318,8 @@ T1 = 5, T2 = 6
 A′ = 3
 1 min in s
 integrate(2x, x, x, 3)
+integrate(x y, y, 0, x)
+integrate(integrate(x y, y, 0, x), x, 0, 1)
+integrate(sin(x y), y, 0, x)
+integrate(5, y, 0, x)
+limit(x y, y, x)

@@ -3803,7 +3803,7 @@ function variableFirst(f, args, n, keep) {
  if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2))
   return false;
  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l) => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
- return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
+ return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
 }
 const infinite = (n) => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
 function large(n) {

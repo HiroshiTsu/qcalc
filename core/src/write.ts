@@ -173,7 +173,8 @@ function variableFirst(f: string, args: readonly Tree[], n: number, keep: readon
   if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2)) return false;
   // (x, y and z are written without the sign of an unknown)
   const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l: { v: string; unknown: boolean }): boolean => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
-  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
+  // (integrate(x y, y, 0, x) is over y, from 0 to x, as in 2.2.0: x was the variable of every expression with both, and the answer −y³/2, NG-336; integrate(a t, a, b, t) from a to b)
+  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
 }
 
 const infinite = (n: Tree): boolean => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
