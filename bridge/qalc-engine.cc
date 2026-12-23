@@ -422,11 +422,12 @@ static bool can_be_read(const char *name, void *arg) {
 // is there a unit in m whose name, as it is written, is that of something else? aC is read as abcoulomb, not attocoulomb; e as the number e, not the unit
 static bool unit_name_taken(const MathStructure &m, bool abbreviated) {
 	if(m.isUnit()) {
-		const string name = m.unit()->preferredDisplayName(abbreviated, true, false, false, can_be_read, NULL).name;
+		const string name = m.unit()->preferredDisplayName(abbreviated, true, false, false, can_be_read, NULL).formattedName(TYPE_UNIT, true, true, false, true, true); // (as it is written: e of e_unit)
 		string full = name;
+		// (25 min: the name of a function is one only before a bracket)
 		if(m.prefix()) full = m.prefix()->preferredDisplayName(abbreviated, true, false, false, can_be_read, NULL).name + name;
 		const ExpressionItem *it = CALCULATOR->getActiveExpressionItem(full);
-		if((it && it != m.unit()) || CALCULATOR->getActiveVariable(full) || CALCULATOR->getActiveFunction(full)) return true;
+		if((it && it != m.unit() && it->type() != TYPE_FUNCTION) || CALCULATOR->getActiveVariable(full)) return true;
 	}
 	for(size_t i = 0; i < m.size(); i++) if(unit_name_taken(m[i], abbreviated)) return true;
 	return false;
@@ -489,7 +490,10 @@ static string print_input(const MathStructure &value) {
 	po.can_display_unicode_string_function = &can_be_read;
 	MathStructure m(value);
 	m.format(po);
-	if(unit_name_taken(m, true)) po.abbreviate_names = false;
+	if(unit_name_taken(m, true)) {
+		po.abbreviate_names = false;
+		if(unit_name_taken(m, false)) po.use_reference_names = true; // (e_unit, planck_unit: e and planck are constants)
+	}
 	string s = m.print(po);
 	if(degree_alone(s)) {
 		po.can_display_unicode_string_arg = (void*) "°";

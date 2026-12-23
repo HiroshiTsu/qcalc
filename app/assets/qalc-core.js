@@ -3481,8 +3481,10 @@ class Reader {
   const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
   if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|')))
    return mine([this.put({ k: 'hole' }, x.a)], false);
-  if (v === 'arcsec' && !this.starts(n, 0))
+  if (v === 'arcsec' && !this.starts(n, 0)) {
+   this.p = from;
    return { k: 'name', name: v, as: 'word', a: x.a, b: x.b };
+  }
   if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) {
    this.p = from;
    return this.holes ? this.letters(x) : this.wrong('()');
