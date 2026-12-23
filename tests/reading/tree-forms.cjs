@@ -54,6 +54,8 @@ const FORMS = {
   orders: (r, p) => { const a = 1 + r(6), b = 1 + r(4); return p([() => ['sum(n^2' + S + 1 + S + b + S + 'n)', b * (b + 1) * (2 * b + 1) / 6], () => ['limit(n² + ' + a + S + b + ')', b * b + a], () => ['diff(t² max(1' + S + a + ')' + S + 't' + S + 1 + S + b + ')', 2 * a * b], () => ['total([3 4]!)', 30],
     () => ['diff(sum(t k' + S + 'k' + S + 1 + S + b + ')' + S + 't' + S + 1 + S + a + ')', b * (b + 1) / 2], () => ['integrate(t max(1' + S + a + ')' + S + 't' + S + 0 + S + 2 * b + ')', 2 * a * b * b], () => ['product(n' + S + 1 + S + b + ')', fact(b)], () => ['sum(x' + S + 1 + S + b + ')', b * (b + 1) / 2, 'skip'],
     () => ['diff(tak' + S + 't' + S + 1 + S + b + ')/(a k)', 1, 'skip'], () => ['integrate(t²' + S + 0 + S + 3 * a + S + 't)', 9 * a ** 3], () => ['diff((t max(1' + S + '2))²' + S + 't' + S + 1 + S + a + ')', 8 * a]])().concat('call'); },
+  // (NG-102: an empty list among the values of a call)
+  empties: (r, p) => { const a = 1 + r(9), b = 10 + r(9), l = '[' + a + ' ' + b + ']', e = p(['[]', '[ ]']); return p([() => ['total(union(' + e + S + l + '))', a + b], () => ['total(union(' + l + S + e + '))', a + b], () => ['total(setdiff(' + l + S + e + '))', a + b], () => ['dimension(' + e + ')', 0], () => ['(1 + dimension(union(' + e + S + e + ')))', 1], () => ['total(combine(' + e + S + l + '))', a + b]])().concat('call'); },
   rare: (r, p) => { const a = 1 + r(9), b = 1 + r(9), c = 1 + r(3); return p([() => ['0x' + 'ABCDEF'[a % 6] + '.8', 10 + a % 6 + 0.5, 'num'], () => ['(' + a + ' > ' + b + ' || ' + b + ' > ' + a + ')', +(a !== b), 'first'], () => ['(' + a + ' < ' + b + ' < ' + (b + c) + ')', +(a < b), 'first'],
     () => ['(1 < ' + b + ' && ' + a + ' < 5 < ' + (4 + c) + ')', +(b > 1 && a < 5 && c > 1), 'first'], () => ['(' + a * b + ' °R / (' + b + ' °R))', a, 'first'], () => ['(' + (7 * a + b) + ' rem −7)', b % 7, 'first'], () => ['∛^2(' + c ** 3 + ')', c * c, 'call'], () => ['∛²(' + c ** 3 + ')', c * c, 'call'],
     () => ['∜' + c ** 4, c, 'call'], () => ['∜(' + c ** 4 + ')', c, 'call'], () => ['root4(' + c ** 4 + ')', c, 'call'], () => ['norm([' + 3 * c + ' ' + 4 * c + ']⊤)', 5 * c, 'call'], () => ['norm([' + 3 * c + ' ' + 4 * c + ']ᵀ)', 5 * c, 'call'], () => ['integrate(e^(-t)' + S + 't' + S + '0' + S + '∞)', 1, 'call'],
@@ -141,7 +143,7 @@ const CALLED = {
   func: ['rate', 'mode', 'mean', 'count', 'rank', 'code', 'base', 'range', 'factor', 'time', 'week', 'month', 'title', 'row', 'flip', 'char', 'sort'], plain: ['width', 'price', 'speed', 'area', 'radius', 'height', 'total', 'mass', 'angle', 'cost', 'weight', 'length']
 };
 const letters = {
-  enough: 0.6, // (0.8 again when NG-92 and NG-93 are mended: x₁, and the words that are a function too, are refused)
+  enough: 0.9,
   own: true, // (where is written here, not by the test)
   maker(seed) {
     let q = (seed * 48271 + 11) % 2147483647;

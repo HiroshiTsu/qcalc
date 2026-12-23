@@ -111,7 +111,7 @@ const table = {
     if (!f || /[[\]=<>≤≥≠]/.test(f) || !P.hasX(f)) return { refused: 'Enter a function of x' };
     const no = P.refused('(' + f + ') where x = (' + X + ')'); if (no) return { refused: no }; // (the page asks again after a wait, and there is no clock here: it never ended)
     const v = await P.vtValue(f, X);
-    return v.none ? { got: null, sent: f, word: v.slow ? 'time' : 'no real value' } : { got: v.num, sent: f, word: '' };
+    return v.none || !Number.isFinite(v.num) ? { got: null, sent: f, word: v.slow ? 'time' : v.none ? 'no real value' : 'left as it is: ' + v.shown } : { got: v.num, sent: f, word: '' };
   }
 };
 const refs = {
@@ -132,19 +132,19 @@ const refs = {
     if (line.length !== 1) return { refused: 'no line' };
     let first; try { first = write(Object.assign({}, line[0].a[0], { way: Object.assign({}, tree.way, { wide: false }) })); } catch (e) { return { refused: 'the line cannot be written' }; }
     const s1 = sent(P, first);
-    if (s1.refused) return s1;
+    if (s1.refused) return Object.assign({}, s1, { refused: s1.refused + ' (the line: ' + first + ')' });
     let e1 = null;
     w.E.event = (o) => { if (o.event === 'ans') e1 = o; };
     let id1 = null;
     w.shared.sent = (r) => { id1 = r && r.id; };
     const r1 = await P.send('calc', { expr: s1.expr, opts: P.engineOpts.shown(more || {}), store: true, timeout: 4000, max_chars: 4000 });
-    if (!r1 || !r1.ok || !r1.result || (r1.messages || []).some((m) => m.type === 'error')) return { refused: 'the line has no answer' };
+    if (!r1 || !r1.ok || !r1.result || (r1.messages || []).some((m) => m.type === 'error')) return { refused: 'no answer of the line ' + first };
     // (the line as = makes it, page/app/0100: its answer, and the exact form that comes after it)
     for (let i = 0; i < 40 && !(e1 && e1.id === id1); i++) await new Promise((yes) => setTimeout(yes, 5));
     const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: (more && more.angle) || 'rad', msgs: [], t: 0, prec: 15 };
     if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value), e1.value);
     P.histStore.set([h]);
-    const now = typed.replace(/[#＃][1１]/, '#' + n), no = field(P, now);
+    const now = P.normalizeJa(typed).replace(/#1/, '#' + n), no = field(P, now);
     if (no) return no;
     const rx = P.expandHistRefs(P.normalizeExpr(now), n + 1);
     if (rx.error) return { refused: String(rx.error) };
