@@ -2057,7 +2057,7 @@ core.forms = (function () {
 var CALL_NAMES = core.functions.CALL_NAMES, CALL_START = core.functions.CALL_START, CIRCULAR = core.functions.CIRCULAR, OTHER_NAMES = core.functions.OTHER_NAMES, POWERED_NAMES = core.functions.POWERED_NAMES, REST_NAMES = core.functions.REST_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther, isPowered = core.functions.isPowered, isWhole = core.functions.isWhole, oneOf = core.functions.oneOf;
 var BARE = core.symbols.BARE, POWER = core.symbols.POWER, givenNames = core.symbols.givenNames, hasTopComma = core.symbols.hasTopComma, ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownWhole = core.symbols.ownWhole, barsOf = core.symbols.barsOf, operandAt = core.symbols.operandAt, ownWord = core.symbols.ownWord, powersEnd = core.symbols.powersEnd;
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('subtract|[√∛%‰|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|[)\\]!\\d][ \\u00a0]*(?:mod|rem|div|x?or|n?and|nor|to|cross)|[ \\u00a0](?:mod|rem|div|xor|cross)\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛%‰|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|[)\\]!\\d][ \\u00a0]*(?:mod|rem|div|x?or|n?and|nor|to|cross)|[ \\u00a0](?:mod|rem|div|xor|cross)\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
 const CALLED = '(?:' + oneOf(CALL_NAMES) + '|' + oneOf(OTHER_NAMES) + ')(?=(?:⁻?[' + SUP + ']+|\\^[ \\u00a0]*' + POWER + ')[ \\u00a0]*\\()';
 const REST = '(?:' + oneOf(REST_NAMES) + ')(?=[ \\u00a0]+[^ \\u00a0(])';
 const HEAD = new RegExp('(?:([√∛])|' + CALL_START + '(' + CALLED + '|' + REST + '|' + BARE + ')(?![\\p{L}_₀-₉]|\\d+\\())(?:(⁻?[' + SUP + ']+)|\\^[ \\u00a0]*(' + POWER + '))?', 'gu');
@@ -2296,7 +2296,7 @@ function readForms(src) {
  const t = s.replace(ARC_H, 'ar$1');
  if (!NEEDS.test(t))
   return t;
- return subtracts(percentArgs(factors(factorials(percents(joined(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)')))))).replace(E_POW, '($1)')));
+ return factors(factorials(percents(joined(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)')))))).replace(E_POW, '($1)');
 }
 const INVERSE = new RegExp('(?:[√∛∜]|' + CALL_START + '(?:log[₀-₉]+|(?!(?:' + oneOf(POWERED_NAMES) + ')(?![\\p{L}_]))(?:' + BARE + '|' + CALLED + ')(?![\\p{L}_₀-₉])))(?=(⁻¹(?![' + SUP + '])|[ \\u00a0]*\\^[ \\u00a0]*(?:[\\-−][ \\u00a0]*1(?![\\d.])|\\([ \\u00a0]*[\\-−][ \\u00a0]*1[ \\u00a0]*\\)))[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\#])', 'u');
 const INVERSES = new Map([['ln', 'e^x'], ['log10', '10^x'], ['log2', '2^x'], ['exp', 'ln(x)'], ['√', 'x^2'], ['sqrt', 'x^2'], ['∛', 'x^3'], ['cbrt', 'x^3'], ['∜', 'x^4'], ['log₂', '2^x'], ['log₁₀', '10^x']]);
@@ -2306,79 +2306,6 @@ function unclearInverse(s) {
 }
 const NUM = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+\\-−]?\\d+)?';
 const FACT = new RegExp('(?:(?<![\\p{Nd}₀-₉.]|(?<!\\d)0[xX][\\da-fA-F.]*)(' + NUM + ')|(π|pi|e)(?<![\\p{L}_\\\\]\\d*(?:π|pi|e))|\\))([ \\u00a0]*)!(?![!=])', 'gu');
-const ONLY_PC = new RegExp('^[ \\u00a0]*[+\\-−]?' + NUM + '(?=[ \\u00a0]*%[ \\u00a0]*$)', 'u'), TEXT_CALL = /^(?:base|code|atom|planet)$/;
-function percentArgs(s) {
- if (!/[%‰]/.test(s))
-  return s;
- const many = several(s), starts = new Map(), ends = new Map();
- const open = [];
- const done = (f, end) => {
-  if (!f.call || !f.pc || f.rel)
-   return;
-  const text = s.slice(f.at, end), m = ONLY_PC.exec(text);
-  if (!m) {
-   ends.set(end, '+0');
-   return;
-  }
-  const at = skip(s, f.at);
-  starts.set(at, { ins: '(', to: at });
-  starts.set(s.indexOf('%', f.at), { ins: '/100)', to: end });
- };
- for (const m of s.matchAll(/[([{)\]},;%‰=<>≤≥≠]/g)) {
-  const c = m[0], i = m.index, f = open[open.length - 1];
-  if ('([{'.includes(c)) {
-   const w = c === '(' ? wordAt(s, i) : '';
-   open.push({ call: ownFunction(w) || (many.has(i) && isFunction(w) && !TEXT_CALL.test(w)), round: c === '(' && !isFunction(w), at: i + 1, pc: false, rel: false });
-   continue;
-  }
-  if (!f)
-   continue;
-  if (c === '%' || c === '‰')
-   f.pc = true;
-  else if (c === ',' || c === ';') {
-   done(f, i);
-   f.at = i + 1;
-   f.pc = f.rel = false;
-  }
-  else if (')]}'.includes(c)) {
-   done(f, i);
-   open.pop();
-   if (f.round && !f.call && f.pc && open.length)
-    open[open.length - 1].pc = true;
-  }
-  else
-   f.rel = true;
- }
- if (open.length)
-  done(open[open.length - 1], s.length);
- return put(s, starts, ends);
-}
-const SUBTRACT = new RegExp(CALL_START + 'subtract[ \\u00a0]*(?=\\()', 'gu');
-function subtracts(s) {
- const heads = new Map(Array.from(s.matchAll(SUBTRACT), (m) => [m.index + m[0].length, m.index]));
- if (!heads.size)
-  return s;
- const many = several(s), close = pairs(s), starts = new Map(), open = [];
- for (const m of s.matchAll(/[([{)\]},]/g)) {
-  const c = m[0], i = m.index, at = heads.get(i);
-  if ('([{'.includes(c)) {
-   const on = at !== undefined && many.has(i) && close[i] !== -1;
-   if (on)
-    starts.set(at, { ins: '((', to: i + 1 });
-   open.push(on);
-   continue;
-  }
-  if (!open[open.length - 1]) {
-   if (c !== ',')
-    open.pop();
-   continue;
-  }
-  starts.set(i, { ins: c === ',' ? ')-(' : '))', to: i + 1 });
-  if (c !== ',')
-   open.pop();
- }
- return put(s, starts, new Map());
-}
 const LETTERS = /\p{L}[\p{L}\p{Nd}_]*/gu, PART_NUM = new RegExp('(?<![\\p{L}\\p{N}_.])' + NUM, 'gu'), UNDER = /\^[ \u00a0]*\(?[ \u00a0]*[\-−]|⁻/;
 function whole(num) {
  const m = /^(\d*)(?:\.(\d*))?(?:[eE]([+\-−]?\d+))?$/.exec(num), after = m[2] || '';
@@ -4588,6 +4515,10 @@ class Reader {
   const at = { a: x.a, b: x.b };
   if (x.k === 'num' || x.k === 'frac') {
    const n = { k: 'num', text: x.v, ...at }, f = x.k === 'frac' ? x : this.peek();
+   if (f && f.k === 'name' && /^[kM]$/.test(f.v) && !f.sp && !own(f.v) && this.peek(1) && this.peek(1).k === 'op' && /^!/.test(this.peek(1).v)) {
+    this.p++;
+    return this.put({ k: 'prod', side: true, x: [{ op: '', v: n }, { op: '×', v: this.letter(f) }] }, x.a);
+   }
    if (!f || f.k !== 'frac' || (f !== x && !/^\d+$/.test(x.v)))
     return n;
    if (f !== x)
@@ -5529,8 +5460,6 @@ function call(n, w) {
   return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
  if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole')
   return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
- if (name === 'subtract' && args.length > 1)
-  return '(' + args.map((x) => as(x, w)).join('-') + ')';
  return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
 }
 function factorial(op, x, w) {

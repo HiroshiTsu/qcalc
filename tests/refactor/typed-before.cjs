@@ -31,7 +31,8 @@ const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone
   ['2.5! right after a letter: of the root or the function before it, or in brackets of its own', /(?:[√∛∜]|l[bgn])[ \u00a0]*\p{L}+\d*[.,]\d+!|inf\d+[.,]\d+!/u, 'NG-3, D-130 (2.2.1)'],
   // ((2.2.1, RD-4) 0x1F2.5! is the factorial of one number of base 16: its last digits were taken for 2.5!, 0x1F · gamma(3.5))
   ['a factorial after the point of a number of base 16', /0[xX][\dA-Fa-f]*\.[\dA-Fa-f]+!/, 'RD-4, D-130 (2.2.1)'],
-  ...(fmt === 'comma' ? [['the decimal comma of a number of base 16', /0[xX][\dA-Fa-f]*,[\dA-Fa-f]/, 'SW-3, D-130 (2.2.1): 0xA,8 is 0xA.8']] : [])];
+  ...(fmt === 'comma' ? [['the decimal comma of a number of base 16', /0[xX][\dA-Fa-f]*,[\dA-Fa-f]/, 'SW-3, D-130 (2.2.1): 0xA,8 is 0xA.8'],
+    ['the , ; and . after a second or inch sign', /[^\s([{+\-−×÷*/^=<>≤≥≠,;&|√∛\\→"']["'].*[,;.]/, 'NG-86, D-139 (2.2.1): 37" begins no text, the comma after it is the decimal sign']] : [])];
 let seed = Number(process.argv[5] || 12345) >>> 0;
 const rnd = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pick = (a) => a[Math.floor(rnd() * a.length)];

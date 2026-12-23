@@ -515,6 +515,7 @@ class Reader {
     const at = { a: x.a, b: x.b };
     if (x.k === 'num' || x.k === 'frac') { // (½, and 2½ is 2 + ½)
       const n: Made = { k: 'num', text: x.v, ...at }, f = x.k === 'frac' ? x : this.peek();
+      if (f && f.k === 'name' && /^[kM]$/.test(f.v) && !f.sp && !own(f.v) && this.peek(1) && this.peek(1)!.k === 'op' && /^!/.test(this.peek(1)!.v)) { this.p++; return this.put({ k: 'prod' as const, side: true, x: [{ op: '', v: n }, { op: '×', v: this.letter(f) }] }, x.a); } // (2k! is 2000!, NG-91)
       if (!f || f.k !== 'frac' || (f !== x && !/^\d+$/.test(x.v))) return n;
       if (f !== x) this.p++;
       const [u, d] = f.v.split('/').map((t): Tree => ({ k: 'num', text: t, a: f.a, b: f.b })), q: Tree = { k: 'group', x: { k: 'prod', side: false, x: [{ op: '', v: u }, { op: '/', v: d }], a: f.a, b: f.b }, a: f.a, b: f.b };

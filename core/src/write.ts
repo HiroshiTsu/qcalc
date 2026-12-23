@@ -266,7 +266,6 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (n.name === 'root4') return 'root(' + arg(args[0], 0) + ', 4)';
   if (n.base !== undefined) return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
   if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole') return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
-  if (name === 'subtract' && args.length > 1) return '(' + args.map((x) => as(x, w)).join('-') + ')';
   return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
 }
 // x! of a value that is not whole is a value of the gamma function; in a derivative, that of every unknown too (the engine's derivative of x! is wrong, NG-18)

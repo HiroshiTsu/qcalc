@@ -108,7 +108,7 @@ const ROWS = [
   , ['50% of 30% of 200', 30, 'NG-70']
   , ['10% of 50 + 2', 7, 'NG-70']
   , ['100 − 10% of 50', 95, 'NG-70']
-  , ['√[3]8', 2, 'NG-71'], ['2+3=', 5, 'as on a calculator'], ['2+3 =', 5, 'as on a calculator'], ['2=+3=', null, 'NG-83']
+  , ['√[3]8', 2, 'NG-71'], ['0x75 42π / π', 30018, 'NG-75'], ['0.005k!', 120, 'NG-91'], ['2kx!  where x = 3', 12000, 'NG-91'], ['2+3=', 5, 'as on a calculator'], ['2+3 =', 5, 'as on a calculator'], ['2=+3=', null, 'NG-83']
   , ['x½ where x = 4', 2, 'cover']
   , ['min²(4, 5)', 16, 'cover']
   , ['limit((1 + 1/n)^n, inf)', 2.718281828459045, 'cover']
