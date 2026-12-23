@@ -14,7 +14,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['it.js', 'it-trace.js']) vm.runInContext(treeOf().read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'it.js', 'it-trace.js']) vm.runInContext(treeOf().read('app/assets', f), W);
 W.QIT.add('x', () => 0);
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', toInternal: (x) => x });
 const { trace } = W.QIT._;

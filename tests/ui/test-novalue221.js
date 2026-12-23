@@ -2,7 +2,7 @@
 //   NV01 f(x) of the numerical tools: lcm and gcd of a number that is not whole have no value (lcm(2.5, 2, 2) was 0); of whole numbers they have
 //   NV02 bisection: a sign that changes where f jumps or goes to infinity is no root (1/x: x ≈ 2.9 × 10^−11, tan x: π/2); a real root is found, also a steep one
 //   NV03 Newton: a start from which it does not converge is said (x² + 1: x ≈ −1.58), and a point where f has no value (ln x)
-//   NV04 a set {x ∈ U | 6/x > 1} and a formula ∃x (1/x > 5) for x = 0: a comparison with no value is not true, nor is ≠; gcd(x/2, 4) = 4
+//   NV04 a set {x ∈ U | 6/x > 1} and a formula ∃x (1/x > 5) for x = 0: a comparison with no value is neither true nor false, nor is ¬ of it, and the x is said
 //   NV05 the sentence of NV02 in 10 languages     NV-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-novalue221.js
 const { chromium, counter, open } = require('./lib-it3.js');
@@ -26,9 +26,13 @@ const value = (t) => Number(t.replace(/^x ≈\s*/, '').replace(/\s/g, '').replac
   await G.openTool('circuit');
   await G.mode('pred');
   const p = [];
-  for (const [f, w] of [['∃x (1/x > 5)', 0], ['∀x (6/x ≠ 100)', 0], ['∃x (x mod 0 ≠ 1)', 0], ['∃x (gcd(x/2, 4) = 4 ∧ odd(x))', 0], ['∀x (x ≠ 0 → 6/x ≠ 100)', 1], ['∃x (6/x = 3)', 1], ['∃x (gcd(x, 4) = 2)', 1]]) { const r = await G.set({ f, d: '{0..3}' }); if (/^(?:1|True|true|T)/.test(r.ansV) !== !!w) p.push([f, r.ansV, r.msg]); }
-  const s = await page.evaluate(() => { const r = (t) => { try { return window.QIT.calc('sets', t, window.QIT.h.A(), true).answer; } catch (e) { return 'E ' + (e.en || e.message || e); } }; return [r('{x ∈ {0, 1, 2, 7} | 6/x > 1}'), r('{x ∈ {0, 1, 2} | 6/x ≠ 6}')]; });
-  check('NV04', 'a comparison with no value is not true', !p.length && /^\{1, 2\}$/.test(s[0]) && /^\{2\}$/.test(s[1]), [p, s]);
+  // (1: true; 0: false; '': neither, and the x is said)
+  for (const [f, w] of [['∃x (1/x > 5)', ''], ['∀x (6/x ≠ 100)', ''], ['∀x ¬(1/x > 5)', ''], ['∃x (x mod 0 ≠ 1)', ''], ['∃x (gcd(x/2, 4) = 4 ∧ odd(x))', ''], ['∀x (x ≠ 0 → 6/x ≠ 100)', 1], ['∃x (6/x = 3)', 1], ['∀x (6/x = 3)', 0], ['∃x (gcd(x, 4) = 2)', 1], ['∃x (x > 5 ∧ 1/x > 0)', 0]]) {
+    const r = await G.set({ f, d: '{0..3}' }), got = /^(?:True|T)/.test(r.ansV) ? 1 : /^(?:False|F)/.test(r.ansV) ? 0 : /For x = \d the condition has no value/.test(r.msg) ? '' : null;
+    if (got !== w) p.push([f, r.ansV, r.msg]);
+  }
+  const s = await page.evaluate(() => { const r = (t) => { try { const q = window.QIT.calc('sets', t, window.QIT.h.A(), true); return q.answer + '  ' + q.note; } catch (e) { return 'E ' + (e.en || e.message || e); } }; return ['{x ∈ {0, 1, 2, 7} | 6/x > 1}', '{x ∈ {0, 1, 2} | 6/x ≠ 6}', '{x ∈ {0, 1, 2} | not (6/x > 4)}', '{x ∈ {1, 2} | 6/x > 4}'].map(r); });
+  check('NV04', 'a comparison with no value is neither true nor false, and so is said', !p.length && /^\{1, 2\} .*For x = 0 the condition has no value/.test(s[0]) && /^\{2\} .*For x = 0/.test(s[1]) && /^\{2\} .*For x = 0/.test(s[2]) && /^\{1\}\s*$/.test(s[3]), [p, s]);
   const said = await page.evaluate(async () => { const out = []; for (const l of ['de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']) { const t = await (await fetch('i18n-' + l + '-tools.js')).text(); out.push([l, (/"t\.the-sign-changes-at-x-but-f\.5ead70": "([^"]*)"/.exec(t) || [])[1] || '']); } return out; });
   check('NV05', 'the sentence in the languages', said.every((q) => /\{0\}/.test(q[1]) && /f\(x\)/.test(q[1])), said);
   check('NV--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 4));

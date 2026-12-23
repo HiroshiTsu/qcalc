@@ -14,7 +14,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['it.js', 'it-circ.js', 'it-code.js', 'it-algo.js', 'it-nt.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'it.js', 'it-circ.js', 'it-code.js', 'it-algo.js', 'it-nt.js']) vm.runInContext(T.read('app/assets', f), W);
 let comma = false;
 W.QIT.add('x', () => 0);
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', decSign: () => (comma ? ',' : '.'), commaMode: () => comma, toInternal: (t) => (comma ? String(t).replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1').replace(/(\d),(?=\d)/g, '$1.').replace(/;/g, ',') : String(t).replace(/(\d),(?=\d{3}(?!\d))/g, '$1')), toDisplay: (t) => t, groupText: (t) => t });

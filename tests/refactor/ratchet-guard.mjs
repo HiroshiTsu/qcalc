@@ -124,6 +124,9 @@ const cases = [
   ['RG99', 'an expression read by a regular expression of its own in a tool (exprRegex, it-la.js)', ['it-la.js', "\n;(function (t) { return /[\\p{L}_]+/u.exec(t); });\n"], 1],
   ['RG100', 'localStorage written by a tool (rawStorage, mathview.js)', ['mathview.js', "\n;(function () { localStorage.setItem('qalc.guard', '1'); });\n"], 1],
   ['RG101', 'a value compared as a Number in a tool (numCompare, it-test.js)', ['it-test.js', "\n;(function (a) { return Number(a) === 1; // num-ok: none\n});\n"], 1],
+  ['RG121', 'a NaN of its own in a tool (toolNaN, it-la.js)', ['it-la.js', "\n;(function (a) { return a ? 1 : NaN; });\n"], 1],
+  ['RG122', 'Number.isNaN in a tool (toolNaN, it.js)', ['it.js', "\n;(function (a) { return Number.isNaN(a); });\n"], 1],
+  ['RG123', 'a NaN in the tool about the computer\'s numbers (it-num.js), and one marked none-ok: not counted', ['it-num.js', "\n;(function (a) { return a ? 1 : NaN; });\n"], 0],
   // ((2.2.1, M4-4) the settings of a value's request
   ['RG102', 'a tool that asks with the settings of the calculator (A.engineOpts()) (looseOpts, it-emb.js)', ['it-emb.js', "\n;(function (A) { return Object.assign(A.engineOpts(), { base: 10 }); });\n"], 1],
   ['RG103', 'a value read by the page with no max_decimals (looseOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { approx: 'approx', grouping: false }); });\n"], 1],
