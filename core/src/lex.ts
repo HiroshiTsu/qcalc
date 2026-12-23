@@ -244,5 +244,5 @@ export function percentOnly(text: string): string {
 /** The value v put in for a name or a reference between before and after: in brackets, but a percentage that is a term of a sum as it is written (1200 + 10%, 10% + 10%), since in brackets it is a number (D-137). */
 export function putValue(v: string, before: string, after: string): string {
   const p = percentOnly(v);
-  return p && /(?:^|[(,;=+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
+  return p && /(?:^|[(,;=]|(?:^|[^^\s])\s*[+\-−])\s*$/.test(before) && /^\s*(?:$|[+\-−),;=→]|to\s|where\s)/.test(after) ? p : '(' + v + ')';
 }

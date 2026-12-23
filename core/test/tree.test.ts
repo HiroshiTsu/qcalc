@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
-import { parse, type Tree } from '../src/tree.ts';
+import { parse, takesAnswer, type Tree } from '../src/tree.ts';
 import { forEngine, letters, substituted, type Said } from '../src/write.ts';
 import { putAll } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
@@ -199,6 +199,10 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
 });
 test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
   all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
+});
+test('an answer after a function without brackets is read before it is put in, with its power (NG-427, NG-349)', () => {
+  for (const t of ['log #1, 2', 'ln #1²', 'sin #1°', 'ln ans^2', '1 + cos #1!']) assert.equal(takesAnswer(t), true, t);
+  for (const t of ['ln #1', 'sin 2#1²', '#1²', '100 + #1', 'ln ans', 'ln(#1)²']) assert.equal(takesAnswer(t), false, t);
 });
 test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG-211)', () => {
   all({ 'hex(1F)': 'hex(1F)', 'hex 1F + 1': 'hex(1F)+1', 'hex(3)': 'hex(3)', 'base(1F, 16)': 'base(1F, 16)', 'hex(x)': 'hex(x)', 'aα': 'a*\\α', '2aα': '2*a*\\α', 'aθ(2)': 'a*\\θ*(2)', 'xℯ': 'x*e', '2 kx': '2*1000*x', '2 kπ': '2*1000*pi', '0x.8': '0x0.8',

@@ -409,3 +409,14 @@
 ,	N Miete 1.200,50⏎Strom 80,25
 .	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 =
 .	K 5 + 3 = × 2 = ⏵ E1 ⏵ K + 1 =
+.r	T -2 ⏵ K ENTER 2 xʸ	= 4	(−2)², as the key x² (NG-351)
+.r	T -2 ⏵ K ENTER x²
+.r	T -2 ⏵ K ENTER 3 ×
+.r	T 5 ⏵ K ENTER ⏵ T -2 ⏵ K −
+.r	T 1/2 ⏵ K ENTER 2 xʸ
+.r	T -1/2 ⏵ K ENTER 2 xʸ
+.r	T 100 + 10% ⏵ K ENTER 2 ×
+.r	T √2 ⏵ K ENTER 2 xʸ
+.r	T 2 ⏵ K ENTER ⏵ T -2 ⏵ K ENTER xʸ
+.	N x = 3⏎ln x²⏎sin x°⏎2πx⏎ln #1²⏎x% of 200⏎100 + x%⏎1/2x⏎√2x⏎−x²	x = 3 → = 3 ¦ ln x² → = 2 × ln(3) ≈ 2.197 224 577 336 22 ¦ sin x° → = sin(π / 60) ≈ 0.052 335 956 242 943 8 ¦ 2πx → = 6π ≈ 18.849 555 921 538 8 ¦ ln #1² → = 2 × ln(3) ≈ 2.197 224 577 336 22 ¦ x% of 200 → = 6 ¦ 100 + x% → = 103 ¦ 1/2x → = 1/6 ≈ 0.166 666 666 666 667 ¦ √2x → = √(6) ≈ 2.449 489 742 783 18 ¦ −x² → = −9	the same as in the field (NG-349, NG-350)
+.	T 3 ⏵ K = ⏵ T ln #1² ⏵ K =	= 3 ¦ = 2 × ln(3) ≈ 2.19722457733622	2.2.0: (ln 3)² (NG-349)
