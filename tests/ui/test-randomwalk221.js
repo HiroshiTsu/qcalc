@@ -226,7 +226,7 @@ async function walk(browser, seed, plan) {
       if (await p.evaluate(() => { const b = document.querySelector('#sheet.open button'); if (b) b.click(); return !!b; })) { await settle(); await sleep(900); await settle(); } // (the lines below use it: worked out again too)
       const h2 = await p.evaluate(() => window.__rw.hist()), m = h2.find((x) => x.n === l.n), d2 = d && d.expr === '#' + l.n + '*2+1' ? h2.find((x) => x.n === d.n) : null; edits++;
       if (h2.length !== h1.length || !m) return fault('edit', { line: '#' + l.n, lines: [h1.length, h2.length], said: await p.evaluate(() => document.getElementById('msg').textContent) });
-      const isIt = (x, w) => { if (x.base !== 10) return true; const g = raw(x.result).pop(); return g && Math.abs(g.n - w) <= Math.max(g.unit, 1e-9) * 0.51 + 1e-9; };
+      const isIt = (x, w) => { if (x.base !== 10) return true; const f = /^(-?\d+)\/(\d+)$/.exec(String(x.result).split(' ≈ ')[0]); if (f) return Math.abs(f[1] / f[2] - w) < 1e-9; const g = raw(x.result).pop(); return g && Math.abs(g.n - w) <= Math.max(g.unit, 1e-9) * 0.51 + 1e-9; };
       if (!isIt(m, v)) await fault('edit', { line: '#' + l.n, edited: local(e), result: m.result, want: v, S0 });
       if (d2 && !isIt(d2, v * 2 + 1)) await fault('edit', { uses: '#' + l.n + '*2+1', result: d2.result, want: v * 2 + 1, was: d.result });
       const uses = new Set([l.n]); for (let k = 0; k < 9; k++) for (const x of h2) if (Array.from(String(x.expr).matchAll(/#(\d+)/g)).some((q) => uses.has(Number(q[1])))) uses.add(x.n);
