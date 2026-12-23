@@ -4128,7 +4128,7 @@ function write1(n, w) {
   case 'text':
   case 'date':
   case 'ref': return n.text;
-  case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !n.name.includes('_') && Array.from(n.name).length > 1) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.name === 'inf' ? '∞' : perSecond(n.name, true);
+  case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.name === 'inf' ? '∞' : perSecond(n.name, true);
   case 'group': return '(' + write1(n.x, w) + ')';
   case 'call': return call(n, w);
   case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && TWO.test(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
