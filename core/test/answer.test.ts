@@ -48,6 +48,8 @@ test('AN8 refused by "Always exact" only', () => {
   assert.equal(refusedExact(err('Argument 1, Non-negative value, in sqrtpi() must be a number >= 0.')), true);
   assert.equal(refusedExact(err('Argument 2, Rate (λ), in expinv() must be a number >= 0.')), true);
   assert.equal(refusedExact({ result: '2 × ans', messages: [] }), true); assert.equal(refusedExact({ result: 'transpose(x)' }), false);
+  for (const t of ['(3 (0.0872664625997165) rad)±(1.5E−16 rad)', '(3 (0.946083070367183) + √(2))±1.5E−15']) assert.equal(refusedExact({ result: t }), true, t);
+  for (const t of ['15.0±0.3', '(x + 1)±0.5', '(1.5)±0.1', 'sin(0.946083070367183)', '(0.946083070367183)']) assert.equal(refusedExact({ result: t }), false, t);
   assert.equal(refusedExact(err('Unknown function')), false); assert.equal(refusedExact({}), false);
   assert.equal(why('mod(factorial2(4), e)', { exact: true }), ''); assert.equal(why('factorial2(4)'), 'none');
 });

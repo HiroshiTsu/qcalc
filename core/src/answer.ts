@@ -61,9 +61,9 @@ export function answerForm(t: string): string {
 
 /**
  * Whether "Always exact" kept the engine from the answer, so that the same is asked with decimals: an argument refused as no number of its range (π is none
- * then), or an ans that is a decimal left as its name.
+ * then), or an ans that is a decimal left as its name, or an approximate value left with its width, (3 (0.0872664625997165) rad)±(1.5E−16 rad) for #1 × 3 (NG-726).
  */
-export const refusedExact = (r: { messages?: unknown; result?: unknown }): boolean => /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
+export const refusedExact = (r: { messages?: unknown; result?: unknown }): boolean => /±/.test(String(r.result || '')) && /\([−-]?\d+\.\d{8,}(?:E[−+-]?\d+)?\)/.test(String(r.result)) || /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
   || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
 
 /** The answer without the unit C of its coulombs (24 C, 3 J/C, 2 A·C): what is still a C is the constant, x² + C, 2C, x × C, 1 / (x + C). (NG-720, NG-721) */

@@ -117,11 +117,12 @@ class Version {
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
       const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
+      if (this.asSet) await P.refine('#' + this.n + ' × 3', this.n + 1, Number(opts.precision)); // (as = does before it: 0.1 in base 16 is exact, only its digits shown are rounded)
       const y = this.read(P, '#' + this.n + ' × 3', this.n + 1);
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
       let kept = P.insertText(h) || '';
-      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, q = await P.send('calc', { expr: ex, opts, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, opts) : ''; }
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, at) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
     P.histStore.set([]);
@@ -177,12 +178,37 @@ function differ(o, n) {
 
 // ---------------------------------------------------------------- the same with other settings
 const ANGLE = /sin|cos|tan|sec|csc|cot|cis|arg|atan|∠|°|deg|rad|gra|turn|integr|∫|diff|limit|lim|sum|∑|Σ|product|∏|polar|angle|hypot|fresnel|solve|plot|exp|e\^|i\b|ⅈ|√|sqrt|\^|ln|log|gon/i;
+// a number shown in base 2, 8, 16 (1111 1011 is −5), as a number; null when it is none
+function based(t, base) {
+  t = plain(String(t).replace(/ {2}\{.*$/, '').split(/ [≈=] /).pop()).replace(/^[≈=]/, '').replace(/−/g, '-');
+  const m = /^(-?)(?:0x|0b|0o)?([\dA-F]+)(?:\.([\dA-F]+))?$/.exec(t); if (!m) return null;
+  const d = Array.from(m[2] + (m[3] || ''), (c) => parseInt(c, 16)); if (d.some((x) => x >= base)) return null;
+  const v = d.reduce((a, x) => a * base + x, 0) / Math.pow(base, (m[3] || '').length);
+  return (m[1] ? -1 : 1) * (base === 2 && !m[1] && !m[3] && m[2][0] === '1' && m[2].length % 4 === 0 ? v - Math.pow(2, m[2].length) : v);
+}
+// does this version give, with the setting, the numbers that it gives without it: the answer, #n × 3 and MR × 3 ('' when one is no number)
+function agrees(n, n0, set) {
+  const base = Number(SETS[set].base) || 10, loose = /^(?:digits|places)$/.test(set) ? 1e-4 : 1e-9;
+  let sure = false;
+  for (const k of ['raw', 'next', 'mem']) {
+    if (n[k] === undefined || n0[k] === undefined || plain(n[k]) === plain(n0[k])) continue;
+    const y = valueText(String(n0[k]).split(/ [≈=] /).pop()), x = base === 10 ? (valueText(String(n[k]).split(/ [≈=] /).pop()) || [null])[0] : based(n[k], base);
+    if (!y || y[1] || x === null) return '';
+    const few = (plain(n0[k]).split(/[≈=]/).pop().match(/\d+(?:\.\d+)?/) || [''])[0].replace(/^[0.]+|\./g, '').length; // (0.0072973526: the digits that are sure)
+    if (Math.abs(x - y[0]) > Math.max(Math.max(loose, few < 12 && /≈|\./.test(n0.text) ? 10 ** (1 - few) : 0) * Math.abs(y[0]), set === 'places' ? 0.0051 : 1e-13)) return 'no';
+    sure = true;
+  }
+  return sure ? 'yes' : '';
+}
 async function withSettings(T, sets, kept) {
   const rows = [], count = {}, L = sets.flatMap((set) => T.filter((q) => (set === 'comma' ? !q.comma : true)).map((q) => ({ q, set }))), t0 = Date.now(); // now-ok: the time it took
   const usual = new Map();
   let k = 0;
   await Promise.all(Array.from({ length: JOBS }, async () => {
-    const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start();
+    const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(); O.asSet = W.asSet = true;
+    // (the settings are those of the page, or nothing is compared: for an hour of 12-24 the page never got them, and everything was right)
+    const ACTS = { deg: ['sin(30)', /0\.5$/], gra: ['sin(100)', /1$/], base2: ['5', /101$/], base8: ['8', /10$/], base16: ['255 + 1', /100$/], decimal: ['3/2', /^= 1\.5$/], fraction: ['5/2', /^= 5\/2$/], sci: ['12345.5', /E4$/], eng: ['12345.5', /E3$/], digits: ['1/3', /0\.33333$/], digits40: ['sqrt(2)', /\d{38}$/], places: ['1/3', /0\.33$/], alwaysexact: ['sqrt(2)', /√\(2\)$/] };
+    for (const set of sets) if (ACTS[set]) for (const V of [O, W]) { const r = await V.type({ t: ACTS[set][0], set }); if (!ACTS[set][1].test(r.text || '')) throw new Error('the setting ' + set + ' does nothing: ' + JSON.stringify(r.text || r.no)); }
     while (k < L.length) {
       const { q, set } = L[k++], key = (q.comma ? ',' : '.') + (q.first ? q.first + ' ⏎ ' : '') + q.t;
       let o0 = kept.get(key); if (!o0) { o0 = await O.type(q); kept.set(key, o0); }
@@ -199,6 +225,8 @@ async function withSettings(T, sets, kept) {
       }
       // (2.2.0 was wrong with the setting and right without it, and this version gives the same with and without: mended)
       if (bad.join() === '2.2.0' && d === 'value' && set !== 'deg' && set !== 'gra' && !n0.no && !o0.no && sameValue(o0.raw, n0.raw) && same(n.input, n0.input)) bad.pop();
+      // (the numbers themselves, where they are numbers: as without the setting, whatever 2.2.0 gave)
+      if (!n.no && !n0.no && !(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t))) { const a = agrees(n, n0, set); if (a === 'yes') bad.length = 0; else if (a === 'no' && !bad.length) bad.push('another number'); }
       const c = bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
       if (bad.length) rows.push({ set, bad, d, d0, t: at.t, from: q.from, o0, n0, o, n });
     }
