@@ -78,8 +78,9 @@ const tool = {
       c.window = c;
       c.lossy = () => { w.shared.lossy = true; };
       c.now = P;
-      script(w.root, ['qalc-core.js', 'it.js'], c);
+      script(w.root, ['qalc-core.js'], c); // (Math is changed before it.js, which keeps Math.tan as it finds it)
       vm.runInContext("for (const f of ['sin', 'cos', 'tan']) { const g = Math[f]; Math[f] = (v) => { const r = g(v); if (Math.abs(v) > 1e5 || Math.abs(r) < 1e-9) lossy(); return r; }; }", c);
+      script(w.root, ['it.js'], c);
       c.QIT.add('x', () => 0);
       c.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => c.now === comma, toInternal: (t) => c.now.toInternal(t), toDisplay: (t) => c.now.toDisplay(t), decSign: (t) => t });
       return c;

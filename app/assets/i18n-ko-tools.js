@@ -1946,6 +1946,7 @@
     "t.f-a-and-f-b-need-opposite.186dbe": "f(a)와 f(b)를 다른 부호로 해 주세요(지금 {0}와 {1})",
     "t.f-x-is-0-at-x-newton-stops.bd8ac8": "x = {0}에서 f′(x) = 0이 되어 뉴턴법이 멈췄습니다",
     "t.newton-does-not-converge.32d2ba": "이 초깃값으로는 뉴턴법이 수렴하지 않습니다",
+    "t.the-sign-changes-at-x-but-f.5ead70": "x = {0}에서 부호가 바뀌지만 그곳에서 f(x)는 0이 아닙니다(값이 뛰거나 무한대가 됩니다). 근을 찾지 못했습니다",
     "t.steps.a6aec1": "({0}번)",
     "t.points-x-y-one-a-line.c7ea6d": "점 x y(1행에 1개)",
     "t.x-to-find.97cbda": "구할 x",
