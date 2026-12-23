@@ -2470,13 +2470,16 @@ function rows(t, own) {
  });
  const out = [];
  let unitBefore = false;
- const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
+ const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%‰‱') && !x.sp) || (x.v === '|' && x.side === -1);
  const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
- t.forEach((x, j) => {
+ const between = (x) => x.k === 'name' && !x.unk && !own.has(x.v) && x.v !== 'rem' && (INFIX.has(x.v) || !!LOGIC[x.v] || /^n[CP]r$/.test(x.v));
+ const signed = (j) => { const q = t[j + 1]; return op(t[j], '−+!') && !!q && !q.sp && (starts(q) || signed(j + 1)); };
+ t.forEach((x0, j) => {
   const p = out[out.length - 1], q = t[j + 1];
+  const x = x0.k === 'fn' && !!p && p.k === 'num' && rowOf[j] >= 0 && !comma[rowOf[j]] && op(q, '(') && q.sp && longUnit(x0.v) && !own.has(x0.v) ? { ...x0, k: 'name', v: x0.v === 'sec' ? 's' : x0.v } : x0;
   const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
   unitBefore = unit;
-  if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+!') && q && !q.sp && starts(q))))
+  if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && !between(x) && ((starts(x) && !unit) || signed(j)))
    out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
   out.push(x);
  });
@@ -5010,9 +5013,13 @@ function write1(n, w) {
   case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
   case 'matrix': {
    const one = n.rows.length === 1 && n.rows[0].length === 1 ? n.rows[0][0] : null, t = one && (one.k === 'neg' ? one.x : one);
-   if (one && t && t.k === 'time')
+   if (one && t && t.k === 'time' && !w.beside)
     return '[colon(' + (one === t ? '' : '-') + t.text.split(':').join(', ') + ')]';
-   return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
+   const at = Object.assign({}, w, { beside: !one && n.rows.every((r) => r.every((x) => x.k === 'matrix')) });
+   return '[' + n.rows.map((r) => r.map((x) => {
+    const t = write1(x, x.k === 'matrix' ? at : Object.assign({}, w, { beside: false }));
+    return r.length < 2 && /^(?:logic|bits|to)$/.test(x.k) ? '(' + t + ')' : t;
+   }).join(', ')).join('; ') + ']';
   }
   case 'to':
    if (/^expand(?: |$)/.test(n.to))
