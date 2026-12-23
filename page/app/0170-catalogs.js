@@ -460,6 +460,25 @@
         : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
     });
   };
+  // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
+  // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
+  Bridge.wordNotes = async (expr) => {
+    const e = Bridge.typedOf(String(expr || '')), out = [];
+    if (!/[A-Za-z]{4}/.test(e)) return out;
+    const n = QalcCore.tree.parse(e);
+    if (n.k === 'other' || n.k === 'refused') return out;
+    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
+      let read = w.read;
+      if (!read) {
+        try { if (!sugData) await loadSugData(); } catch (er) { }
+        if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
+        const r = await askEngine(w.word, engineOpts.value(), 800);
+        if (r.ok) read = QalcCore.words.readingOf(w.word, r.parsed);
+      }
+      if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
+    }
+    return out;
+  };
   // after "to", before anything is typed
   function conversionChips(src) {
     const found = unitsIn(src);

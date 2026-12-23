@@ -393,6 +393,8 @@ jobs:
           node tests/reading/read-twice.cjs --n 1500
           # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
           node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
+          # (NG-104: words that are no name are said to have been divided, and what is said is what was worked out)
+          node tests/reading/words-said.cjs
           node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           node tests/reading/tree-broken.cjs --n 20000 --seed 1
           node tests/reading/cover.cjs
