@@ -283,7 +283,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :what: Ausdrücke und Ergebnisse bleiben im Verlauf, bis zu 300 Zeilen. 🕘 oben rechts sucht, summiert ausgewählte Zeilen, exportiert und löscht.
 :step: Eine Zeile reagiert je nach Stelle anders: **Ergebnis antippen** = den Wert verwenden ([[!=]] ergibt eine neue Zeile; [Ergebnis durch Tippen einfügen](#tap-insert)); **Ausdruck antippen** = die Zeile bearbeiten ([[!=]] ersetzt sie; [Eine Zeile des Verlaufs bearbeiten](#edit-line)).
 :step: ⋯ links an einer Zeile bietet [[☆ Pin at the top]] und [[Add a short note]].
-:step: 🕘 bietet [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] und [[Clear the whole history]].
+:step: 🕘 bietet [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] und [[Clear the whole history]].
 :shot: history | Das Verlaufsmenü von 🕘
 :tip: Mit Stern angeheftete Zeilen bleiben erhalten, wenn der Verlauf voll ist.
 :tip: Eine kurze Rechnung, deren Ausdruck und Antwort bei der jetzigen Textgröße in eine Reihe passen, steht in einer Reihe: „#12  12 × 7 = 84“. Eine Zeile, die nicht passt, eine Matrix, exakte und genäherte Antwort, eine Zeile mit Notiz und die bearbeitete Zeile behalten zwei Reihen. Auch in einer Reihe bearbeitet ein Tippen auf den Ausdruck die Zeile, ein Tippen auf die Antwort setzt sie ein, und Nummer, langes Drücken und ⋯ wirken wie bisher.

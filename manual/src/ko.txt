@@ -282,7 +282,7 @@ QCalc 1.18은 수학과 물리 공부도 할 수 있는 계산기입니다. 모�
 :what: 식과 결과는 기록에 최대 300줄 남습니다. 오른쪽 위의 🕘에서 검색, 고른 줄의 합계, 내보내기, 지우기를 합니다.
 :step: 기록의 줄은 누르는 곳에 따라 다르게 작동합니다. **결과 탭**＝그 값을 쓰기([[!=]]로 새 줄, [결과를 탭해서 넣기](#tap-insert)), **식 탭**＝그 줄을 고치기([[!=]]로 바꾸기, [기록의 줄 고치기](#edit-line)).
 :step: 줄 왼쪽의 ⋯에서 [[☆ Pin at the top]], [[Add a short note]]를 고를 수 있습니다.
-:step: 🕘에는 [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Clear the whole history]]가 있습니다.
+:step: 🕘에는 [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]], [[Clear the whole history]]가 있습니다.
 :shot: history | 🕘의 기록 메뉴
 :tip: 별표로 고정한 줄은 기록이 가득 차도 남습니다.
 :tip: 식과 답이 지금 글자 크기로 한 줄에 들어가는 짧은 계산은 「#12  12 × 7 = 84」처럼 한 줄로 나옵니다. 들어가지 않는 줄, 행렬, 정확한 값과 근삿값 두 줄, 메모가 있는 줄, 고치고 있는 줄은 두 줄입니다. 한 줄이어도 식 탭(고치기)과 답 탭(넣기)의 구별, 번호 탭, 길게 누르기, ⋯는 같습니다.

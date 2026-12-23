@@ -21,9 +21,12 @@
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
+      // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
+      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) : undefined, en = it.title;
+      if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
-      it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja].join(' ').toLowerCase();
+      it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
@@ -77,7 +80,7 @@
     'Physical Constants': '物理定数', 'Special Numbers': '特別な数', 'Traditional Numbers': '昔からの数え方'
   };
   // the categories in the other languages (categories in i18n-es.js …): shown in the lists and found by the search
-  const CATEGORIES = I18N.categories || {};
+  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {};
   // a category of the engine in the language of the user interface (English when there is no name for it)
   const catName = (c) => (JA ? own(CATEGORY_JA, c) : own(CATEGORIES, c)) || c;
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:

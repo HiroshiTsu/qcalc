@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, block, fold, table, SetErr, show, showN, eng, numIn, countIn, clipT } = H;
+  const { T, TC, TF, el, block, fold, table, SetErr, show, showN, eng, numIn, countIn, clipT } = H;
 
   // ------------------------------------------------------------ bases 2 to 36 (exact: a fraction of two BigInts)
   const DIG = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -420,7 +420,7 @@
   const bitSpans = (bits, F) => el('span', { class: 'it-ieee', dir: 'ltr' },
     el('span', { class: 'it-ieee-s', title: T('t.sign.81e920', 'sign', '符号部') }, bits[0]),
     el('span', { class: 'it-ieee-e', title: T('t.exponent.69cc84', 'exponent', '指数部') }, bits.slice(1, 1 + F.e)),
-    el('span', { class: 'it-ieee-f', title: T('t.fraction.ca3ad4', 'fraction', '仮数部') }, bits.slice(1 + F.e)));
+    el('span', { class: 'it-ieee-f', title: TC('float', 't.fraction.ca3ad4', 'fraction', '仮数部') }, bits.slice(1 + F.e)));
   // the point of a number in any base as the decimal sign of the page (“0,0(0011)” in German)
   const radix = (t) => (A.commaMode() ? String(t).replace('.', ',') : String(t));
   const grp4 = (b) => b.replace(/(.{4})(?=.)/g, '$1 ');
@@ -493,10 +493,10 @@
         if (w.cut) notes.push(TF('t.more-than-digits-cut.b08d1f', 'More than {0} digits: cut', '{0} 桁を超えるので途中まで', B_FRAC));
         if (!w.rep && !w.cut && (w.pre || x.q === 1n)) notes.push(T('t.exact-in-this-base-the.695f4e', 'Exact in this base (the fraction ends)', 'この基数で正確に表せます（小数が終わる）'));
         if (x.q !== 1n && B === 2) notes.push(T('t.a-fraction-ends-in-base-2.95a878', 'A fraction ends in base 2 only when its denominator is a power of 2 (0.5, 0.25, 0.625 …); 0.1 does not', '2 進数で小数が終わるのは、分母が 2 のべき乗のときだけです（0.5・0.25・0.625 など）。0.1 は終わりません'));
-        const blocks = [table([T('t.base.077fe9', 'Base', '基数'), T('t.the-same-number.6b2a01', 'The same number', '同じ数')], rows)];
+        const blocks = [table([TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.the-same-number.6b2a01', 'The same number', '同じ数')], rows)];
         if (x.q === 1n && x.p < (1n << 64n)) blocks.push(el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.on-the-bits-page.52b865', 'On the Bits page', 'ビットのページで') + ' ›' }, () => { A.setExpr((x.neg ? '-' : '') + x.p.toString()); A.openProgKeys(); })));
         return { ans: ans + (B !== 10 ? ' ₍' + String(B).replace(/\d/g, (c) => '₀₁₂₃₄₅₆₇₈₉'[c]) + '₎' : ''), note: notes.join(' · '), steps: sl, blocks, answer: ans + ' (' + T('t.base.1405df', 'base', '基数') + ' ' + B + ')', copy: ans,
-          table: { head: [T('t.base.077fe9', 'Base', '基数'), T('t.number.b7baa1', 'Number', '数')], rows: [[String(B), ans]].concat(rows), title: T('t.bases.4994cc', 'Bases', '基数変換') } };
+          table: { head: [TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.number.b7baa1', 'Number', '数')], rows: [[String(B), ans]].concat(rows), title: T('t.bases.4994cc', 'Bases', '基数変換') } };
       } },
     { k: 'compl', label: T('t.complements.79aab5', 'Complements', '補数'),
       fields: [['x', T('t.number-or-bits.2f2cb6', 'Number (or bits)', '数（またはビット列）'), '-5', { ph: '−5, 0b11111011' }], ['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '8', { mode: 'numeric' }]],
@@ -644,8 +644,8 @@
         const steps = [TF('t.zoned-each-digit-with-the.2ea67e', 'Zoned: each digit with the zone F, the last zone the sign {0}: {1}', 'ゾーン：各桁にゾーン F、最後のゾーンを符号 {0} に：{1}', z.zoned[z.zoned.length - 1][0], z.zoned.join(' ')),
           TF('t.packed-the-digits-and-the.11b64b', 'Packed: the digits {0} and the sign {1} in half bytes{2}: {3}', 'パック：数字 {0} と符号 {1} を半バイトずつ{2}：{3}', z.digits, z.packed[z.packed.length - 1][1], (z.digits.length + 1) % 2 ? T('t.a-0-in-front.cd6bd3', ', a 0 in front', '、先頭に 0') : '', z.packed.join(' '))];
         return { ans: v.k === 'packed' ? z.packed.join(' ') : z.zoned.join(' '), sub: '(' + (v.k === 'packed' ? T('t.packed.7aca22', 'packed', 'パック') : T('t.zoned.212b4f', 'zoned', 'ゾーン')) + ')', steps,
-          blocks: [table([T('t.form.804463', 'Form', '形式'), T('t.bytes-hex.439707', 'Bytes (hex)', 'バイト（16 進数）'), T('t.size.b71523', 'Size', '大きさ')], rows), table([T('t.byte.7803ee', 'Byte', 'バイト'), T('t.bits.a36a25', 'Bits', 'ビット')], (v.k === 'packed' ? z.packed : z.zoned).map((b) => [b, bin(b)]))],
-          answer: raw + ' → ' + z.zoned.join(' ') + ' / ' + z.packed.join(' '), table: { head: [T('t.form.804463', 'Form', '形式'), T('t.bytes.8e5fda', 'Bytes', 'バイト'), T('t.size.b71523', 'Size', '大きさ')], rows, title: raw } };
+          blocks: [table([TC('format', 't.form.804463', 'Form', '形式'), T('t.bytes-hex.439707', 'Bytes (hex)', 'バイト（16 進数）'), T('t.size.b71523', 'Size', '大きさ')], rows), table([T('t.byte.7803ee', 'Byte', 'バイト'), T('t.bits.a36a25', 'Bits', 'ビット')], (v.k === 'packed' ? z.packed : z.zoned).map((b) => [b, bin(b)]))],
+          answer: raw + ' → ' + z.zoned.join(' ') + ' / ' + z.packed.join(' '), table: { head: [TC('format', 't.form.804463', 'Form', '形式'), T('t.bytes.8e5fda', 'Bytes', 'バイト'), T('t.size.b71523', 'Size', '大きさ')], rows, title: raw } };
       } },
     { k: 'err', label: T('t.errors-of-floating-point.47f356', 'Errors of floating point', '浮動小数点の誤差'), nonFinite: true,
       fields: [['x', T('t.expression.97b695', 'Expression', '式'), 'sqrt(1000001) - sqrt(1000000)', { ph: '0.1 + 0.2' }], ['k', T('t.decimal-digits.3912e1', 'Decimal digits', '10 進の有効桁数'), '4', { mode: 'numeric' }]],

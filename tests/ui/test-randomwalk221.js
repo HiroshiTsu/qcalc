@@ -175,7 +175,8 @@ async function walk(browser, seed, plan) {
   const how = new Map(); // (of a line: the settings it was made with, as the page has them after the step that made it)
   const noted = async () => { const [l, s] = await p.evaluate(() => [window.__rw.hist().map((x) => x.n), window.__rw.how()]); for (const n of l) if (!how.has(n)) how.set(n, s); };
   const last = () => p.evaluate(() => { const h = window.__rw.hist(); return h[h.length - 1] || null; });
-  const equals = async () => { await p.evaluate(() => { const k = document.querySelector('#grid .key.eq') || window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); }; // (not the sign = of the relations)
+  const equals = async () => { if (await p.evaluate(() => { const no = !document.querySelector('#grid .key.eq') && !window.__rw.key('^ENTER$'), t = document.querySelector('[role=tab]'); if (no && t) t.click(); return no; })) await sleep(120); await p.evaluate(() => { // (the pages of the signs have no key =)
+     const k = document.querySelector('#grid .key.eq') || window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); }; // (not the sign = of the relations)
   const typed = async (x) => { await p.evaluate((x) => window.__rw.type(document.getElementById('expr'), x), x); };
   const local = (e) => (comma() ? e.replace(/(\d)\.(?=\d)/g, '$1,') : e.replace(/;/g, ','));
   const valueOf = async (n) => { await typed('#' + n + ' '); await settle(); await sleep(250); const t = await p.evaluate(() => document.getElementById('preview').innerText); await typed(''); return t; };

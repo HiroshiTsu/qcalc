@@ -226,6 +226,8 @@ jobs:
         run: node core/tools/i18n-ids.mjs --check
       - name: The check of the IDs refuses what it should (a call and a key without their ID, one ID for two texts)
         run: node tests/refactor/i18n-ids-guard.mjs .
+      - name: One ID, one meaning - an English word used with another Japanese meaning has the place after its ID (2.3.0, NG-620)
+        run: node tests/refactor/i18n-meanings.cjs
       - name: The manual reads the texts of the app in every language (its labels [[…]] through the IDs of the sentences, 2.2.0)
         run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know

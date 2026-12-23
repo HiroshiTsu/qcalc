@@ -283,7 +283,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :what: Le espressioni e le risposte restano nella cronologia, fino a 300 righe. 🕘 in alto a destra cerca, somma le righe scelte, esporta e cancella.
 :step: Una riga funziona in due modi, a seconda di dove la tocchi: **tocca la sua risposta** per usare il valore ([[!=]] crea una nuova riga; [Toccare per inserire un risultato](#tap-insert)); **tocca la sua espressione** per modificare la riga ([[!=]] la sostituisce; [Modificare una riga della cronologia](#edit-line)).
 :step: ⋯ a sinistra di una riga offre [[☆ Pin at the top]] e [[Add a short note]].
-:step: 🕘 offre [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] e [[Clear the whole history]].
+:step: 🕘 offre [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] e [[Clear the whole history]].
 :shot: history | Il menu della cronologia di 🕘
 :tip: Le righe fissate con una stella restano quando la cronologia è piena.
 :tip: Un calcolo breve la cui espressione e risposta stanno in una riga alla dimensione del testo attuale si mostra in una riga: “#12  12 × 7 = 84”. Una riga che non ci sta, una matrice, le risposte esatta e approssimata, una riga con una nota e la riga in modifica tengono due righe. Anche in una riga, un tocco sull'espressione modifica la riga, un tocco sulla risposta la inserisce, e il numero, la pressione prolungata e ⋯ funzionano come prima.
