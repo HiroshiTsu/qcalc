@@ -155,12 +155,13 @@ function mapOutsideTexts(s, f) {
  return out.join('');
 }
 const ANSWER_FN = { 'ℑ': 'im', 'ℜ': 're', 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'x\u0304': 'mean' };
-const ANSWER_NAME = { 'γ': 'euler', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
+const ANSWER_NAME = { 'γ': 'euler', 'α': 'fine_structure', 'R_☉': 'solar_radius', 'M_☉': 'solar_mass', 'L_☉': 'solar_luminosity', aC: 'attocoulomb' };
 function fromAnswer(s) {
- if (!/[ℑℜθδφγ☉°\u0304]|aC|cis/.test(s))
+ if (!/[ℑℜθδφαγ☉°\u0304]|aC|cis/.test(s))
   return s;
  return mapOutsideTexts(s, (part) => part.replace(/(?<![\p{L}\p{N}_])(?:[ℑℜθδφ]|x\u0304)(?=\()/gu, (f) => ANSWER_FN[f])
-  .replace(/(?<![\p{L}_])(?:γ|[RML]_☉|aC)(?=π|(?![\p{L}\p{Nd}_]))/gu, (n, at, all) => ANSWER_NAME[n] + (all.charAt(at + n.length) === 'π' ? ' × ' : ''))
+  .replace(/(?<![\p{L}_])(?:[RML]_☉|aC)(?![\p{L}\p{Nd}_])/gu, (n) => ANSWER_NAME[n])
+  .replace(/(?<![\p{L}_])[παγxyzei]+(?![\p{L}\p{Nd}_])/gu, (run) => (/[αγ]/.test(run) ? Array.from(run, (c) => ANSWER_NAME[c] || c).join(' × ') : run))
   .replace(/(^|[(/×·−+[,;] ?)°(?![CFR])/g, '$1deg')
   .replace(/ cis ([−-]?\d[\d.]*(?:E[−-]?\d+)?π?)(\)?) (rad|gra|°)(?![\p{L}\p{N}_])/gu, ' cis ($1 $3)$2'));
 }
@@ -3100,8 +3101,10 @@ class Reader {
   const root = /^(?:sqrt|cbrt|root4)$/.test(v) && /^[√∛∜]$/.test(this.s.charAt(x.a));
   if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|')))
    return mine([this.put({ k: 'hole' }, x.a)], false);
-  if (v === 'arcsec' && !this.starts(n, 0))
+  if (v === 'arcsec' && !this.starts(n, 0)) {
+   this.p = from;
    return { k: 'name', name: v, as: 'word', a: x.a, b: x.b };
+  }
   if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp && (RESTS.has(v) || isOther(v))))))) {
    this.p = from;
    return this.holes ? this.letters(x) : this.wrong('()');
@@ -3555,6 +3558,16 @@ function factors(all, side, w) {
  }
  return s;
 }
+const LEVELS = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
+function leveled(n) {
+ if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×')
+  return null;
+ const u = n.x[1].v, v = n.x[0].v;
+ if (u.k !== 'name' || !LEVELS.has(u.name) || (v.k !== 'num' && v.k !== 'name'))
+  return null;
+ const less = { k: 'neg', x: v, a: v.a, b: v.b };
+ return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
+}
 function whole(n, w) {
  const all = (l) => { let r = true; for (const x of l) {
   const v = whole(x, w);
@@ -3897,7 +3910,10 @@ function write1(n, w) {
   case 'call': return call(n, w);
   case 'pow': return tight(n.base, w) + '^' + (plain(bare(n.exp)) ? as(n.exp, w) : '(' + write1(bare(n.exp), w) + ')');
   case 'prod': return factors(n.x, n.side, w);
-  case 'neg': return '-' + as(n.x, w);
+  case 'neg': {
+   const l = leveled(n.x);
+   return l ? write1(l, w) : '-' + as(n.x, w);
+  }
   case 'time': {
    const [h, m, s] = n.text.split(':');
    return '(' + h + '+' + m + '/60' + (s ? '+' + s + '/3600' : '') + ')';
