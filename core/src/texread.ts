@@ -351,9 +351,9 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°', circ: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
       if (!op || (op === '%' && remains())) return e;
       p++;
-      const twice = op === '!' && ch('!');
-      if (twice) p++;
-      e = mk({ k: 'post' as const, op: twice ? '!!' : op === '′' && (ch("'") || ch('′')) && p++ >= 0 ? '″' : op, x: e });
+      let bangs = op;
+      if (op === '!') while (ch('!')) { p++; bangs += '!'; } // (5!!! is one factorial, not (5!!)!)
+      e = mk({ k: 'post' as const, op: op === '!' ? bangs : op === '′' && (ch("'") || ch('′')) && p++ >= 0 ? '″' : op, x: e });
     }
   }
   // what stands after a value, with none before it yet: % ° ! ^ ±
@@ -527,7 +527,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (!T[p] || T[p].t !== 'cs' || !TO.has(T[p].v)) return l;
     p++;
     const u = whole();
-    return mk({ k: 'to' as const, x: l, to: u.k === 'name' ? u.name : u.k === 'hole' && u.open ? '\uE000' : typedText(u) }); // (hex and ° are read only after to)
+    return mk({ k: 'to' as const, x: l, to: u.k === 'name' ? u.name : u.k === 'call' && u.name === 'base' && u.args.length === 1 ? 'base ' + typedText(u.args[0]) : u.k === 'hole' && u.open ? '\uE000' : typedText(u) }); // (hex and ° are read only after to)
   }
   spaces();
   let e = whole();

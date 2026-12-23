@@ -987,7 +987,7 @@
   function toDisplay(t) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
-      if (c === '.') return isDigit(t[i + 1] || '') || basedPoint(t, i) ? ',' : '.';
+      if (c === '.') return isDigit(t[i + 1] || '') || basedPoint(t, i) ? (i && !isDigit(t[i - 1]) && !' \u00a0+-−×*·/÷^(,;[{|‖=<>≤≥≠√∛∜±'.includes(t[i - 1]) && !basedPoint(t, i) ? ' 0,' : ',') : '.'; // ((2.5).5 is (2,5) 0,5: with "," alone it was two values)
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });

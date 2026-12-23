@@ -80,3 +80,12 @@ test('SP7 ± is weaker than a power and is of all of it; 1.5×10^3 is one number
     assert.equal(shape(read(typedText(read(t)))), shape(read(t)), t);
   }
 });
+// found by tests/reading/explore.cjs (QCalc実装7, 12-23)
+test('EX1 the field: a space more or another kind of space, the E of ×10ⁿ before a unit, !! in a row, a constant in capitals to a power', () => {
+  for (const [t, want] of [['5 per  m', '5/m'], ['5\u00a0km\u00a0per\u00a0h', '(5*km)/h'], ['6  plus  2', '6+2'], ['1 to partial  fraction', '1 to partial fraction'], ['5 E3m', '5E3*m'], ['5 E3m²', '5E3*(m^2)'], ['5E\u00a0\u00a02', '5E2'], ['(2) E3m', '(2)*1E3*m'],
+    ['[3!! 4]', '[3!!,4]'], ['[2 !3]', '[2,!(3)]'], ['[3! 4]', '[3!,4]'], ['PI^ln(2)', 'PI^ln(2)'], ['foo²(3)', 'foo(3)^2'], ['2^nx', '(2^n)*x'], ['2^km', '2^km'], ['2^dx', '2^dx']] as const) assert.equal(sent(read(t)), bare(want), t);
+});
+test('EX2 the textbook input: 5!!!, to base 16, a percentage with +, 10% of ln 3, a power of more than a letter', () => {
+  for (const [tex, want] of [['5!!!', '5!!!'], ['\\left(5!!\\right)!', '(5!!)!'], ['255\\to\\operatorname{base}\\left(16\\right)', '255 to base 16'], ['255\\to\\mathrm{hex}', '255 to hex'], ['+10\\%+10\\%', '10%+10%'], ['5-+3\\%', '5-3%'], ['e^{\\mathrm{gm}}', 'e^(gm)']] as const) assert.equal(typedText(readTeX(tex)), want, tex);
+  assert.equal(typedText(read('100-ln(3) 10%')), '100-ln(3) 10%');
+});

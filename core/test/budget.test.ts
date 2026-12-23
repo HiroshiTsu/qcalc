@@ -67,9 +67,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, refactor/after-s5-221) the second reader of symbols.ts (readings, the operand of a log, ¬, the Greek letters) taken out, its lines are said from the tree (asks.ts): 8,100 bytes less.
 // The budget 440,000 → 436,000)
 // ((2.2.1, D-147) a capital K for the prefix k: 1,500 bytes more. (R16) x!, gcd and lcm are no longer written in another way for the engine: 3,600 bytes less.)
-test('the core script app/assets/qalc-core.js stays under 436,000 bytes', () => {
+// ((2.2.1, NG-512 to NG-524, NG-138, NG-800 to NG-806) ± weaker than a power, 1.5×10^3 as one number, the textbook input as the field, | in rows: 6,300 bytes more. The budget 436,000 → 440,000)
+test('the core script app/assets/qalc-core.js stays under 440,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 436000, n + ' bytes');
+  assert.ok(n < 440000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

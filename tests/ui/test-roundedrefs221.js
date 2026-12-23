@@ -66,8 +66,7 @@ const C = counter('RR');
     const full = async (H) => (await kept(H, 'qalc.history')) || [];
     const lines = async (H, list) => { for (const e of list) { const n = (await full(H)).length; await H.calc(e); for (let i = 0; i < 40 && (await full(H)).length === n; i++) await sleep(500); await sleep(400); } return (await full(H)).map((h) => (h.approx ? '≈ ' : '= ') + h.result); };
     H = await page(); r = await lines(H, [INT, 'ans+1', '#2*3', '#1*1 m', '#4*3', INT + '*x', '#6*3', INT + '+2i', '#8*3', '[' + INT + ' 2]', '#10*3', 'exp(ln(1.13)) m', '#12*3']); await H.ctx.close();
-    // (NG-131, low, 2.3.0: on a fast computer the engine is in time to write 6i + 3 × ∫(…) before the ≈; the decimals after it are the same)
-    C.check('RR09', 'approximate in a unit, a sum, a list', [r[2], r[4], r[6], r[8].replace(/^= 6i \+ 3 × ∫\(.*\) ≈ /, '≈ '), r[10], r[12]].join('|') === '≈ 4.17072558559|≈ 1.1707255856 m|≈ 1.17072558559x|≈ 1.17072558559 + 6i|≈ [1.17072558559  6]|≈ 3.39 m', r);
+    C.check('RR09', 'approximate in a unit, a sum, a list', [r[2], r[4], r[6], r[8], r[10], r[12]].join('|') === '≈ 4.17072558559|≈ 1.1707255856 m|≈ 1.17072558559x|≈ 1.17072558559 + 6i|≈ [1.17072558559  6]|≈ 3.39 m', r);
     H = await page({}, { history: [line(1, INT + ' × 1 m', '390.241861864 mm'), Object.assign(line(2, '#5 + 1', '1.390241861864'), { input: '0.390241861864 + 1' })] }); await sleep(800); r = await lines(H, ['#1*3', '#2*3']); await H.ctx.close();
     C.check('RR10', 'kept by 2.2.0', r[2] === '≈ 1.17072558559 m' && r[3] === '≈ 4.17072558559', r);
     H = await page({ rpn: true }, { rpn: { stack: [{ v: '390.241861864 mm', n: 1, t: 5, a: true, x: '(390.241861864 mm)', p: 15, w: ['390.241861864'] }] }, history: [] }); await sleep(800); await rpn(H, ['3', 'ENTER', '×']); r = (await full(H)).map((h) => [h.expr, h.result, h.approx, h.unc]); await H.ctx.close();

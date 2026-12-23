@@ -123,7 +123,7 @@ const uses = (n: Tree, v: string): boolean => (n.k === 'name' ? (n.name === v &&
 export function ordered(f: string, args: readonly Tree[], sure = false): readonly Tree[] {
   if (!VARIABLE_AT[f]) return args;
   const out = variables(f, args, { read: [], variable: [], large: false, infinite: false }, sure);
-  return out.map((x) => args.find((y) => y.a === x.a && y.b === x.b && y.b > y.a) || x);
+  return out.map((x) => args.find((y) => y.k === x.k && y.a === x.a && y.b === x.b && y.b > y.a) || x);
 }
 // the letter that is the variable when none is written: the only one there is (not π, e, i, a name of the user's, nor km); '': x, or more than one
 const DEFAULT: ReadonlySet<string> = new Set(['diff', 'integrate', 'sum', 'product', 'limit', 'solve', 'extremum', 'taylor']);
