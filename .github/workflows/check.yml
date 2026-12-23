@@ -472,6 +472,8 @@ jobs:
           r node tests/reading/answer-text.cjs
           # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
           r node tests/reading/accepted.cjs
+          # (2.2.1, docs/manual-221) the manual in ten languages, Learn, the examples and the dictionary of signs: every expression and answer written there is what QCalc gives
+          r node tests/reading/manual-answers.cjs
           r node tests/reading/formulas.cjs --n 8 --seed 1
           r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
           exit $bad
