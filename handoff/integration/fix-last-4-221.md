@@ -33,7 +33,8 @@
 
 ## 流した試験（この機械）
 - given-letters.cjs：種 1・2・3・7 で計 1,850 式。違い 1 件は `tAN`（tan と読む、試験の側から外した）。直す前の b12 は 200 式のうち 173 が違う。
-- given-letters-221 7/7、check.yml の node の試験 68 本は tree-draw-221 の TD01 だけ不合格（**直す前の b14 でも同じ**。`5 ± 5'` など 3 件で、NG-819 の後に出たと思われる。未確認）。
+- given-letters-221 7/7、check.yml の node の試験 68 本は tree-draw-221 の TD01 だけ不合格（直す前の b14 でも同じ 3 件。束 b15 では 0 件）。
+- 束 b15（be68f027）を取り込んだ後：core の試験 403 本、given-letters-221 7/7、check:core・check:app・ratchet・check:map 合格。
 - tree-oracle（種 9546、2,500 式ずつ）：calc 誤り 0・答えなし 3、textbook 誤り 0。read-twice 1,000、still-read、reading-cross、unit-names、no-number、answer-names 合格。
 - 画面（アプリのページ）：where・定義・自分の変数・`#1 × 3`・`ans/2` の 8 通りを見た。画面の試験の全体、20 万桁、CI は流していない。
 
