@@ -19,10 +19,10 @@ test('PT-01 every one of them is read by the tree', () => {
   }
 });
 test('PT-02 what is written together stays together (2.3.0, NG-241): sin 2θ is sin(2θ), 1/2θ is 1/(2θ), kθ is k times θ', () => {
-  const { forEngine } = require(path.join(ROOT, 'core/src/write.ts')), W = (t) => forEngine(CoreTree.parse(sent(t)));
+  const { forEngine } = require(tree.at('core/src', 'write.ts')), W = (t) => forEngine(CoreTree.parse(sent(t)));
   for (const [t, e] of [['sin 2θ', 'sin(2*\\t)'], ['1/2θ', '1/(2*\\t)'], ['kθ', 'k*\\t'], ['θk', '\\t*k'], ['aθ+1', '(a*\\t)+1'], ['2cos 3θ', '2*cos(3*\\t)'], ['θ2', '\\t*2'], ['θcosθ', '\\t*cos(\\t)'], ['sinθcosθ', 'sin(\\t)*cos(\\t)'], ['sin 2θ(1+θ)', 'sin(2*\\t)*(1+\\t)'], ['sin²θcos²θ', '(sin(\\t)^2)*(cos(\\t)^2)']]) assert.equal(W(t), e, t);
 });
-const { asX } = require(path.join(ROOT, 'core/src/vars.ts'));
+const { asX } = require(tree.at('core/src', 'vars.ts'));
 test('PT-03 the area and the length of the line are of the line drawn: t as x', () => {
   for (const [t, e] of [['sin 2θ', 'sin 2x'], ['1/2θ', '1/2x'], ['aθ', 'a\\x'], ['θ|θ|', 'x|x|']]) assert.equal(asX(sent(t), 't'), e, t);
 });
