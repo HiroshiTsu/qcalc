@@ -2290,6 +2290,8 @@
     "t.a-table-has-up-to-columns.dd0885": "Eine Tabelle hat höchstens {0} Spalten",
     "t.add.61cc55": "Hinzufügen",
     "t.a-cell-can-have-a-unit-or-a.769711": "Eine Zelle kann eine Einheit oder Währung haben (3 kg, 120 JPY). Tippe auf den Namen einer Spalte für ihre Formel („Menge × Preis“), auf eine Zeilennummer oder einen Spaltennamen zum Einfügen, Verschieben oder Löschen; auf ein Ergebnis oder eine Summe für die drei Aktionen. Wörter (der Name eines Artikels) zählen nicht zu den Summen.",
+    "t.a-value-is-missing-at.df56d7": "Bei „{0}“ fehlt ein Wert",
+    "t.cannot-be-read-here-check.d4bce9": "„{0}“ kann hier nicht gelesen werden: Schreibweise prüfen",
     "t.is-nothing-to-convert-to.28999d": "„{0}“ ist kein Ziel einer Umwandlung: nach „to“ eine Einheit oder eine Form wie hex, fraction oder factors eingeben",
     "t.is-read-as-the-variable.52a099": "{0} wird als Variable gelesen",
     "t.is-not-a-value.685ba9": "„{0}“ ist kein Wert",

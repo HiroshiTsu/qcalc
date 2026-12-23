@@ -2282,6 +2282,8 @@
     "t.a-table-has-up-to-columns.dd0885": "Tabel punya paling banyak {0} kolom",
     "t.add.61cc55": "Tambah",
     "t.a-cell-can-have-a-unit-or-a.769711": "Sel bisa bersatuan atau bermata uang (3 kg, 120 JPY). Ketuk nama kolom untuk rumusnya (“Jml × Harga”), nomor baris atau nama kolom untuk menyisipkan, memindahkan, atau menghapus; ketuk hasil atau total untuk tiga tindakan. Kata (nama barang) tidak masuk ke total.",
+    "t.a-value-is-missing-at.df56d7": "Ada nilai yang kurang di “{0}”",
+    "t.cannot-be-read-here-check.d4bce9": "“{0}” tidak dapat dibaca di sini: periksa cara menulisnya",
     "t.is-nothing-to-convert-to.28999d": "“{0}” bukan tujuan konversi: setelah “to”, ketik satuan atau bentuk seperti hex, fraction, atau factors",
     "t.is-read-as-the-variable.52a099": "{0} dibaca sebagai variabel",
     "t.is-not-a-value.685ba9": "“{0}” bukan nilai",

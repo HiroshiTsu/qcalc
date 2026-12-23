@@ -9,6 +9,7 @@
   // each with the text that it was written from (typed) and whether that has a divisor side by side, 6/2(1 + 2)
   const written = new Map(); // cache-ok: state (texts, no answers)
   Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
+  Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') written.set(t, {}); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
   const treeForm = Bridge.treeForm = (e, real, inFunction) => {
     if (READ.way !== 'tree') return null;
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
@@ -82,7 +83,7 @@
     const send = (cmd, p) => {
       if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
-      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' ? Bridge.refused(t) : '')).find(Boolean);
+      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !(READ.way === 'tree' && written.has(t)) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {}, read = forms(/^(?:plot|define_func)/.test(cmd), cmd === 'define_func'); // (a graph, a function: x! is of every x)
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);

@@ -22,8 +22,6 @@
   // What is not sure to mean the same makes no request (null), and the engine's answer stands: a function (or a number of arguments) not in
   // the table FN, a word, 1..2, 2//3, a chain of comparisons, a vector times a vector, a vector or matrix where a number belongs.
   // A decimal goes as a fraction (1.25 → 125/100): exact, as the engine reads it; the digits shown are the engine's.
-  const OPS = { '×': '*', '·': '*', '⋅': '*', '∙': '*', '÷': '/', '∕': '/', '−': '-', '–': '-', '≤': '<=', '≥': '>=', '≠': '!=' };
-  const SUP = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-', '⁺': '+' };
   const CONST = { pi: 'pi', e: 'e', i: 'i', inf: 'inf', infinity: 'inf', 'π': 'pi', '∞': 'inf' };
   const MAX_EXP = 1000n, MAX_FACT = 1000n; // (1e1000 as a number, 1000!! worked out here; past them no request)
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -31,120 +29,68 @@
   class NoRead extends Error { }
   const no = () => { throw new NoRead('not sure to mean the same for Giac'); };
 
-  // the tokens: { t: 'num' | 'name' | 'sup' | 'fact' | 'op', v, sp: a space before it }
-  function tokens(s) {
-    const out = [];
-    let i = 0, sp = false;
-    const push = (t, v, n) => { out.push({ t, v, sp }); sp = false; i += n; };
-    while (i < s.length) {
-      const c = s[i], rest = s.slice(i);
-      let m;
-      if (/\s/.test(c)) { sp = true; i++; continue; }
-      if ((m = /^(?:\d+\.?\d*|\.\d+)(?:[eE][-+−]?\d+)?/.exec(rest))) {
-        const p = out[out.length - 1];
-        if (/^[.\d]/.test(rest.slice(m[0].length)) || (p && p.t === 'num') || (/e/i.test(m[0]) && /^e/i.test(rest.slice(m[0].length)))) no(); // (1.5.2; "2 3"; 1e2e-1)
-        push('num', m[0].replace('−', '-').replace('E', 'e'), m[0].length);
-      } else if ((m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(rest))) push('name', m[0], m[0].length);
-      else if (c === 'π' || c === '∞') push('name', c, 1);
-      else if (has(SUP, c)) { let v = ''; while (has(SUP, s[i + v.length] || '')) v += s[i + v.length]; push('sup', Array.from(v, (q) => SUP[q]).join(''), v.length); }
-      else if ((m = /^!+/.exec(rest))) { if (m[0].length === 1 && s[i + 1] === '=') push('op', '!=', 2); else push('fact', m[0].length, m[0].length); }
-      else if ((m = /^(?:\*\*|<>|[<>]\s*=)/.exec(rest))) push('op', m[0] === '**' ? '^' : m[0] === '<>' ? '!=' : m[0][0] + '=', m[0].length);
-      else if (has(OPS, c)) push('op', OPS[c], 1);
-      else if ('+-*/^()[],=<>√∛'.indexOf(c) >= 0) push('op', c, 1);
-      else no(); // (°, %, #, ", :, ;, units' signs, anything else)
-    }
-    return out;
-  }
-
-  // the tree: { t: 'num', v } { t: 'sym', v } { t: 'bin', op, a, b } { t: 'neg', a } { t: 'fact', n, a } { t: 'call', f, a: […] }
+  // the tree of the calculator (QalcCore.tree, read once: ((2.2.1, S4 of handoff/plan/one-parser-221.md) until then a second reader here, which had to
+  // refuse what it was not sure to read as the engine: 1 / 2 x, 5²!) as the one written below:
+  // { t: 'num', v } { t: 'sym', v } { t: 'bin', op, a, b } { t: 'neg', a } { t: 'fact', n, a } { t: 'call', f, a: […] }
   // { t: 'list', a: […] } { t: 'cmp', op, a, b }
-  function read(s) {
-    const T = tokens(s);
-    let p = 0;
-    const is = (v) => p < T.length && T[p].t === 'op' && T[p].v === v;
-    const eat = (v) => (is(v) ? (p++, true) : false);
-    const need = (v) => { if (!eat(v)) no(); };
-    const starts = () => p < T.length && (T[p].t === 'num' || T[p].t === 'name' || is('(') || is('[') || is('√') || is('∛'));
-    const bin = (op, a, b) => ({ t: 'bin', op, a, b });
-    function list(end) {
-      const a = [];
-      if (eat(end)) return a;
-      do a.push(cmp()); while (eat(','));
-      need(end);
-      return a;
-    }
-    function cmp() {
-      const a = sum();
-      const rel = () => p < T.length && T[p].t === 'op' && /^(?:=|<|>|<=|>=|!=)$/.test(T[p].v);
-      if (!rel()) return a;
-      const op = T[p++].v, b = sum();
-      if (rel()) no(); // (1 < x < 3, x == 2)
-      return { t: 'cmp', op, a, b };
-    }
-    function sum() {
-      let a = term();
-      while (is('+') || is('-')) { const op = T[p++].v; a = bin(op, a, term()); }
-      return a;
-    }
-    function term() {
-      let a = run(), gap = false; // (gap: a product by a space so far)
-      for (;;) {
-        if (is('*') || is('/')) {
-          const op = T[p].v, wide = T[p++].sp || (p < T.length && T[p].sp);
-          a = bin(op, a, run());
-          if (op === '/' && (wide || gap) && starts()) no(); // (1 / 2 x is 1/(2·x) for the engine, 1/2 x is (1/2)·x; 3 y/2 x is (3·y)/(2·x))
-        } else if (starts()) { gap = true; a = bin('*', a, run()); } // (a space between: a product as any other)
-        else return a;
+  const SIGN = { '=': '=', '≠': '!=', '≤': '<=', '≥': '>=', '<': '<', '>': '>' };
+  const INVERSE = { sin: 'asin', cos: 'acos', tan: 'atan', sec: 'asec', csc: 'acsc', cot: 'acot', sinh: 'asinh', cosh: 'acosh', tanh: 'atanh' };
+  // ((2.2.1, NG-62) the user's functions and variables: Giac has neither, so what they stand for goes in their place, or there is no request (write.ts
+  // opened). Until then f went as a letter, f·x, and q as the unknown 'q': integrate(q e^(−x), 0, ∞) with q := √2 was 'q', sum(k^n, 0, ∞, n) with
+  // k := −3, which diverges, 1/(1 − 'k'))
+  const MAX_OPEN = 200; // (h(x) := g(x) + g(x), g the same of another …: each one more than doubles the text; f of itself)
+  let opens = 0;
+  function own(n) {
+    const o = window.QalcCore.write.opened(n);
+    if (o === undefined) return null;
+    if (!o || ++opens > MAX_OPEN) no();
+    return Object.assign({}, of(o.tree), { from: o.letters });
+  }
+  // (v: the variable that the part of an expression stands under: x in the e^(−x) of integrate(e^(-x), 0, 1, x), also where x := 5)
+  function read(s, v) {
+    const t = window.QalcCore.tree.parse(s), n = v ? window.QalcCore.write.free(t, v) : t;
+    opens = 0;
+    return n.k === 'other' || n.k === 'refused' ? no() : of(n);
+  }
+  const bin = (op, a, b) => ({ t: 'bin', op, a, b });
+  const num = (v) => ({ t: 'num', v });
+  function of(n) {
+    const its = own(n);
+    if (its) return its;
+    switch (n.k) {
+      case 'num': return /^0[xbo]/i.test(n.text) ? no() : num(n.text.replace('−', '-').replace('E', 'e'));
+      case 'name': {
+        if (n.name === 'undefined') return { t: 'none' };
+        if (n.as !== 'unknown' && has(CONST, n.name)) return { t: 'sym', v: CONST[n.name] };
+        // (a letter: a symbol for Giac; a word: a unit, a variable, a function not given)
+        return /^[A-Za-z]$/.test(n.name) && n.as !== 'const' && n.as !== 'ans' ? { t: 'sym', v: n.name } : no();
       }
-    }
-    // factors written together: before × and /
-    function run() {
-      let a = signed();
-      while (starts() && !T[p].sp) a = bin('*', a, power());
-      return a;
-    }
-    function signed() {
-      if (eat('+')) return signed();
-      if (eat('-')) return { t: 'neg', a: signed() };
-      return power();
-    }
-    function power() {
-      let a = base();
-      for (;;) {
-        if (p < T.length && T[p].t === 'sup') {
-          if (!/^[-+]?\d+$/.test(T[p].v)) no();
-          const v = T[p++].v, n = { t: 'num', v: v.replace(/^[-+]/, '') };
-          if ((p < T.length && T[p].t === 'fact') || (a.t === 'num' && /e/.test(a.v))) no(); // (5²! is 5^(2!) for the engine, 1e2³ is 1·10^(2³))
-          a = bin('^', a, v[0] === '-' ? { t: 'neg', a: n } : n);
-        } else if (p < T.length && T[p].t === 'fact') a = { t: 'fact', n: T[p++].v, a };
-        else break;
+      case 'group': return of(n.x);
+      case 'neg': return { t: 'neg', a: of(n.x) };
+      case 'pow': return bin('^', of(n.base), of(n.exp));
+      case 'sum': {
+        const a = of(n.x[0].v);
+        return n.x.slice(1).reduce((q, t) => bin(t.sign === '−' ? '-' : '+', q, of(t.v)), n.x[0].sign === '−' ? { t: 'neg', a } : a);
       }
-      return eat('^') ? bin('^', a, signed()) : a;
-    }
-    function base() {
-      const k = T[p++];
-      if (!k) no();
-      if (k.t === 'num') return { t: 'num', v: k.v };
-      if (k.t === 'name') {
-        if (is('(') && has(FN, k.v)) { p++; return { t: 'call', f: k.v, a: list(')') }; }
-        if (k.v === 'undefined') return { t: 'none' };
-        if (has(CONST, k.v)) return { t: 'sym', v: CONST[k.v] };
-        // (a letter: a symbol for Giac, before "(" a product as in the engine: x(x + 1); a word: a unit, a variable, a function not given)
-        return /^[A-Za-z]$/.test(k.v) ? { t: 'sym', v: k.v } : no();
+      case 'prod': return n.x.slice(1).reduce((q, m, i) => {
+        // (2k, 3M: a thousand and a million right after a number, as the engine is given them)
+        const p = n.x[i].v, thousand = (v) => (n.side && p.k === 'num' && v.k === 'name' && v.as === 'word' ? { k: '1000', M: '1000000' }[v.name] : undefined), big = thousand(m.v);
+        if (m.v.k === 'pow' && thousand(m.v.base)) no(); // (2k² is (2·1000)² for the engine, not 2·k²)
+        return bin(m.op === '×' ? '*' : m.op === '/' ? '/' : no(), q, big ? num(big) : of(m.v));
+      }, of(n.x[0].v));
+      case 'post': return /^!+$/.test(n.op) ? { t: 'fact', n: n.op.length, a: of(n.x) } : no();
+      case 'rel': return has(SIGN, n.op) ? { t: 'cmp', op: SIGN[n.op], a: of(n.l), b: of(n.r) } : no();
+      case 'matrix': {
+        const row = (r) => (r.length ? { t: r.length === 1 && r[0].k !== 'matrix' ? 'one' : 'list', a: r.map(of) } : no());
+        return n.rows.length === 1 ? row(n.rows[0]) : { t: 'list', a: n.rows.map((r) => (r.length > 1 ? row(r) : no())) };
       }
-      if (k.t !== 'op') no();
-      if (k.v === '(') { const a = cmp(); need(')'); return a; }
-      if (k.v === '[') { const a = list(']'); return a.length ? { t: a.length === 1 && a[0].t !== 'list' ? 'one' : 'list', a } : no(); }
-      if (k.v !== '√' && k.v !== '∛') no();
-      const f = k.v === '√' ? 'sqrt' : 'cbrt';
-      if (eat('(')) { const a = cmp(); need(')'); return { t: 'call', f, a: [a] }; }
-      const from = p, a = run();
-      // (√x! is (√x)! for the engine, √x ^2 is (√x)²: a space ends what √ takes)
-      if (T[p - 1].t === 'fact' || T.slice(from + 1, p).some((q) => q.sp)) no();
-      return { t: 'call', f, a: [a] };
+      case 'call': {
+        const f = n.inverse ? INVERSE[n.name] || no() : n.name, a = window.QalcCore.write.variables(n.name, n.args).map(of);
+        if (!has(FN, f) || (n.base !== undefined && f !== 'log')) no();
+        return { t: 'call', f, a: n.base === undefined ? a : a.concat(num(n.base)) };
+      }
+      default: return no(); // (°, %, a text, #n, a unit to convert to, a logic, a list …)
     }
-    const a = cmp();
-    return p === T.length ? a : no();
   }
 
   // a decimal as a whole number or a fraction, in text: 1.25 → 125/100, 2e3 → 2000
@@ -232,19 +178,21 @@
   const isLetter = (q) => q.t === 'sym' && /^[A-Za-z]$/.test(q.v) && q.v !== 'e' && q.v !== 'i';
   // (where each function has its variable among its arguments)
   const NAMED = { diff: () => 1, integrate: (n) => (n === 2 ? 1 : 3), sum: () => 3, product: () => 3, limit: () => 2, solve: () => 1, laplace: () => 1, ilaplace: () => 1 };
-  function letters(q, got = new Set(), used = new Set()) {
+  function letters(q, got = new Set(), used = new Set(), from = new Set()) {
     if (isLetter(q)) got.add(q.v);
+    for (const l of q.from || []) from.add(l);
     if (q.t === 'call' && has(NAMED, q.f)) {
       const l = q.a[NAMED[q.f](q.a.length)], v = l ? (isLetter(l) ? l.v : null) : q.f === 'limit' ? 'x' : freeLetter(q.a[0]);
       if (v) used.add(v);
     }
-    for (const c of [].concat(q.a || [], q.b || [])) letters(c, got, used);
+    for (const c of [].concat(q.a || [], q.b || [])) letters(c, got, used, from);
     return got;
   }
   function freeLetter(q) {
-    const used = new Set(), got = letters(q, new Set(), used);
+    const used = new Set(), from = new Set(), got = letters(q, new Set(), used, from);
     const first = (l) => ['x', 'y', 'z'].find((v) => l.includes(v)) || (l.length > 1 && (l.includes('n') || l.includes('C')) ? null : l.sort()[0] || 'x');
     const all = Array.from(got), v = first(all);
+    if (from.size && first(all.filter((l) => !from.has(l))) !== v) return null; // ((NG-62) y only in what f stands for: not sure to be the engine's variable)
     return all.length < 2 || !used.size || first(all.filter((l) => !used.has(l))) === v ? v : null;
   }
   const free = (q) => freeLetter(q) || no();
@@ -361,14 +309,13 @@
     return got;
   }
   // (a matrix with ";" between the rows as the rows it has: until 2.2.1 eigenvalues([2 1; 1 3]) was not asked of Giac)
-  const plain = (expr) => window.QalcCore.lex.matrixRows(String(expr || '')).trim().replace(/\\([A-Za-z])(?![A-Za-z0-9_])/g, '$1');
-  function toGiac(expr) {
-    // (the page writes a letter the engine would read as a unit with a backslash, \k: a symbol, as for Giac)
+  const plain = (expr) => window.QalcCore.lex.matrixRows(String(expr || '')).trim();
+  function toGiac(expr, v) {
     const s = plain(expr);
     // ((2.2.1 stage 4, K7) what Giac is not asked for, one rule with the page's casKind: QalcCore.lex.giacRefused (:=, a text in quotes,
     // also in '' as the engine reads it, #, to, °, %, ;, and "=>" and "=<", which store in Giac: RF-1 of the review of 12-21, K2)
     if (!s || s.length > 2000 || window.QalcCore.lex.giacRefused(s)) return null;
-    try { return write(read(s)).s || null; } catch (e) { if (e instanceof NoRead) return null; throw e; }
+    try { return write(read(s, v)).s || null; } catch (e) { if (e instanceof NoRead) return null; throw e; }
   }
 
   // ((2.1.0, feature/cas-rules, D-024, D-028; PoC-11; R-9 of the review of 12-13) definite integrals Giac leaves as they are, worked out
@@ -479,7 +426,8 @@
     // ((feature/cas-rules) a derivative of ψ (Psi(x, n): trigamma …) the engine has no function for: not passed on
     if (/\bPsi\([^()]*(\([^()]*\)[^()]*)*,/.test(s)) return { none: 'unread' };
     if (/\bbounded_function\b/.test(s)) return { none: 'nolimit' };
-    if (/\bundef\b|\?/.test(s)) return { none: 'undef' };
+    // (infinity without a sign: Giac's infinity of no direction, 1/x at 0, Σ (−3)ⁿ; +infinity and -infinity have one. The page looks for the sign: casSigned)
+    if (/\bundef\b|\?/.test(s) || /(?:^|[^-+\w])infinity\b/.test(s)) return { none: 'undef' };
     if (/^list\[\s*\]$|^\[\s*\]$|^\{\s*\}$/.test(s)) return { none: 'empty' };
     s = s.replace(/^list\[/, '[');
     s = s.replace(/(\d\.?)[eE]([-+]?)(\d+)(?![\w.])/g, (m, d, g, k) => d + '*10^(' + (g === '-' ? '-' : '') + k + ')'); // ((CA-6) 1.2e10: e10 was read as a name, and the answer lost)
@@ -491,7 +439,7 @@
       if (vals.every((x) => /^-?\d+(?:\.\d+)?$/.test(x))) vals.sort((p, q) => parseFloat(p) - parseFloat(q));
       s = '[' + vals.join(',') + ']';
     }
-    s = s.replace(/[+]?infinity\b/g, (m, o, all) => '∞').replace(/-∞/g, '−∞');
+    s = s.replace(/\(\+infinity\)!/g, '+infinity').replace(/[+]?infinity\b/g, '∞').replace(/-∞/g, '−∞');
     s = s.replace(/\bGamma\(/g, 'gamma(').replace(/\bZeta\(/g, 'zeta(').replace(/\bPsi\(/g, 'digamma(').replace(/\bBeta\(/g, 'beta(').replace(/\bsign\(/g, 'sgn(')
       .replace(/\bsurd\(/g, 'root(').replace(/\blog\(/g, 'ln(').replace(/\bHeaviside\(/g, 'heaviside(').replace(/\bDirac\(/g, 'dirac(')
       // ((2.1.0, feature/cas-rules) the dilogarithm and Euler's constant of the rules: the engine's Li(2, z) and euler

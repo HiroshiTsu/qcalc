@@ -173,7 +173,7 @@
       const v = a.length === 1 ? (await casLoad()).variable(a[0]) : a.length === 2 ? a[1].trim() : a.length === 4 && a[1].trim() === 'undefined' ? a[3].trim() : null;
       if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
       try {
-        const C = await casLoad(), fg = C.toGiac(a[0]);
+        const C = await casLoad(), fg = C.toGiac(a[0], v.replace(/^\\/, ''));
         if (fg && giacAns) { const g = await Bridge.giac('eval', { expr: 'simplify(diff(' + giacAns + ',' + v.replace(/^\\/, '') + ')-(' + fg + '))', timeout: 8000 }); if (g && g.ok && String(g.result).trim() === '0') return 'verified'; }
       } catch (e) { /* the numbers then */ }
       return atPoints(CK_PTS, async (p) => {
@@ -280,7 +280,7 @@
   // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
   async function casDefinite(a, ans, opts, loose) {
     const C = await casLoad();
-    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
+    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0], v), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
     if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
     const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
     // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
@@ -335,7 +335,7 @@
     if (!/^integrate\(.*\)$/s.test(e)) return null;
     const a = topArgs(e.slice('integrate('.length));
     if (!a || a.length < 3 || a.join(',').length !== e.length - 'integrate()'.length) return null;
-    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]);
+    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = C.toGiac(a[0], v);
     if (!fg || !/^[A-Za-z]$/.test(v) || !C.toGiac(a[1]) || !C.toGiac(a[2])) return null;
     const g = async (q) => { const r = await Bridge.giac('eval', { expr: q, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
     const sing = await g('singular(' + fg + ',' + v + ')');
@@ -367,12 +367,12 @@
     if (!/^limit\(.*\)$/s.test(e)) return null;
     const a = topArgs(e.slice('limit('.length));
     if (!a || a.length < 2 || a.length > 3 || a.join(',').length !== e.length - 'limit()'.length) return null; // (no side given)
-    const v = (a.length > 2 ? a[2] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), pg = C.toGiac(a[1]);
+    const v = (a.length > 2 ? a[2] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0], v), pg = C.toGiac(a[1]);
     if (!fg || !pg || !/^[A-Za-z]$/.test(v) || /inf|∞/.test(a[1])) return null;
     const side = async (dir) => {
       const r = await Bridge.giac('eval', { expr: 'limit(' + fg + ',' + v + ',' + pg + ',' + dir + ')', timeout: 8000 });
       const t = r && r.ok && r.result !== undefined ? String(r.result).trim() : '';
-      if (/^\+?infinity$/.test(t)) return { inf: 1, text: '+∞' };
+      if (/^\+infinity$/.test(t)) return { inf: 1, text: '+∞' };
       if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
       const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
       if (!b || b.none || b.letters.length) return null;
@@ -401,7 +401,7 @@
   // (sin, arctan …: not sinh) is not given to it, and an answer of Giac's with one is not shown ("angle"). Until then ∫₀^(π/2) ln(sin x) dx
   // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
   const CAS_TRIG = new RegExp('(^|[^\\p{L}\\p{N}_])(?:a|arc)?(?:' + QalcCore.functions.CIRCULAR.join('|') + ')\\s*\\(|(^|[^\\p{L}\\p{N}_])(?:atan2|cis|sinc)\\s*\\(', 'u');
-  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
+  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(QalcCore.write.withOwn(String(e || '')))); // ((NG-62) also the sin in a function of the user's own)
   // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
   // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
   // ((2.1.0, fix/interval-answer) Giac's answer of a definite integral as "[exact, its numerical value]", Giac's own sign that the exact
@@ -419,6 +419,18 @@
     }
     return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
   }
+  // ((2.2.1) Giac's infinity without a sign (1/x at 0, Σ (−3)ⁿ, but also Σ 3ⁿ and Σ −3ⁿ): it only says that there is no finite value. Until then it was
+  // +∞: limit(1/x, 0), sum(-3^n, 0, ∞, n). A sum of terms that keep their sign (20 of them, far out) goes to the infinity of that sign; anything else has
+  // no value (a limit: its two sides are looked at, casSidesFail)
+  async function casSigned(expr, C, t) {
+    if (t !== 'infinity') return t;
+    const e = String(expr || '').trim(), a = /^sum\(.*\)$/s.test(e) ? topArgs(e.slice('sum('.length)) : null;
+    if (!a || a.length < 3 || a.join(',').length !== e.length - 'sum()'.length || !/^\+?(?:∞|inf|infinity)$/.test(a[2].trim())) return 'undef';
+    const v = ((a.length > 3 ? a[3] : C.variable(a[0])) || '').trim().replace(/^\\/, ''), fg = /^[A-Za-z]$/.test(v) ? C.toGiac(a[0], v) : null;
+    if (!fg) return 'undef';
+    const r = await Bridge.giac('eval', { expr: 'seq(sign(evalf(subst(' + fg + ',' + v + '=qck))),qck,100,119)', timeout: 8000 }), s = r && r.ok ? String(r.result).replace(/[^-\d.,]/g, '').split(',') : [];
+    return s.length === 20 && s.every((x) => /^1(?:\.0*)?$/.test(x)) ? '+infinity' : s.length === 20 && s.every((x) => /^-1(?:\.0*)?$/.test(x)) ? '-infinity' : 'undef';
+  }
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
@@ -428,9 +440,9 @@
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
     if (!gr || !gr.ok) return (gr && gr.code === 'refused' && { fail: 'refused', text: trf('t.could-not-calculate-the.a2db03', 'Could not calculate: the function {0} cannot be used in QCalc', '計算できませんでした（関数 {0} は QCalc では使えません）', String(gr.name || '?')) }) || (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
-    const gText = giacPairExact(expr, gr); // ((fix/interval-answer) [exact, numerical value]: the exact value
+    const gText = await casSigned(expr, C, giacPairExact(expr, gr)); // ((fix/interval-answer) [exact, numerical value]: the exact value
     let back = C.fromGiac(gText), rule = null;
-    if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
+    if (gText === 'undef') { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
     // gave, and against Giac's own numerical integral; one that does not agree is not shown
@@ -972,7 +984,7 @@
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
     if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
-    const expr = withoutOpenTo(normalizeExpr(raw));
+    const expr = asRead(raw);
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
@@ -1393,11 +1405,11 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map(), values: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => definedVars.whole.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => definedVars.whole.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -1412,8 +1424,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies, definedVars.values]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }

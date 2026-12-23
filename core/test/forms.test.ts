@@ -65,11 +65,12 @@ test('RF11 a plus sign before an exponent', () => {
   all([['2^+x', '2^x'], ['x^+(2)', 'x^(2)'], ['x^ + 2', 'x^2'], ['2**+x', '2^x'], ['sin^+2 x', 'sin(x)^(2)'], ['2^+√x', '2^√x']]);
   same(['2^-x', '2 + x', '2^+', '2^+-3', '2^+)']);
 });
+// (RF39 and RF42, a percentage as a value of a function (NG-19) and subtract: the engine has them right since 2.2.1, patches percent-args and subtract; tests/engine/engine-fixes.cjs)
 test('RF13 a name that goes on with a number and its bracket is not a bare name: atan2 (it was atan(2(5e-1, 2)): two values)', () => {
   for (const s of ['atan2(5e-1, 2)', 'atan2(sin(1), cos 1)', '2atan2(1, 2e-3)', 'atan2(3, 4)', 'log3(5e-1)', 'ln2(sin(1))']) assert.equal(readForms(s), s, s);
   assert.equal(readForms('atan2(ln sin x, 1)'), 'atan2(ln(sin x), 1)');
   assert.equal(readForms('sin atan2(1e-1, 1)'), 'sin(atan2(1e-1, 1))');
-  assert.equal(readForms('atan2(1, 50%²)'), 'atan2(1, (50%)²+0)');
+  assert.equal(readForms('atan2(1, 50%²)'), 'atan2(1, (50%)²)');
 });
 test('RF14 log and round take a second value: without brackets the engine read "log 100 + 1" as log(100 +) · 1, 1 less without a word', () => {
   for (const [s, want] of [['log 100 + 1', 'log(100) + 1'], ['log x − 1', 'log(x) − 1'], ['round 1.4 + 1.4', 'round(1.4) + 1.4'], ['2 log 5 × 3', '2 log(5) × 3'], ['log 100 - log 10', 'log(100) - log(10)'],
@@ -213,15 +214,6 @@ test('RF38 (NG-17) a number written with its groups is one number: 1 000% mod 7 
     ['{1 200%²}', '{(1200%)²}'], ['x^-1 200%²', 'x^-(1200%)²']] as const) assert.equal(readForms(s), want, s);
   for (const [s, want] of [['1 234.5!', 'gamma(1234.5 + 1)'], ['1 000!', '1000!'], ['[1 0.5!]', '[1 gamma(0.5 + 1)]'], ['1 000', '1 000']] as const) assert.equal(gammas(s), want, s);
 });
-test('RF39 (NG-19) a percentage as a value of a function with several values, or of one of the user\'s: normdist(2, 2%, 2) worked with x − 2% as x · 0.98', () => {
-  useDefined(() => ['h'], (n) => n === 'h');
-  try {
-    for (const [s, want] of [['normdist(2, 2%, 2)', 'normdist(2, (2/100), 2)'], ['normdist(2%, -2.5 %; 2)', 'normdist((2/100), (-2.5 /100); 2)'], ['sln(5,1 000%', 'sln(5,(1000/100)'], ['sln(5, sin(1)%)', 'sln(5, sin(1)%+0)'], ['sln(5, (2%), 1)', 'sln(5, (2%)+0, 1)'], ['sln(5, ((2%)^2), 1)', 'sln(5, ((2%)^2)+0, 1)'],
-      ['sln(5, 5‰)', 'sln(5, 5‰+0)'], ['h(5%)', 'h((5/100))'], ['2h(x%)', '2h(x%+0)'], ['sln(sln(1, 2%), 3)', 'sln(sln(1, (2/100)), 3)'], ['sln(5%, 2) + 3%', 'sln((5/100), 2) + 3%'], ['sln((1, 2%), 3)', 'sln((1, 2%)+0, 3)'], ['sln(2, 3%); 5%', 'sln(2, (3/100)); 5%'],
-      ['sln(2, 3%) + (5%', 'sln(2, (3/100)) + (5%'], ['min²(3%, 2)', 'min((3/100), 2)^(2)']] as const) assert.equal(readForms(s), want, s);
-    for (const s of ['2 − (3%)', '100 + 2%', 'sin(50%)', 'sin(sin(50%), 2)', 'x(5%, 2)', 'solve(x = 2%, x)', 'if(x > 2%, 1, 0)', 'base(10%, 2)', 'code(5, 2%)', 'sln([2%, 3], 2)', 'hex(70%)', '2%, 3', '5‰', '2%), 3(', '(2%, 3)']) assert.equal(readForms(s), s, s);
-  } finally { useDefined(null); }
-});
 test('RF40 (NG-18) what is differentiated has gamma for every factorial with an unknown: diff(x!, x) was digamma(x + 1) · (x + 1)!', () => {
   for (const [s, want] of [['diff(x!, x)', 'diff(gamma(x + 1), x)'], ['diff(x !, x) + x!', 'diff(gamma(x + 1), x) + x!'], ['3diff(3! x!, x)', '3diff(3! gamma(x + 1), x)'], ['xdiff(2x!, x)', 'xdiff(2gamma(x + 1), x)'], ['diff(xy!, y)', 'diff(x(gamma(y + 1)), y)'], ['derivative ((2x)!, x)', 'derivative (gamma((2x) + 1), x)'],
     ['diff(sin x!, x)', 'diff(gamma((sin x) + 1), x)'], ['diff(\\k!, \\k)', 'diff(gamma(\\k + 1), \\k)'], ['diff(a_1!, a_1)', 'diff(gamma(a_1 + 1), a_1)'], ['extremum(x!, x)', 'extremum(gamma(x + 1), x)'], ['diff(factorial(x), x)', 'diff(gamma(1 + x), x)'], ['diff(2factorial (x) + 3!, x)', 'diff(2gamma(1 + x) + 3!, x)'],
@@ -237,10 +229,6 @@ test('RF41 (NG-18) a function of the user\'s with a factorial is written out in 
     for (const s of ['h(x)', 'diff(g(x), x)', 'diff(p(x), x)', 'diff(s(x), x)', 'diff(h(x', 'diff(x, h(x))']) assert.equal(gammas(s), s, s);
     assert.ok(gammas('diff(r(x), x)').length < 300);
   } finally { useDefined(null); }
-});
-test('RF42 subtract(a, b) is written as a subtraction: with an unknown the engine lost the second value, and its derivative was 0', () => {
-  for (const [s, want] of [['subtract(5, x)', '((5)-( x))'], ['2subtract (5,x,1)²', '2((5)-(x)-(1))²'], ['diff(subtract(2, x), x)', 'diff(((2)-( x)), x)'], ['subtract(max(1, 2), subtract(3, 1)) + (1, 2)', '((max(1, 2))-( ((3)-( 1)))) + (1, 2)'], ['subtract([1, 2], [3; 4])', '(([1, 2])-( [3; 4]))'], ['subtract(5, 2%)', '((5)-( (2/100)))']] as const) assert.equal(readForms(s), want, s);
-  for (const s of ['subtract([5, 2])', 'subtract(5', 'subtract(5, 2', 'subtract + (1, 2)', 'mysubtract(5, 2)']) assert.equal(readForms(s), s, s);
 });
 test('RF43 a name of the user\'s is looked for around the place asked about, whole: not one before it, nor the start of a longer one', () => {
   try {

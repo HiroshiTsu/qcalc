@@ -58,8 +58,8 @@ function same(a, b) {
   return a.text === b.text || last(a.text) === last(b.text);
 }
 function is(a, want) {
+  if (want === null) return !!a.bad; // (decided: no answer)
   if (want === undefined || a.none) return undefined;
-  if (want === null) return a.bad || undefined; // (decided: no answer)
   if (Array.isArray(want)) return a.v ? close(a.v, [want[0], want[1] || 0]) : undefined;
   if (typeof want === 'number') return a.v ? close(a.v, [want, 0]) : false;
   return a.text === plain(want) || last(a.text) === plain(want) || a.text.split(/[≈=]/)[0] === plain(want);
@@ -132,6 +132,7 @@ function list(group) {
         // (what the old way worked out with a sign left out, and said so: the new way refuses it, or says something too. Without a word, it is looked at)
         const said = !w && oa === undefined && ob === undefined && (A.none || A.bad || A.words.length) && (B.none || B.bad || B.words.length);
         if (said) { c.said++; continue; }
+        if (want === null && ob) { c.newRight++; continue; } // (decided: refused; the old way left a sign out, and said so)
         const right = ob && !oa ? 'new' : oa && !ob ? 'old' : w ? w.right : null;
         if (w && !(ob && !oa) && !(oa && !ob)) w.seen++;
         c[right === 'new' ? 'newRight' : right === 'old' ? 'oldRight' : right ? 'why' : 'unjudged']++;

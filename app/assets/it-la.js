@@ -266,7 +266,7 @@
           for (let k = 1; k <= 60; k++) { const fx = g(x), h = 1e-6 * Math.max(1, Math.abs(x)), d = (g(x + h) - g(x - h)) / (2 * h); if (!d || !Number.isFinite(d)) throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', S(x, 6)); const nx = x - fx / d; rows.push([String(k), S(x), S(fx, 4), S(d, 6), S(nx)]); root = nx; if (Math.abs(nx - x) < tol) break; x = nx; if (!Number.isFinite(x)) throw SetErr('t.newton-does-not-converge.32d2ba', 'Newton does not converge from this start', 'この初期値ではニュートン法が収束しません'); }
         }
         // the engine's root near the one found (a numeric solve near it)
-        const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ';' + root + ')', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
+        const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ', ' + root + ')', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
         if (ctx.stale()) return null;
         const et = er && er.ok && er.result ? er.result.split(/ = | ≈ /).pop() : '';
         const head = v.m === 'bis' ? ['n', 'a', 'b', 'm', 'f(m)'] : ['n', 'xₙ', 'f(xₙ)', 'f′(xₙ)', 'xₙ₊₁'];
@@ -336,7 +336,7 @@
         if (ys.some((y) => !Number.isFinite(y))) throw SetErr('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません');
         const trap = h * (ys[0] / 2 + ys.slice(1, -1).reduce((s, y) => s + y, 0) + ys[n] / 2);
         const simp = n % 2 ? null : h / 3 * ys.reduce((s, y, k) => s + y * (k === 0 || k === n ? 1 : k % 2 ? 4 : 2), 0);
-        const ex = await eng('integrate(' + engF(v.f) + ';' + engF(v.a) + ';' + engF(v.b) + ')');
+        const ex = await eng('integrate(' + engF(v.f) + ', ' + engF(v.a, []) + ', ' + engF(v.b, []) + ')');
         if (ctx.stale()) return null;
         const exN = ex ? Number(ex.v) : NaN;
         const rows = [[T('t.trapezoid.474643', 'Trapezoid', '台形'), S(trap, 12), Number.isFinite(exN) ? S(trap - exN, 3) : '—'], [T('t.simpson.e891f7', 'Simpson', 'シンプソン'), simp === null ? T('t.n-must-be-even.c54252', 'n must be even', 'n は偶数') : S(simp, 12), simp !== null && Number.isFinite(exN) ? S(simp - exN, 3) : '—'], [T('t.exact-engine.927bae', 'Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '']];

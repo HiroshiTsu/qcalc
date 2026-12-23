@@ -3524,7 +3524,7 @@
               fold(T('t.taking-the-states-away-one.3dded1', 'Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('t.taken-away.45d381', 'Taken away', '消した状態'), T('t.s-to-e-now.446a9e', 'S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
               fold(T('t.in-programs-javascript.4d7dda', 'In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(rxParse(rxShow(R.rx)), false)))));
           }
-          view = autoView(p, A1, { word, noCheck: true, layout: 'layers' });
+          view = autoView(p, A1, { word, onWord: (w) => { word = w; save(); }, noCheck: true, layout: 'layers' });
           autoOut.append(...extra, block(title, view),
             A1.cond ? '' : A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('t.open-in-finite-automata.c576f7', 'Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
               : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('t.open-in-finite-automata.c576f7', 'Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : '');
@@ -5797,79 +5797,93 @@
     if (r.table && [r.table.head || []].concat(r.table.rows || []).some((row) => (row.cells || row || []).some((c) => bad(txt(c))))) return true;
     return (r.blocks || []).some((b) => b instanceof Node && bad(b.textContent));
   }
-  // ((2.2.1, FX-1 of handoff/reviews/qcalc-impl4-all.md) a function of x (and y …) in JavaScript, for the tables and the charts of the numerical
-  // tools (the engine checks), read as the calculator reads it: a product written side by side comes after the powers and before × and ÷
-  // (x^2(x+1) is x²·(x+1), 1/2x is 1/(2x)), sin(x)cos(x) is a product, sin 2x cos x is sin(2x)·cos(x), sin²(x) is sin(x)². Until then the two
-  // readers (it-la.js, it-ml.js) gave what follows to the power or to the function: x^2(x+1) was x^(2(x+1)) and sin(x)cos(x) sin(x·cos(x)).
-  // vars: the names; the function takes them as { x: … }. log is the common logarithm (log10), as engFx gives it to the engine
-  const FX_FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2, sqrt: Math.sqrt, '√': Math.sqrt, abs: Math.abs, atan: Math.atan, asin: Math.asin, acos: Math.acos, tanh: Math.tanh };
-  const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-  // ((2.2.1, FX-A of handoff/reviews/qcalc-impl2-221c-impl4.md) each part read keeps the text of itself for the engine (.src), every operation in its
-  // brackets and every function by the engine's name: what is drawn and what the engine works out are one reading (engFx))
-  const fxPart = (f, src) => Object.assign(f, { src });
-  const fxBin = (a, b, op, f) => fxPart((e) => f(a(e), b(e)), '(' + a.src + op + b.src + ')');
-  const fxMul = (a, b) => fxBin(a, b, '*', (x, y) => x * y);
-  const fxPow = (a, b) => fxBin(a, b, '^', Math.pow);
-  const fxNum = (n, t) => fxPart(() => n, t);
-  const fxNeg = (a) => fxPart((e) => -a(e), '(-' + a.src + ')');
-  function fxParse(src, vars) {
-    vars = vars || ['x'];
-    const s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-');
-    if (s.length > 200) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 200);
-    let i = 0;
-    const peek = () => { while (/\s/.test(s[i] || '')) i++; return s[i]; };
-    const bad = () => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(s.slice(i) || '…', 8));
-    // ((2.2.1, FX-2) log10 and log2 are names, as the engine reads them: log2(9) was read as log(2 · 9). (FX-C) exp10 and exp2 too: exp2(x) was
-    // read as exp(2 · x). (FX-E) with a digit after them (log23, which is log2(3) for the engine) they are not read)
-    const word = () => { peek(); const m = /^(?:(?:log|exp)(?:10|2)|[a-z]+|π|√)/i.exec(s.slice(i)); if (m && /\d$/.test(m[0]) && /[\d.]/.test(s[i + m[0].length] || '')) throw bad(); return (m || [''])[0].toLowerCase(); };
-    // ((2.2.1, FX-3) as the engine reads them (tests/reading): a space ends what a function without brackets, √ and a divisor written with no space
-    // around / take in: 1/2 x^2 is (1/2) · x², √2 x is √2 · x, sin 2 x is sin(2) · x, as 1/2x is 1/(2x) and √2x √(2x); and x²^3 is (x²)³. Until
-    // then 1/2 x^2 was 1/(2x²), a wrong value without a word)
-    const gap = () => /\s/.test(s[i] || '');
-    const sup = () => { const m = /^[⁰¹²³⁴⁵⁶⁷⁸⁹]+/.exec(s.slice(i)); if (!m) return null; i += m[0].length; return Number(Array.from(m[0]).map((c) => SUPS.indexOf(c)).join('')); }; // num-ok: count (an exponent written ²)
-    const isFn = (w) => !!w && vars.indexOf(w) < 0 && Object.prototype.hasOwnProperty.call(FX_FN, w);
-    // ((FX-B) the spaces are left where they are: mul() asks whether one stands before the /: 2 /x x is 2/(x · x) for the engine)
-    const starts = () => /^\s*[a-z(π√]/i.test(s.slice(i));
-    const group = () => { i++; const a = add(); if (peek() !== ')') throw SetErr('t.a-is-missing.2f8601', 'A “)” is missing', '「)」がありません'); i++; return a; };
-    const prim = () => {
-      const c = peek(), m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
-      if (m) { i += m[0].length; return fxNum(Number(m[0]), m[2] ? '(' + m[0] + ')' : m[0]); } // num-ok: draw (the tables and charts of the tools; the engine checks)
-      if (c === '(') return group();
-      const w = word();
-      if (!w) throw bad();
-      i += w.length;
-      if (vars.indexOf(w) >= 0) return fxPart((e) => e[w], w);
-      if (w === 'pi' || w === 'π') return fxNum(Math.PI, 'pi');
-      if (w === 'e') return fxNum(Math.E, 'e');
-      if (!isFn(w)) throw SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', w);
-      const fn = FX_FN[w];
-      let p = null;
-      const q = sup();
-      if (q !== null) p = fxNum(q, String(q));
-      // (sin²(x); sin^−1(x) could be 1/sin(x) or arcsin(x): not read)
-      else if (peek() === '^') { i++; if (!/\d/.test(peek() || '')) throw bad(); p = prim(); }
-      const a = peek() === '(' ? group() : bare(), f = fxPart((e) => fn(a(e)), ({ log: 'log10', '√': 'sqrt' }[w] || w) + '(' + a.src + ')');
-      return p ? fxPow(f, p) : f;
-    };
-    // what follows a function without parentheses: its factors up to a space ((2.2.1, FX-D) and no power after a space: sin 2x ^2 is sin(2x)²)
-    const bare = () => { if (peek() === '-') { i++; return fxNeg(bare()); } let a = pow(true); while (!gap() && starts()) a = fxMul(a, pow(true)); return a; };
-    // a power, from the right; its exponent may have a sign
-    const pow = (tight) => { let a = prim(); const q = sup(); if (q !== null) a = fxPow(a, fxNum(q, String(q))); const g = i; if ((tight && gap()) || peek() !== '^') { i = g; return a; } i++; return fxPow(a, expo(tight)); };
-    const expo = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const b = expo(tight); return c === '-' ? fxNeg(b) : b; } return pow(tight); };
-    // (wide: the product just read has a space between two of its factors: 2 x/3 x is (2 x)/(3 x); (DR-3) after a quotient too: 1/2 x x/3 x is (1/2 · x x)/(3 x), it was ((1/2 · x x)/3) · x)
-    let wide = false;
-    const side = (tight) => { let w = false, a = pow(); while (!(tight && gap())) { const g = gap(); if (!starts()) break; if (g) w = true; a = fxMul(a, pow()); } wide = w; return a; };
-    const unary = (tight) => { const c = peek(); if (c === '-' || c === '+') { i++; const a = unary(tight); return c === '-' ? fxNeg(a) : a; } return side(tight); };
-    const mul = () => { let a = unary(), sp = wide; for (;;) { const before = gap(), c = peek(); if (starts()) { a = fxMul(a, side()); if (wide) sp = true; continue; } if (c !== '*' && c !== '/') return a; i++; const b = unary(c === '/' && !before && !gap() && !sp); if (c === '*' && wide) sp = true; a = c === '*' ? fxMul(a, b) : fxBin(a, b, '/', (x, y) => x / y); } };
-    const add = () => { let a = mul(); for (;;) { const c = peek(); if (c !== '+' && c !== '-') return a; i++; const b = mul(); a = c === '+' ? fxBin(a, b, '+', (x, y) => x + y) : fxBin(a, b, '-', (x, y) => x - y); } };
-    if (!s.trim()) return null;
-    const f = add();
-    if (peek() !== undefined) throw bad();
-    return f;
+  // ((2.2.1, S4 of handoff/plan/one-parser-221.md) what is typed in the numerical tools, read by the one parser (QalcCore.fx): the text for the engine (.src) and
+  // the tree of that text (.tree), from which the tool works out its own values: what is drawn, what the engine works out and what the calculator reads are one.
+  // log is the common logarithm (log10), said under the fields. null: nothing typed
+  const fxUnknown = (w) => SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', A.toDisplay ? A.toDisplay(w) : w);
+  const fxBad = (t) => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(t, 8));
+  function readTyped(src, vars, most) {
+    const typed = String(src), s = A.normalizeExpr ? A.normalizeExpr(typed) : A.toInternal(typed);
+    if (s.length > most) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', most);
+    const r = window.QalcCore.fx.readOf(s, vars);
+    if (r && !r.tree) throw fxBad(r.text || typed.trim());
+    return r;
   }
-  // the same function for the engine, from the same reading (fxParse), log as log10. ((2.2.1, FX-A) until then the text as typed, with log( and
-  // "log " changed by a search that missed 2log(x) and LOG(x): the exact value beside the numerical ones was that of another function)
-  const engFx = (src, vars) => { const f = fxParse(src, vars); return f ? f.src : ''; };
+  // a function of x (and y …) for the tables and the charts: the computer's own numbers (the answer itself is the engine's)
+  const fxWhole = (x) => Number.isInteger(x);
+  const FX_LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  function fxFactorial(n, step = 1) { let r = 1; for (let k = n; k > 1 && r < Infinity; k -= step) r *= k; return r; }
+  function fxGamma(z) {
+    if (fxWhole(z)) return z > 0 ? fxFactorial(z - 1) : NaN;
+    if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * fxGamma(1 - z));
+    const t = z + 6.5; // num-ok: draw (Lanczos, 15 digits)
+    return Math.sqrt(2 * Math.PI) * Math.pow(t, (z - 0.5) / 2) * Math.exp(-t) * Math.pow(t, (z - 0.5) / 2) * FX_LANCZOS.reduce((s, c, i) => s + (i ? c / (z - 1 + i) : c), 0);
+  }
+  const fxGcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); if (!fxWhole(a) || !fxWhole(b)) return NaN; while (b) [a, b] = [b, a % b]; return a; };
+  const fxRounded = (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5); // (a half away from 0)
+  // (b in a a whole number of times, but for the last digits of the computer's numbers: x rem (x/2590) is 0)
+  const fxDivides = (a, b) => { const q = a / b; return Math.abs(q - Math.round(q)) <= 1e-15 * Math.abs(q); };
+  // the functions by the names of the engine, as write.ts writes them, with how many values they take
+  const FX_ONE = Object.freeze({
+    sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, sech: (x) => 1 / Math.cosh(x), csch: (x) => 1 / Math.sinh(x), coth: (x) => 1 / Math.tanh(x),
+    sin1: Math.asin, cos1: Math.acos, tan1: Math.atan, sec1: (x) => Math.acos(1 / x), csc1: (x) => Math.asin(1 / x), cot1: (x) => Math.atan(1 / x),
+    sinh1: Math.asinh, cosh1: Math.acosh, tanh1: Math.atanh, sech1: (x) => Math.acosh(1 / x), csch1: (x) => Math.asinh(1 / x), coth1: (x) => Math.atanh(1 / x),
+    exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), ln: Math.log, log10: Math.log10, lg: Math.log10, log2: Math.log2, lb: Math.log2, sqrt: Math.sqrt, cbrt: Math.cbrt,
+    abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: fxRounded, trunc: Math.trunc, int: Math.trunc, sgn: Math.sign, gamma: fxGamma,
+    factorial: (x) => (fxWhole(x) && x >= 0 ? fxFactorial(x) : NaN)
+  });
+  const FX_TWO = Object.freeze({
+    log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: (a, b) => (fxDivides(a, b) ? 0 : a - b * Math.floor(a / b)), rem: (a, b) => (fxDivides(a, b) ? 0 : a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
+    root: (x, n) => (!fxWhole(n) || n <= 0 ? NaN : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NaN) : Math.pow(x, 1 / n))
+  });
+  const FX_MANY = Object.freeze({ max: Math.max, min: Math.min, gcd: (...x) => x.reduce(fxGcd), lcm: (...x) => x.reduce((a, b) => (a && b ? Math.abs(a * b) / fxGcd(a, b) : 0)) });
+  const FX_BIG = Object.freeze({ k: 1000, M: 1000000 });
+  const fxHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  // arcsin, asin, arsinh, asinh: the inverse of sin, sinh
+  const fxInverse = (name) => { const p = ['arc', 'ar', 'a'].find((q) => name.startsWith(q) && fxHas(FX_ONE, name.slice(q.length) + '1')); return p ? name.slice(p.length) + '1' : name; };
+  // the value of a tree that was written for the engine: names, numbers, brackets, × / + − ^, calls (each other form is written with these: 5%, 7 mod 3, 30°)
+  function fxValue(n, vars, typed) {
+    const unknown = (w) => { throw fxUnknown(w); }, bad = (t) => { throw fxBad(t || typed); };
+    const go = (x) => fxValue(x, vars, typed);
+    switch (n.k) {
+      case 'num': { const v = Number(n.text.replace('−', '-')); if (v !== v) bad(n.text); return () => v; } // num-ok: draw
+      case 'name': {
+        const name = n.name;
+        if (vars.includes(name)) return (at) => at[name];
+        const v = name === 'pi' || name === 'π' ? Math.PI : name === 'e' && n.as === 'const' ? Math.E : name === 'deg' ? Math.PI / 180 : NaN;
+        return v === v ? () => v : unknown(name);
+      }
+      case 'group': return go(n.x);
+      case 'neg': { const a = go(n.x); return (at) => -a(at); }
+      case 'pow': { const a = go(n.base), b = go(n.exp); return (at) => Math.pow(a(at), b(at)); }
+      case 'prod': {
+        // (2k, 3M: thousands and millions right after a number, as the engine takes them, and 2k² is (2k)²)
+        const big = (v) => (n.side && v.k === 'name' && v.as === 'word' && !vars.includes(v.name) && fxHas(FX_BIG, v.name) ? FX_BIG[v.name] : 0), L = [];
+        n.x.forEach((q, i) => {
+          const pow = q.v.k === 'pow', b = i && n.x[i - 1].v.k === 'num' ? big(pow ? q.v.base : q.v) : 0;
+          if (!b) { L.push({ op: q.op, v: go(q.v) }); return; }
+          const a = L.pop(), e = pow ? go(q.v.exp) : null;
+          L.push({ op: a.op, v: e ? (at) => Math.pow(a.v(at) * b, e(at)) : (at) => a.v(at) * b });
+        });
+        return L.reduce((a, q) => (a === null ? q.v : q.op === '×' ? (at) => a(at) * q.v(at) : q.op === '/' ? (at) => a(at) / q.v(at) : bad()), null);
+      }
+      case 'sum': return n.x.map((q) => ({ minus: q.sign === '−', v: go(q.v) })).reduce((a, q) => (a === null ? (q.minus ? (at) => -q.v(at) : q.v) : q.minus ? (at) => a(at) - q.v(at) : (at) => a(at) + q.v(at)), null);
+      case 'post': {
+        const a = go(n.x), step = n.op.length;
+        return /^!+$/.test(n.op) ? (at) => { const v = a(at); return fxWhole(v) && v >= 0 ? fxFactorial(v, step) : NaN; } : bad(n.op);
+      }
+      case 'call': {
+        const name = fxInverse(n.name), a = n.args.flatMap((x) => (x.k === 'matrix' && fxHas(FX_MANY, name) ? x.rows.flat() : [x])).map(go), // (max([1, x]))
+          v = a.length === 1 && fxHas(FX_ONE, name) ? FX_ONE[name] : null, w = a.length === 2 && fxHas(FX_TWO, name) ? FX_TWO[name] : null, l = a.length && fxHas(FX_MANY, name) ? FX_MANY[name] : null;
+        return v ? (at) => v(a[0](at)) : w ? (at) => w(a[0](at), a[1](at)) : l ? (at) => l(...a.map((f) => f(at))) : unknown(n.name);
+      }
+      default: return bad();
+    }
+  }
+  // vars: the names; the function takes them as { x: … }
+  const fxParse = (src, vars) => { const v = vars || ['x'], r = readTyped(src, v, 200); return r && fxValue(r.tree, v, String(src).trim()); };
+  const engFx = (src, vars) => { const r = readTyped(src, vars || ['x'], 200); return r ? r.src : ''; };
   // a tool of modes (kept: { m: the mode, v: { mode: its values } })
   function modeTool(id, title, modes, arg) {
     const p = toolPanel(id, title, (p) => {
@@ -5905,7 +5919,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, joinDigits, numList, exampleOf,
+    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {

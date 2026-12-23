@@ -296,10 +296,10 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       }
       // ({^{\circ}}: the degree sign that takes a power after it)
       if (ch('{') && ch('^', 1) && ch('{', 2) && cs('circ', 3) && ch('}', 4) && ch('}', 5)) { p += 6; e = mk({ k: 'post' as const, op: '°', x: e }); continue; }
-      if (T[p] && T[p].v === 'text' && isWord('‰')) { p += 4; e = mk({ k: 'post' as const, op: '‰', x: e }); continue; }
+      if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) { const op = isWord('‰') ? '‰' : '‱'; p += 4; e = mk({ k: 'post' as const, op, x: e }); continue; }
       // (± is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π)
-      { const from = p; spaces(); if (cs('pm') || ch('±')) { p++; spaces(); e = mk({ k: 'range' as const, op: '±', l: e, r: factor() }); continue; } p = from; }
-      const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°' } as Record<string, string>)[t.v] || '' : '!%°‰'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
+      { const from = p; spaces(); if (cs('pm') || ch('±') || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); e = mk({ k: 'range' as const, op, l: e, r: factor() }); continue; } p = from; }
+      const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
       if (!op) return e;
       p++;
       const twice = op === '!' && ch('!');
@@ -354,7 +354,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (!t) return l;
       let op = PRODUCT.get(t.v) || '';
       if (op) p++;
-      else if (t.v === 'mathbin' && ch('{', 1) && cs('%', 2) && ch('}', 3)) { op = '%'; p += 4; } else if (t.v === 'mathrm' && WORDS.some(isWord)) { op = WORDS.find(isWord) as string; p += 3 + op.length; }
+      else if (t.v === 'mathbin' && ch('{', 1) && cs('%', 2) && ch('}', 3)) { op = '%'; p += 4; } else if (t.v === 'mathbin' && ch('{', 1) && ch('.', 2) && (cs('times', 3) || cs('div', 3) || cs('wedge', 3)) && ch('}', 4)) { op = cs('times', 3) ? '.*' : cs('div', 3) ? './' : '.^'; p += 5; } else if (t.v === 'mathrm' && WORDS.some(isWord)) { op = WORDS.find(isWord) as string; p += 3 + op.length; }
       // (3 ÷ 2 x: a factor after the space, on all before it)
       else if (starts()) { const r = side(false, false) as Tree; l = prod(true, [{ op: '', v: l }, { op: '×', v: r }]); row = null; continue; } else return l;
       const r = product(op === '÷' || op === '/');

@@ -3,7 +3,7 @@
 //   GC-1  2 gcd(12, 8) is 8: the value of gcd and lcm worked out first is kept apart from the digits beside it (corrected before, fb4c1dd9)
 //   FX-A  log after a number, or in capitals, is log10 for the engine as well (2log(x), LOG(x)): its text is made from what was read
 //   FX-B  a space only before / : 2 /x x is 2/(x·x)
-//   FX-C  exp2(x) and exp10(x) are 2^x and 10^x; FX-E log23 is not read
+//   FX-C  exp2(x) and exp10(x) are 2^x and 10^x; FX-E log23 is log(23), as in the calculator (S4; refused until then)
 //   FX-D  sin 2x ^2 and √2x ^2 are sin(2x)² and √(2x)²
 //   MV-A  e^xsin(x) is eˣ·sin(x), not e^(x sin(x)); xy defined by the user stays one name
 //   MV-B  17 / 5 rem 3 is 17/5 rem 3, not 17 over (5 rem 3)
@@ -67,13 +67,15 @@ test('MV-B rem after a division with spaces', () => {
   for (const [f, g] of [['17 / 5 rem 3', '17/5 rem 3'], ['17/ 5 rem 3', '17/5 rem 3'], ['x / 7 rem 3', 'x/7 rem 3']]) assert.equal(tex(f), tex(g), f);
 });
 test('FX-A the engine is given what the tool read', () => {
-  for (const [f, want] of [['2log(x)', '(2*log10(x))'], ['1/2x^2', '(1/(2*(x^2)))'], ['1/2 x^2', '((1/2)*(x^2))'], ['1/2 x x/3 x', '(((1/2)*(x*x))/(3*x))'], ['sin^2 x', '(sin(x)^2)'], ['√2x', 'sqrt((2*x))'], ['-x^2 + 2e3π', '((-(x^2))+((2e3)*pi))']]) assert.equal(engFx(f), want, f);
+  const bare = (t) => t.replace(/[()\s]/g, ''); // (the brackets are those of write.ts since S4: the values say the rest)
+  for (const [f, want] of [['2log(x)', '(2*log10(x))'], ['1/2x^2', '(1/(2*(x^2)))'], ['1/2 x^2', '((1/2)*(x^2))'], ['1/2 x x/3 x', '((((1/2)*x)*x)/(3*x))'], ['sin^2 x', '(sin(x)^2)'], ['√2x', 'sqrt((2*x))'], ['-x^2 + 2e3π', '((-(x^2))+((2e3)*pi))']]) { assert.equal(bare(engFx(f)), bare(want), f); near(at(engFx(f), 1.7), at(f, 1.7), f); }
   assert.equal(engFx(''), '');
 });
 test('FX-D a space before ^ after a function without brackets', () => {
   for (const [f, want] of [['sin 2x ^2', Math.sin(3.4) ** 2], ['√2x ^2', 3.4], ['ln 3x ^2', Math.log(5.1) ** 2], ['√2π ^x', Math.sqrt(2 * Math.PI) ** 1.7], ['sin 2x^2', Math.sin(2 * 1.7 * 1.7)], ['sin x ^2', Math.sin(1.7) ** 2]]) near(at(f, 1.7), want, f);
 });
-test('FX-E log and exp with digits run on are not read', () => { for (const f of ['log23', 'log27(x)', 'log107', 'exp23']) assert.throws(() => fxParse(f), undefined, f); near(at('log2 3', 0), Math.log2(3), 'log2 3'); });
+// (until S4 not read: the engine alone takes log23 for log2(3). The calculator reads it by its tree as log(23), and so do the tools)
+test('FX-E log and exp with digits run on are read as in the calculator', () => { for (const [f, want] of [['log23', Math.log10(23)], ['log107', Math.log10(107)], ['exp23', Math.exp(23)]]) near(at(f, 0), want, f); near(at('log2 3', 0), Math.log2(3), 'log2 3'); });
 const back = (f) => W.QalcLatex.toExpr(W.QMath.toTeX(f, { unk: true }).tex).expr;
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 test('MV-A the names of the user, and names that are not products', () => {

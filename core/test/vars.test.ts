@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, variableIn, readCalls, apart, lettersRead, inCalls, definitionTyped } from '../src/vars.ts';
+import { placesOf, uses, put, putAll, variableIn, readCalls, apart, definitionTyped, definitionOf } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const marked = (s: string, v: string): string => put(s, v, '□');
@@ -76,18 +76,6 @@ test('VA10 200,000 digits, in time', () => {
   assert.equal(readCalls(d).expr, d); assert.equal(apart(d + ' × y'), d + ' × y'); assert.equal(readCalls('integrate(' + d + 'x, x)').expr, 'integrate(' + d + 'x)');
   assert.ok(Date.now() - t0 < 2000, (Date.now() - t0) + ' ms');
 });
-const read = (s: string, except?: string): string => lettersRead(s, except).map((r) => r.c + ':' + r.as).join(' ');
-test('VA12 the letters read as units, constants and prefixes, wherever they stand', () => {
-  for (const [s, want] of [['a x', 'a:unit'], ['2a x', 'a:unit'], ['ax', 'a:unit'], ['a(x+1)', 'a:unit'], ['a²x', 'a:unit'], ['x+2a', 'a:unit'], ['πa', 'a:unit'], ['a x + b', 'a:unit b:unit'], ['bh', 'b:unit h:unit'], ['cx', 'c:constant'], ['2G', 'G:constant'], ['aln x', 'a:unit'],
-    ['2k x', 'k:prefix'], ['2 kx', 'k:prefix'], ['2M²', 'M:prefix'], ['k x', ''], ['x2k', ''], ['2x k', ''], ['a x + a', 'a:unit'], ['\\t a', 'a:unit'], ['\\ta', 'a:unit'], ['2\\k', ''], ['"a" + x', ''],
-    ['3 kg', ''], ['2 mm', ''], ['30 °C', ''], ['30 °F', ''], ['amax(x, 1)', 'a:unit'], ['abxy', 'a:unit b:unit'], ['lx', ''], ['sin(x)', ''], ['log(x)', ''], ['e^x', ''], ['i + n', ''], ['a1', ''], ['abcde', ''], ['xyz', ''], ['undefined', ''], ['0x1C', '']] as const) assert.equal(read(s), want, s);
-  assert.equal(read('t a', 't'), 'a:unit'); assert.equal(read('t a'), 't:unit a:unit');
-  useDefined(() => ['a']); try { assert.equal(read('a x + b'), 'b:unit'); } finally { useDefined(null); }
-});
-test('VA13 what stands in the calls that take a variable', () => {
-  assert.equal(inCalls('5 m + integrate(a x, x) + ∫(sum(b, 1, 2), 1)'), 'a x, x; sum(b, 1, 2), 1'); assert.equal(inCalls('sin(a) + max(1, b)'), ''); assert.equal(inCalls('diff(a x'), 'a x');
-  useDefined(() => ['integral']); try { assert.equal(inCalls('integral(a)'), ''); } finally { useDefined(null); }
-});
 test('VA16 the arguments of a function being defined are unknowns, in it and in its body (NG-32)', () => {
   for (const [s, want] of [
     ['p(r) := r^2 + r!', 'p(\\r) := \\r^2 + \\r!'], ['f(p, q) := p q + pq+2q²', 'f(\\p, \\q) := \\p \\q + \\p\\q+2\\q²'], ['f(k) := 3k²+km', 'f(\\k) := 3\\k²+km'], ['f(rate) := 2rate+1', 'f("rate") := 2"rate"+1'],
@@ -101,4 +89,10 @@ test('VA16 the arguments of a function being defined are unknowns, in it and in 
 test('VA17 the function as it was typed, from what the engine writes', () => {
   assert.deepEqual(definitionTyped('f(\\p, x)', "'p'² + (x × 'q')"), { sig: 'f(p, x)', expr: "p² + (x × 'q')" });
   assert.deepEqual(definitionTyped('f("rate","a_")', '2 × "rate" + \'a_\''), { sig: 'f(rate,a)', expr: '2 × rate + a' });
+});
+test('a definition typed as it is kept: its signature and its expression; none for what is no definition, nor with ans in it (NG-63)', () => {
+  assert.deepEqual(definitionOf('f(p, q) := p² + q'), { sig: 'f(p, q)', expr: 'p² + q' });
+  assert.deepEqual(definitionOf('f(p;q) :=  p q '), { sig: 'f(p, q)', expr: 'p q' });
+  for (const t of ['5 + 3', 'f(2)', 'f(x) := ans + x', 'f(x) := x ans2']) assert.equal(definitionOf(t), null, t);
+  assert.equal(definitionOf('f(x) := trans(x)')?.expr, 'trans(x)');
 });

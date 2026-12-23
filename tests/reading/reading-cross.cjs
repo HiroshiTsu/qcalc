@@ -37,7 +37,7 @@ vm.createContext(IT);
 let lossy = false;
 IT.lossy = () => { lossy = true; };
 vm.runInContext("for (const f of ['sin', 'cos', 'tan']) { const g = Math[f]; Math[f] = (v) => { const r = g(v); if (Math.abs(v) > 1e5 || Math.abs(r) < 1e-9) lossy(); return r; }; } const l = Math.log; Math.log = (v) => { if (v === Infinity) lossy(); return l(v); };", IT);
-vm.runInContext(fs.readFileSync(path.join(ASSETS, 'it.js'), 'utf8'), IT);
+for (const f of ['qalc-core.js', 'it.js']) vm.runInContext(fs.readFileSync(path.join(ASSETS, f), 'utf8'), IT); // (the core: it.js reads f(x) by its tree, S4)
 IT.QIT.add('x', () => 0);
 IT.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en) => en, sym: () => '', commaMode: () => false, toInternal: page.toInternal, toDisplay: page.toDisplay, decSign: (t) => t });
 const X = [1.7, 0.6, 3];
@@ -55,6 +55,7 @@ const TAKES = /(?:[√∛∜]|(?<!\p{L}|0(?=x)|0x[\dA-F]*)[xe]?(?:\p{L}+(?:10|2)
 const takes = (before) => { const h = TAKES.exec(before.trimEnd()); return !!h && !/^(?:x|e|pi|π|k|mod|rem)(?:[²³]|\^\S*)?$/.test(h[0]); };
 // (bars that can be read in another way too: |x|π|7| and ||9||2| paired otherwise, x||(2)|!| with || for "or", and 2|x|3, "or" twice)
 const clear = (made) => {
+  if (/⟧!+ ?[²³⁻^]|\^(?:-?[\dx]+|\([^()]*\)) ⟦[^⟦⟧]*⟧!/.test(made)) return false; // (sin|1|!² is sin((1!)²), cos^-2 |x|!: the brackets put here for the bars would be another reading)
   const at = [];
   for (let i = 0; i < made.length; i++) {
     if (made[i] === '⟧') { if (at.pop() && /⟦\d+$/.test(made.slice(0, i)) && /^\s*[\p{L}\d(√∛∜⟦]/u.test(made.slice(i + 1)) && !/^\s*(?:mod|rem)/.test(made.slice(i + 1))) return false; continue; }

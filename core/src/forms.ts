@@ -5,7 +5,7 @@ import { BARE, type BarPair, POWER, givenNames, hasTopComma, ownBody, ownFunctio
 
 // a text without any of them is given back as it is (the 800 problems, a number of 200,000 digits)
 const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const NEEDS = new RegExp('subtract|[√∛%‰|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|[)\\]!\\d][ \\u00a0]*(?:mod|rem|div|x?or|n?and|nor|to|cross)|[ \\u00a0](?:mod|rem|div|xor|cross)\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
+const NEEDS = new RegExp('[√∛%‰|' + SUP + '^]|\\*\\*|[\\p{L}\\p{N}_][ \\u00a0]+\\(|[)\\]!\\d][ \\u00a0]*(?:mod|rem|div|x?or|n?and|nor|to|cross)|[ \\u00a0](?:mod|rem|div|xor|cross)\\(|\\d[eE][+\\-−]\\d+!|(?:log|round)[xyzeiπ]|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')[ \\u00a0\\d.]', 'u');
 // a root sign, or the name of a function (after a letter it is part of a longer name; after a number it is a factor: 2ln x), and the power
 // right after it: ln², ln⁻², or after ^ a number, a letter or simple brackets (sin^2 x, sin^n(1), sin^(n+1) x; the owner's decision of 12-22 16:15:
 // (sin x)²). Not a name that goes on with a number and its bracket: atan2(5e-1, 2) is a function of its own (it was atan(2(5e-1, 2))), and so is a
@@ -238,7 +238,7 @@ export function readForms(src: string): string {
   // (arcsinh(2): the engine has arsinh and asinh, and read arcsin(2 h); so is sinh⁻¹ of the textbook input sent)
   const t = s.replace(ARC_H, 'ar$1');
   if (!NEEDS.test(t)) return t;
-  return subtracts(percentArgs(factors(factorials(percents(joined(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)')))))).replace(E_POW, '($1)')));
+  return factors(factorials(percents(joined(calls(parted(spaced(apart(bars(t))).replace(PLUS, '^')).replace(E_FACT, '($1)')))))).replace(E_POW, '($1)');
 }
 
 // ln^-1(x), ln⁻¹ x, log₂⁻¹(8), √⁻¹(4): 1/ln(x) or the inverse, eˣ? The engine read ln(−x). Only sin, cos, tan and theirs have the inverse so
@@ -255,51 +255,6 @@ export function unclearInverse(s: string): { typed: string; reciprocal: string; 
 // 2.2.1 sin(0.5!), 0.77 for 0.89
 const NUM = '(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+\\-−]?\\d+)?';
 const FACT = new RegExp('(?:(?<![\\p{Nd}₀-₉.]|(?<!\\d)0[xX][\\da-fA-F.]*)(' + NUM + ')|(π|pi|e)(?<![\\p{L}_\\\\]\\d*(?:π|pi|e))|\\))([ \\u00a0]*)!(?![!=])', 'gu');
-// ((NG-19, 2.2.1) normdist(2, 2%, 2) → normdist(2, (2/100), 2): the engine works a function out by a formula with the text of its values, and x − 2% in it was
-// x · 0.98; so in rect_perimeter, sln, trapezoid … (10 of them) and the user's own. Another value with a percentage of its own, sin(1)% or (2%)^2, has "+0" after
-// it, which makes it a number too. Not those that take a text (base, code)
-const ONLY_PC = new RegExp('^[ \\u00a0]*[+\\-−]?' + NUM + '(?=[ \\u00a0]*%[ \\u00a0]*$)', 'u'), TEXT_CALL = /^(?:base|code|atom|planet)$/;
-function percentArgs(s: string): string {
-  if (!/[%‰]/.test(s)) return s;
-  const many = several(s), starts = new Map<number, Put>(), ends = new Map<number, string>();
-  // (at: where the value starts; pc: has it a percentage of its own; rel: a relation is left as it is)
-  type Frame = { call: boolean; round: boolean; at: number; pc: boolean; rel: boolean };
-  const open: Frame[] = [];
-  const done = (f: Frame, end: number): void => {
-    if (!f.call || !f.pc || f.rel) return;
-    const text = s.slice(f.at, end), m = ONLY_PC.exec(text);
-    if (!m) { ends.set(end, '+0'); return; }
-    const at = skip(s, f.at);
-    starts.set(at, { ins: '(', to: at });
-    starts.set(s.indexOf('%', f.at), { ins: '/100)', to: end });
-  };
-  for (const m of s.matchAll(/[([{)\]},;%‰=<>≤≥≠]/g)) {
-    const c = m[0], i = m.index, f = open[open.length - 1];
-    if ('([{'.includes(c)) { const w = c === '(' ? wordAt(s, i) : ''; open.push({ call: ownFunction(w) || (many.has(i) && isFunction(w) && !TEXT_CALL.test(w)), round: c === '(' && !isFunction(w), at: i + 1, pc: false, rel: false }); continue; }
-    if (!f) continue;
-    if (c === '%' || c === '‰') f.pc = true;
-    else if (c === ',' || c === ';') { done(f, i); f.at = i + 1; f.pc = f.rel = false; }
-    else if (')]}'.includes(c)) { done(f, i); open.pop(); if (f.round && !f.call && f.pc && open.length) open[open.length - 1].pc = true; }
-    else f.rel = true;
-  }
-  if (open.length) done(open[open.length - 1], s.length);
-  return put(s, starts, ends);
-}
-// subtract(5, x) → ((5)-(x)): with an unknown the engine did not find its second value, and diff(subtract(5, x), x) was 0
-const SUBTRACT = new RegExp(CALL_START + 'subtract[ \\u00a0]*(?=\\()', 'gu');
-function subtracts(s: string): string {
-  const heads = new Map(Array.from(s.matchAll(SUBTRACT), (m) => [m.index + m[0].length, m.index] as const));
-  if (!heads.size) return s;
-  const many = several(s), close = pairs(s), starts = new Map<number, Put>(), open: boolean[] = [];
-  for (const m of s.matchAll(/[([{)\]},]/g)) {
-    const c = m[0], i = m.index, at = heads.get(i);
-    if ('([{'.includes(c)) { const on = at !== undefined && many.has(i) && close[i] !== -1; if (on) starts.set(at!, { ins: '((', to: i + 1 }); open.push(on); continue; }
-    if (!open[open.length - 1]) { if (c !== ',') open.pop(); continue; }
-    starts.set(i, { ins: c === ',' ? ')-(' : '))', to: i + 1 });
-    if (c !== ',') open.pop();
-  }
-  return put(s, starts, new Map());
-}
 const LETTERS = /\p{L}[\p{L}\p{Nd}_]*/gu, PART_NUM = new RegExp('(?<![\\p{L}\\p{N}_.])' + NUM, 'gu'), UNDER = /\^[ \u00a0]*\(?[ \u00a0]*[\-−]|⁻/;
 // is it whole? 25e-1 is not, 5.0 and 2.5e1 are
 function whole(num: string): boolean {

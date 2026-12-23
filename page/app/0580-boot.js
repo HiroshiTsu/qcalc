@@ -258,9 +258,9 @@
     step('chips', updateChips);
     step('history', () => renderHistory(true));
     step('draft', () => {
-      const draft = store.get('qalc.draft', '');
+      const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
-        exprEl.value = toDisplay(draft);
+        exprEl.value = draft;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
       }
     });
