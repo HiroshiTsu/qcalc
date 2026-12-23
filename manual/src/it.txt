@@ -781,7 +781,7 @@ Le formule:
 :step: Usa il nome in una riga successiva: `affitto × 12`.
 :step: Una riga “totale” somma le risposte sopra di essa.
 :shot: notes | [[Calculation notes]] con un esempio
-:example: affitto 85000, elettricità 6200, acqua 3100 (JPY) → la riga “totale” mostra “totale = ¥94300”
+:example: affitto 85000, elettricità 6200, acqua 3100 (JPY) → la riga “totale” mostra “Totale = ¥94.300”
 :pro: La prima nota è gratis, e lo è anche leggervi un file o una condivisione (in una nota vuota, o alla sua fine). Altre note (anche leggere come nuova nota) e salvare come testo o CSV sono funzioni di QCalc Pro.
 :tip: Una riga che inizia con # (ma non # seguito da una cifra) o con // è un commento (non viene calcolata). #3, con una cifra subito dopo #, è il risultato della riga 3.
 :step: Per leggere un file, premi [[Open a file]] sotto [[More ▾]] e scegli un file .txt o .csv. Un .txt dà una riga per ogni riga; un .csv salvato da QCalc dà la sua colonna “Calcolo”, un altro .csv la sua prima colonna. Si possono leggere UTF-8 e Shift_JIS (un CSV giapponese fatto con Excel).
@@ -805,7 +805,7 @@ Le formule:
 :step: Scrivi un valore in una cella: le colonne con formula, i totali e le medie si ricalcolano subito.
 :step: Tocca il nome di una colonna per [[Rename]], [[Work it out by a formula]] (per esempio Qtà × Prezzo), e per inserire, spostare o eliminare una colonna; tocca il numero di una riga per inserire, spostare o eliminare una riga.
 :step: [[+ Row]] e [[+ Column]] aggiungono una riga e una colonna. Una colonna aggiunta come “Importo = Qtà × Prezzo” è una colonna con formula.
-:example: 3 mele a 120 JPY, 2 pani a 250 JPY, 1 latte a 180 JPY → importi ¥360, ¥500, ¥180, totale ¥1040, media ≈ ¥346,67
+:example: 3 mele a 120 JPY, 2 pani a 250 JPY, 1 latte a 180 JPY → importi ¥360, ¥500, ¥180, totale ¥1.040, media ≈ ¥346,67
 :tip: Tocca il nome di una colonna, poi [[See it in the statistics]]: i valori della colonna diventano una colonna di dati. [[Draw it in a graph (the number of each row and its value)]] li disegna con il numero della riga in orizzontale e il valore in verticale. Entrambi prendono i numeri senza la loro unità.
 :tip: Una cella di sole parole (il nome di un articolo) è tralasciata dai totali. Valori in unità diverse (3 kg e 500 g) dello stesso tipo si sommano insieme.
 :tip: Anche una cella con una cifra che non si può leggere come valore (“mele 2 pz”) è tralasciata dal totale e dalla media.

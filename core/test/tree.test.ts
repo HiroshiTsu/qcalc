@@ -223,6 +223,11 @@ test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-
   all({ 'sum(k, k, 1, 10) = 55': 'sum(\\k, 1, 10, \\k) = 55', 'integrate(t^2, t, 0, 3) = 9': 'integrate(\\t^2, 0, 3, \\t) = 9', 'f(x) = x^2': 'f(x) = x^2', 'sin(x) := 3': 'sin(x) := 3',
     '6 plus 2': '6+2', '6 MINUS 2': '6-2', '2 + minus 3': '2+(-3)', '6 times 2': '6*2', 'x per y': 'x/y', '100 km per 2 h': '(100*km)/(2*h)', 'times(2, 3)': 'times(2, 3)', 'per = 3': 'per = 3',
     '3 R_∞': '3*rydberg', '2/R_☉²': '2/(solar_radius^2)', '{(1, 2), (3, 4)}': '[1, 2; 3, 4]', '{(1, 2), 3}': '((1, 2), 3)', '{1, 2}': '[1, 2]' });
+  // (NG-818: a row in brackets of its own, worked out, or a matrix; NG-817: { after a space begins an element, as ( and [ do)
+  all({ '{((1, 2)), 3}': '(((1, 2)), 3)', '{[[1, 2]], 3}': '([[1, 2]], 3)', '{[1; 2], 3}': '([1; 2], 3)', '{2[1, 2], 3}': '(2*[1, 2], 3)', '{((1, 2)), (3, 4)}': '[1, 2; 3, 4]', '{1…3, 9}': '(colon(1, 3), 9)', '{((3, 4), 2), {1, 2}}': '(((3, 4), 2), [1, 2])', '{(gcd(1, 2), 3), (4, 5)}': '((gcd(1, 2), 3), (4, 5))', '{sin 1, x}': '[sin(1), x]' });
+  all({ '[2 3 {1, 2}]': '[2, 3, [1, 2]]', '[{1, 2} π 3]': '[[1, 2], pi, 3]', '[2 {4}]': '[2, (4)]', '[2+3 {1, 2}]': '[2+3, [1, 2]]', '[2, 3{1, 2}]': '[2, 3*[1, 2]]' });
+  // (NG-819: value ± one ± another, and the unit of all)
+  all({ '5 ± 0.1 ± 0.02 m': '(5±(0.1±0.02))*m', '5±0.1±0.2 m/s': '((5±(0.1±0.2))*m)/s', '5 ± 0.1 ± 0.2π': '(5±(0.1±0.2))*pi', '5 ± 1% ± 0.2 m': '((uncertainty(5, 1/100))±0.2)*m', '10 ± 5 ± 2': '10±(5±2)', 'x ± 5 ± 2': 'x±(5±2)', '9 m ± 1 cm ± 1 mm': '(9*m)±((1*cm)±(1*mm))' });
 });
 test('TR27 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
   all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',
