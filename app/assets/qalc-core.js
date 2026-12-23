@@ -2214,18 +2214,34 @@ function counted(t) {
  });
  return t;
 }
+function derivative(t, j) {
+ const op = (k, v) => !!t[k] && t[k].k === 'op' && t[k].v === v, partial = (k) => !!t[k] && t[k].k === 'fn' && t[k].v === 'diff' && t[k].b - t[k].a === 1;
+ const order = (k) => (t[k] && t[k].k === 'sup' ? [t[k].v, k + 1] : op(k, '^') && t[k + 1] && t[k + 1].k === 'num' ? [t[k + 1].v, k + 2] : ['1', k]);
+ const x = t[j], round = partial(j);
+ if (!round && !(x.k === 'name' && x.v === 'd' && !x.unk && !x.mine))
+  return null;
+ const [n, k] = order(j + 1);
+ if (!op(k, '/') || !t[k + 1])
+  return null;
+ const y = t[k + 1], apart = !round && y.k === 'name' && !y.unk && !y.mine && y.v === 'd', z = round || apart ? t[k + 2] : y;
+ if (round || apart ? (round && !partial(k + 1)) || !z || z.k !== 'name' || !/^\p{L}$/u.test(z.v) || z.a !== y.b : y.k !== 'name' || y.unk || y.mine || !/^d\p{L}$/u.test(y.v))
+  return null;
+ const v = round || apart ? z.v : y.v.slice(1), [m, last] = order(k + (round || apart ? 3 : 2)), f = t[last];
+ if (n !== m || !/^[1-9]\d?$/.test(n))
+  return null;
+ const begins = !!f && (f.k === 'num' || (f.k === 'name' && !(!f.unk && !f.mine && (INFIX.has(f.v) || !!LOGIC[f.v]))) || f.k === 'fn' || (f.k === 'op' && (f.side !== undefined ? f.side === 1 : /^[([{√∛∜⌊⌈□]$/.test(f.v) || (/^[−+]$/.test(f.v) && !(f.sp && t[last + 1] && t[last + 1].sp)))));
+ if (!begins || (!round && isUnit('d' + v) && !op(last, '(') && !t.slice(last).some((q) => (q.k === 'name' || q.k === 'fn') && q.v.includes(v))))
+  return null;
+ return { v, n, b: t[last - 1].b, last: last - 1 };
+}
 function meant(t) {
  const is = (j, v) => !!t[j] && t[j].k === 'op' && t[j].v === v, out = [];
  for (let j = 0; j < t.length; j++) {
   const x = t[j];
-  if (x.k === 'name' && !x.unk && x.v === 'd' && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'name' && /^d\p{L}$/u.test(t[j + 2].v) && is(j + 3, '(')) {
-   out.push({ ...x, k: 'fn', v: 'diff', b: t[j + 2].b, base: 'd' + t[j + 2].v.slice(1) });
-   j += 2;
-   continue;
-  }
-  if (x.k === 'fn' && x.v === 'diff' && x.b - x.a === 1 && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'fn' && t[j + 2].v === 'diff' && t[j + 2].b - t[j + 2].a === 1 && t[j + 3] && t[j + 3].k === 'name' && /^\p{L}$/u.test(t[j + 3].v) && is(j + 4, '(')) {
-   out.push({ ...x, b: t[j + 3].b, base: 'd' + t[j + 3].v });
-   j += 3;
+  const D = derivative(t, j);
+  if (D) {
+   out.push({ ...x, k: 'fn', v: 'diff', b: D.b, base: 'd' + D.v + (D.n === '1' ? '' : '^' + D.n) });
+   j = D.last;
    continue;
   }
   if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) {
@@ -2263,7 +2279,7 @@ function opened(t, s) {
  const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
  while (n > 0) {
   const x = t[n - 1];
-  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && x.base.includes(',')) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
+  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
    n--;
   else
    break;
@@ -2794,6 +2810,28 @@ class Reader {
   this.p = from;
   return null;
  }
+ derived(x, base) {
+  const [w, n] = base.slice(1).split('^'), by = [{ k: 'name', name: w, as: 'word', a: x.a, b: x.b }], q = this.peek();
+  if (n) {
+   const k = this.s.slice(x.a, x.b).indexOf('^' + n), a = k < 0 ? x.a : x.a + k + 1;
+   by.push({ k: 'num', text: n, a, b: k < 0 ? x.b : a + n.length });
+  }
+  if (q && this.op('(') && (!q.sp || q.many !== undefined)) {
+   this.p++;
+   return this.put({ k: 'call', name: 'diff', args: this.args().concat(by), bare: false }, x.a);
+  }
+  const from = q ? q.a : x.b, f = this.expr(10);
+  if (!this.holes && f.k !== 'group' && (this.op('+') || this.op('−'))) {
+   const end = f.b, head = this.s.slice(x.a, x.b);
+   while (this.op('+') || this.op('−')) {
+    this.p++;
+    this.expr(10);
+   }
+   const b = this.t[this.p - 1].b;
+   refuse('bars', this.s.slice(x.a, b), head + '(' + this.s.slice(from, end).trim() + ')' + this.s.slice(end, b), head + '(' + this.s.slice(from, b).trim() + ')');
+  }
+  return this.put({ k: 'call', name: 'diff', args: [(f.k === 'group' ? f.x : f), ...by], bare: false }, x.a);
+ }
  called(x) {
   const v = x.v, base = x.base, from = this.p;
   if (base !== undefined && /^[CPH]$/.test(v)) {
@@ -2804,11 +2842,8 @@ class Reader {
    }
    return { k: 'call', name: v === 'C' ? 'comb' : 'perm', args: [n, r], bare: false, a: x.a, b: x.b };
   }
-  if (base !== undefined && v === 'diff') {
-   this.p++;
-   const a = this.args();
-   return this.put({ k: 'call', name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a);
-  }
+  if (base !== undefined && v === 'diff')
+   return this.derived(x, base);
   if (v === 'integrate' && !this.ofSign)
    this.ofSign = this.pairs();
   const k = v === 'integrate' ? this.ofSign.get(this.p - 1) || 0 : 0;
@@ -5708,6 +5743,10 @@ function writer(how) {
      return { sqrt: '√', cbrt: '∛', root4: '∜' }[n.name] + '(' + row(args) + ')';
     if (n.base !== undefined && isBare(n.name))
      return 'log(' + row(args) + ', ' + n.base + ')';
+    if (n.name === 'diff' && n.bare && n.args[1] && n.args[1].k === 'name') {
+     const o = n.args[2] ? '^' + write(n.args[2]) : '';
+     return 'd' + o + '/d' + n.args[1].name + o + ' ' + write(n.args[0]);
+    }
     const v = n.name === 'diff' ? n.args[1] : n.sure && at0 ? n.args[at0 + 1] || n.args[1] : undefined;
     if (v && v.k === 'name' && /^[^xyzn]$/u.test(v.name)) {
      const w = args.map((x) => { if (x !== v && x !== n.args[0])
@@ -5796,6 +5835,9 @@ function typedText(n) {
    return false;
   return back.k === 'define' && n.k === 'rel' && n.op === '=' ? s.startsWith(back.head) && meaning(back.x) === meaning(n.r) : meaning(back) === want;
  };
+ const told = parse(first);
+ if (!holes && told.k === 'refused' && told.why === 'bars')
+  return first;
  for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first])
   if (same(s))
    return done(s);
@@ -6041,19 +6083,19 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   return sure('integrate', [f, sub || fail('an integral with one limit'), sup || fail('an integral with one limit'), v]);
  }
  function derivative() {
-  const from = p;
+  const from = p, dOf = (k) => dAt(k) || (T[k] && T[k].t === 'cs' && T[k].v === 'partial' ? 1 : 0);
   const no = () => { p = from; return null; };
-  if (!ch('{') || !dAt(p + 1))
+  if (!ch('{') || !dOf(p + 1))
    return no();
-  p += 1 + dAt(p + 1);
+  p += 1 + dOf(p + 1);
   let order = null;
   if (ch('^')) {
    p++;
    order = box();
   }
-  if (!ch('}') || !ch('{', 1) || !dAt(p + 2))
+  if (!ch('}') || !ch('{', 1) || !dOf(p + 2))
    return no();
-  p += 2 + dAt(p + 2);
+  p += 2 + dOf(p + 2);
   if (!letterAt(p))
    return no();
   const v = variable();
@@ -6064,7 +6106,12 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   if (!ch('}'))
    return no();
   p++;
-  const f = body();
+  const own = ch('(') || (cs('left') && ch('(', 1)), f = own ? body() : products();
+  if (f.k === 'hole' && f.open)
+   fail('a big operator without its expression');
+  spaces();
+  if (f.k !== 'group' && (ch('+') || ch('-') || ch('−')))
+   return mk({ k: 'call', name: 'diff', args: order ? [f, v, order] : [f, v], bare: true });
   return call('diff', order ? [f, v, order] : [f, v]);
  }
  function valueAt(e, from) {

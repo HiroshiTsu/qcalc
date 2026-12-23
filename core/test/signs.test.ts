@@ -42,3 +42,13 @@ test('SG03 the arguments and a dx of its own: two ways, said', () => {
   for (const t of ['∫(x², 0, 1) dx', '∫(∫(x, x) dy) + 1', '3 ∫(x, x) dt', '∫ (x, y) dx']) assert.match(sent(t), /^refused/, t);
   assert.doesNotMatch(sent('integrate(2x, x) dm'), /refused/); // (a decimetre)
 });
+test('SG04 d/dx, ∂/∂x and their powers without brackets: the whole product after them; + or − after it two ways (NG-133)', () => {
+  const same = { 'd/dx x²': 'diff(x², x)', 'd/dx sin x': 'diff(sin(x), x)', 'd/dx 3x²': 'diff(3x², x)', 'd/dx √x': 'diff(√(x), x)', 'd/dy y³': 'diff(y³, y)', 'd/dt t²': 'diff(t², t)', '2 d/dx x²': '2 diff(x², x)', '2x d/dx x²': '2x diff(x², x)', '1 + d/dx x²': '1 + diff(x², x)', 'd/dx x² × 3': 'diff(x² × 3, x)', 'd/dx x²/2': 'diff(x²/2, x)',
+    'd/dx sin x cos x': 'diff(sin(x) cos(x), x)', 'd/dx (x+1)²': 'diff((x+1)², x)', 'd/dx (x²) x': 'diff(x² x, x)', 'd/dx (x²) + 1': 'diff(x², x) + 1', 'd/dx(x²) x': 'diff(x², x) x', 'd/dx(x²)²': 'diff(x², x)²', 'd/dx(x²) + 1': 'diff(x², x) + 1', 'd/dx −x²': 'diff(−x², x)', 'd/dx |x|': 'diff(|x|, x)', 'd/dx d/dx x³': 'diff(diff(x³, x), x)', 'max(d/dx x², 1)': 'max(diff(x², x), 1)', '(d/dx x²) + 1': '(diff(x², x)) + 1',
+    'd²/dx² x³': 'diff(x³, x, 2)', 'd^2/dx^2 x³': 'diff(x³, x, 2)', 'd²/dx²(x³)': 'diff(x³, x, 2)', 'd³/dx³ x⁵': 'diff(x⁵, x, 3)', 'd²/dt² t³': 'diff(t³, t, 2)', '∂/∂x x² y': 'diff(x² y, x)', '∂²/∂x² x³': 'diff(x³, x, 2)', '∫ d/dx x² dx': 'integrate(diff(x², x), x)', 'd/dx x² = 2x': 'diff(x², x) = 2x' };
+  for (const [a, b] of Object.entries(same)) assert.equal(plain(sent(a)), plain(sent(b)), a);
+  assert.equal(sent('d/dx x² + 1'), 'refused: d/dx(x²) + 1 | d/dx(x² + 1)');
+  assert.equal(sent('2 d²/dx² x³ − x'), 'refused: d²/dx²(x³) − x | d²/dx²(x³ − x)');
+  assert.match(sent('d/dx x² − d/dx x'), /^refused/);
+  for (const [a, b] of [['5 d/2', '(5*d)/2'], ['3 d/dm 2', '((3*d)/dm)*2'], ['d/2x', 'd/(2*x)']] as const) assert.equal(sent(a), b, a); // (days)
+});

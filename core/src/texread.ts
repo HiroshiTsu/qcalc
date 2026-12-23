@@ -170,20 +170,24 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   }
   // \frac{d}{dx} f, \frac{d^{2}}{dx^{2}} f; null: an ordinary fraction (p as it was)
   function derivative(): Tree | null {
-    const from = p;
+    const from = p, dOf = (k: number): number => dAt(k) || (T[k] && T[k].t === 'cs' && T[k].v === 'partial' ? 1 : 0); // (∂/∂x too)
     const no = (): null => { p = from; return null; };
-    if (!ch('{') || !dAt(p + 1)) return no();
-    p += 1 + dAt(p + 1);
+    if (!ch('{') || !dOf(p + 1)) return no();
+    p += 1 + dOf(p + 1);
     let order: Tree | null = null;
     if (ch('^')) { p++; order = box(); }
-    if (!ch('}') || !ch('{', 1) || !dAt(p + 2)) return no();
-    p += 2 + dAt(p + 2);
+    if (!ch('}') || !ch('{', 1) || !dOf(p + 2)) return no();
+    p += 2 + dOf(p + 2);
     if (!letterAt(p)) return no();
     const v = variable();
     if (ch('^')) { p++; box(); }
     if (!ch('}')) return no();
     p++;
-    const f = body();
+    const own = ch('(') || (cs('left') && ch('(', 1)), f = own ? body() : products(); // (without brackets: the whole product, as d/dx x² × 3 typed)
+    if (f.k === 'hole' && f.open) fail('a big operator without its expression');
+    // (d/dx x² + 1 can be read in two ways: written as it stands, and said by the tree, NG-133)
+    spaces();
+    if (f.k !== 'group' && (ch('+') || ch('-') || ch('−'))) return mk({ k: 'call' as const, name: 'diff', args: order ? [f, v, order] : [f, v], bare: true });
     return call('diff', order ? [f, v, order] : [f, v]);
   }
   // \left. f \right|_{x=a}: the derivative at a, else f where x = a

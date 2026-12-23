@@ -343,14 +343,30 @@ function counted(t: Tok[]): Tok[] {
   });
   return t;
 }
+// d/dx, ∂/∂x, d²/dx², d^2/dx^2 at t[j] with something to differentiate after it, in one place (NG-133): its variable and order. Not a word of the user's, nor days per
+// decimetre (3 d/dm 2: dm is a unit, and no m comes after it)
+function derivative(t: Tok[], j: number): { readonly v: string; readonly n: string; readonly b: number; readonly last: number } | null {
+  const op = (k: number, v: string): boolean => !!t[k] && t[k].k === 'op' && t[k].v === v, partial = (k: number): boolean => !!t[k] && t[k].k === 'fn' && t[k].v === 'diff' && t[k].b - t[k].a === 1;
+  const order = (k: number): readonly [string, number] => (t[k] && t[k].k === 'sup' ? [t[k].v, k + 1] : op(k, '^') && t[k + 1] && t[k + 1].k === 'num' ? [t[k + 1].v, k + 2] : ['1', k]);
+  const x = t[j], round = partial(j);
+  if (!round && !(x.k === 'name' && x.v === 'd' && !x.unk && !x.mine)) return null;
+  const [n, k] = order(j + 1);
+  if (!op(k, '/') || !t[k + 1]) return null;
+  const y = t[k + 1], apart = !round && y.k === 'name' && !y.unk && !y.mine && y.v === 'd', z = round || apart ? t[k + 2] : y; // (dx² is d, x, ²)
+  if (round || apart ? (round && !partial(k + 1)) || !z || z.k !== 'name' || !/^\p{L}$/u.test(z.v) || z.a !== y.b : y.k !== 'name' || y.unk || y.mine || !/^d\p{L}$/u.test(y.v)) return null;
+  const v = round || apart ? z!.v : y.v.slice(1), [m, last] = order(k + (round || apart ? 3 : 2)), f = t[last];
+  if (n !== m || !/^[1-9]\d?$/.test(n)) return null;
+  const begins = !!f && (f.k === 'num' || (f.k === 'name' && !(!f.unk && !f.mine && (INFIX.has(f.v) || !!LOGIC[f.v]))) || f.k === 'fn' || (f.k === 'op' && (f.side !== undefined ? f.side === 1 : /^[([{√∛∜⌊⌈□]$/.test(f.v) || (/^[−+]$/.test(f.v) && !(f.sp && t[last + 1] && t[last + 1].sp)))));
+  if (!begins || (!round && isUnit('d' + v) && !op(last, '(') && !t.slice(last).some((q) => (q.k === 'name' || q.k === 'fn') && q.v.includes(v)))) return null;
+  return { v, n, b: t[last - 1].b, last: last - 1 };
+}
 // what a word is meant for, from what is after it: d/dy( … ) is a derivative; min²(1, 2) and psi²(6) functions (min²(3) is 3 square minutes)
 function meant(t: Tok[]): Tok[] {
   const is = (j: number, v: string): boolean => !!t[j] && t[j].k === 'op' && t[j].v === v, out: Tok[] = [];
   for (let j = 0; j < t.length; j++) {
     const x = t[j];
-    if (x.k === 'name' && !x.unk && x.v === 'd' && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'name' && /^d\p{L}$/u.test(t[j + 2].v) && is(j + 3, '(')) { out.push({ ...x, k: 'fn', v: 'diff', b: t[j + 2].b, base: 'd' + t[j + 2].v.slice(1) }); j += 2; continue; }
-    // (∂/∂x(x²), as d/dx(x²))
-    if (x.k === 'fn' && x.v === 'diff' && x.b - x.a === 1 && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'fn' && t[j + 2].v === 'diff' && t[j + 2].b - t[j + 2].a === 1 && t[j + 3] && t[j + 3].k === 'name' && /^\p{L}$/u.test(t[j + 3].v) && is(j + 4, '(')) { out.push({ ...x, b: t[j + 3].b, base: 'd' + t[j + 3].v }); j += 3; continue; }
+    const D = derivative(t, j);
+    if (D) { out.push({ ...x, k: 'fn', v: 'diff', b: D.b, base: 'd' + D.v + (D.n === '1' ? '' : '^' + D.n) }); j = D.last; continue; }
     // (nCr(5, 2) and 2nCr(5, 2): the function; 5 nCr 2 is read by expr)
     if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
@@ -377,7 +393,7 @@ function opened(t: Tok[], s: string): string {
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
   while (n > 0) {
     const x = t[n - 1];
-    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && x.base.includes(',')) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
+    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
   const cut = s.slice(t[n].a).trim();
@@ -726,6 +742,20 @@ class Reader {
     this.p = from;
     return null;
   }
+  // d/dx(f), d/dx(f, 2): as a function; d/dx f and d/dx (f) …: of the whole product after it, as 2.2.0 had it. d/dx x² + 1: two ways, said
+  private derived(x: Tok, base: string): Made {
+    const [w, n] = base.slice(1).split('^') as [string, string?], by: Tree[] = [{ k: 'name', name: w, as: 'word', a: x.a, b: x.b }], q = this.peek();
+    if (n) { const k = this.s.slice(x.a, x.b).indexOf('^' + n), a = k < 0 ? x.a : x.a + k + 1; by.push({ k: 'num', text: n, a, b: k < 0 ? x.b : a + n.length }); }
+    if (q && this.op('(') && (!q.sp || q.many !== undefined)) { this.p++; return this.put({ k: 'call' as const, name: 'diff', args: this.args().concat(by), bare: false }, x.a); }
+    const from = q ? q.a : x.b, f = this.expr(10);
+    if (!this.holes && f.k !== 'group' && (this.op('+') || this.op('−'))) {
+      const end = f.b, head = this.s.slice(x.a, x.b);
+      while (this.op('+') || this.op('−')) { this.p++; this.expr(10); }
+      const b = this.t[this.p - 1].b;
+      refuse('bars', this.s.slice(x.a, b), head + '(' + this.s.slice(from, end).trim() + ')' + this.s.slice(end, b), head + '(' + this.s.slice(from, b).trim() + ')');
+    }
+    return this.put({ k: 'call' as const, name: 'diff', args: [(f.k === 'group' ? f.x : f) as Tree, ...by], bare: false }, x.a);
+  }
   private called(x: Tok): Made {
     const v = x.v, base = x.base, from = this.p;
     if (base !== undefined && /^[CPH]$/.test(v)) { // (₅C₂)
@@ -733,7 +763,7 @@ class Reader {
       if (v === 'H') { const one: Tree = { ...n, k: 'num', text: '1' }; return { k: 'call', name: 'comb', args: [{ k: 'sum', x: [{ sign: '+', v: n }, { sign: '+', v: r }, { sign: '−', v: one }], a: x.a, b: x.b }, r], bare: false, a: x.a, b: x.b }; }
       return { k: 'call', name: v === 'C' ? 'comb' : 'perm', args: [n, r], bare: false, a: x.a, b: x.b };
     }
-    if (base !== undefined && v === 'diff') { this.p++; const a = this.args(); return this.put({ k: 'call' as const, name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a); }
+if (base !== undefined && v === 'diff') return this.derived(x, base);
     if (v === 'integrate' && !this.ofSign) this.ofSign = this.pairs();
     const k = v === 'integrate' ? this.ofSign!.get(this.p - 1) || 0 : 0;
     if (k) {
