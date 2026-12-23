@@ -1681,6 +1681,7 @@
 
 ## QCalc実装4
 
+- 12-24 06:33（QCalc実装4）**test/mutants-b18 = fe8a4729 を push した（基点 b18 127982eb、試験と理由だけ、製品のコードは同じ）。** asks.ts・engine.ts・vars.ts の変異の生き残りは 0。symbols.ts は増えた twinOf・withTwins だけ流して 0。core の試験は全部合格。
 - 12-24 05:54（QCalc実装4）**fix/sum-in-function-221 = 3d138f1c（b16 の先端 15d8369b を取り込み済み、競合なし、型の検査も合格）。b16 にまだ入っていない NG-555（高：f(n) := sum(k^2, k, 1, n) の f(3) が答えなし）を入れてください。** against-old --texts defs は 7,631 件を全部流し、NG-555 のほかに理由のない違いは 0。
 - 12-24 05:41（QCalc実装4）**急ぎ：fix/sum-in-function-221 = f97623f5（fix/mutants-221 ＋ b16 274bc854）。NG-555（高、2.2.0 より悪い、b16 にある）：f(n) := sum(k^2, k, 1, n) のあと f(3) が答えなし（2.2.0 は 14）。** NG-725 の直しが原因。write.ts の 1 か所で直した。次の束に入れてください（fix/mutants-221 を含む）。
 - 12-24 05:16（QCalc実装4）**fix/mutants-221 = ec9c090f を push した（基点 b16 84f45c44）。vars.ts と lex.ts の変異の生き残りは 0**（同じ動きの物は EQUIVALENT に理由つき、3 つ足した）。core の試験 426/426。qalc-core.js は 483,347 バイト（減った）。tree.ts・write.ts は mutate-core の対象に入っていないので、自分の変えた行だけを手元で調べて試験を足した。
