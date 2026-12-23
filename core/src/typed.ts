@@ -53,9 +53,10 @@ function write(n: Tree): string {
     case 'range': if (n.op === '…') return at(9)(n.l) + '…' + at(9)(n.r); {
       // (after a number ± is of that number alone, after anything else of all that stands side by side, on both sides: tree.ts, NG-510)
       const per = (x: Tree): boolean => x.k === 'prod' && !x.side && x.x.slice(1).every((q) => q.op === '/' && isUnitName(q.v)) && binds(x.x[0].v) >= (x.x[0].v.k === 'neg' ? 4 : 6);
-      const tight = isPlain(n.l), l = per(n.l) ? write(n.l) : at(6)(n.l), r = !tight && per(n.l) && per(n.r) ? write(n.r) : at(tight ? 8 : 6)(n.r);
+      const again = n.l.k === 'range' && n.l.op !== '…'; // (x ± 5 ± 2, a second ± of the same value: in brackets (x ± 5) ± 2 is x ± √29, NG-331)
+      const tight = isPlain(n.l), l = again || per(n.l) ? write(n.l) : at(6)(n.l), r = !tight && per(n.l) && per(n.r) ? write(n.r) : at(tight ? 8 : 6)(n.r);
       const end = n.l.k === 'prod' ? n.l.x[n.l.x.length - 1].v : n.l;
-      return (!tight && /\d$/.test(l) && end.k !== 'pow' ? '(' + l + ')' : l) + ' ± ' + r + n.op.slice(1);
+      return (!tight && !again && /\d$/.test(l) && end.k !== 'pow' ? '(' + l + ')' : l) + ' ± ' + r + n.op.slice(1);
     }
     case 'neg': return '-' + at(5)(n.x);
     case 'prod': {
