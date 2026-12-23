@@ -6,11 +6,13 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 
 // the engine of a tree (READ_ENGINE: another), under qemu-aarch64 where the computer is not arm64
-function engineOf(root) {
-  const EXE = process.env.READ_ENGINE || path.join(root, 'app/jniLibs/arm64-v8a/libqalcengine.so');
+// own: the engine that the tree of files has itself, READ_ENGINE or not (an older version asked beside this one)
+function engineOf(root, own) {
+  const other = own ? '' : process.env.READ_ENGINE;
+  const EXE = other || path.join(root, 'app/jniLibs/arm64-v8a/libqalcengine.so');
   try { fs.accessSync(EXE, fs.constants.X_OK); } catch (e) { if (fs.existsSync(EXE)) { console.error('the engine may not be run (chmod +x): ' + EXE); process.exit(2); } }
-  const QEMU = process.arch === 'arm64' || process.env.READ_ENGINE ? null : ['qemu-aarch64-static', 'qemu-aarch64'].find((q) => spawnSync(q, ['--version']).status === 0);
-  return { EXE, QEMU, there: fs.existsSync(EXE) && (process.arch === 'arm64' || !!process.env.READ_ENGINE || !!QEMU) };
+  const QEMU = process.arch === 'arm64' || other ? null : ['qemu-aarch64-static', 'qemu-aarch64'].find((q) => spawnSync(q, ['--version']).status === 0);
+  return { EXE, QEMU, there: fs.existsSync(EXE) && (process.arch === 'arm64' || !!other || !!QEMU) };
 }
 const OPTS = { angle: 'rad', approx: 'approximate', fraction: 'off', precision: 20, max_decimals: -1, base: 10, notation: 'auto', units: 'optimal', mixed_units: true, complex: 'rect', grouping: false };
 class Engine {

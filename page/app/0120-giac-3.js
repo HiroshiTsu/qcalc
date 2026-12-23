@@ -384,6 +384,7 @@
   // ± of such a value has its digits that are right (settleUnc). '' when there is no value. Until then the memory kept the answer shown:
   // 2^0.3 M+ kept 1.23114441334492, and MR^10 was ≈ 8.00000000000024 (8 with #n); an approximate value had no ±, and what was worked
   // out from it was shown "="
+  const unwrapped = (t) => t.replace(/^\((.*)\)$/, '$1'); // (of a text that wrapValue may have put brackets round)
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';

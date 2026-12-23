@@ -30,6 +30,10 @@ const KNOWN = [
   for (const n of await names('functions')) if (!NOT.test(n)) for (const a of ['x', 'x, 2', '2, x', 'x, y', 'x, 2, y', '1/3', '2, 3', '[x 2]', 'x + i']) for (const f of ['%', '−2%^2 + 1']) T.push({ t: f.replace('%', n + '(' + a + ')') });
   const C = ['e^(−i × π/5)', 'e^(i × π/5)', '−e^i', 'e^(−i)', '3 + 4i', '3 − 4i', '−3 − 4i', '2i', '−i', '1/(2 − i)', '√(−5)', '(1 + i)^3/7', 'i^i', 'ln(−2)', 'gamma(1 + i)', 'digamma(1) + i', 'im(e^(i × π/5)) + i'];
   for (const complex of ['rect', 'exp', 'polar', 'cis', 'angle']) for (const angle of ['rad', 'deg', 'gra']) for (const c of C) for (const f of ['%', '−(%)', '(%)^2', '2(%)^3', '1/(%)', '(%) m', '(%) × 3 kg/s', '5 + (%)', '(%) × (2 − i)', '(%) × π', '(%) × x']) T.push({ t: f.replace('%', c), o: { complex, angle } });
+  // (a list: its elements are parted by spaces, [1  ¥500] was read 1 × ¥500, ['a'  'b'] was a × b, NG-213)
+  for (const n of await names('variables')) if (!NOT.test(n) && !/^(?:e|i|per\w+|pp[mbtq]|pcm|\w*(?:illion|illiard)|googol\w*|thousand|hundred|lakh|crore|\w*dozen|score|(?:long|great)_\w+|gross)$/.test(n)) T.push({ t: '[2, ' + n + ', 3]', page: true });
+  const L = ['1', '−2.5', '1/3', '√(2)', 'π', '5 m', '−5 m', '$3', '−¥500', '€2.5', '30°', '20 °C', 'x', '−x', 'x + 1', 'x²', '\\a', '−\\b', '2\\a', '3 + 4i', '2i', 'ln(x)', '1/x', '1e50', '2e−30', '5\'', 'm', '1/s', 'c', 'euler', '5%', '12:30', '[1, x]'];
+  for (const a of L) for (const b of L) T.push({ t: '[' + a + ', ' + b + ']', page: true }, { t: '−3[' + a + ', 2; ' + b + ', ' + a + ']', page: true }); // (page: asked through the page, as every line is; the engine alone reads [30°  'a'] as a × °)
   let k = 0, n = 0; const bad = [], seen = new Set(), known = {}, changed = new Set();
   await Promise.all(W.map(async ({ E, P }) => {
     const ask = (expr, o) => E.ask({ cmd: 'calc', expr, opts: Object.assign({}, OPTS, o), store: false, input: true, timeout: 3000, max_chars: 3000 });
@@ -41,7 +45,7 @@ const KNOWN = [
     };
     while (k < T.length) {
       const q = T[k++], o = Object.assign({ approx: 'auto', fraction: 'auto' }, q.o), r = await ask(q.t, o);
-      if (!r || !r.ok || !r.result || !r.input || r.timeout || (r.messages || []).some((m) => m.type === 'error') || /undefined|∞|\/ 0(?!\.)|±|nounit|"/.test(r.result + r.input) || r.input.length > 600) continue;
+      if (!r || !r.ok || !r.result || !r.input || r.timeout || (r.messages || []).some((m) => m.type === 'error') || /undefined|(?<!_)∞|\/ 0(?!\.)|"/.test(r.result + r.input) || /±/.test(r.input) || r.input.length > 600) continue;
       const key = JSON.stringify([r.input, q.o && q.o.angle]); if (seen.has(key)) continue; seen.add(key);
       if (P.core.lex.fromAnswer(r.input) !== r.input) changed.add(r.input);
       P.histStore.set([{ n: 1, expr: q.t, result: r.result, input: r.input, approx: false }]);
@@ -52,6 +56,7 @@ const KNOWN = [
       const right = await ask('(' + q.t + ')' + WHERE, how);
       if (!right || !right.ok || (/\(/.test(q.t) && /^[^\d(−[]|\p{L}\w*\s?\(|\^/u.test(String(right.result).replace(/[²³⁴⁻¹]/g, '')) && !/^−?1\.7/.test(right.result))) continue; // (a function that is left as it is, or that takes x as its own variable)
       for (const [way, e] of [['ENGINE ', r.input], ['PAGE   ', rx.expr]]) {
+        if (q.page && way === 'ENGINE ') continue;
         const got = await ask('(' + e + ')' + WHERE, how);
         if (await same(right, got)) continue;
         const d = await ask('(' + e + ')/(' + q.t + ')' + WHERE, Object.assign({ approx: 'approximate' }, how)), v = valueOf(d);

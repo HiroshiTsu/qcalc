@@ -166,8 +166,8 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   for (const [t, w] of BARS) if (barsClear(t) !== !!w) { console.error('barsClear: ' + t); process.exit(1); }
   if (!at.there) { console.error('no engine to ask (' + at.EXE + ', qemu-aarch64)'); process.exit(2); }
   const oldDirs = String(opt('old', '') || '').split(',').filter(Boolean).map((d) => path.resolve(d));
-  const make = async (root, O) => {
-    const a = engineOf(root), E = new Engine(a), ps = pages(root), shared = {};
+  const make = async (root, O, own) => {
+    const a = engineOf(root, own), E = new Engine(a), ps = pages(root), shared = {};
     if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start: ' + root);
     // (an answer of the engine with its own number, which its events have: shared.sent)
     for (const p of [ps.dot, ps.comma]) p.connect((q) => E.ask(q).then((r) => { if (shared.sent && q.store) shared.sent(r); return r; }));
@@ -178,7 +178,7 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const O = new Oracle();
     await O.ready;
     const W = await make(ROOT, O);
-    for (const d of oldDirs) W.old.push({ name: (/VERSION_NAME=(\S+)/.exec(fs.readFileSync(path.join(d, 'version.properties'), 'utf8')) || ['', d])[1] + ' (' + path.basename(d) + ')', W: await make(d, O) });
+    for (const d of oldDirs) W.old.push({ name: (/VERSION_NAME=(\S+)/.exec(fs.readFileSync(path.join(d, 'version.properties'), 'utf8')) || ['', d])[1] + ' (' + path.basename(d) + ')', W: await make(d, O, true) });
     return W;
   }));
   const count = { right: 0, wrong: 0, said: 0, refused: 0, noanswer: 0 }, drop = { unclear: 0, novalue: 0, long: 0, again: 0 }, kinds = {}, names = new Set(), wrong = [], lost = [], other = { said: [], refused: [], noanswer: [] }, seen = new Set(), t0 = Date.now(), next = K ? K.maker(SEED) : maker(SEED, D.only);

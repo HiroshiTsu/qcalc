@@ -191,6 +191,19 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
 test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
   all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
 });
+test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG-211)', () => {
+  all({ 'hex(1F)': 'hex(1F)', 'hex 1F + 1': 'hex(1F)+1', 'hex(3)': 'hex(3)', 'base(1F, 16)': 'base(1F, 16)', 'hex(x)': 'hex(x)', 'aα': 'a*\\α', '2aα': '2*a*\\α', 'aθ(2)': 'a*\\θ*(2)', 'xℯ': 'x*e', '2 kx': '2k*x', '2 kπ': '2k*pi', '0x.8': '0x0.8',
+    'rate = 3': 'rate = 3', 'max := 5': 'max := 5', 'max(1, 2) = 5': 'max(1, 2) = 5', 'expand(x)': 'expand(x)',
+    '100 + 2x%': '(100)*(1+(2*(x/100)))', '3x% − 2%': '(3*(x/100))-(2/100)', '4 + x40%': '(4)*(1+(x*(40/100)))', '5 + x 10%': '5+(x*(10/100))', '5 + 3 × x%': '5+(3*(x/100))', '100 − 2(3)%': '(100)*(1-(2*((3)/100)))' });
+});
+test('TR28 the elements of a row, parted by spaces: a currency before its number, unknowns (NG-213)', () => {
+  all({ '[1  ¥500]': '[1, ¥*500]', '[54  ¥872; 2  -$3]': '[54, ¥*872; 2, -($*3)]', '[5 $ 3 $]': '[5*$, 3*$]', '[\\x  \\y]': '[x, y]', '[\\a \\b 3]': '[\\a, \\b, 3]', '[1 2e5 3]': '[1, 2e5, 3]', '[1 2e−5 3]': '[1, 2e-5, 3]', '[5 m 3 m]': '[5*m, 3*m]' });
+});
+test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-old, NG-215 to NG-219)', () => {
+  all({ 'sum(k, k, 1, 10) = 55': 'sum(\\k, 1, 10, \\k) = 55', 'integrate(t^2, t, 0, 3) = 9': 'integrate(\\t^2, 0, 3, \\t) = 9', 'f(x) = x^2': 'f(x) = x^2', 'sin(x) := 3': 'sin(x) := 3',
+    '6 plus 2': '6+2', '6 MINUS 2': '6-2', '2 + minus 3': '2+(-3)', '6 times 2': '6*2', 'x per y': 'x/y', '100 km per 2 h': '(100*km)/(2*h)', 'times(2, 3)': 'times(2, 3)', 'per = 3': 'per = 3',
+    '3 R_∞': '3*rydberg', '2/R_☉²': '2/(solar_radius^2)', '{(1, 2), (3, 4)}': '[1, 2; 3, 4]', '{(1, 2), 3}': '[(1, 2), 3]', '{1, 2}': '[1, 2]' });
+});
 test('TR27 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
   all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',
     '5 μBa': '5*μBa', '2 yarcsec': '2*yarcsec', '20℃': '20*°C', '5㎏': '5*kg', '3㎡': '3*(m^2)', '10 ㏄': '10*cc', '2 °Ra': '2*°R', '2℧': '2*S', '3 ㎞ to ㎝': '(3*km) to cm', '3㎧': '3' });
@@ -203,4 +216,15 @@ test('NG-306 a Greek letter after others in a word is a letter of its own', () =
   // (the names of the engine, the units, a name with _ or with a capital Greek letter: as they are)
   all({ 'mα': 'mα', 'aε0': 'a*ε0', '5 μm': '5*μm', '3 kμs': '3*kμs', 'xα_1': 'xα_1', 'a_θ': 'a_θ', 'Δθ': 'Δθ', 'kΩ': 'kΩ' });
   const long = 'aθ'.repeat(5000), t0 = Date.now(); assert.equal(sent(long).split('\\').length, 5001); assert.ok(Date.now() - t0 < 4000);
+});
+test('TR30 a where inside brackets: its values are put in there (NG-500)', () => {
+  all({ '(x+1 where x = 2) − 0': '((2)+1)-0', 'sin(x where x = 2)': 'sin(2)', '((x+1) where x = 2) * 3': '(((2)+1))*3', '(x+y where x = 2, y = 3)²': '((2)+(3))^2', 'max(x where x = 1, 3)': 'max(1, 3)', '(x where x = 2) + x': '((2))+x',
+    '(sum(x, x, 1, 3) where x = 2) + 1': '(sum(x, 1, 3, x))+1', '(diff(x², x) where x = 3) + 1': '(diff(x^2, x, 1, 3))+1', '(diff(x²) where x = 3) × 2': '(diff(x^2, x, 1, 3))*2', '(a b where a = 2 and b = 3) + 1': '((2)*(3))+1', '(x + a where x = 2) where a = 5': '((2)+\\a) where \\a = 5' });
+  for (const t of ['(∫ x dx where x = 2) + 1', '(x where x > 2) + 1']) assert.equal(parse(t).k, 'refused', t);
+  assert.equal(parse('sin(x where x = 2)', true).k, 'call'); // (being typed: the where is there, to be drawn)
+});
+test('TR31 3 sec with nothing after it: s or sec(…) is said (NG-125)', () => {
+  const said = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
+  assert.equal(said('3 sec'), '3 s | 3 sec(…)'); assert.equal(said('5 m/sec'), 'm/s | m/sec(…)'); assert.equal(said('100 m / 9.58 sec'), '9.58 s | 9.58 sec(…)'); assert.equal(said('2 min 3 sec + 1'), '3 s | 3 sec(…)');
+  for (const t of ['3 sec 2', '3 sec x', 'sec(3)', '3 sec(2)', '2 sec²(3)', '3 sec |x|', '10 arcsec', 'sec 3', '3 seconds']) assert.notEqual(said(t).includes('|'), true, t);
 });

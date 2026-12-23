@@ -19,10 +19,11 @@ const { write, free, Undecided } = require('./tree-write.cjs');
 const { texOf } = require('./tree-latex.cjs');
 const X = '1.7';
 
+// (fullInput: 2.2.0, asked beside this version with --old, has none)
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, normalizeJa, connect: (f) => { native = f; }, refused: (t) => Bridge.refused(t), send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
+  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, fullInput: QalcCore.answer ? QalcCore.answer.fullInput : (input) => input, normalizeJa, connect: (f) => { native = f; }, refused: (t) => Bridge.refused(t), send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs, insertText, casKind, keptValue: typeof keptValue === 'undefined' ? null : keptValue, memory: typeof memRecall === 'undefined' ? null : memRecall,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 function pages(root) {
   const assets = path.join(root, 'app/assets');

@@ -20,9 +20,16 @@ const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']
 export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 // (a percentage in brackets is a number: 2 − (3%) is 1.97, D-137)
-const isPercent = (n: Tree): boolean => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && /^[%‰‱]$/.test(x.op); };
+// (2x% is the percentage 2x: 100 + 2x% is 110 for x = 5, as in 2.2.0, NG-211. x 10%, with a space before the number, is x × 10%, C6)
+const isPercent = (n: Tree): boolean => {
+  const x = n.k === 'neg' ? n.x : n;
+  if (x.k === 'post') return /^[%‰‱]$/.test(x.op);
+  if (x.k !== 'prod' || !x.side) return false;
+  const l = x.x[x.x.length - 1], q = x.x[x.x.length - 2].v, v = l.v;
+  return l.op === '×' && !l.typed && v.k === 'post' && /^[%‰‱]$/.test(v.op) && (v.x.k !== 'num' || (q.b === v.a && v.a >= 0)) && x.x.every((f, i) => i === 0 || (f.op === '×' && !f.typed));
+};
 
-function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
+function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^(0[xbo])?\./i, (_m, base: string | undefined) => (base || '') + '0.'); }
 // as an operand: in brackets, unless it is one word
 const as = (n: Tree, w: Where): string => (plain(n) || n.k === 'group' ? write1(n, w) : '(' + write1(n, w) + ')');
 
@@ -46,7 +53,7 @@ const noDay = (s: string, i: number, sign: string, x: readonly { readonly v: Tre
   const one = x[i + 1], two = x[i + 2], is = (t: typeof one): boolean => !!t && (t.op === sign || t.sign === sign);
   return /^\d{4}$/.test(s) && is(one) && is(two) && /^\d\d?$/.test(as(one.v, w)) && /^\d\d?(?![\d.])/.test(as(two.v, w)) ? '(' + s + ')' : s;
 };
-const ofUnit = (n: Tree): boolean => n.k === 'num' || (n.k === 'name' && n.as === 'word') || (n.k === 'pow' && ofUnit(n.base)); // (10 km/2 h is said by nobody to be anything else)
+const ofUnit = (n: Tree): boolean => n.k === 'num' || (n.k === 'name' && n.as === 'word' && !/^[xyz]$/.test(n.name)) || (n.k === 'pow' && ofUnit(n.base)); // (10 km/2 h is said by nobody to be anything else; 1/2x is, NG-214)
 const hasUnit = (n: Tree): boolean => (n.k === 'name' && n.as === 'word') || parts(n).some(hasUnit);
 const hasTime = (n: Tree): boolean => n.k === 'time' || parts(n).some(hasTime); // (1:30:00 to s: hours)
 function factors(all: readonly Factor[], side: boolean, w: Where): string {
