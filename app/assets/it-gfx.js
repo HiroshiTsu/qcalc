@@ -346,7 +346,7 @@
   // ax + by + c = 0 from "3x + 4y − 12 = 0", "y = 2x + 1", "x = 3"
   function linEq(s) {
     if (/\d\s+\d/.test(String(s))) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式'); // (2 3x is not 23x)
-    const t = A.toInternal(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
+    const t = H.toEng(String(s)).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/[＝]/g, '=').toLowerCase();
     const sides = t.split('=');
     if (sides.length !== 2 || !sides[0] || !sides[1]) throw SetErr('t.the-line-an-equation-like-3x.f4a14c', 'The line: an equation like 3x + 4y − 12 = 0 or y = 2x + 1', '直線：3x + 4y − 12 = 0 や y = 2x + 1 のような式');
     const co = { x: 0, y: 0, c: 0 };

@@ -2538,6 +2538,7 @@
     "t.a-remainder-comes-back-the.fc9f48": "Um resto volta: os algarismos “{0}” se repetem",
     "t.the-fraction-the-whole-parts.2a52d0": "Parte fracionária: as partes inteiras lidas desde a primeira",
     "t.recurring-digits-repeat.ef53d2": "Periódico ({0} algarismos se repetem): {1}",
+    "t.too-many-digits.1dca93": "Dígitos demais: {0}",
     "t.more-than-digits-cut.b08d1f": "Mais de {0} dígitos: cortado",
     "t.exact-in-this-base-the.695f4e": "Exato nesta base (a parte fracionária termina)",
     "t.a-fraction-ends-in-base-2.95a878": "Na base 2 a parte fracionária só termina quando o denominador é uma potência de 2 (0,5; 0,25; 0,625…); 0,1 não",

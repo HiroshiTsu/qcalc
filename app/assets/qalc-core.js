@@ -4868,6 +4868,34 @@ function readAmount(text, nf, policy = POLICY.any) {
  }
  return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
 }
+const PLAIN = Object.freeze({ percent: false, bigWords: false, currency: false, shares: false });
+const GROUPED = /(?<![\p{L}\p{N}_.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\p{L}\p{N}_.]|,\d+[.,])/gu;
+function withoutGroups(t, nf) {
+ return nf.dec === ',' ? t.replace(GROUPED, (g) => g.replace(/\./g, '')) : t;
+}
+function readField(text, nf, rule = {}) {
+ let s = String(text == null ? '' : text).replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').replace(/，/g, ',').replace(/．/g, '.').trim();
+ if (!s)
+  return { kind: 'empty' };
+ s = withoutGroups(s.replace(/^\+\s*/, '').replace(/(\d)_(?=\d)/g, '$1'), nf);
+ const m = /^(.*?)(?:[eE]([+-]?\d+))?$/s.exec(s), sign = nf.dec === ',' && m[1].indexOf(',') >= 0 ? ',' : '.';
+ const at = m[1].indexOf(sign), tail = at < 0 ? '' : m[1].slice(at + 1);
+ const mant = at < 0 ? m[1] : m[1].slice(0, at) + (tail ? sign + (/^\d{3}(?:\s\d{3})*\s\d{1,3}$/.test(tail) ? tail.replace(/\s/g, '') : tail) : '');
+ const r = /^-?\s*[\d.,]/.test(mant) ? readAmount(mant, sign === ',' ? nf : { dec: '.', group: ',' }, PLAIN) : { kind: 'bad', why: 'chars' };
+ if (r.kind !== 'num')
+  return { kind: 'bad', why: r.kind === 'bad' && r.why === 'size' ? 'size' : 'chars' };
+ const typed = mant.replace(/\s/g, '').split(sign === ',' ? '.' : ',').join('').replace(',', '.').replace(/^(-?)\./, '$10.');
+ const v = parseDec(typed + (m[2] ? 'e' + m[2] : '')), above = (x) => decCmp(v, parseDec(String(x))) > 0;
+ if (!v || above(Number.MAX_VALUE) || !above(-Number.MAX_VALUE))
+  return { kind: 'bad', why: 'size' };
+ if (rule.min !== undefined && decCmp(v, parseDec(String(rule.min))) < 0)
+  return { kind: 'bad', why: 'low' };
+ if (rule.max !== undefined && above(rule.max))
+  return { kind: 'bad', why: 'high' };
+ if (rule.int && decText(v).indexOf('.') >= 0)
+  return { kind: 'bad', why: 'whole' };
+ return { kind: 'num', dec: typed + (m[2] ? 'e' + m[2] : '') };
+}
 function readCell(t, nf) {
  const s = String(t || '').trim();
  if (!s)
@@ -4909,6 +4937,16 @@ function parseDec(t) {
 function decEq(a, b) {
  const x = parseDec(a), y = parseDec(b);
  return !!x && !!y && decCmp(x, y) === 0;
+}
+function sigText(t, n) {
+ const d = parseDec(t);
+ if (!d)
+  return t;
+ const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;
+ if (cut <= 0)
+  return decText(d);
+ const p = 10n ** BigInt(cut), r = (2n * a + p) / (2n * p);
+ return decText(mk(d.m < 0n ? -r : r, d.e + cut));
 }
 function groupThree(digits, sep) {
  if (!sep || digits.length <= 3)
@@ -4954,7 +4992,7 @@ function sliderShort(o) {
  const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
  return s === t ? t : '≈ ' + s;
 }
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, withoutGroups, readField, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, sigText, groupThree, fitsShown, sliderText, sliderShort });
 })();
 // ---- core/src/history.ts
 core.history = (function () {

@@ -294,9 +294,11 @@
   Object.assign(Q._.algo, { kruskal, prim, bellman });
 
   // ------------------------------------------------------------ the modes
-  const nums = (t, what, max) => { const a = H.numList(t, what, max); return a; };
+  // the keys to sort or to search, each a key of its own ((2.2.1, NG-706) 9007199254740993 and 9007199254740992 were the same key)
+  const keyIn = (t, what) => { const x = realIn(t, what); if (!H.NUMS.decEq(String(x), H.numIn(t, what))) throw SetErr('t.too-many-digits.1dca93', 'Too many digits: {0}', '桁が多すぎます：{0}', clipT(String(t), 24)); return x; };
+  const nums = (t, what, max) => H.numList(t, what, max, keyIn), keyNums = (t, max) => nums(t, 'x', max);
   const keysIn = (t, max) => { const a = H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (a.length > max) throw SetErr('t.up-to-keys.a8e3e3', 'Up to {0} keys', 'キーは {0} 個までです', max); return a; };
-  const intKeys = (t, max) => keysIn(t, max).map((x) => { const s = A.toInternal(x).replace(/[−–]/g, '-'); if (!/^-?\d{1,9}$/.test(s)) throw SetErr('t.keys-whole-numbers.12f187', 'Keys: whole numbers ({0})', 'キーは整数です（{0}）', clipT(x, 10)); return Number(s); });
+  const intKeys = (t, max) => keysIn(t, max).map((x) => { const s = H.toEng(x).replace(/[−–]/g, '-'); if (!/^-?\d{1,9}$/.test(s)) throw SetErr('t.keys-whole-numbers.12f187', 'Keys: whole numbers ({0})', 'キーは整数です（{0}）', clipT(x, 10)); return Number(s); });
   // the items of a knapsack: a weight, a value and a name (one a line). ((2.2.1, KN-1) 3 1,000 was a value of 1 named 000)
   const knapItems = (t) => H.lines(t, 40).map((l, i) => {
     const p = H.numParts(l, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
@@ -305,7 +307,7 @@
   });
   // the values after the word of an operation, n of them. ((2.2.1, ST-1) push 3 5 dropped the 5, and append alone put "undefined")
   const opWords = (line, n) => { const a = line.split(/\s+/).slice(1); if (a.length !== n) throw SetErr('t.one-operation-on-each-line.ddac2e', 'One operation on each line, with its value: {0}', '1 行に 1 つの操作と、その値を書いてください：{0}', clipT(line, 24)); return a; };
-  Object.assign(Q._.algo, { knapItems, opWords, keysIn, intKeys });
+  Object.assign(Q._.algo, { knapItems, opWords, keysIn, intKeys, keyNums });
   const DATA0 = '5 3 8 1 9 2 7 4 6';
   const MODES = () => [
     { k: 'sort', label: T('t.sorting.378e9e', 'Sorting', '整列（ソート）'),
@@ -335,7 +337,7 @@
         const raw = v.a === '__1000' ? Array.from({ length: 1000 }, (x, i) => String(i * 3 + 1)).join(' ') : v.a;
         const a = nums(raw, T('t.numbers.7e5382', 'Numbers', '数'), 100000);
         if (!a.length || !String(v.x).trim()) return null;
-        const x = realIn(v.x, T('t.key-to-find.da3ac1', 'Key to find', '探す値'));
+        const x = keyIn(v.x, T('t.key-to-find.da3ac1', 'Key to find', '探す値'));
         const rows = [];
         let at = -1, looks = 0;
         if (v.m === 'lin') { for (let i = 0; i < a.length; i++) { looks++; if (rows.length < 40) rows.push([String(looks), String(i + 1), fmtN(a[i]), a[i] === x ? '=' : '≠']); if (a[i] === x) { at = i; break; } } }

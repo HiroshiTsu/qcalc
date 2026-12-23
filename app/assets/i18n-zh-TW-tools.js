@@ -2538,6 +2538,7 @@
     "t.a-remainder-comes-back-the.fc9f48": "出現相同的餘數，所以「{0}」重複",
     "t.the-fraction-the-whole-parts.2a52d0": "小數部分：整數部分從第一個往後讀",
     "t.recurring-digits-repeat.ef53d2": "循環小數（{0} 位重複）：{1}",
+    "t.too-many-digits.1dca93": "位數太多：{0}",
     "t.more-than-digits-cut.b08d1f": "超過 {0} 位，只顯示一部分",
     "t.exact-in-this-base-the.695f4e": "在這個基數下可精確表示（小數有限）",
     "t.a-fraction-ends-in-base-2.95a878": "二進位的小數只有在分母是 2 的次方時才會結束（0.5、0.25、0.625…），0.1 不會",

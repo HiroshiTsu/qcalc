@@ -2538,6 +2538,7 @@
     "t.a-remainder-comes-back-the.fc9f48": "같은 나머지가 나타나므로 ‘{0}’이(가) 반복됩니다",
     "t.the-fraction-the-whole-parts.2a52d0": "소수 부분: 정수 부분을 처음부터 차례로 읽습니다",
     "t.recurring-digits-repeat.ef53d2": "순환소수({0}자리가 반복): {1}",
+    "t.too-many-digits.1dca93": "자릿수가 너무 많습니다: {0}",
     "t.more-than-digits-cut.b08d1f": "{0}자리를 넘어 중간까지만 표시",
     "t.exact-in-this-base-the.695f4e": "이 기수로 정확히 나타낼 수 있습니다(소수가 끝남)",
     "t.a-fraction-ends-in-base-2.95a878": "2진수에서 소수가 끝나는 것은 분모가 2의 거듭제곱일 때뿐입니다(0.5·0.25·0.625 등). 0.1은 끝나지 않습니다",

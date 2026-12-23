@@ -19,7 +19,7 @@
   const ftext = (a) => (a.d === 1n ? a.n.toString() : a.n.toString() + '/' + a.d.toString()).replace('-', '−');
   const fshow = (a) => { const t = ftext(a); return t.length > 24 ? S(fnum(a)) : A.toDisplay(t); };
   function fparse(t) {
-    const s = A.toInternal(String(t).trim()).replace(/[−–]/g, '-');
+    const s = H.toEng(String(t).trim()).replace(/[−–]/g, '-');
     let m = /^(-?\d+)\/(\d+)$/.exec(s);
     if (m) return F(BigInt(m[1]), BigInt(m[2]));
     m = /^(-?)(\d*)(?:\.(\d+))?$/.exec(s);

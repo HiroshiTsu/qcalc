@@ -416,3 +416,36 @@ test('sliderText, sliderShort: typed as typed, by the finger with the places of 
   assert.equal(sliderText({ min: 0.0625, step: 1, v: 1.0625 }), '1.0625'); assert.equal(sliderText({ min: 0.03125, step: 1, v: 1.03125 }), '1');
   assert.equal(sliderText({ min: 0, step: NaN, v: 1.4 }), '1'); // (a step that is no number has no places)
 });
+
+// ---- (2.2.1, R20) one number in a box of a tool
+import { readField, withoutGroups, sigText } from '../src/numbers.ts';
+const got = (t: unknown, nf = DOT, rule = {}): string => { const r = readField(t, nf, rule); return r.kind === 'num' ? r.dec : r.kind === 'empty' ? '' : '!' + r.why; };
+test('readField: as it was read before (the decimal point; a space between groups of three; + _ and powers of ten)', () => {
+  for (const [t, want] of [['12 000', '12000'], ['1 234 567.25', '1234567.25'], ['0.333 333 3', '0.3333333'], ['- 5', '-5'], ['1_000', '1000'], [' 7 ', '7'], ['+3', '3'], ['5.', '5'], ['.5', '0.5'],
+    ['1.50', '1.50'], ['1e3', '1e3'], ['1.5E-3', '1.5e-3'], ['−2.5', '-2.5'], ['007', '007'], ['', ''], [null, ''], ['  ', '']] as [unknown, string][]) assert.equal(got(t), want, String(t));
+  for (const t of ['1 2', '1 2.5', '12 34 567', '1 0000', '3 .5', 'abc', '1.2.3', '--5', '1e', 'e5', '.', '-', '1,5', '1,50', '5 %', '100円', '1万', '0x10', 'Infinity', 'NaN']) assert.equal(got(t), '!chars', t);
+});
+test('readField: the separators of the groups in both formats (NG-700), never a decimal cut to a thousandth', () => {
+  for (const [t, want] of [['1,000', '1000'], ['1,234,567.5', '1234567.5'], ['１２', '12']]) assert.equal(got(t), want, t);
+  for (const [t, want] of [['1.000', '1000'], ['12.500', '12500'], ['1.000.000', '1000000'], ['1.500,5', '1500.5'], ['1,5', '1.5'], ['1,000', '1.000'], ['3.14', '3.14'], ['0.125', '0.125'], ['-1.000', '-1000'],
+    ['1.0000', '1.0000'], ['0,5', '0.5'], ['1,5e3', '1.5e3'], [',5', '0.5']]) { assert.equal(got(t, COMMA), want, t); assert.equal(got(t, SPACE), want, t); }
+  for (const t of ['1,000,000', '1.5,5', '1,5.000']) assert.equal(got(t, COMMA), '!chars', t);
+});
+test('readField: the rule of the box, by decimals (NG-701): what is a hair over a bound or beside a whole number is not on it', () => {
+  assert.equal(got('1.00000000000000000001', DOT, { int: true }), '!whole');
+  assert.equal(got('2.0', DOT, { int: true }), '2.0'); assert.equal(got('1.5e1', DOT, { int: true }), '1.5e1'); assert.equal(got('1.5', DOT, { int: true }), '!whole');
+  assert.equal(got('100.00000000000000001', DOT, { max: 100 }), '!high'); assert.equal(got('100', DOT, { max: 100 }), '100');
+  assert.equal(got('0.99999999999999999999', DOT, { min: 1 }), '!low'); assert.equal(got('1', DOT, { min: 1 }), '1');
+  assert.equal(got('1e-12', DOT, { min: 1e-12 }), '1e-12'); assert.equal(got('0.0000000000009', DOT, { min: 1e-12 }), '!low');
+  assert.equal(got('-1e-400', DOT, { min: 0 }), '!low');
+  assert.equal(got('1e309'), '!size'); assert.equal(got('-1e309'), '!size'); assert.equal(got('1e999999999'), '!size'); assert.equal(got('1.7e308'), '1.7e308'); assert.equal(got('-1.7e308'), '-1.7e308');
+  assert.equal(got('9'.repeat(200001)), '!size');
+});
+test('withoutGroups: the groups of a text with the decimal comma only', () => {
+  for (const [t, want] of [['1.000 Hz', '1000 Hz'], ['44.1 kHz', '44.1 kHz'], ['1.500,5 + 2.000', '1500,5 + 2000'], ['192.168.10.77', '192.168.10.77'], ['10.100.200.1/24', '10.100.200.1/24'], ['x1.000', 'x1.000'], ['0.125', '0.125'],
+    ['1.000.000 B', '1000000 B'], ['v1.234', 'v1.234'], ['1.0000', '1.0000'], ['(1.000;2.000)', '(1000;2000)']]) assert.equal(withoutGroups(t, COMMA), want, t);
+  assert.equal(withoutGroups('1.000', DOT), '1.000');
+});
+test('sigText: significant digits of a decimal, half away from 0', () => {
+  for (const [t, n, want] of [['0.99840064995', 10, '0.99840065'], ['0.998400649949', 10, '0.9984006499'], ['-2.5', 1, '-3'], ['2.4', 1, '2'], ['9.995', 3, '10'], ['12345', 3, '12300'], ['1.5E-7', 1, '0.0000002'], ['1.50', 3, '1.5'], ['0', 3, '0'], ['x', 3, 'x'], ['-0.05', 2, '-0.05']] as [string, number, string][]) assert.equal(sigText(t, n), want, t);
+});
