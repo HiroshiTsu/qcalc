@@ -1930,6 +1930,12 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- **（12-23 23:30）fix/worse-7b-221 b733641cc を push（束 b7 68704598 を合わせてある。エンジンと .so は変えていない）。** 2.2.1 の締めの前に入れてほしい物。
+  - NG-813（中、2.2.0 と同じ）：キー ×10ⁿ で打った数が名前に続くと、べきが消える（`ln1.5ᴇ2` が ln 1.5、`π2ᴇ3` が 2π）→ 直した。NG-814（低）`1…2^2`、NG-815（低）`log₂(12,3)` は 3 を捨てずに断る、NG-816（低）`8 fl  oz` の空白 2 つ。
+  - explore.cjs の不合格を「人が打つ式で見つかった物と、落ちる・遅い物」だけにした（people.txt が増えると作る式が変わり、関係のない枝で落ちるため）。**b7 の explore の種 1 が落ちていたら、この枝で直る。**
+  - accepted 12,460 式の違い 0、npm test 382。画面の試験・20 万桁・実機は流していない。
+  - エンジンの入口の libFuzzer ＋ ASan（test/explore-221 732f1bed1、b7 に入っている作り）：手元で 408 秒と 1,512 秒、落ちた物 0。GitHub の x64 では、全体試験の sanitize の組で初めて動く。
+  - 決めが要る（急がない、次の版で）：`dy/dx` は 0、`(dy/dx)` は y/x。小数点「,」の行列で [1, s] が [1  s]（1 秒）になる。残した形と理由は tests/reading/explore-known.json。
 - **（12-23 21:5x）R18 を push：refactor/giac-allowed-221（基点 b3 61493289、新しい Giac を含む）。** Giac は 84 の関数と記号だけを通す（bridge/giac-engine.cc の GIAC_ALLOWED）。libgiacengine.so は cd3cf0ad（大きさは同じ）。giac-store 15/15、cas-text・giac の入口・公式は誤り 0、npm test 378。新しい試験 tests/cas-text/allowed.cjs（cas.js の FN と表が過不足なく同じか）を check に入れた。**cas.js の FN に関数を足す人は、GIAC_ALLOWED にも足して .so を作り直してください（足し忘れは allowed.cjs が落ちる）。** 記録：refactor-giac-allowed-221.md。
   - 次：bridge の入口を libFuzzer ＋ ASan で（test/explore-221 に足す）、explore.cjs を長く流す。
 - **（12-23 21:0x）fix/worse-7-221 2d37b889 を push（基点 zz ＋ worse-4-221 693c2437）。NG-512・138・131 を直した。NG-508 は zz の complex-forms で直っている（3,000 式で誤り 0）。**
