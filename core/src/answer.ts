@@ -66,8 +66,10 @@ export function answerForm(t: string): string {
 export const refusedExact = (r: { messages?: unknown; result?: unknown }): boolean => /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
   || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
 
+/** The answer without the unit C of its coulombs (24 C, 3 J/C, 2 A·C): what is still a C is the constant, x² + C, 2C, x × C, 1 / (x + C). (NG-720, NG-721) */
+export const noCoulombs = (t: string): string => t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu, '1');
 /** Whether a definite integral was answered with an antiderivative: "… + C". A digit C (base 13 and more, 0x7B.C) is no constant. */
-export const withConstant = (t: string, base = 10): boolean => /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t));
+export const withConstant = (text: string, base = 10): boolean => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
 
 const NUM = '[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)', ARG = '\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
 const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
@@ -145,9 +147,8 @@ export type Kind =
 
 const STOPPED = new Set(['cancelled', 'crash']);
 const text = (v: unknown): string => String(v === null || v === undefined ? '' : v);
-// letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C, and not the coulombs, 24 C, 3 J/C, 2 A·C: NG-720; the engine
-// writes the constant x² + C, 2C, x × C, 1 / (x + C)), a name in quotes or with \ (not "2026-12-23", a date)
-const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|n|(?<!\d[\s\u202f]|[/·])C|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
+// letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C; the coulombs are taken out before), a name in quotes or with \ (not "2026-12-23", a date)
+const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
 
 /**
  * The kind of a reply. want: the digits that are needed: a value with fewer that are certain (a±b) is unsure (else its certain digits). The settings it was asked with
@@ -178,7 +179,7 @@ export function kindOf(r: Reply | null | undefined, want = 0): Kind {
   const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
   const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
   const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1]!.split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
-  return { kind: LETTERS.test(t) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
+  return { kind: LETTERS.test(noCoulombs(t)) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
 }
 
 /** The number that an answer is, for a graph, a table, a tool; or why there is none, a complex number and a form among them; or that no answer came. */

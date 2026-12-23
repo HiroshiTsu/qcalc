@@ -4711,7 +4711,7 @@
     // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
     // ((NG-601) and with something beside it, x × ∫ sin(x)/x dx from 0 to ∞ = Cx + Si(x) × x: its constant C, that nobody typed, anywhere in the answer)
     const ints = expr ? QalcCore.asks.calls(expr, 'integrate') : [];
-    if (ints.length && !(how.base > 12) && hasVar(last, 'C') && !hasVar(expr, 'C') && ints.every((c) => c.args.length > 2 && c.args[1] !== 'undefined')) {
+    if (ints.length && !(how.base > 12) && hasVar(QalcCore.answer.noCoulombs(last), 'C') && !hasVar(expr, 'C') && ints.every((c) => c.args.length > 2 && c.args[1] !== 'undefined')) {
       return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
     }
     const itg = expr ? QalcCore.asks.integral(expr, true) : null;
