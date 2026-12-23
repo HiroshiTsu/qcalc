@@ -147,6 +147,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) { put('num', m[0].length, undefined, { run: true }); continue; }
       if (i === 0 && whole && /[α-ωΑ-Ω]/u.test(r) && ENGINE_GREEK.includes(r.replace('_', ''))) { put('name', r.length); continue; } // (sin2θ_W, NG-78)
       if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last()!.k === 'num' && (last()!.b === a || sp) && !(whole && longUnit(r))) { put('name', 1); continue; } // (2kx and 2 kx are 2000 x, NG-207; 2 kyd is the dollar of the Cayman Islands, NG-132)
+      // (log3(9): the logarithm to the base 3, as log2(8) and log₃(9), not of 3 · 9, NG-224; log23, log3 x: the operand)
+      if (whole && next === '(' && !functionOf(r) && (m = /^log([1-9]\d*)$/.exec(r))) { put('fn', r.length, 'log', { base: m[1] }); continue; }
       if ((m = /^log([₀-₉]+)/.exec(r))) { put('fn', m[0].length, 'log', { base: subDigits(m[1]) }); continue; }
       // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3)
       if (i === 0 && whole && next === ' ' && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|per)$/i.exec(r)) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }

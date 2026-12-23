@@ -235,3 +235,8 @@ test('TR32 ¬ of ¬5 turns the bits back, ℑ( … ) typed is im, and |−3|4|�
   all({ '¬(¬5)': '~((~(5)))', '¬¬5': '~(~(5))', '¬(¬(1 > 2))': '!((!((1 > 2))))', 'ℑ((−1)^(1/5))^2': 'im((-1)^(1/5))^2', '2ℜ(3 + 4i)': '2*re(3+(4*i))', '|x|+2|−3|': 'abs(x)+(2*abs(-3))', '|x−1|−2|y|': 'abs(x-1)-(2*abs(y))', '|2 |−3|−4|': 'abs((2*abs(-3))-4)' });
   for (const t of ['2|−3|4|−5|', '|−3|4|−5|', '|2|x|−1|']) assert.equal(parse(t).k, 'refused', t);
 });
+test('TR33 log3(9): the base is right before the bracket (NG-224)', () => {
+  assert.equal(forEngine(parse('log3(9)') as never), forEngine(parse('log₃(9)') as never));
+  assert.equal(forEngine(parse('2 log7(x + 1)²') as never), forEngine(parse('2 log₇(x + 1)²') as never));
+  all({ 'log2(8)': 'log2(8)', 'log10(100)': 'log10(100)', 'log23': 'log(23)', 'ln2(3)': 'ln(2*(3))' });
+});
