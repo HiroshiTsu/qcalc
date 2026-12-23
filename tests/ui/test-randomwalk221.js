@@ -250,8 +250,9 @@ async function walk(browser, seed, plan) {
       await fc.setFiles({ name: 'history.csv', mimeType: 'text/csv', buffer: Buffer.from(text, 'utf8') }); let ok = false; for (let k = 0; k < 30 && !ok; k++) { await sleep(200); ok = await p.evaluate(() => { const b = document.querySelector('#sheet.open button[data-key="replace"]'); if (b) b.click(); return !!b; }); } await sleep(1500); await settle();
       const copy = await p.evaluate(() => window.__rw.hist()); DO.files = (DO.files || 0) + 1; how.clear(); for (const l of copy) how.set(l.n, 'read from a file');
       if (!ok || copy.length !== h0.length) return fault('file', { asked: ok, lines: h0.length, read: copy.length, text: text.slice(0, 300) });
+      const flat = (t) => String(t).replace(/(\d)[\s\u202f\u2009\u00a0]+(?=\d)/g, '$1'); // (the groups of digits are not what an answer is)
       const refless = (e) => String(e).replace(/#(?:\d+|\?)/g, '#');
-      for (let i = 0; i < h0.length; i++) if (copy[i].result !== h0[i].result || refless(copy[i].expr) !== refless(h0[i].expr) || (!/ [≈=] /.test(h0[i].result) && !!copy[i].approx !== !!h0[i].approx)) /* (Si(1) ≈ 0.946… says itself what is exact) */ await fault('file', { was: [h0[i].expr, h0[i].result, h0[i].approx], now: [copy[i].expr, copy[i].result, copy[i].approx] });
+      for (let i = 0; i < h0.length; i++) if (flat(copy[i].result) !== flat(h0[i].result) || refless(copy[i].expr) !== refless(h0[i].expr) || (!/ [≈=] /.test(h0[i].result) && !!copy[i].approx !== !!h0[i].approx)) /* (Si(1) ≈ 0.946… says itself what is exact) */ await fault('file', { was: [h0[i].expr, h0[i].result, h0[i].approx], now: [copy[i].expr, copy[i].result, copy[i].approx] });
       if (!look) return; await home(); const y = await valueOf(copy[i].n);
       if (differ(numbersOf(x, comma()), numbersOf(y, comma())) || !x.trim() !== !y.trim()) await fault('file', { ['#' + h0[i].n]: x.slice(0, 160), ['#' + copy[i].n]: y.slice(0, 160), line: [h0[i].expr, h0[i].result, h0[i].input], read: copy[i].input });
     }
