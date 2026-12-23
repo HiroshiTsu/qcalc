@@ -55,6 +55,9 @@
     shareText(text) { window.__shared.push({ text }); event({ event: 'shared', ok: true }); },
     shareImage(b64, mime, text) { window.__shared.push({ b64, mime, text }); event({ event: 'shared', ok: true }); },
     pinWidget() { return false; },
+    // ((2.3.0) what another app copied: window.__clip = { stamp, text }, set by a test; reads: how often the text itself was read)
+    clipState() { const c = window.__clip; return c && c.text ? String(c.stamp) : ''; },
+    clipText() { const c = window.__clip; if (!c) return ''; c.reads = (c.reads || 0) + 1; return c.text; },
     // ((2.1.0, feature/cas-giac) Giac, as the app's giacSend: its reply to QalcBridge.receiveGiac; tests/server/dev_server.py, DEV_GIAC)
     giacSend(line) {
       fetch('__dev/giac?sid=' + sid, { method: 'POST', body: line }).then((r) => r.text()).then((t) => { const B = window.QalcBridge; if (B && B.receiveGiac) B.receiveGiac(t); })
