@@ -1617,7 +1617,7 @@
 9 kg 2.5	22.5 kg
 9 kg (2)	18 kg
 9 kg 2 cm	180 g·m
-9 kg 2 g	18000 g²
+9 kg 2 g	9.002 kg
 9 kg 2%	180 g
 9 kg 2‰	18 g
 9 kg 2°	18 kg·°
@@ -6154,7 +6154,7 @@ x xor 2i	x xor (2i)
 3+4i xor 10 °C	(10 °C) xor (3 + 4i)
 3+4i xor 2 min	(2 min) xor (3 + 4i)
 3+4i xor 2i	(3 + 4i) xor (2i)
-dy/dx	0
+dy/dx	REFUSED A value is missing at “dy/dx”
 ∂x²/∂x	REFUSED “x” cannot be read here: check how it is written
 f'(x)	0 ft { "f" is not a valid variable/function/unit. }
 lim x→0 sin(x)/x	(limit(x) × x(0 × sin(x rad))) / (0x) { You need at least 2 argument (Function, Value to approach) in function limit(). }
@@ -6279,9 +6279,9 @@ kg·m/s²	1 N
 10 in in cm	64516 mm³
 10 inch in cm	64516 mm³
 3 h 20 min in s	304.8 kg/Pa
-3h20m	60 m·h
+3h20m	3 h + 20 min
 3h 20min	3 h + 20 min
-1h30	1 d + 6 h
+1h30	1 h + 30 min
 2 h + 30 min	2 h + 30 min
 90 s to min	1 min + 30 s
 f(x)=x²	x = 0 { "f" is not a valid variable/function/unit. }
@@ -6659,7 +6659,7 @@ sqrt(2 × 9.8 m/s² × 10 m)	14 m/s
 12 V × 2 A	24 W
 12V/4Ω	3 A
 12V*2A	24 W
-3 GB / 50 Mbps	60 MB/(μs·b)
+3 GB / 50 Mbps	8 min
 3 GB / 50 Mbit/s	8 min
 4.7 kΩ	4.7 kΩ
 4.7kΩ	4.7 kΩ
@@ -6932,7 +6932,7 @@ d/dx x sin x	cos(x) × x + sin(x)
 d/dx x/2	1/2 = 0.5
 d/dx x!	digamma(x + 1) × factorial(x)
 d/dt t²	2't'
-d/dx	0
+d/dx	REFUSED A value is missing at “d/dx”
 d/dx + 1	1 / x + 1 { The expression is ambiguous (be careful when combining implicit multiplication and division). }
 5 d/dx	5 / x { The expression is ambiguous (be careful when combining implicit multiplication and division). }
 d/dx(x²) + 1	2x + 1
@@ -6940,7 +6940,7 @@ d/dx x² = 0	x = 0
 d/dx |x|	x / |x|
 d/dx x²·3	6x
 d/dx 2x · x	4x
-d / dx	0
+d / dx	REFUSED A value is missing at “d / dx”
 3 d/2 h	36
 d/2	12 h
 5 d/d	5
@@ -11140,7 +11140,7 @@ g × 10 kg	10000 g²
 3e8 m/s	300 km/ms
 1/3 + 1/6	1/2 = 0.5
 0.333…	333/1000
-2 to the 3	0.000000058577663318276857679 × 3e C·th
+2 to the 3	REFUSED “the 3” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors
 five	0 { "f" is not a valid variable/function/unit. }
 1 dozen	12
 1 ly	9460730472580.8 km
@@ -11299,6 +11299,72 @@ gcd(0, 16)	16
 3∫₀¹ x dx × 2	3
 1/∫₀¹ x dx	2
 ∫₀² 3 dx	6
+1h30m	1 h + 30 min
+1h30min	1 h + 30 min
+1h05	1 h + 5 min
+2h30/2	1 h + 15 min
+1h30+0h45	2 h + 15 min
+1 h 30 m	1 h + 30 min
+1 h 30 m 20 s	1 h + 30 min + 20 s
+2h15m30s	2 h + 15 min + 30 s
+3d4h	3 d + 4 h
+5min30s	5 min + 30 s
+6ft2in	6 ft + 2 in
+6ft2.5in	6 ft + 2.5 in
+5ft11in to cm	180.34 cm
+1m80	1.8 m
+1m75 to cm	175 cm
+5m20cm	5.2 m
+5 kg 300 g	5.3 kg
+2kg500g	2.5 kg
+1 t 200 kg	1200 kg
+10 s 5 ms	10.005 s
+2 lb 8 oz	2 lb + 8 oz
+2 lbs 8 ozs	2 lb + 8 oz
+2 cups 3 tbsp	525000 mm³
+1 gal 2 qt	6 liq_qt
+2 kg 5 lb	4.5359237 kg²
+300 g 2 kg	0.6 kg²
+5 lbs	2.26796185 kg
+5 lbs to kg	2.26796185 kg
+10 kg to lbs	22 lb + 0.73961949580412915676 oz
+150 lbs to kgs	68.0388555 kg
+30 mins	1800 s
+90 mins to h	1 h + 30 min
+45 secs	45 s
+3 yds	2.7432 m
+5 kms	5 km
+10 cms	100 mm
+20 mms	20 mm
+100 mLs	100 mL
+2 kWhs	7.2 MJ
+5 lbs/3 mins	1.6666666666666666667 lb/min
+5 Ns	5 kg·m/s
+5 Js	5 J·s
+50 Mbps	50 kilobits/ms
+700 MB/(20 Mbps)	4 min + 40 s
+100 Mbps to MB/s	12.5 MB/s
+6 MB/s to Mbps	48 megabits/s
+56 kbps	56 kilobits/s
+1 Gbps to MB/s	125 MB/s
+2k	2000
+2k^2	4000000
+3M/2k	1500
+2k x	2000x
+1.5M + 500k	2000000
+d/dt	REFUSED A value is missing at “d/dt”
+2 to the 5	REFUSED “the 5” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors
+1E-31.5	REFUSED “1E-31.5” is not a value
+5 qt	4731764.73 mm³
+2 quarts to L	1.892705892 L
+2 pints	946352.946 mm³
+1 L to pints	2.113376418865187323 liq_pt
+8 fl oz	236588.2365 mm³
+8 fl oz to mL	236.5882365 mL
+1 cup 2 fl oz	299147.059125 mm³
+5 yrs	157788000 s
+200 kcals	200000 cal_th
+45 degs	0.78539816339744830962 rad
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

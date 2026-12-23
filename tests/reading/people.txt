@@ -5182,3 +5182,70 @@ abs(-1,2)
 2^nx
 e^kx
 2^gm
+1h30m
+1h30min
+1h05
+2h30/2
+1h30+0h45
+1 h 30 m
+1 h 30 m 20 s
+2h15m30s
+3d4h
+5min30s
+6ft2in
+6ft2.5in
+5ft11in to cm
+1m80
+1m75 to cm
+5m20cm
+5 kg 300 g
+2kg500g
+1 t 200 kg
+10 s 5 ms
+2 lb 8 oz
+2 lbs 8 ozs
+2 cups 3 tbsp
+1 gal 2 qt
+2 kg 5 lb
+300 g 2 kg
+5 lbs
+5 lbs to kg
+10 kg to lbs
+150 lbs to kgs
+30 mins
+90 mins to h
+45 secs
+3 yds
+5 kms
+10 cms
+20 mms
+100 mLs
+2 kWhs
+5 lbs/3 mins
+5 Ns
+5 Js
+50 Mbps
+3 GB / 50 Mbps
+700 MB/(20 Mbps)
+100 Mbps to MB/s
+6 MB/s to Mbps
+56 kbps
+1 Gbps to MB/s
+2k
+2k^2
+3M/2k
+2k x
+1.5M + 500k
+d/dt
+2 to the 5
+1E-31.5
+5 qt
+2 quarts to L
+2 pints
+1 L to pints
+8 fl oz
+8 fl oz to mL
+1 cup 2 fl oz
+5 yrs
+200 kcals
+45 degs

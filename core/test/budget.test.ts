@@ -71,9 +71,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, fix/worse-4b-221) ∫ with its limits, its dx in brackets or over a line; ₅C₂, a binomial, digits that come again, 1.234,5 of a keyboard in the textbook input (NG-526 to NG-535):
 // 440,300 → 446,000 bytes. The budget 442,000 → 449,000; with what the others added, batch b2: 453,000)
 // ((2.2.1, NG-512 to NG-524, NG-138, NG-800 to NG-806) ± weaker than a power, 1.5×10^3 as one number, the textbook input as the field, | in rows: 6,300 bytes more. The budget 436,000 → 440,000)
-test('the core script app/assets/qalc-core.js stays under 453,000 bytes', () => {
+// ((2.2.1, refactor/engine-writing-221) R19: units of one value added here and not by the engine (mixed.ts), 1h30m, 5 lbs, Mbps (NG-537 to NG-541): 1,700 bytes more. The budget 453,000 → 456,000)
+test('the core script app/assets/qalc-core.js stays under 456,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 453000, n + ' bytes');
+  assert.ok(n < 456000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

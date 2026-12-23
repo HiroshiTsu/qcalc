@@ -445,6 +445,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/old221" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/old221"
           r node tests/reading/tree-shadow.cjs --old "$RUNNER_TEMP/old221" --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
           r node tests/reading/read-twice.cjs --n 1500
+          # (R19: every × and bracket is written for the engine, and what the engine says it read is what was written)
+          r node tests/reading/engine-read.cjs --n 300 --seed 1
           # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (NG-104: words that are no name are said to have been divided, and what is said is what was worked out)
