@@ -134,6 +134,7 @@ def main():
             ('EN-engine-defs', 'python3 -I tests/phase1/engine-defs.py', {}, root, 1800),
             ('EN-engine-fixes', 'node tests/engine/engine-fixes.cjs', {}, root, 600), # (2.2.1: the patches to libqalculate)
             ('EN-integrals', 'python3 -I tests/engine/integrals.py --n 1500 --seed 1', {}, root, 3600), # (2.2.1, NG-115: differentiated, back to the expression)
+            ('EN-unit-prefixes', 'node tests/reading/unit-prefixes.cjs', {}, root, 3600), # (2.2.1, NG-403: every unit with every prefix, the engine and the page)
             ('EN-giac-store', store % 'forward', {}, root, 7200),
             # (the answers of the job before it, made here when it did not run)
             ('EN-giac-order', '{ [ -s "{0}/giac-forward.json" ] || {1}; } && {2} --reverse && python3 -I tests/phase1/giac-order.py app/jniLibs/arm64-v8a/libgiacengine.so "{0}/giac-forward.json" "{0}/giac-reverse.json" {3}'

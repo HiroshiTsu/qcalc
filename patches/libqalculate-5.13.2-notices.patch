@@ -1,6 +1,6 @@
 QCalc 2.2.1: the notices of the files that the other patches change (GNU GPL, "prominent notices stating that you changed the files and
 the date of any change"). Comments only. A patch taken out: its line here too. Applied after betainc-interval, calculus-angle,
-compare-angle, factorial-diff, frac-sign and integrals, by its name.
+compare-angle, factorial-diff, frac-sign, integrals and names, by its name.
 
 --- a/data/functions.xml.in
 +++ b/data/functions.xml.in
@@ -31,6 +31,26 @@ compare-angle, factorial-diff, frac-sign and integrals, by its name.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: integrate() and limit() work in radians, whatever the
 +    angle unit (NG-60); betaincinv() between two values (values); the limits of igamma() and fresnel (NG-100).
+ */
+ 
+ #include "support.h"
+--- a/data/units.xml.in
++++ b/data/units.xml.in
+@@ -1,5 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <QALCULATE version="5.7.0">
++  <!-- Modified for QCalc by HiroshiTsu, 2026-12-23: the horsepower and the metre of mercury (patch units, QCalc 1.19.0), aC is no abcoulomb (NG-124) -->
+   <category>
+     <!-- Unit category -->
+     <title>!units!Length</title>
+--- a/libqalculate/Calculator-parse.cc
++++ b/libqalculate/Calculator-parse.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-23: a whole word that is a prefix and a unit is not cut at a shorter name (NG-406).
  */
  
  #include "support.h"
