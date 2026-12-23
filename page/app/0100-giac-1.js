@@ -859,7 +859,7 @@
       showResult(previewEl, resultText(r));
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
-      const typing = endsOpen(exprEl.value);
+      const typing = isOpen(exprEl.value);
       previewEl.classList.toggle('pending', typing);
       const ign = typing ? '' : ignoredNote(r.messages, r.parsed);
       const warns = (r.messages || []).filter((m) => m.type === 'warning' && !isMisplaced(m)).slice(0, 2), warn = warns[0];

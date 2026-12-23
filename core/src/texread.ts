@@ -269,7 +269,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (TEXT.has(v)) {
       const s = word().trim();
       if (v === 'mathnormal' || v === 'mathup') return /^[\d.]+$/.test(s) ? num(s) : name(s);
-      if (/^(?:0[xX][\dA-Fa-f ]+|0[bB][01 ]+|0[oO][0-7 ]+)$/.test(s)) return num(s.replace(/ /g, ''));
+      if (/^(?:0[xX][\dA-Fa-f ]+(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s)) return num(s.replace(/ /g, ''));
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
       if (/^\d+:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$/.test(s)) return mk({ k: 'time' as const, text: s });
       if (/^“[^”]*”$/.test(s)) return mk({ k: 'text' as const, text: '"' + s.slice(1, -1) + '"' });
@@ -313,10 +313,19 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (!t) return false;
     if (t.t === 'num') return true;
     if (t.t === 'ch') return '{([□∞'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
-    return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isWord)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
+    return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
   }
   // \mathrm{rem}, \text{and}: is the word at p this one?
   const isWord = (w: string): boolean => ch('{', 1) && T.slice(p + 2, p + 2 + w.length).map((x) => x.v).join('') === w && ch('}', 2 + w.length);
+  // … and between two values? (rem with none after it is the unit: 2\,\mathrm{rem}, NG-102)
+  const isInfix = (w: string): boolean => {
+    if (!isWord(w) || w !== 'rem') return isWord(w);
+    const was = p;
+    p += 6; spaces();
+    const more = starts() || ch('-') || ch('−');
+    p = was;
+    return more;
+  };
   // factors side by side; toSpace: up to a space (the divisor of ÷); arg: the argument of a function without brackets, up to the next function. null: none
   // 30°15′20″ and 5′3″ side by side are one value (tree.ts, minutes)
   function parted(x: readonly Tree[]): Tree[] {
@@ -354,7 +363,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (!t) return l;
       let op = PRODUCT.get(t.v) || '';
       if (op) p++;
-      else if (t.v === 'mathbin' && ch('{', 1) && cs('%', 2) && ch('}', 3)) { op = '%'; p += 4; } else if (t.v === 'mathbin' && ch('{', 1) && ch('.', 2) && (cs('times', 3) || cs('div', 3) || cs('wedge', 3)) && ch('}', 4)) { op = cs('times', 3) ? '.*' : cs('div', 3) ? './' : '.^'; p += 5; } else if (t.v === 'mathrm' && WORDS.some(isWord)) { op = WORDS.find(isWord) as string; p += 3 + op.length; }
+      else if (t.v === 'mathbin' && ch('{', 1) && cs('%', 2) && ch('}', 3)) { op = '%'; p += 4; } else if (t.v === 'mathbin' && ch('{', 1) && ch('.', 2) && (cs('times', 3) || cs('div', 3) || cs('wedge', 3)) && ch('}', 4)) { op = cs('times', 3) ? '.*' : cs('div', 3) ? './' : '.^'; p += 5; } else if (t.v === 'mathrm' && WORDS.some(isInfix)) { op = WORDS.find(isInfix) as string; p += 3 + op.length; }
       // (3 ÷ 2 x: a factor after the space, on all before it)
       else if (starts()) { const r = side(false, false) as Tree; l = prod(true, [{ op: '', v: l }, { op: '×', v: r }]); row = null; continue; } else return l;
       const r = product(op === '÷' || op === '/');

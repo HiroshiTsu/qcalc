@@ -28,7 +28,7 @@ test('BR6 an operand whose second bar is not typed yet is none for readSymbols (
 // (a + right after a bar that would open is counted twice: nobody writes |+2| after a value)
 test('BR7 one absolute value in another, and bars that pair in two ways', () => {
   for (const [s, want] of [['2||-3|-5|', '2abs(abs(-3)-5)'], ['x||-3|-5|', 'x(abs(abs(-3)-5))'], ['(2)||-3|-5|', '(2)abs(abs(-3)-5)'], ['|2|-3||', 'abs(2abs(-3))'], ['|x+2|-3||', 'abs(x+2abs(-3))'], ['|2|x|+1|', 'abs(2abs(x)+1)'], ['||x||y||', 'abs(abs(x)abs(y))'],
-    ['|x|+2|y|', 'abs(x)+2abs(y)'], ['|2 |-3|+1|', 'abs(2 abs(-3)+1)'], ['|2|-3|+1|', 'abs(2abs(-3)+1)'], ['|-1|+2|-3|', 'abs(-1)+2abs(-3)'], ['| x |+2| y |', 'abs( x )+2| y |'], ['a||b', 'a||b']]) { assert.equal(readForms(s), want, s); assert.equal(unclearBars(s), null, s); }
+    ['|x|+2|y|', 'abs(x)+2abs(y)'], ['|2 |-3|+1|', 'abs(2 abs(-3)+1)'], ['|2|-3|+1|', 'abs(2abs(-3)+1)'], ['|-1|+2|-3|', 'abs(-1)+2abs(-3)'], ['| x |+2| y |', 'abs( x )+2abs( y )'], ['a||b', 'a||b']]) { assert.equal(readForms(s), want, s); assert.equal(unclearBars(s), null, s); }
   for (const [s, first, second] of [['|x|y|z|', 'abs(x)y(abs(z))', 'abs(x(abs(y))z)'], ['1+(|-2|-3|-4|)', '1+(abs(-2)-3abs(-4))', '1+(abs(-2abs(-3)-4))']]) { assert.deepEqual(unclearBars(s), { typed: s, first, second }, s); assert.equal(barsOf(s).plain, false, s); }
   const deep = '|1+'.repeat(12) + 'x' + '|'.repeat(12); assert.equal(readForms(deep), 'abs(1+'.repeat(12) + 'x' + ')'.repeat(12)); assert.equal(readForms('|1+' + deep + '|'), 'abs(1+' + readForms(deep) + ')');
   linear('|2|x|+1|+…', 2000, (n) => { barsOf('|2|x|+1|+'.repeat(n) + '1'); });
