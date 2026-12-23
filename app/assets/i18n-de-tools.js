@@ -1946,6 +1946,7 @@
     "t.f-a-and-f-b-need-opposite.186dbe": "f(a) und f(b) brauchen verschiedene Vorzeichen (jetzt {0} und {1})",
     "t.f-x-is-0-at-x-newton-stops.bd8ac8": "f′(x) ist 0 bei x = {0}: Newton hält an",
     "t.newton-does-not-converge.32d2ba": "Newton konvergiert von diesem Start nicht",
+    "t.for-the-condition-has-no.0cbd6e": "Für {0} = {1} hat die Bedingung keinen Wert (z. B. Division durch 0): Sie ist weder wahr noch falsch",
     "t.the-sign-changes-at-x-but-f.5ead70": "Bei x = {0} wechselt das Vorzeichen, aber f(x) ist dort nicht 0 (Sprung oder unendlich): keine Nullstelle gefunden",
     "t.steps.a6aec1": "({0} Schritte)",
     "t.points-x-y-one-a-line.c7ea6d": "Punkte x y (einer je Zeile)",

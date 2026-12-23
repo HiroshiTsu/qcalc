@@ -385,7 +385,7 @@
     const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour === 24 ? 0 : p.hour, p.minute, p.second);
     return Math.round((wall - Math.floor(ms / 1000) * 1000) / 60000);
   }
-  const isoAt = (ms, o) => { const d = new Date(ms + o * 60000); if (isNaN(d)) return '—'; let s = d.toISOString().replace(/\.000Z$/, 'Z').replace(/Z$/, ''); if (d.getUTCFullYear() < 0 || d.getUTCFullYear() > 9999) s = s.replace(/^([+-])0*(\d+)/, '$1$2'); return s + (o === 0 ? 'Z' : offA(o)); };
+  const isoAt = (ms, o) => { const d = new Date(ms + o * 60000); if (!(Math.abs(ms + o * 60000) <= 8.64e15)) return '—'; let s = d.toISOString().replace(/\.000Z$/, 'Z').replace(/Z$/, ''); if (d.getUTCFullYear() < 0 || d.getUTCFullYear() > 9999) s = s.replace(/^([+-])0*(\d+)/, '$1$2'); return s + (o === 0 ? 'Z' : offA(o)); };
   // a line read as a time: a number (UNIX seconds; milliseconds when "ms" or 13 digits or more) or ISO 8601 (a wall time without an offset is in the zone)
   function timeLine(l, z) {
     const s = String(l).trim();

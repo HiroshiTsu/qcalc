@@ -29,7 +29,7 @@ test('FN01 each name in each reader', () => {
 });
 test('FN02 the tables of the other readers', () => {
   // (it.js: FX_ONE, the functions of one number the tools work out; sin1 there is the inverse of sin)
-  const names = Array.from(/const FX_ONE = [^]*?\n {2}\}\);/.exec(T.read('app/assets', 'it.js'))[0].matchAll(/(?:^|, )\s*([a-z]+\d*): /gm), (m) => m[1]);
+  const names = Array.from(/const FX_ONE = [^]*?, true\)\)\);/.exec(T.read('app/assets', 'it.js'))[0].matchAll(/(?:^|, |\{ )\s*([a-z]+\d*): /gm), (m) => m[1]);
   assert.ok(names.length > 40); assert.deepEqual(names.filter((n) => !NAMES.includes(n.replace(/^(.*)1$/, 'arc$1')) && !W.QalcCore.functions.isBare(n) && !W.QalcCore.functions.OTHER_NAMES.includes(n) && !W.QalcCore.functions.CALL_NAMES.includes(n)), []);
 });
 // (the lines that name three of sin, cos, tan … in a row as a list: words of a card, the subset one tool works out itself, a table with a meaning for each)

@@ -12,7 +12,7 @@ const { treeOf } = require('../lib/tree.cjs');
 const W = { document: { createElement: () => ({}), head: { append() { } } } };
 W.window = W;
 vm.createContext(W);
-for (const f of ['it.js', 'it-mgmt.js', 'it-gfx.js']) vm.runInContext(treeOf().read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'it.js', 'it-mgmt.js', 'it-gfx.js']) vm.runInContext(treeOf().read('app/assets', f), W);
 W.QIT.add('x', () => 0);
 let comma = false;
 W.QIT.open('x', 0, { tr: (id, en) => en, trf: (id, en, ja, ...a) => en.replace(/\{(\d)\}/g, (m, k) => a[k]), sym: () => '', commaMode: () => comma, toInternal: (t) => (comma ? t.replace(/,/g, '.') : t), toDisplay: (t) => t, groupText: (t) => t });
