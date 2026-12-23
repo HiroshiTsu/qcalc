@@ -116,6 +116,7 @@ export function free(n: Tree, v: string): Tree {
   }
   if (n.k === 'prod' && n.side) { const x = runOn(n.x, v); if (x !== n.x) return free({ ...n, x }, v); }
   if (n.k !== 'name') return mapped(n, (x) => free(x, v));
+  if (n.unit) return n;
   if (n.name === v && n.as !== 'const') return { ...n, as: 'unknown' };
   if (n.as !== 'word' || v.length !== 1 || !inWord(n.name, v, '').length) return n;
   const at = { a: n.a, b: n.b };

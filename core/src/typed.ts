@@ -66,8 +66,8 @@ function write(n: Tree): string {
       // (a quotient is one thing in the notation: (a/b) in brackets, but for the whole of it)
       for (const [i, q] of n.x.entries()) {
         if (!i) continue;
-        if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; s = pc && !/[\d.]$/.test(s) ? s + ' ' + t : beside(s, t); continue; } // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
-        const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? '×' : ' ' + q.op + ' ';
+        if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; s = (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t); continue; } // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
+        const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? (ofUnit(q.v) ? '·' : '×') : ' ' + q.op + ' ';
         s += op + f(q, i);
       }
       return s;
@@ -96,6 +96,8 @@ function write(n: Tree): string {
   }
 }
 }
+// (3 m of a value of where, or drawn upright: with its space, or it could be the m that has a value, NG-549)
+const ofUnit = (n: Tree): boolean => (n.k === 'pow' ? ofUnit(n.base) : n.k === 'name' && !!n.unit);
 // what a tree means, as a text to compare: brackets around one thing, the kind of a product (3x, 3 × x) and the way a call is written are left out; a × b / c from
 // the left. The same means the same value; not all that have the same value are the same here (x + y, y + x)
 function meaning(n: Tree): string {

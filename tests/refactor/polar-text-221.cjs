@@ -7,8 +7,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pageVm } = require('../lib/page-vm.cjs');
-const page = pageVm(path.join(__dirname, '../../app/assets'), 'en-US', 'dot', 'en', [], '\nwindow.qa = { polarText, normalizeExpr };', {});
-const CoreTree = require('../../core/src/tree.ts');
+const { treeOf } = require('../lib/tree.cjs'), ROOT = path.dirname(treeOf().at('app'));
+const page = pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], '\nwindow.qa = { polarText, normalizeExpr };', {});
+const CoreTree = require(path.join(ROOT, 'core/src/tree.ts'));
 const sent = (t) => page.polarText(page.normalizeExpr(t));
 test('PT-01 every one of them is read by the tree', () => {
   for (const t of ['θ|θ|', '|θ| |θ|', '2|θ|', '|θ|/2', 'sin -θ', 'exp -θ', '√-θ', '√θ', '(θ)', '1 + cos(θ)', '|θ−1|', '|1−θ|']) {
