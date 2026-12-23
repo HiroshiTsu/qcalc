@@ -22,8 +22,15 @@ const roundTo = (v: bigint, p: number, x: number): bigint => {
  * Each "a±b" of a text as the digits of it that are right (those where a − b and a + b round the same), written with a's exponent; a
  * "±0" or one whose two parts are too far apart (more than 4000 places) loses its "±…". (Moved as it was from settlePM of app.js.)
  */
+// (in base 16, 2 and 8, 0x1B.000±0x0.07A, 1010 0011.0001101±0000.0000001, 07.31±00.01: their digits are no decimals, 1010 0011.0001 became 1010 11.0001. The places
+// before the first one of the width are kept; a width of 1 or more stays as it is. NG-727)
+const PM_BASED = /(0x[\dA-F]+(?:\.[\dA-F]+)?|(?<![\d.])(?:[01]{4} )*[01]{4}(?:\.[01]+)?(?=±0)|(?<![\d.])0[0-7]+(?:\.[0-7]+)?(?=±0\d))±(0x[\dA-F]+(?:\.[\dA-F]+)?|0\d+(?:\.\d+)?)(?![\dE])/g;
+const settleBased = (text: string): string => text.replace(PM_BASED, (all: string, a: string, b: string) => {
+  const m = /^(?:0x)?0+(?:\.(0*))?/.exec(b)!, [w, f] = a.split('.');
+  return /^(?:0x)?0+(?:\.|$)/.test(b) ? (f && m[1] ? w + '.' + f.slice(0, m[1].length) : w) : all.replace('±', '\u0001');
+});
 export function settlePM(text: string): string {
-  return String(text).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
+  return (/±0[x\d]/.test(text) ? settleBased(String(text)) : String(text)).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
     try {
       const A = parts(am, ae), B = parts(bm, be);
       if (B.d === 0n || Math.abs(A.x - B.x) > 4000) return all.replace(/±.*$/, '');
@@ -41,7 +48,7 @@ export function settlePM(text: string): string {
       else { const s1 = s0.padStart(-q + 1, '0'); s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q); }
       return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
     } catch (e) { return all; }
-  });
+  }).replace(/\u0001/g, '±');
 }
 
 /**
