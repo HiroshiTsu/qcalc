@@ -206,6 +206,9 @@ test('TR48 changed without a word (NG-325 to NG-332): sets with a row in them, �
 });
 test('TR48 changed without a word (NG-325 to NG-336): sets with a row in them, ′ before =, "to" at the end only, the words of LaTeX', () => {
   all({ '{3, (1, 2)}': '(3, (1, 2))', '[1, 2, 3, 4], 25': '([1, 2, 3, 4], 25)', 'characters 12, 5': '(characters(12), 5)', '1, x': '[1, x]', 'T1 = 5, T2 = 6': '[5, 6]', 'x = 3, 4': '[x = 3, 4]', '{(1, 2, 3), (4, 5)}': '((1, 2, 3), (4, 5))', '{[1, 2], 3}': '([1, 2], 3)', '[(1, 2), 3]': '[(1, 2), 3]', '5′ = 60″': '(5*ft) = (60*in)', '3′ = x': '(3*ft) = x', 'x′ + 1': '(x*ft)+1', 'x ± 5 ± 2': 'x±(5±2)', '10 ± 5 ± 2': '10±(5±2)', '2x ± 5 ± 2': '(2*x)±(5±2)', '\\tx': '\\t*x' });
+  // (a unit right before a number is of that number: a space parts the elements before it, NG-722; m2 and m3 are powers, [3 A] is one value)
+  all({ '[3 A.2]': '[3, A*0.2]', '[A.2  B.5]': '[A*0.2, B*0.5]', '[A0.2 B0.5]': '[A*0.2, B*0.5]', '[1 2; A.2 B.5]': '[1, 2; A*0.2, B*0.5]', '[2 m.5 s]': '[2, m*0.5*s]', '[x.2 A.5]': '[x*0.2, A*0.5]', '[2 km5 3]': '[2, km5, 3]', '[2 kg10 3]': '[2, kg10, 3]',
+    '[2 m3 3]': '[2*m3, 3]', '[2 mm2 3 mm2]': '[2*mm2, 3*mm2]', '[3 A .2]': '[3*A, 0.2]', '[2 m 3 s]': '[2*m, 3*s]', '[3 A]': '[3*A]', '[3 m^2 4]': '[3*(m^2), 4]' });
   const no = (t: string) => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text, n.first, n.second].join('|') : n.k; };
   assert.equal(no('A′ = 3'), 'bars|A′|A × 1′|A_2');
   assert.equal(no("P1'=(0, 0, 1)"), "bars|P1'|P1 × 1′|P1_2");
