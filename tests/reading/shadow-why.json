@@ -1,4 +1,5 @@
 [
+  { "form": "^(?:(?:factor|factori[sz]e|expand) .+|.+ to expand)$", "right": "new", "why": "NG-134: said to the engine as a word before the expression; the old way took expand for the letters e x p a n d" },
   {"form": "^2[∗﹢]3$", "right": "new", "why": "decided (S1): the signs ∗ and ﹢ are × and +; the old way left out the rest, and said so"},
   {"form": "^\\[[^\\]]*\\]\\^T$", "right": "new", "why": "NG-39 (the reviewer, 12-23 04:04): the transpose"},
   {"form": "^0x$|^0xG$|^10%%$|^2 0xF$|^\\|\\[3[;,] 4\\]\\|$|^\\[5% 10%\\]$", "right": "new", "why": "NG-33, NG-35 to NG-38 (the reviewer, 12-23 04:04): refused, or the two percents as they are"},
