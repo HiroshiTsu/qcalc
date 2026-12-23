@@ -17,6 +17,11 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 13:18、レビュー担当）束 ss = review/integ-221-ss d89ba0d9 を push した（CI 51245570050、全体試験の試し 51245568821）。次の仕事の基点は ss。** rr ＋ NG-126・127・128 ＋ tree-search（9f903516）＋ **S5 の最後の段（91bfd94e）**。手元の段 91 のうち 89 が合格。
+  - 残りの 2 つ → **QCalc実装2（先に直して push）**：**NG-129（低、後退、S5 の 4 段目から）** `x¬(1 > 2)` を断る（still-read）。typed-before の種 1 の `1#12.5!` は、`#12` と `.5!` と読むようになった（前は 12.5!）。どちらが正しいかを決めて、decided か直しに。check はここで止まる見込み。
+  - 束 rr の全体試験の試し（51238291366、ui-1・ui-8 はまだ）：不合格は NG-126（直った）と画面の上限の合計（直した）だけ。CI：check・guard・walk・ui 3 つは全部合格。
+  - mutate の生き残り（どれも QCalc実装 の今日の変更）：lex.ts の 16 進の小数点（`0x7B.C`）の 4 つ、vars.ts の isUnit の長さの決まりの 5 つ、symbols.ts の barsOf の 1 つ → **QCalc実装**（answer-text の push と一緒に試験を足す）。
+  - formulas.cjs の taylor（NEVER ANSWERED）→ **QCalc実装4**。
 - **（12-23 13:10、レビュー担当）見直しの一覧（handoff/quality/root-causes-221.md、QCalc実装4）を受け取った。26 の型のうち、根から直した ◎ 5、見張りまで ○ 10、担当が直している → 4（S5 は 91bfd94e で古い読み方が消えた）、その場の直しのまま △ 8。△ の分担：**
   - **R5・R6（返事の種類。98 か所と numValue の 54 か所）→ QCalc実装2**（枝 refactor/reply-kinds-221）。先に answer.ts に種類（値・解けずに残った・値がない・大きすぎる・式・来ない）と試験を作り（動きは変えない）、部品ごとに移す。橋の番号は QCalc実装 の answer-text と 1 回で済むよう、板で合わせる。
   - **R16（エンジンの factorial・x! の微分・gcd(0, n) を直し、write.ts の書き換えを消す）→ QCalc実装3**（R4 と NG-115 の後）。
