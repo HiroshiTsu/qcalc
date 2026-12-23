@@ -5,7 +5,7 @@
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('UU'), ONLY = process.argv.slice(3);
-const CHANGED = 't.changed-meanwhile-nothing.19aab7';
+const CHANGED = 't.could-not-undo-something.ee89d4';
 const J = (t) => { const k = t && (t.charCodeAt(0) === 1 ? JSON.parse(t.slice(t.indexOf('\u0001', 2) + 1)) : JSON.parse(t)); return k && k.t || k; };
 const key = async (H, k) => J(await H.page.evaluate((k) => localStorage.getItem(k), k));
 const defs = async (H) => { const d = await H.defs(); return (d.variables || []).map((v) => v.name + '=' + v.value).concat((d.functions || []).map((f) => f.name + '=' + f.expr.replace(/[()\s]/g, ''))).sort().join(' '); };

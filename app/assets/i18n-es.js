@@ -1216,7 +1216,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "Los nombres y los importes en columnas se emparejaron en orden ({0})",
     "t.as-a-payslip-lines-with-the.ed532a": "Como nómina: se añadieron líneas con las sumas de los devengos y de las deducciones",
     "t.the-net-amount-does-not.d4d54c": "El líquido a percibir no cuadra (la línea con ⚠)",
-    "t.changed-meanwhile-nothing.19aab7": "Cambió entretanto: no se deshizo nada",
+    "t.could-not-undo-something.ee89d4": "No se pudo deshacer: hubo otros cambios después",
     "t.the-lines-were-changed.e09fdc": "Las líneas cambiaron entretanto: no se deshizo nada",
     "t.does-not-match-is-apart.2bc420": "⚠ No cuadra: {0} es {1}, {2} de diferencia",
     "t.x.94c67d": ". ",

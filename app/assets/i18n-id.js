@@ -1199,7 +1199,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "Nama dan jumlah dalam kolom dipasangkan berurutan ({0})",
     "t.as-a-payslip-lines-with-the.ed532a": "Sebagai slip gaji: ditambahkan baris dengan jumlah pendapatan dan potongan",
     "t.the-net-amount-does-not.d4d54c": "Jumlah bersih tidak cocok (baris dengan ⚠)",
-    "t.changed-meanwhile-nothing.19aab7": "Berubah sementara itu: tidak ada yang diurungkan",
+    "t.could-not-undo-something.ee89d4": "Tidak dapat diurungkan: ada perubahan lain setelahnya",
     "t.the-lines-were-changed.e09fdc": "Baris-baris berubah sementara itu: tidak ada yang diurungkan",
     "t.does-not-match-is-apart.2bc420": "⚠ Tidak cocok: {0} adalah {1}, selisih {2}",
     "t.x.94c67d": ". ",

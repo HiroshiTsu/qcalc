@@ -359,7 +359,7 @@
     const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
     const run = async () => {
       const r = await o.take();
-      if (r.kind === 'changed') toast(c.changed || tr('t.changed-meanwhile-nothing.19aab7', 'Changed meanwhile: nothing was undone', 'そのあと変わったので、元に戻していません'), 4000);
+      if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
       else if (r.kind === 'failed') toast(r.why, 4000);
       else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
     };
