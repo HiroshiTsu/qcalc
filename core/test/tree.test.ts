@@ -314,4 +314,7 @@ test('TR46 a name right after the exponent of the key ×10ⁿ stays: 1.5ᴇ2ln(5
 });
 test('TR47 a function that gives a text, in one that takes a text, is worked out: code(char(87)) (NG-143)', () => {
   all({ 'code(char(87))': 'code(char(87))', 'len(roman(5))': 'len(roman(5))', 'code(concatenate("a", "b"))': 'code(concatenate("a", "b"))', 'len(char(5)+char(6))': 'len("char(5)+char(6)")', 'len(2x)': 'len("2x")', 'len(sin(5))': 'len("sin(5)")' });
+test('TR40 a function with a sign right after it, not its value: the value is missing (NG-320); at the end more may come', () => {
+  for (const t of ['log2 + 1', 'exp2·3', 'log10!', 'sin%', 'ln² + 1', '(ln)', '√·3', 'max(ln, 3)', 'sin to 3']) assert.match(sent(t), /^hole/, t);
+  all({ 'log2': 'log2()', 'sin²': 'sin()^2', 'exp2−1': 'exp2(-1)', 'rate = 3': 'rate = 3', 'Area = 4': 'Area = 4', '√+x': 'sqrt(x)' });
 });
