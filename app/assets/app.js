@@ -1415,7 +1415,7 @@
   }
   // (1.16.0, the review of 11-24, C3) "… to mi" with one unit: the result in that unit as a decimal (≈ 3.106 86 mi), not split into
   // mixed units (3 mi + 188 yd + 2.39 in), as the converter gives it
-  const TO_ONE = { test: (e) => { const a = QalcCore.asks.asked(e); return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
+  const TO_ONE = { test: (e) => { const a = /to|→|->/i.test(e) ? QalcCore.asks.asked(e) : null; return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
   // (1.16.0, fix/result-forms, the review of 11-24 (4), V1) an expression of decimal numbers only (123456.789, 2.5, 0.1 + 0.2,
   // 1.5 × 2.25): decimals, not fractions, when the setting is automatic (until then 123456.789 = 123,456 + 789/1000 and
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
@@ -4075,7 +4075,7 @@
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
-    const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line');
+    const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line'), fit = [], slackOf = (l) => (l.classList.contains('math') ? 3 : 1);
     for (const l of lines) {
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
       // ((2.1.0, feature/math-display) a line MathJax drew breaks by itself: drawn again when its width changed (the phone turned)
@@ -4087,9 +4087,15 @@
       if (l.textContent.length > 3000) { l.style.fontSize = (base * 0.8).toFixed(3) + 'em'; l.classList.toggle('nw', wrapMode() === 'none'); continue; }
       l.style.fontSize = base === 1 ? '' : base + 'em';
       l.classList.add('nw');
+      if (lines.length > 1) { fit.push(l); continue; }
+      one(l, base);
+    }
+    // ((NG-423) all written, then all measured, and only those too wide fitted: written and measured one by one, the browser laid out the whole list for each line)
+    for (const l of fit.filter((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    function one(l, base) {
       // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
       // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
-      const slack = l.classList.contains('math') ? 3 : 1;
+      const slack = slackOf(l);
       let k = 1;
       for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack; i++) {
         k = Math.max(0.8, k * (l.clientWidth - 1) / l.scrollWidth - 0.005);
@@ -10750,6 +10756,7 @@
   // (until then such a line had uses: false for good, and was read by the core alone)
   const usesTries = new WeakMap();
   async function askUsesOf(e, h) {
+    if (!/\p{L}/u.test(e)) return { names: [], ans: [] }; // ((NG-423) no letter, #1 × 2: no name to ask of; until then one question a line after an edit) // regex-ok: whether there is a letter at all
     const t = usesTries.get(h), n = t && t.e === e ? t.n + 1 : 1; // (the questions about this text, counted before it is sent)
     usesTries.set(h, { e, n });
     let r = null;
@@ -11004,11 +11011,14 @@
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
   function redrawEntries(set) {
+    // ((NG-423) all put in, then fitted: one by one, the browser laid out the whole list again for each (300 lines: 0.9 s))
+    const put = [];
     for (const it of Array.from(histEl.querySelectorAll('.h-item'))) {
       if (!set.has(it._h)) continue;
       const n = historyItem(it._h);
-      it.replaceWith(n); fitMatrices(n);
+      it.replaceWith(n); put.push(n);
     }
+    if (put.length > 8) fitMatrices(histEl); else put.forEach((n) => fitMatrices(n));
     markEditing();
     if (histFiltered()) filterHistory();
   }
@@ -11627,8 +11637,8 @@
   // [title, [[expression, note], ...]]; a few expressions differ by language (the currencies)
   // ((2.2.1, M4-1, the owner's decision of 12-22) an angle in them has its unit, rad or °: a new phone starts in degrees, and
   // ∫x² sin x was ≈ 0.4249 there, not π² − 4 (tests/ui/test-degree221.js works all of them out in both units)
-  // (written in radians, and for every angle setting)
-  const inRadians = (t) => QalcCore.angles.radians(t, '');
+  // (written in radians, and for every angle setting. ((NG-422) read when the examples are opened: at the start of the app it took 19 ms, 110 ms on a slow phone))
+  const inRadians = (t, note) => Object.defineProperty(['', note], 0, { get: () => QalcCore.angles.radians(t, ''), enumerable: true });
   const EXAMPLES = [
     [tr('t.basics.5fcebe', 'Basics', '基本の計算'), [
       ['1/3 + 1/4', tr('t.fractions-stay-fractions-the.d517f4', 'Fractions stay fractions (the decimal is shown too)', '分数は分数のまま計算（小数も並べて表示）')],
@@ -11673,20 +11683,20 @@
     ]],
     [tr('t.integrals.58ee21', 'Integrals', '積分'), [
       ['integrate(1/x)', tr('t.indefinite-integral-key-c-is.898273', 'Indefinite integral (∫ key). C is the constant of integration', '不定積分（∫ キー）。C は積分定数')],
-      [inRadians('integrate(x^2 × sin(x), 0, π)'), tr('t.definite-integral-key-lower.d393d6', 'Definite integral (∫ₐᵇ key): lower limit, then upper limit', '定積分（∫ₐᵇ キー）。下端、上端の順')],
+      inRadians('integrate(x^2 × sin(x), 0, π)', tr('t.definite-integral-key-lower.d393d6', 'Definite integral (∫ₐᵇ key): lower limit, then upper limit', '定積分（∫ₐᵇ キー）。下端、上端の順')),
       ['integrate(e^(−x^2), −∞, ∞)', tr('t.improper-integral-key-the.eeba53', 'Improper integral (∞ key): the Gaussian integral', '広義積分（∞ キー）。ガウス積分')],
       ['integrate(integrate(x × y, 0, 1, x), 0, 2, y)', tr('t.double-integral-the-fourth.9b5345', 'Double integral (the fourth argument is the variable)', '重積分（4 つ目が積分する変数）')],
       ['integrate(√(1 − x^2), −1, 1)', tr('t.area-of-a-half-circle-the.a1d17b', 'Area of a half circle. The result is exactly π/2', '半円の面積。結果は厳密に π/2')],
-      [inRadians('romberg(sin(x)/x, 1, 2)'), tr('t.numerical-integration.5396ff', 'Numerical integration (Romberg method)', '数値積分（ロンバーグ法）')]
+      inRadians('romberg(sin(x)/x, 1, 2)', tr('t.numerical-integration.5396ff', 'Numerical integration (Romberg method)', '数値積分（ロンバーグ法）'))
     ]],
     [tr('t.limits-series-and.683f6b', 'Limits, series and differential equations', '極限・級数・微分方程式'), [
-      [inRadians('limit(sin(x)/x, 0)'), tr('t.limit-lim-key.5ce86a', 'Limit (lim key)', '極限（lim キー）')],
+      inRadians('limit(sin(x)/x, 0)', tr('t.limit-lim-key.5ce86a', 'Limit (lim key)', '極限（lim キー）')),
       ['limit((1 + 1/x)^x, ∞)', tr('t.limit-at-infinity.55d3df', 'Limit at infinity', '無限大での極限')],
       ['limit(1/x, 0, x, 1)', tr('t.limit-from-the-right-the.810000', 'Limit from the right (the last 1 means from the right, −1 from the left)', '右からの極限（最後の 1 が右側、−1 が左側）')],
       ['sum(x^2, 1, 10)', tr('t.sum-key-from-x-1-to-10.bd193e', 'Sum (Σ key) from x = 1 to 10', '総和（Σ キー）。x = 1 から 10 まで')],
       ['product(x, 1, 5)', tr('t.product-key.e54fba', 'Product (Π key)', '総乗（Π キー）')],
       ['dsolve(diff(y, x) = −2y, 5)', tr('t.differential-equation-y-2y.b790a7', 'Differential equation y′ = −2y with y(0) = 5 (dsolve key)', '微分方程式 y′ = −2y、y(0) = 5（dsolve キー）')],
-      [inRadians('newtonsolve(cos(x) = x, 1)'), tr('t.numerical-solution-newton-s.cdd7dc', "Numerical solution (Newton's method, starting at 1)", '方程式の数値解（ニュートン法、初期値 1）')]
+      inRadians('newtonsolve(cos(x) = x, 1)', tr('t.numerical-solution-newton-s.cdd7dc', "Numerical solution (Newton's method, starting at 1)", '方程式の数値解（ニュートン法、初期値 1）'))
     ]],
     [tr('t.matrices.cff7d0', 'Matrices', '行列'), [
       ['[1, 2; 3, 4] × [5, 6; 7, 8]', tr('t.matrix-product-type-matrices.fcaffd', 'Matrix product. Type matrices with the Matrix keys (";" ends a row)', '行列の積。「行列」のキーで入力（; が行の区切り）')],

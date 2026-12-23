@@ -279,7 +279,7 @@
   }
   // (1.16.0, the review of 11-24, C3) "… to mi" with one unit: the result in that unit as a decimal (≈ 3.106 86 mi), not split into
   // mixed units (3 mi + 188 yd + 2.39 in), as the converter gives it
-  const TO_ONE = { test: (e) => { const a = QalcCore.asks.asked(e); return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
+  const TO_ONE = { test: (e) => { const a = /to|→|->/i.test(e) ? QalcCore.asks.asked(e) : null; return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
   // (1.16.0, fix/result-forms, the review of 11-24 (4), V1) an expression of decimal numbers only (123456.789, 2.5, 0.1 + 0.2,
   // 1.5 × 2.25): decimals, not fractions, when the setting is automatic (until then 123456.789 = 123,456 + 789/1000 and
   // 0.5 = 1/2); a fraction is the next step "As a fraction"

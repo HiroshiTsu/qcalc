@@ -109,8 +109,8 @@ export const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) 
 
 /** The names that an expression decides itself, for all of it: those that where gives a value (rate rate where rate = 1.2) and those that stand where a function has
  * its variable (diff(x₁², x₁), integrate(2rate, rate), solve(…, [a₁, a₂])). They are read before the names of the engine (NG-92, NG-93). */
-export function decidedNames(s: string): readonly string[] {
-  const out = new Set<string>(), L = scan(s).filter((t) => t.k !== 'space'), text = (i: number): string => (L[i] ? s.slice(L[i].a, L[i].b) : '');
+export function decidedNames(s: string, S = scan(s)): readonly string[] {
+  const out = new Set<string>(), L = S.filter((t) => t.k !== 'space'), text = (i: number): string => (L[i] ? s.slice(L[i].a, L[i].b) : '');
   const isName = (i: number): boolean => !!L[i] && L[i].k === 'name' && /^\p{L}/u.test(text(i));
   const call = (w: string): string => { if (nameOf(w)) return nameOf(w); for (let j = 1; j < Math.min(w.length, 24); j++) if (nameOf(w.slice(j))) return nameOf(w.slice(j)); return ''; };
   // args: of each value the names it is (a name alone, or a list of them), null: something else

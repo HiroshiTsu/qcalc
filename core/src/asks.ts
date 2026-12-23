@@ -3,7 +3,6 @@
 import { parse, type Tree } from './tree.ts';
 import { variables, bare, parts } from './write.ts';
 import { CIRCULAR } from './functions.ts';
-import { givenNames, ownFunction } from './symbols.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -11,14 +10,14 @@ export type Call = { readonly name: string; readonly args: readonly string[]; re
 type Asked = { readonly tree: Tree; readonly calls: readonly Call[]; readonly names: ReadonlySet<string>; readonly decimal: boolean };
 
 const lead = (n: Tree): Tree => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
-let last = '', kept: Asked | null = null;
+let last = '', of: ReturnType<typeof parse> | null = null, kept: Asked | null = null;
 /** What is in the expression; null: it is not read. */
 export function asked(t: string): Asked | null {
-  // (the names and functions of the user it was read with: f(2) and ζ(2) are read again when f or ζ is defined between)
-  const key = [t, ...givenNames(), ...Array.from(t.matchAll(/([\p{L}_][\p{L}\p{N}_]*)(\s*\()?/gu), (m) => (m[2] ? String(ownFunction(m[1])) : ''))].join('\n');
-  if (key === last) return kept;
-  const tree = parse(t), calls: Call[] = [], names = new Set<string>();
-  last = key; kept = null;
+  // (read again when a name or a function of the user that it was read with is another now: parse gives the same tree only when none is)
+  const tree = parse(t);
+  if (tree === of && t === last) return kept;
+  const calls: Call[] = [], names = new Set<string>();
+  last = t; of = tree; kept = null;
   if (tree.k === 'other' || tree.k === 'refused') return null;
   let decimal = false;
   const all = bare(tree), first = lead(tree);

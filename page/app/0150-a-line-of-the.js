@@ -301,6 +301,7 @@
   // (until then such a line had uses: false for good, and was read by the core alone)
   const usesTries = new WeakMap();
   async function askUsesOf(e, h) {
+    if (!/\p{L}/u.test(e)) return { names: [], ans: [] }; // ((NG-423) no letter, #1 × 2: no name to ask of; until then one question a line after an edit) // regex-ok: whether there is a letter at all
     const t = usesTries.get(h), n = t && t.e === e ? t.n + 1 : 1; // (the questions about this text, counted before it is sent)
     usesTries.set(h, { e, n });
     let r = null;
@@ -555,11 +556,14 @@
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
   function redrawEntries(set) {
+    // ((NG-423) all put in, then fitted: one by one, the browser laid out the whole list again for each (300 lines: 0.9 s))
+    const put = [];
     for (const it of Array.from(histEl.querySelectorAll('.h-item'))) {
       if (!set.has(it._h)) continue;
       const n = historyItem(it._h);
-      it.replaceWith(n); fitMatrices(n);
+      it.replaceWith(n); put.push(n);
     }
+    if (put.length > 8) fitMatrices(histEl); else put.forEach((n) => fitMatrices(n));
     markEditing();
     if (histFiltered()) filterHistory();
   }
