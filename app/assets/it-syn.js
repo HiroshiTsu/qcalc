@@ -5,7 +5,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, clipT, eng, show } = H;
   Q._.syn = Q._.syn || {};
 
   // ------------------------------------------------------------ expressions: tokens, the tree, the orders
@@ -316,7 +316,7 @@
   const BNF_EX = '<expr> ::= <expr> + <term> | <term>\n<term> ::= <term> * <factor> | <factor>\n<factor> ::= ( <expr> ) | <digit>\n<digit> ::= 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9';
   const MODES = () => [
     { k: 'rpn', label: T('t.reverse-polish-rpn.ac8351', 'Reverse Polish (RPN)', '逆ポーランド記法'),
-      fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A + B) * (C - D)', { ph: '(A + B) * (C − D)' }], ['dir', T('t.from.3f6605', 'From', '変換元'), 'in', { pick: [['in', T('t.infix.fe77bd', 'Infix', '中置記法')], ['post', T('t.rpn-postfix.e56852', 'RPN (postfix)', '逆ポーランド（後置）')], ['pre', T('t.polish-prefix.e32420', 'Polish (prefix)', 'ポーランド（前置）')]] }]],
+      fields: [['x', T('t.expression.97b695', 'Expression', '式'), '(A + B) * (C - D)', { ph: '(A + B) * (C − D)' }], ['dir', TC('source', 't.from.3f6605', 'From', '変換元'), 'in', { pick: [['in', T('t.infix.fe77bd', 'Infix', '中置記法')], ['post', T('t.rpn-postfix.e56852', 'RPN (postfix)', '逆ポーランド（後置）')], ['pre', T('t.polish-prefix.e32420', 'Polish (prefix)', 'ポーランド（前置）')]] }]],
       ex: [['(A + B) × (C − D)', { x: '(A + B) * (C - D)', dir: 'in' }], ['A + B × C', { x: 'A + B * C', dir: 'in' }], ['2 ^ 3 ^ 2', { x: '2 ^ 3 ^ 2', dir: 'in' }], ['(3 + 4) × 2 − 5', { x: '(3 + 4) * 2 - 5', dir: 'in' }],
         [T('t.functions-max-a-b-c.de7f29', 'Functions: max(a, b) × c', '関数：max(a, b) × c'), { x: 'max(a, b) * c', dir: 'in' }], ['RPN: 3 4 + 2 ×', { x: '3 4 + 2 *', dir: 'post' }], [T('t.polish-3-4-2.1bd9fc', 'Polish: × + 3 4 2', 'ポーランド：× + 3 4 2'), { x: '* + 3 4 2', dir: 'pre' }]],
       hint: T('t.infix-to-rpn-by-the-stack.f13376', 'Infix to RPN by the stack (the shunting-yard method): numbers go straight to the output; an operator first sends out the operators on the stack that are as strong or stronger (^ is taken from the right), then waits on the stack; “)” sends out everything down to “(”. RPN and Polish: one space between the parts (~ for a minus sign).',

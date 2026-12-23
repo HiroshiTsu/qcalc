@@ -231,7 +231,7 @@
         inp.addEventListener('focus', () => inp.select());
         return [el('label', { class: 'geo-size' + (wide ? ' vt-f' : ''), 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp), inp];
       };
-      const [rf, inF] = field('f', 'f(x) =', '', true), [ra, inA] = field('a', tr('t.from-x.926771', 'From x =', 'x の始め'), '-5'), [rb, inB] = field('b', tr('t.to.ae79ea', 'To', '終わり'), '5'), [rs, inS] = field('step', tr('t.step.dc416e', 'Step', 'きざみ'), '1');
+      const [rf, inF] = field('f', 'f(x) =', '', true), [ra, inA] = field('a', tr('t.from-x.926771', 'From x =', 'x の始め'), '-5'), [rb, inB] = field('b', tr('t.to.ae79ea (range)', 'To', '終わり'), '5'), [rs, inS] = field('step', tr('t.step.dc416e', 'Step', 'きざみ'), '1');
       p.in = { f: inF, a: inA, b: inB, step: inS };
       // ((2.2.1, stage 3, K4) another number format: the range and the step typed, and the function (as an expression of the graph), written in it
       store.onFormat('qalc.tool.vtable', () => ({ a: inA.value, b: inB.value, step: inS.value }), (v) => { inA.value = v.a; inB.value = v.b; inS.value = v.step; });

@@ -198,7 +198,7 @@
     if (L) {
       const c = [L0.mv - L0.a * L0.dm, L0.a], f = L0.flat ? (x) => L0.a * x + L0.b : centered(c, L0.u0);
       const [sh, ex] = lead(L.a, 'x', signed(L.b, ''), signedE(L.b, ''));
-      out.push(['linear', tr('t.line.ea9676', 'Line', '直線'), 'y = ' + sh, L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
+      out.push(['linear', tr('t.line.ea9676 (straight)', 'Line', '直線'), 'y = ' + sh, L0.flat ? ex : polyExpr(c, L0.u0, ex, (x) => written(L.a) * x + written(L.b)), f, statR2(xs, ys, f), L]);
     }
     // ((2.1.0, B-10 R4-07) a polynomial found in u = x − m (b: its coefficients in u) is worked out in u, as it was found: written again in x
     // first (c), its values were lost when the x were large (x near m = 1.7 × 10⁹: the prediction of y = (x − m)² was 0, R² −2). The
@@ -261,14 +261,14 @@
     const Le = ypos ? statLine(xs, ys.map(Math.log)) : null;
     if (Le) {
       const b = Le.a, f = (x) => Math.exp(Le.mv + b * (x - Le.mu)), a = Math.exp(Le.b);
-      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('t.exponential.345334', 'Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
+      if (a > 0 && isFinite(a) && sameAt((x) => written(a) * Math.exp(written(b) * x), f)) out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, a, ' e^(' + co(N, b, 'x') + ')'), co(E, a, ' e^(' + co(E, b, 'x') + ')'), f, statR2(xs, ys, f)]);
       else {
         const m = nearX(Le.mu), A = Math.exp(Le.mv + b * (m - Le.mu)), sm = String(m).replace('-', '−');
         const eb = E(b), be = (eb === '1' ? '' : eb === '−1' ? '−' : eb + ' × ') + '(x − ' + sm + ')';
-        out.push(['exp', tr('t.exponential.345334', 'Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
+        out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), 'y = ' + co(N, A, ' e^(' + co(N, b, ' (x − ' + atX(m) + ')') + ')'), co(E, A, ' e^(' + be + ')'), f, statR2(xs, ys, f)]);
       }
     }
-    else out.push(['exp', tr('t.exponential.345334', 'Exponential', '指数'), ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-y-must-be-above-0.51faeb', 'every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
+    else out.push(['exp', tr('t.exponential.345334 (curve)', 'Exponential', '指数'), ypos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-y-must-be-above-0.51faeb', 'every y must be above 0', 'y がすべて 0 より大きいときだけ使えます')]);
     const Ll = xpos ? statLine(xs.map(Math.log), ys) : null;
     if (Ll) { const a = Ll.b, b = Ll.a, f = (x) => a + b * Math.log(x); out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), 'y = ' + lead(a, '', signed(b, ' ln x'), '')[0], lead(a, '', '', signedE(b, ' ln(x)'))[1], f, statR2(xs, ys, f)]); }
     else out.push(['log', tr('t.logarithmic.65fa51', 'Logarithmic', '対数'), xpos ? tr('t.needs-two-different-x.233c33', 'needs two different x', '異なる x が 2 つ必要です') : tr('t.every-x-must-be-above-0.f125f5', 'every x must be above 0', 'x がすべて 0 より大きいときだけ使えます')]);
@@ -1447,7 +1447,7 @@
   }
   // the distributions: [key, name, parameters [key, symbol, default, what it is], discrete]
   const DISTS = () => [
-    ['norm', tr('t.normal.45e118', 'Normal', '正規'), [['mu', 'μ', '0', tr('t.mean.5f00f7', 'mean', '平均')], ['sd', 'σ', '1', tr('t.standard-deviation.552e37', 'standard deviation', '標準偏差')]], false],
+    ['norm', tr('t.normal.45e118 (distribution)', 'Normal', '正規'), [['mu', 'μ', '0', tr('t.mean.5f00f7', 'mean', '平均')], ['sd', 'σ', '1', tr('t.standard-deviation.552e37', 'standard deviation', '標準偏差')]], false],
     ['binom', tr('t.binomial.f22fc4', 'Binomial', '二項'), [['n', 'n', '10', tr('t.trials.3a17c5', 'trials', '試行の回数')], ['p', 'p', '0.5', tr('t.probability-of-success.8ad4d4', 'probability of success', '成功の確率')]], true],
     ['pois', tr('t.poisson.7f6c43', 'Poisson', 'ポアソン'), [['lam', 'λ', '3', tr('t.mean-number.7171b6', 'mean number', '平均の回数')]], true],
     ['t', 't', [['df', 'ν', '10', tr('t.degrees-of-freedom.4bc651', 'degrees of freedom', '自由度')]], false],

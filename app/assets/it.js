@@ -19,7 +19,7 @@
     _: {}
   };
   // ((2.2.0, D-060【１】) the sentence's ID first: the translations are looked up by it (core/tools/i18n-ids.mjs)
-  const T = (id, en, ja) => A.tr(id, en, ja);
+  const T = (id, en, ja) => A.tr(id, en, ja), TC = (ctx, id, en, ja) => A.tr(id + ' (' + ctx + ')', en, ja); // (TC: a word of two meanings, by where it is used, NG-620)
   const TF = (id, en, ja, ...p) => A.trf(id, en, ja, ...p);
   const el = (...a) => A.el(...a);
   const exam = () => A.sym() === 'exam';
@@ -2148,7 +2148,7 @@
       }
       // the log: one row a step made (it grows while the tape plays)
       log.textContent = '';
-      if (k > 0) log.append(table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), isWords(A0.S) ? T('t.event.ad8919', 'Event', 'イベント') : T('t.symbol.3f84ef', 'Symbol', '記号'), T('t.next-state.c6adee', 'Next state', '次の状態')],
+      if (k > 0) log.append(table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), isWords(A0.S) ? T('t.event.ad8919', 'Event', 'イベント') : T('t.symbol.3f84ef', 'Symbol', '記号'), T('t.next-state.c6adee', 'Next state', '次の状態')],
         Array.from({ length: Math.min(k, 200) }, (x, i) => ({ cls: i === k - 1 ? 'on' : '', cells: [String(i + 1), setT(run.sets[i]), shown[i] === w[i] ? w[i] : shown[i] + ' (' + w[i] + ')', setT(run.sets[i + 1])] })), { cls: 'it-logt' }));
       tape.textContent = '';
       tape.append(...shown.map((a, i) => el('span', { class: 'it-cell' + (i === k ? ' head' : '') + (i < k ? ' read' : ''), text: a === ' ' ? '␣' : a, title: a !== w[i] ? w[i] : null })), el('span', { class: 'it-cell end' + (k === w.length ? ' head' : ''), text: '⊔' }));
@@ -3481,10 +3481,10 @@
               const str2 = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
               if (lines.length) linesOut.append(answerBar({ tool: 'regex', input: () => tree.src + (find ? ' (' + T('t.find.ded8da', 'find', '探す') + ')' : ''), text: () => [tree.src].concat(marks()).join('\n'), answer: () => TF('t.of-lines-match.5d13f7', '{0} of {1} lines match', '{1} 行のうち {0} 行が合う', okN, lines.length),
                 state: () => ({ a: inA.value, t: inT.value, r: inR.value, b: inB.value, mode, find }), title: T('t.regular-expression.cdfc76', 'Regular expression', '正規表現'), memo: () => ['# ' + tree.src].concat(marks().map((l) => '# ' + l)),
-                table: all.length ? () => ({ head: [T('t.line.ea9676', 'Line', '行'), T('t.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
+                table: all.length ? () => ({ head: [T('t.line.ea9676', 'Line', '行'), TC('text', 't.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1))), rows: all.slice(0, 2000).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str2(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str2(cps, m.caps[2 * g + 2], m.caps[2 * g + 3])))), title: tree.src, name: 'matches' }) : null }));
               // every match: a table (and CSV)
               if (all.length) {
-                const head = [T('t.line.ea9676', 'Line', '行'), T('t.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
+                const head = [T('t.line.ea9676', 'Line', '行'), TC('text', 't.position.cf1c85', 'Position', '位置'), T('t.match.033520', 'Match', '一致')].concat(Array.from({ length: M.G }, (x, g) => '$' + (g + 1)));
                 const str = (cps, a, b) => (a < 0 || b < 0 ? '' : String.fromCodePoint(...cps.slice(a, b)));
                 const rows = all.slice(0, 500).map(({ li, m, cps }) => [String(li + 1), String(m.s + 1), str(cps, m.s, m.e)].concat(Array.from({ length: M.G }, (x, g) => str(cps, m.caps[2 * g + 2], m.caps[2 * g + 3]))));
                 const csv = [head].concat(rows).map((r) => r.map((c) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
@@ -4669,8 +4669,8 @@
     const p = toolPanel('graph', T('t.graph-theory.cfb9a1', 'Graph theory', 'グラフ理論'), (p) => {
       const sv = kept('graph') || {};
       const [rT, inT] = field(T('t.edges-one-a-line-a-b-a-b-a-b.f3fa8d', 'Edges (one a line: A - B, A → B, A - B 5), a matrix, a list (A: B, C) or a CSV', '辺（1 行に 1 本：A - B、A → B、A - B 5）、行列、リスト（A: B, C）、CSV'), sv.text !== undefined ? sv.text : GR_EX().net, { multi: true, rows: 6 });
-      const [rS, inS] = field(T('t.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初') });
-      const [rG, inG] = field(T('t.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後') });
+      const [rS, inS] = field(TC('place', 't.from.3f6605', 'From', '始点'), sv.s !== undefined ? sv.s : '', { ph: T('t.first.e0996a', 'first', '最初') });
+      const [rG, inG] = field(TC('place', 't.to.ae79ea', 'To', '終点'), sv.t !== undefined ? sv.t : '', { ph: T('t.last.213ed3', 'last', '最後') });
       const [rK, inK] = field(T('t.k-of-m.774a8e', 'k of Mᵏ', 'Mᵏ の k'), sv.k !== undefined ? sv.k : '2', { mode: 'numeric', ph: '2' });
       const [rW, inW] = field(T('t.a-walk-to-check-vertices.cbec2a', 'A walk to check (vertices between spaces)', '確かめる歩道（頂点を空白で区切る）'), sv.w !== undefined ? sv.w : '', { ph: 'R1 R3 R2 R4' });
       const [rM, inM] = field(T('t.make-a-graph-n-or-m-n.506898', 'Make a graph: n or m×n', 'グラフを作る：n か m×n'), '5', { ph: '5, 3×4' });
@@ -4790,7 +4790,7 @@
     const dtw = table(degHead, degRows);
     const dRow = rowPick(dtw, (v) => pickV(v));
     linked.push(() => dRow(st.litV.size === 1 && !st.litE.size ? Array.from(st.litV)[0] : null));
-    out.append(block(T('t.degrees.f36756', 'Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('t.the-in-degrees-add-up-to-the.da07f0', 'The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('t.the-degrees-add-up-to-2.554d1e', 'The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
+    out.append(block(TC('graph', 't.degrees.f36756', 'Degrees', '次数'), dtw, el('div', { class: 'it-note', text: G.dir ? TF('t.the-in-degrees-add-up-to-the.da07f0', 'The in-degrees add up to {0}, the out-degrees too (the number of edges).', '入次数の合計も出次数の合計も {0}（辺の数）。', m) : TF('t.the-degrees-add-up-to-2.554d1e', 'The degrees add up to {0} = 2 × {1} edges (each edge has two ends).', '次数の合計 {0} = 2 × 辺 {1} 本（辺には端が 2 つ）。', 2 * m, m) })));
     // the four representations, linked: a tap on an edge or a vertex in any of them lights it in all; any can be edited
     const M = grMat(G, G.wt ? 'wi' : false);
     const reps = el('div', { class: 'it-reps' });
@@ -4802,7 +4802,7 @@
     const arrText = 'from = [' + G.E.map((x) => vName(x.u)).join(', ') + ']\nto = [' + G.E.map((x) => vName(x.v)).join(', ') + ']' + (G.wt ? '\nweight = [' + G.E.map((x) => W1(x.wi)).join(', ') + ']' : '');
     let arrT = null;
     if (m && m <= GR_TBL) {
-      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('t.from.0b1e95', 'from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('t.to.4374aa', 'to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[T('t.weight.afe044', 'weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.wi), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
+      arrT = table([''].concat(G.E.map((x, e) => ({ text: 'e' + (e + 1), class: 'num', 'data-e': e }))), [[T('t.from.0b1e95', 'from', '始点')].concat(G.E.map((x, e) => ({ text: vName(x.u), 'data-e': e }))), [T('t.to.4374aa', 'to', '終点')].concat(G.E.map((x, e) => ({ text: vName(x.v), 'data-e': e })))].concat(G.wt ? [[TC('edge', 't.weight.afe044', 'weight', '重み')].concat(G.E.map((x, e) => ({ text: W1(x.wi), 'data-e': e, class: 'num' })))] : []), { cls: 'it-gtbl' });
     }
     reps.append(repBox(T('t.arrays-of-the-ends.0411dd', 'Arrays of the ends', '端の配列'), arrT || el('pre', { class: 'it-code', text: arrText }), arrText, TF('t.entries.d94c61', '{0} entries ({1} × {2})', '{0} 個（{1} × {2}）', (G.wt ? 3 : 2) * m, G.wt ? 3 : 2, m)));
     // adjacency matrix
@@ -4897,7 +4897,7 @@
       pth ? A.tapButton({ class: 'chip it-gshow', type: 'button', text: '▶ ' + T('t.play.5d12bd', 'Play', '再生') }, () => H.playSeq(pth, grVs(G, s, pth), T('t.shortest-path.c0d799', 'Shortest path', '最短経路'))) : null);
     // the table of the steps: each step fixes the nearest vertex not fixed; the distances it changes, and the ways dropped (×)
     const showV = n <= 12;
-    const head = [T('t.step.dc416e', 'Step', '手'), T('t.fixed.ab98f5', 'Fixed', '確定')].concat(showV ? G.V : [T('t.changed.cb5424', 'Changed', '更新')]);
+    const head = [TC('trace', 't.step.dc416e', 'Step', '手'), T('t.fixed.ab98f5', 'Fixed', '確定')].concat(showV ? G.V : [T('t.changed.cb5424', 'Changed', '更新')]);
     const rows = dj.steps.map((stp, k) => {
       const ch = new Set(stp.rel.map((r) => r[0]));
       return [String(k + 1), G.V[stp.fix] + ' (' + grW(G, stp.d[stp.fix]) + ')'].concat(showV ? G.V.map((x, v) => ({ text: stp.done[v] && v !== stp.fix ? '✓' : grW(G, stp.d[v]), class: 'num' + (ch.has(v) ? ' it-nz' : '') + (v === stp.fix ? ' it-final' : '') }))
@@ -5353,7 +5353,7 @@
     const draw = () => { if (P.K.length > DIA_MAXQ) return; pic = autoDiagram(A0, pos, on, draw, pic, { lit, join: ' ; ' }); if (!pic.parentNode) dia.append(pic); };
     draw();
     const view = el('div', { class: 'it-pdaview' }), stepInfo = el('div', { class: 'it-note it-v-info', 'aria-live': 'polite' });
-    const tw = table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.rest-of-the-input.6730b1', 'Rest of the input', '残りの入力'), T('t.stack-top-first.9ca50d', 'Stack (top first)', 'スタック（上から）'), T('t.rule.78e179', 'Rule', '規則')], R.path.slice(0, 500).map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? rl(P.R[c.r]) + ' → ' + P.R[c.r].q : '']), { cls: 'it-trace' });
+    const tw = table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.rest-of-the-input.6730b1', 'Rest of the input', '残りの入力'), T('t.stack-top-first.9ca50d', 'Stack (top first)', 'スタック（上から）'), T('t.rule.78e179', 'Rule', '規則')], R.path.slice(0, 500).map((c, i) => [String(i), c.q, W.slice(c.i).join('') || 'ε', c.st || 'ε', c.r >= 0 ? rl(P.R[c.r]) + ' → ' + P.R[c.r].q : '']), { cls: 'it-trace' });
     const show = (k) => {
       const c = R.path[k];
       on = new Set([c.q]); lit = new Set(c.r >= 0 ? [EDGE_KEY(P.R[c.r].p, P.R[c.r].q)] : []); draw();
@@ -5442,7 +5442,7 @@
     };
     const ctl = mcSteps(out, rec.length, show);
     out.append(block(T('t.step-by-step.c16dfd', 'Step by step', '1 手ずつ'), ctl.row, stepInfo, view, dia, el('div', { class: 'it-note', text: T('t.on-each-arrow-read-written.df34af', 'On each arrow: read / written, move (□: the blank). ◎: an accepting state.', '矢印には「読む / 書く, 動き」（□ は空白）。◎ は受理状態。') })));
-    const tw = table([T('t.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.head.e5ffd1', 'Head', 'ヘッド'), T('t.tape.c51c55', 'Tape', 'テープ')], rec.slice(0, 300).map((c, i) => [String(i), c.q, String(c.head), c.t.replace(new RegExp(M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '□')]), { cls: 'it-trace' });
+    const tw = table([TC('trace', 't.step.dc416e', 'Step', '手'), T('t.state.a72502', 'State', '状態'), T('t.head.e5ffd1', 'Head', 'ヘッド'), T('t.tape.c51c55', 'Tape', 'テープ')], rec.slice(0, 300).map((c, i) => [String(i), c.q, String(c.head), c.t.replace(new RegExp(M.blank.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '□')]), { cls: 'it-trace' });
     out.append(fold(T('t.the-steps.7452cf', 'The steps', '手の列'), false, tw));
     rowPick(tw, (k) => { ctl.stop(); ctl.go(k); });
     show(0);
@@ -5471,7 +5471,7 @@
       p.onClose = () => { if (measured) moment(); };
       const cal = () => ppm || RULER_DEF;
       const save = () => keep('ruler', { ppm, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
-      const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': T('t.mode.a7b93d', 'Mode', 'モード') });
+      const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': TC('switch', 't.mode.a7b93d', 'Mode', 'モード') });
       const box = el('div', { class: 'it-ruler' });
       const status = el('div', { class: 'it-note it-ruler-st' });
       const showStatus = () => { status.textContent = ppm ? TF('t.set-1-mm-px.fc630a', 'Set: 1 mm = {0} px ({1})', '合わせ済み：1 mm = {0} px（{1}）', num((Math.round(ppm * 100) / 100).toString()), sv.refName || T('t.measured.38130e', 'measured', '実測')) : T('t.not-set-yet-the-lengths-are.5ada5f', 'Not set yet: the lengths are rough (set it with a coin first)', 'まだ合わせていないので、長さはおおよそです（先に硬貨で合わせてください）'); };
@@ -5997,7 +5997,7 @@
     if (arg && arg.state && p.setState) p.setState(arg.state);
     return p;
   }
-  window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
+  window.QIT.h = { A: () => A, T, TC, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
     toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 

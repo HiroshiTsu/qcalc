@@ -13,9 +13,9 @@ const BASE = process.argv[2] || 'http://127.0.0.1:8790/';
 const LANGS = (process.argv[3] || 'ja,en,de,es,fr,ko,zh-TW,it,pt-BR,id').split(',');
 const ONLY = process.argv[4] ? process.argv[4].split(',') : null;
 const OUT = process.env.SHOTS_OUT || path.join(__dirname, '..', 'docs', 'manual'); // (SHOTS_OUT: another folder, to try the script without touching the photos)
-const LOCALE = { ja: 'ja-JP', en: 'en-US', de: 'de-DE', es: 'es-MX', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID' }; // ((2.0.0, group 6) ten languages
+const LOCALE = { ja: 'ja-JP', en: 'en-US', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', ko: 'ko-KR', 'zh-TW': 'zh-TW', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID' }; // ((2.0.0, group 6) ten languages
 // ((2.2.1) numbers typed as the language writes them: 1.08 with a point is not taken where the comma is the decimal sign)
-const COMMA = ['de', 'fr', 'it', 'pt-BR', 'id'];
+const COMMA = ['de', 'es', 'fr', 'it', 'pt-BR', 'id'];
 const num = (page, t) => (COMMA.includes(page.lang) ? t.replace(/(\d)\.(\d)/g, '$1,$2') : t);
 const W = 360, H = 720;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

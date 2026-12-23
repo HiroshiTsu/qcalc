@@ -20,7 +20,7 @@ function files(root) {
   const out = fs.readdirSync(parts).filter((f) => f.endsWith('.js')).sort().map((f) => ['page/app/' + f, PAGE]);
   out.push(['app/assets/engine-bridge.js', { tr: 0 }]);
   for (const f of fs.readdirSync(assets).filter((x) => /^it(-[a-z]+)?\.js$/.test(x)).sort()) out.push(['app/assets/' + f, f === 'it-trace.js' ? Object.assign({ err: 1 }, IT) : IT]);
-  out.push(['app/assets/cad.js', { T: 0, TF: 0, TC: 1 }], ['app/assets/ar.js', { T: 0, TF: 0 }], ['app/assets/tech.js', { T: 0, TF: 0 }]);
+  out.push(['app/assets/cad.js', { T: 0, TF: 0, TC: 1 }], ['app/assets/ar.js', { T: 0, TF: 0, TC: 1 }], ['app/assets/tech.js', { T: 0, TF: 0 }]);
   return out;
 }
 const text = (n) => (!n ? null : ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text : ts.isParenthesizedExpression(n) ? text(n.expression)
@@ -41,9 +41,9 @@ function shown(root) {
     const sf = ts.createSourceFile(name, fs.readFileSync(path.join(root, name), 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.JS), list = [];
     (function walk(n) {
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression) && Object.prototype.hasOwnProperty.call(forms, n.expression.text) && n.arguments.length > forms[n.expression.text]) {
-        const k = forms[n.expression.text], a = n.arguments, first = text(a[k]), hasId = first !== null && ID.test(first);
+        const k = forms[n.expression.text], a = n.arguments, whole = text(a[k]), at = whole === null ? null : /^(t\.[a-z0-9-]+\.[0-9a-f]{6}) \(([^()]+)\)$/.exec(whole), first = at ? at[1] : whole, hasId = first !== null && ID.test(first);
         const key = first === null ? null : first, en = hasId ? text(a[k + 1]) : first, ja = hasId ? text(a[k + 2]) : text(a[k + 1]);
-        const ctx = n.expression.text === 'TC' ? text(a[0]) : null;
+        const ctx = at ? at[2] : n.expression.text === 'TC' ? text(a[0]) : null; // (at: tr('<ID> (<ctx>)', …), NG-620)
         if (key === null || en === null) list.push([n.expression.text, 'dynamic']);
         else {
           const look = (l) => { const t = T[l], h = (x) => Object.prototype.hasOwnProperty.call(t, x); return ctx !== null && h(key + ' (' + ctx + ')') ? t[key + ' (' + ctx + ')'] : h(key) ? t[key] : en; };

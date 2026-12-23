@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, show, showN, numIn, realIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, show, showN, numIn, realIn } = H;
   const LG = Q._.logic;
   Q._.testd = Q._.testd || {};
   const S0 = (x, d) => showN(x, d || 6).replace(/^≈ /, '');
@@ -147,7 +147,7 @@
         }
         // ((2.2.1, fix/random-walk-221, RW-17) with a step wider than a class (7, ages 13 to 17) an edge less the step is in no class: left out; the tool showed nothing, an error
         const list = Array.from(vals.keys()).filter((x) => clsOf(x) >= 0).sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
-        const head = ['#', v.name || T('t.value.8dce17', 'Value', '値'), T('t.class.41ff35', 'Class', 'クラス'), T('t.valid.a4aefa', 'Valid', '有効'), T('t.why.21e2ca', 'Why', '理由')];
+        const head = ['#', v.name || T('t.value.8dce17', 'Value', '値'), TC('kind', 't.class.41ff35', 'Class', 'クラス'), T('t.valid.a4aefa', 'Valid', '有効'), T('t.why.21e2ca', 'Why', '理由')];
         const rows = list.map((x, i) => { const k = clsOf(x), c = all[k]; return { x, k, cells: [String(i + 1), fmt(x), c.name, c.valid ? '✓' : '✗', vals.get(x).join(LJ())] }; });
         const extra = [[T('t.not-a-number.8e1c89', 'not a number', '数でない'), '“abc”, “”'], [T('t.not-on-the-step.b2411b', 'not on the step', '刻みに乗らない'), fmt(C[0].a) + (P.dec ? '5' : '.5')]];
         const steps = all.map((c) => (c.valid ? '✓ ' : '✗ ') + c.name + ': ' + (c.a === -Infinity ? '… ' + fmt(c.b) : c.b === Infinity ? fmt(c.a) + ' …' : fmt(c.a) + ' – ' + fmt(c.b)));

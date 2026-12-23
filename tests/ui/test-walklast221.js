@@ -55,6 +55,10 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8877/', C = counter('WL');
     for (const i of [0, 1]) { await p.evaluate((i) => Array.from(document.querySelectorAll('.panel.open .geo-row')).filter((x) => x.offsetParent && x.querySelector('.geo-val'))[i].click(), i); await sleep(700); await p.evaluate(() => Array.from(document.querySelectorAll('#sheet.open button')).find((x) => x.dataset.key === 'keep' || x.dataset.k === 'keep' || x.dataset.act === 'keep').click()); await sleep(1500); }
     const file = await H.exportCsv().catch((x) => String(x.message).slice(0, 80)), kept = (await H.lines()).map((x) => [x.result, x.input]), v1 = (await H.calc('#1+0')).result; await H.ctx.close();
     C.check('WL08', 'a shape kept, and the file', kept.length === 2 && /12\.5664/.test(file) && /12\.5663706143592/.test(v1), { kept, v1, file: file.slice(0, 60) });
+    // (NG-618) "Make a solid" left open is open at each start, not at the first alone
+    H = await open(browser, BASE, C, { store: { settings: BASIC } }); p = H.page; await tool(p, 'revolution'); await sleep(2500); const opens = [];
+    for (let i = 0; i < 3; i++) { await p.evaluate(() => window.qalcPause && window.qalcPause()); await p.reload(); await sleep(3500); await tool(p, 'area2d'); await sleep(3000); opens.push(await p.evaluate(() => { const b = document.querySelector('.rev-box'); return b ? !b.hidden : null; })); }
+    await H.ctx.close(); C.check('WL09', 'the solid left open', opens.join() === 'true,true,true', opens);
   } catch (e) { C.check('WL..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('WL--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
