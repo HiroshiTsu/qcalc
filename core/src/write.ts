@@ -20,7 +20,7 @@ const GAMMA_IN: ReadonlySet<string> = new Set(['diff', 'extremum', 'elasticity']
 const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 // (a percentage in brackets is a number: 2 − (3%) is 1.97, D-137)
-const isPercent = (n: Tree): boolean => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && (x.op === '%' || x.op === '‰'); };
+const isPercent = (n: Tree): boolean => { const x = n.k === 'neg' ? n.x : n; return x.k === 'post' && /^[%‰‱]$/.test(x.op); };
 
 function number(t: string): string { return t.replace('−', '-').replace(/\.$/, '').replace(/^\./, '0.'); }
 // as an operand: in brackets, unless it is one word
@@ -62,9 +62,9 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
     else if (op === '/') { s += '/' + as(v, w); if (v.k === 'prod' && v.side && !v.x.every((q) => ofUnit(q.v))) w.said.ambiguous = true; }
     else if (op === '∩' || op === '∖' || op === '∠') s = '(' + s + op + as(v, w) + ')';
     else if (op === '∪') s = 'union(' + s + ', ' + write1(v, w) + ')';
+    else if (op === '.*' || op === './' || op === '.^') s = '(' + s + op + as(v, w) + ')';
     else if (op === '//') s = 'trunc(' + s + '/' + as(v, w) + ')';
     else if (op === 'mod' || op === 'rem' || op === 'div' || op === 'cross' || op === 'dot' || op === 'hadamard') s = op + '(' + s + (v.k === 'hole' ? '' : (x[0].v.k === 'hole' && v === x[1].v ? '' : ', ') + write1(v, w)) + ')';
-    else s = '((' + s + ') ' + op + ' ' + as(v, w) + ')';
   }
   return s;
 }
@@ -315,8 +315,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^(?:gcd|lcm)$/.test(name) && args.length > 1) { const v = withZero(name, args); if (v !== '') return v; }
   if (n.name === 'root4') return 'root(' + arg(args[0], 0) + ', 4)';
   if (n.base !== undefined) return 'log(' + arg(args[0], 0) + ', ' + n.base + ')';
-  if (name === 'factorial' && args.length === 1) return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
-  if (name === 'subtract' && args.length > 1) return '(' + args.map((x) => as(x, w)).join('-') + ')';
+  if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole') return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
   return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
 }
 // x! of a value that is not whole is a value of the gamma function; in a derivative, that of every unknown too (the engine's derivative of x! is wrong, NG-18)
@@ -355,12 +354,12 @@ function write1(n: Tree, w: Where): string {
       if (n.x.k === 'hole') other('no value');
       if (/^!/.test(n.op)) return factorial(n.op, n.x, w);
       const x = as(n.x, w);
-      return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
+      return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : n.op === '‱' ? x + '/10000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-    case 'range': return n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
+    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op === '±%' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + '/100)' : as(n.l, w) + '±' + as(n.r, w);
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     case 'list': return n.open ? n.x.map((x) => write1(x, w)).join(', ') : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
     case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? x.text : write1(x, w))).join(', ')).join('; ') + ']'; // ([10:30]: the row 10 to 30, D-138)

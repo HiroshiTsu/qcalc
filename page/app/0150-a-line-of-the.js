@@ -403,7 +403,7 @@
   function memValue() {
     const raw = exprEl.value.trim(), own = !raw ? history[history.length - 1] : kept && raw === kept.raw ? kept.h : null;
     if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
-    const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : withoutOpenTo(normalizeExpr(raw));
+    const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : asRead(raw);
     const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
     return { v, ex: rx.expr, error: rx.error || '' };
   }

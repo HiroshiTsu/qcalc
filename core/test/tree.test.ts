@@ -42,7 +42,7 @@ test('TR6 matrices: a space parts two elements where the row has no comma', () =
   all({ '[1 2; 3 4]': '[1, 2; 3, 4]', '[1 -2]': '[1, -2]', '[1 - 2]': '[1-2]', '[2, 6 969]': '[2, 6969]', '[1 000 2]': '[1, 000, 2]', '[5 m 3 m]': '[5*m, 3*m]', '[5% 10%]': '[5/100, 10/100]' });
 });
 test('TR7 a form that is not read is said, never guessed', () => {
-  for (const t of ['1.2.3', '1 2 3', '"abc', '7 mod', '%', '!', '5 and', '1 nand 1 nor 0']) assert.match(sent(t), /^other: /, t);
+  for (const t of ['1.2.3', '1 2 3', '"abc', '7 mod', '%', '!', '5 and', '1 nand 1 nor 0']) assert.match(sent(t), /^(?:unread|hole): /, t);
 });
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
@@ -114,13 +114,13 @@ test('TR20 !! before = is the double factorial; one ! before = is ≠', () => {
 test('TR19 a word the engine knows is not cut at a name of the user (NG-74), a variable before a function is a factor (NG-77)', () => {
   useDefined(() => ['ab', 'si', 'ma', 'mi', 'an', 't']);
   try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't*ln(2)' }); } finally { useDefined(null); }
-  all({ 'f(t) := tln t': 'f(\\t) := \\t*ln(\\t)', 'atan t where t = 1': 'atan(\\t) where \\t = 1', 'sin2θ_W': 'sin2θ_W', '0x5F 4D': '0x5F4D', '2kx': '2k*x' });
+  all({ 'f(t) := tln t': 'f(\\t) := \\t*ln(\\t)', 'atan t where t = 1': 'atan(\\t) where \\t = 1', 'sin2θ_W': 'sin2θ_W', '0x5F 4D': '0x5F4D', '0x75 42π': '0x7542*pi', '2k!': '(2k)!', '2M!': '(2M)!', 'ln 0xF e': 'ln(0xF)*e', '2kx': '2k*x' });
 });
 test('TR18 minutes beside an angle, % of, a root with its index, and what is said, not guessed (NG-69 to 71)', () => {
   all({
     '90° − 30′': '(90*deg)-(30*arcmin)', '15′ + 20′ + 30°': '(15*arcmin)+(20*arcmin)+(30*deg)', '1°/1′': '(1*deg)/(1*arcmin)', '6 ft − 3″': '(6*ft)-(3*in)', '30° + 5 ft': '(30*deg)+(5*ft)',
     '2 × 10% of 50': '2*(10/100)*50', '50% of 30% of 200': '(50/100)*(30/100)*200', '√[3]8': 'root(8, 3)', '√[n](x)': 'root(x, n)', '√[4]': 'sqrt([4])', '√[3, 4]': 'sqrt([3, 4])',
-    '5 nCr 2²': 'comb(5, 2^2)', 'x1 nCr 2': 'other: nCr', '2^5 nCr 2': 'other: nCr', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
+    '5 nCr 2²': 'comb(5, 2^2)', 'x1 nCr 2': 'unread: nCr', '2^5 nCr 2': 'unread: nCr', 'ln|x|!': 'ln(abs(x)!)', 'ln 2|x|!': 'ln(2*(abs(x)!))',
     'ln⁻¹(2)': 'inverse: ln⁻¹ | 1/ln(x) | e^x', 'exp^-1(2)': 'inverse: exp^-1 | 1/exp(x) | ln(x)', 'H₃': 'value: H₃', 'x₁ x₂ where x₁ = 3, x₂ = 4': '("x₁"*"x₂") where "x₁" = 3 and "x₂" = 4', 'a : b': 'value: : b', '|5|3|': 'value: |5|3|', 'z̄': 'value: z̄', '2ⁿ': 'value: 2ⁿ'
   });
 });
@@ -128,7 +128,7 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
   all({
     'ln 5!': 'ln(5!)', 'log₂ 8!': 'log(8!, 2)', 'sin 0.5!': 'sin(gamma(0.5+1))', '√5!': 'gamma(sqrt(5)+1)', 'ln √5!': 'ln(gamma(sqrt(5)+1))', '3²!': '(3^2)!', '2 - (3%)': '2-(3/100)', '100 + (10%)': '100+(10/100)', '100 + 10%': '(100)*(1+(10/100))', '100 + -10%': '(100)*(1+(-(10/100)))',
     'diff(2t)': 'diff(2*\\t, \\t)', 'integrate(2t)': 'integrate(2*\\t, undefined, undefined, \\t)', 'integrate(t², 0, 3)': 'integrate(\\t^2, 0, 3, \\t)', 'diff(2t km)': 'diff(2*\\t*km, \\t)', 'diff(πa²)': 'diff(pi*(\\a^2), \\a)', 'diff(x t)': 'diff(x*t)', 'diff(x²)': 'diff(x^2)', 'diff(e^2)': 'diff(e^2)', 'sum(k, 1, 4)': 'sum(\\k, 1, 4, \\k)',
-    '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': '5+', '×3': '*3', '2+*3': '2+(*3)', 'sin': 'sin()', 'max(1,': 'max(1)'
+    '5 and 3 or 0': '(5 and 3) or 0', '1 or 0 and 0': '1 or (0 and 0)', '5 +': 'hole: +', '×3': 'hole: ×', '2+*3': 'hole: +*', '7××3': 'hole: ××', 'max(5,)': 'hole: ,)', 'sin': 'sin()', 'max(1,': 'hole: ,'
   });
   const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
 });

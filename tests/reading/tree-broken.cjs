@@ -138,9 +138,11 @@ const KNOWN = [
 const HAND = [['5 0xF', null], ['0xz1', null], ['|[1 2; 3 4]|', null], ['3%%', null], ['3‰‰', null], ['()', null], ['undefined', null], ['max⁻¹(2)', null], ['max^-1(2)', null], ['5 nCr', null], ['5 nCr 2!', 10], ['⌊2.5 + 1 3)', null], ['|2 3)', null], ['3 4', null],
   ['2ⁿ', null], ['∬(y, 0, 1)', null], ['z̄ + 1', null], ['x^2 to expand', null], ['5 to simplify', null], ['5 km + 3 to x + 2', null], ['ln⁻¹(2)', null], ['exp^-1(2)', null], ['H₃', null], ['₃5', null], ['5₃', null], ['|5|₂', null], ['||', null], ['|5||', null], ['|x|₃', null],
   ['√[3]8', 2], ['2√[3](27)', 6], ['2nCr(5, 2)', 20], ['3 + nCr(5, 2)', 13], ['1 < 2 && 2 < 3 || 4 < 3', 1], ['¬true', 0], ['3 × ¬(1 > 2)', 3], ['1 xor 3', 2],
-  ['total([1 2] .* [3 4])', 11], ['total([1 2] ./ [4 4])', 0.75], ['total([1 2] .^ 2)', 5], ['5 + ½', 5.5], ['5‱', 0.0005], ['5_000', 5000], ['total(1…5)', 15]];
+  ['total([1 2] .* [3 4])', 11], ['total([1 2] ./ [4 4])', 0.75], ['total([1 2] .^ 2)', 5], ['5 + ½', 5.5], ['5‱', 0.0005], ['5_000', 5000], ['total(1…5)', 15],
+  // (refused since D-140: nothing goes to the engine as typed that the tree does not read)
+  [':5', null], ['⌊2.5)', null], ['|2, 3|', null], ['[1 2)', null], ['5 mod^2(3)', null], ['5 to', null], ['not', null], ['x where x =', null], ['7××3', null], ['1÷÷4', null], ['max(5,)', null], ['-.π', null]];
 // taken today, with no word: to be refused (on the board; a row goes to the list above when it is)
-const LATER = [':5', '⌊2.5)', '|2, 3|', '[1 2)', '5 mod^2(3)', '5 to', '5 to 2026-01-01', 'not', 'x where x ='];
+const LATER = ['5 to 2026-01-01'];
 
 // ---------------------------------------------------------------- right expressions, and one place of them broken
 let seed = SEED * 7919 + 13;

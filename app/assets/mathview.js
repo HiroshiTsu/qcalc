@@ -392,7 +392,7 @@
     arg: (n) => !simpleArg(n) || isSci(n) // (of ∫, ∑, lim, d/dx)
   };
   const paren = (s) => '\\left(' + s + '\\right)';
-  const BIN = { '%': '\\mathbin{\\%}', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
+  const BIN = { '%': '\\mathbin{\\%}', '+': '+', '−': '-', '×': '\\times', '÷': '\\div', '±': '\\pm', '…': '\\ldots', '.*': '\\mathbin{.\\times}', './': '\\mathbin{.\\div}', '.^': '\\mathbin{.\\wedge}', mod: '\\bmod', rem: '\\,\\mathrm{rem}\\,', and: '\\;\\text{and}\\;', or: '\\;\\text{or}\\;' };
   for (const w of ['xor', 'nand', 'nor']) BIN[w] = '\\;\\text{' + w + '}\\;';
   for (const w of ['div', 'cross', 'dot', 'hadamard']) BIN[w] = '\\,\\mathrm{' + w + '}\\,';
   const REL = { '=': '=', '≠': '\\ne', '<': '<', '>': '>', '≤': '\\le', '≥': '\\ge', '≈': '\\approx' };
@@ -605,7 +605,7 @@
         return b + cb(n.tk) + '^{' + ex.replace('−', '-') + '}' + (pb ? ca(B.c) : '');
       }
       case 'post': {
-        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + { '!': '!', '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] + ca(n.tk);
+        return P('°′″'.includes(n.op) ? 'raised' : n.op[0] === '!' ? 'fact' : 'base', n.a) + cb(n.tk) + { '!': '!', '!!': '!!', '%': '\\%', '‰': '\\text{‰}', '‱': '\\text{‱}', '°': '^{\\circ}', '′': "'", '″': "''" }[n.op] + ca(n.tk);
       }
       case 'rel': return T(n.a) + ' ' + cb(n.tk) + REL[n.op] + ca(n.tk) + ' ' + T(n.b);
       case 'conv': return T(n.a) + ' \\;' + cb(n.tk) + '\\rightarrow' + ca(n.tk) + '\\; ' + T(n.b);
@@ -780,6 +780,7 @@
         case 'hole': return { t: 'hole', tk: n.b > a ? tok(a, n.b, 'op', '□') : undefined };
         case 'group':
           if (inParts(n)) return n.x.x.map((t) => go(t.v)).reduce((l, r) => ({ t: 'imul', a: l, b: r })); // (30°15′20″: one value)
+          if (!UNK && n.b - n.a === 1 && n.x.k === 'prod') return go(n.x); // (½)
           return Object.assign({ t: 'paren', e: go(n.x) }, ends(n, a, text[a] === '{' ? '}' : ')', n.x));
         case 'list': return n.open ? { t: 'list', open: true, args: n.x.map(go) } : Object.assign({ t: 'list', args: n.x.map(go) }, ends(n, a, ')', n.x[n.x.length - 1]));
         case 'matrix': return Object.assign({ t: 'mat', rows: n.rows.map((r) => r.map(go)) }, ends(n, a, text[a] === '{' ? '}' : ']', n.rows[n.rows.length - 1].slice(-1)[0]));
@@ -788,7 +789,7 @@
         case 'post': return { t: 'post', op: { arcmin: '′', arcsec: '″' }[n.op] || n.op, a: at(7)(n.x), tk: sign(n.x.b, n.b) };
         case 'not': { if (UNK) break; const w = text.slice(a, a + 3) === 'not' ? 'not' : text[a]; return { t: 'imul', a: { t: 'id', v: w, tk: tok(a, a + w.length, 'id', w) }, b: at(2)(n.x) }; } // (as typed; the textbook input has no not)
         case 'neg': return { t: 'neg', e: at(leads(n.x) ? 6 : 4)(n.x), tk: tok(a, a + 1, 'op', '−') };
-        case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', '±', l, n.op === '±%' ? { t: 'post', op: '%', a: r, tk: sign(n.r.b, n.b) } : r, tk); }
+        case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', n.op === '…' ? '…' : '±', l, n.op === '±%' ? { t: 'post', op: '%', a: r, tk: sign(n.r.b, n.b) } : r, tk); }
         case 'prod': return product(n);
         case 'sum': {
           // (2026 − 12 − 23 for the textbook input, which reads 2026-12-23 as a day: (2026) − 12 − 23)
@@ -835,7 +836,7 @@
         const tk = n.side ? undefined : sign(x[i].v.b, q.v.a), op = q.typed === '%' ? '%' : q.op;
         if (n.side) l = { t: 'imul', a: l, b: at(7)(q.v) };
         else if (op === '/') l = q.typed ? two('bin', '÷', l, at(6)(q.v), tk) : two('frac', '/', l, go(q.v), tk);
-        else if (op in BIN) l = two('bin', op, l, at(6)(q.v), tk);
+        else if (op in BIN) l = two('bin', op, i || op !== '.^' ? l : at(7)(one), at(op === '.^' ? 7 : 6)(q.v), tk);
         else throw new Error('no drawing of ' + op);
       });
       return l;
