@@ -192,7 +192,7 @@
   function digitSpaces(raw) {
     // ((2.2.1 stage 4, K7) the texts as the core reads them (QalcCore.lex): the feet of 5' … 2' are units, the digits between them read)
     let t = QalcCore.lex.outsideTexts(String(raw).replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\u00a0\u202f\u2009\u3000]/g, ' '), '§'); // num-ok: index (a character's code)
-    t = QalcCore.symbols.partPowers(t.replace(/cosec/g, 'csc')); // ((2.2.1, fix/reading-calc-221) sin^2 30: the power of the function, and its argument)
+    t = t.replace(/(\p{L}+\d{0,2}) *(?:\^|\*\*) *[-−]?\d+(?= )/gu, (w, f) => (QalcCore.functions.isBare(f.replace('cosec', 'csc')) ? w + '§' : w)); // ((2.2.1, fix/reading-calc-221) sin^2 30: the power of the function, and its argument)
     for (let k = 0; k < 20 && /\[[^[\]]*\]/.test(t); k++) t = t.replace(/\[[^[\]]*\]/g, '§');
     t = t.replace(/\[[\s\S]*$/, '§').replace(/(?<![\p{L}\p{N}_])0[xbo][0-9a-f]+(?: +[0-9a-f]+)*/giu, '§').replace(/#(?:\d+|\?)/g, '§');
     const { dec, group } = NF, gd = group === '.' ? /\./g : /$^/; // (gd: the group dots of the format 1.234,5)
@@ -228,16 +228,14 @@
   // input that would mean something else than meant with a decimal comma: "1.5" (or 1.234 grouped)
   // ((2.2.1, fix/reading-last-221, C9: the owner, 12-22 18:06) ln^-1(x), ln⁻¹ x: 1/ln(x) or eˣ? Not worked out; what to type instead. The engine read
   // ln(−x). Asked for what is typed, and for every expression that goes to the engine (the graphs, the tools)
-  function inverseProblem(t) {
-    const h = QalcCore.lex.hideTexts(String(t)), u = QalcCore.forms.unclearInverse(h.text), b = u ? null : QalcCore.forms.unclearBars(h.text);
+  function barsProblem(t) {
     // ((2.2.1, NG-9, the reviewer 12-23) |-2|-3|-4|: the bars pair in two ways, and the value is another: not worked out; the two to type instead)
-    if (b) return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back));
-    if (!u) return '';
-    return u.inverse ? trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', u.typed, u.reciprocal, u.inverse) : trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', u.typed, u.reciprocal);
+    const n = QalcCore.tree.parse(String(t)), h = QalcCore.lex.hideTexts(String(t)), b = n.k === 'refused' ? QalcCore.forms.unclearBars(h.text) : null;
+    return b ? trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', ...[b.typed, b.first, b.second].map(h.back)) : '';
   }
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
-    if (sent) return inverseProblem(raw) || treeProblem(raw, true);
+    if (sent) return barsProblem(raw) || treeProblem(raw, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -253,8 +251,8 @@
     // three are a number written with its groups (1 000, 1 234 567.5, and decimals as the answers show them, 0.333 333 3): read as before,
     // in every number format. Anything else stops, with how to write it (digitSpaces). Until then only the format 1 234,5 said anything,
     // and what it said was not so ("a space between digits would multiply them"): it refused 1 234 567,5 and let 1 234,5 through
-    const iv = inverseProblem(raw);
-    if (iv) return iv;
+    const bars = barsProblem(raw);
+    if (bars) return bars;
     const sp = digitSpaces(raw);
     if (sp) {
       return sp.frac ? trf('t.a-space-between-digits-joins.ae2b30', 'A space between digits joins them: “{0}” would be {1}. For a whole number and a fraction, type {2}', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。帯分数は {2} と書いてください', sp.typed, sp.joined, sp.write)

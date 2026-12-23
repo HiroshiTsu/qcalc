@@ -477,7 +477,6 @@
   //   'short'     the same expressions, ≈ a decimal with 5 digits or more fewer than the setting (its digits are right: if no more are
   //               found, it stays as it was)
   // 'zero' and 'short' only with the settings that show the engine's digits as they are (no fixed decimals, base 10 …: casShownPlain)
-  const LOSS_FN = /(^|[^\p{L}\p{N}_])(integrate|sum|product|limit|diff|derivative)\s*\(/u;
   // the significant digits right in each "a±b" of a text, the fewest of them (0 when one has none: "−1.1E37±2.2E37", "0±2048")
   // ((R3) moved as it was to the core: QalcCore.engine.pmRight)
   function pmRight(text) { return QalcCore.engine.pmRight(text); }
@@ -487,10 +486,10 @@
     if (String(expr || '').indexOf('±') >= 0) return '';
     // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
     // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
-    if (/(^|[^\p{L}\p{N}_])montecarlo\s*\(/u.test(String(expr || ''))) return '';
+    if (QalcCore.asks.calls(String(expr || ''), 'montecarlo').length) return '';
     const o = opts || engineOpts.shown(), prec = Number(o.precision) || curPrecision(), t = String(r.result);
     if (t.indexOf('±') >= 0) return pmRight(t) >= prec ? 'settle' : 'interval';
-    if (!r.approx || !casShownPlain(o) || !LOSS_FN.test(String(expr || '')) || NUM_APPROXED(r)) return '';
+    if (!r.approx || !casShownPlain(o) || !QalcCore.asks.calls(String(expr || ''), 'integrate', 'sum', 'product', 'limit', 'diff').length || NUM_APPROXED(r)) return '';
     const last = t.split(/ [=≈] /).pop().replace(/[\s\u202f\u2009]/g, '');
     if (/^[−-]?0(?:\.0+)?$/.test(last)) return 'zero';
     if (APPROX_DEC.test(last) && sigDigits(last) <= prec - 5) return 'short';
@@ -674,7 +673,7 @@
     return { text: use + '±' + u, label: '#' + h.n, p, low: !hp && p < prec };
   }
   // (what is never the same worked out again: random numbers, the time of now)
-  const NO_AGAIN = /(?<![\p{L}\p{N}_])(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)(?![\p{L}\p{N}_])/iu;
+  const NO_AGAIN = { test: (e) => { const a = QalcCore.asks.asked(String(e || '')); return !!a && Array.from(a.names).concat(a.calls.map((c) => c.name)).some((n) => /^(?:rand\w*|now|today|yesterday|tomorrow|timestamp|time|date)$/i.test(n)); } };
   // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
