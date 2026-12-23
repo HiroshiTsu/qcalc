@@ -67,7 +67,7 @@ final class GiacEngine {
                 String response;
                 try {
                     response = call(request);
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | OutOfMemoryError e) {
                     response = error(null, "Communication with Giac failed (" + e + ")", "engine");
                 }
                 callback.done(response);
@@ -201,7 +201,7 @@ final class GiacEngine {
                 try {
                     String line;
                     while ((line = reader.readLine()) != null) queue.add(line);
-                } catch (IOException ignored) {
+                } catch (IOException | OutOfMemoryError ignored) {
                     // (the process ended: EOF below)
                 } finally {
                     queue.add(EOF); // (whatever stopped the reading: the request must not wait for its whole time)

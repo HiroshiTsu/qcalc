@@ -120,29 +120,35 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         client.startConnection(new BillingClientStateListener() {
             @Override
             public void onBillingSetupFinished(BillingResult result) {
-                List<Runnable> tasks;
-                boolean report;
-                synchronized (PlayBilling.this) {
-                    connecting = false;
-                    tasks = new ArrayList<Runnable>(waiting);
-                    waiting.clear();
-                    report = userAsked;
-                    userAsked = false;
-                }
-                if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                    for (Runnable t : tasks) t.run();
-                } else if (report) {
-                    owner.message(problem(result));
-                }
+                boolean ok = result.getResponseCode() == BillingClient.BillingResponseCode.OK;
+                ended(ok, ok ? null : problem(result));
             }
 
             @Override
             public void onBillingServiceDisconnected() {
-                synchronized (PlayBilling.this) {
-                    connecting = false;
-                }
+                // (2.2.1, NG-231) before it was connected: what was asked for has failed, as any other failure. It waited for the next
+                // connection until then: the purchase screen opened by itself when the app was shown again, minutes after the tap
+                ended(false, CANNOT_CONNECT);
             }
         });
+    }
+
+    private static final String CANNOT_CONNECT = "Could not connect to Google Play. Try again later.";
+
+    /** The connection is ready (what waited for it is done), or it failed: what waited is dropped, and said when the user asked for it. */
+    private void ended(boolean ok, String problem) {
+        List<Runnable> tasks;
+        boolean report;
+        synchronized (this) {
+            if (!connecting) return; // (a connection lost later: the library connects again by itself)
+            connecting = false;
+            tasks = new ArrayList<Runnable>(waiting);
+            waiting.clear();
+            report = userAsked;
+            userAsked = false;
+        }
+        if (ok) for (Runnable t : tasks) t.run();
+        else if (report) owner.message(problem);
     }
 
     /** The price, and with an activity the purchase screen after it. */
@@ -181,7 +187,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (activity.isFinishing()) return;
+                if (Review.gone(activity)) return;
                 BillingFlowParams.ProductDetailsParams.Builder product =
                         BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d);
                 // the offer the user can buy (Library 8: one-time products have purchase options)
@@ -288,7 +294,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
             case BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE:
             case BillingClient.BillingResponseCode.SERVICE_DISCONNECTED:
             case BillingClient.BillingResponseCode.NETWORK_ERROR:
-                return "Could not connect to Google Play. Try again later.";
+                return CANNOT_CONNECT;
             case BillingClient.BillingResponseCode.ITEM_UNAVAILABLE:
                 return "QCalc Pro cannot be bought right now";
             default:

@@ -189,7 +189,22 @@ public class EngineTest {
             b.refresh();
             same(told.get(told.size() - 1), "false,false");
         });
+        test("JB-03", "Google Play goes away before it is connected: said, and what was asked for is not done later by itself (NG-231)", () -> {
+            List<String> said = new ArrayList<>();
+            PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
+                @Override public void owned(boolean o, boolean p) { }
+                @Override public void price(String f) { }
+                @Override public void message(String m) { said.add(m); }
+            });
+            com.android.billingclient.api.BillingClient.lost = true;
+            b.buy(new android.app.Activity());
+            b.restore();
+            same(said, "[Could not connect to Google Play. Try again later., Could not connect to Google Play. Try again later.]");
+            com.android.billingclient.api.BillingClient.lost = false;
+            b.refresh();
+            same(said.size(), 2);
+        });
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 9 ? 0 : 1);
+        System.exit(failed == 0 && passed == 10 ? 0 : 1);
     }
 }

@@ -147,7 +147,8 @@ public class RealViewActivity extends Activity implements Choreographer.FrameCal
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Intent in = getIntent();
-        t0 = in.getLongExtra(EXTRA_T0, SystemClock.elapsedRealtime());
+        // (2.2.1, NG-231: made again by the system, it opens now, not when the page asked, minutes before)
+        t0 = saved != null ? SystemClock.elapsedRealtime() : in.getLongExtra(EXTRA_T0, SystemClock.elapsedRealtime());
         try {
             String s = in.getStringExtra(EXTRA_SETUP);
             JSONObject o = new JSONObject(s != null && s.length() <= 4000 ? s : "{}");
