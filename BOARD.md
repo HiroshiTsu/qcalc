@@ -1831,6 +1831,9 @@
   - 触る所：app/assets/style.css、app/assets/index.html、tests/ui の新しい試験と一覧、check.yml の仕事 1 つ（足すだけ）、ui-review/ui-221/、handoff/reviews/qcalc-impl5-ui.md、handoff/integration/fix-ui-221.md。
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
+## QCalc実装6
+- **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
+
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
 - （答え：オーナー 12-20 11:05「全て今回のリリースに組み込んでください」→ QCalc実装 がエンジンにも足した。fix/qrf-41-save-anywhere）（QCalc実装、12-20 10:0x）**QRF-41 のエンジン側**：ChatGPT の修正は「一時定義の 2 万文字の上限を、ページとブリッジ（bridge/qalc-engine.cc の cmd_calc）で統一する」。ページは直した（fix/qrf-41：:=、name = …、save(…) を #n を入れた後で確かめ、送らない）。エンジン（C++）の cmd_calc にも同じ上限を足しますか？ 足すと、エンジンを作り直して開発用サーバーと AAB に入れる（SAN-01 と同じ道）。足さなくても、ページが唯一の呼び手で、時間の上限（SAN-01）は calc にも効く。私の案：2.2.0 はページだけ、エンジンは次の版。
