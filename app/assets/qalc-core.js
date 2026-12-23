@@ -833,7 +833,7 @@ function barsOf(s) {
   if (!bars.length)
    return;
   const ways = pairings(s, bars), list = ways ? paired(bars, ways[0]) : fromLeft(s, bars, shut), or = ways || bars.length % 2 ? [] : orRows(s, bars);
-  const mixed = or.includes(true) && or.includes(false) ? pairings(s, bars, bars.map(() => false)) : null;
+  const mixed = or.includes(false) ? pairings(s, bars, bars.map(() => false)) : null;
   const valued = new Set(bars.filter((b) => b.value).map((b) => b.i)), open = new Set(bars.filter((b) => b.next === 0 && !/^[ \u00a0]*\|/.test(s.slice(b.i + 1, b.i + 60))).map((b) => b.i));
   const chain = (p) => p.norm && valued.has(p.a) && open.has(p.b);
   const said = (p) => p.norm && valued.has(p.a) && CONDITION.test(s.slice(p.a, p.b));
@@ -5035,7 +5035,7 @@ function readField(text, nf, rule = {}) {
   return { kind: 'bad', why: 'low' };
  if (rule.max !== undefined && above(rule.max))
   return { kind: 'bad', why: 'high' };
- if (rule.int && decText(v).indexOf('.') >= 0)
+ if (rule.int && !decWhole(v))
   return { kind: 'bad', why: 'whole' };
  return { kind: 'num', dec: typed + (m[2] ? 'e' + m[2] : '') };
 }
