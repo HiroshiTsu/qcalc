@@ -1,7 +1,7 @@
 // The patches of 2.2.1 to libqalculate (patches/, D-135, D-137): the engine alone, without the page or a server. The answers are from mpmath (60 digits)
 // or worked out by hand; every group fails without its patch (51 of 94 are right with none of them). Written for spike/engine-fixes-221.
 //   node tests/engine/engine-fixes.cjs [engine] [group …]     (no engine: the app's, app/jniLibs/arm64-v8a, under qemu where the computer is not arm64)
-// values.json: the patch "values" (NG-86 to NG-90, D-141, D-142), [group, expression, value]: distributions from scipy, money from the balance period by period, coupons and
+// values.json: the patches "values" and "wide-arguments" (NG-86 to NG-90, NG-100, D-141, D-142), [group, expression, value]: distributions from scipy, money from the balance period by period, coupons and
 // months counted on a calendar, the rest by hand; a text is the answer as written (a refusal: the expression itself).
 // The exit code is 0 only when every one is right.
 const { spawn } = require('child_process'), fs = require('fs'), path = require('path');
@@ -61,8 +61,8 @@ const trunc = Math.trunc, floor = Math.floor;
 const plots = [['rem(x, 1)', x => x - trunc(x)], ['rem(x, 3)', x => x % 3], ['rem(x, -2)', x => x % 2], ['frac(x)', x => x - trunc(x)],
   ['mod(x, 1)', x => x - floor(x)], ['mod(x, -1)', x => x - Math.ceil(x)]];
 const reqs = [];
-for (const [g, expr, want, angle = 'rad'] of calc) if (!only.length || only.includes(g)) reqs.push({ g, name: `${expr} [${angle}]`, want,
-  req: { cmd: 'calc', expr, opts: { angle, approx: 'auto', precision: 15, base: 10, units: 'auto' }, timeout: 20000 } });
+for (const [g, expr, want, angle = 'rad', precision = 15] of calc) if (!only.length || only.includes(g)) reqs.push({ g, name: `${expr} [${angle}]`, want,
+  req: { cmd: 'calc', expr, opts: { angle, approx: 'auto', precision, base: 10, units: 'auto' }, timeout: 20000 } });
 if (!only.length || only.includes('frac-sign')) for (const [e, f] of plots)
   for (const [shape, h] of [['abs(#)', v => Math.abs(v)], ['sqrt((#)^2)', v => Math.abs(v)], ['sgn(#)', Math.sign], ['(#) < 0', v => (v < 0 ? 1 : 0)]])
     reqs.push({ g: 'frac-sign', name: 'plot ' + shape.replace('#', e), at: x => h(f(x)),
