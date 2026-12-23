@@ -53,6 +53,8 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // and what it says, are some 130,000 of them. What the app loads all together went down too: mathview.js 80,500 → 56,000 bytes, mltex.js (29,000) no longer loaded.
 // ((2.2.1, refactor/reply-kinds-221) the kinds of a reply in answer.ts (kindOf, numberOf), beside the places of the page that judge replies themselves until they are moved: 392,000 → 396,000 bytes.
 // The budget 395,000 → 400,000)
+// ((2.2.1, D-146) angles.ts, the angles of QCalc's own expressions in one place: 393,666 → 395,043 bytes; real.ts, the tools' one form of no value (refactor/tool-value-221), adds 3,424.
+// The budget 395,000 → 400,000 for the two.
 test('the core script app/assets/qalc-core.js stays under 400,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
   assert.ok(n < 400000, n + ' bytes');
