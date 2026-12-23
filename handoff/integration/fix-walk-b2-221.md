@@ -40,3 +40,6 @@
 
 ## 流した試験
 npm test、ratchet、型。walklast221 9/9、walkfix221 21/21、RW00、TG01〜TG03（TG03 は 3,654 通り）。ランダム操作の結果は下に足す。
+
+### 束 b9（e653a401）を取り込んだ後（8fd0d2bdc）
+ぶつかった所：core の大きさの上限（467,000 → 471,000、今 468,034）と、作り直す物だけ。npm test 394・0、型 215、ratchet、shown-again（11,598 式）別の式 0、csv-hist-review7 18/18。画面：walklast221 9、histcsvrefs210 5、csvappend210 10、walkfix221 21：不合格 0。
