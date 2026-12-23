@@ -3801,7 +3801,7 @@ function variables(f, typed, said = { read: [], variable: [], large: false, infi
   const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
   out = [F, u, u, args[1]];
  }
- else if (!sure && n && A && variableFirst(f, args, n, keep)) {
+ else if (!sure && !v && n && A && variableFirst(f, args, n, keep)) {
   if (!said.read.includes(f))
    said.read.push(f);
   out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
@@ -3818,7 +3818,7 @@ function variables(f, typed, said = { read: [], variable: [], large: false, infi
 }
 function variableFirst(f, args, n, keep) {
  const A = letter(args[1]), F = args[0];
- if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2))
+ if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text')
   return false;
  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l) => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
