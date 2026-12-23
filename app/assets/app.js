@@ -500,18 +500,15 @@
 
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
-  // ((2.2.1, S2 of handoff/plan/one-parser-221.md, D-133) how an expression is read for the engine. 'tree': once, into one tree (core/src/tree.ts), and written from
-  // it with every bracket and × (core/src/write.ts); a form that is not read into a tree goes the old way. 'old': the old way, the text rewritten step by step
-  // (QalcCore.forms, vars, symbols). The one place to go back from.)
-  const READ = Bridge.READ = { way: 'tree' };
-  // the text for the engine and what is said beside it (QalcCore.write), or null: the old way
+  // ((2.2.1, S2 and S5 of handoff/plan/one-parser-221.md, D-133) how an expression is read for the engine: once, into one tree (core/src/tree.ts), and written from it with
+  // every bracket and × (core/src/write.ts): the text for the engine and what is said beside it; what is not read is said (refused) and not sent. Until S5 there was another
+  // way beside it, the text rewritten step by step (QalcCore.forms, vars, symbols; tokenize and parse of mathview.js; mltex.js)
   // (NG-47) what the tree wrote is not read once more on its way out (the last 64 texts, by the text itself: the same text means the same)
   // each with the text that it was written from (typed) and whether that has a divisor side by side, 6/2(1 + 2)
   const written = new Map(); // cache-ok: state (texts, no answers)
   Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
   Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') written.set(t, {}); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
   const treeForm = Bridge.treeForm = (e, real, inFunction) => {
-    if (READ.way !== 'tree') return null;
     const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
     if (n.k === 'refused') return { refused: n };
     if (n.k === 'other') return null;
@@ -521,17 +518,12 @@
     if (written.size > 64) written.delete(written.keys().next().value);
     return { expr, said };
   };
-  // (S3) the drawing, the caret and the words of an expression (mathview.js) by the same switch
-  if (window.QMath) QMath.useWay(() => READ.way);
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
-  // while it is not typed to its end (2+); or as until 2.2.0 (mltex.js). Throws while a box is empty and for what is not an expression
+  // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
   Bridge.readTeX = (latex) => {
-    if (READ.way === 'tree') {
-      const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l)));
-      if (t.includes('□')) throw new Error('a box is still empty');
-      return t;
-    }
-    return window.QalcLatex.tidy(window.QalcLatex.toExpr(latex).expr);
+    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l)));
+    if (t.includes('□')) throw new Error('a box is still empty');
+    return t;
   };
   // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
   // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
@@ -558,9 +550,8 @@
   const ANS_NONE = { expr: 'undefined', keep: true };
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
-    // ((2.2.1, fix/reading-calc-221, C1 to C6) every expression of a request read as a textbook reads it (QalcCore.forms.readForms: ln²(x), √5e-2, 2e3²,
-    // ln sin x, log2 8(5), 50%²): the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (real, inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || (READ.way === 'tree' && written.has(t))) return t; const T = treeForm(t, real, inFunction); if (T && !T.refused) return T.expr; const H = QalcCore.lex.hideTexts(t); return H.back(QalcCore.vars.readCalls(QalcCore.forms.readForms(QalcCore.vars.apart(H.text))).expr); };
+    // every expression of a request read into the tree and written from it: the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
+    const raw = Bridge.send, forms = (real, inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, real, inFunction); return T && !T.refused ? T.expr : t; };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
     const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
     // (and the signs at the end that the tree left out, 1.5 + 2.25 /, said as the engine said of them; D-144)
@@ -590,7 +581,7 @@
     const send = (cmd, p) => {
       if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
-      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !(READ.way === 'tree' && written.has(t)) ? Bridge.refused(t) : '')).find(Boolean);
+      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !written.has(t) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {}, read = forms(/^(?:plot|define_func)/.test(cmd), cmd === 'define_func'); // (a graph, a function: x! is of every x)
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
@@ -2755,9 +2746,9 @@
   // ---- ((2.1.0, feature/mathlive, B-4 PoC-1, D-014) the textbook input (setting "Textbook input", off at first): MathLive's math-field
   // (app/assets/mathlive, unchanged) above the field, where fractions, powers and roots are typed as in a textbook, with QCalc's keys (not
   // MathLive's keyboard; the phone's keyboard does not open: its field has inputmode none). The field (#expr) holds what the engine works
-  // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
+  // out, made from the math-field's LaTeX by Bridge.readTeX (core/src/texread.ts), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
-  // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
+  // MathLive's English. Loaded (mathlive.min.js) the first time the setting is on.
   const ML = { el: null, error: '', sync: false, bad: '', last: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
   // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
@@ -2765,7 +2756,7 @@
   const mlLoad = QalcCore.async.once(() => {
       ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
-      return Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+      return (window.MathfieldElement ? Promise.resolve() : one('mathlive/mathlive.min.js'))
         .then(() => window.customElements.whenDefined('math-field'))
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
   }, { tries: 3, wait: 10000, now: clock.now });
@@ -2807,14 +2798,14 @@
     const t = exprEl.value;
     if (t === ML.last) return;
     ML.last = t;
-    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which mltex.js reads back as \t)
+    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
     const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
     ML.sync = true;
     try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
     ML.bad = t.trim() && !r ? 'text' : '';
     mlWords();
   }
-  // the math-field changed (a key, a physical keyboard): the field gets the expression mltex.js reads from it
+  // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it
   function mlChanged() {
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
@@ -3228,12 +3219,7 @@
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
-    const typed = plain.replace(/^=\s*(?=[^=\s])/, '');
-    const read = QalcCore.symbols.readSymbols(typed); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
-    // ((2.2.1, D-137) where the tree reads the two in different ways, what is typed goes to it: log₂ 8! was log(8, 2)! before it saw the text)
-    if (read === typed || Bridge.READ.way !== 'tree') return read;
-    const as = (t) => { const n = QalcCore.tree.parse(t), e = n.k === 'other' || n.k === 'refused' ? null : QalcCore.write.forEngine(n); return typeof e === 'string' ? e : null; }, a = as(typed);
-    return a === null || a === as(read) ? read : typed;
+    return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
@@ -3303,7 +3289,7 @@
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
   function treeProblem(raw, sent) { // (sent: already in the engine's form)
     const t = sent ? raw : asRead(raw);
-    if (Bridge.READ.way !== 'tree' || t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
+    if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
     const n = QalcCore.tree.parse(t);
     if (n.k !== 'refused') return '';
     const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
@@ -4636,7 +4622,6 @@
   // ((2.1.0, fix/cas-wrong) Giac works in radians: with the angle in degrees or gradians, an expression with a trigonometric function
   // (sin, arctan …: not sinh) is not given to it, and an answer of Giac's with one is not shown ("angle"). Until then ∫₀^(π/2) ln(sin x) dx
   // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
-  const CAS_TRIG = new RegExp('(^|[^\\p{L}\\p{N}_])(?:a|arc)?(?:' + QalcCore.functions.CIRCULAR.join('|') + ')\\s*\\(|(^|[^\\p{L}\\p{N}_])(?:atan2|cis|sinc)\\s*\\(', 'u');
   const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && QalcCore.asks.angled(QalcCore.write.withOwn(String(e || '')))); // ((NG-62) also the sin in a function of the user's own)
   // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
   // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
@@ -4899,52 +4884,7 @@
     : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
       : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
   const INFINITE_SUM = () => tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）');
-  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote).concat(T.said.variable.map((v) => trf('t.is-read-as-the-variable.52a099', '{0} is read as the variable', '{0} を変数として読みました', v))) } : engineFormOld(e); }
-  function engineFormOld(e) { const H = QalcCore.lex.hideTexts(String(e || '')), r = engineFormOutside(H.text); r.expr = H.back(r.expr); return r; }
-  function engineFormOutside(e) {
-    let s = QalcCore.forms.readForms(QalcCore.vars.apart(String(e || ''))); // ((2.2.1, C1 to C6) ln²(x), √5e-2, 2e3², ln sin x, log2 8(5), 50%² as textbooks read them)
-    const notes = [];
-    s = s.replace(/(^|[^\p{L}\p{N}_])inf(?![\p{L}\p{N}_])/gu, '$1∞');
-    // (1.16.0, the review of 11-24 (6), W2) a date written as it is (2026-12-31, 2026/11/24) is a date, not a subtraction or a division
-    s = s.replace(/(^|[^\d.,"\p{L}_])(\d{4})([-/])(\d{1,2})\3(\d{1,2})(?![\d.,"\p{L}_])/gu, (all, pre, y, sep, mo, d) =>
-      (Number(mo) >= 1 && Number(mo) <= 12 && Number(d) >= 1 && Number(d) <= 31 ? pre + '"' + y + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0') + '"' : all));
-    // (W3) "30% of 200": 30/100 × 200. ((12-15, fix/pilot-price-split-reading) (?<!\d): a match never starts inside a run of digits, which
-    // gives the same matches, in a time that grows with the length, not its square: #n of a value of 200,000 digits took 45 s here)
-    s = s.replace(/(?<!\d)(\d+(?:\.\d+)?)\s*%\s*of\s+/gi, '($1/100) × ');
-    // (W4) solve with a list of equations and a list of variables: multisolve
-    s = s.replace(/(^|[^\p{L}\p{N}_\\])solve\((?=\s*\[)/gu, (all, pre, at, str) => { const a = topArgs(str.slice(at + all.length)); return a && a.length === 2 && /^\s*\[/.test(a[1]) ? pre + 'multisolve(' : all; });
-    const big = (x) => { const m = /^10\s*\^\s*(\d+)$/.exec(x.replace(/[()\s]/g, '').replace('^', ' ^ ').trim()) || /^10\^(\d+)$/.exec(x.replace(/[()\s]/g, '')); const v = m ? Math.pow(10, Number(m[1])) : Number(x.replace(/[()\s]/g, '')); return v >= 1e8; };
-    for (const m of s.matchAll(/(?<!\d)(\d[\d.]*(?:E\d+)?|\(\s*10\s*\^\s*\d+\s*\))\s*!+(?!=)|factorial2?\(\s*(\d[\d.]*(?:E\d+)?|10\s*\^\s*\d+)\s*\)/g)) {
-      const x = m[1] || m[2];
-      if (x && big(x)) return { expr: s, error: TOO_LARGE(), notes };
-    }
-    s = QalcCore.forms.gammas(s); // (0.5!, (0.5)!, (5e-1)!, sin(0.5)!: RD-1, RD-4)
-    s = s.replace(/(^|[^\p{L}\p{N}_])factorial\(\s*([−-]?\d+\.\d+)\s*\)/gu, (all, pre, x) => pre + 'gamma(' + x + ' + 1)');
-    // (W1, G6) the variable second, as in other calculators and Wolfram Alpha (the engine read it as the lower limit or the value
-    // approached, and gave wrong answers without a word: integrate(x^2, x) = +∞, sum(k, k, 1, 10) = 0, limit(sin(x)/x, x, 0) =
-    // sin(x)/x): when the second argument is a one-letter name used in the expression, it is the variable. integrate(f, x) is the
-    // indefinite integral in x; integrate(f, x, a, b), sum(f, n, a, b), product(…) → (f, a, b, x); limit(f, x, a) → limit(f, a, x);
-    // the variable as an unknown (\t, not the tonne). From the last call to the first, so that the calls inside are done first.
-    // ((2.1.0, fix/var-backslash) the variable written \t (as the letters of the x key put it, varText) is a variable too: integrate(\t^2,
-    // \t, 0, 3) was read with \t as the lower limit and Giac gave −t³, sum(\k, \k, 1, 10) gave 2k − k²; and the variable in its own place
-    // (integrate(t^2, 0, 3, t), limit(f, a, t), diff(t^3, t)) is made an unknown in the expression as well: t was the tonne (∫ = 3 t²,
-    // d/dt an error). e and i are a variable only when written \e, \i.)
-    // ((2.2.0, D-058 ②) a small Greek letter but π too: normalizeExpr gives it as \θ, an unknown, so integrate(θ^2, θ, 0, 3), sum(σ, σ, 1, 4)
-    // and limit(sin(θ)/θ, θ, 0) are read as with t; until then the second argument \θ was the lower limit or an error)
-    // ((2.2.1, refactor/calculus-sweep-221) read by QalcCore.vars, the one place that says where a variable is: 2x, x², πx, 2πt, xln x)
-    const C = QalcCore.vars.readCalls(s);
-    s = C.expr;
-    for (const f of C.read) notes.push(orderNote(f));
-    // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
-    // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
-    if (C.endless && !casOn()) return { expr: s, error: INFINITE_SUM(), notes };
-    // G9 ((2.2.1, GC-1) only with a 0 among them, the value in brackets, the others left to the engine: 2 gcd(12, 8) was sent as 2 4, and the answer was 24)
-    s = s.replace(/(^|[^\p{L}\p{N}_])(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/gu, (all, pre, f, list) => {
-      const ns = list.split(',').map((x) => { const v = BigInt(x.trim().replace('−', '-')); return v < 0n ? -v : v; }), g2 = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };
-      return ns.includes(0n) ? pre + '(' + (f === 'gcd' ? ns.reduce(g2) : 0n).toString() + ')' : all; // (the lcm with a 0 is 0)
-    });
-    return { expr: s, error: '', notes };
-  }
+  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote).concat(T.said.variable.map((v) => trf('t.is-read-as-the-variable.52a099', '{0} is read as the variable', '{0} を変数として読みました', v))) } : { expr: String(e), error: '', notes: [] }; }
   // (G3) an indefinite integral with an infinite constant from the engine (∫ e^(x²) dx = (+∞) − i√π erf(ix)/2): the constant left out
   // (an antiderivative is up to a constant), erf(i·z) as i·erfi(z), and worked out again: √π/2 × erfi(x) + C
   // ((2.1.0, fix/variable-exact, the owner's decision of 12-13 15:31) an answer with a variable that the engine gave only with decimals in
@@ -4952,7 +4892,6 @@
   // diff(e^(2x)·sin(9x), x, 2) = 36 × 7.389…^x × cos(9x) − 77 × 7.389…^x × sin(9x); ∫ x³·e^(−x) dx = C − 0.3678…^x × x³ − …), asked
   // again with "Always exact" and put beside it, "exact ≈ decimal", as for Giac's answers with letters. Only for the symbolic functions,
   // with no decimals typed, and not a form with a number of 13 digits or more (as Giac's answers)
-  const EXACT_AGAIN = /(^|[^\p{L}\p{N}_])(diff|derivative|integrate|taylor|laplace|ilaplace|dsolve|sum|product|limit)\s*\(/u;
   // ((fix/cas-wrong, B-10 A11) opts: the settings the answer was worked out with (a line edited in place keeps its own angle): the exact
   // form is asked again with them, only "approx" changed. Until then with the settings of now: a line of radians edited in degrees had
   // its exact form worked out in degrees (x ≈ −1.976…·x)
@@ -33564,7 +33503,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // 12-22) until then in the unit of the settings: sin(π/6) (in radians) ≈ 0.0091 in degrees); in another unit the field gets the form with the
   // same answer: sin(π/6 rad), arcsin(1) to rad
   function symExample(list, input, angle) {
-    const expr = QalcCore.symbols.readSymbols(input), note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
+    const expr = input, note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
     const inRad = () => (engineOpts.shown().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
     cardExample(list, expr, () => list.isConnected, undefined, angle ? { rad: true, note, put: inRad } : {});
     const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');

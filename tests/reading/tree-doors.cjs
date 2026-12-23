@@ -1,5 +1,5 @@
 // The ways into the app that a tree of an expression is compared through (tests/reading/tree-oracle.cjs --door …, 2.2.1): the same trees, the same right
-// values. Each door runs the app's own code (app.js, cas.js, it.js, mltex.js in a Node vm) and the app's own engines.
+// values. Each door runs the app's own code (app.js, cas.js, it.js in a Node vm) and the app's own engines.
 //   calc      the field → normalizeExpr, engineForm → the engine
 //   textbook  the textbook input: the tree as MathLive writes it (LaTeX) → read-back.cjs, as the page's Bridge.readTeX → the field, as calc
 //   tool      the f(x) of the tools: fxParse (it.js), JavaScript's numbers; log is log10 there (FX-G), so a bare log is not written
@@ -60,7 +60,7 @@ const textbook = {
   oneWay: true, // (the LaTeX has its bars as \left| \right|)
   async run(w, tree, tex, x) {
     let e;
-    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'mathview.js', 'mltex.js'], { window: {} }).window));
+    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'mathview.js'], { window: {} }).window));
     try { e = L(tex); } catch (err) { return { refused: 'LaTeX: ' + (err && err.message) }; }
     const r = await calc.run(w, tree, w.page(tree).toDisplay(e), x);
     return r.sent ? Object.assign(r, { sent: e + '  →  ' + r.sent }) : r;

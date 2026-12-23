@@ -1077,9 +1077,9 @@
   // ---- ((2.1.0, feature/mathlive, B-4 PoC-1, D-014) the textbook input (setting "Textbook input", off at first): MathLive's math-field
   // (app/assets/mathlive, unchanged) above the field, where fractions, powers and roots are typed as in a textbook, with QCalc's keys (not
   // MathLive's keyboard; the phone's keyboard does not open: its field has inputmode none). The field (#expr) holds what the engine works
-  // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
+  // out, made from the math-field's LaTeX by Bridge.readTeX (core/src/texread.ts), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
-  // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
+  // MathLive's English. Loaded (mathlive.min.js) the first time the setting is on.
   const ML = { el: null, error: '', sync: false, bad: '', last: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
   // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
@@ -1087,7 +1087,7 @@
   const mlLoad = QalcCore.async.once(() => {
       ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
-      return Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+      return (window.MathfieldElement ? Promise.resolve() : one('mathlive/mathlive.min.js'))
         .then(() => window.customElements.whenDefined('math-field'))
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
   }, { tries: 3, wait: 10000, now: clock.now });
@@ -1129,14 +1129,14 @@
     const t = exprEl.value;
     if (t === ML.last) return;
     ML.last = t;
-    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which mltex.js reads back as \t)
+    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
     const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
     ML.sync = true;
     try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
     ML.bad = t.trim() && !r ? 'text' : '';
     mlWords();
   }
-  // the math-field changed (a key, a physical keyboard): the field gets the expression mltex.js reads from it
+  // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it
   function mlChanged() {
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');

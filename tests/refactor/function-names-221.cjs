@@ -1,7 +1,7 @@
 // refactor/function-names-221 (2.2.1, D-126): the names of the functions read without brackets are written in one place, core/src/functions.ts. Until then
 // the core, the drawing, the tools and the page had a copy each, and exp2 and exp10 were missing in one: exp10(2e-2) was exp(10(2e-2)).
-//   FN01  every name of the list is read by each reader: the engine's text (readForms), the drawing (QMath.toTeX) and the textbook input
-//   FN02  a reader with a table of its own (it.js FX_FN: how each is worked out; mltex.js FUNCS: LaTeX's names) has no name that the list has not
+//   FN01  every name of the list is read by each reader: the engine's text (write.ts), the drawing (QMath.toTeX) and the textbook input
+//   FN02  a reader with a table of its own (it.js FX_FN: how each is worked out) has no name that the list has not
 //   FN04  the lists are the engine's (its data in third_party); FN05 gamma²(5) is gamma(5)², arcsinh is the engine's arsinh
 //   FN03  no list of them is written by hand again in the core, the page or the scripts (what is left: listed in HAND with why)
 // node --test tests/refactor/function-names-221.cjs, on another tree: node tests/refactor/function-names-221.cjs <tree>
@@ -14,18 +14,17 @@ const { treeOf } = require('../lib/tree.cjs');
 const T = treeOf(), W = { console };
 W.window = W;
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(T.read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(T.read('app/assets', f), W);
 const NAMES = Array.from(W.QalcCore.functions.BARE_NAMES), isPowered = W.QalcCore.functions.isPowered;
-const back = (t) => W.QalcLatex.toExpr(W.QMath.toTeX(t, { unk: true }).tex).expr;
+const { alike, read, sent: engine } = require('../lib/alike.cjs')(W), back = (t) => read(W.QMath.toTeX(t, { unk: true }).tex).replace(/^\(?log\((.*), 10\)/, 'log10($1)').replace(/^\(?log\((.*), 2\)/, 'log2($1)');
 const sent = (n) => n.replace(/^arc((?:sin|cos|tan|sec|csc|cot)h)$/, 'ar$1'); // (the engine's name)
-const bare = (t) => t.replace(/^\((.*)\)\^/, '$1^');
 test('FN01 each name in each reader', () => {
   assert.ok(NAMES.length >= 46);
   for (const n of NAMES) {
-    assert.equal(W.QalcCore.forms.readForms(n + ' sin x'), sent(n) + '(sin x)', n);
-    if (!isPowered(n)) assert.equal(W.QalcCore.forms.readForms(n + '²(x)'), sent(n) + '(x)^(2)', n);
-    assert.equal(bare(back(n + '² 2x')), bare(back('(' + n + '(2x))^2')), n);
-    assert.equal(back(n + ' 2x'), back(n + '(2x)'), n);
+    alike(n + ' sin x', n + '(sin(x))', n); assert.ok(engine(n + ' x').startsWith(sent(n)) || /^log/.test(n), n);
+    if (!isPowered(n)) alike(n + '²(x)', '(' + n + '(x))^2', n);
+    alike(back(n + '² 2x'), back('(' + n + '(2x))^2'), n);
+    alike(back(n + ' 2x'), back(n + '(2x)'), n);
   }
 });
 test('FN02 the tables of the other readers', () => {
@@ -55,11 +54,11 @@ test('FN04 the lists are those of the engine (libqalculate in third_party, data/
 test('FN06 every function of one number with a second value of its own is read without brackets (RD-5): the names are the engine\'s', () => {
   const xml = execFileSync('tar', ['-xJOf', T.at('third_party/libqalculate-5.13.2.tar.xz'), 'libqalculate-5.13.2/data/functions.xml.in'], { encoding: 'utf8', maxBuffer: 1 << 26 });
   assert.deepEqual(Array.from(W.QalcCore.functions.REST_NAMES).filter((n) => !new RegExp('[:,>]' + n + '[,<]').test(xml)), []);
-  for (const n of W.QalcCore.functions.REST_NAMES) { assert.ok(!NAMES.includes(n), n); assert.equal(W.QalcCore.forms.readForms(n + ' 1.3 + 0.9'), n + '(1.3) + 0.9', n); }
+  for (const n of W.QalcCore.functions.REST_NAMES) { assert.ok(!NAMES.includes(n), n); alike(n + ' 1.3 + 0.9', n + '(1.3) + 0.9', n); }
 });
 test('FN05 the power of the other functions, and arcsinh, in the text for the engine and in the drawing', () => {
-  for (const [t, want] of [['gamma²(5)', 'gamma(5)^(2)'], ['max^2(1, 2)', 'max(1, 2)^(2)'], ['arcsinh(2)', 'arsinh(2)'], ['km²(3)', 'km²(3)'], ['min²(3)', 'min²(3)']]) assert.equal(W.QalcCore.forms.readForms(t), want, t);
-  assert.equal(back('gamma²(5)'), back('(gamma(5))^2')); assert.equal(back('max²(1, 2)').replace(/^\((.*)\)\^/, '$1^'), 'max(1, 2)^(2)');
+  for (const [t, want] of [['gamma²(5)', 'gamma(5)^(2)'], ['max^2(1, 2)', 'max(1, 2)^(2)'], ['arcsinh(2)', 'arsinh(2)'], ['km²(3)', 'km²(3)'], ['min²(3)', 'min²(3)']]) alike(t, want, t);
+  alike(back('gamma²(5)'), '(gamma(5))^2'); alike(back('max²(1, 2)'), 'max(1, 2)^(2)');
 });
 test('FN03 no copy written by hand', () => {
   const found = {};

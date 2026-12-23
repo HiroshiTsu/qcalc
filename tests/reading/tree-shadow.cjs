@@ -6,8 +6,9 @@
 //   groups: decided hand handcomma problems manual dict app before beforecomma (shadow-texts.cjs), trees deg base complex matrix unit (tree-write.cjs, tree-kinds.cjs);
 //   the default: all. --n: how many of those made at random (before…, trees …), each. --other: the expressions the new way cannot read yet (k: 'other'), by why
 //   --answers: the answer of the old way to each, to read
-//   --new DIR: another tree of files in the place of the new way (its old way): to try this test itself, or to compare two versions
-// Exit code 3: a page without Bridge.READ (nothing compared).
+//   --old DIR: the tree of files of before (git archive of a commit before S5, 7d621c66: it has the old way, Bridge.READ.way 'old'; one without it: as it reads)
+//   --new DIR: another tree of files in the place of the new way (its old way, if it has one): to try this test itself, or to compare two versions
+// Exit code 3: neither --old nor --new, and a page without Bridge.READ (nothing to compare it with: since S5 there is one way).
 'use strict';
 const fs = require('node:fs');
 const os = require('node:os');
@@ -19,7 +20,7 @@ const { maker, write, barsClear, free, binds, Undecided } = require('./tree-writ
 const { KINDS } = require('./tree-kinds.cjs');
 const { Oracle } = require('./oracle.cjs');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const ROOT = path.join(__dirname, '../..'), N = Number(opt('n', 20000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', Math.min(4, os.cpus().length))), OTHER_ROOT = opt('new', null);
+const ROOT = path.join(__dirname, '../..'), N = Number(opt('n', 20000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', Math.min(4, os.cpus().length))), OTHER_ROOT = opt('new', null), OLD_ROOT = opt('old', null);
 const TREES = ['trees'].concat(Object.keys(KINDS)), WANTED = String(opt('groups', Object.keys(GROUPS).concat(TREES).join(','))).split(',');
 const WHY = JSON.parse(fs.readFileSync(path.join(__dirname, 'shadow-why.json'), 'utf8')).map((w) => Object.assign(w, { re: new RegExp(w.form, 'u'), seen: 0 }));
 const X = '1.7', LINE = '(7/3)'; // (#1 and ans are 7/3)
@@ -83,13 +84,13 @@ function list(group) {
   const work = async () => {
     const at = engineOf(ROOT);
     if (!at.there) { console.error('no engine to ask (' + at.EXE + ')'); process.exit(2); }
-    const E = new Engine(at), O = new Oracle(), ps = pages(ROOT), qs = pages(OTHER_ROOT ? path.resolve(OTHER_ROOT) : ROOT);
+    const E = new Engine(at), O = new Oracle(), ps = pages(OLD_ROOT ? path.resolve(OLD_ROOT) : ROOT), qs = pages(OTHER_ROOT ? path.resolve(OTHER_ROOT) : ROOT);
     await O.ready;
     await E.send({ cmd: 'init' });
     await E.send({ cmd: 'set_ans', expr: '7/3', precision: 20, keep: true });
     for (const p of [ps.dot, ps.comma]) p.way('old');
-    const two = OTHER_ROOT || [qs.dot, qs.comma].every((p) => p.way('tree'));
-    if (!two) { console.error('a page without Bridge.READ: nothing compared'); process.exit(3); }
+    const two = OLD_ROOT || OTHER_ROOT || [qs.dot, qs.comma].every((p) => p.way('tree'));
+    if (!two) { console.error('a page with one way of reading: give --old DIR, nothing compared'); process.exit(3); }
     for (const p of [ps.dot, ps.comma, qs.dot, qs.comma]) { p.connect((q) => { if (q.cmd === 'calc') p.got = q; return Promise.resolve(DRY); }); if (p.histStore) p.histStore.set([{ n: 1, expr: '7/3', result: '7/3', input: '7/3', base: 10, angle: 'rad', msgs: [], t: 0, prec: 15 }]); }
     return { E, O, ps, qs };
   };

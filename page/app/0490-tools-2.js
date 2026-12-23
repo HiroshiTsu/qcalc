@@ -526,7 +526,7 @@
   // 12-22) until then in the unit of the settings: sin(π/6) (in radians) ≈ 0.0091 in degrees); in another unit the field gets the form with the
   // same answer: sin(π/6 rad), arcsin(1) to rad
   function symExample(list, input, angle) {
-    const expr = QalcCore.symbols.readSymbols(input), note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
+    const expr = input, note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
     const inRad = () => (engineOpts.shown().angle === 'rad' ? expr : /^(?:sin|cos|tan|cot|sec|csc)\([^()]*\)$/.test(expr) ? expr.slice(0, -1) + ' rad)' : expr + ' to rad');
     cardExample(list, expr, () => list.isConnected, undefined, angle ? { rad: true, note, put: inRad } : {});
     const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');
