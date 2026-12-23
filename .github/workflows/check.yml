@@ -397,7 +397,7 @@ jobs:
       - name: The antiderivatives of the engine, put back (tests/engine/integrals.py)
         if: always() && !matrix.variant
         run: python3 tests/engine/integrals.py --n 300 --seed 1
-      # (2.2.1, NG-203: complex answers in five forms and three angle units, read again as they are written)
+      # (2.2.2, NG-203: complex answers in five forms and three angle units, read again as they are written)
       - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
         if: always() && !matrix.variant
         run: python3 tests/engine/complex-forms.py --n 60 --seed 1

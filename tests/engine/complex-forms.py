@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""(2.2.1, NG-203, NG-407 to NG-409) Complex answers in every form (3 + 4i, e^, cos + i sin, cis, ∠) and with every angle unit: what is written, the exact part and the one after ≈,
+"""(2.2.2, NG-203, NG-407 to NG-409) Complex answers in every form (3 + 4i, e^, cos + i sin, cis, ∠) and with every angle unit: what is written, the exact part and the one after ≈,
 and the text for the next line (input), are read again with the same unit and compared with the value worked out here (Python's complex numbers). So is arg(), above −1/2 turn and not above 1/2. With degrees
 e^(iπ/5) was written cos(π / 5) + i × sin(π / 5), and arg(e^(2i)) was 2.
   python3 tests/engine/complex-forms.py [engine] [--n 60] [--seed 1] [--list]

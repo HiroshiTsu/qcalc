@@ -1,4 +1,4 @@
-QCalc 2.2.1 (NG-203, NG-407 to NG-409): the angle of a complex number, and the forms that write it. (1) NG-407. arg() of e^(xi) and of a power of -1 was x radians in every
+QCalc 2.2.2 (NG-203, NG-407 to NG-409): the angle of a complex number, and the forms that write it. (1) NG-407. arg() of e^(xi) and of a power of -1 was x radians in every
 angle unit: with degrees arg(e^(2i)) was 2, and e^(i*pi/5) in the polar and the cis form cos(pi/5) + i*sin(pi/5) (NG-203; cos(36) is right). (2) NG-409. arg() of a product is
 the sum of the angles, now with the whole turns taken away: arg(sqrt(-5)*(-1+i)) was 225 degrees, -135 is right. (3) NG-408. The exact exponent of the exponential form had
 arctan(5) without pi/180 with degrees. The polar and the cis form have the unit of the angle from one function (it was written six times, one of them for the wrong factor).
