@@ -70,7 +70,7 @@
     if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
     if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(Math.min(y1, Math.max(y0, p[1]))).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(Math.min(y1, Math.max(y0, p[1]))).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p) => s.append(svg('circle', { cx: X(p[0]), cy: Y(Math.min(y1, Math.max(y0, p[1]))), r: 4, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) })));
     });
     return el('div', { class: 'it-tw' }, s);

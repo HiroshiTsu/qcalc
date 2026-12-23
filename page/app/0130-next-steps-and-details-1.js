@@ -12,7 +12,7 @@
     // ((1.18 ①) an equation the steps can be written for: Steps only; a derivative: Steps after Details, in place of Integral)
     const sj = stepJob(h), STEP = { id: 'steps', label: tr('t.steps.cdde4f', 'Steps', '途中式') };
     if (sj && sj.kind !== 'diff') return [STEP];
-    if (!h || h.cut || h.big || h.cmp || typeof h.result !== 'string' || Number(h.base) !== 10) return [];
+    if (!h || h.cut || h.big || h.cmp || typeof h.result !== 'string' || Number(h.base) !== 10) return []; // num-ok: count
     let t = insertText(h);
     if (!t) return [];
     const D = { id: 'details', label: tr('t.details.dc3dec', 'Details', '詳しく') };

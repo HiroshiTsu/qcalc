@@ -652,7 +652,7 @@
     const nearestT = (p) => { const sm = samp(cur); let bi = 0, bd = Infinity; sm.forEach((q, i) => { const d2 = (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2; if (d2 < bd) { bd = d2; bi = i; } }); return bi / 80; };
     D.s.addEventListener('pointerdown', (e) => {
       const h = e.target.closest('[data-h]');
-      if (h) drag = Number(h.dataset.h); else if (e.target.closest('.it-gx-bt')) drag = -1; else return;
+      if (h) drag = Number(h.dataset.h); else if (e.target.closest('.it-gx-bt')) drag = -1; else return; // num-ok: index
       moved = false; try { D.s.setPointerCapture(e.pointerId); } catch (e2) { } e.preventDefault();
     });
     D.s.addEventListener('pointermove', (e) => { if (drag < -1) return; const q = fromEv(e); moved = true; if (drag >= 0) cur[drag] = q; else curT = nearestT(q); paint(); });

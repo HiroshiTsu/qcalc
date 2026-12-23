@@ -38,7 +38,7 @@
   // "E-" was taken); "1.5 × 100 m" is still a product with a unit, not a number
   // ((2.2.1 stage 4, §4) read as the core reads a written number (QalcCore.numbers.writtenNumber), as the table copy and the statistics)
   function plainNumber(h) {
-    if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
+    if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return ''; // num-ok: count
     return QalcCore.numbers.writtenNumber(lastForm(h.result)) || '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
@@ -260,7 +260,7 @@
     for (const h of lines) {
       let ok = true;
       const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
-        const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
+        const to = k === '?' || !numbered ? undefined : nos.get(Number(k)); // num-ok: index
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
       });
@@ -299,7 +299,7 @@
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
     store.persist('qalc.histno', histNo);
     for (const h of added) {
-      if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
       delete h.old;
       if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
       delete h.contextKnown;

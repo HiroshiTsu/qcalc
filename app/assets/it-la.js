@@ -94,9 +94,9 @@
     const s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-chart', role: 'img', 'aria-label': o.aria || 'y = f(x)' });
     s.append(svg('line', { x1: L, x2: W - 6, y1: Y(0), y2: Y(0), class: 'it-ch-ax' }), svg('line', { x1: L, x2: L, y1: 6, y2: Hh - B, class: 'it-ch-ax' }),
       svg('text', { x: L, y: Hh - 5, class: 'it-ch-t' }, S(a, 4).replace(/^≈ /, '')), svg('text', { x: W - 6, y: Hh - 5, 'text-anchor': 'end', class: 'it-ch-t' }, S(b, 4).replace(/^≈ /, '')));
-    if (o.fill) for (const poly of o.fill) s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' }));
-    s.append(svg('path', { d: xs.map((x, k) => (k ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(ys[k]).toFixed(1)).join(' '), class: 'it-ch-l c2' }));
-    if (o.lines) for (const ln of o.lines) s.append(svg('path', { d: ln.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c6' }));
+    if (o.fill) for (const poly of o.fill) s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' })); // num-ok: draw
+    s.append(svg('path', { d: xs.map((x, k) => (k ? 'L' : 'M') + X(x).toFixed(1) + ' ' + Y(ys[k]).toFixed(1)).join(' '), class: 'it-ch-l c2' })); // num-ok: draw
+    if (o.lines) for (const ln of o.lines) s.append(svg('path', { d: ln.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c6' })); // num-ok: draw
     (pts || []).forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: 3, class: 'it-ch-d c6' })));
     return el('div', { class: 'it-tw' }, s);
   }

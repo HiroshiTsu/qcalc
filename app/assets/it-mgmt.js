@@ -60,7 +60,7 @@
     if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
     for (const b of o.bars || []) s.append(svg('rect', { x: X(b[0]) - b[2] / 2, y: Y(b[1]), width: b[2], height: Math.max(0, Y(y0 < 0 ? 0 : y0) - Y(b[1])), class: 'it-mg-bar' + (b[3] ? ' ' + b[3] : '') }));
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: 4, class: 'it-ch-d c' + (sr.c !== undefined ? sr.c : i) })));
       if (sr.label) { const p = sr.pts[sr.pts.length - 1]; s.append(svg('text', { x: Math.min(W - 10, X(p[0])), y: Y(p[1]) - 5, 'text-anchor': 'end', class: 'it-ch-t' }, sr.label)); }
     });
@@ -218,7 +218,7 @@
     if (poly.length >= 3) {
       const cx = poly.reduce((s1, p) => s1 + p[0], 0) / poly.length, cy = poly.reduce((s1, p) => s1 + p[1], 0) / poly.length;
       poly.sort((p, q) => Math.atan2(p[1] - cy, p[0] - cx) - Math.atan2(q[1] - cy, q[0] - cx));
-      s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-lp-r' }));
+      s.append(svg('path', { d: poly.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + 'Z', class: 'it-lp-r' })); // num-ok: draw
     }
     s.append(svg('line', { x1: L, y1: Hh - B, x2: W - 6, y2: Hh - B, class: 'it-ch-ax' }), svg('line', { x1: L, y1: 6, x2: L, y2: Hh - B, class: 'it-ch-ax' }),
       svg('text', { x: W - 8, y: Hh - 8, 'text-anchor': 'end', class: 'it-ch-t' }, P.names[0]), svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, P.names[1]),
@@ -494,7 +494,7 @@
       const st = Math.pow(10, Math.floor(Math.log10(sdT / 5))), dec = Math.max(0, -Math.floor(Math.log10(st)));
       const rnd = (x) => Number((Math.round(x / st) * st).toFixed(dec));
       const s = svg('svg', { viewBox: `0 0 ${DW} ${Hh}`, width: DW, height: Hh, class: 'it-chart it-mgd it-mgd-norm', role: 'group', 'aria-label': T('t.normal-distribution-of-the.7ed1cf', 'Normal distribution of the whole time', '全体の時間の正規分布') });
-      const curve = (a, b) => { const pts = []; for (let i = 0; i <= 120; i++) { const x = a + (b - a) * i / 120; pts.push(X(x).toFixed(1) + ' ' + Y(pdf(x)).toFixed(1)); } return pts; };
+      const curve = (a, b) => { const pts = []; for (let i = 0; i <= 120; i++) { const x = a + (b - a) * i / 120; pts.push(X(x).toFixed(1) + ' ' + Y(pdf(x)).toFixed(1)); } return pts; }; // num-ok: draw
       const fill = svg('path', { class: 'it-mgd-fill', d: '' });
       s.append(fill, svg('path', { class: 'it-mgd-curve', d: 'M' + curve(x0, x1).join(' L') }), svg('line', { x1: PL, x2: PR, y1: base, y2: base, class: 'it-ch-ax' }));
       // te and the σ lines, their names under the axis (te with its value)
@@ -526,7 +526,7 @@
         const xd = X(Math.max(x0, Math.min(x1, d)));
         dl.setAttribute('x1', xd); dl.setAttribute('x2', xd); hd.setAttribute('cx', xd);
         const b = Math.max(x0, Math.min(x1, d));
-        fill.setAttribute('d', b > x0 ? 'M' + X(x0).toFixed(1) + ' ' + base + ' L' + curve(x0, b).join(' L') + ' L' + X(b).toFixed(1) + ' ' + base + ' Z' : '');
+        fill.setAttribute('d', b > x0 ? 'M' + X(x0).toFixed(1) + ' ' + base + ' L' + curve(x0, b).join(' L') + ' L' + X(b).toFixed(1) + ' ' + base + ' Z' : ''); // num-ok: draw
         const t = 'P(T ≤ ' + axN(d) + ') ' + eqv(pc(Phi((d - ten) / sdT), 4));
         const anchor = xd > DW / 2 ? 'end' : 'start', x = anchor === 'end' ? xd - 12 : xd + 12;
         pt.setAttribute('text-anchor', anchor); pt.setAttribute('x', keepX(x, t, 12, anchor)); pt.textContent = t;
@@ -614,7 +614,7 @@
     s.append(ge);
     // the lines, from 0 at time 0
     const pts = (L, upto) => [[0, 0]].concat(L.slice(0, upto).map((v, i) => [list ? i + 1 : 1, num(v)]));
-    const path = (P) => P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    const path = (P) => P.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '); // num-ok: draw
     const pvP = pts(pvL, pvL.length), pvNow = pvP.slice(0, k + 1), pvLater = pvP.slice(k);
     if (!list) pvLater.push([tp, num(bac)]);
     s.append(svg('path', { d: path(pvNow), class: 'it-ch-l c2' }), pvLater.length > 1 ? svg('path', { d: path(pvLater), class: 'it-ch-l c2 it-mgd-plan' }) : '',
@@ -689,7 +689,7 @@
       if (y % every === 0 || y === n) g.append(svg('text', { x: xm, y: base + 12, 'text-anchor': 'middle', class: 'it-ch-t' }, String(y)));
       s.append(g);
     }
-    const line = (Ar, cls) => svg('path', { d: 'M' + X(0).toFixed(1) + ' ' + Y(cn).toFixed(1) + ' ' + Ar.map((r, i) => 'L' + X(i + 1).toFixed(1) + ' ' + Y(num(r.e)).toFixed(1)).join(' '), class: cls });
+    const line = (Ar, cls) => svg('path', { d: 'M' + X(0).toFixed(1) + ' ' + Y(cn).toFixed(1) + ' ' + Ar.map((r, i) => 'L' + X(i + 1).toFixed(1) + ' ' + Y(num(r.e)).toFixed(1)).join(' '), class: cls }); // num-ok: draw
     s.append(line(A1, 'it-mgd-l1' + (sel === 'sl' ? ' sel' : '')), line(A2, 'it-mgd-l2' + (sel === 'db' ? ' sel' : '')));
     const yr = T('t.year.4ff0b1', 'year', '年');
     s.append(svg('text', { x: PR, y: base + 24, 'text-anchor': 'end', class: 'it-ch-t' }, yr));

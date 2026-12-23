@@ -842,8 +842,8 @@
   // user sets afterwards stays (qalc.defaults115). The card of what is new says that the precision can be set back
   if (!store.get('qalc.defaults115', false)) {
     const saved = store.get('qalc.settings', null);
-    if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) {
-      if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision;
+    if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) { // num-ok: count
+      if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision; // num-ok: count
       if (saved.grouping === false) S.grouping = DEFAULTS.grouping;
       store.persist('qalc.settings', S);
     }
@@ -1457,7 +1457,7 @@
   }
   function engineOpts() {
     return {
-      angle: S.angle, approx: S.approx, fraction: S.fraction, precision: Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision()),
+      angle: S.angle, approx: S.approx, fraction: S.fraction, precision: Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision()), // num-ok: count
       max_decimals: Number(S.max_decimals), base: Number(S.base), notation: S.notation, units: S.units,
       mixed_units: !!S.mixed_units, complex: S.complex, grouping: false, structuring: S.structuring // (1.15.0: the groups of digits are made when shown, groupText)
     };
@@ -2627,8 +2627,8 @@
     if (!progEl) return;
     let r = progLast;
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
-    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
-    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
+    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null; // num-ok: count
+    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) { // num-ok: count
       const seq = progGen.next(), fg = exprEl.gen.now();
       const rx = memValue(); // ((MM-3) the line kept in the field is its answer: with ans in it, the band had another number (63 for ans × 3 = 21))
       if (!rx.error) {
@@ -3407,7 +3407,7 @@
     if (mathEl.scrollWidth <= mathEl.clientWidth + 2) return;
     const i = normalizeExpr(t) === t ? a : Math.round(a * normalizeExpr(t).length / Math.max(1, n));
     let best = null, bd = Infinity;
-    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } }
+    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } } // num-ok: index
     if (best) revealIn(mathEl, best);
     else mathEl.scrollLeft = Math.max(0, (mathEl.scrollWidth - mathEl.clientWidth) * a / n);
   }
@@ -3433,7 +3433,7 @@
       if (d < bd) { bd = d; best = { el, r }; }
     }
     if (!best) return;
-    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value;
+    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value; // num-ok: index
     if (!(i >= 0 && j <= v.length && i < j)) return;
     vibrate();
     if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
@@ -3892,7 +3892,7 @@
   // power after E, nor digits that belong to a name; only in base 10
   // (expr: an expression shown, 1.16.2 R3: "#12345" is a line, not a number)
   function groupText(t, expr) {
-    if (!S.grouping || Number(S.base) !== 10 || !t || t.length > 20000) return t;
+    if (!S.grouping || Number(S.base) !== 10 || !t || t.length > 20000) return t; // num-ok: count
     const re = new RegExp('\\d+(?:' + (NF.dec === '.' ? '\\.' : ',') + '\\d+)?', 'g');
     // (1.16.0, the review of 11-24, N1: an amount of money from 4 digits, ¥6,200 as ¥85,000 beside it in the notes)
     const minG = /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 4 : 5;
@@ -5259,7 +5259,7 @@
     const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: QalcCore.width.bare(u.d), p: u.p, low: !!u.p && u.p < precAt }))) : [];
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
-    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
+    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle; // num-ok: count
     // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
     const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
     // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the
@@ -7723,7 +7723,7 @@
   // two approximate decimals that can be the same value (each give or take half a unit of its last digit)
   function decAgree(a, b) { return QalcCore.value.decAgree(a, b); }
   // ((2.0.0, 0-B) the digits of the setting now, as the engine gets them
-  const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision());
+  const curPrecision = () => Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision()); // num-ok: count
   // ((2.0.1, fix/ans-precision, D-012) the digits ans is given back with in a new engine (set_ans): those the line was worked out with
   // (h.prec, from 2.0.0; else the precision of now), no more than the precision allowed now (free: 1000). Until 2.0.1 the engine used
   // its own (about 40 digits): √2 with 200,000 digits, the app started again, ans had about 40)
@@ -8523,7 +8523,7 @@
     // ((1.18 ①) an equation the steps can be written for: Steps only; a derivative: Steps after Details, in place of Integral)
     const sj = stepJob(h), STEP = { id: 'steps', label: tr('t.steps.cdde4f', 'Steps', '途中式') };
     if (sj && sj.kind !== 'diff') return [STEP];
-    if (!h || h.cut || h.big || h.cmp || typeof h.result !== 'string' || Number(h.base) !== 10) return [];
+    if (!h || h.cut || h.big || h.cmp || typeof h.result !== 'string' || Number(h.base) !== 10) return []; // num-ok: count
     let t = insertText(h);
     if (!t) return [];
     const D = { id: 'details', label: tr('t.details.dc3dec', 'Details', '詳しく') };
@@ -10340,7 +10340,7 @@
     if (!h || typeof h !== 'object') return null;
     if (stepJobs.has(h) && stepJobs.get(h).expr === h.expr) return stepJobs.get(h).job;
     let job = null;
-    if (!h.cut && !h.big && typeof h.result === 'string' && h.result && Number(h.base) === 10 && h.expr && String(h.expr).length <= 200 && !(h.msgs || []).some((m) => m && m.type === 'error')) {
+    if (!h.cut && !h.big && typeof h.result === 'string' && h.result && Number(h.base) === 10 && h.expr && String(h.expr).length <= 200 && !(h.msgs || []).some((m) => m && m.type === 'error')) { // num-ok: count
       // ((2.0.0, 0-A-1) any error here is "no steps", noted in the console)
       try {
         const want = factoredAnswer(h.result) && !/^\s*factor\s*\(/.test(h.expr) ? 'factor' : undefined;
@@ -11050,7 +11050,7 @@
     if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
     const und = whyNone(r, ex);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec }; // num-ok: count
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
@@ -11514,7 +11514,7 @@
       for (const h of added) {
         if (!h || !h.n) continue;
         h.n = map.get(h.n);
-        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
         if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
       }
       setAnsNos(ansNos.map(backNo));
@@ -11531,7 +11531,7 @@
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
-    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
     // ((2.2.0, ChatGPT's 2nd review, QRF-52) and the steps of Undo and Redo of the field (Ctrl+Z, Ctrl+Y), (a tap waiting to take its place has its text
     // remapped with the field, so it no longer matches): "#1+1" typed
     // before a clear came back with Ctrl+Z as #1 of the new history (9 for 2)
@@ -19359,7 +19359,7 @@
     if (!C) return;
     C.onChange = () => { if (Q3.model && Q3.model.cut === C) syncSecRow(); };
     Q3.secBtn.setAttribute('aria-pressed', String(C.on)); Q3.secBtn.classList.toggle('on', C.on);
-    for (const b of Q3.secAxes.querySelectorAll('.cut-ax')) { const on = C.on && Number(b.dataset.ax) === C.axis; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
+    for (const b of Q3.secAxes.querySelectorAll('.cut-ax')) { const on = C.on && Number(b.dataset.ax) === C.axis; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); } // num-ok: index
     Q3.secRange.value = String(Math.round(C.f * 1000));
     const lab = C.label();
     Q3.secRange.setAttribute('aria-valuetext', lab);
@@ -26430,7 +26430,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the value has when it is a decimal, else its exact form worked out with 20 significant digits or the precision set when it is more
   const VALUE_DIGITS = 20;
   async function answerNumber(h) {
-    if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null;
+    if (!h || typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return null; // num-ok: count
     const last = (s) => String(s).split(/ [=≈] /).pop().replace(/[\u202f\u2009]/g, '').replace(/−/g, '-').trim();
     // ((2.2.1 stage 4, K1: ChatGPT's first rule, I2) a line of the history with the exact form the engine gave: that value (insertText,
     // as #n takes it), not the answer shown, which the precision and the display round (1/7 was 0.142857142857 with 12 digits and 0.1429
@@ -29949,7 +29949,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
         if (TB.calc.has(key)) return TB.calc.get(key);
-        const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {}); // num-ok: count
         const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
         const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', und = whyNone(r, expr); // ((2.1.0) as a line of the notes
         const v = !und ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
@@ -33898,7 +33898,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!k) return;
     let n = Number(k);
     if (k === 'other') {
-      const v = await promptSheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), String(Math.max(30, Number(S.precision))), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), tr('t.calculate.8e5903', 'Calculate', '計算する'), true);
+      const v = await promptSheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), String(Math.max(30, Number(S.precision))), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), tr('t.calculate.8e5903', 'Calculate', '計算する'), true); // num-ok: count
       if (v === null) return;
       n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
     }
@@ -34303,7 +34303,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               S.precision = DEFAULTS.precision; input.value = String(S.precision); settingsChanged();
               p.precisionBack();
             });
-            p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); };
+            p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); }; // num-ok: count
             p.precisionBack();
           }
           part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
@@ -34337,7 +34337,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       p.digitsList = () => {
         digitsList.textContent = '';
         digitsList.append(el('div', { class: 'setting digits-main' }, el('div', { class: 'lbl' }, tr('t.calculator-forms-and-notes.028b3d', 'Calculator, forms and notes', '計算の画面・式の画面・計算メモ'),
-          el('div', { class: 's', text: trf('t.precision-significant-digits.86117a', '"Precision (significant digits)" above: {0}', '上の「有効桁数」：{0} 桁', Math.min(Number(S.precision) || 10, maxPrecision())) }))));
+          el('div', { class: 's', text: trf('t.precision-significant-digits.86117a', '"Precision (significant digits)" above: {0}', '上の「有効桁数」：{0} 桁', Math.min(Number(S.precision) || 10, maxPrecision())) })))); // num-ok: count
         for (const [key, name] of DIGIT_SCREENS()) {
           // (a small mark when the screen does not use its default: "changed")
           const nm = el('div', { text: name });
@@ -34480,7 +34480,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   const PREC_CHOICES = [10, 15, 20, 30, 50, 100];
   async function precisionSheet() {
-    const cur = Number(S.precision);
+    const cur = Number(S.precision); // num-ok: count
     const k = await sheet(tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数'), PREC_CHOICES.map((n) => [String(n), (n === cur ? '✓ ' : '') + trf('t.digits.bce715', '{0} digits', '{0} 桁', n)])
       .concat([['other', (PREC_CHOICES.indexOf(cur) < 0 ? '✓ ' + trf('t.digits.bce715', '{0} digits', '{0} 桁', cur) + ' · ' : '') + tr('t.other.10cf91', 'Other…', 'その他…')]]));
     if (!k) return;
@@ -34988,7 +34988,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // "E-" was taken); "1.5 × 100 m" is still a product with a unit, not a number
   // ((2.2.1 stage 4, §4) read as the core reads a written number (QalcCore.numbers.writtenNumber), as the table copy and the statistics)
   function plainNumber(h) {
-    if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return '';
+    if (typeof h.result !== 'string' || h.cmp || h.cut || Number(h.base) !== 10) return ''; // num-ok: count
     return QalcCore.numbers.writtenNumber(lastForm(h.result)) || '';
   }
   // ---- (1.17.1, item 13 of the list for 1.17: the owner's wish of 11-24, the choice of 11-29) a history file read back, QCalc Pro as
@@ -35210,7 +35210,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const h of lines) {
       let ok = true;
       const e = h.tool !== undefined ? histKeyExpr(h) : replaceRefs(String(h.expr), (all, k) => {
-        const to = k === '?' || !numbered ? undefined : nos.get(Number(k));
+        const to = k === '?' || !numbered ? undefined : nos.get(Number(k)); // num-ok: index
         if (to === undefined) { ok = false; return all; }
         return '#' + to;
       });
@@ -35249,7 +35249,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     for (const [old, n] of kept) if (numbered && !map.has(old)) map.set(old, n);
     store.persist('qalc.histno', histNo);
     for (const h of added) {
-      if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+      if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
       delete h.old;
       if (Array.isArray(h.ansAt)) h.ansAt = mapSnapshot(h.ansAt, map);
       delete h.contextKnown;
