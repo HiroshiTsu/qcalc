@@ -56,12 +56,15 @@ export function lettersBefore(w: string, after: string): number {
 export function inWord(w: string, v: string, after: string): number[] {
   if (w === v) return [0];
   if (!w.includes(v) || given(w) || isFunction(w)) return [];
+  // (x1x, rate2x with the names x1 and rate2: the name and what is after it, as tree.ts reads them, NG-831)
+  for (let i = w.length - 1; i > 1; i--) if (/[\d₀-₉]/.test(w.charAt(i - 1)) && !/[\d₀-₉]/.test(w.charAt(i)) && given(w.slice(0, i))) return inWord(w.slice(i), v, after).map((k) => k + i);
   const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
   // (x1, x_2: names of their own; ym with the variable m is y times m; four letters or more: a word)
   if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v)))))) return [];
   if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c))) return [];
   return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
 }
+const ownName = given;
 /** Every place of s where v (a letter, or a longer name: rate, x_1) is the variable; not in a text, a unit (lx) or a function's name (exp). */
 export function placesOf(s: string, v: string): Place[] {
   const t = String(s == null ? '' : s), out: Place[] = [];
@@ -138,6 +141,7 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
     else if (v !== '\\') { if (q.any || !isName(i)) q.now = null; else q.now = [v]; q.any = true; }
   }
   while (open.length) shut(open.pop()!);
+  if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c))) out.delete(text(0)); // (pV = nRT where p = 1, V = 2 …: p · V, not the name pv, NG-548)
   return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
 }
 // f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out
@@ -160,3 +164,31 @@ type Call = { readonly at: number; readonly name: string; readonly typed: string
 export type LetterRead = { readonly c: string; readonly as: 'unit' | 'constant' | 'prefix' };
 /** The letters alone that the engine (5.13.2) reads so; a k or an M only right after a number. Kept to its data by tests/refactor/vars-names-221.cjs. */
 export const LETTERS: Readonly<Record<LetterRead['as'], string>> = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
+// ---- the units in the values that where gives (NG-549)
+const ONE_UNIT = /^[gmstLJWVNACKFHTSBdabhlΩ]$/, UNIT_POWER = '(?:\\^(?:[+\\-−]?\\d+|\\([^()]*\\))|[⁰¹²³⁴-⁹⁻]+)?';
+const RUN = new RegExp('(?<![\\p{L}\\p{N}_])[\\d.,½⅓¼¾⁰¹²³⁴-⁹]*[\\d½⅓¼¾⁰¹²³⁴-⁹](?:[eEᴇ][+\\-−]?\\d+)?([ \\u00a0]*)(\\p{L}+' + UNIT_POWER + '(?:(?:[ \\u00a0]*[/÷·⋅][ \\u00a0]*|[ \\u00a0]+)\\p{L}+' + UNIT_POWER + ')*)', 'gu');
+/**
+ * Where the units stand in the values of a where: 1/2 m v² where m = 2 kg and v = 3 m/s has the metre there, not the m of 2 kg; V = 12 V the volt. A name right
+ * after a number, and those that go on with it (/ · and a space, not ×). 2a and 2a/b,
+ * nothing between, of letters that are all given plain numbers, stay their product, and 2a and 3t whatever a and t are: with h = 3m and m = 2 kg it is 3 metres, with V = 2a and a = 3 cm it is twice a.
+ * names: the letters given a value.
+ */
+export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<number> {
+  const out = new Set<number>(), w = /(?<![\p{L}\p{N}_])where(?![\p{L}\p{N}_])/u.exec(s);
+  if (!w) return out;
+  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index!, b: w.index + m.index! + m[0].length }));
+  type Run = { readonly of: string; readonly at: readonly { readonly w: string; readonly a: number }[]; readonly tight: boolean };
+  const runs: Run[] = [], measured = new Set<string>(), given = (u: string): boolean => Array.from(u).every((c) => names.includes(c));
+  heads.forEach((h, i) => {
+    const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
+    for (const m of s.slice(h.b, end).matchAll(RUN)) {
+      const from = h.b + m.index! + m[0].length - m[2].length, at: { w: string; a: number }[] = [];
+      for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || (u[0].length > 1 && isUnit(u[0])))) break; at.push({ w: u[0], a: from + u.index! }); }
+      if (!at.length) continue;
+      const r: Run = { of: h.name, at, tight: m[1] === '' };
+      if (at.some((u) => !given(u.w) || (h.name.length === 1 && u.w.includes(h.name))) || (!r.tight && !/^[ab]$/.test(at[0].w))) { at.forEach((u) => out.add(u.a)); measured.add(h.name); } else runs.push(r);
+    }
+  });
+  for (const r of runs) if (!r.at.some((u) => /[abdhtl]$/.test(u.w)) && r.at.some((u) => Array.from(u.w).some((c) => measured.has(c)))) r.at.forEach((u) => out.add(u.a));
+  return out;
+}

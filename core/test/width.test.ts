@@ -51,6 +51,9 @@ test('WD7 the approximate decimals of a value with a unit, a variable, i, or in 
 });
 test('WD8 where the value is not known: a long decimal that was not typed', () => {
   assert.deepEqual(longIn('390.241861864 mm', 'integrate(sqrt(sin(x^3)), 0, 1) × 1 m', 15), ['390.241861864']);
+  // (the digits typed in groups are typed: tan(27 435.853 435) M+ was kept with 27435.853435±5E−7, NG-724)
+  for (const e of ['tan(27 435.853 435)', 'tan(27\u202f435.853\u202f435)', 'tan(２７４３５．８５３４３５)']) assert.deepEqual(longIn('tan(27435.853435)', e, 14), [], e);
+  assert.deepEqual(longIn('tan(27435.853435)', 'tan(27 436.853 435)', 14), ['27435.853435']);
   for (const [t, e] of [['1.23456789012345 m', '1.23456789012345 m'], ['1.13 m', 'exp(ln(1.13)) m'], ['0.12345678 m', ''], ['123456789012345 m', '']] as const) assert.deepEqual(longIn(t, e, 15), [], t);
 });
 test('WD9 long and many: in a moment', () => {

@@ -423,6 +423,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (TIME.test(s)) return mk({ k: 'time' as const, text: s });
       if (v === 'mathit') return name(s, true);
       if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call')) return func(s === 'nCr' ? 'comb' : s === 'nPr' ? 'perm' : s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
+      if (v === 'mathrm' && /^[A-Za-z]$/.test(s) && isUnitName(name(s))) return { ...name(s), unit: true } as Tree; // (3\,\mathrm{m}: written with its space, 3 m, NG-549)
       return s ? name(s) : fail('\\' + v + ' without a word');
     }
     if (v === '$') return name('$');

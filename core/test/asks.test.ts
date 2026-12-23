@@ -28,6 +28,9 @@ test('AK04 what is worth a line', () => {
   assert.deepEqual(N('(-8)^(1/3)').root, ['8', '3']); assert.equal(N('(-8)^(1/2)').root, null); assert.equal(N('8^(1/3)').root, null);
   assert.deepEqual(N('5!!').many, { n: '5', op: '!!' }); assert.deepEqual(N('(n)!!!').many, { n: '', op: '!!!' }); assert.equal(N('5!').many, null);
   assert.deepEqual([N('1,000 + 500').list, N('1,000 + 500').thousands], [true, '1,000']); assert.deepEqual([N('1, 2').list, N('1, 2').thousands], [true, '']); assert.equal(N('max(1, 2)').list, false);
+  // (the "," of a value to be converted, defined, or put in: it was not said, NG-723)
+  assert.deepEqual(['1,234.5 USD to JPY', 'k := 20,000', '2,5 km → m', '2,5 x where x = 3', 'total 1,000', '1,000 to hex', 'log 8, 2', 'x where x = 2,5', '(2,5) to m', 'max(1,000)', '[1,000] to hex'].map((t) => [notices(t)!.list, notices(t)!.thousands].join(' ')),
+    ['true 1,234', 'true 20,000', 'true ', 'true ', 'true 1,000', 'true 1,000', 'false ', 'false ', 'false ', 'false ', 'false ']);
   assert.deepEqual([...N('foo(3) + 2sni²(x) + km²(3)').calls], [['foo', true], ['sni', false], ['km', false]]); assert.equal(N('ln x').calls.size, 0);
 });
 test('AS-n a name is asked for only when it is written as one: ₅C₂, ₃H₂, |x| and ∑ are none', () => {

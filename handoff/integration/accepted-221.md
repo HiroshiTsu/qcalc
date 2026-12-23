@@ -80,3 +80,15 @@
 - 直し：`fl` と `oz` の間が空白だけなら、いくつでも。試験は core/test/tree.test.ts（NG-537〜541 の表に `8 fl  oz`）。
 - 見つけた試験：tests/reading/explore.cjs の「空白を 1 つ足しても同じ」（CI）。
 - 同じ時に直した試験の側：unit-prefixes（qt は画面ではクォート）、tree-shadow の判定（説明書の新しい例 5 つ）、explore の `dBm to‘`、vars.ts の単位の表の変異（unitOf の単体の試験）、k2-ask-commit、giac-order、eval800 の N19。
+
+## NG-900（低〜中、2.2.1 の途中だけ。見つけた：QCalc実装8、直した：レビュー担当、12-24 03:1x）：固有ベクトルの答えを確かめられない（いつも「分からない」）
+
+1. 現象：`eigenvectors([2 1; 1 3])` の Giac の答えの確かめが、正しい答えでも誤った答えでも unknown。答えそのものは正しく出る。
+2. 見つけ方：CI の invariants（CC01・CC02）。b7 から b12 まで同じ。
+3. 原因：NG-418（確かめ）は l2norm・dot・col・coldim を Giac に頼む。R18（Giac に頼める関数の表）にその 4 つはなく、断られた。2 つの枝は別々に合格し、束で合わさって壊れた。
+4. なぜ試験で見つからなかったか：表の試験 allowed.cjs は、cas.js の FN・変換・画面の頼みだけを見て、確かめ（checks）の頼みを見ていなかった。CC01 は invariants の組だけで、束を急いで重ねたため、その組の終わりを待たなかった。
+5. 直し：確かめを、記号と evalf だけで書いた（A·v と v の成分の組の差が全部 0）。Giac の .so と表は変えない。
+6. 型の全部：checks の中の giac( … ) は 4 か所。残りの 3 つは表にある関数だけ。
+7. 試験：allowed.cjs の AL02 が checks の頼みも見る（前の cas.js に戻すと 4 つの名前で不合格）。CC01 49、CC02 37 合格（製品の .so 2 つで）。
+8. 影響：固有ベクトルの確かめだけ。
+9. 残り：なし。

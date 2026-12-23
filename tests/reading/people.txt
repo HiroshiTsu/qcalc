@@ -5327,3 +5327,12 @@ integrate(integrate(x y, y, 0, x), x, 0, 1)
 integrate(sin(x y), y, 0, x)
 integrate(5, y, 0, x)
 limit(x y, y, x)
+1/2 mv^2 where m = 2 and v = 3
+½mv² where m = 2 kg and v = 3 m/s
+mg where m = 2 and g = 9.8
+mgh where m = 2 kg, g = 9.8 m/s², h = 3 m
+ma where m = 2 and a = 3
+VI where V = 12 V and I = 3 A
+ut + 1/2 at² where u = 1, a = 2, t = 3
+√(2gh) where g = 9.8 m/s² and h = 5 m
+60km/h × 1/2 h
