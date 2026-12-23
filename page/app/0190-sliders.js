@@ -111,7 +111,8 @@
       const o = cur(l);
       const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
       if (v === null || !String(v).trim()) return;
-      const n = await numValue(normalizeExpr(String(v)));
+      const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, Bridge.noAnswer);
+      if (typeof n === 'string') { toast(n, 2400); return; } // ((NG-303) no answer came: the number may be right)
       if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
       S.stop(true);
       // (a value outside the range widens it)
@@ -136,7 +137,8 @@
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
-      const [n0, n1, ns] = await Promise.all([a, b, st].map((i) => numValue(normalizeExpr(i.value || ''))));
+      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr(i.value || ''))))).map((n) => numberOr(n, NaN, Bridge.noAnswer));
+      if (typeof n0 === 'string' || typeof n1 === 'string' || typeof ns === 'string') { toast(String([n0, n1, ns].find((n) => typeof n === 'string')), 2400); return; } // (NG-303)
       if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
       if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
       S.stop(true);
@@ -395,9 +397,9 @@
     if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
-    const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+    const k = kindOf(r);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = !r.ok || r.timeout || err || !r.result || QalcCore.answer.leftCall(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -427,7 +429,7 @@
     for (const c of C) { c.error = ''; if (c.kind === 'param' || c.kind === 'polar') await sampleCurve(c); if (P.curves !== C) return; } // ((2.2.1, GR-2) other lines meanwhile: their own run draws them)
     const imp = C.filter((c) => c.kind === 'implicit');
     if (imp.length) {
-      const lo = P.view ? 0 : await numValue(min), hi = P.view ? 0 : await numValue(max);
+      const lo = P.view ? 0 : numberOr(await askNumber(min), NaN, () => NaN), hi = P.view ? 0 : numberOr(await askNumber(max), NaN, () => NaN);
       if (P.curves !== C) return;
       // ((2.2.1, GR-3) the range typed from its larger end: turned round, as for y = f(x))
       const win = P.view ? implicitWindow() : implicitWindow(Math.min(lo, hi), Math.max(lo, hi));
@@ -717,35 +719,32 @@
   }
   // ((2.2.0, refactor/engine-gate-tools, D-056 【１】 EngineGate) the one place where the tools ask the engine a question through the gate
   // (numValue and exactText for now; core/tools/ratchet.mjs counts, as "engine", the places of app.js that ask it directly)
-  // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
-  // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
-  // fewer than the digits asked (opts.precision) are right
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer & { parsed: string }>} */
+  // ((2.2.1, refactor/reply-kinds-221, R5, R6) the reply by its kind (QalcCore.answer.kindOf): a value, one without, or no answer that came. Until then a number
+  // that never came was NaN and a text '', as one that has no value
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/answer.ts').Kind & { parsed: string }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return Object.assign(QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
+    return Object.assign({}, QalcCore.answer.kindOf(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
-  // a number from an expression (π/2, √2, 1/3), or NaN
+  // the number of an expression (π/2, √2, 1/3): { kind: 'number', x }, 'novalue' or 'absent' (numberOr: what is done with each)
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
-  async function numValue(expr) {
-    if (!String(expr).trim() || QalcCore.box.unread(expr)) return NaN; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
-    const a = await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500);
-    return a.ok ? Number(numberPart(a.text)) : NaN;
+  /** @param {unknown} expr @returns {Promise<import('../../core/src/answer.ts').Num>} */
+  async function askNumber(expr) {
+    if (!String(expr).trim() || QalcCore.box.unread(String(expr))) return { kind: 'novalue', why: 'empty' }; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
+    return QalcCore.answer.numberOf(await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500));
   }
-  // the exact text of a result, as an expression (the part before ≈ or "="), or ''
-  async function exactText(expr) {
-    const a = await askEngine(expr, engineOpts.value({ grouping: false }), 3000);
-    return a.ok ? a.text.split(' ≈ ')[0].split(' = ')[0].trim() : '';
-  }
+  // the exact text of a result, as an expression (the part before ≈ or "="): { kind: 'text', text }, 'novalue' or 'absent' (textOr)
+  /** @param {string} expr @returns {Promise<import('../../core/src/answer.ts').Txt>} */
+  async function askText(expr) { return QalcCore.answer.textOf(await askEngine(expr, engineOpts.value({ grouping: false }), 3000)); }
   // ((2.2.1, GR-23) the formulas of a graph for its tools (area, length, solid, tangent, volume): an indefinite integral as the antiderivative that is drawn, C = 0.
   // Until then the engine's C went on into the answer: the area under integrate(2x, x) was |3C + 7| / 3
   // (vals: what was drawn; a line with no values stays as it is, and is named so in the note)
   async function withoutC(exprs, vals) {
     const out = [];
     for (const [i, e] of exprs.entries()) {
-      const t = vals[i] && vals[i].some((v) => typeof v === 'number') && /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? await exactText(e) : '';
+      const t = vals[i] && vals[i].some((v) => typeof v === 'number') && /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? textOr(await askText(e), '', () => '') : '';
       out.push(t && QalcCore.vars.uses(t, 'C') ? QalcCore.vars.put(t, 'C', '(0)') : e);
     }
     return out;
@@ -761,7 +760,7 @@
     const items0 = P.items, live = () => P.items === items0;
     if (o.marks && f) {
       for (const m of o.marks) {
-        const x = await numValue(m.x);
+        const x = numberOr(await askNumber(m.x), NaN, () => NaN);
         if (!live()) return;
         if (isFinite(x)) P.marks.push({ x, y: seriesY(f, x), label: m.label || '' });
       }
@@ -830,7 +829,7 @@
     if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places
-      const a = await numValue(min), b = await numValue(max);
+      const a = numberOr(await askNumber(min), NaN, () => NaN), b = numberOr(await askNumber(max), NaN, () => NaN);
       if (!P.drawGen.current(gen)) return;
       if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
         const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;

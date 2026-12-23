@@ -44,7 +44,7 @@ window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {
   data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns, ansGone,
-  applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, liveCell, pastedExpr,
+  applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, engineForm, liveCell, pastedExpr,
   pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
   keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,
   showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
@@ -122,10 +122,10 @@ test('control: K-A uses a parenthesized formula, tool rows excluded',async()=>{
 test('control: 64-bit programmer, symbols and textbook conversion',()=>{
   const q=setup();q.PROG.w=64;q.PROG.signed=false;
   assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
-  assert.equal(q.normalizeExpr('２≦３'),'2≤3');assert.equal(q.normalizeExpr('ε_0'),'ε_0');
-  assert.equal(q.normalizeExpr('θ(x)'),'\\θ(x)');assert.equal(q.normalizeExpr('π'),'π');
-  const ctx={console};ctx.window=ctx;vm.createContext(ctx);for(const f of ['qalc-core','mltex'])vm.runInContext(read('app/assets/'+f+'.js'),ctx);
-  assert.equal(ctx.window.QalcLatex.tidy(ctx.window.QalcLatex.toExpr('\\frac{1}{2}').expr),'(1/2)');
+  assert.equal(q.engineForm(q.normalizeExpr('２≦３')).expr,'2 <= 3');/* ((2.2.1, S5) the field keeps ≦ as typed; the engine is sent <=) */assert.equal(q.normalizeExpr('ε_0'),'ε_0');
+  assert.equal(q.engineForm(q.normalizeExpr('θ(x)')).expr,'\\θ*(x)');assert.equal(q.normalizeExpr('π'),'π');
+  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);const C=ctx.window.QalcCore;
+  assert.equal(C.typed.typedText(C.texread.readTeX('\\frac{1}{2}')),'1/2');
 });
 test('75 RPN detached approximate exponent',()=>{
   const q=setup();const unc=[];

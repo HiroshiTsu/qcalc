@@ -112,6 +112,10 @@ const ROWS = [
   , ['2 seconds', '2 s', 'NG-96'], ['2 second', '2 s', 'NG-96'], ['3 m/second', '3 m/s', 'NG-96'], ['1 arcsecond to °', '0.00027777777777777777778°', 'NG-96'], ['1 section to m^2', '2589998.4703195212842 m²', 'NG-96'], ['2seconds', '2 s', 'NG-96']
   , ['limit(2x₁, x₁, 1.2)', 2.4, 'NG-92']
   , ['diff(x₁^2, x₁, 1, 3)', 6, 'NG-92']
+  // (the variable of a function under another of its names)
+  , ['lim(k₂, 4, k₂)', 4, 'NG-130']
+  , ['lim(6 × mean, 4, mean)', 24, 'NG-130']
+  , ['∂(x₁^2, x₁, 1, 3)', 6, 'NG-130']
   , ['solve(2x₁+1 = 4, x₁)', 1.5, 'NG-92']
   , ['xα where α = 1.2, x = 2', 2.4, 'NG-93']
   , ['xθ where θ = 1.2, x = 2', 2.4, 'NG-93']
@@ -146,6 +150,7 @@ const ROWS = [
   , ['−3 dBm to mW', '0.501187233627272285 mW', 'NG-201'], ['−10 dBW to W', '0.1 W', 'NG-201'], ['2 × −3 dBm to mW', '1.00237446725454457 mW', 'NG-201']
   , ['hex(1F)', 31, 'NG-205'], ['hex 1F + 1', 32, 'NG-205'], ['100 + 2x% where x = 5', 110, 'NG-211'], ['100 − 2(3)%', 94, 'NG-211'], ['2 kx where x = 3', 6000, 'NG-207'], ['0x.8 + 1', 1.5, 'NG-209']
   , ['6 plus 2', 8, 'NG-216'], ['6 minus 2 per 4', 5.5, 'NG-216'], ['6 times 2', 12, 'NG-216'], ['sum(k, k, 1, 10) = 55', 'true', 'NG-215']
+  , ['((x+1) where x = 2) × 3', 9, 'NG-500'], ['(x+1 where x = 2) − 0', 3, 'NG-500'], ['3(x where x = 2)', 6, 'NG-500'], ['sin(x where x = 2)', 0.90929742682568169540, 'NG-500'], ['(diff(x², x) where x = 3) + 1', 7, 'NG-500'], ['3 sec', null, 'NG-125']
   , ['7××3', null, 'NG-84']
   , ['7 × × 3', null, 'NG-84']
   , ['1÷÷4', null, 'NG-84']

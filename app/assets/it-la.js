@@ -79,13 +79,13 @@
   Object.assign(Q._.la, { F, fparse, ftext, matParse, gaussJordan, det });
 
   // ------------------------------------------------------------ a function of x (and y) in JavaScript, for the tables (the engine checks): it.js
-  const { fxParse, engFx: engF } = H;
+  const { fxParse, engFx: engF } = H, REAL = window.QalcCore.real; // (f(x) of fxParse: a number or REAL.NONE)
   Object.assign(Q._.la, { fxParse });
   // a small chart of y = f(x) with points
   function plot(f, a, b, pts, o) {
     o = o || {};
     const W = 320, Hh = 180, L = 36, B = 20, N = 120, xs = [], ys = [];
-    for (let k = 0; k <= N; k++) { const x = a + (b - a) * k / N; const y = f(x); if (Number.isFinite(y)) { xs.push(x); ys.push(y); } }
+    for (let k = 0; k <= N; k++) { const x = a + (b - a) * k / N; const y = f(x); if (!REAL.isNone(y) && Number.isFinite(y)) { xs.push(x); ys.push(y); } }
     const all = ys.concat((pts || []).map((p) => p[1]));
     let y0 = Math.min(0, ...all), y1 = Math.max(0, ...all);
     if (!Number.isFinite(y0) || !Number.isFinite(y1)) return '';
@@ -256,23 +256,17 @@
         if (!f) return null;
         const g = (x) => f({ x });
         const tol = Number(numIn(v.tol, T('t.tolerance.6d91e0', 'Tolerance', '許容誤差'), { min: 1e-15, max: 1 }));
-        const rows = []; let root = NaN, a = Number(numIn(v.a, 'a'));
-        if (v.m === 'bis') {
-          let b = Number(numIn(v.b, 'b')), fa = g(a), fb = g(b);
-          if (!(fa * fb <= 0)) throw SetErr('t.f-a-and-f-b-need-opposite.186dbe', 'f(a) and f(b) need opposite signs (now {0} and {1})', 'f(a) と f(b) を異符号にしてください（今は {0} と {1}）', S(fa, 4), S(fb, 4));
-          const most = Math.max(Math.abs(fa), Math.abs(fb)), none = () => { throw SetErr('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません'); };
-          for (let k = 1; k <= 200; k++) { const mid = (a + b) / 2, fm = g(mid); if (!Number.isFinite(fm)) none(); rows.push([String(k), S(a), S(b), S(mid), S(fm, 4)]); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } root = mid; if (b - a < tol || fm === 0) break; }
-          // (NG-122: a sign that changes where f jumps or goes to infinity is no root: 1/x, tan x, floor(x) − 0.5. Halved on to the last digits, f is near 0 at a root)
-          if (g(root) !== 0) for (let k = 0; k < 200; k++) { const mid = (a + b) / 2, fm = g(mid); if (mid === a || mid === b) break; if (!Number.isFinite(fm)) none(); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } }
-          if (g(root) !== 0 && Math.min(Math.abs(fa), Math.abs(fb)) > 1e-3 * most) throw SetErr('t.the-sign-changes-at-x-but-f.5ead70', 'The sign changes at x = {0}, but f(x) is not 0 there (it jumps or goes to infinity): no root was found', 'x = {0} で符号は変わりますが、そこで f(x) は 0 になりません（値が飛ぶか、無限大になります）。根は見つかりませんでした', S(root, 6).replace(/^≈ /, ''));
-        } else {
-          let x = a, far = true;
-          for (let k = 1; k <= 300 && far; k++) { const fx = g(x), h = 1e-6 * Math.max(1, Math.abs(x)), d = (g(x + h) - g(x - h)) / (2 * h); if (!Number.isFinite(fx) || !Number.isFinite(d)) throw SetErr('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません'); if (!d) throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', S(x, 6).replace(/^≈ /, '')); const nx = x - fx / d; rows.push([String(k), S(x), S(fx, 4), S(d, 6), S(nx)]); root = nx; far = !(Math.abs(nx - x) < tol); x = nx; if (!Number.isFinite(x) || (far && k === 300)) throw SetErr('t.newton-does-not-converge.32d2ba', 'Newton does not converge from this start', 'この初期値ではニュートン法が収束しません'); }
-        }
+        const a = Number(numIn(v.a, 'a')), at6 = (x) => S(x, 6).replace(/^≈ /, '');
+        const r = v.m === 'bis' ? REAL.bisect(g, a, Number(numIn(v.b, 'b')), tol) : REAL.newton(g, a, tol);
+        if (r.k === 'same') throw SetErr('t.f-a-and-f-b-need-opposite.186dbe', 'f(a) and f(b) need opposite signs (now {0} and {1})', 'f(a) と f(b) を異符号にしてください（今は {0} と {1}）', S(r.fa, 4), S(r.fb, 4));
+        if (r.k === 'jump') throw SetErr('t.the-sign-changes-at-x-but-f.5ead70', 'The sign changes at x = {0}, but f(x) is not 0 there (it jumps or goes to infinity): no root was found', 'x = {0} で符号は変わりますが、そこで f(x) は 0 になりません（値が飛ぶか、無限大になります）。根は見つかりませんでした', at6(r.x));
+        if (r.k === 'flat') throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', at6(r.x));
+        if (r.k === 'far') throw SetErr('t.newton-does-not-converge.32d2ba', 'Newton does not converge from this start', 'この初期値ではニュートン法が収束しません');
+        const root = r.x, rows = r.steps.map((q, k) => [String(k + 1), S(q[0]), v.m === 'bis' ? S(q[1]) : S(q[1], 4), v.m === 'bis' ? S(q[2]) : S(q[2], 6), v.m === 'bis' ? S(q[3], 4) : S(q[3])]);
         // the engine's root near the one found (a numeric solve near it)
         const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ', ' + root + ')', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
         if (ctx.stale()) return null;
-        const et = er && er.ok && er.result ? er.result.split(/ = | ≈ /).pop() : '';
+        const ek = window.QalcCore.answer.kindOf(er), et = ek.kind === 'value' ? ek.last : '';
         const head = v.m === 'bis' ? ['n', 'a', 'b', 'm', 'f(m)'] : ['n', 'xₙ', 'f(xₙ)', 'f′(xₙ)', 'xₙ₊₁'];
         const span = Math.max(1, Math.abs(root) * 0.5);
         return { ans: 'x ≈ ' + S(root, 12).replace(/^≈ /, ''), sub: TF('t.steps.a6aec1', '({0} steps)', '（{0} 回）', rows.length), note: et ? TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', et) : '',
@@ -306,13 +300,14 @@
       hint: T('t.y-y-h-f-x-y-the-slope-at-the.8fd4df', 'yₙ₊₁ = yₙ + h·f(xₙ, yₙ): the slope at the start of each step. The error of one step is about h², at the end about h (halve h, halve the error). The improved method (Heun) is shown beside it.', 'yₙ₊₁ = yₙ ＋ h・f(xₙ, yₙ)：各刻みの最初の傾きで進みます。1 回の誤差は約 h²、最後では約 h（h を半分にすると誤差も約半分）。改良オイラー法（ホイン法）も並べます。'),
       input: (v) => "y' = " + v.f + ', y(' + v.x0 + ') = ' + v.y0 + ', h = ' + v.h,
       compute: async (v) => {
-        const f = fxParse(v.f, ['x', 'y']);
-        if (!f) return null;
+        const fxy = fxParse(v.f, ['x', 'y']);
+        if (!fxy) return null;
+        const f = (at) => REAL.need(fxy(at), at.x);
         const x0 = Number(numIn(v.x0, 'x₀')), y0 = Number(numIn(v.y0, 'y₀')), h = Number(numIn(v.h, 'h')), xe = Number(numIn(v.xe, T('t.to-x.2ef081', 'To x', '終わりの x')));
         if (!(h !== 0) || (xe - x0) / h < 0) throw SetErr('t.h-must-lead-from-x-to-the.0f4ae1', 'h must lead from x₀ to the end', 'h は x₀ から終わりへ向かう値にしてください');
         const N = Math.round((xe - x0) / h);
         if (N > 2000) throw SetErr('t.up-to-steps.8a9479', 'Up to {0} steps', '{0} 回までです', 2000);
-        const exact = String(v.ex || '').trim() ? fxParse(v.ex) : null;
+        const given = String(v.ex || '').trim() ? fxParse(v.ex) : null, exact = given && ((at) => REAL.need(given(at), at.x));
         let x = x0, y = y0, yh = y0;
         const rows = [[String(0), S(x, 6), S(y, 8), S(yh, 8), exact ? S(exact({ x }), 8) : '']];
         for (let k = 1; k <= N; k++) {
@@ -331,23 +326,23 @@
       hint: T('t.trapezoid-h-f-2-f-f-f-2.59109e', 'Trapezoid: h·(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2), error about h². Simpson (n even): h/3·(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ), error about h⁴ — exact for polynomials up to x³. The exact value by the engine’s integral.', '台形公式：h・(f₀/2 + f₁ + … + fₙ₋₁ + fₙ/2)、誤差は約 h²。シンプソンの公式（n は偶数）：h/3・(f₀ + 4f₁ + 2f₂ + 4f₃ + … + fₙ)、誤差は約 h⁴（3 次までの多項式なら正確）。正確な値はエンジンの積分で求めます。'),
       input: (v) => '∫ ' + v.f + ' (' + v.a + ' … ' + v.b + ', n = ' + v.n + ')',
       compute: async (v, ctx) => {
-        const f = fxParse(v.f);
-        if (!f) return null;
+        const fx = fxParse(v.f);
+        if (!fx) return null;
+        const f = (at) => REAL.need(fx(at), at.x);
         const pa = fxParse(v.a, []), pb = fxParse(v.b, []);
-        const a = pa({}), b = pb({}), n = Number(numIn(v.n, 'n', { int: true, min: 1, max: 100000 }));
-        if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) throw SetErr('t.a-and-b-two-different.153d95', 'a and b: two different numbers', 'a と b は異なる 2 つの数です');
+        const a = REAL.need(pa({})), b = REAL.need(pb({})), n = Number(numIn(v.n, 'n', { int: true, min: 1, max: 100000 }));
+        if (a === b) throw SetErr('t.a-and-b-two-different.153d95', 'a and b: two different numbers', 'a と b は異なる 2 つの数です');
         const h = (b - a) / n, ys = Array.from({ length: n + 1 }, (z, k) => f({ x: a + k * h }));
-        if (ys.some((y) => !Number.isFinite(y))) throw SetErr('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません');
         const trap = h * (ys[0] / 2 + ys.slice(1, -1).reduce((s, y) => s + y, 0) + ys[n] / 2);
         const simp = n % 2 ? null : h / 3 * ys.reduce((s, y, k) => s + y * (k === 0 || k === n ? 1 : k % 2 ? 4 : 2), 0);
         const ex = await eng('integrate(' + engF(v.f) + ', ' + engF(v.a, []) + ', ' + engF(v.b, []) + ')');
         if (ctx.stale()) return null;
-        const exN = ex ? Number(ex.v) : NaN;
-        const rows = [[T('t.trapezoid.474643', 'Trapezoid', '台形'), S(trap, 12), Number.isFinite(exN) ? S(trap - exN, 3) : '—'], [T('t.simpson.e891f7', 'Simpson', 'シンプソン'), simp === null ? T('t.n-must-be-even.c54252', 'n must be even', 'n は偶数') : S(simp, 12), simp !== null && Number.isFinite(exN) ? S(simp - exN, 3) : '—'], [T('t.exact-engine.927bae', 'Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '']];
+        const off = (x) => (ex ? S(x - Number(ex.v), 3) : '—');
+        const rows = [[T('t.trapezoid.474643', 'Trapezoid', '台形'), S(trap, 12), off(trap)], [T('t.simpson.e891f7', 'Simpson', 'シンプソン'), simp === null ? T('t.n-must-be-even.c54252', 'n must be even', 'n は偶数') : S(simp, 12), simp === null ? '—' : off(simp)], [T('t.exact-engine.927bae', 'Exact (engine)', '正確（エンジン）'), ex ? show(ex.v, ex.approx) : '—', '']];
         const fill = [];
         for (let k = 0; k < Math.min(n, 60); k++) fill.push([[a + k * h, 0], [a + k * h, ys[k]], [a + (k + 1) * h, ys[k + 1]], [a + (k + 1) * h, 0]]);
         return { ans: TF('t.trapezoid.62e439', 'Trapezoid {0}', '台形 {0}', S(trap, 10)), sub: simp !== null ? TF('t.simpson.5cd63c', '(Simpson {0})', '（シンプソン {0}）', S(simp, 10)) : '',
-          blocks: [table([T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows), plot((x) => f({ x }), a, b, null, { fill })], answer: '∫ ' + v.f + ': trapezoid ' + S(trap, 10) + (simp !== null ? ', Simpson ' + S(simp, 10) : '') + (ex ? ', exact ' + show(ex.v, ex.approx) : ''), table: { head: [T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows, title: '∫ ' + v.f } };
+          blocks: [table([T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows), plot((x) => fx({ x }), a, b, null, { fill })], answer: '∫ ' + v.f + ': trapezoid ' + S(trap, 10) + (simp !== null ? ', Simpson ' + S(simp, 10) : '') + (ex ? ', exact ' + show(ex.v, ex.approx) : ''), table: { head: [T('t.rule.78e179', 'Rule', '公式'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差')], rows, title: '∫ ' + v.f } };
       } }
   ];
   Q.add('linalg', (arg) => H.modeTool('linalg', T('t.linear-algebra-and-numerical.c19695', 'Linear algebra and numerical analysis', '線形代数と数値解析'), MODES(), arg));

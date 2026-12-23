@@ -46,10 +46,23 @@ import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
 // ((2.2.1, batch nn) with core/src/answer.ts and the forms of NG-69 to NG-80 beside it: 396,158 bytes. 400,000 until the old reading is taken away (S5).
-// ((2.2.1, batch oo) NG-82 to NG-91 and the user's own functions for Giac: 400,849 bytes; batch pp, with asks.ts beside the old reading: 410,949. 430,000 (420,146 in batch qq) until S5 has taken the old reading out)
-test('the core script app/assets/qalc-core.js stays under 430,000 bytes', () => {
+// ((2.2.1, batch oo) NG-82 to NG-91 and the user's own functions for Giac: 400,849 bytes. 410,000 until S5, which takes the old reading out)
+// Batch pp, with asks.ts beside the old reading: 410,949; batch qq: 420,146 (430,000 until S5 had taken the old reading out).
+// ((2.2.1, S5, step 4) the old reading taken out (readForms, gammas, readSymbols, readCalls and what they used): 420,146 → 392,000 bytes. The budget 430,000 → 395,000, below the
+// 400,000 of batch nn. It does not come below the 300,000 that S1 and S5 step 2 hoped for: tree.ts, write.ts, texread.ts, typed.ts, asks.ts, words.ts and width.ts, the one reader
+// and what it says, are some 130,000 of them. What the app loads all together went down too: mathview.js 80,500 → 56,000 bytes, mltex.js (29,000) no longer loaded.
+// ((2.2.1, refactor/reply-kinds-221) the kinds of a reply in answer.ts (kindOf, numberOf), beside the places of the page that judge replies themselves until they are moved: 392,000 → 396,000 bytes.
+// The budget 395,000 → 400,000)
+// ((2.2.1, D-146) angles.ts, the angles of QCalc's own expressions in one place: 393,666 → 395,043 bytes; real.ts, the tools' one form of no value (refactor/tool-value-221), adds 3,424.
+// The budget 395,000 → 400,000 for the two.
+// ((2.2.1, batch tt) the kinds of a reply, angles.ts and real.ts together, each written against its own 392,000: 403,258 bytes. The budget 400,000 → 405,000; it comes down when the
+// places that judged replies, angles and "no value" by themselves are all gone (R5, R6).)
+// ((2.2.1, D-146, NG-403) units.ts, the names of the engine's units and prefixes: 4,100 bytes. The budget 405,000 → 409,000.)
+// ((2.2.1, NG-120) the one place that gives every ∫ its dx, and what is said of ∫(2x, x) dx: 1,650 bytes. The budget 409,000 → 412,000.)
+// ((2.2.1, NG-204 to NG-219) what 2.2.0 read and 2.2.1 did not (against-old.cjs): the constants of the engine by name, signs as words, digits of another base, 4,200 bytes; where inside brackets (NG-500) and 3 sec (NG-125), 2,300. 412,000 → 418,000.)
+test('the core script app/assets/qalc-core.js stays under 418,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 430000, n + ' bytes');
+  assert.ok(n < 418000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

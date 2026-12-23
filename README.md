@@ -76,7 +76,7 @@ The design document set (19th edition, for 2.0.0) is in [design/](design/), in E
 | `app/assets/` | The user interface (HTML / CSS / JavaScript). `mathview.js` turns expressions into math notation, shown with KaTeX (`katex/`). `licenses.js` holds the license texts of the bundled software |
 | `app/jniLibs/arm64-v8a/libqalcengine.so` | The prebuilt calculation engine (an arm64 executable; `build-engine.sh` rebuilds it) |
 | `third_party/` | Source archives of libqalculate, GMP, MPFR, FLINT and libxml2, which are built into the engine ([details](third_party/README.md)) |
-| `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb, (1.19.0) two values of units as libqalculate's main branch has them, and (2.2.1) corrections of wrong answers (integrals, derivatives and comparisons in degrees, x! differentiated, percentages as arguments, distributions, loans and dates at the ends of their range, …) ([details](patches/README.md)) |
+| `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb, (1.19.0) two values of units as libqalculate's main branch has them, and (2.2.1) corrections of wrong answers (integrals, derivatives and comparisons in degrees, x! differentiated, percentages as arguments, some antiderivatives, distributions, loans and dates at the ends of their range, …) ([details](patches/README.md)) |
 | `fetch-sources.sh` | Extracts the sources in `third_party/` into `src/` |
 | `build-engine.sh` | Builds the engine statically for arm64 (with zig; the Android NDK is not needed) |
 | `engine-symbols.sh` | Makes `native-debug-symbols.zip` for Google Play: the same engine with its symbols, checked to have the same code as `app/jniLibs` |

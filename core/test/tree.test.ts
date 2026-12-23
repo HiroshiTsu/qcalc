@@ -204,3 +204,20 @@ test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-
     '6 plus 2': '6+2', '6 MINUS 2': '6-2', '2 + minus 3': '2+(-3)', '6 times 2': '6*2', 'x per y': 'x/y', '100 km per 2 h': '(100*km)/(2*h)', 'times(2, 3)': 'times(2, 3)', 'per = 3': 'per = 3',
     '3 R_∞': '3*rydberg', '2/R_☉²': '2/(solar_radius^2)', '{(1, 2), (3, 4)}': '[1, 2; 3, 4]', '{(1, 2), 3}': '[(1, 2), 3]', '{1, 2}': '[1, 2]' });
 });
+test('TR27 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
+  all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',
+    '5 μBa': '5*μBa', '2 yarcsec': '2*yarcsec', '20℃': '20*°C', '5㎏': '5*kg', '3㎡': '3*(m^2)', '10 ㏄': '10*cc', '2 °Ra': '2*°R', '2℧': '2*S', '3 ㎞ to ㎝': '(3*km) to cm', '3㎧': '3' });
+  // (㎧ is a quotient: left out as before, and said; what they are not: the function, π × a function, the letters of a product)
+  all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': '2*pin' });
+});
+test('TR30 a where inside brackets: its values are put in there (NG-500)', () => {
+  all({ '(x+1 where x = 2) − 0': '((2)+1)-0', 'sin(x where x = 2)': 'sin(2)', '((x+1) where x = 2) * 3': '(((2)+1))*3', '(x+y where x = 2, y = 3)²': '((2)+(3))^2', 'max(x where x = 1, 3)': 'max(1, 3)', '(x where x = 2) + x': '((2))+x',
+    '(sum(x, x, 1, 3) where x = 2) + 1': '(sum(x, 1, 3, x))+1', '(diff(x², x) where x = 3) + 1': '(diff(x^2, x, 1, 3))+1', '(diff(x²) where x = 3) × 2': '(diff(x^2, x, 1, 3))*2', '(a b where a = 2 and b = 3) + 1': '((2)*(3))+1', '(x + a where x = 2) where a = 5': '((2)+\\a) where \\a = 5' });
+  for (const t of ['(∫ x dx where x = 2) + 1', '(x where x > 2) + 1']) assert.equal(parse(t).k, 'refused', t);
+  assert.equal(parse('sin(x where x = 2)', true).k, 'call'); // (being typed: the where is there, to be drawn)
+});
+test('TR31 3 sec with nothing after it: s or sec(…) is said (NG-125)', () => {
+  const said = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.first + ' | ' + n.second : n.k; };
+  assert.equal(said('3 sec'), '3 s | 3 sec(…)'); assert.equal(said('5 m/sec'), 'm/s | m/sec(…)'); assert.equal(said('100 m / 9.58 sec'), '9.58 s | 9.58 sec(…)'); assert.equal(said('2 min 3 sec + 1'), '3 s | 3 sec(…)');
+  for (const t of ['3 sec 2', '3 sec x', 'sec(3)', '3 sec(2)', '2 sec²(3)', '3 sec |x|', '10 arcsec', 'sec 3', '3 seconds']) assert.notEqual(said(t).includes('|'), true, t);
+});

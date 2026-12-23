@@ -36,7 +36,7 @@ export const bareIn = (t: string): string => (/\d0(?!\d)/.test(t) ? t.replace(/(
 
 /**
  * dec with zeros at its end, up to prec digits, as far as they are sure: the value (between lo and hi) is no further from dec than half a unit of the
- * last digit written. err: instead of the ends, how far from its middle the value may be. The digits of dec itself are never changed.
+ * last digit written. err: instead of the ends, how far from dec the value may be. The digits of dec itself are never changed.
  */
 export function padSure(dec: string, known: readonly [string, string] | { err: string }, prec: number): string {
   const p = parse(dec);

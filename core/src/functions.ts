@@ -67,9 +67,3 @@ const OTHER_SET: ReadonlySet<string> = new Set(OTHER_NAMES);
 export const isOther = (name: string): boolean => OTHER_SET.has(name);
 /** Names that stand between two values (x mod y): what follows is no argument of theirs. */
 export const INFIX_NAMES: readonly string[] = Object.freeze(['mod', 'rem', 'div', 'and', 'or', 'xor', 'nand', 'nor', 'not', 'dot', 'cross', 'hadamard', 'to', 'where']);
-
-/** The letters of a name that a number runs into, ln of ln2 (ln2|x| is ln(2|x|)); '' when it is no such name, or one of its own (log2). */
-export function beforeNumber(name: string): string {
-  const m = isBare(name) ? null : /^(\p{L}+)\d+$/u.exec(name);
-  return m ? m[1] : '';
-}

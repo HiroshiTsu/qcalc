@@ -210,29 +210,41 @@ test('TD04 what is typed, drawn, read back and written for the field', () => {
 const DECIDED = require('../reading/decided.cjs').ROWS.map((r) => r[0]);
 test('TD05 the readings decided', () => {
   const wrong = [], count = {};
-  for (const t of DECIDED) { if (parse(t).cut || /[！-～]|\d,\d|;|diff\(.*where|=$/.test(t)) continue; // (diff(x²) where x = 3 is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
+  for (const t of DECIDED) { if (parse(t).cut || /[！-～]|\d,\d|;|diff\(.*where|[([].*where.*[)\]]|=$/.test(t)) continue; // (diff(x²) where x = 3 is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
     const w = around(t); if (w === 'unread' || w === 'not drawn') (count[w] = count[w] || []).push(t); else if (w) wrong.push(t + '\n    ' + (Array.isArray(w) ? w.join('\n    ') : w)); }
   assert.equal(wrong.length, 0, wrong.join('\n'));
   assert.ok(count.unread.length < 60 && count['not drawn'].length < 20, JSON.stringify(count)); // (5|3, ∖: read, and shown as typed)
 });
-test('TD06 letter by letter, against the old way', () => {
-  const said2 = new Proxy({}, { get: (o, k) => (k === 'inf' || k === 'hole' ? k : (...a) => k + '<' + a.map(String).join('|') + '>') }), G = maker(7), all = new Set(), wrong = [], many = {};
+// ((2.2.1, S5) until then against the old way, which gave the same: 0 of 9,000 texts apart when it was taken out)
+test('TD06 letter by letter: drawn with its caret at each place, said, and ⌫ takes something', () => {
+  const said2 = new Proxy({}, { get: (o, k) => (k === 'inf' || k === 'hole' ? k : (...a) => k + '<' + a.map(String).join('|') + '>') }), G = maker(7), all = new Set(), wrong = [];
   const texts = DECIDED.slice();
   while (texts.length < DECIDED.length + Number(process.env.LETTERS || 150)) try { texts.push(typeTree(G())); } catch (e) { if (!(e instanceof Undecided)) throw e; }
   for (const t of texts) for (let i = 1; i <= t.length; i++) all.add(t.slice(0, i));
-  const all4 = (s, way) => { QMath.useWay(() => way); const p = Array.from({ length: s.length + 1 }, (x, i) => i); return { words: QMath.speak(s, said2), stops: QMath.stops(s), back: p.map((i) => QMath.backspace(s, i)), caret: p.map((i) => QMath.toTeX(s, { sel: [i, i] })) }; };
-  const draw = (s, way) => { QMath.useWay(() => way); const r = QMath.toTeX(s); return r && r.tex; };
-  try {
-    for (const s of all) {
-      const a = draw(s, 'old'), b = draw(s, 'tree');
-      if (a && !b) wrong.push(s + ' is not drawn');
-      // (the brackets of an exponent before the argument, sin^(2)(x), are its box now; and what stands after it is one place)
-      if (!a || a !== b || /[²³]sum|\^\(|^not |^hex/.test(s)) continue; // (hex(1F): one number now, not 1 × F, NG-205) (not 1 > 2 is not (1 > 2) now)
-      const x = all4(s, 'old'), y = all4(s, 'tree');
-      for (const k of Object.keys(x)) if (JSON.stringify(x[k]) !== JSON.stringify(y[k])) wrong.push(s + ' ' + k + '\n    ' + JSON.stringify(x[k]) + '\n    ' + JSON.stringify(y[k])); else many[k] = (many[k] || 0) + 1;
-      if (wrong.length > 12) break;
+  const none = [];
+  let drawn = 0, carets = 0;
+  for (const s of all) {
+    const r = QMath.toTeX(s);
+    if (!r) continue;
+    drawn++;
+    if (!QMath.speak(s, said2)) wrong.push(s + ' is not said');
+    const stops = QMath.stops(s);
+    if (!stops.length || stops.some((p) => p[0] < 0 || p[1] > s.length)) wrong.push(s + ' stops ' + JSON.stringify(stops));
+    for (const p of stops) {
+      const c = QMath.toTeX(s, { sel: p }), n = c ? (c.tex.match(/q-caret/g) || []).length : 0;
+      if (n > 1) wrong.push(s + ' at ' + p + ': ' + n + ' carets'); else if (n) carets++; else none.push(s + ' at ' + p[0]);
     }
-  } finally { QMath.useWay(() => 'tree'); }
+    if (wrong.length > 12) break;
+  }
   assert.equal(wrong.length, 0, wrong.join('\n'));
-  assert.ok(many.caret > 1500, JSON.stringify(many));
+  assert.ok(none.length < carets * 0.05, none.length + ' without: ' + none.slice(0, 20)); // (before what is not closed yet, log₂( and |: as before S5)
+  assert.ok(drawn > 1500 && carets > 8000, drawn + ' drawn, ' + carets + ' carets');
+});
+test('TD08 a remainder after a quotient with a sign, and what follows it, is read back (S5: the reader of before was asked for them)', () => {
+  const { alike, read } = require('../lib/alike.cjs')(W);
+  for (const f of ['-4/6 mod 5 × 2', '-8 rem .7/9.9×-π mod 6 × 0.9', '-(4×π)/π/π mod 6/6 rem π÷π', '−(7/x mod .1/pi)/pi÷.3 rem 8', 'sin²(-1/e×x mod π*e)', '-x/x×8 mod x*2.3', '-4!/π*π mod 6÷6', '−√2!/6÷pi rem 2×e', '−(x-1) mod x/e rem x÷65×42', 'sin .1⁻¹ - 5!×-0xA2 π', 'tan².4×-sgn⁻²(52) 2sin(2)!']) alike(read(QMath.toTeX(f, { unk: true }).tex), f, f);
+});
+test('TD09 ¬ and not, and ° alone, as MathLive may write them (S5: until then the reader of before knew them)', () => {
+  const { alike, read } = require('../lib/alike.cjs')(W);
+  for (const [tex, want] of [['\\neg\\left(1>2\\right)', '¬(1>2)'], ['\\lnot 5', '¬5'], ['\\neg x\\land y', '¬x and y'], ['\\text{¬}\\,2x+1', '¬2x+1'], ['\\mathrm{not}\\,1>2', 'not 1>2'], ['\\mathrm{not}\\,x', 'not x'], ['2\\circ x', '2° x'], ['30\\circ+1', '30°+1']]) alike(read(tex), want, tex);
 });

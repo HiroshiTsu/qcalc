@@ -1,5 +1,5 @@
 // The ways into the app that a tree of an expression is compared through (tests/reading/tree-oracle.cjs --door …, 2.2.1): the same trees, the same right
-// values. Each door runs the app's own code (app.js, cas.js, it.js, mltex.js in a Node vm) and the app's own engines.
+// values. Each door runs the app's own code (app.js, cas.js, it.js in a Node vm) and the app's own engines.
 //   calc      the field → normalizeExpr, engineForm → the engine
 //   textbook  the textbook input: the tree as MathLive writes it (LaTeX) → read-back.cjs, as the page's Bridge.readTeX → the field, as calc
 //   tool      the f(x) of the tools: fxParse (it.js), JavaScript's numbers; log is log10 there (FX-G), so a bare log is not written
@@ -61,7 +61,7 @@ const textbook = {
   oneWay: true, // (the LaTeX has its bars as \left| \right|)
   async run(w, tree, tex, x) {
     let e;
-    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'mathview.js', 'mltex.js'], { window: {} }).window));
+    const L = w.shared.latex || (w.shared.latex = require('./read-back.cjs')(script(w.root, ['qalc-core.js', 'mathview.js'], { window: {} }).window));
     try { e = L(tex); } catch (err) { return { refused: 'LaTeX: ' + (err && err.message) }; }
     const r = await calc.run(w, tree, w.page(tree).toDisplay(e), x);
     return r.sent ? Object.assign(r, { sent: e + '  →  ' + r.sent }) : r;
@@ -90,7 +90,9 @@ const tool = {
     let f; try { f = IT.QIT.h.fxParse(typed); } catch (e) { return { refused: String((e && (e.message || e.en || e.id)) || e).slice(0, 80) }; }
     w.shared.lossy = false;
     const v = f({ x: Number(X) });
-    return w.shared.lossy || !Number.isFinite(v) ? { got: null, sent: typed, word: 'JavaScript: ' + v } : { got: v, sent: typed, word: '' };
+    // (mod(x^46, 8): the last digit of x changes the answer in its fifth; the computer's numbers have no more)
+    const u = f({ x: Number(X) * (1 + 3e-16) }); if (Number.isFinite(v) && Number.isFinite(u) && Math.abs(u - v) > 1e-10 * Math.max(Math.abs(v), 1e-9)) w.shared.lossy = true;
+    return w.shared.lossy || !Number.isFinite(v) ? { got: null, sent: typed, word: typeof v === 'number' ? 'JavaScript: ' + v : 'no value' } : { got: v, sent: typed, word: '' };
   }
 };
 const graph = {
@@ -112,7 +114,7 @@ const table = {
     if (!f || /[[\]=<>≤≥≠]/.test(f) || !P.hasX(f)) return { refused: 'Enter a function of x' };
     const no = P.refused('(' + f + ') where x = (' + X + ')'); if (no) return { refused: no }; // (the page asks again after a wait, and there is no clock here: it never ended)
     const v = await P.vtValue(f, X);
-    return v.none ? { got: null, sent: f, word: v.slow ? 'time' : 'no real value' } : { got: v.num, sent: f, word: '' };
+    return v.none || !Number.isFinite(v.num) ? { got: null, sent: f, word: v.slow ? 'time' : v.none ? 'no real value' : 'left as it is: ' + v.shown } : { got: v.num, sent: f, word: '' };
   }
 };
 const refs = {
@@ -133,19 +135,19 @@ const refs = {
     if (line.length !== 1) return { refused: 'no line' };
     let first; try { first = write(Object.assign({}, line[0].a[0], { way: Object.assign({}, tree.way, { wide: false }) })); } catch (e) { return { refused: 'the line cannot be written' }; }
     const s1 = sent(P, first);
-    if (s1.refused) return s1;
+    if (s1.refused) return Object.assign({}, s1, { refused: s1.refused + ' (the line: ' + first + ')' });
     let e1 = null;
     w.E.event = (o) => { if (o.event === 'ans') e1 = o; };
     let id1 = null;
     w.shared.sent = (r) => { id1 = r && r.id; };
     const r1 = await P.send('calc', { expr: s1.expr, opts: P.engineOpts.shown(more || {}), store: true, timeout: 4000, max_chars: 4000 });
-    if (!r1 || !r1.ok || !r1.result || (r1.messages || []).some((m) => m.type === 'error')) return { refused: 'the line has no answer' };
+    if (!r1 || !r1.ok || !r1.result || (r1.messages || []).some((m) => m.type === 'error')) return { refused: 'no answer of the line ' + first };
     // (the line as = makes it, page/app/0100: its answer, and the exact form that comes after it)
     for (let i = 0; i < 40 && !(e1 && e1.id === id1); i++) await new Promise((yes) => setTimeout(yes, 5));
     const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: (more && more.angle) || 'rad', msgs: [], t: 0, prec: 15 };
     if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value), e1.value);
     P.histStore.set([h]);
-    const now = typed.replace(/[#＃][1１]/, '#' + n), no = field(P, now);
+    const now = P.normalizeJa(typed).replace(/#1/, '#' + n), no = field(P, now);
     if (no) return no;
     const rx = P.expandHistRefs(P.normalizeExpr(now), n + 1);
     if (rx.error) return { refused: String(rx.error) };

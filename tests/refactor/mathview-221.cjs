@@ -1,5 +1,5 @@
 // fix/mathview-221 (2.2.1, MV-1 to MV-6 of handoff/reviews/qcalc-impl4-all.md): an expression as it is typed, drawn (QMath.toTeX,
-// app/assets/mathview.js) and read back by the textbook input (QalcLatex.toExpr, app/assets/mltex.js), must stay the same expression.
+// app/assets/mathview.js) and read back by the textbook input (core/src/texread.ts), must stay the same expression.
 //   MV01  a power, !, %, mod or a factor after ∑ ∏ ∫ d/dx lim and eˣ: outside what they act on (Σk squared is not Σ k²)
 //   MV02  the sign of an exponent takes no factor: 10^-3 m is 10⁻³ · m
 //   MV03  0xFF, 0b101, 0o17 and 1 000 000 are one number; the elements of a matrix are not joined
@@ -17,16 +17,13 @@ const assert = require('node:assert/strict');
 const { treeOf } = require('../lib/tree.cjs');
 const W = { window: {} };
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'mathview.js', 'mltex.js']) vm.runInContext(treeOf().read('app/assets', f), W);
-const { QMath, QalcLatex } = W.window;
-// ((2.2.1, S3) the old way of reading for the drawing and the textbook input, kept to go back to (Bridge.READ); the way of the tree: tree-draw-221.cjs)
-QMath.useWay(() => 'old');
+for (const f of ['qalc-core.js', 'mathview.js']) vm.runInContext(treeOf().read('app/assets', f), W);
+const { QMath } = W.window, { alike, read } = require('../lib/alike.cjs')(W.window);
 const katex = require(path.join(__dirname, '../../app/assets/katex/katex.min.js'));
 const tex = (f, o) => { const r = QMath.toTeX(f, o); return r && r.tex; };
-const read = (t) => QalcLatex.toExpr(t).expr;
 // typed → drawn → read back, without the brackets that change nothing to the eye of this test (spaces kept as one)
 const back = (f) => read(tex(f, { unk: true }));
-const same = (list) => { for (const [f, want] of list) assert.equal(back(f), want, f); };
+const same = (list) => { for (const [f, want] of list) alike(back(f), want, f); };
 
 test('MV01 ∑ ∏ ∫ d/dx lim eˣ: what comes after them is outside', () => same([
   ['sum(k, 1, 3, k)^2', '(sum(\\k, 1, 3, \\k))^(2)'],
@@ -55,10 +52,10 @@ test('MV04 the value at a point', () => {
   assert.throws(() => read('\\left.x^2\\right|_{x=3}+1'));
 });
 test('MV05 a function without brackets ends at the next function', () => {
-  for (const [t, want] of [['\\sin x\\cos x', 'sin(x)cos(x)'], ['\\sin\\frac{x}{2}\\cos\\frac{x}{2}', 'sin(((x)/(2)))cos(((x)/(2)))'], ['\\ln\\sin x', 'ln(sin(x))'], ['\\sin 2x+1', 'sin(2 x)+1'], ['\\sum_{n=1}^{3}n\\sin x', 'sum(n sin(x), 1, 3, n)']]) assert.equal(read(t), want, t);
+  for (const [t, want] of [['\\sin x\\cos x', 'sin(x)cos(x)'], ['\\sin\\frac{x}{2}\\cos\\frac{x}{2}', 'sin(((x)/(2)))cos(((x)/(2)))'], ['\\ln\\sin x', 'ln(sin(x))'], ['\\sin 2x+1', 'sin(2 x)+1'], ['\\sum_{n=1}^{3}n\\sin x', 'sum(n sin(x), 1, 3, n)']]) alike(read(t), want, t);
 });
 test('MV06 the d of an integral right after a letter, and an integral of dx alone', () => {
-  for (const [t, want] of [['\\int_0^1xdx', 'integrate(x, 0, 1)'], ['\\int_0^1\\int_0^2xydxdy', 'integrate(integrate(x y, 0, 2), 0, 1, y)'], ['\\int_0^1dx', 'integrate(1, 0, 1)'], ['\\int_0^1x^2dx+1', 'integrate(x^(2), 0, 1)+1']]) assert.equal(read(t), want, t);
+  for (const [t, want] of [['\\int_0^1xdx', 'integrate(x, 0, 1)'], ['\\int_0^1\\int_0^2xydxdy', 'integrate(integrate(x y, 0, 2), 0, 1, y)'], ['\\int_0^1dx', 'integrate(1, 0, 1)'], ['\\int_0^1x^2dx+1', 'integrate(x^(2), 0, 1)+1']]) alike(read(t), want, t);
 });
 test('MV07 what was right is drawn as before', () => {
   for (const [f, want] of [

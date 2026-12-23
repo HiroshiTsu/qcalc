@@ -170,10 +170,10 @@ test('the point of an answer in base 11 to 36: before a digit that is a letter, 
   for (const t of ['A.1', '1.5', '4.', 'x.A']) assert.equal(at(t), false, t);
   assert.equal(at('B.A', false), false); assert.equal(at('4.B', false), true);
 });
-test('LX (NG-113, NG-117) an answer of the engine as it is typed: its γ, ℑ(, θ(, R_☉ and aC by the names that are read so; a letter in quotes is left', () => {
+test('LX (NG-113, NG-117) an answer of the engine as it is typed: its γ, ℑ(, θ(, R_☉ by the names that are read so; a letter in quotes is left', () => {
   for (const [s, want] of [['−γ', '−euler'], ["−3'γ' + γ", "−3'γ' + euler"], ['ℑ((−1)^(1/5))^2', 'im((−1)^(1/5))^2'], ['√(ℜ(x)² + ℑ(x)²)', '√(re(x)² + im(x)²)'], ['1 + 2 × θ(x)', '1 + 2 × heaviside(x)'], ['δ(x) φ(y)', 'dirac(x) totient(y)'],
-    ['x\u0304(x, 2)', 'mean(x, 2)'], ['x R_☉', 'x solar_radius'], ['3 R_∞ × x', '3 rydberg × x'], ['+∞', '+∞'], ['ln(1 M_☉) / L_☉', 'ln(1 solar_mass) / solar_luminosity'], ['x / aC', 'x / attocoulomb'], ['x / °', 'x / deg'], ['30°', '30°'], ['x / °C', 'x / °C'], ['γ_e', 'γ_e'], ['aCx', 'aCx'], ["'θ'(x)", "'θ'(x)"], ['θ × 2', 'θ × 2'],
+    ['x\u0304(x, 2)', 'mean(x, 2)'], ['x R_☉', 'x solar_radius'], ['ln(1 M_☉) / L_☉', 'ln(1 solar_mass) / solar_luminosity'], ['x / aC', 'x / aC'], ['x / °', 'x / deg'], ['30°', '30°'], ['x / °C', 'x / °C'], ['γ_e', 'γ_e'], ['aCx', 'aCx'], ["'θ'(x)", "'θ'(x)"], ['θ × 2', 'θ × 2'],
     // (powers, signs, brackets: NG-127, NG-128)
-    ['2γ²', '2euler²'], ['γ^2', 'euler^2'], ['−γ³', '−euler³'], ['(γ)²', '(euler)²'], ['R_☉²', 'solar_radius²'], ['2 aC⁻¹', '2 attocoulomb⁻¹'], ['ℑ(x)²', 'im(x)²'], ['γ2', 'γ2'], ['−γπ', '−euler × π'], ['α²x', 'fine_structure²x'], ['παx', 'π × fine_structure × x'], ['−γxy²', '−euler × x × y²'], ['πxy', 'πxy'], ['1 cis −0.2π rad', '1 cis (−0.2π rad)'], ['x + 2 cis −0.5π rad', 'x + 2 cis (−0.5π rad)'], ['(−1 cis 1) rad', '(−1 cis (1 rad))'], ['5 cis (arctan(4/3) × rad)', '5 cis (arctan(4/3) × rad)'], ['5 cis 30 °', '5 cis (30 °)'], ['3 cis 2', '3 cis 2']] as const)
+    ['2γ²', '2euler²'], ['γ^2', 'euler^2'], ['−γ³', '−euler³'], ['(γ)²', '(euler)²'], ['R_☉²', 'solar_radius²'], ['2 aC⁻¹', '2 aC⁻¹'], ['ℑ(x)²', 'im(x)²'], ['γ2', 'γ2'], ['−γπ', '−euler × π'], ['α²x', 'fine_structure²x'], ['παx', 'π × fine_structure × x'], ['−γxy²', '−euler × x × y²'], ['πxy', 'πxy'], ['1 cis −0.2π rad', '1 cis (−0.2π rad)'], ['x + 2 cis −0.5π rad', 'x + 2 cis (−0.5π rad)'], ['(−1 cis 1) rad', '(−1 cis (1 rad))'], ['5 cis (arctan(4/3) × rad)', '5 cis (arctan(4/3) × rad)'], ['5 cis 30 °', '5 cis (30 °)'], ['3 cis 2', '3 cis 2']] as const)
     assert.equal(fromAnswer(s), want, s);
 });

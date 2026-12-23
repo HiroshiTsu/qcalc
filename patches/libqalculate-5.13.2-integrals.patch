@@ -1,0 +1,159 @@
+QCalc 2.2.1 (NG-115, NG-400, NG-401): antiderivatives that were not ones. (1) NG-115. The formula of x^n*a^x was used with an x in n: integrate((2x)^x, x) had an answer
+with igamma(); it has none in closed form. (2) NG-400. With y = x^a, a even, x^(n + 1 - a) was taken for a power of y that is |x| to that power: the
+antiderivative of erf(x^2), of e^(-x^2)/x^2 or of x^2*e^(-x^4) had the wrong sign below 0; now sgn(x) is in it. Definite integrals are as before.
+(3) NG-401. The formula of 1/(x*sqrt(ax+bx^2+c)) had 1 in the place of x where b = 1, and a division by 0 where c = 0.
+Not fixed in libqalculate's main branch (2026-12-23); it depends on no other patch here.
+
+--- a/libqalculate/MathStructure-integrate.cc
++++ b/libqalculate/MathStructure-integrate.cc
+@@ -425,6 +425,16 @@ bool combine_ln(MathStructure &m, const MathStructure &x_var, const EvaluationOp
+ 
+ /* Determines the integral of mfac * ((mpowmul * mstruct) + mpowadd)^mpow, where mstruct is a function with x_var in argument.
+ */
++// var by x^a in an antiderivative; sgn(x^(1/2)) is 1 (see substitution_sign())
++void replace_root(MathStructure &mstruct, const MathStructure &var, const MathStructure &mroot) {
++	if(mroot.isPower() && mroot[1].isNumber() && mroot[1].number().isRational() && mroot[1].number().denominator().isEven()) {
++		MathStructure msgn(var);
++		msgn.transformById(FUNCTION_ID_SIGNUM);
++		msgn.addChild(m_zero);
++		mstruct.replace(msgn, m_one);
++	}
++	mstruct.replace(var, mroot);
++}
+ int integrate_function(MathStructure &mstruct, const MathStructure &x_var, const EvaluationOptions &eo, const MathStructure &mpow, const MathStructure &mfac, const MathStructure &mpowadd, const MathStructure &mpowmul, int use_abs, bool definite_integral, int max_part_depth, vector<MathStructure*> *parent_parts) {
+ 	if(mpow.containsRepresentativeOf(x_var, true, true) != 0) return false;
+ 	// mpow != x
+@@ -3671,7 +3681,7 @@ int integrate_function(MathStructure &mstruct, const MathStructure &x_var, const
+ 				if(mtest.integrate(var, eo, true, use_abs, definite_integral, true, max_part_depth, parent_parts) > 0 && mtest.containsFunctionId(FUNCTION_ID_INTEGRATE) <= 0) {
+ 					CALCULATOR->endTemporaryStopMessages(true);
+ 					mstruct.set(mtest, true);
+-					mstruct.replace(var, morig);
++					replace_root(mstruct, var, morig);
+ 					mstruct.multiply(den);
+ 					var->destroy();
+ 					return true;
+@@ -4157,6 +4167,26 @@ bool contains_imaginary(const MathStructure &m) {
+ 	return false;
+ }
+ 
++// The integral of x^n * f(x^a) with y = x^a, a even: x^(n + 1 - a) is y^((n + 1 - a) / a) for x > 0; for x < 0 it is minus that where n is even (y^(1/2) is |x|).
++// 1: no sign, -1: x is negative, 0: sgn(x) (not in a definite integral: the antiderivative jumps at 0)
++int substitution_sign(const MathStructure &x_var, const Number &n, const Number &a) {
++	if(!a.isInteger() || !a.isEven() || !n.isInteger() || !n.isEven() || x_var.representsNonNegative(true)) return 1;
++	Number new_pow(n);
++	new_pow++;
++	new_pow -= a;
++	new_pow /= a;
++	if(new_pow.isInteger()) return 1;
++	return x_var.representsNonPositive(true) ? -1 : 0;
++}
++void put_substitution_sign(MathStructure &mstruct, const MathStructure &x_var, int x_sign) {
++	if(x_sign < 0) {
++		mstruct.negate();
++	} else if(x_sign == 0) {
++		mstruct.multiply(x_var);
++		mstruct.last().transformById(FUNCTION_ID_SIGNUM);
++		mstruct.last().addChild(m_zero);
++	}
++}
+ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions &eo_pre, bool simplify_first, int use_abs, bool definite_integral, bool try_abs, int max_part_depth, vector<MathStructure*> *parent_parts) {
+ 
+ 	if(CALCULATOR->aborted()) CANNOT_INTEGRATE
+@@ -5563,6 +5593,15 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 							add(mterm2);
+ 							return true;
+ 						} else if(mexp == nr_minus_half && CHILD(0).isPower() && CHILD(0)[0] == x_var && CHILD(0)[1].isMinusOne()) {
++							if(madd.isZero()) {
++								// 1/(x*sqrt(ax+bx^2)): -2*sqrt(ax+bx^2)/(ax)
++								SET_CHILD_MAP(1)
++								CHILD(1).set(nr_half, true);
++								multiply(Number(-2, 1, 0));
++								divide(mmul);
++								divide(x_var);
++								return true;
++							}
+ 							// 1/(x*sqrt(ax+bx^2+c)): (2*atanh((sqrt(b)x-sqrt(ax+bx^2+c))/sqrt(c)))/sqrt(c)
+ 							SET_CHILD_MAP(1)
+ 							CHILD(1).set(nr_half, true);
+@@ -5571,7 +5610,9 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 								if(madd.isNumber()) madd.number().negate();
+ 								else madd.negate();
+ 							}
+-							if(!mmul2.isOne()) {
++							if(mmul2.isOne()) {
++								mmul2 = x_var;
++							} else {
+ 								mmul2 ^= nr_half;
+ 								mmul2 *= x_var;
+ 							}
+@@ -5704,6 +5745,7 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 											MathStructure m_replace(x_var);
+ 											MathStructure mtest(CHILD(1));
+ 											Number new_pow(nexp);
++											int x_sign = 1;
+ 											bool b = false;
+ 											if(i == 1) {
+ 												m_replace ^= mpow;
+@@ -5712,7 +5754,9 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 												new_pow++;
+ 												new_pow -= mpow.number();
+ 												new_pow /= mpow.number();
+-												b = true;
++												x_sign = substitution_sign(x_var, nexp, mpow.number());
++												b = (x_sign != 0 || !definite_integral);
++												if(!b) var->destroy();
+ 											} else if(i == 2) {
+ 												new_pow = nexp;
+ 												new_pow++;
+@@ -5759,9 +5803,10 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 												}
+ 												if(mtest.integrate(var, eo, false, use_abs, definite_integral, true, max_part_depth, parent_parts) > 0) {
+ 													CALCULATOR->endTemporaryStopMessages(true);
+-													mtest.replace(var, m_replace);
++													replace_root(mtest, var, m_replace);
+ 													set(mtest, true);
+ 													divide(m_replace[1]);
++													put_substitution_sign(*this, x_var, x_sign);
+ 													var->destroy();
+ 													return true;
+ 												}
+@@ -6115,6 +6160,8 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 					MathStructure madd, mmul, mpow;
+ 					if(CHILD(0).isPower() && CHILD(0)[0] == x_var) {
+ 						mexp = CHILD(0)[1];
++						// x^n * a^x: n is not to have x in it (x^x * 2^x)
++						if(mexp.containsRepresentativeOf(x_var, true, true) != 0) CANNOT_INTEGRATE;
+ 						if(!mexp.isInteger()) {
+ 							if(!definite_integral && integrate_info(CHILD(1)[1], x_var, madd, mmul, mpow, false, false)) {
+ 								if(!madd.isZero()) {
+@@ -6391,6 +6438,7 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 							MathStructure mtest(*this);
+ 							mtest.delChild(1, true);
+ 							Number new_pow(nexp);
++							int x_sign = 1;
+ 							b = false;
+ 							if(i == 1) {
+ 								m_replace ^= mpow;
+@@ -6399,7 +6447,9 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 								new_pow++;
+ 								new_pow -= mpow.number();
+ 								new_pow /= mpow.number();
+-								b = true;
++								x_sign = substitution_sign(x_var, nexp, mpow.number());
++								b = (x_sign != 0 || !definite_integral);
++								if(!b) var->destroy();
+ 							} else if(i == 2) {
+ 								if(!mpow.number().isInteger()) {
+ 									Number nden = mpow.number().denominator();
+@@ -6467,9 +6517,10 @@ int MathStructure::integrate(const MathStructure &x_var, const EvaluationOptions
+ 								}
+ 								if(mtest.integrate(var, eo, false, use_abs, definite_integral, true, max_part_depth, parent_parts) > 0 && mtest.containsFunctionId(FUNCTION_ID_INTEGRATE) <= 0) {
+ 									CALCULATOR->endTemporaryStopMessages(true);
+-									mtest.replace(var, m_replace);
++									replace_root(mtest, var, m_replace);
+ 									set(mtest, true);
+ 									if(m_replace.isPower()) divide(m_replace[1]);
++									put_substitution_sign(*this, x_var, x_sign);
+ 									var->destroy();
+ 									return true;
+ 								}

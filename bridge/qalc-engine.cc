@@ -417,7 +417,6 @@ static bool can_be_read(const char *name, void *arg) {
 	for(const char *c : OF_A_LETTER) if(strstr(name, c)) return false;
 	// (a small Greek letter: α is the fine-structure constant there, an unknown on the page; not μ, the prefix, nor π)
 	for(const char *c = name; *c; c++) if((c[0] == '\xCE' && (unsigned char) c[1] >= 0xB1 && (unsigned char) c[1] <= 0xBF && c[1] != '\xBC') || (c[0] == '\xCF' && (unsigned char) c[1] >= 0x81 && (unsigned char) c[1] <= 0x89)) return false;
-	if(strstr(name, "∞") && strcmp(name, "∞") != 0) return false; // (R_∞, the Rydberg constant, in the mass of the electron)
 	return !arg || strcmp(name, "°") != 0;
 }
 // is there a unit in m whose name, as it is written, is that of something else? aC is read as abcoulomb, not attocoulomb; e as the number e, not the unit

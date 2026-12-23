@@ -204,7 +204,7 @@
     const s = {};
     for (const n of Object.keys(v)) {
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
-      s[n] = await numValue(e);
+      s[n] = numberOr(await askNumber(e), NaN, () => NaN);
     }
     // ((2.2.1, PG-4) a size with no value (the engine did not answer, or a text half typed) is not kept: asked again
     if (!Object.keys(s).every((n) => isFinite(s[n]))) return s;
@@ -223,7 +223,7 @@
     let val = x, unit = '';
     if (dim === 3 && ctx.base) {
       unit = ' ' + ctx.base + '³';
-      if (ctx.vu) { const f = await numValue(`(1 ${ctx.base}^3) / (1 ${ctx.vu})`); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
+      if (ctx.vu) { const f = numberOr(await askNumber(`(1 ${ctx.base}^3) / (1 ${ctx.vu})`), NaN, () => NaN); if (f > 0) { val = x * f; unit = ' ' + (VOL_UNITS.find((u) => u[0] === ctx.vu) || [0, ctx.vu])[1]; } }
     } else if (dim === 1 && ctx.base) unit = ' ' + ctx.base;
     if (pct) unit = ' %';
     // (the number worked out here: rounded from all its digits for the shared digits, its kind by its power)
@@ -319,7 +319,7 @@
     const nums = [];
     for (const n of ['a', 'b', 'c']) {
       const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${ctx.base})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
-      const x = await numValue(e);
+      const x = numberOr(await askNumber(e), NaN, () => NaN);
       if (!(x > 0)) return null;
       nums.push(x);
     }
@@ -377,21 +377,22 @@
     if (/^[\d.]+$/.test(t)) return '';
     const txt = t + ')'.repeat(sc.open);
     const val = async (e) => {
-      const r = await Bridge.send('calc', { expr: e, opts: engineOpts.value({ approx: 'approx', precision: 12, grouping: false, base: 10 }), timeout: 1500 });
-      if (!r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-      const m = /^(?:≈\s*)?([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)\s*(.*)$/.exec(r.result.replace(/[\u202f\u2009]/g, '').trim());
-      return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim() } : null;
+      const k = await askEngine(e, engineOpts.value({ approx: 'approx', precision: 12, grouping: false, base: 10 }), 1500);
+      if (k.kind === 'absent') return { n: NaN, unit: '', gone: Bridge.noAnswer(k.why) }; // ((NG-303) the size may be right)
+      const m = k.kind === 'value' ? /^([−-]?(?:\d+\.?\d*|\.\d+)(?:E[−+-]?\d+)?)\s*(.*)$/.exec(k.last.replace(/[\u202f\u2009]/g, '')) : null;
+      return m ? { n: Number(m[1].replace(/−/g, '-')), unit: m[2].trim(), gone: '' } : null;
     };
     const check = tr('t.check-the-sizes-a-size-is-a.dd12e6', 'Check the sizes: a size is a positive number, such as 2, 1/3 or √2', '大きさを確認してください（2、1/3、√2 のような正の数で入れます）');
     const a = QalcCore.box.unread(t) ? null : await val(txt); // ((2.2.1, RW-10) "5 +" was 5, with no word)
+    if (a && a.gone) return a.gone;
     if (!a || !isFinite(a.n)) return check;
     if (!(a.n > 0)) return tr('t.the-sizes-must-be-positive.8772b4', 'The sizes must be positive numbers', '大きさは正の数にしてください');
     if (!a.unit) return '';
-    if (kind === 'a2') { const b = await val(`(${txt}) to m^2`); return b && b.unit === 'm²' && b.n > 0 ? '' : tr('t.an-area-with-a-unit-needs-a.037dff', 'An area with a unit needs a unit of area, such as cm² or m²', '面積に単位を付けるときは、cm²・m² のような面積の単位にしてください'); }
+    if (kind === 'a2') { const b = await val(`(${txt}) to m^2`); return b && b.gone ? b.gone : b && b.unit === 'm²' && b.n > 0 ? '' : tr('t.an-area-with-a-unit-needs-a.037dff', 'An area with a unit needs a unit of area, such as cm² or m²', '面積に単位を付けるときは、cm²・m² のような面積の単位にしてください'); }
     if (kind) return check;
     // with a unit: it must be a length (2 cm, 1 in), not a mass or letters read as units
     const b = await val(`(${txt}) to m`);
-    return b && b.unit === 'm' && b.n > 0 ? '' : tr('t.a-size-with-a-unit-needs-a.ca47e3', 'A size with a unit needs a unit of length, such as cm, m or in', '単位を付けるときは、cm・m・in のような長さの単位にしてください');
+    return b && b.gone ? b.gone : b && b.unit === 'm' && b.n > 0 ? '' : tr('t.a-size-with-a-unit-needs-a.ca47e3', 'A size with a unit needs a unit of length, such as cm, m or in', '単位を付けるときは、cm・m・in のような長さの単位にしてください');
   }
   // what is wrong with the sizes that are plain numbers (the others: geoSizeProblem), or ''
   function geoProblem(sh, v, dia) {
@@ -535,7 +536,7 @@
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, () => NaN);
           if (!G.gen.current(seq)) return;
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
@@ -543,7 +544,7 @@
         if (!Object.values(s).every((x) => x > 0)) return;
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         let f = 1, vName = base ? base + '³' : '';
-        if (base && G.vu) { const x = await numValue(`(1 ${base}^3) / (1 ${G.vu})`); if (!G.gen.current(seq)) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
+        if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${base}^3) / (1 ${G.vu})`), NaN, () => NaN); if (!G.gen.current(seq)) return; if (x > 0) { f = x; vName = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
         // (the steps as typed or chosen; the heights, the amounts and the % with the shared digits of their kind)
         const n6 = (x) => statNum(x, 6), pct = (x) => fmtDigits('shapes', x / full * 100, null, 'pct'), nh = (x) => fmtDigits('shapes', x, null, 'len'), nv = (x) => fmtDigits('shapes', x, null, 'vol');
         const nice = (span) => { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5]) if (m * p >= raw * 0.999) return m * p; return 10 * p; };
@@ -589,13 +590,15 @@
         const s = {};
         for (const [n, , kind, , dl] of sh.p) {
           if (n === 'h') continue;
-          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = await numValue(base ? `(${e}) / (1 ${base})` : e);
+          const e = geoValue(v[n], kind, G.unit || baseOf(sh, v).target), x = numberOr(await askNumber(base ? `(${e}) / (1 ${base})` : e), NaN, Bridge.noAnswer);
           if (!G.gen.current(seq)) return;
+          if (typeof x === 'string') { amtVal.textContent = x; return; } // (NG-303)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         const withUnit = QalcCore.box.unitWords(a).length > 0, ve = withUnit && base ? `(${a}) / (1 ${base}^3)` : !withUnit && base && G.vu ? `(${a} ${G.vu}) / (1 ${base}^3)` : a;
-        const want = await numValue(ve);
+        const want = numberOr(await askNumber(ve), NaN, Bridge.noAnswer);
         if (!G.gen.current(seq)) return;
+        if (typeof want === 'string') { amtVal.textContent = want; return; } // (NG-303)
         const top = tankTop(sh.k, s), full = TANK_V[sh.k](s, top);
         if (!(want >= 0) || !Object.values(s).every((x) => x > 0)) { amtVal.textContent = tr('t.enter-an-amount-such-as-1000.4aa8ce', 'Enter an amount, such as 1000 L', '1000 L のように液量を入れてください'); return; }
         if (want > full * (1 + 1e-12)) { amtVal.textContent = tr('t.more-than-the-tank-holds.12afae', 'More than the tank holds', 'タンクに入る量より多いです'); return; }
@@ -625,9 +628,10 @@
         const expr = `(${row.vol}) × (${d}) to kg`;
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: digitsPrecision('shapes', null, null, 'mass') }), timeout: 4000 });
         if (!G.gen.current(seq)) return;
-        const ok = r.ok && r.result && !r.timeout && !(r.messages || []).some((m) => m.type === 'error') && / kg$/.test(r.result);
-        if (!ok) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
-        const kg = Number(numberPart(r.result.replace(/ kg$/, '')));
+        const k = kindOf(r);
+        if (k.kind === 'absent') { showWeight('dens', Bridge.noAnswer(k.why)); return; } // ((NG-303) the density may be right)
+        if (k.kind !== 'value' || !k.last.endsWith(' kg')) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
+        const kg = Number(numberPart(k.last.slice(0, -3)));
         // (D7: the weight with the digits set for weights; feature/screen-digits: the engine's answer rounded as a string)
         const wtxt = resultText(Object.assign({}, r, { result: digitsText('shapes', r.result, null, 'mass', false, !!r.approx) }));
         const tons = kg >= 1000 ? ' = ' + fmtDigits('shapes', kg / 1000, null, 'mass') + ' t' : '';
@@ -673,7 +677,7 @@
         if (!problem && !sh.p.every(([n]) => /^[\d.]+$/.test(v[n]))) {
           const s = await sizesNum(sh, v);
           if (!G.gen.current(seq)) return;
-          problem = geoLimits(sh, s, 1e-12);
+          problem = typeof s === 'string' ? s : geoLimits(sh, s, 1e-12);
         }
         outs.classList.toggle('bad', !!problem);
         msg.textContent = problem;
@@ -709,8 +713,9 @@
           const kind = geoKind(row.def);
           const r0 = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('shapes', null, null, kind) }, row.def[4] ? { approx: 'approx' } : {}), timeout: 4000 });
           if (!G.gen.current(seq)) return;
-          const bad = !r0.ok || !r0.result || r0.timeout || (r0.messages || []).some((m) => m.type === 'error') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(r0.result);
-          if (bad) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
+          const k = kindOf(r0);
+          if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
+          if ((k.kind !== 'value' && k.kind !== 'form') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(k.text)) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
           // (the shared digits of its kind: 6 significant digits after "≈" when recommended, % with 1 decimal)
           const r = Object.assign({}, r0, { result: digitsText('shapes', r0.result, null, kind, false, !!r0.approx) });
           row.expr = full; row.vol = pow === 3 && (G.unit || own.length) ? `(${sub(G.unit || target)})` : ''; row.result = r.result + suffix; row.shown = resultText(r) + suffix;
@@ -802,10 +807,12 @@
       };
       // (a size without a unit has the unit of the others, as in the results: "2 in" and "4" are both in inches)
       const sizesNum = async (sh, v) => {
+        /** @type {Record<string, number>} */
         const s = {}, { target, base } = baseOf(sh, v);
         for (const [n, , kind, , dl] of sh.p) {
           const e = geoValue(v[n], kind, G.unit || target), pw = kind === 'a2' ? 2 : 1;
-          const x = await numValue(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e);
+          const x = numberOr(await askNumber(base && kind !== 'n' && kind !== 'deg' ? `(${e}) / (1 ${base}${pw > 1 ? '^' + pw : ''})` : e), NaN, Bridge.noAnswer);
+          if (typeof x === 'string') return x; // ((NG-303) no answer came: why, in words)
           s[n] = x / (G.dia && dl ? 2 : 1);
         }
         return s;
@@ -838,6 +845,7 @@
         if (msg.textContent) { toast(msg.textContent, 2600); return; }
         const { own, base } = baseOf(sh, v), s = await sizesNum(sh, v);
         if (G.k !== sh.k) return;
+        if (typeof s === 'string') { toast(s, 2600); return; }
         const model = Object.values(s).every((x) => isFinite(x)) ? shapeModel(sh.k, s, labelsOf(sh, s, base)) : null;
         if (!model) { toast(tr('t.these-sizes-cannot-be-drawn.d5f630', 'These sizes cannot be drawn in 3D', 'この大きさでは 3D で描けません'), 2600); return; }
         // (feature/3d-view, with WebGL 2: the look of the material chosen for the weight; a solid of that material, a
@@ -849,7 +857,7 @@
         let scale = null;
         if (model.tank) {
           let f = 1, unit = base ? base + '³' : '';
-          if (base && G.vu) { const x = await numValue(`(1 ${base}^3) / (1 ${G.vu})`); if (x > 0) { f = x; unit = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
+          if (base && G.vu) { const x = numberOr(await askNumber(`(1 ${base}^3) / (1 ${G.vu})`), NaN, () => NaN); if (x > 0) { f = x; unit = (VOL_UNITS.find((u) => u[0] === G.vu) || [0, G.vu])[1]; } }
           const span = model.tank.full * f, raw = span / 10, p10 = Math.pow(10, Math.floor(Math.log10(raw)));
           let step = 10 * p10;
           for (const m of [1, 2, 2.5, 5]) if (m * p10 >= raw * 0.999) { step = m * p10; break; }

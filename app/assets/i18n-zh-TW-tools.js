@@ -1946,6 +1946,7 @@
     "t.f-a-and-f-b-need-opposite.186dbe": "f(a) 與 f(b) 必須異號（目前 {0} 與 {1}）",
     "t.f-x-is-0-at-x-newton-stops.bd8ac8": "在 x = {0} 時 f′(x) = 0，牛頓法停止",
     "t.newton-does-not-converge.32d2ba": "從這個初始值牛頓法不收斂",
+    "t.for-the-condition-has-no.0cbd6e": "當 {0} = {1} 時條件沒有值（例如除以 0）：既非真也非假",
     "t.the-sign-changes-at-x-but-f.5ead70": "在 x = {0} 處正負號改變，但該處 f(x) 不為 0（跳躍或趨於無限大）：找不到根",
     "t.steps.a6aec1": "（{0} 次）",
     "t.points-x-y-one-a-line.c7ea6d": "點 x y（每行一個）",

@@ -206,9 +206,11 @@
     const num = () => Number(tok[i++]);
     // ((2.2.1, SV-12) 1e-1 is a number: its e made it a command until then, and the rest of the path went elsewhere)
     const isCmd = (t) => /^[a-zA-Z]/.test(t), isNum = () => i < tok.length && !isCmd(tok[i]);
-    const add = (p) => { if (!sub) { sub = { pts: [cur.slice()], closed: false }; out.push(sub); } sub.pts.push(p); cur = p; };
-    const cubic = (p0, p1, p2, p3) => { const n = 16; for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); } };
-    const quad = (p0, p1, p2) => { const n = 12; for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]); } };
+    const add = (p) => { if (!sub) { sub = { pts: [cur.slice()], closed: false, runs: [] }; out.push(sub); } sub.pts.push(p); cur = p; };
+    // (each curve is a smooth piece: its points are evenly along its parameter, a multiple of 8 of them; NG-503)
+    const smooth = (n) => { if (!sub) { sub = { pts: [cur.slice()], closed: false, runs: [] }; out.push(sub); } sub.runs.push([sub.pts.length - 1, sub.pts.length - 1 + n]); };
+    const cubic = (p0, p1, p2, p3) => { const n = 16; smooth(n); for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); } };
+    const quad = (p0, p1, p2) => { const n = 16; smooth(n); for (let k = 1; k <= n; k++) { const t = k / n, u = 1 - t; add([u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]); } };
     const arc = (p0, rx, ry, phi, fa, fs, p1) => {
       // (the endpoint form turned into the centre form, SVG 1.1 F.6.5)
       rx = Math.abs(rx); ry = Math.abs(ry);
@@ -223,7 +225,7 @@
       const t1 = ang(1, 0, (x1 - cx1) / rx, (y1 - cy1) / ry);
       let dt = ang((x1 - cx1) / rx, (y1 - cy1) / ry, (-x1 - cx1) / rx, (-y1 - cy1) / ry);
       if (!fs && dt > 0) dt -= 2 * Math.PI; else if (fs && dt < 0) dt += 2 * Math.PI;
-      const n = Math.max(4, Math.ceil(Math.abs(dt) / (Math.PI / 24)));
+      const n = 8 * Math.max(1, Math.ceil(Math.abs(dt) / (Math.PI / 4))); smooth(n);
       for (let k = 1; k <= n; k++) { const t = t1 + dt * k / n; add([cx + rx * Math.cos(t) * c - ry * Math.sin(t) * s, cy + rx * Math.cos(t) * s + ry * Math.sin(t) * c]); }
     };
     let guard = 0, lost = (tok[0] && !/[mM]/.test(tok[0]) ? 1 : 0) + (/[^\s,\d.a-zA-Z+-]/.test(String(d || '')) ? 1 : 0);
@@ -231,7 +233,7 @@
       if (isCmd(tok[i])) cmd = tok[i++];
       const rel = cmd === cmd.toLowerCase(), C = cmd.toUpperCase();
       const P = (x, y) => (rel ? [cur[0] + x, cur[1] + y] : [x, y]);
-      if (C === 'M') { const p = P(num(), num()); sub = { pts: [p], closed: false }; out.push(sub); cur = p; start = p; cmd = rel ? 'l' : 'L'; lastC = lastQ = null; continue; } // quiet: read
+      if (C === 'M') { const p = P(num(), num()); sub = { pts: [p], closed: false, runs: [] }; out.push(sub); cur = p; start = p; cmd = rel ? 'l' : 'L'; lastC = lastQ = null; continue; } // quiet: read
       if (C === 'Z') { if (sub) { sub.closed = true; } cur = start; sub = null; lastC = lastQ = null; continue; } // quiet: read
       if (!isNum() || !/^[LHVCSQTA]$/.test(C)) { lost++; i++; continue; } // quiet: counted (lost), said by the reader
       if (C === 'L') { add(P(num(), num())); lastC = lastQ = null; }
@@ -394,16 +396,16 @@
       if (I.hidden) return; // quiet: hidden by the drawing
       const base = { layer: L, color: I.color, dim: null };
       const lay = layerOf(L);
-      const polyOf = (pts, closed, curve) => { const q = pts.map((p) => apM(MM2, p)); if (q.length > 1) { push(Object.assign({ t: 'poly', pts: q, closed, curve: !!curve }, base)); lay.n++; } };
+      const polyOf = (pts, closed, runs = []) => { const q = pts.map((p) => apM(MM2, p)); if (q.length > 1) { push(Object.assign({ t: 'poly', pts: q, closed, curve: runs.length > 0, runs }, base)); lay.n++; } };
       const uniform = Math.abs(Math.hypot(MM2[0], MM2[1]) - Math.hypot(MM2[2], MM2[3])) < 1e-9 * Math.hypot(MM2[0], MM2[1]) && Math.abs(MM2[0] * MM2[2] + MM2[1] * MM2[3]) < 1e-12 * (MM2[0] * MM2[0] + MM2[1] * MM2[1] + 1);
       if (tag === 'line') { const a = [n('x1'), n('y1')], b = [n('x2'), n('y2')]; if (unread) say.bad(notes); else { push(Object.assign({ t: 'line', a: apM(MM2, a), b: apM(MM2, b) }, base)); lay.n++; } }
       else if (tag === 'rect') { const x = n('x'), y = n('y'), w = n('width'), h = n('height'); if (unread) say.bad(notes); else if (w > 0 && h > 0) {
         // ((2.2.1, SV-2) its corners round (rx, ry; one given stands for both, half the side at most); until then they were drawn sharp)
         const has = (k) => styleOf(e, k) !== null && styleOf(e, k) !== 'auto' && n(k) >= 0, rx = Math.min(has('rx') ? n('rx') : has('ry') ? n('ry') : 0, w / 2), ry = Math.min(has('ry') ? n('ry') : has('rx') ? n('rx') : 0, h / 2);
-        if (rx > 0 && ry > 0) { const A = `a${rx} ${ry} 0 0 1 `; polyOf(pathPts(`M${x + rx} ${y}h${w - 2 * rx}${A}${rx} ${ry}v${h - 2 * ry}${A}${-rx} ${ry}h${2 * rx - w}${A}${-rx} ${-ry}v${2 * ry - h}${A}${rx} ${-ry}z`)[0].pts.slice(0, -1), true, true);
+        if (rx > 0 && ry > 0) { const A = `a${rx} ${ry} 0 0 1 `; const R = pathPts(`M${x + rx} ${y}h${w - 2 * rx}${A}${rx} ${ry}v${h - 2 * ry}${A}${-rx} ${ry}h${2 * rx - w}${A}${-rx} ${-ry}v${2 * ry - h}${A}${rx} ${-ry}z`)[0]; polyOf(R.pts.slice(0, -1), true, R.runs);
           // (its corners as arcs of a circle, measured exactly and found by a tap, when they are: from and to are their places among the points)
-          const o = ents[ents.length - 1], N = 12, sg = MM2[0] * MM2[3] - MM2[1] * MM2[2] < 0 ? -1 : 1;
-          if (rx === ry && uniform && !stop && o && o.pts && o.pts.length === 4 * (N + 1)) o.arcs = [[x + w - rx, y + ry], [x + w - rx, y + h - ry], [x + rx, y + h - ry], [x + rx, y + ry]].map((c, k) => ({ c: apM(MM2, c), r: rx * Math.hypot(MM2[0], MM2[1]), th: sg * Math.PI / 2, from: k * (N + 1) + 1, to: k * (N + 1) + 1 + N }));
+          const o = ents[ents.length - 1], sg = MM2[0] * MM2[3] - MM2[1] * MM2[2] < 0 ? -1 : 1;
+          if (rx === ry && uniform && !stop && o && o.pts && R.runs.length === 4) o.arcs = [[x + w - rx, y + ry], [x + w - rx, y + h - ry], [x + rx, y + h - ry], [x + rx, y + ry]].map((c, k) => ({ c: apM(MM2, c), r: rx * Math.hypot(MM2[0], MM2[1]), th: sg * Math.PI / 2, from: R.runs[k][0], to: R.runs[k][1] }));
         }
         else polyOf([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], true);
       } }
@@ -415,7 +417,7 @@
         else {
           const pts = []; for (let k = 0; k < 96; k++) { const t = 2 * Math.PI * k / 96; pts.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]); }
           const was = ents.length;
-          polyOf(pts, true, true);
+          polyOf(pts, true, [[0, 96]]);
           // (its sizes for measuring, when not stretched one way more than the other)
           if (uniform && ents.length > was) { const s = Math.hypot(MM2[0], MM2[1]); ents[ents.length - 1].ellipse = { a: rx * s, b: ry * s, c: apM(MM2, [cx, cy]) }; }
         }
@@ -424,7 +426,7 @@
         for (let k = 0; k + 1 < a.length; k += 2) if (fin(a[k]) && fin(a[k + 1])) pts.push([a[k], a[k + 1]]);
         if (a.length % 2 || (pts.length < 2 && a.length)) say.bad(notes);
         polyOf(pts, tag === 'polygon');
-      } else if (tag === 'path') { const d = e.getAttribute('d'), sub = pathPts(d === 'none' ? '' : d); if (sub.lost) say.bad(notes); for (const sp of sub) polyOf(sp.pts, sp.closed, sp.pts.length > 8); }
+      } else if (tag === 'path') { const d = e.getAttribute('d'), sub = pathPts(d === 'none' ? '' : d); if (sub.lost) say.bad(notes); for (const sp of sub) polyOf(sp.pts, sp.closed, sp.runs); }
       else if (tag === 'text') {
         const s = (e.textContent || '').trim();
         if (!s) return; // quiet: an empty text
@@ -1030,7 +1032,23 @@
     if (t <= 1) return Math.abs(Math.hypot(p[0] - A1.c[0], p[1] - A1.c[1]) - A1.r);
     return Math.min(Math.hypot(p[0] - A1.p0[0], p[1] - A1.p0[1]), Math.hypot(p[0] - A1.p1[0], p[1] - A1.p1[1]));
   }
-  // the exact area (signed: counterclockwise positive) and length around of a closed shape; approx when its curves are only points along them
+  // ((2.2.1, D-146, NG-503) the area (what it adds to the sum of a × b) and the length of a smooth piece of a curve from its points, evenly along its parameter: from the
+  // straight lines through every 8th, 4th, 2nd and each of them, carried on to lines without end (Romberg). off: how far they are from the same without the finest lines, more than they are from the curve's. Until then the
+  // straight lines were taken for the curve: a circle of r = 5 drawn as a path was 78.3157, with six digits, and is 78.5398
+  function smoothPiece(P, from, to) {
+    const n = P.length, o = P[from % n], at = (k) => [P[k % n][0] - o[0], P[k % n][1] - o[1]], sums = [[], []];
+    for (const step of [8, 4, 2, 1]) {
+      let s = 0, l = 0;
+      for (let k = from; k < to; k += step) { const a = at(k), b = at(k + step); s += a[0] * b[1] - b[0] * a[1]; l += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+      sums[0].push(s / 2); sums[1].push(l);
+    }
+    const s1 = sums[0][3];
+    const limit = (v) => { let r = v; for (let q = 4; r.length > 1; q *= 4) r = r.slice(1).map((x, i) => x + (x - r[i]) / (q - 1)); return r[0]; };
+    const [area, len] = sums.map((v) => { const x = limit(v); return { x, off: Math.abs(x - limit(v.slice(0, 3))) }; });
+    return { more: area.x - s1, len: len.x, off: [area.off, len.off] };
+  }
+  // the area (signed: counterclockwise positive) and the length around of a closed shape: exact with lines and arcs of a circle; approx with other curves, and then how
+  // many of its digits are sure (sig)
   function shapeMeasure(e) {
     if (e.t === 'circle') return { area: Math.PI * e.r * e.r, per: 2 * Math.PI * e.r, approx: false };
     if (e.t !== 'poly' || !e.closed) return null;
@@ -1043,7 +1061,8 @@
     let s = 0, per = 0;
     for (let k = 0; k < n; k++) { const a = P[k], b = P[(k + 1) % n]; s += a[0] * b[1] - b[0] * a[1]; }
     s /= 2;
-    const onArc = new Uint8Array(n);
+    const onArc = new Uint8Array(n), off = [0, 0], runs = e.arcs && e.arcs.length ? [] : e.runs || [];
+    for (const [from, to] of runs) { const m = smoothPiece(P, from, to); s += m.more; per += m.len; off[0] += m.off[0]; off[1] += m.off[1]; for (let k = from; k < to; k++) onArc[k % n] = 1; }
     for (const a of e.arcs || []) {
       if (typeof a.th !== 'number') continue;
       const m = a.to - a.from, phi = Math.abs(a.th) / m;
@@ -1052,7 +1071,7 @@
       for (let k = a.from; k < a.to; k++) onArc[k % n] = 1;
     }
     for (let k = 0; k < n; k++) if (!onArc[k]) per += Math.hypot(P[(k + 1) % n][0] - P[k][0], P[(k + 1) % n][1] - P[k][1]);
-    return { area: Math.abs(s), per, approx: !!(e.curve && !(e.arcs && e.arcs.length)) };
+    return { area: Math.abs(s), per, approx: !!(e.curve && !(e.arcs && e.arcs.length)), sig: runs.length ? [sigOf(off[0] / Math.abs(s)), sigOf(off[1] / per)] : [] };
   }
   function inPoly(p, P) {
     let inside = false;
@@ -1141,7 +1160,7 @@
         if (best) {
           st.sel = best.e.t === 'circle' ? { c: best.e.c, r: best.e.r, full: true } : { pts: best.e.pts };
           st.poly = null; st.done = true;
-          Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: best.m.area, dim: 2, unit: u(), approx: best.m.approx, where: best.e.layer || '' }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: best.m.per, dim: 1, unit: u(), approx: best.m.approx }],
+          Mb.show([{ what: T('t.area.2745de', 'Area', '面積'), x: best.m.area, dim: 2, unit: u(), approx: best.m.approx, sig: (best.m.sig || [])[0], where: best.e.layer || '' }, { what: T('t.length-around.239700', 'Length around', '周の長さ'), x: best.m.per, dim: 1, unit: u(), approx: best.m.approx, sig: (best.m.sig || [])[1] }],
             T('t.the-shape-that-holds-the.394652', 'The shape that holds the point tapped (its holes not taken away)', 'タップした点を囲む図形です（中の穴は引いていません）'));
         } else {
           st.sel = null; st.done = false; st.poly = [snapAt(x, y)];
@@ -1623,6 +1642,6 @@
     error: (x) => showError(x),
     // (a file being taken from the phone in parts: how much)
     progress: (t) => { if (S.ui) { S.ui.msg.textContent = ''; S.ui.msg.hidden = true; S.ui.info.textContent = t; } },
-    _: { readSvg, pathPts, parseTransform, bbox, clipMesh, plateStl, plateStep, state: S }
+    _: { readSvg, shapeMeasure, pathPts, parseTransform, bbox, clipMesh, plateStl, plateStep, state: S }
   };
 })();

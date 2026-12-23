@@ -215,6 +215,11 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       return env === 'vmatrix' ? call('det', [m]) : m;
     }
   }
+  // ¬ and the factors after it: false or true of a comparison, else its bits turned over; not and the comparison after it (as tree.ts reads them in the field)
+  function not(sign: boolean): Tree {
+    const x = sign ? side(false, false) || none() : compare(), y = x.k === 'group' ? x.x : x;
+    return mk({ k: 'not' as const, op: !sign || y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
+  }
   // one thing, without what stands after it (^, !, %)
   function one(): Tree {
     const t = T[p++] || fail('something is missing at the end'), v = t.v;
@@ -226,6 +231,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (v === '|') { inBars++; const e = whole(); inBars--; shut('|'); return call('abs', [e]); }
       if (v === '∞' || LETTER.test(v)) return letter(v);
       if (v === '□') return hole();
+      if (v === '¬') return not(true);
       return fail(v === '^' || v === '_' ? 'a script without a base' : 'left over: ' + v);
     }
     if (v === 'left') {
@@ -254,6 +260,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       const e = box();
       return n === null ? call('sqrt', [e]) : n.k === 'num' && n.text === '3' ? call('cbrt', [e]) : call('root', [e, n]);
     }
+    if (v === 'neg' || v === 'lnot') return not(true);
     if (v === 'int' || v === 'intop') return integral();
     if (v === 'sum' || v === 'prod') {
       const { sub, sup } = limits();
@@ -283,6 +290,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (v === 'begin') return matrix();
     if (TEXT.has(v)) {
       const s = word().trim();
+      if (s === '¬' || s === 'not') return not(s === '¬');
       if (v === 'mathnormal' || v === 'mathup') return /^[\d.]+$/.test(s) ? num(s) : name(s);
       if (/^(?:0[xX](?=[ .]*[\dA-Fa-f])[\dA-Fa-f ]*(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s)) return num(s.replace(/ /g, ''));
       if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(s)) return mk({ k: 'date' as const, text: '"' + s + '"' });
@@ -313,7 +321,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) { const op = isWord('‰') ? '‰' : '‱'; p += 4; e = mk({ k: 'post' as const, op, x: e }); continue; }
       // (± is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π)
       { const from = p; spaces(); if (cs('pm') || ch('±') || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); e = mk({ k: 'range' as const, op, l: e, r: starts() ? factor() : none() }); continue; } p = from; }
-      const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
+      const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°', circ: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
       if (!op || (op === '%' && remains())) return e;
       p++;
       const twice = op === '!' && ch('!');
@@ -322,7 +330,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     }
   }
   // what stands after a value, with none before it yet: % ° ! ^ ±
-  const posts = (): boolean => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('pm') || ch('±');
+  const posts = (): boolean => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('circ') || cs('pm') || ch('±');
   // (5% 3 is a remainder, as in the field; (5%)3 has its brackets)
   function remains(): boolean { const from = p++; spaces(); const yes = starts(); p = from; return yes; }
   // may a factor begin here?
@@ -330,8 +338,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     const t = T[p];
     if (!t) return false;
     if (t.t === 'num') return true;
-    if (t.t === 'ch') return '{([□∞'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
-    return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
+    if (t.t === 'ch') return '{([□∞¬'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
+    return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|circ|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
   }
   // \mathrm{rem}, \text{and}: is the word at p this one?
   const isWord = (w: string): boolean => ch('{', 1) && T.slice(p + 2, p + 2 + w.length).map((x) => x.v).join('') === w && ch('}', 2 + w.length);
