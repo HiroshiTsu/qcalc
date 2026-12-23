@@ -120,7 +120,9 @@ QCalc の画面を書き換えて撮った絵。360×740 で数えた。
 - langinput210 は 25 分で終わらず、結果なし（前と同じ）。
 - GitHub の CI（33506ea3、51383026482）：check、merged、guard、mutate 5 組、walk、ui 3 組（画面の見張りの全部の形、48 px の上限 940）は合格。**reading は不合格：b10 の CI（51378668514）と同じ 2 段**（engine-read の `5 ± 2 ± 1`、against-old の「理由なし」の行）。この枝は計算の核の読み方もエンジンも変えていない（core/src の違いは native.ts と persist.ts の 3 行だけ）。
 
+- CI の invariants も不合格：CC01・CC02（`eigenvectors([2 1; 1 3])` の答えの確かめが unknown）。b10 の CI（51378668514）も同じ 2 項目で不合格。
+
 ### 残り
 
 - 流していない：20 万桁の回帰、全体試験、Gradle の課金ありの版、実機、TalkBack、説明書と写真。
-- 束がさらに進んだら（b11、b12）、もう一度合わせる。
+- 次は束 b13（review/integ-221-b13 50ec01da）に合わせる。試しに合わせると、ぶつかりはなかった（ファイルの上だけ。試験は流していない）。engine-read の `5 ± 2 ± 1` は b12 で直っている。
