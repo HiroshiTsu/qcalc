@@ -71,6 +71,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | engine | EN-cancel | 数にして初めて消える π²・e² の項を持つ式を mpmath と比べる（tests/engine/cancel.py） |
 | engine | EN-against-old | 2.2.0 と今の両方に同じ式を打ち、値が違う物は計算した値か決めた番号があるか（tests/reading/against-old.cjs、against-right.json、worked.py。2.2.0 は GitHub から取る。理由のない物は一覧に出すだけで、不合格にしない。表の式は check が不合格にする） |
 | engine | EN-doors-old | 2.2.0 と今の両方の画面で同じ操作をして、できた行を比べる：貼り付け（表・金額・改行）、メモへの共有、キーで打つ順、＝の後の続き、⌫、行の編集、音声と写真の文（tests/reading/doors-old.cjs、doors-old.tsv）。違う物は正しい答えが表に要る |
+| engine | EN-against-defs | 名前を決めてから使う（変数・関数・計算メモ・グラフ・表・保存・消す・決め直す）約 7,700 通りを、2.2.0 と今の両方で。正しい値の分かる物は値で判定（tests/reading/against-defs.cjs、defs-texts.cjs） |
 | engine | EN-unit-prefixes | 単位の名前の全部 × 接頭語の全部を、エンジンと画面に読ませる（tests/reading/unit-prefixes.cjs、約 1 万 7 千語） |
 | engine | EN-integrals | 不定積分を微分して元の式に戻す。種で作った式（tests/engine/integrals.py） |
 | engine | EN-powers | べきと根の整理を、0 の両側の点で元の式の値（mpmath）と比べる。種で作った式（tests/engine/powers.py） |
