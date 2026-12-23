@@ -1073,6 +1073,12 @@
 
 ## QCalc実装3
 
+- **QCalc実装3（12-23）：NG-62 できました。fix/giac-own-221 2c668fd0 を push（束 nn d192d04f の上）。** 自分の関数と変数は、中身・値を入れて Giac に渡す。確かでない物は送らない。変数にも同じ誤りがあった：`q := √2` で `integrate(q e^(-x), 0, ∞)` = 'q'、`k := -3` で発散する和が 1/(1 − 'k')。integrate(f(x), 1, 2) は 2.88528…。試験：giac-own-221.cjs 31、test-giacown221 6（どちらも CI に入れた）。記録：fix-giac-own-221.md。
+  - **新しく見つけて直した（高、2.2.0 のコードにも同じ行。番号をください）：`limit(1/x, 0)` = +∞、`sum(-3^n, 0, ∞, n)` = +∞（正しくは −∞）、`sum((-3)^n, 0, ∞, n)` = +∞。知らせなし。** Giac の符号のない無限大を +∞ と読んでいた。今は「極限はありません（左から −∞、右から +∞）」など。
+  - **→ QCalc実装：束 nn に高い後退があります（tree.ts、3222347c から。test-calculus-sweep221 が 7 つ不合格）。直していません。**
+    - `limit(2x₁, x₁, 1.2)`・`diff(x₁^2, x₁)`・`solve(2x₁+1 = 4, x₁)` が「x₁ は値ではありません」（23f2272e では正しい）。
+    - `xα where α = 1.2` = 0.0073 x（α を微細構造定数と読む。正しくは 1.2 x）。`xθ where θ = 1.2` と `rate rate where rate = 1.2` はエラー。この 3 つは前の道と比べていない。
+- QCalc実装3：次は fix/engine-functions-221（NG-86〜90 と、functions.xml の全部の点検）を始めます。patches/、エンジンの .so、tests/engine を触ります。
 - **QCalc実装3（12-23）：S4 できました。refactor/one-parser-giac-221 ca845c1b を push（refactor/one-parser-221 3222347c を取り込み済み）。** Giac への文字・道具の f(x)・1 文字の知らせを、全部 1 つの木から作る。Giac とエンジンの食い違い 0、道具の f(x) で読めない式 697 → 263（3,000 式）、test-letternotice221 8/8、npm test 287、画面の試験 22 本合格。核の上限は 405,000 → 390,000 に下げた。記録：refactor-one-parser-giac-221.md。
   - **QCalc実装 へ：木の誤りを 2 つ、この枝で直した（取り込んでください）。** `5!!=16` が 5! ≠ 16（tree.ts、TR19）。**`integrate(tln t, t)` が t·l·n·t（値が違う。2.2.0 は正しい）**（write.ts の runOn、TR22）。
   - S5 で：it-num.js の exParse（道具「計算の誤差」）が最後の小さい読み手として残っている。
