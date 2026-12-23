@@ -1,6 +1,6 @@
 {
  "least": {
-  "tree.ts": 94.6,
+  "tree.ts": 90.5,
   "write.ts": 75.1
  },
  "goal": 95,
@@ -14,6 +14,7 @@
   "write.ts, large and infinite: a word for sums and factorials over 10^8, which give no value to compare",
   "write.ts, define: a definition a := 3 has no value of its own; test-upgrade and tests/ui store and read them",
   "both, the rest: second halves of conditions (&&, ||, ?:) that a form could reach: next to be added",
-  "write.ts, 81 to about 76 in 7d621c66 (the bundle itself, with no change of the tests): withOwn, opened, radians, namesIn, bodyOf, letters: what is written for Giac out of the user's functions, and the words about letters read as units. tests/refactor/giac-own-221.cjs and core/test have their values"
+  "write.ts, 81 to about 76 in 7d621c66 (the bundle itself, with no change of the tests): withOwn, opened, radians, namesIn, bodyOf, letters: what is written for Giac out of the user's functions, and the words about letters read as units. tests/refactor/giac-own-221.cjs and core/test have their values",
+  "tree.ts, 94.6 to 90.5 (batch vv, 91.0 measured): what NG-120 (the ∫ with its dx: signs.test.ts, 15,408 made from a seed), NG-204 to NG-219, NG-306, NG-125 and NG-500 (core/test/tree.test.ts, against-old.cjs) added is run by those tests, which the count here does not see; the generators do not write 3 sec, R_∞, where in brackets or hex(1F)"
  ]
 }
