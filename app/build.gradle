@@ -106,11 +106,11 @@ android {
         }
     }
 
-    // (1.18.3, the owner's requests of 2026-12-01 12:28 and 15:43) Java 21 (Java 8 until 1.18.2), built with JDK 27; minSdk stays 24
+    // (1.18.3, the owner's requests of 2026-12-01 12:28 and 15:43) Java 21 (Java 8 until 1.18.2), Java 27 since 2.2.1 (D-155), built with JDK 27; minSdk stays 24
     // (D8 and R8 make code for it)
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
+        sourceCompatibility = JavaVersion.VERSION_27
+        targetCompatibility = JavaVersion.VERSION_27
     }
 
     packaging {

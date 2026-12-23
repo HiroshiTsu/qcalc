@@ -98,11 +98,11 @@ The design document set (19th edition, for 2.0.0) is in [design/](design/), in E
 
 ```
 sudo apt install build-essential autoconf automake libtool intltool autopoint gettext pkg-config \
-  aapt zipalign apksigner openjdk-25-jdk-headless git curl xz-utils qemu-user-static
+  aapt zipalign apksigner git curl xz-utils qemu-user-static
 pip install ziglang==0.17.1
 ```
 
-The JDK is 27 (the newest; 21 or later works: Ubuntu 24.04 has no package of 27, and its `openjdk-25-jdk-headless` above works too), and the Java code is Java 21 (1.18.3; the app still runs on Android 7.0, API 24: d8 and R8 turn it into code for that). The Android SDK platform files and d8 are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34" "build-tools;35.0.0"`: d8 (in Build-Tools 35.0.0: D8 8.6.2) turns the Java classes into `classes.dex` (dalvik-exchange, dx, reads Java 8 at most and is no longer used). The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code), `CORE_JAR` (the core-for-system-modules.jar of API 36, the Java classes of Android that javac compiles against), `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later) and `D8` (the d8 of the Build-Tools).
+The JDK is 27 (the newest; the package `openjdk-27-jdk-headless` of Ubuntu 26.10, or a JDK 27 from another vendor on older systems), and the Java code is Java 27 (2.2.1; the app still runs on Android 7.0, API 24: D8 and R8 turn it into code for that). The Android SDK platform files are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34"`. D8, which turns the Java classes into `classes.dex`, is `r8-9.6.3.jar` from Google's Maven repository (set `R8_JAR` to it; the address and the sha256 are in `build-common.sh`; the d8 of the SDK Build-Tools may be older than Java 27). The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code), `CORE_JAR` (the core-for-system-modules.jar of API 36, the Java classes of Android that javac compiles against), `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later) and `D8` (the d8 of the Build-Tools).
 
 `librsvg2-bin` and `imagemagick` are needed only to rebuild the icons (`icon/make-icons.sh`). Changing the drawing itself (`icon/draw-icon.py`) also needs the Python package `fonttools` and the font Inter.
 
@@ -145,7 +145,7 @@ QCalc uses Play App Signing: Google manages the key that signs the app, and the 
 
 ## Opening the project in Android Studio
 
-1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, JDK 27 (21 or later) and compileSdk 37.
+1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, JDK 27 and compileSdk 37.
 2. Connect a phone with USB debugging and run the app (▶) to install the debug build (`io.github.hiroshitsu.qcalc.debug`).
 3. For Google Play, choose "Generate Signed App Bundle or APK…" in the Build menu, select Android App Bundle, and give the upload key to build the release. If you copy `keystore.properties.example` to `keystore.properties` and fill it in, release builds are signed automatically (do not publish this file either).
 

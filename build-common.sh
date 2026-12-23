@@ -10,13 +10,16 @@
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 ANDROID_JAR="${ANDROID_JAR:-$SDK/platforms/android-36/android.jar}"
 AAPT2_JAR="${AAPT2_JAR:-$SDK/platforms/android-34/android.jar}"
-# (1.18.3) Java 21 (the language of app/src), compiled with a JDK of 21 or later (27 is used) against Android's own core classes:
+# (1.18.3; Java 27 since 2.2.1, D-155) Java 27 (the language of app/src), compiled with JDK 27 against Android's own core classes:
 #   CORE_JAR         core-for-system-modules.jar of API 36 (in the same SDK platform), made into a module java.base for javac
 #                    (--system), as the Android Gradle plugin does: javac allows no -bootclasspath for Java 9 and later
-#   D8               d8 of the Android SDK Build-Tools (sdkmanager "build-tools;35.0.0"; D8 8.6.2), which turns the classes
-#                    into classes.dex (dalvik-exchange, dx, reads Java 8 at most and is no longer used)
+#   R8_JAR           D8, which turns the classes into classes.dex: r8-9.6.3.jar of Google's Maven repository (BSD 3-Clause,
+#                    https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.6.3/r8-9.6.3.jar, sha256 below). The d8 of the SDK
+#                    Build-Tools may be older than Java 27; D8 (its path) is used when R8_JAR is not set
 CORE_JAR="${CORE_JAR:-$SDK/platforms/android-36/core-for-system-modules.jar}"
-D8="${D8:-$SDK/build-tools/35.0.0/d8}"
+D8="${D8:-}"
+R8_JAR="${R8_JAR:-}"
+R8_SHA256=1b6a1ae2e088c7821256c71e1e5df7b0d0b1e4ed397bede779bfe116754895ac
 # (2.0.0, item 33) AR measuring (optional here; Gradle always has it):
 #   ARCORE_AAR       the ARCore library, core-1.58.0.aar from Google's Maven repository
 #                    (https://dl.google.com/dl/android/maven2/com/google/ar/core/1.58.0/core-1.58.0.aar, sha256 below). With it,
@@ -65,9 +68,12 @@ check_inputs() {
   [ -f "$ANDROID_JAR" ] || { echo "android.jar (API 36) not found: $ANDROID_JAR (set ANDROID_JAR)"; exit 1; }
   [ -f "$AAPT2_JAR" ] || { echo "android.jar (API 34) not found: $AAPT2_JAR (set AAPT2_JAR)"; exit 1; }
   [ -f "$CORE_JAR" ] || { echo "core-for-system-modules.jar (API 36) not found: $CORE_JAR (set CORE_JAR)"; exit 1; }
-  [ -x "$D8" ] || { echo "d8 not found: $D8 (set D8; Android SDK Build-Tools)"; exit 1; }
+  if [ -n "$R8_JAR" ]; then
+    [ "$(sha256sum "$R8_JAR" | cut -d' ' -f1)" = "$R8_SHA256" ] || { echo "R8_JAR is not r8-9.6.3.jar (sha256 differs)"; exit 1; }
+    R8_JAR=$(readlink -f "$R8_JAR")
+  else [ -x "$D8" ] || { echo "d8 not found: set R8_JAR (r8-9.6.3.jar) or D8"; exit 1; }; fi
   local v; v=$(javac -version 2>&1 | sed -n 's/^javac \([0-9]*\).*/\1/p')
-  [ -n "$v" ] && [ "$v" -ge 21 ] || { echo "javac of JDK 21 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
+  [ -n "$v" ] && [ "$v" -ge 27 ] || { echo "javac of JDK 27 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
   if [ -n "$ARCORE_AAR" ]; then
     [ -f "$ARCORE_AAR" ] || { echo "ARCore not found: $ARCORE_AAR (ARCORE_AAR)"; exit 1; }
     [ "$(sha256sum "$ARCORE_AAR" | cut -d' ' -f1)" = "$ARCORE_SHA256" ] || { echo "ARCORE_AAR is not core-1.58.0.aar (sha256 differs)"; exit 1; }
@@ -169,12 +175,13 @@ build_dex() {
   if [ -n "$AR_DIR" ]; then src+=("$A/src-ar"); cp="$cp:$AR_DIR/classes.jar"; fi
   if [ -n "$FIL_DIR" ]; then src+=("$A/src-filament"); cp="$cp:$FIL_DIR/classes.jar"; fi
   if [ -n "$GLTF_DIR" ]; then src+=("$A/src-gltfio"); cp="$cp:$GLTF_DIR/classes.jar"; fi
-  find "${src[@]}" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 21 -target 21 \
+  find "${src[@]}" "$1/gen" -name '*.java' -print0 | xargs -0 javac -encoding UTF-8 -source 27 -target 27 \
     --system "$1/system" -classpath "$cp" -d "$1/classes"
+  local dex=("$D8"); [ -z "$R8_JAR" ] || dex=(java -cp "$R8_JAR" com.android.tools.r8.D8)
   { find "$1/classes" -name '*.class' -print0; if [ -n "$AR_DIR" ]; then printf '%s\0' "$AR_DIR/classes.jar"; fi
     if [ -n "$FIL_DIR" ]; then printf '%s\0' "$FIL_DIR/classes.jar"; fi
     if [ -n "$GLTF_DIR" ]; then printf '%s\0' "$GLTF_DIR/classes.jar"; fi; } |
-    xargs -0 "$D8" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
+    xargs -0 "${dex[@]}" --release --min-api $MIN_SDK --lib "$ANDROID_JAR" --output "$1"
   [ -f "$1/classes.dex" ] || { echo "d8 made no classes.dex"; exit 1; }
   [ ! -f "$1/classes2.dex" ] || { echo "d8 made more than one dex file"; exit 1; }
 }
