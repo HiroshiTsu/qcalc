@@ -560,7 +560,7 @@
         syncKind();
         if (k !== 'fx') { P.equal = true; }
         go.click();
-        if (before.trim()) toast(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
+        if (before.trim()) toast.undo(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, { before, now: () => ta.value, put: (t) => { ta.value = t; syncKind(); go.click(); } });
         kindUndo = before.trim() ? $('#toast button') : null;
       };
       for (const k of KIND_IDS) {

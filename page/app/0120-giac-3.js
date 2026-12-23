@@ -1283,11 +1283,12 @@
       if (histEdit && histEdit.h === h) endHistEdit(true);
       histStore.removeAt(i);
       historyChanged();
-      toast(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
-        histStore.insertAt(i, h);
+      toast.undo(tr('t.line-deleted.78af59', 'Line deleted', '1 行を削除しました'), 5000, { before: h, put: () => {
+        if (history.includes(h)) return;
+        histStore.insertAt(Math.min(i, history.length), h);
         histStore.keep(history);
         historyChanged();
-      }]);
+      } });
     }
     else if ((a === 'star' || a === 'note') && !proGate('history_tools')) return;
     else if (a === 'star') { h.star = !h.star; if (!h.star) delete h.star; historyChanged(); if (h.star) toast(tr('t.pinned-at-the-top-of-the.84dbea', 'Pinned at the top of the history', '履歴のいちばん上に固定しました'), 1800); }

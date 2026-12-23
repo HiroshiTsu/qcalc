@@ -1345,7 +1345,7 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map(), values: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { whole: new Set(), funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (whole: those whose value is a whole number; funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
@@ -1364,8 +1364,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies, definedVars.values]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.whole, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); if (/^[−-]?\d+$/.test(v.value)) definedVars.whole.add(v.name); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
@@ -1402,20 +1402,14 @@
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
     // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
     const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
+    const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
-    toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
+    toast.undo(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
       : trf('t.is-now-in-every-expression.ec33b3', '{0} is now {1} in every expression', 'これ以降、{0} は {1} として計算します', shown, clip(r.result, 24)), 9000,
-    [tr('t.undo.39fc72', 'Undo', '取り消す'), async () => {
-      const d = await Bridge.send('delete_def', { kind, name });
-      if (!d.ok) { toast(localMessage(d.error)); return; }
-      if (kind === 'function') tempFuncs.delete(name); // await-ok: after the engine's answer to this deletion, in the order sent
-      invalidateCatalogs();
-      await refreshDefined();
-      toast(trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown));
-      if (CF.id) formChanged(); else exprChanged();
-    }]);
+    definitionBack(kind, name, shown, was));
   }
   function setInput(h, input, value) {
     if (typeof input !== 'string' || !input) return;

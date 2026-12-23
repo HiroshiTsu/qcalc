@@ -85,6 +85,29 @@
     if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
   }
+  // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
+  async function defsNow(kind, ...names) {
+    const r = await userDefs();
+    return r.ok ? names.map((n) => { const d = r[kind === 'function' ? 'functions' : 'variables'].find((x) => x.name === n); return d ? [d.sig || '', d.expr || d.value] : null; }) : r.error;
+  }
+  // the Undo of k := 2 and f(x) := …: what the name was before is put back (was), or the name goes
+  /** @param {string} kind @param {string} name @param {string} shown @param {any} was */
+  const definitionBack = (kind, name, shown, was) => ({ label: tr('t.undo.39fc72', 'Undo', '取り消す'), before: was, now: () => defsNow(kind, name), put: async () => {
+    const fn = kind === 'function', old = was && (fn ? was.expr : was.value);
+    if (was) {
+      const e = await defineAgain(kind, name, was.sig || (fn ? name + '(x)' : name), old, !!was.temporary, true);
+      if (e) return e;
+    } else {
+      const d = await Bridge.send('delete_def', { kind, name });
+      if (!d.ok) return localMessage(d.error);
+    }
+    if (fn && !(was && was.temporary)) tempFuncs.delete(name); // await-ok: after the engine's answer, in the order sent
+    invalidateCatalogs();
+    await refreshDefined();
+    toast(was ? trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)) : trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown), 2500);
+    if (CF.id) formChanged(); else exprChanged();
+    return '';
+  } });
   const deletedNotSaved = (name) => trf('t.was-deleted-but-this-could.6064ba', '{0} was deleted, but this could not be saved to a file: {0} comes back when QCalc starts again', '{0} を削除しましたが、ファイルに保存できませんでした。QCalc を起動し直すと {0} が戻ります', name);
   function openDefs() {
     const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
@@ -121,10 +144,8 @@
           const e = await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }
           await changed();
-          toast(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
-            const e2 = await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)), 2500); }
-          }]);
+          toast.undo(trf('t.is-now.2b95ad', '{0} is now {1}', '{0} を {1} にしました', shown, clip(nv.trim(), 24)), 6000, { before: old, now: () => defsNow(kind, d.name), undone: trf('t.is-back-to.9a809e', '{0} is back to {1}', '{0} を元の {1} に戻しました', shown, clip(toDisplay(old), 24)),
+            put: async () => (await defineAgain(kind, d.name, d.sig || d.name, old, d.temporary, true)) || changed() });
         } else if (k === 'ren') {
           const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
@@ -138,21 +159,19 @@
           if (!rn.made) { toast(rn.error, 4500); await changed(); return; }
           await changed();
           if (rn.error) { toast(rn.error, 6000); return; }
-          toast(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
+          toast.undo(trf('t.is-now-called.de43ef', '{0} is now called {1}', '{0} の名前を {1} にしました', shown, fn ? sig : to), 6000, { before: d, now: () => defsNow(kind, d.name, to), put: async () => {
             const back = await renameDef(kind, Object.assign({}, d, { name: to, sig }), d.name, d.sig || d.name, true);
             if (back.made) await changed();
-            if (back.error) toast(back.error, 4000);
-          }]);
+            return back.error;
+          } });
         } else if (k === 'del') {
           const d0 = await Bridge.send('delete_def', { kind, name: d.name });
           if (!d0.ok) { toast(localMessage(d0.error)); return; }
           if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this deletion, in the order sent
           await changed();
           // ((2.2.0, QRF-40) deleted, but not written to the file: said, as it comes back when QCalc starts again)
-          toast(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
-            const e2 = await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true);
-            if (e2) toast(e2, 4000); else { await changed(); toast(trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown), 2000); }
-          }]);
+          toast.undo(d0.saved === false ? deletedNotSaved(shown) : trf('t.was-deleted.9145e0', '{0} was deleted', '{0} を削除しました', shown), 7000, { before: d, now: () => defsNow(kind, d.name), undone: trf('t.is-back.cc3dd7', '{0} is back', '{0} を元に戻しました', shown),
+            put: async () => (await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, d.temporary, true)) || changed() });
         }
       };
       const row = (kind, d, valueText) => {

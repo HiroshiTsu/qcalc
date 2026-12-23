@@ -1204,6 +1204,7 @@
     "t.names-and-amounts-in-columns.6e38d7": "Nomi e importi in colonne abbinati nell’ordine ({0})",
     "t.as-a-payslip-lines-with-the.ed532a": "Come busta paga: aggiunte le righe con le somme dei compensi e delle trattenute",
     "t.the-net-amount-does-not.d4d54c": "L’importo netto non corrisponde (la riga con ⚠)",
+    "t.could-not-undo-something.ee89d4": "Impossibile annullare: nel frattempo ci sono state altre modifiche",
     "t.the-lines-were-changed.e09fdc": "Nel frattempo le righe sono cambiate: non è stato annullato nulla",
     "t.does-not-match-is-apart.2bc420": "⚠ Non corrisponde: {0} è {1}, differenza {2}",
     "t.x.94c67d": ". ",

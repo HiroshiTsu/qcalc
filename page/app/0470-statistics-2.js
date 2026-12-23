@@ -288,7 +288,7 @@
           return false;
         }
         setCols(cols);
-        toast(said, 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => backToPrev()]);
+        toast.undo(said, 6000, { before, put: () => { if (D.prev === before) backToPrev(); } });
         return true;
       };
       const backToPrev = () => {

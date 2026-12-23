@@ -599,7 +599,7 @@
           if (!left.length && !again) {
             const over = () => {
               store.persist('qalc.symlearned', []); next();
-              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.persist('qalc.symlearned', done); next(); }]);
+              toast.undo(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, { before: done, put: () => { store.persist('qalc.symlearned', Array.from(new Set(done.concat(symLearned())))); next(); } }); // (those learned since stay)
             };
             card.append(el('p', { class: 'sd-all', text: trf('t.you-know-all-symbols.73c87e', 'You know all {0} symbols', '{0} 個の記号を全部覚えました', sy.SYMBOLS.length) }),
               el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.start-over.51dd91', 'Start over', '最初から') }, over),

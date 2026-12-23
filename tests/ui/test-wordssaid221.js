@@ -15,7 +15,7 @@ const C = counter('WD');
     const page0 = async (settings, lang) => (await open(browser, BASE, C, { lang: lang || 'en', settings: Object.assign({ angle: 'rad', natural: false }, settings) })).page;
     const shown = (page) => page.evaluate(() => ({ pv: document.getElementById('preview').textContent.replace(/\s+/g, ' ').trim(), msg: document.getElementById('msg').textContent.replace(/\s+/g, ' ').trim() }));
     const type = async (page, v) => { await page.fill('#expr', ''); await page.fill('#expr', v); await wait(900); return shown(page); };
-    const enter = async (page) => { await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1300); return shown(page); };
+    const enter = async (page) => { await page.focus('#expr'); await page.keyboard.press('Enter'); await wait(1300); for (let i = 0; i < 100 && await page.evaluate(() => /\d s |\d 秒|\d 초/.test(document.getElementById('preview').textContent) && !document.getElementById('preview').textContent.includes('=') && !/[≈]/.test(document.getElementById('preview').textContent)); i++) await wait(100); return shown(page); }; // (the first answer of a page reads the lists of names: 2 s on a slow PC)
     const page = await page0({}), a = [], b = [], c = [];
     for (const [t, word, read] of [['2 sixteen', 'sixteen', 's × i × x × t × e × e × n'], ['3 light + 2 light', 'light', 'li × g × ht'], ['cost', 'cost', 'cos(t)'], ['2 length', 'length', 'len(gth)']]) {
       const p = await type(page, t), e = await enter(page), n = e.msg.split('"' + word + '" was read as ' + read).length - 1;

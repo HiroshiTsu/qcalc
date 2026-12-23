@@ -59,7 +59,7 @@ const shownDigits = (v, grp, dmark) => {
   return m[1] + whole + (frac ? '.' + frac : '');
 };
 
-const HOOK = ["simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
+const HOOK = ["simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=Object.assign(()=>{},{undo:()=>{}});sheet=async()=>'keep';",
   "window.qa={price:openPriceTool(),split:openSplitTool(),hist:()=>history,historyCsv,expandHistRefs,",
   "keep:async r=>{await(resultSheet.length>1?resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact):resultSheet({title:r.name,expr:r.expr,shown:'= '+r.value,copy:r.value,value:r.exact}));return history[history.length-1]},",
   "importCSV:async(text,how)=>{const prev=sheet,prevSend=Bridge.send;try{sheet=async()=>how;Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);return {ok:true}};await readHistoryFile(text)}finally{sheet=prev;Bridge.send=prevSend}}};"].join('\n');
