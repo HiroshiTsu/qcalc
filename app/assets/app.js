@@ -5189,7 +5189,13 @@
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) { // await-ok(11): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+  // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
+  // its =, 2^0.5 was used as its decimal, 1.4142135623731, and the answer had 13 digits. The engine says it right after the reply of that =, before
+  // the reply of anything asked later: one short question, and it has come (no time to guess). Nothing is asked when none is waited for
+  async function exactCame(ns) {
+    if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
+  }
+  async function commitWork(given, pasted) { // await-ok(12): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -5245,6 +5251,7 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
+    if (!editing && lineRefs(expr).length) await exactCame(lineRefs(expr));
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
