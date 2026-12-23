@@ -28,7 +28,7 @@ export function jaNumber(t: string): string {
   return all.includes('') ? '' : cut0(all.join(''));
 }
 const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
-  '分の=over|乗=power|階乗=!|平方根=root|ルート=√|半分=half|倍=fold|引き=off|引=off|オフ=off|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin|コサイン=cos|タンジェント=tan|' +
+  '分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
   'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
 const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
 const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
@@ -39,12 +39,12 @@ const ONES = 'one|two|three|four|five|six|seven|eight|nine', TEENS = 'ten|eleven
 const NUMBER_WORD = '(?:zero|' + [ONES, TEENS, TENS].join('|') + '|hundred|thousand|million|billion|trillion)(?![a-z])';
 const EN_NUMBER = new RegExp('^(?:\\d{1,3} +(?=(?:hundred|thousand|million|billion|trillion)(?![a-z])))?' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*(?:(?<=hundred) +\\d{1,2}(?![\\d.]))?', 'i');
 const at = (words: string, w: string | undefined, from: number): number => (w ? words.split('|').indexOf(w) + from : 0);
-const HUNDREDS = new RegExp('^(?:(?:(' + ONES + ')|(\\d{1,2}))? ?(hundred)(?: and)? ?)?(?:(' + TEENS + ')|(' + TENS + ')?[ -]?(' + ONES + ')?|(\\d{1,3}))$');
+const HUNDREDS = new RegExp('^(?:(?:(' + ONES + ')|(\\d))? ?(hundred)(?: and)? ?)?(?:(' + TEENS + ')|(' + TENS + ')?[ -]?(' + ONES + ')?|(\\d{1,3}))$');
 function three(s: string): string {
   const m = HUNDREDS.exec(s);
   if (!m) return '';
-  const h = m[3] ? (m[2] ? Number(m[2]) : at(ONES, m[1], 1) || 1) : 0;
-  return String(100 * h + at(TEENS, m[4], 10) + 10 * at(TENS, m[5], 2) + at(ONES, m[6], 1) + Number(m[7] || 0)).padStart(3, '0');
+  const low = m[7] || (m[4] ? '1' + at(TEENS, m[4], 0) : `${at(TENS, m[5], 2)}${at(ONES, m[6], 1)}`), h = m[3] ? m[2] || String(at(ONES, m[1], 1) || 1) : '';
+  return cut0(h + low.padStart(2, '0')).padStart(3, '0');
 }
 /** two hundred and five, twenty-five thousand, 2 hundred 50, 3 million as digits; '' when they are no number (two three). */
 export function enNumber(t: string): string {
@@ -56,7 +56,7 @@ export function enNumber(t: string): string {
 const ORDINALS = 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth', ORDINAL = new RegExp('^(?:(\\d+)(?:st|nd|rd|th)|(' + ORDINALS + '))(?: +power)?(?![a-z])', 'i');
 const PARTS = new RegExp('^(?:(' + ORDINALS.slice(7) + ')s?|quarters?)(?![a-z])', 'i'); // (3 thirds; a second is of time)
 const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
-  'factorial=!|off=enoff|of=of|the square root of=√|square root of=√|the cube root of=∛|cube root of=∛|the sine of=sin|sine of=sin|cosine of=cos|tangent of=tan|the natural log of=ln|natural log of=ln|' +
+  'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
   'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
 const EN_WORD = new RegExp('^' + words(EN_WORDS).replace(/ /g, ' +') + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree reads them itself, or they are of it: 10% of 50)
@@ -109,8 +109,7 @@ export function spokenExpr(t: string): string {
   }
   function factor(): string {
     if (take('−')) return '−' + factor();
-    const f = take('√', '∛', 'sin', 'cos', 'tan', 'ln');
-    if (f) return `${f}(${inner(factor())})`;
+    if (p < l.length && /.\($/.test(l[p].v)) return l[p++].v + inner(factor()) + ')'; // (√(, sin(: in the tables)
     if (take('½of')) return '(1/2)×' + factor();
     const part = ({ '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' } as Record<string, string>)[take('½', '⅓', '¼')];
     if (part) return after(part);

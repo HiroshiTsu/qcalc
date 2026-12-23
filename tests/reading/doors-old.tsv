@@ -94,7 +94,7 @@
 .	K ( 2 + 3 ) ×10ⁿ 3 =
 .	K ( 2 + 3 ×10ⁿ 3 =
 .	K π ×10ⁿ 3 =
-.	K 2 + 3 ×10ⁿ =	= 5	read as it is written
+.	K 2 + 3 ×10ⁿ =	—	a power that is not there: refused, not left out (NG-346)
 .	K 2 ×10ⁿ ⌫ 5 =
 .	K 5 0 + 1 0 % =
 .	K 5 0 + 1 0 % × 2 =
@@ -222,7 +222,7 @@
 .n	K ( 2 + 3 ) ×10ⁿ 3 =
 .n	K ( 2 + 3 ×10ⁿ 3 =
 .n	K π ×10ⁿ 3 =
-.n	K 2 + 3 ×10ⁿ =	= 5	read as it is written
+.n	K 2 + 3 ×10ⁿ =	—	a power that is not there: refused, not left out (NG-346)
 .n	K 2 ×10ⁿ ⌫ 5 =
 .n	K 5 0 + 1 0 % =
 .n	K 5 0 + 1 0 % × 2 =
@@ -407,7 +407,7 @@
 ,	N 1,5⏎2,5⏎1,5 + 2,5
 ,	N 1.200,50 €⏎300,25 €
 ,	N Miete 1.200,50⏎Strom 80,25
-.	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 =	≈ 10.0±5.0 ¦ ≈ 20±10	the line below goes on from it: it is asked first which is meant, nothing is changed until then
+.	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 =	≈ 20±10 ¦ ≈ 40±20	the line below goes on from it, worked out again (NG-345)
 .	K 5 + 3 = × 2 = ⏵ E1 ⏵ K + 1 =
 .r	T -2 ⏵ K ENTER 2 xʸ	= 4	(−2)², as the key x² (NG-351)
 .r	T -2 ⏵ K ENTER x²
@@ -420,3 +420,13 @@
 .r	T 2 ⏵ K ENTER ⏵ T -2 ⏵ K ENTER xʸ
 .	N x = 3⏎ln x²⏎sin x°⏎2πx⏎ln #1²⏎x% of 200⏎100 + x%⏎1/2x⏎√2x⏎−x²	x = 3 → = 3 ¦ ln x² → = 2 × ln(3) ≈ 2.197 224 577 336 22 ¦ sin x° → = sin(π / 60) ≈ 0.052 335 956 242 943 8 ¦ 2πx → = 6π ≈ 18.849 555 921 538 8 ¦ ln #1² → = 2 × ln(3) ≈ 2.197 224 577 336 22 ¦ x% of 200 → = 6 ¦ 100 + x% → = 103 ¦ 1/2x → = 1/6 ≈ 0.166 666 666 666 667 ¦ √2x → = √(6) ≈ 2.449 489 742 783 18 ¦ −x² → = −9	the same as in the field (NG-349, NG-350)
 .	T 3 ⏵ K = ⏵ T ln #1² ⏵ K =	= 3 ¦ = 2 × ln(3) ≈ 2.19722457733622	2.2.0: (ln 3)² (NG-349)
+.	V 5足す3 ⏵ K =	= 8	2.2.0: refused (NG-342)
+.	V 1000円の3割引 ⏵ K =	= ¥700	2.2.0: refused (NG-342)
+.	V 2 to the power of 3 ⏵ K = × 2 =	= 8 ¦ = 16	2.2.0: refused (NG-342)
+.n	V half of 10 ⏵ K =	= 5	2.2.0: refused (NG-342)
+.	P \frac{1}{2}+\frac{1}{3} ⏵ K =	= 5/6 ≈ 0.833333333333333	LaTeX without dollars (NG-344)
+.	P 2 × $\frac{1}{2}$ + 1 ⏵ K =	= 2	LaTeX inside a text (NG-344)
+.	P 1.5×10-3 ⏵ K =
+.	K 1 . 5 ×10ⁿ =
+.	N 半分 = 10⏎半分 × 2⏎half = 3⏎half × 2⏎5足す3⏎時間 = 4⏎5時間⏎x = 2⏎2 to the power of 3	半分 = 10 → = 10 ¦ 半分 × 2 → = 20 ¦ half = 3 → = 3 ¦ half × 2 → = 6 ¦ 5足す3 → = 8 ¦ 時間 = 4 → = 4 ¦ 5時間 → = 20 ¦ x = 2 → = 2 ¦ 2 to the power of 3 → = 8	words of a voice and of paper, and a name of the note (NG-342)
+,	V 2,5足す1,5 ⏵ K =	= 4	2.2.0: refused (NG-342)

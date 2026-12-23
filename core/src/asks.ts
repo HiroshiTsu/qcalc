@@ -53,7 +53,7 @@ export function converted(t: string): readonly [string, string, string] {
     if (x.k === 'name' && Object.prototype.hasOwnProperty.call(PARTS, x.name)) { if (!after) at.push([x.a, x.b]); } else if (x.k === 'sum') x.x.forEach((q, i) => look(q.v, i > 0));
     else for (const p of parts(x)) look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
   };
-  look(n, false);
+  if (n.k !== 'other' && n.k !== 'refused') look(n, false);
   const number = (e: string, from = 0): string => at.filter(([, b]) => b <= from + e.length).reverse().reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
   if (n.k !== 'to') return ['', number(t), ''];
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;

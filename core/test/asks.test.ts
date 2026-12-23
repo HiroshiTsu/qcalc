@@ -89,7 +89,7 @@ test('converted: what is done to all of an expression apart from what it is done
 test('converted: each of several, and after what is done to all of it; 1.5×10-3 is said, as the subtraction that it is (NG-343)', () => {
   assert.deepEqual(converted('max(3 percent, 4 permille, 5 percent)'), ['', 'max(3 (1/100), 4 (1/1000), 5 (1/100))', '']);
   assert.deepEqual(converted('expand max(3 percent, 4 permille) to hex'), ['expand ', 'max(3 (1/100), 4 (1/1000))', ' to hex']);
-  assert.deepEqual(converted('3 percent to percent'), ['', '3 (1/100)', ' to percent']); assert.deepEqual(converted('3 percent ('), ['', '3 percent (', '']);
+  assert.deepEqual(converted('3 percent to percent'), ['', '3 (1/100)', ' to percent']); assert.deepEqual(converted('max(3 percent, * 2)'), ['', 'max(3 percent, * 2)', '']);
   assert.deepEqual(converted('expand 3 percent'), ['expand ', '3 (1/100)', '']);
   const said = (t: string) => readings(t).map((r) => [r.kind, r.part, r.name]);
   assert.deepEqual(said('1.5×10-3'), [['minus-ten', '1.5×10-3', '1.5×10 − 3']]); assert.deepEqual(said('2*(6.02×10−23)'), [['minus-ten', '6.02×10−23', '6.02×10 − 23']]);
