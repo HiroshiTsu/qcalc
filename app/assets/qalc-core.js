@@ -13,19 +13,13 @@ function numberEnd(s, i) {
   let j = i + 2;
   while (j < s.length && digits.test(s.charAt(j)))
    j++;
-  if (j > i + 2 && s[j] === '.' && digits.test(s.charAt(j + 1))) {
+  if (s[j] === '.' && digits.test(s.charAt(j + 1))) {
    j++;
    while (j < s.length && digits.test(s.charAt(j)))
     j++;
   }
   if (j > i + 2)
    return j;
-  if (s[j] === '.' && digits.test(s.charAt(j + 1))) {
-   j++;
-   while (j < s.length && digits.test(s.charAt(j)))
-    j++;
-   return j;
-  }
  }
  let j = i;
  while (j < s.length && DIGIT.test(s.charAt(j)))
@@ -728,11 +722,12 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
  const least = new Float64Array((n + 1) * wide).fill(NONE);
  least[n * wide] = 0;
  const at = (k, open, up) => least[k * wide + open * 2 + (up ? 1 : 0)];
+ const odd = (b) => (b.value && !b.before && !b.touch ? b.next : 0);
  const opens = (k, open, up) => {
-  const b = bars[k], value = b.touch ? !up : b.value;
-  if (open === DEEP || b.next === 3 || (value && b.after))
+  const b = bars[k];
+  if (open === DEEP || b.next === 3 || ((b.touch ? !up : b.value) && b.after))
    return NONE;
-  return at(k + 1, open + 1, true) + (value && !b.before && !b.touch ? b.next : 0);
+  return at(k + 1, open + 1, true) + odd(b);
  };
  const closes = (k, open, up) => {
   const b = bars[k];
@@ -748,11 +743,9 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
     least[k * wide + o * 2 + (up ? 1 : 0)] = Math.min(opens(k, o, up), closes(k, o, up));
  if (least[0] >= Math.min(under, NONE))
   return null;
- if (least[0] > 0 && or.includes(true)) {
-  const rest = bars.filter((b, k) => !(or[k] && (or[k - 1] || or[k + 1])));
-  if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0]))
-   return null;
- }
+ const rest = bars.filter((b, k) => !(or[k] && (or[k - 1] || or[k + 1])));
+ if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0]))
+  return null;
  const walk = (other) => {
   const out = [];
   let open = 0, turned = !other;
@@ -769,8 +762,8 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
  };
  const first = walk(false), second = walk(true);
  if (second) {
-  let a = 0, b = 0;
-  const one = bars.slice(1).every((n, k) => { const t = s.slice(bars[k].i + 1, n.i); a += first[k] ? 1 : -1; b += second[k] ? 1 : -1; return /^\d[\d.]*$/.test(t) || (/^(?:\d[\d.]*)?[xyzπ]$/.test(t) && a > 0 && b > 0); });
+  let a = 0;
+  const one = bars.slice(1).every((n, k) => { const t = s.slice(bars[k].i + 1, n.i); a += first[k] ? 1 : -1; return /^\d[\d.]*$/.test(t) || (/^(?:\d[\d.]*)?[xyzπ]$/.test(t) && a > 0); });
   return one ? [first] : [first, second];
  }
  if (bars.some((b) => b.before || b.touch))
@@ -781,12 +774,8 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
   const up = !!soon[k - 1], shut = closes(k, open, up) < NONE;
   if (shut && up && none && number(k))
    return [first];
-  if (!shut) {
-   const more = opens(k, open, up);
-   if (more >= NONE)
-    return [first];
-   cost += more - at(k + 1, open + 1, true);
-  }
+  if (!shut)
+   cost += odd(bars[k]);
   soon.push(!shut);
   open += shut ? -1 : 1;
  }
@@ -1258,7 +1247,7 @@ const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St
 const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/;
 const longName = (w) => { const l = w.toLowerCase(); return (l.length > 3 && LONG.has(l)) || COMPOSITE.has(l) || LONG_PREFIXES.some((p) => l.startsWith(p) && LONG.has(l.slice(p.length))); };
 const shortName = (w) => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length)));
-const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || ((w.length > 2 || /[^\x00-\x7f]/.test(w.slice(1))) && shortName(w))));
+const isUnit = (w) => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || shortName(w)));
 const isConstant = (w) => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
 const KILO = [...SHORT, 'bit', 'bar', 'ohm', 'Wh', 'Ah', 'VA'], ONE = { w: 'W', v: 'V', j: 'J', n: 'N', G: 'g', M: 'm' };
 const ONE_LETTER = /^[gmstLJWVNACFHTSBdabhlΩ]$/;
@@ -1365,7 +1354,7 @@ function decidedNames(s) {
     x.forEach((v) => out.add(v)); });
  };
  let where = false;
- if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && (text(1) === '=' || (text(1) === ':' && text(2) === '=')) && text(2) !== '=')
+ if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=')
   out.add(text(0));
  for (let i = 0; i < L.length; i++) {
   const v = text(i), q = open[open.length - 1];
