@@ -722,7 +722,7 @@ function pairings(s, bars, or = orRows(s, bars), under = Infinity) {
  const least = new Float64Array((n + 1) * wide).fill(NONE);
  least[n * wide] = 0;
  const at = (k, open, up) => least[k * wide + open * 2 + (up ? 1 : 0)];
- const odd = (b) => (b.value && !b.before && !b.touch ? b.next : 0);
+ const odd = (b) => (b.value && !b.before ? b.next : 0);
  const opens = (k, open, up) => {
   const b = bars[k];
   if (open === DEEP || b.next === 3 || ((b.touch ? !up : b.value) && b.after))
