@@ -260,6 +260,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-symangle221.js` | （2.2.1、fix/symdict-angle-221、QCalc実装3）記号の辞典の「（ラジアンで）」の例 11 個：ラジアン・度・グラードのどの設定でもラジアンで計算する（SA01）。タップで入る式も同じ答えになる（SA02） |
 | `test-convertanswer221.js` | （2.2.1、fix/convert-answer-221、QCalc実装3）答えの「ほかの単位に換算…」で、値がその単位で入る。換算を前に開いていてもいなくても（CA01・CA02）、開き直しても残る（CA03）。下の欄に打った値も残る（CA04） |
 | `test-pendulum221.js` | （2.2.1、fix/pendulum-angle-221、QCalc実装3）物理の公式の振り子の周期（正確な式）が、ラジアン・度・グラードのどの設定でも同じ（アプリのエンジンで） |
+| `test-toolexamples221.js`, `test-toolmanual221.js` | (2.2.1, test/tool-examples-221) The examples of the IT tools (485), of the physics formulas (every quantity, 153) and of the tools' sections of the manual (52), put into the tools in 10 languages, against what is written and against Python (`tool-examples.py`, mpmath) |
 
 ## 動かし方
 
