@@ -72,7 +72,7 @@ async function look(W, tree) {
       if (off > may && !(f.sign === '≈' && c.base === 10 && f.ulp > 0 && f.ulp < lead && off <= lead * 0.5001)) bad.push(f.sign + ' ' + f.t);
     }
     const n = c.ref && c.ref.ok ? numberOf(c.ref) : null, loose = /±/.test(String(c.refExpr));
-    if (n && Math.hypot(n[0] - W2[0], n[1] - W2[1]) > (loose ? 5 * Math.pow(10, -c.digits) : 1e-9) * big + 1e-20) bad.push('#n = ' + c.refExpr + ' = ' + n[0]);
+    if (n && Math.hypot(n[0] - W2[0], n[1] - W2[1]) > (loose ? 5 * Math.pow(10, -c.digits) : 1e-9) * big + Number((/±([\d.]+(?:E[−-]?\d+)?)/.exec(String(c.refExpr)) || [0, '0'])[1].replace('−', '-')) + 1e-20) bad.push('#n = ' + c.refExpr + ' = ' + n[0]);
     if (!bad.length && !read) return { typed, want, sent: s.sent, is: 'noanswer', word: 'not read: ' + c.text.slice(0, 60) };
     return { typed, want: W2[1] ? W2.join(' ') : W2[0], sent: s.sent, got: bad.join('; ') || c.text, is: !bad.length ? 'right' : WORD.test(s.word) ? 'said' : 'wrong', word: s.word };
   }
@@ -161,8 +161,8 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   for (const [t, w] of BARS) if (barsClear(t) !== !!w) { console.error('barsClear: ' + t); process.exit(1); }
   if (!at.there) { console.error('no engine to ask (' + at.EXE + ', qemu-aarch64)'); process.exit(2); }
   const oldDirs = String(opt('old', '') || '').split(',').filter(Boolean).map((d) => path.resolve(d));
-  const make = async (root, O) => {
-    const a = engineOf(root), E = new Engine(a), ps = pages(root), shared = {};
+  const make = async (root, O, own) => {
+    const a = engineOf(root, own), E = new Engine(a), ps = pages(root), shared = {};
     if (!await E.send({ cmd: 'init' })) throw new Error('the engine did not start: ' + root);
     // (an answer of the engine with its own number, which its events have: shared.sent)
     for (const p of [ps.dot, ps.comma]) p.connect((q) => E.ask(q).then((r) => { if (shared.sent && q.store) shared.sent(r); return r; }));
@@ -173,7 +173,7 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   const engines = await Promise.all(Array.from({ length: JOBS }, async () => { const O = new Oracle();
     await O.ready;
     const W = await make(ROOT, O);
-    for (const d of oldDirs) W.old.push({ name: (/VERSION_NAME=(\S+)/.exec(fs.readFileSync(path.join(d, 'version.properties'), 'utf8')) || ['', d])[1] + ' (' + path.basename(d) + ')', W: await make(d, O) });
+    for (const d of oldDirs) W.old.push({ name: (/VERSION_NAME=(\S+)/.exec(fs.readFileSync(path.join(d, 'version.properties'), 'utf8')) || ['', d])[1] + ' (' + path.basename(d) + ')', W: await make(d, O, true) });
     return W;
   }));
   const count = { right: 0, wrong: 0, said: 0, refused: 0, noanswer: 0 }, drop = { unclear: 0, novalue: 0, long: 0, again: 0 }, kinds = {}, names = new Set(), wrong = [], lost = [], other = { said: [], refused: [], noanswer: [] }, seen = new Set(), t0 = Date.now(), next = K ? K.maker(SEED) : maker(SEED, D.only);
