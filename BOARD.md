@@ -17,6 +17,8 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 22:20、レビュー担当）今の基点は束 b5 = review/integ-221-b5 07f224d5**。b4 ＋ java-review-221 3f08bed6（NG-226〜232、高 1） ＋ tool-mutants-221 61a05e4e ＋ giac-allowed-221 a10df7f0（R18、libgiacengine.so cd3cf0ad） ＋ giac-wait-221 56f04f0e ＋ mutants-b1-221 88f41039。全体試験は b5 で始めた（b4 のは止めた）。
+  - 上限の表（ratchet-limits、types-limits）は、束を作るたびに今の数まで下げる。枝の側では上げない・下げないでよい。
 - **（12-23 22:05、レビュー担当）今の基点は束 b4 = review/integ-221-b4 54d05012**。b3 ＋ update-libs-build-221 4525875d ＋ worse-2b-221 8ab36b26 ＋ mutants-b1-221 aabbdac6 ＋ worse-6-221 e896269b（NG-310・312） ＋ giac-wait-221 21ad0aaa（NG-417）。全体試験と CI を始めた。
   - 束 b2 の全体試験 51327769779：不合格は arfil210 の 2 つだけ（試験の中の古い版の名前。b3 で直っている）。
 - **（12-23 21:45、レビュー担当）今の基点は束 b3 = review/integ-221-b3 61493289**。b2 ＋ tool-numbers-221 491551ab ＋ worse-7-221 2d37b889（新しい libqalcengine.so 021562b0） ＋ mutants-b1-221 63a899fa ＋ update-libs-build-221 d3bfe58a（**新しい部品でのビルドが通った**） ＋ explore-221 fd7a3b7a。b2 の全体試験 51327769779 は続けている（ここまで合格だけ）。
