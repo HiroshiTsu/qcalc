@@ -1,7 +1,5 @@
 [
   {"id": "NG-31", "form": "(?:psi|phi|li|lb|Ci|min)(?:[²³]|\\^\\d) ?\\(", "who": "the owner is asked", "why": "the power of a name that is a unit too, with one value: psi²(6) is 6 square psi, as min²(3) is 3 square minutes and km²(3) 3 km²; psi(6)² is the function"},
   {"id": "NG-23", "door": "table", "form": "!|factorial", "who": "QCalc実装", "why": "the factorial of a number that is not whole, in the table of values and in a graph: 0.5! × x is left as it is (no value, an empty graph); the calculation has it (forms.ts, gammas, is only in engineForm)"},
-  {"id": "NG-75", "kind": "forms", "form": "0x[0-9A-Fa-f]+\\s[0-9A-Fa-f]+[g-zπ√(]", "who": "QCalc実装", "why": "0x75 42π is 0x75 × 42 × π, 0x17 F7x is 0x17 × F7x: a group of digits with a letter that is no digit after it is not joined"},
-  {"id": "NG-100", "door": "table graph tool", "form": "fresnel", "who": "the engine (the owner)", "why": "fresnels and fresnelc have no value over 6 (the engine's limit): an empty place in a table"},
-  {"id": "NG-95", "door": "rpn refs settings", "form": "cos|sec|log10", "got": "±5E", "who": "mended in fix/rpn-digits-221 c3c9ed75", "why": "#n of an answer with cos(1.7 rad) in it is its decimals, not its exact form"}
+  {"id": "NG-115", "form": "(?:integra|∫).*[\\p{L}₀-₉] ?(?:/ ?[\\d.π]+)?\\)?(?:\\^|\\*\\*) ?\\(?\\d*(?![eiπ](?!\\p{L}))\\p{L}", "who": "the engine", "why": "integrate((2x)^x, x): a closed form (igamma) that is not right"}
 ]

@@ -8,25 +8,25 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 11022 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 10975 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（0）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
 
-## core の関数でページが呼ばないもの（79）
+## core の関数でページが呼ばないもの（83）
 
 - core の中の部品として使うもの、R5 以降で使うもの（valueForNext など）がある。消すかどうかは同じくオーナーの承認。
 
 | 関数 | core の中で使う | 単体の試験 |
 |---|---|---|
 | QalcCore.functions.POWERED_NAMES | core の中で 4 回 | ない |
-| QalcCore.functions.BARE_NAMES | core の中で 6 回 | ない |
+| QalcCore.functions.BARE_NAMES | core の中で 6 回 | ある |
 | QalcCore.functions.CALL_START | core の中で 12 回 | ない |
 | QalcCore.functions.oneOf | core の中で 12 回 | ない |
-| QalcCore.functions.isPowered | core の中で 9 回 | ない |
-| QalcCore.functions.OTHER_NAMES | core の中で 6 回 | ない |
+| QalcCore.functions.isPowered | core の中で 10 回 | ない |
+| QalcCore.functions.OTHER_NAMES | core の中で 6 回 | ある |
 | QalcCore.functions.CALL_NAMES | core の中で 6 回 | ない |
 | QalcCore.functions.isWhole | core の中で 4 回 | ない |
 | QalcCore.functions.REST_NAMES | core の中で 8 回 | ない |
@@ -43,10 +43,11 @@
 | QalcCore.symbols.operandAt | core の中で 6 回 | ある |
 | QalcCore.symbols.powersEnd | core の中で 4 回 | ない |
 | QalcCore.symbols.BARE | core の中で 10 回 | ない |
+| QalcCore.symbols.POWER | core の中で 6 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 7 回 | ない |
 | QalcCore.symbols.givenNames | core の中で 13 回 | ない |
 | QalcCore.symbols.ownBody | core の中で 6 回 | ない |
-| QalcCore.symbols.ownValue | core の中で 3 回 | ない |
+| QalcCore.symbols.ownValue | core の中で 3 回 | ある |
 | QalcCore.symbols.ownWhole | core の中で 5 回 | ない |
 | QalcCore.symbols.toEngine | — | ある |
 | QalcCore.symbols.ENGINE_GREEK | core の中で 4 回 | ない |
@@ -60,26 +61,29 @@
 | QalcCore.symbols.pinned | core の中で 1 回 | ある |
 | QalcCore.symbols.pinDropped | — | ある |
 | QalcCore.answer.withoutPolar | core の中で 1 回 | ある |
-| QalcCore.async.LANES | core の中で 2 回 | ある |
-| QalcCore.clock.fixed | core の中で 7 回 | ある |
-| QalcCore.engine.changesSomething | core の中で 1 回 | ある |
 | QalcCore.forms.bodyOf | core の中で 10 回 | ない |
-| QalcCore.fresh.settingsKey | core の中で 2 回 | ある |
 | QalcCore.vars.isUnit | core の中で 9 回 | ない |
 | QalcCore.vars.lettersBefore | core の中で 9 回 | ない |
 | QalcCore.vars.inWord | core の中で 6 回 | ない |
 | QalcCore.vars.placesOf | core の中で 5 回 | ある |
-| QalcCore.vars.VARIABLE_AT | core の中で 13 回 | ない |
+| QalcCore.vars.variableIn | core の中で 7 回 | ある |
+| QalcCore.vars.VARIABLE_AT | core の中で 14 回 | ない |
 | QalcCore.vars.OTHER_NAME | core の中で 2 回 | ない |
 | QalcCore.vars.WHOLE | core の中で 3 回 | ない |
-| QalcCore.vars.LIMITS | core の中で 15 回 | ある |
+| QalcCore.vars.LIMITS | core の中で 16 回 | ある |
+| QalcCore.vars.decidedNames | core の中で 2 回 | ない |
 | QalcCore.vars.LETTERS | core の中で 12 回 | ない |
-| QalcCore.tree.other | core の中で 38 回 | ある |
+| QalcCore.tree.other | core の中で 40 回 | ある |
 | QalcCore.tree.unread | core の中で 7 回 | ある |
 | QalcCore.tree.angles | core の中で 4 回 | ある |
 | QalcCore.tree.mapped | core の中で 8 回 | ない |
 | QalcCore.tree.nameAs | core の中で 2 回 | ない |
-| QalcCore.write.parts | core の中で 35 回 | ある |
+| QalcCore.write.bare | core の中で 51 回 | ある |
+| QalcCore.write.parts | core の中で 39 回 | ある |
+| QalcCore.async.LANES | core の中で 2 回 | ある |
+| QalcCore.clock.fixed | core の中で 7 回 | ある |
+| QalcCore.engine.changesSomething | core の中で 1 回 | ある |
+| QalcCore.fresh.settingsKey | core の中で 2 回 | ある |
 | QalcCore.numbers.exactDec | core の中で 3 回 | ある |
 | QalcCore.numbers.decAdd | core の中で 8 回 | ある |
 | QalcCore.numbers.decMul | core の中で 7 回 | ある |
