@@ -7286,11 +7286,13 @@
   // that ans has changed, and for Giac, which has none). own: the number that #n must be below; uses: what the engine reads in it, when it was asked just now. Until then three ways, each with a part
   // of this (expandHistRefs; withAns with ansGone before it; editRefs), and who took one of them left out the rest (MM-1, FM-2, DL-a, QRF-53, 56)
   // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); approx: the approximate lines it used, for settleUnc)
+  // ((2.2.1, NG-427) log #1, 2: read before the answer is put in, log(#1, 2), as log 8, 2 is; the answer in its brackets, log (8), 2, closed the function, and the 2 was left beside it)
+  const bareOfRefs = (expr) => { const r = QalcCore.tree.takesAnswer(expr) ? engineForm(expr) : null; return r && !r.error ? r.expr : expr; };
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function resolveRefs(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
     const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
-    const rx = expandLineRefs(expr, (n) => {
+    const rx = expandLineRefs(bareOfRefs(expr), (n) => {
       const line = n === '?' ? null : history.find((x) => x && x.n === n);
       // (1.16.0, H7) a number never given (#999): no line has that number; one given before: the line was deleted
       if (!line && n !== '?' && n > histNo) return { error: trf('t.there-is-no-line-numbered.d1d0b5', 'There is no line numbered #{0}', '#{0} という番号の行はありません', n) };
@@ -7312,7 +7314,7 @@
   // for this session (bigExact), as #n of it
   function putAns(expr, at, prec, used) {
     if (!ansUses(expr).length) return expr;
-    return referenceParts(expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+    return referenceParts(bareOfRefs(expr), (t) => QalcCore.lex.replaceAns(t, (n, m) => {
       const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, a = rv && rv.approx, v = a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
       if (a && !used.some((x) => x.label === a.label)) used.push(a);
       return v === null ? m : '(' + v + ')';

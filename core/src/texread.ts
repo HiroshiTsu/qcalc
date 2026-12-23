@@ -4,7 +4,7 @@
 //   to, where · or · and · = < > · + − · × ÷ mod rem %, from the left · a sign · factors side by side · ^ ! % ° · one thing
 // What follows ÷ is its divisor up to the next sign or space (7 ÷ 2π is 7 ÷ (2π); C7, the owner, 12-22). A box that is still empty is a hole; what is not typed
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
-import { BARE_NAMES, isPowered } from './functions.ts';
+import { BARE_NAMES, isPowered, takingOf } from './functions.ts';
 import { GREEK_FN } from './symbols.ts';
 import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, measured, isNumber, oneNumber, type Factor, type Term, type Tree } from './tree.ts';
 import { typedText } from './typed.ts';
@@ -160,19 +160,34 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   }
   function list(end: () => boolean, all?: Tree[][]): Tree[] {
     let out: Tree[] = all ? all[0] : [];
+    const was = taking;
+    if (all) taking = false;
     for (;;) {
       spaces();
       out.push(end() || ends() || ch(',') || ch(';') ? none() : whole());
       if (ch(',') || ch(';')) { if (all && ch(';')) all.push(out = []); p++; continue; }
-      if (end() || ends()) return out;
+      if (end() || ends()) { taking = was; return out; }
       fail(T[p] ? 'left over: ' + T[p].v : 'a bracket is not closed');
     }
   }
   // (…) or \left(…\right), its values; null: none here
-  function brackets(): Tree[] | null {
-    if (ch('(')) { p++; const l = list(() => ch(')')); shut(')'); return l; }
-    if (cs('left') && ch('(', 1)) { p += 2; const l = list(() => cs('right')); p += 2; return l; }
+  function brackets(alone = false): Tree[] | null {
+    const was = taking;
+    taking = alone;
+    if (ch('(')) { p++; const l = list(() => ch(')')); shut(')'); taking = was; return l; }
+    if (cs('left') && ch('(', 1)) { p += 2; const l = list(() => cs('right')); p += 2; taking = was; return l; }
+    taking = was;
     return null;
+  }
+  // (NG-428) \log 8, 2 is log(8, 2) and \gcd 12, 18 gcd(12, 18), as in the field: the values after a comma, not in [ ] nor as a value of a function
+  let taking = true;
+  function valuesOf(n: string): Tree[] {
+    const f = taking ? takingOf(n) : undefined, l = [side(false, true) || none()];
+    if (!f) return l;
+    taking = false;
+    while (l.length < f.most && (ch(',') || ch(';')) && T[p + 1]) { p++; spaces(); l.push(ch('-') || ch('−') ? (p++, spaces(), mk({ k: 'neg' as const, x: side(false, true) || none() })) : side(false, true) || none()); }
+    taking = true;
+    return l;
   }
   // hex(1F), base(1F, 16): one number, the digits of another base (NG-205)
   function digits(n: string): void {
@@ -187,7 +202,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     let sub: Tree | null = null, sup: Tree | null = null;
     for (;;) { if (ch('_') && !sub) { p++; sub = box(); } else if (ch('^') && !sup) { p++; sup = box(); } else if (!spaces()) break; }
     if (n === 'hex' || n === 'base') digits(n);
-    const args = brackets() || [side(false, true) || none()];
+    const args = brackets() || (sub ? [side(false, true) || none()] : valuesOf(n));
     if (sub && n !== 'log') fail('a subscript on ' + n);
     const base = sub && sub.k === 'num' && /^\d+$/.test(sub.text) && args.length === 1 ? sub.text : '';
     const y = sup && sup.k === 'group' ? sup.x : sup, inverse = !!y && y.k === 'neg' && y.x.k === 'num' && y.x.text === '1' && isPowered(n);
@@ -334,7 +349,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     if (t.t === 'ch') {
       if (v === '_' || v === '^' || v === '{') { p--; const c = choose(); if (c) return c; p++; }
       if (v === '{') { p--; return box(); }
-      if (v === '(') { p--; return group(brackets() as Tree[]); }
+      if (v === '(') { p--; return group(brackets(true) as Tree[]); }
       if (v === '[') { const l = rows(() => ch(']')); shut(']'); return mk({ k: 'matrix' as const, rows: l }); }
       if (v === '|') { inBars++; const e = whole(); inBars--; shut('|'); return call('abs', [e]); }
       if (v === '∞' || LETTER.test(v)) return letter(v);
@@ -344,7 +359,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     }
     if (v === 'left') {
       const from = p - 1, o = T[p++], b = o ? o.v : '';
-      if (b === '(') { p -= 2; return group(brackets() as Tree[]); }
+      if (b === '(') { p -= 2; return group(brackets(true) as Tree[]); }
       if (b === '[' || b === 'lbrack') { const l = rows(() => cs('right')); p += 2; return mk({ k: 'matrix' as const, rows: l }); }
       if (!/^(?:\.|\||l?vert|\{|lbrace|langle|lfloor|lceil|Vert|lVert)$/.test(b)) fail('\\left' + b);
       if (b === '{' || b === 'lbrace') { const l = list(() => cs('right')); p += 2; return l.length > 1 ? mk({ k: 'matrix' as const, rows: [l] }) : group(l); } // ({1, 2}, as in the field)

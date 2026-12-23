@@ -1502,6 +1502,7 @@ function unread(e) {
 }
 const EXPONENT = /^[ \u00a0]*[ᴇE][ \u00a0]*([+\-−]?)[ \u00a0]*(\d+)(?![\d.])/;
 const shutOff = (c, s) => c.args.length === 1 && c.args[0].k !== 'hole' && /^[\p{L}\d_]+ +\($/u.test(s.slice(c.a, c.args[0].a).trimEnd()) && (takingOf(c.name) || { kind: '' }).kind === 'two';
+const factorialOf = (e) => (e.k === 'post' ? (/^!/.test(e.op) ? e : null) : e.k === 'neg' ? factorialOf(e.x) : e.k === 'pow' ? factorialOf(e.exp) || (e.base.k === 'post' ? factorialOf(e.base) : null) : e.k === 'prod' ? factorialOf(e.x[e.x.length - 1].v) : null);
 function goesOn(e, s) {
  const last = (l) => { for (const x of l) {
   const c = goesOn(x, s);
@@ -1538,7 +1539,7 @@ function unitSign(c) {
 const isUnit = (w) => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 const isMeasure = (w) => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 const ONE_VALUE = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
-const FACTORS = /^(?:pi|[xyzπei])/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
+const FACTORS = /^(?:pi|[xyzπei])/, TORN = /^(?:pi|[xyzπei]){2,}$/, GREEK_SMALL = /^[α-ορ-ωϕϑϵϱ]/u;
 const GREEK_NAME = new RegExp('^(?:' + ENGINE_GREEK.slice().sort((a, b) => b.length - a.length).join('|') + ')');
 const canon = (w) => (Object.prototype.hasOwnProperty.call(ALIAS, w) ? ALIAS[w] : w);
 const known = (w) => isBare(w) || isOther(w) || w === 'Re' || w === 'Im' || Object.prototype.hasOwnProperty.call(ALIAS, w);
@@ -1626,7 +1627,7 @@ function tokens(s, given = []) {
     put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R));
     continue;
    }
-   const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && !/[\d₀-₉]/.test(w.charAt(i + n.length)));
+   const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length)))));
    const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r))) || longest(r).length > mine.length);
    if (mine && !known) {
     put('name', mine.length, undefined, markOf(mine));
@@ -2398,7 +2399,7 @@ class Reader {
   this.stop = Infinity;
   this.ofSign = null;
   this.inNorm = false;
-  this.taking = false;
+  this.taking = '';
   this.t = t;
   this.s = s;
   this.holes = holes;
@@ -2497,7 +2498,7 @@ class Reader {
   if (word)
    while (this.p < this.t.length && this.t[this.p].a < word[0].length)
     this.p++;
-  this.taking = true;
+  this.taking = 'row';
   let e = this.expr(0);
   if (this.op(',')) {
    const l = [e];
@@ -2508,7 +2509,7 @@ class Reader {
    this.rowOf(l);
    e = this.put({ k: 'list', x: l, open: true }, from);
   }
-  this.taking = false;
+  this.taking = '';
   for (;;) {
    if (this.word('to') || this.op('→')) {
     const x = this.t[this.p++], from2 = this.p;
@@ -2593,7 +2594,7 @@ class Reader {
  values(all = false) {
   const by = [];
   const taking = this.taking;
-  this.taking = false;
+  this.taking = '';
   this.p++;
   do {
    by.push(this.expr(4));
@@ -2626,7 +2627,7 @@ class Reader {
  }
  matrix(from) {
   const all = [[]], taking = this.taking;
-  this.taking = false;
+  this.taking = '';
   if (this.op(']') && !this.holes) {
    this.p++;
    this.taking = taking;
@@ -2717,7 +2718,7 @@ class Reader {
     const shut = x.v === '(' ? ')' : '}', inNorm = this.inNorm;
     this.inNorm = false;
     const l = [], taking = this.taking;
-    this.taking = true;
+    this.taking = 'row';
     do {
      if (l.length)
       this.p++;
@@ -2759,7 +2760,7 @@ class Reader {
     if (x.side === undefined)
      this.inNorm = true;
     const taking = this.taking;
-    this.taking = true;
+    this.taking = 'bars';
     const e = this.expr(0), c = this.peek();
     this.taking = taking;
     this.inNorm = was;
@@ -2993,14 +2994,14 @@ class Reader {
    return power ? this.put({ k: 'pow', base: f, exp: power }, x.a) : f;
   };
   const takes = this.taking && base === undefined && !inverse && !index ? takingOf(v) : undefined, ofExpression = isOfExpression(v);
-  if (takes && takes.kind === 'two' && n && n.sp && n.many === undefined && this.op('(') && (ofExpression ? this.commaAt(false) : this.commaAfter()))
+  if (takes && takes.kind === 'two' && n && n.sp && n.many === undefined && this.op('(') && this.commaAt(false) && (ofExpression || !this.rowHere()))
    return mine(this.taken(takes, ofExpression, x.a), true);
   if (this.op('(')) {
    this.p++;
    const was = this.inNorm;
    this.inNorm = false;
    const taking = this.taking;
-   this.taking = false;
+   this.taking = '';
    const a = this.args();
    this.inNorm = was;
    this.taking = taking;
@@ -3036,39 +3037,40 @@ class Reader {
     return i > this.p;
    if (d === 0 && ((tight && i > this.p && x.sp) || (x.k === 'name' && !x.unk && (x.v === 'to' || x.v === 'where')) || v === '→'))
     return false;
-   if (v && '([{'.includes(v))
+   if (v && ('([{'.includes(v) || x.side === 1))
     d++;
-   else if (v && ')]}'.includes(v) && --d < 0)
+   else if (v && (')]}'.includes(v) || x.side === -1) && --d < 0)
     return false;
   }
   return false;
  }
- commaAfter() {
+ rowHere() {
   for (let i = this.p, d = 0; i < this.t.length; i++) {
    const v = this.t[i].k === 'op' ? this.t[i].v : '';
    if (v && '([{'.includes(v))
     d++;
-   else if (v && ')]}'.includes(v) && --d === 0) {
-    const y = this.t[i + 1];
-    return !!y && y.k === 'op' && y.v === ',';
-   }
+   else if (v && ')]}'.includes(v) && --d === 0)
+    return false;
+   else if (v === ',' && d === 1)
+    return true;
   }
   return false;
  }
  taken(f, ofExpression, from) {
-  const a = [];
-  this.taking = false;
+  const a = [], was = this.taking, alone = f.kind === 'two' || was === 'bars';
+  this.taking = '';
   for (;;) {
-   const whole = a.length + 1 < f.most && (a.length === 0 && ofExpression ? this.commaAt(false) : f.kind !== 'all' && this.commaAt(true));
+   const whole = a.length + 1 < f.most && (a.length === 0 && (ofExpression || alone) ? this.commaAt(false) : f.kind !== 'all' && this.commaAt(true));
    a.push(whole ? this.expr(0) : this.expr(24, false, true));
    if (!this.op(',') || a.length >= f.most || !this.peek(1))
     break;
    this.p++;
   }
-  this.taking = true;
+  this.taking = was;
   const last = a[a.length - 1];
-  if (a.length > 1 && last.k === 'post' && /^!/.test(last.op) && !this.holes)
-   this.two(a, a.slice(0, -1).map((e) => this.s.slice(e.a, e.b)).concat(this.s.slice(last.x.a, last.x.b)).join(', '), last.x.b);
+  const f1 = a.length > 1 && !this.holes ? factorialOf(last) : null;
+  if (f1)
+   this.two(a, a.slice(0, -1).map((e) => this.s.slice(e.a, e.b)).concat(this.s.slice(last.a, f1.x.b)).join(', '), f1.x.b);
   if (a.length > 1)
    this.rowOf(a, from);
   return a;
@@ -3082,7 +3084,7 @@ class Reader {
     continue;
    const f = takingOf(c.name), s = this.s, end = l[l.length - 1].b, name = c.bare ? s.slice(c.a, c.args[0].a).trim() : c.name, first = c.bare ? c.args[0].a : s.indexOf('(', c.a), given = c.bare ? c.args[c.args.length - 1].b : c.b, head = s.slice(from, c.a);
    if (c.args.length >= f.most)
-    refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, given) + ')' + s.slice(given, end), head + name + '(' + s.slice(first, c.args[0].b) + ')' + s.slice(c.args[0].b, end));
+    refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, given) + ')' + s.slice(given, end), head + name + '(' + (f.kind === 'two' ? s.slice(first, given) + ')' + s.slice(given, e.b) : s.slice(first, c.args[0].b) + ')' + s.slice(c.args[0].b, end)));
    refuse('bars', s.slice(from, end), head + name + '(' + s.slice(first, end) + ')', head + name + (c.bare ? '(' + s.slice(first, given) + ')' : s.slice(first, given)) + s.slice(given, end));
   }
  }
@@ -3582,7 +3584,16 @@ function parseIn(typed, holes) {
  return cut ? { ...n, cut } : n;
 }
 const nameAs = (n) => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
-return Object.freeze({ other, unread, isQuantity, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, own, parse, nameAs });
+function takesAnswer(t) {
+ const n = /[,;]/.test(t) && /#|ans/.test(t) ? parse(t) : null;
+ let found = false;
+ const look = (x) => { if (x.k === 'call' && x.bare && x.args.length > 1 && /^(?:#|ans)/.test(t.slice(x.args[0].a)))
+  found = true; return mapped(x, look); };
+ if (n && n.k !== 'other' && n.k !== 'refused')
+  look(n);
+ return found;
+}
+return Object.freeze({ other, unread, isQuantity, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, own, parse, nameAs, takesAnswer });
 })();
 // ---- core/src/write.ts
 core.write = (function () {
@@ -6276,7 +6287,7 @@ return Object.freeze({ typedText });
 })();
 // ---- core/src/texread.ts
 core.texread = (function () {
-var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered;
+var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var GREEK_FN = core.symbols.GREEK_FN;
 var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber;
 var typedText = core.typed.typedText;
@@ -6467,6 +6478,9 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
  }
  function list(end, all) {
   let out = all ? all[0] : [];
+  const was = taking;
+  if (all)
+   taking = false;
   for (;;) {
    spaces();
    out.push(end() || ends() || ch(',') || ch(';') ? none() : whole());
@@ -6476,25 +6490,46 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
     p++;
     continue;
    }
-   if (end() || ends())
+   if (end() || ends()) {
+    taking = was;
     return out;
+   }
    fail(T[p] ? 'left over: ' + T[p].v : 'a bracket is not closed');
   }
  }
- function brackets() {
+ function brackets(alone = false) {
+  const was = taking;
+  taking = alone;
   if (ch('(')) {
    p++;
    const l = list(() => ch(')'));
    shut(')');
+   taking = was;
    return l;
   }
   if (cs('left') && ch('(', 1)) {
    p += 2;
    const l = list(() => cs('right'));
    p += 2;
+   taking = was;
    return l;
   }
+  taking = was;
   return null;
+ }
+ let taking = true;
+ function valuesOf(n) {
+  const f = taking ? takingOf(n) : undefined, l = [side(false, true) || none()];
+  if (!f)
+   return l;
+  taking = false;
+  while (l.length < f.most && (ch(',') || ch(';')) && T[p + 1]) {
+   p++;
+   spaces();
+   l.push(ch('-') || ch('−') ? (p++, spaces(), mk({ k: 'neg', x: side(false, true) || none() })) : side(false, true) || none());
+  }
+  taking = true;
+  return l;
  }
  function digits(n) {
   const a = p + (cs('left') ? 2 : 1), of = n === 'hex' ? /^[\dA-Fa-f]+$/ : /^[\dA-Za-z]+$/;
@@ -6521,7 +6556,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
   }
   if (n === 'hex' || n === 'base')
    digits(n);
-  const args = brackets() || [side(false, true) || none()];
+  const args = brackets() || (sub ? [side(false, true) || none()] : valuesOf(n));
   if (sub && n !== 'log')
    fail('a subscript on ' + n);
   const base = sub && sub.k === 'num' && /^\d+$/.test(sub.text) && args.length === 1 ? sub.text : '';
@@ -6759,7 +6794,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
    }
    if (v === '(') {
     p--;
-    return group(brackets());
+    return group(brackets(true));
    }
    if (v === '[') {
     const l = rows(() => ch(']'));
@@ -6785,7 +6820,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
    const from = p - 1, o = T[p++], b = o ? o.v : '';
    if (b === '(') {
     p -= 2;
-    return group(brackets());
+    return group(brackets(true));
    }
    if (b === '[' || b === 'lbrack') {
     const l = rows(() => cs('right'));
