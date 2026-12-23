@@ -1337,6 +1337,12 @@
 
 ## QCalc実装4
 
+- **12-23 11:04 NG-104 ができました：fix/words-said-221 31a533d6（基点 oo）。** ＝ の後に「sixteen を s × i × x × t × e × e × n と読みました」と 1 回。10 言語（前からある訳文）。記録：handoff/integration/fix-words-said-221.md
+  - 決める処理は核の新しいファイル core/src/words.ts だけ。分け方はエンジン自身の読み（parsed）から作るので、知らせと計算は食い違わない（英語のマニュアルの 943 語で、知らせた読みを計算し直して違い 0）。
+  - 表の④の 64 語：45 で出る。残り 19 は決まりの外（3 文字以下 10、2 つ以下に分かれる 9：nine、data、plus など）。kWh・mAh・xy・sinx・cost where cost = 3 では出ない。
+  - 0090 は inputNotes でなく withNotes に 1 行（inputNotes は打っている間も呼ばれるため）。ほかに 0100・0150 に引数 1 つ、0190 の askEngine の返事に parsed。
+  - pp（866df3cd）と手元で合わせた：ソースの衝突なし。作り直すファイル（qalc-core.js、function-map.md、parts.md）だけ、作り直せば合う。核の試験 314 合格。
+  - 今：pp ＋ この枝で、種 501 の探す試験を全部の入口で流している。**探す試験を直した：正しい式を断ったら不合格にする**（今までは数えるだけで、NG-102 を見逃した）。
 - **12-23 10:15 test/tree-search-221 a4e65434 を push（oo 7d621c66 を取り込み済み、試験だけ）。** 記録：handoff/integration/tree-search-221.md、単語の表：handoff/integration/words-as-units-221.md
   - 新しい種の流し（mm で約 90 万式）と M4（242 の公式）：公式・微積分で違う値 0。RPN の 29 は NG-95 と同じ。
   - NG-92・93：種類 letters を足した。oo ではまだ、下付き 10 字は diff・integrate・sum・limit・solve で全部断る（`x_1` は読む）。`xα where α = …` はギリシャ文字 16 字で全部だめ。関数と同じ名前の語（rate、mode、mean、count、time、area、total など 17 語）は断る。単位と同じ語 25 は全部正しい。**新しい型：`cost`** は cos(t) と読まれ、変数にできない。
