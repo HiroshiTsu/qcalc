@@ -145,14 +145,14 @@ QCalc uses Play App Signing: Google manages the key that signs the app, and the 
 
 ## Opening the project in Android Studio
 
-1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.3, JDK 27 (21 or later) and compileSdk 37.
+1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, JDK 27 (21 or later) and compileSdk 37.
 2. Connect a phone with USB debugging and run the app (▶) to install the debug build (`io.github.hiroshitsu.qcalc.debug`).
 3. For Google Play, choose "Generate Signed App Bundle or APK…" in the Build menu, select Android App Bundle, and give the upload key to build the release. If you copy `keystore.properties.example` to `keystore.properties` and fill it in, release builds are signed automatically (do not publish this file either).
 
 Notes:
 
 - Android Studio does not build the engine; it packages `app/jniLibs/arm64-v8a/libqalcengine.so` as it is. After changing `bridge/qalc-engine.cc` or libqalculate, run `./build-engine.sh` on Linux (WSL on Windows).
-- The Gradle build has been checked with the `gradle` command (9.9.3, with JDK 27): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. R8 shrinks it (`app/proguard-rules.pro`); to try the purchase on a phone with what R8 leaves, build the debug build with billing through R8 too: `gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
+- The Gradle build has been checked with the `gradle` command (9.9.4, with JDK 27): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. R8 shrinks it (`app/proguard-rules.pro`); to try the purchase on a phone with what R8 leaves, build the debug build with billing through R8 too: `gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
 - `gradlew` is not included (Android Studio does not need it).
 
 ## License

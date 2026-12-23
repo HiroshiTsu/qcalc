@@ -144,14 +144,14 @@ QCalc は Google Play アプリ署名を使います。アプリに署名する�
 
 ## Android Studio で開く
 
-1. Android Studio で「Open」を選び、このフォルダ（`settings.gradle` があるフォルダ）を開きます。Android Gradle Plugin 9.5.3、Gradle 9.9.3、JDK 27（21 以降）、compileSdk 37 を使います。
+1. Android Studio で「Open」を選び、このフォルダ（`settings.gradle` があるフォルダ）を開きます。Android Gradle Plugin 9.5.3、Gradle 9.9.4、JDK 27（21 以降）、compileSdk 37 を使います。
 2. スマホを USB デバッグでつないで実行（▶）すると、デバッグ版（`io.github.hiroshitsu.qcalc.debug`）が入ります。
 3. Google Play 用には、Build メニューの「Generate Signed App Bundle or APK…」で Android App Bundle を選び、アップロード鍵を指定して release を作ります。`keystore.properties.example` を `keystore.properties` にコピーして書き込んでおくと、release に自動で署名されます（このファイルも公開しないでください）。
 
 注意：
 
 - Android Studio は計算エンジンを作りません。`app/jniLibs/arm64-v8a/libqalcengine.so` をそのまま入れます。`bridge/qalc-engine.cc` や libqalculate を変えたときは、Linux（Windows では WSL）で `./build-engine.sh` を実行してください。
-- Gradle でのビルドは `gradle` コマンド（9.9.3、JDK 27）で確かめています。`gradle bundleRelease -Pqcalc.billing=true` で、Google Play にアップロードする課金ありの署名済み App Bundle ができます。これは R8 で小さくします（`app/proguard-rules.pro`）。R8 のあとの形で購入を電話で試すときは、課金ありのデバッグ版も R8 を通して作ります：`gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`。Android Studio そのものではまだ試していません。Gradle で作った `.aab` を使うときは、`bundletool dump config --bundle=app-release.aab` で `uncompressNativeLibraries` が有効になっていない（`"enabled": true` がない）ことを確かめてください。
+- Gradle でのビルドは `gradle` コマンド（9.9.4、JDK 27）で確かめています。`gradle bundleRelease -Pqcalc.billing=true` で、Google Play にアップロードする課金ありの署名済み App Bundle ができます。これは R8 で小さくします（`app/proguard-rules.pro`）。R8 のあとの形で購入を電話で試すときは、課金ありのデバッグ版も R8 を通して作ります：`gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`。Android Studio そのものではまだ試していません。Gradle で作った `.aab` を使うときは、`bundletool dump config --bundle=app-release.aab` で `uncompressNativeLibraries` が有効になっていない（`"enabled": true` がない）ことを確かめてください。
 - `gradlew` は入っていません（Android Studio では不要です）。
 
 ## ライセンス
