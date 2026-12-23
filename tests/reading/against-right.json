@@ -44,7 +44,7 @@
 ".(+infinity)!": {"calc":"mp.inf"},
 ".(0.5+∞)!": {"calc":"mp.inf"},
 ".(1,458円), the margin": {"calc":"[1, 458*yen, shown('134.629380949366n nJ²·m²/GPa')]"},
-".∫x² dx where x = 2": {"why":"2.2.0: the 2 was put in before the integral, and d was a unit"},
+".∫x² dx where x = 2": {"calc":"8/3 + C"},
 ".(1.7) 2%−2%": {"why":"2.2.0: 1.7×2%−2%","calc":"1.7*0.02*(1 - 0.02)"},
 ".(1/3) ∫ sin(u) du": {"calc":"(C - cos(var('u')))/3"},
 ".(100 + 10%) + (10%)": {"why":"D-137","calc":"110 + 0.1"},
