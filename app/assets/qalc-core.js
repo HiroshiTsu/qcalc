@@ -1791,6 +1791,10 @@ function tokens(s, given = []) {
     put('name', 1);
     continue;
    }
+   if (whole && next === '(' && !functionOf(r) && (m = /^log([1-9]\d*)$/.exec(r))) {
+    put('fn', r.length, 'log', { base: m[1] });
+    continue;
+   }
    if ((m = /^log([₀-₉]+)/.exec(r))) {
     put('fn', m[0].length, 'log', { base: subDigits(m[1]) });
     continue;
