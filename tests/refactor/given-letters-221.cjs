@@ -9,8 +9,8 @@
 // node --test tests/refactor/given-letters-221.cjs
 'use strict';
 const path = require('node:path'), { execFileSync } = require('node:child_process'), { test } = require('node:test'), assert = require('node:assert/strict');
-const { pageVm } = require('../lib/page-vm.cjs'), { engineOf } = require('../reading/engine.cjs'), ROOT = path.join(__dirname, '../..');
-const fs = require('node:fs'), DRAW = '(0, eval)(' + JSON.stringify(fs.readFileSync(path.join(ROOT, 'app/assets/mathview.js'), 'utf8')) + ');';
+const { pageVm } = require('../lib/page-vm.cjs'), { engineOf } = require('../reading/engine.cjs'), { treeOf } = require('../lib/tree.cjs'), T = treeOf(), ROOT = path.dirname(T.at('app'));
+const DRAW = '(0, eval)(' + JSON.stringify(T.read('app/assets', 'mathview.js')) + ');';
 const P = pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], DRAW + 'window.qa = { normalizeExpr, normalizeJa, engineForm, toDisplay, core: QalcCore, math: window.QMath };', {});
 const sent = (t) => { const f = P.engineForm(P.normalizeExpr(P.normalizeJa(t))); return f.error ? 'refused: ' + f.error : f.expr; };
 const all = (l) => { for (const [t, want] of l) assert.equal(sent(t), want, t); };
