@@ -172,6 +172,8 @@ jobs:
         run: node --test tests/refactor/graph-review8.cjs
       - name: The length and the area of a curve with a decimal comma (2.2.1, SW-2)
         run: node --test tests/refactor/curve-comma-221.cjs
+      - name: The angle of a polar line beside a bar, a sign or a root (2.2.1, NG-237) - failed before its fix
+        run: node --test tests/refactor/polar-text-221.cjs
       - name: The digit E of a hexadecimal number is not an exponent (2.2.1, HX-1)
         run: node --test tests/refactor/hex-exp-221.cjs
       - name: A value typed for a slider is used as typed, and A(s) reads 2s (2.2.1, GR-5, GR-16)
