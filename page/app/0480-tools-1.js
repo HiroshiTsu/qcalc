@@ -253,7 +253,7 @@
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
   function itApi() {
-    return { el, $, tr, trf, JA, LANG, S, store, toast, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
+    return { el, $, tr, trf, JA, LANG, S, store, toast, noAnswer, copyText: toolCopy, tapButton, panel, closePanel, sheet, Bridge, debounce, vibrate, clip, NF: () => NF, commaMode: () => commaMode,
       decSign, toInternal, toDisplay, normalizeExpr, groupText, displayText, resultText, setExpr, focusExpr, commit, openProgKeys, proGate, hasPro, openManual,
       settingsChanged, engineOpts, keepLine: toolKeep, saveTableCsv, proMark: (k) => (PRO_GATES[k] === 'pro' && !hasPro() ? '  ⭐ Pro' : ''),
       toMemo: toolMemo, toMemoTable: toolMemoTable, measured: toolMoment,
@@ -791,7 +791,7 @@
   }
   // the result of the engine: { num, unit (as shown), shown (the whole), approx }
   function physParse(r) {
-    const s = lastForm(' ' + String(r.result || '')).replace(/^[≈=]\s*/, '').replace(/[  ]/g, '').trim();
+    const s = lastForm(' ' + String(r.result || '')).replace(/^[≈=]\s*/, '').replace(/[  ]/g, '').trim(); // reply-ok: the number and its unit, shown
     const m = /^([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)\s*(.*)$/.exec(s);
     if (!m) return null;
     return { num: Number(m[1].replace('−', '-').replace(/E−/, 'E-')), unit: m[2], shown: s, approx: !!r.approx };

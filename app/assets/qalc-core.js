@@ -1771,7 +1771,9 @@ const NOTES = {
 };
 const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
 const noted = (r, what) => ((Array.isArray(r) ? r : r && r.messages) || []).some((m) => isNote(m, what));
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted });
+function truthOf(r) { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
+function leftOut(m) { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone, kindOf, numberOf, ofNumber, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {

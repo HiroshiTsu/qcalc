@@ -55,14 +55,14 @@
       }
       const out = [D];
       // (1.16.0, R6: also for a decimal that was approximated when its value is a fraction, 2/3 ≈ 0.666…, h.input "2/3")
-      if ((!/ ≈ /.test(h.result) && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で') });
+      if ((h.result.indexOf(' ≈ ') < 0 && !h.approx) || (/^\(?[−-]?\d+\/\d+\)?$/.test(t) && !/\//.test(h.result))) out.push({ id: 'frac', label: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で'), expr: t, opts: { fraction: 'fraction', approx: 'exact' }, note: tr('t.as-a-fraction.120a66', 'As a fraction', '分数で') }); // reply-ok: how a line kept is written, for its other forms
       // (the scientific notation only where it changes something: from 10 000, and below 0.001)
       const v = Math.abs(Number(num));
       if (v >= 1e4 || (v > 0 && v < 1e-3)) out.push(SCI);
       return out;
     }
     // an exact value without a decimal shown (1/3 with "Always exact", √2, 2π): the decimal
-    if (/^[\d\s+\-−×*/^().·√∛πℯ⁰¹²³⁴⁵⁶⁷⁸⁹=]+$/u.test(h.result) && /\d|π|ℯ/u.test(h.result)) return [D, { id: 'dec', label: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で'), expr: t, opts: { approx: 'approx', fraction: 'decimal' }, note: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で') }];
+    if (/^[\d\s+\-−×*/^().·√∛πℯ⁰¹²³⁴⁵⁶⁷⁸⁹=]+$/u.test(h.result) && /\d|π|ℯ/u.test(h.result)) return [D, { id: 'dec', label: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で'), expr: t, opts: { approx: 'approx', fraction: 'decimal' }, note: tr('t.as-a-decimal.13a3fb', 'As a decimal', '小数で') }]; // reply-ok: as above
     return [];
   }
   // (1.17.0, item 6) an amount of money as the engine writes it ("¥1782", "$12.50", "1782 JPY"): { v: '1782', code: 'JPY' } or null

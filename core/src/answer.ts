@@ -246,3 +246,7 @@ export type Noted = keyof typeof NOTES;
 /** Whether a message is of this kind; whether a reply (or its messages) has one. */
 export const isNote = (m: { readonly text?: unknown } | null | undefined, what: Noted): boolean => !!m && NOTES[what].test(text(m.text));
 export const noted = (r: Reply | Reply['messages'] | null | undefined, what: Noted): boolean => ((Array.isArray(r) ? r : r && (r as Reply).messages) || []).some((m: { readonly text?: unknown } | null | undefined) => isNote(m, what));
+/** What the engine says of a comparison: true or false; null: neither, or no answer came (nothing is known of it then). */
+export function truthOf(r: Reply | null | undefined): boolean | null { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
+/** The sign or the text that a message says was left out of the expression ('Misplaced operator(s) "*" ignored'); null: another message. */
+export function leftOut(m: { readonly text?: unknown } | null | undefined): string | null { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }

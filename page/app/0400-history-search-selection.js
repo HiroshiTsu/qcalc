@@ -388,7 +388,7 @@
     if (whole) last = t.replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
     if (!whole && !h.cut && /\d\s*\/\s*\d/.test(last) && !/^\s*\[/.test(last)) {
       const r = await lineDecimal(h);
-      if (came(r)) last = lastForm(String(r.result)).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1');
+      if (came(r)) last = lastForm(String(r.result)).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'); // reply-ok: a cell, its groups taken out
     }
     return sheetNumber(displayText(last).replace(/(\d)[\u202f\u2009](?=\d)/g, '$1').replace(/[\t\n]+/g, ' '));
   }

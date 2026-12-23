@@ -1015,12 +1015,11 @@
   // ((2.0.0, the review of 12-07 15:52, 14 and 15) an operator the engine left out ("2+*3" worked out as 2 + 3): said plainly under the
   // answer, with what was worked out; while the expression still ends with an operator (being typed: "1,5+2,25/") it is not said, and
   // the answer under the field is pale
-  const MISPLACED = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/;
-  const isMisplaced = (m) => !!m && typeof m.text === 'string' && MISPLACED.test(m.text);
+  const isMisplaced = (m) => QalcCore.answer.leftOut(m) !== null;
   function ignoredNote(msgs, parsed) {
     const m = (msgs || []).find(isMisplaced);
     if (!m) return '';
-    const x = MISPLACED.exec(m.text), op = toDisplay(x[1] || x[2] || '');
+    const op = toDisplay(QalcCore.answer.leftOut(m) || '');
     return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
   function localMessage(text) {

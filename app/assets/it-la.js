@@ -268,7 +268,7 @@
         // the engine's root near the one found (a numeric solve near it)
         const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ', ' + root + ')', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
         if (ctx.stale()) return null;
-        const et = er && er.ok && er.result ? er.result.split(/ = | ≈ /).pop() : '';
+        const ek = window.QalcCore.answer.kindOf(er), et = ek.kind === 'value' ? ek.last : '';
         const head = v.m === 'bis' ? ['n', 'a', 'b', 'm', 'f(m)'] : ['n', 'xₙ', 'f(xₙ)', 'f′(xₙ)', 'xₙ₊₁'];
         const span = Math.max(1, Math.abs(root) * 0.5);
         return { ans: 'x ≈ ' + S(root, 12).replace(/^≈ /, ''), sub: TF('t.steps.a6aec1', '({0} steps)', '（{0} 回）', rows.length), note: et ? TF('t.the-engine.194154', 'The engine: {0}', 'エンジン：{0}', et) : '',
