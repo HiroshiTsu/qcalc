@@ -36,7 +36,6 @@ function value(t: string, x: number): number | null {
 const XS = [1.7, -2.3];
 const worth = (t: string): string | null => { const v = XS.map((x) => value(t, x)); return v[0] === null ? null : v.map((y) => (y as number).toPrecision(9)).join(' '); };
 const signs = (t: string): number => Array.from(t.matchAll(/[\dx)!]⟦+([+-])/g)).reduce((n, m) => n + (m[1] === '+' ? 2 : 1), 0); // (a + twice: |2|+3|x| is |2| + 3·|x|)
-const plain = (t: string): number => Array.from(t.matchAll(/[\dx)!]⟦+\d/g)).length; // (one that opens between a value and a plain number: no better than one that closes there, NG-136)
 let seed = 20261223;
 const rnd = (n: number): number => { seed = Math.imul(seed ^ (seed >>> 15), 2246822519) + 1831565813 | 0; return (seed >>> 8) % n; };
 const pick = (l: readonly string[]): string => l[rnd(l.length)];
@@ -57,7 +56,7 @@ test('BW1 BW2 the bars of texts made at random, beside every way they can pair',
     const t = some(3), at = Array.from(t.matchAll(/\|/g), (m) => m.index);
     if (at.length < 4 || at.length > 8 || seen.has(t) || /\d\|\d\|\d/.test(t)) continue; // (5|3|1 is "or")
     seen.add(t);
-    const least: [number, number][] = []; // (of each way that is an expression, its signs, and with its bars before a plain number)
+    const least: number[] = []; // (of each way that is an expression, its signs)
     const ways = new Map<string, number>(); // (a value: the fewest signs right after an opening bar of the ways that give it)
     for (let k = 0; k < 1 << at.length; k++) {
       let up = 0, on = true;
@@ -65,13 +64,13 @@ test('BW1 BW2 the bars of texts made at random, beside every way they can pair',
       if (!on || up) continue;
       const u = Array.from(t); at.forEach((i, b) => { u[i] = k >> b & 1 ? '⟦' : '⟧'; });
       const way = u.join(''), v = worth(way);
-      if (v !== null) least.push([signs(way), signs(way) + plain(way)]);
+      if (v !== null) least.push(signs(way));
       if (v !== null) ways.set(v, Math.min(signs(way), ways.get(v) ?? Infinity));
     }
     assert.ok(ways.size, t);
     const b = barsOf(t);
     if (b.unclear && /[\dx)!]\|\|.*\|\|[\dx(√l]/.test(t)) continue; // (2||x||3: "or" too, BR9)
-    if (b.unclear) { refused++; least.sort((p, q) => p[0] - q[0] || q[1] - p[1]); assert.ok(least[1][0] <= least[0][1], t + ' refused, but one way is better'); if (ways.size === 1) same++; continue; }
+    if (b.unclear) { refused++; least.sort((p, q) => p - q); assert.ok(least[1] - least[0] <= 1, t + ' refused, but one way is better'); if (ways.size === 1) same++; continue; } // (one more before a −: |−3|4|−5|, NG-136, NG-223)
     const u = Array.from(t); for (const p of b.pairs) { u[p.a] = '⟦'; u[p.b] = '⟧'; if (p.norm) { u[p.a + 1] = '⟦'; u[p.b - 1] = '⟧'; } }
     const got = worth(u.join(''));
     assert.ok(got !== null && ways.has(got), t + ' read ' + u.join(''));

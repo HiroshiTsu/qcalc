@@ -62,9 +62,11 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, NG-204 to NG-219) what 2.2.0 read and 2.2.1 did not (against-old.cjs): the constants of the engine by name, signs as words, digits of another base, 4,200 bytes; where inside brackets (NG-500) and 3 sec (NG-125), 2,300. 412,000 → 418,000.)
 // ((2.2.1, NG-119) value.ts, what a line gives the next calculation, moved from app.js: 408,781 bytes. The budget 400,000 → 415,000)
 // ((2.2.1, batch uu) angles.ts, real.ts, units.ts and value.ts together, each written beside the others: 419,510 bytes. The budget → 432,000; 2.2.2 takes out what S5, R5 and R6 left over.)
-test('the core script app/assets/qalc-core.js stays under 432,000 bytes', () => {
+// ((2.2.1, batch xx) what 2.2.0 read and the tree did not: ± of units and percents (NG-509 to NG-511), d/dx without brackets (NG-133), factorize and expand, ℜ and ℑ, the quotes of a page
+// (NG-134 to NG-137): 427,900 → 436,200 bytes. The budget 432,000 → 440,000; 2.3.0 takes out what S5 left over (refactor/after-s5-221).)
+test('the core script app/assets/qalc-core.js stays under 440,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 432000, n + ' bytes');
+  assert.ok(n < 440000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

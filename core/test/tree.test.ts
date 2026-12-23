@@ -249,3 +249,8 @@ test('TR43 signs as a page or a keyboard has them (NG-137)', () => {
   all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': 'cis(30*deg)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
   assert.equal(parse('"a “b” c"').k, 'text'); // (within a text they stay)
 });
+test('TR32 ¬ of ¬5 turns the bits back, ℑ( … ) typed is im, and |−3|4|−5| is read in two ways (NG-221 to NG-223)', () => {
+  all({ '¬(¬5)': '~((~(5)))', '¬¬5': '~(~(5))', '¬(¬(1 > 2))': '!((!((1 > 2))))', 'ℑ((−1)^(1/5))^2': 'im((-1)^(1/5))^2', '2ℜ(3 + 4i)': '2*re(3+(4*i))', '|x|+2|−3|': 'abs(x)+(2*abs(-3))', '|x−1|−2|y|': 'abs(x-1)-(2*abs(y))', '|2 |−3|−4|': 'abs((2*abs(-3))-4)' });
+  all({ '|2|x|−1|': 'abs((2*abs(x))-1)' });
+  for (const t of ['2|−3|4|−5|', '|−3|4|−5|', '|x|y|−1|']) assert.equal(parse(t).k, 'refused', t);
+});

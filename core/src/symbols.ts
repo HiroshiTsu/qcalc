@@ -569,18 +569,18 @@ function pairings(s: string, bars: readonly Bar[]): boolean[][] | null {
   };
   const first = walk(false) as boolean[], second = walk(true);
   if (second) return [first, second];
-  // (2|-3|4|-5| is 2·|−3|·4·|−5| as well as 2·|−3·|4| − 5|: a bar between a value and a plain number is no better an opening one than a closing one, NG-136)
-  const plain = first.filter((up, k) => up && bars[k].value && /^\d/.test(s.slice(bars[k].i + 1, bars[k].i + 2))).length;
-  if (!plain) return [first];
+  // ((2.2.1, NG-136 and NG-223) each closes as soon as it can: |−3|4|−5| is |−3|·4·|−5| as well as |−3·|4| − 5|, one more that opens before a − is no reason to say nothing. But
+  // nobody types the absolute value of a plain number: |2|x|−1| is |2·|x| − 1|. A space or two bars together tell which it is)
+  if (bars.some((b) => b.before || b.touch)) return [first];
   const soon: boolean[] = [];
   let open = 0, cost = 0;
   for (let k = 0; k < n; k++) {
-    const up = !!soon[k - 1], shut = closes(k, open, up) < NONE, more = shut ? 0 : opens(k, open, up);
-    if (more >= NONE) return [first];
-    if (!shut) cost += more - at(k + 1, open + 1, true);
+    const up = !!soon[k - 1], shut = closes(k, open, up) < NONE;
+    if (shut && up && /^\d[\d.,]*$/.test(s.slice(bars[k - 1].i + 1, bars[k].i))) return [first];
+    if (!shut) { const more = opens(k, open, up); if (more >= NONE) return [first]; cost += more - at(k + 1, open + 1, true); }
     soon.push(!shut); open += shut ? -1 : 1;
   }
-  return soon.some((up, k) => up !== first[k]) && cost <= least[0] + plain ? [first, soon] : [first];
+  return soon.some((up, k) => up !== first[k]) && cost <= least[0] + 1 ? [first, soon] : [first];
 }
 // the pairs of bars that are all told
 function paired(bars: readonly Bar[], ways: readonly boolean[]): BarPair[] {

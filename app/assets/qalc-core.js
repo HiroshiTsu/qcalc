@@ -822,21 +822,24 @@ function pairings(s, bars) {
  const first = walk(false), second = walk(true);
  if (second)
   return [first, second];
- const plain = first.filter((up, k) => up && bars[k].value && /^\d/.test(s.slice(bars[k].i + 1, bars[k].i + 2))).length;
- if (!plain)
+ if (bars.some((b) => b.before || b.touch))
   return [first];
  const soon = [];
  let open = 0, cost = 0;
  for (let k = 0; k < n; k++) {
-  const up = !!soon[k - 1], shut = closes(k, open, up) < NONE, more = shut ? 0 : opens(k, open, up);
-  if (more >= NONE)
+  const up = !!soon[k - 1], shut = closes(k, open, up) < NONE;
+  if (shut && up && /^\d[\d.,]*$/.test(s.slice(bars[k - 1].i + 1, bars[k].i)))
    return [first];
-  if (!shut)
+  if (!shut) {
+   const more = opens(k, open, up);
+   if (more >= NONE)
+    return [first];
    cost += more - at(k + 1, open + 1, true);
+  }
   soon.push(!shut);
   open += shut ? -1 : 1;
  }
- return soon.some((up, k) => up !== first[k]) && cost <= least[0] + plain ? [first, soon] : [first];
+ return soon.some((up, k) => up !== first[k]) && cost <= least[0] + 1 ? [first, soon] : [first];
 }
 function paired(bars, ways) {
  const open = [], out = [], end = new Map();
@@ -2777,7 +2780,7 @@ class Reader {
   if (x.v === '!')
    return this.put({ k: 'not', op: '!', x: this.expr(25) }, x.a);
   if (x.v === '¬' || x.v === '~') {
-   const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name));
+   const e = this.expr(24), y = e.k === 'group' ? e.x : e, logic = y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name));
    return this.put({ k: 'not', op: x.v === '¬' && logic ? '!' : '~', x: e }, x.a);
   }
   if (!this.holes && /^[₀-₉]$/.test(x.v))
@@ -6238,7 +6241,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
  }
  function not(sign) {
   const x = sign ? side(false, false) || none() : compare(), y = x.k === 'group' ? x.x : x;
-  return mk({ k: 'not', op: !sign || y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
+  return mk({ k: 'not', op: !sign || y.k === 'rel' || y.k === 'logic' || (y.k === 'not' && y.op !== '~') || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
  }
  function one() {
   const t = T[p++] || fail('something is missing at the end'), v = t.v;
