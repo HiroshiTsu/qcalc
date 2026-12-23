@@ -57,12 +57,14 @@ fixed = ['qcalc_defint(ln(1+x)/x, x, 0, 1)', 'k := 3', '3 => k', 'f(x) := x^2', 
          # ((2.2.1, R1-a and the refused functions) what the process keeps, and a refused function inside an expression
          'xyztrange(-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, 1)', 'gbasis_max_pairs(0)', 'modgcd_cachesize(5)', 'debug(1)', 'watch(x)',
          'draw_line(0, 2, 5, 2, 4)', 'pixon(1, 2)', 'show(0)', 'SetFold(x)', 'ZoomSto(0)', 'plotfield([1, 1], [x, y])', 'get_pixel(1, 2)',
-         'laplace(t, t, s) + DROP(0)', 'chr(-1, 1)']
+         'chr(-1, 1)']
 for e in fixed:
     ask(e, {'cmd': 'eval', 'expr': e, 'timeout': 20000})
 ask('stop', {'cmd': 'eval', 'expr': 'angle_radian(0)*0 + size(seq(k, k, 1, 10^8))', 'timeout': 300})
 ask('approx 1000', {'cmd': 'approx', 'expr': 'exp(pi*sqrt(163))', 'digits': 1000, 'timeout': 20000})
-for name in [l.strip() for l in open(names_file, encoding='utf-8') if l.strip()]:
+# (run-giac.sh lets any function through, QCALC_GIAC_ANY; but for those known to end the engine, never to end or to touch files: R18)
+dangers = {n for l in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'phase1', 'giac-dangers.json'), encoding='utf-8')).values() for n in l}
+for name in [l.strip() for l in open(names_file, encoding='utf-8') if l.strip() and l.strip() not in dangers]:
     for f in ('(0)', '(1)', '(x)', '(1, 2)', '(-1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, 1)', '([1, 2, 3])'):  # (as giac-store.py GS07)
         ask(name + f, {'cmd': 'eval', 'expr': name + f, 'timeout': 2000})
 send({'cmd': 'exit'})
