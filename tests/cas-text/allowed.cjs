@@ -25,6 +25,8 @@ const pages = fs.readdirSync(path.join(ROOT, 'page/app')).filter((f) => /giac/.t
 for (const f of pages) for (const line of read(f).split('\n')) for (const m of line.matchAll(/(?:\bg\(|Bridge\.giac\('eval', \{ expr: )((?:'[^']*'|[^'])*?)(?:, timeout|\);|$)/g)) for (const q of m[1].matchAll(/'([^']*)'/g)) from(f, q[1]);
 for (const line of cas.slice(cas.indexOf('async function transformIs')).split('\n').slice(0, 40)) for (const m of line.matchAll(/ask\((.*)\)/g)) for (const q of m[1].matchAll(/'([^']*)'/g)) from('cas.js transforms', q[1]);
 from('cas.js transforms', 'invlaplace(');
+// (the checks of an answer, cas.js checks: until NG-900 this looked at the requests of the page alone, and the check of eigenvectors asked for four functions that are refused)
+{ const at = cas.indexOf('function checks('), part = cas.slice(at, cas.indexOf('\n  window.QCAS', at)); let n = 0; for (const line of part.split('\n')) if (/\bgiac\(|\bgrid\(/.test(line) && !/^\s*\/\//.test(line)) for (const q of line.matchAll(/'([^']*)'/g)) { n++; from('cas.js checks', q[1]); } if (at < 0 || n < 4) { console.log('FAIL the requests of the checks are not found', n); process.exit(1); } }
 from('the rules', win.QCAS.rulesDefs());
 const missing = Array.from(written).filter(([n]) => !all.has(n)), unused = mine.filter((n) => !written.has(n));
 console.log((missing.length ? 'FAIL' : 'PASS') + ' AL01 AL02 every function QCalc writes for Giac may be asked for (' + written.size + ' functions, ' + asked + ' requests of FN)', missing);
