@@ -331,6 +331,8 @@ function meant(t: Tok[]): Tok[] {
   for (let j = 0; j < t.length; j++) {
     const x = t[j];
     if (x.k === 'name' && !x.unk && x.v === 'd' && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'name' && /^d\p{L}$/u.test(t[j + 2].v) && is(j + 3, '(')) { out.push({ ...x, k: 'fn', v: 'diff', b: t[j + 2].b, base: 'd' + t[j + 2].v.slice(1) }); j += 2; continue; }
+    // (∂/∂x(x²), as d/dx(x²))
+    if (x.k === 'fn' && x.v === 'diff' && x.b - x.a === 1 && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'fn' && t[j + 2].v === 'diff' && t[j + 2].b - t[j + 2].a === 1 && t[j + 3] && t[j + 3].k === 'name' && /^\p{L}$/u.test(t[j + 3].v) && is(j + 4, '(')) { out.push({ ...x, b: t[j + 3].b, base: 'd' + t[j + 3].v }); j += 3; continue; }
     // (nCr(5, 2) and 2nCr(5, 2): the function; 5 nCr 2 is read by expr)
     if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
@@ -457,15 +459,31 @@ class Reader {
 
   private stop = Infinity; // (the dx of the integral that is read)
   private peek(n = 0): Tok | undefined { return this.p + n < this.stop ? this.t[this.p + n] : undefined; }
-  // ∫ x^2 dx: the place of its dx, or 0
-  private dx(): number {
-    for (let k = this.p, d = 0, inner = 0; k < Math.min(this.t.length, this.stop); k++) {
-      const x = this.t[k], v = x.k === 'op' ? x.v : '';
-      if (x.k === 'fn' && this.s.charAt(x.a) === '∫') inner++;
-      if (d === 0 && k > this.p && x.k === 'name' && /^d\p{L}$/u.test(x.v) && --inner < 0) return k;
-      if (v !== '' && '([{'.includes(v)) d++; else if (v !== '' && ')]}'.includes(v) && --d < 0) return 0; else if (d === 0 && v === ',') return 0;
-    }
-    return 0;
+  // ∫ and its dx, in one place (NG-120), for the whole text: a dx is that of the nearest ∫ before it, in the same brackets, that has none yet; brackets with several
+  // values right after an ∫, ∫(2x, x), are its arguments, as those of integrate(…), ∑(…), ∏(…), ∂(…), lim(…): it has no dx of its own, the one after it is that of
+  // an ∫ before it (∫ ∫(2, 2, 5, y) da). None before it: two ways, said (∫(2x, x) dx, ∫(0, 1) x² dx). integral(2x, x) dx too (dx, dy, dz there; dm is a unit)
+  private ofSign: Map<number, number> | null = null;
+  private pairs(): Map<number, number> {
+    type Level = { open: number[]; full: number };
+    const of = new Map<number, number>(), start = (): Level => ({ open: [], full: -1 }), st: Level[] = [start()], t = this.t;
+    t.forEach((x, k) => {
+      const top = st[st.length - 1], sign = x.k === 'fn' && x.v === 'integrate' && this.s.charAt(x.a) === '∫';
+      if (x.k === 'op') {
+        if ('([{'.includes(x.v)) st.push(start()); else if (')]}'.includes(x.v)) { if (st.length > 1) st.pop(); } else if (x.v === ',' || x.v === ';') st[st.length - 1] = start();
+      } else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) { if (t[k + 1] && t[k + 1].many !== undefined) top.full = k; } else if (sign) { top.open.push(k); top.full = -1; } else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
+        const o = top.open.length ? top.open[top.open.length - 1] : -1;
+        if (o >= 0) { of.set(o, k); top.open.pop(); } else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes) this.twoWays(top.full, k);
+      }
+    });
+    return of;
+  }
+  // ∫(2x, x) dx, ∫(0, 1) x² dx: what is meant is asked
+  private twoWays(f: number, k: number): never {
+    const t = this.t, s = this.s;
+    let c = f + 1, d = 0;
+    for (; c < k; c++) { const v = t[c].k === 'op' ? t[c].v : ''; if ('([{'.includes(v || ' ')) d++; else if (')]}'.includes(v || ' ')) { if (--d === 0) break; } }
+    const list = s.slice(t[f + 1].b, t[c].a).trim(), body = s.slice(t[c].b, t[k].a).trim(), v = t[k].v.slice(1);
+    refuse('bars', s.slice(t[f].a, t[k].b), 'integrate(' + (body ? body + ', ' + v + ', ' : '') + list + ')', body ? '∫ [' + list + '] × ' + body + ' ' + t[k].v : '∫ [' + list + '] ' + t[k].v);
   }
   private op(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
   private word(v: string, n = 0): boolean { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
@@ -670,11 +688,12 @@ class Reader {
       return { k: 'call', name: v === 'C' ? 'comb' : 'perm', args: [n, r], bare: false, a: x.a, b: x.b };
     }
     if (base !== undefined && v === 'diff') { this.p++; const a = this.args(); return this.put({ k: 'call' as const, name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a); }
-    const k = v === 'integrate' && this.s.charAt(x.a) === '∫' ? this.dx() : 0;
+    if (v === 'integrate' && !this.ofSign) this.ofSign = this.pairs();
+    const k = v === 'integrate' ? this.ofSign!.get(this.p - 1) || 0 : 0;
     if (k) {
       const was = this.stop, w = this.t[k];
       this.stop = k;
-      const f = this.expr(0);
+      const f = this.p === k ? this.put({ k: 'num' as const, text: '1' }, w.a) : this.expr(0); // (∫ dx is x + C)
       if (this.p !== k) this.wrong('∫');
       this.stop = was; this.p = k + 1;
       return this.put({ k: 'call' as const, name: v, args: [f, { k: 'name' as const, name: w.v.slice(1), as: 'word' as const, a: w.a + 1, b: w.b }], bare: false }, x.a);

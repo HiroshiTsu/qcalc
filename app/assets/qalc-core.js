@@ -2178,6 +2178,11 @@ function meant(t) {
    j += 2;
    continue;
   }
+  if (x.k === 'fn' && x.v === 'diff' && x.b - x.a === 1 && is(j + 1, '/') && t[j + 2] && t[j + 2].k === 'fn' && t[j + 2].v === 'diff' && t[j + 2].b - t[j + 2].a === 1 && t[j + 3] && t[j + 3].k === 'name' && /^\p{L}$/u.test(t[j + 3].v) && is(j + 4, '(')) {
+   out.push({ ...x, b: t[j + 3].b, base: 'd' + t[j + 3].v });
+   j += 3;
+   continue;
+  }
   if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) {
    out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' });
    continue;
@@ -2330,6 +2335,7 @@ class Reader {
   this.p = 0;
   this.deep = 0;
   this.stop = Infinity;
+  this.ofSign = null;
   this.inNorm = false;
   this.t = t;
   this.s = s;
@@ -2341,21 +2347,54 @@ class Reader {
   refuse('hole', this.s.slice(w ? w.a : x ? x.a : 0, x ? x.b : w ? w.b : undefined).trim(), '', '', !x);
  } return this.hole(); }
  peek(n = 0) { return this.p + n < this.stop ? this.t[this.p + n] : undefined; }
- dx() {
-  for (let k = this.p, d = 0, inner = 0; k < Math.min(this.t.length, this.stop); k++) {
-   const x = this.t[k], v = x.k === 'op' ? x.v : '';
-   if (x.k === 'fn' && this.s.charAt(x.a) === '∫')
-    inner++;
-   if (d === 0 && k > this.p && x.k === 'name' && /^d\p{L}$/u.test(x.v) && --inner < 0)
-    return k;
-   if (v !== '' && '([{'.includes(v))
+ pairs() {
+  const of = new Map(), start = () => ({ open: [], full: -1 }), st = [start()], t = this.t;
+  t.forEach((x, k) => {
+   const top = st[st.length - 1], sign = x.k === 'fn' && x.v === 'integrate' && this.s.charAt(x.a) === '∫';
+   if (x.k === 'op') {
+    if ('([{'.includes(x.v))
+     st.push(start());
+    else if (')]}'.includes(x.v)) {
+     if (st.length > 1)
+      st.pop();
+    }
+    else if (x.v === ',' || x.v === ';')
+     st[st.length - 1] = start();
+   }
+   else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) {
+    if (t[k + 1] && t[k + 1].many !== undefined)
+     top.full = k;
+   }
+   else if (sign) {
+    top.open.push(k);
+    top.full = -1;
+   }
+   else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
+    const o = top.open.length ? top.open[top.open.length - 1] : -1;
+    if (o >= 0) {
+     of.set(o, k);
+     top.open.pop();
+    }
+    else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes)
+     this.twoWays(top.full, k);
+   }
+  });
+  return of;
+ }
+ twoWays(f, k) {
+  const t = this.t, s = this.s;
+  let c = f + 1, d = 0;
+  for (; c < k; c++) {
+   const v = t[c].k === 'op' ? t[c].v : '';
+   if ('([{'.includes(v || ' '))
     d++;
-   else if (v !== '' && ')]}'.includes(v) && --d < 0)
-    return 0;
-   else if (d === 0 && v === ',')
-    return 0;
+   else if (')]}'.includes(v || ' ')) {
+    if (--d === 0)
+     break;
+   }
   }
-  return 0;
+  const list = s.slice(t[f + 1].b, t[c].a).trim(), body = s.slice(t[c].b, t[k].a).trim(), v = t[k].v.slice(1);
+  refuse('bars', s.slice(t[f].a, t[k].b), 'integrate(' + (body ? body + ', ' + v + ', ' : '') + list + ')', body ? '∫ [' + list + '] × ' + body + ' ' + t[k].v : '∫ [' + list + '] ' + t[k].v);
  }
  op(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'op' && x.v === v; }
  word(v, n = 0) { const x = this.peek(n); return !!x && x.k === 'name' && !x.unk && x.v === v; }
@@ -2697,11 +2736,13 @@ class Reader {
    const a = this.args();
    return this.put({ k: 'call', name: v, args: a.concat({ k: 'name', name: base.slice(1), as: 'word', a: x.a, b: x.b }), bare: false }, x.a);
   }
-  const k = v === 'integrate' && this.s.charAt(x.a) === '∫' ? this.dx() : 0;
+  if (v === 'integrate' && !this.ofSign)
+   this.ofSign = this.pairs();
+  const k = v === 'integrate' ? this.ofSign.get(this.p - 1) || 0 : 0;
   if (k) {
    const was = this.stop, w = this.t[k];
    this.stop = k;
-   const f = this.expr(0);
+   const f = this.p === k ? this.put({ k: 'num', text: '1' }, w.a) : this.expr(0);
    if (this.p !== k)
     this.wrong('∫');
    this.stop = was;
