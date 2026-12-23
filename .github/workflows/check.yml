@@ -508,6 +508,8 @@ jobs:
           r node tests/reading/where-inside.cjs
           # (the values of the names of the notes and of a formula of one's own, NG-836, NG-843)
           r node tests/reading/names-put.cjs
+          # (a variable with the name of a unit or a constant changes nothing but that name, NG-844)
+          r node tests/reading/own-units.cjs
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4
