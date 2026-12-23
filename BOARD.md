@@ -1992,9 +1992,7 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
-- **（12-23 20:0x）着手（D-151〜D-155）。QCalc実装 から受け取り。** 基点 review/integ-221-zz 5a79dca4。番号は NG-900〜。
-  - ①refactor/update-libs-221：Gradle 9.9.4 → AndroidX・Kotlin 2.5.0・連れてくる物 → Billing 9.2.1 → Filament 1.82.0 → ARCore 1.58.0 → Java の書き方 27。触る所：app/build.gradle、gradle/、build-common.sh、build-apk.sh、make-licenses.py、app/assets/licenses.js、third_party/filament-*、app/filament・app/assets/filament、README、WORK-IN-PROGRESS.md の版、版の文字がある Java と画面の試験。Giac と道具（TypeScript・Playwright）は触らない。
-  - ②その後 fix/java-review-221：app/src*（Java）の見直し（外から来る値・作り直し・時間の上限）。
+- **（12-24 01:3x）ライブラリーの更新は止めた（ほかのチャットの分が b10 4d94b2af に入っているため。refactor/update-libs-221 には push していない）。次：feature/ui-230-on-221**（2.3.0 用、2.2.1 には入れない）。基点 review/integ-221-b10 4d94b2af に feature/ui-230 1c3305d0 を統合する。触る所：その 2 つがぶつかる所だけ。b10 の不具合は直さず、NG-900〜 でここに書く。
 
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
