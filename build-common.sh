@@ -18,13 +18,13 @@ AAPT2_JAR="${AAPT2_JAR:-$SDK/platforms/android-34/android.jar}"
 CORE_JAR="${CORE_JAR:-$SDK/platforms/android-36/core-for-system-modules.jar}"
 D8="${D8:-$SDK/build-tools/35.0.0/d8}"
 # (2.0.0, item 33) AR measuring (optional here; Gradle always has it):
-#   ARCORE_AAR       the ARCore library, core-1.57.0.aar from Google's Maven repository
-#                    (https://dl.google.com/dl/android/maven2/com/google/ar/core/1.57.0/core-1.57.0.aar, sha256 below). With it,
+#   ARCORE_AAR       the ARCore library, core-1.58.0.aar from Google's Maven repository
+#                    (https://dl.google.com/dl/android/maven2/com/google/ar/core/1.58.0/core-1.58.0.aar, sha256 below). With it,
 #                    app/src-ar is built in with ARCore's classes, resources, arm64-v8a libraries and the entries of its manifest.
 #                    Without it the app has no AR measuring (the page says so), and the lines of app/AndroidManifest.xml between
 #                    AR-BEGIN and AR-END (the camera, the AR screen) are left out.
 ARCORE_AAR="${ARCORE_AAR:-}"
-ARCORE_SHA256=df53bb8ea8e3a9f32e256b91909959d60b2e4c60d8fcc56b905b4c3e926f5c72
+ARCORE_SHA256=250533f8e8a3190db715bdb704ae6c757d3fe9dac094690c35351d98ddc4a567
 AR_DIR=""
 # ((2.1.0, feature/ar-filament, D-026) Filament (Apache-2.0), which draws the AR screen's camera picture (optional here; Gradle always has it):
 #   FILAMENT_AAR     filament-android-1.82.0.aar from Maven Central
@@ -70,7 +70,7 @@ check_inputs() {
   [ -n "$v" ] && [ "$v" -ge 21 ] || { echo "javac of JDK 21 or later needed (found: $(javac -version 2>&1 | tail -n 1))"; exit 1; }
   if [ -n "$ARCORE_AAR" ]; then
     [ -f "$ARCORE_AAR" ] || { echo "ARCore not found: $ARCORE_AAR (ARCORE_AAR)"; exit 1; }
-    [ "$(sha256sum "$ARCORE_AAR" | cut -d' ' -f1)" = "$ARCORE_SHA256" ] || { echo "ARCORE_AAR is not core-1.57.0.aar (sha256 differs)"; exit 1; }
+    [ "$(sha256sum "$ARCORE_AAR" | cut -d' ' -f1)" = "$ARCORE_SHA256" ] || { echo "ARCORE_AAR is not core-1.58.0.aar (sha256 differs)"; exit 1; }
     ARCORE_AAR=$(readlink -f "$ARCORE_AAR")
   fi
   if [ -n "$FILAMENT_AAR" ]; then

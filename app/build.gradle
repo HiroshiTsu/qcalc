@@ -135,7 +135,7 @@ dependencies {
     // (2.0.0, item 33, the owner's spec: one of the two new libraries of 2.0.0) ARCore, for AR measuring (app/src-ar), "AR optional"
     // (AndroidManifest.xml): Google Play Services for AR is installed from Google Play only when measuring starts. It brings
     // androidx.annotation. Not open source (ARCore Additional Terms of Service): not in licenses.js, as Google Play services.
-    implementation 'com.google.ar:core:1.57.0'
+    implementation 'com.google.ar:core:1.58.0'
     // ((2.1.0, feature/ar-filament, D-014, D-026) Filament (Apache-2.0), the AR screen's camera picture (app/src-filament): its Java
     // classes (no Kotlin) and libfilament-jni.so. In licenses.js with the libraries built into it. Its POM asks for kotlin-stdlib 2.4.0,
     // which none of its classes uses (no class of its classes.jar refers to kotlin/): left out, so that it does not change the Kotlin
