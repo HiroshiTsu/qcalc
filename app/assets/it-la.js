@@ -262,7 +262,7 @@
           if (!(fa * fb <= 0)) throw SetErr('t.f-a-and-f-b-need-opposite.186dbe', 'f(a) and f(b) need opposite signs (now {0} and {1})', 'f(a) と f(b) を異符号にしてください（今は {0} と {1}）', S(fa, 4), S(fb, 4));
           const most = Math.max(Math.abs(fa), Math.abs(fb)), none = () => { throw SetErr('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません'); };
           for (let k = 1; k <= 200; k++) { const mid = (a + b) / 2, fm = g(mid); if (!Number.isFinite(fm)) none(); rows.push([String(k), S(a), S(b), S(mid), S(fm, 4)]); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } root = mid; if (b - a < tol || fm === 0) break; }
-          // (NG-118: a sign that changes where f jumps or goes to infinity is no root: 1/x, tan x, floor(x) − 0.5. Halved on to the last digits, f is near 0 at a root)
+          // (NG-122: a sign that changes where f jumps or goes to infinity is no root: 1/x, tan x, floor(x) − 0.5. Halved on to the last digits, f is near 0 at a root)
           if (g(root) !== 0) for (let k = 0; k < 200; k++) { const mid = (a + b) / 2, fm = g(mid); if (mid === a || mid === b) break; if (!Number.isFinite(fm)) none(); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } }
           if (g(root) !== 0 && Math.min(Math.abs(fa), Math.abs(fb)) > 1e-3 * most) throw SetErr('t.the-sign-changes-at-x-but-f.5ead70', 'The sign changes at x = {0}, but f(x) is not 0 there (it jumps or goes to infinity): no root was found', 'x = {0} で符号は変わりますが、そこで f(x) は 0 になりません（値が飛ぶか、無限大になります）。根は見つかりませんでした', S(root, 6).replace(/^≈ /, ''));
         } else {

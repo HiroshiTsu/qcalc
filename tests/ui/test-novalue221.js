@@ -1,4 +1,4 @@
-// QCalc 2.2.1 (NG-116, NG-118): the tools do not take a missing value (NaN) as 0 or false, nor give an answer where there is none.
+// QCalc 2.2.1 (NG-116, NG-122): the tools do not take a missing value (NaN) as 0 or false, nor give an answer where there is none.
 //   NV01 f(x) of the numerical tools: lcm and gcd of a number that is not whole have no value (lcm(2.5, 2, 2) was 0); of whole numbers they have
 //   NV02 bisection: a sign that changes where f jumps or goes to infinity is no root (1/x: x ≈ 2.9 × 10^−11, tan x: π/2); a real root is found, also a steep one
 //   NV03 Newton: a start from which it does not converge is said (x² + 1: x ≈ −1.58), and a point where f has no value (ln x)
