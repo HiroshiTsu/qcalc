@@ -103,3 +103,10 @@ test('GV11 a divisor with its unit, beside spaces or none; to after them', () =>
   ['ma to N where m = 2 kg and a = 3 m/s²', '(\\m*\\a) where \\m = (2*kg) and \\a = ((3*m)/(s^2)) to N'],
   ['a²b^c where a = 1 and b = 2 and c = 3', '((\\a^2)*(\\b^\\c)) where \\a = 1 and \\b = 2 and \\c = 3']
 ]));
+test('GV12 f(n) := sum(k², k, 1, n): the n is the end of the sum, not its variable (NG-555)', () => {
+  const O: Record<string, string> = { sn: 'sum(k^2, k, 1, n)', pn: 'product(k, k, 1, n)', in: 'integrate(t^2, t, 0, n)', ln: 'limit(t^2, t, n)', kn: 'sum(k n, k, 1, n)', en: 'sum(k^2, 1, n, k)', on: 'sum(n, n, 1, 3)' };
+  useDefined(null, (f) => f in O, (f) => (f in O ? { sig: f + '(n)', expr: O[f] } : null));
+  try {
+    all([['sn(3)', '(sum(\\k^2, 1, 3, \\k))'], ['pn(4)', '(product(\\k, 1, 4, \\k))'], ['in(2)', '(integrate(\\t^2, 0, 2, \\t))'], ['kn(3)', '(sum(\\k*(3), 1, 3, \\k))'], ['en(3)', '(sum(\\k^2, 1, 3, \\k))'], ['on(5)', '(sum(\\n, 1, 3, \\n))']]);
+  } finally { useDefined(null); }
+});
