@@ -260,10 +260,14 @@
         if (v.m === 'bis') {
           let b = Number(numIn(v.b, 'b')), fa = g(a), fb = g(b);
           if (!(fa * fb <= 0)) throw SetErr('t.f-a-and-f-b-need-opposite.186dbe', 'f(a) and f(b) need opposite signs (now {0} and {1})', 'f(a) と f(b) を異符号にしてください（今は {0} と {1}）', S(fa, 4), S(fb, 4));
-          for (let k = 1; k <= 200; k++) { const mid = (a + b) / 2, fm = g(mid); rows.push([String(k), S(a), S(b), S(mid), S(fm, 4)]); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } root = mid; if (b - a < tol || fm === 0) break; }
+          const most = Math.max(Math.abs(fa), Math.abs(fb)), none = () => { throw SetErr('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません'); };
+          for (let k = 1; k <= 200; k++) { const mid = (a + b) / 2, fm = g(mid); if (!Number.isFinite(fm)) none(); rows.push([String(k), S(a), S(b), S(mid), S(fm, 4)]); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } root = mid; if (b - a < tol || fm === 0) break; }
+          // (NG-118: a sign that changes where f jumps or goes to infinity is no root: 1/x, tan x, floor(x) − 0.5. Halved on to the last digits, f is near 0 at a root)
+          if (g(root) !== 0) for (let k = 0; k < 200; k++) { const mid = (a + b) / 2, fm = g(mid); if (mid === a || mid === b) break; if (!Number.isFinite(fm)) none(); if (fa * fm <= 0) { b = mid; fb = fm; } else { a = mid; fa = fm; } }
+          if (g(root) !== 0 && Math.min(Math.abs(fa), Math.abs(fb)) > 1e-3 * most) throw SetErr('t.the-sign-changes-at-x-but-f.5ead70', 'The sign changes at x = {0}, but f(x) is not 0 there (it jumps or goes to infinity): no root was found', 'x = {0} で符号は変わりますが、そこで f(x) は 0 になりません（値が飛ぶか、無限大になります）。根は見つかりませんでした', S(root, 6).replace(/^≈ /, ''));
         } else {
-          let x = a;
-          for (let k = 1; k <= 60; k++) { const fx = g(x), h = 1e-6 * Math.max(1, Math.abs(x)), d = (g(x + h) - g(x - h)) / (2 * h); if (!d || !Number.isFinite(d)) throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', S(x, 6)); const nx = x - fx / d; rows.push([String(k), S(x), S(fx, 4), S(d, 6), S(nx)]); root = nx; if (Math.abs(nx - x) < tol) break; x = nx; if (!Number.isFinite(x)) throw SetErr('t.newton-does-not-converge.32d2ba', 'Newton does not converge from this start', 'この初期値ではニュートン法が収束しません'); }
+          let x = a, far = true;
+          for (let k = 1; k <= 300 && far; k++) { const fx = g(x), h = 1e-6 * Math.max(1, Math.abs(x)), d = (g(x + h) - g(x - h)) / (2 * h); if (!Number.isFinite(fx) || !Number.isFinite(d)) throw SetErr('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません'); if (!d) throw SetErr('t.f-x-is-0-at-x-newton-stops.bd8ac8', 'f′(x) is 0 at x = {0}: Newton stops', 'x = {0} で f′(x) = 0 になり、ニュートン法が止まりました', S(x, 6).replace(/^≈ /, '')); const nx = x - fx / d; rows.push([String(k), S(x), S(fx, 4), S(d, 6), S(nx)]); root = nx; far = !(Math.abs(nx - x) < tol); x = nx; if (!Number.isFinite(x) || (far && k === 300)) throw SetErr('t.newton-does-not-converge.32d2ba', 'Newton does not converge from this start', 'この初期値ではニュートン法が収束しません'); }
         }
         // the engine's root near the one found (a numeric solve near it)
         const er = await A.Bridge.send('calc', { expr: 'newtonsolve(' + engF(v.f) + ', ' + root + ')', opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 20, units: 'none' }), timeout: 4000 });
