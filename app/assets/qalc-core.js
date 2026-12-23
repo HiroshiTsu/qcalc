@@ -1487,6 +1487,11 @@ function unitsOfValues(s, names) {
  if (!w)
   return out;
  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index, b: w.index + m.index + m[0].length }));
+ const signed = new Set(Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\(\p{L})[ \u00a0]*=(?!=)/gu)).map((m) => m[1]));
+ if (signed.size)
+  for (const m of s.slice(w.index).matchAll(/(?<![\p{L}\p{N}_\\])\p{L}(?![\p{L}\p{N}_])/gu))
+   if (signed.has(m[0]))
+    out.add(w.index + m.index);
  const runs = [], measured = new Set(), given = (u) => Array.from(u).every((c) => names.includes(c));
  heads.forEach((h, i) => {
   const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
@@ -2722,8 +2727,10 @@ class Reader {
   const taking = this.taking;
   this.taking = '';
   this.p++;
+  const one = () => { const y = this.expr(4); if (y.k === 'logic' && y.x.length > 1 && y.x.every((q) => q.k === 'rel' && q.op === '=') && y.x[0].k === 'rel' && y.x[0].l.k === 'name' && !this.holes)
+   refuse('unread', this.s.slice(y.a, y.b)); return y; };
   do {
-   by.push(this.expr(4));
+   by.push(one());
   } while ((this.word('and') || (this.op(',') && (all || (!!this.peek(1) && this.peek(1).k === 'name' && this.op('=', 2))))) && ++this.p > 0);
   this.taking = taking;
   return by;

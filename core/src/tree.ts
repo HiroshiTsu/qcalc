@@ -770,7 +770,9 @@ class Reader {
     const taking = this.taking;
     this.taking = '';
     this.p++;
-    do { by.push(this.expr(4)); } while ((this.word('and') || (this.op(',') && (all || (!!this.peek(1) && this.peek(1)!.k === 'name' && this.op('=', 2))))) && ++this.p > 0);
+    // (a = 2 = 3, a = 2 m == 3 m: two values for one letter; the last one was taken without a word)
+    const one = (): Tree => { const y = this.expr(4); if (y.k === 'logic' && y.x.length > 1 && y.x.every((q) => q.k === 'rel' && q.op === '=') && y.x[0].k === 'rel' && y.x[0].l.k === 'name' && !this.holes) refuse('unread', this.s.slice(y.a, y.b)); return y; };
+    do { by.push(one()); } while ((this.word('and') || (this.op(',') && (all || (!!this.peek(1) && this.peek(1)!.k === 'name' && this.op('=', 2))))) && ++this.p > 0);
     this.taking = taking;
     return by;
   }
