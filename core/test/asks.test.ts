@@ -29,3 +29,7 @@ test('AK04 what is worth a line', () => {
   assert.deepEqual([N('1,000 + 500').list, N('1,000 + 500').thousands], [true, '1,000']); assert.deepEqual([N('1, 2').list, N('1, 2').thousands], [true, '']); assert.equal(N('max(1, 2)').list, false);
   assert.deepEqual([...N('foo(3) + 2sni²(x) + km²(3)').calls], [['foo', true], ['sni', false], ['km', false]]); assert.equal(N('ln x').calls.size, 0);
 });
+test('AS-n a name is asked for only when it is written as one: ₅C₂, ₃H₂, |x| and ∑ are none', () => {
+  for (const t of ['₅C₂', '₅P₂ + 1', '₃H₂', '5 nCr 2', '|x|', '∑(k, 1, 3, k)', '⌊2.5⌋']) assert.equal(notices(t)!.calls.size, 0, t);
+  assert.deepEqual([...notices('foo(3) + ₅C₂')!.calls], [['foo', true]]);
+});

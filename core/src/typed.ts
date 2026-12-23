@@ -68,7 +68,7 @@ function write(n: Tree): string {
     case 'rel': return at(3)(n.l) + n.op + at(3)(n.r);
     case 'logic': return n.x.map((x, i) => { const q = n.x[i - 1]; return i && n.op === 'and' && x.k === 'rel' && q.k === 'rel' && (q.r === x.l || (q.r.a === x.l.a && x.l.b > x.l.a)) ? x.op + at(3)(x.r) : (i ? ' ' + n.op + ' ' : '') + at(2)(x); }).join('');
     case 'bits': return at(3)(n.l) + ' ' + n.op + ' ' + at(3)(n.r);
-    case 'not': return '¬(' + write(n.x.k === 'group' ? n.x.x : n.x) + ')';
+    case 'not': return (n.op === '~' || /^(?:rel|logic|not)$/.test(n.x.k === 'group' ? n.x.x.k : n.x.k) ? '¬(' : 'not (') + write(n.x.k === 'group' ? n.x.x : n.x) + ')'; // (¬x turns the bits of x over, not x is false or true)
     case 'to': return write(n.x) + ' to ' + n.to;
     case 'where': return write(n.x) + ' where ' + n.by.map(write).join(' and ');
     case 'define': return n.head + ' ' + write(n.x);

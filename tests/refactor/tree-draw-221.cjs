@@ -244,3 +244,7 @@ test('TD08 a remainder after a quotient with a sign, and what follows it, is rea
   const { alike, read } = require('../lib/alike.cjs')(W);
   for (const f of ['-4/6 mod 5 × 2', '-8 rem .7/9.9×-π mod 6 × 0.9', '-(4×π)/π/π mod 6/6 rem π÷π', '−(7/x mod .1/pi)/pi÷.3 rem 8', 'sin²(-1/e×x mod π*e)', '-x/x×8 mod x*2.3', '-4!/π*π mod 6÷6', '−√2!/6÷pi rem 2×e', '−(x-1) mod x/e rem x÷65×42', 'sin .1⁻¹ - 5!×-0xA2 π', 'tan².4×-sgn⁻²(52) 2sin(2)!']) alike(read(QMath.toTeX(f, { unk: true }).tex), f, f);
 });
+test('TD09 ¬ and not, and ° alone, as MathLive may write them (S5: until then the reader of before knew them)', () => {
+  const { alike, read } = require('../lib/alike.cjs')(W);
+  for (const [tex, want] of [['\\neg\\left(1>2\\right)', '¬(1>2)'], ['\\lnot 5', '¬5'], ['\\neg x\\land y', '¬x and y'], ['\\text{¬}\\,2x+1', '¬2x+1'], ['\\mathrm{not}\\,1>2', 'not 1>2'], ['\\mathrm{not}\\,x', 'not x'], ['2\\circ x', '2° x'], ['30\\circ+1', '30°+1']]) alike(read(tex), want, tex);
+});

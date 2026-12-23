@@ -106,14 +106,14 @@ async function techRow(page) {
   let sb = await settingsBox(P.page);
   let tr = await techRow(P.page);
   check('ML01', 'off at first: no math-field, MathLive not read, the row unticked, the technology turned off', s.latex === null && !loaded0.length && sb && sb.was === false && tr && tr.state === 'ok' && /MathLive 0\.111\.4/.test(tr.ver) && /Turned off in Settings/.test(tr.why), { s, loaded0, sb, tr });
-  // ML02
+  // ML02 (one script since S5 of plan/one-parser-221: mltex.js is not loaded)
   sb = await settingsBox(P.page, true);
   await P.page.waitForFunction(() => document.getElementById('mlfield') && document.getElementById('mlfield').shadowRoot, null, { timeout: 30000 }).catch(() => { });
   await sleep(500);
   tr = await techRow(P.page);
   s = await P.state();
   const mlLoads = loads.filter((u) => /mathlive\.min\.js|mltex\.js/.test(u));
-  check('ML02', 'ticked: the math-field above the field, MathLive read once, the natural display hidden, in use', sb && sb.now && s.mfShown && s.above && /textbook/.test(s.entry) && !s.mv && mlLoads.length === 2 && tr && tr.state === 'use', { sb, s, mlLoads, tr });
+  check('ML02', 'ticked: the math-field above the field, MathLive read once, the natural display hidden, in use', sb && sb.now && s.mfShown && s.above && /textbook/.test(s.entry) && !s.mv && mlLoads.length === 1 && tr && tr.state === 'use', { sb, s, mlLoads, tr });
   // ML03
   await P.keys('2', '×', '3'); await sleep(600);
   s = await P.state();

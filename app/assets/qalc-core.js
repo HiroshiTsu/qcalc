@@ -3827,7 +3827,7 @@ function notices(t) {
  const name = (n, now) => { if (Array.from(n).length > 1)
   called.set(n, now || !!called.get(n)); };
  for (const c of a.calls) {
-  if (!c.bare)
+  if (!c.bare && /^[\p{L}_]/u.test(c.named))
    name(c.named, c.text.slice(c.named.length).trimStart()[0] === '(');
   const s = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
   if (s && ANGLES.has(s[1]))
@@ -5302,7 +5302,7 @@ function writer(how) {
    case 'rel': return at(3)(n.l) + n.op + at(3)(n.r);
    case 'logic': return n.x.map((x, i) => { const q = n.x[i - 1]; return i && n.op === 'and' && x.k === 'rel' && q.k === 'rel' && (q.r === x.l || (q.r.a === x.l.a && x.l.b > x.l.a)) ? x.op + at(3)(x.r) : (i ? ' ' + n.op + ' ' : '') + at(2)(x); }).join('');
    case 'bits': return at(3)(n.l) + ' ' + n.op + ' ' + at(3)(n.r);
-   case 'not': return '¬(' + write(n.x.k === 'group' ? n.x.x : n.x) + ')';
+   case 'not': return (n.op === '~' || /^(?:rel|logic|not)$/.test(n.x.k === 'group' ? n.x.x.k : n.x.k) ? '¬(' : 'not (') + write(n.x.k === 'group' ? n.x.x : n.x) + ')';
    case 'to': return write(n.x) + ' to ' + n.to;
    case 'where': return write(n.x) + ' where ' + n.by.map(write).join(' and ');
    case 'define': return n.head + ' ' + write(n.x);
@@ -5706,6 +5706,10 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return env === 'vmatrix' ? call('det', [m]) : m;
   }
  }
+ function not(sign) {
+  const x = sign ? side(false, false) || none() : compare(), y = x.k === 'group' ? x.x : x;
+  return mk({ k: 'not', op: !sign || y.k === 'rel' || y.k === 'logic' || y.k === 'not' || (y.k === 'name' && /^(?:true|false)$/.test(y.name)) ? '!' : '~', x });
+ }
  function one() {
   const t = T[p++] || fail('something is missing at the end'), v = t.v;
   if (t.t === 'num')
@@ -5735,6 +5739,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return letter(v);
    if (v === '□')
     return hole();
+   if (v === '¬')
+    return not(true);
    return fail(v === '^' || v === '_' ? 'a script without a base' : 'left over: ' + v);
   }
   if (v === 'left') {
@@ -5785,6 +5791,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    const e = box();
    return n === null ? call('sqrt', [e]) : n.k === 'num' && n.text === '3' ? call('cbrt', [e]) : call('root', [e, n]);
   }
+  if (v === 'neg' || v === 'lnot')
+   return not(true);
   if (v === 'int' || v === 'intop')
    return integral();
   if (v === 'sum' || v === 'prod') {
@@ -5827,6 +5835,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return matrix();
   if (TEXT.has(v)) {
    const s = word().trim();
+   if (s === '¬' || s === 'not')
+    return not(s === '¬');
    if (v === 'mathnormal' || v === 'mathup')
     return /^[\d.]+$/.test(s) ? num(s) : name(s);
    if (/^(?:0[xX][\dA-Fa-f ]+(?:\.[\dA-Fa-f]+)?|0[bB][01 ]+(?:\.[01]+)?|0[oO][0-7 ]+(?:\.[0-7]+)?)$/.test(s))
@@ -5895,7 +5905,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     }
     p = from;
    }
-   const t = T[p], op = !t ? '' : t.t === 'cs' ? { '%': '%', degree: '°' }[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
+   const t = T[p], op = !t ? '' : t.t === 'cs' ? { '%': '%', degree: '°', circ: '°' }[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
    if (!op || (op === '%' && remains()))
     return e;
    p++;
@@ -5905,7 +5915,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    e = mk({ k: 'post', op: twice ? '!!' : op === '′' && (ch("'") || ch('′')) && p++ >= 0 ? '″' : op, x: e });
   }
  }
- const posts = () => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('pm') || ch('±');
+ const posts = () => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('circ') || cs('pm') || ch('±');
  function remains() { const from = p++; spaces(); const yes = starts(); p = from; return yes; }
  function starts() {
   const t = T[p];
@@ -5914,8 +5924,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   if (t.t === 'num')
    return true;
   if (t.t === 'ch')
-   return '{([□∞'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
-  return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
+   return '{([□∞¬'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
+  return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|circ|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
  }
  const isWord = (w) => ch('{', 1) && T.slice(p + 2, p + 2 + w.length).map((x) => x.v).join('') === w && ch('}', 2 + w.length);
  const isInfix = (w) => {
