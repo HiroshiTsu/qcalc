@@ -246,7 +246,10 @@ function lineUses(s, kept) {
   }
  return { names, ans, refs: refsIn(s), hidden };
 }
-return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, matrixRows, giacRefused, replaceAns, usesText, lineUses });
+const commaPoint = (t, i) => (/[0-9]/.test(t.charAt(i + 1)) && (/[0-9]/.test(t.charAt(i - 1)) || !/[\p{L}\p{N}_)\]]/u.test(t.charAt(i - 1)))) || hexPoint(t, i);
+const pointShown = (t, i) => (/[0-9]/.test(t.charAt(i + 1)) && !commaPoint(t, i) ? '0,' : ',');
+const withZeros = (t) => t.replace(/(?<![0-9])\.(?=[0-9])/g, '0.');
+return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName, putName, namesIn, refsIn, ansIn, hideTexts, GIAC_APART, hexPoint, basePoint, matrixRows, giacRefused, replaceAns, usesText, lineUses, commaPoint, pointShown, withZeros });
 })();
 // ---- core/src/functions.ts
 core.functions = (function () {

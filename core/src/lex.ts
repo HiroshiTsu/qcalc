@@ -213,3 +213,14 @@ export function lineUses(s: string, kept?: KeptUses): { names: string[]; ans: nu
   for (const a of Array.isArray(k.ans) ? k.ans : []) if ([1, 2, 3, 4, 5].indexOf(a) >= 0 && ans.indexOf(a) < 0) { ans.push(a); hidden.push(a); }
   return { names, ans, refs: refsIn(s), hidden };
 }
+
+/**
+ * With the decimal comma: is a sign "," at i of t the point of a number? With a digit after it, and before it a digit or nothing that ends a value: 1,5 and 2 × ,8, but
+ * not π,8 or ),8, two values. The one rule of what is typed, of a file read, and of what is shown (pointShown). And 0x7B,C (hexPoint: until NG-614 a file read did not know it, and 123.75 came back as two values)
+ */
+export const commaPoint = (t: string, i: number): boolean =>
+  (/[0-9]/.test(t.charAt(i + 1)) && (/[0-9]/.test(t.charAt(i - 1)) || !/[\p{L}\p{N}_)\]]/u.test(t.charAt(i - 1)))) || hexPoint(t, i);
+/** The point at i of t as it is shown with the decimal comma: with its 0 where "," alone would be read as the sign between two values (π.8: π0,8; NG-614). */
+export const pointShown = (t: string, i: number): string => (/[0-9]/.test(t.charAt(i + 1)) && !commaPoint(t, i) ? '0,' : ',');
+/** Every number with its 0 before the point, .8 as 0.8: for two texts of one expression compared. */
+export const withZeros = (t: string): string => t.replace(/(?<![0-9])\.(?=[0-9])/g, '0.');

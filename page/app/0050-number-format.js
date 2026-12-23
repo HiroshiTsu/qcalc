@@ -111,7 +111,7 @@
     if (!commaMode || !t) return t;
     t = ungroupDots(t);
     return mapSeps(t, (c, i, inB) => {
-      if (c === ',') return (isDigit(t[i + 1] || '') && (isDigit(t[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(t[i - 1] || ''))) || QalcCore.lex.hexPoint(t, i) ? '.' : ',';
+      if (c === ',') return QalcCore.lex.commaPoint(t, i) ? '.' : ',';
       if (c === ';') return inB ? ';' : ',';
       if ((c === '\u202f' || c === '\u00a0') && NF.group === '\u202f' && isDigit(t[i - 1] || '') && isDigit(t[i + 1] || '')) return '';
       return c;
@@ -123,7 +123,8 @@
   function toDisplay(t) {
     if (!commaMode || !t) return t;
     return mapSeps(t, (c, i, inB) => {
-      if (c === '.') return isDigit(t[i + 1] || '') || basedPoint(t, i) ? (i && !isDigit(t[i - 1]) && !' \u00a0+-−×*·/÷^(,;[{|‖=<>≤≥≠√∛∜±'.includes(t[i - 1]) && !basedPoint(t, i) ? ' 0,' : ',') : '.'; // ((2.5).5 is (2,5) 0,5: with "," alone it was two values)
+      // ((2.2.1, NG-614) π.8, typed before the format was changed, was shown "π,8", which is [π 8] when it is worked out again: π0,8, with no space (1 / π 0,5 is another value)
+      if (c === '.') return basedPoint(t, i) ? ',' : isDigit(t[i + 1] || '') ? QalcCore.lex.pointShown(t, i) : '.';
       if (c === ',') return inB ? (t[i + 1] === ' ' ? ' ' : '  ') : ';';
       return c;
     });

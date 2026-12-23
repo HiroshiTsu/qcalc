@@ -171,11 +171,12 @@ async function walk(browser, seed, plan) {
   const how = new Map(); // (of a line: the settings it was made with, as the page has them after the step that made it)
   const noted = async () => { const [l, s] = await p.evaluate(() => [window.__rw.hist().map((x) => x.n), window.__rw.how()]); for (const n of l) if (!how.has(n)) how.set(n, s); };
   const last = () => p.evaluate(() => { const h = window.__rw.hist(); return h[h.length - 1] || null; });
-  const equals = async () => { await p.evaluate(() => { const k = window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); };
+  const equals = async () => { await p.evaluate(() => { const k = document.querySelector('#grid .key.eq') || window.__rw.key('^(=|ENTER)$'); if (k) k.click(); }); }; // (not the sign = of the relations)
   const typed = async (x) => { await p.evaluate((x) => window.__rw.type(document.getElementById('expr'), x), x); };
   const local = (e) => (comma() ? e.replace(/(\d)\.(?=\d)/g, '$1,') : e.replace(/;/g, ','));
   const valueOf = async (n) => { await typed('#' + n + ' '); await settle(); await sleep(250); const t = await p.evaluate(() => document.getElementById('preview').innerText); await typed(''); return t; };
   const SETTING = async (o) => { await p.evaluate((o) => { window.qalcPause(); const t = localStorage.getItem('qalc.settings') || '{}', S = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); localStorage.setItem('qalc.settings', JSON.stringify(Object.assign(S, o))); }, o); await reload(); };
+  const raw = (t) => numbersOf(String(t).replace(/(?<=\d)E([−+-]?\d+)/g, (_a, e) => '×10^' + e.replace('+', '')), false); // (an answer as the history keeps it: 2.1E−3)
   // what changes each time, or what it is asked with: not worked out again as it was
   const VARIES = /\b(?:rand\w*|now|today|time|date|timestamp|ans\d?)\b|ans|:=|(?:^|[^<>=!])=(?!=)|save|#\?/i;
   const MORE = {
@@ -197,7 +198,7 @@ async function walk(browser, seed, plan) {
         log.push('keys ' + did.join(' ') + ' → ' + field); if (!ok) return; await equals(); await settle();
         const h = await p.evaluate(() => window.__rw.hist()), l = h[h.length - 1], want = Number(a) * 10 ** (neg ? -b : +b) * f[1](Number(c));
         if (h.length <= was) { const m = await p.evaluate(() => document.getElementById('msg').textContent); return fault('again', { keys: did.join(' '), field, said: m }); }
-        const got = numbersOf(l.result, false).pop(); if (l.base === 10 && got && !same(got, { n: want, unit: Math.abs(want) * 1e-9 })) await fault('again', { keys: did.join(' '), field, expr: l.expr, result: l.result, want });
+        const got = raw(l.result).pop(); if (l.base === 10 && got && !same(got, { n: want, unit: Math.abs(want) * 1e-9 })) await fault('again', { keys: did.join(' '), field, expr: l.expr, result: l.result, want });
         return;
       }
       for (let k = 3 + Math.floor(R() * 8); k; k--) { if (R() < 0.3) { await tab(Math.floor(R() * 5)); await sleep(60); } const n = await p.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).filter((x) => !/^(=|ENTER|AC)$/.test(x.textContent.trim())).length), i = Math.floor(R() * n); did.push(await p.evaluate((i) => { const k = Array.from(document.querySelectorAll('#grid .key')).filter((x) => !/^(=|ENTER|AC)$/.test(x.textContent.trim()))[i]; if (!k) return '-'; k.click(); return k.textContent.trim(); }, i)); await sleep(40); if (await p.evaluate(() => window.__rw.name() !== 'calc')) break; }
@@ -236,7 +237,7 @@ async function walk(browser, seed, plan) {
       const h = await p.evaluate(() => window.__rw.hist()), m = h[h.length - 1]; DO.agains = (DO.agains || 0) + 1;
       if (!m || now[2].includes(m.n)) { if (Date.now() - t0 < 15000 && !/^\s*$/.test(now[1])) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], result: String(l.result).slice(0, 160), said: await p.evaluate(() => document.getElementById('msg').textContent) }); return; }
       const alike = how.get(l.n) === now[0] && l.angle === m.angle && l.base === m.base && l.prec === m.prec && !l.edited;
-      if (alike ? m.result !== l.result || !!m.approx !== !!l.approx : l.base === 10 && m.base === 10 && differ(numbersOf(l.result, false), numbersOf(m.result, false)) && l.angle === m.angle) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], was: String(l.result).slice(0, 160), now: String(m.result).slice(0, 160), approx: [l.approx, m.approx], alike, prec: [l.prec, m.prec] });
+      if (alike ? m.result !== l.result || !!m.approx !== !!l.approx : l.base === 10 && m.base === 10 && differ(raw(l.result), raw(m.result)) && l.angle === m.angle) await fault('again', { line: '#' + l.n, expr: l.expr, field: now[1], was: String(l.result).slice(0, 160), now: String(m.result).slice(0, 160), approx: [l.approx, m.approx], alike, prec: [l.prec, m.prec] });
     },
     // the history written to a file and read back (in its place)
     async file() {
