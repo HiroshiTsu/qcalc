@@ -1003,6 +1003,19 @@ static string exact_input(const CalcResult &r) {
 	return print_input(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
 }
 
+// An expression without what is in its texts. libqalculate looks for a "." or a "±" in the whole of it to choose between fractions and decimals, and how an
+// interval is shown: 1/3 "a.b" was 0.333333333333333 "a.b" (2.3.0, NG-712)
+static string without_texts(const string &str) {
+	string s = str;
+	for(size_t i = s.find_first_of("\"'"); i != string::npos;) {
+		size_t i2 = s.find(s[i], i + 1);
+		if(i2 == string::npos) break;
+		s.replace(i + 1, i2 - i - 1, i2 - i - 1, '_');
+		i = s.find_first_of("\"'", i2 + 1);
+	}
+	return s;
+}
+
 // The same steps as Calculator::calculateAndPrint(), but the expression is evaluated only once,
 // in libqalculate's calculation thread (so that the time limit and abort() work), and the
 // evaluated value is returned so that "ans" is exactly the value that was shown.
@@ -1092,7 +1105,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 			r.value = mstruct;
 			r.have_value = true;
 			if(!mexact.isUndefined() && !CALCULATOR->aborted() && mstruct.isApproximate() && !mexact.isApproximate()) {r.exact = mexact; r.have_exact = true;}
-			adaptive_interval_display(printops, str, parsed_struct);
+			adaptive_interval_display(printops, without_texts(str), parsed_struct);
 			printops.allow_factorization = printops.allow_factorization || evalops.structuring == STRUCTURING_FACTORIZE || do_factors;
 			vector<string> alt_results;
 			bool exact_comparison = false;
@@ -1138,7 +1151,7 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 					else {printops.use_prefixes_for_currencies = true; printops.use_prefixes_for_all_units = true;}
 				}
 				if(auto_fraction != AUTOMATIC_FRACTION_OFF || auto_approx != AUTOMATIC_APPROXIMATION_OFF) {
-					print_dual(mstruct, str, parsed_struct, mexact, result, alt_results, printops, evalops, auto_fraction, auto_approx, caf, &exact_comparison, true, false, 0, TAG_TYPE_HTML, -1, had_to);
+					print_dual(mstruct, without_texts(str), parsed_struct, mexact, result, alt_results, printops, evalops, auto_fraction, auto_approx, caf, &exact_comparison, true, false, 0, TAG_TYPE_HTML, -1, had_to);
 					if(!alt_results.empty()) {
 						bool use_par = mstruct.isComparison() || mstruct.isLogicalAnd() || mstruct.isLogicalOr();
 						string last = result;
