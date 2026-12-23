@@ -3996,7 +3996,7 @@ function write1(n, w) {
     other('no value');
    return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
   case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : as(n.l, w) + '±' + as(n.r, w);
+  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : (n.l.k === 'range' && n.l.op === '±' ? write1(n.l, w) : as(n.l, w)) + '±' + as(n.r, w);
   case 'not':
    if (n.x.k === 'hole')
     other('no value');
@@ -4529,9 +4529,9 @@ const unsure = (t) => t.includes('±') || calls(t, 'uncertainty', 'interval').le
 function converted(t) {
  const n = parse(t);
  if (n.k !== 'to')
-  return [t, ''];
- const s = t.trimEnd(), k = s.lastIndexOf(' to ', s.length - n.to.length);
- return k > 0 ? [s.slice(0, k), s.slice(k)] : [t, ''];
+  return ['', t, ''];
+ const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
+ return k > 0 ? [first, s.slice(0, k), s.slice(k)] : ['', t, ''];
 }
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
@@ -4585,7 +4585,7 @@ function notices(t) {
  const a = asked(t);
  if (!a)
   return null;
- const top = a.tree, list = top.k === 'list' && !!top.open, called = new Map();
+ const top = a.tree, list = top.k === 'list' && !!top.open && t.includes(','), called = new Map();
  let angle = null, root = null, many = null;
  const sign = (n) => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
  const name = (n, now) => { if (Array.from(n).length > 1)

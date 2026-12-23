@@ -20,7 +20,7 @@ rad = mpf(1); deg = mp.pi / 180
 BASE = {'m': m, 'g': g, 's': s, 'A': A, 'K': K, 'bit': bit, 'B': 8 * bit, 'N': N, 'J': J, 'W': W, 'V': V, 'C': C, 'Pa': Pa, 'Ω': V / A, 'F': C / V, 'H': V * s / A, 'S': A / V, 'T': V * s / m**2, 'Wb': V * s,
  'Hz': 1 / s, 'Gy': J / kg, 'L': L, 'sr': rad**2, 'rad': rad, 't': 1000 * kg, 'P': Pa * s / 10, 'cal_th': mpf('4.184') * J, 'a': 100 * m**2}
 ONLY = {'in': inch, 'ft': ft, 'yd': yd, 'mi': 1760 * yd, 'h': 3600 * s, 'd': 86400 * s, 'min': 60 * s, 'ha': 10000 * m**2, 'atm': 101325 * Pa, 'word': letter('unit word'), 'rem': J / kg / 100, 'rs': letter('unit rs'), 'ch': 66 * ft, '¥': yen, 'kilobit': 1000 * bit, 'kilobits': 1000 * bit, 'megabits': 1000000 * bit, 'gigabits': 1000000000 * bit, 'bits': bit, 'ly': mpf('9460730472580800') * m, 'lb': mpf('0.45359237') * kg, 'oz': mpf('0.45359237') / 16 * kg, 'Å': m / mpf(10)**10, 'bar': 100000 * Pa, 'bars': 100000 * Pa, 'eV': mpf('1.602176634e-19') * J,
- 'gal': 231 * inch**3, 'liq_qt': 231 * inch**3 / 4, 'liq_pt': 231 * inch**3 / 8, 'fl_oz': 231 * inch**3 / 128, 'floz': 231 * inch**3 / 128, 'cup': 231 * inch**3 / 16, 'tbsp': 231 * inch**3 / 256, 'R': mpf('0.000258') * A * s / kg}
+ 'gal': 231 * inch**3, 'liq_qt': 231 * inch**3 / 4, 'liq_pt': 231 * inch**3 / 8, 'fl_oz': 231 * inch**3 / 128, 'floz': 231 * inch**3 / 128, 'au': mpf('149597870700') * m, 'section': (mpf(5280) * 1200 / 3937 * m)**2, 'sections': (mpf(5280) * 1200 / 3937 * m)**2, 'pt': inch / 72, 'cc': m**3 / 10**6, 'b': m**2 / mpf(10)**28, 'U': inch * mpf('1.75'), 'a_j': 365.25 * 86400 * s, 'ka': 100000 * m**2, 'months': 365.25 * 7200 * s, 'month': 365.25 * 7200 * s, 'cup': 231 * inch**3 / 16, 'tbsp': 231 * inch**3 / 256, 'R': mpf('0.000258') * A * s / kg}
 PRE = dict(zip('Q R Y Z E P T G M k h da d c m μ n p f a z y r q'.split(), [30, 27, 24, 21, 18, 15, 12, 9, 6, 3, 2, 1, -1, -2, -3, -6, -9, -12, -15, -18, -21, -24, -27, -30]))
 UNITS = {k: v for k, v in ONLY.items() if v is not None}
 for u, v in BASE.items():
@@ -152,7 +152,7 @@ class Shown:
                 if z.at() == ';': z.i += 1; rows.append([]); continue
                 if not g0: raise No('in a row: ' + z.t[z.i:][:30])
             return rows if len(rows) > 1 else rows[0]
-        m1 = re.match(r'cal_th|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
+        m1 = re.match(r'cal_th|a_j|liq_qt|liq_pt|fl_oz|[^\W\d_⁰¹²³⁴⁵⁶⁷⁸⁹]+', z.t[z.i:])
         if not m1: raise No('%r at %d of %s' % (c, z.i, z.t[:60]))
         w = m1[0]
         if w in FN and z.t[z.i + len(w):z.i + len(w) + 1] == '(':
@@ -236,7 +236,7 @@ def interest(*a): return loan(*a)[1]
 def principal(*a): return loan(*a)[2]
 def binomcum(k, trials, p): return sum((M.binomial(trials, j) * p**j * (1 - p)**(trials - j) for j in range(0, min(int(k), int(trials)) + 1)), mpf(0))
 NAMES = dict(globals())
-NAMES.update({u: v for u, v in UNITS.items() if re.fullmatch(r'[A-Za-zΩμ]+', u) and u not in ('x', 'y', 'z', 't', 'n', 'a', 'D', 'F', 'M', 'in', 'letter', 'k', 'e')})
+NAMES.update({u: v for u, v in UNITS.items() if re.fullmatch(r'[A-Za-zΩμ]+', u) and u not in ('months', 'x', 'y', 'z', 't', 'n', 'a', 'D', 'F', 'M', 'in', 'letter', 'k', 'e')})
 NAMES.update(pi=mp.pi, e=mp.e, i=mpc(0, 1), sqrt=M.sqrt, ln=M.log, sin=M.sin, cos=M.cos, log=lambda v, b: M.log(v) / M.log(b), q=mpf, pmv=lambda a, b: ('±', mpf(a) if not isinstance(a, mpf) else a, mpf(b)), are=100 * m**2, tonne=1000 * kg, farad=C / V, C=A * s, coulomb=A * s, var=letter, c0=299792458 * m / s, true='true', false='false')
 UNITS['C'] = A * s
 # the C of an integral: 2C is two times a constant, any constant
@@ -264,7 +264,8 @@ def check(q):
         w = [re.fullmatch(r'(−?[\d.]+) °([CF])', last(k)) for k in (q['now'], q['of'])]
         if all(w):
             v = [mpf(k[1].replace('−', '-')) if k[2] == 'C' else (mpf(k[1].replace('−', '-')) - 32) / mpf('1.8') for k in w]
-            return 'three' if abs(v[0] - 3 * v[1]) < mpf('1e-9') else 'wrong: %s °C, not three times %s' % (show(v[0]), show(v[1]))
+            f = [c * mpf('1.8') + 32 for c in v] # (30 °F: 90 °F)
+            return 'three' if abs(v[0] - 3 * v[1]) < mpf('1e-9') or abs(f[0] - 3 * f[1]) < mpf('1e-9') else 'wrong: %s °C, not three times %s' % (show(v[0]), show(v[1]))
         return 'three' if three(q['now'], shown(q['now']), shown(q['of']), digits(last(q['of'])) if '±' not in q['of'] and '.' in last(q['of']) else None) else 'wrong: not three times'
     return 'same' if close(shown(q['now']), shown(q['old'])) else 'another'
 def show(v): return M.nstr(v, 15) if not isinstance(v, (str, list, tuple)) else v if isinstance(v, str) else '[' + ', '.join(show(w) if w != '±' else w for w in v) + ']'
