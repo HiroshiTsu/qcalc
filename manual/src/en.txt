@@ -781,7 +781,7 @@ The formulas:
 :step: Use the name in a later line: `rent × 12`.
 :step: A line "total" adds up the answers above it.
 :shot: notes | [[Calculation notes]] with an example
-:example: rent 85000, electricity 6200, water 3100 (JPY) → the line "total" shows "total = ¥94300"
+:example: rent 85000, electricity 6200, water 3100 (JPY) → the line "total" shows "Total = ¥94,300"
 :pro: The first memo is free, and so is reading a file or a share into it (into an empty memo, or at its end). More memos (also reading in as a new memo), and saving as text or CSV, are QCalc Pro features.
 :tip: A line that begins with # (but not # and a digit) or with // is a note (it is not calculated). #3, with a digit just after #, is the result of line 3.
 :step: To read a file, press [[Open a file]] under [[More ▾]] and choose a .txt or .csv file. A .txt gives one line for each line; a .csv saved by QCalc gives its column “Calculation”, another .csv its first column. UTF-8 and Shift_JIS (a Japanese CSV made by Excel) can be read.
@@ -805,7 +805,7 @@ The formulas:
 :step: Type a value in a cell: the formula columns, the totals and the averages are worked out again at once.
 :step: Tap the name of a column for [[Rename]], [[Work it out by a formula]] (for example Qty × Price), and to insert, move or delete a column; tap a row number to insert, move or delete a row.
 :step: [[+ Row]] and [[+ Column]] add a row and a column. A column added as "Amount = Qty × Price" is a formula column.
-:example: 3 apples at 120 JPY, 2 bread at 250 JPY, 1 milk at 180 JPY → amounts ¥360, ¥500, ¥180, total ¥1040, average ≈ ¥346.67
+:example: 3 apples at 120 JPY, 2 bread at 250 JPY, 1 milk at 180 JPY → amounts ¥360, ¥500, ¥180, total ¥1,040, average ≈ ¥346.67
 :tip: Tap the name of a column, then [[See it in the statistics]]: the values of the column become one column of data. [[Draw it in a graph (the number of each row and its value)]] draws them with the number of the row across and the value up. Both take the numbers without their unit.
 :tip: A cell with words only (the name of an item) is left out of the totals. Values in different units (3 kg and 500 g) of the same kind are added up together.
 :tip: A cell with a digit that cannot be read as a value ("apples 2 pcs") is also left out of the total and the average.

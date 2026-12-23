@@ -1,9 +1,9 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
-import { parse, other, unread, mapped, type Tree, type Factor, type Term } from './tree.ts';
+import { parse, other, unread, mapped, single, type Tree, type Factor, type Term } from './tree.ts';
 import { follows, unitAfter } from './mixed.ts';
-import { CIRCULAR, isBare } from './functions.ts';
+import { CIRCULAR } from './functions.ts';
 import { ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, type LetterRead } from './vars.ts';
 
@@ -158,16 +158,23 @@ export function variables(f: string, typed: readonly Tree[], said: Said = { read
     if (A.v === 'x' && uses(F, 'x')) return [F];
     const u: Tree = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
     out = [F, u, u, args[1]];
-  } else if (!sure && n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
-    const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
-    const first = !B ? true : (A.unknown && !keep.includes(A.v)) !== (B.unknown && !keep.includes(B.v)) ? A.unknown && !keep.includes(A.v) : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
-    if (first) { if (!said.read.includes(f)) said.read.push(f); }
-    if (first) out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
+  } else if (!sure && n && A && variableFirst(f, args, n, keep)) {
+    if (!said.read.includes(f)) said.read.push(f);
+    out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
   }
   if (f === 'limit' && args.length === 2 && !uses(F, 'x')) { const l = ['y', 'z', 'n'].find((c) => uses(F, c)); if (l) out = [F, args[1], { k: 'name', name: l, as: 'unknown', a: F.b, b: F.b }]; }
   const V = letter(out[at[0]]);
   if (!V || (f === 'replace' && !uses(F, V.v))) return out;
   return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
+}
+// is the letter after the expression its variable (integrate(f, x, 0, 1)), not a limit (integrate(f, 0, 1, x))?
+function variableFirst(f: string, args: readonly Tree[], n: number, keep: readonly string[]): boolean {
+  const A = letter(args[1]), F = args[0];
+  if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2)) return false;
+  // (x, y and z are written without the sign of an unknown)
+  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l: { v: string; unknown: boolean }): boolean => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
+  // (integrate(x y, y, 0, x) is over y, from 0 to x, as in 2.2.0: x was the variable of every expression with both, and the answer −y³/2, NG-336; integrate(a t, a, b, t) from a to b)
+  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
 }
 
 const infinite = (n: Tree): boolean => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
@@ -291,15 +298,17 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (n.name === 'root4') return 'root(' + arg(args[0]) + ', 4)';
   if (n.base !== undefined) return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
   if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole') return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
-  return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
+  // (integrate(2x, x, x, 3) is integrate(2*x, (x), 3, x): without the brackets it was read again as from 3 to x, and the memory kept −∫, NG-333)
+  const again = LIMITS[name] && !n.sure && args.length > 2 && variableFirst(name, args.map(bare), LIMITS[name], w.keep);
+  return name + '(' + args.filter((x) => x.k !== 'hole').map((x, i) => (again && i === 1 ? '(' + arg(x) + ')' : arg(x))).join(', ') + ')';
 }
 // (x! of any number is the engine's: gamma(x + 1) where it is not whole, in a derivative and a graph too; the patch factorial, R16)
 function factorial(op: string, x: Tree, w: Where): string {
   if (large(x)) w.said.large = true;
   return tight(x, w) + op;
 }
-// is it one value, and no row or what may be one? ([1, 2, 3, 4], 25 are two things: in [ ] the engine makes one row of the five, NG-332)
-const single = (n: Tree): boolean => !(n.k === 'matrix' || n.k === 'list' || n.k === 'ref' || (n.k === 'name' && (n.as === 'own' || n.as === 'ans')) || (n.k === 'call' && !isBare(n.name))) && parts(n).every(single);
+// a ± b ± c: its values
+const spreads = (n: Tree): Tree[] => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
 
 // (50 Mbps: megabits per second; the engine read megabarn · picosecond, NG-540)
 const perSecond = (s: string, one = false): string => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
@@ -339,9 +348,10 @@ function write1(n: Tree, w: Where): string {
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : (n.l.k === 'range' && n.l.op === '±' ? write1(n.l, w) : as(n.l, w)) + '±' + as(n.r, w); // (x ± 5 ± 2 as it stands, ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
+    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
-    case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+    // (T1 = 5, T2 = 6: a name with its value is the value, as T1 = 5 alone is; between other values the engine compared them, 0. x = 3 stays an equation, NG-334)
+    case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
     case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? 'colon(' + x.text.split(':').join(', ') + ')' : write1(x, w))).join(', ')).join('; ') + ']'; // ([10:30]: the row 10 to 30, D-138)
     // (expand is a word of the engine before the expression only)
     case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(n.to);

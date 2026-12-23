@@ -781,7 +781,7 @@ Les formules :
 :step: Utilisez le nom dans une ligne suivante : `rent × 12`.
 :step: Une ligne avec le mot du total additionne les résultats du dessus.
 :shot: notes | [[Calculation notes]] avec un exemple
-:example: loyer 85000, électricité 6200, eau 3100 (JPY) → la ligne du total affiche ¥94300
+:example: loyer 85000, électricité 6200, eau 3100 (JPY) → la ligne du total affiche ¥94 300
 :pro: La première note est gratuite, de même qu’y lire un fichier ou un partage (dans une note vide ou à la fin). Plus de notes (y compris lire comme nouvelle note) et leur enregistrement en texte ou CSV sont des fonctions de QCalc Pro.
 :tip: Une ligne qui commence par # (mais pas # suivi d’un chiffre) ou par // est un commentaire (non calculée). #3, avec un chiffre juste après #, est le résultat de la ligne 3.
 :step: Pour lire un fichier, appuyez sur [[Open a file]] sous [[More ▾]] et choisissez un fichier .txt ou .csv. Un .txt donne une ligne par ligne ; un .csv enregistré par QCalc donne sa colonne « Calcul », un autre .csv sa première colonne. L’UTF-8 et le Shift_JIS (un CSV japonais fait avec Excel) peuvent être lus.
@@ -805,7 +805,7 @@ Les formules :
 :step: Tapez une valeur dans une cellule : les colonnes à formule, les totaux et les moyennes sont recalculés aussitôt.
 :step: Touchez le nom d’une colonne pour [[Rename]], [[Work it out by a formula]] (par exemple Quantité × Prix), et pour insérer, déplacer ou supprimer une colonne ; touchez un numéro de ligne pour insérer, déplacer ou supprimer une ligne.
 :step: [[+ Row]] et [[+ Column]] ajoutent une ligne et une colonne. Une colonne ajoutée comme « Montant = Quantité × Prix » est une colonne à formule.
-:example: 3 pommes à 120 JPY, 2 pains à 250 JPY, 1 lait à 180 JPY → montants ¥360, ¥500, ¥180, total ¥1040, moyenne ≈ ¥346,67
+:example: 3 pommes à 120 JPY, 2 pains à 250 JPY, 1 lait à 180 JPY → montants ¥360, ¥500, ¥180, total ¥1 040, moyenne ≈ ¥346,67
 :tip: Touchez le nom d'une colonne, puis [[See it in the statistics]] : les valeurs de la colonne deviennent une colonne de données. [[Draw it in a graph (the number of each row and its value)]] les trace avec le numéro de la ligne en abscisse et la valeur en ordonnée. Les deux prennent les nombres sans leur unité.
 :tip: Une cellule qui ne contient que des mots (le nom d’un article) ne compte pas dans les totaux. Des valeurs en unités différentes d’une même grandeur (3 kg et 500 g) sont additionnées ensemble.
 :tip: Une cellule avec un chiffre qui ne se lit pas comme une valeur (« pommes 2 pièces ») n’entre pas non plus dans le total ni dans la moyenne.
