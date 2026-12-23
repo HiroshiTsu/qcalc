@@ -31,6 +31,8 @@ test('pmLost: an interval of the engine is lost (an answer of approximate values
 
 test('pmLost agrees with pmRight and settlePM where they meet', () => {
   for (const t of ['3.5±3.5', '0.3±0.1', '−1.1E37±2.2E37']) assert.equal(pmRight(t), 0, t);
+  // (base 16, 2, 8: NG-727)
+  for (const [t, e] of [['0x1B.000±0x0.07A × m', '0x1B.0 × m'], ['0xD.0123±0x0.0001', '0xD.012'], ['1010 0011.0001101±0000.0000001', '1010 0011.000110'], ['07.31±00.01', '07.3'], ['0x1A±0x5', '0x1A±0x5'], ['0011±0001', '0011±0001'], ['0x5±0x0', '0x5'], ['0.0100±0.0001', '0.010'], ['1000.25±0.01', '1000']] as const) assert.equal(settlePM(t), e, t);
   assert.equal(settlePM('3.7±0.05'), '4');
   assert.equal(pmRight('3.7±0.05'), 1);
 });

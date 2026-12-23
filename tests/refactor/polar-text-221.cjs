@@ -1,6 +1,6 @@
 // fix/silent-doors-221 (2.2.1, NG-237): the angle of a polar line beside a bar, a sign, a bracket or a root.
 //   PT-01  r = θ|θ| was sent as "t | t |", two bars that open nothing, and refused (2.2.0: θ²); sin -θ as "sin - t", refused in both
-//   PT-02, PT-03  (2.3.0, NG-241) what is written together stays together, in the line drawn and in its area: sin 2θ is sin(2θ); NG-242, NG-243 beside them
+//   PT-02, PT-03  (2.2.1, NG-241) what is written together stays together, in the line drawn and in its area: sin 2θ is sin(2θ); NG-242 the range, NG-243 (2.3.0) beside them
 // node --test tests/refactor/polar-text-221.cjs, on another tree: node tests/refactor/polar-text-221.cjs <tree>
 'use strict';
 const { test } = require('node:test');
@@ -18,7 +18,7 @@ test('PT-01 every one of them is read by the tree', () => {
     assert.ok(!/ t /.test(s), t + ' -> ' + s);
   }
 });
-test('PT-02 what is written together stays together (2.3.0, NG-241): sin 2θ is sin(2θ), 1/2θ is 1/(2θ), kθ is k times θ', () => {
+test('PT-02 what is written together stays together (2.2.1, NG-241): sin 2θ is sin(2θ), 1/2θ is 1/(2θ), kθ is k times θ', () => {
   const { forEngine } = require(tree.at('core/src', 'write.ts')), W = (t) => forEngine(CoreTree.parse(sent(t)));
   for (const [t, e] of [['sin 2θ', 'sin(2*\\t)'], ['1/2θ', '1/(2*\\t)'], ['kθ', 'k*\\t'], ['θk', '\\t*k'], ['aθ+1', '(a*\\t)+1'], ['2cos 3θ', '2*cos(3*\\t)'], ['θ2', '\\t*2'], ['θcosθ', '\\t*cos(\\t)'], ['sinθcosθ', 'sin(\\t)*cos(\\t)'], ['sin 2θ(1+θ)', 'sin(2*\\t)*(1+\\t)'], ['sin²θcos²θ', '(sin(\\t)^2)*(cos(\\t)^2)']]) assert.equal(W(t), e, t);
 });

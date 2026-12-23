@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
-import { parse, type Tree } from '../src/tree.ts';
-import { forEngine, hundreds, letters, type Said } from '../src/write.ts';
+import { parse, takesAnswer, type Tree } from '../src/tree.ts';
+import { forEngine, hundreds, letters, substituted, type Said } from '../src/write.ts';
+import { putAll } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): string => { const n = parse(t); if (n.k === 'other') return 'other: ' + n.why; if (n.k === 'refused') return n.why + ': ' + [n.text, n.first, n.second].filter(Boolean).join(' | '); const e = forEngine(n); return typeof e === 'string' ? e : 'other: ' + e.other; };
@@ -137,6 +138,10 @@ test('TR16 the owner’s decisions of 12-23 05:35 (D-137): ln 5!, 2 − (3%), th
   });
   const said = { read: [], variable: [], large: false, infinite: false }, n = parse('diff(2t)'); assert.ok(n.k !== 'other' && n.k !== 'refused'); forEngine(n, said); assert.deepEqual(said.variable, ['t']);
 });
+test('TR49 a value in brackets for a limit of an integral or a sum (NG-732)', () => {
+  all({ '1 + (integrate(x, 0, y) where y = 2)': '1+(integrate(x, 0, 2))', '1 + (integrate(x y, 0, y) where y = 2)': '1+(integrate(x*(2), 0, 2))', '1 + (sum(k, k, 1, n) where n = 4)': '1+(sum(\\k, 1, 4, \\k))', '1 + (integrate(x^2, x, 0, 1) where x = 3)': '1+(integrate(x^2, 0, 1, x))' });
+  for (const t of ['1 + (integrate(x^2, x) where x = 3)', '1 + (integrate(x^2, 0, x) where x = 3)']) assert.equal(parse(t).k, 'refused', t);
+});
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);
@@ -199,6 +204,10 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
 test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
   all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
 });
+test('an answer after a function without brackets is read before it is put in, with its power (NG-427, NG-349)', () => {
+  for (const t of ['log #1, 2', 'ln #1²', 'sin #1°', 'ln ans^2', '1 + cos #1!']) assert.equal(takesAnswer(t), true, t);
+  for (const t of ['ln #1', 'sin 2#1²', '#1²', '100 + #1', 'ln ans', 'ln(#1)²']) assert.equal(takesAnswer(t), false, t);
+});
 test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG-211)', () => {
   all({ 'hex(1F)': 'hex(1F)', 'hex 1F + 1': 'hex(1F)+1', 'hex(3)': 'hex(3)', 'base(1F, 16)': 'base(1F, 16)', 'hex(x)': 'hex(x)', 'aα': 'a*\\α', '2aα': '2*a*\\α', 'aθ(2)': 'a*\\θ*(2)', 'xℯ': 'x*e', '2 kx': '2*1000*x', '2 kπ': '2*1000*pi', '0x.8': '0x0.8',
     'rate = 3': 'rate = 3', 'max := 5': 'max := 5', 'max(1, 2) = 5': 'max(1, 2) = 5', 'expand(x)': 'expand(x)',
@@ -240,7 +249,11 @@ test('TR29 what 2.2.0 answered and the tree refused or read as letters (against-
 });
 test('TR27 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
   all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',
-    '5 μBa': '5*μBa', '2 yarcsec': '2*yarcsec', '20℃': '20*°C', '5㎏': '5*kg', '3㎡': '3*(m^2)', '10 ㏄': '10*cc', '2 °Ra': '2*°R', '2℧': '2*S', '3 ㎞ to ㎝': '(3*km) to cm', '3㎧': '3' });
+    '5 μBa': '5*μBa', '2 yarcsec': '2*yarcsec', '20℃': '20*°C', '5㎏': '5*kg', '3㎡': '3*(m^2)', '10 ㏄': '10*cc', '2 °Ra': '2*°R', '2℧': '2*S', '3 ㎞ to ㎝': '(3*km) to cm' });
+  // (㎧, 30˚, 5©: a sign that is none of the calculation is said and not left out, as in 2.2.0: sin 30˚ was the sine of 30 radians, NG-340)
+  for (const t of ['3㎧', 'sin 30˚', '5©']) assert.equal(parse(t).k, 'refused', t);
+  all({ '5 +': '5', '5√': '5', "5'2": '((5*ft)+(2*in))', "5'11 to cm": '((5*ft)+(11*in)) to cm', "(5′2) × 3": '(((5*ft)+(2*in)))*3' });
+  for (const t of ["5'6'", "5' 1/2", "5'2 m", "1'234.5"]) assert.equal(parse(t).k, 'refused', t); // (NG-339)
   // (㎧ is a quotient: left out as before, and said; what they are not: the function, π × a function, the letters of a product)
   all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': '2*pin' });
 });
@@ -294,7 +307,8 @@ test('TR42 bars that pair in two ways of another value, a plain number between t
   all({ '|2|x|-1|': 'abs((2*abs(x))-1)', '|3|x|-4|': 'abs((3*abs(x))-4)', '2|-3|4': '2*abs(-3)*4', '|x|+2|y|': 'abs(x)+(2*abs(y))', '3|-4|+5|-6|': '(3*abs(-4))+(5*abs(-6))' });
 });
 test('TR43 signs as a page or a keyboard has them (NG-137)', () => {
-  all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': 'cis(30*deg)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
+  // (∠30 is 1∠30, in the unit of angles that is set: cis(30) is of 30 radians whatever is set, and was the value with degrees, NG-347)
+  all({ '“2026-12-23” + 3 days': '"2026-12-23"+(3*days)', 'len(‘abc’)': 'len("abc")', '5’3”': '((5*ft)+(3*in))', '12” to cm': '(12*in) to cm', '5•2+1': '(5*2)+1', '∠30°': '(1∠(30*deg))', '∠30': '(1∠30)', '[1,2,3]⨯[4,5,6]': 'cross([1, 2, 3], [4, 5, 6])' });
   assert.equal(parse('"a “b” c"').k, 'text'); // (within a text they stay)
 });
 test('TR32 ¬ of ¬5 turns the bits back, ℑ( … ) typed is im, and |−3|4|−5| is read in two ways (NG-221 to NG-223)', () => {
@@ -371,4 +385,12 @@ test('NG-240 a percentage goes as a number over a power of ten, so that its exac
   assert.equal(said.percent, true);
   assert.equal(hundreds('(9 / (10²)) + sqrt(2)'), '(9 / 100) + sqrt(2)');
   assert.equal(hundreds('3 / (10³) + 1 / (10⁴) + 10²'), '3 / 1000 + 1 / 10000 + 10²');
+});
+test('NG-244 a value put in for a variable keeps what was one argument one argument, and leaves none in its place', () => {
+  const at = (t: string, by: Record<string, string>): unknown => forEngine(parse(substituted(t, by)) as Tree);
+  const B = { x: '0.7', y: '0.3' };
+  for (const [t, e] of [['sin xy', 'sin((0.7)*(0.3))'], ['sin x²', 'sin((0.7)^2)'], ['1/xy', '1/((0.7)*(0.3))'], ['√xy', 'sqrt((0.7)*(0.3))'], ['cos πx', 'cos(pi*(0.7))'], ['sinxy', 'sin((0.7)*(0.3))']]) assert.equal(at(t, B), e, t);
+  assert.equal(substituted('sin 2x', B), 'sin 2(0.7)'); // (read the same: the text as it is typed)
+  assert.equal(substituted('x²+y²', B), '(0.7)²+(0.3)²');
+  assert.equal(substituted('2x + (', B), putAll('2x + (', { x: '(0.7)' })); // (not read: as it was)
 });

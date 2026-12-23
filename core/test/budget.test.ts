@@ -81,12 +81,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, batch b10) NG-324 to NG-329 and the arithmetic of the history's file (arith.ts, NG-617, from app.js) together. The budget 467,000 → 474,000, with NG-331 and NG-332)
 // ((2.3.0, fix/next-230) a ± of a value told apart from how far a decimal is right (NG-234), the way of reading kept with a line (NG-323): 1,700 bytes more. The budget 474,000 → 477,000) (then 484,000 with the last batch of 2.2.1: 487,000 together)
 // ((2.2.1, the last batch) the serious faults of the comparison with 2.2.0 in the last night: the boxes of the tools (NG-238), units in the rows of a matrix (NG-722), the letters given by where
-// and the arguments of a definition (NG-546 on), names with a digit defined (x1 = 5). The budget 474,000 → 484,000)
-// ((2.2.1, batch b10) NG-324 to NG-329 and the arithmetic of the history's file (arith.ts, NG-617, from app.js) together. The budget 467,000 → 478,000, with NG-331 and NG-332)
-// ((2.2.1, NG-617) arith.ts, the arithmetic of the values of a history file, moved from app.js: some 4,000 bytes. The budget 467,000 → 471,000.)
-test('the core script app/assets/qalc-core.js stays under 487,000 bytes', () => {
+// and the arguments of a definition (NG-546 on), names with a digit defined (x1 = 5). The budget 474,000 → 490,000; 493,000 with the 3,000 of 2.3.0 above)
+test('the core script app/assets/qalc-core.js stays under 493,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 487000, n + ' bytes');
+  assert.ok(n < 493000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

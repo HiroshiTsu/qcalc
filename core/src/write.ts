@@ -5,7 +5,7 @@ import { parse, other, unread, mapped, single, type Tree, type Factor, type Term
 import { follows, unitAfter } from './mixed.ts';
 import { CIRCULAR } from './functions.ts';
 import { ownBody, ownFunction, ownValue } from './symbols.ts';
-import { lettersBefore, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, type LetterRead } from './vars.ts';
+import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, type LetterRead } from './vars.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
@@ -190,10 +190,10 @@ function large(n: Tree): boolean {
 function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep: readonly string[]): Tree {
   const f = (x: Tree): Tree => putIn(x, params, values, keep);
   if (n.k === 'call' && VARIABLE_AT[n.name]) {
-    const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure), own = apart(n.name, args, keep);
+    const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep);
     if (own !== args) return { ...n, args: own.map(f), sure: true };
     // (f(x) = ∫₀¹ x² dx, lim(x², 3), sum(x, 1, 3): their x is their own, whatever f is given; d/dx x³ is worked out, then its x is the value.
-    // f(2) was ∫₀¹ 2² dx = 4, and diff(2³) = 0, without a word, NG-725)
+    // f(2) was ∫₀¹ 2² dx = 4, and diff(2³) = 0, without a word, NG-725; params: the n of f(n) := sum(k², k, 1, n) is the end of the sum, no variable of it, NG-555)
     const i = VARIABLE_AT[n.name][0], V = args.length > i ? letter(args[i]) : DEFAULT.has(n.name) ? { v: 'x' } : null, k = V ? params.indexOf(V.v) : -1, b = args.length > 1 ? bare(args[1]) : null;
     if (k >= 0 && (n.name === 'diff' ? args.length < 4 : LIMITS[n.name] && args.length > LIMITS[n.name] && !(b && b.k === 'name' && b.name === 'undefined'))) {
       const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x: Tree = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
@@ -270,6 +270,15 @@ function apart(f: string, args: readonly Tree[], keep: readonly string[]): reado
   out[0] = named(args[0], V.v, own); out[i] = own;
   if (f === 'diff') { out[2] = args[2] || { k: 'num', text: '1', ...at }; out[3] = args[3] || x; }
   return out;
+}
+/** s with by[v], each in brackets, for each variable v (x and y of a function, the letters of the sliders); put: what finds their places. ((NG-244) In the text as it is typed
+ * a bracket after a function is its argument: sin xy with x = 0.7 was sin(0.7) × y, sin x² was sin(0.7)², 1/xy was (1/0.7) × y, and sin ax with a = 2 was sin(2) × x.) So it is
+ * put into the text as the tree writes it, with every bracket and ×, unless the typed one is read the same with a number there. */
+export function substituted(s: string, by: Readonly<Record<string, string>>, put: (t: string, by: Readonly<Record<string, string>>) => string = putAll): string {
+  const all = Object.keys(by), of = (f: (v: string, i: number) => string) => Object.fromEntries(all.map((v, i) => [v, '(' + f(v, i) + ')'])), num = of((_v, i) => '7.0' + (i + 1) + '03');
+  const read = (t: string): string => { const n = parse(t), e = n.k === 'refused' || n.k === 'other' ? '' : forEngine(n); return typeof e === 'string' ? e : ''; };
+  const w = read(s), bare = (t: string): string => t.replace(/\((7\.0\d+03)\)/g, '$1');
+  return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
 }
 /** A text of the engine with such names as they were typed: "t__" is \t. */
 /** What the engine says it read of a percentage, 9 / (10²), as it is said: 9 / 100 (for a text written with said.percent). */

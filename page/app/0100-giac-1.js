@@ -1241,7 +1241,7 @@
     definitionBack(kind, name, shown, was));
   }
   function setInput(h, input, value) {
-    if (typeof input !== 'string' || !input) return;
+    if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
     input = ansResolved(h, input, used);
     if (input === null) return;

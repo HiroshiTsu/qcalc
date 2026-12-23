@@ -495,6 +495,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if g.proc and g.proc.poll() is None:
                 g.proc.kill()
             return self.send_body(204, b'', 'text/plain')
+        if u.path == '/__dev/engine-end':  # (2.2.1, tests/ui/test-namewalk221.js) the app closed: the engine of the tab ends, its folder (what was saved) stays
+            e = session(q.get('sid', [''])[0]).proc
+            if e and e.poll() is None:
+                e.kill()
+                e.wait()
+            return self.send_body(204, b'', 'text/plain')
         if u.path == '/engine':
             r = direct.ask(body)
             return self.send_body(200, r, 'application/json') if r else self.send_body(504, b'{"ok":false,"error":"no reply"}', 'application/json')

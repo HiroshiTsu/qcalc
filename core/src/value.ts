@@ -184,6 +184,8 @@ export function ofRow(h: Row): Kept | null {
   const near = long ? [long] : partsOf(h);
   return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
 }
+/** 5 m ± 1 cm: the engine's exact form of 5.000±0.010 m is 5.0 m, and M+ and #n had the 5 m as exact; the answer shown is kept then, as in 2.2.0 (NG-733). */
+export const widthLost = (result: unknown, input: string, base: unknown): boolean => String(base || 10) === '10' && String(result).includes('±') && !input.includes('±');
 /**
  * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
  * The one decimal gets its sure zeros; the others are listed where they are approximate (none listed: the text is exact).

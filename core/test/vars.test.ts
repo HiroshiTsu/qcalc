@@ -85,3 +85,7 @@ test('VA22 a function of the engine given a value by = is a name (NG-210), whate
 test('unitOf: a unit written of more than one, with a capital K, or by a name the engine has another one for; no other word (D-147, NG-539, NG-542)', () => {
   assert.deepEqual(['lbs', 'mins', 'kgs', 'qt', 'pints', 'Kg', 'Km', 'kg', 'foo', 'Ns', 'K'].map(unitOf), ['lb', 'min', 'kg', 'liq_qt', 'liq_pt', 'kg', 'km', '', '', '', '']);
 });
+test('NG-837 the variable in what is run on after a function: sinx, sin2t, xlnx, and it alone', () => {
+  for (const [t, v, x] of [['sinx', 'x', 'sin(5)'], ['xsinx', 'x', '(5)sin(5)'], ['sin2t', 't', 'sin2 × (5)'], ['cost', 't', 'cos(5)'], ['xlnx', 'x', '(5)ln(5)'], ['tany', 'y', 'tan(5)'], ['tant', 't', 'tan(5)'], ['expx', 'x', 'exp(5)'], ['sinπx', 'x', 'sinπ × (5)']] as const) { assert.equal(uses(t, v), true, t); assert.equal(put(t, v, '(5)'), x, t); }
+  for (const [t, v] of [['sin', 's'], ['cot', 't'], ['tan', 't'], ['asinx', 'a'], ['cosine', 'e'], ['since', 'c'], ['costs', 't'], ['sinh', 'h']] as const) assert.equal(uses(t, v), false, t);
+});

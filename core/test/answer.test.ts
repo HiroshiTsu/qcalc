@@ -1,7 +1,7 @@
 // core/src/answer.ts (fix/answer-forms-221, NG-42 to NG-44): what an answer of the engine says. The texts are those the engine gave (12-23).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
+import { undone, withoutPolar, leftCall, answerForm, lastForm, refusedExact, noCoulombs, constantKept, withConstant, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, noted, isNote, truthOf, leftOut } from '../src/answer.ts';
 import { basePoint } from '../src/lex.ts';
 const why = (t: string, o?: { exact?: boolean; angle?: string }): string => undone(t, o).why;
 
@@ -60,6 +60,7 @@ test('AN9 the constant of an antiderivative, not a digit C', () => {
   // (NG-721: ∫₀² (3 C) x dx = 6 C is an answer in coulombs)
   for (const t of ['6 C', '−1.5 C', '≈ 1.2 C', '6\u202fC', '5 J/C', '2 m·C']) assert.equal(withConstant(t), false, t);
   for (const t of ['x × C', '2.7^x × C', '6 C + C', '5 + C', '−C']) assert.equal(withConstant(t), true, t);
+  for (const [t, e] of [['x² + C', 'x² + \\C'], ['2.25x² + 3C', '2.25x² + 3\\C'], ['C / 3 − cos(x)', '\\C / 3 − cos(x)'], ['x³ / 6 + Cx + C', 'x³ / 6 + \\Cx + \\C'], ['e^x × C', 'e^x × \\C'], ['x²yz / 2 + Cyz + Cz', 'x²yz / 2 + \\Cyz + \\Cz'], ['24 C', '24 C'], ['6 J/C', '6 J/C'], ['3 m·C', '3 m·C'], ['20 °C', '20 °C'], ["3'C'", "3'C'"], ['Ci(x) + Cu', 'Ci(x) + Cu'], ['5 C/m²', '5 C/m²']] as const) assert.equal(constantKept(t), e, t);
   assert.equal(noCoulombs('5 C/m² + 3x C + 2C + C'), '5 1/m² + 3x C + 2C + C');
 });
 test('AN10 a real number in polar form is the number', () => {

@@ -750,7 +750,7 @@
   // the key of an operation: true when RPN did it
   function rpnKey(label, o) {
     if (o.act || o.form || o.dig || o.hex) return false;
-    if (RPN_BIN[label]) { rpnOp((y, x) => y + ' ' + RPN_BIN[label] + ' ' + x, 2); return true; }
+    if (RPN_BIN[label]) { rpnOp((y, x) => (label === 'xʸ' && /^[−-]/.test(y) ? '(' + y + ')' : y) + ' ' + RPN_BIN[label] + ' ' + x, 2); return true; } // (−2 ENTER 2 xʸ is (−2)², 4: −2 ^ 2 is −4, NG-351)
     if (RPN_POST[label]) { rpnOp((x) => RPN_POST[label].replace('□', x), 1); return true; }
     if (typeof o.ins === 'string' && o.back === 1 && /^[a-z][a-z0-9]*\(\)$/.test(o.ins)) { const f = o.ins.slice(0, -2); rpnOp((x) => f + '(' + x + ')', 1); return true; }
     return false;
@@ -1142,7 +1142,7 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = Bridge.readTeX(latex, commaMode); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
     const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v;
