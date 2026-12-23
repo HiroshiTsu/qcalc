@@ -117,7 +117,9 @@ const strip = (s) => String(s).replace(/[()\s]/g, '');
   const answer = async (expr) => {
     if (memo.has(expr)) return memo.get(expr);
     count.asked++;
-    const r = await E.ask({ cmd: 'calc', expr, opts: OPTS, store: false, timeout: 3000, max_chars: 4000 }), out = { v: valueOf(r), t: r ? (r.timeout ? 'late' : String(r.result || r.error || '')) : 'none', w: !!(r && (r.messages || []).length) };
+    const q = { cmd: 'calc', expr, opts: OPTS, store: false, timeout: 3000, max_chars: 4000 }, r = await E.ask(q) || await E.ask(q);
+    if (E.crashed) { const s = E.crashed; E.crashed = null; throw new Error('the engine ended (' + s + ') at ' + expr); }
+    const out = { v: valueOf(r), t: r && !r.restart ? (r.timeout ? 'late' : String(r.result || r.error || '')) : 'late', w: !!(r && (r.messages || []).length) };
     memo.set(expr, out);
     return out;
   };

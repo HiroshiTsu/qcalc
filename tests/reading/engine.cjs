@@ -32,12 +32,13 @@ class Engine {
         if (f) { this.wait.delete(o.id); f(o); }
       }
     });
-    this.p.on('exit', () => { for (const f of this.wait.values()) f(null); this.wait.clear(); });
+    this.p.stdin.on('error', () => {}); // (written to one that has just ended itself, after a calculation that did not stop: its exit answers null)
+    this.p.on('exit', (code, signal) => { if (signal && !this.killed) this.crashed = signal; this.killed = false; for (const f of this.wait.values()) f(null); this.wait.clear(); });
   }
   async ask(q) {
     if (this.p.exitCode !== null) { this.start(); await this.send({ cmd: 'init' }); }
     const r = await this.send(q);
-    if (r && r.restart) this.p.kill();
+    if (r && r.restart) { this.killed = true; this.p.kill(); }
     return r;
   }
   send(q) { return new Promise((ok) => { const id = ++this.id; this.wait.set(id, ok); this.p.stdin.write(JSON.stringify(Object.assign({}, q, { id })) + '\n'); }); }
