@@ -3,7 +3,7 @@
 // wrong for some form, and the engine was sent the variable as the lower limit: integrate(2x, x) = −∞, integrate(x², x) = +∞, without a word.
 // tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
 import { scan } from './lex.ts';
-import { givenNames } from './symbols.ts';
+import { givenNames, twinOf } from './symbols.ts';
 import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
 import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
 
@@ -44,7 +44,7 @@ const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: '
 export const unitOf = (w: string): string => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
-const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
+const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return twinOf(w) !== ''; };
 
 // a function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none
 export function lettersBefore(w: string, after: string): number {
