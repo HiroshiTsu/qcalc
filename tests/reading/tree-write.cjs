@@ -101,10 +101,12 @@ const percent = (n) => n.k === 'pct' || (n.k === 'neg' && percent(n.a[0]));
 // A text written: { t, c: its kind, neg: begins with a sign, bare: ends with a function without brackets, first: begins with a percent, mod: its first factor is a mod }
 // c: sum | mul | side (a product with no sign, no space) | far (with a space) | neg | pow | num | name | par | call | callsp (a space before its bracket) | rootp | bare | bars | fact | pct | mod
 // (D-137: diff(2t) is 2 and integrate(2t) t² + C: a variable that is the only letter may be left out)
-const lone = (n) => n.s[2] % 2 === 1 && free(n.a[0], n.v) && !BOUND.some((k) => has(n.a[0], k));
+const lone0 = (n) => n.s[2] % 2 === 1 && free(n.a[0], n.v) && !BOUND.some((k) => has(n.a[0], k));
 const has = (n, k) => n.k === k || n.a.some((c) => has(c, k));
 function write(root) {
   const way = root.way || {};
+  // (way.names: the letters of the tree written with other names, x₁, α, rate, tree-forms.cjs, letters; beside such a name only a number stands without a sign)
+  const named = (v) => (way.names && way.names[v]) || v, other = (n) => !!way.names && n.k === 'var' && !!way.names[n.v], lone = (n) => !(way.names && way.names[n.v]) && lone0(n);
   const sep = (n, i) => (way.comma || way.semi ? ';' : ',') + (n.s[i] % 3 === 1 ? '' : ' ');
   const at = (n, i, list) => list[n.s[i] % list.length];
   const par = (n) => { const w = W(n); return { t: n.s[4] % 9 === 8 ? '( ' + w.t + ' )' : '(' + w.t + ')', c: 'par' }; };
@@ -151,7 +153,7 @@ function write(root) {
         if (/^\de/.test(t) && n.s[0] % 4 === 3) t = t.replace('e', 'E');
         return { t: way.comma ? t.replace('.', ',') : t, c: 'num' };
       }
-      case 'var': return { t: n.v, c: 'name' };
+      case 'var': return { t: named(n.v), c: 'name' };
       case 'const': return { t: n.v === 'pi' ? at(n, 0, ['π', 'π', 'pi']) : at(n, 0, ['e', 'e', 'ℯ']), c: 'name' };
       case 'add': case 'sub': {
         // (D-137: a percent in brackets is a number alone, 2 − (3%) is 1.97 and 100 + (10%) 100.1; without them it is of what is before it, addpct)
@@ -163,7 +165,9 @@ function write(root) {
       case 'neg': { const a = as(n.a[0], ['mul', 'side', 'pow', 'num', 'name', 'par', 'call', 'callsp', 'rootp', 'bare', 'bars', 'fact', 'pct'], (w) => !w.neg && !w.mod); return { t: at(n, 0, ['-', '-', '−']) + a.t, c: 'neg', neg: true, bare: a.bare, first: a.c === 'pct' }; }
       case 'mul': {
         const [x, y] = n.a;
-        if (n.s[0] % 2) { // side by side, where the rules read one product and the two do not run into one name or number
+        const lead = (q) => (['mul', 'pow', 'div'].includes(q.k) ? lead(q.a[0]) : q), tail = (q) => (['mul', 'pow', 'neg'].includes(q.k) ? tail(q.a[q.a.length - 1]) : q.k === 'fn' && q.a.length === 1 ? tail(q.a[0]) : q);
+        const apart = way.names && ((other(tail(x)) && !(tail(x).k === 'var' && /^[α-ω]$/u.test(named(tail(x).v)) && y.k === 'var' && y.v === 'x')) || (other(lead(y)) && !(x.k === 'num' && !/^0x/i.test(x.v))));
+        if (n.s[0] % 2 && !apart) { // side by side, where the rules read one product and the two do not run into one name or number
           const a = W(x), b = W(y);
           // (3sin 9 and x after it would be 3 sin(9x))
           const left = !a.bare && TIGHT.concat(['side', 'rootp']).includes(a.c) || (a.c === 'pow' && (/[²³⁴⁵⁶⁷⁸⁹⁰¹]$/.test(a.t) ? true : /^[\p{L}(]/u.test(b.t)));
@@ -211,15 +215,15 @@ function write(root) {
       case 'ref': return { t: n.how, c: 'ref' };
       case 'sum': case 'product': {
         const name = n.k === 'sum' ? at(n, 0, ['sum', 'sum', '∑', 'Σ']) : at(n, 0, ['product', 'product', '∏', 'Π']), p = [W(n.a[0]).t, W(n.lo).t, W(n.hi).t], s = sep(n, 3);
-        return { t: name + '(' + (n.s[1] % 4 === 3 ? [p[0], n.v, p[1], p[2]] : p.concat(n.v)).join(s) + ')', c: 'call' };
+        return { t: name + '(' + (n.s[1] % 4 === 3 ? [p[0], named(n.v), p[1], p[2]] : p.concat(named(n.v))).join(s) + ')', c: 'call' };
       }
-      case 'integral': return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + '(' + [W(n.a[0]).t, W(n.lo).t, W(n.hi).t, n.v].join(sep(n, 3)) + ')', c: 'call' };
-      case 'deriv': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + '(' + [W(n.a[0]).t, n.v, '1', W(n.at).t].join(sep(n, 3)) + ')', c: 'call' };
-      case 'limit': return { t: at(n, 0, ['limit', 'limit', 'lim']) + '(' + [W(n.a[0]).t, W(n.at).t, n.v].join(sep(n, 3)) + ')', c: 'call' };
-      case 'solve': return { t: 'solve(' + W(n.a[0]).t + n.v + op(n, 0, '+') + W(n.a[1]).t + op(n, 1, '=') + W(n.a[2]).t + sep(n, 3) + n.v + ')', c: 'call' };
-      case 'anti': if (n.s[2] % 4 === 2) return { t: '∫ ' + W(n.a[0]).t + ' d' + n.v, c: 'call' }; // (∫ 2x + 1 dx)
-        return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + n.v) + ')', c: 'call' };
-      case 'derivx': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + n.v) + ')', c: 'call' };
+      case 'integral': return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + '(' + [W(n.a[0]).t, W(n.lo).t, W(n.hi).t, named(n.v)].join(sep(n, 3)) + ')', c: 'call' };
+      case 'deriv': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + '(' + [W(n.a[0]).t, named(n.v), '1', W(n.at).t].join(sep(n, 3)) + ')', c: 'call' };
+      case 'limit': return { t: at(n, 0, ['limit', 'limit', 'lim']) + '(' + [W(n.a[0]).t, W(n.at).t, named(n.v)].join(sep(n, 3)) + ')', c: 'call' };
+      case 'solve': return { t: 'solve(' + W(n.a[0]).t + (other({ k: 'var', v: n.v }) && /^0x/i.test(n.a[0].v || '') ? ' × ' : '') + named(n.v) + op(n, 0, '+') + W(n.a[1]).t + op(n, 1, '=') + W(n.a[2]).t + sep(n, 3) + named(n.v) + ')', c: 'call' };
+      case 'anti': if (n.s[2] % 4 === 2 && !/..|[α-ω]/u.test(named(n.v))) return { t: '∫ ' + W(n.a[0]).t + ' d' + named(n.v), c: 'call' }; // (∫ 2x + 1 dx)
+        return { t: at(n, 0, ['integrate', 'integrate', '∫', 'integral']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + named(n.v)) + ')', c: 'call' };
+      case 'derivx': return { t: at(n, 0, ['diff', 'diff', 'derivative']) + (n.s[1] % 6 === 5 ? ' ' : '') + '(' + W(n.a[0]).t + (lone(n) ? '' : sep(n, 3) + named(n.v)) + ')', c: 'call' };
       case 'form': { const list = way.comma || way.semi ? ';' : ',', t = n.t.replace(/\u0001/g, way.comma ? ',' : '.').replace(/\u0002/g, list + (n.s[0] % 3 ? ' ' : '')); if (way.comma && /\d\.(?!\d)/.test(t)) throw new Undecided(); return { t: way.comma ? t.replace(/(\d), (?=\p{L})/gu, '$1; ') : t, c: n.c, first: n.first }; } // (tree-forms.cjs)
       default: throw new Error('a kind of tree not known: ' + n.k);
     }

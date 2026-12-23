@@ -21,7 +21,7 @@ export type Tree = At & (
   | { readonly k: 'sum'; readonly x: readonly Term[] }
   | { readonly k: 'neg'; readonly x: Tree }
   | { readonly k: 'time'; readonly text: string } // 10:30, 1:30:15.5
-  | { readonly k: 'hole' } // nothing where a value is needed: 5 +, ×3, sin(; and □ (parse, open)
+  | { readonly k: 'hole'; readonly open?: true } // (open: not typed yet, in the textbook input; else a box □) nothing where a value is needed: 5 +, ×3, sin(; and □ (parse, open)
   | { readonly k: 'post'; readonly op: string; readonly x: Tree } // ! !! % ‰ ° ′ ″, and arcmin, arcsec after a °
   | { readonly k: 'rel' | 'bits' | 'range'; readonly op: string; readonly l: Tree; readonly r: Tree } // bits: << >>
   | { readonly k: 'logic'; readonly op: string; readonly x: readonly Tree[] } // and, or, xor, nand, nor, & and |: all of one kind in a row
@@ -344,7 +344,7 @@ function opened(t: Tok[], s: string): string {
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
   while (n > 0) {
     const x = t[n - 1];
-    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
+    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
   const cut = s.slice(t[n].a).trim();

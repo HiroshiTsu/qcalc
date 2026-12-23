@@ -37,8 +37,10 @@ const KNOWN = [
   ['junk', /\[buys\]>textarea.*"3 4x"/, 'a price and the shares, one buy a line: 3 and 4, "x" as "3 x 4"'],
   ['lost', /"tool":"practice".*pr-in 1":\[[^\]]*\]\}\}$/, 'the answer being typed to a practice problem: not yet given'],
   ['lost', /"tool":"turing".*\["","10000"\]/, 'the most steps left empty: its own number, 10000'],
+  ['cut', /"is":"split","at":"[^"]*it-rxtext/, 'a string tried on a regular expression, longer than the line: it goes on where the line is full, as a text with no spaces does'],
   ['lost', /shape-params>input/, 'the sizes for putting a circle or an ellipse into the graph: used by their button, and the graph they make is kept'],
-  ['lost', /"tool":"ruler"/, 'the length of the line on the screen measured with a real ruler: used once, by its button, and what it sets is kept']
+  ['lost', /"tool":"ruler"/, 'the length of the line on the screen measured with a real ruler: used once, by its button, and what it sets is kept'],
+  ['lost', /"tool":"cad","d":\{"[^"]*select\.cad-mat 1":\["\w+",null\]\}/, 'the material of a file open in the CAD tool: it is of that file, and the file is not kept: it is opened again']
 ];
 
 const rng = (seed) => { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -206,6 +208,7 @@ async function walk(browser, seed, plan) {
       await openTool(tool);
       const now = await p.evaluate(() => window.__rw.state()), d = {};
       for (const k of new Set(Object.keys(was).concat(Object.keys(now)))) if (was[k] !== now[k]) d[k] = [was[k], now[k]];
+      for (const x of Object.keys(d)) if ((d[x][0] == null && d[x][1] === '') || (d[x][0] === '' && d[x][1] == null)) delete d[x]; // (a box that was not there, or is not there now, and is empty: "Solids" chosen in the panel of the tanks, then the tanks opened)
       if (Object.keys(d).length) await fault('lost', { tool, d });
     }
   };

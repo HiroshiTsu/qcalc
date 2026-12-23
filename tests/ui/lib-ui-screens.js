@@ -84,7 +84,7 @@ function screens(tools) {
   const add = (id, run, o) => S.push(Object.assign({ id, run }, OPENS[id] ? { opens: OPENS[id] } : {}, o || {}));
   add('calc', async () => { });
   add('calc-typing', async (H) => { await type(H.page, '12.5*(3+4)-sqrt(2'); });
-  add('calc-error', async (H) => { await type(H.page, '2+*3)'); await equals(H.page); });
+  add('calc-error', async (H) => { await type(H.page, '2+3)'); await equals(H.page); await type(H.page, '2+*3)'); await equals(H.page); }); // (2+*3 alone went to the history as 2 + 3 until D-140; the screens after it have as many lines as before)
   add('calc-kept', async (H) => { await type(H.page, '12345.678*9'); await equals(H.page); });
   for (let i = 0; i < 6; i++) add('keys-' + (i + 1), async (H) => { const ok = await go(H.page, (i) => { const b = document.querySelectorAll('#pages .ptab')[i]; if (b) b.click(); return !!b; }, i); if (!ok) return false; await sleep(250); });
   add('keys-first', async (H) => { await go(H.page, () => document.querySelectorAll('#pages .ptab')[0].click()); }, { quiet: true });

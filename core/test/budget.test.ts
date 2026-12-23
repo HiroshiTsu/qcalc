@@ -38,15 +38,18 @@
 // ((2.2.1, S3) texread.ts and typed.ts, the textbook input read into the tree and written for the field, beside mltex.js until S5: 359,400 → 399,900 bytes. The budget
 // 365,000 → 405,000 for now.
 // ((2.2.1, S4) the letters read from the tree; lettersRead and inCalls of vars.ts taken away: 384,700 bytes measured. The budget 405,000 → 390,000.
+// ((2.2.1, S5, step 2) asks.ts, what the page asks of an expression, by the tree, beside the old way until step 4 takes it away: 388,300 → 394,200 bytes. The budget
+// 390,000 → 400,000 for now; step 4 sets it below 300,000 again.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { nameIndex, LANGS } from '../src/symbols.ts';
 
-// ((2.2.1, batch nn) with core/src/answer.ts and the forms of NG-69 to NG-80 beside it: 396,158 bytes. 400,000 until the old reading is taken away (S5). 403,000 with the names that an expression decides itself (NG-92, NG-93) and the signs at its end (NG-103).
-test('the core script app/assets/qalc-core.js stays under 403,000 bytes', () => {
+// ((2.2.1, batch nn) with core/src/answer.ts and the forms of NG-69 to NG-80 beside it: 396,158 bytes. 400,000 until the old reading is taken away (S5).
+// ((2.2.1, batch oo) NG-82 to NG-91 and the user's own functions for Giac: 400,849 bytes; batch pp, with asks.ts beside the old reading: 410,949. 420,000 until S5 has taken the old reading out)
+test('the core script app/assets/qalc-core.js stays under 420,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 403000, n + ' bytes');
+  assert.ok(n < 420000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

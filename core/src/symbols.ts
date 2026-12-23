@@ -830,12 +830,15 @@ export function givenNames(): Iterable<string> {
   try { return namesOf() || []; } catch (e) { return []; }
 }
 /** The user's variables for readSymbols and readings when none are passed (the page: () => definedVars; null: none); their functions; is the value of one a whole number? */
-export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, whole?: (n: string) => boolean, body?: (n: string) => Body | null): void { namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
+export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, whole?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null): void { valueOf = value || null; namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
 /** A function of the user's: as it was written, f(a, b), and its expression; body: the engine's own, in \x, \y and \z (so is expr without sig). */
 export type Body = { readonly sig?: string; readonly expr: string; readonly body?: string };
 let bodyOf: ((n: string) => Body | null) | null = null;
 export const ownBody = (n: string): Body | null => (bodyOf === null ? null : bodyOf(n));
 let functionOf: ((n: string) => boolean) | null = null, wholeOf: ((n: string) => boolean) | null = null;
+let valueOf: ((n: string) => string | null) | null = null;
+/** The value of a variable of the user's as the engine writes it to be read again (exact: √(2), 1/3), or null. */
+export const ownValue = (n: string): string | null => (valueOf === null ? null : valueOf(n));
 export const ownFunction = (n: string): boolean => functionOf !== null && functionOf(n);
 export const ownWhole = (n: string): boolean => wholeOf !== null && wholeOf(n);
 /** The first name of readSymbols (D-054 ③, QCalc実装): the same, without the user's variables. */

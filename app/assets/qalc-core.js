@@ -1101,10 +1101,12 @@ function givenNames() {
   return [];
  }
 }
-function useDefined(f, funcs, whole, body) { namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
+function useDefined(f, funcs, whole, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; wholeOf = whole || null; bodyOf = body || null; }
 let bodyOf = null;
 const ownBody = (n) => (bodyOf === null ? null : bodyOf(n));
 let functionOf = null, wholeOf = null;
+let valueOf = null;
+const ownValue = (n) => (valueOf === null ? null : valueOf(n));
 const ownFunction = (n) => functionOf !== null && functionOf(n);
 const ownWhole = (n) => wholeOf !== null && wholeOf(n);
 function toEngine(expr) { return readSymbols(String(expr)); }
@@ -1511,7 +1513,7 @@ function pinDropped(list, id) {
 function candidates(typed, lang, max) {
  return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, powersEnd, BARE, POWER, ownWord, barsOf, partPowers, readSymbols, givenNames, useDefined, ownBody, ownFunction, ownWhole, toEngine, ENGINE_GREEK, GREEK_FN, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, closeOf, hasTopComma, operandAt, powersEnd, BARE, POWER, ownWord, barsOf, partPowers, readSymbols, givenNames, useDefined, ownBody, ownValue, ownFunction, ownWhole, toEngine, ENGINE_GREEK, GREEK_FN, readings, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, latexSymbol, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 // ---- core/src/answer.ts
 core.answer = (function () {
@@ -1559,11 +1561,11 @@ function answerForm(t) {
   .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu, '').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g, '');
 }
 const DEC = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
-const SHOWN = new RegExp('cos\\(' + DEC.replace('[\\d.]*', '*\\.\\d+') + ' ?(?:rad|gra|°)\\)', 'u'), INTERVAL = new RegExp('interval\\((' + DEC + '), ' + DEC + '\\)', 'gu');
+const SHOWN = new RegExp('cos\\((' + DEC.replace('[\\d.]*', '*\\.\\d+') + ' ?(?:rad|gra|°))\\) \\+ i × sin\\(\\1\\)', 'u'), INTERVAL = new RegExp('interval\\((' + DEC + '), ' + DEC + '\\)', 'gu');
 const trimmed = (t) => { let k = t.length; while (t[k - 1] === '0')
  k--; return t.slice(0, t[k - 1] === '.' ? k - 1 : k); };
 function fullInput(input, value) {
- if (!SHOWN.test(input) || !value.includes('interval('))
+ if (!SHOWN.test(input) || !value.includes('sin(interval('))
   return input;
  return value.replace(INTERVAL, '$1').replace(/(?<!\d)\d+\.\d+/g, trimmed).replace(/(?<![\d.])1\*(?=[ik]\*)/g, '')
   .replace(/\bdeg\b/g, '°').replace(/i\*(sin\([^()]*\))\+(cos\([^()]*\))/g, '$2 + i*$1').replace(/\*(?=\(cos\()/g, '').replace(/\*/g, ' × ').replace(/(?<!E)-/g, '−');
@@ -1637,425 +1639,6 @@ function undone(result, asked = {}) {
  return { why: '' };
 }
 return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, fullInput, refusedExact, withConstant, undone });
-})();
-// ---- core/src/async.ts
-core.async = (function () {
-const LANES = Object.freeze({
- field: 'the input field: each change of its text',
- preview: 'the live answer (= makes it old too)',
- programmer: 'the programmer\'s bits',
- suggest: 'the suggestions under the field',
- formCard: 'a form of a calculus or matrix card',
- valueTable: 'the table of values',
- details: 'the details sheet of a line',
- wholeAnswer: 'the sheet of the whole answer',
- wholeEdit: 'the live answer of that sheet',
- steps: 'the steps of a line',
- olderLines: 'the older history lines',
- plot: 'the samples of the 2D graph',
- implicit: 'the implicit lines of the 2D graph',
- graphZeros: 'the zeros and extrema of the 2D graph',
- graphTangent: 'the tangent of the 2D graph',
- areaRange: 'the area tool\'s range',
- areaLength: 'the area tool\'s length',
- revolution: 'the solids of revolution',
- plot3d: 'the samples of the 3D graph',
- volume: 'the volume of a 3D graph',
- shapes: 'the shapes and tanks',
- profile: 'the solid from a profile',
- stl: 'the STL file',
- measured: 'the volume from measured values',
- definitions: 'the user\'s definitions',
- selection: 'the bar of the selected lines',
- memory: 'the memory keys',
- everyday: 'the everyday calculations',
- notes: 'the lines of the notes',
- notesTable: 'the table of the notes',
- distribution: 'the distributions',
- convert: 'the unit converter',
- cad: 'a CAD file read in parts',
- cadLoad: 'the CAD file shown (the newest asked for)',
- itPreview: 'the preview of the IT tools',
- physics: 'the physics formulas',
- practice: 'the practice problems',
- cardExample: 'the example of a tool card'
-});
-function latest(lane) {
- if (!Object.prototype.hasOwnProperty.call(LANES, lane))
-  throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
- let g = 0;
- return Object.freeze({
-  next() { g++; return g; },
-  current(x) { return x === g; },
-  end(x) { if (x === g)
-   g++; },
-  now() { return g; }
- });
-}
-function countValue(el, gen) {
- let proto = Object.getPrototypeOf(el), d;
- while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
-  proto = Object.getPrototypeOf(proto);
- const acc = d !== undefined && typeof d.get === 'function' && typeof d.set === 'function' ? d : null;
- let own = String(el.value);
- const read = () => (acc ? String(acc.get.call(el)) : own);
- const write = (v) => { if (acc)
-  acc.set.call(el, v);
- else
-  own = String(v); };
- Object.defineProperty(el, 'value', {
-  configurable: true, enumerable: true,
-  get: read,
-  set(v) { const before = read(); write(v); if (read() !== before)
-   gen.next(); }
- });
-}
-function once(load, rest) {
- let p = null, failed = null, tries = 0;
- const ask = () => {
-  if (p)
-   return p;
-  let started;
-  try {
-   started = Promise.resolve(load());
-  }
-  catch (e) {
-   return Promise.reject(e);
-  }
-  const q = started.then((v) => v, (e) => { if (p === q)
-   p = null; throw e; });
-  p = q;
-  return q;
- };
- if (!rest)
-  return ask;
- return () => {
-  if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
-   return Promise.reject(failed.e);
-  if (p)
-   return p;
-  failed = null;
-  const q = ask();
-  q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
-  return q;
- };
-}
-return Object.freeze({ LANES, latest, countValue, once });
-})();
-// ---- core/src/box.ts
-core.box = (function () {
-function unread(t) {
- const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
- if (!s)
-  return false;
- if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
-  return true;
- if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
-  return true;
- if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
-  return true;
- return /[.,]{2}|\d\.\d*\./.test(s);
-}
-function unitWords(t) {
- const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
- for (const m of s.matchAll(/\p{L}+/gu))
-  if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
-   out.push(m[0]);
- return out;
-}
-function numbersOnly(e) {
- return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
-}
-return Object.freeze({ unread, unitWords, numbersOnly });
-})();
-// ---- core/src/clock.ts
-core.clock = (function () {
-function system() {
- return Object.freeze({ now: () => Date.now(), date: () => new Date() });
-}
-function fixed(ms) {
- if (!Number.isSafeInteger(ms))
-  throw new TypeError('clock: a whole number of ms');
- let t = ms;
- return Object.freeze({
-  now: () => t,
-  date: () => new Date(t),
-  by(step) { if (!Number.isSafeInteger(step))
-   throw new TypeError('clock: a whole number of ms'); t += step; },
-  to(x) { if (!Number.isSafeInteger(x))
-   throw new TypeError('clock: a whole number of ms'); t = x; }
- });
-}
-function localDay(d) {
- const z = (n, w) => String(n).padStart(w, '0');
- return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
-}
-return Object.freeze({ system, fixed, localDay });
-})();
-// ---- core/src/codec.ts
-core.codec = (function () {
-const msg = (e) => (e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e));
-function saveChecked(c, value) {
- let text;
- try {
-  text = c.encode(value);
- }
- catch (e) {
-  return { ok: false, why: 'encode', at: -1, detail: msg(e) };
- }
- if (typeof text !== 'string')
-  return { ok: false, why: 'encode', at: -1, detail: 'not a text' };
- const back = restoreSafely(c, text);
- if (!back.ok)
-  return { ok: false, why: 'decode', at: -1, detail: back.why };
- let a, b;
- try {
-  a = c.keys(value);
-  b = c.keys(back.value);
- }
- catch (e) {
-  return { ok: false, why: 'decode', at: -1, detail: msg(e) };
- }
- if (a.length !== b.length)
-  return { ok: false, why: 'count', at: Math.min(a.length, b.length), detail: a.length + ' written, ' + b.length + ' read' };
- for (let i = 0; i < a.length; i++)
-  if (a[i] !== b[i])
-   return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
- return { ok: true, text };
-}
-function restoreSafely(c, text) {
- if (typeof text !== 'string')
-  return { ok: false, why: 'not a text' };
- let d;
- try {
-  d = c.decode(text);
- }
- catch (e) {
-  return { ok: false, why: 'threw: ' + msg(e) };
- }
- if (!d || typeof d !== 'object')
-  return { ok: false, why: 'nothing read' };
- if (d.ok !== true)
-  return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
- return d;
-}
-function registry() {
- const all = new Map();
- return Object.freeze({
-  add(c) {
-   if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1)
-    throw new TypeError('codec: a kind and a version from 1');
-   if (typeof c.encode !== 'function' || typeof c.decode !== 'function' || typeof c.keys !== 'function')
-    throw new TypeError('codec ' + c.kind + ': encode, decode and keys');
-   if (all.has(c.kind))
-    throw new RangeError('codec ' + c.kind + ' is registered already');
-   all.set(c.kind, c);
-   return c;
-  },
-  get(kind) { return all.get(kind) || null; },
-  kinds() { return Array.from(all.keys()).sort(); }
- });
-}
-return Object.freeze({ saveChecked, restoreSafely, registry });
-})();
-// ---- core/src/engine.ts
-core.engine = (function () {
-const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
-const parts = (m, e) => {
- const [i, f = ''] = m.split('.');
- return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
-};
-const roundTo = (v, p, x) => {
- const k = p - x;
- if (k <= 0)
-  return v * 10n ** BigInt(-k);
- const q = 10n ** BigInt(k), h = q / 2n;
- return v >= 0n ? (v + h) / q : -((-v + h) / q);
-};
-function settlePM(text) {
- return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-  try {
-   const A = parts(am, ae), B = parts(bm, be);
-   if (B.d === 0n || Math.abs(A.x - B.x) > 4000)
-    return all.replace(/±.*$/, '');
-   const x = Math.min(A.x, B.x);
-   const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
-   const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
-   const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
-   let p = lb, got = null;
-   for (; p <= top; p++) {
-    const lo = roundTo(a - b, p, x);
-    if (lo === roundTo(a + b, p, x)) {
-     got = lo;
-     break;
-    }
-   }
-   if (got === null) {
-    p = top;
-    got = roundTo(a, p, x);
-   }
-   const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
-   const neg = got < 0n, s0 = (neg ? -got : got).toString();
-   let s;
-   if (q >= 0)
-    s = s0 + '0'.repeat(q);
-   else {
-    const s1 = s0.padStart(-q + 1, '0');
-    s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q);
-   }
-   return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
-  }
-  catch (e) {
-   return all;
-  }
- });
-}
-function pmRight(text) {
- let least = Infinity;
- String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
-  let n = 0;
-  try {
-   const A = parts(am, ae), B = parts(bm, be);
-   if (B.d === 0n)
-    n = Infinity;
-   else if (Math.abs(A.x - B.x) <= 4000) {
-    const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
-    const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
-    const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
-    for (let p = lead(b); p <= top; p++) {
-     const lo = roundTo(a - b, p, x);
-     if (lo === roundTo(a + b, p, x)) {
-      n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length;
-      break;
-     }
-    }
-   }
-  }
-  catch (e) {
-   n = 0;
-  }
-  least = Math.min(least, n);
-  return all;
- });
- return least;
-}
-function pmLost(text) {
- const t = String(text);
- if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
-  return true;
- let lost = false;
- t.replace(PM_NUM, (all, sg, am) => {
-  if (!lost && /[1-9]/.test(am) && pmRight(all) === 0)
-   lost = true;
-  return all;
- });
- return lost;
-}
-async function raiseDigits(o) {
- let P = o.prec, found = null, zeros = 0, timedOut = false;
- for (let i = 0; i < 3 && !found; i++) {
-  const next = Math.min(4 * P + 20, o.max);
-  if (next <= P)
-   break;
-  P = next;
-  const left = o.limitMs - (o.now() - o.start);
-  if (left < 200 || (o.stopped && o.stopped())) {
-   timedOut = left < 200;
-   break;
-  }
-  const q = await o.ask(P, left);
-  if (q && q.timeout) {
-   timedOut = true;
-   break;
-  }
-  const f = o.read(q);
-  if (f && f.zero) {
-   if (o.zeroSettles && ++zeros >= 2)
-    found = { exact: '', dec: '0', zero: true };
-   continue;
-  }
-  if (f)
-   found = Object.assign(f, { input: (q && q.input) || '' });
- }
- return { found, P, timedOut };
-}
-function toolAnswer(r, want) {
- if (!r || !r.ok)
-  return { ok: false, why: 'failed' };
- if (r.timeout)
-  return { ok: false, why: 'timeout' };
- if ((r.messages || []).some((m) => !!m && m.type === 'error'))
-  return { ok: false, why: 'error' };
- const t = String(r.result == null ? '' : r.result).trim();
- if (!t)
-  return { ok: false, why: 'empty' };
- if (t.indexOf('±') < 0)
-  return { ok: true, text: t, approx: !!r.approx };
- if (pmRight(t) < want)
-  return { ok: false, why: 'interval' };
- return { ok: true, text: settlePM(t), approx: true };
-}
-const MAX_DEF_INPUT = 20000;
-function definitionLength(expr) {
- const t = String(expr).trim();
- let longest = -1;
- const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
- if (m && !/^ans\d?$/.test(m[1]))
-  longest = Array.from(t.slice(m[0].length).trim()).length;
- let quote = '';
- for (let i = 0; i < t.length; i++) {
-  const c = t[i];
-  if (quote) {
-   if (c === quote)
-    quote = '';
-   continue;
-  }
-  if (c === '"' || c === "'") {
-   quote = c;
-   continue;
-  }
-  if (c !== 's' || (i > 0 && /[\p{L}\p{N}_]/u.test(t[i - 1])))
-   continue;
-  const s = /^save\s*\(/.exec(t.slice(i, i + 40));
-  if (!s)
-   continue;
-  const n = firstArgLength(t.slice(i + s[0].length));
-  if (n > longest)
-   longest = n;
- }
- return longest;
-}
-function changesSomething(expr) {
- const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
- return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
-}
-function isAutoSafe(expr) {
- return !changesSomething(expr);
-}
-function firstArgLength(rest) {
- let depth = 0, quote = '';
- for (let i = 0; i < rest.length; i++) {
-  const c = rest[i];
-  if (quote) {
-   if (c === quote)
-    quote = '';
-   continue;
-  }
-  if (c === '"' || c === "'")
-   quote = c;
-  else if (c === '(' || c === '[' || c === '{')
-   depth++;
-  else if (c === ')' || c === ']' || c === '}') {
-   if (depth === 0)
-    return -1;
-   depth--;
-  }
-  else if (c === ',' && depth === 0)
-   return Array.from(rest.slice(0, i).trim()).length;
- }
- return -1;
-}
-return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
@@ -2490,927 +2073,6 @@ function unclearBars(s) {
  return b.unclear ? { typed: s, first: bars(s, b.pairs), second: bars(s, b.other).replace(/[ \u00a0]*(?<!\()\|\|(?!\))[ \u00a0]*/g, ' or ') } : null;
 }
 return Object.freeze({ readForms, unclearInverse, bodyOf, gammas, unclearBars });
-})();
-// ---- core/src/fresh.ts
-core.fresh = (function () {
-const SAMPLES = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'complex', 'units']) });
-const PICK = {
- angle: (s) => s.angle,
- precision: (s) => s.calc.precision,
- approx: (s) => s.calc.approx,
- complex: (s) => s.calc.complex,
- units: (s) => s.calc.units,
- numfmt: (s) => s.nf.dec + s.nf.group,
- fraction: (s) => s.display.fraction
-};
-const known = (f) => Object.prototype.hasOwnProperty.call(PICK, f);
-function settingsKey(fields, s) {
- return JSON.stringify(fields.map((f) => {
-  if (!known(f))
-   throw new TypeError('settingsKey: "' + String(f) + '" is not a setting');
-  return [f, PICK[f](s)];
- }));
-}
-class Derived extends Map {
- constructor(now) {
-  super();
-  this.stamp = null;
-  this.now = now;
- }
- fresh() {
-  const now = this.now();
-  if (now !== this.stamp) {
-   super.clear();
-   this.stamp = now;
-  }
- }
- get(k) { this.fresh(); return super.get(k); }
- has(k) { this.fresh(); return super.has(k); }
- set(k, v) { this.fresh(); return super.set(k, v); }
- delete(k) { this.fresh(); return super.delete(k); }
- get size() { this.fresh(); return super.size; }
- keys() { this.fresh(); return super.keys(); }
- values() { this.fresh(); return super.values(); }
- entries() { this.fresh(); return super.entries(); }
- forEach(f, self) { this.fresh(); super.forEach(f, self); }
- [Symbol.iterator]() { return this.entries(); }
-}
-function checkDeps(what, deps) {
- if (!deps || typeof deps !== 'object')
-  throw new TypeError(what + ': deps { defs, settings } are needed');
- if (deps.settings !== undefined && !Array.isArray(deps.settings))
-  throw new TypeError(what + ': settings must be a list');
- for (const f of deps.settings || [])
-  if (!known(f))
-   throw new TypeError(what + ': "' + String(f) + '" is not a setting');
-}
-function scope() {
- let defs = 0, now = null;
- const registry = new Map();
- const freshKey = (deps) => {
-  checkDeps('freshKey', deps);
-  const fields = deps.settings || [];
-  let set = '';
-  if (fields.length) {
-   if (!now)
-    throw new TypeError('freshKey: the settings are not known yet (useSettings)');
-   set = settingsKey(fields, now());
-  }
-  return (deps.defs ? 'd' + defs : '') + '|' + set;
- };
- return Object.freeze({
-  defsVersion: () => defs,
-  defsChanged: () => { defs += 1; return defs; },
-  useSettings(f) {
-   if (typeof f !== 'function')
-    throw new TypeError('useSettings: a function is needed');
-   now = f;
-  },
-  freshKey,
-  derivedCache(name, deps) {
-   if (typeof name !== 'string' || !name)
-    throw new TypeError('derivedCache: a name is needed');
-   if (registry.has(name))
-    throw new TypeError('derivedCache: "' + name + '" is registered twice');
-   checkDeps('derivedCache', deps);
-   if (!deps.defs && !(deps.settings && deps.settings.length))
-    throw new TypeError('derivedCache: "' + name + '" depends on nothing');
-   const own = Object.freeze({ defs: !!deps.defs, settings: Object.freeze((deps.settings || []).slice()) });
-   registry.set(name, own);
-   return new Derived(() => freshKey(own));
-  },
-  caches: () => Array.from(registry.keys()).sort().map((name) => ({ name, deps: registry.get(name) }))
- });
-}
-return Object.freeze({ SAMPLES, settingsKey, scope });
-})();
-// ---- core/src/numbers.ts
-core.numbers = (function () {
-function frac(n, d) {
- if (typeof n !== 'bigint' || typeof d !== 'bigint')
-  throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
- if (d === 0n)
-  throw new RangeError('frac: a denominator of 0');
- return (d < 0n ? [-n, -d] : [n, d]);
-}
-function dec(m, e) {
- if (typeof m !== 'bigint')
-  throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
- if (!Number.isSafeInteger(e))
-  throw new RangeError('dec: e must be a whole number, not ' + String(e));
- if (!valueWithin(m.toString().replace(/^-/, ''), e))
-  throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
- return { m, e };
-}
-const mk = (m, e) => ({ m, e });
-const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
-function sigSpan(digits) {
- let a = 0, b = digits.length;
- while (a < b && digits.charCodeAt(a) === 48)
-  a++;
- while (b > a && digits.charCodeAt(b - 1) === 48)
-  b--;
- return [a, b];
-}
-function valueWithin(digits, e) {
- if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
-  return false;
- const [a, b] = sigSpan(digits);
- return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
-}
-function expOf(t) {
- if (!t)
-  return 0;
- return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
-}
-const FULL_DIGITS = /[０-９]/g;
-const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
-function exactDec(v) {
- const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
- if (!m)
-  return null;
- const f = m[3] || '', x = expOf(m[4]);
- if (!valueWithin(m[2] + f, x - f.length))
-  return null;
- let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
- if (x > 0)
-  n *= 10n ** BigInt(x);
- else if (x < 0)
-  d *= 10n ** BigInt(-x);
- return frac(m[1] ? -n : n, d);
-}
-function roundExact(f, mode, u) {
- const U = exactDec(u);
- if (!U || U[0] <= 0n)
-  throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
- if (mode !== 'down' && mode !== 'near' && mode !== 'up')
-  throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
- if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
-  throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
- const N = f[0] * U[1], D = f[1] * U[0];
- const neg = N < 0n, A = neg ? -N : N;
- let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
- if (neg)
-  r = -r;
- return { r };
-}
-function decOf(x) {
- const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
- if (!m)
-  return null;
- const f = m[3] || '', e = expOf(m[4]) - f.length;
- if (!valueWithin(m[2] + f, e))
-  return null;
- return mk(BigInt(m[1] + m[2] + f), e);
-}
-function decText(d) {
- if (d.m === 0n)
-  return '0';
- const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
- const s = all.slice(0, all.length - cut), e = d.e + cut;
- if (e >= 0)
-  return (neg ? '-' : '') + s + '0'.repeat(e);
- const k = -e, t = s.padStart(k + 1, '0');
- return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
-}
-const alignDec = (a, b) => {
- const e = Math.min(a.e, b.e);
- return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
-};
-function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
-function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
-function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
-function decQuotText(a, b, n) {
- if (b.m === 0n)
-  throw new RangeError('decQuotText: a division by 0');
- if (!Number.isSafeInteger(n) || n < 0)
-  throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
- const neg = (a.m < 0n) !== (b.m < 0n);
- let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
- const k = a.e - b.e + n;
- if (k >= 0)
-  num *= 10n ** BigInt(k);
- else
-  den *= 10n ** BigInt(-k);
- const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
- const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
- return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
-}
-function plainDec(s, nf) {
- const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
- let ip = at < 0 ? s : s.slice(0, at);
- const fp = at < 0 ? '' : s.slice(at + 1);
- if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
-  return null;
- if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
-  if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
-   return null;
-  ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
- }
- else if (ip.indexOf(grp) >= 0) {
-  if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
-   return null;
-  ip = ip.split(grp).join('');
- }
- const t = ip + (at < 0 ? '' : '.' + fp);
- if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
-  return null;
- return decOf(t.replace(/^(-?)\./, '$10.'));
-}
-const POLICY = Object.freeze({
- money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
- rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
- count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
- shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
- fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
- data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
- any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
-});
-function readAmount(text, nf, policy = POLICY.any) {
- let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
- if (!s)
-  return { kind: 'empty' };
- const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
- if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
-  return { kind: 'bad', why: 'size' };
- s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
- let shift = 0;
- if (policy.currency)
-  s = s.replace(/円$/, '');
- if (policy.shares)
-  s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
- if (policy.percent) {
-  if (/割(?:引き?)?$/.test(s)) {
-   s = s.replace(/割(?:引き?)?$/, '');
-   shift = 1;
-  }
-  else if (/%$/.test(s))
-   s = s.slice(0, -1);
- }
- const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
- let v;
- const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
- if (big && /[億万千]/.test(s)) {
-  if (!policy.bigWords)
-   return bad();
-  v = mk(0n, 0);
-  const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
-  for (const [p, k] of parts) {
-   if (!p)
-    continue;
-   const d = plainDec(p, nf);
-   if (!d)
-    return bad();
-   v = decAdd(v, mk(d.m, d.e + k));
-  }
- }
- else {
-  v = plainDec(s, nf);
-  if (!v)
-   return bad();
- }
- return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
-}
-function readCell(t, nf) {
- const s = String(t || '').trim();
- if (!s)
-  return '';
- const r = readAmount(s, nf, POLICY.data);
- if (r.kind === 'num') {
-  const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
-  const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
-  const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
-  return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
- }
- const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
- return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
-}
-const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-function writtenPowers(t) {
- return String(t)
-  .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
-  const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
-  return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
- })
-  .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
-  .replace(/−/g, '-');
-}
-function writtenNumber(t) {
- const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
- return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
-}
-function exprText(dec) { return dec.replace('-', '−'); }
-function parseDec(t) {
- const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
- if (!m)
-  return null;
- const f = m[3] || '', e = expOf(m[4]) - f.length;
- if (!valueWithin(m[2] + f, e))
-  return null;
- return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
-}
-function decEq(a, b) {
- const x = parseDec(a), y = parseDec(b);
- return !!x && !!y && decCmp(x, y) === 0;
-}
-function groupThree(digits, sep) {
- if (!sep || digits.length <= 3)
-  return digits;
- const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
- for (let k = head; k < digits.length; k += 3)
-  parts.push(digits.slice(k, k + 3));
- return parts.join(sep);
-}
-function fitsShown(value, shown, how = 'near') {
- const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
- if (!v || !m || !r)
-  return false;
- const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
- const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
- if (how === 'near') {
-  const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
-  return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
- }
- if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
-  return false;
- const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
- const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
- return d.m >= 0n && decCmp(d, unit) < 0;
-}
-const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
-const toPlaces = (d, k) => {
- if (d.e >= -k)
-  return d;
- const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
- return mk(d.m < 0n ? -r : r, -k);
-};
-function sliderText(o) {
- const d = decOf(o.v), m = placesOf(o.min);
- if (!d)
-  return String(o.v);
- return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
-}
-function sliderShort(o) {
- const t = sliderText(o), d = decOf(t);
- if (!d)
-  return t;
- const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
- return s === t ? t : '≈ ' + s;
-}
-return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
-})();
-// ---- core/src/history.ts
-core.history = (function () {
-var decEq = core.numbers.decEq;
-const MAX_LINE_NO = 999999999;
-const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
-function uniqueNumbers(rows) {
- const seen = new Set();
- let changed = false;
- for (const h of rows) {
-  if (!h || typeof h !== 'object' || !('n' in h))
-   continue;
-  const r = h;
-  if (seen.has(r.n)) {
-   delete r.n;
-   changed = true;
-  }
-  else
-   seen.add(r.n);
- }
- return changed;
-}
-function nextNumber(last, rows) {
- const used = new Set();
- for (const h of rows)
-  if (h && typeof h === 'object' && 'n' in h)
-   used.add(h.n);
- if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
-  return last + 1;
- let k = 1;
- while (used.has(k))
-  k++;
- return k;
-}
-const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context']);
-const NEW = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
-const f = (base) => Object.freeze(Object.assign({}, NEW, base));
-const ROW_FIELDS = Object.freeze({
- expr: f({ file: 'expr' }),
- result: f({ file: 'result' }),
- unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
- approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
- cmp: f({ kind: 'data', file: 'kind' }),
- base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
- angle: f({ kind: 'text', file: 'context' }),
- msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
- cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
- tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
- input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
- big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
- edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
- prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
- cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
- ign: f({ file: 'lost', why: 'made again with the line' }),
- units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
- shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
- shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
- round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
- formula: f({ kind: 'flag', file: 'kind' }),
- uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
- n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
- t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
- ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
- noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
- star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
- note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
- fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
- tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
- icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
- tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
- state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
- mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
-});
-const EDIT_KEYS = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
-const ROW_KINDS = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {}));
-const TRANSIENT = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
-const FILE_KEY = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context']);
-const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss));
-const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
-const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
-function lossOf(h) {
- if (h.tool)
-  return '';
- const one = (loss) => {
-  if (loss === 'unc')
-   return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
-  if (loss === 'base')
-   return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
-  return h.cut ? 'cut' : '';
- };
- return LOSSES.map(one).join('|');
-}
-function sameRow(there, file, shown) {
- if ((there.tool !== undefined) !== (file.tool !== undefined))
-  return false;
- const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
- const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
- if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans))
-  return false;
- const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
- if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-')))
-  return false;
- if (file.note && file.note !== (there.note || ''))
-  return false;
- if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle)
-  return false;
- if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1])))
-  return false;
- return true;
-}
-const FORMAT = Object.freeze({ history: 1 });
-function checkRow(h) {
- if (!(h && typeof h === 'object' && !Array.isArray(h)))
-  return 0;
- const r = h;
- let fixed = false;
- for (const k of ['expr', 'result']) {
-  const v = r[k];
-  if (typeof v === 'number' && isFinite(v)) {
-   r[k] = String(v);
-   fixed = true;
-  }
- }
- if ('n' in r && !lineNoOk(r.n)) {
-  delete r.n;
-  fixed = true;
- }
- if (r.tool !== undefined) {
-  if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
-   return 0;
-  r.expr = '';
-  return fixed ? 2 : 1;
- }
- if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
-  return 0;
- for (const k of CHECK_TEXT)
-  if (k in r && typeof r[k] !== 'string') {
-   delete r[k];
-   fixed = true;
-  }
- for (const k of CHECK_LIST)
-  if (k in r && !Array.isArray(r[k])) {
-   delete r[k];
-   fixed = true;
-  }
- return fixed ? 2 : 1;
-}
-return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
-})();
-// ---- core/src/native.ts
-core.native = (function () {
-const answer = Object.freeze({ how: 'answer' }), say = Object.freeze({ how: 'say' });
-const value = (why) => Object.freeze({ how: 'value', why });
-const event = (name) => Object.freeze({ how: 'event', event: name });
-const quiet = (why) => Object.freeze({ how: 'quiet', why });
-const CALLS = Object.freeze({
- send: answer, giacSend: answer, updateRates: answer,
- cancel: quiet('the calculation still ends at its time limit'), giacCancel: quiet('the calculation still ends at its time limit'),
- giacPresent: value('false: the engine works alone'), autoRatesAllowed: value('true: as before it was asked'),
- loadState: value('null: the copy of the page is used'), saveState: say,
- startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
- setLang: quiet('the page keeps the language itself'),
- setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
- appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
- proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
- setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),
- setWidget: quiet('drawn again at the next answer'), setQuickLabels: quiet('drawn again at the next start'), pinWidget: value('failed: the steps by hand are shown'),
- widgetCount: value('0'), addTile: event('quick'),
- copy: say, openUrl: say, shareText: say, printHtml: say, arSettings: say,
- shareImage: event('shared'), saveFile: event('saved'), openTextFile: event('import'), openBackupFile: event('backupfile'), openCadFile: event('cadfile'),
- cadPart: value('empty'), cadDone: quiet('memory given back later'), occtSize: value('-1'), occtPart: value('empty'), occtDone: quiet('memory given back later'),
- realBegin: value('false: drawn by the page'), realPart: value('false: drawn by the page'), realOpen: event('realview'),
- arState: value('error'), arStart: event('armeasure')
-});
-function said(name) {
- return !(Object.prototype.hasOwnProperty.call(CALLS, name) && CALLS[name].how === 'quiet');
-}
-return Object.freeze({ CALLS, said });
-})();
-// ---- core/src/persist.ts
-core.persist = (function () {
-var LINE_KINDS = core.history.ROW_KINDS;
-const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
-const PARTS = ['history', 'notes', 'defs', 'settings', 'study'];
-const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
-const PART = /^[A-Za-z0-9_]+$/;
-const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
-const isObject = (x) => !!x && typeof x === 'object';
-function mapPath(v, parts, f, at = '') {
- if (!parts.length)
-  return typeof v === 'string' ? f(v, at.slice(1)) : v;
- if (!isObject(v))
-  return v;
- const [head, ...rest] = parts;
- const o = v;
- const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
- for (const k of names)
-  o[k] = mapPath(o[k], rest, f, at + '.' + k);
- return o;
-}
-const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
-function registry(table) {
- const exact = new Map(), patterns = [];
- for (const key of Object.keys(table)) {
-  const v = table[key], e = typeof v === 'string' ? { kind: v } : v;
-  const parts = key.split('.');
-  if (!parts.every((p) => p === '*' || PART.test(p)))
-   throw new TypeError('persist: "' + key + '" is not a key');
-  if (!e || KINDS.indexOf(e.kind) < 0)
-   throw new TypeError('persist: "' + key + '" has no kind');
-  if (e.kind === 'table') {
-   if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own))
-    throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
-   for (const p of e.fields || [])
-    if (!p || !p.split('.').every((q) => q === '*' || PART.test(q)))
-     throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
-  }
-  else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined)
-   throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
-  if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0)))
-   throw new TypeError('persist: the words of "' + key + '" need fields');
-  for (const p of Object.keys(e.words || {}))
-   new RegExp(e.words[p], 'u');
-  if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
-   throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
-  if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
-   throw new TypeError('persist: the file of "' + key + '" needs its part');
-  if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows[f]) >= 0)))
-   throw new TypeError('persist: the rows of "' + key + '" need the kind data and a kind for each field');
-  const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words,
-   part: e.part, file: e.file, rows: e.rows ? Object.freeze(Object.assign({}, e.rows)) : undefined });
-  if (parts.indexOf('*') < 0)
-   exact.set(key, frozen);
-  else
-   patterns.push({ re: new RegExp('^' + parts.map((p) => (p === '*' ? '[A-Za-z0-9_]+' : p)).join('\\.') + '$'), key, e: frozen });
- }
- const entry = (key) => {
-  if (typeof key !== 'string')
-   return null;
-  const e = exact.get(key);
-  if (e)
-   return e;
-  for (const p of patterns)
-   if (p.re.test(key))
-    return p.e;
-  return null;
- };
- const through = (x, f) => {
-  const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
-  return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
- };
- const write = (e, v, form) => {
-  let t = copy(v), some = false;
-  const d = {};
-  for (const p of e.fields || ['']) {
-   const words = e.words && e.words[p] ? new RegExp(e.words[p], 'u') : null;
-   t = mapPath(t, p ? p.split('.') : [], (x, at) => {
-    const word = !!words && words.test(x), y = word ? x : through(x, form.toEngine);
-    if (word ? /[.,;]/.test(x) : through(y, form.toShown) !== x) {
-     d[at] = x;
-     some = true;
-    }
-    return y;
-   });
-  }
-  return some ? { t, d } : { t };
- };
- const read = (e, t, kept, form) => {
-  const d = isObject(kept.d) ? kept.d : {};
-  let out = copy(t);
-  for (const p of e.fields || [''])
-   out = mapPath(out, p ? p.split('.') : [], (y, at) => {
-    const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
-    return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
-   });
-  return out;
- };
- return Object.freeze({
-  entry,
-  keys: () => Object.keys(table),
-  fits(key, v) {
-   const e = entry(key);
-   if (!e)
-    return false;
-   if (e.kind === 'flag')
-    return typeof v === 'boolean';
-   if (e.kind === 'count')
-    return typeof v === 'number' && isFinite(v);
-   if (e.kind === 'text' || e.kind === 'expr')
-    return typeof v === 'string';
-   if (e.kind === 'table')
-    return isObject(v) || typeof v === 'string' || v === null;
-   return v !== undefined;
-  },
-  encode(key, v, form) {
-   const e = entry(key);
-   if (!e || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
-    return v;
-   if (e.kind === 'expr' ? typeof v !== 'string' : !isObject(v))
-    return v;
-   const { t, d } = write(e, v, form);
-   return Object.assign({ kept: 1, nf: form.nf }, e.kind === 'expr' ? { e: t } : { t }, d ? { d } : {});
-  },
-  resetKeys(part, present) {
-   const out = [];
-   for (const [key, e] of exact)
-    if (e.part === part)
-     out.push(key);
-   for (const key of present || [])
-    if (typeof key === 'string' && !exact.has(key) && out.indexOf(key) < 0) {
-     const e = entry(key);
-     if (e && e.part === part)
-      out.push(key);
-    }
-   return out;
-  },
-  filePart(key) {
-   const e = entry(key);
-   return e && e.part && e.file !== false ? e.part : '';
-  },
-  decode(key, stored, form) {
-   const e = entry(key);
-   if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
-    return stored;
-   if (e.kind === 'expr')
-    return typeof stored.e === 'string' ? read(e, stored.e, stored, form) : stored;
-   return isObject(stored.t) ? read(e, stored.t, stored, form) : stored;
-  }
- });
-}
-const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
-const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
-const ROW = LINE_KINDS;
-const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
-const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
-const CELL = new RegExp(CELL_WORDS, 'u');
-const cellWord = (text) => CELL.test(text);
-const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
-const PAGE_KEYS = Object.freeze({
- 'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('data', 'history'),
- 'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
- 'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
- 'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
- 'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
- 'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
- 'qalc.langsys': k('text', 'settings', { file: false }),
- 'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
- 'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
- 'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
- 'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
- 'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
- 'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
- 'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
- 'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
- 'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
- 'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
- 'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
- 'qalc.area': t('settings', 'a', 'b'),
- 'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
- 'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
- 'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
- 'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
- 'qalc.forms': t('settings', '*.vals.*'),
- 'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
- 'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
- 'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
- 'qalc.ar': t('settings', 'mat.own'),
- 'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
- 'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
- 'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
- 'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
- 'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
- 'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
- 'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
- 'qalc.nfcache': k('data', null), 'qalc.defs.typed': k('data', null),
- 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
-});
-return Object.freeze({ registry, cellWord, PAGE_KEYS });
-})();
-// ---- core/src/result.ts
-core.result = (function () {
-var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;
-function shownDec(shown) {
- const d = parseDec(plain(shown));
- return d ? decText(d) : null;
-}
-const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
-function isShownRounded(shown, value) {
- return !decEq(plain(shown), value);
-}
-function valueForNext(r) {
- if (r.exact !== null && parseDec(r.exact))
-  return r.exact;
- if (r.approx)
-  return null;
- return shownDec(r.shown);
-}
-function roundingOf(value, shown) {
- const s = shownDec(shown), raw = plain(shown);
- if (s === null || !parseDec(value))
-  return null;
- const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
- for (const how of ['near', 'down', 'up'])
-  if (fitsShown(value, t, how))
-   return how;
- return null;
-}
-const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
-function exactOperand(t) {
- const s = String(t == null ? '' : t).trim();
- if (!s)
-  return { kind: 'unavailable', reason: 'text' };
- return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
-}
-function approxOperand(center, radius, digits) {
- if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
-  throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
- return { kind: 'approx', center, radius, digits };
-}
-function noOperand(reason) { return { kind: 'unavailable', reason }; }
-function operandText(op) {
- return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
-}
-function operandDecimal(op) {
- const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
- return t === null ? null : t.replace(/−/g, '-');
-}
-return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exactOperand, approxOperand, noOperand, operandText, operandDecimal });
-})();
-// ---- core/src/settings.ts
-core.settings = (function () {
-const text = (v, d) => (typeof v === 'string' ? v : d);
-const whole = (v, d) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : d);
-function snapshot(src) {
- if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
-  throw new TypeError('snapshot: a number format { dec, group } is needed');
- if (!src.money || typeof src.money.cur !== 'string' || !Number.isSafeInteger(src.money.dec) || src.money.dec < 0 || src.money.dec > 4)
-  throw new TypeError('snapshot: the money { cur, dec 0 to 4 } is needed');
- const s = src.settings || {};
- return Object.freeze({
-  nf: Object.freeze({ dec: src.nf.dec, group: src.nf.group }),
-  money: Object.freeze({ cur: src.money.cur, dec: src.money.dec }),
-  lang: text(src.lang, 'en'),
-  angle: text(s.angle, 'rad'),
-  display: Object.freeze({ digits: whole(s.precision, 15), maxDecimals: whole(s.max_decimals, -1), grouping: s.grouping !== false, notation: text(s.notation, 'auto'), fraction: text(s.fraction, 'auto') }),
-  calc: Object.freeze({ precision: whole(s.precision, 15), approx: text(s.approx, 'auto'), complex: text(s.complex, 'rect'), units: text(s.units, 'optimal') }),
-  pro: src.pro === true
- });
-}
-function touchedNames(v, known) {
- if (!Array.isArray(v))
-  return null;
- const out = [];
- for (const k of v)
-  if (typeof k === 'string' && known.includes(k) && !out.includes(k))
-   out.push(k);
- return out;
-}
-return Object.freeze({ snapshot, touchedNames });
-})();
-// ---- core/src/shop.ts
-core.shop = (function () {
-var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText, frac = core.numbers.frac, dec = core.numbers.dec;
-function toMoney(m) {
- return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
-}
-const mustMoney = (m) => { const c = toMoney(m); if (!c)
- throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m)); return c; };
-function toPeople(t) {
- const d = decOf(t);
- if (!d || d.e < 0)
-  return null;
- const n = d.m * 10n ** BigInt(d.e);
- return n >= 1n ? n : null;
-}
-function toAmountDec(t) { const d = decOf(t); return d && d.m >= 0n ? d : null; }
-function toRate(t, open) {
- const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
- return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
-}
-function toStep(t) { const d = decOf(t); return d && d.m > 0n ? d : null; }
-function moneyStepText(money) { const m = mustMoney(money); return m.dec ? '0.' + '0'.repeat(m.dec - 1) + '1' : '1'; }
-function moneyScale(money) { const m = mustMoney(money); const p = '1' + '0'.repeat(m.dec); return m.dec ? ' × ' + p + ') / ' + p : ')'; }
-function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
-const mustFrac = (t) => { const f = exactDec(t); if (!f)
- throw new RangeError('a box not checked as a decimal'); return f; };
-const decOfAmount = (a) => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
-function price(q, money) {
- const M = toMoney(money);
- if (!M)
-  return { bad: 'money' };
- const pt = q.price.kind === 'num' ? q.price.dec : null, P0 = pt === null ? null : toAmountDec(pt);
- if (pt === null || !P0)
-  return { bad: 'price' };
- const tt = decOfAmount(q.tax), T0 = tt === null ? null : toRate(tt, true);
- if (tt === null || !T0)
-  return { bad: 'tax' };
- const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
- const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
- if (!O0 || !O20)
-  return { bad: O0 ? 'off2' : 'off' };
- const oT = ot, o2T = o2t;
- const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
- const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
- const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
- const less = (p) => frac(100n * p[1] - p[0], 100n * p[1]);
- const more = (p) => frac(100n * p[1] + p[0], 100n * p[1]);
- const units = (r) => decText(dec(r, -M.dec));
- if (q.add) {
-  const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
-  const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
-  return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
-   totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
- }
- const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
- return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
-  beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
-}
-function split(t, n, u) {
- const T = t.kind === 'num' ? toAmountDec(t.dec) : null;
- if (!T)
-  return { bad: 'total' };
- const N = n.kind === 'num' ? toPeople(n.dec) : null;
- if (!N)
-  return { bad: 'n' };
- const U = toStep(u);
- if (!U)
-  return { bad: 'unit' };
- const people = dec(N, 0);
- const per = decMul(people, U), e = Math.min(T.e, per.e);
- const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
- const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
- const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
- const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
- return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
-  upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
-}
-function splitExact(t, n, money) {
- const M = toMoney(money), d = toAmountDec(t), N = toPeople(n);
- if (!M || !d || !N)
-  return null;
- const k = d.e + M.dec;
- if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n)
-  return null;
- const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);
- return { total: big, share: big / N, more: big % N, people: N };
-}
-function unitsText(a, money) {
- const D = mustMoney(money).dec, U = 10n ** BigInt(D);
- const neg = a < 0n, b = neg ? -a : a;
- return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
-}
-return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
 })();
 // ---- core/src/vars.ts
 core.vars = (function () {
@@ -4262,7 +2924,7 @@ function opened(t, s) {
  const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
  while (n > 0) {
   const x = t[n - 1];
-  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
+  if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
    n--;
   else
    break;
@@ -5193,8 +3855,8 @@ return Object.freeze({ other, unread, angles, mapped, parse, nameAs });
 core.write = (function () {
 var bodyOf = core.forms.bodyOf;
 var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread, mapped = core.tree.mapped;
-var isWhole = core.functions.isWhole;
-var ownBody = core.symbols.ownBody, ownWhole = core.symbols.ownWhole;
+var CIRCULAR = core.functions.CIRCULAR, isWhole = core.functions.isWhole;
+var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue, ownWhole = core.symbols.ownWhole;
 var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
 const NONE = Object.freeze({});
 const GAMMA_IN = new Set(['diff', 'extremum', 'elasticity']);
@@ -5460,6 +4122,46 @@ const binds = (n, deep = 0) => {
  return (t !== null && t.k !== 'other' && t.k !== 'refused' && binds(t, deep + 1)) || parts(n).some((x) => binds(x, deep));
 };
 const WRITTEN_MAX = 20000;
+const namesIn = (n) => (n.k === 'name' ? [n] : parts(n).flatMap(namesIn));
+const radians = (n, inside) => (n.k === 'name' && n.name === 'rad' && n.as === 'word' && inside ? { k: 'num', text: '1', a: n.a, b: n.b } : mapped(n, (x) => radians(x, inside || (n.k === 'call' && CIRCULAR.includes(n.name)))));
+function opened(n) {
+ const f = n.k === 'call' && ownFunction(n.name) ? n : null;
+ if (!f && !(n.k === 'name' && (n.as === 'own' || (n.as === 'word' && ownFunction(n.name)))))
+  return undefined;
+ const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
+ if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length)))
+  return null;
+ const read = parse(text);
+ if (read.k === 'other' || read.k === 'refused')
+  return null;
+ const t = radians(read, false);
+ const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
+ if (names.some((x) => (x.as === 'word' && !/^[xyz]$/.test(x.name)) || x.as === 'ans' || (x.as === 'own' && /^[xyz]$/.test(x.name))))
+  return null;
+ if (f && binds(t) && f.args.some((x) => namesIn(x).some((y) => y.as !== 'const')))
+  return null;
+ const tree = f ? putIn(params.reduce(free, t), params, f.args, []) : t;
+ return { tree, letters: names.filter((x) => x.as === 'unknown' || x.as === 'word').map((x) => x.name) };
+}
+function withOwn(typed) {
+ const seen = new Set();
+ let out = typed;
+ (function add(s) {
+  for (const [w] of s.matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu))
+   for (let i = 0; i < w.length; i++)
+    for (const n of i ? [w.slice(i)] : [w].concat(Array.from(w))) {
+     if (seen.has(n))
+      continue;
+     seen.add(n);
+     const b = bodyOf(n), t = b ? b.expr : ownValue(n);
+     if (t) {
+      out += ' ' + t;
+      add(t);
+     }
+    }
+ })(typed);
+ return out;
+}
 function written(n, w) {
  if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX)
   return null;
@@ -5671,7 +4373,1480 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ ordered, variables, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, namesTyped, forEngine, letters });
+})();
+// ---- core/src/asks.ts
+core.asks = (function () {
+var parse = core.tree.parse;
+var variables = core.write.variables, bare = core.write.bare, parts = core.write.parts;
+var CIRCULAR = core.functions.CIRCULAR;
+const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
+let last = '', kept = null;
+function asked(t) {
+ if (t === last)
+  return kept;
+ const tree = parse(t), calls = [], names = new Set();
+ last = t;
+ kept = null;
+ if (tree.k === 'other' || tree.k === 'refused')
+  return null;
+ let decimal = false;
+ const all = bare(tree), first = lead(tree);
+ (function look(n) {
+  if (n.k === 'num')
+   decimal = decimal || /\./.test(n.text);
+  if (n.k === 'name')
+   names.add(n.name);
+  if (n.k === 'call') {
+   const trees = variables(n.name, n.args, undefined, n.sure);
+   calls.push({ name: n.name, trees, args: trees.map((x) => (x.b > x.a ? t.slice(x.a, x.b) : x.k === 'name' ? x.name : '')), typed: n.args.length, whole: n === all, first: n === first, text: t.slice(n.a, n.b), inverse: !!n.inverse, bare: n.bare, named: (/^[\p{L}\p{Nd}_₀-₉]+/u.exec(t.slice(n.a, n.b)) || [''])[0] });
+  }
+  parts(n).forEach(look);
+ })(tree);
+ kept = { tree, calls, names, decimal };
+ return kept;
+}
+const INFINITE = new Set(['∞', 'inf', 'infinity']);
+const within = (n, is) => is(n) || parts(n).some((x) => within(x, is));
+const infinite = (n) => !!n && within(n, (x) => x.k === 'name' && INFINITE.has(x.name));
+const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinity|π|pi|e)$/.test(x.name)) || x.k === 'call');
+const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
+function integral(t, first = false) {
+ const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
+ return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined' } : null;
+}
+function ruled(c) {
+ if (c.name !== 'integrate' || c.trees.length < 3 || c.args[1] === 'undefined')
+  return false;
+ const v = c.trees[3] && c.trees[3].k === 'name' ? c.trees[3].name : 'x', isV = (x) => { const y = bare(x); return y.k === 'name' && y.name === v; };
+ const ln1 = (x) => { const y = bare(x), a = y.k === 'prod' ? ln1(y.x[y.x.length - 1].v) : y.k === 'call' && y.name === 'ln' && bare(y.args[0]); return typeof a === 'boolean' ? a : a.k === 'sum' && a.x[0].v.k === 'num' && a.x[0].v.text === '1' && a.x[0].sign === '+' && within(a, isV); };
+ return within(c.trees[0], (x) => {
+  if (x.k === 'call' && x.name === 'ln') {
+   const s = lead(x.args[0]);
+   if (s.k === 'call' && (s.name === 'sin' || s.name === 'cos') && !s.inverse)
+    return true;
+  }
+  return x.k === 'prod' && x.x.some((q, i) => i > 0 && q.op === '/' && isV(q.v) && ln1(x.x[i - 1].v));
+ });
+}
+function giacKind(t, only) {
+ const c = (asked(t) || { calls: [] }).calls;
+ if (c.some((x) => only.includes(x.name)))
+  return 'only';
+ if (c.some((x) => x.trees.length > 2 && ((x.name === 'integrate' && (infinite(x.trees[1]) || infinite(x.trees[2]))) || (x.name === 'sum' && (infinite(x.trees[2]) || letters(x.trees[2]))))))
+  return 'first';
+ if (c.some(ruled))
+  return 'rule';
+ return c.some((x) => /^(?:integrate|limit|sum|product|solve|dsolve)$/.test(x.name)) ? 'fallback' : null;
+}
+const uses = (t, v) => { const a = asked(t); return !!a && a.names.has(v); };
+const bitwise = (t) => { const a = asked(t); return !!a && within(a.tree, (x) => x.k === 'bits' || (x.k === 'logic' && /^(?:[&|]|xor)$/.test(x.op)) || (x.k === 'not' && x.op === '~') || (x.k === 'call' && /^(?:shift|xor|bit)/.test(x.name))); };
+const angled = (t) => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
+const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));
+function notices(t) {
+ const a = asked(t);
+ if (!a)
+  return null;
+ const top = a.tree, list = top.k === 'list' && !!top.open, called = new Map();
+ let angle = null, root = null, many = null;
+ const sign = (n) => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
+ const name = (n, now) => { if (Array.from(n).length > 1)
+  called.set(n, now || !!called.get(n)); };
+ for (const c of a.calls) {
+  if (!c.bare)
+   name(c.named, c.text.slice(c.named.length).trimStart()[0] === '(');
+  const s = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
+  if (s && ANGLES.has(s[1]))
+   angle = [c.name + '(' + s[0] + s[1] + ')', s[0] + s[1]];
+ }
+ (function look(n) {
+  if (n.k === 'prod' && n.side)
+   n.x.forEach((q, i) => { const p = i ? n.x[i - 1].v : q.v, b = p.k === 'pow' ? p.base : p; if (i && b.k === 'name' && (q.v.k === 'group' || q.v.k === 'list'))
+    name(b.name, b === p && b.b === q.v.a); });
+  if (n.k === 'pow' && !root) {
+   const s = n.base.k === 'group' && sign(n.base), e = bare(n.exp);
+   if (s && s[0] && e.k === 'prod' && e.x.length === 2 && e.x[1].op === '/') {
+    const o = bare(e.x[0].v), d = bare(e.x[1].v);
+    if (o.k === 'num' && o.text === '1' && d.k === 'num' && /^\d*[13579]$/.test(d.text))
+     root = [s[1], d.text];
+   }
+  }
+  if (n.k === 'post' && !many && /^!!/.test(n.op))
+   many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
+  parts(n).forEach(look);
+ })(top);
+ const m = list && /^[^]*?(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t);
+ return { list, thousands: m ? m[1] : '', calls: called, angle, root, many };
+}
+return Object.freeze({ asked, calls, integral, giacKind, uses, bitwise, angled, notices });
+})();
+// ---- core/src/async.ts
+core.async = (function () {
+const LANES = Object.freeze({
+ field: 'the input field: each change of its text',
+ preview: 'the live answer (= makes it old too)',
+ programmer: 'the programmer\'s bits',
+ suggest: 'the suggestions under the field',
+ formCard: 'a form of a calculus or matrix card',
+ valueTable: 'the table of values',
+ details: 'the details sheet of a line',
+ wholeAnswer: 'the sheet of the whole answer',
+ wholeEdit: 'the live answer of that sheet',
+ steps: 'the steps of a line',
+ olderLines: 'the older history lines',
+ plot: 'the samples of the 2D graph',
+ implicit: 'the implicit lines of the 2D graph',
+ graphZeros: 'the zeros and extrema of the 2D graph',
+ graphTangent: 'the tangent of the 2D graph',
+ areaRange: 'the area tool\'s range',
+ areaLength: 'the area tool\'s length',
+ revolution: 'the solids of revolution',
+ plot3d: 'the samples of the 3D graph',
+ volume: 'the volume of a 3D graph',
+ shapes: 'the shapes and tanks',
+ profile: 'the solid from a profile',
+ stl: 'the STL file',
+ measured: 'the volume from measured values',
+ definitions: 'the user\'s definitions',
+ selection: 'the bar of the selected lines',
+ memory: 'the memory keys',
+ everyday: 'the everyday calculations',
+ notes: 'the lines of the notes',
+ notesTable: 'the table of the notes',
+ distribution: 'the distributions',
+ convert: 'the unit converter',
+ cad: 'a CAD file read in parts',
+ cadLoad: 'the CAD file shown (the newest asked for)',
+ itPreview: 'the preview of the IT tools',
+ physics: 'the physics formulas',
+ practice: 'the practice problems',
+ cardExample: 'the example of a tool card'
+});
+function latest(lane) {
+ if (!Object.prototype.hasOwnProperty.call(LANES, lane))
+  throw new TypeError('QalcCore.async.latest: "' + String(lane) + '" is not a lane of LANES');
+ let g = 0;
+ return Object.freeze({
+  next() { g++; return g; },
+  current(x) { return x === g; },
+  end(x) { if (x === g)
+   g++; },
+  now() { return g; }
+ });
+}
+function countValue(el, gen) {
+ let proto = Object.getPrototypeOf(el), d;
+ while (proto !== null && (d = Object.getOwnPropertyDescriptor(proto, 'value')) === undefined)
+  proto = Object.getPrototypeOf(proto);
+ const acc = d !== undefined && typeof d.get === 'function' && typeof d.set === 'function' ? d : null;
+ let own = String(el.value);
+ const read = () => (acc ? String(acc.get.call(el)) : own);
+ const write = (v) => { if (acc)
+  acc.set.call(el, v);
+ else
+  own = String(v); };
+ Object.defineProperty(el, 'value', {
+  configurable: true, enumerable: true,
+  get: read,
+  set(v) { const before = read(); write(v); if (read() !== before)
+   gen.next(); }
+ });
+}
+function once(load, rest) {
+ let p = null, failed = null, tries = 0;
+ const ask = () => {
+  if (p)
+   return p;
+  let started;
+  try {
+   started = Promise.resolve(load());
+  }
+  catch (e) {
+   return Promise.reject(e);
+  }
+  const q = started.then((v) => v, (e) => { if (p === q)
+   p = null; throw e; });
+  p = q;
+  return q;
+ };
+ if (!rest)
+  return ask;
+ return () => {
+  if (failed && (tries >= rest.tries || rest.now() - failed.at < rest.wait))
+   return Promise.reject(failed.e);
+  if (p)
+   return p;
+  failed = null;
+  const q = ask();
+  q.catch((e) => { tries++; failed = { e, at: rest.now() }; });
+  return q;
+ };
+}
+return Object.freeze({ LANES, latest, countValue, once });
+})();
+// ---- core/src/box.ts
+core.box = (function () {
+function unread(t) {
+ const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
+ if (!s)
+  return false;
+ if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
+  return true;
+ if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s))
+  return true;
+ if (/[+\-−×÷*/^·⋅([{][×÷*/^·⋅)\]]/.test(s.replace(/[\p{L}\p{N}_]\(\)/gu, 'x')))
+  return true;
+ return /[.,]{2}|\d\.\d*\./.test(s);
+}
+function unitWords(t) {
+ const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = [];
+ for (const m of s.matchAll(/\p{L}+/gu))
+  if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
+   out.push(m[0]);
+ return out;
+}
+function numbersOnly(e) {
+ return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
+}
+return Object.freeze({ unread, unitWords, numbersOnly });
+})();
+// ---- core/src/clock.ts
+core.clock = (function () {
+function system() {
+ return Object.freeze({ now: () => Date.now(), date: () => new Date() });
+}
+function fixed(ms) {
+ if (!Number.isSafeInteger(ms))
+  throw new TypeError('clock: a whole number of ms');
+ let t = ms;
+ return Object.freeze({
+  now: () => t,
+  date: () => new Date(t),
+  by(step) { if (!Number.isSafeInteger(step))
+   throw new TypeError('clock: a whole number of ms'); t += step; },
+  to(x) { if (!Number.isSafeInteger(x))
+   throw new TypeError('clock: a whole number of ms'); t = x; }
+ });
+}
+function localDay(d) {
+ const z = (n, w) => String(n).padStart(w, '0');
+ return z(d.getFullYear(), 4) + '-' + z(d.getMonth() + 1, 2) + '-' + z(d.getDate(), 2);
+}
+return Object.freeze({ system, fixed, localDay });
+})();
+// ---- core/src/codec.ts
+core.codec = (function () {
+const msg = (e) => (e && typeof e === 'object' && 'message' in e ? String(e.message) : String(e));
+function saveChecked(c, value) {
+ let text;
+ try {
+  text = c.encode(value);
+ }
+ catch (e) {
+  return { ok: false, why: 'encode', at: -1, detail: msg(e) };
+ }
+ if (typeof text !== 'string')
+  return { ok: false, why: 'encode', at: -1, detail: 'not a text' };
+ const back = restoreSafely(c, text);
+ if (!back.ok)
+  return { ok: false, why: 'decode', at: -1, detail: back.why };
+ let a, b;
+ try {
+  a = c.keys(value);
+  b = c.keys(back.value);
+ }
+ catch (e) {
+  return { ok: false, why: 'decode', at: -1, detail: msg(e) };
+ }
+ if (a.length !== b.length)
+  return { ok: false, why: 'count', at: Math.min(a.length, b.length), detail: a.length + ' written, ' + b.length + ' read' };
+ for (let i = 0; i < a.length; i++)
+  if (a[i] !== b[i])
+   return { ok: false, why: 'differs', at: i, detail: 'item ' + i };
+ return { ok: true, text };
+}
+function restoreSafely(c, text) {
+ if (typeof text !== 'string')
+  return { ok: false, why: 'not a text' };
+ let d;
+ try {
+  d = c.decode(text);
+ }
+ catch (e) {
+  return { ok: false, why: 'threw: ' + msg(e) };
+ }
+ if (!d || typeof d !== 'object')
+  return { ok: false, why: 'nothing read' };
+ if (d.ok !== true)
+  return { ok: false, why: typeof d.why === 'string' && d.why ? d.why : 'not read' };
+ return d;
+}
+function registry() {
+ const all = new Map();
+ return Object.freeze({
+  add(c) {
+   if (!c || typeof c.kind !== 'string' || !c.kind || !Number.isSafeInteger(c.version) || c.version < 1)
+    throw new TypeError('codec: a kind and a version from 1');
+   if (typeof c.encode !== 'function' || typeof c.decode !== 'function' || typeof c.keys !== 'function')
+    throw new TypeError('codec ' + c.kind + ': encode, decode and keys');
+   if (all.has(c.kind))
+    throw new RangeError('codec ' + c.kind + ' is registered already');
+   all.set(c.kind, c);
+   return c;
+  },
+  get(kind) { return all.get(kind) || null; },
+  kinds() { return Array.from(all.keys()).sort(); }
+ });
+}
+return Object.freeze({ saveChecked, restoreSafely, registry });
+})();
+// ---- core/src/engine.ts
+core.engine = (function () {
+const PM_NUM = /([−-]?)((?<!\d)\d+(?:\.\d+)?)(?:E([−+-]?\d+))?±(\d+(?:\.\d+)?)(?:E([−+-]?\d+))?/g;
+const parts = (m, e) => {
+ const [i, f = ''] = m.split('.');
+ return { d: BigInt(i + f), x: (e ? Number(String(e).replace('−', '-')) : 0) - f.length };
+};
+const roundTo = (v, p, x) => {
+ const k = p - x;
+ if (k <= 0)
+  return v * 10n ** BigInt(-k);
+ const q = 10n ** BigInt(k), h = q / 2n;
+ return v >= 0n ? (v + h) / q : -((-v + h) / q);
+};
+function settlePM(text) {
+ return String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+  try {
+   const A = parts(am, ae), B = parts(bm, be);
+   if (B.d === 0n || Math.abs(A.x - B.x) > 4000)
+    return all.replace(/±.*$/, '');
+   const x = Math.min(A.x, B.x);
+   const a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+   const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+   const lb = lead(b), top = a === 0n ? lb : Math.max(lb, lead(a));
+   let p = lb, got = null;
+   for (; p <= top; p++) {
+    const lo = roundTo(a - b, p, x);
+    if (lo === roundTo(a + b, p, x)) {
+     got = lo;
+     break;
+    }
+   }
+   if (got === null) {
+    p = top;
+    got = roundTo(a, p, x);
+   }
+   const E = ae ? Number(String(ae).replace('−', '-')) : 0, q = p - E;
+   const neg = got < 0n, s0 = (neg ? -got : got).toString();
+   let s;
+   if (q >= 0)
+    s = s0 + '0'.repeat(q);
+   else {
+    const s1 = s0.padStart(-q + 1, '0');
+    s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q);
+   }
+   return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
+  }
+  catch (e) {
+   return all;
+  }
+ });
+}
+function pmRight(text) {
+ let least = Infinity;
+ String(text).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
+  let n = 0;
+  try {
+   const A = parts(am, ae), B = parts(bm, be);
+   if (B.d === 0n)
+    n = Infinity;
+   else if (Math.abs(A.x - B.x) <= 4000) {
+    const x = Math.min(A.x, B.x), a = (sg ? -1n : 1n) * A.d * 10n ** BigInt(A.x - x), b = B.d * 10n ** BigInt(B.x - x);
+    const lead = (v) => (v < 0n ? -v : v).toString().length - 1 + x;
+    const top = a === 0n ? lead(b) : Math.max(lead(b), lead(a));
+    for (let p = lead(b); p <= top; p++) {
+     const lo = roundTo(a - b, p, x);
+     if (lo === roundTo(a + b, p, x)) {
+      n = lo === 0n ? 0 : (lo < 0n ? -lo : lo).toString().length;
+      break;
+     }
+    }
+   }
+  }
+  catch (e) {
+   n = 0;
+  }
+  least = Math.min(least, n);
+  return all;
+ });
+ return least;
+}
+function pmLost(text) {
+ const t = String(text);
+ if (/(^|[^\p{L}\p{N}_])interval\s*\(/u.test(t))
+  return true;
+ let lost = false;
+ t.replace(PM_NUM, (all, sg, am) => {
+  if (!lost && /[1-9]/.test(am) && pmRight(all) === 0)
+   lost = true;
+  return all;
+ });
+ return lost;
+}
+async function raiseDigits(o) {
+ let P = o.prec, found = null, zeros = 0, timedOut = false;
+ for (let i = 0; i < 3 && !found; i++) {
+  const next = Math.min(4 * P + 20, o.max);
+  if (next <= P)
+   break;
+  P = next;
+  const left = o.limitMs - (o.now() - o.start);
+  if (left < 200 || (o.stopped && o.stopped())) {
+   timedOut = left < 200;
+   break;
+  }
+  const q = await o.ask(P, left);
+  if (q && q.timeout) {
+   timedOut = true;
+   break;
+  }
+  const f = o.read(q);
+  if (f && f.zero) {
+   if (o.zeroSettles && ++zeros >= 2)
+    found = { exact: '', dec: '0', zero: true };
+   continue;
+  }
+  if (f)
+   found = Object.assign(f, { input: (q && q.input) || '' });
+ }
+ return { found, P, timedOut };
+}
+function toolAnswer(r, want) {
+ if (!r || !r.ok)
+  return { ok: false, why: 'failed' };
+ if (r.timeout)
+  return { ok: false, why: 'timeout' };
+ if ((r.messages || []).some((m) => !!m && m.type === 'error'))
+  return { ok: false, why: 'error' };
+ const t = String(r.result == null ? '' : r.result).trim();
+ if (!t)
+  return { ok: false, why: 'empty' };
+ if (t.indexOf('±') < 0)
+  return { ok: true, text: t, approx: !!r.approx };
+ if (pmRight(t) < want)
+  return { ok: false, why: 'interval' };
+ return { ok: true, text: settlePM(t), approx: true };
+}
+const MAX_DEF_INPUT = 20000;
+function definitionLength(expr) {
+ const t = String(expr).trim();
+ let longest = -1;
+ const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
+ if (m && !/^ans\d?$/.test(m[1]))
+  longest = Array.from(t.slice(m[0].length).trim()).length;
+ let quote = '';
+ for (let i = 0; i < t.length; i++) {
+  const c = t[i];
+  if (quote) {
+   if (c === quote)
+    quote = '';
+   continue;
+  }
+  if (c === '"' || c === "'") {
+   quote = c;
+   continue;
+  }
+  if (c !== 's' || (i > 0 && /[\p{L}\p{N}_]/u.test(t[i - 1])))
+   continue;
+  const s = /^save\s*\(/.exec(t.slice(i, i + 40));
+  if (!s)
+   continue;
+  const n = firstArgLength(t.slice(i + s[0].length));
+  if (n > longest)
+   longest = n;
+ }
+ return longest;
+}
+function changesSomething(expr) {
+ const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
+ return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
+}
+function isAutoSafe(expr) {
+ return !changesSomething(expr);
+}
+function firstArgLength(rest) {
+ let depth = 0, quote = '';
+ for (let i = 0; i < rest.length; i++) {
+  const c = rest[i];
+  if (quote) {
+   if (c === quote)
+    quote = '';
+   continue;
+  }
+  if (c === '"' || c === "'")
+   quote = c;
+  else if (c === '(' || c === '[' || c === '{')
+   depth++;
+  else if (c === ')' || c === ']' || c === '}') {
+   if (depth === 0)
+    return -1;
+   depth--;
+  }
+  else if (c === ',' && depth === 0)
+   return Array.from(rest.slice(0, i).trim()).length;
+ }
+ return -1;
+}
+return Object.freeze({ settlePM, pmRight, pmLost, raiseDigits, toolAnswer, MAX_DEF_INPUT, definitionLength, changesSomething, isAutoSafe });
+})();
+// ---- core/src/fresh.ts
+core.fresh = (function () {
+const SAMPLES = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'complex', 'units']) });
+const PICK = {
+ angle: (s) => s.angle,
+ precision: (s) => s.calc.precision,
+ approx: (s) => s.calc.approx,
+ complex: (s) => s.calc.complex,
+ units: (s) => s.calc.units,
+ numfmt: (s) => s.nf.dec + s.nf.group,
+ fraction: (s) => s.display.fraction
+};
+const known = (f) => Object.prototype.hasOwnProperty.call(PICK, f);
+function settingsKey(fields, s) {
+ return JSON.stringify(fields.map((f) => {
+  if (!known(f))
+   throw new TypeError('settingsKey: "' + String(f) + '" is not a setting');
+  return [f, PICK[f](s)];
+ }));
+}
+class Derived extends Map {
+ constructor(now) {
+  super();
+  this.stamp = null;
+  this.now = now;
+ }
+ fresh() {
+  const now = this.now();
+  if (now !== this.stamp) {
+   super.clear();
+   this.stamp = now;
+  }
+ }
+ get(k) { this.fresh(); return super.get(k); }
+ has(k) { this.fresh(); return super.has(k); }
+ set(k, v) { this.fresh(); return super.set(k, v); }
+ delete(k) { this.fresh(); return super.delete(k); }
+ get size() { this.fresh(); return super.size; }
+ keys() { this.fresh(); return super.keys(); }
+ values() { this.fresh(); return super.values(); }
+ entries() { this.fresh(); return super.entries(); }
+ forEach(f, self) { this.fresh(); super.forEach(f, self); }
+ [Symbol.iterator]() { return this.entries(); }
+}
+function checkDeps(what, deps) {
+ if (!deps || typeof deps !== 'object')
+  throw new TypeError(what + ': deps { defs, settings } are needed');
+ if (deps.settings !== undefined && !Array.isArray(deps.settings))
+  throw new TypeError(what + ': settings must be a list');
+ for (const f of deps.settings || [])
+  if (!known(f))
+   throw new TypeError(what + ': "' + String(f) + '" is not a setting');
+}
+function scope() {
+ let defs = 0, now = null;
+ const registry = new Map();
+ const freshKey = (deps) => {
+  checkDeps('freshKey', deps);
+  const fields = deps.settings || [];
+  let set = '';
+  if (fields.length) {
+   if (!now)
+    throw new TypeError('freshKey: the settings are not known yet (useSettings)');
+   set = settingsKey(fields, now());
+  }
+  return (deps.defs ? 'd' + defs : '') + '|' + set;
+ };
+ return Object.freeze({
+  defsVersion: () => defs,
+  defsChanged: () => { defs += 1; return defs; },
+  useSettings(f) {
+   if (typeof f !== 'function')
+    throw new TypeError('useSettings: a function is needed');
+   now = f;
+  },
+  freshKey,
+  derivedCache(name, deps) {
+   if (typeof name !== 'string' || !name)
+    throw new TypeError('derivedCache: a name is needed');
+   if (registry.has(name))
+    throw new TypeError('derivedCache: "' + name + '" is registered twice');
+   checkDeps('derivedCache', deps);
+   if (!deps.defs && !(deps.settings && deps.settings.length))
+    throw new TypeError('derivedCache: "' + name + '" depends on nothing');
+   const own = Object.freeze({ defs: !!deps.defs, settings: Object.freeze((deps.settings || []).slice()) });
+   registry.set(name, own);
+   return new Derived(() => freshKey(own));
+  },
+  caches: () => Array.from(registry.keys()).sort().map((name) => ({ name, deps: registry.get(name) }))
+ });
+}
+return Object.freeze({ SAMPLES, settingsKey, scope });
+})();
+// ---- core/src/fx.ts
+core.fx = (function () {
+var parse = core.tree.parse, mapped = core.tree.mapped;
+var forEngine = core.write.forEngine;
+const ofTools = (n, vars) => {
+ const m = mapped(n, (x) => ofTools(x, vars));
+ if (m.k === 'call' && m.name === 'log' && m.args.length === 1 && m.base === undefined)
+  return { ...m, name: 'log10' };
+ return m.k === 'name' && m.as !== 'const' && !vars.includes(m.name) && vars.includes(m.name.toLowerCase()) ? { ...m, name: m.name.toLowerCase(), as: 'unknown' } : m;
+};
+function readOf(typed, vars) {
+ if (!typed.trim())
+  return null;
+ const n = parse(typed);
+ if (n.k === 'other')
+  return { text: '' };
+ if (n.k === 'refused')
+  return { text: n.text };
+ const src = forEngine(ofTools(n, vars), undefined, true);
+ if (typeof src !== 'string')
+  return { text: '' };
+ const back = parse(src);
+ if (back.k === 'other' || back.k === 'refused')
+  return { text: '' };
+ return { tree: back, src };
+}
+return Object.freeze({ readOf });
+})();
+// ---- core/src/numbers.ts
+core.numbers = (function () {
+function frac(n, d) {
+ if (typeof n !== 'bigint' || typeof d !== 'bigint')
+  throw new TypeError('frac: two BigInts, not ' + typeof n + ' and ' + typeof d);
+ if (d === 0n)
+  throw new RangeError('frac: a denominator of 0');
+ return (d < 0n ? [-n, -d] : [n, d]);
+}
+function dec(m, e) {
+ if (typeof m !== 'bigint')
+  throw new TypeError('dec: m must be a BigInt, not ' + typeof m);
+ if (!Number.isSafeInteger(e))
+  throw new RangeError('dec: e must be a whole number, not ' + String(e));
+ if (!valueWithin(m.toString().replace(/^-/, ''), e))
+  throw new RangeError('dec: beyond the limits of a decimal (LIMITS)');
+ return { m, e };
+}
+const mk = (m, e) => ({ m, e });
+const LIMITS = Object.freeze({ input: 200000, digits: 1000000, exponent: 1000000 });
+function sigSpan(digits) {
+ let a = 0, b = digits.length;
+ while (a < b && digits.charCodeAt(a) === 48)
+  a++;
+ while (b > a && digits.charCodeAt(b - 1) === 48)
+  b--;
+ return [a, b];
+}
+function valueWithin(digits, e) {
+ if (!Number.isSafeInteger(e) || digits.length > LIMITS.digits + LIMITS.exponent)
+  return false;
+ const [a, b] = sigSpan(digits);
+ return b - a <= LIMITS.digits && Math.abs(e) <= LIMITS.exponent && Math.abs(e + (digits.length - b)) <= LIMITS.exponent;
+}
+function expOf(t) {
+ if (!t)
+  return 0;
+ return t.replace(/^[+-]/, '').replace(/^0+/, '').length > 7 ? Number.NaN : parseInt(t, 10);
+}
+const FULL_DIGITS = /[０-９]/g;
+const halfWidth = (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0);
+function exactDec(v) {
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(String(v));
+ if (!m)
+  return null;
+ const f = m[3] || '', x = expOf(m[4]);
+ if (!valueWithin(m[2] + f, x - f.length))
+  return null;
+ let n = BigInt(m[2] + f), d = 10n ** BigInt(f.length);
+ if (x > 0)
+  n *= 10n ** BigInt(x);
+ else if (x < 0)
+  d *= 10n ** BigInt(-x);
+ return frac(m[1] ? -n : n, d);
+}
+function roundExact(f, mode, u) {
+ const U = exactDec(u);
+ if (!U || U[0] <= 0n)
+  throw new RangeError('roundExact: the unit must be a decimal above 0, not ' + JSON.stringify(u));
+ if (mode !== 'down' && mode !== 'near' && mode !== 'up')
+  throw new RangeError('roundExact: no rounding ' + JSON.stringify(mode));
+ if (!f || typeof f[0] !== 'bigint' || typeof f[1] !== 'bigint' || f[1] <= 0n)
+  throw new RangeError('roundExact: not a fraction of BigInts with a denominator above 0');
+ const N = f[0] * U[1], D = f[1] * U[0];
+ const neg = N < 0n, A = neg ? -N : N;
+ let r = mode === 'near' ? (2n * A + D) / (2n * D) : mode === (neg ? 'up' : 'down') ? A / D : (A + D - 1n) / D;
+ if (neg)
+  r = -r;
+ return { r };
+}
+function decOf(x) {
+ const m = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(x));
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt(m[1] + m[2] + f), e);
+}
+function decText(d) {
+ if (d.m === 0n)
+  return '0';
+ const neg = d.m < 0n, all = d.m.toString().replace(/^-/, ''), [, b] = sigSpan(all), cut = d.e < 0 ? Math.min(all.length - b, -d.e) : 0;
+ const s = all.slice(0, all.length - cut), e = d.e + cut;
+ if (e >= 0)
+  return (neg ? '-' : '') + s + '0'.repeat(e);
+ const k = -e, t = s.padStart(k + 1, '0');
+ return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
+}
+const alignDec = (a, b) => {
+ const e = Math.min(a.e, b.e);
+ return [a.m * 10n ** BigInt(a.e - e), b.m * 10n ** BigInt(b.e - e), e];
+};
+function decAdd(a, b) { const [x, y, e] = alignDec(a, b); return mk(x + y, e); }
+function decMul(a, b) { return mk(a.m * b.m, a.e + b.e); }
+function decCmp(a, b) { const [x, y] = alignDec(a, b); return x < y ? -1 : x > y ? 1 : 0; }
+function decQuotText(a, b, n) {
+ if (b.m === 0n)
+  throw new RangeError('decQuotText: a division by 0');
+ if (!Number.isSafeInteger(n) || n < 0)
+  throw new RangeError('decQuotText: n must be a whole number from 0, not ' + String(n));
+ const neg = (a.m < 0n) !== (b.m < 0n);
+ let num = a.m < 0n ? -a.m : a.m, den = b.m < 0n ? -b.m : b.m;
+ const k = a.e - b.e + n;
+ if (k >= 0)
+  num *= 10n ** BigInt(k);
+ else
+  den *= 10n ** BigInt(-k);
+ const q = (num / den).toString().padStart(n + 1, '0'), left = num % den !== 0n;
+ const t = n ? q.slice(0, q.length - n) + '.' + q.slice(q.length - n) + (left ? '1' : '') : q + (left ? '.1' : '');
+ return (neg && (left || /[1-9]/.test(q)) ? '-' : '') + t;
+}
+function plainDec(s, nf) {
+ const dec = nf.dec === ',' ? ',' : '.', grp = nf.dec === ',' ? '.' : ',', at = s.indexOf(dec);
+ let ip = at < 0 ? s : s.slice(0, at);
+ const fp = at < 0 ? '' : s.slice(at + 1);
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0)
+  return null;
+ if (/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/.test(ip)) {
+  if (ip.indexOf(grp) >= 0 || !/^-?\d{1,3}(?:[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]\d{3})+$/.test(ip))
+   return null;
+  ip = ip.replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g, '');
+ }
+ else if (ip.indexOf(grp) >= 0) {
+  if (!new RegExp('^-?\\d{1,3}(?:\\' + grp + '\\d{3})+$').test(ip))
+   return null;
+  ip = ip.split(grp).join('');
+ }
+ const t = ip + (at < 0 ? '' : '.' + fp);
+ if (!/^-?\d+(\.\d+)?$|^-?\.\d+$/.test(t))
+  return null;
+ return decOf(t.replace(/^(-?)\./, '$10.'));
+}
+const POLICY = Object.freeze({
+ money: Object.freeze({ percent: false, bigWords: true, currency: true, shares: false }),
+ rate: Object.freeze({ percent: true, bigWords: false, currency: false, shares: false }),
+ count: Object.freeze({ percent: false, bigWords: true, currency: false, shares: false }),
+ shares: Object.freeze({ percent: false, bigWords: true, currency: false, shares: true }),
+ fee: Object.freeze({ percent: true, bigWords: true, currency: true, shares: false }),
+ data: Object.freeze({ percent: false, bigWords: true, currency: true, shares: true }),
+ any: Object.freeze({ percent: true, bigWords: true, currency: true, shares: true })
+});
+function readAmount(text, nf, policy = POLICY.any) {
+ let s = String(text == null ? '' : text).replace(/[，]/g, ',').replace(/[．]/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-').trim();
+ if (!s)
+  return { kind: 'empty' };
+ const all = s.replace(/\D/g, ''), [a0, b0] = sigSpan(all);
+ if (b0 - a0 > LIMITS.input || all.length > 2 * LIMITS.input)
+  return { kind: 'bad', why: 'size' };
+ s = s.replace(/([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+/g, '$1').replace(/[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+([^\d \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000.,])/g, '$1');
+ let shift = 0;
+ if (policy.currency)
+  s = s.replace(/円$/, '');
+ if (policy.shares)
+  s = s.replace(/(?:株|shares?|Aktien|Stück|Stk\.?|acciones|actions|주|股)$/i, '');
+ if (policy.percent) {
+  if (/割(?:引き?)?$/.test(s)) {
+   s = s.replace(/割(?:引き?)?$/, '');
+   shift = 1;
+  }
+  else if (/%$/.test(s))
+   s = s.slice(0, -1);
+ }
+ const bad = () => ({ kind: 'bad', why: /\d[ \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+\d/.test(s) ? 'spaces' : 'chars' });
+ let v;
+ const big = /^(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)億)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)万)?(?:([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]+)千)?([\d., \u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]*)$/.exec(s);
+ if (big && /[億万千]/.test(s)) {
+  if (!policy.bigWords)
+   return bad();
+  v = mk(0n, 0);
+  const parts = [[big[1], 8], [big[2], 4], [big[3], 3], [big[4], 0]];
+  for (const [p, k] of parts) {
+   if (!p)
+    continue;
+   const d = plainDec(p, nf);
+   if (!d)
+    return bad();
+   v = decAdd(v, mk(d.m, d.e + k));
+  }
+ }
+ else {
+  v = plainDec(s, nf);
+  if (!v)
+   return bad();
+ }
+ return { kind: 'num', dec: decText(mk(v.m, v.e + shift)) };
+}
+function readCell(t, nf) {
+ const s = String(t || '').trim();
+ if (!s)
+  return '';
+ const r = readAmount(s, nf, POLICY.data);
+ if (r.kind === 'num') {
+  const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(FULL_DIGITS, halfWidth).replace(/[−–]/g, '-');
+  const sign = nf.dec === ',' ? ',' : '.', at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);
+  const typed = ip.split(sign === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
+  return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && decEq(typed, r.dec) ? typed : r.dec;
+ }
+ const m = s.replace(/[−–]/g, '-'), e = writtenPowers(nf.dec === ',' ? m.replace(',', '.') : m);
+ return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+}
+const SUPS = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+function writtenPowers(t) {
+ return String(t)
+  .replace(/\s*×\s*10(?:\s*\^\s*([−+-]?\d+)|([⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+))/g, (m, plain, sup) => {
+  const d = (plain || sup).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => String(SUPS.indexOf(c))).replace(/[⁻−]/, '-').replace('⁺', '+');
+  return 'E' + (d[0] === '-' ? '-' : '+') + d.replace(/^[-+]/, '');
+ })
+  .replace(/(\d)E([−+-]?)(\d+)/g, (m, a, sg, d) => a + 'E' + (sg === '-' || sg === '−' ? '-' : '+') + d)
+  .replace(/−/g, '-');
+}
+function writtenNumber(t) {
+ const s = writtenPowers(String(t == null ? '' : t).replace(/[\u202f\u2009]/g, '').trim());
+ return /^-?\d+(?:\.\d+)?(?:E[+-]\d+)?$/.test(s) ? s : null;
+}
+function exprText(dec) { return dec.replace('-', '−'); }
+function parseDec(t) {
+ const m = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(String(t).trim());
+ if (!m)
+  return null;
+ const f = m[3] || '', e = expOf(m[4]) - f.length;
+ if (!valueWithin(m[2] + f, e))
+  return null;
+ return mk(BigInt((m[1] === '-' ? '-' : '') + m[2] + f), e);
+}
+function decEq(a, b) {
+ const x = parseDec(a), y = parseDec(b);
+ return !!x && !!y && decCmp(x, y) === 0;
+}
+function groupThree(digits, sep) {
+ if (!sep || digits.length <= 3)
+  return digits;
+ const head = digits.length % 3 || 3, parts = [digits.slice(0, head)];
+ for (let k = head; k < digits.length; k += 3)
+  parts.push(digits.slice(k, k + 3));
+ return parts.join(sep);
+}
+function fitsShown(value, shown, how = 'near') {
+ const v = parseDec(value), m = /^-?(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(shown), r = m ? parseDec(shown) : null;
+ if (!v || !m || !r)
+  return false;
+ const [, b] = sigSpan(m[1]), zeros = m[2] || b === 0 ? 0 : m[1].length - b;
+ const ue = expOf(m[3]) - (m[2] || '').length + zeros, unit = mk(1n, ue);
+ if (how === 'near') {
+  const d = decAdd(v, mk(-r.m, r.e)), ad = d.m < 0n ? mk(-d.m, d.e) : d;
+  return decCmp(decMul(ad, mk(2n, 0)), unit) <= 0;
+ }
+ if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n))
+  return false;
+ const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;
+ const d = how === 'down' ? decAdd(av, mk(-ar.m, ar.e)) : decAdd(ar, mk(-av.m, av.e));
+ return d.m >= 0n && decCmp(d, unit) < 0;
+}
+const placesOf = (x) => { const d = decOf(x); return d && d.e < 0 ? -d.e : 0; };
+const toPlaces = (d, k) => {
+ if (d.e >= -k)
+  return d;
+ const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);
+ return mk(d.m < 0n ? -r : r, -k);
+};
+function sliderText(o) {
+ const d = decOf(o.v), m = placesOf(o.min);
+ if (!d)
+  return String(o.v);
+ return decText(o.typed ? d : toPlaces(d, Math.max(Math.min(12, placesOf(o.step)), m <= 4 ? m : 0)));
+}
+function sliderShort(o) {
+ const t = sliderText(o), d = decOf(t);
+ if (!d)
+  return t;
+ const n = d.m.toString().replace('-', '').length, r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);
+ return s === t ? t : '≈ ' + s;
+}
+return Object.freeze({ frac, dec, LIMITS, exactDec, roundExact, decOf, decText, decAdd, decMul, decCmp, decQuotText, POLICY, readAmount, readCell, writtenPowers, writtenNumber, exprText, parseDec, decEq, groupThree, fitsShown, sliderText, sliderShort });
+})();
+// ---- core/src/history.ts
+core.history = (function () {
+var decEq = core.numbers.decEq;
+const MAX_LINE_NO = 999999999;
+const lineNoOk = (n) => Number.isSafeInteger(n) && n > 0 && n <= MAX_LINE_NO;
+function uniqueNumbers(rows) {
+ const seen = new Set();
+ let changed = false;
+ for (const h of rows) {
+  if (!h || typeof h !== 'object' || !('n' in h))
+   continue;
+  const r = h;
+  if (seen.has(r.n)) {
+   delete r.n;
+   changed = true;
+  }
+  else
+   seen.add(r.n);
+ }
+ return changed;
+}
+function nextNumber(last, rows) {
+ const used = new Set();
+ for (const h of rows)
+  if (h && typeof h === 'object' && 'n' in h)
+   used.add(h.n);
+ if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1))
+  return last + 1;
+ let k = 1;
+ while (used.has(k))
+  k++;
+ return k;
+}
+const FILE_COLUMNS = Object.freeze(['date', 'expr', 'result', 'number', 'star', 'note', 'no', 'tool', 'kind', 'value', 'context']);
+const NEW = Object.freeze({ kind: 'engine', edit: 'new', file: 'none' });
+const f = (base) => Object.freeze(Object.assign({}, NEW, base));
+const ROW_FIELDS = Object.freeze({
+ expr: f({ file: 'expr' }),
+ result: f({ file: 'result' }),
+ unc: f({ edit: 'keep', file: 'lost', loss: 'unc', why: 'put on the edited expression again; lost (A5)' }),
+ approx: f({ kind: 'flag', file: 'result', why: '≈ before the answer' }),
+ cmp: f({ kind: 'data', file: 'kind' }),
+ base: f({ kind: 'count', file: 'result', loss: 'base', why: 'the answer\'s prefix (0x, 0b, 0o); none: lost (A11)' }),
+ angle: f({ kind: 'text', file: 'context' }),
+ msgs: f({ kind: 'data', file: 'none', check: 'list', why: 'made again with the line' }),
+ cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
+ tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
+ input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+ big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
+ edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
+ prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),
+ cas: f({ kind: 'data', file: 'lost', why: 'the engine\'s answer as shown' }),
+ ign: f({ file: 'lost', why: 'made again with the line' }),
+ units: f({ kind: 'data', file: 'lost', why: 'made again with the line' }),
+ shownRound: f({ kind: 'flag', file: 'context', why: 'r of the context' }),
+ shownHow: f({ kind: 'text', file: 'kind', why: 'down or up of the kind (QRF-30)' }),
+ round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
+ formula: f({ kind: 'flag', file: 'kind' }),
+ uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
+ n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
+ t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
+ ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
+ noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
+ star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
+ note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
+ fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
+ tool: f({ kind: 'text', edit: 'keep', file: 'tool', why: 'opened in its tool, not edited' }),
+ icon: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'before the input' }),
+ tin: f({ kind: 'text', edit: 'keep', file: 'expr', why: 'the tool\'s input' }),
+ state: f({ kind: 'data', edit: 'keep', file: 'lost', why: 'lost: the tool opens empty' }),
+ mini: f({ kind: 'data', edit: 'keep', file: 'none', why: 'the small picture of a tool\'s answer: drawn again' })
+});
+const EDIT_KEYS = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].edit === 'new'));
+const ROW_KINDS = Object.freeze(Object.keys(ROW_FIELDS).reduce((o, k) => { o[k] = ROW_FIELDS[k].kind; return o; }, {}));
+const TRANSIENT = Object.freeze(['old', 'contextKnown', 'kindKnown', 'fileVal']);
+const FILE_KEY = Object.freeze(['tool', 'expr', 'result', 'star', 'note', 'no', 'value', 'context']);
+const LOSSES = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].loss).map((k) => ROW_FIELDS[k].loss));
+const CHECK_TEXT = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'text'));
+const CHECK_LIST = Object.freeze(Object.keys(ROW_FIELDS).filter((k) => ROW_FIELDS[k].check === 'list'));
+function lossOf(h) {
+ if (h.tool)
+  return '';
+ const one = (loss) => {
+  if (loss === 'unc')
+   return Array.isArray(h.unc) && h.unc.length ? 'unc' : '';
+  if (loss === 'base')
+   return h.base !== undefined && String(h.base) !== '10' && !/^[−-]?0[xbo]/.test(String(h.result || '')) ? 'base ' + h.base : '';
+  return h.cut ? 'cut' : '';
+ };
+ return LOSSES.map(one).join('|');
+}
+function sameRow(there, file, shown) {
+ if ((there.tool !== undefined) !== (file.tool !== undefined))
+  return false;
+ const fa = file.tool !== undefined ? 'tool|' + String(file.result || '') : (file.approx ? '≈|' : '=|') + String(file.result || '');
+ const sameAns = shown.answer === fa || (file.tool === undefined && String(there.result) === String(file.result) && !!there.approx === !!file.approx);
+ if (!sameAns || (file.kindKnown && !!file.noans !== !!there.noans))
+  return false;
+ const v = file.fileVal ? shown.value : '', fv = String(file.fileVal || '');
+ if (v && v !== fv && !decEq(v.replace(/^−/, '-'), fv.replace(/^−/, '-')))
+  return false;
+ if (file.note && file.note !== (there.note || ''))
+  return false;
+ if (file.contextKnown && file.angle && !file.tool && file.angle !== there.angle)
+  return false;
+ if (shown.ans && (!shown.ans[0] || JSON.stringify(shown.ans[0]) !== JSON.stringify(shown.ans[1])))
+  return false;
+ return true;
+}
+const FORMAT = Object.freeze({ history: 1 });
+function checkRow(h) {
+ if (!(h && typeof h === 'object' && !Array.isArray(h)))
+  return 0;
+ const r = h;
+ let fixed = false;
+ for (const k of ['expr', 'result']) {
+  const v = r[k];
+  if (typeof v === 'number' && isFinite(v)) {
+   r[k] = String(v);
+   fixed = true;
+  }
+ }
+ if ('n' in r && !lineNoOk(r.n)) {
+  delete r.n;
+  fixed = true;
+ }
+ if (r.tool !== undefined) {
+  if (typeof r.tool !== 'string' || typeof r.tin !== 'string' || typeof r.result !== 'string')
+   return 0;
+  r.expr = '';
+  return fixed ? 2 : 1;
+ }
+ if (typeof r.expr !== 'string' || !r.expr.trim() || typeof r.result !== 'string')
+  return 0;
+ for (const k of CHECK_TEXT)
+  if (k in r && typeof r[k] !== 'string') {
+   delete r[k];
+   fixed = true;
+  }
+ for (const k of CHECK_LIST)
+  if (k in r && !Array.isArray(r[k])) {
+   delete r[k];
+   fixed = true;
+  }
+ return fixed ? 2 : 1;
+}
+return Object.freeze({ MAX_LINE_NO, uniqueNumbers, nextNumber, FILE_COLUMNS, ROW_FIELDS, EDIT_KEYS, ROW_KINDS, TRANSIENT, FILE_KEY, lossOf, sameRow, FORMAT, checkRow });
+})();
+// ---- core/src/native.ts
+core.native = (function () {
+const answer = Object.freeze({ how: 'answer' }), say = Object.freeze({ how: 'say' });
+const value = (why) => Object.freeze({ how: 'value', why });
+const event = (name) => Object.freeze({ how: 'event', event: name });
+const quiet = (why) => Object.freeze({ how: 'quiet', why });
+const CALLS = Object.freeze({
+ send: answer, giacSend: answer, updateRates: answer,
+ cancel: quiet('the calculation still ends at its time limit'), giacCancel: quiet('the calculation still ends at its time limit'),
+ giacPresent: value('false: the engine works alone'), autoRatesAllowed: value('true: as before it was asked'),
+ loadState: value('null: the copy of the page is used'), saveState: say,
+ startLang: value('en'), deviceLocale: value('empty: the locale of the page'), deviceLang: value('en'), setLangAuto: value('en'),
+ setLang: quiet('the page keeps the language itself'),
+ setBarColors: quiet('a colour'), setAppearance: quiet('a colour'), pageReady: quiet('PageQueue.waited gives what waits after 15 s'),
+ appInfo: value('what could be read'), techInfo: value('what could be read'), installTime: value('0: not known'),
+ proInfo: value('billing none'), buyPro: say, restorePro: say, refreshPro: quiet('asked by the page itself; the state stays'),
+ setTestPro: quiet('a test build only'), reviewAvailable: value('false'), requestReview: quiet('Google Play decides whether its sheet is shown'),
+ setWidget: quiet('drawn again at the next answer'), setQuickLabels: quiet('drawn again at the next start'), pinWidget: value('failed: the steps by hand are shown'),
+ widgetCount: value('0'), addTile: event('quick'),
+ copy: say, openUrl: say, shareText: say, printHtml: say, arSettings: say,
+ shareImage: event('shared'), saveFile: event('saved'), openTextFile: event('import'), openBackupFile: event('backupfile'), openCadFile: event('cadfile'),
+ cadPart: value('empty'), cadDone: quiet('memory given back later'), occtSize: value('-1'), occtPart: value('empty'), occtDone: quiet('memory given back later'),
+ realBegin: value('false: drawn by the page'), realPart: value('false: drawn by the page'), realOpen: event('realview'),
+ arState: value('error'), arStart: event('armeasure')
+});
+function said(name) {
+ return !(Object.prototype.hasOwnProperty.call(CALLS, name) && CALLS[name].how === 'quiet');
+}
+return Object.freeze({ CALLS, said });
+})();
+// ---- core/src/persist.ts
+core.persist = (function () {
+var LINE_KINDS = core.history.ROW_KINDS;
+const KINDS = ['flag', 'count', 'text', 'data', 'expr', 'table'];
+const PARTS = ['history', 'notes', 'defs', 'settings', 'study'];
+const ROW_KINDS = ['engine', 'text', 'flag', 'count', 'data'];
+const PART = /^[A-Za-z0-9_]+$/;
+const isKept = (x) => !!x && typeof x === 'object' && !Array.isArray(x) && x.kept === 1 && typeof x.nf === 'string';
+const isObject = (x) => !!x && typeof x === 'object';
+function mapPath(v, parts, f, at = '') {
+ if (!parts.length)
+  return typeof v === 'string' ? f(v, at.slice(1)) : v;
+ if (!isObject(v))
+  return v;
+ const [head, ...rest] = parts;
+ const o = v;
+ const names = head === '*' ? Object.keys(o) : Object.prototype.hasOwnProperty.call(o, head) ? [head] : [];
+ for (const k of names)
+  o[k] = mapPath(o[k], rest, f, at + '.' + k);
+ return o;
+}
+const copy = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+function registry(table) {
+ const exact = new Map(), patterns = [];
+ for (const key of Object.keys(table)) {
+  const v = table[key], e = typeof v === 'string' ? { kind: v } : v;
+  const parts = key.split('.');
+  if (!parts.every((p) => p === '*' || PART.test(p)))
+   throw new TypeError('persist: "' + key + '" is not a key');
+  if (!e || KINDS.indexOf(e.kind) < 0)
+   throw new TypeError('persist: "' + key + '" has no kind');
+  if (e.kind === 'table') {
+   if (!(Array.isArray(e.fields) && e.fields.length) === !(typeof e.own === 'string' && e.own))
+    throw new TypeError('persist: the table "' + key + '" needs its fields or own (one of them)');
+   for (const p of e.fields || [])
+    if (!p || !p.split('.').every((q) => q === '*' || PART.test(q)))
+     throw new TypeError('persist: "' + p + '" of "' + key + '" is not a path');
+  }
+  else if (e.fields !== undefined || e.own !== undefined || e.words !== undefined)
+   throw new TypeError('persist: "' + key + '" is not a table (fields, own, words)');
+  if (e.words !== undefined && (!isObject(e.words) || !Object.keys(e.words).every((p) => (e.fields || []).indexOf(p) >= 0)))
+   throw new TypeError('persist: the words of "' + key + '" need fields');
+  for (const p of Object.keys(e.words || {}))
+   new RegExp(e.words[p], 'u');
+  if (e.part !== undefined && e.part !== null && PARTS.indexOf(e.part) < 0)
+   throw new TypeError('persist: "' + String(e.part) + '" of "' + key + '" is not a part');
+  if (e.file !== undefined && (typeof e.file !== 'boolean' || !e.part))
+   throw new TypeError('persist: the file of "' + key + '" needs its part');
+  if (e.rows !== undefined && (e.kind !== 'data' || !e.rows || typeof e.rows !== 'object' || !Object.keys(e.rows).every((f) => ROW_KINDS.indexOf(e.rows[f]) >= 0)))
+   throw new TypeError('persist: the rows of "' + key + '" need the kind data and a kind for each field');
+  const frozen = Object.freeze({ kind: e.kind, fields: e.fields ? Object.freeze(e.fields.slice()) : undefined, own: e.own, words: e.words,
+   part: e.part, file: e.file, rows: e.rows ? Object.freeze(Object.assign({}, e.rows)) : undefined });
+  if (parts.indexOf('*') < 0)
+   exact.set(key, frozen);
+  else
+   patterns.push({ re: new RegExp('^' + parts.map((p) => (p === '*' ? '[A-Za-z0-9_]+' : p)).join('\\.') + '$'), key, e: frozen });
+ }
+ const entry = (key) => {
+  if (typeof key !== 'string')
+   return null;
+  const e = exact.get(key);
+  if (e)
+   return e;
+  for (const p of patterns)
+   if (p.re.test(key))
+    return p.e;
+  return null;
+ };
+ const through = (x, f) => {
+  const at = x.search(/\/\/\s*\p{L}[^-\d()[\]{}=+*/^#−×÷]*$/u);
+  return at < 0 ? f(x) : f(x.slice(0, at)) + x.slice(at);
+ };
+ const write = (e, v, form) => {
+  let t = copy(v), some = false;
+  const d = {};
+  for (const p of e.fields || ['']) {
+   const words = e.words && e.words[p] ? new RegExp(e.words[p], 'u') : null;
+   t = mapPath(t, p ? p.split('.') : [], (x, at) => {
+    const word = !!words && words.test(x), y = word ? x : through(x, form.toEngine);
+    if (word ? /[.,;]/.test(x) : through(y, form.toShown) !== x) {
+     d[at] = x;
+     some = true;
+    }
+    return y;
+   });
+  }
+  return some ? { t, d } : { t };
+ };
+ const read = (e, t, kept, form) => {
+  const d = isObject(kept.d) ? kept.d : {};
+  let out = copy(t);
+  for (const p of e.fields || [''])
+   out = mapPath(out, p ? p.split('.') : [], (y, at) => {
+    const x = Object.prototype.hasOwnProperty.call(d, at) ? d[at] : null;
+    return typeof x === 'string' && (kept.nf === form.nf || x === y) ? x : through(y, form.toShown);
+   });
+  return out;
+ };
+ return Object.freeze({
+  entry,
+  keys: () => Object.keys(table),
+  fits(key, v) {
+   const e = entry(key);
+   if (!e)
+    return false;
+   if (e.kind === 'flag')
+    return typeof v === 'boolean';
+   if (e.kind === 'count')
+    return typeof v === 'number' && isFinite(v);
+   if (e.kind === 'text' || e.kind === 'expr')
+    return typeof v === 'string';
+   if (e.kind === 'table')
+    return isObject(v) || typeof v === 'string' || v === null;
+   return v !== undefined;
+  },
+  encode(key, v, form) {
+   const e = entry(key);
+   if (!e || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
+    return v;
+   if (e.kind === 'expr' ? typeof v !== 'string' : !isObject(v))
+    return v;
+   const { t, d } = write(e, v, form);
+   return Object.assign({ kept: 1, nf: form.nf }, e.kind === 'expr' ? { e: t } : { t }, d ? { d } : {});
+  },
+  resetKeys(part, present) {
+   const out = [];
+   for (const [key, e] of exact)
+    if (e.part === part)
+     out.push(key);
+   for (const key of present || [])
+    if (typeof key === 'string' && !exact.has(key) && out.indexOf(key) < 0) {
+     const e = entry(key);
+     if (e && e.part === part)
+      out.push(key);
+    }
+   return out;
+  },
+  filePart(key) {
+   const e = entry(key);
+   return e && e.part && e.file !== false ? e.part : '';
+  },
+  decode(key, stored, form) {
+   const e = entry(key);
+   if (!e || !isKept(stored) || (e.kind !== 'expr' && e.kind !== 'table') || (e.kind === 'table' && e.own))
+    return stored;
+   if (e.kind === 'expr')
+    return typeof stored.e === 'string' ? read(e, stored.e, stored, form) : stored;
+   return isObject(stored.t) ? read(e, stored.t, stored, form) : stored;
+  }
+ });
+}
+const k = (kind, part, more) => Object.freeze(Object.assign({ kind, part }, more || {}));
+const t = (part, ...fields) => k('table', part, { fields: Object.freeze(fields) });
+const ROW = LINE_KINDS;
+const COMMENT = '^\\s*(#(?![\\d?])|\\/\\/)';
+const CELL_WORDS = COMMENT + '|^[^0-9０-９]*$|^(?=[\\p{L}\\d\\s.,:]*$)([^]*[^\\d.])?(?!\\d{1,3}(\\.\\d{3})+(?![\\d.]))\\d+(\\.\\d+){2,}';
+const CELL = new RegExp(CELL_WORDS, 'u');
+const cellWord = (text) => CELL.test(text);
+const TOOL_WORDS = '^(?!(?![^]*(?:([.,])\\d+\\1\\d|[.,;]{2}))(?=\\D*\\d)(?:(?=[^]*\\d[.,]\\d)[\\s\\d.,;()+−–-]+|\\s*[+−–-]?\\d*(?:[.,]\\d+)?(?:[eE][+−-]?\\d+)?\\s*[^\\d.,;:=|(){}\\[\\]\\n]*)$)';
+const PAGE_KEYS = Object.freeze({
+ 'qalc.history': k('data', 'history', { rows: ROW }), 'qalc.histno': k('count', 'history'), 'qalc.draft': k('expr', 'history'),
+ 'qalc.memory': k('data', 'history'), 'qalc.ansnos': k('data', 'history'), 'qalc.histimport': k('count', 'history', { file: false }),
+ 'qalc.notes': k('table', 'notes', { fields: Object.freeze(['memos.*.lines.*', 'memos.*.table.rows.*.*', 'memos.*.table.cols.*.f']), words: Object.freeze({ 'memos.*.lines.*': COMMENT, 'memos.*.table.rows.*.*': CELL_WORDS }) }),
+ 'qalc.practice.redo': k('data', 'study'), 'qalc.physics.own': t('study', '*.eq'), 'qalc.tool.physics': t('study', 'vals.*.*', 'own.eq', 'own.vals.*'),
+ 'qalc.tool.practice': k('data', 'study'), 'qalc.learn': k('data', 'study'), 'qalc.symlearned': k('data', 'study'),
+ 'qalc.settings': k('data', 'settings'), 'qalc.touched': k('data', 'settings'), 'qalc.lang': k('text', 'settings'),
+ 'qalc.langsys': k('text', 'settings', { file: false }),
+ 'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
+ 'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
+ 'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
+ 'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
+ 'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
+ 'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),
+ 'qalc.plot3d.sliders': k('data', 'settings'), 'qalc.digits.*': k('data', 'settings'), 'qalc.tool.fmt0': k('text', 'settings'),
+ 'qalc.plot.exprs': k('expr', 'settings'), 'qalc.plot.min': k('expr', 'settings'), 'qalc.plot.max': k('expr', 'settings'),
+ 'qalc.plot.param.min': k('expr', 'settings'), 'qalc.plot.param.max': k('expr', 'settings'), 'qalc.plot.polar.min': k('expr', 'settings'),
+ 'qalc.plot.polar.max': k('expr', 'settings'), 'qalc.plot3d.exprs': k('expr', 'settings'), 'qalc.plot3d.xmin': k('expr', 'settings'),
+ 'qalc.plot3d.xmax': k('expr', 'settings'), 'qalc.plot3d.ymin': k('expr', 'settings'), 'qalc.plot3d.ymax': k('expr', 'settings'),
+ 'qalc.area': t('settings', 'a', 'b'),
+ 'qalc.conv': t('settings', 'va', 'vb'), 'qalc.plot.equalFor': t('settings', 'exprs'), 'qalc.plot3d.equal': t('settings', 'exprs'),
+ 'qalc.tool.vtable': t('settings', 'a', 'b', 'step'), 'qalc.stl': t('settings', 'mm'), 'qalc.rev': t('settings', 'k', 'sk', 'own'),
+ 'qalc.vol.custom': t('settings', 'vals.*.*'), 'qalc.shapes': t('settings', 'v.*.*', 'amt.*', 'dv'),
+ 'qalc.profile': t('settings', 'shrink', 'rows.*.*', 'inner.*.*', 'dv'), 'qalc.sections': t('settings', 'rows.*.*', 'a', 'b', 'grid.*.*'),
+ 'qalc.forms': t('settings', '*.vals.*'),
+ 'qalc.stats': k('table', 'settings', { own: 'fmt' }), 'qalc.tool.*': k('table', 'settings', { own: 'f' }),
+ 'qalc.it.setvars': k('data', 'defs'), 'qalc.it.code': k('text', 'settings'), 'qalc.it.stepsopen': k('flag', 'settings'),
+ 'qalc.it.*': k('table', 'settings', { fields: Object.freeze(['*', 'v.*.*']), words: Object.freeze({ '*': TOOL_WORDS, 'v.*.*': TOOL_WORDS }) }),
+ 'qalc.ar': t('settings', 'mat.own'),
+ 'qalc.ansFromPage': k('flag', null), 'qalc.defaults115': k('flag', null), 'qalc.hedittip': k('flag', null), 'qalc.moved112': k('flag', null),
+ 'qalc.natural122': k('flag', null), 'qalc.plot.ok': k('flag', null), 'qalc.plot3d.ok': k('flag', null), 'qalc.rev3dfree': k('flag', null),
+ 'qalc.revhint': k('flag', null), 'qalc.shape3dfree': k('flag', null), 'qalc.angle221': k('flag', null),
+ 'qalc.langinit': k('count', null), 'qalc.rates.try': k('count', null), 'qalc.backup.last': k('count', null), 'qalc.backup.saving': k('count', null),
+ 'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
+ 'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
+ 'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
+ 'qalc.nfcache': k('data', null), 'qalc.defs.typed': k('data', null),
+ 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
+});
+return Object.freeze({ registry, cellWord, PAGE_KEYS });
+})();
+// ---- core/src/result.ts
+core.result = (function () {
+var parseDec = core.numbers.parseDec, decEq = core.numbers.decEq, decText = core.numbers.decText, fitsShown = core.numbers.fitsShown;
+function shownDec(shown) {
+ const d = parseDec(plain(shown));
+ return d ? decText(d) : null;
+}
+const plain = (shown) => String(shown == null ? '' : shown).replace(/\s*(?:円|%)$/, '').replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/×10\^([+-]?\d+)$/, 'e$1');
+function isShownRounded(shown, value) {
+ return !decEq(plain(shown), value);
+}
+function valueForNext(r) {
+ if (r.exact !== null && parseDec(r.exact))
+  return r.exact;
+ if (r.approx)
+  return null;
+ return shownDec(r.shown);
+}
+function roundingOf(value, shown) {
+ const s = shownDec(shown), raw = plain(shown);
+ if (s === null || !parseDec(value))
+  return null;
+ const t = /^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(raw) ? raw.replace(/^\+/, '') : s;
+ for (const how of ['near', 'down', 'up'])
+  if (fitsShown(value, t, how))
+   return how;
+ return null;
+}
+const SIGNED_DEC = /^[−-]?\d+(?:\.\d+)?(?:[eE][−+-]?\d+)?$/;
+function exactOperand(t) {
+ const s = String(t == null ? '' : t).trim();
+ if (!s)
+  return { kind: 'unavailable', reason: 'text' };
+ return SIGNED_DEC.test(s) ? { kind: 'decimal', text: s } : { kind: 'exactExpr', engineText: s };
+}
+function approxOperand(center, radius, digits) {
+ if (!SIGNED_DEC.test(center) || !SIGNED_DEC.test(radius))
+  throw new RangeError('approxOperand: two decimals, not ' + JSON.stringify([center, radius]));
+ return { kind: 'approx', center, radius, digits };
+}
+function noOperand(reason) { return { kind: 'unavailable', reason }; }
+function operandText(op) {
+ return op.kind === 'decimal' ? op.text : op.kind === 'exactExpr' ? op.engineText : op.kind === 'approx' ? op.center + '±' + op.radius : null;
+}
+function operandDecimal(op) {
+ const t = op.kind === 'decimal' ? op.text : op.kind === 'approx' ? op.center : null;
+ return t === null ? null : t.replace(/−/g, '-');
+}
+return Object.freeze({ shownDec, isShownRounded, valueForNext, roundingOf, exactOperand, approxOperand, noOperand, operandText, operandDecimal });
+})();
+// ---- core/src/settings.ts
+core.settings = (function () {
+const text = (v, d) => (typeof v === 'string' ? v : d);
+const whole = (v, d) => (typeof v === 'number' && Number.isSafeInteger(v) ? v : d);
+function snapshot(src) {
+ if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string')
+  throw new TypeError('snapshot: a number format { dec, group } is needed');
+ if (!src.money || typeof src.money.cur !== 'string' || !Number.isSafeInteger(src.money.dec) || src.money.dec < 0 || src.money.dec > 4)
+  throw new TypeError('snapshot: the money { cur, dec 0 to 4 } is needed');
+ const s = src.settings || {};
+ return Object.freeze({
+  nf: Object.freeze({ dec: src.nf.dec, group: src.nf.group }),
+  money: Object.freeze({ cur: src.money.cur, dec: src.money.dec }),
+  lang: text(src.lang, 'en'),
+  angle: text(s.angle, 'rad'),
+  display: Object.freeze({ digits: whole(s.precision, 15), maxDecimals: whole(s.max_decimals, -1), grouping: s.grouping !== false, notation: text(s.notation, 'auto'), fraction: text(s.fraction, 'auto') }),
+  calc: Object.freeze({ precision: whole(s.precision, 15), approx: text(s.approx, 'auto'), complex: text(s.complex, 'rect'), units: text(s.units, 'optimal') }),
+  pro: src.pro === true
+ });
+}
+function touchedNames(v, known) {
+ if (!Array.isArray(v))
+  return null;
+ const out = [];
+ for (const k of v)
+  if (typeof k === 'string' && known.includes(k) && !out.includes(k))
+   out.push(k);
+ return out;
+}
+return Object.freeze({ snapshot, touchedNames });
+})();
+// ---- core/src/shop.ts
+core.shop = (function () {
+var exactDec = core.numbers.exactDec, roundExact = core.numbers.roundExact, decOf = core.numbers.decOf, decText = core.numbers.decText, decAdd = core.numbers.decAdd, decMul = core.numbers.decMul, decCmp = core.numbers.decCmp, exprText = core.numbers.exprText, frac = core.numbers.frac, dec = core.numbers.dec;
+function toMoney(m) {
+ return m && Number.isInteger(m.dec) && m.dec >= 0 && m.dec <= 4 ? Object.freeze({ dec: m.dec }) : null;
+}
+const mustMoney = (m) => { const c = toMoney(m); if (!c)
+ throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m)); return c; };
+function toPeople(t) {
+ const d = decOf(t);
+ if (!d || d.e < 0)
+  return null;
+ const n = d.m * 10n ** BigInt(d.e);
+ return n >= 1n ? n : null;
+}
+function toAmountDec(t) { const d = decOf(t); return d && d.m >= 0n ? d : null; }
+function toRate(t, open) {
+ const d = decOf(t), c = d ? decCmp(d, dec(100n, 0)) : 1;
+ return d && d.m >= 0n && (open ? c < 0 : c <= 0) ? d : null;
+}
+function toStep(t) { const d = decOf(t); return d && d.m > 0n ? d : null; }
+function moneyStepText(money) { const m = mustMoney(money); return m.dec ? '0.' + '0'.repeat(m.dec - 1) + '1' : '1'; }
+function moneyScale(money) { const m = mustMoney(money); const p = '1' + '0'.repeat(m.dec); return m.dec ? ' × ' + p + ') / ' + p : ')'; }
+function roundFn(mode) { return mode === 'down' ? 'floor' : mode === 'up' ? 'ceil' : 'round'; }
+const mustFrac = (t) => { const f = exactDec(t); if (!f)
+ throw new RangeError('a box not checked as a decimal'); return f; };
+const decOfAmount = (a) => (a.kind === 'num' ? a.dec : a.kind === 'empty' ? '0' : null);
+function price(q, money) {
+ const M = toMoney(money);
+ if (!M)
+  return { bad: 'money' };
+ const pt = q.price.kind === 'num' ? q.price.dec : null, P0 = pt === null ? null : toAmountDec(pt);
+ if (pt === null || !P0)
+  return { bad: 'price' };
+ const tt = decOfAmount(q.tax), T0 = tt === null ? null : toRate(tt, true);
+ if (tt === null || !T0)
+  return { bad: 'tax' };
+ const ot = q.add ? decOfAmount(q.off) : '0', o2t = q.add ? decOfAmount(q.off2) : '0';
+ const O0 = ot === null ? null : toRate(ot, false), O20 = o2t === null ? null : toRate(o2t, false);
+ if (!O0 || !O20)
+  return { bad: O0 ? 'off2' : 'off' };
+ const oT = ot, o2T = o2t;
+ const u = moneyStepText(M), fn = roundFn(q.mode), m = q.mode, scale = moneyScale(M);
+ const P = mustFrac(pt), T = mustFrac(tt), O = mustFrac(oT), O2 = mustFrac(o2T);
+ const mul = (a, b) => frac(a[0] * b[0], a[1] * b[1]);
+ const less = (p) => frac(100n * p[1] - p[0], 100n * p[1]);
+ const more = (p) => frac(100n * p[1] + p[0], 100n * p[1]);
+ const units = (r) => decText(dec(r, -M.dec));
+ if (q.add) {
+  const afterF = mul(mul(P, less(O)), less(O2)), after = roundExact(afterF, m, u).r, total = roundExact(mul(afterF, more(T)), m, u).r;
+  const disc = `${exprText(pt)}${oT !== '0' ? ` × (1 − ${exprText(oT)}%)` : ''}${o2T !== '0' ? ` × (1 − ${exprText(o2T)}%)` : ''}`;
+  return { add: true, total: units(total), after: units(after), tax: units(total - after), saved: units(roundExact(mul(P, more(T)), m, u).r - total),
+   totalExpr: `${fn}(${disc} × (1 + ${exprText(tt)}%)${scale}`, afterExpr: `${fn}(${disc}${scale}` };
+ }
+ const before = roundExact(frac(P[0] * 100n * T[1], P[1] * (100n * T[1] + T[0])), m, u).r;
+ return { add: false, before: units(before), tax: decText(decAdd(P0, dec(-before, -M.dec))),
+  beforeExpr: `${fn}(${exprText(pt)} / (1 + ${exprText(tt)}%)${scale}` };
+}
+function split(t, n, u) {
+ const T = t.kind === 'num' ? toAmountDec(t.dec) : null;
+ if (!T)
+  return { bad: 'total' };
+ const N = n.kind === 'num' ? toPeople(n.dec) : null;
+ if (!N)
+  return { bad: 'n' };
+ const U = toStep(u);
+ if (!U)
+  return { bad: 'unit' };
+ const people = dec(N, 0);
+ const per = decMul(people, U), e = Math.min(T.e, per.e);
+ const x = T.m * 10n ** BigInt(T.e - e), y = per.m * 10n ** BigInt(per.e - e);
+ const downK = x / y, upK = x % y === 0n ? downK : downK + 1n;
+ const up = decMul(dec(upK, 0), U), down = decMul(dec(downK, 0), U);
+ const nT = exprText(decText(people)), uT = exprText(decText(U)), tT = exprText(decText(T));
+ return { up: decText(up), down: decText(down), over: decText(decAdd(decMul(up, people), dec(-T.m, T.e))), short: decText(decAdd(T, dec(-decMul(down, people).m, down.e))),
+  upExpr: `ceil(${tT} / ${nT} / ${uT}) × ${uT}`, downExpr: `floor(${tT} / ${nT} / ${uT}) × ${uT}` };
+}
+function splitExact(t, n, money) {
+ const M = toMoney(money), d = toAmountDec(t), N = toPeople(n);
+ if (!M || !d || !N)
+  return null;
+ const k = d.e + M.dec;
+ if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n)
+  return null;
+ const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);
+ return { total: big, share: big / N, more: big % N, people: N };
+}
+function unitsText(a, money) {
+ const D = mustMoney(money).dec, U = 10n ** BigInt(D);
+ const neg = a < 0n, b = neg ? -a : a;
+ return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
+}
+return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
 })();
 // ---- core/src/typed.ts
 core.typed = (function () {
@@ -5679,6 +5854,7 @@ var parse = core.tree.parse, other = core.tree.other;
 var forEngine = core.write.forEngine, ordered = core.write.ordered;
 var isBare = core.functions.isBare, isPowered = core.functions.isPowered;
 var LIMITS = core.vars.LIMITS;
+const OPEN = '\uE000';
 const word = (c) => /[\p{L}\p{N}_.]/u.test(c);
 function binds(n) {
  switch (n.k) {
@@ -5715,7 +5891,7 @@ function writer(how) {
    case 'ref':
    case 'time': return n.text;
    case 'date': return n.text.replace(/"/g, '');
-   case 'hole': return '□';
+   case 'hole': return n.open ? OPEN : '□';
    case 'name': return ((n.as === 'unknown' && (how.mark || !/^[xyz]$/.test(n.name))) || bound.includes(n.name) ? '\\' : '') + n.name;
    case 'group':
     if (n.x.k === 'sum' && n.x.x.length > 1 && n.x.x.slice(1).every((t) => t.v.k === 'post' && (t.v.op === 'arcmin' || t.v.op === 'arcsec' || (t.v.op === '″' && binds(n.x) === 3))))
@@ -5731,16 +5907,18 @@ function writer(how) {
     return at(9)(n.l) + (n.op === '±%' ? ' ± ' : ' ± ') + at(9)(n.r) + (n.op === '±%' ? '%' : '');
    case 'neg': return '-' + at(5)(n.x);
    case 'prod': {
-    const f = (q) => at(q.op === '×' && !n.side ? 6 : 7)(q.v);
+    const f = (q, i) => (n.side && i + 1 < n.x.length && q.v.k === 'post' && q.v.op === '%' ? '(' + write(q.v) + ')' : at(q.op === '×' && !n.side ? 6 : 7)(q.v));
     const one = n.x[0].v, rest = one.k === 'prod' && !one.side && one.x.some((q) => /^(?:mod|rem)$/.test(q.op));
-    let s = at(n.side || rest ? 7 : 5)(one);
-    for (const q of n.x.slice(1)) {
+    let s = n.side ? f(n.x[0], 0) : at(rest ? 7 : 5)(one);
+    for (const [i, q] of n.x.entries()) {
+     if (!i)
+      continue;
      if (n.side) {
-      s = beside(s, f(q));
+      s = beside(s, f(q, i));
       continue;
      }
      const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? '×' : ' ' + q.op + ' ';
-     s += op + f(q);
+     s += op + f(q, i);
     }
     return s;
    }
@@ -5785,9 +5963,10 @@ function meaning(n) {
   case 'time': return n.text;
   case 'hole': return '□';
   case 'prod': {
+   const signed = (y) => y.k === 'neg' || (y.k === 'prod' && signed(bare(y.x[0].v)));
    const out = [], go = (x, op) => {
     const y = bare(x);
-    if (y.k === 'prod' && (op === '' || (op === '×' && plain(y))))
+    if (y.k === 'prod' && ((op === '' && !(signed(y) && n.x.some((q) => q.op && !/^[×/]$/.test(q.op)))) || (op === '×' && plain(y))))
      y.x.forEach((q, i) => go(q.v, i ? q.op : op));
     else
      out.push({ op, v: y });
@@ -5824,7 +6003,7 @@ function meaning(n) {
     return M({ k: 'prod', side: true, x: [{ op: '', v: { k: 'name', name: n.name, as: 'word', a: n.a, b: n.b } }, { op: '×', v: n.args.length === 1 ? n.args[0] : { k: 'list', x: n.args, a: n.a, b: n.b } }], a: n.a, b: n.b });
    if (/^(?:mod|rem)$/.test(n.name) && n.args.length === 2)
     return M({ k: 'prod', side: false, x: [{ op: '', v: n.args[0] }, { op: n.name, v: n.args[1] }], a: n.a, b: n.b });
-   const a = ordered(n.name, n.args, n.sure).map(M), f = (n.inverse ? 'arc' : '') + n.name;
+   const a = ordered(n.name, n.args, n.sure).map(M), f = ((n.inverse ? 'arc' : '') + n.name).replace(/^a(?:rc?)?(.+)$/, (s, b) => (isPowered(b) ? 'arc' + b : s));
    if (n.base !== undefined || f === 'log10' || f === 'log2')
     return 'log(' + a[0] + ', ' + (n.base || f.slice(3)) + ')';
    if (f === 'integrate')
@@ -5839,18 +6018,19 @@ function meaning(n) {
 }
 function typedText(n) {
  const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
- if (first.includes('□'))
-  return first;
+ const holes = /[□\uE000]/.test(first), done = (s) => s.replace(/ ?\uE000/g, '').trim();
  const same = (s) => {
-  const back = parse(s);
+  const back = parse(s.replace(/\uE000/g, '□'), holes);
   if (back.k === 'other' || back.k === 'refused')
    return false;
   return back.k === 'define' && n.k === 'rel' && n.op === '=' ? s.startsWith(back.head) && meaning(back.x) === meaning(n.r) : meaning(back) === want;
  };
  for (const s of [first, ...[{}, { second: true }, { mark: true }, { second: true, mark: true }].map((h) => writer(h)(n)), first.replace(/(\d)-(?=\d)/g, '$1 − ').replace(/(\d)\/(?=\d)/g, '$1 / '), typeof full === 'string' ? full : first])
   if (same(s))
-   return s;
- return other('no text that is read as this');
+   return done(s);
+ if (holes)
+  return done(first);
+ return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that is read as this');
 }
 return Object.freeze({ typedText });
 })();
@@ -5858,7 +6038,7 @@ return Object.freeze({ typedText });
 core.texread = (function () {
 var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered;
 var GREEK_FN = core.symbols.GREEK_FN;
-var angles = core.tree.angles, nameAs = core.tree.nameAs;
+var angles = core.tree.angles, nameAs = core.tree.nameAs, parse = core.tree.parse;
 var typedText = core.typed.typedText;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -5869,13 +6049,13 @@ const SPACE = new Set([',', ';', ':', '!', ' ', 'quad', 'qquad', 'enspace', 'thi
 const COMPARE = new Map([['=', '='], ['<', '<'], ['>', '>'], ['lt', '<'], ['gt', '>'], ['le', '≤'], ['leq', '≤'], ['ge', '≥'], ['geq', '≥'], ['ne', '≠'], ['neq', '≠'], ['approx', '≈'], ['equiv', '='], ['≤', '≤'], ['≥', '≥'], ['≠', '≠'], ['≈', '≈']]);
 const PRODUCT = new Map([['times', '×'], ['cdot', '×'], ['ast', '×'], ['*', '×'], ['×', '×'], ['·', '×'], ['div', '÷'], ['÷', '÷'], ['/', '/'], ['bmod', 'mod'], ['mod', 'mod']]);
 const LOGIC = new Map([['land', 'and'], ['wedge', 'and'], ['and', 'and'], ['lor', 'or'], ['vee', 'or'], ['or', 'or']]);
-const WORDS = ['rem', 'div', 'cross', 'dot', 'hadamard'];
+const WORDS = ['mod', 'rem', 'div', 'cross', 'dot', 'hadamard'];
 const TO = new Set(['to', 'rightarrow', 'longrightarrow', 'mapsto']);
 const TEXT = new Set(['text', 'mathrm', 'mathit', 'textrm', 'mathbf', 'mathsf', 'operatorname', 'textit', 'mbox', 'mathnormal', 'mathup']);
 const LETTER = /^\p{L}$/u, NOWHERE = { a: -1, b: -1 };
 function tokens(s) {
  const out = [];
- for (const m of s.matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
+ for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
   if (m[1] !== undefined || m[2] !== undefined)
    out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
   else if (m[3] !== undefined) {
@@ -5914,6 +6094,12 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   p++; return p !== from; };
  const mk = (x) => Object.assign({}, NOWHERE, x);
  const hole = () => mk({ k: 'hole' });
+ const none = () => mk({ k: 'hole', open: true });
+ const ends = () => { const t = T[p]; return !t || (t.t === 'ch' && t.v === '}') || (t.t === 'cs' && (t.v === 'right' || t.v === 'end' || t.v === '\\')) || (t.t === 'ch' && t.v === '&'); };
+ const shut = (v) => { if (!ends())
+  need(v);
+ else if (ch(v))
+  p++; };
  const name = (n, unk) => mk({ k: 'name', name: n, as: unk ? 'unknown' : nameAs(n) });
  const num = (text) => mk({ k: 'num', text });
  const call = (n, args, inv) => mk(inv ? { k: 'call', name: n, args, bare: false, inverse: true } : { k: 'call', name: n, args, bare: false });
@@ -5968,12 +6154,12 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   const out = [];
   for (;;) {
    spaces();
-   out.push(end() || ch(',') || ch(';') ? hole() : whole());
+   out.push(end() || ends() || ch(',') || ch(';') ? none() : whole());
    if (ch(',') || ch(';')) {
     p++;
     continue;
    }
-   if (end())
+   if (end() || ends())
     return out;
    fail(T[p] ? 'left over: ' + T[p].v : 'a bracket is not closed');
   }
@@ -5982,7 +6168,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
   if (ch('(')) {
    p++;
    const l = list(() => ch(')'));
-   p++;
+   shut(')');
    return l;
   }
   if (cs('left') && ch('(', 1)) {
@@ -6007,7 +6193,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    else if (!spaces())
     break;
   }
-  const args = brackets() || [side(false, true) || fail('a function without its argument')];
+  const args = brackets() || [side(false, true) || none()];
   if (sub && n !== 'log')
    fail('a subscript on ' + n);
   const base = sub && sub.k === 'num' && /^\d+$/.test(sub.text) && args.length === 1 ? sub.text : '';
@@ -6158,14 +6344,14 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    }
    if (v === '[') {
     const l = list(() => ch(']'));
-    p++;
+    shut(']');
     return mk({ k: 'matrix', rows: [l] });
    }
    if (v === '|') {
     inBars++;
     const e = whole();
     inBars--;
-    need('|');
+    shut('|');
     return call('abs', [e]);
    }
    if (v === '∞' || LETTER.test(v))
@@ -6188,7 +6374,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    if (!/^(?:\.|\||l?vert|\{|lbrace|langle|lfloor|lceil|Vert|lVert)$/.test(b))
     fail('\\left' + b);
    spaces();
-   const e = cs('right') ? hole() : whole();
+   const e = cs('right') ? none() : whole();
    if (!cs('right'))
     fail('a \\left is not closed');
    p += 2;
@@ -6276,8 +6462,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     return mk({ k: 'text', text: '"' + s.slice(1, -1) + '"' });
    if (v === 'mathit')
     return name(s, true);
-   if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left'))))
-    return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s);
+   if (v === 'operatorname' || (s.length > 1 && /^[A-Za-z]+$/.test(s) && (ch('(') || cs('left')) && parse(s + '(1)').k === 'call'))
+    return func(s === 'Re' || s === 'Im' ? s.toLowerCase() : s.replace(/^((?:arc?|a)?)cosec(?=h?$)/, '$1csc'));
    return s ? name(s) : fail('\\' + v + ' without a word');
   }
   if (v === 'placeholder' || v === 'square') {
@@ -6291,8 +6477,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return letter(LETTERS.get(v));
   return fail(v === 'right' ? 'a \\right without \\left' : '\\' + v);
  }
- function factor() {
-  let e = one();
+ function factor(e = one()) {
   for (;;) {
    if (ch('^')) {
     p++;
@@ -6328,13 +6513,13 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
      const op = cs('pm') || ch('±') ? '±' : '…';
      p++;
      spaces();
-     e = mk({ k: 'range', op, l: e, r: factor() });
+     e = mk({ k: 'range', op, l: e, r: starts() ? factor() : none() });
      continue;
     }
     p = from;
    }
    const t = T[p], op = !t ? '' : t.t === 'cs' ? { '%': '%', degree: '°' }[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
-   if (!op)
+   if (!op || (op === '%' && remains()))
     return e;
    p++;
    const twice = op === '!' && ch('!');
@@ -6343,6 +6528,8 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    e = mk({ k: 'post', op: twice ? '!!' : op === '′' && (ch("'") || ch('′')) && p++ >= 0 ? '″' : op, x: e });
   }
  }
+ const posts = () => ch('^') || ch('!') || ch('%') || ch('°') || cs('%') || cs('degree') || cs('pm') || ch('±');
+ function remains() { const from = p++; spaces(); const yes = starts(); p = from; return yes; }
  function starts() {
   const t = T[p];
   if (!t)
@@ -6351,7 +6538,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return true;
   if (t.t === 'ch')
    return '{([□∞'.includes(t.v) || (t.v === '|' && !inBars) || LETTER.test(t.v);
-  return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
+  return !(PRODUCT.has(t.v) || COMPARE.has(t.v) || LOGIC.has(t.v) || TO.has(t.v) || /^(?:right|rvert|vert|rfloor|rceil|end|\\|pm|mp|mathbin|%|degree|colon)$/.test(t.v) || (t.v === 'mathrm' && T[p + 2] && T[p + 1].v === '{' && WORDS.some(isInfix)) || (t.v === 'text' && ['‰', 'and', 'or', 'xor', 'nand', 'nor'].some(isWord)));
  }
  const isWord = (w) => ch('{', 1) && T.slice(p + 2, p + 2 + w.length).map((x) => x.v).join('') === w && ch('}', 2 + w.length);
  const isInfix = (w) => {
@@ -6395,7 +6582,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
     break;
   }
   if (!x.length)
-   return minus ? fail('something is missing after −') : null;
+   return minus ? mk({ k: 'neg', x: none() }) : null;
   const y = parted(x), e = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
   return minus ? mk({ k: 'neg', x: e }) : e;
  }
@@ -6405,7 +6592,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    const plus = T[p++].v === '+', e = product(toSpace);
    return plus ? Object.assign({}, e, { plus: true }) : mk({ k: 'neg', x: e });
   }
-  return side(toSpace, false) || hole();
+  return side(toSpace, false) || (posts() ? factor(none()) : none());
  }
  function products() {
   let l = product(false), row = null;
@@ -6417,6 +6604,10 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    let op = PRODUCT.get(t.v) || '';
    if (op)
     p++;
+   else if (t.v === '%' && remains()) {
+    op = '%';
+    p++;
+   }
    else if (t.v === 'mathbin' && ch('{', 1) && cs('%', 2) && ch('}', 3)) {
     op = '%';
     p += 4;
@@ -6491,10 +6682,15 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
    return l;
   p++;
   const u = whole();
-  return mk({ k: 'to', x: l, to: u.k === 'name' ? u.name : typedText(u) });
+  return mk({ k: 'to', x: l, to: u.k === 'name' ? u.name : u.k === 'hole' && u.open ? '\uE000' : typedText(u) });
  }
  spaces();
  let e = whole();
+ while (ch(')')) {
+  T.unshift({ t: 'ch', v: '(' });
+  p = 0;
+  e = whole();
+ }
  if (p < T.length && ch(',')) {
   const l = [e];
   while (ch(',')) {

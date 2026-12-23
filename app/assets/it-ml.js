@@ -199,11 +199,11 @@
       compute: async (v, ctx) => {
         if (!opt(v.f) || !opt(v.x0) || !opt(v.eta)) return null;
         const f = fxParse(v.f), x0 = Number(numIn(v.x0, 'x₀')), eta = Number(numIn(v.eta, 'η', { min: 0 })), n = Number(numIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { int: true, min: 1, max: 1000 }));
-        const src = H.engFx(v.f).replace(/[×·]/g, '*');
-        const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ';x)', opts: engOpts({ approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
+        const src = H.engFx(v.f);
+        const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ', x)', opts: engOpts({ approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
         if (ctx.stale()) return null;
         let df = null, dText = '';
-        if (dr && dr.ok && dr.result && !(dr.messages || []).some((m) => m.type === 'error')) { dText = dr.result; try { df = fxParse(A.toInternal(dText)); } catch (e) { df = null; } }
+        if (dr && dr.ok && dr.result && !(dr.messages || []).some((m) => m.type === 'error')) { dText = dr.result; try { df = fxParse(dText); } catch (e) { df = null; } }
         const numD = (x) => { const h = 1e-6 * Math.max(1, Math.abs(x)); return (f(x + h) - f(x - h)) / (2 * h); };
         const D = df || numD;
         let x = x0; const rows = [], path = [[x, f(x)]]; let div = false;

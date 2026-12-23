@@ -3,7 +3,7 @@
 //   FX01 60 forms at x = 0.7: the tools' value and the engine's; until then x^2(x+1) was x^(2(x+1)), sin(x)cos(x) sin(x·cos(x)), e^x x e^(x·x)
 //   FX02 trapezoid and Simpson of x^2(x+1), 0 to 1, n = 100: near the engine's 7/12 (until then 0.33…)
 //   FX03 gradient descent of log(x)^2: its derivative is of the same log as f (log10), and the values go down
-//   FX04 what cannot be read is said: ln^-1(x), 2 3x, x! (sin^-1(x) is arcsin(x) for the calculator and, since S4, here)
+//   FX04 what cannot be read is said: ln^-1(x), 2 3x, zeta(x) (sin^-1(x) is arcsin(x) for the calculator and, since S4, here; x! is Γ(x + 1), as there)
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fxread221.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
@@ -42,7 +42,7 @@ const FORMS = ['2x^2', 'x^2(x+1)', 'sin(x)cos(x)', 'x sin(x)', 'sin(x) x', 'e^2x
     const d = await H.page.evaluate(async () => { const f = window.QIT._.ml.fxParse('log(x)^2'), h = 1e-6; return (f(3 + h) - f(3 - h)) / (2 * h); });
     const s3 = num(t3, /f′\(xₙ\) xₙ₊₁ 0 3 ≈? ?[\d. ]+? ≈? ?(0\.[\d ]+?) (?=≈|\d\.)/);
     C.check('FX03', 'gradient descent of log(x)^2: the slope at 3 is that of the f shown', Math.abs(s3 - d) < 1e-6, { s3, d, t3: t3.slice(0, 420) });
-    const bad4 = await H.page.evaluate(() => ['ln^-1(x)', '2 3x', 'x!'].map((f) => { try { return window.QIT._.ml.fxParse(f)(0.7); } catch (e) { return 'said'; } }));
+    const bad4 = await H.page.evaluate(() => ['ln^-1(x)', '2 3x', 'zeta(x)'].map((f) => { try { return window.QIT._.ml.fxParse(f)(0.7); } catch (e) { return 'said'; } }));
     C.check('FX04', 'what cannot be read is said', bad4.every((x) => x === 'said'), bad4);
   } catch (e) { C.check('FX..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('FX--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));

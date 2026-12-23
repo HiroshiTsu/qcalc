@@ -22,7 +22,7 @@ const X = '1.7';
 // (only the native side is the test's: what the page sends goes through all of its own Bridge.send, which reads an expression once more for a graph or a table)
 const HOOK = `QalcNative.send = (t) => { const q = JSON.parse(t); native(q).then((r) => QalcBridge.receiveText(JSON.stringify(Object.assign({}, r || { ok: false, error: 'engine' }, { id: q.id })))); };
   let native = null;
-  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, fullInput: QalcCore.answer.fullInput, normalizeJa, connect: (f) => { native = f; }, send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
+  window.qa = { way: (x) => { if (Bridge.READ) Bridge.READ.way = x; return !!Bridge.READ; }, core: QalcCore, fullInput: QalcCore.answer.fullInput, normalizeJa, connect: (f) => { native = f; }, refused: (t) => Bridge.refused(t), send: (cmd, p) => Bridge.send(cmd, p), normalizeExpr, engineForm, formatProblem, toDisplay, toInternal, plotItems, vtValue, engineOpts, histStore: typeof histStore === 'undefined' ? null : histStore, setInput, expandHistRefs, hasX, S, optsFor, plainerForms, resultText, undoneMessage, settleUnc, settleLoss, refineRefs, lineRefs,
     rpn: typeof RPN === 'undefined' ? null : { RPN, key: rpnKey, enter: rpnEnter, shown: rpnShown, arg: rpnArg, type: (t) => { exprEl.value = t; }, idle: () => !rpnBusy, work: (f) => { commit = f; } } };`; // (work: RPN gives its = to f)
 function pages(root) {
   const assets = path.join(root, 'app/assets');
@@ -67,7 +67,7 @@ const textbook = {
   }
 };
 const tool = {
-  only: { fns: /^(?:sin|cos|tan|ln|exp|sqrt|√|tanh|sinh|cosh|log10|log2|exp2|exp10|abs|asin|acos|atan|floor|ceil)$/ },
+  only: { fns: /^(?:(?:a|ar|arc)?(?:sin|cos|tan|sec|csc|cot)h?|ln|exp|sqrt|√|cbrt|∛|root|log10|log2|exp2|exp10|abs|floor|ceil|round|trunc|sgn|mod|rem|gcd|lcm|max|min|gamma|factorial|atan2)$/ },
   needs: (tree) => free(tree, 'x'),
   enough: 0.6, // (it refuses x⋅x, ℯ, x⁻¹, lnx: said, no wrong value)
   write(tree) { const t = write(tree); if (/log(?![\d₀-₉])/.test(t)) throw new Undecided(); return t; },
@@ -108,6 +108,7 @@ const table = {
   async run(w, tree, typed) {
     const P = w.page(tree), f = P.normalizeExpr(typed);
     if (!f || /[[\]=<>≤≥≠]/.test(f) || !P.hasX(f)) return { refused: 'Enter a function of x' };
+    const no = P.refused('(' + f + ') where x = (' + X + ')'); if (no) return { refused: no }; // (the page asks again after a wait, and there is no clock here: it never ended)
     const v = await P.vtValue(f, X);
     return v.none ? { got: null, sent: f, word: v.slow ? 'time' : 'no real value' } : { got: v.num, sent: f, word: '' };
   }
@@ -254,7 +255,7 @@ const settings = {
 };
 // ---------------------------------------------------------------- the keys of RPN (--door rpn)
 const rpn = {
-  only: { fns: /^(?:sin|cos|tan|ln|exp|tanh|sinh|cosh|log10|log2|abs|asin|acos|atan|floor|ceil|gamma|erf|cbrt|sqrt|round|sgn)$/ },
+  only: { fns: /^(?:(?:a|ar|arc)?(?:sin|cos|tan|sec|csc|cot)h?|ln|exp|sqrt|√|cbrt|∛|root|log10|log2|exp2|exp10|abs|floor|ceil|round|trunc|sgn|mod|rem|gcd|lcm|max|min|gamma|factorial|atan2)$/ },
   needs: (tree) => !(function has(n) { return (n.k === 'fn' && n.a.length !== 1) || (n.k === 'num' && !/^[\d.]+$/.test(n.v)) || n.a.some(has); })(tree),
   change(tree, rnd) { const l = SETS.filter((x) => !['complex', 'base'].includes(x[0]) && !x[1].base && x[1].approx !== 'exact'); tree.set = l[rnd(l.length)][1]; return tree; },
   write,
@@ -300,4 +301,5 @@ const rpn = {
     } finally { Object.assign(P.S, was); P.busy = null; free1(); }
   }
 };
-module.exports = { DOORS: { calc, textbook, tool, graph, table, refs, giac, settings, rpn }, pages, says };
+const cas = (root) => script(root, ['qalc-core.js', 'cas.js'], { window: {} }).window.QCAS; // (the app's own way to Giac and back)
+module.exports = { cas, DOORS: { calc, textbook, tool, graph, table, refs, giac, settings, rpn }, pages, says };
