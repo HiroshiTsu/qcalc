@@ -94,3 +94,12 @@ push 先の枝は fix/kept-values-221。基点は fix/refine-again-221 412753f1�
 - tree-oracle：refs 種 81（2,000）・91（2,000）、rpn 種 72（2,000）・82（1,000）、settings complex 種 83（1,000）誤り 0。calc 種 66（3,000）は NG-120 の 1 件だけ。answer-names（6 つに 1 つ）違い 0。
 - 画面（模擬、実エンジンを qemu で）：roundedrefs221 16、nextvalue221 13、answerforms221 9、tableread221、refine221、refsgate221、mem-refs221、memkeys221、rpn122、ansonce210、anstool210、histcsvrefs210、histtable220、histtablek220、csvappend210、priceshown210、convertanswer221：不合格 0。
 - 20 万桁（取り込む前、rr と比べた）：√2、#1²−2+π、1/7、√3 i、#1×2+1/3、#6×3 の答えの文字は同じ。時間も同じくらい（3.3〜9.5 秒）。
+
+### 束 tt（a9df03a9）を取り込んだ後（d27784c4、2.2.1 に入れる形）
+ぶつかった所：core の大きさの上限（409,000 → 425,000、今 419,510）、tree-oracle.cjs（両方を残した）、作り直す物（qalc-core.js、function-map、parts）。
+- npm test 309・0。tests/refactor 全部：不合格 0（1 つだけ落ちた ratchet-guard --ids は、束 tt の中で RG121 が 2 つあるため。後の方を RG143 にした。**tt の CI でも落ちるはず**）
+- tree-oracle：refs 種 101（2,000）、rpn 種 102（1,000）、settings complex 種 103（1,000）、calc 種 104（1,500）誤り 0。answer-names（6 つに 1 つ）違い 0、answer-text（15,288）違い 0。
+- 画面 25 本：roundedrefs221、nextvalue221、answerforms221、tableread221、refine221、refsgate221、mem-refs221、memkeys221、rpn122、ansonce210、anstool210、histcsvrefs210、histtable220、histtablek220、csvappend210、priceshown210、convertanswer221、letternotice221、unitbuttons220、defintexact210、variableexact210、keepexact220、engineuses221、symbols220、typing221：不合格 0。
+- 20 万桁（tt の前の 34f61676 と束 rr を同じ時に比べた）：√2、#1²−2+π、1/7、√3 i、#1×2+1/3 の答えの文字は同じ、時間も同じくらい（34f61676：5.7〜10.4 秒、rr：6.7〜9.6 秒）。
+- この PC では合格にできない物（直す前の rr でも同じ所で落ちる。qemu のエンジンが遅く、∫₀¹ x^x dx と ∫₀¹ e^(sin x) dx が制限時間に入らない）：prec200 の PB01・03・06、rpn200 の RA05。rpn200 の RA05 を軽い積分に替えた写しでは、RA01〜04・06・07 が合格、RA05 の値は 0.78048372373 で正しい（期待値の数が元の積分の物なので項目としては不合格）。**速い PC か CI で prec200 と rpn200 を流してほしい。**
+- 流していない：実機、全体試験（約 3,000 項目）。
