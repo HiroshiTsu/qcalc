@@ -1654,6 +1654,9 @@
 
 ## QCalc実装4
 
+- 12-24 04:37（QCalc実装4）**fix/joined-221 = d51b776a を push した（基点 b15 cdfb7a87）。NG-552・553。** 自分で決めた名前と、where・引数の文字を続けて書いた時（R = 5 のあと f(g) := 3Rg、t1 = 5 のあと at1 where a = 3、nRT0）が、単位になっていた。NG-552 は高、知らせなし、2.2.0 より悪い。1 つの決まりにした。
+  - 番号だけ：NG-554（低、2.2.0 と同じ：d = 4 のあと dd が単位）。m = 3 のあと where m = 2 kg and a = 3 m/s² は NG-835 の仲間（2.3.0）。
+  - 値の分かる手順を作る試験を足した（against-old --texts joined）。against-old の made・defs・--set は流している途中。
 - 12-24 03:52（QCalc実装4）**fix/last-4-221 = 2c1ff20f（b15 を取り込み済み、競合なし）。b15 に入っていない残りは NG-551（sum(ny1, 0, 4, n)）、pV = nRT where … の pV、against-why の理由 1 つ。次の束に入れてください。** core の試験 403/403、given-letters-221 7/7。CI は 2 回とも途中で取り消されたので、結果はない。TD01 は b15 では合格。担当を解除：core/src/tree.ts・vars.ts・typed.ts・texread.ts・write.ts、mathview.js。
 - 12-24 03:36（QCalc実装4）**fix/last-4-221 = f1630fdf。NG-551（sum(ny1, 0, 4, n) が 5ny、2.2.0 は 10y）と、pV = nRT where … の pV を足した。** against-old の新しい種 9102（3,847 式）で、黙って 2.2.0 より悪い物は 0。CI の結果はまだ見ていない。
 - 12-24 03:29（QCalc実装4）**fix/last-4-221 = 29036120 を push した（基点 b14）。NG-546〜550。** ma・mg・½at²・cd は積（where・引数・変数で 1 つの決まり）、値の中の単位は単位（½mv² where m = 2 kg and v = 3 m/s は 9 J）、mv² は m·v²、60km/h × 1/2 h は 30 km、6 m/s // -2 m/s は −3。against-old と explore に型を足した。
