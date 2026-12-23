@@ -4,7 +4,7 @@
 //   TX03  NG-702: a time to the last digit typed: 1700000000.001 s, .123456789, with the decimal comma (1796548260,5 was ten times as large)
 //   TX04  NG-703: eleven nines: 1 − the availability exactly (5.25600e-6 min a year, not 5.25603…)
 //   TX05  NG-704: boundary values of more than 15 digits (prices with 2 decimals): the neighbours of the edge typed
-//   TX06  NG-705: the word of a Q format of 64 bits, the code of an A/D of 16 bits and more: from the decimal typed
+//   TX06  NG-705: the word of a Q format of 64 bits, the code of an A/D (1.4 V of 1.3..1.5 V, 12 bits: 2047 for 2048): from the decimal typed
 //   TX07  NG-706: two keys of 17 digits are two keys (sorting, searching)
 //   TX08  NG-707: a value that is not exactly the 10 digits shown has its ≈ (1234567890.00000000000000001)
 // node --test tests/refactor/tool-decimals-221.cjs, on another tree: node tests/refactor/tool-decimals-221.cjs <tree>
@@ -75,7 +75,7 @@ test('TX06 words and codes', () => {
   assert.equal(emb.wordOf(D('0.1'), 63), 922337203685477581n); assert.equal(emb.wordOf(D('-0.1'), 63), -922337203685477581n);
   assert.equal(emb.wordOf(D('3.14159'), 12), BigInt(Math.round(3.14159 * 4096))); assert.equal(emb.wordOf(D('0.5'), 15), 16384n);
   const code = (v, lo, hi, n, how) => emb.codeOf(D(v), D(lo), D(hi), n, how || 'floor');
-  assert.equal(code('0.3', '0.1', '0.9', 16), 16384); assert.equal(code('1.65', '0', '3.3', 12), 2048); assert.equal(code('2.5', '0', '5', 10), 512); assert.equal(code('-1.234', '-5', '5', 16, 'round'), 24681);
+  assert.equal(code('1.4', '1.3', '1.5', 12), 2048); assert.equal(code('-0.8', '-1.7', '0.1', 16), 32768); assert.equal(code('0.3', '0.1', '0.9', 16), 16384); assert.equal(code('1.65', '0', '3.3', 12), 2048); assert.equal(code('2.5', '0', '5', 10), 512); assert.equal(code('-1.234', '-5', '5', 16, 'round'), 24681);
   assert.equal(code('9', '0', '5', 10), 1023); assert.equal(code('-9', '0', '5', 10), 0);
 });
 test('TX07 keys of 17 digits', () => {

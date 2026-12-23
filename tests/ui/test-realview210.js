@@ -248,7 +248,7 @@ function readGlb(b64parts) {
     t1 && t1.name === 'Realistic 3D view' && t1.ver === 'Filament 1.82.0 · gltfio · Vulkan' && t1.state === 'ok' && /^Used when "Realistic view" is tapped/.test(t1.why) &&
     t2 && t2.state === 'use' && t2.why === 'The last realistic view was drawn with Filament 1.82.0 · Vulkan' &&
     t3 && t3.ver === 'Filament 1.82.0 · gltfio · OpenGL ES' && /This phone has no Vulkan 1\.1 or later: drawn with OpenGL ES/.test(t3.why) &&
-    t4 && /The last realistic view was drawn with Filament 1\.81\.2 · OpenGL ES\. Vulkan could not be started, so it was drawn with OpenGL ES$/.test(t4.why) &&
+    t4 && /The last realistic view was drawn with Filament 1\.82\.0 · OpenGL ES\. Vulkan could not be started, so it was drawn with OpenGL ES$/.test(t4.why) &&
     t5 && t5.state === 'no' && /Not in this version of the app/.test(t5.why) &&
     t6 && t6.ver === 'Filament 1.82.0 · gltfio · OpenGL ES' && /Vulkan turned off in Settings \("Realistic view: draw with Vulkan"\)/.test(t6.why), { sv, sf, t1, t2, t3, t4, t5, t6 });
 

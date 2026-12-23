@@ -126,7 +126,7 @@ const arPanel = (H) => H.page.evaluate(() => {
   await phone(H, Object.assign({}, PHONE, { filament: false }));
   const r3no = await techRow(H);
   check('AF03', 'the row: with Filament "' + r3on.ver + '"; the setting off "' + r3off.ver + '" (' + r3off.why + '); a build without it "' + r3no.ver + '" (' + r3no.why + ')',
-    /^ARCore · Google Play Services for AR 1\.52\.253020371 · Filament 1\.81\.2 · OpenGL ES$/.test(r3on.ver) && !/Filament turned off/.test(r3on.why) &&
+    /^ARCore · Google Play Services for AR 1\.52\.253020371 · Filament 1\.82\.0 · OpenGL ES$/.test(r3on.ver) && !/Filament turned off/.test(r3on.why) &&
     /· OpenGL ES 2\.0$/.test(r3off.ver) && EN.off.test(r3off.why) && /· OpenGL ES 2\.0$/.test(r3no.ver) && !/Filament/.test(r3no.why) && r3on.state === 'ok', { r3on, r3off, r3no });
   // AF04
   await phone(H, PHONE);
@@ -166,14 +166,14 @@ const arPanel = (H) => H.page.evaluate(() => {
     if (names.includes(EN.fil) || names.includes(EN.fps)) left.push('settings');
     if (subs.some((x) => /^Off: drawn with OpenGL ES 2\.0|^In the label in the corner of the AR screen/.test(x))) left.push('explanations');
     if (/Filament turned off in Settings|The last AR screen was drawn with/.test(r.why)) left.push('why: ' + r.why);
-    if (!/Filament 1\.81\.2 · OpenGL ES/.test(r.why)) left.push('no drawn: ' + r.why);
+    if (!/Filament 1\.82\.0 · OpenGL ES/.test(r.why)) left.push('no drawn: ' + r.why);
     if (left.length) bad.push(lang + ': ' + left.join(', '));
     if (lang === 'ja') { ja.names = names.filter((n) => /^AR 計測/.test(n)); ja.why = r.why; }
     await H.ctx.close();
   }
   check('AF05', 'the 10 languages: ' + (bad.length ? bad.join(' / ') : 'nothing left in English') + '; Japanese: ' + (ja.names || []).join(' / ') + ' — ' + ja.why,
     bad.length === 0 && (ja.names || []).join('|') === 'AR 計測：カメラの絵を Filament で描く|AR 計測：1 秒あたりのコマ数（FPS）を出す' &&
-    /設定（「AR 計測：カメラの絵を Filament で描く」）で Filament を切ってあります。最後の AR の画面は Filament 1\.81\.2 · OpenGL ES で描きました$/.test(ja.why || ''), { bad, ja });
+    /設定（「AR 計測：カメラの絵を Filament で描く」）で Filament を切ってあります。最後の AR の画面は Filament 1\.82\.0 · OpenGL ES で描きました$/.test(ja.why || ''), { bad, ja });
   check('AF--', 'no page errors', C.errors.length === 0, C.errors);
   await browser.close();
   console.log('passed', C.passed, 'failed', C.failed);

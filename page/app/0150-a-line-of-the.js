@@ -402,7 +402,56 @@
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { forgetWorked(h); for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
-  async function recalcLine(i, expr) {
+  // ((2.2.1, NG-417, the owner's decision of 12-23) an answer the engine has as a decimal is not held back while Giac looks for its exact form (up to 8 s
+  // since Giac e6a23b06, which searches where the one before gave up at once: 1 s became 9 s): after LATE_MS the decimal is recorded, and the exact form is
+  // put beside it when it is found (follow). One search at a time (job): the next thing Giac is asked ends it (end)
+  const LATE_MS = 1000;
+  const late = Bridge.late = { job: null, end() {
+    const j = late.job;
+    if (!j) return;
+    late.job = null; j.stop = true;
+    if (Bridge.giacBusy()) Bridge.giacCancel();
+  },
+  // work(stop): the search (casTry, 'later'), given up when stop() says so. What it gives when it comes within LATE_MS; else null, and it goes on as job
+  async soon(work, expr, opts, stopped) {
+    const j = { stop: false, on: false, expr, opts, work: null, follows: false };
+    j.work = work(() => j.stop || (!j.on && stopped()));
+    j.work.catch(() => { /* (no exact form) */ });
+    const c = await Promise.race([j.work, new Promise((done) => setTimeout(() => done(null), LATE_MS))]);
+    if (c || stopped()) return c || j.work;
+    j.on = true; late.job = j; // await-ok: one = at a time (committing), and end was called before it
+    return null;
+  },
+  // The exact form that comes after the line h was recorded with its decimal: "exact ≈ decimal", the same decimal. Only when nothing has gone on from the
+  // decimal: the line still has the answer that was asked about, is not being edited, and no line uses it (what was worked out from a value keeps it;
+  // not when #n was its exact value already, only not shown: r.input 1/1260).
+  // The engine's ans only when h is ans now, and not while an = is worked out (it would become the ans of that one). The field is not touched.
+  // page: { busy: whether an = is worked out, again: the line kept in the field shown again }
+  async follow(h, j, page) {
+    if (!j) return;
+    j.follows = true;
+    const was = h.result, from = h.expr;
+    let c = null;
+    try { c = await j.work; if (c && c.r && !j.stop) await withNotes(c.r, j.expr, j.opts, true); } catch (e) { c = null; }
+    while (page.busy() && !j.stop) await new Promise((r) => setTimeout(r, 100));
+    if (j.stop) return;
+    if (late.job === j) late.job = null; // await-ok: its own search
+    if (!c || !c.r || !history.includes(h) || h.result !== was || h.expr !== from || h.cas || (histEdit && histEdit.h === h) || (usedBelow(h) && !(QalcCore.value.ofRow(h) || { exact: false }).exact)) return;
+    const r = c.r, s = { expr: h.expr, base: h.base, angle: h.angle, prec: h.prec, result: r.result, approx: r.approx, cmp: r.comparison, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), cas: r.cas };
+    if (lastForm(r.result) !== lastForm(' ' + was).trim()) return; // (the decimal shown stays the same)
+    if (h.edited) s.edited = h.edited;
+    if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx };
+    putEntry(h, s);
+    saveHistory();
+    if (isAnsNow(h)) Bridge.send('set_ans', r.setAns);
+    redrawEntries(new Set([h]));
+    page.again(h);
+    if (h === history[history.length - 1]) refreshSteps();
+  } };
+  // whether another line goes on from h (its #n, its ans)
+  const usedBelow = (h) => history.some((x, k) => x !== h && !x.tool && (lineRefs(String(x.expr || '')).includes(h.n) || QalcCore.lex.lineUses(String(x.expr || ''), x.uses).ans.some((d) => history[ansIdx(k, d)] === h)));
+  // soon: see withGiac
+  async function recalcLine(i, expr, soon) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
@@ -421,7 +470,7 @@
     const opts = optsFor(expr, lineOpts(target));
     let r;
     try {
-      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
+      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
     } finally {
       if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }

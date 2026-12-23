@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, uses, type Notice } from '../src/asks.ts';
+import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice } from '../src/asks.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -64,4 +64,9 @@ test('what is asked of an expression, at the edges of each rule', () => {
   };
   for (const [f, rows] of Object.entries(T)) for (const [t, want] of rows) assert.deepEqual(F[f](t), want, f + ' ' + t);
   assert.deepEqual(integral('integrate(1, 2)'), { f: '1', v: 'x', from: '2', to: '', definite: false, text: 'integrate(1, 2)' }); assert.equal(asked('1 1'), null);
+});
+test('the readings in the order they are said, and what has an uncertainty', () => {
+  assert.deepEqual(readings('αlb(¬(3))').map((r) => r.kind), ['greek', 'not-bits', 'lb-log']);
+  for (const t of ['9 ± 1', 'uncertainty(9, 1)', 'interval(1, 2)']) assert.equal(unsure(t), true, t);
+  for (const t of ['>', '9 + 1', 'max(1, 2)']) assert.equal(unsure(t), false, t);
 });

@@ -180,5 +180,5 @@ test('LX (NG-113, NG-117) an answer of the engine as it is typed: its γ, ℑ(, 
 test('the point of a number of base 16, 8 or 2: with a digit after it', () => {
   assert.equal(kinds('0x7B.C'), 'num:0x7B.C'); assert.equal(kinds('0x7B.CAFE+1'), 'num:0x7B.CAFE op:+ num:1'); assert.equal(kinds('0b1.01'), 'num:0b1.01'); assert.equal(kinds('0x7B+C'), 'num:0x7B op:+ name:C');
   for (const [t, first] of [['0x7B.', 'num:0x7B'], ['0x7B.g', 'num:0x7B'], ['0b1.2', 'num:0b1']]) assert.ok(kinds(t).startsWith(first + ' '), t + ': ' + kinds(t));
-  assert.equal(kinds('0x.5'), 'num:0x.5'); assert.ok(!kinds('0x.g').startsWith('num:0x.')); // (0x.8 is 0.5, NG-209)
+  assert.equal(kinds('0x.5'), 'num:0x.5'); assert.ok(!kinds('0x.g').startsWith('num:0x.')); assert.equal(kinds('0x.7.'), 'num:0x.7 op:.'); assert.equal(kinds('0x7.7.'), 'num:0x7.7 op:.'); // (0x.8 is 0.5, NG-209)
 });

@@ -134,7 +134,7 @@
     return { over, settle, rise, err: sp - yEnd, yEnd, peak: s * mx, tPeak: out[zs.indexOf(mx)][0] };
   }
   // ((2.2.1, NG-705) the stored word of a value, value × 2ⁿ to the nearest (half away from 0, as the product below and as round() of C), and the code of an A/D, from
-  // the decimal typed: 0.1 in Q0.63 ended in 632 for 581, and 0.3 V of 0.1..0.9 V was one code low with 16 bits
+  // the decimal typed: 0.1 in Q0.63 ended in 632 for 581, and 1.4 V of 1.3..1.5 V with 12 bits was the code 2047
   const FR = H.FR, downTo = (r) => { const q = r.n / r.d; return r.n < 0n && r.n % r.d !== 0n ? q - 1n : q; };
   const wordOf = (x, n) => { const r = FR.add(FR.mul(x.n < 0n ? FR.neg(x) : x, FR.R(1n << BigInt(n))), FR.R(1n, 2n)), w = downTo(r); return x.n < 0n ? -w : w; };
   const codeOf = (v, lo, hi, n, how) => {

@@ -11230,9 +11230,9 @@ not 1 and 0	0
 3|4|x|6|	REFUSED 3|4|x|6| can be read in two ways: type 3abs(4)x(abs(6)) or 3abs(4abs(x)6)
 3|4|5|-6|	REFUSED 3|4|5|-6| can be read in two ways: type 3abs(4abs(5)-6) or 3abs(4)5abs(-6)
 5|3|1	7
-5|3|1+|2|	7
-|-2|+5|3|1	7
-|x|+5|3|1	3 | (5 + |x|)
+5|3|1+|2|	REFUSED 5|3|1+|2| can be read in two ways: type 5|3|1+abs(2) or 5abs(3)1+abs(2)
+|-2|+5|3|1	REFUSED |-2|+5|3|1 can be read in two ways: type abs(-2)+5|3|1 or abs(-2)+5abs(3)1
+|x|+5|3|1	REFUSED |x|+5|3|1 can be read in two ways: type abs(x)+5|3|1 or abs(x)+5abs(3)1
 |2x+5|3|1+x|	3 |2x + 5| |x + 1|
 2|3|4|5|	120
 1.5ᴇ2ln(5)	241.41568686511505619
@@ -11365,6 +11365,36 @@ d/dt	REFUSED A value is missing at “d/dt”
 5 yrs	157788000 s
 200 kcals	200000 cal_th
 45 degs	0.78539816339744830962 rad
+d^3/dx^3(x^5)	60x²
+d²/dt²(t³)	6't'
+(5!!)!	1307674368000
+255 to  hex	0xFF
+1/3 to partial  fraction	0.33333333333333333333
+5 per  m	5 m^−1
+5 km per h	5 km/h
+5 km per h	5 km/h
+6  plus  2	8
+2phi+1	√(5) + 2 ≈ 4.2360679774997896964
+alpha	0.0072973526
+[3!! 4]	[3  4]
+[3! 4]	[6  4]
+[2 !3]	[2  0]
+PI^ln(2)	2.2110472960154989879
+PI^2	9.8696044010893586188
+√(4,9)	[2  3]
+abs(-1,2)	[1  2]
++10%+10%	1/5 = 0.2
+100-+10%	90
+5 E3m	5 km
+5 E3m²	5000 m²
+5E  2	500
+2  280	2280
+100-ln(3) 10%	100 − ln(3) / 10 ≈ 99.890138771133189031
+100-ln(3)10%	100 − 10 × ln(3) ≈ 89.013877113318903086
+2^nx	2^n × x
+e^kx	2.7182818284590452354x { "k" is not a valid variable/function/unit. }
+2^gm	2^g × m
+1 L to fl oz	33.814022701842997169 fl_oz
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

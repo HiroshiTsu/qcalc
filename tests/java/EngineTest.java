@@ -172,7 +172,24 @@ public class EngineTest {
             same(said.get(said.size() - 1), "No purchase of QCalc Pro was found");
             same(said.size(), 2);
         });
+        test("JB-02", "a purchase found by the number of its product (getProductsList, Billing 9.2.1): paid, pending, another product, none", () -> {
+            List<String> told = new ArrayList<>();
+            PlayBilling b = new PlayBilling(app(), new Pro.Owner() {
+                @Override public void owned(boolean o, boolean p) { told.add(o + "," + p); }
+                @Override public void price(String f) { }
+                @Override public void message(String m) { }
+            });
+            Object[][] cases = { {"qcalc_pro", 1, "true,false"}, {"qcalc_pro", 2, "false,true"}, {"other", 1, "false,false"} };
+            for (Object[] c : cases) {
+                com.android.billingclient.api.BillingClient.purchases = java.util.Collections.singletonList(new com.android.billingclient.api.Purchase((String) c[0], (Integer) c[1]));
+                b.refresh();
+                same(told.get(told.size() - 1), c[2]);
+            }
+            com.android.billingclient.api.BillingClient.purchases = new ArrayList<>();
+            b.refresh();
+            same(told.get(told.size() - 1), "false,false");
+        });
         System.out.println("\n" + passed + " passed, " + failed + " failed");
-        System.exit(failed == 0 && passed == 8 ? 0 : 1);
+        System.exit(failed == 0 && passed == 9 ? 0 : 1);
     }
 }
