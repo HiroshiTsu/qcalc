@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
 import { parse, takesAnswer, type Tree } from '../src/tree.ts';
-import { forEngine, letters, substituted, type Said } from '../src/write.ts';
+import { forEngine, letters, slidersPut, substituted, type Said } from '../src/write.ts';
 import { putAll } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
@@ -156,6 +156,11 @@ test('TR51 nCr and nPr with a power are functions beside something else too, and
 test('TR52 a value in brackets for a letter of a word: kx, xk² (NG-842)', () => {
   // ((kx where k = 3) + 1 left the k in, and the engine said that it does not know it)
   all({ '(kx where k = 3) + 1': '(((3)*x))+1', '1/(kx where k = 3)': '1/(((3)*x))', '(integrate(kx, x, 0, k) where k = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(5 km where m = 3) + 0': '(5*km)+0' });
+});
+test('TR54 the letter of a slider is put in where the tree has it: the k of 2kx, not 1000 (NG-147)', () => {
+  const at = (t: string, by: Record<string, string>): unknown => sent(slidersPut(t, by));
+  assert.deepEqual([at('2kx', { k: '0.7' }), at('2k', { k: '0.7' }), at('sin(2kx)+a', { k: '3', a: '-1' }), at('sin 2ax', { a: '2' }), at('sum(k x, k, 1, 3)', { k: '5' }), at('5 km x', { k: '5' }), at('2kx+', { k: '5' })],
+    ['2*(0.7)*x', '2*(0.7)', 'sin(2*(3)*x)+(-1)', 'sin(2*((2)*x))', 'sum(\\k*x, 1, 3, \\k)', '5*km*x', '2*(5)*x']);
 });
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };

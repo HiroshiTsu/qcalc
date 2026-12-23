@@ -2,7 +2,7 @@
 // the table of values, wherever it stands; how it is read is not changed.
 //   LN01  a x, 2a x, ax, a(x+1), a²x, x+2a in 13 functions: a is the are     LN02  c and G (constants), 2k and 2M (prefixes), l and o
 //   LN03  not said: the variable itself, a unit as it is written (3 kg), a calculation without such a function, where, k alone (refused)
-//   LN04  the graph in 2D (ax, a(x+1), 2kx; a x has a slider), a parametric line (its t is not the tonne)     LN05  in 3D     LN06  the table of values
+//   LN04  the graph in 2D (a(x+1), 2k(x+1); a letter with a slider, a x, ax, 2kx, is the slider's and is not said: NG-839, NG-147, tests/reading/sliders-drawn.cjs), a parametric line (its t is not the tonne)     LN05  in 3D     LN06  the table of values
 //   LN07  in Japanese and German     LN--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-letternotice221.js
 const { chromium, counter, open, inPage, sleep } = require('./lib-sweep2.js');
@@ -30,10 +30,10 @@ const CALLS = ['integrate(E, x)', 'integrate(E, 0, 1, x)', 'diff(E, x)', 'solve(
     const said = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().innerText.split('\n').filter((l) => /was (?:taken as the unit|read as)/.test(l)).join(' / '));
     const graph = async (list, ms) => { const out = []; for (const [t, want] of list) { await H.draw(t, null, ms); const s = await said(); if (want ? !s.includes(want) : s) out.push([t, s]); } return out; };
     await H.graph('2D');
-    bad = await graph([['ax', A], ['a(x+1)', A], ['2kx', '"k" was read as 1000'], ['cx', '"c" was read as'], ['integrate(ax, x)', A], ['a x', ''], ['2k x', ''], ['(2t, t²)', ''], ['x² + y² = 4', ''], ['sin(x)', ''], ['x² + ay = 4', A]], 4500);
+    bad = await graph([['ax', ''], ['a(x+1)', A], ['2k(x+1)', '"k" was read as 1000'], ['c(x+1)', '"c" was read as'], ['2kx', ''], ['cx', ''], ['integrate(ax, x)', ''], ['a x', ''], ['2k x', ''], ['(2t, t²)', ''], ['x² + y² = 4', ''], ['sin(x)', ''], ['x² + ay = 4', '']], 4500);
     C.check('LN04', 'the graph in 2D', !bad.length, bad);
     await H.graph('3D');
-    bad = await graph([['ax', A], ['a(x+y)', A], ['2kxy', '"k" was read as 1000'], ['x y', '']], 4500);
+    bad = await graph([['ax', ''], ['a(x+y)', A], ['2k(x+y)', '"k" was read as 1000'], ['2kxy', ''], ['x y', '']], 4500);
     C.check('LN05', 'the graph in 3D', !bad.length, bad);
     bad = await p.evaluate(async (A) => {
       const S = window.__sw, out = []; await S.back(); await S.line('x²+1'); document.querySelector('.h-steps [data-step="vtable"]').click(); await S.wait(900);
@@ -47,7 +47,7 @@ const CALLS = ['integrate(E, x)', 'integrate(E, 0, 1, x)', 'diff(E, x)', 'solve(
     C.check('LN06', 'the table of values', !bad.length, bad);
     await H.ctx.close();
     bad = [];
-    for (const [lang, w] of [['ja', ['「a」は単位の「アール」として計算しました。未知数には x、y、z を使ってください', '「c」を 光速 と読みました', '「k」を 1000 と読みました']], ['de', ['„a“ wurde als Einheit Are gelesen; für eine Unbekannte x, y oder z verwenden', '„c“ wurde als Speed of Light in Vacuum gelesen', '„k“ wurde als 1000 gelesen']]]) {
+    for (const [lang, w] of [['ja', ['「a」は単位の「アール」として計算しました。未知数には x、y、z を使ってください', '「c」を 光速 と読みました', '「k」を 1000 と読みました']], ['de', ['„a“ wurde als Einheit Ar gelesen; für eine Unbekannte x, y oder z verwenden', '„c“ wurde als Speed of Light in Vacuum gelesen', '„k“ wurde als 1000 gelesen']]]) {
       const J = await start({}, { lang, locale: lang === 'ja' ? 'ja-JP' : 'de-DE', tz: 'Asia/Tokyo' }); await J.line('1+1');
       for (const [i, t] of ['diff(ax, x)', 'diff(2c x, x)', 'diff(2k x, x)'].entries()) { const l = await J.line(t); if (!l || !l.m.includes(w[i])) bad.push([lang, t, l]); }
       await J.ctx.close();

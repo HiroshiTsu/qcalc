@@ -4933,6 +4933,18 @@ function substituted(s, by, put = putAll) {
  const w = read(s), bare = (t) => t.replace(/\((7\.0\d+03)\)/g, '$1');
  return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
 }
+function readWith(s, all) {
+ const n = parse(s + ' where ' + all.map((v) => v.n + ' = ' + v.to).join(' and '));
+ if (n.k !== 'where' || n.by.length !== all.length)
+  return null;
+ const t = all.reduce((x, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = t && forEngine(t);
+ return typeof w === 'string' ? w : null;
+}
+function slidersPut(s, by) {
+ const all = Object.keys(by).filter((v) => s.includes(v)).map((n, i) => ({ n, to: '#' + (9000001 + i) })), c = parse(s), w = all.length ? readWith(c.k !== 'other' && c.k !== 'refused' && c.cut ? s.slice(0, c.b) : s, all) : null;
+ const of = new Map(all.map((v) => [v.to, by[v.n]]));
+ return w === null ? s : w.replace(/#9\d{6}(?!\d)/g, (k) => (of.has(k) ? '(' + of.get(k) + ')' : k));
+}
 function namesPut(s, names, typed) {
  const all = names.map((n, i) => ({ n, to: '#' + (9000001 + i) })).filter((v) => s.includes(v.n));
  if (!all.length)
@@ -4941,11 +4953,8 @@ function namesPut(s, names, typed) {
  const o = measured ? parse(s) : null, cut = (t) => t.length - (/\s*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)(?!.*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)).*$/su.exec(t) || [''])[0].length;
  if (o)
   return o.k === 'to' && names.includes(o.to) ? typed.slice(0, cut(typed)) + s.slice(cut(s)) : typed;
- const n = parse(s + ' where ' + all.map((v) => v.n + ' = ' + v.to).join(' and '));
- if (n.k !== 'where' || n.by.length !== all.length)
-  return typed;
- const put = all.reduce((x, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = put && forEngine(put), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
- return typeof w !== 'string' || w === same ? typed : w;
+ const w = readWith(s, all), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
+ return w === null || w === same ? typed : w;
 }
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
@@ -5131,14 +5140,14 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, namesPut, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, slidersPut, namesPut, namesTyped, forEngine, letters });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
 var parse = core.tree.parse, parts = core.tree.parts;
 var variables = core.write.variables, bare = core.write.bare;
 var CIRCULAR = core.functions.CIRCULAR;
-var namesIn = core.vars.namesIn;
+var inWord = core.vars.inWord;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
 let of = null, kept = null;
 function asked(t) {
@@ -5232,9 +5241,11 @@ function lettersAt(t) {
     seen.add(n.a);
     const other = new Set(Array.from(n.name).filter((c) => !'xyzθπ'.includes(c)));
     if (other.size < 2)
-     for (const { at, name } of namesIn(n.name, Array.from(new Set(n.name)).filter((c) => /[a-zA-Z]/.test(c)), t[n.b] || ''))
-      if (!(n.a + at + 1 === n.b && /^\s*\(/.test(t.slice(n.b))))
-       out.push({ name, a: n.a + at, b: n.a + at + 1 });
+     for (const name of new Set(n.name))
+      if (/[a-zA-Z]/.test(name))
+       for (const at of inWord(n.name, name, t[n.b] || ''))
+        if (!(n.a + at + 1 === n.b && /^\s*\(/.test(t.slice(n.b))))
+         out.push({ name, a: n.a + at, b: n.a + at + 1 });
    }
    (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
   })(s.tree);

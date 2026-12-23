@@ -263,6 +263,21 @@ export function substituted(s: string, by: Readonly<Record<string, string>>, put
   const w = read(s), bare = (t: string): string => t.replace(/\((7\.0\d+03)\)/g, '$1');
   return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
 }
+// s for the engine, read as the line with where: each name of all is known to the tree as a value (xa² is x · a²), and is written as the line that stands for it; null: not read, or it
+// cannot be put in there. The one way in for the notes, a formula of one's own and the sliders
+function readWith(s: string, all: readonly { readonly n: string; readonly to: string }[]): string | null {
+  const n = parse(s + ' where ' + all.map((v) => v.n + ' = ' + v.to).join(' and '));
+  if (n.k !== 'where' || n.by.length !== all.length) return null;
+  const t = all.reduce((x: Tree | null, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = t && forEngine(t);
+  return typeof w === 'string' ? w : null;
+}
+/** s with the values of the letters of its sliders (by), each in brackets, where the tree has the letters: the k of 2kx is that letter, not 1000 as the text for the engine has it (NG-147);
+ * as it is typed where that is read the same. */
+export function slidersPut(s: string, by: Readonly<Record<string, string>>): string {
+  const all = Object.keys(by).filter((v) => s.includes(v)).map((n, i) => ({ n, to: '#' + (9000001 + i) })), c = parse(s), w = all.length ? readWith(c.k !== 'other' && c.k !== 'refused' && c.cut ? s.slice(0, c.b) : s, all) : null; // num-ok: an index // (2kx +, not typed to its end)
+  const of = new Map(all.map((v) => [v.to, by[v.n]!]));
+  return w === null ? s : w.replace(/#9\d{6}(?!\d)/g, (k) => (of.has(k) ? '(' + of.get(k) + ')' : k));
+}
 /** The line s of the notes with each of names, by its place in the list, as the line #9000001, #9000002 … that is not there: its names are where the tree has them when where gives them
  * their values (xy, ax, 2sinθ; sin 2θ is of 2θ), not where a pattern finds a word (NG-836). typed: s with them put in as words; it is kept where it is read the same, or s is not read. */
 export function namesPut(s: string, names: readonly string[], typed: string): string {
@@ -273,10 +288,8 @@ export function namesPut(s: string, names: readonly string[], typed: string): st
   // (5 mm to m: what it is converted to is the metre)
   const o = measured ? parse(s) : null, cut = (t: string): number => t.length - (/\s*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)(?!.*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)).*$/su.exec(t) || [''])[0].length;
   if (o) return o.k === 'to' && names.includes(o.to) ? typed.slice(0, cut(typed)) + s.slice(cut(s)) : typed;
-  const n = parse(s + ' where ' + all.map((v) => v.n + ' = ' + v.to).join(' and '));
-  if (n.k !== 'where' || n.by.length !== all.length) return typed;
-  const put = all.reduce((x: Tree | null, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = put && forEngine(put), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
-  return typeof w !== 'string' || w === same ? typed : w;
+  const w = readWith(s, all), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
+  return w === null || w === same ? typed : w;
 }
 /** A text of the engine with such names as they were typed: "t__" is \t. */
 export const namesTyped = (t: string): string => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v: string) => (/^[xyz]$/.test(v) ? v : '\\' + v));
