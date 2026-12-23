@@ -510,7 +510,7 @@ function opened(t: Tok[], s: string): string {
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
   while (n > 0) {
     const x = t[n - 1];
-    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
+    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
   const cut = s.slice(t[n].a).trim();
@@ -1322,14 +1322,17 @@ export function mapped(n: Tree, f: (x: Tree) => Tree): Tree {
     default: return n;
   }
 }
+const lettered = (n: Tree, v: string): boolean => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 // n with the value of the name v put in; of a derivative by v its value there; null: v is the variable of an integral without limits, and what is meant is not known
 function valued(n: Tree, v: string, x: Tree): Tree | null {
   if (n.k === 'name') return n.name === v ? x : n;
   const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v, has = (q: Tree): boolean => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
   if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
-    const [f, ...rest] = n.args, own = rest.some(is), one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
+    // (a limit of it only, integrate(x, 0, y) or sum(k, k, 1, n), is no variable of its own: 1 + (∫₀^y x dx where y = 2) was refused, NG-732)
+    const lim = /^(?:integrate|sum|product)$/.test(n.name) && n.args.length > 2 && n.args.slice(1).some(is) && (!has(n.args[0]) || (n.args.length === 3 && v !== 'x' && lettered(n.args[0], 'x')));
+    const [f, ...rest] = n.args, own = !lim && rest.some(is), one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
     if (n.name === 'diff' && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
-    if (own ? n.name === 'integrate' && rest.length < 3 : !rest.some((q) => q.k === 'name')) return null;
+    if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : !rest.some((q) => q.k === 'name'))) return null;
     if (own) { const l = rest.map((q) => (is(q) ? q : valued(q, v, x))); return l.includes(null) ? null : { ...n, args: [f, ...(l as Tree[])] }; }
   }
   let ok = true;
