@@ -2019,6 +2019,10 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
+- **（12-24、レビュー担当へ）feature/ui-230-on-221 ができた（統合 33506ea3、記録はその次のコミット）。** b10 4d94b2af ＋ feature/ui-230 1c3305d0。2.3.0 用、2.2.1 には入れない。test-ui230 22/22、test-ui230-modes 59/59、npm test 401/0、check の 92 段は全部合格。試す APK もできた（ARCore 1.58.0、Filament 1.82.0、JDK 27）。CI 51383026482：reading は b10 と同じ 2 段で不合格、invariants は結果待ち、ほかは合格。期待値を 1 つ変えた（U114 の 1.2.3：b10 では断る、RW-10）。記録：handoff/integration/feature-ui-230.md。
+  - **b10 で見つけた物（直していない）**：
+    - **NG-900（未判定、読み方か試験）**：`5 ± 2 ± 1` で tests/reading/engine-read.cjs（--n 300 --seed 1）が「GUESS：two kinds of sign in one bracket at ±」で落ちる。CI の reading の 1 つめの不合格（b10 の 51378668514 でも同じ）。2 つめは against-old の「理由なし」の行（b10 では表の `2 √2i`：2.2.0 は 2.828i、今は 2√(2i) = 2 + 2i も）。
+    - **NG-901（低、試験）**：test-symkeys220 の SK06 は、待ちが 0.9 秒と決まっていて、遅い PC（qemu）では答えが間に合わず落ちる。答えは正しい。
 - **（12-24 01:3x）ライブラリーの更新は止めた（ほかのチャットの分が b10 4d94b2af に入っているため。refactor/update-libs-221 には push していない）。次：feature/ui-230-on-221**（2.3.0 用、2.2.1 には入れない）。基点 review/integ-221-b10 4d94b2af に feature/ui-230 1c3305d0 を統合する。触る所：その 2 つがぶつかる所だけ。b10 の不具合は直さず、NG-900〜 でここに書く。
 
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
