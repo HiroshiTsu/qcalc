@@ -4238,7 +4238,7 @@ function undone(result, asked = {}) {
 }
 const STOPPED = new Set(['cancelled', 'crash']);
 const text = (v) => String(v === null || v === undefined ? '' : v);
-const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
+const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|n|(?<!\d[\s\u202f]|[/·])C|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
 function kindOf(r, want = 0) {
  if (!r)
   return { kind: 'absent', why: 'lost' };
