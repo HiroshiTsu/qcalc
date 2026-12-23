@@ -54632,6 +54632,42 @@
    "table": null
   }
  },
+ "lang/fr/avgcost.chip0": {
+  "reasons": [
+   "NG-620"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "Prix de revient moyen",
+     "small": "2 achats",
+     "value": "933,33",
+     "expr": "(1000 × 100 + 900 × 200) / (100 + 200)",
+     "exact": {
+      "input": "(1000×100+900×200)/(100+200)",
+      "value": "933.3333333333334"
+     }
+    },
+    {
+     "name": "Total des actions",
+     "small": "",
+     "value": "300",
+     "expr": "100 + 200",
+     "exact": null
+    },
+    {
+     "name": "Total payé",
+     "small": "",
+     "value": "280 000,00",
+     "expr": "1000 × 100 + 900 × 200",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/fr/unitprice.chip0": {
   "reasons": [
    "NG-708"
@@ -54788,6 +54824,42 @@
    "table": null
   }
  },
+ "lang/ko/avgcost.chip0": {
+  "reasons": [
+   "NG-620"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "평균 매입 단가",
+     "small": "2회 매수",
+     "value": "933.33",
+     "expr": "(1000 × 100 + 900 × 200) / (100 + 200)",
+     "exact": {
+      "input": "(1000×100+900×200)/(100+200)",
+      "value": "933.3333333333334"
+     }
+    },
+    {
+     "name": "주식 수 합계",
+     "small": "",
+     "value": "300",
+     "expr": "100 + 200",
+     "exact": null
+    },
+    {
+     "name": "취득 총액",
+     "small": "",
+     "value": "280,000",
+     "expr": "1000 × 100 + 900 × 200",
+     "exact": null
+    }
+   ],
+   "table": null
+  }
+ },
  "lang/ko/unitprice.chip0": {
   "reasons": [
    "NG-708"
@@ -54861,6 +54933,42 @@
       "input": "498/1000×100",
       "value": "49.8"
      }
+    }
+   ],
+   "table": null
+  }
+ },
+ "lang/zh-TW/avgcost.chip0": {
+  "reasons": [
+   "NG-620"
+  ],
+  "value": {
+   "msg": null,
+   "bad": null,
+   "rows": [
+    {
+     "name": "平均成本",
+     "small": "2 次買入",
+     "value": "933.33",
+     "expr": "(1000 × 100 + 900 × 200) / (100 + 200)",
+     "exact": {
+      "input": "(1000×100+900×200)/(100+200)",
+      "value": "933.3333333333334"
+     }
+    },
+    {
+     "name": "股數合計",
+     "small": "",
+     "value": "300",
+     "expr": "100 + 200",
+     "exact": null
+    },
+    {
+     "name": "取得總額",
+     "small": "",
+     "value": "280,000",
+     "expr": "1000 × 100 + 900 × 200",
+     "exact": null
     }
    ],
    "table": null
