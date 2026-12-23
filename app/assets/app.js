@@ -6222,7 +6222,8 @@
       for (let j = 0; j < M.cols; j++) r.push(v('c' + i + '_' + j));
       rows.push(r.join(', '));
     }
-    const m = '[' + rows.join('; ') + ']';
+    // ((2.3.0, NG-355) one cell with 1:30 is the time, in brackets: [1:30] is the row 1 to 30, for who types it)
+    const inBrackets = (list) => '[' + (list.length === 1 && list[0].includes(':') ? '(' + list[0] + ')' : list.join('; ')) + ']', m = inBrackets(rows);
     switch (M.op) {
       case 'det': return 'det(' + m + ')';
       // A^(−1) rather than inverse(A): the same result, but inverse() takes seconds from about 12 × 12 on
@@ -6234,7 +6235,7 @@
       case 'sys': {
         const b = [];
         for (let i = 0; i < M.rows; i++) b.push(v('b' + i));
-        return m + '^(−1) × [' + b.join('; ') + ']';
+        return m + '^(−1) × ' + inBrackets(b);
       }
     }
     return m;
@@ -7312,6 +7313,20 @@
   // they are put in: ln x² with x = 3 is ln(3²), as in the field; ln (3)² is (ln 3)². value(v, before, after): the text of it
   Bridge.putNames = (text, put, value) => {
     return replaceRefs(bareOfRefs(text), (all, k, at, str) => (k > 9000000 && k <= 9000000 + put.length ? value(put[k - 9000001], str.slice(0, at), str.slice(at + all.length)) : all)); // num-ok: index
+  };
+  // ((2.3.0, NG-352) a formula of one's own (C = 2πr) as the question for the quantity find: the values (for the engine) in the places of the others, which are found by the
+  // reading that asked for them (functions.quantities). Two readings of the names did not agree: πr was asked for as one letter, and m(a + b) had no m)
+  Bridge.formulaOf = (eq, find, values) => {
+    const vals = [], put = (side) => {
+      const t = normalizeExpr(side);
+      let s = '', i = 0;
+      for (const q of QalcCore.functions.quantities(t)) {
+        if (q.name !== find && !Object.prototype.hasOwnProperty.call(values, q.name)) continue;
+        s += t.slice(i, q.a) + (q.name === find ? 'x' : '#' + (9000000 + vals.push(values[q.name]))); i = q.b;
+      }
+      return Bridge.putNames(s + t.slice(i), vals, (v) => v);
+    };
+    return 'solve((' + eq.split('=').map(put).join(') = (') + '), x)';
   };
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function resolveRefs(expr, at, prec) {
@@ -32506,8 +32521,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const ownDel = tapButton({ class: 'btn', text: tr('t.remove-from-the-list.f059d5', 'Remove from the list', '一覧から外す'), hidden: true }, () => { const i = Number(st.id.slice(4)); const l = ownFormulas(); if (l[i]) { l.splice(i, 1); store.persist('qalc.physics.own', l); st.id = 'own:new'; save(); fill(); build(); run(); } });
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
-      const ownNot = (w) => QalcCore.functions.isBare(w) || ['pi', 'π', 'e'].includes(w);
-      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (ownNot(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
+      const ownVars = (eq) => [...new Set(QalcCore.functions.quantities(String(eq)).map((q) => q.name))].slice(0, 8);
       const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
       const buildOwn = () => {
         const o = ownState();
@@ -32541,17 +32555,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (parts.length !== 2 || !parts[0].trim() || !parts[1].trim()) { msg.textContent = tr('t.write-one-in-the-formula-f-m.77d10b', 'Write one "=" in the formula: F = m a', '式には「=」を 1 つ書いてください（例：F = m a）'); return; }
         const sub = {};
         for (const w of names) {
-          if (w === o.find) { sub[w] = 'x'; continue; }
+          if (w === o.find) continue;
           const t = String(o.vals[w] || '').trim();
           if (!t) { msg.textContent = trf('t.enter.5323b4', 'Enter {0}', '{0} を入れてください', w); return; }
           sub[w] = physValue(t, '', w).e;
         }
-        // ((2.2.0, D-058 ②) with its backslash: normalizeExpr gives a small Greek letter as \μ, the unknown; the box of μ puts its value there)
-        const vals = [], put = (s) => Bridge.putNames(s.replace(/\\?[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => {
-          const n = w.replace(/^\\/, '');
-          return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? (sub[n] === 'x' ? 'x' : '#' + (9000000 + vals.push(sub[n]))) : w;
-        }), vals, (v) => v);
-        const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
+        const expr = Bridge.formulaOf(o.eq, o.find, sub);
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
         const k = kindOf(r);

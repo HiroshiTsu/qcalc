@@ -15,3 +15,18 @@
 
 ## 流した試験
 core 435/435、check.yml の node の試験 68 本、check:core・app・map・ratchet・typecheck・parts、i18n-ids --check、i18n-meanings：合格。against-old --texts joined 種 9562 の 200 件で違い 0。画面の試験、20 万桁、CI の結果は見ていない。
+
+## 2 回目（12-24 朝、b19 e29dcbd3 を取り込み）
+| 番号 | 重さ | 根本原因 | 直し | 再発防止 |
+|---|---|---|---|---|
+| NG-236 | 低 | テーマの「全部のチップ」の決まり（:root[data-skin] .chip）が、「選んだ物」の決まり（.cad-unit.on など）より強い。CAD の単位だけでなく、IT の道具・AR・3D など 10 種類、6 つのテーマ全部で同じ | テーマの決まりを、選んでいない物だけにした（1 行） | tests/ui/test-chosen230.js：style.css の「選んだ物」の決まり 40 を、全テーマ・明暗で比べる（896 通り。直す前は不合格）。CI の ui の組に入れた |
+| NG-352 | 中 | 自分の公式が、文字を聞く所と値を入れる所で、別々の正規表現で名前を読んでいた。2πr は「πr」、m(a + b) の m は関数、sinθ1 は 1 語、2e3 は e3 を聞いた | core の functions.quantities の 1 つにまとめ、Bridge.formulaOf が式を作る。x½ の ½ も名前に入らない（lex.ts） | same-doors.cjs に「自分の公式」の入口を足した（4,639 通りで差 0）。core の LX-Q、test-ownformula230.js |
+| NG-355 / 558 | 高 | fix-range-one-221.md | 同じ枝を取り込んだ。行列の欄が 1 つだけの時の 1:30 も時刻 | tree-forms.cjs に timeRows（正しい値と比べる）。TR14 |
+| NG-557 | 中 | 上の表 | 上の表 | GV14、given-letters.cjs |
+
+**飛ばした物：** NG-234・323・545 は fix/next-230（2d07e7ba）で直っていて、stage/2.3.0-a・b に入っている。もう一度直すとぶつかるので触っていない。
+
+**決まりのまま：** 自分の公式の ωt、ρgh、ma は 1 つの名前（画面の説明のとおり「文字や名前が量」）。離して ω t と書けば 2 つ。
+
+流した試験：core 443/443、check.yml の node の試験、check:core・app・map・ratchet・typecheck、same-doors、where-inside、given-letters（種 9561）、tree-oracle --kind forms（種 1 で 4,000、種 9601 で 1,500、違う答え 0）、against-old joined（種 9571、200 件）と made（種 9572、3,298 式。b19 と結果が同じ）、画面の test-chosen230・test-ownformula230（5/5）・test-constfunc221（3/3）。
+流していない：全体試験、画面の見張り、20 万桁、CI、実機。

@@ -4,7 +4,7 @@
 var core = window.QalcCore = window.QalcCore || {};
 // ---- core/src/lex.ts
 core.lex = (function () {
-const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
+const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹¼-¾⅐-⅞↉]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
 function numberEnd(s, i) {
  const base = /^0([xbo])/i.exec(s.slice(i, i + 2));
@@ -275,6 +275,7 @@ return Object.freeze({ scan, outsideTexts, mapOutsideTexts, fromAnswer, defName,
 })();
 // ---- core/src/functions.ts
 core.functions = (function () {
+var scan = core.lex.scan;
 const CIRCULAR = Object.freeze(['sin', 'cos', 'tan', 'sec', 'csc', 'cot']);
 const hyper = (l) => l.map((f) => f + 'h');
 const POWERED_NAMES = Object.freeze(CIRCULAR.concat(hyper(CIRCULAR)));
@@ -351,7 +352,19 @@ const TAKES = new Map(Object.entries(TAKING).flatMap(([k, l]) => { const [kind, 
 const takingOf = (name) => TAKES.get(name);
 const OF_EXPRESSION = new Set('sum product integrate integral romberg montecarlo diff derivative limit solve solve2 dsolve extremum newtonsolve secantsolve taylor if for foreach while'.split(' '));
 const isOfExpression = (name) => OF_EXPRESSION.has(name);
-return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, REST_NAMES, isOther, INFIX_NAMES, takingOf, isOfExpression });
+const CALLED = new Set(CALL_NAMES);
+function quantities(t) {
+ const out = [];
+ for (const k of scan(t))
+  if (k.k === 'name')
+   for (const m of t.slice(k.a, k.b).matchAll(/(?:_π|[^π])+/gu)) {
+    const fn = /^([a-z]+)[α-ωΑ-Ω]/u.exec(m[0]), skip = fn && isBare(fn[1]) ? fn[1].length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
+    if (!isBare(name) && name !== 'pi' && name !== 'e' && !((isOther(name) || CALLED.has(name)) && /^\s*\(/.test(t.slice(b))))
+     out.push({ name, a: t[a - 1] === '\\' ? a - 1 : a, b });
+   }
+ return out;
+}
+return Object.freeze({ CIRCULAR, POWERED_NAMES, BARE_NAMES, CALL_START, oneOf, isBare, isPowered, OTHER_NAMES, CALL_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, outsideTextCalls, OBJECT_NAMES, REST_NAMES, isOther, INFIX_NAMES, takingOf, isOfExpression, quantities });
 })();
 // ---- core/src/symbols.ts
 core.symbols = (function () {

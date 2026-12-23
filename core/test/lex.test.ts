@@ -3,6 +3,7 @@
 // build of refactor/k9-engine-table-221) with preview: its "parsed" text shows a text in quotes as "…" or '…'.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { quantities } from '../src/functions.ts';
 import { percentOnly, putValue, scan, outsideTexts, mapOutsideTexts, namesIn, refsIn, ansIn, hideTexts, giacRefused, hexPoint, matrixRows, GIAC_APART, replaceAns, putName, basePoint, answerPoint, fromAnswer, commaPoint, pointShown, withZeros } from '../src/lex.ts';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
@@ -202,4 +203,11 @@ test('NG-625 a percentage that a name, #n or ans stands for: a term of a sum as 
   for (const t of ['5%+5%', '10% of 50', '10', '10/100', '(1)+(2)%', 'x%', '%', '']) assert.equal(percentOnly(t), '', t);
   for (const [v, a, b, want] of [['10%', '(1200) + ', '', '10%'], ['(10%)', '(1200)-', ' + 5', '10%'], ['10%', '', ' + 10%', '10%'], ['10%', 'max((1200) + ', ', 1)', '10%'], ['10%', '(1200) + ', ' to JPY', '10%'],
     ['10%', '(1200) + ', '*2', '(10%)'], ['10%', '(1200) × ', '', '(10%)'], ['10%', '2', '', '(10%)'], ['10%', '(1200) + ', ' tons', '(10%)'], ['10', '5 + ', '', '(10)'], ['10%', '2^-', '', '(10%)'], ['10%', 'e^ − ', '', '(10%)'], ['10%', '-', '', '10%']] as const) assert.equal(putValue(v, a, b), want, a + '#' + b);
+});
+test('LX-Q the quantities of a formula of one\'s own: π is the number, sinθ₁ a function of θ₁, m( a product, \\μ is μ, x½ is x (NG-352)', () => {
+  const of = (t: string): string => quantities(t).map((q) => q.name).join(' ');
+  for (const [t, want] of Object.entries({ 'C = 2πr': 'C r', 'V=πr²h': 'V r h', 'T=2π√(l/g)': 'T l g', 'F = m(a+b)': 'F m a b', 'n1 sinθ1 = n2 sinθ2': 'n1 θ1 n2 θ2', 'v=v₀+at': 'v v₀ at', 'E = 2e3 x': 'E x',
+    'F = \\μ N': 'F μ N', 'y = ln(k)+exp(z)': 'y k z', 'A_π = 2pi r': 'A_π r', 'y = x½': 'y x', 'mu e^x': 'mu x', 'Δx = v t': 'Δx v t', 'gamma(n) = gamma x': 'n gamma x' })) assert.equal(of(t), want, t);
+  assert.deepEqual(quantities('2\\μ'), [{ name: 'μ', a: 1, b: 3 }]);
+  assert.deepEqual(namesIn('a½ + b²'), ['a', 'b']);
 });
