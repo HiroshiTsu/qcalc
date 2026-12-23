@@ -22,11 +22,55 @@
 - Giac は QCalc実装3（refactor/update-giac-221）。道具（TypeScript・Playwright・Node の型・mpmath）は refactor/update-tools-221。
 - もう最新：libqalculate 5.13.2、GMP 6.3.0、MPFR 4.2.2、FLINT 3.6.0、libxml2 2.15.4、KaTeX、MathLive、MathJax、occt-import-js、Zig、Android Gradle Plugin 9.5.3、lifecycle・collection・annotation など（12-23 20:30 に libs-newest.sh で確かめた）。
 
-## 残り（Android SDK と JDK 27 のある環境で。QCalc実装 か QCalc実装8）
+## ビルドの結果（QCalc実装2、12-23 21:20、枝 fix/update-libs-build-221、基点は束 b2 = d019c144）
 
-1. `gradle bundleRelease assembleDebug -Pqcalc.billing=true` と、課金なしの assembleDebug。JavaVersion.VERSION_27 が AGP 9.5.3 で通るか（通らなければ、通る一番新しい版にして、ここに理由を書く）。
-2. 新しい警告、R8 の後の大きさ（2.2.0 の AAB と並べる）、`dependencies.pb` の版、マニフェストの合わせ（権限・targetSdk・queries）。
-3. build-apk.sh（ARCORE_AAR・FILAMENT_AAR・GLTFIO_AAR・R8_JAR つき）。
-4. 実機：device-221.md の No. 18〜21 を足した（購入、AR、リアル表示、ファイルを選ぶ）。
+JDK 27.0.1.1（Ubuntu 26.10 の openjdk-27。署名の付いた一覧の SHA-512 で確かめた）、Gradle 9.9.4、AGP 9.5.3、SDK の platforms 34・36・37.0、Build-Tools 36.0.0。署名はしていない（アップロード鍵には触っていない）。
 
-流していない：上の全部、実機。
+| ビルド | 結果 |
+|---|---|
+| bundleRelease（課金あり、R8） | 通った。28,584,542 バイト |
+| assembleDebug（課金あり） | 通った。33,906,873 バイト。R8 を通した物（-Pqcalc.minifyDebug=true）は 30,550,281 |
+| assembleDebug（課金なし） | 通った。33,867,750 バイト |
+| build-apk.sh（ARCORE_AAR・FILAMENT_AAR・GLTFIO_AAR・R8_JAR） | 通った。27,810,190 バイト。Build-Tools は PATH の 36.0.0 |
+
+**JavaVersion.VERSION_27 は、そのままでは通らなかった**（AGP 9.5.3 に入っている Kotlin のコンパイラーが Java 24 までしか知らず、「Unknown Kotlin JVM target: 27」で止まる）。QCalc に Kotlin のコードはないので、`enableKotlin = false` でそのコンパイラーを外した。27 のまま通る。製品に入る物は変わらない。
+
+足した物（最新でなかった 2 つと、Gradle の確かめ）：JSpecify 1.0.0 → 1.0.1、JetBrains annotations 23.0.0 → 26.1.0（どちらも注釈だけ）、gradle-wrapper.properties の distributionSha256Sum。guava の listenablefuture は 1.0 のまま（9999.0 は中身のない物）。
+
+### 大きさ（AAB、2.2.0 は 2fffed86 の物。元の大きさ／縮めた大きさ、バイト）
+
+| 中身 | 2.2.0 | 2.2.1（b2） |
+|---|---|---|
+| AAB 全体 | 27,886,257 | 28,584,542（+698,285、+2.5%） |
+| classes.dex（R8 の後） | 947,284／432,810 | 978,672／450,990 |
+| assets | 27,452,545／11,081,588 | 27,975,678／11,250,129 |
+| libgiacengine.so | 12,931,368／6,555,917 | 13,395,872／6,801,252 |
+| libgltfio-jni.so | 2,998,928／1,456,070 | 3,254,592／1,712,622 |
+| libqalcengine.so | 13,322,488／6,303,717 | 13,368,280／6,326,053 |
+| libfilament-jni.so | 2,916,344／1,269,700 | 2,873,160／1,254,101 |
+| libarcore_sdk_c.so、_jni.so | 68,072、100,800 | 同じ |
+
+- 16 KB ページ：AAB の .so 6 つとも LOAD が 0x4000。APK は `zipalign -c -P 16` が合格（課金あり・なし・build-apk.sh の 3 つ）。
+- dependencies.pb：70 の物を読み、上の表と「足した物」の版になっている。ほかの版は 2.2.0 と同じ。
+
+### マニフェストの合わせ（前の版の部品で作った物と比べた）
+
+| 項目 | 結果 |
+|---|---|
+| minSdk／targetSdk | 24／36（変わらない） |
+| 権限 | INTERNET、ACCESS_NETWORK_STATE、VIBRATE、CAMERA、BILLING（課金ありだけ）、DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION（同）。増減なし |
+| queries | com.google.ar.core、com.android.vending、BIND_INSTALL_SERVICE、課金の 2 つ（課金ありだけ）。増減なし（並ぶ順だけ変わった） |
+| 値 | 課金の版 9.1.0 → 9.2.1、ARCore の min_apk_version 262070000 → 262630000 |
+
+### 警告
+
+- 新しい警告：`Purchase.getProducts()` が非推奨（PlayBilling.java、1 か所）→ `getProductsList()` に替えて、なくなった。部品の中を読み、古い形の答え（products がない）でも同じ番号を返すことを確かめた。
+- 前からある物：MainActivity の非推奨の API、`android:extractNativeLibs` をマニフェストに書いていること、debug で R8 を使う時の注意。
+
+### 画面の試験（ブラウザー、部品の答えは作り物）
+
+test-ar200 8/8、test-cadpro200 6/6、test-arfil210 6/6、test-realview210 9/9。後の 2 つは、試験の中に古い版 1.81.2 が 4 か所残っていて初めは落ちた（試験だけ直した）。
+
+## 残り
+
+実機：device-221.md の No. 18〜21（購入、AR、リアル表示、ファイルを選ぶ）。新しい部品での購入・AR・リアル表示は、実機ではまだ一度も動かしていない。
