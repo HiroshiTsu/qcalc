@@ -18,5 +18,5 @@ jobs:
           mkdir out; filament/bin/matc -p mobile -a opengl -o out/camera.filamat camera.mat; filament/bin/matc -p mobile -a opengl -a vulkan -o out/floor.filamat floor.mat
           for f in camera floor; do filament/bin/matinfo out/$f.filamat | head -60; done
           sha256sum out/*; ls -l out
-      - uses: actions/upload-artifact@v4
-        with: { name: filamat, path: out }
+          # (read from the log: the artifacts are on a host that the reviewer's environment does not reach)
+          for f in camera floor; do echo "=== $f begin"; gzip -9c out/$f.filamat | base64 -w 4000; echo "=== $f end"; done
