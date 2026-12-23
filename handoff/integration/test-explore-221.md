@@ -13,3 +13,5 @@
 - libFuzzer（clang）＋ AddressSanitizer ＋ UndefinedBehaviorSanitizer。x86-64 だけ。アプリの bridge/qalc-engine.cc をそのまま取り込み、その main を 1 つの糸で動かして、標準入力から JSON の 1 行を渡す。libqalculate も clang で作り直して、中の通った所まで見る（226,278 か所）。
 - 依頼：calc（設定 6 通り、保存あり・なし）、plot、uses、define_var、define_func、set_ans と、JSON の文字そのもの。もとは、people.txt をページがエンジンに書いた文字と values.json の式（3,148）。1 秒に約 110 件。
 - 不合格：メモリの誤り、未定義の動作、JSON として読めない返事。エンジンが自分で終わる時（時間・メモリ。アプリが起こし直す作り）は不合格にせず、時間に止まらなかった計算は slow/ に残す。
+- 手元で流した結果（12-23、2 コア、libFuzzer -fork）：408 秒と 1,512 秒の 2 回で、落ちた依頼 0、読めない返事 0、メモリ切れ 0。はじめの試しで 1 つ「時間に止まらなかった」（poisson(100200, 100000, 1)）が出たが、サニタイザーのない PC 用と arm64 の .so では 0.02 秒と 0.18 秒で答えが出る（遅いのはサニタイザーの分）。
+- まだ：GitHub の x64 では流していない（全体試験の sanitize の組で、次に流す時に 20 分動く。FUZZ_SECONDS=0 で外せる）。set_tz・plot3d・catalog は、もとの 1 件か、JSON の文字そのものの形だけ。
