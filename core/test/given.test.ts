@@ -110,3 +110,12 @@ test('GV12 f(n) := sum(k², k, 1, n): the n is the end of the sum, not its varia
     all([['sn(3)', '(sum(\\k^2, 1, 3, \\k))'], ['pn(4)', '(product(\\k, 1, 4, \\k))'], ['in(2)', '(integrate(\\t^2, 0, 2, \\t))'], ['kn(3)', '(sum(\\k*(3), 1, 3, \\k))'], ['en(3)', '(sum(\\k^2, 1, 3, \\k))'], ['on(5)', '(sum(\\n, 1, 3, \\n))']]);
   } finally { useDefined(null); }
 });
+test('GV13 letters of the user\'s own spelled as a unit: their product, but the unit right after a number or × (NG-554)', () => {
+  useDefined(() => ['d', 'c', 'P', 'a', 'f', 't', 'dB']);
+  try {
+    all([['dd', 'd*d'], ['cd²', 'c*(d^2)'], ['1 + Pa', '1+(P*a)'], ['x cc', 'x*c*c'], ['ft where x = 2', '(f*t) where x = 2'], ['5 Pa', '5*Pa'], ['6ft', '6*ft'], ['5*Pa', '5*Pa'], ['(10^3)*Pa', '(10^3)*Pa'], ['10^3 Pa', '(10^3)*Pa'], ['Pa/5 cd', '((P*a)/5)*cd'], ['ha', 'ha'], ['dB', 'dB'], ['c', 'c'], ['cd = 5', 'cd = 5']]);
+  } finally { useDefined(null); }
+});
+test('GV14 a name and a letter of it, both given (NG-557)', () => all([
+  ['kx^2 + x where x = 4, kx = 5', '(("kx"^2)+x) where x = 4 and "kx" = 5'], ['at where t = 3 and at = 5', '"at" where \\t = 3 and "at" = 5'], ['f(x, kx) := kx + x', 'f(x, "kx") := "kx"+x'], ['f(m, mg) := mg/m', 'f(\\m, "mg") := "mg"/\\m'], ['pV where p = 1, V = 2, pV = 7', '"pV" where \\p = 1 and \\V = 2 and "pV" = 7'], ['pV = 2 where p = 1 and V = 2', '((\\p*\\V) = 2) where \\p = 1 and \\V = 2'], ['f(kx, x) := 2kx x', 'f("kx", x) := 2*"kx"*x']
+]));

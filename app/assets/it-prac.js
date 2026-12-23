@@ -474,7 +474,7 @@
   // ------------------------------------------------------------ the modes
   const MODES = () => [
     { k: 'v4s', label: T('t.ipv4-split-vlsm.d66df5', 'IPv4: split, VLSM', 'IPv4：分割・VLSM'),
-      fields: [['net', T('t.network.53ebc5', 'Network', 'ネットワーク'), '10.20.0.0/22', {}],
+      fields: [['net', TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), '10.20.0.0/22', {}],
         ['need', T('t.subnets-a-number-8-a-prefix.294137', 'Subnets: a number (8), a prefix (/26), or each subnet’s hosts a line (name and hosts, VLSM)', 'サブネット：数（8）、プレフィックス（/26）、または 1 行に 1 つずつ名前とホスト数（VLSM）'), 'Tokyo 400\nOsaka 200\nLab 50\nWAN link 2', { multi: true, rows: 4 }]],
       ex: [[T('t.vlsm-by-hosts.ce2b23', 'VLSM by hosts', 'ホスト数で VLSM'), { net: '10.20.0.0/22', need: 'Tokyo 400\nOsaka 200\nLab 50\nWAN link 2' }], [T('t.8-equal-subnets.ecde4d', '8 equal subnets', '8 つに等分'), { net: '172.16.32.0/20', need: '8' }],
         [T('t.by-prefix.ff764e', 'By prefix', 'プレフィックスで'), { net: '192.168.40.0/24', need: '/27' }], [T('t.too-big.396ffc', 'Too big', '入らない'), { net: '192.168.7.0/24', need: 'Floor 1 120\nFloor 2 120\nFloor 3 30' }]],
@@ -566,7 +566,7 @@
         many(Math.max(NL.length, AL.length));
         if (!NL.length || !AL.length) return null;
         const nets = NL.map((l, i) => { const m = /^(\S+(?:\s+\d{1,3}(?:\.\d{1,3}){3})?)\s*(.*)$/.exec(l); let n; try { n = net4(m[1]); } catch (e) { throw SetErr('t.line.d9b8b8', 'Line {0}: {1}', '{0} 行目：{1}', i + 1, H.errText(e)); } return Object.assign(n, { name: m[2] || cidr(n.net, n.p), mask: maskOf(n.p) }); });
-        const head = [T('t.address.d70f93', 'Address', 'アドレス'), T('t.network.53ebc5', 'Network', 'ネットワーク'), T('t.name.709a23', 'Name', '名前'), T('t.matches.ee2dbd', 'Matches', '一致')];
+        const head = [T('t.address.d70f93', 'Address', 'アドレス'), TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), T('t.name.709a23', 'Name', '名前'), T('t.matches.ee2dbd', 'Matches', '一致')];
         let hit = 0;
         const rows = AL.map((l, i) => {
           const a = ip4(l); if (a === null) throw SetErr('t.address-line.4e0661', 'Address line {0}: {1}', 'アドレスの {0} 行目：{1}', i + 1, H.clipT(l, 24));
@@ -595,7 +595,7 @@
         const hostBits = 128 - N.p;
         rows.push([T('t.shortened.f82298', 'Shortened', '省略形'), short6(N.v)], [TC('whole', 't.full.10b28a', 'Full', '完全形'), full6(N.v)], [T('t.kind.e00ac2', 'Kind', '種類'), type6(N.v)]);
         if (N.url) { if (N.port !== null) rows.push([T('t.port.fe0351', 'Port', 'ポート番号'), String(N.port)]); notes.push(N.port !== null ? TF('t.read-as-written-in-a-url-the.0f279a', 'Read as written in a URL: the address in [ ], the port {0}', 'URL の書き方として読みました：[ ] の中がアドレス、ポート番号は {0}', N.port) : T('t.read-as-written-in-a-url-the.33a0cc', 'Read as written in a URL: the address in [ ]', 'URL の書き方として読みました：[ ] の中がアドレス')); }
-        if (N.p < 128) rows.push([T('t.network.53ebc5', 'Network', 'ネットワーク'), short6(N.net) + '/' + N.p], [T('t.first.916a78', 'First', '最初'), short6(N.net)], [T('t.last.d1c69a', 'Last', '最後'), short6(N.last)], [T('t.addresses.4ca7b9', 'Addresses', 'アドレス数'), pow2(hostBits)]);
+        if (N.p < 128) rows.push([TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), short6(N.net) + '/' + N.p], [T('t.first.916a78', 'First', '最初'), short6(N.net)], [T('t.last.d1c69a', 'Last', '最後'), short6(N.last)], [T('t.addresses.4ca7b9', 'Addresses', 'アドレス数'), pow2(hostBits)]);
         steps.push(TF('t.full.6589eb', 'Full: {0}', '完全形：{0}', full6(N.v)), TF('t.shortened.45b174', 'Shortened: {0}', '省略形：{0}', short6(N.v)));
         if (N.p < 128) steps.push(TF('t.the-first-bits-kept-the.ce4cfb', 'The first {0} bits kept, the other {1} set to 0 → {2}', '先頭 {0} ビットを残し、残り {1} ビットを 0 に → {2}', N.p, hostBits, short6(N.net)));
         const blocks = [block(T('t.the-network-part.a7852e', 'The network part', 'ネットワーク部'), el('div', { class: 'it-iprows' }, el('div', { class: 'it-iprow' }, hexMarked(N.v, N.p))))];
