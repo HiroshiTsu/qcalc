@@ -66,6 +66,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 |---|---|---|
 | engine | EN-engine-defs | 定義と、答えの時間の上限（tests/phase1/engine-defs.py） |
 | engine | EN-engine-fixes | libqalculate へのパッチ 10 の答え（tests/engine/engine-fixes.cjs と values.json、616 件） |
+| engine | EN-unit-prefixes | 単位の名前の全部 × 接頭語の全部を、エンジンと画面に読ませる（tests/reading/unit-prefixes.cjs、約 1 万 7 千語） |
 | engine | EN-integrals | 不定積分を微分して元の式に戻す。種で作った式（tests/engine/integrals.py） |
 | engine | EN-giac-store | Giac の全部の関数を 6 つの形で。何も残さない、断る表、ファイルを触らない |
 | engine | EN-giac-order | 同じ依頼を後ろから流し、前からの答えと比べる |

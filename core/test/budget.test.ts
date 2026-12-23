@@ -51,9 +51,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.2.1, S5, step 4) the old reading taken out (readForms, gammas, readSymbols, readCalls and what they used): 420,146 → 392,000 bytes. The budget 430,000 → 395,000, below the
 // 400,000 of batch nn. It does not come below the 300,000 that S1 and S5 step 2 hoped for: tree.ts, write.ts, texread.ts, typed.ts, asks.ts, words.ts and width.ts, the one reader
 // and what it says, are some 130,000 of them. What the app loads all together went down too: mathview.js 80,500 → 56,000 bytes, mltex.js (29,000) no longer loaded.
-test('the core script app/assets/qalc-core.js stays under 395,000 bytes', () => {
+// ((2.2.1, D-146, NG-403) units.ts, the names of the engine's units and prefixes, 3,300 bytes: 393,666 → 397,600 bytes. The budget 395,000 → 399,000.)
+test('the core script app/assets/qalc-core.js stays under 399,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 395000, n + ' bytes');
+  assert.ok(n < 399000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {

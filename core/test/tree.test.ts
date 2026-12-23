@@ -188,3 +188,9 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
   all({ '9_933x': '9933*x', '5_000km': '5000*km', '1_000π': '1000*pi', '5_000 km': '5000*km', '1_000e3': '1000e3', '1_000e': '1000*e', '1_000sin(1)': '1000*sin(1)', '1_000_000': '1000000' });
   for (const t of ['1_', '1__0', '1_0_']) assert.equal(parse(t).k, 'refused', t);
 });
+test('TR26 the long names of units, with a prefix, and the units of one sign, are one name (NG-403 to NG-405)', () => {
+  all({ '2 picoseconds': '2*picoseconds', '5 picotesla': '5*picotesla', '3 picoton': '3*picoton', '2 exasecond': '2*exasecond', '2 yoctosecond': '2*yoctosecond', '3 Gcd': '3*Gcd', '2 μΩ': '2*μΩ',
+    '5 μBa': '5*μBa', '2 yarcsec': '2*yarcsec', '20℃': '20*°C', '5㎏': '5*kg', '3㎡': '3*(m^2)', '10 ㏄': '10*cc', '2 °Ra': '2*°R', '2℧': '2*S', '3 ㎞ to ㎝': '(3*km) to cm', '3㎧': '3' });
+  // (㎧ is a quotient: left out as before, and said; what they are not: the function, π × a function, the letters of a product)
+  all({ 'Gcd(12, 8)': 'gcd(12, 8)', 'picos(3)': 'pi*cos(3)', 'exasin(1)': 'e*x*asin(1)', '2 pin': '2*pin' });
+});
