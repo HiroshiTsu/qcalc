@@ -5030,7 +5030,8 @@ function notices(t) {
  const a = asked(t);
  if (!a)
   return null;
- const top = a.tree, list = top.k === 'list' && !!top.open && t.includes(','), called = new Map();
+ const within = (n) => (n.k === 'to' || n.k === 'where' || n.k === 'define' ? within(n.x) : n);
+ const top = a.tree, of = within(top), m = t.includes(',') && /(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t), list = t.includes(',') && ((of.k === 'list' && !!of.open) || (!!m && of.k === 'call' && of.bare)), called = new Map();
  let angle = null, root = null, many = null;
  const sign = (n) => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
  const name = (n, now) => { if (Array.from(n).length > 1)
@@ -5058,8 +5059,7 @@ function notices(t) {
    many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
   parts(n).forEach(look);
  })(top);
- const m = list && /^[^]*?(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t);
- return { list, thousands: m ? m[1] : '', calls: called, angle, root, many };
+ return { list, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
 }
 const LOOKS = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 function readings(t) {

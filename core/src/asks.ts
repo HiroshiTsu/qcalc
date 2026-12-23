@@ -101,7 +101,9 @@ export type Notice = { readonly list: boolean; readonly thousands: string; reado
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
-  const top = a.tree, list = top.k === 'list' && !!top.open && t.includes(','), called = new Map<string, boolean>();
+  // (1,234.5 USD to JPY, x := 20,000, 2,5 x where x = 3: the values are inside of these; total 1,000 is of 1 and 000. 2.2.0 said it, NG-723)
+  const within = (n: Tree): Tree => (n.k === 'to' || n.k === 'where' || n.k === 'define' ? within(n.x) : n);
+  const top = a.tree, of = within(top), m = t.includes(',') && /(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t), list = t.includes(',') && ((of.k === 'list' && !!of.open) || (!!m && of.k === 'call' && of.bare)), called = new Map<string, boolean>();
   let angle: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null;
   const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
   const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };
@@ -116,8 +118,7 @@ export function notices(t: string): Notice | null {
     if (n.k === 'post' && !many && /^!!/.test(n.op)) many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
     parts(n).forEach(look);
   })(top);
-  const m = list && /^[^]*?(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t);
-  return { list, thousands: m ? m[1] : '', calls: called, angle, root, many };
+  return { list, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was

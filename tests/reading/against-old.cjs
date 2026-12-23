@@ -135,7 +135,9 @@ const valueText = (t) => valueOf({ ok: true, result: String(t).replace(/ {2}\{.*
 function sameValue(a, b) {
   if (plain(a) === plain(b)) return true;
   const x = valueText(a), y = valueText(b);
-  if (x && y) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
+  // (5.8E109237 is no number of JavaScript: 512 and it were the same, Infinity ≤ Infinity; 1E−5000 was 0. Their texts are compared, NG-723)
+  const inside = (v) => { const h = Math.hypot(...v); return h > 1e-300 && h < 1e300; };
+  if (x && y && inside(x) && inside(y)) return Math.hypot(x[0] - y[0], x[1] - y[1]) <= 1e-9 * Math.max(Math.hypot(...x), Math.hypot(...y));
   const cut = (t) => plain(t).replace(/\{.*$/, '').replace(/\d+\.\d+|\d{7,}/g, (d) => Number(d).toPrecision(8)); // num-ok: draw
   return cut(a) === cut(b);
 }
