@@ -143,6 +143,7 @@ class Shown:
         if c == '(':
             b = z.bars; z.bars = 0; z.i += 1; v = [z.sum()]; z.sp()
             while z.at() == ',': z.i += 1; v.append(z.sum()); z.sp()
+            if z.at() == '=' and len(v) == 1: z.i += 1; v = ['=', v[0], z.sum()]; z.sp() # ([(x = 3)  4]: an equation among the values)
             z.need(')'); z.bars = b; return v if len(v) > 1 else v[0]
         if c == '[':
             z.i += 1; rows = [[]]
