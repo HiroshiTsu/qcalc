@@ -12,7 +12,7 @@ import { VARIABLE_AT } from './vars.ts';
  * t: in the engine's form (normalizeExpr of the page), where the decimal sign is ".".
  */
 export function unread(t: string): boolean {
-  const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^').replace(/(?<!\/)\/\/(?!\/)/g, '/'); // ((NG-239) 7//2 is 3)
+  const s = t.replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^').replace(/\/\/(?!\/)/g, '/'); // ((NG-239) 7//2 is 3)
   if (!s) return false;
   if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s)) return true;
   if (/[+\-−×÷*/^·⋅∙=<>≤≥≠([{,;]$/.test(s) || /^[×÷*/^)\]]/.test(s)) return true;
@@ -26,20 +26,16 @@ export function unread(t: string): boolean {
  * variable of integrate(x, 0, 2): the area of such a radius was in "x²", 10% of 50 was "31.4 B".) Until 2.2.1 the shapes took every letter for a unit: a radius of 2e3 was "2000 e", an area 4.9 × 10⁴⁴ e² (RW-16).
  */
 export function unitWords(t: string): string[] {
-  const s = String(t).replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out: string[] = [];
-  for (const m of s.matchAll(/\p{L}+/gu)) if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(') out.push(m[0]);
-  if (!out.length || t.length > 2000) return out;
-  const n = parse(t); let names = '';
-  if (n.k === 'refused' || n.k === 'other') return out;
+  const s = t.replace(/π/g, ' ').replace(/([\d.])[eE](?=[+\-−]?\d)/g, '$1 '), out = (s.match(/\p{L}+(?![\p{L}(])/gu) || []).filter((w) => w !== 'pi');
+  const n = out.length && t.length < 2000 ? parse(t) : null; let names = '';
+  if (!n || n.k === 'refused' || n.k === 'other' || n.k === 'to') return out; // (a conversion typed in a box: as it was)
   const walk = (x: Tree): Tree => {
-    if (x.k === 'to') names += ' ' + out.join(' '); // (a conversion typed in a box: as it was)
-    if (x.k === 'name') names += ' ' + t.slice(x.a, x.b) + ' ' + x.name;
+    if (x.k === 'name') names += [t.slice(x.a, x.b), x.name];
     else if (x.k !== 'call' || !VARIABLE_AT[x.name]) mapped(x, walk);
     return x;
   };
   walk(n);
-  const read = new Set(names.match(/\p{L}+/gu) || []);
-  return out.filter((w) => read.has(w));
+  return out.filter((w) => names.includes(w)); // (part of a name too: the k of km is not typed alone beside a km that is none)
 }
 
 /** Whether an expression (in the engine's form) is of numbers alone, π, √ and functions with them: 1/3, √2, 2 * 3. It has no unit of its own. */
