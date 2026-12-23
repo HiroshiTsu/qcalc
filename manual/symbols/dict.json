@@ -2796,7 +2796,8 @@
    "examples": [
     {
      "input": "limit(sin(x)/x, 0, x)",
-     "expect": "1"
+     "expect": "1",
+     "angle": "rad"
     }
    ]
   },

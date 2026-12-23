@@ -423,6 +423,8 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
           # (NG-104: words that are no name are said to have been divided, and what is said is what was worked out)
           r node tests/reading/words-said.cjs
+          # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
+          r node tests/reading/own-angles.cjs
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
           r node tests/reading/cover.cjs
