@@ -190,7 +190,7 @@ export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<
     const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
     for (const m of s.slice(h.b, end).matchAll(RUN)) {
       const from = h.b + m.index! + m[0].length - m[2].length, at: { w: string; a: number }[] = [];
-      for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || (u[0].length > 1 && isUnit(u[0])))) break; at.push({ w: u[0], a: from + u.index! }); }
+      for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || isUnit(u[0]))) break; at.push({ w: u[0], a: from + u.index! }); }
       if (!at.length) continue;
       const r: Run = { of: h.name, at, tight: m[1] === '' };
       if (at.some((u) => !given(u.w) || (h.name.length === 1 && u.w.includes(h.name))) || (!r.tight && !/^[ab]$/.test(at[0].w))) { at.forEach((u) => out.add(u.a)); measured.add(h.name); } else runs.push(r);

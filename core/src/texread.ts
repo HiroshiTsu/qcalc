@@ -13,7 +13,7 @@ type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readon
 const NAMES: ReadonlyMap<string, string> = new Map(BARE_NAMES.map((n) => [n, n] as [string, string]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']],
   ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n] as [string, string])));
 const LETTERS: ReadonlyMap<string, string> = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
-  'kappa κ lambda λ mu μ nu ν xi ξ rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω')
+  'kappa κ lambda λ mu μ nu ν xi ξ rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω hbar ℏ Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω')
   .split(' ').reduce((l: [string, string][], w, i, all) => { if (i % 2) l.push([all[i - 1], w]); return l; }, []));
 const SPACE = new Set([',', ';', ':', '!', ' ', 'quad', 'qquad', 'enspace', 'thinspace', 'medspace', 'thickspace', 'negthinspace', 'nobreakspace', 'displaystyle', 'textstyle', 'mathstrut', 'limits', 'nolimits']);
 const COMPARE: ReadonlyMap<string, string> = new Map([['=', '='], ['<', '<'], ['>', '>'], ['lt', '<'], ['gt', '>'], ['le', '≤'], ['leq', '≤'], ['ge', '≥'], ['geq', '≥'], ['ne', '≠'], ['neq', '≠'], ['approx', '≈'], ['equiv', '='], ['≤', '≤'], ['≥', '≥'], ['≠', '≠'], ['≈', '≈']]);

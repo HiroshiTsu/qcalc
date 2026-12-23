@@ -155,10 +155,16 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const told = new Set<string>(); // (the t of dt)
   if (/[∫∂]|d\/d/.test(s)) for (const m of s.matchAll(/(?<![\p{L}\p{N}_])[d∂](\p{L})(?![\p{L}\p{N}_])/gu)) told.add(m[1]);
   const ofLetters = (w: string): boolean => Array.from(w).some((c) => (told.has(c) || letters().has(c)) && inWord(w, c, '').length > 0);
-  // (what is given: by where, as an argument, or as the variable of a call or a dt; what follows to is a unit)
-  const allGiven = (w: string): boolean => w.length > 1 && w.length < 9 && Array.from(w).every((c) => all.includes(c) || given.includes(c) || told.has(c));
+  // (what is given: by where, as an argument, or as the variable of a call or a dt)
+  const here = (c: string): boolean => all.includes(c) || given.includes(c) || told.has(c);
+  // (and one at least here, the others the user's own: g = 4, then f(G) := Gg, NG-552; a longer name of the user's among them too: at1 where a = 3 is a · t1, nRT0, NG-553)
+  const factorsOf = (w: string): string[] | null => {
+    const l: string[] = [];
+    for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = own.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
+    return l.some(here) ? l : null;
+  };
   let values: ReadonlySet<number> | null = null;
-  const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a) || out.some((x, j) => x.k === 'name' && x.v === 'to' && !x.mine && !out.slice(j).some((y) => y.k === 'name' && y.v === 'where'));
+  const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a);
   const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
@@ -208,8 +214,9 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (whole && next === '(' && CALLS.has(nameOf(r))) { put('fn', r.length, nameOf(r)); continue; } // (Taylor, as Solve: the names of vars.ts in capitals too, VN04)
       if (/^[ℯⅇⅈⅉ]/.test(r)) { put('name', 1, /^[ℯⅇ]/.test(r) ? 'e' : 'i'); continue; }
       if (whole && (/^ans[1-9]?$/.test(r) || CONST.has(r))) { put('name', r.length); continue; }
-      // ((NG-548) ma where m = 2 and a = 3, solve(ma = 6, a) where m = 2, f(a, t) := ½at²: letters that all are variables are their product, not a unit written with them; but a unit of a value, NG-549, and after to)
-      if (whole && allGiven(r) && !(next === '(' && (CALLS.has(r) || functionOf(r) || usersFunction(r))) && !(i === 0 && unitAt(at))) { while (i < w.length) { push('name', w[i], a + i, a + i + 1); i++; } return; }
+      // ((NG-548) ma where m = 2 and a = 3, solve(ma = 6, a) where m = 2, f(a, t) := ½at²: letters that all are variables are their product, not a unit written with them; but a unit of a value, NG-549)
+      const parts = whole && r.length < 24 ? factorsOf(r) : null; // (a function before its bracket has gone back already)
+      if (parts && !(i === 0 && unitAt(at))) { let k = at; for (const n of parts) { push('name', n, k, k + n.length, markOf(n)); k += n.length; } return; }
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
       const f = longest(r);
@@ -235,7 +242,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // ((NG-551) sum(ny1, 0, 4, n): n · y · 1, as y1 is y · 1; the word went to the engine whole and its n was not the variable)
       if (whole && (m = /^([A-Za-z]+)[xyz]\d+$/.exec(r)) && !functionOf(r) && ofLetters(m[1])) { put('name', m[1].length); continue; }
       // (2^nx is (2^n)·x for the engine, as e^xy is (e^x)·y: the tree too, or 2^(nx) was drawn beside the value of (2^n)·x, NG-812)
-      if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && ((/^[a-ce-zA-Z][xyz]+$/.test(r) && !longUnit(r)) || (r.length > 1 && ofLetters(r)))) { put('name', 1); continue; } // (2^mv where m = 2 and v = 3 too, and e^-nx, NG-546)
+      if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && (/^[a-ce-zA-Z][xyz]+$/.test(r) || ofLetters(r))) { put('name', 1); continue; } // (2^mv where m = 2 and v = 3 too, and e^-nx, NG-546)
       put('name', w.length - i, w.slice(i), i === 0 && all.length && unitAt(a) ? { unit: true } : undefined);
     }
   };
@@ -504,12 +511,15 @@ function meant(t: Tok[]): Tok[] {
 }
 // 1.5 + 2.25 /, max(5, , 2 × ( : the signs at the end that something is still to come after are taken away (D-144), as is typed: what is worked out is what
 // is before them, and the page says which were left out (cut). '' when there are none, or nothing but them
+// (a sign that is none of the calculation, sin 30˚ with a ring for a degree, 5©: 2.2.0 said so and gave no answer; left out, the sine was that of 30 radians, NG-340)
+const COMING = '.&*+-−/^|‖~\\?∈∉∌∖∠∩⊆⊇⊋⊖□([{,;:=<>¬±·×÷•‹›⁄⁽⁾→∕∙∧∨∪≠≤≥≦≧⊕⊻⊼⊽⋅➕➖➗⨯…√∛∜∫∬∮∑∏∞\'"`_';
 function opened(t: Tok[], s: string): string {
   let n = t.length;
   if (t.some((x) => x.k === 'name' && x.v === 'where')) return '';
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
   while (n > 0) {
     const x = t[n - 1];
+    if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v)) break;
     if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
@@ -724,7 +734,13 @@ class Reader {
       const n = this.peek(), s = this.peek(1);
       if (n && n.k === 'num' && s && s.k === 'op' && s.v === m) { this.p += 2; x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n.v, a: n.a, b: n.b }, a: n.a, b: s.b } }); }
     }
-    if (v === '′' && x.length === 1 && this.peek() && this.peek()!.k === 'num') this.wrong('feet');
+    // (5'2, 5'11 to cm: the inches without their sign, as a height is written and as 2.2.0 read it, NG-339. 5'6', 5' 1/2, 5'2 m and 1'234 are not one height: said)
+    const i = v === '′' && x.length === 1 ? this.peek() : undefined;
+    if (i && i.k === 'num') {
+      const z = this.peek(1);
+      if (l.k !== 'post' || l.x.k !== 'num' || /^\d{3}/.test(i.v) || (z && !(z.k === 'op' && '+-−×*·)]},;=<>≤≥≠'.includes(z.v)) && z.v !== 'to' && z.v !== 'where')) this.wrong('feet');
+      this.p++; x.push({ sign: '+', v: { k: 'post', op: '″', x: { k: 'num', text: i.v, a: i.a, b: i.b }, a: i.a, b: i.b } });
+    }
     return x.length === 1 ? l : this.put({ k: 'group' as const, x: this.put({ k: 'sum' as const, x }, from) }, from);
   }
   // l op r, in the row of values with the same sign that l is
@@ -854,7 +870,7 @@ class Reader {
         if (x.v === '|' && e.k === 'matrix') { const m = this.s.slice(e.a, e.b); refuse('bars', this.s.slice(x.a, this.at(x.a).b), 'abs(' + m + ')', 'norm(' + m + ')'); } // (|[3, 4]|: of each element, or the length)
         return this.put({ k: 'call' as const, name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, x.a);
       }
-      case '∠': return this.put({ k: 'call' as const, name: 'cis', args: [this.expr(20) as Tree], bare: false }, x.a); // (∠30°: 1∠30°)
+      case '∠': return product(this.put({ k: 'num' as const, text: '1' }, x.a), '∠', this.expr(20), false, x.a); // (∠30: 1∠30, its angle in the unit set; cis(30) is of radians whatever is set, NG-347)
       case '√': case '∛': case '∜': return this.called({ ...x, k: 'fn', v: x.v === '√' ? 'sqrt' : x.v === '∛' ? 'cbrt' : 'root4' });
       case '−': case '+': {
         const e = this.expr(Math.max(22, rbp), tight, root, true);

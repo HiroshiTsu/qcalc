@@ -59,8 +59,8 @@ const numberOf = (o) => { if (!o || o.no) return null; const mixed = /^(−?\d+)
 const right = (o, v) => { const n = numberOf(o); return n !== null && Math.abs(n - v) <= 1e-9 * Math.max(1, Math.abs(v)); };
 
 /** make: a new Version of the old files or of these; differ: how two answers differ (against-old.cjs). */
-async function defs({ make, differ, part, of, jobs, only, seconds }) {
-  const L = DEFS.filter((q) => !only || only.test(textOf(q))).filter((q, i) => i % of === part - 1), rows = [], count = {}; let k = 0;
+async function defs({ make, differ, part, of, jobs, only, seconds, texts }) {
+  const L = (texts || DEFS).filter((q) => !only || only.test(textOf(q))).filter((q, i) => i % of === part - 1), rows = [], count = {}; let k = 0;
   const t0 = Date.now(), ask = async (V, q) => { // now-ok: the time it took
     let t; const late = new Promise((yes) => { t = setTimeout(() => yes(null), 15000); });
     const r = await Promise.race([run(V, q).catch((e) => ({ no: 'THROWS ' + String(e && e.message).slice(0, 90) })), late]); clearTimeout(t);

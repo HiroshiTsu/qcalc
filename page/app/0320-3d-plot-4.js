@@ -799,7 +799,7 @@
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
     const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
-    const ez = QalcCore.vars.putAll(best.s.expr, { x: '(' + x + ')', y: '(' + y + ')' });
+    const ez = QalcCore.write.substituted(best.s.expr, { x, y });
     const z = textOr(await askText(ez), '', () => '');
     if (!z || !live()) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });

@@ -1474,7 +1474,7 @@ function unitsOfValues(s, names) {
   for (const m of s.slice(h.b, end).matchAll(RUN)) {
    const from = h.b + m.index + m[0].length - m[2].length, at = [];
    for (const u of m[2].matchAll(/\p{L}+/gu)) {
-    if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || (u[0].length > 1 && isUnit(u[0]))))
+    if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || isUnit(u[0])))
      break;
     at.push({ w: u[0], a: from + u.index });
    }
@@ -1653,9 +1653,19 @@ function tokens(s, given = []) {
   for (const m of s.matchAll(/(?<![\p{L}\p{N}_])[d∂](\p{L})(?![\p{L}\p{N}_])/gu))
    told.add(m[1]);
  const ofLetters = (w) => Array.from(w).some((c) => (told.has(c) || letters().has(c)) && inWord(w, c, '').length > 0);
- const allGiven = (w) => w.length > 1 && w.length < 9 && Array.from(w).every((c) => all.includes(c) || given.includes(c) || told.has(c));
+ const here = (c) => all.includes(c) || given.includes(c) || told.has(c);
+ const factorsOf = (w) => {
+  const l = [];
+  for (let i = 0; i < w.length; i += l[l.length - 1].length) {
+   const n = own.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : '');
+   if (!n)
+    return null;
+   l.push(n);
+  }
+  return l.some(here) ? l : null;
+ };
  let values = null;
- const unitAt = (a) => (values || (values = unitsOfValues(s, all))).has(a) || out.some((x, j) => x.k === 'name' && x.v === 'to' && !x.mine && !out.slice(j).some((y) => y.k === 'name' && y.v === 'where'));
+ const unitAt = (a) => (values || (values = unitsOfValues(s, all))).has(a);
  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
  const word = (w, a, next) => {
   let i = 0;
@@ -1766,10 +1776,12 @@ function tokens(s, given = []) {
     put('name', r.length);
     continue;
    }
-   if (whole && allGiven(r) && !(next === '(' && (CALLS.has(r) || functionOf(r) || usersFunction(r))) && !(i === 0 && unitAt(at))) {
-    while (i < w.length) {
-     push('name', w[i], a + i, a + i + 1);
-     i++;
+   const parts = whole && r.length < 24 ? factorsOf(r) : null;
+   if (parts && !(i === 0 && unitAt(at))) {
+    let k = at;
+    for (const n of parts) {
+     push('name', n, k, k + n.length, markOf(n));
+     k += n.length;
     }
     return;
    }
@@ -1827,7 +1839,7 @@ function tokens(s, given = []) {
     put('name', m[1].length);
     continue;
    }
-   if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && ((/^[a-ce-zA-Z][xyz]+$/.test(r) && !longUnit(r)) || (r.length > 1 && ofLetters(r)))) {
+   if (i === 0 && whole && next !== '(' && (isOp(last(), '^') || ((isOp(last(), '−') || isOp(last(), '+')) && isOp(out[out.length - 2], '^'))) && (/^[a-ce-zA-Z][xyz]+$/.test(r) || ofLetters(r))) {
     put('name', 1);
     continue;
    }
@@ -2330,6 +2342,7 @@ function meant(t) {
  }
  return out;
 }
+const COMING = '.&*+-−/^|‖~\\?∈∉∌∖∠∩⊆⊇⊋⊖□([{,;:=<>¬±·×÷•‹›⁄⁽⁾→∕∙∧∨∪≠≤≥≦≧⊕⊻⊼⊽⋅➕➖➗⨯…√∛∜∫∬∮∑∏∞\'"`_';
 function opened(t, s) {
  let n = t.length;
  if (t.some((x) => x.k === 'name' && x.v === 'where'))
@@ -2337,6 +2350,8 @@ function opened(t, s) {
  const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
  while (n > 0) {
   const x = t[n - 1];
+  if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v))
+   break;
   if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !isGiven('E'))) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
    n--;
   else
@@ -2631,8 +2646,14 @@ class Reader {
     x.push({ sign: '+', v: { k: 'post', op, x: { k: 'num', text: n.v, a: n.a, b: n.b }, a: n.a, b: s.b } });
    }
   }
-  if (v === '′' && x.length === 1 && this.peek() && this.peek().k === 'num')
-   this.wrong('feet');
+  const i = v === '′' && x.length === 1 ? this.peek() : undefined;
+  if (i && i.k === 'num') {
+   const z = this.peek(1);
+   if (l.k !== 'post' || l.x.k !== 'num' || /^\d{3}/.test(i.v) || (z && !(z.k === 'op' && '+-−×*·)]},;=<>≤≥≠'.includes(z.v)) && z.v !== 'to' && z.v !== 'where'))
+    this.wrong('feet');
+   this.p++;
+   x.push({ sign: '+', v: { k: 'post', op: '″', x: { k: 'num', text: i.v, a: i.a, b: i.b }, a: i.a, b: i.b } });
+  }
   return x.length === 1 ? l : this.put({ k: 'group', x: this.put({ k: 'sum', x }, from) }, from);
  }
  row(l, op, r, from) {
@@ -2856,7 +2877,7 @@ class Reader {
     }
     return this.put({ k: 'call', name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, x.a);
    }
-   case '∠': return this.put({ k: 'call', name: 'cis', args: [this.expr(20)], bare: false }, x.a);
+   case '∠': return product(this.put({ k: 'num', text: '1' }, x.a), '∠', this.expr(20), false, x.a);
    case '√':
    case '∛':
    case '∜': return this.called({ ...x, k: 'fn', v: x.v === '√' ? 'sqrt' : x.v === '∛' ? 'cbrt' : 'root4' });
@@ -3711,7 +3732,7 @@ var parse = core.tree.parse, other = core.tree.other, unread = core.tree.unread,
 var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
 var CIRCULAR = core.functions.CIRCULAR;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
-var lettersBefore = core.vars.lettersBefore, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
+var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
 const TWO = /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/;
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -4022,6 +4043,12 @@ function apart(f, args, keep) {
  }
  return out;
 }
+function substituted(s, by, put = putAll) {
+ const all = Object.keys(by), of = (f) => Object.fromEntries(all.map((v, i) => [v, '(' + f(v, i) + ')'])), num = of((_v, i) => '7.0' + (i + 1) + '03');
+ const read = (t) => { const n = parse(t), e = n.k === 'refused' || n.k === 'other' ? '' : forEngine(n); return typeof e === 'string' ? e : ''; };
+ const w = read(s), bare = (t) => t.replace(/\((7\.0\d+03)\)/g, '$1');
+ return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
+}
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 function define(n, w) {
@@ -4204,7 +4231,7 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, substituted, namesTyped, forEngine, letters });
 })();
 // ---- core/src/angles.ts
 core.angles = (function () {
@@ -5076,12 +5103,27 @@ const infinite = (n) => !!n && within(n, (x) => x.k === 'name' && INFINITE.has(x
 const letters = (n) => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinity|π|pi|e)$/.test(x.name)) || x.k === 'call');
 const calls = (t, ...names) => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
 const unsure = (t) => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
+const PARTS = Object.freeze({ percent: '(1/100)', permille: '(1/1000)', permyriad: '(1/10000)' });
 function converted(t) {
- const n = parse(t), number = (e) => e.replace(/(?<![\p{L}\p{N}_"'\\])(percent|permille|permyriad)(?![\p{L}\p{N}_"'])/gu, (w) => (w === 'percent' ? '(1/100)' : w === 'permille' ? '(1/1000)' : '(1/10000)'));
+ const n = parse(t), at = [];
+ const look = (x, after) => {
+  if (x.k === 'name' && Object.prototype.hasOwnProperty.call(PARTS, x.name)) {
+   if (!after)
+    at.push([x.a, x.b]);
+  }
+  else if (x.k === 'sum')
+   x.x.forEach((q, i) => look(q.v, i > 0));
+  else
+   for (const p of parts(x))
+    look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
+ };
+ if (n.k !== 'other' && n.k !== 'refused')
+  look(n, false);
+ const number = (e, from = 0) => at.filter(([a, b]) => a >= from && b <= from + e.length).sort((p, q) => q[0] - p[0]).reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
  if (n.k !== 'to')
   return ['', number(t), ''];
  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
- return k > 0 ? [first, number(s.slice(0, k)), s.slice(k)] : ['', t, ''];
+ return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
@@ -6432,7 +6474,7 @@ var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = c
 var typedText = core.typed.typedText;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
- 'kappa κ lambda λ mu μ nu ν xi ξ rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω')
+ 'kappa κ lambda λ mu μ nu ν xi ξ rho ρ sigma σ tau τ upsilon υ phi φ varphi φ chi χ psi ψ omega ω hbar ℏ Gamma Γ Delta Δ Theta Θ Lambda Λ Xi Ξ Pi Π Sigma Σ Phi Φ Psi Ψ Omega Ω')
  .split(' ').reduce((l, w, i, all) => { if (i % 2)
  l.push([all[i - 1], w]); return l; }, []));
 const SPACE = new Set([',', ';', ':', '!', ' ', 'quad', 'qquad', 'enspace', 'thinspace', 'medspace', 'thickspace', 'negthinspace', 'nobreakspace', 'displaystyle', 'textstyle', 'mathstrut', 'limits', 'nolimits']);
