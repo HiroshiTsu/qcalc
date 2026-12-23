@@ -58,13 +58,13 @@ const PARTS = new RegExp('^(?:(' + ORDINALS.slice(7) + ')s?|quarters?)(?![a-z])'
 const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
   'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
   'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
-const EN_WORD = new RegExp('^' + words(EN_WORDS).replace(/ /g, ' +') + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
+const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i; // (the tree reads them itself, or they are of it: 10% of 50)
 
 // ---- the tokens of all of the text, null when a part of it is none; spoken: is there a word that only a voice writes (a number in words alone may be a name: ten × 2)
 function tokens(t: string): readonly Tok[] | null {
   const l: Tok[] = [];
-  let s = t.trim(), spoken = false, worded = false, said = false, m: RegExpExecArray | null = null;
+  let s = t.trim().replace(/\s+/g, ' '), spoken = false, worded = false, said = false, m: RegExpExecArray | null = null;
   const put = (k: Tok['k'], v: string): void => { l.push({ k, v }); };
   const next = (r: RegExp): boolean => { m = r.exec(s); if (!m) return false; s = s.slice(m[0].length).trimStart(); return true; };
   const after = (): string => (l.length ? l[l.length - 1].k : '');
@@ -76,7 +76,7 @@ function tokens(t: string): readonly Tok[] | null {
     else if (after() === 'num' && next(PARTS)) { put('word', 'part'); put('num', m![1] ? String(at(ORDINALS, m![1].toLowerCase(), 2)) : '4'); spoken = true; }
     else if (next(EN_WORD)) {
       if (m![0].split(/ +/).some(own)) return null;
-      const v = EN_WORDS.get(m![0].toLowerCase().replace(/ +/g, ' '))!;
+      const v = EN_WORDS.get(m![0].toLowerCase())!;
       put('word', v); said = true; spoken = spoken || !TREES.test(m![0]);
       if (v === 'point') while (next(POINT_DIGIT)) put('num', String(at('zero|' + ONES, m![1].toLowerCase(), 0)));
     }
@@ -92,8 +92,9 @@ function tokens(t: string): readonly Tok[] | null {
   return spoken || (worded && said) ? l : null;
 }
 
-/** The expression that t says in words, as it is typed; '' when it is not one (then t stays as it is). */
-export function spokenExpr(t: string): string {
+/** The expression that t says in words, as it is typed; '' when it is not one (then t stays as it is), or a name of the note (names) is in it: half × 2, 半分 × 2; o = 5 is no part of "2 to the 3". */
+export function spokenExpr(t: string, names: readonly string[] = []): string {
+  if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n)))) return '';
   const l: readonly Tok[] = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || []; let p = 0;
   if (!l.length) return '';
   const NO = {}, fail = (): never => { throw NO; };

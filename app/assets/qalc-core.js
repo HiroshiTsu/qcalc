@@ -6331,11 +6331,11 @@ const PARTS = new RegExp('^(?:(' + ORDINALS.slice(7) + ')s?|quarters?)(?![a-z])'
 const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
  'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
  'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
-const EN_WORD = new RegExp('^' + words(EN_WORDS).replace(/ /g, ' +') + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
+const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
 const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i;
 function tokens(t) {
  const l = [];
- let s = t.trim(), spoken = false, worded = false, said = false, m = null;
+ let s = t.trim().replace(/\s+/g, ' '), spoken = false, worded = false, said = false, m = null;
  const put = (k, v) => { l.push({ k, v }); };
  const next = (r) => { m = r.exec(s); if (!m)
   return false; s = s.slice(m[0].length).trimStart(); return true; };
@@ -6372,7 +6372,7 @@ function tokens(t) {
   else if (next(EN_WORD)) {
    if (m[0].split(/ +/).some(own))
     return null;
-   const v = EN_WORDS.get(m[0].toLowerCase().replace(/ +/g, ' '));
+   const v = EN_WORDS.get(m[0].toLowerCase());
    put('word', v);
    said = true;
    spoken = spoken || !TREES.test(m[0]);
@@ -6405,7 +6405,9 @@ function tokens(t) {
  }
  return spoken || (worded && said) ? l : null;
 }
-function spokenExpr(t) {
+function spokenExpr(t, names = []) {
+ if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n))))
+  return '';
  const l = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || [];
  let p = 0;
  if (!l.length)

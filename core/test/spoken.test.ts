@@ -18,7 +18,7 @@ test('SK03 what a voice says in Japanese (NG-342)', () => all({
   '200の10%': '200×10%', '200の10パーセント': '200×10%', '200引く10%': '200−10%', '10割る200の10%': '10÷(200×10%)', '1000¥の3割引': '(1000¥−30%)', '1000¥の3割5分引き': '(1000¥−35%)', '1000¥の20%オフ': '(1000¥−20%)', '1000¥の3割': '1000¥×30%',
   '3000¥たす500¥': '3000¥+500¥', '5かっこ3足す2かっこ閉じる': '5(3+2)', 'サイン30度': 'sin(30°)', '5メートル足す30センチ': '5 m+30 cm', '5km足す300m': '5 km+300 m', '5ミリグラム足す3グラム': '5 mg+3 g', '3時間20分足す45分': '3 h 20 min+45 min', '2×3は': '2×3', '5 x 3足す2': '5×3+2', 'ルート(3足す2)': '√(3+2)', '2³足す1': '2^3+1' }));
 test('SK04 and in English', () => all({
-  'five plus three': '5+3', '2 to the power of 3': '2^(3)', '2 to the 3rd power': '2^(3)', '2 to the second power': '2^(2)', '9 to the power of minus 2': '9^(−2)', '5 squared': '5^2', '5 cubed': '5^3', 'x squared plus 2 x': 'x^2+2x', '5 factorial plus 1': '5!+1',
+  'five plus three': '5+3', '2 to the power of 3': '2^(3)', '2 to the 3rd power': '2^(3)', '2 to the second power': '2^(2)', '9 to the power of minus 2': '9^(−2)', '5 squared': '5^2', '5 cubed': '5^3', '2\u00a0to  the\u00a0power of\u00a03': '2^(3)', 'two\u00a0 hundred plus three': '200+3', 'x squared plus 2 x': 'x^2+2x', '5 factorial plus 1': '5!+1',
   'square root of 16': '√(16)', 'the square root of 16 plus 9': '√(16)+9', 'cube root of 27': '∛(27)', 'sine of 30 degrees': 'sin(30°)', '15% off 80': '(80−15%)', '20 percent of 50 plus five': '20%×50+5', '3 point 5 plus 2': '3.5+2', 'three point one four': '3.14',
   '5 over 2': '5÷2', 'one half': '(1/2)', 'half of 10': '(1/2)×10', '5 and a half': '(5+1/2)', '3 thirds': '(3/3)', 'three quarters of 100': '(3/4)×100', 'what is 2+3?': '2+3', '5 plus 3 equals': '5+3', '2 hundred 50': '250', 'negative 5': '−5' }));
 test('SK05 left as it is: what the tree reads, a unit that sounds like a part, a word that is not known, a word alone that may be a name', () => {
@@ -33,4 +33,8 @@ test('SK06 a longer word stands before the word that it begins with, in every ta
     k.forEach((a, i) => k.slice(i + 1).forEach((b) => assert.ok(!b.startsWith(a), a + ' before ' + b)));
   }
   assert.ok(n > 100, String(n));
+});
+test('SK07 a name of the note is no word', () => {
+  for (const [t, n] of [['half of 10', 'half'], ['半分足す3', '半分'], ['5時間足す3', '時間']]) assert.equal(spokenExpr(t, ['zz', n]), '', t);
+  assert.equal(spokenExpr('2 to the 3', ['o', 'th']), '2^(3)'); assert.equal(spokenExpr('half of 10', []), '(1/2)×10');
 });

@@ -55,7 +55,7 @@
       return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
     }
     const w = toInternal(normalizeJa(t)).trim();
-    return names && names.some((n) => w.includes(n)) ? '' : QalcCore.spoken.spokenExpr(w);
+    return QalcCore.spoken.spokenExpr(w, names);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
