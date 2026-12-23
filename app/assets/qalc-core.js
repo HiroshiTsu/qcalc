@@ -5218,8 +5218,10 @@ return Object.freeze({ LANES, latest, countValue, once });
 })();
 // ---- core/src/box.ts
 core.box = (function () {
+var mapped = core.tree.mapped, parse = core.tree.parse;
+var VARIABLE_AT = core.vars.VARIABLE_AT;
 function unread(t) {
- const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^');
+ const s = String(t).replace(/[\s\u2009\u202f\u00a0]+/g, '').replace(/\*\*/g, '^').replace(/(?<!\/)\/\/(?!\/)/g, '/');
  if (!s)
   return false;
  if (!/[\p{L}\p{N}#√∞%‰°]/u.test(s))
@@ -5235,7 +5237,24 @@ function unitWords(t) {
  for (const m of s.matchAll(/\p{L}+/gu))
   if (m[0] !== 'pi' && s[(m.index || 0) + m[0].length] !== '(')
    out.push(m[0]);
- return out;
+ if (!out.length || t.length > 2000)
+  return out;
+ const n = parse(t);
+ let names = '';
+ if (n.k === 'refused' || n.k === 'other')
+  return out;
+ const walk = (x) => {
+  if (x.k === 'to')
+   names += ' ' + out.join(' ');
+  if (x.k === 'name')
+   names += ' ' + t.slice(x.a, x.b) + ' ' + x.name;
+  else if (x.k !== 'call' || !VARIABLE_AT[x.name])
+   mapped(x, walk);
+  return x;
+ };
+ walk(n);
+ const read = new Set(names.match(/\p{L}+/gu) || []);
+ return out.filter((w) => read.has(w));
 }
 function numbersOnly(e) {
  return /\d/.test(e) && !/[°'"#]/.test(e) && !unitWords(e).length;
