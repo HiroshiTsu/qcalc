@@ -217,6 +217,9 @@ test('NG-306 a Greek letter after others in a word is a letter of its own', () =
   all({ 'mα': 'mα', 'aε0': 'a*ε0', '5 μm': '5*μm', '3 kμs': '3*kμs', 'xα_1': 'xα_1', 'a_θ': 'a_θ', 'Δθ': 'Δθ', 'kΩ': 'kΩ' });
   const long = 'aθ'.repeat(5000), t0 = Date.now(); assert.equal(sent(long).split('\\').length, 5001); assert.ok(Date.now() - t0 < 4000);
 });
+test('NG-132 a whole word that is a unit is not cut after its k', () => {
+  all({ '2 kyd': '2*kyd', '2kyd': '2*kyd', '2 kx': '2k*x', '2kx': '2k*x', '2 kxy': '2k*x*y' });
+});
 test('TR30 a where inside brackets: its values are put in there (NG-500)', () => {
   all({ '(x+1 where x = 2) − 0': '((2)+1)-0', 'sin(x where x = 2)': 'sin(2)', '((x+1) where x = 2) * 3': '(((2)+1))*3', '(x+y where x = 2, y = 3)²': '((2)+(3))^2', 'max(x where x = 1, 3)': 'max(1, 3)', '(x where x = 2) + x': '((2))+x',
     '(sum(x, x, 1, 3) where x = 2) + 1': '(sum(x, 1, 3, x))+1', '(diff(x², x) where x = 3) + 1': '(diff(x^2, x, 1, 3))+1', '(diff(x²) where x = 3) × 2': '(diff(x^2, x, 1, 3))*2', '(a b where a = 2 and b = 3) + 1': '((2)*(3))+1', '(x + a where x = 2) where a = 5': '((2)+\\a) where \\a = 5' });

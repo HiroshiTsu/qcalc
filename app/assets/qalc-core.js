@@ -1768,7 +1768,7 @@ function tokens(s, given = []) {
     put('name', r.length);
     continue;
    }
-   if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last().k === 'num' && (last().b === a || sp)) {
+   if (i === 0 && /^k(?:pi|[xyzπ])/.test(r) && last() && last().k === 'num' && (last().b === a || sp) && !(whole && longUnit(r))) {
     put('name', 1);
     continue;
    }
