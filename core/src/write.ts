@@ -345,8 +345,9 @@ function write1(n: Tree, w: Where): string {
       if (/^!/.test(n.op)) return factorial(n.op, n.x, w);
       const x = as(n.x, w);
       // ((NG-240) 9% goes as 9/10^2: of 9/100 + √2 the engine shows the decimals alone, as its exact form is the text itself, and 9% + √2 lost its √2 + 9/100, which 2.2.0 showed)
+      // (the power in its own bracket: the engine is left nothing to guess, tests/reading/engine-read.cjs)
       const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
-      if (p) { w.said.percent = true; return x + '/10^' + p; }
+      if (p) { w.said.percent = true; return x + '/(10^' + p + ')'; }
       return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);

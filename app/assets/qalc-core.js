@@ -4998,7 +4998,7 @@ function write1(n, w) {
    const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
    if (p) {
     w.said.percent = true;
-    return x + '/10^' + p;
+    return x + '/(10^' + p + ')';
    }
    return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
   }

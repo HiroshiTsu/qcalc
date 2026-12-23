@@ -98,7 +98,7 @@ test('GV11 a divisor with its unit, beside spaces or none; to after them', () =>
   ['x /2 m/s', 'x/((2*m)/s)'],
   ['6/2 m/s', '((6/2)*m)/s'],
   ['3m(4)/2 kg', '(3*m*(4))/(2*kg)'],
-  ['2×3!%', '2*((3!)/10^2)'],
+  ['2×3!%', '2*((3!)/(10^2))'],
   ['4 × 6 m/2 s ± 1 s', '4*(6*m)/((2*s)±(1*s))'],
   ['ab to cm where a = 2 m and b = 3 and c = 1 and m = 1', '(\\a*\\b) where \\a = (2*m) and \\b = 3 and \\c = 1 and \\m = 1 to cm'],
   ['ma to N where m = 2 kg and a = 3 m/s²', '(\\m*\\a) where \\m = (2*kg) and \\a = ((3*m)/(s^2)) to N'],
