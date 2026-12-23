@@ -602,14 +602,21 @@
     if (noted(M, 'overflow') && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
     // (G4) a limit not found: the answer still has the variable (limit(sin(1/x), x, 0) = sin(1/x))
     const lim = expr ? QalcCore.asks.calls(expr, 'limit').find((c) => c.first) : null, bare = (v) => String(v || 'x').replace(/["'\\]/g, ''), lv = lim ? bare(lim.args[2]) : '';
-    if (lim && hasVar(last, lv)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    // ((2.2.1, NG-600) not when the variable is outside the limit or the integral too: ∫₀¹ … dx × x is 0.39x)
+    const outside = (text, v) => hasVar(String(expr).split(text).join('1'), v);
+    if (lim && hasVar(last, lv) && !outside(lim.text, lv)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
     // ((2.1.0, fix/definite-integral, found with spike/cas-giac) a definite integral answered with an antiderivative: when the engine
     // cannot work out some integrals to ∞ it gives the indefinite one, integrate(sin(x)/x, 0, ∞) = Si(x) + C (π/2), and it was shown as the
     // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
+    // ((NG-601) and with something beside it, x × ∫ sin(x)/x dx from 0 to ∞ = Cx + Si(x) × x: its constant C, that nobody typed, anywhere in the answer)
+    const ints = expr ? QalcCore.asks.calls(expr, 'integrate') : [];
+    if (ints.length && !(how.base > 12) && hasVar(last, 'C') && !hasVar(expr, 'C') && ints.every((c) => c.args.length > 2 && c.args[1] !== 'undefined')) {
+      return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+    }
     const itg = expr ? QalcCore.asks.integral(expr, true) : null;
     if (itg && itg.definite) {
       const iv = bare(itg.v);
-      if (iv && !hasVar(itg.from, iv) && !hasVar(itg.to, iv) && (QalcCore.answer.withConstant(t, how.base) || hasVar(last, iv))) {
+      if (iv && !hasVar(itg.from, iv) && !hasVar(itg.to, iv) && (QalcCore.answer.withConstant(t, how.base) || (hasVar(last, iv) && !outside(itg.text, iv)))) {
         return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
     }
@@ -1412,10 +1419,12 @@
   }
   function setInput(h, input, value) {
     if (typeof input !== 'string' || !input) return;
-    input = ansResolved(h, input);
+    const used = [];
+    input = ansResolved(h, input, used);
     if (input === null) return;
-    if (h.approx && value) input = withZeros(h, input, value); // ((2.2.1, NG-97)
-    if (input.length > MAX_INPUT) h.big = true;
-    else h.input = input;
+    const f = QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
+    if (value) widthKnown.add(h);
+    if (f.input.length > MAX_INPUT) h.big = true;
+    else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)
     rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
   }

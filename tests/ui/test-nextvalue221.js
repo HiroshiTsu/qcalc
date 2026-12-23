@@ -8,7 +8,8 @@
 //   NV07  0 decimal places, a formula of one's own y = k × 1.5 with k = 2.345: 3.5175, not 4 (OF-1)
 //   NV08  "As a decimal" under 1/8, with ",": the line kept is 0.125 (until then "0,125": the vector 0, 125), and #n of it (KS-1)
 //   NV09  "As a decimal" under 3/8 with 0 decimal places: #n of it is 3/8, not 0
-//   NV10  0 decimal places: a circle of the radius 0.3 m has the area 0.282743 m² (the digits of the tool), not 0, and #n of it (SH-1)
+//   NV10  0 decimal places: a circle of the radius 0.3 m has the area 0.282743 m² (the digits of the tool), not 0, and #n of it (SH-1); ((NG-119) with its
+//        width: 9π/100 rounded to 15 digits, and × 1000 is ≈; until 12-23 it was taken as exact)
 //   NV11  the weight of a solid "887.814 kg (typical)": #n × 2 is 1776 kg (until then "typical" was read as units: ng²·m⁴) (SH-2)
 //   NV12  0 decimal places: the area between x²/3 and the axis from 0 to 1 is 1/9, not 0 (SH-1)
 //   NV13  200,000 digits, 2 decimal places shown: 10^-150000 + 1.25, then (#n − 1.25) × 10^150000 is 1 (HT-3; until then ≈ 000…: #n was 1.25 ± 0.005)
@@ -89,7 +90,7 @@ const C = counter('NV');
       return S.keepRows(id === 'solids' ? 3 : 1);
     }, id);
     const c1 = (await shape('flat'))[0][1], c2 = await line(H, '#' + c1.n + ' × 1000 to m^2');
-    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /^0\.282743\d{6,}\*(?:m\^2|m²)\*1000/.test(bare(c2.asked)), { c1, c2 });
+    C.check('NV10', 'a circle of the radius 0.3 m with 0 decimal places', c1.result === '0.282743 m²' && /^0\.282743338823081±5E-16\*(?:m\^2|m²)\*1000/.test(bare(c2.asked)) && c2.approx, { c1, c2 });
     const w1 = (await shape('solids'))[2][1], w2 = await line(H, '#' + w1.n + ' × 2');
     C.check('NV11', 'the weight of a solid, twice', / kg/.test(w1.result) && /^1776(\.\d+)? kg$/.test(w2.result), { w1, w2 });
     await H.page.evaluate(() => window.__sw.back());

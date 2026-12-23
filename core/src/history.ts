@@ -42,6 +42,8 @@ export type HistoryRow = {
   tail?: string;
   /** the input as typed when it differs from expr (1.17.0); big: the input was too long to keep (2.0.0) */
   input?: string;
+  /** the decimals of input that are approximate, with their sure zeros, where it is more than one decimal: 1.13 m (2.2.1, NG-119) */
+  near?: string[];
   big?: boolean;
   /** when it was last edited in place (1.15.0: the time, clock.now()) */
   edited?: number;
@@ -142,6 +144,7 @@ export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   cut: f({ kind: 'flag', file: 'kind', loss: 'cut', why: 'comes back cut: not a value for #n (A6)' }),
   tail: f({ file: 'result', check: 'text', why: 'after " … " in the answer' }),
   input: f({ file: 'value', check: 'text', why: 'when it is the value #n takes' }),
+  near: f({ kind: 'data', file: 'lost', check: 'list', why: 'the long ones are known again by their digits (width.longIn)' }),
   big: f({ kind: 'flag', file: 'none', why: 'a mark, not a value' }),
   edited: f({ kind: 'count', file: 'none', why: 'a time, not a value' }),
   prec: f({ kind: 'count', file: 'lost', why: 'worked out again with the digits of now' }),

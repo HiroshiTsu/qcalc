@@ -9,8 +9,8 @@ test('AK01 who works it out', () => {
     ['integrate(ln(sin(x)), 0, π)', 'rule'], ['integrate(ln sin 2x, 0, π)', 'rule'], ['integrate(ln(1+x)/x, 0, 1)', 'rule'], ['integrate(ln(1+x)/x)', 'fallback'], ['integrate(ln(2+x)/x, 0, 1)', 'fallback'], ['lim(sin(x)/x, x, 0)', 'fallback'], ['sin(x)+1', null], ['"integrate(x)"', null], ['2 3', null]] as [string, string | null][]) assert.equal(giacKind(t, ONLY), want, t);
 });
 test('AK02 the integral and its limits, as the engine orders them', () => {
-  assert.deepEqual(integral('integrate(t^2, t, 0, 1)'), { f: 't^2', v: 't', from: '0', to: '1', definite: true });
-  assert.deepEqual(integral('integrate(x^2)'), { f: 'x^2', v: 'x', from: '', to: '', definite: false });
+  assert.deepEqual(integral('integrate(t^2, t, 0, 1)'), { f: 't^2', v: 't', from: '0', to: '1', definite: true, text: 'integrate(t^2, t, 0, 1)' });
+  assert.deepEqual(integral('integrate(x^2)'), { f: 'x^2', v: 'x', from: '', to: '', definite: false, text: 'integrate(x^2)' });
   assert.equal(integral('integrate(t^2, t)')!.definite, false); assert.equal(integral('integrate(t^2, t)')!.v, 't');
   assert.equal(integral('integrate(x) + 1'), null); assert.equal(integral('integrate(x) + 1', true)!.f, 'x'); assert.equal(integral('1 + integrate(x)', true), null);
 });

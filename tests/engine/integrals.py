@@ -6,7 +6,7 @@ Where the engine has no number for F (igamma of a negative number), mpmath works
   python3 tests/engine/integrals.py [engine] [--n 5000] [--seed 1] [--kind power|trig|root|mixed|table] [--deg] [--list] [--left] [--silent] [--full] [--only 'expression']
 No engine: the app's, app/jniLibs/arm64-v8a, under qemu (QEMU, qemu-aarch64-static). The exit code is 0 only when no answer is wrong and enough were compared.
 """
-import json, os, random, re, subprocess, sys, tempfile
+import json, os, platform, random, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 args = sys.argv[1:]
@@ -18,7 +18,13 @@ def opt(name, default):
 
 VALUED = ('--n', '--seed', '--kind', '--only')
 free = [a for i, a in enumerate(args) if not a.startswith('--') and (i == 0 or args[i - 1] not in VALUED)]
-CMD = [free[0]] if free else [os.environ.get('QEMU', 'qemu-aarch64-static'), os.path.join(ROOT, 'app/jniLibs/arm64-v8a/libqalcengine.so')]
+if free:
+    CMD = [free[0]]
+else: # (the app's engine: run as it is on an arm64 computer, GitHub's, which has no qemu; under qemu on another; a copy that may be started, as engine-defs.py)
+    exe = os.path.join(tempfile.mkdtemp(), 'qalc-engine')
+    shutil.copyfile(os.path.join(ROOT, 'app/jniLibs/arm64-v8a/libqalcengine.so'), exe)
+    os.chmod(exe, 0o700)
+    CMD = ([] if platform.machine() in ('aarch64', 'arm64') else [os.environ.get('QEMU', 'qemu-aarch64-static')]) + [exe]
 N, SEED, KIND, ONLY, DEG = int(opt('--n', '5000')), int(opt('--seed', '1')), opt('--kind', ''), opt('--only', ''), '--deg' in args
 R = random.Random(SEED)
 POINTS = ['0.37', '1.23', '2.71', '(-0.83)', '(-2.3)']
