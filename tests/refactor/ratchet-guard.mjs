@@ -142,7 +142,7 @@ const cases = [
   ['RG115', 'a value asked in base 10 with the decimal places of the calculator (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { base: 10 }); });\n"], 1],
   ['RG116', 'the same marked digits-ok only (mixedOpts, app.js)', ['app.js', "\n;(function (engineOpts) { return Object.assign(engineOpts(), { grouping: false, base: 10 }); }); // digits-ok: as shown\n"], 1],
   ['RG117', 'marked // shown-only: → not counted', ['app.js', "\n;(function (engineOpts) { return engineOpts.shown({ fraction: 'decimal' }); }); // shown-only: a label\n"], 0],
-  ['RG121', 'one more answer whose number shown is its value (asShown, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', shown: '0.3', value: { asShown: 'the digits chosen' } }); });\n"], 1],
+  ['RG143', 'one more answer whose number shown is its value (asShown, app.js)', ['app.js', "\n;(function (keepResult) { keepResult({ expr: '1/3', shown: '0.3', value: { asShown: 'the digits chosen' } }); });\n"], 1],
   // ((2.2.1, refactor/calculus-sweep-221) varRegex: a pattern of its own for where a variable stands
   ['RG140', 'a pattern that looks for x in an expression (varRegex, app.js)', ['app.js', "\n;(function (s) { return /(^|[^\\p{L}_])x(?![\\p{L}\\p{Nd}_])/u.test(s); // regex-ok: the guard's case\n })('x');\n"], 1],
   ['RG141', 'a pattern with the letter put into it (varRegex, it.js)', ['it.js', "\n;(function (s, v) { return new RegExp('(^|[^A-Za-z])' + v + '(?![A-Za-z0-9_])').test(s); // regex-ok: the guard's case\n });\n"], 1],
