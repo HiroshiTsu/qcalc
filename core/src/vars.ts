@@ -147,7 +147,9 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
   };
   let where = false;
   // (rate = 3, max = 5: a variable with the name of a function of the engine, not a function without values, NG-210; Area = 4 too, NG-320)
-  if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=') out.add(text(0)); // (max := 3 is a definition, read before it comes here)
+  // (in brackets the same: (lg = 0) xor 1, as lg = 0 xor 1 is written back, NG-823)
+  const f = L.findIndex((t, i) => text(i) !== '(');
+  if (isName(f) && [text(f), text(f).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(f + 1) === '=' && text(f + 2) !== '=') out.add(text(f)); // (max := 3 is a definition, read before it comes here)
   for (let i = 0; i < L.length; i++) {
     const v = text(i), q = open[open.length - 1];
     if (v === 'where') where = true;

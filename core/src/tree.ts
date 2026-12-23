@@ -492,7 +492,9 @@ function meant(t: Tok[]): Tok[] {
     const D = derivative(t, j);
     if (D) { out.push({ ...x, k: 'fn', v: 'diff', b: D.b, base: 'd' + D.v + (D.n === '1' ? '' : '^' + D.n) }); j = D.last; continue; }
     // (nCr(5, 2) and 2nCr(5, 2): the function; 5 nCr 2 is read by expr)
-    if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
+    // ((NG-823) with its power too, mean(2, nCr²(2, 1)), 3 + nCr^2(4, 2): alone it was read, and in another expression refused)
+    const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
+    if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
       const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
       if (g && g.args.includes(t[j + 1].many || 1)) { out.push({ ...x, k: 'fn', v: g.name, unk: undefined }); continue; }
@@ -500,10 +502,7 @@ function meant(t: Tok[]): Tok[] {
     // (2 rem, rem + 1, 5 rem + 1 rem: the unit, for no value is after it)
     if (x.k === 'name' && x.v === 'rem' && !x.mine && !(t[j + 1] && (t[j + 1].k === 'op' ? /^[([{√∛∜⌊⌈−□]$/.test(t[j + 1].v) || t[j + 1].side === 1 || (t[j + 1].v === '^' && (is(j + 2, '(') || is(j + 3, '('))) : t[j + 1].k === 'sup' ? is(j + 2, '(') : t[j + 1].v !== 'to'))) { out.push({ ...x, mine: true }); continue; }
     if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
-      const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
-      if (k && is(k, '(')) {
-        if (t[k].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v)) { out.push({ ...x, k: 'fn' }); continue; }
-      }
+      if (o > j + 1 && is(o, '(') && (t[o].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v))) { out.push({ ...x, k: 'fn' }); continue; }
     }
     out.push(x);
   }

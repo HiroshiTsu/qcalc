@@ -1428,8 +1428,9 @@ function decidedNames(s, S = scan(s)) {
     x.forEach((v) => out.add(v)); });
  };
  let where = false;
- if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=')
-  out.add(text(0));
+ const f = L.findIndex((t, i) => text(i) !== '(');
+ if (isName(f) && [text(f), text(f).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(f + 1) === '=' && text(f + 2) !== '=')
+  out.add(text(f));
  for (let i = 0; i < L.length; i++) {
   const v = text(i), q = open[open.length - 1];
   if (v === 'where')
@@ -2325,7 +2326,8 @@ function meant(t) {
    j = D.last;
    continue;
   }
-  if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) {
+  const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
+  if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) {
    out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' });
    continue;
   }
@@ -2341,12 +2343,9 @@ function meant(t) {
    continue;
   }
   if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
-   const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
-   if (k && is(k, '(')) {
-    if (t[k].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v)) {
-     out.push({ ...x, k: 'fn' });
-     continue;
-    }
+   if (o > j + 1 && is(o, '(') && (t[o].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v))) {
+    out.push({ ...x, k: 'fn' });
+    continue;
    }
   }
   out.push(x);
