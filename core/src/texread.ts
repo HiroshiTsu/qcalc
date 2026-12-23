@@ -6,7 +6,7 @@
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
 import { BARE_NAMES, isPowered } from './functions.ts';
 import { GREEK_FN } from './symbols.ts';
-import { angles, nameAs, parse, type Factor, type Term, type Tree } from './tree.ts';
+import { angles, isUnitName, nameAs, parse, uncertain, measured, type Factor, type Term, type Tree } from './tree.ts';
 import { typedText } from './typed.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num'; readonly v: string; readonly unk?: boolean };
@@ -323,8 +323,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       // ({^{\circ}}: the degree sign that takes a power after it)
       if (ch('{') && ch('^', 1) && ch('{', 2) && cs('circ', 3) && ch('}', 4) && ch('}', 5)) { p += 6; e = mk({ k: 'post' as const, op: '°', x: e }); continue; }
       if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) { const op = isWord('‰') ? '‰' : '‱'; p += 4; e = mk({ k: 'post' as const, op, x: e }); continue; }
-      // (± is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π)
-      { const from = p; spaces(); if (cs('pm') || ch('±') || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); e = mk({ k: 'range' as const, op, l: e, r: starts() ? factor() : none() }); continue; } p = from; }
+      // (± between two numbers is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π; after anything else side() and products() take it, NG-510)
+      { const from = p; spaces(); if (((cs('pm') || ch('±')) && (e.k === 'num' || e.k === 'hole')) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? factor() : none(); e = mk(op === '±' ? uncertain(e, r) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
       const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°', circ: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
       if (!op || (op === '%' && remains())) return e;
       p++;
@@ -370,14 +370,18 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     }
     return out;
   }
-  function side(toSpace: boolean, arg: boolean): Tree | null {
+  const pm = (): boolean => { spaces(); return cs('pm') || ch('±'); };
+  function side(toSpace: boolean, arg: boolean, after = false): Tree | null { // (after: a ±)
     const x: Tree[] = [];
     let minus = '';
     spaces();
     if (ch('-') || ch('−')) { p++; minus = '−'; spaces(); }
     while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { x.push(factor()); if (spaces() && toSpace) break; }
     if (!x.length) return minus ? mk({ k: 'neg' as const, x: none() }) : null;
-    const y = parted(x), e: Tree = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
+    const y = parted(x);
+    let e: Tree = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
+    // (9 m ± 1 cm; after the unit in 2 m/s ± 0.1 m/s it is of all of it: products())
+    while (!after && pm() && !(toSpace && isUnitName(e))) { p++; e = mk(uncertain(e, side(false, arg, true) || none())); }
     return minus ? mk({ k: 'neg' as const, x: e }) : e;
   }
   function product(toSpace: boolean): Tree {
@@ -391,6 +395,16 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       spaces();
       const t = T[p];
       if (!t) return l;
+      if (pm()) {
+        const q = measured(l), per = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
+        p++;
+        let r = side(false, false, true) || none();
+        for (spaces(); per && (ch('/') || cs('div')); spaces()) { const was = p; p++; const u = side(true, false); if (!u || !isUnitName(u)) { p = was; break; } r = prod(false, [...(r.k === 'prod' && !r.side ? r.x : [{ op: '', v: r }]), { op: '/', v: u }]); }
+        const n = mk(uncertain(q.l, r));
+        row = q.before.length ? q.before.concat({ op: '×', v: n }) : null;
+        l = row ? prod(false, row) : n;
+        continue;
+      }
       let op = PRODUCT.get(t.v) || '';
       if (op) p++;
       else if (t.v === '%' && remains()) { op = '%'; p++; } else if (t.v === 'mathbin' && ch('{', 1) && cs('%', 2) && ch('}', 3)) { op = '%'; p += 4; } else if (t.v === 'mathbin' && ch('{', 1) && ch('.', 2) && (cs('times', 3) || cs('div', 3) || cs('wedge', 3)) && ch('}', 4)) { op = cs('times', 3) ? '.*' : cs('div', 3) ? './' : '.^'; p += 5; } else if (t.v === 'mathrm' && WORDS.some(isInfix)) { op = WORDS.find(isInfix) as string; p += 3 + op.length; }

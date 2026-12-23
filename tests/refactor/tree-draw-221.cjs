@@ -84,7 +84,9 @@ function same(n) {
       return [f.replace(/^asin$/, 'arcsin').replace(/^acos$/, 'arccos').replace(/^atan$/, 'arctan'), a];
     }
     case 'rel': return [n.op, S(n.l), S(n.r)];
-    case 'range': case 'bits': return [n.op, S(n.l), S(n.r)];
+    // (5 ± 5‰ is one operation in both readers since NG-511: the trees made here have the ‰ apart; brackets: core/test/spread.test.ts)
+    case 'range': { const r = S(n.r); return n.op === '±' && /^[%‰‱]$/.test(r[0]) ? ['±' + r[0], S(n.l), r[1]] : [n.op, S(n.l), r]; }
+    case 'bits': return [n.op, S(n.l), S(n.r)];
     case 'not': return ['not', S(n.x)];
     case 'logic': return [n.op, n.x.map(S)];
     case 'to': return ['to', S(n.x), n.to];

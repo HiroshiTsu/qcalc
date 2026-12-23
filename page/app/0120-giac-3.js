@@ -404,7 +404,7 @@
   // ((2.0.0, 0-B) refs: the approximate values it used ({ label: "#12", p: the digits it was worked out with, low: fewer than now }): the
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
-    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || String(shownExpr || '').indexOf('±') >= 0) return r;
+    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.unsure(String(shownExpr || ''))) return r;
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
@@ -445,7 +445,7 @@
   function pmRight(text) { return QalcCore.engine.pmRight(text); }
   function lossKind(r, expr, opts) {
     if (!came(r) || r.comparison || r.cas || r.lossDone) return '';
-    if (String(expr || '').indexOf('±') >= 0) return '';
+    if (QalcCore.asks.unsure(String(expr || ''))) return ''; // (9 ± 1% too: uncertainty(9, 1/100) to the engine, NG-509)
     // ((2.2.0, D-053) montecarlo: its ± is the spread of a random sample (a new one at each =), not digits lost: more digits never make
     // it smaller, and the answer was "could not calculate exactly". Shown as the engine gives it, 0.3416±0.0096)
     if (QalcCore.asks.calls(String(expr || ''), 'montecarlo').length) return '';
@@ -714,7 +714,7 @@
       if (rx.error) { never(); return; }
       const ex = withAns(h.cas && h.cas.expr ? h.cas.expr : h.expr, i, prec);
       // (not from an approximate value, and no ans left to the engine: an ans whose line is gone would be the engine's ans of now)
-      if (ex.indexOf('±') >= 0 || lineRefs(ex).length || hasAns(ex)) { never(); return; }
+      if (QalcCore.asks.unsure(ex) || lineRefs(ex).length || hasAns(ex)) { never(); return; }
       // ((fix/qrf-52-78, QRF-55: ChatGPT's 2nd review) what is kept must not read anything that can change later (a variable, a function of
       // the user, a currency, the angle, the time): the whole integer when the line shows it and the engine gives the same digits again
       // (frozen), or an expression of numbers and + − × ÷ ^ ( ) only (2^100000). Anything else stays the decimal of the line with its ± (or

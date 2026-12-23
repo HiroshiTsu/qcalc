@@ -67,7 +67,25 @@ function before(n, seed0, fmt) {
   return Array.from(out);
 }
 
+// a ± b as it is written: of numbers, units, letters, brackets; with %, ‰, ‱; alone and beside other operations (NG-509〜511: no text of the search had a unit before a ±)
+function spread(n, seed0) {
+  let seed = (seed0 * 7919 + 13) >>> 0;
+  const r = (k) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return Math.floor(seed / 4294967296 * k); }, p = (l) => l[r(l.length)];
+  const SAME = [['m', 'cm', 'mm', 'km'], ['kg', 'g'], ['V', 'mV'], ['s', 'ms'], ['°C'], ['Ω', 'kΩ'], ['m/s', 'km/h', 'cm/s'], ['m²', 'cm²'], ['m^2', 'cm^2'], ['m/s^2'], ['W/m^2'], ['N m'], ['°'], ['kW h']];
+  const out = new Set();
+  while (out.size < n) {
+    const u = p(SAME), a = p([String(2 + r(98)), (2 + r(98)) + '.' + (1 + r(9))]), b = p(['1', '0.5', '0.1', '2']), sp = p([' ', ' ', '']), pm = p([' ± ', '±']);
+    const one = p([
+      () => a + sp + p(u) + pm + b + sp + p(u), () => a + sp + p(u) + pm + b + sp + p(u), () => a + pm + b + p(['%', ' %', '‰', '‱']), () => a + sp + p(u) + pm + b + '%', () => a + pm + b + ' ' + p(u), () => '(' + a + pm + b + ') ' + p(u),
+      () => p(['2 pi', '2π', 'π', '3(4+5)', '(4+5)', '5!', 'sqrt(16)', 'ln(5)', '|-8|', '2(3)', '3²']) + pm + b, () => a + pm + b, () => a + pm + b + 'π'
+    ])();
+    out.add(p([one, one, one, '3 × ' + one, one + ' × 2', one + ' / 2', '(' + one + ')/2', '2(' + one + ')', '-' + one, '(' + one + ')^2', '(' + one + ')²', one + ' + ' + one, 'sqrt(' + one + ')', /[a-zΩ°²]$/.test(one) ? one + ' to ' + p(u) : one + ' + 5']));
+  }
+  return Array.from(out);
+}
+
 const GROUPS = {
+  spread: (n, seed) => spread(Math.min(n || 300, 1500), seed || 1).map((t) => ({ t })),
   // the three readings the owner decided on 12-23 at 05:35 (D-137), and what stays as it was beside them
   d137: () => {
     const g = { 6: 6, 24: 24, 120: 120, 40320: 40320 }, half = Math.sqrt(Math.PI) / 2, { log, sin, cos, exp, log2, log10 } = Math;
@@ -88,4 +106,4 @@ const GROUPS = {
   before: (n, seed) => before(n, seed, 'dot').map((t) => ({ t })),
   beforecomma: (n, seed) => before(n, seed, 'comma').map((t) => ({ t, comma: true }))
 };
-module.exports = { GROUPS, LANGS };
+module.exports = { GROUPS, LANGS, spread };

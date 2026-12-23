@@ -483,7 +483,7 @@
         case 'post': return { t: 'post', op: { arcmin: '′', arcsec: '″' }[n.op] || n.op, a: at(7)(n.x), tk: sign(n.x.b, n.b) };
         case 'not': { if (UNK) break; const w = text.slice(a, a + 3) === 'not' ? 'not' : text[a]; return { t: 'imul', a: { t: 'id', v: w, tk: tok(a, a + w.length, 'id', w) }, b: at(2)(n.x) }; } // (as typed; the textbook input has no not)
         case 'neg': return { t: 'neg', e: at(leads(n.x) ? 6 : 4)(n.x), tk: tok(a, a + 1, 'op', '−') };
-        case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', n.op === '…' ? '…' : '±', l, n.op === '±%' ? { t: 'post', op: '%', a: r, tk: sign(n.r.b, n.b) } : r, tk); }
+        case 'range': { const l = at(7)(n.l), tk = sign(n.l.b, n.r.a), r = at(7)(n.r); return two('bin', n.op === '…' ? '…' : '±', l, n.op.length === 2 ? { t: 'post', op: n.op[1], a: r, tk: sign(n.r.b, n.b) } : r, tk); }
         case 'prod': return product(n);
         case 'sum': {
           // (2026 − 12 − 23 for the textbook input, which reads 2026-12-23 as a day: (2026) − 12 − 23)
