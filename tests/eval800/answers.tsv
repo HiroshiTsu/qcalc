@@ -403,24 +403,24 @@ N18-15	integrate(x^16*ln(x), 0, 1)	−1/289 ≈ −0.00346020761245675
 N18-16	integrate(x^17*ln(x), 0, 1)	−1/324 ≈ −0.00308641975308642		
 N18-17	integrate(x^18*ln(x), 0, 1)	−1/361 ≈ −0.00277008310249307		
 N18-18	integrate(x^19*ln(x), 0, 1)	−1/400 = −0.0025		
-N19-01	integrate(exp(sin(x)+x^2), 0, 2/3)	∫(e^(x^2 + sin(x)), 0, 2/3) ≈ 1.11898321044178		
-N19-02	integrate(exp(sin(x)+x^2), 0, 3/4)	∫(e^(x^2 + sin(x)), 0, 3/4) ≈ 1.38323814852416		
-N19-03	integrate(exp(sin(x)+x^2), 0, 4/5)	∫(e^(x^2 + sin(x)), 0, 4/5) ≈ 1.56688849183844		
-N19-04	integrate(exp(sin(x)+x^2), 0, 5/6)	∫(e^(x^2 + sin(x)), 0, 5/6) ≈ 1.70153833332922		
-N19-05	integrate(exp(sin(x)+x^2), 0, 6/7)	∫(e^(x^2 + sin(x)), 0, 6/7) ≈ 1.80434011474406		
-N19-06	integrate(exp(sin(x)+x^2), 0, 7/8)	∫(e^(x^2 + sin(x)), 0, 7/8) ≈ 1.88533328355194		
-N19-07	integrate(exp(sin(x)+x^2), 0, 8/9)	∫(e^(x^2 + sin(x)), 0, 8/9) ≈ 1.95076110928351		
-N19-08	integrate(exp(sin(x)+x^2), 0, 9/10)	∫(e^(x^2 + sin(x)), 0, 9/10) ≈ 2.00470121063988		
-N19-09	integrate(exp(sin(x)+x^2), 0, 10/11)	∫(e^(x^2 + sin(x)), 0, 10/11) ≈ 2.04992603582083		
-N19-10	integrate(exp(sin(x)+x^2), 0, 11/12)	∫(e^(x^2 + sin(x)), 0, 11/12) ≈ 2.08838475521676		
-N19-11	integrate(exp(sin(x)+x^2), 0, 12/13)	∫(e^(x^2 + sin(x)), 0, 12/13) ≈ 2.12148695166068		
-N19-12	integrate(exp(sin(x)+x^2), 0, 13/14)	∫(e^(x^2 + sin(x)), 0, 13/14) ≈ 2.15027685031421		
-N19-13	integrate(exp(sin(x)+x^2), 0, 14/15)	∫(e^(x^2 + sin(x)), 0, 14/15) ≈ 2.17554427164365		
-N19-14	integrate(exp(sin(x)+x^2), 0, 15/16)	∫(e^(x^2 + sin(x)), 0, 15/16) ≈ 2.19789753643466		
-N19-15	integrate(exp(sin(x)+x^2), 0, 16/17)	∫(e^(x^2 + sin(x)), 0, 16/17) ≈ 2.21781269663114		
-N19-16	integrate(exp(sin(x)+x^2), 0, 17/18)	∫(e^(x^2 + sin(x)), 0, 17/18) ≈ 2.23566758752806		
-N19-17	integrate(exp(sin(x)+x^2), 0, 18/19)	∫(e^(x^2 + sin(x)), 0, 18/19) ≈ 2.25176588738786		
-N19-18	integrate(exp(sin(x)+x^2), 0, 19/20)	∫(e^(x^2 + sin(x)), 0, 19/20) ≈ 2.26635444218721		
+N19-01	integrate(exp(sin(x)+x^2), 0, 2/3)	1.11898321044178		
+N19-02	integrate(exp(sin(x)+x^2), 0, 3/4)	1.38323814852416		
+N19-03	integrate(exp(sin(x)+x^2), 0, 4/5)	1.56688849183844		
+N19-04	integrate(exp(sin(x)+x^2), 0, 5/6)	1.70153833332922		
+N19-05	integrate(exp(sin(x)+x^2), 0, 6/7)	1.80434011474406		
+N19-06	integrate(exp(sin(x)+x^2), 0, 7/8)	1.88533328355194		
+N19-07	integrate(exp(sin(x)+x^2), 0, 8/9)	1.95076110928351		
+N19-08	integrate(exp(sin(x)+x^2), 0, 9/10)	2.00470121063988		
+N19-09	integrate(exp(sin(x)+x^2), 0, 10/11)	2.04992603582083		
+N19-10	integrate(exp(sin(x)+x^2), 0, 11/12)	2.08838475521676		
+N19-11	integrate(exp(sin(x)+x^2), 0, 12/13)	2.12148695166068		
+N19-12	integrate(exp(sin(x)+x^2), 0, 13/14)	2.15027685031421		
+N19-13	integrate(exp(sin(x)+x^2), 0, 14/15)	2.17554427164365		
+N19-14	integrate(exp(sin(x)+x^2), 0, 15/16)	2.19789753643466		
+N19-15	integrate(exp(sin(x)+x^2), 0, 16/17)	2.21781269663114		
+N19-16	integrate(exp(sin(x)+x^2), 0, 17/18)	2.23566758752806		
+N19-17	integrate(exp(sin(x)+x^2), 0, 18/19)	2.25176588738786		
+N19-18	integrate(exp(sin(x)+x^2), 0, 19/20)	2.26635444218721		
 N20-01	limit(sin(2*x)/x, 0, x)	2		
 N20-02	limit(sin(3*x)/x, 0, x)	3		
 N20-03	limit(sin(4*x)/x, 0, x)	4		
