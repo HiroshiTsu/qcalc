@@ -565,7 +565,7 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   const out: Tok[] = [];
   let unitBefore = false;
   const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
-  const starts = (x: Tok | undefined): boolean => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '([√∛∜') || x.side === 1);
+  const starts = (x: Tok | undefined): boolean => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
   t.forEach((x, j) => {
     const p = out[out.length - 1], q = t[j + 1];
     // ([1  ¥500]: the sign of a currency right before a number is of that number; [1  euler]: a constant is an element, NG-213)
@@ -817,11 +817,7 @@ class Reader {
         if (l.length > 1) this.rowOf(l);
         if (this.op(shut)) this.p++; else if (this.peek()) this.wrong('in (: ' + this.peek()!.v);
         if (x.v === '{' && l.length > 1) { // (a set: a row, as the engine has it; of pairs, {(1, 2), (3, 4)}, a row for each, NG-219)
-          // (rows of other lengths, or a row beside a number, {(1, 2), 3}: each stays itself, as in 2.2.0; [(1, 2), 3] is [1 2 3] for the engine, NG-325)
-          const pairs = l.map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
-          const same = n > 1 && pairs.every((p) => p.length === n);
-          if (!same && pairs.some((p) => p.length > 1)) return this.put({ k: 'list' as const, x: l }, x.a);
-          return this.put({ k: 'matrix' as const, rows: same ? pairs : [l] }, x.a);
+          return this.put(setOf(l), x.a);
         }
         return l.length === 1 ? this.put({ k: 'group' as const, x: l[0] }, x.a) : this.put({ k: 'list' as const, x: l }, x.a);
       }
@@ -1138,8 +1134,9 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
         // (of each element: [1 2] .* [3 4] is [3 8]; .^ before it, as ^)
         if (v === '.*' || v === './' || v === '.^') { const n = v === '.^' ? 30 : 20; if (rbp >= n) break; this.p++; left = over(product(left, v, this.expr(n === 30 ? 29 : 20), false, from), false, false); continue; }
         // (± after a number is of that number, before all but its powers: 12±2π is (12±2) · π, 2^3±1 8±1 and 5±3^2 5±9 (NG-512); 12±5% is 5 % of the 12, and 12±5 % is (12±5) %. After
+        // (5 ± 0.1 ± 0.02 m: a second one is of the number too, (5 ± 0.1 ± 0.02) m, as in 2.2.0, NG-819)
         // anything else it is of all that stands side by side: 9 m ± 1 cm is (9 m)±(1 cm), 2x±1 (2x)±1, 2^x±1 (2^x)±1, and 2 m/s ± 0.1 m/s of the 2 m/s: NG-510. 1.5×10^3 is one number)
-        if (v === '±' && left.k !== 'num' && left.k !== 'ref' && left.k !== 'time') {
+        if (v === '±' && !isMeasuredNumber(left)) {
           if (rbp >= AFTER || (rbp === UNDER && isUnitName(left))) break;
           this.p++;
           const q = measured(left), per = this.quantity(), whole = q.l.k === 'prod' && q.l.x.some((f) => f.op === '/');
@@ -1228,6 +1225,8 @@ export function isQuantity(n: Tree): boolean {
 const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after the unit in 2 m/s ± 0.1 m/s is of all of it)
 const AFTER = 24.5; // (the level of what stands after ±: all that is side by side; a second ± is of the two)
 const PARTS_OF: ReadonlySet<string> = new Set(['%', '‰', '‱']);
+/** A number, or one with its ±: 5, #1, 5 ± 0.1, 5 ± 1%. What stands after the next ± is of the number, and a unit after that of all of it. */
+export const isMeasuredNumber = (n: Tree): boolean => n.k === 'num' || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
 /** l ± r: with r in %, ‰ or ‱ so much of l (op '±%', '±‰', '±‱'). */
 export function uncertain(l: Tree, r: Tree): { k: 'range'; op: string; l: Tree; r: Tree } {
   return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
@@ -1321,6 +1320,20 @@ function valued(n: Tree, v: string, x: Tree): Tree | null {
   return ok ? m : null;
 }
 const inner = (n: Tree): Tree => (n.k === 'group' ? n.x : n);
+const bareOf = (n: Tree): Tree => (n.k === 'group' ? bareOf(n.x) : n);
+/** Is n one value, and no row or what may be one? ([1, 2, 3, 4], 25 are two things: in [ ] the engine makes one row of the five, NG-332) */
+export function single(n: Tree): boolean {
+  if (n.k === 'matrix' || n.k === 'list' || n.k === 'ref' || (n.k === 'range' && n.op === '…') || (n.k === 'name' && (n.as === 'own' || n.as === 'ans')) || (n.k === 'call' && !isBare(n.name))) return false;
+  let one = true;
+  mapped(n, (x) => { one = one && single(x); return x; });
+  return one;
+}
+/** {a, b, …}: a row; of rows of the same length a row for each; with a row or a matrix beside something else each stays itself, {(1, 2), 3}, as in 2.2.0 (NG-219, NG-325, NG-818). */
+export function setOf(l: readonly Tree[]): { k: 'matrix'; rows: readonly (readonly Tree[])[] } | { k: 'list'; x: readonly Tree[] } {
+  const pairs = l.map(bareOf).map((e) => (e.k === 'list' ? e.x : e.k === 'matrix' && e.rows.length === 1 ? e.rows[0] : [])), n = pairs[0].length;
+  if (n > 1 && pairs.every((p) => p.length === n)) return { k: 'matrix', rows: pairs };
+  return l.every(single) ? { k: 'matrix', rows: [l] } : { k: 'list', x: l };
+}
 const isGiven = (n: string): boolean => own(n);
 export const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
 // a date that s begins with, 2026-12-31 or 2026/12/31: as typed, and for the engine
