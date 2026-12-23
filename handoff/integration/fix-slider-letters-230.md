@@ -16,5 +16,8 @@
 | 画面 test-letternotice221、test-slidertyped221、test-graphlow221、test-notesd035210、test-notenames210 | 8・5・8・9・3、全部合格 |
 | npm test（core）、typecheck、check:core・app・map・types、ratchet | 446 合格・不合格 0、ほかも合格 |
 | accepted、same-everywhere、where-inside、names-put、same-doors | 違い 0 |
+| tests/refactor の全部 | 不合格は基点にもある 6 つだけ（chatgpt-review-221、history-review-220、i18n-ids、qc-num、qrf-sets-case、typed-before） |
+
+slider-typed-221 の ST-04 は、エンジンへ送る文の期待値を変えた（`(2)²x` → `((2)^2)*x`。木の上で入れるため。値は同じ）。
 
 流していない：ほかの画面の試験、実機、20 万桁、変異。
