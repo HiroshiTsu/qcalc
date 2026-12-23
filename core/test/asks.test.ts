@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { angled, asked, bitwise, calls, giacKind, integral, notices, uses } from '../src/asks.ts';
+import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, uses, type Notice } from '../src/asks.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -32,4 +32,36 @@ test('AK04 what is worth a line', () => {
 test('AS-n a name is asked for only when it is written as one: ₅C₂, ₃H₂, |x| and ∑ are none', () => {
   for (const t of ['₅C₂', '₅P₂ + 1', '₃H₂', '5 nCr 2', '|x|', '∑(k, 1, 3, k)', '⌊2.5⌋']) assert.equal(notices(t)!.calls.size, 0, t);
   assert.deepEqual([...notices('foo(3) + ₅C₂')!.calls], [['foo', true]]);
+});
+// Each line is the shortest text that a mutant of asks.ts reads otherwise (tests/refactor/mutate-core.mjs; the texts were looked for at random, and the answers read over)
+test('what is asked of an expression, at the edges of each rule', () => {
+  const said = (n: Notice | null): string | null => n && [n.list ? 'list' : '', n.thousands, Array.from(n.calls, (c) => c.join(':')).join(' '), n.root ? n.root.join(' ') : ''].filter(Boolean).join(' ');
+  const F: Record<string, (t: string) => unknown> = {
+    calls: (t) => (asked(t) || { calls: [] }).calls.map((c) => [c.name, c.args.join(';'), c.whole, c.first, c.text, c.named].join(':')).join(' | '), giacKind: (t) => giacKind(t, ['laplace']), bitwise,
+    lettersAt: (t) => lettersAt(t).map((l) => l.name + l.a + '-' + l.b).join(' '), notices: (t) => said(notices(t)), readings: (t) => readings(t).map((r) => r.kind + ':' + r.part + (r.name ? '=' + r.name : '')).join(' | ') };
+  const T: Record<string, readonly (readonly [string, unknown])[]> = {
+    calls: [
+      ["|1| to m", "abs:1:false:true:|1|:"], ["1!", ""],
+    ],
+    giacKind: [
+      ["integrate(1, 1, a)", "fallback"], ["integrate(ln(1+t)/t, 0, 1)", "rule"], ["integrate(ln(1+t)/x, 0, 1)", "fallback"], ["integrate(ln(cos x), 0, 1)", "rule"],
+      ["integrate(ln(tant), π, a2, θ)", "fallback"], ["sum(1, 1)", "fallback"], ["integrate(2ln(1+x)/x, 0, 1)", "rule"], ["integrate(exp(sin(x)), 0, 1)", "fallback"],
+    ],
+    bitwise: [
+      ["1!", false], ["1 or 1", false], ["1 & 3", true], ["not 1", false], ["~1", true], ["|1|", false], ["bitand(1,2)", true],
+    ],
+    lettersAt: [
+      ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", ""],
+      ["(−x)^(1/2)−rate^x integrate(ln(x)/x, undefined, π)", "x2-3 x16-17 x31-32 x34-35"],
+    ],
+    notices: [
+      ["1 1", null], ["(1,00)", ""], ["f(1)", ""], ["aπ×(x)", ""], ["a2 (kθ)", "a2:false"], ["a2θ", ""], ["ab(limit(i, ab, 2k))", "limit:true ab:true"],
+      ["(−8)^(1/3)", "8 3"], ["1²", ""], ["1^(1/3)", ""], ["(1)²", ""], ["(−8)^(1/2)", ""],
+    ],
+    readings: [
+      ["|rate|+10 nCr 2^x", ""], ["θ% (∞)", "greek:θ"], ["1/2 π", "spaced-div:1/2 π"], ["1/x π", ""], ["¬¬30", "not-logic:¬30 | not-bits:30"],
+    ],
+  };
+  for (const [f, rows] of Object.entries(T)) for (const [t, want] of rows) assert.deepEqual(F[f](t), want, f + ' ' + t);
+  assert.deepEqual(integral('integrate(1, 2)'), { f: '1', v: 'x', from: '2', to: '', definite: false }); assert.equal(asked('1 1'), null);
 });

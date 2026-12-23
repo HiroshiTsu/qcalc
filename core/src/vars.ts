@@ -21,7 +21,7 @@ const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]
 // prefix. 2 picoseconds was 2π/sin(…), pi · cosec(onds); 2 μBa was the Bohr magneton and a. A phone's keyboard begins with a capital: 2 Second; a long name has no case)
 const longName = (w: string): boolean => { const l = w.toLowerCase(); return (l.length > 3 && LONG.has(l)) || COMPOSITE.has(l) || LONG_PREFIXES.some((p) => l.startsWith(p) && LONG.has(l.slice(p.length))); };
 const shortName = (w: string): boolean => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length)));
-export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || ((w.length > 2 || /[^\x00-\x7f]/.test(w.slice(1))) && shortName(w))));
+export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || shortName(w)));
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
 const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return false; };
@@ -71,8 +71,6 @@ export function putAll(s: string, by: Readonly<Record<string, string>>): string 
   return out + t.slice(at);
 }
 export const put = (s: string, v: string, by: string): string => putAll(s, { [v]: by });
-// how the engine is given the variable v: x, y and z are its unknowns; \t (t alone is the tonne); a longer name in quotes
-const unknown = (v: string): string => (v.length > 1 ? '"' + v + '"' : 'xyz'.includes(v) ? v : '\\' + v);
 
 /** Where each function has its variables among its arguments (the engine's order). The first is the variable of the expression, the first argument; a function with more
  *  than one, or with others than the first to work out (a loop), has them in all its arguments (WHOLE). Kept to the engine's data by tests/refactor/vars-names-221.cjs. */

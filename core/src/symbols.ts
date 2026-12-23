@@ -5,7 +5,7 @@
 // dictionary are made from it. The calculation stays the engine's: the text is rewritten (strings in, strings out, no JavaScript Number),
 // so a number of 200,000 digits goes through as it is.
 // The texts of the dictionary (what it is for, the rule, examples) are not here: they are loaded when the dictionary opens (§4).
-import { BARE_NAMES, CALL_START, INFIX_NAMES, OTHER_NAMES, REST_NAMES, oneOf } from './functions.ts';
+import { BARE_NAMES, CALL_START, INFIX_NAMES, OTHER_NAMES, oneOf } from './functions.ts';
 import { scan } from './lex.ts';
 
 // ---- the languages, fields and stages ---------------------------------------------------------------------------------------------
@@ -406,94 +406,7 @@ export const SYMBOLS: readonly Sym[] = deepFreeze<readonly Sym[]>([
     name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）", "de": "griechischer Buchstabe Omega (groß)", "es": "letra griega Omega (mayúscula)", "fr": "lettre grecque Oméga (majuscule)", "it": "lettera greca Omega (maiuscola)", "pt-BR": "letra grega Ômega (maiúscula)", "id": "huruf Yunani Omega (kapital)", "ko": "그리스 문자 대문자 오메가", "zh-TW": "希臘字母大寫 Omega" }, reading: { en: "Omega", ja: "オメガ（大文字）", "de": "großes Omega", "es": "Omega mayúscula", "fr": "Oméga majuscule", "it": "Omega maiuscola", "pt-BR": "Ômega maiúsculo", "id": "Omega kapital", "ko": "대문자 오메가", "zh-TW": "大寫 Omega" }, aliases: [], why: null },
 ]);
 const isWord = (c: string | undefined): boolean => !!c && /[\p{L}\p{N}_]/u.test(c);
-const OPEN = '([{', CLOSE = ')]}';
-
-/** The index of the bracket that closes the one at i (round, square or curly, nested), or -1 when it is not closed. */
-export function closeOf(s: string, i: number): number {
-  const re = /[([{)\]}]/g;
-  re.lastIndex = i;
-  let depth = 0;
-  for (let m = re.exec(s); m; m = re.exec(s)) {
-    depth += OPEN.includes(m[0]) ? 1 : -1;
-    if (depth === 0) return m.index;
-  }
-  return -1;
-}
-// for each opening bracket of s, the index of the bracket of the same kind that closes it (−1 when none), in one pass
-function closers(s: string): Int32Array {
-  const out = new Int32Array(s.length).fill(-1), open: number[] = [];
-  for (const m of s.matchAll(/[([{)\]}]/g)) {
-    const k = CLOSE.indexOf(m[0]);
-    if (k === -1) open.push(m.index);
-    else if (open.length && s[open[open.length - 1]] === OPEN[k]) out[open.pop() as number] = m.index;
-  }
-  return out;
-}
-// the end of a run of re from i (i itself when there is none): sticky patterns, so that the scan stops where the run does
-// ((QRF-46 of ChatGPT's review) a number with its exponent, 1E4, 2.5e−3: ∜1E4 was root(1, 4)E4, log₂ 1E3 log(1, 2)E3; the engine reads
-// 2e3 and 2E3 as 2 × 10³. An e or E not followed by digits is not part of the number: ∜2e is root(2, 4)e)
-// ((2.2.1, fix/reading-calc-221) and one written with its groups of three, 1 000 000 or 0.333 333 3: log₂ 1 000 was log(1, 2) 000)
-const RUN_SPACE = /[ \u00a0]*/y, RUN_NUM = /(?:\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?!\d)(?:\.\d*)?|\d*\.\d{3}(?:[ \u00a0\u202f\u2009]\d{3})*[ \u00a0\u202f\u2009]\d{1,3}(?!\d)|[\d.]+)(?:[eE][+\-−]?\d+)?/y, RUN_NAME = /(?:(?![⁰¹²³⁴⁵⁶⁷⁸⁹])[\p{L}\p{N}_])+/uy, RUN_SUB = /[₀-₉]*/y;
-const runEnd = (re: RegExp, s: string, i: number): number => { re.lastIndex = i; return re.test(s) ? re.lastIndex : i; };
-// the run of characters around place i, [start, end): each run is walked once, and kept while the next place asked for is in it (a row of operands is read
-// with the whole rest of its run each time, elog1elog1…: NG-7, the square of the length)
-function runsOf(before: RegExp, on: RegExp): (s: string, i: number) => readonly [number, number] {
-  let of = '', run: readonly [number, number] = [0, 0];
-  return (s, i) => {
-    if (of === s && i >= run[0] && i <= run[1]) return run;
-    let a = i;
-    while (before.test(s.charAt(a - 1))) a--;
-    of = s;
-    return (run = [a, runEnd(on, s, i)]);
-  };
-}
-const nameRun = runsOf(/[\p{L}\p{Nd}_]/u, RUN_NAME);
-/** The operand that starts at i (spaces skipped): a group in brackets, a number, or a name with its arguments; [start, end) or null.
- *  (close: the closers of s, when the caller has them: the brackets in one step; known: where the operands of the logs or roots further on end, so that a long row of them is read once.)
- *  ((2.2.1, fix/nested-log-221, SY-1) and a root sign or a log with its base (√16, log₃ 9) with the operand after it: until then the operand
- *  of log₂ log₃ 9 was "log₃" alone, and the answer ∞ + 2.86i with no word) */
-export function operandAt(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): [number, number] | null {
-  const a = runEnd(RUN_SPACE, s, i), end = rootEnd(s, runEnd(RUN_SIGN, s, a), close, known);
-  if (end === -1) return null;
-  return [a, s.charAt(a) === '(' ? end : s.charAt(a) === '|' ? powersEnd(s, end, close, known) : factorsEnd(s, end, close, known)];
-}
-// ((2.2.1, fix/log-product-221, SY-3, the owner's decision of 12-22) what follows an operand with no space belongs to it: its powers and its factors
-// with theirs: log₂ 2x is log₂(2x) and ∜16x is ∜(16x), as ln 2x and √2x (until then (log₂ 2)·x, with no word). Not after brackets (log₂(2)x) nor
-// after a space (log₂ 2 x), as ln; "!" and the | that closes end it; "%" with something after it is the remainder (5%3), and ends it too. And a sign: log₂ −8. (y2.5: the name y2 takes the 2, and .5 goes on)
-const RUN_SIGN = /[+\-−]*/y, FACTOR = /[\p{L}\p{N}([{√∛∜∞\\]|\.(?=\d)/uy, UNIT = /[‰°′″]|%(?=[ \u00a0]*(?:$|(?:mod|rem|div)(?![\p{L}\p{N}_])|[+\-−×*·⋅÷/)\]},;=<>≤≥≠^!⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻]))/uy, WORD_OP = /(?:mod|to|and|or|xor|nand|nor|where)(?![\p{L}\p{N}_])/uy;
-function factorsEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
-  for (let at = i; ;) {
-    const j = powersEnd(s, at, close, known), u = runEnd(UNIT, s, j);
-    const end = u !== j ? u : (runEnd(FACTOR, s, j) !== j || s.charAt(j) === '|') && runEnd(WORD_OP, s, j) === j ? rootEnd(s, j, close, known) : -1;
-    if (end === -1) return j;
-    at = end;
-  }
-}
-// ((SY-2, the owner's decision of 12-22) the powers right after an operand belong to it, a number, a letter or a function: log₂ 8² is log₂(8²), as
-// ln 8² and log₂ x² (until then 9, log₂ x² being 2 log₂ x). Not after brackets: log₂(8)² is (log₂ 8)², as ln(8)²; nor after a space (8 ^ 2), as ln
-const RUN_SUP = /[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿ]*/uy, RUN_POW = /(?:(?:\^|\*\*)[ \u00a0]*[+\-−]*)?/y;
-/** Where the powers right after i end (i itself: none). */
-export function powersEnd(s: string, i: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
-  for (let at = i; ;) {
-    const j = runEnd(RUN_SUP, s, at), k = runEnd(RUN_POW, s, j);
-    const end = k === j ? j : rootEnd(s, runEnd(RUN_SPACE, s, k), close, known);
-    if (end === at || end === -1) return j;
-    at = end;
-  }
-}
-// (the end of what starts at a, with its signs of roots and logs, without its powers; −1: nothing there, also in known: a row of ∜ alone)
-function rootEnd(s: string, a: number, close?: Int32Array, known?: ReadonlyMap<number, number>): number {
-  let from = a;
-  for (let m = prefixEnd(s, from); m !== from; m = prefixEnd(s, from)) {
-    const end = known && known.get(from);
-    if (end !== undefined) return end;
-    from = runEnd(RUN_SPACE, s, m);
-  }
-  const op = operandOnly(s, from, close);
-  return op ? op[1] : -1;
-}
-// ((2.2.1, C4, the owner's decision of 12-22) and the name of a function without brackets, with a power after it (sin²): the operand of log₂ sin x is
-// sin x; it was "sin". Its brackets, when it has them, are read with the name (operandOnly))
+const OPEN = '([{';
 /** The functions of one number that are read without brackets (ln x). */
 export const BARE = oneOf(BARE_NAMES);
 /** The power written after such a name with ^ (sin^2 x, sin^n(1), sin^-1 x): a number, a letter or simple brackets that nothing goes on. */
@@ -633,95 +546,20 @@ export function barsOf(s: string): Bars {
   const full = (p: BarPair): boolean => !p.norm && s.slice(p.a + 1, p.b === -1 ? undefined : p.b).trim() !== '';
   return { pairs: outer(out), plain: !stray && !unclear && count === s.split('|').length - 1 && out.every(full), unclear, other: outer(other) };
 }
-const PREFIX = new RegExp('(?:[√∛∜]|log[₀-₉]+(?![\\p{L}_]))[⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:' + BARE + '|' + oneOf(REST_NAMES) + ')(?![\\p{L}_₀-₉])(?:(?!\\d)⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]*(?=[ \\u00a0]+[^ \\u00a0(+*/^×÷·,;)=<>!%])|(?:⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+|\\^[ \\u00a0]*' + POWER + ')(?=[ \\u00a0]*[\\p{L}\\d(√∛∜.|\\\\]))', 'uy');
-// the bar that closes the absolute value that opens at i (−1: none does). Those of the last text are kept: it is asked at each of its bars, and 3,000 of
-// log₂|x| took 75 s
-let barText = '', barEnds: ReadonlyMap<number, number> = new Map();
-function barAt(s: string, i: number): number {
-  if (s !== barText) { barEnds = new Map(barsOf(s).pairs.map((p) => [p.a, p.b])); barText = s; }
-  return barEnds.has(i) ? barEnds.get(i) as number : -1;
-}
-const prefixEnd = (s: string, i: number): number => runEnd(PREFIX, s, i);
-function operandOnly(s: string, a: number, close?: Int32Array): [number, number] | null {
-  const shut = (k: number): number => (close ? close[k] : closeOf(s, k));
-  if (OPEN.includes(s.charAt(a)) && s.charAt(a) !== '') { const b = shut(a); return b === -1 ? null : [a, b + 1]; }
-  const n = runEnd(RUN_NUM, s, a);
-  if (n !== a) return [a, n];
-  if (s.charAt(a) === '∞') return [a, a + 1];
-  if (s.charAt(a) === '|') { const b = barAt(s, a); return b === -1 ? null : [a, b + 1]; } // (log₂|x|, ∜|x|)
-  const b = s.charAt(a) === '\\' ? a + 1 : a, w = nameRun(s, b)[1]; // (an unknown, \y)
-  if (w === b) return null;
-  if (s.charAt(w) !== '(') return [a, w];
-  const c = shut(w);
-  return c === -1 ? null : [a, c + 1];
-}
 // the parts of a text outside quotes ("…" and '…' are the page's notes and names: never read as symbols)
 // the parts of src, quoted ("…", '…') or not, each with its place in src (the parts are read where they are: L1, the review of 12-20)
-type Part = { readonly s: string; readonly from: number; readonly quoted: boolean };
+type Part = { readonly s: string; readonly quoted: boolean };
 // ((2.2.1 stage 4, K7) the texts as the core's one reading has them (lex.scan, as the engine): a quote after a value is a unit, 5'3")
 function partsOf(src: string): Part[] {
   const t = String(src || ''), out: Part[] = [];
-  let s = '', from = 0;
+  let s = '';
   for (const k of scan(t)) {
     if (k.k !== 'text') { s += t.slice(k.a, k.b); continue; }
-    out.push({ s, from, quoted: false }, { s: t.slice(k.a, k.b), from: k.a, quoted: true });
-    s = ''; from = k.b;
+    out.push({ s, quoted: false }, { s: t.slice(k.a, k.b), quoted: true });
+    s = '';
   }
-  out.push({ s, from, quoted: false });
+  out.push({ s, quoted: false });
   return out;
-}
-
-// edits of s, apart and in order (QCalc実装): each deletes `del` characters at `at` and puts `ins` there
-type Edit = { readonly at: number; readonly del: number; readonly ins: string };
-// the small Greek letters but π (π is the constant): a letter alone is an unknown (D-058 ②, as corrected 12-19 22:05)
-const GREEK = /[α-ορ-ωϕϑϵϱ]/u;
-
-// ¬ (D-059 ②, the owner's approval of 12-19 22:1x; QCalc実装's notOfLogic): before brackets that hold a comparison or logic it is the
-// logical not of the engine, !(…) (¬(1 > 2) = 1); before true or false too. Before a number, or brackets of numbers, it stays the engine's
-// not of the bits (¬5 = −6: 2.0.0, IN05 of test-input200); before a letter it stays for the tool of logic (x ∨ ¬x). The signs and words of
-// logic, the digits and the letters are counted once (prefix sums): whether the brackets of each ¬ hold one is a subtraction, so that
-// ¬(¬(¬(…))) stays linear.
-// ((QRF-47) ≦ ≧ too: readings looks at the text as typed, readSymbols after ≦ ≧ became ≤ ≥; the same ¬ the same way)
-const LOGIC = /[<>≤≥≦≧=≠∧∨⊻⊕⇒⇔↔]|(?<![\p{L}\p{N}_])(?:and|or|xor|not|true|false)(?![\p{L}\p{N}_])/gu;
-type NotAt = { readonly at: number; readonly op: number; readonly end: number; readonly kind: 'not-logic' | 'not-bits' };
-function notsOf(s: string, close: Int32Array): NotAt[] {
-  const out: NotAt[] = [], n = s.length;
-  const logic = new Int32Array(n + 1), digit = new Int32Array(n + 1), letter = new Int32Array(n + 1);
-  LOGIC.lastIndex = 0;
-  for (let m = LOGIC.exec(s); m; m = LOGIC.exec(s)) logic[m.index + 1] = 1;
-  for (let i = 0; i !== n; i++) {
-    logic[i + 1] += logic[i];
-    digit[i + 1] = digit[i] + (/\d/.test(s[i]) ? 1 : 0);
-    letter[i + 1] = letter[i] + (/[\p{L}_]/u.test(s[i]) ? 1 : 0);
-  }
-  // (each ¬ found by a pattern, not by indexOf from i + 1: a mutant i − 1 found the same ¬ for ever, and the memory ran out)
-  for (const g of s.matchAll(/¬/g)) {
-    const i = g.index, k = runEnd(RUN_SPACE, s, i + 1);
-    if (s[k] === '(') {
-      const c = close[k];
-      if (c === -1) continue;
-      if (logic[c] - logic[k + 1] > 0) out.push({ at: i, op: k, end: c + 1, kind: 'not-logic' });
-      else if (digit[c] - digit[k + 1] > 0 && letter[c] - letter[k + 1] === 0) out.push({ at: i, op: k, end: c + 1, kind: 'not-bits' });
-      continue;
-    }
-    const d = runEnd(RUN_NUM, s, k);
-    if (d !== k) { out.push({ at: i, op: k, end: d, kind: 'not-bits' }); continue; }
-    const w = runEnd(RUN_NAME, s, k), word = s.slice(k, w);
-    if (word === 'true' || word === 'false') out.push({ at: i, op: k, end: w, kind: 'not-logic' });
-  }
-  return out;
-} // (4e3log₂ 8, and x²2log₂ 8: the number after a power is one of its own, NG-11) // (xlog₂(8) is x · log₂ 8, as xln(8): it was x · log(0 × 8), −∞, with "₂" named as unknown)
-// ‖v‖ → norm(v), pairs from the left (a ‖ without its pair is left)
-const norms = (s: string): string => (s.indexOf('‖') === -1 ? s : s.replace(/‖([^‖]*)‖/g, 'norm($1)'));
-// ((NG-15, high, 2.2.1) integrate(2x; x) → integrate(2x, x): the values of a call may be separated by ";" as by ",", the engine has both, but what the page
-// reads before it (the variable of an integral, gcd (12; 8) with a space) knew "," alone: −∞ and 1 without a word. Every ";" right in ( ) is that; in [ ]
-// it ends a row, and stays. open: the brackets open at the start of the part, kept over the texts in quotes)
-function commas(s: string, open: string[]): string {
-  return s.replace(/[;([{)\]}]/g, (c) => {
-    if (c === ';') return open[open.length - 1] === '(' ? ',' : c;
-    if (OPEN.includes(c)) open.push(c); else open.pop();
-    return c;
-  });
 }
 // the names of the user's variables as the page gives them once (useDefined, S2: the page passed definedVars on each call, read in a
 // try/catch while start() had not declared it yet, FP-D1)
@@ -743,33 +581,18 @@ let valueOf: ((n: string) => string | null) | null = null;
 export const ownValue = (n: string): string | null => (valueOf === null ? null : valueOf(n));
 export const ownFunction = (n: string): boolean => functionOf !== null && functionOf(n);
 export const ownWhole = (n: string): boolean => wholeOf !== null && wholeOf(n);
-// the small Greek letters to keep as typed: the user's variables (definedVars of the page: after β = 5, β is 5), and the letter defined at
-// the start (β = 5, θ := 30°: the engine makes it a variable; \β = 5 would be an equation). Gives a test of (a letter or a run of a name,
-// index in src): a run that is a name of the user's (αβ, θ1) stays whole.
-function kept(src: string, defined?: Iterable<string>): (c: string, i: number) => boolean {
-  const names = new Set(defined === undefined ? givenNames() : defined || []);
-  const def = /^\s*([α-ορ-ωϕϑϵϱ])\s*(?::=|=(?!=))/u.exec(src), defAt = def ? def[0].indexOf(def[1]) : -1;
-  return (c, i) => names.has(c) || i === defAt;
-}
-// n nCr r and n nPr r (QRF-46 of ChatGPT's review, R-2 of the reviewer's second review; the owner 12-20 09:4x): read as comb(n, r) and
-// perm(n, r) only when both sides are numbers alone (digits and a decimal point), between the start or the end, a space, + − × ÷ (+ - * /)
-// or a bracket. Otherwise (2^5 nCr 2, 6 nCr 2², 10 nCr 3!, x1 nCr 2, #1 nCr 2, 0x10 nCr 2, 1,000 nCr 2, 1E3 nCr 2) calculators read it in
-// different ways, and a part of a number or a name was taken (xcomb(1, 2)): not read (ok false), stopSymbol stops it with how to write it.
-// The operands: the runs of characters between such boundaries, each looked at once (linear, also beside 200,000 digits).
-const NCR_RUN = /[^\s+\-−×÷*/()[\]{}]*/y;
-type NcrAt = { readonly at: number; readonly end: number; readonly name: string; readonly ok: boolean; readonly k: 'C' | 'P' };
-const ncrRun = runsOf(/[^\s+\-−×÷*/()[\]{}]/, NCR_RUN);
-function ncrsOf(s: string): NcrAt[] {
-  const out: NcrAt[] = [];
-  for (const m of s.matchAll(/n([CP])r/g)) {
-    // (spaces: charAt gives '' before the start and after the end, which stops them)
-    let a = m.index;
-    while (/[ \u00a0]/.test(s.charAt(a - 1))) a--;
-    const a0 = ncrRun(s, a)[0], b = runEnd(RUN_SPACE, s, m.index + 3), b0 = ncrRun(s, b)[1];
-    const n = s.slice(a0, a), r = s.slice(b, b0), k = m[1] as 'C' | 'P', num = /^\d+(?:\.\d+)?$/;
-    out.push({ at: a0, end: b0, name: (k === 'C' ? 'comb(' : 'perm(') + n + ', ' + r + ')', ok: num.test(n) && num.test(r), k });
+// n nCr r and n nPr r (QRF-46, R-2; the owner 12-20 09:4x) are read only when both sides are numbers alone (digits and a decimal point), between the start or the end, a
+// space, + − × ÷ (+ - * /) or a bracket. Otherwise (2^5 nCr 2, 6 nCr 2², 10 nCr 3!, x1 nCr 2, #1 nCr 2, 1E3 nCr 2) calculators read it in different ways: it is stopped.
+// The operands: the runs between such boundaries, each looked at once (linear, also beside 200,000 digits); the first that is not two numbers.
+function ncrStopped(s: string): { readonly text: string; readonly k: string } | null {
+  const runs = Array.from(s.matchAll(/[^\s+\-−×÷*/()[\]{}]+/g)), num = /^\d+(?:\.\d+)?$/;
+  // (the run beside, with spaces alone between)
+  const beside = (i: number, j: number): string => (runs[j] && /^[ \u00a0]*$/.test(s.slice(runs[Math.min(i, j)].index + runs[Math.min(i, j)][0].length, runs[Math.max(i, j)].index)) ? runs[j][0] : '');
+  for (let i = 0; i < runs.length; i++) for (const m of runs[i][0].matchAll(/n([CP])r/g)) {
+    const w = runs[i][0], l = w.slice(0, m.index), r = w.slice(m.index + 3), from = l ? '' : beside(i, i - 1), to = r ? '' : beside(i, i + 1);
+    if (!num.test(l || from) || !num.test(r || to)) return { text: (from && from + ' ') + w + (to && ' ' + to), k: m[1] };
   }
-  return out;
+  return null;
 }
 // the why of a stopped n nCr r (in the 10 languages: shown as "{0} cannot be used in a calculation: {1}")
 const ncrWhy = (f: string): Names => deepFreeze({
@@ -784,19 +607,6 @@ const ncrWhy = (f: string): Names => deepFreeze({
   ko: '옆에 수만 있지 않습니다(거듭제곱, 계승, 이름, 수의 일부). 계산기마다 읽는 방법이 다르므로 ' + f + '(으)로 쓰십시오',
   'zh-TW': '旁邊不只是數（次方、階乘、名稱或數的一部分），各計算機的讀法不同：請寫成 ' + f,
 });
-// Whether the small Greek letter at i is read as an unknown (D-058 ②, 12-19), its run of letters having no other Greek letter:
-//   - not after "\" or "'" (\α is one already), nor before a subscript digit (α₁: the engine has no reading of it yet: handoff);
-//   - not μ before a Latin letter (μm, μs, μmol: the micro prefix of the units).
-// Before "(" a letter is a letter times the bracket, as a(2 + 3): σ(12) was stefan × 12; θ(x) δ(x) φ(n) too from D-061 ① (the owner,
-// 12-20 05:3x; they were the engine's heaviside, dirac and totient, now by those names), but for ζ ψ β, worked out as functions (greekCalls).
-// Otherwise each one, alone or next to letters (αβ = α·β, αx = α·x, as the engine splits αx itself).
-// The same way as the x key's letters (VAR_LETTERS: \θ) and the polar graphs (POLAR_VAR), which take \θ as θ.
-const NAME_RUN = /[\p{L}\p{M}\p{N}_]+/gu, OTHER_GREEK = /(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u;
-function greekAt(s: string, i: number): boolean {
-  const c = s[i], prev = s.charAt(i - 1), next = s.charAt(i + 1);
-  if (prev === '\\' || prev === "'" || /[₀-₉]/.test(next)) return false;
-  return !(c === 'μ' && /[A-Za-z]/.test(next));
-}
 // each small Greek letter read as an unknown, in the runs of a name (letters, digits, "_") without other Greek letters (each run read once:
 // linear). A run with "_" is a name, as typed (H1, the review of 12-20: ε_0, μ_B, sin2θ_W, m_μ are the engine's constants, x_α the user's;
 // \ε_0 was an unknown named ε_0); so is a run that is the name of one of the user's variables (αβ = 2, then αβ is theirs)
@@ -807,27 +617,6 @@ function greekAt(s: string, i: number): boolean {
 // of more than one character); tests/engine-names.cjs checks this list against that data.
 export const ENGINE_GREEK: readonly string[] = Object.freeze(['ε0', 'μ0', 'µ0', 'μB', 'µB', 'Φ0', 'μN', 'µN', 'mτ', 'mμ', 'mµ', 'mα', 'λC', 'λCμ', 'ƛCμ',
   'λCn', 'λCp', 'λCτ', 'ƛCτ', 'σt', 'sin2θW', 'σ0', 'σ1', 'σ2', 'σ3', 'abΩ', 'statΩ', 'primeπ']);
-// the places of a run that are in a name of the engine (every place of every name found: overlapping names, λCμ and λC, cover the same)
-function engineNameAt(run: string): Uint8Array {
-  const inName = new Uint8Array(run.length);
-  for (const name of ENGINE_GREEK) for (let at = run.indexOf(name); at !== -1; at = run.indexOf(name, at + 1)) inName.fill(1, at, at + name.length);
-  return inName;
-}
-function greekLetters(s: string, keep: (c: string, i: number) => boolean, from: number): number[] {
-  const out: number[] = [];
-  if (!GREEK.test(s)) return out;
-  for (const m of s.matchAll(NAME_RUN)) {
-    const run = m[0];
-    if (!GREEK.test(run) || OTHER_GREEK.test(run) || run.includes('_') || keep(run, from + m.index)) continue;
-    const inName = engineNameAt(run);
-    let i = m.index;
-    for (const c of run) {
-      if (GREEK.test(c) && inName[i - m.index] === 0 && greekAt(s, i) && !keep(c, from + i)) out.push(i);
-      i += c.length;
-    }
-  }
-  return out;
-}
 
 // D-061 ① (the owner, 12-20 05:3x): a small Greek letter alone before brackets is a letter times the bracket (θ(x) = θ × (x), as D-058),
 // but for the three the engine had no reading of (each an error until then): ζ(s), ζ(s, a) → zeta (Riemann's, Hurwitz's), ψ(x) → digamma,
@@ -836,90 +625,6 @@ export const GREEK_FN: { readonly [c: string]: { readonly name: string; readonly
   'ζ': Object.freeze({ name: 'zeta', args: Object.freeze([1, 2]) }), 'ψ': Object.freeze({ name: 'digamma', args: Object.freeze([1]) }),
   'β': Object.freeze({ name: 'beta', args: Object.freeze([2]) }),
 });
-// the letters that look like a function of the books before brackets, said with their bracket: θ(x) Heaviside's step, δ(x) Dirac's delta,
-// φ(n) Euler's totient (the engine's heaviside, dirac, totient), σ(n) τ(n) the divisor functions, μ(n) Möbius's, λ(x) (no function of
-// the engine for those); and ζ ψ β when their arguments are not those of GREEK_FN
-const GREEK_TIMES: { readonly [c: string]: string } = Object.freeze({ 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' });
-const GREEK_CALL = /[θδφστμλζψβ](?=[ \u00a0]*\()/gu;
-type GreekCall = { readonly at: number; readonly open: number; readonly close: number; readonly c: string; readonly fn: boolean; readonly name: string };
-// for each opening bracket of s, the "," and ";" at its own level (the arguments less one), in one pass
-function topCommas(s: string): Int32Array {
-  const out = new Int32Array(s.length), open: number[] = [];
-  for (const m of s.matchAll(/[([{)\]},;]/g)) {
-    const c = m[0];
-    if (c === ',' || c === ';') { if (open.length) out[open[open.length - 1]]++; } else if (OPEN.includes(c)) open.push(m.index); else open.pop();
-  }
-  return out;
-}
-// the small Greek letters of GREEK_TIMES alone (not in a run of letters, not after \ or ') before closed brackets, not the user's: fn when
-// the letter is worked out as a function of GREEK_FN (name: its name), else a letter times the bracket (name: the engine's function of
-// that look, or ''). The brackets and their arguments are counted once (linear, also for ζ(ζ(ζ(…))))
-function greekCalls(s: string, keep: (c: string, i: number) => boolean, from: number): GreekCall[] {
-  const out: GreekCall[] = [];
-  if (!/[θδφστμλζψβ]/u.test(s)) return out;
-  let close: Int32Array | null = null, commas: Int32Array | null = null;
-  for (const m of s.matchAll(GREEK_CALL)) {
-    const at = m.index, c = m[0];
-    if (/[\p{L}\p{M}\\'_]/u.test(s.charAt(at - 1)) || keep(c, from + at)) continue;
-    const open = runEnd(RUN_SPACE, s, at + 1), end = (close = close || closers(s))[open];
-    if (end === -1) continue;
-    const f = GREEK_FN[c], full = runEnd(RUN_SPACE, s, open + 1) < end;
-    const fn = !!f && full && f.args.includes((commas = commas || topCommas(s))[open] + 1);
-    out.push({ at, open, close: end, c, fn, name: fn ? f.name : GREEK_TIMES[c] });
-  }
-  return out;
-}
-// the letter and its bracket as said (a bracket longer than 24 characters as (…))
-const callPart = (s: string, g: GreekCall): string => s.slice(g.at, g.open + 1) + (g.close - g.open - 1 > 24 ? '…' : s.slice(g.open + 1, g.close)) + ')';
-
-/** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about). */
-export type Reading = {
-  readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'spaced-div' | 'lb-log' | 'ncr'; readonly part: string;
-  /** greek-fn: the function the letter was worked out as (zeta, digamma, beta); greek-times: the engine's function of that look by its
-   *  name (heaviside, dirac, totient), or '' (D-061 ①) */
-  readonly name?: string;
-};
-// a number, a division written tight (no space around ÷ or /), its number, then a space and brackets, π or √: 6÷2 (1+2) is
-// (6 ÷ 2)(1 + 2) = 9, from the left (the engine's adaptive reading). Without that space, or with spaces around ÷ (6 ÷ 2 (1 + 2)), the
-// engine reads 6 ÷ (2(1 + 2)) = 1 and warns itself (measured 12-19; D-058 ④). (?<!…): a run of digits is tried from its first digit.
-const SPACED_DIV = /(?<![\d.,\p{L}_)\]])\d[\d.,]*[÷/](?:\d[\d.,]*|π)[ \t]+[(π√]/gu;
-const LB_LOG = /(?<![\p{L}\p{N}_])lb[ \t]*\(/gu;
-/**
- * The readings of an expression as typed, for the page to say (D-058, and ¬ approved 12-19 22:1x): small Greek letters read as unknowns,
- * ¬ as "not" or as the NOT of the bits, a division before a space and brackets, lb( as the logarithm to base 2. Quoted text is skipped.
- * (log without a base and 6 ÷ 2(1 + 2) are said by the engine's own messages; 0⁰ by hasZeroPow on the answer.) Linear.
- */
-export function readings(src: string, defined?: Iterable<string>): readonly Reading[] {
-  const greek: string[] = [], calls: Reading[] = [], said = new Set<string>(), nots: Reading[] = [], divs: Reading[] = [], lbs: Reading[] = [], ncrs: Reading[] = [];
-  const keep = kept(src, defined);
-  for (const { s, from, quoted } of partsOf(src)) {
-    if (quoted) continue;
-    const at = new Set<number>();
-    // D-061 ①: a letter alone before brackets, said with its bracket (each letter once), not again in the list of unknowns
-    for (const g of greekCalls(s, keep, from)) {
-      at.add(g.at);
-      if (said.has(g.c)) continue;
-      said.add(g.c);
-      calls.push({ kind: g.fn ? 'greek-fn' : 'greek-times', part: callPart(s, g), name: g.name });
-    }
-    for (const i of greekLetters(s, keep, from)) if (!at.has(i) && !greek.includes(s[i])) greek.push(s[i]);
-    let close: Int32Array | null = null;
-    const cl = (): Int32Array => (close = close || closers(s));
-    if (s.indexOf('¬') !== -1) for (const x of notsOf(s, cl())) nots.push({ kind: x.kind, part: s.slice(x.op, x.end) });
-    for (const m of s.matchAll(SPACED_DIV)) {
-      const last = m.index + m[0].length - 1, op = operandAt(s, s[last] === '√' ? last + 1 : last, cl());
-      divs.push({ kind: 'spaced-div', part: s.slice(m.index, op ? op[1] : last + 1) });
-    }
-    for (const m of s.matchAll(LB_LOG)) {
-      const c = cl()[m.index + m[0].length - 1];
-      lbs.push({ kind: 'lb-log', part: s.slice(m.index, c === -1 ? s.length : c + 1) });
-    }
-    // (K-3 of the reviewer's second review) n nCr r read as comb(n, r): said, as the other readings
-    if (s.indexOf('n') !== -1) for (const x of ncrsOf(s)) if (x.ok) ncrs.push({ kind: 'ncr', part: s.slice(x.at, x.end), name: x.name });
-  }
-  const out: Reading[] = greek.length ? [{ kind: 'greek', part: greek.join(', ') }] : [];
-  return out.concat(calls, nots, divs, lbs, ncrs);
-}
 
 /** Whether an answer of the engine has 0⁰ in it, left as it is: the page says why (D-058 ③, as corrected: 0⁰ has no set value). */
 export function hasZeroPow(result: string): boolean {
@@ -936,9 +641,11 @@ for (const s of SYMBOLS) if (s.why) for (const c of s.chars) if (Array.from(c).l
 export function stopSymbol(src: string): { readonly sym: Sym; readonly char: string } | null {
   for (const p of partsOf(src)) if (!p.quoted) for (const c of p.s) { const s = STOPS.get(c); if (s) return { sym: s, char: c }; }
   // ((QRF-46, R-2) n nCr r with more than numbers beside it: its symbol with the why of how to write it, and the text, 2^5 nCr 2)
-  for (const p of partsOf(src)) if (!p.quoted && p.s.indexOf('n') !== -1) for (const x of ncrsOf(p.s)) if (!x.ok) {
+  for (const p of partsOf(src)) if (!p.quoted && p.s.includes('n')) {
+    const x = ncrStopped(p.s);
+    if (!x) continue;
     const sym = symbolById(x.k === 'C' ? 'combination' : 'permutation') as Sym;
-    return { sym: Object.freeze(Object.assign({}, sym, { why: ncrWhy(x.k === 'C' ? 'comb(n, r)' : 'perm(n, r)') })), char: p.s.slice(x.at, x.end).trim() };
+    return { sym: Object.freeze(Object.assign({}, sym, { why: ncrWhy(x.k === 'C' ? 'comb(n, r)' : 'perm(n, r)') })), char: x.text };
   }
   return null;
 }

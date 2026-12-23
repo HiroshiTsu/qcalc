@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { linear } from './linear.ts';
-import { barsOf, useDefined } from '../src/symbols.ts';
+import { barsOf, useDefined, ownWord } from '../src/symbols.ts';
 
 import { unclearBars } from '../src/forms.ts';
 // the pairs shown: the inside of each, in the order of the opening bars (a missing closing bar: …)
@@ -37,4 +37,21 @@ test('BR9 bars that end together, with something after them', () => {
   for (const [s, want] of [['|2 |5.13|| 3', 'abs(2 abs(5.13)) 3'], ['| |x| |+1', 'abs( abs(x) )+1'], ['2||2|| - 2%', '2(||2||) - 2%'], ['2 ||2|| - 2', '2 (||2||) - 2'], ['||2|| ||2| - 2|', '(||2||) abs(abs(2) - 2)'], ['||2|| 3', '(||2||) 3'], ['2||2||||3||', '2(||2||)(||3||)'],
     ['2||[3,4]||', '2(||[3,4]||)'], ['y=2||x||+1', 'y=2(||x||)+1'], ['x>1||y>2||z>3', 'x>1||y>2||z>3'], ['true||false||true', 'true||false||true'], ['x||y!=1||z', 'x||y!=1||z'], ['x||a&&b||z', 'x||a&&b||z'], ['||x>1||', '(||x>1||)']]) { assert.equal(unclearBars(s), null, s); }
   for (const [s, first, second] of [['x||y||z', 'x(||y||)z', 'x or y or z'], ['|1+2||-3|-5||', 'abs(1+2)abs(-3abs(-5))', 'abs(1+2abs(abs(-3)-5))'], ['2||2|| 3', '2(||2||) 3', '2 or 2 or 3'], ['||w|| + x||y||z', '(||w||) + x(||y||)z', '(||w||) + x or y or z']]) assert.deepEqual(unclearBars(s), { typed: s, first, second }, s);
+});
+test('BR10 the two to type instead, after a letter and after the name of a function', () => {
+  for (const [s, first, second] of [['x|-2|-3|-4|', 'x(abs(-2))-3abs(-4)', 'x(abs(-2abs(-3)-4))'], ['2+ln|-2|-3|-4|²', '2+ln abs(-2)-3abs(-4)²', '2+ln abs(-2abs(-3)-4)²'], ['√|-2|-3|-4|', '√abs(-2)-3abs(-4)', '√abs(-2abs(-3)-4)'], ['(|-2|-3|-4|)|5', '(abs(-2)-3abs(-4))|5', '(abs(-2abs(-3)-4))|5']])
+    assert.deepEqual(unclearBars(s), { typed: s, first, second }, s);
+});
+test('BR11 bars that do not all pair, from the left: which are closed, not closed yet, or none (n: a norm)', () => {
+  const said = (s: string): string => { const b = barsOf(s); return b.pairs.map((p) => p.a + '-' + p.b + (p.norm ? 'n' : '') + (p.head ? 'h' : '')).join(' ') + (b.plain ? ' plain' : '') + (b.unclear ? ' unclear' : ''); };
+  for (const [s, want] of [['2|', ''], ['x||', ''], ['2| |', '1--1 3--1'], ['5 | x|', ''], ['||x| |', '1-3 0-5 plain'], ['|√x|2||', '3-5 0-6 plain'], ['|+|x||', '2-4 0-5 plain'], ['||x|||', '0-4n'], ['(|)', ''], ['|)', '0--1'], ['|x|', '0-2 plain'],
+    ['>| 20x1|0x1| |', '1-7 11--1 13--1'], ['|]x|x||', '0-3'], ['| 3*-32 ||3 |', '0-8'], ['3||)||', ''], ['(|x', '1--1 plain']]) assert.equal(said(s), want, s);
+  // (twelve in one another, all looked at together)
+  assert.ok(said('|1+'.repeat(11) + '|-2|-3|-4|' + '|'.repeat(11)).endsWith('0-53 plain')); assert.ok(said('|1+'.repeat(10) + '|-2|-3|-4|' + '|'.repeat(10)).endsWith(' unclear'));
+});
+test('BR12 the name of the user around a place: whole, with the numbers before it', () => {
+  try {
+    useDefined(() => ['xlog']);
+    for (const [s, i, want] of [['xlog', 1, true], ['xlog', 0, true], ['xlog', 3, true], ['xlog|', 4, false], ['xlogs', 1, false], ['2xlog', 2, true], ['12xlog', 3, true], ['yxlog', 2, false], ['y2xlog', 3, false], ['ylog', 1, false]] as const) assert.equal(ownWord(s, i), want, s + ' ' + i);
+  } finally { useDefined(null); }
 });

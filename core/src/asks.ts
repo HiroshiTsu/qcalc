@@ -3,6 +3,7 @@
 import { parse, type Tree } from './tree.ts';
 import { variables, bare, parts } from './write.ts';
 import { CIRCULAR } from './functions.ts';
+import { givenNames, ownFunction } from './symbols.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -13,9 +14,11 @@ const lead = (n: Tree): Tree => { const x = bare(n); return x.k === 'prod' ? lea
 let last = '', kept: Asked | null = null;
 /** What is in the expression; null: it is not read. */
 export function asked(t: string): Asked | null {
-  if (t === last) return kept;
+  // (the names and functions of the user it was read with: f(2) and ζ(2) are read again when f or ζ is defined between)
+  const key = [t, ...givenNames(), ...Array.from(t.matchAll(/[\p{L}_][\p{L}\p{N}_]*(?=\s*\()/gu), (m) => String(ownFunction(m[0])))].join('\n');
+  if (key === last) return kept;
   const tree = parse(t), calls: Call[] = [], names = new Set<string>();
-  last = t; kept = null;
+  last = key; kept = null;
   if (tree.k === 'other' || tree.k === 'refused') return null;
   let decimal = false;
   const all = bare(tree), first = lead(tree);
@@ -49,7 +52,7 @@ function ruled(c: Call): boolean {
   const ln1 = (x: Tree): boolean => { const y = bare(x), a = y.k === 'prod' ? ln1(y.x[y.x.length - 1].v) : y.k === 'call' && y.name === 'ln' && bare(y.args[0]); return typeof a === 'boolean' ? a : a.k === 'sum' && a.x[0].v.k === 'num' && a.x[0].v.text === '1' && a.x[0].sign === '+' && within(a, isV); };
   return within(c.trees[0], (x) => {
     if (x.k === 'call' && x.name === 'ln') { const s = lead(x.args[0]); if (s.k === 'call' && (s.name === 'sin' || s.name === 'cos') && !s.inverse) return true; }
-    return x.k === 'prod' && x.x.some((q, i) => i > 0 && q.op === '/' && isV(q.v) && ln1(x.x[i - 1].v));
+    return x.k === 'prod' && x.x.some((q, i) => q.op === '/' && isV(q.v) && ln1(x.x[i - 1].v));
   });
 }
 /** Who works it out: only Giac (one of the names only), Giac first (a limit that is ∞, a sum up to a letter), its rules, Giac when the engine leaves it; null: the engine alone. */
@@ -103,4 +106,49 @@ export function notices(t: string): Notice | null {
   })(top);
   const m = list && /^[^]*?(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t);
   return { list, thousands: m ? m[1] : '', calls: called, angle, root, many };
+}
+
+/** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was
+ * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2)). */
+export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr'; readonly part: string; readonly name?: string };
+// the letters that look like a function of the books before brackets (Heaviside's step, Dirac's delta, Euler's totient; for the others the engine has none), D-061 ①
+const LOOKS: Readonly<Record<string, string>> = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
+/** How it was read where it may look otherwise (D-058, D-061), by kind: small Greek letters as unknowns, or as functions before brackets; ¬ as "not" or of the bits; lb( as the
+ * logarithm to base 2; a division before a space and brackets, from the left; 5 nCr 2. (6 ÷ 2(1 + 2) and log are said by the engine's own messages.) */
+export function readings(t: string): readonly Reading[] {
+  const tree = asked(t), letters: string[] = [], said = new Set<string>(), out: Reading[] = [], of = (n: Tree): string => t.slice(n.a, n.b);
+  // (a letter with its bracket, one longer than 24 characters as (…); once for each letter)
+  const called = (kind: 'greek-fn' | 'greek-times', c: string, a: number, b: number, name: string): void => {
+    if (said.has(c)) return;
+    said.add(c);
+    const open = t.indexOf('(', a) + 1, inside = t.slice(open, t[b - 1] === ')' ? b - 1 : b);
+    out.push({ kind, part: t.slice(a, open) + (inside.length > 24 ? '…' : inside) + ')', name });
+  };
+  // (is a name or a call in it?)
+  function look(n: Tree): boolean {
+    let skip: Tree | null = null;
+    if (n.k === 'name' && /^[α-ορ-ωϕϑϵϱ]$/u.test(of(n)) && n.as === 'unknown' && !letters.includes(n.name)) letters.push(n.name);
+    if (n.k === 'call') {
+      const w = of(n), m = /^\s*(n[CP]r)/.exec(t.slice(n.args[0] ? n.args[0].b : n.a));
+      if (/^[ζψβ]/.test(w)) called('greek-fn', w[0], n.a, n.b, n.name);
+      if (/^lb\s*\(/.test(w)) out.push({ kind: 'lb-log', part: w });
+      if (m && n.args.length === 2 && n.args[0].a === n.a) out.push({ kind: 'ncr', part: w, name: n.name + '(' + of(n.args[0]) + ', ' + of(n.args[1]) + ')' });
+    }
+    if (n.k === 'prod' && n.side) n.x.forEach(({ v }, i) => {
+      if (!i) return;
+      const l = n.x[i - 1].v, p = v.k === 'pow' ? v.base : v, q = l.k === 'prod' ? l.x[l.x.length - 1] : null, d = q && q.v;
+      if (l.k === 'name' && l.as === 'unknown' && of(l) in LOOKS && /^\(/.test(of(p)) && !/[\p{L}_]/u.test(t.charAt(l.a - 1))) { skip = l; called('greek-times', l.name, l.a, p.b, LOOKS[l.name]); }
+      // (written tight: with spaces around ÷ the engine reads a ÷ (b c), and says so)
+      if (l.k === 'prod' && q && d && q.op === '/' && (d.k === 'num' || of(d) === 'π') && /\d[÷/]$/.test(t.slice(0, d.a)) && /^\s+[(π√]/u.test(t.slice(d.b, v.a + 1))) out.push({ kind: 'spaced-div', part: t.slice(l.x[l.x.length - 2].v.a, v.b) });
+    });
+    let named = n.k === 'name' || n.k === 'call';
+    for (const x of parts(n)) if (x !== skip) named = look(x) || named;
+    if (n.k === 'not' && t[n.a] === '¬' && (n.op === '!' || !named)) out.push({ kind: n.op === '!' ? 'not-logic' : 'not-bits', part: of(n.x) });
+    return named;
+  }
+  // (β = 5 defines β)
+  if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
+  const ORDER = ['greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
+  return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
 }

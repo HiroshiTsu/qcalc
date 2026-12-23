@@ -177,3 +177,8 @@ test('LX (NG-113, NG-117) an answer of the engine as it is typed: its γ, ℑ(, 
     ['2γ²', '2euler²'], ['γ^2', 'euler^2'], ['−γ³', '−euler³'], ['(γ)²', '(euler)²'], ['R_☉²', 'solar_radius²'], ['2 aC⁻¹', '2 aC⁻¹'], ['ℑ(x)²', 'im(x)²'], ['γ2', 'γ2'], ['−γπ', '−euler × π'], ['α²x', 'fine_structure²x'], ['παx', 'π × fine_structure × x'], ['−γxy²', '−euler × x × y²'], ['πxy', 'πxy'], ['1 cis −0.2π rad', '1 cis (−0.2π rad)'], ['x + 2 cis −0.5π rad', 'x + 2 cis (−0.5π rad)'], ['(−1 cis 1) rad', '(−1 cis (1 rad))'], ['5 cis (arctan(4/3) × rad)', '5 cis (arctan(4/3) × rad)'], ['5 cis 30 °', '5 cis (30 °)'], ['3 cis 2', '3 cis 2']] as const)
     assert.equal(fromAnswer(s), want, s);
 });
+test('the point of a number of base 16, 8 or 2: with a digit on both sides', () => {
+  assert.equal(kinds('0x7B.C'), 'num:0x7B.C'); assert.equal(kinds('0x7B.CAFE+1'), 'num:0x7B.CAFE op:+ num:1'); assert.equal(kinds('0b1.01'), 'num:0b1.01'); assert.equal(kinds('0x7B+C'), 'num:0x7B op:+ name:C');
+  for (const [t, first] of [['0x7B.', 'num:0x7B'], ['0x7B.g', 'num:0x7B'], ['0b1.2', 'num:0b1']]) assert.ok(kinds(t).startsWith(first + ' '), t + ': ' + kinds(t));
+  assert.ok(!kinds('0x.5').startsWith('num:0x'), kinds('0x.5'));
+});
