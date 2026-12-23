@@ -5,6 +5,7 @@
 //   slow      an expression of 300 characters or fewer is read in 60 ms; 8 times as long, not more than 40 times as slow
 //   back      written as text (typedText) and read again: the same calculation
 //   drawn     drawn (QMath.toTeX), read as the textbook input does (readTeX) and written again: the same calculation
+//   letters   ma where m = 2 and a = 3 is m·a where m = 2 and a = 3: letters given a value are their product (given-letters.cjs, NG-548)
 //   brackets, spaces, signs, comma    the same with brackets around it, more spaces, other signs for the same (* ×, - −, pi π, ^2 ²), and typed with a decimal comma: the same calculation
 // "The same": the same text to the engine, else the same answer of the engine. Nothing is added to what QCalc has: node:inspector gives the coverage.
 //   node tests/reading/explore.cjs [--n 20000 | --minutes 10] [--seed 1] [--show 40] [--keep FILE (the expressions that ran something new)] [--no-engine]
@@ -13,7 +14,7 @@
 // means, and other ones come whenever people.txt or the code changes) is printed to be read, and fails with --strict. Each is made as short as it can be while the same check fails.
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), inspector = require('node:inspector');
-const { pageVm } = require('../lib/page-vm.cjs'), { engineOf, Engine, OPTS, valueOf, close } = require('./engine.cjs');
+const { pageVm } = require('../lib/page-vm.cjs'), { engineOf, Engine, OPTS, valueOf, close } = require('./engine.cjs'), { made: given, apart } = require('./given-letters.cjs');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const N = Number(opt('n', 20000)), MINUTES = Number(opt('minutes', 0)), SEED = Number(opt('seed', 1)), SHOW = Number(opt('show', 40)), KEEP = opt('keep', ''), ONE = argv.includes('--expr') ? argv.slice(argv.indexOf('--expr') + 1) : null;
 const LONG = 300, SLOW = 60;
@@ -55,7 +56,7 @@ const people = fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split
 const seen = new Map();
 for (const l of people) for (const w of words(l)) seen.set(w, (seen.get(w) || 0) + 1);
 const WORDS = Array.from(seen.keys()), SIGNS = Array.from('+-−×*÷/^!%‰°′″²³⁻¹√∛|‖()[]{},;=<>≤≥≠±…·&~¬∧∨⊕∠∩∪').concat([' ', '  ', '**', '//', '!!', '<<', '>>', ' mod ', ' rem ', ' to ', ' and ', ' or ', ' xor ', ' where x = ', '->', '→', '½', 'E', 'e-', '0x', '0b', '\\', "'", '"', ':', '∫', '∑', '∏', 'd/dx ', 'log₂', '₂', '…', ' nCr ', ' of ']);
-const pool = people.slice();
+const pool = people.concat(given(SEED, 200).map((q) => q.t));
 function made() {
   const w = words(pick(pool)), times = 1 + Math.floor(rnd() * 3);
   for (let k = 0; k < times; k++) {
@@ -105,6 +106,8 @@ function* checks(t) {
   }
   if (quoted) return;
   for (const k of Object.keys(swap)) for (const v of new Set(swap[k](t, n))) if (v !== t) yield { what: k, of: v, a: a.expr, b: sent(dot, v) };
+  const l = apart(t);
+  if (l) yield { what: 'letters', of: l, a: a.expr, b: sent(dot, l) };
   const c = comma.toDisplay(dot.normalizeExpr(t));
   if (!comma.formatProblem(c)) yield { what: 'comma', of: c, a: a.expr, b: sent(comma, c) };
 }
@@ -178,6 +181,7 @@ const strip = (s) => String(s).replace(/[()\s]/g, '');
     if (!found.has(form)) { found.set(form, [s, g]); if (argv.includes('--live')) console.log(g.what + '  ' + s); }
   };
   for (const t of people) await look(t, true);
+  for (const q of given(SEED, 200)) await look(q.t);
   while (MINUTES ? Date.now() < end : count.made < people.length + N) await look(made());
   if (KEEP) fs.writeFileSync(KEEP, kept.join('\n') + '\n');
   for (const [s, g] of Array.from(found.values()).sort((x, y) => (x[1].what < y[1].what ? -1 : x[1].what > y[1].what ? 1 : x[0].length - y[0].length)).slice(0, SHOW)) console.log(g.what.toUpperCase().padEnd(9) + s + '\n          as ' + g.of + '\n          ' + g.text);

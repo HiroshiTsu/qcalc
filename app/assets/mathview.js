@@ -258,7 +258,7 @@
         if (K && n.tk && n.tk.cm) return at(n.tk, numTeX(n.v.slice(0, n.tk.cm)) + CARET + numTeX(n.v.slice(n.tk.cm)));
         return cb(n.tk) + at(n.tk, numTeX(n.v)) + ca(n.tk);
       }
-      case 'id': return cb(n.tk) + at(n.tk, (!UNK && !(n.tk && n.tk.unk) && SHOWN[n.v]) || texId(n.v, n.tk && n.tk.unk)) + ca(n.tk);
+      case 'id': return cb(n.tk) + at(n.tk, (!UNK && !(n.tk && n.tk.unk) && SHOWN[n.v]) || (n.tk && n.tk.unit && word(n.v)) || texId(n.v, n.tk && n.tk.unk)) + ca(n.tk); // (unit: the m of v = 3 m/s where m has a value too, upright, NG-549)
       case 'list': return n.open ? n.args.map(T).join(',\\, ') : cb(n.o) + paren(ca(n.o) + n.args.map(T).join(',\\, ') + cb(n.c)) + ca(n.c);
       case 'date': return '\\text{' + n.v + '}';
       case 'str': return cb(n.tk) + at(n.tk, '\\text{“' + esc(n.v) + '”}') + ca(n.tk);
@@ -272,7 +272,7 @@
       case 'imul': {
         // (2/3)x³: the fraction needs no parentheses in front of what it multiplies
         const a = n.a.t === 'paren' && n.a.e.t === 'frac' ? T(n.a.e) : P('factor', n.a), b = P('next', n.b); // (MV-1)
-        const sep = shut.next(n.b) || based(n.a) ? '\\,' : dotted(n) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
+        const c = n.b.t === 'pow' ? n.b.a : n.b, sep = shut.next(n.b) || based(n.a) || (c.t === 'id' && c.tk && c.tk.unit) ? '\\,' : dotted(n) ? '\\cdot ' : (n.a.t === 'num' && (n.b.t === 'id' && n.b.v.length === 1 || n.b.t === 'paren' || n.b.t === 'pow')) ? '' : '\\,';
         return a + sep + b;
       }
       case 'frac': {
@@ -468,7 +468,7 @@
     function part(n, a) {
       switch (n.k) {
         case 'num': { const typed = text.slice(a, n.b), v = typed.replace(/[ \u00a0\u202f\u2009]/g, '') === n.text && !/e/i.test(n.text) && !/\d{4}[ \u00a0]/.test(typed) ? typed.replace(/[ \u00a0]+/g, '\u202f') : n.text; return { t: 'num', v, tk: tok(a, n.b, 'num', v) }; }
-        case 'name': return n.name === '∞' ? { t: 'inf', tk: tok(a, n.b, 'op', '∞') } : { t: 'id', v: n.name, tk: tok(a, n.b, 'id', n.name, { unk: n.as === 'unknown' }) };
+        case 'name': return n.name === '∞' ? { t: 'inf', tk: tok(a, n.b, 'op', '∞') } : { t: 'id', v: n.name, tk: tok(a, n.b, 'id', n.name, { unk: n.as === 'unknown', unit: n.unit }) };
         case 'text': return { t: 'str', v: n.text.replace(/^["']|["']$/g, ''), tk: tok(a, n.b, 'str', n.text) };
         case 'date': case 'time': return { t: 'date', v: n.text.replace(/"/g, ''), tk: tok(a, n.b, 'num', n.text) };
         case 'hole': return { t: 'hole', tk: n.b > a ? tok(a, n.b, 'op', '□') : undefined };
