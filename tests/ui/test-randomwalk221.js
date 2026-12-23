@@ -44,7 +44,7 @@ const KNOWN = [
   ['word', /^it-numrep .*(it-ex>button\.chip","NaN"|form-hint)/, 'the special value NaN of IEEE 754, an example and its explanation'],
   ['cut', /mathview/, 'the expression drawn in notation is higher than its place (the letters of the phone twice as large): it scrolls there, and the field under it shows all of it'],
   ['word', /durch null geteilt/, 'the German word for zero'],
-  ['cut', /preview[\w.-]*\.kept-(?:cut|more)/, 'an answer after = with no room for its second line: "…" at its end and ⤢ for the whole'],
+  ['cut', /preview[\w.-]*\.kept-(?:cut|more)|section\.entry\.kept > div#preview\.preview/, 'an answer after = with no room for its second line: "…" at its end and ⤢ for the whole'],
   ['junk', /\[buys\]>textarea.*"3 4x"/, 'a price and the shares, one buy a line: 3 and 4, "x" as "3 x 4"'],
   ['lost', /"tool":"practice".*pr-in 1":\[[^\]]*\]\}\}$/, 'the answer being typed to a practice problem: not yet given'],
   ['lost', /"tool":"turing".*\["","10000"\]/, 'the most steps left empty: its own number, 10000'],
