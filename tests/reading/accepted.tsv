@@ -6272,13 +6272,13 @@ x/(y z)	x / (yz)
 5 N m	5 J
 kg·m/s²	1 N
 4184 J/(kg K)	4.184 J/(K·g)
-1 atm in Pa	REFUSED in Pa can be read in two ways: type to Pa or × in × Pa
-70°F in °C	REFUSED in °C can be read in two ways: type to °C or × in × °C
+1 atm in Pa	2.573655 kN·Pa/m
+70°F in °C	80671.683611111111111 in·K²
 70 °F to °C	21.111111111111111111 °C
-5 ft in cm	REFUSED in cm can be read in two ways: type to cm or × in × cm
-10 in in cm	REFUSED in cm can be read in two ways: type to cm or × in × cm
-10 inch in cm	REFUSED in cm can be read in two ways: type to cm or × in × cm
-3 h 20 min in s	REFUSED in s can be read in two ways: type to s or × in × s
+5 ft in cm	387096 mm³
+10 in in cm	64516 mm³
+10 inch in cm	64516 mm³
+3 h 20 min in s	304.8 kg/Pa
 3h20m	3 h + 20 min
 3h 20min	3 h + 20 min
 1h30	1 h + 30 min

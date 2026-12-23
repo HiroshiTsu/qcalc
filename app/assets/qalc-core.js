@@ -3571,10 +3571,6 @@ function parseIn(typed, holes) {
    const y = t[j + 2], name = (q) => !!q && q.k === 'name' && !q.unk && !q.mine;
    if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v))
     refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
-   if (j && name(x) && x.v === 'in' && name(t[j - 1]) && isMeasure(t[j - 1].v) && t[j + 1] && t[j + 1].k === 'name' && t.slice(j + 1).every((q) => (name(q) ? isMeasure(q.v) : q.k === 'sup' || (q.k === 'op' && q.v === '/')))) {
-    const u = s.slice(t[j + 1].a, Z.b);
-    refuse('bars', s.slice(x.a, Z.b), 'to ' + u, '× in × ' + u);
-   }
   });
  if (!holes)
   for (const x of t)

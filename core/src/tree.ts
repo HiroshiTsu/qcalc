@@ -1396,8 +1396,6 @@ function parseIn(typed: string, holes: boolean): Tree {
     const y = t[j + 2], name = (q: Tok | undefined): boolean => !!q && q.k === 'name' && !q.unk && !q.mine;
     // (5 d/dx, d/dx + 1: the same beside something else, it was 5/x and 1/x + 1, NG-329)
     if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
-    // (3 h 20 min in s, 5 ft in cm: "in" between a unit and a unit at the end is "to" to the one who writes it, and an inch to the engine, NG-330)
-    if (j && name(x) && x.v === 'in' && name(t[j - 1]) && isMeasure(t[j - 1].v) && t[j + 1] && t[j + 1].k === 'name' && t.slice(j + 1).every((q) => (name(q) ? isMeasure(q.v) : q.k === 'sup' || (q.k === 'op' && q.v === '/')))) { const u = s.slice(t[j + 1].a, Z.b); refuse('bars', s.slice(x.a, Z.b), 'to ' + u, '× in × ' + u); }
   });
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);
   if (!holes) seconds(t, s);
