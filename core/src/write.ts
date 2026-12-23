@@ -158,7 +158,7 @@ export function variables(f: string, typed: readonly Tree[], said: Said = { read
     if (A.v === 'x' && uses(F, 'x')) return [F];
     const u: Tree = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
     out = [F, u, u, args[1]];
-  } else if (!sure && n && A && variableFirst(f, args, n, keep)) {
+  } else if (!sure && !v && n && A && variableFirst(f, args, n, keep)) { // (v: its letter was put in at the end, integrate(y², y, 3) is from y to 3)
     if (!said.read.includes(f)) said.read.push(f);
     out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
   }
@@ -170,7 +170,7 @@ export function variables(f: string, typed: readonly Tree[], said: Said = { read
 // is the letter after the expression its variable (integrate(f, x, 0, 1)), not a limit (integrate(f, 0, 1, x))?
 function variableFirst(f: string, args: readonly Tree[], n: number, keep: readonly string[]): boolean {
   const A = letter(args[1]), F = args[0];
-  if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2)) return false;
+  if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text') return false; // ("x__", a name of the engine's, is the variable)
   // (x, y and z are written without the sign of an unknown)
   const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l: { v: string; unknown: boolean }): boolean => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
   // (integrate(x y, y, 0, x) is over y, from 0 to x, as in 2.2.0: x was the variable of every expression with both, and the answer −y³/2, NG-336; integrate(a t, a, b, t) from a to b)
@@ -307,6 +307,8 @@ function factorial(op: string, x: Tree, w: Where): string {
   if (large(x)) w.said.large = true;
   return tight(x, w) + op;
 }
+// a ± b ± c: its values
+const spreads = (n: Tree): Tree[] => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
 // is it one value, and no row or what may be one? ([1, 2, 3, 4], 25 are two things: in [ ] the engine makes one row of the five, NG-332)
 const single = (n: Tree): boolean => !(n.k === 'matrix' || n.k === 'list' || n.k === 'ref' || (n.k === 'name' && (n.as === 'own' || n.as === 'ans')) || (n.k === 'call' && !isBare(n.name))) && parts(n).every(single);
 
@@ -348,7 +350,7 @@ function write1(n: Tree, w: Where): string {
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : (n.l.k === 'range' && n.l.op === '±' ? write1(n.l, w) : as(n.l, w)) + '±' + as(n.r, w); // (x ± 5 ± 2 as it stands, ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
+    case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     // (T1 = 5, T2 = 6: a name with its value is the value, as T1 = 5 alone is; between other values the engine compared them, 0. x = 3 stays an equation, NG-334)
     case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';

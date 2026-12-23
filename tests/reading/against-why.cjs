@@ -57,6 +57,7 @@ const WHY = [
   ['the memory keeps the digits of the precision set', ['memory'], (r) => (r.now.input || '').includes('E')],
   ['NG-113: aC is attocoulomb', ['next'], (r) => /abC/.test(r.old.next)],
   // ---- words
+  ['3! ! is 3!!, and what !! is is said', ['word', 'word-new'], (r) => /double factorial/.test(said(r))],
   ['a notice of 2.2.0 about a name before a power or a list, no longer needed: the answer is the same', ['word', 'word-gone'], (r) => /interpreted as 10|is not a function|separates values|does not group digits/.test((r.old.said || []).join())],
   ['D-137, NG-214: 1/2x is said once, by the page', ['word', 'word-gone', 'word-new'], (r) => /ambiguous/.test(said(r) + (r.old.said || []).join())],
   ['the words about the rates are said when money is in the answer', ['word', 'word-gone', 'word-new'], (r) => /exchange rates/.test(said(r) + (r.old.said || []).join())],
@@ -72,7 +73,7 @@ const WHY = [
   ['whole decimals: 1. and 8. as 1 and 8 exactly', VALUE, has(/\d\.(?!\d)/)],
   ['the exact form that only repeats the function is not shown', ['sign'], () => true],
   // ---- refused, seeded texts
-  ['engine patch (checks): a value the function does not take', ['refused'], (r) => /in (?:gcd|round|lcm)\(\) must|Unsolvable comparison|Unable to find limit/.test(r.now.no)],
+  ['engine patch (checks): a value the function does not take', ['refused'], (r) => /in (?:gcd|round|lcm)\(\) must|Unsolvable comparison|Unable to find limit|The limit does not exist or could not/.test(r.now.no)],
   ['no closed form: said, where 2.2.0 took the variable for a unit or a constant and multiplied by x', ['refused'], (r) => /integral could not|no answer was found|the sum could not/.test(r.now.no)],
   ['a division by zero: said', ['refused'], (r) => /divides by zero/.test(r.now.no)],
   ['the exact expression is kept: the next answer is not within the time of this test', ['memory'], (r) => r.now.mem === 'NONE' && r.now.next === 'NONE'],

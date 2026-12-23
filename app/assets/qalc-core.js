@@ -3790,7 +3790,7 @@ function variables(f, typed, said = { read: [], variable: [], large: false, infi
   const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
   out = [F, u, u, args[1]];
  }
- else if (!sure && n && A && variableFirst(f, args, n, keep)) {
+ else if (!sure && !v && n && A && variableFirst(f, args, n, keep)) {
   if (!said.read.includes(f))
    said.read.push(f);
   out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
@@ -3807,7 +3807,7 @@ function variables(f, typed, said = { read: [], variable: [], large: false, infi
 }
 function variableFirst(f, args, n, keep) {
  const A = letter(args[1]), F = args[0];
- if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2))
+ if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text')
   return false;
  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l) => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
@@ -3962,6 +3962,7 @@ function factorial(op, x, w) {
   w.said.large = true;
  return tight(x, w) + op;
 }
+const spreads = (n) => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
 const single = (n) => !(n.k === 'matrix' || n.k === 'list' || n.k === 'ref' || (n.k === 'name' && (n.as === 'own' || n.as === 'ans')) || (n.k === 'call' && !isBare(n.name))) && parts(n).every(single);
 const perSecond = (s, one = false) => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
@@ -4012,7 +4013,7 @@ function write1(n, w) {
     other('no value');
    return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
   case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
-  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : (n.l.k === 'range' && n.l.op === '±' ? write1(n.l, w) : as(n.l, w)) + '±' + as(n.r, w);
+  case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r));
   case 'not':
    if (n.x.k === 'hole')
     other('no value');
@@ -6149,9 +6150,10 @@ function writer(how) {
      return at(9)(n.l) + '…' + at(9)(n.r);
     {
      const per = (x) => x.k === 'prod' && !x.side && x.x.slice(1).every((q) => q.op === '/' && isUnitName(q.v)) && binds(x.x[0].v) >= (x.x[0].v.k === 'neg' ? 4 : 6);
-     const tight = isPlain(n.l), l = per(n.l) ? write(n.l) : at(6)(n.l), r = !tight && per(n.l) && per(n.r) ? write(n.r) : at(tight ? 8 : 6)(n.r);
+     const tight = isPlain(n.l), row = n.l.k === 'range' && n.l.op === '±', l = row || per(n.l) ?
+      write(n.l) : at(6)(n.l), r = !tight && per(n.l) && per(n.r) ? write(n.r) : at(tight ? 8 : 6)(n.r);
      const end = n.l.k === 'prod' ? n.l.x[n.l.x.length - 1].v : n.l;
-     return (!tight && /\d$/.test(l) && end.k !== 'pow' ? '(' + l + ')' : l) + ' ± ' + r + n.op.slice(1);
+     return (!tight && !row && /\d$/.test(l) && end.k !== 'pow' ? '(' + l + ')' : l) + ' ± ' + r + n.op.slice(1);
     }
    case 'neg': return '-' + at(5)(n.x);
    case 'prod': {
