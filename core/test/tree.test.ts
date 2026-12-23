@@ -50,7 +50,7 @@ test('TR7 a form that is not read is said, never guessed', () => {
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
     '2 0xF': 'digits: 2 0xF | 20xF | 2 × 0xF', '0xG': 'value: 0xG', '0x+1': '(0*x)+1', '0x²+3': '(0*(x^2))+3', '10%%': 'value: 10%%', '|[3, 4]|': 'bars: |[3, 4]| | abs([3, 4]) | norm([3, 4])', 'x^2 to solve': 'target: solve',
-    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '(2026)-12-23', '2026 / 12 / 23': '(2026)/12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
+    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/100, 10/100]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α__v = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '(2026)-12-23', '2026 / 12 / 23': '(2026)/12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
   });
 });
 test('TR8 the user’s names', () => {
@@ -119,7 +119,7 @@ test('TR21 a unit whose name begins as a function is the unit (NG-96)', () => {
 });
 test('TR19 a word the engine knows is not cut at a name of the user (NG-74), a variable before a function is a factor (NG-77)', () => {
   useDefined(() => ['ab', 'si', 'ma', 'mi', 'an', 't']);
-  try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't*ln(2)' }); } finally { useDefined(null); }
+  try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab__v+1', 'abx': 'ab__v*x', 'tln 2': 't__v*ln(2)' }); } finally { useDefined(null); }
   all({ 'f(t) := tln t': 'f(\\t) := \\t*ln(\\t)', 'atan t where t = 1': 'atan(\\t) where \\t = 1', 'sin2θ_W': 'sin2θ_W', '0x5F 4D': '0x5F4D', '0x75 42π': '0x7542*pi', '2k!': '(2*1000)!', '2M!': '(2*1000000)!', 'ln 0xF e': 'ln(0xF)*e', '2kx': '2*1000*x' });
 });
 test('TR18 minutes beside an angle, % of, a root with its index, and what is said, not guessed (NG-69 to 71)', () => {

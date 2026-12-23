@@ -379,7 +379,7 @@
   function shownRoundNote(h) {
     if (!h || !h.shownRound || !h.input) return '';
     const unit = String(h.result).endsWith('円') ? '円' : ''; // reply-ok: the unit of a money tool's line
-    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(h.input)) + unit;
+    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(QalcCore.vars.ownTyped(h.input))) + unit;
     const how = roundHowText(h.round);
     return '\n' + trf('t.shown-the-next-calculations.14984a', 'Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
   }

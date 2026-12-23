@@ -100,6 +100,7 @@ const KEPT = {
   '0100 sessionEntries': 'not an answer kept: the line waiting for its exact form',
   '0100 definedVars.bodies': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
   '0100 definedVars.values': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
+  '0100 definedVars.as': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
   '0100 definedVars.made': 'no answer (r.ok is false): nothing is written, the list before stays, as the names of definedVars',
   '0120 hpCache': 'only a value that agrees with the line shown',
   '0120 bigCache': 'a time limit or no answer returns before it (HV-7)',

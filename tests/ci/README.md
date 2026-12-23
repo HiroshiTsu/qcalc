@@ -72,6 +72,7 @@ full-test #1（run 49474557042、d2bdeef、ubuntu-24.04-arm）は 11 分 37 秒�
 | engine | EN-against-old | 2.2.0 と今の両方に同じ式を打ち、値が違う物は計算した値か決めた番号があるか（tests/reading/against-old.cjs、against-right.json、worked.py。2.2.0 は GitHub から取る。理由のない物は一覧に出すだけで、不合格にしない。表の式は check が不合格にする） |
 | engine | EN-against-defs | 名前を決めてから使う（変数・関数・計算メモ・グラフ・表・保存・消す・決め直す）約 7,700 通りを、2.2.0 と今の両方で。正しい値の分かる物は値で判定（tests/reading/against-defs.cjs、defs-texts.cjs） |
 | check（reading） | same-everywhere | かっこのない式（sin 2x、1/2x、x\|x\|、cos πx など約 130）を、計算の欄・y =・r =・媒介変数・陰関数・3D・表・接線・面積・長さ・体積・スライダーなど 29 の所に入れ、どこでも JavaScript で計算した値になるか（tests/reading/same-everywhere.cjs、約 4 分） |
+| check（reading） | own-units | 単位や定数と同じ名前の変数（m、s、c など 40）を作っても、ほかの単位と定数の値が変わらないか、答えの読み直し・一覧・消した後が正しいか（tests/reading/own-units.cjs、約 20 秒） |
 | engine | EN-doors-old | 2.2.0 と今の両方の画面で同じ操作をして、できた行を比べる：貼り付け（表・金額・改行）、メモへの共有、キーで打つ順、＝の後の続き、⌫、行の編集、音声と写真の文（tests/reading/doors-old.cjs、doors-old.tsv）。違う物は正しい答えが表に要る |
 | engine | EN-unit-prefixes | 単位の名前の全部 × 接頭語の全部を、エンジンと画面に読ませる（tests/reading/unit-prefixes.cjs、約 1 万 7 千語） |
 | engine | EN-integrals | 不定積分を微分して元の式に戻す。種で作った式（tests/engine/integrals.py） |
