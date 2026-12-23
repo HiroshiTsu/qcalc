@@ -2842,7 +2842,7 @@ class Reader {
     }
     return this.put({ k: 'call', name: x.v === '|' ? 'abs' : 'norm', args: [e], bare: false }, x.a);
    }
-   case '∠': return this.put({ k: 'call', name: 'cis', args: [this.expr(20)], bare: false }, x.a);
+   case '∠': return product(this.put({ k: 'num', text: '1' }, x.a), '∠', this.expr(20), false, x.a);
    case '√':
    case '∛':
    case '∜': return this.called({ ...x, k: 'fn', v: x.v === '√' ? 'sqrt' : x.v === '∛' ? 'cbrt' : 'root4' });
