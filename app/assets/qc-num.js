@@ -44,7 +44,12 @@
     const m = String(t).split('≈').pop().split('=').pop().trim().replace(/−/g, '-').replace(/\s/g, '');
     return m;
   }
-  QC.text = Object.freeze({ clip, numberPart });
+  // ((2.3.0, stage/2.3.0-a, the parts' "cross") moved as it was from page/app/0190-sliders.js, ten parts use it
+  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions)
+  function engineNum(v) {
+    return String(v).replace('e', 'E');
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum });
   QC.fn = Object.freeze({ debounce, own });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its

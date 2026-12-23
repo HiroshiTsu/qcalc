@@ -969,10 +969,6 @@
     const f = raw / p;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
   }
-  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions)
-  function engineNum(v) {
-    return String(v).replace('e', 'E');
-  }
   // axis label: as many digits as needed to tell neighbouring grid lines apart
   function fmt(v, step) {
     if (Math.abs(v) < step * 1e-9) return '0';
