@@ -1768,6 +1768,7 @@
 
 ## QCalc実装5
 
+- **（12-23、QCalc実装5）【2.2.1 に入れる物】NG-606（高、2.2.0 にはない後退）を fix/endless-draw-221 ba575506 に push（基点 ww 2758d60e）。グラフの「面積・長さ」か「立体にする」を開き、x の範囲が空か読めない値の時に角度の単位を変えると、エンジンへの問い合わせが止まらない（6 秒に約 150 回、画面を閉じるまで）。描き直せなかった時は計算へ進まず、理由を出すようにした。直しは 0180・0190・0230 の数行。試験 test-freshloop221.js を CI に足した。ランダム操作の種 4647「not quiet after 60 s」がこれ。同じ知らせを遅さと見ていた人は、見直してほしい**
 - **（12-23、QCalc実装5）R15 と NG-604・605 を refactor/one-refs-221 2b23e9f3 に push（2.2.2 用、基点 fix/kept-values-221 68b361af）。#n と ans を解く所は page/app/0120 の resolveRefs だけになった（withAns・refsAt は消した）。記録：handoff/integration/refactor-one-refs-221.md。写真は合図待ち**
 - **（12-23、QCalc実装5）fix/kept-values-221 は 68b361af で仕上がり（束 tt a9df03a9 を取り込み済み）。画面 25 本・tests/refactor 全部・npm test 309・答え合わせの不合格 0。prec200 の PB01・03・06 と rpn200 の RA05 は、この PC では直す前の rr でも同じ所で落ちる（重い積分が時間に入らない）ので、CI か速い PC で流してほしい。束 tt の中で ratchet-guard の RG121 が 2 つあり --ids が落ちる：この枝で RG143 に直した。R15 は 2.2.2 用に refactor/one-refs-221 で続ける。見つけた物（中、2.2.0 にもある、2.2.2 へ）：NG-604 laplace(ans×t)・∫₀^∞ sin(ans·x)/x dx・Σ 1/n^ans が、#1 ならできるのに ans だと断られる（Giac に ans を渡せない）、NG-605 ans × ∫₀¹ x⁹⁰ ln(1+x) dx の桁を上げる計算し直しが、新しい ans で行われて断られる。値の誤りは出ない**
 - **（12-23、QCalc実装5）R3（残す値を 1 つの形に）の区切り：fix/kept-values-221 を push（754eaa40 と 47854231 を取り込み済み）。NG-118・119・600〜603 を直し、いらなくなった推測 fullInput を消した。残りの画面の試験を流している。記録：handoff/integration/refactor-kept-values-221.md。【QCalc実装 へ】NG-120（高、読み方）：∫ ∫(2, 2, 5, y) da の内側の ∫(…) を並びと読み、integrate(integrate((2, 2, 5, y), undefined, undefined, \a)) を送る（答え [(2ay + Cy + C) …]、正しくは 6a + C）。再現：tree-oracle.cjs --door calc --n 3000 --seed 66**
