@@ -23,7 +23,7 @@
     // kind of a line ("noans": a value kept from a tool, not the engine's ans) and the value it gives #n when it is shown rounded (its
     // input, 100/3 of a unit price shown 33.3), when it is plain arithmetic of numbers (histValueOk); read back by "Read a history file"
     // (until then a unit price kept and read back was 33.3 for #n and became ans)
-    const rows = [[tr('t.date.eb9a4b', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE, HIST_CONTEXT].map((x) => cell(x)).join(sep)];
+    const rows = [[tr('t.date.eb9a4b (time)', 'Date', '日時'), tr('t.expression.97b695', 'Expression', '式'), tr('t.result.5faa59', 'Result', '結果'), tr('t.number.b7baa1', 'Number', '数値'), '★', tr('t.memo.1fd79b', 'Memo', 'メモ'), '#', tr('t.tool.9a830c', 'Tool', '道具'), HIST_KIND, HIST_VALUE, HIST_CONTEXT].map((x) => cell(x)).join(sep)];
     for (const h of rows0 || history) {
       if (!h || typeof h !== 'object' || typeof h.expr !== 'string') continue;
       const shown = displayResult(h).replace(/^= /, '');

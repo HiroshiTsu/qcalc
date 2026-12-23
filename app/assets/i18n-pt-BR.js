@@ -1,6 +1,12 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.paid-in-all.8246a8 (buying)": "Pago no total",
+    "t.each-month.b34569 (saving)": "Por mês",
+    "t.date.eb9a4b (time)": "Data",
+    "t.ok.9ce3bd (notice)": "OK",
+    "t.a-day.4286c1 (rate)": "Por dia",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} não pode ser usado em um cálculo: {1}",
     "t.letters-unknowns-not.0d7890": "{0}: letras (incógnitas), não constantes. As constantes pelo nome: fine_structure, golden…",

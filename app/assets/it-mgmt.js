@@ -1075,7 +1075,7 @@
         if (!opt(v.c) || !opt(v.n)) return null;
         const c = rIn(v.c, T('t.cost.64ae43', 'Cost', '取得価額'), { pos: true }), n = countIn(v.n, T('t.life.d438aa', 'Life', '耐用年数'), { min: 1, max: 100 }), sal = rIn(v.sal || '0', T('t.salvage.fcf576', 'Salvage', '残存価額'), { min: 0 });
         if (cmp(sal, c) > 0) throw SetErr('t.the-salvage-value-is-more.66f3d8', 'The salvage value is more than the cost', '残存価額が取得価額より大きいです');
-        const rate = opt(v.r) ? rIn(v.r, T('t.rate.3a9c73', 'Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
+        const rate = opt(v.r) ? rIn(v.r, TC('percent', 't.rate.3a9c73', 'Rate', '償却率'), { pos: true, max: 1 }) : R(2n, BigInt(n));
         // the schedule of a method: for each year the book value at the start, the depreciation, the total so far, the book value at the end
         const sched = (m) => {
           const out = []; let bv = c, cum = ZERO;
@@ -1105,7 +1105,7 @@
       compute: async (v, ctx) => {
         const cf = rList(v.cf, T('t.cash-flows.b4845c', 'Cash flows', 'キャッシュフロー'), 60);
         if (cf.length < 2) return null;
-        const r = opt(v.r) ? rIn(String(v.r).trim().replace(/%?$/, '%'), T('t.rate.3a9c73', 'Rate', '割引率'), { min: -0.99 }) : ZERO;
+        const r = opt(v.r) ? rIn(String(v.r).trim().replace(/%?$/, '%'), TC('percent', 't.rate.3a9c73', 'Rate', '割引率'), { min: -0.99 }) : ZERO;
         const f = add(ONE, r);
         let npv = ZERO, cum = ZERO, cumP = ZERO, pay = null, payD = null; const rows = [];
         cf.forEach((x, t) => {

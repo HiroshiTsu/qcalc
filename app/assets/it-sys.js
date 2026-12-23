@@ -644,7 +644,7 @@
         const w = BigInt(countIn(v.w, T('t.width.a58ddf', 'Width', '横'), { min: 1, max: 1e6 })), hh = BigInt(countIn(v.h, T('t.height.3f608b', 'Height', '縦'), { min: 1, max: 1e6 }));
         let b, steps = [];
         if (String(v.colors || '').trim()) {
-          const c = countIn(v.colors, T('t.colours.eb4e91', 'Colours', '色数'), { min: 2, max: 2 ** 48 });
+          const c = countIn(v.colors, TC('count', 't.colours.eb4e91', 'Colours', '色数'), { min: 2, max: 2 ** 48 });
           let k = 0; while (2 ** k < c) k++;
           b = k; steps.push(TF('t.colours-2-so-bits-a-pixel.fcef49', '{0} colours: 2^{1} ≥ {0}, so {1} bits a pixel', '{0} 色：2^{1} ≥ {0} なので 1 画素 {1} ビット', S(c), k));
         } else { if (!String(v.bits).trim()) return null; b = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 128 }); }

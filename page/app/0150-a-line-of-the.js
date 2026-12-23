@@ -866,7 +866,7 @@
       const note = el('div', { class: 'moved-note', role: 'note' },
         el('div', { class: 'moved-t', text: tr('t.the-menu-is-shorter-now.628cbd', 'The menu is shorter now. Moved:', 'メニューを整理しました。移った項目：') }),
         el('ul', {}, ...MOVED().map((t) => el('li', { text: t }))),
-        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.persist('qalc.moved112', true); } }));
+        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd (notice)', 'OK', 'わかった'), onclick: () => { note.remove(); store.persist('qalc.moved112', true); } }));
       d.append(note);
     }
     for (const m of MENU) {

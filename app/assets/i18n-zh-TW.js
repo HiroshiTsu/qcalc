@@ -2,6 +2,12 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.paid-in-all.8246a8 (buying)": "取得總額",
+    "t.each-month.b34569 (saving)": "每月存入金額",
+    "t.date.eb9a4b (time)": "日期時間",
+    "t.ok.9ce3bd (notice)": "知道了",
+    "t.a-day.4286c1 (rate)": "每天",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} 不能用於計算：{1}",
     "t.letters-unknowns-not.0d7890": "{0} 是字母（未知數），不是常數。常數用名稱：fine_structure、golden 等",
@@ -2538,7 +2544,7 @@
     "t.the-days-must-be-a-whole.902509": "天數必須是 1 以上的整數",
     "t.lending-fee.3492be": "借券費",
     "t.days-rounded-down.b35c95": "{0} 天（無條件捨去）",
-    "t.a-day.4286c1": "每天",
+    "t.a-day.4286c1": "一天",
     "t.a-share.7275eb": "每股",
     "t.the-price-must-fall-this.ec8cd0": "需再下跌這麼多才能損益兩平",
     "t.the-price-must-rise-this.0cfc8d": "需再上漲這麼多才能損益兩平",
@@ -3091,7 +3097,7 @@
     "t.duo.bd84b1": "十二進",
     "t.damped-wave.724a8b": "阻尼波",
     "t.dark.ae1ef0": "深色",
-    "t.date.eb9a4b": "日期時間",
+    "t.date.eb9a4b": "日期",
     "t.dates.842b7b": "日期",
     "t.days-between-two-dates.02bf91": "兩個日期之間的天數",
     "t.decimal.e4c3a2": "小數",
@@ -3782,7 +3788,7 @@
     "t.typical.ef0c1b": "（參考值）",
     "t.x-axis.9ea187": "x 軸",
     "t.y-axis.47d535": "y 軸",
-    "t.could-not-calculate-the.038fe0": "無法計算旋轉體",
+    "t.could-not-calculate-the.038fe0": "無法計算立體",
     "t.r-and-r-change-at-calculated.ccf972": "R 與 r 在 x = {0} 改變，分成 {1} 段計算",
     "t.h-changes-at-calculated-in.dcf0ce": "h 在 {0} 改變，分成 {1} 段計算",
     "t.the-region-is-on-both-sides.7f4b91": "（區域位於軸的兩側：兩側旋轉後合成一個立體，重疊部分只算一次）",
@@ -3903,7 +3909,7 @@
     "t.updating-the-exchange-rates.7e0736": "更新匯率 → 設定",
     "t.exporting-and-clearing-the.5f2ce8": "匯出與清除記錄 → 右上角的 🕘",
     "t.the-menu-is-shorter-now.628cbd": "選單已整理。移動的項目：",
-    "t.ok.9ce3bd": "知道了",
+    "t.ok.9ce3bd": "確定",
     "t.export-the-history-csv-file.b16525": "匯出記錄（CSV 檔）",
     "t.clear-the-whole-history.88e639": "清除全部記錄",
     "t.length-of-the-curve.bce23c": "曲線長度",

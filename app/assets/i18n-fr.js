@@ -1,6 +1,12 @@
 // French texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.paid-in-all.8246a8 (buying)": "Total payé",
+    "t.each-month.b34569 (saving)": "Chaque mois",
+    "t.date.eb9a4b (time)": "Date",
+    "t.ok.9ce3bd (notice)": "OK",
+    "t.a-day.4286c1 (rate)": "Par jour",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} ne peut pas servir dans un calcul : {1}",
     "t.letters-unknowns-not.0d7890": "{0} : des lettres (inconnues), pas des constantes. Les constantes par leur nom : fine_structure, golden…",
@@ -2537,7 +2543,7 @@
     "t.the-days-must-be-a-whole.902509": "Les jours doivent être un entier supérieur à 0",
     "t.lending-fee.3492be": "Frais d’emprunt",
     "t.days-rounded-down.b35c95": "{0} jours, arrondi vers le bas",
-    "t.a-day.4286c1": "Par jour",
+    "t.a-day.4286c1": "Un jour",
     "t.a-share.7275eb": "Par action",
     "t.the-price-must-fall-this.ec8cd0": "le cours doit baisser d’autant plus pour atteindre le point mort",
     "t.the-price-must-rise-this.0cfc8d": "le cours doit monter d’autant plus pour atteindre le point mort",
@@ -4486,7 +4492,7 @@
     "t.1.cfaa22": "× (1 − {0})³ = × {1}",
     "t.the-inner-profile-is-larger.38334e": "Le profil intérieur dépasse l’extérieur par endroits : vérifiez les tailles",
     "t.material.d81697": "Matière",
-    "t.material.d81697 (matter)": "Matière",
+    "t.material.d81697 (matter)": "Matériau",
     "t.outer-inner.6d1435": "extérieur − intérieur",
     "t.check-the-density-for.7a2d8d": "vérifiez la densité (par exemple 0,9 g/cm³)",
     "t.g-cm.157d13": "{0} g/cm³",

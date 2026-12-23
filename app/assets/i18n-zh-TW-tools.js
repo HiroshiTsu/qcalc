@@ -1,6 +1,21 @@
 // Traditional Chinese texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-zh-TW.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["zh-TW"] = () => ({
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.counter.f40180 (timer)": "計數器",
+    "t.code.adac69 (converter)": "數位碼",
+    "t.linear.af502f (congruence)": "一次",
+    "t.negative.c70827 (number)": "負數",
+    "t.order.1d7577 (growth)": "複雜度",
+    "t.out.220e06 (bits)": "輸出",
+    "t.parallel.afc129 (lines)": "平行",
+    "t.rate.3a9c73 (percent)": "比率",
+    "t.weight.afe044 (edge)": "權重",
+    "t.base.1405df (numeral)": "基數",
+    "t.quadratic.0691e7 (Bézier)": "二次",
+    "t.cubic.7a120f (Bézier)": "三次",
+    "t.quartic.71eb48 (Bézier)": "四次",
+    "t.colours.eb4e91 (count)": "顏色數",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.needs-a-number-before-it-and.2592fb": "「…」的前後都需要數字（1, …, 10 或 1, 3, …, 9）",
     "t.not-understood-in-the-rule.b89554": "條件中無法讀取：{0}",
@@ -143,7 +158,7 @@
     "t.from-300-to-300-db.887627": "{0}：−300～300 dB",
     "t.in-linear-light-each-of-r-g.787869": "在線性光中：R G B 各 ÷ 255 → c ≤ 0.04045 ? c ÷ 12.92 : ((c + 0.055) ÷ 1.055)^2.4，混合後轉回 sRGB；{0} = {1} 時：{2}（以 sRGB 數值：{3}）",
     "t.degree.56460b": "{0} 次",
-    "t.linear.af502f (Bézier)": "1 次",
+    "t.linear.af502f (Bézier)": "一次",
     "t.length-x-t-y-t-z-t-dt.01e4db": "長度 = ∫₀¹ √(x′(t)² + y′(t)² + z′(t)²) dt = {0}",
     "t.bounding-box-3d.5e91d9": "外接盒（3D）",
     "t.from-2-to-10-points.7e851e": "{0}：2～10 個點",
@@ -1885,7 +1900,7 @@
     "t.256-colours.447aaa": "256 色",
     "t.video-1-minute.671fcf": "影片 1 分鐘",
     "t.an-image-width-height-bits-a.d1edad": "影像：寬 × 高 × 每像素位元數 ÷ 8 位元組（n 色需要 ⌈log₂ n⌉ 位元）。影片：× 每秒影格數 × 秒數，再除以壓縮率。聲音：請用 PCM 工具。",
-    "t.colours.eb4e91": "顏色數",
+    "t.colours.eb4e91": "顏色",
     "t.colours-2-so-bits-a-pixel.fcef49": "{0} 色：2^{1} ≥ {0}，所以每像素 {1} 位元",
     "t.bit-bit-b.bbb06e": "{0} × {1} × {2} bit = {3} bit = {4} B",
     "t.frames-a-second-s-b.850160": "× {0} 影格/秒 × {1} 秒 = {2} B",
@@ -3022,7 +3037,7 @@
     // (2.0.0, the review of 12-06, 2) events as words, the check of a specification, the tests
     "t.empty-cells-of-the-table-no.6ebb2e": "表格的空格（沒有轉移）：{0}",
     "t.every-state-has-a-transition.6bf192": "每個狀態都有每個符號的轉移",
-    "t.not-reached-from.db4103": "從 {0} 無法到達的狀態：{1}",
+    "t.not-reached-from.db4103": "從 {0} 無法到達：{1}",
     "t.every-state-is-reached-from.8f3ff9": "每個狀態都能從 {0} 到達",
     "t.no-way-out-only-to-itself-or.c443f4": "無法離開的狀態（只到自己，或沒有轉移）：{0}",
     "t.no-accepting-state-is.83e54e": "無法到達接受狀態的狀態：{0}",

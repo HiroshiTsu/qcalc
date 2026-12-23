@@ -1,6 +1,21 @@
 // Brazilian Portuguese texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-pt-BR.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["pt-BR"] = () => ({
+    // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
+    "t.counter.f40180 (timer)": "Contador",
+    "t.code.adac69 (converter)": "Código",
+    "t.linear.af502f (congruence)": "Linear",
+    "t.negative.c70827 (number)": "Negativo",
+    "t.order.1d7577 (growth)": "Ordem",
+    "t.out.220e06 (bits)": "Saída",
+    "t.parallel.afc129 (lines)": "Paralelos",
+    "t.rate.3a9c73 (percent)": "Taxa",
+    "t.weight.afe044 (edge)": "peso",
+    "t.base.1405df (numeral)": "base",
+    "t.quadratic.0691e7 (Bézier)": "Quadrática",
+    "t.cubic.7a120f (Bézier)": "Cúbica",
+    "t.quartic.71eb48 (Bézier)": "Quártica",
+    "t.colours.eb4e91 (count)": "Cores",
     // 2.0.0 (the reviews of 12-07 14:38–16:28)
     "t.needs-a-number-before-it-and.2592fb": "“…” precisa de um número antes e outro depois (1, …, 10 ou 1, 3, …, 9)",
     "t.not-understood-in-the-rule.b89554": "Não entendido na regra: {0}",

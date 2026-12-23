@@ -495,7 +495,7 @@
         if (x.q !== 1n && B === 2) notes.push(T('t.a-fraction-ends-in-base-2.95a878', 'A fraction ends in base 2 only when its denominator is a power of 2 (0.5, 0.25, 0.625 …); 0.1 does not', '2 進数で小数が終わるのは、分母が 2 のべき乗のときだけです（0.5・0.25・0.625 など）。0.1 は終わりません'));
         const blocks = [table([TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.the-same-number.6b2a01', 'The same number', '同じ数')], rows)];
         if (x.q === 1n && x.p < (1n << 64n)) blocks.push(el('div', { class: 'it-abar' }, A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.on-the-bits-page.52b865', 'On the Bits page', 'ビットのページで') + ' ›' }, () => { A.setExpr((x.neg ? '-' : '') + x.p.toString()); A.openProgKeys(); })));
-        return { ans: ans + (B !== 10 ? ' ₍' + String(B).replace(/\d/g, (c) => '₀₁₂₃₄₅₆₇₈₉'[c]) + '₎' : ''), note: notes.join(' · '), steps: sl, blocks, answer: ans + ' (' + T('t.base.1405df', 'base', '基数') + ' ' + B + ')', copy: ans,
+        return { ans: ans + (B !== 10 ? ' ₍' + String(B).replace(/\d/g, (c) => '₀₁₂₃₄₅₆₇₈₉'[c]) + '₎' : ''), note: notes.join(' · '), steps: sl, blocks, answer: ans + ' (' + TC('numeral', 't.base.1405df', 'base', '基数') + ' ' + B + ')', copy: ans,
           table: { head: [TC('numeral', 't.base.077fe9', 'Base', '基数'), T('t.number.b7baa1', 'Number', '数')], rows: [[String(B), ans]].concat(rows), title: T('t.bases.4994cc', 'Bases', '基数変換') } };
       } },
     { k: 'compl', label: T('t.complements.79aab5', 'Complements', '補数'),
