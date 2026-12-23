@@ -135,8 +135,8 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
   // is it the d of dx, at place k: its length, or 0
   const dAt = (k: number): number => (T[k] && T[k].t === 'cs' && (T[k].v === 'mathrm' || T[k].v === 'operatorname') && T[k + 1] && T[k + 1].v === '{' && T[k + 2] && T[k + 2].v === 'd' && T[k + 3] && T[k + 3].v === '}' ? 4
     : T[k] && ((T[k].t === 'ch' && T[k].v === 'd') || (T[k].t === 'cs' && T[k].v === 'differentialD')) ? 1 : 0);
-  // a letter at place k: a variable (\mathit{t} too)
-  const letterAt = (k: number): boolean => !!T[k] && ((T[k].t === 'ch' && LETTER.test(T[k].v)) || (T[k].t === 'cs' && (T[k].v === 'mathit' || (LETTER.test(LETTERS.get(T[k].v) || '') && T[k].v !== 'pi'))));
+  // a letter at place k: a variable (\mathit{t} too, and a name, \text{x₁}, \mathrm{rate})
+  const letterAt = (k: number): boolean => !!T[k] && ((T[k].t === 'cs' && /^(?:text|mathrm)$/.test(T[k].v) && !!T[k + 2] && T[k + 1].v === '{' && LETTER.test(T[k + 2].v) && !dAt(k)) || (T[k].t === 'ch' && LETTER.test(T[k].v)) || (T[k].t === 'cs' && (T[k].v === 'mathit' || (LETTER.test(LETTERS.get(T[k].v) || '') && T[k].v !== 'pi'))));
   function integral(): Tree {
     const { sub, sup } = limits();
     // (the last d and a letter at this level ends it)

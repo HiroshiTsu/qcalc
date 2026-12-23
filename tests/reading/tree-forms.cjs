@@ -113,8 +113,21 @@ const forms = {
 };
 // the plain trees again, with variables of the user's whose names begin the names of functions: ab (abs), co (cos), ma (max), l (ln) …
 const PREFIX = { ab: '3', co: '4', ma: '5', si: '6', gc: '7', sq: '8', ro: '9', at: '11' };
+// names that the expression decides itself (NG-92, NG-93): with a number below, Greek, and those that the engine has too, as a function, a unit, a constant
+const DECIDED = ['x₁', 'k₂', 'β₁', 'v₀', 'α', 'θ', 'λ', 'μ', 'alpha', 'theta', 'rate', 'speed', 'min', 'max', 'mean', 'round', 'km', 'mol', 'ft', 'c', 'g', 'G', 'N', 'kg', 'dot', 'div', 'log', 'sin', 'sq', 'bq₁', 'abc'];
+function decidedName(rnd) {
+  const p = (l) => l[rnd(l.length)], v = p(DECIDED), a = 2 + rnd(7), b = 1 + rnd(8), c = 1 + rnd(4), sp = v.length > 1 && !/₀|₁|₂/.test(v) ? ' ' : p(['', ' ']);
+  // [as typed, its value where the name is n, ∫ from 0 to n, d/dn]
+  const E = p([[v, (n) => n, (n) => n * n / 2, () => 1], [a + v, (n) => a * n, (n) => a * n * n / 2, () => a], [a + ' ' + v + ' + ' + b, (n) => a * n + b, (n) => a * n * n / 2 + b * n, () => a], [v + '²', (n) => n * n, null, (n) => 2 * n], [v + '^2 − ' + a + v, (n) => n * n - a * n, null, (n) => 2 * n - a],
+    [v + (sp || ' ') + v, (n) => n * n, null, (n) => 2 * n], ['(' + v + ' + ' + a + ')' + v, (n) => (n + a) * n, null, (n) => 2 * n + a], [a + v + '/2', (n) => a * n / 2, (n) => a * n * n / 4, () => a / 2], [b + '×' + v, (n) => b * n, (n) => b * n * n / 2, () => b], ['|' + v + '|', (n) => n, (n) => n * n / 2, () => 1], ['2|' + v + '| + ' + a, (n) => 2 * n + a, (n) => n * n + a * n, () => 2], ['√(' + v + '²)', (n) => n, null, () => 1], ['ln(' + v + ')×0 + ' + v, (n) => n, null, () => 1]]);
+  const [t, f, F, d] = E, sum = Array.from({ length: c + 1 }, (_, i) => f(i + 1)), half = (x) => (Number.isInteger(x) ? C(x) : T('div', [C(Math.round(x * 4)), num('4')]));
+  const [text, value] = p([() => [t + ' where ' + v + ' = ' + b, f(b)], () => ['(' + t + ') + 1 where ' + v + ' = ' + b, f(b) + 1], () => ['x' + v + ' where ' + v + ' = ' + a + ' and x = ' + b, a * b], () => [p(['diff', 'derivative']) + '(' + t + ', ' + v + ', 1, ' + b + ')', d(b)],
+    () => ['limit(' + t + ', ' + v + ', ' + b + ')', f(b)], () => ['limit(' + t + ', ' + b + ', ' + v + ')', f(b)], () => [p(['sum', 'Σ']) + '(' + t + ', ' + v + ', 1, ' + (c + 1) + ')', sum.reduce((x, y) => x + y, 0)], () => ['product(' + t + ', 1, ' + (c + 1) + ', ' + v + ')', sum.reduce((x, y) => x * y, 1)],
+    () => (F ? [p(['integrate', '∫']) + '(' + t + ', ' + v + ', 0, ' + b + ')', F(b)] : [t + ' where ' + v + ' = ' + c, f(c)]), () => ['solve(' + a + v + ' + ' + b + ' = ' + (a * c + b) + ', ' + v + ')', c], () => ['replace(' + t + ', ' + v + ', ' + b + ')', f(b)]])();
+  return T('form', [], { form: 'decided', t: text, c: 'where', m: half(value) });
+}
 const names = {
-  maker(seed) { const next = maker(seed, { fns: /^(?:sin|cos|tan|ln|exp|√|sqrt|abs|max|min|round|gcd|atan2|atan|log₂|log10|floor|∛|cosh|sinh|asin)$/ }); return () => { const t = next(); t.kind = 'names'; t.way = { comma: false }; return t; }; },
+  maker(seed) { let s = seed * 7919 + 3; const rnd = (n) => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return Math.floor(s / 256) % n; }; const next0 = maker(seed, { fns: /^(?:sin|cos|tan|ln|exp|√|sqrt|abs|max|min|round|gcd|atan2|atan|log₂|log10|floor|∛|cosh|sinh|asin)$/ }); return () => { const t = rnd(3) === 0 ? decidedName(rnd) : next0(); t.kind = 'names'; t.way = { comma: false }; return t; }; },
   write,
   async setup(W) { for (const [name, value] of Object.entries(PREFIX)) await W.E.ask({ cmd: 'define_var', name, value }); for (const P of [W.pages.dot, W.pages.comma]) if (P.core.symbols.useDefined) P.core.symbols.useDefined(() => Object.keys(PREFIX), () => false, () => true, () => null); }
 };
