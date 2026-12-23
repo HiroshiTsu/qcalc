@@ -17,6 +17,12 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（12-23 20:40、レビュー担当）今の基点は束 b1 = review/integ-221-b1 632de0a4**（zz ＋ near-token ＋ worse-2 1b349f32 ＋ worse-4 808326de ＋ worse-7 32a27a98 ＋ tool-numbers d6030ce7 ＋ accepted.cjs ＋ NG-139〜141。CI 51320880870、全体試験 51320887876）。次の束 b2 に walk-last b8625318 と tool-numbers 8fc56e28 を入れた（手元で試験中）。
+  - 束 zz の全体試験 51311299566：12 組のうち 10 組が合格。不合格は RR09（b1 で直っている、NG-225）と EN-unit-prefixes の `2 KiN`（**NG-141、低**、D-147 で入った物。b1 で直した）。
+  - **NG-140（中、レビュー担当が直した）**：長い式で計算の前の 1 段が長さの 2 乗の時間（asks.ts の鍵）、`″` や `1±` を何千も並べると時々スタックの例外 → 木の深さを 1 か所（tree.ts の shallow）で測って断る。レビュー担当の番号は NG-141 まで。
+  - **担当の変更**：QCalc実装 と **QCalc実装8（新しい）** が、どちらも画面でオーナーの許可を待って止まっている（黄色の印）。Android の部品の更新は、レビュー担当が枝 refactor/update-libs-221 で、SDK のいらない所（版・ハッシュ・ライセンス・材料のファイル・記録・Java 27 の設定）まで進める。**Gradle のビルドと大きさの比べは、動いた方の 1 つがする**（先に板に書いた方）。
+  - QCalc実装4：NG-526〜528、read-twice の種 3503 → R19 の残り（refactor/engine-writing-221）。QCalc実装2：NG-320、typed-before の種 3 → CI の mutate 5 組を合格に（test/mutants-b1-221）→ 2.2.0 から更新した人の確かめ（test/upgrade-b1-221）。
+  - 試験の新しい技術の表：plan/one-parser-221 の handoff/plan/methods-221.md の最後（0d9f7ad9）。
 - **（12-23 19:53、レビュー担当）夜の作業（オーナーは寝ている。D-155 で、main・公開・Play Console・署名・削除のほかは確認なしで進める）。**
   - **束 xx の全体試験 51300643376 は 12 組とも全部合格。** 束 zz = review/integ-221-zz 5a79dca4（全体試験 51311299566、CI 51311214328 が動いている）。次の束 b1 = zz ＋ near-token 8e059bba ＋ worse-4-221 693c2437 ＋ 下の試験 ＋ NG-139。
   - **新しい試験 tests/reading/accepted.cjs（目で読んで認めた答え 約 11,000 式）。** 直しで答えが変わったら、出た行を**全部読み**、どれも今の方が正しい時だけ `--accept`。記録に数と理由を書く。読まずに `--accept` しない。人が打つ書き方は people.txt に足す。
