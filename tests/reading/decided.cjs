@@ -243,7 +243,12 @@ const ROWS = [
   , ['ℜ(1+2i)^2', 1, 'NG-135'], ['ℑ(3+2i)²', 4, 'NG-135'], ['2ℜ(3+2i)', 6, 'NG-135'], ['ℑ(1+2i)!', 2, 'NG-135'], ['5•2+1', 11, 'NG-137'], ['len(“abc”)', 3, 'NG-137'], ['2|-3|4|-5|', null, 'NG-136'], ['|-3|4|-5|', null, 'NG-136'], ['|2|-3|+1|', 7, 'NG-136'],
   // a capital K for the prefix k (2.2.2, the owner's decision D-147), said after =; K · g with a space or a sign
   ['5 Kg / (1 kg)', 5, 'D-147'], ['5Km/(1 m)', 5000, 'D-147'], ['3 Khz/(1 Hz)', 3000, 'D-147'], ['2 Kw/(1 W)', 2000, 'D-147'], ['2 KWH/(1 J)', 7.2e6, 'D-147'], ['4 KΩ/(1 Ω)', 4000, 'D-147'], ['5 KB/(1 B)', 5000, 'D-147'],
-  ['3 Km²/(1 m²)', 3e6, 'D-147'], ['5 K g/(1 K × 1 g)', 5, 'D-147'], ['6 K·g/(2 K·g)', 3, 'D-147'], ['3 Kph/(1 km/h)', 3, 'D-147: a name of its own, as before'], ['Km where K = 2 and m = 3', 6, 'D-147: variables first']
+  ['3 Km²/(1 m²)', 3e6, 'D-147'], ['5 K g/(1 K × 1 g)', 5, 'D-147'], ['6 K·g/(2 K·g)', 3, 'D-147'], ['3 Kph/(1 km/h)', 3, 'D-147: a name of its own, as before'], ['Km where K = 2 and m = 3', 6, 'D-147: variables first'],
+  // changed without a word since 2.2.0, mended or said (fix/silent-changes-221)
+  ['A′ = 3', null, 'NG-326'], ["P1'=(0, 0, 1)", null, 'NG-326'], ['y″ = 3', null, 'NG-326'], ['\\neg x', null, 'NG-328'], ['2\\cdot 3', null, 'NG-328'],
+  ['5 d/dx', null, 'NG-329'], ['d/dx + 1', null, 'NG-329'], ['5 ft in cm', null, 'NG-330'], ['3 h 20 min in s', null, 'NG-330'], ['5 ft 3 in/(1 in)', 63, 'NG-330: an inch after its number'],
+  ['5 km in m/s', null, 'NG-330'], ['gcd (12), 18', 6, 'NG-235'], ['gcd (12) + 6, 27', null, 'NG-235'], ['3 R_∞ / rydberg', 3, 'NG-215'],
+  ['integrate(2x, x, x, 3) where x = 1', 8, 'NG-333'], ['3 × (¬1 and 1)', 0, 'NG-335'], ['1 + (¬2 or 0)', 1, 'NG-335'], ['(¬1) and 1', 0, 'NG-335'], ['¬5 + 0', -6, 'NG-335: alone, the bits as before'],
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then

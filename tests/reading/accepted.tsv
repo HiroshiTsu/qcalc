@@ -11408,6 +11408,14 @@ d/dt	REFUSED A value is missing at “d/dt”
 200 kcals	200000 cal_th
 45 degs	0.78539816339744830962 rad
 1 L to fl oz	33.814022701842997169 fl_oz
+3 × (¬1 and 1)	0
+x ± 5 ± 2	(x)±7
+[1, 2, 3, 4], 25	([1  2  3  4], 25)
+{(1, 2), 3}	([1  2], 3)
+T1 = 5, T2 = 6	[5  6]
+A′ = 3	REFUSED A′ can be read in two ways: type A × 1′ or A_2
+1 min in s	REFUSED in s can be read in two ways: type to s or × in × s
+integrate(2x, x, x, 3)	9 − x²
 COMMA 1,5	1 + 1/2
 COMMA 1.234,5	1234 + 1/2
 COMMA 1 234,5	1234 + 1/2

@@ -2553,6 +2553,10 @@ class Reader {
   return x.length === 1 ? l : this.put({ k: 'group', x: this.put({ k: 'sum', x }, from) }, from);
  }
  row(l, op, r, from) {
+  if (/^(?:and|or)$/.test(LOGIC[op] || op)) {
+   l = logical(l, this.s);
+   r = logical(r, this.s);
+  }
   if (l.k === 'logic') {
    if ((LOGIC[l.op] || l.op) === (LOGIC[op] || op)) {
     l.x.push(r);
@@ -3585,8 +3589,9 @@ function parseIn(typed, holes) {
  const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;
  return cut ? { ...n, cut } : n;
 }
+const logical = (n, s = '') => (n.k === 'group' ? { ...n, x: logical(n.x, s) } : n.k === 'not' && n.op === '~' && (!s || s.charAt(n.a) === '¬') ? { ...n, op: '!' } : n);
 const nameAs = (n) => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
-return Object.freeze({ other, unread, isQuantity, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, own, parse, nameAs });
+return Object.freeze({ other, unread, isQuantity, uncertain, oneNumber, isNumber, measured, isUnitName, angles, mapped, own, parse, logical, nameAs });
 })();
 // ---- core/src/write.ts
 core.write = (function () {
@@ -3778,15 +3783,10 @@ function variables(f, typed, said = { read: [], variable: [], large: false, infi
   const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
   out = [F, u, u, args[1]];
  }
- else if (!sure && n && args.length >= n + 2 && args.length <= (f === 'limit' ? 4 : n + 2) && A) {
-  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v);
-  const first = !B ? true : (A.unknown && !keep.includes(A.v)) !== (B.unknown && !keep.includes(B.v)) ? A.unknown && !keep.includes(A.v) : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
-  if (first) {
-   if (!said.read.includes(f))
-    said.read.push(f);
-  }
-  if (first)
-   out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
+ else if (!sure && n && A && variableFirst(f, args, n, keep)) {
+  if (!said.read.includes(f))
+   said.read.push(f);
+  out = [F].concat(args.slice(2, 2 + n), args[1], args.slice(2 + n));
  }
  if (f === 'limit' && args.length === 2 && !uses(F, 'x')) {
   const l = ['y', 'z', 'n'].find((c) => uses(F, c));
@@ -3797,6 +3797,13 @@ function variables(f, typed, said = { read: [], variable: [], large: false, infi
  if (!V || (f === 'replace' && !uses(F, V.v)))
   return out;
  return out.map((x, i) => (i === 0 || i === at[0] ? free(x, V.v) : x));
+}
+function variableFirst(f, args, n, keep) {
+ const A = letter(args[1]), F = args[0];
+ if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2))
+  return false;
+ const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l) => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
+ return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : A.v === 'x' || B.v === 'x' ? A.v === 'x' : n === 1 || !letter(args[2]);
 }
 const infinite = (n) => { const x = bare(n); return x.k === 'name' && x.as === 'const' && /^(?:∞|inf|infinity)$/.test(x.name); };
 function large(n) {
@@ -3940,7 +3947,8 @@ function call(n, w) {
   return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
  if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole')
   return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
- return name + '(' + args.filter((x) => x.k !== 'hole').map(arg).join(', ') + ')';
+ const again = LIMITS[name] && !n.sure && args.length > 2 && variableFirst(name, args.map(bare), LIMITS[name], w.keep);
+ return name + '(' + args.filter((x) => x.k !== 'hole').map((x, i) => (again && i === 1 ? '(' + arg(x) + ')' : arg(x))).join(', ') + ')';
 }
 function factorial(op, x, w) {
  if (large(x))
@@ -4002,7 +4010,7 @@ function write1(n, w) {
    if (n.x.k === 'hole')
     other('no value');
    return n.op + '(' + write1(n.x, w) + ')';
-  case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+  case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
   case 'matrix': return '[' + n.rows.map((r) => r.map((x) => (x.k === 'time' ? 'colon(' + x.text.split(':').join(', ') + ')' : write1(x, w))).join(', ')).join('; ') + ']';
   case 'to':
    if (/^expand(?: |$)/.test(n.to))
@@ -6186,7 +6194,7 @@ return Object.freeze({ typedText });
 core.texread = (function () {
 var BARE_NAMES = core.functions.BARE_NAMES, isPowered = core.functions.isPowered;
 var GREEK_FN = core.symbols.GREEK_FN;
-var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber;
+var angles = core.tree.angles, isQuantity = core.tree.isQuantity, isUnitName = core.tree.isUnitName, owns = core.tree.own, nameAs = core.tree.nameAs, parse = core.tree.parse, uncertain = core.tree.uncertain, measured = core.tree.measured, isNumber = core.tree.isNumber, oneNumber = core.tree.oneNumber, logical = core.tree.logical;
 var typedText = core.typed.typedText;
 const NAMES = new Map(BARE_NAMES.map((n) => [n, n]).concat([['lg', 'lg'], ['lb', 'log2'], ['Re', 're'], ['Im', 'im']], ['max', 'min', 'gcd', 'det', 'arg', 'deg', 'dim', 'ker', 'Pr', 'sgn'].map((n) => [n, n])));
 const LETTERS = new Map(('pi π infty ∞ infin ∞ exponentialE e imaginaryI i imaginaryJ i ell ℓ alpha α beta β gamma γ delta δ epsilon ε varepsilon ε zeta ζ eta η theta θ vartheta θ iota ι ' +
@@ -7106,7 +7114,7 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l), comma = false) {
    p += t.v === 'text' ? 3 + here.length : 1;
    x = (here === op ? x : [l]).concat(inner());
    op = here;
-   l = mk({ k: 'logic', op, x });
+   l = mk({ k: 'logic', op, x: /^(?:and|or)$/.test(op) ? x.map((q) => logical(q)) : x });
   }
  }
  function whole() {

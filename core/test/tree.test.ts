@@ -201,14 +201,16 @@ test('TR27 what 2.2.0 read right and the tree did not (against-old, NG-205 to NG
 test('TR28 the elements of a row, parted by spaces: a currency before its number, unknowns (NG-213)', () => {
   all({ '[1  ¥500]': '[1, ¥*500]', '[54  ¥872; 2  -$3]': '[54, ¥*872; 2, -($*3)]', '[5 $ 3 $]': '[5*$, 3*$]', '[\\x  \\y]': '[x, y]', '[\\a \\b 3]': '[\\a, \\b, 3]', '[1 2e5 3]': '[1, 2e5, 3]', '[1 2e−5 3]': '[1, 2e-5, 3]', '[5 m 3 m]': '[5*m, 3*m]' });
 });
-test('TR48 changed without a word (NG-325 to NG-332): sets with a row in them, ′ before =, "to" at the end only, the words of LaTeX', () => {
-  all({ '{3, (1, 2)}': '(3, (1, 2))', '[1, 2, 3, 4], 25': '([1, 2, 3, 4], 25)', 'characters 12, 5': '(characters(12), 5)', '1, x': '[1, x]', '{(1, 2, 3), (4, 5)}': '((1, 2, 3), (4, 5))', '{[1, 2], 3}': '([1, 2], 3)', '[(1, 2), 3]': '[(1, 2), 3]', '5′ = 60″': '(5*ft) = (60*in)', '3′ = x': '(3*ft) = x', 'x′ + 1': '(x*ft)+1', 'x ± 5 ± 2': 'x±5±2', '10 ± 5 ± 2': '10±5±2', '2x ± 5 ± 2': '(2*x)±5±2', '\\tx': '\\t*x' });
+test('TR48 changed without a word (NG-325 to NG-334): sets with a row in them, ′ before =, "to" at the end only, the words of LaTeX', () => {
+  all({ '{3, (1, 2)}': '(3, (1, 2))', '[1, 2, 3, 4], 25': '([1, 2, 3, 4], 25)', 'characters 12, 5': '(characters(12), 5)', '1, x': '[1, x]', 'T1 = 5, T2 = 6': '[5, 6]', 'x = 3, 4': '[x = 3, 4]', '{(1, 2, 3), (4, 5)}': '((1, 2, 3), (4, 5))', '{[1, 2], 3}': '([1, 2], 3)', '[(1, 2), 3]': '[(1, 2), 3]', '5′ = 60″': '(5*ft) = (60*in)', '3′ = x': '(3*ft) = x', 'x′ + 1': '(x*ft)+1', 'x ± 5 ± 2': 'x±5±2', '10 ± 5 ± 2': '10±5±2', '2x ± 5 ± 2': '(2*x)±5±2', '\\tx': '\\t*x' });
   const no = (t: string) => { const n = parse(t); return n.k === 'refused' ? [n.why, n.text, n.first, n.second].join('|') : n.k; };
   assert.equal(no('A′ = 3'), 'bars|A′|A × 1′|A_2');
   assert.equal(no("P1'=(0, 0, 1)"), "bars|P1'|P1 × 1′|P1_2");
   assert.equal(no('y′ = 2x'), 'bars|y′|y × 1′|dsolve(diff(y, x) = …)');
   assert.equal(no('y″ = 3'), 'bars|y″|y × 1″|dsolve(diff(y, x, 2) = …)');
   for (const t of ['\\neg x', '\\pi', 'x\\land y', '\\frac{1}{2}']) assert.match(no(t), /^unread\|\\[a-z]+/, t);
+  // (what is written is read again on its way out, M+ and #n: the limit x stays a limit, NG-333)
+  for (const [t, e] of [['integrate(2x, x, x, 3)', 'integrate(2*x, (x), 3, x)'], ['integrate(y², y, y, 3)', 'integrate(y^2, (y), 3, y)'], ['product(x, x, x, 3)', 'product(x, (x), 3, x)'], ['integrate(2x, x, 3, x)', 'integrate(2*x, 3, x, x)'], ['integrate(2x, x, 0, 3)', 'integrate(2*x, 0, 3, x)']]) { all({ [t]: e, [e]: e }); }
   assert.deepEqual(converted('((5*m)+(3*ft)) to cm'), ['', '((5*m)+(3*ft))', ' to cm']);
   assert.deepEqual(converted('255 to base 7'), ['', '255', ' to base 7']);
   for (const t of ['2 + 3', 'total 3', 'x']) assert.deepEqual(converted(t), ['', t, '']);
