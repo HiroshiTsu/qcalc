@@ -467,6 +467,8 @@ jobs:
           r node tests/reading/words-said.cjs
           # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
           r node tests/reading/own-angles.cjs
+          # (the shapes, the tanks, a profile, drawings and meshes, against sums over small pieces; R21)
+          r node tests/reading/shapes-sum.cjs --n 6 --seed 1
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
           r node tests/reading/cover.cjs
