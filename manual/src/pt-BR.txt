@@ -781,7 +781,7 @@ As fórmulas:
 :step: Use o nome em uma linha seguinte: `aluguel × 12`.
 :step: Uma linha “total” soma as respostas acima dela.
 :shot: notes | [[Calculation notes]] com um exemplo
-:example: aluguel 85000, luz 6200, água 3100 (JPY) → a linha “total” mostra “total = ¥94300”
+:example: aluguel 85000, luz 6200, água 3100 (JPY) → a linha “total” mostra “Total = ¥94.300”
 :pro: A primeira nota é grátis, e também ler um arquivo ou um compartilhamento nela (numa nota vazia, ou no fim dela). Mais notas (também ler como nota nova) e salvar como texto ou CSV são recursos do QCalc Pro.
 :tip: Uma linha que começa com # (mas não # seguido de dígito) ou com // é um comentário (não é calculada). #3, com um dígito logo depois de #, é o resultado da linha 3.
 :step: Para ler um arquivo, pressione [[Open a file]] em [[More ▾]] e escolha um arquivo .txt ou .csv. Um .txt dá uma linha para cada linha; um .csv salvo pelo QCalc dá sua coluna “Cálculo”, outro .csv a primeira coluna. É possível ler UTF-8 e Shift_JIS (um CSV japonês feito no Excel).
@@ -805,7 +805,7 @@ As fórmulas:
 :step: Digite um valor em uma célula: as colunas de fórmula, os totais e as médias são recalculados na hora.
 :step: Toque no nome de uma coluna para [[Rename]], [[Work it out by a formula]] (por exemplo Qtd × Preço), e para inserir, mover ou apagar uma coluna; toque no número de uma linha para inserir, mover ou apagar uma linha.
 :step: [[+ Row]] e [[+ Column]] adicionam uma linha e uma coluna. Uma coluna adicionada como “Valor = Qtd × Preço” é uma coluna de fórmula.
-:example: 3 maçãs a 120 JPY, 2 pães a 250 JPY, 1 leite a 180 JPY → valores ¥360, ¥500, ¥180, total ¥1040, média ≈ ¥346,67
+:example: 3 maçãs a 120 JPY, 2 pães a 250 JPY, 1 leite a 180 JPY → valores ¥360, ¥500, ¥180, total ¥1.040, média ≈ ¥346,67
 :tip: Toque no nome de uma coluna e depois em [[See it in the statistics]]: os valores da coluna viram uma coluna de dados. [[Draw it in a graph (the number of each row and its value)]] os desenha com o número da linha na horizontal e o valor na vertical. Os dois pegam os números sem a unidade.
 :tip: Uma célula só de palavras (o nome de um item) fica fora dos totais. Valores em unidades diferentes (3 kg e 500 g) do mesmo tipo são somados juntos.
 :tip: Uma célula com um dígito que não pode ser lido como valor (“maçãs 2 un.”) também fica fora do total e da média.

@@ -781,7 +781,7 @@ Die Formeln:
 :step: Verwende den Namen in einer späteren Zeile: `rent × 12`.
 :step: Eine Zeile mit dem Summenwort addiert die Ergebnisse darüber.
 :shot: notes | [[Calculation notes]] mit einem Beispiel
-:example: Miete 85000, Strom 6200, Wasser 3100 (JPY) → die Summenzeile zeigt ¥94300
+:example: Miete 85000, Strom 6200, Wasser 3100 (JPY) → die Summenzeile zeigt ¥94.300
 :pro: Die erste Notiz ist kostenlos, ebenso das Einlesen einer Datei oder einer Freigabe in sie (in eine leere Notiz oder an ihr Ende). Weitere Notizen (auch als neue Notiz einlesen) und das Speichern als Text oder CSV sind Funktionen von QCalc Pro.
 :tip: Eine Zeile, die mit # (aber nicht # und einer Ziffer) oder // beginnt, ist eine Bemerkung (sie wird nicht berechnet). #3, mit einer Ziffer direkt nach #, ist das Ergebnis von Zeile 3.
 :step: Um eine Datei einzulesen, drücke [[Open a file]] unter [[More ▾]] und wähle eine .txt- oder .csv-Datei. Eine .txt gibt eine Zeile je Zeile; eine von QCalc gespeicherte .csv ihre Spalte „Rechnung“, eine andere .csv ihre erste Spalte. UTF-8 und Shift_JIS (eine japanische CSV aus Excel) können gelesen werden.
@@ -805,7 +805,7 @@ Die Formeln:
 :step: Gib einen Wert in eine Zelle ein: Formelspalten, Summen und Mittelwerte werden sofort neu berechnet.
 :step: Tippe auf den Namen einer Spalte für [[Rename]], [[Work it out by a formula]] (zum Beispiel Menge × Preis) und zum Einfügen, Verschieben oder Löschen einer Spalte; auf eine Zeilennummer zum Einfügen, Verschieben oder Löschen einer Zeile.
 :step: [[+ Row]] und [[+ Column]] fügen eine Zeile und eine Spalte hinzu. Eine als „Betrag = Menge × Preis“ hinzugefügte Spalte ist eine Formelspalte.
-:example: 3 Äpfel zu 120 JPY, 2 Brot zu 250 JPY, 1 Milch zu 180 JPY → Beträge ¥360, ¥500, ¥180, Summe ¥1040, Mittelwert ≈ ¥346,67
+:example: 3 Äpfel zu 120 JPY, 2 Brot zu 250 JPY, 1 Milch zu 180 JPY → Beträge ¥360, ¥500, ¥180, Summe ¥1.040, Mittelwert ≈ ¥346,67
 :tip: Tippe auf den Namen einer Spalte und dann auf [[See it in the statistics]]: Die Werte der Spalte werden eine Datenspalte. [[Draw it in a graph (the number of each row and its value)]] zeichnet sie mit der Nummer der Zeile nach rechts und dem Wert nach oben. Beide nehmen die Zahlen ohne ihre Einheit.
 :tip: Eine Zelle nur mit Wörtern (der Name eines Artikels) zählt nicht zu den Summen. Werte in verschiedenen Einheiten derselben Größe (3 kg und 500 g) werden zusammengezählt.
 :tip: Eine Zelle mit einer Ziffer, die sich nicht als Wert lesen lässt („Äpfel 2 Stück“), zählt ebenfalls nicht zu Summe und Durchschnitt.

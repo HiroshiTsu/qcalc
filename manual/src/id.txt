@@ -553,7 +553,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :what: Bagian setiap orang, dibulatkan sesuai pilihan Anda.
 :step: Buka [[Split the bill]] dan ketik total serta jumlah orang.
 :step: Pilih pembulatan ke atas atau ke bawah.
-:example: 10000 untuk 3 → masing-masing 3.333,34 (dibulatkan ke atas; kelebihan 0,02)
+:example: 10000 untuk 3 → masing-masing 3.400 (dibulatkan ke atas; kelebihan 200)
 
 ## loan | Pinjaman
 :what: Cicilan bulanan, total bunga, dan tabel pembayaran, dengan cicilan tetap (anuitas) atau pokok tetap.
@@ -562,14 +562,14 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Pilih cara pelunasannya.
 :step: Buka [[Payments, month by month]] untuk tabelnya.
 :shot: loan | [[Loan]] dengan contoh (30.000.000 dengan bunga 1 % selama 35 tahun)
-:example: 30.000.000 dengan bunga 1 % selama 35 tahun (cicilan tetap) → 84.685,71 per bulan, total bunga 5.567.998,07
+:example: 30.000.000 dengan bunga 1 % selama 35 tahun (cicilan tetap) → 84.686 per bulan, total bunga 5.567.998
 :pro: Menyimpan tabel sebagai file CSV adalah fitur QCalc Pro (menampilkan dan menyalinnya gratis).
 :mistake: Mengetik 0,01 untuk 1 % menghasilkan 0,01 %. Ketik angka persennya.
 
 ## savings | Tabungan dan bunga majemuk
 :what: Berapa jadinya tabungan bulanan atau sejumlah uang dengan bunga majemuk.
 :step: Buka [[Savings and compound interest]] dan ketik jumlah bulanan (atau jumlah awal), bunga per tahun, dan lama tahunnya.
-:example: 30.000 per bulan, 3 %, 20 tahun → 9.849.059,94 (disetor 7.200.000; bunga 2.649.059,94)
+:example: 30.000 per bulan, 3 %, 20 tahun → 9.849.060 (disetor 7.200.000; bunga 2.649.060)
 
 ## invest | Saham dan investasi
 :what: Untung dan rugi beserta pajaknya, harga rata-rata, rasio pemeliharaan akun margin dan margin call-nya, ukuran posisi dari stop, imbal hasil, PER, PBV, dan pertumbuhan majemuk, bunga margin dan biaya pinjam, serta saham luar negeri dalam mata uang Anda. Tidak ada harga yang diunduh: semuanya berasal dari angka yang Anda ketik.
@@ -584,7 +584,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Buka [[Stock profit and loss]] dan ketik harga serta jumlah sahamnya.
 :step: Biaya bisa berupa jumlah (500) atau bagian dari transaksi (0,1%).
 :step: Pilih [[Taxed]] atau [[Tax-free account]]. Tarif pajaknya 20,315 % (tarif Jepang) kecuali Anda mengetik yang lain.
-:example: Dibeli 1000, dijual 1200, 100 saham, tanpa biaya → +20.000,00, pajak 4.063,00, setelah pajak +15.937,00
+:example: Dibeli 1000, dijual 1200, 100 saham, tanpa biaya → +20.000, pajak 4.063, setelah pajak +15.937
 :tip: Persentasenya dihitung dari yang dibayar, termasuk biaya. Harga impas adalah harga ketika penjualan tidak menyisakan rugi setelah biaya.
 :note: Pajak dihitung hanya untuk transaksi ini. Pada 20,315 %, pajak penghasilan (15,315 %) dan pajak penduduk (5 %) masing-masing dibulatkan ke bawah lalu dijumlahkan, seperti dipotong oleh pialang (untung 19 yen membayar 2). Kompensasi rugi dalam setahun tidak diperhitungkan.
 
@@ -593,7 +593,7 @@ Konstanta fisika adalah nilai CODATA 2022 yang tertanam di mesin hitung; tidak d
 :step: Buka [[Average cost]] dan pilih [[The average of the buys]] atau [[How to reach an average]].
 :step: Rata-rata pembelian: satu pembelian per baris, “harga jumlah” (misalnya 1000 100).
 :step: Untuk mencapai rata-rata: ketik saham yang dimiliki, rata-ratanya, dan targetnya, lalu harga atau jumlah saham yang akan dibeli.
-:example: 100 pada 1000 dan 200 pada 900 → rata-rata 933,33 (300 saham, 280.000,00)
+:example: 100 pada 1000 dan 200 pada 900 → rata-rata 933,33 (300 saham, 280.000)
 :example: 100 dengan rata-rata 1200 → membeli pada 900, 200 saham membawa rata-rata ke 1000
 - Rata-rata = (harga × jumlah saham + …) / semua saham
 - Saham untuk mencapai target T = N × (A − T) / (T − P) (N: saham yang dimiliki, A: rata-ratanya, P: harga; dibulatkan ke atas ke satuan perdagangan)
@@ -617,7 +617,7 @@ Rumus-rumusnya:
 :what: Dari modal, rugi yang Anda izinkan dalam satu transaksi (% dari modal), harga masuk, dan stop: jumlah saham (dibulatkan ke bawah ke satuan perdagangan) dan rugi saat kena stop. Dengan harga ambil untung, rasio risiko:imbalan.
 :step: Buka [[Position size from a stop]] dan ketik modal, risiko, harga masuk, dan stop.
 :step: Stop di bawah harga masuk berarti beli; di atasnya, jual kosong.
-:example: Modal 3.000.000, 1 %, beli pada 1000, stop pada 950 (satuan 100) → 600 saham, rugi saat kena stop 30.000,00; ambil untung pada 1150: risiko:imbalan 1 : 3,00
+:example: Modal 3.000.000, 1 %, beli pada 1000, stop pada 950 (satuan 100) → 600 saham, rugi saat kena stop 30.000; ambil untung pada 1150: risiko:imbalan 1 : 3,00
 - Saham = modal × risiko % / |masuk − stop| (dibulatkan ke bawah ke satuan perdagangan)
 - Risiko:imbalan = 1 : |ambil untung − masuk| / |masuk − stop|
 :pro:
@@ -633,7 +633,7 @@ Rumus-rumusnya:
 :what: Bunga atas pembelian dengan margin, atau biaya pinjam untuk jual kosong, per hari.
 :step: Buka [[Margin interest and lending fee]] dan ketik nilai posisi, bunga per tahun, dan jumlah harinya.
 :step: Pilih jumlah hari dalam setahun (365 atau 360).
-:example: 3.000.000 dengan 2,8 % selama 30 hari → 6.904,10 (230,14 per hari)
+:example: 3.000.000 dengan 2,8 % selama 30 hari → 6.904 (230,14 per hari)
 - Biaya = nilai × bunga per tahun × hari / hari dalam setahun (dibulatkan ke bawah)
 :pro:
 
@@ -641,7 +641,7 @@ Rumus-rumusnya:
 :what: Nilai saham luar negeri dalam mata uang Anda, dengan kurs aplikasi atau kurs yang Anda ketik; dengan harga dan kurs saat membeli, untung atau rugi dipisah menjadi bagian dari harga dan bagian dari kurs.
 :step: Buka [[Foreign stocks in your money]] dan ketik mata uangnya (misalnya EUR), harga sekarang, dan jumlah saham.
 :step: Jika kurs dibiarkan kosong, kurs aplikasi yang dipakai (seperti di [[Convert units and currencies]]).
-:example: 10 saham pada 150, kurs 155; dibeli pada 120 dengan kurs 140 → nilai 232.500,00, untung +64.500,00 (+42.000,00 dari harga, +22.500,00 dari kurs)
+:example: 10 saham pada 150, kurs 155; dibeli pada 120 dengan kurs 140 → nilai 232.500, untung +64.500 (+42.000 dari harga, +22.500 dari kurs)
 
 ## dates | Tanggal
 :what: Jumlah hari antara dua tanggal, n hari sesudah atau sebelum, umur, nama hari.
@@ -781,7 +781,7 @@ Rumus-rumusnya:
 :step: Pakai nama itu di baris berikutnya: `sewa × 12`.
 :step: Baris “total” menjumlahkan jawaban di atasnya.
 :shot: notes | [[Calculation notes]] dengan contoh
-:example: sewa 85000, listrik 6200, air 3100 (JPY) → baris “total” menampilkan “total = ¥94300”
+:example: sewa 85000, listrik 6200, air 3100 (JPY) → baris “total” menampilkan “Total = ¥94.300”
 :pro: Catatan pertama gratis, begitu juga membaca file atau kiriman bagikan ke dalamnya (ke catatan kosong, atau di akhirnya). Catatan tambahan (juga membaca sebagai catatan baru), serta menyimpan sebagai teks atau CSV, adalah fitur QCalc Pro.
 :tip: Baris yang diawali # (tetapi bukan # yang diikuti digit) atau // adalah komentar (tidak dihitung). #3, dengan digit tepat setelah #, adalah hasil baris 3.
 :step: Untuk membaca file, tekan [[Open a file]] di bawah [[More ▾]] dan pilih file .txt atau .csv. File .txt menghasilkan satu baris untuk setiap baris; file .csv yang disimpan QCalc memberikan kolom “Perhitungan”-nya, file .csv lain kolom pertamanya. UTF-8 dan Shift_JIS (CSV Jepang buatan Excel) bisa dibaca.
@@ -805,7 +805,7 @@ Rumus-rumusnya:
 :step: Ketik nilai di sel: kolom rumus, total, dan rata-rata langsung dihitung ulang.
 :step: Ketuk nama kolom untuk [[Rename]], [[Work it out by a formula]] (misalnya Jml × Harga), dan untuk menyisipkan, memindah, atau menghapus kolom; ketuk nomor baris untuk menyisipkan, memindah, atau menghapus baris.
 :step: [[+ Row]] dan [[+ Column]] menambah baris dan kolom. Kolom yang ditambahkan sebagai “Jumlah = Jml × Harga” adalah kolom rumus.
-:example: 3 apel @120 JPY, 2 roti @250 JPY, 1 susu @180 JPY → jumlah ¥360, ¥500, ¥180, total ¥1040, rata-rata ≈ ¥346,67
+:example: 3 apel @120 JPY, 2 roti @250 JPY, 1 susu @180 JPY → jumlah ¥360, ¥500, ¥180, total ¥1.040, rata-rata ≈ ¥346,67
 :tip: Ketuk nama kolom, lalu [[See it in the statistics]]: nilai-nilai kolom menjadi satu kolom data. [[Draw it in a graph (the number of each row and its value)]] menggambarnya dengan nomor baris mendatar dan nilai tegak. Keduanya mengambil angka tanpa satuannya.
 :tip: Sel yang hanya berisi kata (nama barang) tidak ikut dijumlahkan. Nilai dengan satuan berbeda (3 kg dan 500 g) dari jenis yang sama dijumlahkan bersama.
 :tip: Sel dengan digit yang tidak bisa dibaca sebagai nilai (“apel 2 bh”) juga tidak ikut dalam total dan rata-rata.
