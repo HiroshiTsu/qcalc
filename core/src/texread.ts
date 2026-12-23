@@ -6,7 +6,7 @@
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
 import { BARE_NAMES, isPowered } from './functions.ts';
 import { GREEK_FN } from './symbols.ts';
-import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, measured, type Factor, type Term, type Tree } from './tree.ts';
+import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, measured, isNumber, oneNumber, type Factor, type Term, type Tree } from './tree.ts';
 import { typedText } from './typed.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean };
@@ -333,7 +333,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     return fail(v === 'right' ? 'a \\right without \\left' : '\\' + v);
   }
   // one thing with its powers, !, %, °, ′ (each on all before it: 3!² is (3!)²)
-  function factor(e: Tree = one()): Tree {
+  function factor(e: Tree = one(), after = false): Tree { // (after: a ±, the next one is of the two)
     for (;;) {
       if (ch('^')) {
         p++;
@@ -347,7 +347,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       if (ch('{') && ch('^', 1) && ch('{', 2) && cs('circ', 3) && ch('}', 4) && ch('}', 5)) { p += 6; e = mk({ k: 'post' as const, op: '°', x: e }); continue; }
       if (T[p] && T[p].v === 'text' && (isWord('‰') || isWord('‱'))) { const op = isWord('‰') ? '‰' : '‱'; p += 4; e = mk({ k: 'post' as const, op, x: e }); continue; }
       // (± between two numbers is before all but !, as in the field: 12 ± 2π is (12 ± 2) · π; after anything else side() and products() take it, NG-510)
-      { const from = p; spaces(); if (((cs('pm') || ch('±')) && (e.k === 'num' || e.k === 'hole')) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? factor() : none(); e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post' as const, op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
+      { const from = p; spaces(); if ((!after && (cs('pm') || ch('±')) && (e.k === 'num' || e.k === 'hole')) || cs('ldots') || ch('…')) { const op = cs('pm') || ch('±') ? '±' : '…'; p++; spaces(); const r = starts() ? op === '±' ? tens(factor(one(), true), () => factor(one(), true)) : factor() : none(); e = mk(op === '±' ? (r.k === 'post' && /^[°′″]$/.test(r.op) ? { k: 'post' as const, op: r.op, x: mk(uncertain(e, r.x)) } : uncertain(e, r)) : { k: 'range' as const, op, l: e, r }); continue; } p = from; }
       const t = T[p], op = !t ? '' : t.t === 'cs' ? ({ '%': '%', degree: '°', circ: '°' } as Record<string, string>)[t.v] || '' : '!%°‰‱'.includes(t.v) ? t.v : t.v === "'" || t.v === '′' ? '′' : '';
       if (!op || (op === '%' && remains())) return e;
       p++;
@@ -393,18 +393,29 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
     }
     return out;
   }
+  // r, or r × 10^3 where that stands: one number after ±, as before it (tree.ts, NG-512)
+  function tens(r: Tree, more: () => Tree | null): Tree {
+    const was = p;
+    spaces();
+    if (isNumber(r) && T[p] && PRODUCT.get(T[p].v) === '×') {
+      p++; spaces();
+      if (T[p] && T[p].t === 'num' && T[p].v === '10' && ch('^', 1)) return prod(false, [{ op: '', v: r }, { op: '×', v: more() || none() }]);
+    }
+    p = was;
+    return r;
+  }
   const pm = (): boolean => { spaces(); return cs('pm') || ch('±'); };
   function side(toSpace: boolean, arg: boolean, after = false): Tree | null { // (after: a ±)
     const x: Tree[] = [];
     let minus = '';
     spaces();
     if (ch('-') || ch('−')) { p++; minus = '−'; spaces(); }
-    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { x.push(factor()); if (spaces() && toSpace) break; if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit()) break; } // (5 m/s sin x: the 5 m/s times it, NG-522)
+    while (starts() && !(arg && x.length > 0 && T[p].t === 'cs' && (NAMES.has(T[p].v) || T[p].v === 'operatorname'))) { x.push(factor(one(), after)); if (spaces() && toSpace) break; if (toSpace && x.length === 1 && isUnitName(x[0]) && !unit()) break; } // (5 m/s sin x: the 5 m/s times it, NG-522)
     if (!x.length) return minus ? mk({ k: 'neg' as const, x: none() }) : null;
     const y = parted(x);
     let e: Tree = y.length === 1 ? y[0] : prod(true, y.map((v, i) => ({ op: i ? '×' : '', v })));
     // (9 m ± 1 cm; after the unit in 2 m/s ± 0.1 m/s it is of all of it: products())
-    while (!after && pm() && !(toSpace && isUnitName(e))) { p++; const per = quantity(), r = side(false, arg, true) || none(); e = mk(uncertain(e, per ? perUnits(r) : r)); }
+    while (!after && pm() && !(toSpace && isUnitName(e))) { p++; const per = quantity(), r = tens(side(false, arg, true) || none(), () => side(false, arg, true)); e = mk(uncertain(e, per || (r.k === 'prod' && !r.side && isQuantity(r)) ? perUnits(r) : r)); }
     return minus ? mk({ k: 'neg' as const, x: e }) : e;
   }
   function product(toSpace: boolean): Tree {
@@ -449,11 +460,11 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
         const q = measured(l);
         p++;
         const per = quantity();
-        let r = side(false, false, true) || none();
-        if (per) r = perUnits(r); // (5 (m/s) ± 1 m/s too)
+        let r = tens(side(false, false, true) || none(), () => side(false, false, true));
+        if (per || (r.k === 'prod' && !r.side && isQuantity(r))) r = perUnits(r); // (5 (m/s) ± 1 m/s too)
         const n = mk(uncertain(q.l, r));
-        row = q.before.length ? q.before.concat({ op: '×', v: n }) : null;
-        l = row ? prod(false, row) : n;
+        l = q.before.length ? oneNumber(q.before.concat({ op: '×', v: n }), 0) : n;
+        row = l.k === 'prod' && !l.side ? l.x.slice() : null;
         continue;
       }
       let op = PRODUCT.get(t.v) || '';
@@ -466,6 +477,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       const f: Factor = op === '÷' ? { op: '/', v: r, typed: '÷' } : op === '%' ? { op: 'rem', v: r, typed: '%' } : { op, v: r };
       row = row ? row.concat(f) : [{ op: '', v: l }, f];
       l = prod(false, row);
+      if (op === '×' && r.k === 'range') { l = oneNumber(row, 0); row = l.k === 'prod' && !l.side ? l.x.slice() : null; } // (1.5 × 10^3 ± 5: 1.5 × 10^3 is one number)
     }
   }
   function sum(): Tree {
