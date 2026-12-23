@@ -232,7 +232,7 @@ async function withSettings(T, sets, kept) {
       const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
       if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
         if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
-        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，［]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is; ［1,2］ in full width is written ［1;2］ there, a column, as in 2.2.0) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
       }
       // (no answer in 2.2.0 without the setting, and here the same with it and without it)
       if (bad.join() === '2.2.0' && d0 === 'gained' && !/^(?:deg|gra)$/.test(set) && !n.no && !n0.no && n.input !== undefined && same(n.input, n0.input)) bad.pop();
