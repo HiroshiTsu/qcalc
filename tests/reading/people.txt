@@ -1,0 +1,4993 @@
+dy/dx
+∂x²/∂x
+f'(x)
+lim x→0 sin(x)/x
+lim(x→0, sin(x)/x)
+lim_(x→0) sin(x)/x
+Σ_(k=1)^10 k²
+∑_{k=1}^{10} k
+∑(k², k, 1, 10)
+∑(k²)
+∫_0^1 x² dx
+∫₀¹ x² dx
+∫x²dx
+∫ sin(x) dx
+∫ 1/x dx
+∫ e^x dx
+∫ x² + 1 dx
+∫(x² + 1) dx
+∫ dx
+∫ t dt
+∫∫ x y dx dy
+∏(k, k, 1, 5)
+5P2
+5 P 2
+5 C 2
+log_2 8
+log_10 100
+log10 100
+log 100
+log100
+³√27
+∛27
+∛(27)
+⁴√16
+1 1/2
+2 3/4 + 1
+1½
+2½ + ¼
+5'3"
+5' 3"
+12:30 to min
+3 dozen
+50 mph to km/h
+#FF0000
+1e3
+1E3
+1.2e-3
+1.2×10^−3
+1.2·10^3
+１２＋３
+3 x 4
+3X4
+3x4
+3 X 4
+5・3
+5·3
+5∙3
+6÷3×2
+2**3
+10^-3
+10^−3
+1_000
+1'000
+20 % 3
+5 mod(3)
+mod(5, 3)
+mod(5; 3)
+|3-5|
+abs -5
+abs(-5)
+-|−5|
+(2)(3)
+2(3)(4)
+[2+3]*4
+{2+3}*4
+5!/3!
+sin 30°
+sin30°
+sin(30 deg)
+sin(π/6)
+sinπ/6
+sin π/6
+sin 2π
+sin2x
+sin 2x
+sin x/2
+sin(x)/2
+sin x cos x
+sinxcosx
+sin x + cos x
+tan^-1 1
+tan⁻¹ 1
+arctan 1
+atan 1
+cos²(x)+sin²(x)
+sin²x + cos²x
+sin² 30°
+sin^2(30°)
+e^-1
+e^−x²
+e^2x
+2^x+1
+2^(x+1)
+10^2x
+x^2y
+x^(2y)
+1/2+1/3
+1/2/3
+2/3x
+ab/cd
+x/y z
+x/(y z)
+5 m^2 to ft^2
+60 km/h to m/s
+5 kg m/s^2
+5 N m
+kg·m/s²
+4184 J/(kg K)
+1 atm in Pa
+70°F in °C
+70 °F to °C
+5 ft in cm
+10 in in cm
+10 inch in cm
+3 h 20 min in s
+3h20m
+3h 20min
+1h30
+2 h + 30 min
+90 s to min
+f(x)=x²
+2x+1=7
+x²=9
+x²−5x+6=0
+x^2 - 5x + 6 = 0
+2x + 1 > 7
+x+y=3
+3>2
+3≥2
+3≠2
+true and false
+not true
+1 and 0
+1 && 0
+1 || 0
+5 AND 3
+5 XOR 3
+~5
+!5
+5!
+-5!
+(-5)!
+2^3!
+3!^2
+2^-2
+2^−2²
+-3^2
+(-3)^2
+0-3^2
+4-3^2
+1/0
+0/0
+∞ − ∞
+∞ + 1
+1/∞
+0^0
+i^i
+(1+i)²
+√i
+|3+4i|
+arg(1+i)
+conj(1+2i)
+re(1+2i)
+im(1+2i)
+Re(1+2i)
+Im(1+2i)
+ℑ(1+2i)
+ℜ(1+2i)
+ℑ(1+2i)^2
+ℜ(1+2i)^2
+2ℑ(1+2i)
+[1,2,3]
+[1 2 3]
+[1;2;3]
+[1 2; 3 4]
+[1,2;3,4]*[5;6]
+[1,2;3,4]^-1
+[1,2;3,4]^2
+[1,2;3,4]'
+transpose([1,2;3,4])
+dot([1,2],[3,4])
+[1,2]·[3,4]
+[1,2]×[3,4]
+[1,2,3]×[4,5,6]
+[1,2]+[3,4]
+2[1,2]
+[1,2]/2
+{1,2,3}
+sum([1,2,3])
+total([1,2,3])
+mean([1,2,3])
+average(1,2,3)
+median(1,2,3)
+stdev(1,2,3)
+var(1,2,3)
+sort([3,1,2])
+max 3
+sqrt 9
+sqrt9
+√9+7
+√(9+7)
+√9x
+√x²
+√2√3
+√2·√3
+2√2
+√√16
+cube root of 27
+5 squared
+half of 10
+10 percent of 200
+20% of 150
+150 + 20%
+150 * 20%
+150 - 20% - 10%
+100 * 1.08
+100 + 8% + 2
+8% + 100
+50% * 50%
+50% of 50%
+1/3 to %
+0.25 to %
+5 to %
+0.5 to fraction
+3.75 to fraction
+255 to hex
+255 to base 16
+255 hex
+0xff
+0xFF to dec
+ff to dec
+1010 to bin
+0b1010 to dec
+10 to roman
+XIV
+1999 to roman
+g
+G
+c
+h
+k_B
+N_A
+R
+ε0
+μ0
+m_e
+m_p
+e
+π
+pi
+Pi
+PI
+phi
+φ
+φ²
+τ
+2τ
+γ
+euler
+i
+j
+3j
+2+3j
+∞
+inf
+infinity
+speed of light
+planck
+avogadro
+c to km/h
+m c²
+5 kg c²
+G M m / r²
+1/2 m v²
+½ m v²
+½ × 5 × 3²
+4/3 π r³
+4/3πr³
+4/3 × π × 2³
+π r²
+πr²
+2πr
+2 π r
+π 5²
+π5²
+π(5)²
+2π(3)
+2(π)
+3π/4
+π/4π
+1/4π
+1/(4π)
+5e
+5 e
+5e+2
+5e + 2
+2e3x
+2e^3
+e^π
+π^e
+ln(e²)
+ln e²
+ln²e
+ln x²
+ln 2x
+ln2 + ln3
+ln(2)ln(3)
+ln2ln3
+log(8)/log(2)
+log(8; 2)
+exp(2)
+exp 2
+exp2
+sinh 1
+sinh^-1 1
+asinh(1)
+arcsinh 1
+sec(1)
+csc 1
+cot 1
+sinc(1)
+heaviside(1)
+gamma(5)
+Γ(5)
+beta(2, 3)
+erf(1)
+zeta(2)
+ζ(2)
+floor 2.7
+⌊2.7⌋
+ceil(2.1)
+round(2.567, 2)
+round 2.5
+trunc(2.7)
+frac(2.7)
+int(2.7)
+5//2
+-5//2
+5\2
+5 div 2
+7 % 3
+7%3
+gcd 12 18
+isprime(7)
+factor(12)
+factorize 360
+primes(10)
+fib(10)
+fibonacci(10)
+date(2026, 12, 23)
+"2026-12-23"
+2026-12-23
+2026-12-23 + 10 days
+days(2026-01-01, 2026-12-31)
+5 + 3 = 
+5+3=
+=5+3
+5+
+5*
+(5+3
+5+3)
+((5+3)
+5,3
+5.3.2
+5..3
+5 5
+5 6 7
+2 000
+2 000,5
+1,234.56
+1.234,56
+1,234,567
+12,34
+0,5
+.5+.5
+5.+5
++5
+++5
+--5
+-−5
+5--3
+5-−3
+5+-3
+5*-3
+5×−3
+5/-3
+2^--3
+factorize x²-1
+factor 360
+factor x²−1
+expand (x+1)²
+expand(x+1)²
+simplify (x²-1)/(x-1)
+solve x²=4
+solve x² = 4
+solve 2x+1=7
+derivative x²
+derivative of x²
+diff x²
+integral x²
+integrate x²
+convert 5 m to ft
+5 m → ft
+360 to factors
+x²-1 to factors
+partial fraction 1/(x²-1)
+1/(x²-1) to partial fraction
+(x+1)² to expand
+sqrt of 9
+square root of 9
+sum 1 to 10
+mean 1 2 3
+abs 5 - 8
+min 3 5
+ln 5 ln 6
+sin 1 sin 2
+sin(1)sin(2)
+sin(1)²
+sin(x)^2
+|x|²
+|−3|²
+|−3|^2
+⌊2.7⌋²
+⌊2.7⌋^2
+‖[3,4]‖²
+√(9)²
+∛(27)²
+Γ(5)²
+Γ(5)^2
+ζ(2)²
+ζ(2)^2
+ψ(1)^2
+β(2, 3)^2
+erf(1)²
+ℑ(1+2i)²
+ℜ(1+2i)+1
+ℑ(1+2i)!
+2ℜ(1+2i)
+−ℜ(1+2i)
+ℜ(1+2i)×3
+|1+2i|²
+comb(5, 2)²
+gcd(12, 8)²
+max(1, 2)²
+log₂(8)²
+log₂(8)^2
+log_2(8)^2
+log(8, 2)^2
+sinh(1)^2
+arcsin(0.5)^2
+sin⁻¹(0.5)²
+f(2)²
+Σ(x, 1, 3)²
+∑(x, 1, 3)^2
+∫(x, 0, 1)²
+d/dx(x²)²
+det([1,2;3,4])²
+[1,2;3,4]²
+[1,2;3,4]^T
+5!²
+5!^2
+5°²
+5%²
+5²²
+x²²
+2^2²
+e²³
+π²³
+10²³
+6.022×10²³
+6.022·10^23
+6.022e23
+1.6E−19
+1.6e−19
+1.6E-19 C
+9.8 m/s²
+9.8 m/s^2 × 70 kg
+70 kg × 9.8 m/s²
+70 kg 9.8 m/s²
+½×70 kg×(5 m/s)²
+1/2 × 70 kg × (5 m/s)²
+sqrt(2 × 9.8 m/s² × 10 m)
+√(2×9.8 m/s²×10 m)
+100 km / 2 h
+100 km/2 h
+100km/2h
+60 km/h × 2 h
+60 km/h * 30 min
+1 kWh / 100 W
+5 L/100 km
+100 km / 5 L
+12 V / 4 Ω
+12 V × 2 A
+12V/4Ω
+12V*2A
+3 GB / 50 Mbps
+3 GB / 50 Mbit/s
+4.7 kΩ
+4.7kΩ
+4k7
+100 nF
+100nF × 10kΩ
+2π√(1 mH × 1 µF)
+1/(2π√(1 mH × 1 µF))
+1/(2π × 10 kΩ × 100 nF)
+20 log(2)
+20 log 2
+20 log10(2)
+10 log₁₀ 2
+3 dB
+0 dBm to mW
+30 dBm to W
+pH
+−log10(1e−7)
+0.1 mol/L × 2 L
+98.6 °F to °C
+37 °C to °F
+25 °C + 10 °C
+25 °C to K
+300 K to °C
+5 °C/min
+1000 × 1.05^10
+1000(1+5%)^10
+1000 × (1 + 5%)^10
+1000 × (1+0.05/12)^(12×10)
+(80+90+75)/3
+80+90+75/3
+18/24 × 100%
+18/24 to %
+45/60
+45:60
+3:4
+3/4 = x/12
+3/4=x/12
+x/12 = 3/4
+2/3 × 9
+2/3 of 9
+2⁄3
+⅔ × 9
+⅓+⅙
+1÷3×3
+6÷2(1+2)
+6/2(3)
+6/2*(1+2)
+8÷2(2+2)
+48÷2(9+3)
+2+2×2
+(2+2)×2
+2+2*2-2/2
+100-50%
+100*50%
+100/50%
+50%
+50%+50%
+100+10%+10%
+100×(1+10%)
+200-15%
+200*(1-15%)
+15% of 200
+200 at 15%
+θ(1)^2
+δ(0)^2
+φ(10)^2
+2φ(10)²
+φ(10)!
+ψ(1)²
+Ψ(1)^2
+⌈2.1⌉²
+⌈2.1⌉!
+∜16²
+∛8²
+√4²
+Γ(3)!
+α(2)^2
+arg(1+i)²
+conj(1+2i)²
+∠(1+i)
+(1+2i)*
+z̄
+x̄
+m̂
+f''(x)
+ℏ
+ħ
+2ħ
+ℎ
+Å
+5 Å
+5Å to nm
+5 Å to nm
+ℓ
+5 ℓ
+5ℓ
+Ω
+5Ω
+5 Ω
+3 kΩ
+5 ㎡
+5㎏
+10℃
+℃
+∅
+∈
+3∈[1,2,3]
+¬1
+¬(1>2)
+1∧0
+1∨0
+1⊕1
+∴2
+3∶4
+2∙3
+2∗3
+2⋅3
+2⨯3
+2✕3
+2✖3
+2➗3
+2➕3
+2➖3
+5‒3
+5–3
+5—3
+5﹣3
+5－3
+５＊３
+５／３
+５×３
+（1+2）×3
+［1,2］
+1，5
+1．5
+１．５
+1、5
+1。5
+10％
+5！
+2＾3
+√（9）
+＝3
+3＝3
+2²⁺¹
+2⁻¹
+2⁰
+2ⁿ
+xⁿ
+x₁+x₂
+x_1+x_2
+a₁
+H₂O
+[1,2,3]⨯[4,5,6]
+[1,2,3]⊗[4,5,6]
+[1,2,3]⊙[4,5,6]
+[1,2,3]∘[4,5,6]
+[1,2,3].*[4,5,6]
+[1,2,3]./[4,5,6]
+[1,2,3].^2
+[1,2,3]⋅[4,5,6]
+[1,2,3]•[4,5,6]
+2•3
+2●3
+2∘3
+5∠30°
+5∠30
+3+4i to polar
+∠30°
+cis 30°
+cis(30°)
+1:3
+5 ⊻ 3
+5 ⊼ 3
+5 ⊽ 3
+5 << 2
+5 >> 1
+5 mod 3 mod 2
+2 ≈ 2
+∑(x,1,3)
+π≈3.14
+1…5
+1..5
+0.3…
+0.(3)
+0.3̅
+3′
+3″
+3′ 4″
+3‘
+3’
+3’4”
+“abc”
+2 000 000
+2’000’000
+2_000
+12 345,67
+⅓
+3⅓
+3 ⅓
+3 1⁄3
+−−5
+√-4
+√−4
+√ 16
+√ (16)
+3√8
+3 √8
+3√(8)
+√3√4
+√3/2
+√3x/2
+√x+1
+√(x)+1
+√5²
+√5^2
+-√4
+2^√4
+√4!
+√4%
+√100%
+len(“abc”)
+“2026-12-23” + 3 days
+“2026-12-23” − “2026-12-01”
+len(‘abc’)
+len("abc")
+len('abc')
+”2026-12-23” + 3 days
+„2026-12-23“ + 3 days
+«2026-12-23» + 3 days
+days(“2026-01-01”, “2026-12-31”)
+date(“2026-12-23”)
+5’3”
+5′3″
+5’ 3”
+6’
+6”
+12” to cm
+12" to cm
+5‘3“
+3∠30°
+∠30° + 1
+2∠(π/2)
+[1 2]•[3 4]
+3 • 4
+5•2+1
+3 km • 2
+d/dx x²
+d/dx x^2
+d/dx 3x²
+d/dx sin x
+d/dx sin(x)
+d/dx √x
+d/dx e^x
+d/dx ln x
+d/dy y³
+2 d/dx x²
+d/dx 1/x
+d/dx x² + 1
+d/dx (x² + 1)
+d/dx(x² + 1)
+d/dx x² at 3
+d²/dx² x³
+d²/dx²(x³)
+d^2/dx^2 x^3
+∂/∂x x²y
+∂/∂y (x²y)
+d/dx x sin x
+d/dx x/2
+d/dx x!
+d/dt t²
+d/dx
+d/dx + 1
+5 d/dx
+d/dx(x²) + 1
+d/dx x² = 0
+d/dx |x|
+d/dx x²·3
+d/dx 2x · x
+d / dx
+3 d/2 h
+d/2
+5 d/d
+d/dm
+d/dx x² where x = 3
+-d/dx x²
+(d/dx x²)²
+d/dx d/dx x³
+d/dθ sin θ
+sin30
+2sin30
+2 sin30
+3+sin30
+-sin30
+sin2.5
+2sin2.5
+2 sin2.5
+3+sin2.5
+-sin2.5
+sin(30)
+2sin(30)
+2 sin(30)
+3+sin(30)
+-sin(30)
+sin(2.5)
+2sin(2.5)
+2 sin(2.5)
+3+sin(2.5)
+-sin(2.5)
+sinx
+2sinx
+2 sinx
+3+sinx
+-sinx
+2sin2x
+2 sin2x
+3+sin2x
+-sin2x
+sin2 x
+2sin2 x
+2 sin2 x
+3+sin2 x
+-sin2 x
+sinπ
+2sinπ
+2 sinπ
+3+sinπ
+-sinπ
+2sin30°
+2 sin30°
+3+sin30°
+-sin30°
+sin(30°)
+2sin(30°)
+2 sin(30°)
+3+sin(30°)
+-sin(30°)
+sin50%
+2sin50%
+2 sin50%
+3+sin50%
+-sin50%
+sin-1
+2sin-1
+2 sin-1
+3+sin-1
+-sin-1
+sin(−1)
+2sin(−1)
+2 sin(−1)
+3+sin(−1)
+-sin(−1)
+sin2²
+2sin2²
+2 sin2²
+3+sin2²
+-sin2²
+sin2^2
+2sin2^2
+2 sin2^2
+3+sin2^2
+-sin2^2
+sin3!
+2sin3!
+2 sin3!
+3+sin3!
+-sin3!
+sin|−2|
+2sin|−2|
+2 sin|−2|
+3+sin|−2|
+-sin|−2|
+sin(1+2)
+2sin(1+2)
+2 sin(1+2)
+3+sin(1+2)
+-sin(1+2)
+sin2 m
+2sin2 m
+2 sin2 m
+3+sin2 m
+-sin2 m
+sin(2 m)
+2sin(2 m)
+2 sin(2 m)
+3+sin(2 m)
+-sin(2 m)
+sin1e-2
+2sin1e-2
+2 sin1e-2
+3+sin1e-2
+-sin1e-2
+sin2/3
+2sin2/3
+2 sin2/3
+3+sin2/3
+-sin2/3
+sin2×3
+2sin2×3
+2 sin2×3
+3+sin2×3
+-sin2×3
+sin2 + 1
+2sin2 + 1
+2 sin2 + 1
+3+sin2 + 1
+-sin2 + 1
+sin2i
+2sin2i
+2 sin2i
+3+sin2i
+-sin2i
+sin 30
+2sin 30
+2 sin 30
+3+sin 30
+-sin 30
+sin 2.5
+2sin 2.5
+2 sin 2.5
+3+sin 2.5
+-sin 2.5
+sin (30)
+2sin (30)
+2 sin (30)
+3+sin (30)
+-sin (30)
+sin (2.5)
+2sin (2.5)
+2 sin (2.5)
+3+sin (2.5)
+-sin (2.5)
+sin x
+2sin x
+2 sin x
+3+sin x
+-sin x
+2sin 2x
+2 sin 2x
+3+sin 2x
+-sin 2x
+sin 2 x
+2sin 2 x
+2 sin 2 x
+3+sin 2 x
+-sin 2 x
+sin π
+2sin π
+2 sin π
+3+sin π
+-sin π
+2sin 30°
+2 sin 30°
+3+sin 30°
+-sin 30°
+sin (30°)
+2sin (30°)
+2 sin (30°)
+3+sin (30°)
+-sin (30°)
+sin 50%
+2sin 50%
+2 sin 50%
+3+sin 50%
+-sin 50%
+sin -1
+2sin -1
+2 sin -1
+3+sin -1
+-sin -1
+sin (−1)
+2sin (−1)
+2 sin (−1)
+3+sin (−1)
+-sin (−1)
+sin 2²
+2sin 2²
+2 sin 2²
+3+sin 2²
+-sin 2²
+sin 2^2
+2sin 2^2
+2 sin 2^2
+3+sin 2^2
+-sin 2^2
+sin 3!
+2sin 3!
+2 sin 3!
+3+sin 3!
+-sin 3!
+sin |−2|
+2sin |−2|
+2 sin |−2|
+3+sin |−2|
+-sin |−2|
+sin (1+2)
+2sin (1+2)
+2 sin (1+2)
+3+sin (1+2)
+-sin (1+2)
+sin 2 m
+2sin 2 m
+2 sin 2 m
+3+sin 2 m
+-sin 2 m
+sin (2 m)
+2sin (2 m)
+2 sin (2 m)
+3+sin (2 m)
+-sin (2 m)
+sin 1e-2
+2sin 1e-2
+2 sin 1e-2
+3+sin 1e-2
+-sin 1e-2
+sin 2/3
+2sin 2/3
+2 sin 2/3
+3+sin 2/3
+-sin 2/3
+sin 2×3
+2sin 2×3
+2 sin 2×3
+3+sin 2×3
+-sin 2×3
+sin 2 + 1
+2sin 2 + 1
+2 sin 2 + 1
+3+sin 2 + 1
+-sin 2 + 1
+sin 2i
+2sin 2i
+2 sin 2i
+3+sin 2i
+-sin 2i
+cos30
+2cos30
+2 cos30
+3+cos30
+-cos30
+cos2.5
+2cos2.5
+2 cos2.5
+3+cos2.5
+-cos2.5
+cos(30)
+2cos(30)
+2 cos(30)
+3+cos(30)
+-cos(30)
+cos(2.5)
+2cos(2.5)
+2 cos(2.5)
+3+cos(2.5)
+-cos(2.5)
+cosx
+2cosx
+2 cosx
+3+cosx
+-cosx
+cos2x
+2cos2x
+2 cos2x
+3+cos2x
+-cos2x
+cos2 x
+2cos2 x
+2 cos2 x
+3+cos2 x
+-cos2 x
+cosπ
+2cosπ
+2 cosπ
+3+cosπ
+-cosπ
+cos30°
+2cos30°
+2 cos30°
+3+cos30°
+-cos30°
+cos(30°)
+2cos(30°)
+2 cos(30°)
+3+cos(30°)
+-cos(30°)
+cos50%
+2cos50%
+2 cos50%
+3+cos50%
+-cos50%
+cos-1
+2cos-1
+2 cos-1
+3+cos-1
+-cos-1
+cos(−1)
+2cos(−1)
+2 cos(−1)
+3+cos(−1)
+-cos(−1)
+cos2²
+2cos2²
+2 cos2²
+3+cos2²
+-cos2²
+cos2^2
+2cos2^2
+2 cos2^2
+3+cos2^2
+-cos2^2
+cos3!
+2cos3!
+2 cos3!
+3+cos3!
+-cos3!
+cos|−2|
+2cos|−2|
+2 cos|−2|
+3+cos|−2|
+-cos|−2|
+cos(1+2)
+2cos(1+2)
+2 cos(1+2)
+3+cos(1+2)
+-cos(1+2)
+cos2 m
+2cos2 m
+2 cos2 m
+3+cos2 m
+-cos2 m
+cos(2 m)
+2cos(2 m)
+2 cos(2 m)
+3+cos(2 m)
+-cos(2 m)
+cos1e-2
+2cos1e-2
+2 cos1e-2
+3+cos1e-2
+-cos1e-2
+cos2/3
+2cos2/3
+2 cos2/3
+3+cos2/3
+-cos2/3
+cos2×3
+2cos2×3
+2 cos2×3
+3+cos2×3
+-cos2×3
+cos2 + 1
+2cos2 + 1
+2 cos2 + 1
+3+cos2 + 1
+-cos2 + 1
+cos2i
+2cos2i
+2 cos2i
+3+cos2i
+-cos2i
+cos 30
+2cos 30
+2 cos 30
+3+cos 30
+-cos 30
+cos 2.5
+2cos 2.5
+2 cos 2.5
+3+cos 2.5
+-cos 2.5
+cos (30)
+2cos (30)
+2 cos (30)
+3+cos (30)
+-cos (30)
+cos (2.5)
+2cos (2.5)
+2 cos (2.5)
+3+cos (2.5)
+-cos (2.5)
+cos x
+2cos x
+2 cos x
+3+cos x
+-cos x
+cos 2x
+2cos 2x
+2 cos 2x
+3+cos 2x
+-cos 2x
+cos 2 x
+2cos 2 x
+2 cos 2 x
+3+cos 2 x
+-cos 2 x
+cos π
+2cos π
+2 cos π
+3+cos π
+-cos π
+cos 30°
+2cos 30°
+2 cos 30°
+3+cos 30°
+-cos 30°
+cos (30°)
+2cos (30°)
+2 cos (30°)
+3+cos (30°)
+-cos (30°)
+cos 50%
+2cos 50%
+2 cos 50%
+3+cos 50%
+-cos 50%
+cos -1
+2cos -1
+2 cos -1
+3+cos -1
+-cos -1
+cos (−1)
+2cos (−1)
+2 cos (−1)
+3+cos (−1)
+-cos (−1)
+cos 2²
+2cos 2²
+2 cos 2²
+3+cos 2²
+-cos 2²
+cos 2^2
+2cos 2^2
+2 cos 2^2
+3+cos 2^2
+-cos 2^2
+cos 3!
+2cos 3!
+2 cos 3!
+3+cos 3!
+-cos 3!
+cos |−2|
+2cos |−2|
+2 cos |−2|
+3+cos |−2|
+-cos |−2|
+cos (1+2)
+2cos (1+2)
+2 cos (1+2)
+3+cos (1+2)
+-cos (1+2)
+cos 2 m
+2cos 2 m
+2 cos 2 m
+3+cos 2 m
+-cos 2 m
+cos (2 m)
+2cos (2 m)
+2 cos (2 m)
+3+cos (2 m)
+-cos (2 m)
+cos 1e-2
+2cos 1e-2
+2 cos 1e-2
+3+cos 1e-2
+-cos 1e-2
+cos 2/3
+2cos 2/3
+2 cos 2/3
+3+cos 2/3
+-cos 2/3
+cos 2×3
+2cos 2×3
+2 cos 2×3
+3+cos 2×3
+-cos 2×3
+cos 2 + 1
+2cos 2 + 1
+2 cos 2 + 1
+3+cos 2 + 1
+-cos 2 + 1
+cos 2i
+2cos 2i
+2 cos 2i
+3+cos 2i
+-cos 2i
+ln30
+2ln30
+2 ln30
+3+ln30
+-ln30
+ln2.5
+2ln2.5
+2 ln2.5
+3+ln2.5
+-ln2.5
+ln(30)
+2ln(30)
+2 ln(30)
+3+ln(30)
+-ln(30)
+ln(2.5)
+2ln(2.5)
+2 ln(2.5)
+3+ln(2.5)
+-ln(2.5)
+lnx
+2lnx
+2 lnx
+3+lnx
+-lnx
+ln2x
+2ln2x
+2 ln2x
+3+ln2x
+-ln2x
+ln2 x
+2ln2 x
+2 ln2 x
+3+ln2 x
+-ln2 x
+lnπ
+2lnπ
+2 lnπ
+3+lnπ
+-lnπ
+ln30°
+2ln30°
+2 ln30°
+3+ln30°
+-ln30°
+ln(30°)
+2ln(30°)
+2 ln(30°)
+3+ln(30°)
+-ln(30°)
+ln50%
+2ln50%
+2 ln50%
+3+ln50%
+-ln50%
+ln-1
+2ln-1
+2 ln-1
+3+ln-1
+-ln-1
+ln(−1)
+2ln(−1)
+2 ln(−1)
+3+ln(−1)
+-ln(−1)
+ln2²
+2ln2²
+2 ln2²
+3+ln2²
+-ln2²
+ln2^2
+2ln2^2
+2 ln2^2
+3+ln2^2
+-ln2^2
+ln3!
+2ln3!
+2 ln3!
+3+ln3!
+-ln3!
+ln|−2|
+2ln|−2|
+2 ln|−2|
+3+ln|−2|
+-ln|−2|
+ln(1+2)
+2ln(1+2)
+2 ln(1+2)
+3+ln(1+2)
+-ln(1+2)
+ln2 m
+2ln2 m
+2 ln2 m
+3+ln2 m
+-ln2 m
+ln(2 m)
+2ln(2 m)
+2 ln(2 m)
+3+ln(2 m)
+-ln(2 m)
+ln1e-2
+2ln1e-2
+2 ln1e-2
+3+ln1e-2
+-ln1e-2
+ln2/3
+2ln2/3
+2 ln2/3
+3+ln2/3
+-ln2/3
+ln2×3
+2ln2×3
+2 ln2×3
+3+ln2×3
+-ln2×3
+ln2 + 1
+2ln2 + 1
+2 ln2 + 1
+3+ln2 + 1
+-ln2 + 1
+ln2i
+2ln2i
+2 ln2i
+3+ln2i
+-ln2i
+ln 30
+2ln 30
+2 ln 30
+3+ln 30
+-ln 30
+ln 2.5
+2ln 2.5
+2 ln 2.5
+3+ln 2.5
+-ln 2.5
+ln (30)
+2ln (30)
+2 ln (30)
+3+ln (30)
+-ln (30)
+ln (2.5)
+2ln (2.5)
+2 ln (2.5)
+3+ln (2.5)
+-ln (2.5)
+ln x
+2ln x
+2 ln x
+3+ln x
+-ln x
+2ln 2x
+2 ln 2x
+3+ln 2x
+-ln 2x
+ln 2 x
+2ln 2 x
+2 ln 2 x
+3+ln 2 x
+-ln 2 x
+ln π
+2ln π
+2 ln π
+3+ln π
+-ln π
+ln 30°
+2ln 30°
+2 ln 30°
+3+ln 30°
+-ln 30°
+ln (30°)
+2ln (30°)
+2 ln (30°)
+3+ln (30°)
+-ln (30°)
+ln 50%
+2ln 50%
+2 ln 50%
+3+ln 50%
+-ln 50%
+ln -1
+2ln -1
+2 ln -1
+3+ln -1
+-ln -1
+ln (−1)
+2ln (−1)
+2 ln (−1)
+3+ln (−1)
+-ln (−1)
+ln 2²
+2ln 2²
+2 ln 2²
+3+ln 2²
+-ln 2²
+ln 2^2
+2ln 2^2
+2 ln 2^2
+3+ln 2^2
+-ln 2^2
+ln 3!
+2ln 3!
+2 ln 3!
+3+ln 3!
+-ln 3!
+ln |−2|
+2ln |−2|
+2 ln |−2|
+3+ln |−2|
+-ln |−2|
+ln (1+2)
+2ln (1+2)
+2 ln (1+2)
+3+ln (1+2)
+-ln (1+2)
+ln 2 m
+2ln 2 m
+2 ln 2 m
+3+ln 2 m
+-ln 2 m
+ln (2 m)
+2ln (2 m)
+2 ln (2 m)
+3+ln (2 m)
+-ln (2 m)
+ln 1e-2
+2ln 1e-2
+2 ln 1e-2
+3+ln 1e-2
+-ln 1e-2
+ln 2/3
+2ln 2/3
+2 ln 2/3
+3+ln 2/3
+-ln 2/3
+ln 2×3
+2ln 2×3
+2 ln 2×3
+3+ln 2×3
+-ln 2×3
+ln 2 + 1
+2ln 2 + 1
+2 ln 2 + 1
+3+ln 2 + 1
+-ln 2 + 1
+ln 2i
+2ln 2i
+2 ln 2i
+3+ln 2i
+-ln 2i
+log30
+2log30
+2 log30
+3+log30
+-log30
+log2.5
+2log2.5
+2 log2.5
+3+log2.5
+-log2.5
+log(30)
+2log(30)
+2 log(30)
+3+log(30)
+-log(30)
+log(2.5)
+2log(2.5)
+2 log(2.5)
+3+log(2.5)
+-log(2.5)
+logx
+2logx
+2 logx
+3+logx
+-logx
+log2x
+2log2x
+2 log2x
+3+log2x
+-log2x
+log2 x
+2log2 x
+2 log2 x
+3+log2 x
+-log2 x
+logπ
+2logπ
+2 logπ
+3+logπ
+-logπ
+log30°
+2log30°
+2 log30°
+3+log30°
+-log30°
+log(30°)
+2log(30°)
+2 log(30°)
+3+log(30°)
+-log(30°)
+log50%
+2log50%
+2 log50%
+3+log50%
+-log50%
+log-1
+2log-1
+2 log-1
+3+log-1
+-log-1
+log(−1)
+2log(−1)
+2 log(−1)
+3+log(−1)
+-log(−1)
+log2²
+2log2²
+2 log2²
+3+log2²
+-log2²
+log2^2
+2log2^2
+2 log2^2
+3+log2^2
+-log2^2
+log3!
+2log3!
+2 log3!
+3+log3!
+-log3!
+log|−2|
+2log|−2|
+2 log|−2|
+3+log|−2|
+-log|−2|
+log(1+2)
+2log(1+2)
+2 log(1+2)
+3+log(1+2)
+-log(1+2)
+log2 m
+2log2 m
+2 log2 m
+3+log2 m
+-log2 m
+log(2 m)
+2log(2 m)
+2 log(2 m)
+3+log(2 m)
+-log(2 m)
+log1e-2
+2log1e-2
+2 log1e-2
+3+log1e-2
+-log1e-2
+log2/3
+2log2/3
+2 log2/3
+3+log2/3
+-log2/3
+log2×3
+2log2×3
+2 log2×3
+3+log2×3
+-log2×3
+log2 + 1
+2log2 + 1
+2 log2 + 1
+3+log2 + 1
+-log2 + 1
+log2i
+2log2i
+2 log2i
+3+log2i
+-log2i
+log 30
+2log 30
+2 log 30
+3+log 30
+-log 30
+log 2.5
+2log 2.5
+2 log 2.5
+3+log 2.5
+-log 2.5
+log (30)
+2log (30)
+2 log (30)
+3+log (30)
+-log (30)
+log (2.5)
+2log (2.5)
+2 log (2.5)
+3+log (2.5)
+-log (2.5)
+log x
+2log x
+2 log x
+3+log x
+-log x
+log 2x
+2log 2x
+2 log 2x
+3+log 2x
+-log 2x
+log 2 x
+2log 2 x
+2 log 2 x
+3+log 2 x
+-log 2 x
+log π
+2log π
+2 log π
+3+log π
+-log π
+log 30°
+2log 30°
+2 log 30°
+3+log 30°
+-log 30°
+log (30°)
+2log (30°)
+2 log (30°)
+3+log (30°)
+-log (30°)
+log 50%
+2log 50%
+2 log 50%
+3+log 50%
+-log 50%
+log -1
+2log -1
+2 log -1
+3+log -1
+-log -1
+log (−1)
+2log (−1)
+2 log (−1)
+3+log (−1)
+-log (−1)
+log 2²
+2log 2²
+2 log 2²
+3+log 2²
+-log 2²
+log 2^2
+2log 2^2
+2 log 2^2
+3+log 2^2
+-log 2^2
+log 3!
+2log 3!
+2 log 3!
+3+log 3!
+-log 3!
+log |−2|
+2log |−2|
+2 log |−2|
+3+log |−2|
+-log |−2|
+log (1+2)
+2log (1+2)
+2 log (1+2)
+3+log (1+2)
+-log (1+2)
+log 2 m
+2log 2 m
+2 log 2 m
+3+log 2 m
+-log 2 m
+log (2 m)
+2log (2 m)
+2 log (2 m)
+3+log (2 m)
+-log (2 m)
+log 1e-2
+2log 1e-2
+2 log 1e-2
+3+log 1e-2
+-log 1e-2
+log 2/3
+2log 2/3
+2 log 2/3
+3+log 2/3
+-log 2/3
+log 2×3
+2log 2×3
+2 log 2×3
+3+log 2×3
+-log 2×3
+log 2 + 1
+2log 2 + 1
+2 log 2 + 1
+3+log 2 + 1
+-log 2 + 1
+log 2i
+2log 2i
+2 log 2i
+3+log 2i
+-log 2i
+√30
+2√30
+2 √30
+3+√30
+-√30
+√2.5
+2√2.5
+2 √2.5
+3+√2.5
+-√2.5
+√(30)
+2√(30)
+2 √(30)
+3+√(30)
+-√(30)
+√(2.5)
+2√(2.5)
+2 √(2.5)
+3+√(2.5)
+-√(2.5)
+√x
+2√x
+2 √x
+3+√x
+-√x
+√2x
+2√2x
+2 √2x
+3+√2x
+-√2x
+√2 x
+2√2 x
+2 √2 x
+3+√2 x
+-√2 x
+√π
+2√π
+2 √π
+3+√π
+-√π
+√30°
+2√30°
+2 √30°
+3+√30°
+-√30°
+√(30°)
+2√(30°)
+2 √(30°)
+3+√(30°)
+-√(30°)
+√50%
+2√50%
+2 √50%
+3+√50%
+-√50%
+√-1
+2√-1
+2 √-1
+3+√-1
+-√-1
+√(−1)
+2√(−1)
+2 √(−1)
+3+√(−1)
+-√(−1)
+√2²
+2√2²
+2 √2²
+3+√2²
+-√2²
+√2^2
+2√2^2
+2 √2^2
+3+√2^2
+-√2^2
+√3!
+2√3!
+2 √3!
+3+√3!
+-√3!
+√|−2|
+2√|−2|
+2 √|−2|
+3+√|−2|
+-√|−2|
+√(1+2)
+2√(1+2)
+2 √(1+2)
+3+√(1+2)
+-√(1+2)
+√2 m
+2√2 m
+2 √2 m
+3+√2 m
+-√2 m
+√(2 m)
+2√(2 m)
+2 √(2 m)
+3+√(2 m)
+-√(2 m)
+√1e-2
+2√1e-2
+2 √1e-2
+3+√1e-2
+-√1e-2
+√2/3
+2√2/3
+2 √2/3
+3+√2/3
+-√2/3
+√2×3
+2√2×3
+2 √2×3
+3+√2×3
+-√2×3
+√2 + 1
+2√2 + 1
+2 √2 + 1
+3+√2 + 1
+-√2 + 1
+√2i
+2√2i
+2 √2i
+3+√2i
+-√2i
+√ 30
+2√ 30
+2 √ 30
+3+√ 30
+-√ 30
+√ 2.5
+2√ 2.5
+2 √ 2.5
+3+√ 2.5
+-√ 2.5
+√ (30)
+2√ (30)
+2 √ (30)
+3+√ (30)
+-√ (30)
+√ (2.5)
+2√ (2.5)
+2 √ (2.5)
+3+√ (2.5)
+-√ (2.5)
+√ x
+2√ x
+2 √ x
+3+√ x
+-√ x
+√ 2x
+2√ 2x
+2 √ 2x
+3+√ 2x
+-√ 2x
+√ 2 x
+2√ 2 x
+2 √ 2 x
+3+√ 2 x
+-√ 2 x
+√ π
+2√ π
+2 √ π
+3+√ π
+-√ π
+√ 30°
+2√ 30°
+2 √ 30°
+3+√ 30°
+-√ 30°
+√ (30°)
+2√ (30°)
+2 √ (30°)
+3+√ (30°)
+-√ (30°)
+√ 50%
+2√ 50%
+2 √ 50%
+3+√ 50%
+-√ 50%
+√ -1
+2√ -1
+2 √ -1
+3+√ -1
+-√ -1
+√ (−1)
+2√ (−1)
+2 √ (−1)
+3+√ (−1)
+-√ (−1)
+√ 2²
+2√ 2²
+2 √ 2²
+3+√ 2²
+-√ 2²
+√ 2^2
+2√ 2^2
+2 √ 2^2
+3+√ 2^2
+-√ 2^2
+√ 3!
+2√ 3!
+2 √ 3!
+3+√ 3!
+-√ 3!
+√ |−2|
+2√ |−2|
+2 √ |−2|
+3+√ |−2|
+-√ |−2|
+√ (1+2)
+2√ (1+2)
+2 √ (1+2)
+3+√ (1+2)
+-√ (1+2)
+√ 2 m
+2√ 2 m
+2 √ 2 m
+3+√ 2 m
+-√ 2 m
+√ (2 m)
+2√ (2 m)
+2 √ (2 m)
+3+√ (2 m)
+-√ (2 m)
+√ 1e-2
+2√ 1e-2
+2 √ 1e-2
+3+√ 1e-2
+-√ 1e-2
+√ 2/3
+2√ 2/3
+2 √ 2/3
+3+√ 2/3
+-√ 2/3
+√ 2×3
+2√ 2×3
+2 √ 2×3
+3+√ 2×3
+-√ 2×3
+√ 2 + 1
+2√ 2 + 1
+2 √ 2 + 1
+3+√ 2 + 1
+-√ 2 + 1
+√ 2i
+2√ 2i
+2 √ 2i
+3+√ 2i
+-√ 2i
+abs30
+2abs30
+2 abs30
+3+abs30
+-abs30
+abs2.5
+2abs2.5
+2 abs2.5
+3+abs2.5
+-abs2.5
+abs(30)
+2abs(30)
+2 abs(30)
+3+abs(30)
+-abs(30)
+abs(2.5)
+2abs(2.5)
+2 abs(2.5)
+3+abs(2.5)
+-abs(2.5)
+absx
+2absx
+2 absx
+3+absx
+-absx
+abs2x
+2abs2x
+2 abs2x
+3+abs2x
+-abs2x
+abs2 x
+2abs2 x
+2 abs2 x
+3+abs2 x
+-abs2 x
+absπ
+2absπ
+2 absπ
+3+absπ
+-absπ
+abs30°
+2abs30°
+2 abs30°
+3+abs30°
+-abs30°
+abs(30°)
+2abs(30°)
+2 abs(30°)
+3+abs(30°)
+-abs(30°)
+abs50%
+2abs50%
+2 abs50%
+3+abs50%
+-abs50%
+abs-1
+2abs-1
+2 abs-1
+3+abs-1
+-abs-1
+abs(−1)
+2abs(−1)
+2 abs(−1)
+3+abs(−1)
+-abs(−1)
+abs2²
+2abs2²
+2 abs2²
+3+abs2²
+-abs2²
+abs2^2
+2abs2^2
+2 abs2^2
+3+abs2^2
+-abs2^2
+abs3!
+2abs3!
+2 abs3!
+3+abs3!
+-abs3!
+abs|−2|
+2abs|−2|
+2 abs|−2|
+3+abs|−2|
+-abs|−2|
+abs(1+2)
+2abs(1+2)
+2 abs(1+2)
+3+abs(1+2)
+-abs(1+2)
+abs2 m
+2abs2 m
+2 abs2 m
+3+abs2 m
+-abs2 m
+abs(2 m)
+2abs(2 m)
+2 abs(2 m)
+3+abs(2 m)
+-abs(2 m)
+abs1e-2
+2abs1e-2
+2 abs1e-2
+3+abs1e-2
+-abs1e-2
+abs2/3
+2abs2/3
+2 abs2/3
+3+abs2/3
+-abs2/3
+abs2×3
+2abs2×3
+2 abs2×3
+3+abs2×3
+-abs2×3
+abs2 + 1
+2abs2 + 1
+2 abs2 + 1
+3+abs2 + 1
+-abs2 + 1
+abs2i
+2abs2i
+2 abs2i
+3+abs2i
+-abs2i
+abs 30
+2abs 30
+2 abs 30
+3+abs 30
+-abs 30
+abs 2.5
+2abs 2.5
+2 abs 2.5
+3+abs 2.5
+-abs 2.5
+abs (30)
+2abs (30)
+2 abs (30)
+3+abs (30)
+-abs (30)
+abs (2.5)
+2abs (2.5)
+2 abs (2.5)
+3+abs (2.5)
+-abs (2.5)
+abs x
+2abs x
+2 abs x
+3+abs x
+-abs x
+abs 2x
+2abs 2x
+2 abs 2x
+3+abs 2x
+-abs 2x
+abs 2 x
+2abs 2 x
+2 abs 2 x
+3+abs 2 x
+-abs 2 x
+abs π
+2abs π
+2 abs π
+3+abs π
+-abs π
+abs 30°
+2abs 30°
+2 abs 30°
+3+abs 30°
+-abs 30°
+abs (30°)
+2abs (30°)
+2 abs (30°)
+3+abs (30°)
+-abs (30°)
+abs 50%
+2abs 50%
+2 abs 50%
+3+abs 50%
+-abs 50%
+abs -1
+2abs -1
+2 abs -1
+3+abs -1
+-abs -1
+abs (−1)
+2abs (−1)
+2 abs (−1)
+3+abs (−1)
+-abs (−1)
+abs 2²
+2abs 2²
+2 abs 2²
+3+abs 2²
+-abs 2²
+abs 2^2
+2abs 2^2
+2 abs 2^2
+3+abs 2^2
+-abs 2^2
+abs 3!
+2abs 3!
+2 abs 3!
+3+abs 3!
+-abs 3!
+abs |−2|
+2abs |−2|
+2 abs |−2|
+3+abs |−2|
+-abs |−2|
+abs (1+2)
+2abs (1+2)
+2 abs (1+2)
+3+abs (1+2)
+-abs (1+2)
+abs 2 m
+2abs 2 m
+2 abs 2 m
+3+abs 2 m
+-abs 2 m
+abs (2 m)
+2abs (2 m)
+2 abs (2 m)
+3+abs (2 m)
+-abs (2 m)
+abs 1e-2
+2abs 1e-2
+2 abs 1e-2
+3+abs 1e-2
+-abs 1e-2
+abs 2/3
+2abs 2/3
+2 abs 2/3
+3+abs 2/3
+-abs 2/3
+abs 2×3
+2abs 2×3
+2 abs 2×3
+3+abs 2×3
+-abs 2×3
+abs 2 + 1
+2abs 2 + 1
+2 abs 2 + 1
+3+abs 2 + 1
+-abs 2 + 1
+abs 2i
+2abs 2i
+2 abs 2i
+3+abs 2i
+-abs 2i
+exp30
+2exp30
+2 exp30
+3+exp30
+-exp30
+exp2.5
+2exp2.5
+2 exp2.5
+3+exp2.5
+-exp2.5
+exp(30)
+2exp(30)
+2 exp(30)
+3+exp(30)
+-exp(30)
+exp(2.5)
+2exp(2.5)
+2 exp(2.5)
+3+exp(2.5)
+-exp(2.5)
+expx
+2expx
+2 expx
+3+expx
+-expx
+exp2x
+2exp2x
+2 exp2x
+3+exp2x
+-exp2x
+exp2 x
+2exp2 x
+2 exp2 x
+3+exp2 x
+-exp2 x
+expπ
+2expπ
+2 expπ
+3+expπ
+-expπ
+exp30°
+2exp30°
+2 exp30°
+3+exp30°
+-exp30°
+exp(30°)
+2exp(30°)
+2 exp(30°)
+3+exp(30°)
+-exp(30°)
+exp50%
+2exp50%
+2 exp50%
+3+exp50%
+-exp50%
+exp-1
+2exp-1
+2 exp-1
+3+exp-1
+-exp-1
+exp(−1)
+2exp(−1)
+2 exp(−1)
+3+exp(−1)
+-exp(−1)
+exp2²
+2exp2²
+2 exp2²
+3+exp2²
+-exp2²
+exp2^2
+2exp2^2
+2 exp2^2
+3+exp2^2
+-exp2^2
+exp3!
+2exp3!
+2 exp3!
+3+exp3!
+-exp3!
+exp|−2|
+2exp|−2|
+2 exp|−2|
+3+exp|−2|
+-exp|−2|
+exp(1+2)
+2exp(1+2)
+2 exp(1+2)
+3+exp(1+2)
+-exp(1+2)
+exp2 m
+2exp2 m
+2 exp2 m
+3+exp2 m
+-exp2 m
+exp(2 m)
+2exp(2 m)
+2 exp(2 m)
+3+exp(2 m)
+-exp(2 m)
+exp1e-2
+2exp1e-2
+2 exp1e-2
+3+exp1e-2
+-exp1e-2
+exp2/3
+2exp2/3
+2 exp2/3
+3+exp2/3
+-exp2/3
+exp2×3
+2exp2×3
+2 exp2×3
+3+exp2×3
+-exp2×3
+exp2 + 1
+2exp2 + 1
+2 exp2 + 1
+3+exp2 + 1
+-exp2 + 1
+exp2i
+2exp2i
+2 exp2i
+3+exp2i
+-exp2i
+exp 30
+2exp 30
+2 exp 30
+3+exp 30
+-exp 30
+exp 2.5
+2exp 2.5
+2 exp 2.5
+3+exp 2.5
+-exp 2.5
+exp (30)
+2exp (30)
+2 exp (30)
+3+exp (30)
+-exp (30)
+exp (2.5)
+2exp (2.5)
+2 exp (2.5)
+3+exp (2.5)
+-exp (2.5)
+exp x
+2exp x
+2 exp x
+3+exp x
+-exp x
+exp 2x
+2exp 2x
+2 exp 2x
+3+exp 2x
+-exp 2x
+exp 2 x
+2exp 2 x
+2 exp 2 x
+3+exp 2 x
+-exp 2 x
+exp π
+2exp π
+2 exp π
+3+exp π
+-exp π
+exp 30°
+2exp 30°
+2 exp 30°
+3+exp 30°
+-exp 30°
+exp (30°)
+2exp (30°)
+2 exp (30°)
+3+exp (30°)
+-exp (30°)
+exp 50%
+2exp 50%
+2 exp 50%
+3+exp 50%
+-exp 50%
+exp -1
+2exp -1
+2 exp -1
+3+exp -1
+-exp -1
+exp (−1)
+2exp (−1)
+2 exp (−1)
+3+exp (−1)
+-exp (−1)
+exp 2²
+2exp 2²
+2 exp 2²
+3+exp 2²
+-exp 2²
+exp 2^2
+2exp 2^2
+2 exp 2^2
+3+exp 2^2
+-exp 2^2
+exp 3!
+2exp 3!
+2 exp 3!
+3+exp 3!
+-exp 3!
+exp |−2|
+2exp |−2|
+2 exp |−2|
+3+exp |−2|
+-exp |−2|
+exp (1+2)
+2exp (1+2)
+2 exp (1+2)
+3+exp (1+2)
+-exp (1+2)
+exp 2 m
+2exp 2 m
+2 exp 2 m
+3+exp 2 m
+-exp 2 m
+exp (2 m)
+2exp (2 m)
+2 exp (2 m)
+3+exp (2 m)
+-exp (2 m)
+exp 1e-2
+2exp 1e-2
+2 exp 1e-2
+3+exp 1e-2
+-exp 1e-2
+exp 2/3
+2exp 2/3
+2 exp 2/3
+3+exp 2/3
+-exp 2/3
+exp 2×3
+2exp 2×3
+2 exp 2×3
+3+exp 2×3
+-exp 2×3
+exp 2 + 1
+2exp 2 + 1
+2 exp 2 + 1
+3+exp 2 + 1
+-exp 2 + 1
+exp 2i
+2exp 2i
+2 exp 2i
+3+exp 2i
+-exp 2i
+sqrt30
+2sqrt30
+2 sqrt30
+3+sqrt30
+-sqrt30
+sqrt2.5
+2sqrt2.5
+2 sqrt2.5
+3+sqrt2.5
+-sqrt2.5
+sqrt(30)
+2sqrt(30)
+2 sqrt(30)
+3+sqrt(30)
+-sqrt(30)
+sqrt(2.5)
+2sqrt(2.5)
+2 sqrt(2.5)
+3+sqrt(2.5)
+-sqrt(2.5)
+sqrtx
+2sqrtx
+2 sqrtx
+3+sqrtx
+-sqrtx
+sqrt2x
+2sqrt2x
+2 sqrt2x
+3+sqrt2x
+-sqrt2x
+sqrt2 x
+2sqrt2 x
+2 sqrt2 x
+3+sqrt2 x
+-sqrt2 x
+sqrtπ
+2sqrtπ
+2 sqrtπ
+3+sqrtπ
+-sqrtπ
+sqrt30°
+2sqrt30°
+2 sqrt30°
+3+sqrt30°
+-sqrt30°
+sqrt(30°)
+2sqrt(30°)
+2 sqrt(30°)
+3+sqrt(30°)
+-sqrt(30°)
+sqrt50%
+2sqrt50%
+2 sqrt50%
+3+sqrt50%
+-sqrt50%
+sqrt-1
+2sqrt-1
+2 sqrt-1
+3+sqrt-1
+-sqrt-1
+sqrt(−1)
+2sqrt(−1)
+2 sqrt(−1)
+3+sqrt(−1)
+-sqrt(−1)
+sqrt2²
+2sqrt2²
+2 sqrt2²
+3+sqrt2²
+-sqrt2²
+sqrt2^2
+2sqrt2^2
+2 sqrt2^2
+3+sqrt2^2
+-sqrt2^2
+sqrt3!
+2sqrt3!
+2 sqrt3!
+3+sqrt3!
+-sqrt3!
+sqrt|−2|
+2sqrt|−2|
+2 sqrt|−2|
+3+sqrt|−2|
+-sqrt|−2|
+sqrt(1+2)
+2sqrt(1+2)
+2 sqrt(1+2)
+3+sqrt(1+2)
+-sqrt(1+2)
+sqrt2 m
+2sqrt2 m
+2 sqrt2 m
+3+sqrt2 m
+-sqrt2 m
+sqrt(2 m)
+2sqrt(2 m)
+2 sqrt(2 m)
+3+sqrt(2 m)
+-sqrt(2 m)
+sqrt1e-2
+2sqrt1e-2
+2 sqrt1e-2
+3+sqrt1e-2
+-sqrt1e-2
+sqrt2/3
+2sqrt2/3
+2 sqrt2/3
+3+sqrt2/3
+-sqrt2/3
+sqrt2×3
+2sqrt2×3
+2 sqrt2×3
+3+sqrt2×3
+-sqrt2×3
+sqrt2 + 1
+2sqrt2 + 1
+2 sqrt2 + 1
+3+sqrt2 + 1
+-sqrt2 + 1
+sqrt2i
+2sqrt2i
+2 sqrt2i
+3+sqrt2i
+-sqrt2i
+sqrt 30
+2sqrt 30
+2 sqrt 30
+3+sqrt 30
+-sqrt 30
+sqrt 2.5
+2sqrt 2.5
+2 sqrt 2.5
+3+sqrt 2.5
+-sqrt 2.5
+sqrt (30)
+2sqrt (30)
+2 sqrt (30)
+3+sqrt (30)
+-sqrt (30)
+sqrt (2.5)
+2sqrt (2.5)
+2 sqrt (2.5)
+3+sqrt (2.5)
+-sqrt (2.5)
+sqrt x
+2sqrt x
+2 sqrt x
+3+sqrt x
+-sqrt x
+sqrt 2x
+2sqrt 2x
+2 sqrt 2x
+3+sqrt 2x
+-sqrt 2x
+sqrt 2 x
+2sqrt 2 x
+2 sqrt 2 x
+3+sqrt 2 x
+-sqrt 2 x
+sqrt π
+2sqrt π
+2 sqrt π
+3+sqrt π
+-sqrt π
+sqrt 30°
+2sqrt 30°
+2 sqrt 30°
+3+sqrt 30°
+-sqrt 30°
+sqrt (30°)
+2sqrt (30°)
+2 sqrt (30°)
+3+sqrt (30°)
+-sqrt (30°)
+sqrt 50%
+2sqrt 50%
+2 sqrt 50%
+3+sqrt 50%
+-sqrt 50%
+sqrt -1
+2sqrt -1
+2 sqrt -1
+3+sqrt -1
+-sqrt -1
+sqrt (−1)
+2sqrt (−1)
+2 sqrt (−1)
+3+sqrt (−1)
+-sqrt (−1)
+sqrt 2²
+2sqrt 2²
+2 sqrt 2²
+3+sqrt 2²
+-sqrt 2²
+sqrt 2^2
+2sqrt 2^2
+2 sqrt 2^2
+3+sqrt 2^2
+-sqrt 2^2
+sqrt 3!
+2sqrt 3!
+2 sqrt 3!
+3+sqrt 3!
+-sqrt 3!
+sqrt |−2|
+2sqrt |−2|
+2 sqrt |−2|
+3+sqrt |−2|
+-sqrt |−2|
+sqrt (1+2)
+2sqrt (1+2)
+2 sqrt (1+2)
+3+sqrt (1+2)
+-sqrt (1+2)
+sqrt 2 m
+2sqrt 2 m
+2 sqrt 2 m
+3+sqrt 2 m
+-sqrt 2 m
+sqrt (2 m)
+2sqrt (2 m)
+2 sqrt (2 m)
+3+sqrt (2 m)
+-sqrt (2 m)
+sqrt 1e-2
+2sqrt 1e-2
+2 sqrt 1e-2
+3+sqrt 1e-2
+-sqrt 1e-2
+sqrt 2/3
+2sqrt 2/3
+2 sqrt 2/3
+3+sqrt 2/3
+-sqrt 2/3
+sqrt 2×3
+2sqrt 2×3
+2 sqrt 2×3
+3+sqrt 2×3
+-sqrt 2×3
+sqrt 2 + 1
+2sqrt 2 + 1
+2 sqrt 2 + 1
+3+sqrt 2 + 1
+-sqrt 2 + 1
+sqrt 2i
+2sqrt 2i
+2 sqrt 2i
+3+sqrt 2i
+-sqrt 2i
+floor30
+2floor30
+2 floor30
+3+floor30
+-floor30
+floor2.5
+2floor2.5
+2 floor2.5
+3+floor2.5
+-floor2.5
+floor(30)
+2floor(30)
+2 floor(30)
+3+floor(30)
+-floor(30)
+floor(2.5)
+2floor(2.5)
+2 floor(2.5)
+3+floor(2.5)
+-floor(2.5)
+floorx
+2floorx
+2 floorx
+3+floorx
+-floorx
+floor2x
+2floor2x
+2 floor2x
+3+floor2x
+-floor2x
+floor2 x
+2floor2 x
+2 floor2 x
+3+floor2 x
+-floor2 x
+floorπ
+2floorπ
+2 floorπ
+3+floorπ
+-floorπ
+floor30°
+2floor30°
+2 floor30°
+3+floor30°
+-floor30°
+floor(30°)
+2floor(30°)
+2 floor(30°)
+3+floor(30°)
+-floor(30°)
+floor50%
+2floor50%
+2 floor50%
+3+floor50%
+-floor50%
+floor-1
+2floor-1
+2 floor-1
+3+floor-1
+-floor-1
+floor(−1)
+2floor(−1)
+2 floor(−1)
+3+floor(−1)
+-floor(−1)
+floor2²
+2floor2²
+2 floor2²
+3+floor2²
+-floor2²
+floor2^2
+2floor2^2
+2 floor2^2
+3+floor2^2
+-floor2^2
+floor3!
+2floor3!
+2 floor3!
+3+floor3!
+-floor3!
+floor|−2|
+2floor|−2|
+2 floor|−2|
+3+floor|−2|
+-floor|−2|
+floor(1+2)
+2floor(1+2)
+2 floor(1+2)
+3+floor(1+2)
+-floor(1+2)
+floor2 m
+2floor2 m
+2 floor2 m
+3+floor2 m
+-floor2 m
+floor(2 m)
+2floor(2 m)
+2 floor(2 m)
+3+floor(2 m)
+-floor(2 m)
+floor1e-2
+2floor1e-2
+2 floor1e-2
+3+floor1e-2
+-floor1e-2
+floor2/3
+2floor2/3
+2 floor2/3
+3+floor2/3
+-floor2/3
+floor2×3
+2floor2×3
+2 floor2×3
+3+floor2×3
+-floor2×3
+floor2 + 1
+2floor2 + 1
+2 floor2 + 1
+3+floor2 + 1
+-floor2 + 1
+floor2i
+2floor2i
+2 floor2i
+3+floor2i
+-floor2i
+floor 30
+2floor 30
+2 floor 30
+3+floor 30
+-floor 30
+floor 2.5
+2floor 2.5
+2 floor 2.5
+3+floor 2.5
+-floor 2.5
+floor (30)
+2floor (30)
+2 floor (30)
+3+floor (30)
+-floor (30)
+floor (2.5)
+2floor (2.5)
+2 floor (2.5)
+3+floor (2.5)
+-floor (2.5)
+floor x
+2floor x
+2 floor x
+3+floor x
+-floor x
+floor 2x
+2floor 2x
+2 floor 2x
+3+floor 2x
+-floor 2x
+floor 2 x
+2floor 2 x
+2 floor 2 x
+3+floor 2 x
+-floor 2 x
+floor π
+2floor π
+2 floor π
+3+floor π
+-floor π
+floor 30°
+2floor 30°
+2 floor 30°
+3+floor 30°
+-floor 30°
+floor (30°)
+2floor (30°)
+2 floor (30°)
+3+floor (30°)
+-floor (30°)
+floor 50%
+2floor 50%
+2 floor 50%
+3+floor 50%
+-floor 50%
+floor -1
+2floor -1
+2 floor -1
+3+floor -1
+-floor -1
+floor (−1)
+2floor (−1)
+2 floor (−1)
+3+floor (−1)
+-floor (−1)
+floor 2²
+2floor 2²
+2 floor 2²
+3+floor 2²
+-floor 2²
+floor 2^2
+2floor 2^2
+2 floor 2^2
+3+floor 2^2
+-floor 2^2
+floor 3!
+2floor 3!
+2 floor 3!
+3+floor 3!
+-floor 3!
+floor |−2|
+2floor |−2|
+2 floor |−2|
+3+floor |−2|
+-floor |−2|
+floor (1+2)
+2floor (1+2)
+2 floor (1+2)
+3+floor (1+2)
+-floor (1+2)
+floor 2 m
+2floor 2 m
+2 floor 2 m
+3+floor 2 m
+-floor 2 m
+floor (2 m)
+2floor (2 m)
+2 floor (2 m)
+3+floor (2 m)
+-floor (2 m)
+floor 1e-2
+2floor 1e-2
+2 floor 1e-2
+3+floor 1e-2
+-floor 1e-2
+floor 2/3
+2floor 2/3
+2 floor 2/3
+3+floor 2/3
+-floor 2/3
+floor 2×3
+2floor 2×3
+2 floor 2×3
+3+floor 2×3
+-floor 2×3
+floor 2 + 1
+2floor 2 + 1
+2 floor 2 + 1
+3+floor 2 + 1
+-floor 2 + 1
+floor 2i
+2floor 2i
+2 floor 2i
+3+floor 2i
+-floor 2i
+round30
+2round30
+2 round30
+3+round30
+-round30
+round2.5
+2round2.5
+2 round2.5
+3+round2.5
+-round2.5
+round(30)
+2round(30)
+2 round(30)
+3+round(30)
+-round(30)
+round(2.5)
+2round(2.5)
+2 round(2.5)
+3+round(2.5)
+-round(2.5)
+roundx
+2roundx
+2 roundx
+3+roundx
+-roundx
+round2x
+2round2x
+2 round2x
+3+round2x
+-round2x
+round2 x
+2round2 x
+2 round2 x
+3+round2 x
+-round2 x
+roundπ
+2roundπ
+2 roundπ
+3+roundπ
+-roundπ
+round30°
+2round30°
+2 round30°
+3+round30°
+-round30°
+round(30°)
+2round(30°)
+2 round(30°)
+3+round(30°)
+-round(30°)
+round50%
+2round50%
+2 round50%
+3+round50%
+-round50%
+round-1
+2round-1
+2 round-1
+3+round-1
+-round-1
+round(−1)
+2round(−1)
+2 round(−1)
+3+round(−1)
+-round(−1)
+round2²
+2round2²
+2 round2²
+3+round2²
+-round2²
+round2^2
+2round2^2
+2 round2^2
+3+round2^2
+-round2^2
+round3!
+2round3!
+2 round3!
+3+round3!
+-round3!
+round|−2|
+2round|−2|
+2 round|−2|
+3+round|−2|
+-round|−2|
+round(1+2)
+2round(1+2)
+2 round(1+2)
+3+round(1+2)
+-round(1+2)
+round2 m
+2round2 m
+2 round2 m
+3+round2 m
+-round2 m
+round(2 m)
+2round(2 m)
+2 round(2 m)
+3+round(2 m)
+-round(2 m)
+round1e-2
+2round1e-2
+2 round1e-2
+3+round1e-2
+-round1e-2
+round2/3
+2round2/3
+2 round2/3
+3+round2/3
+-round2/3
+round2×3
+2round2×3
+2 round2×3
+3+round2×3
+-round2×3
+round2 + 1
+2round2 + 1
+2 round2 + 1
+3+round2 + 1
+-round2 + 1
+round2i
+2round2i
+2 round2i
+3+round2i
+-round2i
+round 30
+2round 30
+2 round 30
+3+round 30
+-round 30
+2round 2.5
+2 round 2.5
+3+round 2.5
+-round 2.5
+round (30)
+2round (30)
+2 round (30)
+3+round (30)
+-round (30)
+round (2.5)
+2round (2.5)
+2 round (2.5)
+3+round (2.5)
+-round (2.5)
+round x
+2round x
+2 round x
+3+round x
+-round x
+round 2x
+2round 2x
+2 round 2x
+3+round 2x
+-round 2x
+round 2 x
+2round 2 x
+2 round 2 x
+3+round 2 x
+-round 2 x
+round π
+2round π
+2 round π
+3+round π
+-round π
+round 30°
+2round 30°
+2 round 30°
+3+round 30°
+-round 30°
+round (30°)
+2round (30°)
+2 round (30°)
+3+round (30°)
+-round (30°)
+round 50%
+2round 50%
+2 round 50%
+3+round 50%
+-round 50%
+round -1
+2round -1
+2 round -1
+3+round -1
+-round -1
+round (−1)
+2round (−1)
+2 round (−1)
+3+round (−1)
+-round (−1)
+round 2²
+2round 2²
+2 round 2²
+3+round 2²
+-round 2²
+round 2^2
+2round 2^2
+2 round 2^2
+3+round 2^2
+-round 2^2
+round 3!
+2round 3!
+2 round 3!
+3+round 3!
+-round 3!
+round |−2|
+2round |−2|
+2 round |−2|
+3+round |−2|
+-round |−2|
+round (1+2)
+2round (1+2)
+2 round (1+2)
+3+round (1+2)
+-round (1+2)
+round 2 m
+2round 2 m
+2 round 2 m
+3+round 2 m
+-round 2 m
+round (2 m)
+2round (2 m)
+2 round (2 m)
+3+round (2 m)
+-round (2 m)
+round 1e-2
+2round 1e-2
+2 round 1e-2
+3+round 1e-2
+-round 1e-2
+round 2/3
+2round 2/3
+2 round 2/3
+3+round 2/3
+-round 2/3
+round 2×3
+2round 2×3
+2 round 2×3
+3+round 2×3
+-round 2×3
+round 2 + 1
+2round 2 + 1
+2 round 2 + 1
+3+round 2 + 1
+-round 2 + 1
+round 2i
+2round 2i
+2 round 2i
+3+round 2i
+-round 2i
+sinh30
+2sinh30
+2 sinh30
+3+sinh30
+-sinh30
+sinh2.5
+2sinh2.5
+2 sinh2.5
+3+sinh2.5
+-sinh2.5
+sinh(30)
+2sinh(30)
+2 sinh(30)
+3+sinh(30)
+-sinh(30)
+sinh(2.5)
+2sinh(2.5)
+2 sinh(2.5)
+3+sinh(2.5)
+-sinh(2.5)
+sinhx
+2sinhx
+2 sinhx
+3+sinhx
+-sinhx
+sinh2x
+2sinh2x
+2 sinh2x
+3+sinh2x
+-sinh2x
+sinh2 x
+2sinh2 x
+2 sinh2 x
+3+sinh2 x
+-sinh2 x
+sinhπ
+2sinhπ
+2 sinhπ
+3+sinhπ
+-sinhπ
+sinh30°
+2sinh30°
+2 sinh30°
+3+sinh30°
+-sinh30°
+sinh(30°)
+2sinh(30°)
+2 sinh(30°)
+3+sinh(30°)
+-sinh(30°)
+sinh50%
+2sinh50%
+2 sinh50%
+3+sinh50%
+-sinh50%
+sinh-1
+2sinh-1
+2 sinh-1
+3+sinh-1
+-sinh-1
+sinh(−1)
+2sinh(−1)
+2 sinh(−1)
+3+sinh(−1)
+-sinh(−1)
+sinh2²
+2sinh2²
+2 sinh2²
+3+sinh2²
+-sinh2²
+sinh2^2
+2sinh2^2
+2 sinh2^2
+3+sinh2^2
+-sinh2^2
+sinh3!
+2sinh3!
+2 sinh3!
+3+sinh3!
+-sinh3!
+sinh|−2|
+2sinh|−2|
+2 sinh|−2|
+3+sinh|−2|
+-sinh|−2|
+sinh(1+2)
+2sinh(1+2)
+2 sinh(1+2)
+3+sinh(1+2)
+-sinh(1+2)
+sinh2 m
+2sinh2 m
+2 sinh2 m
+3+sinh2 m
+-sinh2 m
+sinh(2 m)
+2sinh(2 m)
+2 sinh(2 m)
+3+sinh(2 m)
+-sinh(2 m)
+sinh1e-2
+2sinh1e-2
+2 sinh1e-2
+3+sinh1e-2
+-sinh1e-2
+sinh2/3
+2sinh2/3
+2 sinh2/3
+3+sinh2/3
+-sinh2/3
+sinh2×3
+2sinh2×3
+2 sinh2×3
+3+sinh2×3
+-sinh2×3
+sinh2 + 1
+2sinh2 + 1
+2 sinh2 + 1
+3+sinh2 + 1
+-sinh2 + 1
+sinh2i
+2sinh2i
+2 sinh2i
+3+sinh2i
+-sinh2i
+sinh 30
+2sinh 30
+2 sinh 30
+3+sinh 30
+-sinh 30
+sinh 2.5
+2sinh 2.5
+2 sinh 2.5
+3+sinh 2.5
+-sinh 2.5
+sinh (30)
+2sinh (30)
+2 sinh (30)
+3+sinh (30)
+-sinh (30)
+sinh (2.5)
+2sinh (2.5)
+2 sinh (2.5)
+3+sinh (2.5)
+-sinh (2.5)
+sinh x
+2sinh x
+2 sinh x
+3+sinh x
+-sinh x
+sinh 2x
+2sinh 2x
+2 sinh 2x
+3+sinh 2x
+-sinh 2x
+sinh 2 x
+2sinh 2 x
+2 sinh 2 x
+3+sinh 2 x
+-sinh 2 x
+sinh π
+2sinh π
+2 sinh π
+3+sinh π
+-sinh π
+sinh 30°
+2sinh 30°
+2 sinh 30°
+3+sinh 30°
+-sinh 30°
+sinh (30°)
+2sinh (30°)
+2 sinh (30°)
+3+sinh (30°)
+-sinh (30°)
+sinh 50%
+2sinh 50%
+2 sinh 50%
+3+sinh 50%
+-sinh 50%
+sinh -1
+2sinh -1
+2 sinh -1
+3+sinh -1
+-sinh -1
+sinh (−1)
+2sinh (−1)
+2 sinh (−1)
+3+sinh (−1)
+-sinh (−1)
+sinh 2²
+2sinh 2²
+2 sinh 2²
+3+sinh 2²
+-sinh 2²
+sinh 2^2
+2sinh 2^2
+2 sinh 2^2
+3+sinh 2^2
+-sinh 2^2
+sinh 3!
+2sinh 3!
+2 sinh 3!
+3+sinh 3!
+-sinh 3!
+sinh |−2|
+2sinh |−2|
+2 sinh |−2|
+3+sinh |−2|
+-sinh |−2|
+sinh (1+2)
+2sinh (1+2)
+2 sinh (1+2)
+3+sinh (1+2)
+-sinh (1+2)
+sinh 2 m
+2sinh 2 m
+2 sinh 2 m
+3+sinh 2 m
+-sinh 2 m
+sinh (2 m)
+2sinh (2 m)
+2 sinh (2 m)
+3+sinh (2 m)
+-sinh (2 m)
+sinh 1e-2
+2sinh 1e-2
+2 sinh 1e-2
+3+sinh 1e-2
+-sinh 1e-2
+sinh 2/3
+2sinh 2/3
+2 sinh 2/3
+3+sinh 2/3
+-sinh 2/3
+sinh 2×3
+2sinh 2×3
+2 sinh 2×3
+3+sinh 2×3
+-sinh 2×3
+sinh 2 + 1
+2sinh 2 + 1
+2 sinh 2 + 1
+3+sinh 2 + 1
+-sinh 2 + 1
+sinh 2i
+2sinh 2i
+2 sinh 2i
+3+sinh 2i
+-sinh 2i
+arctan30
+2arctan30
+2 arctan30
+3+arctan30
+-arctan30
+arctan2.5
+2arctan2.5
+2 arctan2.5
+3+arctan2.5
+-arctan2.5
+arctan(30)
+2arctan(30)
+2 arctan(30)
+3+arctan(30)
+-arctan(30)
+arctan(2.5)
+2arctan(2.5)
+2 arctan(2.5)
+3+arctan(2.5)
+-arctan(2.5)
+arctanx
+2arctanx
+2 arctanx
+3+arctanx
+-arctanx
+arctan2x
+2arctan2x
+2 arctan2x
+3+arctan2x
+-arctan2x
+arctan2 x
+2arctan2 x
+2 arctan2 x
+3+arctan2 x
+-arctan2 x
+arctanπ
+2arctanπ
+2 arctanπ
+3+arctanπ
+-arctanπ
+arctan30°
+2arctan30°
+2 arctan30°
+3+arctan30°
+-arctan30°
+arctan(30°)
+2arctan(30°)
+2 arctan(30°)
+3+arctan(30°)
+-arctan(30°)
+arctan50%
+2arctan50%
+2 arctan50%
+3+arctan50%
+-arctan50%
+arctan-1
+2arctan-1
+2 arctan-1
+3+arctan-1
+-arctan-1
+arctan(−1)
+2arctan(−1)
+2 arctan(−1)
+3+arctan(−1)
+-arctan(−1)
+arctan2²
+2arctan2²
+2 arctan2²
+3+arctan2²
+-arctan2²
+arctan2^2
+2arctan2^2
+2 arctan2^2
+3+arctan2^2
+-arctan2^2
+arctan3!
+2arctan3!
+2 arctan3!
+3+arctan3!
+-arctan3!
+arctan|−2|
+2arctan|−2|
+2 arctan|−2|
+3+arctan|−2|
+-arctan|−2|
+arctan(1+2)
+2arctan(1+2)
+2 arctan(1+2)
+3+arctan(1+2)
+-arctan(1+2)
+arctan2 m
+2arctan2 m
+2 arctan2 m
+3+arctan2 m
+-arctan2 m
+arctan(2 m)
+2arctan(2 m)
+2 arctan(2 m)
+3+arctan(2 m)
+-arctan(2 m)
+arctan1e-2
+2arctan1e-2
+2 arctan1e-2
+3+arctan1e-2
+-arctan1e-2
+arctan2/3
+2arctan2/3
+2 arctan2/3
+3+arctan2/3
+-arctan2/3
+arctan2×3
+2arctan2×3
+2 arctan2×3
+3+arctan2×3
+-arctan2×3
+arctan2 + 1
+2arctan2 + 1
+2 arctan2 + 1
+3+arctan2 + 1
+-arctan2 + 1
+arctan2i
+2arctan2i
+2 arctan2i
+3+arctan2i
+-arctan2i
+arctan 30
+2arctan 30
+2 arctan 30
+3+arctan 30
+-arctan 30
+arctan 2.5
+2arctan 2.5
+2 arctan 2.5
+3+arctan 2.5
+-arctan 2.5
+arctan (30)
+2arctan (30)
+2 arctan (30)
+3+arctan (30)
+-arctan (30)
+arctan (2.5)
+2arctan (2.5)
+2 arctan (2.5)
+3+arctan (2.5)
+-arctan (2.5)
+arctan x
+2arctan x
+2 arctan x
+3+arctan x
+-arctan x
+arctan 2x
+2arctan 2x
+2 arctan 2x
+3+arctan 2x
+-arctan 2x
+arctan 2 x
+2arctan 2 x
+2 arctan 2 x
+3+arctan 2 x
+-arctan 2 x
+arctan π
+2arctan π
+2 arctan π
+3+arctan π
+-arctan π
+arctan 30°
+2arctan 30°
+2 arctan 30°
+3+arctan 30°
+-arctan 30°
+arctan (30°)
+2arctan (30°)
+2 arctan (30°)
+3+arctan (30°)
+-arctan (30°)
+arctan 50%
+2arctan 50%
+2 arctan 50%
+3+arctan 50%
+-arctan 50%
+arctan -1
+2arctan -1
+2 arctan -1
+3+arctan -1
+-arctan -1
+arctan (−1)
+2arctan (−1)
+2 arctan (−1)
+3+arctan (−1)
+-arctan (−1)
+arctan 2²
+2arctan 2²
+2 arctan 2²
+3+arctan 2²
+-arctan 2²
+arctan 2^2
+2arctan 2^2
+2 arctan 2^2
+3+arctan 2^2
+-arctan 2^2
+arctan 3!
+2arctan 3!
+2 arctan 3!
+3+arctan 3!
+-arctan 3!
+arctan |−2|
+2arctan |−2|
+2 arctan |−2|
+3+arctan |−2|
+-arctan |−2|
+arctan (1+2)
+2arctan (1+2)
+2 arctan (1+2)
+3+arctan (1+2)
+-arctan (1+2)
+arctan 2 m
+2arctan 2 m
+2 arctan 2 m
+3+arctan 2 m
+-arctan 2 m
+arctan (2 m)
+2arctan (2 m)
+2 arctan (2 m)
+3+arctan (2 m)
+-arctan (2 m)
+arctan 1e-2
+2arctan 1e-2
+2 arctan 1e-2
+3+arctan 1e-2
+-arctan 1e-2
+arctan 2/3
+2arctan 2/3
+2 arctan 2/3
+3+arctan 2/3
+-arctan 2/3
+arctan 2×3
+2arctan 2×3
+2 arctan 2×3
+3+arctan 2×3
+-arctan 2×3
+arctan 2 + 1
+2arctan 2 + 1
+2 arctan 2 + 1
+3+arctan 2 + 1
+-arctan 2 + 1
+arctan 2i
+2arctan 2i
+2 arctan 2i
+3+arctan 2i
+-arctan 2i
+tan30
+2tan30
+2 tan30
+3+tan30
+-tan30
+tan2.5
+2tan2.5
+2 tan2.5
+3+tan2.5
+-tan2.5
+tan(30)
+2tan(30)
+2 tan(30)
+3+tan(30)
+-tan(30)
+tan(2.5)
+2tan(2.5)
+2 tan(2.5)
+3+tan(2.5)
+-tan(2.5)
+tanx
+2tanx
+2 tanx
+3+tanx
+-tanx
+tan2x
+2tan2x
+2 tan2x
+3+tan2x
+-tan2x
+tan2 x
+2tan2 x
+2 tan2 x
+3+tan2 x
+-tan2 x
+tanπ
+2tanπ
+2 tanπ
+3+tanπ
+-tanπ
+tan30°
+2tan30°
+2 tan30°
+3+tan30°
+-tan30°
+tan(30°)
+2tan(30°)
+2 tan(30°)
+3+tan(30°)
+-tan(30°)
+tan50%
+2tan50%
+2 tan50%
+3+tan50%
+-tan50%
+tan-1
+2tan-1
+2 tan-1
+3+tan-1
+-tan-1
+tan(−1)
+2tan(−1)
+2 tan(−1)
+3+tan(−1)
+-tan(−1)
+tan2²
+2tan2²
+2 tan2²
+3+tan2²
+-tan2²
+tan2^2
+2tan2^2
+2 tan2^2
+3+tan2^2
+-tan2^2
+tan3!
+2tan3!
+2 tan3!
+3+tan3!
+-tan3!
+tan|−2|
+2tan|−2|
+2 tan|−2|
+3+tan|−2|
+-tan|−2|
+tan(1+2)
+2tan(1+2)
+2 tan(1+2)
+3+tan(1+2)
+-tan(1+2)
+tan2 m
+2tan2 m
+2 tan2 m
+3+tan2 m
+-tan2 m
+tan(2 m)
+2tan(2 m)
+2 tan(2 m)
+3+tan(2 m)
+-tan(2 m)
+tan1e-2
+2tan1e-2
+2 tan1e-2
+3+tan1e-2
+-tan1e-2
+tan2/3
+2tan2/3
+2 tan2/3
+3+tan2/3
+-tan2/3
+tan2×3
+2tan2×3
+2 tan2×3
+3+tan2×3
+-tan2×3
+tan2 + 1
+2tan2 + 1
+2 tan2 + 1
+3+tan2 + 1
+-tan2 + 1
+tan2i
+2tan2i
+2 tan2i
+3+tan2i
+-tan2i
+tan 30
+2tan 30
+2 tan 30
+3+tan 30
+-tan 30
+tan 2.5
+2tan 2.5
+2 tan 2.5
+3+tan 2.5
+-tan 2.5
+tan (30)
+2tan (30)
+2 tan (30)
+3+tan (30)
+-tan (30)
+tan (2.5)
+2tan (2.5)
+2 tan (2.5)
+3+tan (2.5)
+-tan (2.5)
+tan x
+2tan x
+2 tan x
+3+tan x
+-tan x
+tan 2x
+2tan 2x
+2 tan 2x
+3+tan 2x
+-tan 2x
+tan 2 x
+2tan 2 x
+2 tan 2 x
+3+tan 2 x
+-tan 2 x
+tan π
+2tan π
+2 tan π
+3+tan π
+-tan π
+tan 30°
+2tan 30°
+2 tan 30°
+3+tan 30°
+-tan 30°
+tan (30°)
+2tan (30°)
+2 tan (30°)
+3+tan (30°)
+-tan (30°)
+tan 50%
+2tan 50%
+2 tan 50%
+3+tan 50%
+-tan 50%
+tan -1
+2tan -1
+2 tan -1
+3+tan -1
+-tan -1
+tan (−1)
+2tan (−1)
+2 tan (−1)
+3+tan (−1)
+-tan (−1)
+tan 2²
+2tan 2²
+2 tan 2²
+3+tan 2²
+-tan 2²
+tan 2^2
+2tan 2^2
+2 tan 2^2
+3+tan 2^2
+-tan 2^2
+tan 3!
+2tan 3!
+2 tan 3!
+3+tan 3!
+-tan 3!
+tan |−2|
+2tan |−2|
+2 tan |−2|
+3+tan |−2|
+-tan |−2|
+tan (1+2)
+2tan (1+2)
+2 tan (1+2)
+3+tan (1+2)
+-tan (1+2)
+tan 2 m
+2tan 2 m
+2 tan 2 m
+3+tan 2 m
+-tan 2 m
+tan (2 m)
+2tan (2 m)
+2 tan (2 m)
+3+tan (2 m)
+-tan (2 m)
+tan 1e-2
+2tan 1e-2
+2 tan 1e-2
+3+tan 1e-2
+-tan 1e-2
+tan 2/3
+2tan 2/3
+2 tan 2/3
+3+tan 2/3
+-tan 2/3
+tan 2×3
+2tan 2×3
+2 tan 2×3
+3+tan 2×3
+-tan 2×3
+tan 2 + 1
+2tan 2 + 1
+2 tan 2 + 1
+3+tan 2 + 1
+-tan 2 + 1
+tan 2i
+2tan 2i
+2 tan 2i
+3+tan 2i
+-tan 2i
+5 m
+5m
+5 m × 2
+2 × 5 m
+5 m/2
+10/5 m
+5 m + 1 m
+5 m / 2 m
+(5 m)²
+5 m^2
+√(4 m)
+5 m 3
+x m
+5 m × x
+1/m
+5 /m
+5 per m
+3 m 20%
+20% × 5 m
+5 m - 10%
+5 m + 10%
+-5 m
+5.5e3 m
+5 km
+5 cm
+5cm
+5 cm × 2
+2 × 5 cm
+5 cm/2
+10/5 cm
+5 cm + 1 cm
+5 cm / 2 cm
+(5 cm)²
+5 cm^2
+√(4 cm)
+5 cm 3
+x cm
+5 cm × x
+1/cm
+5 /cm
+5 per cm
+3 cm 20%
+20% × 5 cm
+5 cm - 10%
+5 cm + 10%
+-5 cm
+5.5e3 cm
+5 cm 
+5 kg
+5kg
+5 kg × 2
+2 × 5 kg
+5 kg/2
+10/5 kg
+5 kg + 1 kg
+5 kg / 2 kg
+(5 kg)²
+5 kg^2
+√(4 kg)
+5 kg 3
+x kg
+5 kg × x
+1/kg
+5 /kg
+5 per kg
+3 kg 20%
+20% × 5 kg
+5 kg - 10%
+5 kg + 10%
+-5 kg
+5.5e3 kg
+5 kg 
+5 g
+5g
+5 g × 2
+2 × 5 g
+5 g/2
+10/5 g
+5 g + 1 g
+5 g / 2 g
+(5 g)²
+5 g^2
+√(4 g)
+5 g 3
+x g
+5 g × x
+1/g
+5 /g
+5 per g
+3 g 20%
+20% × 5 g
+5 g - 10%
+5 g + 10%
+-5 g
+5.5e3 g
+5 s
+5s
+5 s × 2
+2 × 5 s
+5 s/2
+10/5 s
+5 s + 1 s
+5 s / 2 s
+(5 s)²
+5 s^2
+√(4 s)
+5 s 3
+x s
+5 s × x
+1/s
+5 /s
+5 per s
+3 s 20%
+20% × 5 s
+5 s - 10%
+5 s + 10%
+-5 s
+5.5e3 s
+5 ks
+5 min
+5min
+5 min × 2
+2 × 5 min
+5 min/2
+10/5 min
+5 min + 1 min
+5 min / 2 min
+(5 min)²
+5 min^2
+√(4 min)
+5 min 3
+x min
+5 min × x
+1/min
+5 /min
+5 per min
+3 min 20%
+20% × 5 min
+5 min - 10%
+5 min + 10%
+-5 min
+5.5e3 min
+5 kmin
+5 h
+5h
+5 h × 2
+2 × 5 h
+5 h/2
+10/5 h
+5 h + 1 h
+5 h / 2 h
+(5 h)²
+5 h^2
+√(4 h)
+5 h 3
+x h
+5 h × x
+1/h
+5 /h
+5 per h
+3 h 20%
+20% × 5 h
+5 h - 10%
+5 h + 10%
+-5 h
+5.5e3 h
+5 h 
+5 km/h
+5km/h
+5 km/h × 2
+2 × 5 km/h
+5 km/h/2
+10/5 km/h
+5 km/h + 1 km/h
+5 km/h / 2 km/h
+(5 km/h)²
+5 km/h^2
+√(4 km/h)
+5 km/h 3
+x km/h
+5 km/h × x
+1/km/h
+5 /km/h
+5 per km/h
+3 km/h 20%
+20% × 5 km/h
+5 km/h - 10%
+5 km/h + 10%
+-5 km/h
+5.5e3 km/h
+5 km/h 
+5 m/s
+5m/s
+5 m/s × 2
+2 × 5 m/s
+5 m/s/2
+10/5 m/s
+5 m/s + 1 m/s
+5 m/s / 2 m/s
+(5 m/s)²
+5 m/s^2
+√(4 m/s)
+5 m/s 3
+x m/s
+5 m/s × x
+1/m/s
+5 /m/s
+5 per m/s
+3 m/s 20%
+20% × 5 m/s
+5 m/s - 10%
+5 m/s + 10%
+-5 m/s
+5.5e3 m/s
+5 km/s
+5 m²
+5m²
+5 m² × 2
+2 × 5 m²
+5 m²/2
+10/5 m²
+5 m² + 1 m²
+5 m² / 2 m²
+(5 m²)²
+5 m²^2
+√(4 m²)
+5 m² 3
+x m²
+5 m² × x
+1/m²
+5 /m²
+5 per m²
+3 m² 20%
+20% × 5 m²
+5 m² - 10%
+5 m² + 10%
+-5 m²
+5.5e3 m²
+5 km²
+5m^2
+5 m^2 × 2
+2 × 5 m^2
+5 m^2/2
+10/5 m^2
+5 m^2 + 1 m^2
+5 m^2 / 2 m^2
+(5 m^2)²
+5 m^2^2
+√(4 m^2)
+5 m^2 3
+x m^2
+5 m^2 × x
+1/m^2
+5 /m^2
+5 per m^2
+3 m^2 20%
+20% × 5 m^2
+5 m^2 - 10%
+5 m^2 + 10%
+-5 m^2
+5.5e3 m^2
+5 km^2
+5 L
+5L
+5 L × 2
+2 × 5 L
+5 L/2
+10/5 L
+5 L + 1 L
+5 L / 2 L
+(5 L)²
+5 L^2
+√(4 L)
+5 L 3
+x L
+5 L × x
+1/L
+5 /L
+5 per L
+3 L 20%
+20% × 5 L
+5 L - 10%
+5 L + 10%
+-5 L
+5.5e3 L
+5 kL
+5 °C
+5°C
+5 °C × 2
+2 × 5 °C
+5 °C/2
+10/5 °C
+5 °C + 1 °C
+5 °C / 2 °C
+(5 °C)²
+5 °C^2
+√(4 °C)
+5 °C 3
+x °C
+5 °C × x
+1/°C
+5 /°C
+5 per °C
+3 °C 20%
+20% × 5 °C
+5 °C - 10%
+5 °C + 10%
+-5 °C
+5.5e3 °C
+5 °C 
+5 K
+5K
+5 K × 2
+2 × 5 K
+5 K/2
+10/5 K
+5 K + 1 K
+5 K / 2 K
+(5 K)²
+5 K^2
+√(4 K)
+5 K 3
+x K
+5 K × x
+1/K
+5 /K
+5 per K
+3 K 20%
+20% × 5 K
+5 K - 10%
+5 K + 10%
+-5 K
+5.5e3 K
+5 K 
+5 J
+5J
+5 J × 2
+2 × 5 J
+5 J/2
+10/5 J
+5 J + 1 J
+5 J / 2 J
+(5 J)²
+5 J^2
+√(4 J)
+5 J 3
+x J
+5 J × x
+1/J
+5 /J
+5 per J
+3 J 20%
+20% × 5 J
+5 J - 10%
+5 J + 10%
+-5 J
+5.5e3 J
+5 kJ
+5 W
+5W
+5 W × 2
+2 × 5 W
+5 W/2
+10/5 W
+5 W + 1 W
+5 W / 2 W
+(5 W)²
+5 W^2
+√(4 W)
+5 W 3
+x W
+5 W × x
+1/W
+5 /W
+5 per W
+3 W 20%
+20% × 5 W
+5 W - 10%
+5 W + 10%
+-5 W
+5.5e3 W
+5 kW
+5 V
+5V
+5 V × 2
+2 × 5 V
+5 V/2
+10/5 V
+5 V + 1 V
+5 V / 2 V
+(5 V)²
+5 V^2
+√(4 V)
+5 V 3
+x V
+5 V × x
+1/V
+5 /V
+5 per V
+3 V 20%
+20% × 5 V
+5 V - 10%
+5 V + 10%
+-5 V
+5.5e3 V
+5 kV
+5 A
+5A
+5 A × 2
+2 × 5 A
+5 A/2
+10/5 A
+5 A + 1 A
+5 A / 2 A
+(5 A)²
+5 A^2
+√(4 A)
+5 A 3
+x A
+5 A × x
+1/A
+5 /A
+5 per A
+3 A 20%
+20% × 5 A
+5 A - 10%
+5 A + 10%
+-5 A
+5.5e3 A
+5 kA
+5 Ω × 2
+2 × 5 Ω
+5 Ω/2
+10/5 Ω
+5 Ω + 1 Ω
+5 Ω / 2 Ω
+(5 Ω)²
+5 Ω^2
+√(4 Ω)
+5 Ω 3
+x Ω
+5 Ω × x
+1/Ω
+5 /Ω
+5 per Ω
+3 Ω 20%
+20% × 5 Ω
+5 Ω - 10%
+5 Ω + 10%
+-5 Ω
+5.5e3 Ω
+5 kΩ
+5 Pa
+5Pa
+5 Pa × 2
+2 × 5 Pa
+5 Pa/2
+10/5 Pa
+5 Pa + 1 Pa
+5 Pa / 2 Pa
+(5 Pa)²
+5 Pa^2
+√(4 Pa)
+5 Pa 3
+x Pa
+5 Pa × x
+1/Pa
+5 /Pa
+5 per Pa
+3 Pa 20%
+20% × 5 Pa
+5 Pa - 10%
+5 Pa + 10%
+-5 Pa
+5.5e3 Pa
+5 kPa
+5 bar
+5bar
+5 bar × 2
+2 × 5 bar
+5 bar/2
+10/5 bar
+5 bar + 1 bar
+5 bar / 2 bar
+(5 bar)²
+5 bar^2
+√(4 bar)
+5 bar 3
+x bar
+5 bar × x
+1/bar
+5 /bar
+5 per bar
+3 bar 20%
+20% × 5 bar
+5 bar - 10%
+5 bar + 10%
+-5 bar
+5.5e3 bar
+5 bar 
+5 ft
+5ft
+5 ft × 2
+2 × 5 ft
+5 ft/2
+10/5 ft
+5 ft + 1 ft
+5 ft / 2 ft
+(5 ft)²
+5 ft^2
+√(4 ft)
+5 ft 3
+x ft
+5 ft × x
+1/ft
+5 /ft
+5 per ft
+3 ft 20%
+20% × 5 ft
+5 ft - 10%
+5 ft + 10%
+-5 ft
+5.5e3 ft
+5 ft 
+5 in
+5in
+5 in × 2
+2 × 5 in
+5 in/2
+10/5 in
+5 in + 1 in
+5 in / 2 in
+(5 in)²
+5 in^2
+√(4 in)
+5 in 3
+x in
+5 in × x
+1/in
+5 /in
+5 per in
+3 in 20%
+20% × 5 in
+5 in - 10%
+5 in + 10%
+-5 in
+5.5e3 in
+5 in 
+5 mile
+5mile
+5 mile × 2
+2 × 5 mile
+5 mile/2
+10/5 mile
+5 mile + 1 mile
+5 mile / 2 mile
+(5 mile)²
+5 mile^2
+√(4 mile)
+5 mile 3
+x mile
+5 mile × x
+1/mile
+5 /mile
+5 per mile
+3 mile 20%
+20% × 5 mile
+5 mile - 10%
+5 mile + 10%
+-5 mile
+5.5e3 mile
+5 kmile
+5 lb
+5lb
+5 lb × 2
+2 × 5 lb
+5 lb/2
+10/5 lb
+5 lb + 1 lb
+5 lb / 2 lb
+(5 lb)²
+5 lb^2
+√(4 lb)
+5 lb 3
+x lb
+5 lb × x
+1/lb
+5 /lb
+5 per lb
+3 lb 20%
+20% × 5 lb
+5 lb - 10%
+5 lb + 10%
+-5 lb
+5.5e3 lb
+5 lb 
+5 oz
+5oz
+5 oz × 2
+2 × 5 oz
+5 oz/2
+10/5 oz
+5 oz + 1 oz
+5 oz / 2 oz
+(5 oz)²
+5 oz^2
+√(4 oz)
+5 oz 3
+x oz
+5 oz × x
+1/oz
+5 /oz
+5 per oz
+3 oz 20%
+20% × 5 oz
+5 oz - 10%
+5 oz + 10%
+-5 oz
+5.5e3 oz
+5 oz 
+5 GB
+5GB
+5 GB × 2
+2 × 5 GB
+5 GB/2
+10/5 GB
+5 GB + 1 GB
+5 GB / 2 GB
+(5 GB)²
+5 GB^2
+√(4 GB)
+5 GB 3
+x GB
+5 GB × x
+1/GB
+5 /GB
+5 per GB
+3 GB 20%
+20% × 5 GB
+5 GB - 10%
+5 GB + 10%
+-5 GB
+5.5e3 GB
+5 GB 
+5 MiB
+5MiB
+5 MiB × 2
+2 × 5 MiB
+5 MiB/2
+10/5 MiB
+5 MiB + 1 MiB
+5 MiB / 2 MiB
+(5 MiB)²
+5 MiB^2
+√(4 MiB)
+5 MiB 3
+x MiB
+5 MiB × x
+1/MiB
+5 /MiB
+5 per MiB
+3 MiB 20%
+20% × 5 MiB
+5 MiB - 10%
+5 MiB + 10%
+-5 MiB
+5.5e3 MiB
+5 MiB 
+5 deg
+5deg
+5 deg × 2
+2 × 5 deg
+5 deg/2
+10/5 deg
+5 deg + 1 deg
+5 deg / 2 deg
+(5 deg)²
+5 deg^2
+√(4 deg)
+5 deg 3
+x deg
+5 deg × x
+1/deg
+5 /deg
+5 per deg
+3 deg 20%
+20% × 5 deg
+5 deg - 10%
+5 deg + 10%
+-5 deg
+5.5e3 deg
+5 deg 
+5 rad
+5rad
+5 rad × 2
+2 × 5 rad
+5 rad/2
+10/5 rad
+5 rad + 1 rad
+5 rad / 2 rad
+(5 rad)²
+5 rad^2
+√(4 rad)
+5 rad 3
+x rad
+5 rad × x
+1/rad
+5 /rad
+5 per rad
+3 rad 20%
+20% × 5 rad
+5 rad - 10%
+5 rad + 10%
+-5 rad
+5.5e3 rad
+5 rad 
+5 mol
+5mol
+5 mol × 2
+2 × 5 mol
+5 mol/2
+10/5 mol
+5 mol + 1 mol
+5 mol / 2 mol
+(5 mol)²
+5 mol^2
+√(4 mol)
+5 mol 3
+x mol
+5 mol × x
+1/mol
+5 /mol
+5 per mol
+3 mol 20%
+20% × 5 mol
+5 mol - 10%
+5 mol + 10%
+-5 mol
+5.5e3 mol
+5 kmol
+5 eV
+5eV
+5 eV × 2
+2 × 5 eV
+5 eV/2
+10/5 eV
+5 eV + 1 eV
+5 eV / 2 eV
+(5 eV)²
+5 eV^2
+√(4 eV)
+5 eV 3
+x eV
+5 eV × x
+1/eV
+5 /eV
+5 per eV
+3 eV 20%
+20% × 5 eV
+5 eV - 10%
+5 eV + 10%
+-5 eV
+5.5e3 eV
+5 keV
+5 N·m
+5N·m
+5 N·m × 2
+2 × 5 N·m
+5 N·m/2
+10/5 N·m
+5 N·m + 1 N·m
+5 N·m / 2 N·m
+(5 N·m)²
+5 N·m^2
+√(4 N·m)
+5 N·m 3
+x N·m
+5 N·m × x
+1/N·m
+5 /N·m
+5 per N·m
+3 N·m 20%
+20% × 5 N·m
+5 N·m - 10%
+5 N·m + 10%
+-5 N·m
+5.5e3 N·m
+5 kN·m
+5 kWh
+5kWh
+5 kWh × 2
+2 × 5 kWh
+5 kWh/2
+10/5 kWh
+5 kWh + 1 kWh
+5 kWh / 2 kWh
+(5 kWh)²
+5 kWh^2
+√(4 kWh)
+5 kWh 3
+x kWh
+5 kWh × x
+1/kWh
+5 /kWh
+5 per kWh
+3 kWh 20%
+20% × 5 kWh
+5 kWh - 10%
+5 kWh + 10%
+-5 kWh
+5.5e3 kWh
+5 kWh 
+2 + 3 × 4
+2 + 3 × 4²
+2^3^2
+−2^2
+(−2)^2
+2^-1
+2^−1 x
+6/2(1+2)
+1/2π
+1/2 π
+1/2x
+1/(2x)
+2π r
+a b c
+ab
+xy
+x y
+x²y
+3x²y³
+x_1 + x_2
+5!!
+5!!!
+(3!)!
+3!²
+2³!
+10 mod 3 × 2
+−7 mod 3
+7 mod −3
+−7 rem 3
+1 000 000
+1,000
+1,000.5
+0.1+0.2
+.5
+5.
+1.5.2
+2..3
+[1, 2; 3, 4]²
+[1, 2, 3] × 2
+[1, 2, 3] + 1
+[1 2] × [3 4]
+cross([1,0,0],[0,1,0])
+det([1, 2; 3, 4])
+inv([1, 2; 3, 4])
+3 < 4 < 5
+3 = 3
+x = 3
+x² = 4
+x+1 = 3
+5 > 3 and 2 > 1
+not (2 > 1)
+5 & 3
+5 | 3
+5 xor 3
+20 >> 2
+0xFF
+0b101
+0o17
+0xFF + 1
+255 to bin
+1.5 to fraction
+0.75 to fraction
+5 m to ft
+100 °F to °C
+20 °C to °F
+1 h 30 min
+1 h 30 min to min
+5 ft 3 in
+5 ft 3 in to cm
+2 lb 3 oz
+1° 30' 15"
+12:30
+12:30 + 1:15
+90 min to h:min
+10%
+200 + 10%
+200 − 10%
+200 × 10%
+200 / 10%
+10% of 200
+200 + 10% + 5%
+50% + 50%
+5 choose 2
+5 nCr 2
+5C2
+gcd(12, 18)
+lcm(4, 6)
+max(1, 2, 3)
+min(1, 2, 3)
+mean(1, 2, 3)
+sum(x, 1, 10)
+sum(k², k, 1, 10)
+Σ(k, 1, 10)
+product(x, 1, 5)
+integrate(x², 0, 1)
+integrate(x²)
+∫ x² dx
+∫(x², 0, 1)
+diff(x³)
+diff(x³, x, 2)
+limit(sin(x)/x, 0)
+solve(x² = 4)
+solve(x² − 5x + 6 = 0)
+sin(x)²
+sin²(x)
+sin^-1(0.5)
+sin⁻¹(0.5)
+arcsin(0.5)
+asin 0.5
+log2(8)
+log(8, 2)
+log_2(8)
+log₂ 8
+lg 100
+ln e
+e^x
+e^(iπ)
+exp(1)
+i²
+√−1
+√(−4)
+cbrt(27)
+root(27, 3)
+(−8)^(1/3)
+27^(1/3)
+|x − 1|
+|−5|
+‖[3, 4]‖
+⌊2.5⌋
+⌈2.5⌉
+c²
+1 u to kg
+g × 10 kg
+3 × 10^8 m/s
+3e8 m/s
+1/3 + 1/6
+0.333…
+2 to the 3
+five
+1 dozen
+1 ly

@@ -86,7 +86,7 @@ if [ ! -f "$PREFIX/lib/libqalculate.a" ]; then
 fi
 
 step "engine (bridge/qalc-engine)"
-"$T/zcxx" -O2 -std=c++17 -static -I"$PREFIX/include" -I"$PREFIX/include/libxml2" \
+"$T/zcxx" -O2 -std=c++23 -static -I"$PREFIX/include" -I"$PREFIX/include/libxml2" \
   -DQALC_ENGINE_VERSION='"5.13.2"' "$P/bridge/qalc-engine.cc" \
   -L"$PREFIX/lib" -lqalculate -lxml2 -lflint -lmpfr -lgmp -lpthread -lm \
   -Wl,--gc-sections -Wl,-z,max-page-size=16384 -s -o "$P/bridge/qalc-engine"

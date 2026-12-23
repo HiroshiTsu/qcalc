@@ -45,7 +45,7 @@ if [ ! -f "$B/libqalculate.done" ]; then
   lib libqalculate libqalculate-5.13.2 --enable-compiled-definitions --disable-insecure --without-libcurl --without-icu --without-gnuplot-call --with-readline=no --disable-nls
 fi
 step "engine with AddressSanitizer and UndefinedBehaviorSanitizer"
-g++ -O1 -g -std=c++17 -fsanitize=address,undefined -fno-omit-frame-pointer \
+g++ -O1 -g -std=c++23 -fsanitize=address,undefined -fno-omit-frame-pointer \
   -I"$PREFIX/include" -I"$PREFIX/include/libxml2" -DQALC_ENGINE_VERSION='"5.13.2"' "$P/bridge/qalc-engine.cc" \
   -L"$PREFIX/lib" -lqalculate -lxml2 -lflint -lmpfr -lgmp -lpthread -lm -o "$W/qalc-engine-asan"
 step "done"

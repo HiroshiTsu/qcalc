@@ -137,6 +137,7 @@ def main():
             ('EN-complex-forms', 'python3 -I tests/engine/complex-forms.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, NG-203: five forms, three angle units)
             ('EN-factorial-gcd', 'python3 -I tests/engine/factorial-gcd.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, R16: x! of any number, gcd and lcm with a 0, limits)
             ('EN-cancel', 'python3 -I tests/engine/cancel.py --n 1000 --seed 2', {}, root, 3600), # (2.2.2, NG-402: terms of π² that cancel only as numbers)
+            ('EN-powers', 'python3 -I tests/engine/powers.py --n 5000 --seed 2', {}, root, 3600), # (2.2.2, NG-506: powers and roots below 0)
             ('EN-unit-prefixes', 'node tests/reading/unit-prefixes.cjs', {}, root, 3600), # (2.2.1, NG-403: every unit with every prefix, the engine and the page)
             ('EN-function-forms', 'node tests/reading/function-forms.cjs --every 1 && node tests/reading/function-forms.cjs --every 1 --deg', {}, root, 14400), # (2.2.1, NG-412 to NG-415: every function in every form)
             ('EN-giac-store', store % 'forward', {}, root, 7200),
