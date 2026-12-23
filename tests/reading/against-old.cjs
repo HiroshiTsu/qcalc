@@ -8,8 +8,10 @@
 // --set deg,gra,base2,base8,base16,decimal,fraction,sci,digits,comma: with other settings (SETS). A text whose answer is another one than in 2.2.0 with the setting and
 // the same without it is a failure, and so is one whose value (what #n takes) the setting changes in this version. comma: the texts written with the decimal comma
 // --saved: what 2.2.0 kept (the lines of its history, its functions and values) opened by this version (with --set: made with that setting)
-// --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
+// --texts: table (those of against-right.json, people.txt and people-doors.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --texts defs (alone): names given by the user and used after it, --only REGEXP some of them, --seconds N stop after it (against-defs.cjs)
+// --texts joined (alone): names defined, arguments and letters given by where in one expression, made (--n, --seed), with their values (joined-names.cjs)
+// --steps FILE (with --texts defs): lists of steps of one's own, [["m = 3", "2m"], …]
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
 'use strict';
@@ -23,7 +25,7 @@ const { GROUPS } = require('./shadow-texts.cjs');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const N = Number(opt('n', 1000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', 2)), OUT = opt('out', ''), CACHE = opt('cache', '');
-if (!argv[0] || argv[0].startsWith('--')) { console.error('the tree of files of the old version: see the head of this file'); process.exit(2); }
+if (require.main === module && (!argv[0] || argv[0].startsWith('--'))) { console.error('the tree of files of the old version: see the head of this file'); process.exit(2); }
 
 // ---------------------------------------------------------------- the texts
 // a name of the code or a sentence of a test, no expression (openMarginTool, The quota has been exceeded.): read as units side by side by every version, a value that nobody
@@ -230,10 +232,17 @@ async function withSettings(T, sets, kept) {
       const same = (a, b) => a === undefined || b === undefined || sameValue(a, b);
       if (!(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t)) && !/TIME/.test((n.no || '') + (n0.no || ''))) {
         if (!!n.no !== !!n0.no) { if (!(!!o.no !== !!o0.no && d !== 'refused')) bad.push('no answer'); }
-        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，]/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
+        else if (!n.no && !same(n.input, n0.input) && !(set === 'comma' && /[;，]|\[[^\]]*\d \d/.test(q.t)) /* ("，" is the decimal comma there, and ";" what "," is) */ && !(/^(?:digits|digits40|places|approx|alwaysexact)$/.test(set))) bad.push('kept');
       }
+      // (no answer in 2.2.0 without the setting, and here the same with it and without it)
+      if (bad.join() === '2.2.0' && d0 === 'gained' && !/^(?:deg|gra)$/.test(set) && !n.no && !n0.no && n.input !== undefined && same(n.input, n0.input)) bad.pop();
       // (2.2.0 was wrong with the setting and right without it, and this version gives the same with and without: mended)
       if (bad.join() === '2.2.0' && d === 'value' && set !== 'deg' && set !== 'gra' && !n0.no && !o0.no && sameValue(o0.raw, n0.raw) && same(n.input, n0.input)) bad.pop();
+      // (0x4.FB4B43 yg beside 0x4.FB4B43F6241 yg: the digits that are sure)
+      if (bad.join() === '2.2.0' && SETS[set].base && /^(?:next|memory)$/.test(d)) {
+        const k = d === 'next' ? 'next' : 'mem', cut = (t) => /^([^×{]*)(.*)$/.exec(String(t).replace(/±[^×{]*/, '')), [, x, u] = cut(o[k]), [, y, v] = cut(n[k]), X = based(x, SETS[set].base), Y = based(y, SETS[set].base);
+        if (u === v && X !== null && Y !== null && Math.abs(X - Y) <= 1e-6 * Math.abs(X)) bad.pop();
+      }
       // (the numbers themselves, where they are numbers: as without the setting, whatever 2.2.0 gave)
       if (!n.no && !n0.no && !(/^(?:deg|gra)$/.test(set) && ANGLE.test(q.t))) { const a = agrees(n, n0, set); if (a === 'yes') bad.length = 0; else if (a === 'no' && !bad.length) bad.push('another number'); }
       // ([1 200%², 3] is drawn [1 200%²  3] where the comma is the decimal sign, and there 1 and 200% are two of the row: the text is another one, NG-145, 2.3.0)
@@ -298,10 +307,11 @@ async function saved(T, sets) {
   process.exit(rows.length ? 1 : 0);
 }
 
-(async () => {
+module.exports = { Version, differ, sameValue, words, corpus, made, plain };
+if (require.main === module) (async () => {
   const which = opt('texts', 'corpus,made').split(','), L = [];
-  if (which.includes('defs')) { // (alone: names given by the user and used, against-defs.cjs)
-    const [part, of] = opt('part', '1/1').split('/').map(Number), only = opt('only', ''), R = await require('./against-defs.cjs').defs({ make: (old) => new Version(old ? path.resolve(argv[0]) : ROOT, old).start(), differ, part, of, jobs: JOBS, only: only && new RegExp(only, 'u'), seconds: Number(opt('seconds', 0)) });
+  if (which.includes('defs') || which.includes('joined')) { // (alone: names given by the user and used, against-defs.cjs)
+    const [part, of] = opt('part', '1/1').split('/').map(Number), only = opt('only', ''), R = await require('./against-defs.cjs').defs({ make: (old) => new Version(old ? path.resolve(argv[0]) : ROOT, old).start(), differ, part, of, jobs: JOBS, only: only && new RegExp(only, 'u'), texts: opt('steps', '') ? JSON.parse(fs.readFileSync(opt('steps', ''), 'utf8')).map((l) => ({ steps: l })) : which.includes('joined') ? require('./joined-names.cjs').made(SEED, N) : null, seconds: Number(opt('seconds', 0)) });
     if (OUT) fs.writeFileSync(OUT, R.rows.map((x) => JSON.stringify(x)).join('\n') + '\n');
     const none = R.rows.filter((x) => !x.why && !['word', 'word gone', 'word new', 'form', 'sign'].includes(x.d)), say = (o) => (o.no ? 'no: ' + o.no : o.text) + ((o.said || []).length ? ' {' + o.said.join(' / ') + '}' : '');
     for (const x of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + x.d + '] ' + x.t + (x.right === undefined ? '' : '   right ' + x.right) + '   2.2.0: ' + say(x.old).slice(0, 90) + '   now: ' + say(x.now).slice(0, 90) + (x.d === 'names' ? '   names ' + x.old.names + ' → ' + x.now.names : ''));
@@ -311,6 +321,7 @@ async function saved(T, sets) {
   if (which.includes('corpus')) L.push(...corpus());
   if (which.includes('table')) {
     for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });
+    for (const l of fs.readFileSync(path.join(__dirname, 'people-doors.txt'), 'utf8').split('\n')) if (l.trim() && !l.startsWith('# ')) L.push({ t: l.replace(/^,\t/, '').trim(), comma: l.startsWith(',\t'), from: 'doors' });
     for (const t of fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n')) if (t.trim() && !/^#/.test(t)) L.push({ t: t.trim(), from: 'people' });
   }
   if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : { t: a, from: 'also' }); }

@@ -539,8 +539,8 @@
   };
   // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
   // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
-  Bridge.readTeX = (latex, comma) => { // (comma: the decimal sign is a comma)
-    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), !!comma));
+  Bridge.readTeX = (latex) => {
+    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), commaMode));
     if (t.includes('□')) throw new Error('a box is still empty');
     return t;
   };
@@ -1107,6 +1107,8 @@
   // (sent: what goes to the engine, in the decimal point's format: only what the engine would read without a word)
   function formatProblem(raw, sent) {
     if (sent) return barsProblem(raw) || treeProblem(raw, true);
+    const tex = dollarTeX(raw); // ($\frac{1}{2}$: as the expression that it is, NG-337)
+    if (tex) return barsProblem(tex) || treeProblem(tex, true);
     const r0 = commaMode ? ungroupDots(QalcCore.lex.outsideTexts(raw, '')) : ''; // ((2.2.1 stage 4, K7) the texts as the core reads them: 5' … 2' are feet)
     if (commaMode && /\d\.\d/.test(r0)) {
       // ((2.0.0, 0-C) the example is the number typed, written as it is read: 1.5 → 1,5; 1.000 (its reading not certain) → 1000)
@@ -2850,7 +2852,7 @@
     if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = Bridge.readTeX(latex, commaMode); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
     const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v;
@@ -3236,9 +3238,11 @@
     again();
   })();
   // Japanese keyboards produce full-width characters (１＋２, ｘ, （）), 円 or ￥ for yen, and
-  // "ー" for minus. Each replacement is one character for one, so the caret position stays valid.
+  // "ー" for minus. Each replacement is one character for one, but for the letters of the notation (𝑥).
   // "ー" is only replaced next to numbers, so names such as コーヒー stay as they are.
   function normalizeJa(s) {
+    // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
+    if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
     return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
@@ -3255,18 +3259,28 @@
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
   function normalizeExpr(s, name) {
+    const tex = name ? '' : dollarTeX(s);
+    if (tex) return tex;
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
   }
+  // ((2.2.1, NG-337) a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ (and "where r = 2" after it): 1/2+1/3. The engine reads what is between two $ as
+  // LaTeX when there is a \word in it ($2+3$ is money), and so did 2.2.0; the tree does not read a \word (NG-328). '' for anything else
+  function dollarTeX(s) {
+    const m = String(s).length < 5000 ? /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(s) : null;
+    if (!m || !/\\[A-Za-z%({[|$]/.test(m[2])) return '';
+    if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
+    try { return Bridge.readTeX(m[2].trim()) + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : ''); } catch (e) { return ''; }
+  }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
     if (n === v) return;
     const a = exprEl.selectionStart, b = exprEl.selectionEnd;
     exprEl.value = n;
-    exprEl.setSelectionRange(a, b);
+    exprEl.setSelectionRange(normalizeJa(v.slice(0, a)).length, normalizeJa(v.slice(0, b)).length); // (𝑥 is two characters, x one)
   }
   exprEl.addEventListener('compositionend', () => { normalizeField(); exprChanged(true); });
 
@@ -5535,7 +5549,7 @@
     definitionBack(kind, name, shown, was));
   }
   function setInput(h, input, value) {
-    if (typeof input !== 'string' || !input) return;
+    if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
     const used = [];
     input = ansResolved(h, input, used);
     if (input === null) return;
@@ -7366,7 +7380,7 @@
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
     if (a) return { op: one[0] === a.plain ? { kind: 'approx', center: a.plain, radius: one[1], digits: a.p } : R.exactOperand(a.text), approx: a };
-    return { op: v ? R.exactOperand(v.replace(/^\((.*)\)$/, '$1')) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
+    return { op: v ? R.exactOperand(QalcCore.answer.constantKept(v.replace(/^\((.*)\)$/, '$1'))) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
@@ -7426,7 +7440,7 @@
   async function keptValue(r, engineExpr, shownExpr, opts) {
     settleUnc(r, engineExpr, shownExpr, [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const own = typeof r.input === 'string' && r.input && !hasAns(r.input), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
+    const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
     const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     return k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
   }
@@ -12625,10 +12639,8 @@
     }
     return at;
   }
-  // (put in as " t ": kθ is k times t, not kt, the kilotonne; (2.2.0, D-058 ②) with its backslash: normalizeExpr gives θ as \θ, the unknown)
-  const POLAR_VAR = /\\?(?:θ|theta)/g;
-  // ((2.2.1, NG-237) no space beside a bar, a sign or a root: r = θ|θ| went as t | t |, two bars that open nothing, and sin -θ as sin - t; both refused)
-  const polarText = (t) => t.replace(POLAR_VAR, (m, i) => (/[|\-−(√]$/.test(t.slice(0, i)) ? '' : ' ') + 't' + (/^[|)]/.test(t.slice(i + m.length)) ? '' : ' '));
+  // (θ as the unknown t: QalcCore.vars.angleAsT)
+  const polarText = (t) => QalcCore.vars.angleAsT(t);
   // one line of the box: [{ kind, text (as typed), f (y = f(x)) | x, y (in t) | r (in t) | F (in x and y) }]
   function lineItems(raw) {
     const line = raw.trim();
@@ -12898,10 +12910,11 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    const t = String(s);
-    let out = '', at = 0;
-    for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(vals, name)) { out += t.slice(at, a) + '(' + vals[name] + ')'; at = b; }
-    return out + t.slice(at);
+    return QalcCore.write.substituted(String(s), vals, (t, by) => { // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x)
+      let out = '', at = 0;
+      for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(by, name)) { out += t.slice(at, a) + by[name]; at = b; }
+      return out + t.slice(at);
+    });
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -13262,7 +13275,7 @@
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
-    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
@@ -13843,9 +13856,10 @@
     const f = raw / p;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
   }
-  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions)
+  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions). ((2.2.1, NG-242) the e of a power of ten alone: a range of θ
+  // from 0 to e went as E and was 0, exp(1) as Exp(1))
   function engineNum(v) {
-    return String(v).replace('e', 'E');
+    return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   // axis label: as many digits as needed to tell neighbouring grid lines apart
   function fmt(v, step) {
@@ -14420,7 +14434,7 @@
   const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
   const fullTurn = () => QalcCore.angles.fullTurn(S.angle);
   // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
-  const subXY = (expr, xs, ys) => QalcCore.vars.putAll(absBars(expr), { x: '(' + xs + ')', y: '(' + ys + ')' });
+  const subXY = (expr, xs, ys) => QalcCore.write.substituted(absBars(expr), { x: xs, y: ys });
   // |x − 1| as the engine writes it, as abs(x − 1) (1.9.3): once a number is put in for x,
   // "2 |a| − b" can be read wrongly ("|" is also "or"); this kept the length of the heart from
   // being found. A bar after a number, a name or ")" closes the innermost one that is open.
@@ -16257,7 +16271,7 @@
   // the expressions of a line in the engine's x (its parameter t or θ): the place along the axis w and the signed
   // distance from it u
   function curveSolidExprs(C, ax) {
-    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     const X = C.kind === 'polar' ? `(${sub(C.r)}) × cos(x)` : `(${sub(C.x)})`, Y = C.kind === 'polar' ? `(${sub(C.r)}) × sin(x)` : `(${sub(C.y)})`;
     const k = ax.k === '0' ? '' : ' − ' + revParen(ax.k);
     return ax.kind === 'h' ? { u: Y + k, w: X } : { u: X + k, w: Y };
@@ -16732,7 +16746,7 @@
   // ds/dt of a line, in the engine's x (its parameter), with the angle in radians: √(r² + r′²) for a polar line, √(x′² + y′²) for a
   // parametric one, as the engine writes it (√(2cos(x) + 2) for the cardioid); '' when it cannot
   async function curveSpeed(C) {
-    const sub = (e) => QalcCore.vars.put(e, 't', 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     const e = C.kind === 'polar' ? `√((${sub(C.r)})^2 + (diff(${sub(C.r)}, x))^2)` : `√((diff(${sub(C.x)}, x))^2 + (diff(${sub(C.y)}, x))^2)`;
     return radText(e);
   }
@@ -23525,7 +23539,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (M.pts.length >= 2) { M.pts = []; U.out.textContent = ''; }
     const i = best.k % D.nx, j = Math.floor(best.k / D.nx);
     const x = measRound(D.xs[i], D.xs[D.nx - 1] - D.xs[0]), y = measRound(D.ys[j], D.ys[D.ys.length - 1] - D.ys[0]);
-    const ez = QalcCore.vars.putAll(best.s.expr, { x: '(' + x + ')', y: '(' + y + ')' });
+    const ez = QalcCore.write.substituted(best.s.expr, { x, y });
     const z = textOr(await askText(ez), '', () => '');
     if (!z || !live()) return;
     M.pts.push({ label: M.pts.length ? 'B' : 'A', x, y, z, k: best.k, s: best.s });
@@ -26624,8 +26638,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
     // ((2.2.1, NG-327) 3 km to m: the memory is in m, as in 2.2.0)
-    const [first, one, to] = QalcCore.asks.converted(m.ex), ex = first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
-    const o = engineOpts.value({ fraction: 'auto' }), r = await Bridge.send('calc', { expr: ex, opts: o, timeout: 3000, store: false, preview: true, input: true }); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
+    // ((2.2.1, NG-730) d/dx x² where x = 3 is worked out by itself first: in brackets after the memory the engine did not put the 3 in, and the memory was 2x)
+    const o = engineOpts.value({ fraction: 'auto' }), ask = (expr) => Bridge.send('calc', { expr, opts: o, timeout: 3000, store: false, preview: true, input: true }), alone = QalcCore.tree.parse(m.ex).k === 'where' ? await ask(m.ex) : null;
+    if (!memGen.current(g)) return;
+    const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o) : '';
+    const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory ? QalcCore.answer.constantKept(memory) : '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
+    const r = await ask(ex); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
     const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';
     if (!memGen.current(g)) return;

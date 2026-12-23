@@ -14,7 +14,7 @@
   const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
   const fullTurn = () => QalcCore.angles.fullTurn(S.angle);
   // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
-  const subXY = (expr, xs, ys) => QalcCore.vars.putAll(absBars(expr), { x: '(' + xs + ')', y: '(' + ys + ')' });
+  const subXY = (expr, xs, ys) => QalcCore.write.substituted(absBars(expr), { x: xs, y: ys });
   // |x − 1| as the engine writes it, as abs(x − 1) (1.9.3): once a number is put in for x,
   // "2 |a| − b" can be read wrongly ("|" is also "or"); this kept the length of the heart from
   // being found. A bar after a number, a name or ")" closes the innermost one that is open.

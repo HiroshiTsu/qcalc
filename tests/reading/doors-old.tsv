@@ -1,0 +1,411 @@
+// What is done in the page of 2.2.0 and of today (doors-old.cjs, which says how it is written). A third column: the right answers, where today's are others than those of 2.2.0; a fourth: why.
+.	P 2+3⏎ ⏵ K =
+.	P ⏎2+3 ⏵ K =
+.	P 2 +⏎3 ⏵ K =
+.	P 2+3⏎⏎ ⏵ K =
+.	P (1+2)⏎ ⏵ K =
+.	P 12 kg⏎ ⏵ K =
+.	P a⇥ ⏵ K =
+.	P 5⇥ ⏵ K =
+.	P ⇥5 ⏵ K =
+.	P 2+⇥3 ⏵ K =
+.	P 1⏎2⏎3 ⏵ S 0 ⏵ K =
+.	P 1,200⏎850⏎(300) ⏵ S 0 ⏵ K =
+.	P $1,200.50⏎$850.25 ⏵ S 0 ⏵ K =
+.	P ¥1,200⏎¥300 ⏵ S 0 ⏵ K =
+.	P 1,200円⏎300円 ⏵ S 0 ⏵ K =
+.	P Item⇥Amount⏎Apple⇥1,200⏎Pear⇥850 ⏵ S 0 ⏵ K =
+.	P 1.5⇥2.5⏎3.5⇥4.5 ⏵ S 0 ⏵ K =
+.	P -5⏎−3⏎–2 ⏵ S 0 ⏵ K =
+.	P 5-⏎3 ⏵ S 0 ⏵ K =
+.	P 12%⏎8% ⏵ S 0 ⏵ K =
+.	P １２⏎３４ ⏵ S 0 ⏵ K =
+.	P 1 200⏎300 ⏵ S 0 ⏵ K =
+.	P 12 kg⏎500 g ⏵ S 0 ⏵ K =
+.	P 1.200,50⏎300,25 ⏵ S 0 ⏵ K =
+.	P 3,5⏎2,1 ⏵ S 0 ⏵ K =
+.	P 1,234⏎2,345 ⏵ S 0 ⏵ K =
+.	P 2026-12-24⏎5 ⏵ S 0 ⏵ K =
+.	P 1e3⏎2E-3 ⏵ S 0 ⏵ K =
+.	P 1/2⏎1/3 ⏵ S 0 ⏵ K =
+.	P =2+3⏎4 ⏵ S 0 ⏵ K =
+.	P 10:30⏎1:15 ⏵ S 0 ⏵ K =
+.	P +5⏎+3 ⏵ S 0 ⏵ K =
+.	P --⏎5⏎6 ⏵ S 0 ⏵ K =
+.	P n/a⇥5⏎3⇥7 ⏵ S 0 ⏵ K =
+.	P 100⏎-20%⏎5 ⏵ S 0 ⏵ K =	= 524/5 = 104.8	D-137, % in brackets is a number
+.	P €5⏎€7 ⏵ S 0 ⏵ K =
+.	P 5 €⏎7 € ⏵ S 0 ⏵ K =
+.	P 1’200⏎300 ⏵ S 0 ⏵ K =	—	a value is missing: said, no answer (D-140)
+.	P 0.1⏎0.2⏎0.3 ⏵ S 0 ⏵ K =
+,	P 1,5⏎2,5 ⏵ S 0 ⏵ K =
+,	P 1.200,50⏎300,25 ⏵ S 0 ⏵ K =
+,	P 1.200⏎300 ⏵ S 0 ⏵ K =
+,	P € 1.200,50⏎€ 5 ⏵ S 0 ⏵ K =
+,	P 1.234,56 €⏎2,44 € ⏵ S 0 ⏵ K =
+,	P 1,234.56⏎2.5 ⏵ S 0 ⏵ K =	—	a value is missing: said, no answer (D-140)
+,	P (1.200,50)⏎3 ⏵ S 0 ⏵ K =
+,	P 12,5%⏎5% ⏵ S 0 ⏵ K =
+.	P 1,200⏎(300)⏎2+3 ⏵ S 3 ⏵ K =
+.	P 2+3⏎4*5⏎ans+1 ⏵ S 3 ⏵ K =
+.	K 5 + 3 = × 2 =
+.	K 5 + 3 = % =
+.	K 5 + 3 = x² =
+.	K 5 + 3 = x⁻¹ =
+.	K 5 + 3 = n! =
+.	K 5 + 3 = xʸ 2 =
+.	K 5 + 3 = − 2 =
+.	K 5 + 3 = ÷ 4 =
+.	K 5 + 3 = 2 =
+.	K 5 + 3 = ×10ⁿ 3 =
+.	K 5 + 3 = . 5 =	= 8 ¦ = 0.5	a decimal as typed
+.	K 5 + 3 = √ =
+.	K 5 + 3 = √ 9 =
+.	K 5 + 3 = sin =
+.	K 5 + 3 = ( 2 =
+.	K 5 + 3 = ) =	= 8	a value is missing: said, no answer (D-140)
+.	K 5 + 3 = π =
+.	K 5 + 3 = ⌫ =
+.	K 5 + 3 = ⌫ 4 =
+.	K 5 + 3 = a/b =
+.	K 5 + 3 = |x| =
+.	K 5 + 3 = eˣ =
+.	K 5 + 3 = ° =	= 8	a value is missing: said, no answer (D-140)
+.	K 5 + 3 = i =
+.	K 5 + 3 = = =
+.	K 2 × 3 = = =
+.	K 1 ÷ 3 = × 3 =
+.	K 2 − 5 = x² =
+.	K 2 − 5 = xʸ 2 =
+.	K 2 − 5 = n! =
+.	K 2 − 5 = % =
+.	K 2 − 5 = × 4 = x² =
+.	K 1 ÷ 3 = x² =
+.	K √ 2 = x² =
+.	K √ 2 = ×10ⁿ 2 =
+.	K 2 ×10ⁿ 3 =
+.	K 2 ×10ⁿ − 3 =
+.	K 2 × ×10ⁿ 3 =
+.	K ×10ⁿ 3 =
+.	K 5 × ×10ⁿ 3 x² =
+.	K 2 ×10ⁿ 3 x² =
+.	K 2 ×10ⁿ 3 xʸ 2 =
+.	K 2 ×10ⁿ 3 % =
+.	K ( 2 + 3 ) ×10ⁿ 3 =
+.	K ( 2 + 3 ×10ⁿ 3 =
+.	K π ×10ⁿ 3 =
+.	K 2 + 3 ×10ⁿ =	= 5	read as it is written
+.	K 2 ×10ⁿ ⌫ 5 =
+.	K 5 0 + 1 0 % =
+.	K 5 0 + 1 0 % × 2 =
+.	K 5 0 × 1 0 % =
+.	K 5 0 − 1 0 % − 1 0 % =
+.	K 1 0 0 + 1 0 % x² =	= 100 + 1/100 = 100.01	read as it is written
+.	K 1 0 % x² =	= 1/100 = 0.01	read as it is written
+.	K 1 0 % % =	—	a value is missing: said, no answer (D-140)
+.	K 5 % n! =	= gamma(21/20) ≈ 0.973504265562776	read as it is written
+.	K √ 9 + 1 =
+.	K √ 9 ) + 1 =
+.	K √ 9 x² =
+.	K √ 9 ) x² =
+.	K √ ⌫ 5 =
+.	K √ 9 ⌫ ⌫ 5 =
+.	K sin 3 0 =
+.	K sin 3 0 ° =
+.	K sin 3 0 ) x² =
+.	K sin x² =	—	a value is missing: said, no answer (D-140)
+.	K sin ⌫ 5 =
+.	K sin 5 ⌫ ⌫ ⌫ 2 =
+.	K 2 sin 1 =
+.	K 2 √ 9 =
+.	K 2 √ 9 ) 3 =
+.	K 2 xʸ 3 xʸ 2 =
+.	K 2 xʸ 3 + 1 =
+.	K 2 xʸ − 1 =
+.	K 2 xʸ ( 1 + 2 ) =
+.	K 2 xʸ ⌫ + 3 =
+.	K 2 xʸ x² =
+.	K − 5 x² =
+.	K ( − 5 ) x² =
+.	K − 5 xʸ 2 =
+.	K 5 x² x² =
+.	K 5 x² 3 =
+.	K 5 x⁻¹ 2 =
+.	K 5 n! n! =
+.	K 5 n! 2 =
+.	K a/b 1 ▶ 2 =
+.	K 2 a/b =
+.	K 1 ÷ 2 ÷ 3 =
+.	K 1 ÷ 2 π =
+.	K 6 ÷ 2 ( 1 + 2 ) =
+.	K 5 + × 3 =	—	a value is missing: said, no answer (D-140)
+.	K 5 × ÷ 3 =	—	a value is missing: said, no answer (D-140)
+.	K 5 × − 3 =
+.	K 5 − − 3 =
+.	K 5 + =
+.	K 5 × =
+.	K 5 ÷ 0 =
+.	K 1 . 5 . 2 =	—	a value is missing: said, no answer (D-140)
+.	K . 5 =	= 0.5	a decimal as typed
+.	K 5 . =
+.	K 0 0 5 =
+.	K 1 , 5 =
+.	K |x| − 5 =
+.	K |x| − 5 ) x² =
+.	K eˣ 2 =
+.	K eˣ 2 ) x² =
+.	K e xʸ 2 =
+.	K e x² =
+.	K i x² =
+.	K 2 i x² =
+.	K π x² =
+.	K 2 π x² =
+.	K 3 0 ° + sin 3 0 ° =
+.	K log₁₀ 1 0 0 =
+.	K ln e =
+.	K ∛ 2 7 =
+.	K ∛ 2 7 ) x² =
+.	K asin 1 =
+.	K ( 1 + 2 ) ( 3 + 4 ) =
+.	K ( 1 + 2 =
+.	K 1 + 2 ) =
+.	K 1 + 2 ) × 3 =
+.	K ( ) =	—	a value is missing: said, no answer (D-140)
+.	K 5 ( ) =	—	a value is missing: said, no answer (D-140)
+.	K 5 ⌫ =
+.	K 1 2 3 ⌫ ⌫ =
+.	K 1 2 + ⌫ 3 =
+.	K 5 = ⌫ ⌫ 7 =
+.n	K 5 + 3 = × 2 =
+.n	K 5 + 3 = % =
+.n	K 5 + 3 = x² =
+.n	K 5 + 3 = x⁻¹ =
+.n	K 5 + 3 = n! =
+.n	K 5 + 3 = xʸ 2 =
+.n	K 5 + 3 = − 2 =
+.n	K 5 + 3 = ÷ 4 =
+.n	K 5 + 3 = 2 =
+.n	K 5 + 3 = ×10ⁿ 3 =
+.n	K 5 + 3 = . 5 =	= 8 ¦ = 0.5	a decimal as typed
+.n	K 5 + 3 = √ =
+.n	K 5 + 3 = √ 9 =
+.n	K 5 + 3 = sin =
+.n	K 5 + 3 = ( 2 =
+.n	K 5 + 3 = ) =	= 8	a value is missing: said, no answer (D-140)
+.n	K 5 + 3 = π =
+.n	K 5 + 3 = ⌫ =
+.n	K 5 + 3 = ⌫ 4 =
+.n	K 5 + 3 = a/b =
+.n	K 5 + 3 = |x| =
+.n	K 5 + 3 = eˣ =
+.n	K 5 + 3 = ° =	= 8	a value is missing: said, no answer (D-140)
+.n	K 5 + 3 = i =
+.n	K 5 + 3 = = =
+.n	K 2 × 3 = = =
+.n	K 1 ÷ 3 = × 3 =
+.n	K 2 − 5 = x² =
+.n	K 2 − 5 = xʸ 2 =
+.n	K 2 − 5 = n! =
+.n	K 2 − 5 = % =
+.n	K 2 − 5 = × 4 = x² =
+.n	K 1 ÷ 3 = x² =
+.n	K √ 2 = x² =
+.n	K √ 2 = ×10ⁿ 2 =
+.n	K 2 ×10ⁿ 3 =
+.n	K 2 ×10ⁿ − 3 =
+.n	K 2 × ×10ⁿ 3 =
+.n	K ×10ⁿ 3 =
+.n	K 5 × ×10ⁿ 3 x² =
+.n	K 2 ×10ⁿ 3 x² =
+.n	K 2 ×10ⁿ 3 xʸ 2 =
+.n	K 2 ×10ⁿ 3 % =
+.n	K ( 2 + 3 ) ×10ⁿ 3 =
+.n	K ( 2 + 3 ×10ⁿ 3 =
+.n	K π ×10ⁿ 3 =
+.n	K 2 + 3 ×10ⁿ =	= 5	read as it is written
+.n	K 2 ×10ⁿ ⌫ 5 =
+.n	K 5 0 + 1 0 % =
+.n	K 5 0 + 1 0 % × 2 =
+.n	K 5 0 × 1 0 % =
+.n	K 5 0 − 1 0 % − 1 0 % =
+.n	K 1 0 0 + 1 0 % x² =	= 100 + 1/100 = 100.01	read as it is written
+.n	K 1 0 % x² =	= 1/100 = 0.01	read as it is written
+.n	K 1 0 % % =	—	a value is missing: said, no answer (D-140)
+.n	K 5 % n! =	= gamma(21/20) ≈ 0.973504265562776	read as it is written
+.n	K √ 9 + 1 =
+.n	K √ 9 ) + 1 =
+.n	K √ 9 x² =
+.n	K √ 9 ) x² =
+.n	K √ ⌫ 5 =
+.n	K √ 9 ⌫ ⌫ 5 =
+.n	K sin 3 0 =
+.n	K sin 3 0 ° =
+.n	K sin 3 0 ) x² =
+.n	K sin x² =	—	a value is missing: said, no answer (D-140)
+.n	K sin ⌫ 5 =
+.n	K sin 5 ⌫ ⌫ ⌫ 2 =
+.n	K 2 sin 1 =
+.n	K 2 √ 9 =
+.n	K 2 √ 9 ) 3 =
+.n	K 2 xʸ 3 xʸ 2 =
+.n	K 2 xʸ 3 + 1 =
+.n	K 2 xʸ − 1 =
+.n	K 2 xʸ ( 1 + 2 ) =
+.n	K 2 xʸ ⌫ + 3 =
+.n	K 2 xʸ x² =	—	a value is missing: said, no answer (D-140)
+.n	K − 5 x² =
+.n	K ( − 5 ) x² =
+.n	K − 5 xʸ 2 =
+.n	K 5 x² x² =
+.n	K 5 x² 3 =
+.n	K 5 x⁻¹ 2 =
+.n	K 5 n! n! =
+.n	K 5 n! 2 =
+.n	K a/b 1 ▶ 2 =
+.n	K 2 a/b =
+.n	K 1 ÷ 2 ÷ 3 =
+.n	K 1 ÷ 2 π =
+.n	K 6 ÷ 2 ( 1 + 2 ) =
+.n	K 5 + × 3 =	—	a value is missing: said, no answer (D-140)
+.n	K 5 × ÷ 3 =	—	a value is missing: said, no answer (D-140)
+.n	K 5 × − 3 =
+.n	K 5 − − 3 =
+.n	K 5 + =
+.n	K 5 × =
+.n	K 5 ÷ 0 =
+.n	K 1 . 5 . 2 =	—	a value is missing: said, no answer (D-140)
+.n	K . 5 =	= 0.5	a decimal as typed
+.n	K 5 . =
+.n	K 0 0 5 =
+.n	K 1 , 5 =
+.n	K |x| − 5 =
+.n	K |x| − 5 ) x² =
+.n	K eˣ 2 =
+.n	K eˣ 2 ) x² =
+.n	K e xʸ 2 =
+.n	K e x² =
+.n	K i x² =
+.n	K 2 i x² =
+.n	K π x² =
+.n	K 2 π x² =
+.n	K 3 0 ° + sin 3 0 ° =
+.n	K log₁₀ 1 0 0 =
+.n	K ln e =
+.n	K ∛ 2 7 =
+.n	K ∛ 2 7 ) x² =
+.n	K asin 1 =
+.n	K ( 1 + 2 ) ( 3 + 4 ) =
+.n	K ( 1 + 2 =
+.n	K 1 + 2 ) =
+.n	K 1 + 2 ) × 3 =
+.n	K ( ) =	—	a value is missing: said, no answer (D-140)
+.n	K 5 ( ) =	—	a value is missing: said, no answer (D-140)
+.n	K 5 ⌫ =
+.n	K 1 2 3 ⌫ ⌫ =
+.n	K 1 2 + ⌫ 3 =
+.n	K 5 = ⌫ ⌫ 7 =
+.d	K sin 3 0 =
+.d	K sin 3 0 ° =
+.d	K sin 3 0 ) x² =
+.d	K asin 1 =
+.d	K asin 1 ÷ 2 =
+.d	K sin π ÷ 6 =
+.d	K sin 3 0 = × 2 =
+.d	K sin 3 0 = ⏵ E ⏵ K × 2 =
+,	K 1 . 5 + 2 =
+,	K 1 . 5 = × 2 =
+,	K 1 . 5 = x² =
+,	K 1 . 5 ×10ⁿ 3 =
+,	K 1 ÷ 4 = ⏵ E ⏵ K + 1 . 5 =
+.	K 5 + 3 = ⏵ T *2 ⏵ K =
+.	K 5 + 3 = ⏵ T % ⏵ K =
+.	K 5 + 3 = ⏵ T ! ⏵ K =
+.	K 5 + 3 = ⏵ T ^2 ⏵ K =
+.	K 5 + 3 = ⏵ T 2 ⏵ K =
+.	K 5 + 3 = ⏵ T e3 ⏵ K =
+.	K 5 + 3 = ⏵ T E3 ⏵ K =
+.	K 5 + 3 = ⏵ T  km ⏵ K =
+.	K 5 + 3 = ⏵ T -2 ⏵ K =
+.	K 2 − 5 = ⏵ T ^2 ⏵ K =
+.	K 5 + 3 = ⏵ T )*2 ⏵ K =	= 8	a value is missing: said, no answer (D-140)
+.	K 5 + 3 = ⏵ T to hex ⏵ K =
+.	K 5 + 3 = ⏵ T mod 3 ⏵ K =
+.	K 5 + 3 = ⏵ T /2 ⏵ K =
+.	K 5 + 3 = ⏵ P *2 ⏵ K =	= 8	a value is missing: said, no answer (D-140)
+.	K 5 + 3 = ⏵ P 7 ⏵ K =
+.	K 5 + 3 = ⏵ V times 2 ⏵ K =
+.	K 5 + 3 = ⏵ V ×2 ⏵ K =
+.	K 5 + 3 = ⏵ T =2 ⏵ K =
+.	K 5 + 3 = ⏵ T <9 ⏵ K =	= 8	a value is missing: said, no answer (D-140)
+.	K 5 + 3 = ⏵ T ,2 ⏵ K =	= 8	a value is missing: said, no answer (D-140)
+.	K 5 + 3 = ⏵ T .5 ⏵ K =	= 8 ¦ = 0.5	a decimal as typed
+.	K 5 + 3 = ⏵ T ans*2 ⏵ K =
+.	K 5 + 3 = ⏵ T #1+1 ⏵ K =
+.	K 5 + 3 = ⏵ E ⏵ K × 2 =
+.	K 5 + 3 = ⏵ E ⏵ K =
+.	K 5 + 3 = × 2 = ⏵ E1 ⏵ K + 1 = ⏵ S 0
+.	K 5 + 3 = × 2 = x² = ⏵ E1 ⏵ K × 1 0 = ⏵ S 0
+.	K 5 + 3 = × 2 = ⏵ E ⏵ K + 1 =
+.	K 5 + 3 = % = ⏵ E1 ⏵ K × 1 0 = ⏵ S 0
+.	K 5 0 + 1 0 % = ⏵ E ⏵ K × 2 =
+.	K 1 ÷ 3 = × 3 = ⏵ E1 ⏵ K + 1 = ⏵ S 0
+.	K √ 2 = x² = ⏵ E1 ⏵ K + 1 = ⏵ S 0
+.	K 2 − 5 = x² = ⏵ E1 ⏵ K − 1 = ⏵ S 0
+.	K 2 − 5 = x² = ⏵ E ⏵ K + 1 =
+.	K 1 0 = xʸ 2 = ⏵ E1 ⏵ K ⌫ ⌫ − 3 = ⏵ S 0
+.	K 1 0 = n! = ⏵ E1 ⏵ K ⌫ ⌫ 4 = ⏵ S 0
+.	K sin 1 = × 2 = ⏵ E1 ⏵ K ⌫ ⌫ 2 ) = ⏵ S 0
+.	T x := 5 ⏵ K = ⏵ T x*2 ⏵ K = ⏵ E1 ⏵ K 0 = ⏵ S 0
+.	T a = 5 ⏵ K = ⏵ T a*2 ⏵ K = ⏵ E1 ⏵ K 0 = ⏵ S 0
+.	P 1,234.56 + 1 ⏵ K = ⏵ E ⏵ K =
+.	P $5 + $3 ⏵ K = ⏵ E ⏵ K =
+.	P 5′6″ to cm ⏵ K = ⏵ E ⏵ K =
+.	P ５＋３ ⏵ K = ⏵ E ⏵ K =
+.	P integrate(x^2, 0, 1) ⏵ K = ⏵ E ⏵ K × 3 =
+.	P ∫(x^2) dx ⏵ K = ⏵ E ⏵ K =	= x³ / 3 + C	read as it is written
+.	P 1; 2; 3 ⏵ K = ⏵ E ⏵ K =
+.	P [1, 2; 3, 4] ⏵ K = x² = ⏵ E1 ⏵ K × 2 = ⏵ S 0
+.	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 = ⏵ S 0	≈ 20±10 ¦ ≈ 20±10	the second line is not worked out again, and that is said (NG-345)
+.	P 5 km to m ⏵ K = × 2 = ⏵ E1 ⏵ K = ⏵ S 0
+.	P 0xFF ⏵ K = + 1 = ⏵ E1 ⏵ K = ⏵ S 0
+.	P 255 to hex ⏵ K = + 1 = ⏵ E1 ⏵ K = ⏵ S 0
+.	P 1/3 to decimal ⏵ K = × 3 = ⏵ E1 ⏵ K = ⏵ S 0
+.	P 2^0.3 ⏵ K = xʸ 1 0 = ⏵ E1 ⏵ K = ⏵ S 0
+.	P 12:30 ⏵ K = + 1 = ⏵ E1 ⏵ K = ⏵ S 0
+.	P today ⏵ K = ⏵ E ⏵ K =
+.	P solve(x^2 = 4) ⏵ K = ⏵ E ⏵ K =
+.	P sqrt(-4) ⏵ K = x² = ⏵ E1 ⏵ K × 2 = ⏵ S 0
+.	P 5 % of 200 ⏵ K = ⏵ E ⏵ K =
+.	P 3 + ⏵ K 5 = ⏵ E ⏵ K ⌫ 7 =
+.	K 5 + 3 = ⏵ E ⏵ K AC 7 =
+.	K 5 + 3 = × 2 = ⏵ E1 ⏵ K AC 5 ÷ 0 = ⏵ S 0
+.	K 5 + 3 = × 2 = ⏵ E1 ⏵ K AC 1 ÷ 3 = ⏵ S 0
+.	K 5 + 3 = × 2 = ⏵ E1 ⏵ T )( ⏵ K = ⏵ S 0	= 8 ¦ = 16	read as it is written
+,	P 1.234,56 € ⏵ K = ⏵ E ⏵ K × 2 =
+,	P 1,5 + 2,5 ⏵ K = ⏵ E ⏵ K × 2 =
+,	P max(1,5;2) ⏵ K = ⏵ E ⏵ K =
+,	P 1,5; 2,5 ⏵ K = ⏵ E ⏵ K =
+,	P 1,5; 2,5 ⏵ K = × 2 = ⏵ E1 ⏵ K = ⏵ S 0
+.	T 2+ ⏵ P $\frac{1}{2}$ ⏵ K =	—	a value is missing: said, no answer (D-140)
+.	T 2* ⏵ P $\frac{1}{2}+\frac{1}{3}$ ⏵ K =	—	a value is missing: said, no answer (D-140)
+.	K 5 + 3 = ⏵ P $\frac{1}{2}$ ⏵ K =
+.	P 10 ± 5 ⏵ K = × 2 =	≈ 10.0±5.0 ¦ ≈ 20±10	read as it is written
+.	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 = ⏵ S 1	≈ 20±10 ¦ ≈ 20±10	the second line is not worked out again, and that is said (NG-345)
+.	N 1,200⏎850⏎(300)⏎total = #1 + #2
+.	N Rice 1,200円⏎Milk 250円⏎Bread ¥180	Rice 1,200円 → ≈ [(210.249 460 849 742i A·m/g)  ¥200] ¦ Milk 250円 → "k" is not a valid variable/function/unit. ¦ Bread ¥180 → ≈ 0.000 000 000 124 416 bit·s·¥	read as it is written
+.	N Item⇥Price⇥Count⏎Apple⇥1,200⇥2⏎Pear⇥850.50⇥3	Item Price Count → "I" is not a valid variable/function/unit. ¦ Apple 1,200 2 → “Apple 1,200 2” cannot be read here: check how it is written ¦ Pear 850.50 3 → "r" is not a valid variable/function/unit.	a decimal as typed
+.	N 2+3⏎5*4⏎1/3⏎√16⏎50%
+.	N x = 5⏎x*2⏎x²+1
+.	N $1,234.56⏎$10.00
+.	N １２＋３⏎５％⏎２×３
+.	N -5⏎−3⏎–2⏎△300	-5 → = −5 ¦ −3 → = −3 ¦ –2 → = −2 ¦ △300 → A value is missing at “△”	read as it is written
+.	N $\frac{1}{2}$⏎$\sqrt{16}$
+.	N rate = 5%⏎price = 1,000⏎price * (1 + rate)
+.	N 5 feet 6 inches⏎10 km to m⏎25 °C to °F
+.	N 12:30⏎1h30m + 45 min	12:30 → = 25/2 = 12 + 1/2 = 12.5 ¦ 1h30m + 45 min → = 2 h + 15 min	read as it is written
+.	N a,b⏎1,2⏎3,4
+,	N 1,5⏎2,5⏎1,5 + 2,5
+,	N 1.200,50 €⏎300,25 €
+,	N Miete 1.200,50⏎Strom 80,25
+.	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 =	≈ 10.0±5.0 ¦ ≈ 20±10	the line below goes on from it: it is asked first which is meant, nothing is changed until then
+.	K 5 + 3 = × 2 = ⏵ E1 ⏵ K + 1 =

@@ -68,6 +68,8 @@ export const refusedExact = (r: { messages?: unknown; result?: unknown }): boole
 
 /** The answer without the unit C of its coulombs (24 C, 3 J/C, 2 A·C): what is still a C is the constant, x² + C, 2C, x × C, 1 / (x + C). (NG-720, NG-721) */
 export const noCoulombs = (t: string): string => t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu, '1');
+/** The answer with its constant as an unknown, to go on with: x² + C typed again is x² and a coulomb, and 3 × that was 3x² + 3 C (NG-731). */
+export const constantKept = (t: string): string => t.replace(/(?<![\p{L}_°\\'"/·]|\d[\s\u202f])C(?=[xyz]?(?![\p{L}\p{N}_'"]))/gu, '\\C');
 /** Whether a definite integral was answered with an antiderivative: "… + C". A digit C (base 13 and more, 0x7B.C) is no constant. */
 export const withConstant = (text: string, base = 10): boolean => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
 

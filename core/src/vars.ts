@@ -94,6 +94,13 @@ export function putAll(s: string, by: Readonly<Record<string, string>>): string 
   return out + t.slice(at);
 }
 export const put = (s: string, v: string, by: string): string => putAll(s, { [v]: by });
+/** r(θ) of a polar line with θ as \t, the unknown t: kθ is k times t, not kt, the kilotonne. (NG-241) Until 2.2.1 it went as " t " with its spaces, and a space parts what
+ * is written together: r = sin 2θ was sin(2) × θ, a spiral, and 1/2θ was θ/2; y = sin 2x never was. The space after it stays before a letter, a digit or a bracket: sinθcosθ
+ * is sin(θ) × cos(θ), as in 2.2.0, not sin(θ × cos(θ)), and \to would be →. */
+export const angleAsT = (s: string): string => s.replace(/\\?(?:θ|theta)(?=([\p{L}\d_(])?)/gu, (_all, next?: string) => '\\t' + (next ? ' ' : ''));
+/** The variable v (t, the parameter of a line; a unit for the engine) as the engine's x: \x beside a letter or a digit after it, so that it stays apart from them (a\t is
+ * a times x, not ax; NG-241). */
+export const asX = (s: string, v: string): string => put(s, v, '\\x').replace(/(?<!\p{L}[\p{N}_]*)\\x(?![\p{L}\p{N}_])/gu, 'x');
 
 /** Where each function has its variables among its arguments (the engine's order). The first is the variable of the expression, the first argument; a function with more
  *  than one, or with others than the first to work out (a loop), has them in all its arguments (WHOLE). Kept to the engine's data by tests/refactor/vars-names-221.cjs. */
@@ -183,7 +190,7 @@ export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<
     const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
     for (const m of s.slice(h.b, end).matchAll(RUN)) {
       const from = h.b + m.index! + m[0].length - m[2].length, at: { w: string; a: number }[] = [];
-      for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || (u[0].length > 1 && isUnit(u[0])))) break; at.push({ w: u[0], a: from + u.index! }); }
+      for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || isUnit(u[0]))) break; at.push({ w: u[0], a: from + u.index! }); }
       if (!at.length) continue;
       const r: Run = { of: h.name, at, tight: m[1] === '' };
       if (at.some((u) => !given(u.w) || (h.name.length === 1 && u.w.includes(h.name))) || (!r.tight && !/^[ab]$/.test(at[0].w))) { at.forEach((u) => out.add(u.a)); measured.add(h.name); } else runs.push(r);
