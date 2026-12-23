@@ -26595,11 +26595,23 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       el('span', { class: 'mem-val', id: 'mem-val', 'aria-live': 'polite' }));
     showMemory();
   }
+  // the decimal of a long exact value of the memory, asked once: { of: the value, text: '≈ …' or '= …', '' until it is known }
+  const memDec = { of: '', text: '' };
+  async function memDecimal(of) {
+    memDec.of = of; memDec.text = '';
+    const k = await askEngine(of, engineOpts.value({ fraction: 'decimal' }), 3000);
+    if (memDec.of !== of || memory !== of || k.kind !== 'value') return; // (another value since, or no number: the exact one stays)
+    memDec.text = (k.approx ? '≈ ' : '= ') + clip(displayText(k.last), 24); // await-ok: the value it was asked for is still the one (of)
+    showMemory();
+  }
   function showMemory() {
     const v = $('#mem-val');
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
     const pm = /^([^±]*)±[^±]*$/.exec(memory);
-    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : 'M = ' + clip(displayText(memory), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
+    // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
+    const long = !pm && !!memory && displayText(memory).length > 16;
+    if (long && memDec.of !== memory) memDecimal(memory);
+    if (v) v.textContent = memory ? (pm ? 'M ≈ ' + clip(displayText(pm[1]), 24) : long && memDec.of === memory && memDec.text ? 'M ' + memDec.text : 'M = ' + clip(displayText(memory), 24)) : tr('t.m-empty.578f5d', 'M: empty', 'M：空');
   }
   // ((2.2.1, the reviewer's whole review of 12-21, CW-2) the operations of the memory one after another: each starts when the one before it
   // has ended (an M+ adds to the memory as the M+ before it left it; MR puts in the memory as it is then), and MC makes the operations
