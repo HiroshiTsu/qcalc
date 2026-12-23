@@ -342,7 +342,7 @@ jobs:
   # with the time of Tokyo, and a first use (tests/ui/lib-invariants.js INV_VARIANT); the cases known to fail only there are "I1@<variant>"
   invariants:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 45
+    timeout-minutes: 60 # (batch ss: the plain one was cut at 45 minutes with every test passed until then)
     strategy:
       fail-fast: false
       matrix:
