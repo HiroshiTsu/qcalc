@@ -86,7 +86,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
       if (!o.no && (o.raw === r.now.raw || python('worked.py', [{ now: at(r), old: String(o.raw) }])[0] === 'same')) { by = 'D-144, and what 2.2.0 answers without its end'; break; }
     }
     if (!by && r.d !== 'value' && at(r) === 'NONE') by = 'no answer in the time of this test';
-    if (!by && r.d !== 'value' && /^\s*\{/.test(at(r))) by = 'no value, and why it has none';
+    if (!by && r.d !== 'value' && /^\s*\{|^no: /.test(at(r))) by = 'no value, and why it has none';
     if (!by && r.d === 'value' && /montecarlo|\brand/i.test(r.t)) by = 'another at each time';
     if (by) count[by] = (count[by] || 0) + 1;
     r.right = by || undefined; r.not = not || undefined;

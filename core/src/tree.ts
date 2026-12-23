@@ -716,6 +716,7 @@ class Reader {
   }
   // l op r, in the row of values with the same sign that l is
   private row(l: Made, op: string, r: Tree, from: number): Made {
+    if (/^(?:and|or)$/.test(LOGIC[op] || op)) { l = logical(l, this.s); r = logical(r, this.s); }
     if (l.k === 'logic') { if ((LOGIC[l.op] || l.op) === (LOGIC[op] || op)) { (l.x as Tree[]).push(r); (l as { b: number }).b = r.b; return l; } if (/^n/.test(l.op) || /^n/.test(op)) { if (this.holes) other('and or'); refuse('unread', this.s.slice(l.a, r.b)); } } // (nand and nor beside another: no order is known)
     return { k: 'logic', op, x: [l, r], a: from, b: r.b };
   }
@@ -1407,6 +1408,11 @@ function parseIn(typed: string, holes: boolean): Tree {
   const cut = holes ? '' : opened(t, s), r = shallow(new Reader(t, s, holes).read()), n = /[′″'"]/.test(s) ? angles(r) : r;
   return cut ? { ...n, cut } : n;
 }
+/**
+ * ¬ beside "and" and "or" is their "not", not the bits turned over: ¬1 and 1 is 0. The engine did so for a whole expression only: 3 × (¬1 and 1) was 3, and the memory
+ * of ¬1 and 1 too (NG-335). s: what was typed, ~ stays as it is.
+ */
+export const logical = <T extends Tree>(n: T, s = ''): T => (n.k === 'group' ? { ...n, x: logical(n.x, s) } : n.k === 'not' && n.op === '~' && (!s || s.charAt(n.a) === '¬') ? { ...n, op: '!' } : n);
 /** What a name is (\\t, an unknown, is told by its sign). */
 export const nameAs = (n: string): 'const' | 'own' | 'word' | 'ans' => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
 /** (NG-427) A function without brackets takes the values after a comma, and its first begins with an answer: log #1, 2, max ans², 5. The answer put in in its brackets, log (8), 2, would close it. */

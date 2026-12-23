@@ -6,7 +6,7 @@
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
 import { BARE_NAMES, isPowered, takingOf } from './functions.ts';
 import { GREEK_FN } from './symbols.ts';
-import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, measured, isNumber, oneNumber, type Factor, type Term, type Tree } from './tree.ts';
+import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, measured, isNumber, oneNumber, type Factor, type Term, type Tree, logical } from './tree.ts';
 import { typedText } from './typed.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean; readonly dec?: true }; // (dec: a number whose decimal sign is {,})
@@ -621,7 +621,7 @@ export function readTeX(latex: string, isFunction: (letter: string) => boolean =
       p += t.v === 'text' ? 3 + here.length : 1;
       x = (here === op ? x : [l]).concat(inner());
       op = here;
-      l = mk({ k: 'logic' as const, op, x });
+      l = mk({ k: 'logic' as const, op, x: /^(?:and|or)$/.test(op) ? x.map((q) => logical(q)) : x });
     }
   }
   function whole(): Tree {
