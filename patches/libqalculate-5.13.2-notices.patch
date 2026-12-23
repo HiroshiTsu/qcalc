@@ -74,7 +74,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: calculateFunctions() keeps the angle unit in use for
-+    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506).
++    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441).
  */
  
  #include "support.h"

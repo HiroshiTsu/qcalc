@@ -13,6 +13,8 @@ const all = [
   [['1/3', 'kq := ans*2', '5', 'kq'], '2/3 ≈ 0.666666666666667'], [['3', '4', 'kq := ans*10+ans2', '9', '9', 'kq'], '43'], [['9', 'gq(x) := x*ans', '5', 'gq(2)'], '18'],
   // (NG-438) an answer with a variable of the user in it, which is then defined by ans (it is refused, or works: the engine goes on)
   [['kq := 1.5±0.1', 'kq*x', 'kq := sin(ans)', 'ans', '2+3'], ''], [['(e+infinity)^(ln(2))=x-c-e', 'pi=ans', 'sin(8y gra)<8*golden', '3/x^2'], ''],
+  // (NG-440) pi, of which the degrees are made: refused with a function in it
+  [['pi=(cot(y))^2', '-(sin(sqrt(3)))<=-(z)', '2+3'], ''],
   // (NG-435) a graph whose value has no sure digit
   [['graph 0=(n+2±0.5)^x', '2+3'], '5'],
 ];
@@ -27,6 +29,6 @@ const run = ([list, want]) => new Promise((done) => {
     done();
   });
   p.stdin.on('error', () => {});
-  p.stdin.end('{"cmd":"init","id":0}\n' + list.map((x, i) => JSON.stringify(x.startsWith('graph ') ? { cmd: 'plot', id: i + 1, exprs: [x.slice(6)], min: '-3', max: '3', steps: 20, var: 'x', opts: auto, timeout: 20000 } : x.startsWith('ans = ') ? { cmd: 'set_ans', id: i + 1, expr: x.slice(6), keep: true } : { cmd: 'calc', id: i + 1, expr: x, store: true, input: true, timeout: 20000, opts: want ? auto : exact })).join('\n') + '\n');
+  p.stdin.end('{"cmd":"init","id":0}\n' + list.map((x, i) => JSON.stringify(x.startsWith('graph ') ? { cmd: 'plot', id: i + 1, exprs: [x.slice(6)], min: '-3', max: '3', steps: 20, var: 'x', opts: auto, timeout: 20000 } : x.startsWith('ans = ') ? { cmd: 'set_ans', id: i + 1, expr: x.slice(6), keep: true } : { cmd: 'calc', id: i + 1, expr: x, store: true, input: true, timeout: 20000, opts: want ? auto : list[0].startsWith('pi=(') ? { ...exact, angle: 'deg' } : exact })).join('\n') + '\n');
 });
 (async () => { for (const l of all) await run(l); bad.forEach((b) => console.log('NG  ' + b)); console.log(ok + '/' + all.length + ' ok'); process.exit(ok === all.length ? 0 : 1); })();

@@ -934,6 +934,8 @@ static void walk(const MathStructure &m, Walk &w, int depth = 0) {
 			case FUNCTION_ID_SAVE:
 				w.changes = true;
 				if(m.size() > 1 && m[1].isSymbolic() && ans_name(m[1].symbol())) w.ans = m[1].symbol();
+				// ((2.3.0, NG-440) degrees and gradians are made of pi: pi = cot(y)^2 went round for ever at the next angle. A number is taken as before
+				if(m.size() > 1 && m[1].isSymbolic() && (m[1].symbol() == "pi" || m[1].symbol() == "π") && (m[0].containsType(STRUCT_FUNCTION, true) || m[0].containsType(STRUCT_UNIT, true))) w.ans = m[1].symbol();
 				break;
 			case FUNCTION_ID_EXPORT: case FUNCTION_ID_COMMAND: case FUNCTION_ID_REGISTER: case FUNCTION_ID_STACK: case FUNCTION_ID_PLOT:
 				w.changes = true;
