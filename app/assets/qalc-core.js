@@ -1355,6 +1355,8 @@ function putAll(s, by) {
  return out + t.slice(at);
 }
 const put = (s, v, by) => putAll(s, { [v]: by });
+const angleAsT = (s) => s.replace(/\\?(?:θ|theta)(?=([\p{L}\d_(])?)/gu, (_all, next) => '\\t' + (next ? ' ' : ''));
+const asX = (s, v) => put(s, v, '\\x').replace(/(?<!\p{L}[\p{N}_]*)\\x(?![\p{L}\p{N}_])/gu, 'x');
 const VARIABLE_AT = Object.freeze({ diff: [1], integrate: [3], sum: [3], product: [3], limit: [2], solve: [1], extremum: [1], newtonsolve: [2], secantsolve: [3], romberg: [5], montecarlo: [4],
  taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
  select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
@@ -1466,7 +1468,7 @@ function unitsOfValues(s, names) {
    r.at.forEach((u) => out.add(u.a));
  return out;
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, placesOf, uses, putAll, put, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues });
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues });
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {
@@ -3976,6 +3978,7 @@ function apart(f, args, keep) {
  }
  return out;
 }
+const hundreds = (t) => t.replace(/\(10([²³⁴])\)/g, (_all, p) => '1' + '0'.repeat('  ²³⁴'.indexOf(p)));
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 function define(n, w) {
@@ -4069,7 +4072,12 @@ function write1(n, w) {
    if (/^!/.test(n.op))
     return factorial(n.op, n.x, w);
    const x = as(n.x, w);
-   return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : n.op === '‱' ? x + '/10000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
+   const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
+   if (p) {
+    w.said.percent = true;
+    return x + '/10^' + p;
+   }
+   return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
   }
   case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
   case 'logic':
@@ -4158,7 +4166,7 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, parts, ordered, variables, opened, withOwn, hundreds, namesTyped, forEngine, letters });
 })();
 // ---- core/src/angles.ts
 core.angles = (function () {
