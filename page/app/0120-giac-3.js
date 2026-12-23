@@ -139,7 +139,7 @@
     let t = normalizeExpr(text || '');
     if (!t || t.length > 500 || t.indexOf('□') >= 0 || /[<>≤≥≠]| to |→|\bsolve\(|dsolve|integrate\([^)]*,|diff\([^)]*,[^)]*,[^)]*,/.test(t)) return null;
     if (t.includes(',')) { // ((2.2.1, NG-235) log x, 2 is one function in the field: with its brackets, as the box of the graph has a comma between two graphs)
-      const n = QalcCore.tree.parse(t);
+      const n = /** @type {any} */ (QalcCore.tree.parse(t));
       let more = false;
       const look = /** @param {any} x */ (x) => { if (x.k === 'call' && x.bare && x.args.length > 1) more = true; QalcCore.tree.mapped(x, look); return x; };
       if (n.k !== 'other' && n.k !== 'refused') look(n);
