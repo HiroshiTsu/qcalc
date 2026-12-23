@@ -3,7 +3,7 @@
 // app/jniLibs/arm64-v8a/libgiacengine.so, made by build-giac.sh, run by GiacEngine.java).
 //
 // One JSON object per line on stdin, one reply per line on stdout (nothing else is written there: what Giac prints goes to stderr).
-//   {"id":1,"cmd":"init"}                       -> {"id":1,"ok":true,"engine":"Giac (geogebra/giac 0e1782df)"}
+//   {"id":1,"cmd":"init"}                       -> {"id":1,"ok":true,"engine":"Giac (geogebra/giac e6a23b06)"}
 //   {"id":2,"cmd":"eval","expr":"integrate(x^2*sin(x),x)","timeout":5000,"tex":true}
 //        -> {"id":2,"ok":true,"result":"...","tex":"...","ms":12,"messages":"..."}
 //   {"id":3,"cmd":"approx","expr":"exp(pi*sqrt(163))","digits":1000,"timeout":5000}
@@ -34,7 +34,7 @@
 #include <vector>
 
 #ifndef GIAC_ENGINE_SOURCE
-#define GIAC_ENGINE_SOURCE "geogebra/giac 0e1782df"
+#define GIAC_ENGINE_SOURCE "geogebra/giac e6a23b06"
 #endif
 
 using std::string;

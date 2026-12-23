@@ -160,13 +160,13 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   const none = await giacRow(P);
   await P.ctx.close();
   check('GC12', 'the list: Giac ' + (before && before.state) + ' → after an answer ' + (after && after.state) + ' (' + (after && after.ver) + '); without it ' + (none && none.state),
-    !!before && before.state === 'ok' && !!after && after.state === 'use' && /^Giac \(GeoGebra mirror, commit 0e1782df\)$/.test(after.ver) && !!none && none.state === 'no', { before, after, none });
+    !!before && before.state === 'ok' && !!after && after.state === 'use' && /^Giac \(GeoGebra mirror, commit e6a23b06\)$/.test(after.ver) && !!none && none.state === 'no', { before, after, none });
   // GC11
   P = await open(browser, { lang: 'ja' });
   r = await P.calc('eigenvalues([[2,1],[1,2]])');
   const jrow = await giacRow(P);
   check('GC11', '日本語：' + r.casText + '（＝ の後の答えの下：' + r.kept + '）、予告「' + r.pre.slice(0, 40) + '」、一覧の版「' + (jrow && jrow.ver) + '」',
-    r.casText === 'Giac で計算' && /Giac で計算/.test(r.kept) && /Giac（記号計算）を使って計算します/.test(r.pre) && !!jrow && jrow.ver === 'Giac（GeoGebra の写し、コミット 0e1782df）', { r, jrow });
+    r.casText === 'Giac で計算' && /Giac で計算/.test(r.kept) && /Giac（記号計算）を使って計算します/.test(r.pre) && !!jrow && jrow.ver === 'Giac（GeoGebra の写し、コミット e6a23b06）', { r, jrow });
   await P.ctx.close();
   check('GC--', 'no page errors', errors.length === 0, errors);
   await browser.close();

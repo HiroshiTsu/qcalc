@@ -1,7 +1,7 @@
 #!/bin/bash
 # A test build of the Giac engine (bridge/giac-engine.cc) with the sanitizers of GCC (2.2.1, R1 and T1 of refactor-prevention-221 appendix
 # C: the engine now keeps and puts back the settings and the variables of each request), as tests/sanitize/build.sh makes the calculation
-# engine's: for the PC (x86-64, glibc) only. Giac (third_party/giac-geogebra-0e1782df.tar.xz, the files and definitions of build-giac.sh)
+# engine's: for the PC (x86-64, glibc) only. Giac (third_party/giac-geogebra-e6a23b06.tar.xz, the files and definitions of build-giac.sh)
 # is built with the system's GCC without sanitizers, -O1 -g, against the GMP and MPFR of build.sh (run it first with the same work
 # dir); the engine itself with AddressSanitizer and UndefinedBehaviorSanitizer. (Giac's own code is not looked into: a memory error in it
 # is seen only where it reaches the engine's code or the allocator, a free twice for example.) Not for the app (build-giac.sh, zig).
@@ -13,14 +13,14 @@ W=$(cd "${1:?the work dir of tests/sanitize/build.sh}" && pwd)
 BRIDGE=${2:-$P/bridge/giac-engine.cc}
 PREFIX=$W/prefix
 [ -f "$PREFIX/lib/libmpfr.a" ] && [ -f "$PREFIX/lib/libgmp.a" ] || { echo "no GMP/MPFR in $PREFIX (tests/sanitize/build.sh first)" >&2; exit 1; }
-GIAC_COMMIT=0e1782dfcd9d9a79e626c00460a0f82808f9b4e9
+GIAC_COMMIT=e6a23b066e3469e3b67e7288758dad65c84531f6
 TARBALL=$P/third_party/giac-geogebra-${GIAC_COMMIT:0:8}.tar.xz
 (cd "$P/third_party" && grep " ${TARBALL##*/}\$" SHA256SUMS | sha256sum -c --quiet -) || { echo "the Giac source does not match SHA256SUMS" >&2; exit 1; }
 G=$W/giac
 mkdir -p "$G"
 [ -d "$G/giac-geogebra-${GIAC_COMMIT:0:8}" ] || tar -xJf "$TARBALL" -C "$G"
 SRC=$G/giac-geogebra-${GIAC_COMMIT:0:8}/src/giac
-OUT=$G/obj
+OUT=$G/obj-${GIAC_COMMIT:0:8}  # (as build-giac.sh: the objects of each commit in their own folder)
 mkdir -p "$OUT"
 DEFS="-DHAVE_NO_HOME_DIRECTORY -DGIAC_GGB -DIN_GIAC -DHAVE_LIB_PTHREAD -DGIAC_GENERIC_CONSTANTS -DTIMEOUT -DSIZEOF_VOID_P=8 -DHAVE_LIBMPFR -DVERSION=\"geogebra-${GIAC_COMMIT:0:8}\" -DHAVE_SYS_TIMES_H -DHAVE_UNISTD_H -DHAVE_SYS_TIME_H -DHAVE_SYSCONF"
 one() {
