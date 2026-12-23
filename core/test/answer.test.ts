@@ -67,6 +67,9 @@ const num = (r: object | null): string => { const n = numberOf(kindOf(r as Param
 
 test('RK1 a value, and an expression with letters', () => {
   for (const t of ['5000 m', '288/5 = 57 + 3/5 = 57.6', '[1  2]', 'true', '26.85 °C', '"2026-11-19"', '1 − i', '+∞', '1E309', 'π', '√(2) ≈ 1.4142135623731', '1.381616326919808 YC·m⁵', '4.7 GA·B']) assert.equal(kind(ok(t)), 'value', t);
+  // (NG-720: the coulombs are a unit, not the constant)
+  for (const t of ['24 C', '−3 C', '1.2E−4 C', '24\u202fC', '6 J/C', '3 C·m', '3 m·C', '5 C/m²', '10 C²', '[(1 C)  (2 C)]', '1.4142135623731 C', '20 °C']) assert.equal(kind(ok(t)), 'value', t);
+  for (const t of ['x² + C', 'C', '2C', '2.718^x × C', '−1 / (x + C)', '5 + C', '3x C + C', 'C + 1', '1 / C']) assert.equal(kind(ok(t)), 'form', t);
   for (const t of ['2x + 1', '−x²', 'sin(x)²', '[x  −1; 1  2]', 'x² + C', 'x = 3', '1 + ln(x)', '2\\t + 1', '"rate" + 1', '256 − x']) assert.equal(kind(ok(t)), 'form', t);
   const k = kindOf(ok('288/5 = 57 + 3/5 ≈ 57.6', { approx: true }) as { ok: true });
   assert.deepEqual(k, { kind: 'value', text: '288/5 = 57 + 3/5 ≈ 57.6', first: '288/5', last: '57.6', approx: true, exact: true, numeric: false, byZero: false, notAt: [] });

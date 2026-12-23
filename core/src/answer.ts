@@ -145,8 +145,9 @@ export type Kind =
 
 const STOPPED = new Set(['cancelled', 'crash']);
 const text = (v: unknown): string => String(v === null || v === undefined ? '' : v);
-// letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C), a name in quotes or with \ (not "2026-12-23", a date)
-const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
+// letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C, and not the coulombs, 24 C, 3 J/C, 2 A·C: NG-720; the engine
+// writes the constant x² + C, 2C, x × C, 1 / (x + C)), a name in quotes or with \ (not "2026-12-23", a date)
+const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|n|(?<!\d[\s\u202f]|[/·])C|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
 
 /**
  * The kind of a reply. want: the digits that are needed: a value with fewer that are certain (a±b) is unsure (else its certain digits). The settings it was asked with
