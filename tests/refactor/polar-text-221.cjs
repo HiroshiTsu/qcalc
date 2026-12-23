@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pageVm } = require('../lib/page-vm.cjs');
 const { treeOf } = require('../lib/tree.cjs'), ROOT = path.dirname(treeOf().at('app'));
-const page = pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], '\nwindow.qa = { polarText, engineNum, normalizeExpr };', {});
+const page = pageVm(path.join(ROOT, 'app/assets'), 'en-US', 'dot', 'en', [], '\nwindow.qa = { polarText, engineNum, physValue, normalizeExpr };', {});
 const CoreTree = require(path.join(ROOT, 'core/src/tree.ts'));
 const sent = (t) => page.polarText(page.normalizeExpr(t));
 test('PT-01 every one of them is read by the tree', () => {
@@ -27,3 +27,4 @@ test('PT-03 the area and the length of the line are of the line drawn: t as x', 
   for (const [t, e] of [['sin 2θ', 'sin 2x'], ['1/2θ', '1/2x'], ['aθ', 'a\\x'], ['θ|θ|', 'x|x|']]) assert.equal(asX(sent(t), 't'), e, t);
 });
 test('NG-242 the range of θ: e is e, 1e3 is a power of ten', () => { assert.deepEqual(['e', 'exp(1)', '2e', '1e3', '1.5e-7', 'e^2'].map(page.engineNum), ['e', 'exp(1)', '2e', '1E3', '1.5E-7', 'e^2']); });
+test('NG-243 an open bracket in a box of physics is closed', () => { assert.equal(page.physValue('(2+3', 'm').e, '(((2+3)) m)'); assert.equal(page.physValue('5', 'm').e, '(5 m)'); });

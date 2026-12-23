@@ -1692,7 +1692,7 @@ function tokens(s, given = []) {
  };
  let values = null;
  const unitAt = (a) => (values || (values = unitsOfValues(s, all))).has(a);
- const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
+ const dx = s.includes('∫') || /integra(?:l|te) /i.test(s), longOwn = own.length ? own[0].length : 0;
  const word = (w, a, next) => {
   let i = 0;
   const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null;
@@ -2532,7 +2532,7 @@ class Reader {
  } return this.hole(); }
  peek(n = 0) { return this.p + n < this.stop ? this.t[this.p + n] : undefined; }
  pairs() {
-  const of = new Map(), start = () => ({ open: [], full: -1 }), st = [start()], t = this.t;
+  const of = new Map(), start = () => ({ open: [], full: -1, word: -1 }), st = [start()], t = this.t;
   t.forEach((x, k) => {
    const top = st[st.length - 1], sign = x.k === 'fn' && x.v === 'integrate' && this.s.charAt(x.a) === '∫';
    if (x.k === 'op') {
@@ -2548,6 +2548,8 @@ class Reader {
    else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) {
     if (t[k + 1] && t[k + 1].many !== undefined)
      top.full = k;
+    else if (!top.open.length)
+     top.word = k;
    }
    else if (sign) {
     top.open.push(k);
@@ -2559,11 +2561,29 @@ class Reader {
      of.set(o, k);
      top.open.pop();
     }
+    else if (top.word >= 0 && /^d[xyzt]$/.test(x.v) && this.itsOwn(top.word, k)) {
+     of.set(top.word, k);
+     top.word = -1;
+    }
     else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes)
      this.twoWays(top.full, k);
    }
   });
   return of;
+ }
+ itsOwn(f, k) {
+  const t = this.t, sign = (i) => (t[i].k === 'op' ? t[i].v : ''), whole = sign(f + 1) === '(' && !t[f + 1].sp;
+  if (/^[×*·]$/.test(sign(k - 1)))
+   return false;
+  for (let i = f + 1, d = 0; whole && i < k; i++) {
+   if (/^[([{]$/.test(sign(i)))
+    d++;
+   else if (/^[)\]}]$/.test(sign(i)))
+    d--;
+   else if (!d && /^[+−]$/.test(sign(i)))
+    return false;
+  }
+  return true;
  }
  primed(left) {
   let n = left, marks = 0;
@@ -4947,6 +4967,7 @@ function namesPut(s, names, typed) {
  const put = all.reduce((x, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = put && forEngine(put), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
  return typeof w !== 'string' || w === same ? typed : w;
 }
+const hundreds = (t) => t.replace(/\(10([²³⁴])\)/g, (_all, p) => '1' + '0'.repeat('  ²³⁴'.indexOf(p)));
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 function define(n, w) {
@@ -5042,7 +5063,12 @@ function write1(n, w) {
    if (/^!/.test(n.op))
     return factorial(n.op, n.x, w);
    const x = as(n.x, w);
-   return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : n.op === '‱' ? x + '/10000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
+   const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
+   if (p) {
+    w.said.percent = true;
+    return x + '/10^' + p;
+   }
+   return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
   }
   case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
   case 'logic':
@@ -5131,7 +5157,7 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, namesPut, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, namesPut, hundreds, namesTyped, forEngine, letters });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {

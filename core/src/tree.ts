@@ -166,7 +166,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   };
   let values: ReadonlySet<number> | null = null;
   const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a);
-  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
+  const dx = s.includes('∫') || /integra(?:l|te) /i.test(s), longOwn = own.length ? own[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
     const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null; // (1h30m, 6ft2in: NG-537)
@@ -650,18 +650,25 @@ class Reader {
   // an ∫ before it (∫ ∫(2, 2, 5, y) da). None before it: two ways, said (∫(2x, x) dx, ∫(0, 1) x² dx). integral(2x, x) dx too (dx, dy, dz there; dm is a unit)
   private ofSign: Map<number, number> | null = null;
   private pairs(): Map<number, number> {
-    type Level = { open: number[]; full: number };
-    const of = new Map<number, number>(), start = (): Level => ({ open: [], full: -1 }), st: Level[] = [start()], t = this.t;
+    type Level = { open: number[]; full: number; word: number };
+    const of = new Map<number, number>(), start = (): Level => ({ open: [], full: -1, word: -1 }), st: Level[] = [start()], t = this.t;
     t.forEach((x, k) => {
       const top = st[st.length - 1], sign = x.k === 'fn' && x.v === 'integrate' && this.s.charAt(x.a) === '∫';
       if (x.k === 'op') {
         if ('([{'.includes(x.v)) st.push(start()); else if (')]}'.includes(x.v)) { if (st.length > 1) st.pop(); } else if (x.v === ',' || x.v === ';') st[st.length - 1] = start();
-      } else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) { if (t[k + 1] && t[k + 1].many !== undefined) top.full = k; } else if (sign) { top.open.push(k); top.full = -1; } else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
+      } else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) { if (t[k + 1] && t[k + 1].many !== undefined) top.full = k; else if (!top.open.length) top.word = k; } else if (sign) { top.open.push(k); top.full = -1; } else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
         const o = top.open.length ? top.open[top.open.length - 1] : -1;
-        if (o >= 0) { of.set(o, k); top.open.pop(); } else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes) this.twoWays(top.full, k);
+        if (o >= 0) { of.set(o, k); top.open.pop(); } else if (top.word >= 0 && /^d[xyzt]$/.test(x.v) && this.itsOwn(top.word, k)) { of.set(top.word, k); top.word = -1; } else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes) this.twoWays(top.full, k);
       }
     });
     return of;
+  }
+  // (integral x² dx, the word: its dx (dx, dy, dz, dt; dm is a unit) as that of ∫, NG-146: it was multiplied, (x⁴/3 + Cx) d. Not in integral(x²) + 3 dx, nor of x² × dx)
+  private itsOwn(f: number, k: number): boolean {
+    const t = this.t, sign = (i: number): string => (t[i].k === 'op' ? t[i].v : ''), whole = sign(f + 1) === '(' && !t[f + 1].sp;
+    if (/^[×*·]$/.test(sign(k - 1))) return false;
+    for (let i = f + 1, d = 0; whole && i < k; i++) { if (/^[([{]$/.test(sign(i))) d++; else if (/^[)\]}]$/.test(sign(i))) d--; else if (!d && /^[+−]$/.test(sign(i))) return false; }
+    return true;
   }
   // (A′ = 3, y′ = 2x)
   private primed(left: Tree): void {
