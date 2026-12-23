@@ -1848,6 +1848,11 @@
   - ②refactor/giac-allowed-221（R18）：app/assets/cas.js の断る表 → 許す表。**【QCalc実装3 へ】Giac の .so と bridge は触りません。先に入った方に、後の人が合わせます。**
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
+## QCalc実装8
+- **（12-23 20:0x）着手（D-151〜D-155）。QCalc実装 から受け取り。** 基点 review/integ-221-zz 5a79dca4。番号は NG-900〜。
+  - ①refactor/update-libs-221：Gradle 9.9.4 → AndroidX・Kotlin 2.5.0・連れてくる物 → Billing 9.2.1 → Filament 1.82.0 → ARCore 1.58.0 → Java の書き方 27。触る所：app/build.gradle、gradle/、build-common.sh、build-apk.sh、make-licenses.py、app/assets/licenses.js、third_party/filament-*、app/filament・app/assets/filament、README、WORK-IN-PROGRESS.md の版、版の文字がある Java と画面の試験。Giac と道具（TypeScript・Playwright）は触らない。
+  - ②その後 fix/java-review-221：app/src*（Java）の見直し（外から来る値・作り直し・時間の上限）。
+
 ## オーナーへの質問（レビュー担当が聞いて、答えをここに書く）
 
 - （答え：オーナー 12-20 11:05「全て今回のリリースに組み込んでください」→ QCalc実装 がエンジンにも足した。fix/qrf-41-save-anywhere）（QCalc実装、12-20 10:0x）**QRF-41 のエンジン側**：ChatGPT の修正は「一時定義の 2 万文字の上限を、ページとブリッジ（bridge/qalc-engine.cc の cmd_calc）で統一する」。ページは直した（fix/qrf-41：:=、name = …、save(…) を #n を入れた後で確かめ、送らない）。エンジン（C++）の cmd_calc にも同じ上限を足しますか？ 足すと、エンジンを作り直して開発用サーバーと AAB に入れる（SAN-01 と同じ道）。足さなくても、ページが唯一の呼び手で、時間の上限（SAN-01）は calc にも効く。私の案：2.2.0 はページだけ、エンジンは次の版。
