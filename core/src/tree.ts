@@ -6,7 +6,7 @@ import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbo
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
-import { OTHER_NAME, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, unitOf, unitsOfValues } from './vars.ts';
+import { OTHER_NAME, LIMITS, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, unitOf, unitsOfValues } from './vars.ts';
 import { runTogether } from './mixed.ts';
 import { SHORT } from './units.ts';
 
@@ -1337,6 +1337,25 @@ export function mapped(n: Tree, f: (x: Tree) => Tree): Tree {
     case 'matrix': return { ...n, rows: n.rows.map((r) => r.map(f)) };
     default: return n;
   }
+}
+// what a call has for its variable (write.ts puts it in its place, valued goes by it)
+export const letter = (n: Tree | undefined): { v: string; unknown: boolean } | null => {
+  if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans') return null;
+  return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
+};
+export const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
+  case 'call': return n.args; case 'pow': return [n.base, n.exp]; case 'prod': case 'sum': return n.x.map((q: { readonly v: Tree }) => q.v); case 'neg': case 'post': case 'not': case 'group': case 'to': case 'define': return [n.x];
+  case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
+} };
+export const uses = (n: Tree, v: string): boolean => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
+/** Is the letter after the expression its variable (integrate(f, x, 0, 1)), not a limit (integrate(f, 0, 1, x))? */
+export function variableFirst(f: string, args: readonly Tree[], n: number, keep: readonly string[]): boolean {
+  const A = letter(args[1]), F = args[0];
+  if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text') return false; // ("x__", a name of the engine's, is the variable)
+  // (x, y and z are written without the sign of an unknown)
+  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l: { v: string; unknown: boolean }): boolean => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
+  // (integrate(x y, y, 0, x) is over y, from 0 to x, as in 2.2.0: x was the variable of every expression with both, and the answer −y³/2, NG-336; integrate(a t, a, b, t) from a to b)
+  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
 }
 const lettered = (n: Tree, v: string): boolean => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 // n with the value of the name v put in; of a derivative by v its value there; null: v is the variable of an integral without limits, and what is meant is not known
