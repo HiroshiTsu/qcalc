@@ -1981,6 +1981,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- **12-24 02:28 test/tool-examples-221 194b346f（b10 の上）できた**。道具の例を 10 言語で画面に入れ、書いてある答えと Python に比べる試験（IT の例 485、物理の公式 153、説明書の 52 節）。全部合格、check の 93 段合格、manual-answers は bare-args 2c864a61 入りで違い 0。b10 からの差は試験と説明書だけ（製品のコードは同じ）。NG-718（低、インドネシア語の説明書のルピアの小数）、NG-719（低、10 言語のメモの例の桁区切り）を直した。どちらも低なので、2.2.1 に入れるかはレビュー担当の判断。全体試験に 2 つ増える（約 22 分、17 分）。記録 handoff/integration/tool-examples-221.md
 - **12-24 00:42 NG-720【高】fix/coulomb-221 5dceafe2（b9 の上に 1 コミット）**：クーロンの答え（24 C）を積分定数 C の式と読み、物理の公式の Q（Q = CV、クーロンの法則、ローレンツ力）が自分の例でも「実数の答えがありません」になる。2.2.0 では正しい（2.2.1 で悪くなった）。core/src/answer.ts の kindOf を直した。型・部品の試験 391 件・物理の公式 153 件（英語、Python と比較）合格。2.2.1 に入れてください。test/tool-examples-221 はこの後に出します
 - （12-23 23:4x）docs/manual-221 の先端は 3e6d4c85。上の (3) walk の WL05 は製品の誤りではなく、Giac のないサーバーで流していたため（2.2.0 も Giac なしでは同じ）→ ui-walk.sh で Giac つきの方に移した。手元（qemu の Giac）で 6/6 合格。残りの (1) explore 3 件と (2) mutate の 1 つは直していない。
 - **（12-23 23:3x）docs/manual-221 は 84820c89 まで push（b7 47f9bcc1 を取り込み済み）。入れるのはこの先端。** GitHub の reading で manual-answers は合格、説明書に足した式で落ちた tree-shadow は shadow-why.json に理由を足して手元で合格。**b7 そのままでも落ちる物（私の枝が原因ではない）**：(1) reading の explore 3 件：`∫dx dy`（書き戻しが読めない）、`derivative of%x²x²`、`fl  oz`（空白 2 つで 8 液量オンスでなく fL·oz、知らせなし）。(2) mutate 2/5：vars.ts の unitOf の ===→!== が 1 つ残る（engine-writing-221 の行）。(3) walk の walklast221 WL05：#preview に .r-line がなくて例外（b7 と同じ結果を手元で 1 回）。
