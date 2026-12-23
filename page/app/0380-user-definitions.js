@@ -45,9 +45,20 @@
   // (saved false: gone when QCalc starts again), and a save() stopped by the time limit or answered by an engine that then starts again
   // (ok with timeout or restart: the new engine has only the file, not the temporary definitions) are failures, with their message.
   // Until then they gave '' as a success: a rename then deleted the old name, and a data file counted them as brought back)
+  // ((2.2.1, NG-626) the one place where a definition is saved. The engine writes a function saved over a temporary one (g(t) := …, then g saved in the screen) into the temporary one,
+  // which is neither listed nor in the file: "Saved" was said, g was gone when the app was closed, and the page, which took it for saved, read g(2) as 2 grams. So the saved ones are
+  // asked for, and when it is not one of them the temporary one is taken away and it is saved again (variables change their kind themselves)
+  async function saveDefinition(cmd, params) {
+    const r = await Bridge.send(cmd, params);
+    if (cmd !== 'define_func' || !r.ok || (r.messages || []).some((m) => m.type === 'error')) return r;
+    const d = await Bridge.send('user_defs');
+    if (!d.ok || (d.functions || []).some((f) => f.name === params.name)) return r;
+    const gone = await Bridge.send('delete_def', { kind: 'function', name: params.name });
+    return gone.ok ? Bridge.send(cmd, params) : gone;
+  }
   async function defineAgain(kind, name, sig, value, temp, shadow) {
     if (!temp) {
-      const r = await Bridge.send(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
+      const r = await saveDefinition(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
       if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
       const err = (r.messages || []).find((m) => m.type === 'error');
       if (err) return localMessage(err.text);
@@ -235,7 +246,7 @@
         }
       };
       const save = async (cmd, params, clear) => {
-        const r = await Bridge.send(cmd, params);
+        const r = await saveDefinition(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');
         toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
