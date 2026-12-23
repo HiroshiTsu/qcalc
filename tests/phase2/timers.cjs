@@ -3,8 +3,10 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const active = new Set();
+// (the number of the request last sent: a page's numbers begin at a place of its own, NG-226)
+let sent = 0;
 const ctx = vm.createContext({
-  window: { QalcNative: { send() {}, updateRates() {} } },
+  window: { QalcNative: { send(t) { sent = JSON.parse(t).id; }, updateRates(id) { sent = id; } } },
   setTimeout(fn, ms) {
     const t = setTimeout(fn, ms).unref();
     active.add(t);
@@ -18,9 +20,9 @@ const baseline = process.argv[3] === 'baseline';
 async function run() {
   global.gc();
   const before = process.memoryUsage().heapUsed, cpu = process.cpuUsage();
-  for (let id = 1; id <= 10000; id++) {
-    const p = id % 100 === 0 ? b.updateRates() : b.send('calc', {expr:'1+1'});
-    b.receive({id, ok:true});
+  for (let k = 1; k <= 10000; k++) {
+    const p = k % 100 === 0 ? b.updateRates() : b.send('calc', {expr:'1+1'});
+    b.receive({id: sent, ok:true});
     assert.equal((await p).ok, true);
   }
   const used = process.cpuUsage(cpu);
@@ -32,7 +34,7 @@ async function run() {
   b.receiveText('bad JSON');
   assert.equal((await a).ok, false);
   assert.equal(active.size, baseline ? 10002 : 1);
-  b.receive({id:10002, ok:true});
+  b.receive({id: sent, ok:true});
   assert.equal((await c).ok, true);
   assert.equal(active.size, baseline ? 10002 : 0);
 }
