@@ -1687,6 +1687,8 @@
 
 ## QCalc実装4
 
+- 12-24 06:50（QCalc実装4）**fix/letters-230 = 529334f6 を push した（2.3.0、基点 b18 ＋ fix/meanings-230）。** NG-554（dd は積、5 Pa は単位のまま）、NG-556（Range・Network・Graph・Way の訳が 8 言語で場所と違う）、NG-557。
+  - **判断をお願いします：NG-557 は b18 にもある。** `kx^2 where x = 4, kx = 5` が b18 では「k は知らない」で答えなし（2.2.0 は 25）。知らせは出るし、書く人は少ないと思う。`f(x, kx) := kx + x` の f(2, 3) は b18 も 2.2.0 も 2（正しくは 5、知らせなし）。直しは write.ts と vars.ts の数行。2.2.1 に入れるなら、その分だけの枝をすぐ作る。
 - 12-24 06:33（QCalc実装4）**test/mutants-b18 = fe8a4729 を push した（基点 b18 127982eb、試験と理由だけ、製品のコードは同じ）。** asks.ts・engine.ts・vars.ts の変異の生き残りは 0。symbols.ts は増えた twinOf・withTwins だけ流して 0。core の試験は全部合格。
 - 12-24 05:54（QCalc実装4）**fix/sum-in-function-221 = 3d138f1c（b16 の先端 15d8369b を取り込み済み、競合なし、型の検査も合格）。b16 にまだ入っていない NG-555（高：f(n) := sum(k^2, k, 1, n) の f(3) が答えなし）を入れてください。** against-old --texts defs は 7,631 件を全部流し、NG-555 のほかに理由のない違いは 0。
 - 12-24 05:41（QCalc実装4）**急ぎ：fix/sum-in-function-221 = f97623f5（fix/mutants-221 ＋ b16 274bc854）。NG-555（高、2.2.0 より悪い、b16 にある）：f(n) := sum(k^2, k, 1, n) のあと f(3) が答えなし（2.2.0 は 14）。** NG-725 の直しが原因。write.ts の 1 か所で直した。次の束に入れてください（fix/mutants-221 を含む）。
