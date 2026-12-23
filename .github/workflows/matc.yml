@@ -1,0 +1,22 @@
+# (2.2.1, D-153) Filament's own material compiler of release 1.82.0 asks for glibc 2.43: run in a container that has it, only to make app/assets/filament/*.filamat
+name: matc
+on: { push: { branches: ['spike/matc-182'] } }
+permissions: { contents: read }
+jobs:
+  matc:
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          set -e
+          apt-get update -q && apt-get install -yq curl ca-certificates libc++1 libc++abi1
+          curl -sSL -o f.tgz https://github.com/google/filament/releases/download/v1.82.0/filament-v1.82.0-linux.tgz
+          echo "3812b82ed832a151c4011e3d18c5368e1572633a745fee1e06caea3ff08e1230  f.tgz" | sha256sum -c
+          tar xzf f.tgz filament/bin/matc filament/bin/matinfo
+          mkdir out; filament/bin/matc -p mobile -a opengl -o out/camera.filamat camera.mat; filament/bin/matc -p mobile -a opengl -a vulkan -o out/floor.filamat floor.mat
+          for f in camera floor; do filament/bin/matinfo out/$f.filamat | head -60; done
+          sha256sum out/*; ls -l out
+      - uses: actions/upload-artifact@v4
+        with: { name: filamat, path: out }
