@@ -321,14 +321,19 @@
     if (h.expr === e) { await fillUses(h); return h.uses || null; }
     return (await askUsesOf(e, h)) || null;
   }
+  // the message for an ans (ans2 …) of a new expression that no answer is before, or ''
+  function noAnsYet(t) {
+    const d = QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n));
+    return d ? trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans') : '';
+  }
   // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
   // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
   {
     const send = Bridge.send;
     Bridge.send = (cmd, p) => {
       if (p && typeof p === 'object') for (const k of Object.keys(p)) if (k !== 'name') for (const t of [].concat(p[k])) {
-        const d = typeof t === 'string' ? QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n)) : 0;
-        if (d) return Promise.resolve({ ok: false, code: 'ref', error: trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans'), messages: [] });
+        const error = typeof t === 'string' ? noAnsYet(t) : '';
+        if (error) return Promise.resolve({ ok: false, code: 'ref', error, messages: [] });
       }
       return send(cmd, p);
     };

@@ -42,7 +42,7 @@ itWork = async (kind,raw) => ({ok:true,r:{tool:kind,input:raw,answer:'1'}});
 window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {
-  data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns: (e, i) => resolveRefs(e, history[i] ? { h: history[i] } : { whole: true }).expr, ansGone,
+  data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns: (e, i) => history[i] ? resolveRefs(e, { h: history[i] }).expr : ansPutIn(expandHistRefs(e).expr), ansGone,
   applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, engineForm, liveCell, pastedExpr,
   pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
   keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,

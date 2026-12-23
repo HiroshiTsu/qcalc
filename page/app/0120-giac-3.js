@@ -275,11 +275,11 @@
   }
   // ((2.2.1, refactor/one-refs-221, R15) the one place where #n and ans (ans2 …) of an expression become the answers they are. h: the line of the history it
   // is (being edited, worked out again, asked about): its ans are the lines it was made with (ansAt), its approximate decimals (unc) get their width, and an
-  // ans whose line is gone stops it. No line: a new one; its ans stay ans, the engine's own, which has every digit; whole: put in too (for Giac, which has
-  // no ans). own: the number that #n must be below; uses: what the engine reads in it, when it was asked just now. Until then three ways, each with a part
+  // ans whose line is gone stops it. No line: a new one; its ans stay ans, the engine's own, which has every digit (ansPutIn: put in, for what is asked after
+  // that ans has changed, and for Giac, which has none). own: the number that #n must be below; uses: what the engine reads in it, when it was asked just now. Until then three ways, each with a part
   // of this (expandHistRefs; withAns with ansGone before it; editRefs), and who took one of them left out the rest (MM-1, FM-2, DL-a, QRF-53, 56)
   // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); approx: the approximate lines it used, for settleUnc)
-  /** @param {{ h?: any, own?: number, uses?: any, whole?: boolean }} at */
+  /** @param {{ h?: any, own?: number, uses?: any }} at */
   function resolveRefs(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
     const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
@@ -295,17 +295,26 @@
       return v !== null ? v : cannot(n);
     });
     rx.approx = used;
-    if (h) rx.error = rx.error || ansGone(expr, i, at.uses);
-    if (rx.error || !(h || at.whole)) return rx;
-    // ((2.2.1, R2 of the review of 12-22) the ans words read by QalcCore.lex, as the engine reads them: ans² is ans squared (until then a line ans² + 0
-    // worked out again gave 16² for 6²). ((2.2.0, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
-    if (ansUses(expr).length) rx.expr = referenceParts(rx.expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
-      const k = h ? ansIdx(i, n) : ansNowAt(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, pr) : null, v = rv ? (rv.approx ? rv.approx.text : QalcCore.result.operandText(rv.op)) : null;
-      return v === null ? m : '(' + v + ')';
-    }));
-    if (h) rx.expr = applyUnc(rx.expr, h.unc);
+    rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
+    if (rx.error || !h) return rx;
+    rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
     return rx;
   }
+  // the ans words of expr (read by QalcCore.lex, as the engine reads them: ans² is ans squared) as the answers of their lines (at(n): the index of the line of
+  // ans, ans2 …), an approximate one with its width and put into used; an ans with no line stays. ((2.2.0, QRF-55) a long exact line: its exact form kept
+  // for this session (bigExact), as #n of it
+  function putAns(expr, at, prec, used) {
+    if (!ansUses(expr).length) return expr;
+    return referenceParts(expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+      const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, a = rv && rv.approx, v = a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
+      if (a && !used.some((x) => x.label === a.label)) used.push(a);
+      return v === null ? m : '(' + v + ')';
+    }));
+  }
+  // ((2.2.1, NG-604, NG-605) a new line with its ans put in. For what is asked after its first answer: the engine's ans is that answer by then (more digits for a
+  // lost one, an integral asked another way, the notes: 2, ans × ∫ x⁹⁰ ln(1 + x) dx "lost its digits" with 1,380 too); and for Giac, which has no ans
+  // (laplace(ans × t), ∫ sin(ans x)/x dx could not be worked out, with #1 they were)
+  const ansPutIn = (expr, prec) => putAns(expr, ansNowAt, prec || curPrecision(), []);
   // #n only, below the number own (a new line)
   function expandHistRefs(expr, own, prec) { return resolveRefs(expr, { own }, prec); }
   // ((2.2.1, fix/refs-gate-221, RG-1) #n in any request of the page: the answer of that line put in here, the one place. "=", the preview and the

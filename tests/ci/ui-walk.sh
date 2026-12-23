@@ -23,7 +23,7 @@ cat "$OUT/walkfix.log"
 node tests/ui/test-answerforms221.js "$BASE" > "$OUT/answerforms.log" 2>&1 || code=1
 cat "$OUT/answerforms.log"
 # ((2.2.1, fix/rounded-refs-221) an approximate answer in the next calculation (NG-97), the function of the table of values (NG-101))
-for t in roundedrefs221 tableread221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for t in roundedrefs221 tableread221 oneref221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
 node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots" > "$OUT/walk.log" 2>&1 || code=1
 cat "$OUT/walk.log"
 echo "ui-walk: exit $code (logs and pictures in $OUT)"

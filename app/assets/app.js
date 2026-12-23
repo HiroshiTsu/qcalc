@@ -4667,6 +4667,7 @@
     return s.length === 20 && s.every((x) => /^1(?:\.0*)?$/.test(x)) ? '+infinity' : s.length === 20 && s.every((x) => /^-1(?:\.0*)?$/.test(x)) ? '-infinity' : 'undef';
   }
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
+    expr = ansPutIn(expr);
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
@@ -5250,9 +5251,10 @@
     // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
     // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
     const t0 = clock.now();
+    const again = rx ? ansPutIn(rx.expr, precAt) : null; // (for what is asked after the first answer, which is the engine's ans then)
     const settleEq = async (r1) => {
-      if (!lossKind(r1, rx.expr, casOpts)) return r1;
-      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
+      if (!lossKind(r1, again, casOpts)) return r1;
+      const s1 = await settleLoss(r1, again, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
       if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
       else if (s1.lossFail) ansAgain(r1);
       return s1;
@@ -5264,7 +5266,7 @@
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
-      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), rx.expr, casOpts), rx.notes));
+      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), again, casOpts), rx.notes));
     };
     let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
@@ -5277,10 +5279,10 @@
     // after it as before, and Giac's reason only when the engine has none either
     // ((2.1.0, fix/cas-check-more, M04) the engine's answer as a new phone shows it, for the choices below and the value compared with Giac's
     // (r itself with those settings; the line shows r)
-    const rP = casK && !stopping ? await casPlainReply(r, rx.expr, casOpts, limit * 1000) : r;
+    const rP = casK && !stopping ? await casPlainReply(r, again, casOpts, limit * 1000) : r;
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
       const r0 = r, kept0 = came(r0); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
-      const c = await casTry(rx.expr, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
+      const c = await casTry(again, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
@@ -5297,7 +5299,7 @@
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(rx.expr, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
+      const c = await casTry(again, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
     }
     // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
@@ -5312,7 +5314,7 @@
       await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       return;
     }
-    if (came(r)) await withNotes(r, rx.expr, casOpts || undefined, true);
+    if (came(r)) await withNotes(r, again, casOpts || undefined, true);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
@@ -7428,11 +7430,11 @@
   }
   // ((2.2.1, refactor/one-refs-221, R15) the one place where #n and ans (ans2 …) of an expression become the answers they are. h: the line of the history it
   // is (being edited, worked out again, asked about): its ans are the lines it was made with (ansAt), its approximate decimals (unc) get their width, and an
-  // ans whose line is gone stops it. No line: a new one; its ans stay ans, the engine's own, which has every digit; whole: put in too (for Giac, which has
-  // no ans). own: the number that #n must be below; uses: what the engine reads in it, when it was asked just now. Until then three ways, each with a part
+  // ans whose line is gone stops it. No line: a new one; its ans stay ans, the engine's own, which has every digit (ansPutIn: put in, for what is asked after
+  // that ans has changed, and for Giac, which has none). own: the number that #n must be below; uses: what the engine reads in it, when it was asked just now. Until then three ways, each with a part
   // of this (expandHistRefs; withAns with ansGone before it; editRefs), and who took one of them left out the rest (MM-1, FM-2, DL-a, QRF-53, 56)
   // ((2.0.0, 0-B) prec: the digits it is worked out with (the setting); approx: the approximate lines it used, for settleUnc)
-  /** @param {{ h?: any, own?: number, uses?: any, whole?: boolean }} at */
+  /** @param {{ h?: any, own?: number, uses?: any }} at */
   function resolveRefs(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
     const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
@@ -7448,17 +7450,26 @@
       return v !== null ? v : cannot(n);
     });
     rx.approx = used;
-    if (h) rx.error = rx.error || ansGone(expr, i, at.uses);
-    if (rx.error || !(h || at.whole)) return rx;
-    // ((2.2.1, R2 of the review of 12-22) the ans words read by QalcCore.lex, as the engine reads them: ans² is ans squared (until then a line ans² + 0
-    // worked out again gave 16² for 6²). ((2.2.0, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
-    if (ansUses(expr).length) rx.expr = referenceParts(rx.expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
-      const k = h ? ansIdx(i, n) : ansNowAt(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, pr) : null, v = rv ? (rv.approx ? rv.approx.text : QalcCore.result.operandText(rv.op)) : null;
-      return v === null ? m : '(' + v + ')';
-    }));
-    if (h) rx.expr = applyUnc(rx.expr, h.unc);
+    rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
+    if (rx.error || !h) return rx;
+    rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
     return rx;
   }
+  // the ans words of expr (read by QalcCore.lex, as the engine reads them: ans² is ans squared) as the answers of their lines (at(n): the index of the line of
+  // ans, ans2 …), an approximate one with its width and put into used; an ans with no line stays. ((2.2.0, QRF-55) a long exact line: its exact form kept
+  // for this session (bigExact), as #n of it
+  function putAns(expr, at, prec, used) {
+    if (!ansUses(expr).length) return expr;
+    return referenceParts(expr, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+      const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, a = rv && rv.approx, v = a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
+      if (a && !used.some((x) => x.label === a.label)) used.push(a);
+      return v === null ? m : '(' + v + ')';
+    }));
+  }
+  // ((2.2.1, NG-604, NG-605) a new line with its ans put in. For what is asked after its first answer: the engine's ans is that answer by then (more digits for a
+  // lost one, an integral asked another way, the notes: 2, ans × ∫ x⁹⁰ ln(1 + x) dx "lost its digits" with 1,380 too); and for Giac, which has no ans
+  // (laplace(ans × t), ∫ sin(ans x)/x dx could not be worked out, with #1 they were)
+  const ansPutIn = (expr, prec) => putAns(expr, ansNowAt, prec || curPrecision(), []);
   // #n only, below the number own (a new line)
   function expandHistRefs(expr, own, prec) { return resolveRefs(expr, { own }, prec); }
   // ((2.2.1, fix/refs-gate-221, RG-1) #n in any request of the page: the answer of that line put in here, the one place. "=", the preview and the
@@ -10920,14 +10931,19 @@
     if (h.expr === e) { await fillUses(h); return h.uses || null; }
     return (await askUsesOf(e, h)) || null;
   }
+  // the message for an ans (ans2 …) of a new expression that no answer is before, or ''
+  function noAnsYet(t) {
+    const d = QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n));
+    return d ? trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans') : '';
+  }
   // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
   // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
   {
     const send = Bridge.send;
     Bridge.send = (cmd, p) => {
       if (p && typeof p === 'object') for (const k of Object.keys(p)) if (k !== 'name') for (const t of [].concat(p[k])) {
-        const d = typeof t === 'string' ? QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n)) : 0;
-        if (d) return Promise.resolve({ ok: false, code: 'ref', error: trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans'), messages: [] });
+        const error = typeof t === 'string' ? noAnsYet(t) : '';
+        if (error) return Promise.resolve({ ok: false, code: 'ref', error, messages: [] });
       }
       return send(cmd, p);
     };
