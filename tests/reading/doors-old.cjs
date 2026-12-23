@@ -3,7 +3,7 @@
 // a line of the history edited, and what the voice and the camera of a keyboard put in (a whole text at once).
 // What is another line of the history, or another field, needs a line in doors-old.tsv with the right answer: written there by hand, looked at every time.
 //   node tests/reading/doors-old.cjs DIR [--only TEXT] [--all] [--also FILE] [--port 8930]      (DIR: 2.2.0, old220.sh; Playwright and python3; exit 1 when one has no right answer)
-// doors-old.tsv, one a line:  settings TAB steps TAB the right answers (as shown, " ¦ " between; empty when both are the same) TAB why
+// doors-old.tsv, one a line:  settings TAB steps TAB the right answers (as shown, " ¦ " between; empty when both are the same; — no line made) TAB why
 //   settings: "." or "," (the decimal sign), n (natural display), d (degrees). Steps, " ⏵ " between:
 //   P text (pasted; ⏎ a new line, ⇥ a tab), V text (put in at once: voice, camera), T text (typed on a keyboard), K a b c (keys of the app), E (edit the line made last), E1 (the first one of these steps), S n (the nth choice of the question),
 //   N text (shared to the app: the lines of the notes and their answers)
@@ -98,7 +98,7 @@ class Side {
 }
 (async () => {
   const old = await new Side('2.2.0', path.resolve(argv[0]), PORT).start(), now = await new Side('now', ROOT, PORT + 1).start(), t0 = Date.now();
-  const text = (r) => r.hist.join(' ¦ '), plain = (s) => s.replace(/[\s\u202f\u2009\u00a0]/g, '');
+  const text = (r) => r.hist.join(' ¦ ') || '—', plain = (s) => s.replace(/[\s\u202f\u2009\u00a0]/g, '');
   let same = 0, right = 0, bad = 0;
   for (const q of TABLE) {
     const [a, b] = await Promise.all([old.run(q), now.run(q)]);
