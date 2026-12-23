@@ -215,13 +215,17 @@ const BARS = [['2||-3|-5|', 1], ['|2|-3|+1|', 0], ['|2|-3||', 1], ['||-3|-|-5||'
   const rows = Array.from(forms.values()).sort((a, b) => b.n - a.n), fresh = [];
   for (const r of rows) { const w = known(r.typed, r); if (w) w.seen += r.n; else if (r.is === 'wrong') fresh.push(r); }
   for (const r of argv.includes('--all') ? rows : rows.filter((q) => !known(q.typed, q) && (q.is === 'wrong' || argv.includes('--refused')))) console.log((known(r.typed, r) ? 'known  ' : r.is === 'said' ? 'SAID   ' : 'WRONG  ') + r.typed + '  right ' + r.want + '  got ' + r.got + (r.word ? '  {' + r.word.slice(0, 90) + '}' : '') + '  sent ' + r.sent + '  ×' + r.n + (r.from === r.typed ? '' : '  from ' + r.from));
+  // (a right expression refused is a failure too, where everything typed is taken: union([], [1 2]) was refused and only counted, NG-102. By decision some with bars
+  // are refused as read in two ways)
+  const refusedNew = /^(?:calc|textbook|refs|settings)$/.test(DOOR) ? other.refused.filter((r) => { const w = known(r.typed, r); if (w) w.seen++; return !w && !/two ways|too many|^the line cannot be written|^no answer of the line/.test(String(r.word)); }) : [];
+  for (const r of refusedNew.sort((x, y) => x.typed.length - y.typed.length).slice(0, 12)) console.log('REFUSED  ' + r.typed + '  right ' + r.want + '  {' + String(r.word).slice(0, 110) + '}');
   if (argv.includes('--refused')) for (const [n, l] of Object.entries(other)) { const by = new Map(); for (const r of l) { const w = String(r.word).replace(/[“"][^”"]*[”"]|\d+/g, '…').slice(0, 90); if (!by.has(w)) by.set(w, []); by.get(w).push(r); } for (const [w, q] of Array.from(by).sort((a, b) => b[1].length - a[1].length)) console.log(n + '  ×' + q.length + '  ' + w + '\n      ' + q.sort((a, b) => a.typed.length - b.typed.length).slice(0, 6).map((r) => r.typed + (n === 'said' ? ' {' + r.want + ' / ' + r.got + '}' : '')).join('   ')); }
   if (opt('out', null)) fs.writeFileSync(opt('out'), JSON.stringify({ rows, other }, null, 1));
-  console.log(JSON.stringify({ door: DOOR, kind: KIND || undefined, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), lost: oldDirs.length ? gone.size : undefined, forms: rows.length, fresh: fresh.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
+  console.log(JSON.stringify({ door: DOOR, kind: KIND || undefined, seed: SEED, compared: done, count, dropped: drop, broke, names: names.size, kinds, known: Object.fromEntries(KNOWN.map((w) => [w.id, w.seen])), lost: oldDirs.length ? gone.size : undefined, forms: rows.length, fresh: fresh.length + refusedNew.length, seconds: took, all: Math.round((Date.now() - t0) / 1000) }));
   if (TREE.on) console.log(JSON.stringify({ tree: TREE.share() }));
   // (a page that refused nearly all, or trees with no value, would pass without a word)
   // (those known to be wrong were compared too: with one of the settings every complex answer is refused, NG-42)
   const enough = done >= N && count.right + KNOWN.reduce((a, k) => a + k.seen, 0) >= N * ((K && K.enough) || D.enough || 0.8) && !broke;
   if (!enough) console.log('too few expressions compared');
-  process.exit(fresh.length || gone.size || !enough ? 1 : 0);
+  process.exit(fresh.length || refusedNew.length || gone.size || !enough ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
