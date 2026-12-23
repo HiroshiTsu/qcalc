@@ -166,6 +166,9 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       }
       if ((m = GREEK_NAME.exec(r))) { put('name', m[0].length); continue; }
       if (GREEK_SMALL.test(r) && !/^μ[A-Za-z]/.test(r) && !/^.[₀-₉]/u.test(r) && !r.includes('_')) { const c = Array.from(r)[0]; put('name', c.length, c, { unk: true }); continue; }
+      // ((NG-306) a Greek letter after others, aθ, 2kα: a letter of its own there too, as αx; the engine read a × heaviside, and α as the fine structure constant)
+      const rest = w.slice(i), g = /_|(?![α-ορ-ωϕϑϵϱπ])\p{Script=Greek}/u.test(rest) ? null : /[α-ορ-ωϕϑϵϱ](?![₀-₉]|(?<=μ)[A-Za-z])/u.exec(rest);
+      if (g && !Array.from(rest.slice(0, g.index)).some((c, j) => GREEK_NAME.test(rest.slice(j)))) { put('name', g.index); continue; }
       // (nx²: n · x²; the engine reads the letters of a word it does not know as factors, and the power belongs to the last)
       if (/[\^²³⁰-⁹⁻!]/.test(next) && whole && /[xyz]$/.test(r) && r.length > 1 && inWord(r, r[r.length - 1], '').includes(r.length - 1)) { put('name', r.length - 1); continue; }
       put('name', w.length - i, w.slice(i));
