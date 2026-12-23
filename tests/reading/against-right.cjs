@@ -11,7 +11,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { OPTS, valueOf } = require('./engine.cjs');
 const TABLE = require('./against-right.json');
-const DECIDED = { 'D-137': '% in brackets, or with a power, is a number', 'D-138': 'h:min is a time', 'D-140': 'a value that is missing is said', 'D-144': 'signs at the end are left out and said', 'D-147': 'Kg and Km are kg and km, said' };
+const DECIDED = { 'D-137': '% in brackets, or with a power, is a number; the letter after the expression of integrate, limit and diff is the variable', 'D-138': 'h:min is a time', 'D-140': 'a value that is missing is said', 'D-144': 'signs at the end are left out and said', 'D-147': 'Kg and Km are kg and km, said' };
 const near = (a, b) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-8 * Math.max(1e-300, Math.hypot(...b));
 const key = (r) => (r.comma ? ',' : '.') + r.t;
 const PY = process.env.QCALC_CI_VENV ? path.join(process.env.QCALC_CI_VENV, 'bin/python3') : 'python3';
@@ -86,7 +86,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
       if (!o.no && (o.raw === r.now.raw || python('worked.py', [{ now: at(r), old: String(o.raw) }])[0] === 'same')) { by = 'D-144, and what 2.2.0 answers without its end'; break; }
     }
     if (!by && r.d !== 'value' && at(r) === 'NONE') by = 'no answer in the time of this test';
-    if (!by && r.d !== 'value' && /^\s*\{/.test(at(r))) by = 'no value, and why it has none';
+    if (!by && r.d !== 'value' && /^\s*\{|^no: /.test(at(r))) by = 'no value, and why it has none';
     if (!by && r.d === 'value' && /montecarlo|\brand/i.test(r.t)) by = 'another at each time';
     if (by) count[by] = (count[by] || 0) + 1;
     r.right = by || undefined; r.not = not || undefined;

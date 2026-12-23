@@ -781,7 +781,7 @@ Las fórmulas:
 :step: Usa el nombre en una línea posterior: `rent × 12`.
 :step: Una línea con la palabra de total suma los resultados de arriba.
 :shot: notes | [[Calculation notes]] con un ejemplo
-:example: alquiler 85000, luz 6200, agua 3100 (JPY) → la línea del total muestra ¥94300
+:example: alquiler 85000, luz 6200, agua 3100 (JPY) → la línea del total muestra ¥94.300
 :pro: La primera nota es gratis, y también leer en ella un archivo o algo compartido (en una nota vacía o al final). Más notas (también leer como nota nueva) y guardarlas como texto o CSV son funciones de QCalc Pro.
 :tip: Una línea que empieza por # (pero no # y una cifra) o por // es un comentario (no se calcula). #3, con una cifra justo después de #, es el resultado de la línea 3.
 :step: Para leer un archivo, pulsa [[Open a file]] en [[More ▾]] y elige un archivo .txt o .csv. Un .txt da una línea por cada línea; un .csv guardado por QCalc da su columna «Cálculo», otro .csv su primera columna. Se pueden leer UTF-8 y Shift_JIS (un CSV japonés hecho con Excel).
@@ -805,7 +805,7 @@ Las fórmulas:
 :step: Escribe un valor en una celda: las columnas con fórmula, los totales y las medias se calculan de nuevo al momento.
 :step: Toca el nombre de una columna para [[Rename]], [[Work it out by a formula]] (por ejemplo Cantidad × Precio) y para insertar, mover o eliminar una columna; toca un número de fila para insertar, mover o eliminar una fila.
 :step: [[+ Row]] y [[+ Column]] añaden una fila y una columna. Una columna añadida como «Importe = Cantidad × Precio» es una columna con fórmula.
-:example: 3 manzanas a 120 JPY, 2 pan a 250 JPY, 1 leche a 180 JPY → importes ¥360, ¥500, ¥180, total ¥1040, media ≈ ¥346,67
+:example: 3 manzanas a 120 JPY, 2 pan a 250 JPY, 1 leche a 180 JPY → importes ¥360, ¥500, ¥180, total ¥1.040, media ≈ ¥346,67
 :tip: Toca el nombre de una columna y luego [[See it in the statistics]]: los valores de la columna pasan a ser una columna de datos. [[Draw it in a graph (the number of each row and its value)]] los dibuja con el número de la fila en horizontal y el valor en vertical. Los dos usan los números sin su unidad.
 :tip: Una celda solo con palabras (el nombre de un artículo) no entra en los totales. Los valores en unidades distintas de la misma magnitud (3 kg y 500 g) se suman juntos.
 :tip: Una celda con una cifra que no se puede leer como valor («manzanas 2 uds.») tampoco entra en el total ni en la media.

@@ -4,6 +4,7 @@
 // Each difference has a reason, against-why.cjs: the fault that was mended or the decision. One that has none is a failure.
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
+// --report: what has no reason is listed and is no failure (corpus and made, which grow with every branch: the full test; the table is what must hold at every push)
 // --texts: table (those of against-right.json and people.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line.
 // tree-oracle.cjs --old DIR asks the old version through all of the doors, with the right value; here it is what is shown.
@@ -28,7 +29,7 @@ const KNOWN = new Set([].concat(FNS.OTHER_NAMES, FNS.BARE_NAMES, FNS.INFIX_NAMES
   'simplify factor factorize expand factors fraction decimal hex bin oct dec base roman time utc solve true false infinity plus minus times per percent the with diff integral lim limit sum product montecarlo ans'.split(' ')).map((w) => String(w).toLowerCase()));
 function words(t) {
   const l = Array.from(t.matchAll(/(?<![\\\p{L}\p{N}_"'])\p{L}{3,}(?![\p{L}\p{N}_"']|\s*(?:[(⁻⁰¹²³⁴-⁹^]|\*\*|:=))/gu), (m) => m[0]).filter((w) => !KNOWN.has(w.toLowerCase()) && !VRS.isUnit(w) && !VRS.isConstant(w) && !/^[xyzeiπ]+$|^[xyz]?(?:sin|cos|tan|ln|log|sqrt|exp|max|min)[xyz]?$/.test(w));
-  return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was)\b|\\U\+|\\p\{/.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
+  return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was|does)\b|\\[sdwb][*+]|\\U\+|\\p\{/.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
 }
 function corpus() {
   const ts = require('typescript'), out = new Map();
@@ -186,7 +187,20 @@ function differ(o, n) {
     O.E.p.kill(); W.E.p.kill();
   }));
   // (a value that 2.2.0 gave without a word and that is another now: right by a value of its own, not by a reason)
-  const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), proved = await require('./against-right.cjs')(rows, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
+  const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), judge = require('./against-right.cjs'), judged = (l) => judge(l, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
+  let proved = await judged(rows);
+  // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
+  // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
+  const again = rows.filter((r) => !r.why);
+  for (const r of again) {
+    for (const v of [K, J]) { v.E.p.kill('SIGKILL'); await v.start(); }
+    const old = await K.type(r), now = await J.type(r), d = differ(old, now);
+    if (d === r.d && old.raw === r.old.raw && now.raw === r.now.raw && old.no === r.old.no && now.no === r.now.no) continue;
+    count[r.d]--; if (d) count[d] = (count[d] || 0) + 1; else count.same = (count.same || 0) + 1;
+    Object.assign(r, { d, old, now, again: true, right: undefined, not: undefined, unproved: undefined }); r.why = d ? why(r) : 'the same, asked again';
+  }
+  const other = again.filter((r) => r.again && r.d);
+  if (other.length) { const more = await judged(other); for (const [k, n] of Object.entries(more)) proved[k] = (proved[k] || 0) + n; }
   J.E.p.kill(); K.E.p.kill();
   if (cache) await new Promise((yes) => cache.end(yes));
   rows.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : a.t < b.t ? -1 : 1));
@@ -196,6 +210,6 @@ function differ(o, n) {
   const none = rows.filter((r) => !r.why);
   for (const r of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + r.d + ', ' + r.by + '] ' + r.t + (r.comma ? '  (decimal comma)' : '') + (r.not ? '   ' + r.not : '') + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 80) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 80));
   console.log('the values that are another one, and what shows that they are right: ' + JSON.stringify(proved));
-  console.log(JSON.stringify({ texts: T.length, count, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
-  process.exit(none.length ? 1 : 0);
+  console.log(JSON.stringify({ texts: T.length, count, askedAgain: again.length, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
+  process.exit(none.length && !argv.includes('--report') ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

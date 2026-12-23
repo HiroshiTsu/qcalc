@@ -153,6 +153,9 @@ export const hexPoint = (s: string, i: number): boolean => HEX.test(s.charAt(i +
 /** (NG-41) Is the sign at i the point of an answer in a base from 11 to 36 (0.A972, 4.B in base 12)? Its digits are capital letters too, with nothing before
  *  them that says so: a digit in the whole part, or base: the answers are in such a base now (B.A). Not U.S: two words. */
 export const basePoint = (s: string, i: number, base: boolean): boolean => /[A-Z]/.test(s.charAt(i + 1)) && (base ? /(?<![\p{L}\p{N}_.,])[0-9A-Z]+$/u : /(?<![\p{L}\p{N}_.,])[A-Z]*[0-9][0-9A-Z]*$/u).test(s.slice(Math.max(0, i - 400), i));
+/** (NG-822) In an answer, is the "." at i after a whole part in capital letters, A.2A6 (10.24 in base 12)? An answer has always its whole part (0.5, not .5), so this is one number;
+ *  typed, A.2 is a unit and .2. */
+export const answerPoint = (s: string, i: number): boolean => /[0-9A-Z]/.test(s.charAt(i + 1)) && /(?<![\p{L}\p{N}_.,])[0-9A-Z]+$/u.test(s.slice(Math.max(0, i - 400), i));
 // the cells of a row of a matrix, between "," or spaces as the engine takes them ([1 -2; 3 4] has four); null when it is not sure ([x + 1 2; 3 4])
 function cellsOf(row: string): string[] | null {
   const out: string[] = [];
