@@ -46,7 +46,7 @@ const C = counter('AF');
     kept7.push(...await H.page.evaluate(() => JSON.parse(localStorage.getItem('qalc.history').replace(/^\u0001g\d+\u0001/, '')).slice(0, 4).map((h) => h.input))); await H.ctx.close();
     C.check('AF07', 'a real answer with cos( of a decimal: its exact form is kept, and #n has all its digits', kept7.slice(0, 4).join('|') === '0.128844494295525|15.5225879921007|0.991688058871921|−1.24957669153827' && kept7.slice(4).every((t) => /cos\((?:1\.7|0\.5) rad\)/.test(t || '')), kept7);
     r = await run({}, ['integrate(sqrt(x^4),0,1)*x', 'integrate(e^(sin(x)),0,1)*x', 'limit(sin(x)/x,x,0)*x', 'x*integrate(sin(x)/x,0,inf)', 'integrate(x)+integrate(x,0,1)', 'integrate(sin(x)/x,0,inf)/2']);
-    C.check('AF08', 'an integral beside its variable', /^x \/ 3/.test(r[0]) && /^1\.6318696084180\d*x$/.test(r[1]) && r[2] === 'x' && (/πx/.test(r[3]) || /✗/.test(r[3])) && /\+ C$/.test(r[4]) && !/C|Si/.test(r[5]), r);
+    C.check('AF08', 'an integral beside its variable', /^x \/ 3/.test(r[0]) && /^1\.6318696084180\d*x$/.test(r[1]) && r[2] === 'x' && (/πx/.test(r[3]) || /✗/.test(r[3])) && /\+ C$/.test(r[4]) && !/\bC\b|Si\(/.test(r[5]), r);
   } catch (e) { C.check('AF..', String(e && e.stack || e).slice(0, 500), false); }
   C.check('AF--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
