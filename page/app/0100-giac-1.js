@@ -1035,7 +1035,7 @@
     const uncs = rx && given !== undefined && commitUnc ? commitUnc.filter((u) => applyUnc(rx.expr, [u.d]) !== rx.expr) : [];
     const unc = uncs.map((u) => u.d);
     if (unc.length) rx.expr = applyUnc(rx.expr, unc);
-    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: u.d, p: u.p, low: !!u.p && u.p < precAt }))) : [];
+    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: QalcCore.width.bare(u.d), p: u.p, low: !!u.p && u.p < precAt }))) : [];
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
     const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
@@ -1152,7 +1152,7 @@
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
       entry.msgs.push({ type: 'warning', text: cutMessage(r) });
     }
-    if (earlyInputs.has(r.id)) { setInput(entry, earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
+    if (earlyInputs.has(r.id)) { setInput(entry, ...earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
     else {
       sessionEntries.set(r.id, entry);
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
@@ -1477,10 +1477,11 @@
       if (CF.id) formChanged(); else exprChanged();
     }]);
   }
-  function setInput(h, input) {
+  function setInput(h, input, value) {
     if (typeof input !== 'string' || !input) return;
     input = ansResolved(h, input);
     if (input === null) return;
+    if (h.approx && value) input = withZeros(h, input, value); // ((2.2.1, NG-97)
     if (input.length > MAX_INPUT) h.big = true;
     else h.input = input;
     rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)

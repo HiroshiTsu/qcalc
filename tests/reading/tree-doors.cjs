@@ -140,7 +140,7 @@ const refs = {
     // (the line as = makes it, page/app/0100: its answer, and the exact form that comes after it)
     for (let i = 0; i < 40 && !(e1 && e1.id === id1); i++) await new Promise((yes) => setTimeout(yes, 5));
     const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr: s1.expr, result: r1.result, approx: r1.approx, cmp: r1.comparison, base: 10, angle: (more && more.angle) || 'rad', msgs: [], t: 0, prec: 15 };
-    if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value));
+    if (e1 && e1.id === id1) P.setInput(h, P.fullInput(e1.input, e1.value), e1.value);
     P.histStore.set([h]);
     const now = typed.replace(/[#＃][1１]/, '#' + n), no = field(P, now);
     if (no) return no;
@@ -182,7 +182,7 @@ async function lineOf(w, P, expr, opts, shown, refs) {
   if (!r || !r.ok || !r.result || r.timeout || (r.messages || []).some((m) => m.type === 'error')) return { r };
   for (let i = 0; i < 40 && !(event && event.id === id); i++) await new Promise((yes) => setTimeout(yes, 5));
   const n = w.shared.n = (w.shared.n || 0) + 1, h = { n, expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(opts.base), angle: opts.angle, msgs: [], t: 0, prec: opts.precision };
-  if (event && event.id === id) P.setInput(h, P.fullInput(event.input, event.value));
+  if (event && event.id === id) P.setInput(h, P.fullInput(event.input, event.value), event.value);
   return { r, h };
 }
 // a number as it is shown: { v, ulp } (ulp: one of its last digit), or null. Not a function of the app

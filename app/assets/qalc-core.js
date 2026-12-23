@@ -6471,4 +6471,73 @@ function readTeX(latex, isFunction = (l) => 'fghO'.includes(l)) {
 }
 return Object.freeze({ readTeX });
 })();
+// ---- core/src/width.ts
+core.width = (function () {
+const DEC = /^([−-]?)(\d+)(?:\.(\d+))?(?:E([−+-]?\d+))?$/;
+const abs = (v) => (v < 0n ? -v : v);
+function parse(t) {
+ const m = DEC.exec(t.trim());
+ if (!m)
+  return null;
+ const f = m[3] || '', x = (m[4] ? Number(m[4].replace('−', '-')) : 0) - f.length;
+ return Math.abs(x) > 1e6 ? null : { d: BigInt((m[2] || '') + f) * (m[1] ? -1n : 1n), x };
+}
+const up = (v, x) => v.d * 10n ** BigInt(v.x - x);
+function ends(value) {
+ const m = /^interval\(([^,()]{1,40000}), ([^,()]{1,40000})\)$/.exec(value);
+ return m ? [m[1] || '', m[2] || ''] : value.length <= 40000 && DEC.test(value) ? [value, value] : null;
+}
+function bare(dec) {
+ const at = dec.indexOf('.');
+ if (at < 0)
+  return dec;
+ let e = dec.indexOf('E');
+ if (e < 0)
+  e = dec.length;
+ let k = e;
+ while (dec[k - 1] === '0')
+  k--;
+ return dec.slice(0, k - 1 === at ? at : k) + dec.slice(e);
+}
+const bareIn = (t) => (/\d0(?!\d)/.test(t) ? t.replace(/(?<![\d.])\d+\.\d+/g, bare) : t);
+function padSure(dec, known, prec) {
+ const p = parse(dec);
+ if (!p || p.d === 0n || !(prec > 0))
+  return dec;
+ const have = abs(p.d).toString().length, room = Math.min(prec, 20000) - have;
+ if (room <= 0)
+  return dec;
+ let far;
+ if ('err' in known) {
+  const e = parse(known.err);
+  if (!e)
+   return dec;
+  far = { d: abs(e.d), x: e.x };
+ }
+ else {
+  const a = parse(known[0]), b = parse(known[1]);
+  if (!a || !b)
+   return dec;
+  const x = Math.min(p.x, a.x, b.x);
+  if (p.x - x > 1e5 || a.x - x > 1e5 || b.x - x > 1e5)
+   return dec;
+  const v = up(p, x), u = abs(v - up(a, x)), w = abs(v - up(b, x));
+  far = { d: u > w ? u : w, x };
+ }
+ let k = room;
+ if (far.d !== 0n)
+  k = Math.min(room, p.x - far.x - far.d.toString().length + 1);
+ while (k > 0) {
+  const x = Math.min(p.x - k - 1, far.x);
+  if (up({ d: 5n, x: p.x - k - 1 }, x) >= up(far, x))
+   break;
+  k--;
+ }
+ if (k <= 0)
+  return dec;
+ const e = dec.indexOf('E'), m = e < 0 ? dec : dec.slice(0, e);
+ return m + (m.includes('.') ? '' : '.') + '0'.repeat(k) + (e < 0 ? '' : dec.slice(e));
+}
+return Object.freeze({ ends, bare, bareIn, padSure });
+})();
 })();
