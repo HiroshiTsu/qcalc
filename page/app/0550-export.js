@@ -120,7 +120,7 @@
   // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
   // ((2.2.1, ChatGPT's 3rd review, A6) and "cut": an answer cut with … (fitHistory, an answer too long), which #n cannot use (read back, a
   // file without the word, written before 2.2.1, is known by its …)
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
@@ -360,6 +360,7 @@
         h.kindKnown = true;
         const kinds = String(r[col.kind] || '').trim().split(/\s+/);
         if (kinds.indexOf('noans') >= 0 || kinds.indexOf('formula') >= 0) h.noans = true;
+        if (h.noans && kinds.indexOf('ans') >= 0) h.isans = true; // ((2.3.0, NG-904) = of "Convert"
         // ((2.1.0, B-10 R6-05) a formula of a regression: its expression is what #n uses (2x), when it is one (fitFormOk)
         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)

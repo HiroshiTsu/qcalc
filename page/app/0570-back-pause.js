@@ -605,6 +605,7 @@
   // (bad: those that did not; sure: the engine's list was read. (fix/undo-defs-221, UD-b) Undo asks which)
   async function defineEach(defs) {
     const bad = new Set();
+    for (const v of defs.variables) definedVars.add(v.name); // (known before the first one is read: b = 2 m, with an m that comes after it, is of that m, NG-844)
     for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
     for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
     invalidateCatalogs();

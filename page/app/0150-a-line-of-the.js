@@ -532,7 +532,7 @@
       // (QalcCore.lex.namesIn), as the engine: inside '' a text too ('budget' is the text "budget"), a quote right after a value a unit
       // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
       // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
-      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(dn ? String(e).replace(/^[^=]*=/, '') : e, history[j].uses), used = u.names;
+      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[j].uses), used = u.names;
       if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
@@ -741,7 +741,7 @@
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr, d.uses), used = u0.names; // ((A14, K7, T2b) as editDependents
+          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(d.expr)), d.uses), used = u0.names; // ((A14, K7, T2b) as editDependents
           const viaA = u0.ans.map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => used.indexOf(nm) >= 0);
@@ -815,13 +815,14 @@
 
   // ========================================================= sheet/menu
   let sheetResolve = null;
-  function sheet(title, actions, long) {
+  /** name: what a screen reader calls it, when the first line of title does not say it */
+  function sheet(title, actions, long, name) {
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
-      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
+      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title, 'data-name': name || null }));
       for (const [key, label, cls] of actions) {
         // ((2.2.1, K10) its key on the button too: the tests find it in any language)
         sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
@@ -1026,10 +1027,15 @@
   // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
   // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
   const layer = { on: null, from: new WeakMap() }; // cache-ok: state (what is on top; where the focus was)
+  // ((2.3.0, NG-635) the name of a sheet is the first line of its title; the lines after it, which are read on the way down, are not in it)
+  function sheetName(sh) {
+    const t = sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh, words = (t.dataset.name || t.textContent || '').trim();
+    sh.setAttribute('aria-label', words.split('\n')[0].trim().slice(0, 120));
+  }
   function layers() {
     const sh = $('#sheet'), dr = $('#drawer'), pn = panelStack.length ? panelStack[panelStack.length - 1].node : null;
     const top = sh.classList.contains('open') ? sh : dr.classList.contains('open') ? dr : pn, had = document.activeElement;
-    if (top === sh) sh.setAttribute('aria-label', ((sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh).textContent || '').trim().slice(0, 200));
+    if (top === sh) sheetName(sh);
     if (top === layer.on) return;
     if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
     const was = layer.on, back = was && layer.from.get(was);

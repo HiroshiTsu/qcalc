@@ -34,7 +34,7 @@
     const num = '([−-]?\\d[\\d.,]*)';
     const m = new RegExp('^(.*?)\\s*' + num + '\\s*(?:\\.\\.|–|—|-(?=\\s*[−-]?\\d)|\\s-\\s)\\s*' + num + '\\s*(.*)$').exec(s.trim());
     if (!m) throw SetErr('t.line-a-name-and-a-range.514a28', 'Line {0}: a name and a range (adult 18..64)', '{0} 行目：名前と範囲（大人 18..64）', i + 1);
-    const v = (x) => { const r = H.FR.rIn(x.replace('−', '-'), T('t.range.a16c5b', 'Range', '範囲')), n = r.n * 10n ** BigInt(P.dec), k = n / r.d; if (n % r.d !== 0n) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
+    const v = (x) => { const r = H.FR.rIn(x.replace('−', '-'), TC('values', 't.range.a16c5b', 'Range', '範囲')), n = r.n * 10n ** BigInt(P.dec), k = n / r.d; if (n % r.d !== 0n) throw SetErr('t.line-is-not-a-multiple-of.f50cec', 'Line {0}: {1} is not a multiple of the step', '{0} 行目：{1} は刻みの倍数ではありません', i + 1, x); return k; };
     const a = v(m[2]), b = v(m[3]), name = (m[1] + ' ' + m[4]).trim() || '#' + (i + 1);
     if (a > b) throw SetErr('t.line-the-range-goes-from-the.dd20cf', 'Line {0}: the range goes from the smaller number', '{0} 行目：範囲は小さい数から書きます', i + 1);
     return { name, a, b, valid: true };

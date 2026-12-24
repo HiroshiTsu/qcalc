@@ -294,11 +294,11 @@
         // not be typed. Small buttons beside the box add them at the end of the value, only those its policy reads (f.read)
         const units = unitButtons(f.read);
         if (units.length) row.append(el('span', { class: 'tool-units', role: 'group', 'aria-label': tr('t.add-to-the-value.286b61', 'Add to the value', '値の後ろに付ける') },
-          ...units.map((u) => tapButton({ class: 'area-chip tool-unit', text: u, 'aria-label': trf('t.add.cf8736', 'Add {0}', '「{0}」を付ける', u) }, () => {
+          ...units.map((u) => tapButton({ class: 'area-chip tool-unit', text: u, 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + trf('t.add.cf8736', 'Add {0}', '「{0}」を付ける', u) }, () => {
             if (!addUnit(inp, u)) return;
             mine(); save(); showExtra(); run();
           }))));
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c), 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
         row._f = f;
         return row;
       };
@@ -472,14 +472,14 @@
     // "(18 Monate)"), so that the amounts stay on the screen; the text of the cell, the copy and the CSV stay as they are
     const cell1 = (c) => { const m = t.wrap1 && /^(.*?\S)(\s?)([(（][^(（]*)$/.exec(c); return m ? el('td', { class: 'wrap1' }, el('span', { text: m[1] }), m[2], el('span', { text: m[3] })) : el('td', { text: c }); };
     const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c, i) => (i === 0 ? cell1(c) : el('td', { text: c })))));
-    const tbl = el('table', { class: 'tool-tbl' }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
+    const tbl = el('table', { class: 'tool-tbl', 'aria-label': t.title }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
     const all = t.rows.length > 12 ? el('details', { class: 'sec-more' }, el('summary', { text: trf('t.all-rows.77afdf', 'All {0} rows ▾', '全 {0} 行 ▾', t.rows.length) })) : null;
     if (all) all.addEventListener('toggle', () => { if (all.open && !all._done) { all._done = true; tbl.tBodies[0].append(...body(t.rows.slice(12))); } }, { once: false });
     const copy = tapButton({ class: 'btn', text: tr('t.copy-the-table.d73889', 'Copy the table', '表をコピー') }, () => { copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); });
     const csv = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveTableCsv(t));
     const pic = tapButton({ class: 'btn', text: tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有') }, () => shareData(tablePng(t.title, t.head, t.rows), 'image/png', t.title + ' — QCalc', 'QCalc-table')); // ((1.22.0, 4))
     // ((2.1.0, fix/money-tables, J5-06) t.note: a line under the table (the loan: its payments as shown added up)
-    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
+    box.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
   // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the

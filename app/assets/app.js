@@ -383,6 +383,9 @@
   function hideToast() {
     clearTimeout(toastTimer);
     $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
+    // ((2.3.0, NG-633) and its words go after the fade: until then a screen reader found the message, and its Undo that no longer did
+    // anything, at the end of every screen until the next one)
+    toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 400);
   }
   // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
   store.onUnsaved = () => toast(tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
@@ -572,8 +575,19 @@
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     // every expression of a request read into the tree and written from it: the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
+    // ((2.2.1, NG-844) a variable with the name of a unit or a constant has a name of its own in the engine (m__v, QalcCore.vars.engineName): given to it here, and read back in all
+    // that the engine says, but the form to be worked out again (input: 2 a__v + 5 a has the variable and the ares apart; insertText of value.ts reads it). apart: there may be one (until then nothing is looked through)
+    let apart = false;
+    const first = Bridge.send, unitNames = new Set(), OWN = QalcCore.vars.ownTyped; // cache-ok: state (the names the engine has under another one, as it told last)
+    const back = (x) => (typeof x === 'string' ? OWN(x) : Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, back(v)])) : x);
+    const raw = (cmd, p) => {
+      apart = apart || cmd === 'define_var' || Object.keys(p || {}).some((k) => [].concat(p[k]).some((t) => typeof t === 'string' && t.includes('__v')));
+      const r = first(cmd, p);
+      return !apart || cmd === 'user_defs' ? r : Promise.resolve(r).then((a) => { if (!a || typeof a !== 'object') return a; for (const k of ['result', 'parsed', 'messages', 'error', 'items', 'names']) if (a[k]) a[k] = back(a[k]); return a; });
+    };
+    const forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
+    const REPLACED = 'A global unit or variable was deactivated. It will be restored after the new variable has been removed.';
     const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
     // (and the signs at the end that the tree left out, 1.5 + 2.25 /, said as the engine said of them; D-144)
     const said = (r, w) => {
@@ -594,19 +608,30 @@
         store.persist(DEFS_TYPED, d);
       },
       shown(r) {
-        const d = r && r.ok ? store.get(DEFS_TYPED, null) : null;
-        if (!d) return r;
-        const as = (l, at, text) => (l || []).map((x) => { const t = (d[at] || {})[x.name]; return Array.isArray(t) && t[0] === x[text] ? Object.assign({}, x, { [text]: t[1] }) : x; });
+        if (!r || !r.ok) return r;
+        const d = store.get(DEFS_TYPED, null) || {};
+        unitNames.clear(); for (const v of r.variables || []) if (OWN(v.name) !== v.name) unitNames.add(OWN(v.name)); // await-ok: the engine answers in order
+        apart = apart || unitNames.size > 0;
+        const as = (l, at, text) => (l || []).map((x) => {
+          const name = OWN(x.name), t = (d[at] || {})[name], was = Array.isArray(t) && t[0] === x[text] ? t[1] : unitNames.size ? QalcCore.vars.definitionRead(String(x[text]), unitNames) : x[text];
+          return name === x.name && was === x[text] ? x : Object.assign({}, x, { name, as: x.name, [text]: was }, x.title ? { title: OWN(x.title) } : {});
+        });
         return Object.assign({}, r, { variables: as(r.variables, 'v', 'value'), functions: as(r.functions, 'f', 'expr') });
       }
     };
     const send = (cmd, p) => {
       if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
+      if (cmd === 'delete_def' && p && p.kind === 'variable') return raw(cmd, Object.assign({}, p, { name: QalcCore.vars.engineName(p.name) }));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !written.has(t) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {}, read = forms(cmd === 'define_func');
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
+      if (cmd === 'define_var') {
+        // (new in the screen of the variables: by the name typed, so that the engine refuses m, which it has, and takes ab, which is only a prefix and a unit; one that is there, or
+        // comes back from a file, by its name there)
+        if (QalcCore.symbols.own(p.name)) q.name = QalcCore.vars.engineName(p.name);
+      }
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
@@ -620,6 +645,9 @@
         // that is a decimal as "ans"; worked out with decimals then; what it
         // kept of the refused one as ans is taken back first)
         if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
+        const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
+        if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         return r;
@@ -634,6 +662,8 @@
     let held = null;
     // (one inside another: both are waited for)
     Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
+    // ((2.3.0, NG-904) a value that is ans from now on (the one of before ans2), for the one that holds what uses ans meanwhile: keepAsAns. As engineCommit below, not waiting for the hold
+    Bridge.newAns = function engineCommit(expr) { return send('calc', { expr, preview: false, store: true, timeout: 4000 }); };
     Bridge.heldDone = async () => { while (held) await held; };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
@@ -1615,7 +1645,8 @@
   // without the engine and are none of them. Until then ans2 of a line was the line two above it whatever it was: 7, 20, a line of a
   // tool, then ans2 + 1 was 8 after = (the engine's ans2: 7) and (20) + 1 when it was worked out again, and the lines that went on from
   // 7 were not found when 7 was edited.
-  const ansSkip = (h) => !!(h && (h.tool !== undefined || h.noans));
+  // ((2.3.0, NG-904) isans: the line of = of the screen "Convert", kept as a result of a tool and given to the engine as its ans: keepAsAns)
+  const ansSkip = (h) => !!(h && (h.tool !== undefined || (h.noans && !h.isans)));
   let ansNos = (() => {
     const a = store.get('qalc.ansnos', null);
     if (Array.isArray(a) && a.length <= 5 && a.every((n) => Number.isInteger(n) && n <= histNo)) return history.length ? a.slice() : [];
@@ -1652,11 +1683,32 @@
       for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
       setAnsNos(b);
     }
+    await ansOfNow();
+  }
+  // (the line that is ans now, given to the engine)
+  async function ansOfNow() {
     setAnsFromPage(true);
     const k = ansNowIndex();
     const a = k >= 0 ? ansBack(history[k]) : null;
     if (a) await Bridge.send('set_ans', a);
     else if (k < 0 || !ansLater) await Bridge.send('set_ans', ANS_NONE);
+  }
+  // ((2.3.0, NG-904, the reviewer of 12-24) = of the screen "Convert": the line that keep makes (isans) is ans, as after = of the calculator (7, then 2 km to mi, then ans × 4
+  // was 28). The engine keeps the line's value (its ans goes to ans2 …), and then has it as at a new start: with the digits of the line (ansBack). What uses ans meanwhile waits
+  async function keepAsAns(expr, keep) { // await-ok(5): the calculations of = wait (holdAns): ans is nobody else's until done
+    await Bridge.eqDone();
+    let done = () => { };
+    const first = QalcCore.lex.ansIn(expr).length ? await keep() : null; // (ans + 1 km to m: worked out with the ans before)
+    Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
+    try {
+      const h = first || await keep(), t = h ? insertText(h) : '';
+      if (!h) return;
+      const r = t ? await Bridge.newAns(t) : null;
+      if (!came(r)) { delete h.isans; saveHistory(); return; }
+      unkeptAns.add(r.id); // (its event "ans": the page gives the line's value itself)
+      setAnsNos([h.n].concat(ansNos));
+      await ansOfNow();
+    } finally { done(); }
   }
   // the index of the line that is the engine's ans now (as ansNos has it), or of the newest line it kept when that one is gone; −1
   function ansNowIndex() {
@@ -2062,6 +2114,7 @@
     if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
     if (o.act === 'eq' && rpnKeys && !KM.field()) cls += ' rpn-enter';
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
+    if (o.pop) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-label', o.title + tr('t.x.ceca32', ': ', '：') + label.replace(/\s*▾$/, '')); } // ((2.3.0, NG-637) that it opens a list, and the field in sight)
     if (o.small) b.append(el('small', { text: o.label }));
     else if (o.html) b.innerHTML = '<span>' + o.html + '</span>'; // a fixed label with <sub>/<sup>, from the tables above
     else b.textContent = o.label || label;
@@ -2159,7 +2212,7 @@
     const keys = sy.keysOf(cur, mine, lang);
     /** @type {Array<[string, Object]>} */
     const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
-      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
+      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', pop: true, title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
       ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
     return [...page, ...keys.map((k) => [k.label, { run: (b, o) => use(k, o), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
         // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
@@ -2339,7 +2392,7 @@
   }
   function renderPage() {
     const fill = (g, pg) => {
-      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === pg) || [])[2] || '');
+      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === (pg === 'easy' ? 'num' : pg)) || [])[2] || ''); // ((2.3.0, NG-637) the keys of Simple and Conversion are figures too)
       g.textContent = '';
       g.classList.toggle('prog-grid', pg === 'prog'); g.classList.toggle('easy-grid', pg === 'easy');
       for (const d of PAGES[pg]) g.append(makeKey(d, false));
@@ -3424,7 +3477,7 @@
   }
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
-  function withoutOpenTo(expr) { return expr.replace(/\s+(?:to|→|->)$/i, ''); }
+  function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
   function treeProblem(raw, sent) { // (sent: already in the engine's form)
@@ -3436,6 +3489,7 @@
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
+    if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
@@ -3444,7 +3498,7 @@
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
-  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
+  const isOpen = (raw) => { const t = asRead(raw), n = QalcCore.tree.parse(t); return QalcCore.tree.wordForName(t) ? false : n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -5060,7 +5114,8 @@
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
-      if (r.kind === 'ncr') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (r.kind === 'word') return localMessage('"' + r.part + '" is a built-in name and cannot be used'); // (NG-357: as the engine says it of pi)
+      if (r.kind === 'ncr' || r.kind === 'power-of-ten') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
@@ -5212,7 +5267,7 @@
     };
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
-      const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
+      const hd = rx.expr.indexOf('±') >= 0 ? QalcCore.names.headOf(rx.expr) : null, vd = !!hd && hd.args === null && !hd.body.startsWith('='), body = vd ? hd.body.trimStart() : '';
       const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
@@ -5575,11 +5630,12 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null), (n) => definedVars.as.get(n)); // (as: its name in the engine, NG-844)
+  if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -5594,8 +5650,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.as.set(v.name, v.as || v.name); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
@@ -5902,13 +5958,13 @@
     const t = b ? normalizeExpr(b.value) : '';
     return t ? t + ')'.repeat(scanBox(t).open) : '';
   }
-  const isName = (t) => /^\\?[\p{L}_][\p{L}\p{Nd}_]*$/u.test(t);
+  const isName = QalcCore.names.isFormName;
   // A variable such as k or t is an unknown for the engine only as \k or \t (t alone is the tonne).
   // The letter typed in the other boxes means the variable of the form, so it is written the same way.
   function asUnknown(t, name) {
     if (!t || !name || name[0] !== '\\') return t;
     const l = name.slice(1);
-    return t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (tok) => (tok === l ? name : tok));
+    return QalcCore.names.wordAs(t, l, name);
   }
   // A letter as the unknown of a form: \t for a letter that is a unit or a constant, and also for a
   // letter that the user gave a value (after "x = 5", x is written \x: the form integrates or
@@ -6890,8 +6946,8 @@
     for (let i = 0; i < P.rows.length && lines.length < NOTE_MAX; i++) {
       const words = P.rows[i].filter((c, j) => c && P.vals[i][j] === null), vs = P.vals[i].filter((v) => v !== null).map(toDisplay);
       if (!vs.length) { lines.push('# ' + words.join(' ')); continue; }
-      const name = words.join('_').replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '').slice(0, 24);
-      if (vs.length === 1 && name && NOTE_ASSIGN.test(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
+      const name = QalcCore.names.noteName(words.join('_')).slice(0, 24);
+      if (vs.length === 1 && name && QalcCore.names.noteLine(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
       if (words.length) lines.push('# ' + words.join(' '));
       lines.push(...vs);
     }
@@ -7502,6 +7558,11 @@
   // decision: op, a QalcCore.result Operand. A long exact answer: its expression, worked out again with the same answer (HT-2); an
   // approximate line with no exact form: its decimal with its uncertainty (0-B; approx: what refApprox gives, for settleUnc); else the
   // exact form the engine gave (insertText), as a decimal when it is one; none when the line is shortened or its answer is a text
+  // ((2.2.1, NG-738) whether a C in the answer of the line is the constant of an integral, of this line or of the one that is its ans; else it is coulombs
+  function hasConstant(h, deep = 0) {
+    const t = String(h.expr || ''), i = history.indexOf(h);
+    return QalcCore.asks.constantIn(t) || (deep < 20 && QalcCore.lex.ansIn(t).some((n) => { const k = i >= 0 ? ansIdx(i, n) : -1; return k >= 0 && hasConstant(history[k], deep + 1); }));
+  }
   /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
   function rowValue(line, pr) {
     const R = QalcCore.result, bx = bigGet(line);
@@ -7509,7 +7570,8 @@
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
     if (a) return { op: one[0] === a.plain ? { kind: 'approx', center: a.plain, radius: one[1], digits: a.p } : R.exactOperand(a.text), approx: a };
-    return { op: v ? R.exactOperand(QalcCore.value.ownSpread(QalcCore.answer.constantKept(v.replace(/^\((.*)\)$/, '$1')))) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
+    const t = v ? v.replace(/^\((.*)\)$/, '$1') : '';
+    return { op: v ? R.exactOperand(QalcCore.value.ownSpread(hasConstant(line) ? QalcCore.answer.constantKept(t) : t)) : R.noOperand(line.cut || line.big ? 'cut' : 'text'), approx: null };
   }
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
@@ -7521,7 +7583,7 @@
   function shownRoundNote(h) {
     if (!h || !h.shownRound || !h.input) return '';
     const unit = String(h.result).endsWith('円') ? '円' : ''; // reply-ok: the unit of a money tool's line
-    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(h.input)) + unit;
+    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(QalcCore.vars.ownTyped(h.input))) + unit;
     const how = roundHowText(h.round);
     return '\n' + trf('t.shown-the-next-calculations.14984a', 'Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
   }
@@ -7571,7 +7633,8 @@
     if (!r || !r.ok || !r.result) return '';
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
     const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
-    return k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
+    const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
+    return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
   }
   // the expression for the engine with each approximate decimal of the list given its uncertainty (a decimal that is a whole number token,
   // not a part of a longer number or of a name)
@@ -7643,7 +7706,8 @@
   const decNoEndZeros = (d) => QalcCore.value.decNoEndZeros(d);
   // what a reply worked out with more digits gives, with prec digits right: { exact, dec } (dec: a decimal with prec digits at least, or
   // '' when the exact form is all), { zero: true } (≈ 0 again), or null
-  function lossFound(q, prec) {
+  // ends: whether the expression may end so, 0.5 (few): not an integral or a sum worked out by numbers, whose digits stop where its method does
+  function lossFound(q, prec, ends) {
     const k = kindOf(q);
     if (!came(q) || q.comparison || (k.kind === 'novalue' && k.why === 'error')) return null;
     const t = String(q.result).trim();
@@ -7659,7 +7723,7 @@
       return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact, dec: last } : null;
     }
     if (/^[−-]?0(?:\.0+)?$/.test(last)) return { zero: true };
-    return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact: '', dec: last } : null;
+    return !APPROX_DEC.test(last) ? null : sigDigits(last) >= prec ? { exact: '', dec: last } : ends ? { exact: '', dec: last, few: true } : null; // (few: 0.5, taken when it is so again with more digits)
   }
   // r worked out again (see LOSS_FN): r as it was when nothing is wrong; else a new reply: settled (lossP: the digits it was worked out
   // with, lossAns: the expression of its value for set_ans), or, for 'interval' and 'zero' not settled, no answer and the message why
@@ -7674,9 +7738,10 @@
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
     // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
+    const ends = !QalcCore.asks.calls(String(expr || ''), 'integrate', 'sum', 'product', 'limit', 'diff', 'romberg', 'montecarlo').length;
     const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => clock.now(), stopped,
       ask: (P, left) => Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT }),
-      read: (q) => lossFound(q, prec), zeroSettles: kind === 'zero' && o.approx === 'approx' });
+      read: (q) => lossFound(q, prec, ends), zeroSettles: kind === 'zero' && o.approx === 'approx' });
     const P = raised.P, found = raised.found, timedOut = raised.timedOut;
     if (found && found.zero) return Object.assign({}, r, { lossDone: true, lossP: P, lossAns: '' }); // (≈ 0 with 80 and 340 digits too: 0)
     if (!found) {
@@ -8134,7 +8199,7 @@
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
-    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー') }));
+    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': menuName(h) }));
     // ((1.16.3, W2, the owner's choice of 11-25 06:02) ⤢ "View whole" in the left column, only where there is room for it (a
     // line high enough) or where something goes past the edge (math, a matrix): placeNumbers shows it; a short line keeps
     // its height, and "View whole" in its ⋯ as before)
@@ -8268,7 +8333,7 @@
     setTimeout(() => window.removeEventListener('click', once, true), 700);
   }
   function bindLongPress(node, onLong, onTap) {
-    let timer = null, sx = 0, sy = 0, long = false;
+    let timer = null, sx = 0, sy = 0, long = false, up = -1e9;
     node.addEventListener('pointerdown', (e) => {
       e.preventDefault(); // keep the focus (and the caret) in the expression field
       sx = e.clientX; sy = e.clientY; long = false;
@@ -8278,6 +8343,7 @@
       if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(timer); timer = null; }
     });
     node.addEventListener('pointerup', (e) => {
+      up = performance.now();
       if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) { onTap(e.target); dropStrayClick(node); } }
       if (long) {
         // the browser may still send a click, which would land on the menu's dimmed background
@@ -8287,6 +8353,9 @@
       }
     });
     node.addEventListener('pointercancel', () => { clearTimeout(timer); timer = null; });
+    // ((2.3.0, NG-630) a plain click, as a screen reader, switch access and the keyboard (Enter on ⋯, #n) send it, with no touch before
+    // it: until then nothing happened. The click that follows a touch, which has done its work, is left out)
+    node.addEventListener('click', (e) => { if (performance.now() - up > 700) onTap(e.target); });
     node.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   // (1.16.2, R4, the review of 11-24 21:43) The number of a line beside the first line of its answer, as the numbers of the
@@ -8387,6 +8456,8 @@
     sh.inert = false;
     range.focus({ preventScroll: true });
   }
+  // ((2.3.0, NG-636) "#12: Menu of this result": the name of ⋯ and of the sheet it opens (which began with the time of the line))
+  const menuName = (h) => '#' + (h.n || '?') + tr('t.x.ceca32', ': ', '：') + tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー');
   async function historyMenu(h) {
     if (history.indexOf(h) < 0) return;
     // when it was calculated, the expression and the result (the time first: the title shows 4 lines at most)
@@ -8416,7 +8487,7 @@
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
       ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
-      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
       ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
       ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],
@@ -8431,7 +8502,7 @@
       ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
       ['l-size', tr('t.text-size-of-this-line.4c8f38', 'Text size of this line', 'この行の文字の大きさ')],
       ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']
-    ].filter((x) => x[0] !== 'digits' || !noDigits)), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
+    ].filter((x) => x[0] !== 'digits' || !noDigits)), !!shownRoundNote(h), menuName(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
     if (a === 'open') openToolLine(h);
     else if (a === 'steps') openSteps(h);
     else if (a === 'card') openCard(lcard);
@@ -11144,7 +11215,7 @@
       // (QalcCore.lex.namesIn), as the engine: inside '' a text too ('budget' is the text "budget"), a quote right after a value a unit
       // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
       // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
-      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(dn ? String(e).replace(/^[^=]*=/, '') : e, history[j].uses), used = u.names;
+      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(e)), history[j].uses), used = u.names;
       if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
       const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
@@ -11353,7 +11424,7 @@
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr, d.uses), used = u0.names; // ((A14, K7, T2b) as editDependents
+          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(QalcCore.names.rightOf(String(d.expr)), d.uses), used = u0.names; // ((A14, K7, T2b) as editDependents
           const viaA = u0.ans.map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
           const viaName = Array.from(failNames.keys()).find((nm) => used.indexOf(nm) >= 0);
@@ -11427,13 +11498,14 @@
 
   // ========================================================= sheet/menu
   let sheetResolve = null;
-  function sheet(title, actions, long) {
+  /** name: what a screen reader calls it, when the first line of title does not say it */
+  function sheet(title, actions, long, name) {
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
-      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
+      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title, 'data-name': name || null }));
       for (const [key, label, cls] of actions) {
         // ((2.2.1, K10) its key on the button too: the tests find it in any language)
         sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
@@ -11638,10 +11710,15 @@
   // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
   // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
   const layer = { on: null, from: new WeakMap() }; // cache-ok: state (what is on top; where the focus was)
+  // ((2.3.0, NG-635) the name of a sheet is the first line of its title; the lines after it, which are read on the way down, are not in it)
+  function sheetName(sh) {
+    const t = sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh, words = (t.dataset.name || t.textContent || '').trim();
+    sh.setAttribute('aria-label', words.split('\n')[0].trim().slice(0, 120));
+  }
   function layers() {
     const sh = $('#sheet'), dr = $('#drawer'), pn = panelStack.length ? panelStack[panelStack.length - 1].node : null;
     const top = sh.classList.contains('open') ? sh : dr.classList.contains('open') ? dr : pn, had = document.activeElement;
-    if (top === sh) sh.setAttribute('aria-label', ((sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh).textContent || '').trim().slice(0, 200));
+    if (top === sh) sheetName(sh);
     if (top === layer.on) return;
     if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
     const was = layer.on, back = was && layer.from.get(was);
@@ -11986,7 +12063,7 @@
       p.body.append(el('div', { class: 'card manual-card' },
         tapButton({ class: 'btn manual-btn', text: '📖 ' + tr('t.user-manual.91222f', 'User manual', '取扱説明書') }, () => openManual('')),
         el('div', { class: 'muted', text: tr('t.every-feature-step-by-step.71b4c2', 'Every feature step by step, on the web and as a PDF', 'すべての機能を手順つきで（Web と PDF）') })));
-      p.body.append(el('div', { class: 'section-title', text: tr('t.examples-tap-one-to-put-it.e6c0a7', 'Examples (tap one to put it in the input field)', '式の例（タップすると入力欄に入ります）') }));
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.examples-tap-one-to-put-it.e6c0a7', 'Examples (tap one to put it in the input field)', '式の例（タップすると入力欄に入ります）') }));
       // ((feature/retention-2612) the examples of the first screen that are not there any more (3 are): the unit of the country and the
       // loan of the language, as they were (the loan opens its tool with its values)
       const own = el('div', { class: 'card ex-group' }, el('div', { class: 'ex-title', text: tr('t.everyday-examples.7af4a7', 'Everyday examples', '身近な例') }));
@@ -12003,7 +12080,7 @@
         }
         p.body.append(box);
       }
-      p.body.append(el('div', { class: 'section-title', text: tr('t.tips.4cf1b5', 'Tips', '使い方のヒント') }),
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.tips.4cf1b5', 'Tips', '使い方のヒント') }),
         el('div', { class: 'card tips-card' }, el('ul', { class: 'tips' }, ...TIPS.map((t) => el('li', { text: t })))),
         el('div', { class: 'form-hint', text: tr('t.expressions-are-written-as.006dc3', 'Expressions are written as in Qalculate!. The functions, units and currencies are in "Lists" in the menu.', '式の書き方は Qalculate! と同じです。使える関数・単位・通貨は、メニューの「一覧」にあります。') }));
     });
@@ -12305,12 +12382,16 @@
     const acts = el('div', { class: 'acts' });
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
     const own1 = it._own || '', en = it._en || it.title || it.name;
+    // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
+    // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
+    const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
+    named.of = kind === 'units' && it.abbr || it.name;
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
       // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none);
       // the name in the user's language in his
       el('div', { class: 't', lang: own1 ? LANG : 'en' }, ...(own1 && own1 !== en && en.indexOf(own1) < 0 ? [own1 + ' ', el('span', { class: 'ja', lang: 'en', text: en })] : [own1 || en])), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
-    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
+    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', named.of), onclick: (e) => {
       e.stopPropagation();
       if (kind === 'functions' && FN_CARD[it.name]) openCard(FN_CARD[it.name]);
       else if (kind === 'units') openCard('units');
@@ -12318,18 +12399,18 @@
     } }));
     if (kind === 'functions') {
       row.append(el('div', { class: 'n', text: it.syntax }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
       const text = it.abbr || it.name;
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
-      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
-      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
+      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
+      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
     } else {
       row.append(el('div', { class: 'n', text: it.name + (it.display && it.display !== it.name ? '  (' + it.display + ')' : '') + (it.value ? '  = ' + it.value : '') }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
@@ -13078,7 +13159,7 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
+  const slIsLetter = (w) => QalcCore.names.isLetter(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
     const out = [];
@@ -13093,11 +13174,7 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return QalcCore.write.substituted(String(s), vals, (t, by) => { // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x)
-      let out = '', at = 0;
-      for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(by, name)) { out += t.slice(at, a) + by[name]; at = b; }
-      return out + t.slice(at);
-    });
+    return QalcCore.write.slidersPut(String(s), vals); // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x; NG-147)
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -20017,7 +20094,7 @@
       // ((1.18.3) the ends with the digits of the grid's step, one more when the step is 1 or 2 × 10^k (−1.0 … 1.0, −2.0 … 2.0): as
       // shown since 1.16.0, when another function of the same name gave the step (binStep); step / 10 before that showed −1.00 … 1.00)
       const step = niceStep(data.z1 - data.z0, 4);
-      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
+      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5).replace(/^-/, '−'), el('i'), fmt(data.z1, step / 5).replace(/^-/, '−')));
       return;
     }
     const done = new Set();
@@ -24985,7 +25062,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const shrinkIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.shrink, placeholder: decSign(tr('t.e-g-12-5.607849', 'e.g. 12.5', '例：12.5')), 'aria-label': tr('t.shrinkage.90bd12', 'Shrinkage (%)', '収縮率（%）') });
       shrinkIn.addEventListener('input', () => { D.shrink = shrinkIn.value; shrinkIn.removeAttribute('aria-invalid'); save(); run(); });
       const more = el('details', { class: 'sec-more pf-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }),
-        el('div', { class: 'section-title', text: tr('t.inner-profile-the-inside-of.cba322', 'Inner profile (the inside of a container)', '内側の輪郭（容器の内側）') }), itable, itools,
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.inner-profile-the-inside-of.cba322', 'Inner profile (the inside of a container)', '内側の輪郭（容器の内側）') }), itable, itools,
         el('div', { class: 'geo-size pf-between' }, el('span', { class: 'geo-lbl', text: tr('t.between-the-points.bdb372', 'Between the points', '点の間') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.between-the-points.bdb372', 'Between the points', '点の間') }, bLine, bCurve)),
         el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.shrinkage-of-pottery.9a3f61', 'Shrinkage of pottery (%)', '陶芸の収縮率（%）') }), shrinkIn));
       if (D.inner.length) more.open = true;
@@ -25032,9 +25109,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         unitSel.value = D.unit; dens.value = D.dens; densIn.hidden = D.dens !== 'own';
       };
       // the cells of a table (as in Statistics; a paste fills the table from there)
+      // ((2.3.0, NG-636) the boxes and buttons of the inner profile say so: they had the names of those of the outer one)
+      const innerName = (box) => (box === itable ? tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') : '');
       const cell = (list, r, c, box) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (list()[r] || [])[c] || '', placeholder: c ? (D.dia ? 'D' : 'r') : 'z',
-          'aria-label': c ? trf('t.size-row.122369', 'Size, row {0}', '{0} 行目の大きさ', r + 1) : trf('t.position-row.4dc331', 'Position, row {0}', '{0} 行目の位置', r + 1) });
+          'aria-label': innerName(box) + (c ? trf('t.size-row.122369', 'Size, row {0}', '{0} 行目の大きさ', r + 1) : trf('t.position-row.4dc331', 'Position, row {0}', '{0} 行目の位置', r + 1)) });
         inp.addEventListener('input', () => { const L = list(); while (L[r].length <= c) L[r].push(''); L[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', (e) => {
           const t = (e.clipboardData || window.clipboardData).getData('text');
@@ -25057,7 +25136,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (inner && !L.length) L.push(['', ''], ['', '']);
         box.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('t.position-z.f024ff', 'Position z', '位置 z') + ' (' + D.unit + ')' }), el('div', { class: 'sec-h', role: 'columnheader', text: (D.dia ? tr('t.diameter-d.600c0b', 'Diameter D', '直径 D') : tr('t.radius-r.6f7518', 'Radius r', '半径 r')) + ' (' + D.unit + ')' }));
         L.forEach((row, r) => box.append(cell(list, r, 0, box), cell(list, r, 1, box)));
-        const btn = (text, label, f) => tapButton({ class: 'btn sec-btn', text, 'aria-label': label }, () => { f(); save(); build(); run(); });
+        const btn = (text, label, f) => tapButton({ class: 'btn sec-btn', text, 'aria-label': innerName(box) + label }, () => { f(); save(); build(); run(); });
         bar.append(btn(tr('t.row.8fc568', '+ Row', '+ 行'), tr('t.add-a-row.e00e3f', 'Add a row', '行を追加'), () => L.push(['', ''])), btn(tr('t.row.9bac89', '− Row', '− 行'), tr('t.delete-the-last-row.eb328c', 'Delete the last row', '最後の行を削除'), () => { if (L.length > (inner ? 0 : 2)) L.pop(); }),
           btn(tr('t.clear.719ea3', 'Clear', 'すべて消す'), tr('t.clear-the-table.de65dd', 'Clear the table', '表をすべて消す'), () => { L.length = 0; if (!inner) L.push(['', ''], ['', '']); }));
       };
@@ -26011,7 +26090,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const out = [];
     for (const m of Array.isArray(saved.memos) ? saved.memos : []) {
       const names = [];
-      (m.lines || []).forEach((l, i) => { const a = NOTE_ASSIGN.exec(String(l)); if (a && names.length < 30) names.push({ name: a[1], expr: a[2].trim(), line: i }); });
+      (m.lines || []).forEach((l, i) => { const a = QalcCore.names.noteLine(String(l)); if (a && names.length < 30) names.push({ name: a.name, expr: a.body.trim(), line: i }); });
       if (names.length) out.push({ id: m.id, title: m.title || '', names });
     }
     return out;
@@ -26109,10 +26188,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
       const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
       p.body.append(listTabs('defs'), list,
-        el('div', { class: 'section-title', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), vName),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.value-an-expression-is-fine.5b7394', 'Value (an expression is fine)', '値（式も可）') }), vVal), addVar,
-        el('div', { class: 'section-title', text: tr('t.add-or-change-a-function.1c3ef1', 'Add or change a function', '関数を追加・変更') }),
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.add-or-change-a-function.1c3ef1', 'Add or change a function', '関数を追加・変更') }),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), fName),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.expression.97b695', 'Expression', '式') }), fExpr,
           el('div', { class: 'form-hint', text: tr('t.write-the-arguments-as-x-y.ffaef3', 'Write the arguments as x, y and z. Example: save sqrt(x^2 + y^2) as "hyp", and hyp(3, 4) = 5.', '引数は x, y, z で書きます。例：「hyp」に sqrt(x^2 + y^2) を保存すると hyp(3, 4) = 5。') })), addFn,
@@ -26140,7 +26219,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
           if (!to || to === d.name) return;
-          if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (QalcCore.names.isWord(to)) { toast(localMessage('"' + to + '" is a built-in name and cannot be used'), 4000); return; }
           const all = await userDefs();
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
             && !(await confirmSheet(trf('t.exists-already-replace-it.3d224d', '"{0}" exists already. Replace it?', '「{0}」はもうあります。置き換えますか？', to), tr('t.replace.a7cf7b', 'Replace', '置き換える')))) return;
@@ -26187,7 +26267,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (r.variables.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.variables.ac018d', 'Variables', '変数') });
-          list.append(el('div', { class: 'section-title', text: trf('t.variables.50b4e6', 'Variables ({0})', '変数（{0}）', r.variables.length) }), box);
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: trf('t.variables.50b4e6', 'Variables ({0})', '変数（{0}）', r.variables.length) }), box);
           const vals = [];
           for (const v of r.variables) {
             const x = row('variable', v, '= ' + displayText(v.value));
@@ -26206,12 +26286,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (r.functions.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.functions.2b961d', 'Functions', '関数') });
-          list.append(el('div', { class: 'section-title', text: trf('t.functions.a309aa', 'Functions ({0})', '関数（{0}）', r.functions.length) }), box);
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: trf('t.functions.a309aa', 'Functions ({0})', '関数（{0}）', r.functions.length) }), box);
           for (const f of r.functions) box.append(row('function', f, '= ' + displayText(f.expr)).node);
         }
         const nn = noteNames();
         if (nn.length) {
-          list.append(el('div', { class: 'section-title', text: tr('t.names-in-the-calculation.fb83c4', 'Names in the calculation notes', '計算メモの中の名前') }),
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.names-in-the-calculation.fb83c4', 'Names in the calculation notes', '計算メモの中の名前') }),
             el('div', { class: 'form-hint dv-note-hint', text: tr('t.these-work-only-in-their.70327d', 'These work only in their memo, not in the calculator. A tap opens the memo there.', 'そのメモの中だけで使える名前で、電卓の変数ではありません。タップするとメモのその行を開きます。') }));
           for (const m of nn) {
             const box = el('div', { role: 'list', 'aria-label': m.title });
@@ -26225,6 +26305,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
       };
       const save = async (cmd, params, clear) => {
+        if (QalcCore.names.isWord(params.name)) { toast(localMessage('"' + params.name + '" is a built-in name and cannot be used')); return; } // (NG-357)
         const r = await saveDefinition(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');
@@ -26788,9 +26869,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     showMemory();
   }
   function showMemory() {
-    const v = $('#mem-val'), text = QalcCore.value.typedSpread(memory); // (4.5±2.3 m, its own ±: as it is typed)
+    // (own: 4.5±2.3 m, its own ±, as it is typed; (NG-738) \C, the constant of an integral)
+    const v = $('#mem-val'), own = QalcCore.value.typedSpread(memory), text = own.replace(/\\(?=C)/g, '');
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
-    const pm = text === memory && /^([^±]*)±[^±]*$/.exec(memory);
+    const pm = own === memory && /^([^±]*)±[^±]*$/.exec(memory);
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
     const long = !pm && !!memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
@@ -26831,7 +26913,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const o = engineOpts.value({ fraction: 'auto' }), ask = (expr) => Bridge.send('calc', { expr, opts: o, timeout: 3000, store: false, preview: true, input: true }), alone = QalcCore.tree.parse(m.ex).k === 'where' ? await ask(m.ex) : null;
     if (!memGen.current(g)) return;
     const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o) : '';
-    const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory ? QalcCore.answer.constantKept(memory) : '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
+    const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
     const r = await ask(ex); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
     const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';
@@ -27756,11 +27838,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // not be typed. Small buttons beside the box add them at the end of the value, only those its policy reads (f.read)
         const units = unitButtons(f.read);
         if (units.length) row.append(el('span', { class: 'tool-units', role: 'group', 'aria-label': tr('t.add-to-the-value.286b61', 'Add to the value', '値の後ろに付ける') },
-          ...units.map((u) => tapButton({ class: 'area-chip tool-unit', text: u, 'aria-label': trf('t.add.cf8736', 'Add {0}', '「{0}」を付ける', u) }, () => {
+          ...units.map((u) => tapButton({ class: 'area-chip tool-unit', text: u, 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + trf('t.add.cf8736', 'Add {0}', '「{0}」を付ける', u) }, () => {
             if (!addUnit(inp, u)) return;
             mine(); save(); showExtra(); run();
           }))));
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c), 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
         row._f = f;
         return row;
       };
@@ -27934,14 +28016,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // "(18 Monate)"), so that the amounts stay on the screen; the text of the cell, the copy and the CSV stay as they are
     const cell1 = (c) => { const m = t.wrap1 && /^(.*?\S)(\s?)([(（][^(（]*)$/.exec(c); return m ? el('td', { class: 'wrap1' }, el('span', { text: m[1] }), m[2], el('span', { text: m[3] })) : el('td', { text: c }); };
     const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c, i) => (i === 0 ? cell1(c) : el('td', { text: c })))));
-    const tbl = el('table', { class: 'tool-tbl' }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
+    const tbl = el('table', { class: 'tool-tbl', 'aria-label': t.title }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
     const all = t.rows.length > 12 ? el('details', { class: 'sec-more' }, el('summary', { text: trf('t.all-rows.77afdf', 'All {0} rows ▾', '全 {0} 行 ▾', t.rows.length) })) : null;
     if (all) all.addEventListener('toggle', () => { if (all.open && !all._done) { all._done = true; tbl.tBodies[0].append(...body(t.rows.slice(12))); } }, { once: false });
     const copy = tapButton({ class: 'btn', text: tr('t.copy-the-table.d73889', 'Copy the table', '表をコピー') }, () => { copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); });
     const csv = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveTableCsv(t));
     const pic = tapButton({ class: 'btn', text: tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有') }, () => shareData(tablePng(t.title, t.head, t.rows), 'image/png', t.title + ' — QCalc', 'QCalc-table')); // ((1.22.0, 4))
     // ((2.1.0, fix/money-tables, J5-06) t.note: a line under the table (the loan: its payments as shown added up)
-    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
+    box.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
   // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the
@@ -29377,8 +29459,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // same name can mean another thing in another memo). A name is letters (any script), digits and _,
   // not starting with a digit; it stands for itself where it is not part of a longer word.
   const NOTE_MAX = 300, NOTE_TOTAL = /^\s*(合計|小計|total|subtotal|sum|summe|gesamt|zwischensumme|suma|totale?|somme|합계|소계|總計|合計|小計)\s*[:：=]?\s*$/i;
-  const NOTE_NAME_CH = 'A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
-  const NOTE_ASSIGN = new RegExp('^\\s*([' + NOTE_NAME_CH + '][' + NOTE_NAME_CH + '0-9]*)\\s*[=＝]\\s*([^=].*)$');
   const NOTE_EX = () => [
     [tr('t.rent-and-bills.857b88', 'Rent and bills', '家賃と光熱費'), [tr('t.rent.511bd3', 'rent', '家賃') + ' = 85000 JPY', tr('t.electricity.3894e2', 'electricity', '電気') + ' = 6200 JPY', tr('t.water.6d5a45', 'water', '水道') + ' = 3100 JPY', tr('t.total.5a537e', 'total', '合計'), tr('t.ans-12.72826f', 'ans × 12', 'ans × 12')]],
     [tr('t.travel-budget.cdb2aa', 'Travel budget', '旅の予算'), [tr('t.hotel.14e833', 'hotel', 'ホテル') + ' = 3 × 120 USD', tr('t.meals.69e592', 'meals', '食事') + ' = 3 × 45 USD', tr('t.total.5a537e', 'total', '合計'), tr('t.ans-to-jpy.8cfd3a', 'ans to JPY', 'ans to JPY')]],
@@ -29396,20 +29476,21 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const s = String(text);
     const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
     // (π beside a name is the number, 2πr, unless a name has it: 2πr was not worked out with the r above it, NG-350)
-    const pi = keys.some((k) => k.includes('π')), isCh = (c) => !!c && (c !== 'π' || pi) && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
+    const pi = keys.some((k) => k.includes('π')), isCh = (c) => (c !== 'π' || pi) && QalcCore.names.isNoteChar(c);
     // ((2.2.1, NG-830) 2a with a = 3 is 2 × 3, as in the field: the digits before a name are a number, not a part of it (x2a is one word); until then 2a was 200 m², two ares, and
     // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
     const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
     let out = '', i = 0;
-    const put = [];
+    const put = keys.map((k) => String(k === 'ans' && !(k in names) ? prev : names[k]));
     while (i < s.length) {
       let hit = null;
       if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
       if (hit === null || (/^e$/i.test(hit) && /\d$/.test(out) && /^[+\-−]?\d/.test(s.slice(i + 1)))) { out += s[i]; i++; continue; } // (2e+3 is a number)
-      const v = String(hit === 'ans' && !(hit in names) ? prev : names[hit]);
       i += hit.length;
-      out += '#' + (9000000 + put.push(v));
+      out += '#' + (9000001 + keys.indexOf(hit));
     }
+    // ((2.3.0, NG-836) read as the line with where: xy, ax + 1 and 2sinθ have their names in them, and sin 2θ is of 2θ; as the text is where that is read the same)
+    out = QalcCore.write.namesPut(s, keys, out);
     return { expr: Bridge.putNames(out, put, notePut) };
   }
   // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
@@ -29447,7 +29528,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const body = N.filter(Boolean);
     if (body.length < 2) return null;
     if (body.some((r) => /=/.test(r) || /\d\s*[+×÷*^]\s*[\d(]/.test(r) || /[A-Za-z]\(/.test(r))) return null;
-    const letter = new RegExp('[' + NOTE_NAME_CH.replace('_', '') + ']');
+    const letter = { test: QalcCore.names.hasNoteLetter };
     const mathWord = (s) => /^[A-Za-z]+$/.test(s) && (Object.prototype.hasOwnProperty.call(FUNC_JA, s.toLowerCase()) || /^(sin|cos|tan|log|ln|exp|sqrt|abs|pi|e)$/i.test(s));
     // (the groups of digits: "," with a decimal point; "." or a space with a decimal comma: 250.000,50 or 2 500,50)
     const dec = NF.dec === ',' ? ',' : '.', groups = dec === ',' ? ['.', ' '] : [','];
@@ -29526,10 +29607,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const used = new Set(W ? [W.tp, W.td] : []);
     const nameOf = (label) => {
-      let n = label.replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '');
+      let n = QalcCore.names.noteName(label);
       if (!n) n = '_';
       if (/^[0-9]/.test(n)) n = '_' + n;
-      if (/^ans$/i.test(n)) n += '_';
+      if (/^ans$/i.test(n) || QalcCore.names.isWord(n)) n += '_';
       let k = n;
       for (let i = 2; used.has(k); i++) k = n + '_' + i;
       used.add(k);
@@ -29829,7 +29910,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const noteWord = (s) => QalcCore.persist.cellWord(String(s));
   // the names of the columns that a formula uses (as whole words)
   function noteUses(f, cols, j) {
-    const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
+    const isCh = QalcCore.names.isNoteChar;
     return cols.map((c, k) => k).filter((k) => {
       const n = cols[k].n;
       if (k === j || !n) return false;
@@ -30035,8 +30116,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               continue;
             }
           } else {
-            const m = NOTE_ASSIGN.exec(text);
-            if (m && !/^(ans)$/i.test(m[1])) { name = m[1]; body = m[2]; }
+            const m = QalcCore.names.noteLine(text);
+            if (m && !/^(ans)$/i.test(m.name)) { name = m.name; body = m.body; }
           }
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);
@@ -30050,7 +30131,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             continue;
           }
           // (#n: the result of line n, a line above this one)
-          let refErr = '';
+          let refErr = name && QalcCore.names.isWord(name) ? localMessage('"' + name + '" is a built-in name and cannot be used') : ''; // (to = 5: 3 km to m below it was 3 km × 5 × m, NG-357)
           if (!c.total) {
             // (a line above that is a percentage: 1200 + #2, NG-625)
             ex = { expr: replaceRefs(ex.expr, (all, k, at, str) => { const q = N.cache[Number(k) - 1]; return q && q.ok && q.pct && Number(k) <= i ? notePut(q.pct, str.slice(0, at), str.slice(at + all.length)) : all; }) }; // num-ok: index
@@ -30062,7 +30143,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               if (!q || !q.ok) return { error: trf('t.line-has-no-result.a41693', 'Line {0} has no result', '{0} 行目に結果がありません', n) };
               return q.expr;
             });
-            ex = { expr: rx.expr }; refErr = rx.error;
+            ex = { expr: rx.expr }; refErr = refErr || rx.error;
           }
           if (refErr) {
             c.done = true; c.ok = false; c.err = refErr;
@@ -30116,7 +30197,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // ((2.2.1, CL-1) a name no other column has: qty, then qty_2 (as the names of the lines pasted). Until then two columns could be "qty", and
       // qty × price, price renamed qty, was qty × qty without a word)
-      const freeName = (n, but) => { const has = (x) => memo().table.cols.some((c) => c !== but && c.n === x); let k = 2, x = n; while (has(x)) x = n + '_' + k++; return x; };
+      const freeName = (n, but) => { const has = (x) => memo().table.cols.some((c) => c !== but && c.n === x); if (QalcCore.names.isWord(n)) n += '_'; let k = 2, x = n; while (has(x)) x = n + '_' + k++; return x; };
       const colName = (j) => memo().table.cols[j].n || String.fromCharCode(65 + j);
       const colSheet = async (j) => {
         const t = memo().table, c = t.cols[j], acts = [['name', tr('t.rename.d3f4cb', 'Rename', '名前を変える')], ['f', c.f ? tr('t.change-the-formula.d1fcb1', 'Change the formula', '式を変える') : tr('t.work-it-out-by-a-formula.32a1d9', 'Work it out by a formula', '式で計算する列にする')]];
@@ -30149,8 +30230,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const v = await promptSheet(trf('t.formula-of.07103e', 'Formula of “{0}”', '「{0}」の式', colName(j)), c.f, tr('t.e-g-qty-price.8103f0', 'e.g. Qty × Price', '例：数量 × 単価'), tr('t.save.efc007', 'Save', '保存'), t.cols.map((x, k) => (k === j ? '' : colName(k))).join('\t') + '\t');
           if (v === null) return;
           // ("Amount = Qty × Price": the name before "=" names the column)
-          const m = NOTE_ASSIGN.exec(v);
-          if (m && t.cols.every((o, q) => q === j || o.n !== m[1])) { c.n = m[1]; c.f = m[2].trim(); } else c.f = v.trim();
+          const m = QalcCore.names.noteLine(v);
+          if (m && !QalcCore.names.isWord(m.name) && t.cols.every((o, q) => q === j || o.n !== m.name)) { c.n = m.name; c.f = m.body.trim(); } else c.f = v.trim();
         } else if (k === 'typed') c.f = '';
         else if (k === 'left' || k === 'right') {
           const at = k === 'left' ? j : j + 1;
@@ -30272,8 +30353,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const v = await promptSheet(tr('t.name-of-the-column.3c03a6', 'Name of the column', '列の名前'), '', tr('t.e-g-qty.754938', 'e.g. Qty', '例：数量'), tr('t.add.61cc55', 'Add', '足す'));
           if (v === null) return;
           let n = 1; while (t.cols.some((o) => o.n === trf('t.column.9d9f12', 'Column {0}', '列{0}', n))) n++;
-          const m = NOTE_ASSIGN.exec(v);
-          t.cols.push(m ? { n: freeName(m[1], null), f: m[2].trim() } : { n: (v.trim() && freeName(v.trim().slice(0, 24), null)) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
+          const m = QalcCore.names.noteLine(v);
+          t.cols.push(m ? { n: freeName(m.name, null), f: m.body.trim() } : { n: (v.trim() && freeName(v.trim().slice(0, 24), null)) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
           save(); build(); runTable();
         });
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
@@ -30912,7 +30993,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ...STAT_EX().map(([label], i) => tapButton({ class: 'area-chip', text: label }, () => tryExample(i))));
       const b1 = tapButton({ text: tr('t.1-column.5c052c', '1 column', '1 列') }, () => setCols(1)), b2 = tapButton({ text: tr('t.2-columns-x-and-y.0dea9d', '2 columns (x and y)', '2 列（x と y）') }, () => setCols(2));
       const seg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.columns.cf723c', 'Columns', '列の数') }, b1, b2);
-      const table = el('div', { class: 'sec-table stat-table', role: 'table' });
+      const table = el('div', { class: 'sec-table stat-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') });
       const tools = el('div', { class: 'sec-tools' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
@@ -31702,7 +31783,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (C.keep) { // ((2.3.0) = of the pane)
           C.keep = false;
           const now = C.gen.now();
-          keepResult({ expr, shown: '= ' + to, value }).then(() => { if (C.gen.current(now)) choose(); });
+          keepAsAns(expr, () => keepResult({ expr, shown: '= ' + to, value, isans: true })).then(() => { if (C.gen.current(now)) choose(); });
         }
         const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: '= ' + to, copy: to, value }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
@@ -32301,7 +32382,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
-        if (recent.length) lists.append(el('div', { class: 'section-title', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
+        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
           const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
@@ -32309,7 +32390,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (in_.length) lists.append(head, el('div', { class: 'card tool-list' }, ...in_.map(toolRow)));
         }
         // 1.12.0 (C3): in the app, the widget and the tile
-        if (quickApi()) lists.append(el('div', { class: 'section-title', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
+        if (quickApi()) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
       };
       const find = () => {
         const q = search.value;
@@ -32545,6 +32626,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (d !== null) unitDims.set(u, d); // await-ok: the dimension of a unit, the same whenever it is asked
     return d;
   }
+  // the values of its names put into one side of a formula of one's own (sub: name → its value, the unknown → x), by the places that its tree has them: sin 2a with a = 0.5 is sin(1), not sin(2) × 0.5 (NG-843)
+  // ((2.2.0, D-058 ②) with its backslash: normalizeExpr gives a small Greek letter as \μ, the unknown; the box of μ puts its value there)
+  function ownPut(t, sub) {
+    const keys = Object.keys(sub), typed = t.replace(/\\?[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => {
+      const i = keys.indexOf(w.replace(/^\\/, ''));
+      return i >= 0 && !/^\s*\(/.test(all.slice(at + w.length)) ? '#' + (9000001 + i) : w;
+    });
+    return Bridge.putNames(QalcCore.write.namesPut(t, keys, typed), keys.map((k) => sub[k]), (v) => v);
+  }
   // a value typed for a quantity → an expression for the engine: a number alone gets the unit shown; a temperature is made kelvins
   // first (27 °C → 300.15 K; a difference of temperature counts °C as K); the angle unit "°" written without a space
   // ((2.3.0, NG-243) a "(" left open is closed, as in the calculator and in the sizes of a shape: (2+3 took the ") to m/s" of the formula into its bracket)
@@ -32722,7 +32812,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
       const ownNot = (w) => QalcCore.functions.isBare(w) || ['pi', 'π', 'e'].includes(w);
-      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (ownNot(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
+      const ownVars = (eq) => { const out = []; for (const { name: w, end } of QalcCore.names.formulaWords(String(eq))) { if (ownNot(w) || /^\s*\(/.test(eq.slice(end)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
       const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
       const buildOwn = () => {
         const o = ownState();
@@ -32761,11 +32851,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (!t) { msg.textContent = trf('t.enter.5323b4', 'Enter {0}', '{0} を入れてください', w); return; }
           sub[w] = physValue(t, '', w).e;
         }
-        // ((2.2.0, D-058 ②) with its backslash: normalizeExpr gives a small Greek letter as \μ, the unknown; the box of μ puts its value there)
-        const vals = [], put = (s) => Bridge.putNames(s.replace(/\\?[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g, (w, at, all) => {
-          const n = w.replace(/^\\/, '');
-          return Object.prototype.hasOwnProperty.call(sub, n) && !/^\s*\(/.test(all.slice(at + w.length)) ? (sub[n] === 'x' ? 'x' : '#' + (9000000 + vals.push(sub[n]))) : w;
-        }), vals, (v) => v);
+        const put = (t) => ownPut(t, sub);
         const expr = 'solve((' + put(normalizeExpr(parts[0])) + ') = (' + put(normalizeExpr(parts[1])) + '), x)';
         const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ approx: 'approx', precision: 15, grouping: false, units: 'optimal', base: 10, notation: 'auto' }), timeout: 6000 }); // ((2.2.1, OF-1) 15 digits, as the other formulas: with 0 decimal places 3.5175 was 4, and so was #n of it)
         if (!physGen.current(my)) return;
@@ -34117,8 +34203,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return own ? own(work) : work();
     };
     let r = await calc(expr);
-    const vd = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*(.+)$/su.exec(expr);
-    if (r.ok && r.deferred && vd && defName(expr)) { expr = vd[1].trim(); r = await calc(expr); }
+    const vd = QalcCore.names.defines(expr);
+    if (r.ok && r.deferred && vd && vd.args === null && vd.body) { expr = vd.body.trim(); r = await calc(expr); }
     const got = kindOf(r);
     if (!came(r)) {
       const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
@@ -34195,7 +34281,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // shows is not that value. A row rounded as its purpose (a price with tax: floor(…)) gives none and keeps its result
   // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
   /** @param {any} o */
-  async function keepResult({ expr, shown, engine, value, note }) { // await-ok(1): nothing of the page is read before the value is there
+  async function keepResult({ expr, shown, engine, value, note, isans }) { // await-ok(1): nothing of the page is read before the value is there
     const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;
@@ -34239,12 +34325,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // and a sum of 20 digits was kept as 12345678901234567000)
       input = QalcCore.result.shownDec(t.slice(0, -unitWord().length));
     }
-    histStore.add(Object.assign({ expr, result: t, approx, base: exact && exact.base || 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
+    histStore.add(Object.assign({ expr, result: t, approx, base: exact && exact.base || 10, angle: S.angle, msgs: [], t: clock.now(), noans: true }, isans ? { isans } : {}, input ? { input } : {}, shownRound ? { shownRound } : {}, shownHow ? { shownHow } : {}, exact && exact.formula ? { formula: true } : {}, exact && exact.round ? { round: { m: exact.round.m, step: exact.round.step, cur: exact.round.cur } } : {}, note ? { note: String(note).slice(0, 120) } : {})); // (noans: not the engine's ans, B-10 A02)
     histStore.keep(history);
     historyChanged();
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
     toast(tr('t.kept-in-the-history.482679', 'Kept in the history', '履歴に残しました'), 1600);
+    return history[history.length - 1];
   }
 
   // ------------------------------------------------------------ settings
@@ -34375,7 +34462,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const main = rows.filter((r) => ADV_SETTINGS.indexOf(r[0]) < 0), more = rows.filter((r) => ADV_SETTINGS.indexOf(r[0]) >= 0);
         for (const [part, list] of [[p.body, main], [adv, more]]) {
         if (!list.length) continue;
-        part.append(el('div', { class: 'section-title', text: group }));
+        part.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: group }));
         for (const [key, label, type, sub] of list) {
           let input;
           if (type === 'link') {
@@ -34501,6 +34588,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
             el('div', { class: 'lbl' }, name, sub ? el('div', { class: 's', text: sub }) : null), back ? el('div', { class: 'precision-box' }, input, back) : input._box || input));
+          // ((2.3.0, NG-631) the name of a setting is its label alone; what it does is its description, read after it (until then the
+          // name was both, up to 170 characters before the value was said)
+          if (sub && input.setAttribute) { const d = part.lastChild.querySelector('.lbl > .s'); d.id = 'set-d-' + key; input.setAttribute('aria-label', label); input.setAttribute('aria-describedby', d.id); }
           (p.inputs = p.inputs || {})[key] = input;
         }
         }
@@ -34521,8 +34611,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
       const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('t.export-data-writes-one-file.eb06cf', 'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
         '「データを書き出す…」は、すべてを戻せる 1 つのファイル（JSON）を作ります（道具から残した値を含む履歴、計算メモ、変数と関数、表示桁数を含む設定）。入れ直しや機種変更に使います。履歴の CSV ファイル（🕘 →「履歴を書き出す」）は表計算ソフトで使うためのもので、履歴だけです。') });
-      adv.append(el('div', { class: 'section-title', text: tr('t.data.e5e429', 'Data', 'データ') }), outRow, inRow, dataHint);
-      adv.append(el('div', { class: 'section-title', text: tr('t.reset.44c57a', 'Reset', 'リセット') }), resetRow);
+      adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.data.e5e429', 'Data', 'データ') }), outRow, inRow, dataHint);
+      adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.reset.44c57a', 'Reset', 'リセット') }), resetRow);
       p.body.append(adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
       // the recommended"; the calculator, the forms and the notes use "Precision" above
@@ -34540,7 +34630,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
       };
       p.digitsList();
-      p.body.append(el('div', { class: 'section-title', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
         el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           // every tool, and the calculator's "Precision" (10) and "Maximum decimal places" (no limit)
           if (!(await confirmSheet(tr('t.put-the-digits-of-every-tool.f1f566', 'Put the digits of every tool, the precision and the maximum decimal places back to their defaults?', 'すべての画面の表示桁数と、有効桁数・小数点以下の最大桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
@@ -34552,7 +34642,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           toast(trf('t.every-tool-shows-its-default.c1f630', 'Every tool shows its default digits; precision {0}, no limit on decimal places', 'すべての画面を初期値の桁に戻しました（有効桁数 {0}、小数点以下は制限なし）', DEFAULTS.precision), 2200);
         } }));
       // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what QCalc is built with, and what this phone lets it use
-      p.body.append(el('div', { class: 'section-title', text: tr('t.this-phone.04c04f', 'This phone', 'この端末') }),
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.this-phone.04c04f', 'This phone', 'この端末') }),
         tapButton({ class: 'setting setting-link tech-row-link' }, () => openTech()).appendChild(el('div', { class: 'lbl' }, el('div', { text: tr('t.technologies-in-use.c5bef2', 'Technologies in use', '使っている技術') }),
           el('div', { class: 's', text: tr('t.the-calculation-engine-the.6df8ed', 'The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not', '計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか') }))).parentNode
           .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
@@ -34624,6 +34714,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const pc = $('#chip-prec');
     pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', s.precision);
     pc.setAttribute('aria-label', trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', s.precision));
+    // ((2.3.0, NG-634) "RAD", "Auto" and "Dec" alone did not say of what: the name says it, as that of the precision does)
+    for (const id of ['angle', 'approx', 'base']) { const c = $('#chip-' + id); c.setAttribute('aria-label', c.title + tr('t.x.ceca32', ': ', '：') + c.textContent); }
     fitBar();
   }
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips
@@ -35091,7 +35183,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // what is free, so that what the purchase adds is clear (1.12.0)
     const free = el('ul', { class: 'free-list' });
     for (const t of freeFeatures()) free.append(el('li', { text: t }));
-    body.append(el('div', { class: 'section-title', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
+    body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
     if (TERMS_READY && !PRO.pro) body.append(termsNotice());
     if (PRO.billing === 'debug') {
       // test builds: see the app as without Pro
@@ -35109,7 +35201,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } }); // storage-ok: the developer's switches, this browser only
         return el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: label })), b);
       };
-      body.append(el('div', { class: 'section-title', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
+      body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
         flag('gl3d', tr('t.3d-with-webgl-2.2824e6', '3D with WebGL 2', '3D を WebGL 2 で描く'), true),
         flag('ms3d', tr('t.show-the-time-of-each-3d.f07f4c', 'Show the time of each 3D drawing (for testing)', '3D の描画時間を表示する（テスト用）'), false),
         el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: tr('t.pro-unlocked-for-testing.302d62', 'Pro unlocked (for testing)', 'Pro を有効にする（テスト用）') })), box));
@@ -35279,7 +35371,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // parseHistoryFile; a file of 2.1 has neither: to the nearest, as before)
   // ((2.2.1, ChatGPT's 3rd review, A6) and "cut": an answer cut with … (fitHistory, an answer too long), which #n cannot use (read back, a
   // file without the word, written before 2.2.1, is known by its …)
-  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
+  const histKindCell = (h) => (h.tool ? '' : [h.noans ? (h.formula ? 'formula' : h.isans ? 'noans ans' : 'noans') : '', h.cmp ? 'cmp' : '', h.shownHow === 'down' || h.shownHow === 'up' ? h.shownHow : '', h.cut ? 'cut' : ''].filter(Boolean).join(' '));
   // a list of numbers in brackets, the value of an equation's answer ([2  −2]; a matrix [1  2; 3  4])
   const HIST_NUM = '[−-]?\\d+(?:\\.\\d+)?(?:E[+−-]?\\d+)?';
   const HIST_VEC = new RegExp('^\\[\\s*' + HIST_NUM + '(?:(?:\\s+|\\s*;\\s*)' + HIST_NUM + ')*\\s*\\]$', 'i');
@@ -35519,6 +35611,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         h.kindKnown = true;
         const kinds = String(r[col.kind] || '').trim().split(/\s+/);
         if (kinds.indexOf('noans') >= 0 || kinds.indexOf('formula') >= 0) h.noans = true;
+        if (h.noans && kinds.indexOf('ans') >= 0) h.isans = true; // ((2.3.0, NG-904) = of "Convert"
         // ((2.1.0, B-10 R6-05) a formula of a regression: its expression is what #n uses (2x), when it is one (fitFormOk)
         if (kinds.indexOf('formula') >= 0 && fitFormOk(expr)) { h.formula = true; h.input = expr; }
         // ((2.1.0, B-10 C1) the answer of an equation or a comparison: so again (it came back as a calculation: "= x = 2", #n gave x)
@@ -36436,6 +36529,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (bad: those that did not; sure: the engine's list was read. (fix/undo-defs-221, UD-b) Undo asks which)
   async function defineEach(defs) {
     const bad = new Set();
+    for (const v of defs.variables) definedVars.add(v.name); // (known before the first one is read: b = 2 m, with an m that comes after it, is of that m, NG-844)
     for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
     for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
     invalidateCatalogs();

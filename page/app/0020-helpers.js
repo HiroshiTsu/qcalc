@@ -377,6 +377,9 @@
   function hideToast() {
     clearTimeout(toastTimer);
     $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
+    // ((2.3.0, NG-633) and its words go after the fade: until then a screen reader found the message, and its Undo that no longer did
+    // anything, at the end of every screen until the next one)
+    toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 400);
   }
   // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
   store.onUnsaved = () => toast(tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);

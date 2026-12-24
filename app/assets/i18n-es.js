@@ -13,6 +13,8 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
     "t.paid-in-all.8246a8 (buying)": "Total pagado",
     "t.each-month.b34569 (saving)": "Cada mes",

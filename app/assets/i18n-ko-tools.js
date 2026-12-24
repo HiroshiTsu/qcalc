@@ -1,6 +1,11 @@
 // Korean texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-ko.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["ko"] = () => ({
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.range.a16c5b (values)": "범위",
+    "t.network.53ebc5 (IP)": "네트워크",
+    "t.graph.9a7405 (theory)": "그래프",
+    "t.way.1b4a70 (method)": "방법",
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
     "t.counter.f40180 (timer)": "카운터",
     "t.code.adac69 (converter)": "코드",
@@ -182,7 +187,7 @@
     "t.row-is-dominated-by-row-in.168b58": "행 {0}은(는) 행 {1}에 지배됩니다(남은 모든 열에서 {2} ≥ {3}): 제거",
     "t.column-is-dominated-by.9e1188": "열 {0}은(는) 열 {1}에 지배됩니다(남은 모든 행에서 {2} ≤ {3}, 열 플레이어가 덜 지불): 제거",
     "t.line-each-cell-is-two.ba14a6": "{0}행: 각 칸은 보수 두 개 ‘3,3’(행 플레이어, 열 플레이어)",
-    "t.payoff.67a1ed": "보수",
+    "t.payoff.67a1ed": "이득",
     "t.if-the-column-player-plays.bde3c7": "열 플레이어가 {0}을(를) 고르면 행 플레이어의 최선: {1}({2})",
     "t.if-the-row-player-plays-the.968559": "행 플레이어가 {0}을(를) 고르면 열 플레이어의 최선: {1}({2})",
     "t.both-best-replies-at-once.bfc988": "두 최선 응답이 동시에(둘 다 표시): {0}",

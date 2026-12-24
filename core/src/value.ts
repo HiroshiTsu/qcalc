@@ -4,6 +4,7 @@
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
 import { lastForm, lastPlain } from './answer.ts';
 import { ansIn, fromAnswer } from './lex.ts';
+import { unitsKept } from './vars.ts';
 import { bare, ends, longIn, nearIn, padSure, spanOf } from './width.ts';
 
 /** A line of the history (its parts: history.ts), as it was kept by any version. */
@@ -52,7 +53,7 @@ export function legacyInsertText(h: Row): string | null {
     if (namesAns(t)) { const l = lastForm(String(h.result)); t = l !== String(h.result) ? l : ''; }
     if (!t || namesAns(t)) return null;
   }
-  return wrapValue(fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
+  return wrapValue(unitsKept(fromAnswer(t.replace(/[\u202f\u2009]/g, '')))); // (5 m with a variable m: 5 meter, NG-844)
 }
 
 /** The decimal of a value that is approximate with no exact form, or '' ('' for "3/7", "√(2)", and for an exact one). */
@@ -70,7 +71,7 @@ export function insertText(h: Row): string | null {
   // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
   // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
   if (wideDec(h)) return bare(String(h.input)); // ((2.2.1, NG-97) without the zeros kept for its width
-  if (h.input && !namesAns(h.input)) return wrapValue(fromAnswer(String(h.input)).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
+  if (h.input && !namesAns(h.input)) return wrapValue(unitsKept(fromAnswer(String(h.input))).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1')); // 't' -> \t
   return legacyInsertText(h);
 }
 

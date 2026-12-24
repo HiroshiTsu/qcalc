@@ -353,7 +353,7 @@
         ...STAT_EX().map(([label], i) => tapButton({ class: 'area-chip', text: label }, () => tryExample(i))));
       const b1 = tapButton({ text: tr('t.1-column.5c052c', '1 column', '1 列') }, () => setCols(1)), b2 = tapButton({ text: tr('t.2-columns-x-and-y.0dea9d', '2 columns (x and y)', '2 列（x と y）') }, () => setCols(2));
       const seg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.columns.cf723c', 'Columns', '列の数') }, b1, b2);
-      const table = el('div', { class: 'sec-table stat-table', role: 'table' });
+      const table = el('div', { class: 'sec-table stat-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') });
       const tools = el('div', { class: 'sec-tools' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
@@ -1143,7 +1143,7 @@
         if (C.keep) { // ((2.3.0) = of the pane)
           C.keep = false;
           const now = C.gen.now();
-          keepResult({ expr, shown: '= ' + to, value }).then(() => { if (C.gen.current(now)) choose(); });
+          keepAsAns(expr, () => keepResult({ expr, shown: '= ' + to, value, isans: true })).then(() => { if (C.gen.current(now)) choose(); });
         }
         const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: '= ' + to, copy: to, value }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));

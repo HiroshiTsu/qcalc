@@ -542,8 +542,8 @@
         const over = !c.two;
         const note = over ? TF('t.out-of-the-range-of-bits-2-s.3222c6', 'Out of the range of {0} bits (2’s complement): an overflow; the {0} bits kept are {1} = {2}', '{0} ビット（2 の補数）の範囲外：あふれ（オーバーフロー）。残る {0} ビットは {1} = {2}', n, grp4(c.wrap), big(complRead(c.wrap).two)) : '';
         return { ans: c.two ? grp4(c.two) : grp4(c.wrap), sub: '(' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + (c.two ? ', ' + bitsHex(c.two.padStart(Math.ceil(n / 4) * 4, c.two[0])).replace(/^/, '0x') : '') + ')', note, steps,
-          blocks: [table([T('t.way.1b4a70', 'Way', '表し方'), TF('t.bits.58ec9b', '{0} bits', '{0} ビット', n), T('t.range.a16c5b', 'Range', '範囲')], rows)], answer: big(x) + ' → ' + (c.two || c.wrap) + ' (' + n + ' bit, ' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')',
-          table: { head: [T('t.way.1b4a70', 'Way', '表し方'), T('t.bits.a36a25', 'Bits', 'ビット'), T('t.range.a16c5b', 'Range', '範囲')], rows, title: big(x) + ' (' + n + ' bit)' } };
+          blocks: [table([T('t.way.1b4a70', 'Way', '表し方'), TF('t.bits.58ec9b', '{0} bits', '{0} ビット', n), TC('values', 't.range.a16c5b', 'Range', '範囲')], rows)], answer: big(x) + ' → ' + (c.two || c.wrap) + ' (' + n + ' bit, ' + T('t.2-s-complement.08402b', '2’s complement', '2 の補数') + ')',
+          table: { head: [T('t.way.1b4a70', 'Way', '表し方'), T('t.bits.a36a25', 'Bits', 'ビット'), TC('values', 't.range.a16c5b', 'Range', '範囲')], rows, title: big(x) + ' (' + n + ' bit)' } };
       } },
     { k: 'ieee', label: 'IEEE 754', nonFinite: true,
       fields: [['x', T('t.decimal-number-or-0x-bits.702a41', 'Decimal number (or 0x… bits)', '10 進数（または 0x… のビット）'), '0.1', { ph: '0.1, −2.5e-3, 1/3, inf, nan, 0x3DCCCCCD' }],
@@ -702,8 +702,8 @@
           for (let i = 0; i < 20 && A.closePanel(); i++) { /* (every panel: the calculator) */ }
           A.setExpr(H.toEng(String(v.x).trim())); A.focusExpr();
         })) : null;
-        return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('t.exact.b55e22', 'exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([T('t.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows)]),
-          answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [T('t.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows, title: v.x } };
+        return { ans: ex ? show(ex.v, ex.approx) : '—', sub: '(' + T('t.exact.b55e22', 'exact', '正確') + ')', note: '', blocks: notes.concat([toCalc, table([TC('method', 't.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows)]),
+          answer: v.x + ' = ' + (ex ? show(ex.v, ex.approx) : '—') + '; double ' + fmt(d), table: { head: [TC('method', 't.way.1b4a70', 'Way', '方法'), T('t.value.8dce17', 'Value', '値'), T('t.error.7f2f6a', 'Error', '誤差'), T('t.relative.979b63', 'Relative', '相対誤差')], rows, title: v.x } };
       } },
     { k: 'abs', label: T('t.absolute-and-relative-error.cf024c', 'Absolute and relative error', '絶対誤差・相対誤差'),
       fields: [['t', T('t.true-value.2740ad', 'True value', '真の値'), 'pi', { ph: 'pi, 1/3, 2.5' }], ['a', T('t.approximate-value.d3eda1', 'Approximate value', '近似値'), '3.14', { ph: '3.14' }]],

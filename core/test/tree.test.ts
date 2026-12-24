@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { unclearBars } from '../src/forms.ts';
 import { converted } from '../src/asks.ts';
 import { parse, takesAnswer, type Tree } from '../src/tree.ts';
-import { forEngine, hundreds, letters, substituted, type Said } from '../src/write.ts';
+import { typedText } from '../src/typed.ts';
+import { forEngine, hundreds, letters, slidersPut, substituted, type Said } from '../src/write.ts';
 import { putAll } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
@@ -50,7 +51,7 @@ test('TR7 a form that is not read is said, never guessed', () => {
 test('TR11 what is not worked out by decision, with what to say (the reviewer, 12-23 04:04)', () => {
   all({
     '2 0xF': 'digits: 2 0xF | 20xF | 2 × 0xF', '0xG': 'value: 0xG', '0x+1': '(0*x)+1', '0x²+3': '(0*(x^2))+3', '10%%': 'value: 10%%', '|[3, 4]|': 'bars: |[3, 4]| | abs([3, 4]) | norm([3, 4])', 'x^2 to solve': 'target: solve',
-    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/(10^2), 10/(10^2)]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '(2026)-12-23', '2026 / 12 / 23': '(2026)/12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
+    '[1, 2; 3, 4]^T': 'transpose([1, 2; 3, 4])', '[5% 10%]': '[5/(10^2), 10/(10^2)]', '2∗3': '2*3', '2﹢3': '2+3', '3inf': '3*∞', 'abs([3, 4])': 'abs([3, 4])', '10x+1': '(10*x)+1', '0xF': '0xF', '[2 0xF]': '[2, 0xF]', 'x^T': 'x^T', '90°²': '(90*deg)^2', 'α = 0.5': 'α__v = 0.5', '2 = α': '2 = \\α', 'factorial(kmx)': '((kmx)!)', '2026 − 12 − 23': '(2026)-12-23', '2026 / 12 / 23': '(2026)/12/23', 'days(2026-01-01, 2026-12-25)': 'days("2026-01-01", "2026-12-25")', '∫ x² dx + 1': 'integrate(x^2)+1', '∫∫ x dx dy': 'integrate(integrate(x), undefined, undefined, y)', 'nCr(5, 2)': 'comb(5, 2)'
   });
 });
 test('TR8 the user’s names', () => {
@@ -119,7 +120,7 @@ test('TR21 a unit whose name begins as a function is the unit (NG-96)', () => {
 });
 test('TR19 a word the engine knows is not cut at a name of the user (NG-74), a variable before a function is a factor (NG-77)', () => {
   useDefined(() => ['ab', 'si', 'ma', 'mi', 'an', 't']);
-  try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't*ln(2)' }); } finally { useDefined(null); }
+  try { all({ 'abs(-2)': 'abs(-2)', 'sin(2)': 'sin(2)', 'sinx': 'sin(x)', 'max(2, 3)': 'max(2, 3)', '5 min': '5*min', '1 and 2': '1 and 2', 'ab + 1': 'ab+1', 'abx': 'ab*x', 'tln 2': 't__v*ln(2)' }); } finally { useDefined(null); }
   all({ 'f(t) := tln t': 'f(\\t) := \\t*ln(\\t)', 'atan t where t = 1': 'atan(\\t) where \\t = 1', 'sin2θ_W': 'sin2θ_W', '0x5F 4D': '0x5F4D', '0x75 42π': '0x7542*pi', '2k!': '(2*1000)!', '2M!': '(2*1000000)!', 'ln 0xF e': 'ln(0xF)*e', '2kx': '2*1000*x' });
 });
 test('TR18 minutes beside an angle, % of, a root with its index, and what is said, not guessed (NG-69 to 71)', () => {
@@ -142,12 +143,30 @@ test('TR49 a value in brackets for a limit of an integral or a sum (NG-732)', ()
   all({ '1 + (integrate(x, 0, y) where y = 2)': '1+(integrate(x, 0, 2))', '1 + (integrate(x y, 0, y) where y = 2)': '1+(integrate(x*(2), 0, 2))', '1 + (sum(k, k, 1, n) where n = 4)': '1+(sum(\\k, 1, 4, \\k))', '1 + (integrate(x^2, x, 0, 1) where x = 3)': '1+(integrate(x^2, 0, 1, x))' });
   for (const t of ['1 + (integrate(x^2, x) where x = 3)', '1 + (integrate(x^2, 0, x) where x = 3)']) assert.equal(parse(t).k, 'refused', t);
 });
+// (an integral without limits in a variable of its own, and then its value)
+const of = (f: string, v: string): string => `replace(integrate(${f}, undefined, undefined, \\x__), \\x__, ${v}, 1)`;
 test('TR50 a value in brackets for a letter that the function has and its limit too (NG-841)', () => {
   // (each kept its letter, without a word: ∫₀ᵐ m x dx with m = 2 was 0.5 m³, not 4)
   all({ '(integrate(m x, x, 0, m) where m = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, a, x) where a = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, 3) where a = 2) + 1': '(integrate((2)*x, 0, 3))+1',
     '(integrate(x y, y, 0, x) where x = 2) + 1': '(integrate((2)*y, 0, 2, y))+1', '(limit(a x, x, a) where a = 2) + 1': '(limit((2)*x, 2, x))+1', '(limit(a x, a) where a = 2) + 1': '(limit((2)*x, 2))+1',
     '(diff(a x^2, x, 1, a) where a = 2) + 1': '(diff((2)*(x^2), x, 1, 2))+1', '(diff(a x^2) where a = 2) + 1': '(diff((2)*(x^2)))+1', '(sum(n k, k, 1, n) where n = 3) + 1': '(sum((3)*\\k, 1, 3, \\k))+1', '(sum(n, 1, n) where n = 3) + 1': '(sum(\\n, 1, 3, \\n))+1',
     '(product(n, n, 1, n) where n = 4) + 1': '(product(\\n, 1, 4, \\n))+1', '(taylor(e^(a x), x, 3, a) where a = 2) + 1': '(taylor(e^((2)*x), x, 3, 2))+1', '(diff(a^3, a) where a = 2) + 1': '(diff(\\a^3, \\a, 1, 2))+1', '(solve(a x = 3, x) where a = 2) + 1': '(solve(((2)*x) = 3, x))+1' });
+});
+test('TR51 nCr and nPr with a power are functions beside something else too, and a name given with = in brackets (NG-823)', () => {
+  all({ 'mean(2, nCr^2(2,1))': 'mean(2, comb(2, 1)^2)', '3 + nCr²(4,2)': '3+(comb(4, 2)^2)', '-nPr^4(3,2)': '-(perm(3, 2)^4)', '|nPr⁴(3,2)|': 'abs(perm(3, 2)^4)', '5 nCr 2': 'comb(5, 2)', '(lg = 0) xor 1': '(lg = 0) xor 1', 'lg=0 xor 1': '(lg = 0) xor 1' });
+  assert.equal(parse('(ln) + 1').k, 'refused');
+});
+test('TR52 a value in brackets for a letter of a word: kx, xk² (NG-842)', () => {
+  // ((kx where k = 3) + 1 left the k in, and the engine said that it does not know it)
+  all({ '(kx where k = 3) + 1': '(((3)*x))+1', '1/(kx where k = 3)': '1/(((3)*x))', '(integrate(kx, x, 0, k) where k = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(5 km where m = 3) + 0': '(5*km)+0' });
+});
+test('TR54 the letter of a slider is put in where the tree has it: the k of 2kx, not 1000 (NG-147)', () => {
+  const at = (t: string, by: Record<string, string>): unknown => sent(slidersPut(t, by));
+  assert.deepEqual([at('2kx', { k: '0.7' }), at('2k', { k: '0.7' }), at('sin(2kx)+a', { k: '3', a: '-1' }), at('sin 2ax', { a: '2' }), at('sum(k x, k, 1, 3)', { k: '5' }), at('5 km x', { k: '5' }), at('2kx+', { k: '5' })],
+    ['2*(0.7)*x', '2*(0.7)', 'sin(2*(3)*x)+(-1)', 'sin(2*((2)*x))', 'sum(\\k*x, 1, 3, \\k)', '5*km*x', '2*(5)*x']);
+});
+test('TR53 a percentage right after a power stays right after it when it is written back (NG-840)', () => {
+  for (const [t, w] of Object.entries({ '3-erf^x(2)60%': '3-(erf(2)^x)60%', '3-erf^2(2)60%': '3-(erf(2)^2)60%', '100-x^y 10%': '100-x^y 10%' })) { assert.equal(typedText(parse(t) as Tree), w); assert.equal(sent(w), sent(t)); }
 });
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
@@ -400,4 +419,26 @@ test('NG-244 a value put in for a variable keeps what was one argument one argum
   assert.equal(substituted('sin 2x', B), 'sin 2(0.7)'); // (read the same: the text as it is typed)
   assert.equal(substituted('x²+y²', B), '(0.7)²+(0.3)²');
   assert.equal(substituted('2x + (', B), putAll('2x + (', { x: '(0.7)' })); // (not read: as it was)
+});
+test('NG-146 the word integral takes its dx as ∫ does: integral x² dx is x³/3 + C, not (x⁴/3 + Cx) d', () => {
+  for (const f of ['x² ', '2x ', 'sin x ', '1/x ', 'e^x ', 'x + 1 ', '(x+1)(x-1) ', '(2x) ', 'dx/x|']) {
+    const t = f.endsWith('|') ? f.slice(0, -1) : f + 'dx';
+    assert.equal(sent('integral ' + t), sent('∫' + t), t);
+    assert.equal(sent('Integrate ' + t), sent('∫' + t), t);
+  }
+  assert.equal(sent('integral t² dt'), sent('∫t² dt'));
+  assert.equal(sent('integral xdx'), 'integrate(x)');
+  assert.equal(sent('2 integral x dx + 1'), '(2*integrate(x))+1');
+  assert.equal(sent('integral ln x dx + integral x dx'), 'integrate(ln(x))+integrate(x)');
+  // (as before: arguments in brackets, dm a unit, × before dx, a sum after the brackets, the dx of an ∫ around it)
+  assert.equal(sent('integral(x², x, 0, 1)'), 'integrate(x^2, 0, 1, x)');
+  assert.equal(sent('integral x dm'), 'integrate(x)*dm');
+  assert.equal(sent('integral x² × dx'), 'integrate(x^2)*dx');
+  assert.equal(sent('integral(x²) + 3 dx'), 'integrate(x^2)+(3*dx)');
+  assert.equal(sent('∫ integral(x²) dx'), 'integrate(integrate(x^2))');
+});
+test('TR50 an integral without limits in a function is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and f(x) of integrate(x^2, x) +∞ (NG-728, NG-739)', () => {
+  const F: Record<string, { sig: string; expr: string }> = { ix: { sig: 'ix(x)', expr: 'integrate(x^2)' }, iy: { sig: 'iy(x)', expr: '1 + integrate(x^2, x)' }, ia: { sig: 'ia(a)', expr: 'integrate(a x)' } };
+  useDefined(null, (f) => f in F, (f) => F[f] || null);
+  try { all({ 'ix(2)': `(${of('(\\x__)^2', '2')})`, 'iy(x)': `(1+${of('(\\x__)^2', 'x')})`, 'ia(2)': '(integrate((2)*x))', 'ia(x)': `(${of('(x)*(\\x__)', 'x')})` }); } finally { useDefined(null); }
 });

@@ -1,6 +1,11 @@
 // Italian texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-it.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["it"] = () => ({
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.range.a16c5b (values)": "Intervallo",
+    "t.network.53ebc5 (IP)": "Rete",
+    "t.graph.9a7405 (theory)": "Grafo",
+    "t.way.1b4a70 (method)": "Metodo",
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
     "t.counter.f40180 (timer)": "Contatore",
     "t.code.adac69 (converter)": "Codice",
