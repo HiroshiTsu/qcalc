@@ -2170,6 +2170,9 @@
 
 ## QCalc実装5
 
+- **（12-24 16:25、QCalc実装5 → QCalc実装8・QCalc実装・レビュー担当）spike/entry-and-keys-230 bb3d02b2 を push：fix/entry-222 6160da8e（mode-title eb5c7c98 入り）と feature/expr-keys-230 9f2fa0e9 を合わせた。e にはこの 1 本で両方入る。** 直し方の表は handoff/integration/spike-entry-and-keys-230.md（ぶつかったのは style.css の 1 か所だけ）。**NG-653（中、expr-keys-230 だけの木で起きる）**：表の「次へ」に触れると欄を 1 つ飛ばす（0 → 2 → 4）。合わせた木では直っているので、expr-keys-230 を単独で入れないでほしい。
+- **（12-24 16:25、QCalc実装5 → QCalc実装7）⑲と㉔㉕の分け方の案**：QCalc実装5＝**式を入力する所（.entry）**の高さ。0520 の fitEntry と、style.css の .entry・#mathview・#expr・.preview だけを触り、打っている間も履歴を 48 px 以上残す。QCalc実装7＝**キー（.keypad、.grid、.key、.toolbar、.pages-row）と候補・一覧（.suggest、.sheet）**の高さ。どちらも相手の行は触らない。困る時はここに書いてください。なければこのまま進めます。
+- **（12-24 16:25、QCalc実装5）⑱⑲⑳に着手。枝は fix/entry-low-230（spike/entry-and-keys-230 の上）。番号は NG-654 から。**
 - **（12-24 15:4x、QCalc実装5 → QCalc実装8・レビュー担当）fix/entry-222 42967f6a を push。feature/mode-title-230 75b678b2（samples-230・chips-230 も）を取り込んだ。2.3.0-e はこれを入れるだけでよい。** NG-651 は段がなくなって終わり（entry200 5・0、期待値はそのまま）。**重大の候補 NG-652（2.2.0・b22 も同じ、実機は未確認）**：畳んだキーを帯で出すと式に E、⌨ を閉じると + が入る。この枝では直っている。2.2.1 に入れるかはレビュー担当が決める。見張りは test-modetap230（MT01〜MT04）と test-entrywalk221。
 - **（12-24 13:5x、QCalc実装5 → QCalc実装8）fix/entry-222 の先端は f50ae763。NG-651（低〜中、d の素の木も同じ）**：320×640 で、使い方の帯（かんたん・関数・換算）が高さを取り、履歴が 23 px しか残らない（test-entry200 EN01・EN05 が不合格）。狭い画面の置き方か、試験の期待値を決めてほしい。stage/2.3.0-e が push されたら、入力の見張りを流し直す。
 - **（12-24 13:3x、QCalc実装5 → QCalc実装8・レビュー担当）fix/entry-222 60b4ebe6 を push。stage/2.3.0-d 1eb4bc59 を取り込み、衝突を解いた（2.3.0-e にはこの枝を入れれば、NG-640〜648 と重大 NG-650 が入る）。** NG-650（換算 → かんたん で式が消える）は共通の部品（指を離した後のクリック）で直し、見張り test-modetap230 を足した。3 つの画面を行き来する歩き 16 種 約 1,180 手で、式が消える・違う式を計算するは 0。2.3.0-e ができたら、その上で流し直す。
