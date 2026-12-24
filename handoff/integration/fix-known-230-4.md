@@ -16,10 +16,12 @@
 | NG-581 | **中**（2.2.0 から、一部は 2.2.1 で「答えあり」に） | 欄に打った 5\bmod 3 が mod(5 × 'b', 3)、3\ast 2 が 3 × 'a' × st²、5\neq 3 が 5 × 'n' × eq × 3。\max(1,2)、\binom{5}{2}、\Gamma(5)、\lfloor も | LaTeX の言葉の表（TEX_WORD）に無い言葉は「\ と 1 文字の変数」と読む | 表に、LaTeX の言葉を足した。木が断り、LaTeX として読む。\leqslant・\geqslant・\leqq・\geqq も読む | texread と symbols にある言葉を全部当てて残りを見た | TR56、KN07、still-read 8,010（変化なし） | 試験（貼り付けだけを見て、打った時を見ていなかった） |
 | ― | 低 | ∜ だけで 0（√、∛ は「値が要る」） | root(, 4) と書いていた | root() と書く | ∜∜、√√∜ | TR55 | 試験 |
 | NG-582 | 低（2.2.0 から） | 100 min to h + min が (100/61)(1 h + 1 min)、1.8 m to ft + in が (9000/1651)(1 ft + 1 in)。値は正しいが読めない | エンジンは和を 1 つの単位と見る | 時間、ft + in、lb + oz は最初の単位だけを (h) と送る（残りはエンジンが小さい単位で書く：1 h + 40 min、5 ft + 10.87 in） | d + h + min、h + min + s | TR57 | 仕様 |
+| NG-583 | **高**（2.2.1 から、知らせなし。2.2.0 は正しい） | −10 °C = 14 °F が **false**、−10 °C < −20 °F が **true**、−40 °C − (−40 °F) が −35.6 K（正しくは 0）。−10 °C だけなら「−10 °C」と、同じ物を答えた（2.2.0 は 14 °F） | 木が −(10 °C) と送る。エンジンでは「10 °C の反対」で −283.15 K。NG-201 で dBm は直したが、°C と °F は「−5 °C → −(5*°C)」を正しい形として試験に書いていた | °C・°F・℃・℉・celsius・fahrenheit の前の − は、数に付ける（(−10)*°C） | −10 °C/s、−(10 °C) と打った時は 2.2.0 と同じ。5 °C − 10 °C は引き算のまま | TR26（期待値を変えた。理由：値が違う）、TR58、決まった式 2。accepted の「−5 °C」は 23 °F | 試験（against-old は「木の値」と合うので通した。木の読みが違えば見つからない） |
+| NG-159 の続き | 高 | nsin^(2)(3) が 9 ns·in、nsin² 3 が 3 ns·in² | かっこのべき、べきの後の空白を見ていなかった | 同じ決まりに足した。5 mpsi²(3)、mmin²(3) は単位のまま | 単位 480 × 接頭 10 × べき 5（24,150 式）で、読み方の変化 0 | TR58、決まった式 | 試験 |
 
 ⑰（答えができた 568 本＝今の数え方で 766 本）：送った式と答えを全部読んだ。その中の特殊関数・分布・ローン・剰余・LaTeX・日本語の 79 本を against-right.json に足した（mpmath の値、どれも合う）。見つけた誤りは上の NG-580・581 と ∜。
 
 7〜9：流した試験と残りは下。
 
 ## 流した試験
-core 497、型、check:*、ratchet。画面：known230 7、memkeys221 10、memoundo221 4、memshown221 5、mem-refs221。読み方：accepted 12,486（変化 0）、answer-text 17,609、own-units 1,773、own-inside 260、given-letters 300、where-inside 264、same-doors 4,639、reading-cross（決まり 829）、still-read 8,010。エンジン：engine-fixes 642、ans-in-itself 14。against-old（2.2.0 と）：table 7,225・joined 1/4・units 1/4 は理由なし 0。
+core 519、型、check:*、ratchet。画面：known230 7、memkeys221 10、memoundo221 4、memshown221 5、mem-refs221。読み方：accepted 12,486（変化 0）、answer-text 17,609、own-units 1,773、own-inside 260、given-letters 300、where-inside 264、same-doors 4,639、reading-cross（決まり 838）、still-read 8,010。エンジン：engine-fixes 642、ans-in-itself 14。against-old（2.2.0 と）：table 7,225・joined 1/4・units 1/4 は理由なし 0。

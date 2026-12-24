@@ -228,7 +228,7 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
   for (const t of ['1_', '1__0', '1_0_']) assert.equal(parse(t).k, 'refused', t);
 });
 test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
-  all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
+  all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '(-5)*°C', '-(5 °C)': '-(5*°C)' }); // (−5 °C: 23 °F, and = 23 °F is true, NG-583)
 });
 test('an answer after a function without brackets is read before it is put in, with its power (NG-427, NG-349)', () => {
   for (const t of ['log #1, 2', 'ln #1²', 'sin #1°', 'ln ans^2', '1 + cos #1!']) assert.equal(takesAnswer(t), true, t);
@@ -472,4 +472,8 @@ test('TR56 the words of LaTeX that are no letters: not read as 5 × b × mod 3 (
 });
 test('TR57 to h + min, ft + in, lb + oz: to the first, which the engine writes with the smaller ones (NG-582)', () => {
   all({ '100 min to h + min': '(100*min) to (h)', '1.8 m to ft+in': '(1.8*m) to (ft)', '70 kg to lb + oz': '(70*kg) to (lb)', '5 N to kg + m': '(5*N) to kg + m', '30 h to d + h + min': '(30*h) to (d)' });
+});
+test('TR58 a minus before degrees of °C or °F goes with their number (NG-583); a power in brackets, or before a space, after a letter and a function (NG-159)', () => {
+  all({ '-10 °C = 14 °F': '((-10)*°C) = (14*°F)', '5 °C - 10 °C': '(5*°C)-(10*°C)', '-10 °C/s': '((-10)*°C)/s', '-10 celsius': '(-10)*celsius', '-10 K': '-(10*K)', '-10 F': '-(10*F)' });
+  all({ 'nsin^(2)(3)': 'n*(sin(3)^(2))', 'nsin² 3': 'n*(sin(3)^2)', 'nsin^(-1)(0.5)': 'n*arcsin(0.5)', 'nln^(1/2)(3)': 'n*(ln(3)^(1/2))', 'npsi²(3)': '(npsi^2)*(3)', 'mmin²(3)': '(mmin^2)*(3)' });
 });

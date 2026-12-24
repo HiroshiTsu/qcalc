@@ -1938,10 +1938,10 @@ put('name', r.length, r.toLowerCase());
 continue;
 }
 if (whole && r.length < 24 && !CALLS.has(r)) {
-const rest = s.slice(a + w.length, a + w.length + 12), call = /^(?:[ \u00a0]*\^[ \u00a0]*[−-]?\d+|[⁻¹²³⁰-⁹]+)?\(/.test(rest);
-const alone = !call && !/^[mb]ln$/.test(r) && /^[ \u00a0]*[\d√]/.test(rest) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
+const rest = s.slice(a + w.length, a + w.length + 24), call = /^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest);
+const alone = !call && !/^[mb]ln$/.test(r) && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?[ \u00a0]*[\d√]/.test(rest) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
 const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
-if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r))) {
+if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r)) && !(rest[0] !== '(' && /(?:min|psi|rem|arcsec)$/.test(r))) {
 word(r.slice(0, k), at, ' ');
 i += k;
 continue;
@@ -5277,6 +5277,7 @@ w.said.large = true;
 return tight(x, w) + op;
 }
 const spreads = (n) => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
+const WARM = /^(?:[°º][CF]|oC|oF|celsius|centigrades?|fahrenheit|[℃℉])$/u;
 const PARTED = /^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|min|minutes?|s|sec|seconds?))+|(ft|feet|foot) ?\+ ?(?:in|inch|inches)|(lb|lbs|pounds?) ?\+ ?(?:oz|ounces?))$/;
 const parted = (to) => { const m = PARTED.exec(to); return m ? '(' + (m[1] || m[2] || m[3]) + ')' : to; };
 const perSecond = (s, one = false) => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
@@ -5295,7 +5296,11 @@ case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base
 case 'prod': return factors(n.x, n.side, w);
 case 'neg': {
 const l = leveled(n.x);
-return l ? write1(l, w) : '-' + as(n.x, w);
+if (l)
+return write1(l, w);
+if (n.x.k === 'prod' && n.x.x[0].v.k === 'num' && n.x.x.slice(1).some((f) => f.v.k === 'name' && f.v.as !== 'own' && WARM.test(f.v.name)))
+return write1({ ...n.x, x: [{ ...n.x.x[0], v: { k: 'group', x: { ...n, x: n.x.x[0].v, b: n.x.x[0].v.b }, a: n.a, b: n.x.x[0].v.b } }, ...n.x.x.slice(1)] }, w);
+return '-' + as(n.x, w);
 }
 case 'time': {
 const [h, m, s] = n.text.split(':');

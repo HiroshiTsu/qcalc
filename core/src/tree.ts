@@ -200,10 +200,10 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
       // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3), and mln is a million)
       if (whole && r.length < 24 && !CALLS.has(r)) {
-        const rest = s.slice(a + w.length, a + w.length + 12), call = /^(?:[ \u00a0]*\^[ \u00a0]*[−-]?\d+|[⁻¹²³⁰-⁹]+)?\(/.test(rest); // (nsin²(2), nsin^2(2) too)
-        const alone = !call && !/^[mb]ln$/.test(r) && /^[ \u00a0]*[\d√]/.test(rest) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
+        const rest = s.slice(a + w.length, a + w.length + 24), call = /^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest); // (nsin²(2), nsin^2(2), nsin^(2)(3), nsin^{2}(3) too; 5 mpsi²(3) is the unit)
+        const alone = !call && !/^[mb]ln$/.test(r) && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?[ \u00a0]*[\d√]/.test(rest) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
         const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
-        if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r))) { word(r.slice(0, k), at, ' '); i += k; continue; }
+        if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r)) && !(rest[0] !== '(' && /(?:min|psi|rem|arcsec)$/.test(r))) { word(r.slice(0, k), at, ' '); i += k; continue; }
       }
       if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
