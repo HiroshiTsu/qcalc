@@ -126,6 +126,7 @@
   const moved = (was) => { const now = document.elementFromPoint(was.x, was.y); return !!now && !alike(was.on, now); };
   if (window.addEventListener) {
     window.addEventListener('pointerdown', (e) => {
+      if (!e.isTrusted) return; // (a finger's or a mouse's: one made by a script has no place, 0, 0)
       const top = onTop(), was = tapped;
       letGo = !!was && e.isPrimary && e.timeStamp - was.at < TWICE.ms && Math.hypot(e.clientX - was.x, e.clientY - was.y) < TWICE.px && (top !== was.top || moved(was)); // num-ok: draw
       if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
