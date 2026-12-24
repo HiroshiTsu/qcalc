@@ -498,6 +498,8 @@ jobs:
           r node tests/reading/same-doors.cjs
           # (names given by the user and used after it: an eighth of them here, all in the full test, EN-against-defs)
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
+          # (every name of a unit with 2 or 3 right after it, NG-567: a quarter here, all in the full test, EN-against-units)
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts units --part 1/4 --jobs 4
           # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)
           r node tests/reading/same-everywhere.cjs
           # (a value given inside brackets, (∫₀ᵐ m x dx where m = 2) + 1: put in wherever the letter is, NG-841)
