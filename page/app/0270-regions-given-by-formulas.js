@@ -263,8 +263,9 @@
     if (p.t === 'xs') return `integrate(integrate(${F}, ${p.lo}, ${p.hi}, y), ${p.a}, ${p.b}, x)`;
     return `integrate(integrate(${F}, ${p.lo}, ${p.hi}, x), ${p.a}, ${p.b}, y)`;
   }
-  function pieceGrid(p, F) {
-    const lin = (a, b, u) => `(${a}) + ((${b}) − (${a})) × (1 + ${TS_T(u)}) / 2`, wt = (a, b, u) => `((${b}) − (${a})) / 2 × ${TS_W(u)}`;
+  // (flat: over 0 … 1 in x and y, with even steps)
+  function pieceGrid(p, F, flat) {
+    const lin = (a, b, u) => `(${a}) + ((${b}) − (${a})) × ` + (flat ? u : `(1 + ${TS_T(u)}) / 2`), wt = (a, b, u) => `((${b}) − (${a}))` + (flat ? '' : ` / 2 × ${TS_W(u)}`);
     if (p.t === 'rect') return `(${subXY(F, lin(p.x0, p.x1, 'x'), lin(p.y0, p.y1, 'y'))}) × ${wt(p.x0, p.x1, 'x')} × ${wt(p.y0, p.y1, 'y')}`;
     if (p.t === 'polar') {
       const r = `(${lin(p.r0, p.r1, 'x')})`, q = `(${lin(p.t0, p.t1, 'y')})`, turn = fullTurn();
@@ -313,8 +314,9 @@
       }
       // (a kink inside, where s changes sign: the rule is good to fewer digits; a rectangle is also
       // measured by Simpson's rule on 101 × 101 points, which copes better with it)
-      if (n.digits < 7 && p.t === 'rect') {
-        const s2 = await simpsonRect(F, p.x0, p.x1, p.y0, p.y1, null, false);
+      // ((2.3.0, NG-272) and any other piece on a grid laid over it: |x y| over a ring could not be calculated)
+      if (n.digits < 7) {
+        const s2 = p.t === 'rect' ? await simpsonRect(F, p.x0, p.x1, p.y0, p.y1, null) : await simpsonRect(pieceGrid(p, F, true), '0', '1', '0', '1', null, p.t === 'polar' ? 'turn' : [121, 121]);
         if (seq()) return null;
         if (s2 && isFinite(s2.v) && !s2.missing && s2.digits > n.digits) { n.v = s2.v; n.digits = s2.digits; }
       }

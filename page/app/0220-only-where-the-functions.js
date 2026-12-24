@@ -324,17 +324,17 @@
           }
         }
       }
-      let sum = 0;
+      let sum = 0, digits = 10;
       for (const [u, v] of pieces) {
         const d = `(((${u}) × 9 + (${v}) × 8) / 17 − x) × 10^(−12)`, slope = (e) => `((${subXY(e, `(x + ${d})`, 'y')}) − (${e})) / (${d})`;
         const F = len ? (polar ? `√((${es[0]})^2 + (${slope(es[0])})^2)` : `√((${slope(es[0])})^2 + (${slope(es[1])})^2)`)
           : polar ? `(${es[0]})^2 / 2` : `((${es[0]}) × ${slope(es[1])} − (${es[1]}) × ${slope(es[0])}) / 2`;
         const r = await integralInPieces(F, u, v);
         if (r && r.inf) return { inf: true };
-        if (!r || r.digits < 6) return isFinite(found) ? { v: NaN } : null;
-        sum += r.v;
+        if (!r || r.digits < 3) return isFinite(found) ? { v: NaN } : null;
+        sum += r.v; digits = Math.min(digits, r.digits);
       }
-      return pieces.length ? { v: Math.abs(sum) } : null;
+      return pieces.length ? { v: +Math.abs(sum).toPrecision(digits) } : null; // num-ok: approx
     });
   }
   // √(1 + f′²) between a and b without the derivative, from two values of f close together, the second one towards a point inside. ((2.3.0, NG-263) the
@@ -358,7 +358,8 @@
     const s = await Bridge.send('plot', { exprs: [F], min: String(a), max: String(b), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 }), q = s.ok && s.series && s.series[0];
     const breaks = q && q.x.length && await breaksOf(F, q.x, q.y), w = breaks && breaks.length ? q.x[q.x.length - 1] - q.x[0] : 0;
     const at = w ? [a].concat(breaks.filter((c) => c.v > q.x[0] + w * 1e-9 && c.v < q.x[0] + w * (1 - 1e-9)).map((c) => c.text), [b]) : [];
-    if (at.length < 3 || at.length > 24) return r;
+    if (at.length > 24) return r;
+    if (at.length < 3) { const h = await tsIntegral(F, a, b, 'halves'); return h && h.digits > (r ? r.digits : 0) ? h : r; }
     let v = 0, digits = 10;
     for (let i = 0; i + 1 < at.length; i++) { const p = await tsIntegral(F, at[i], at[i + 1]); if (!p || p.inf) return p; v += p.v; digits = Math.min(digits, p.digits); }
     return { v, digits };
