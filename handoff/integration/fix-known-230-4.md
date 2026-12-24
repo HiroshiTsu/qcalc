@@ -52,3 +52,16 @@ core 521、型、check:*、ratchet。画面：known230 9、memkeys221 10、memou
 NG-258 の表：tests/engine/steps/（1,000 式、mpmath の値）。c1748ff6 の .so で黙って違う値 37。直すのは QCalc実装3。
 流した試験：core 538、型、check:*、ratchet、画面 known230 9・answerforms221 9・memkeys221 10・vtable200 3、accepted 12,486（変化 0）、ans-in-itself 14。流していない：設定・保存・画面の比べ、全体試験、実機（全体試験に任せる）。
 .so と bridge は変えていない。
+
+### NG-379・NG-380（12-24 夜、.so は変えていない）
+| 番号 | 重さ | 1 現象 | 2 原因 | 3 直し | 4 同じ型 | 5 試験 | 6 防げた所 |
+|---|---|---|---|---|---|---|---|
+| NG-379 | **高**（2.2.0 から、知らせなし） | 4186 J/(kg °C) × 2 kg × 10 K が 305 J（正しくは 83.72 kJ）、10 J/°C to J/K が 0.0035 | エンジンは、K と混ざる時と単位をまとめる時に、1/°C を 1 ÷ 274.15 K とする | write.ts の perKelvin：分母の、前に数がない °C・°F を kelvin・rankine と書く。K か「to 組み立てた単位」がある時と、単位がまとめられる時（J と kg など）だけ。10 J/°C だけの行はそのまま（次の × 10 °C が正しいので） | °C⁻¹、℃、celsius、where、関数の中、10 J/K to J/°C、0.5 K/min to °C/min、#n × 10 K | TR59、決まった式。accepted の変化 0 | 試験（温度差の単位を K と混ぜていなかった） |
+| NG-380 | 中（2.2.0 から） | 12000 BTU/h to kW が kW·bits/N | BTU・btu がエンジンに無く、文字ごとに読む | vars.ts の NAMED：BTU・btu・BTUs・kBTU を Btu・kBtu に。to の後も | | TR60、決まった式 | 仕様 |
+
+**残り（直していない。頼まれた範囲の外、2.2.0 と同じ誤り）**
+- 決めた名前：cw := 4186 J/(kg °C) の後の cw × 2 kg × 10 K は 305 J のまま（cw × 2 kg × 10 °C は正しい）。決めた行に出る値も変（224 μJ/(kK·g)）。定義を K に書き換えると、今正しい × 10 °C が 283.15 K になって壊れる。
+- 分子の °C：5 °C/min to K/min が 278.15 K/min（正しくは 5）。分母の 2 °C：3 mV/(2 °C) × 50 K。4186 J/(kg K) × 2 kg × 10 °C は 10 °C を 283.15 K と読む（2.37 MJ）。
+- 4186 J/(kg °C) だけの行は 4.186 J/(K·g) と正しく出るが、その #n × 2 kg × 10 °C は上と同じ読みで 2.37 MJ（直す前も誤り）。
+
+流した試験：core 540、型、check:*、ratchet、決まった式 851、accepted 12,486（変化 0）、still-read 8,010、own-units 1,773、where-inside 264、画面 known230 9・memkeys221 10。
