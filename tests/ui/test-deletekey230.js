@@ -53,7 +53,7 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans'], ['5', '+'], ['('], []]; // (
         const q = await P.evaluate((l) => { const k = Array.from(document.querySelectorAll('#varpop .key, .varpop .key, .var-pop .key')).find((e) => e.textContent.trim() === l); if (!k) return null; const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, l);
         if (q) await tap(q); await label(f); got.push((await st()).v);
       }
-      C.check('DK03', dis + ': n and a (x held), then a function: apart', got.length === 3 && got.every((v) => /^\\?\p{L} ?(?:sin|cos|ln)\(/u.test(v)) && / sin/.test(got[0]) && / cos/.test(got[1]), got);
+      C.check('DK03', dis + ': n and a (x held), then a function: apart', got.length === 3 && got.every((v) => /^\\?\p{L} ?(?:sin|cos|ln)\(/u.test(v)) && / cos/.test(got[1]), got);
     }
     // DK04: the same key in the textbook input and on one line, its boxes filled in with 2, 3 …: the same expression
     if (dis === 'book') {

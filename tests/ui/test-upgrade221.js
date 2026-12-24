@@ -33,6 +33,8 @@ function differ(was, now, parts) {
     if (k === 'memo' && b && b.lines) b = Object.assign({}, b, { lines: b.lines.filter((x) => !/rWb·bits$/.test(x)) });
     // (2.2.1 says du in German: the two lines of help over the notes)
     if (k === 'memo') a = JSON.parse(JSON.stringify(a).replace(/Tippen Sie auf/g, 'Tippe auf'));
+    // (2.3.0: the ends of z are written with the minus sign of the page, −, as everywhere else; the values are the same)
+    if (k === '3d') a = JSON.parse(JSON.stringify(a).replace(/z：-/g, 'z：−'));
     if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     const flat = (x) => (x && x.boxes ? x.boxes.map((v, i) => 'box ' + i + ' = ' + v).concat((x.on || []).map((v) => 'on ' + v), x.lines || []) : Array.isArray(x) ? x.map((v) => JSON.stringify(v)) : [JSON.stringify(x)]);
