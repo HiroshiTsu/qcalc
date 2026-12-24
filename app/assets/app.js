@@ -15186,7 +15186,7 @@
   // (feature/screen-digits: rounded for the digits of the screen, the graph's unless another is given, and of a kind
   // of quantity for the shared digits: 'vol', 'area', 'len', 'mass', 'pct'; noPad: no zeros added, the value has
   // only the digits that can be trusted)
-  const valueShown = (t, key, kind, noPad) => { const d = digitsText(key || 'graph', String(t), null, kind, noPad); return displayText(commaMode ? d.replace(/(\d),(?=\d{3}(?!\d))/g, '$1') : d); };
+  const valueShown = (t, key, kind, noPad) => { const d = roundedSigns(String(t), digitsText(key || 'graph', String(t), null, kind, noPad)); return displayText(commaMode ? d.replace(/(\d),(?=\d{3}(?!\d))/g, '$1') : d); };
   // the exact form of an expression of exact values (calculated with "exact"), or ''
   async function exactForm(expr) {
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 3000 });
@@ -15976,7 +15976,7 @@
     U.out.textContent = '';
     // (an integral that has no exact form, ∫(…) ≈ 0.7468: its value)
     const shown = QalcCore.answer.leftCall(k.first) ? '≈ ' + k.last : k.text;
-    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', shown, null, 'area') })); // (as shown: BG13)
+    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(roundedResult('graph', Object.assign({}, r, { result: shown }), 'area')); // (as shown: BG13)
     showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
     if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
     P.areaExpr = expr;
@@ -24328,7 +24328,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       pic: '<circle class="g" cx="80" cy="55" r="42"/><path class="d" d="M80 55H122"/><circle class="c" cx="80" cy="55" r="2.5"/><text x="97" y="49">r</text>' },
     { k: 'ellipse', d: 2, name: tr('t.ellipse.8580e3', 'Ellipse', '楕円'), graph: true, p: [['a', tr('t.half-width.876c27', 'Half width', '横の半径')], ['b', tr('t.half-height.bcbb52', 'Half height', '縦の半径')]], def: ['3', '2'],
       out: [[tr('t.area.2745de', 'Area', '面積'), 'π a b', 'π × {a} × {b}', 2],
-        [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.no-simple-formula-by-a-sum.a9548a', 'no simple formula: by a sum', '簡単な公式がないため数値で計算'), 'sum(√({a}^2 × sin(\\k × {turn}/360)^2 + {b}^2 × cos(\\k × {turn}/360)^2), 1, 360, \\k) × 2π/360', 1, true]],
+        [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.no-simple-formula-by-a-sum.a9548a', 'no simple formula: by a sum', '簡単な公式がないため数値で計算'), 'sum(√({a}^2 × sin(\\k × {turn}/360)^2 + {b}^2 × cos(\\k × {turn}/360)^2), 1, 360, \\k) × 2π/360', 1, true, '', thinEllipse]],
       pic: '<ellipse class="g" cx="80" cy="55" rx="62" ry="38"/><path class="d" d="M80 55H142M80 55V17"/><circle class="c" cx="80" cy="55" r="2.5"/><text x="108" y="50">a</text><text x="66" y="38">b</text>' },
     { k: 'sector', d: 2, name: tr('t.sector.39fd20', 'Sector', '扇形'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['t', tr('t.angle-degrees.f961ef', 'Angle (degrees)', '中心角（度）'), 'deg', 'θ']], def: ['3', '60'],
       out: [[tr('t.area.2745de', 'Area', '面積'), 'π r² × θ/360', 'π × {r}^2 × {t} / 360', 2], [tr('t.arc-length.a38527', 'Arc length', '弧の長さ'), '2π r × θ/360', '2π × {r} × {t} / 360', 1], [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.arc-2-r.652b7e', 'arc + 2 r', '弧 + 2 r'), '2π × {r} × {t} / 360 + 2 × {r}', 1]],
@@ -24608,30 +24608,41 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return (glCache[n] = { x, w });
   }
-  // the surface area of an ellipsoid with half axes a, b, c (numbers): there is no formula with
-  // elementary functions, so ∫₀^2π ∫₋₁¹ √(a²b²u² + c²(1 − u²)(b² cos²φ + a² sin²φ)) du dφ is taken by the
-  // Gauss–Legendre rule in u and evenly spaced points in φ (the integrand is periodic), twice; the
-  // difference tells the digits that can be trusted. { v, digits }
+  // ((2.3.0, NG-742) Carlson's integral R_G(x, y, z) (numbers ≥ 0, at most one of them 0) by his duplication theorem, about 15 digits whatever
+  // the proportions are: the surface of an ellipsoid is 4π R_G(a²b², a²c², b²c²), the perimeter of an ellipse 8 R_G(a², b², 0). Until then
+  // the surface was summed over 48 × 96 points, with only 3 digits left for a flat one (39.96, 418.7, 380.6 m: ≈ 1030000 m² for 1031547)
+  function carlsonG(p, q, r) {
+    const [X, Z, Y] = [p, q, r].sort((a, b) => b - a); // (the middle one as the third: no digits are lost in the last line)
+    let x = X, y = Y, z = Z, sum = 0, f = 1;
+    for (let n = 0; n < 200; n++) {
+      const a = Math.sqrt(x), b = Math.sqrt(y), c = Math.sqrt(z), l = a * b + a * c + b * c;
+      sum += f / (c * (z + l)); f /= 4;
+      x = (x + l) / 4; y = (y + l) / 4; z = (z + l) / 4;
+      if (Math.max(x, y, z) - Math.min(x, y, z) < 1e-3 * Math.min(x, y, z)) break; // (the series below leaves the 6th power of it)
+    }
+    const A = (x + y + z) / 3, d = 1 - x / A, e = 1 - y / A, g = -d - e, e2 = d * e - g * g, e3 = d * e * g;
+    const F = (1 - e2 / 10 + e3 / 14 + e2 * e2 / 24 - 3 * e2 * e3 / 44) / Math.sqrt(A);
+    const B = (x + y + 3 * z) / 5, h = 1 - x / B, k = 1 - y / B, m = -(h + k) / 3, hk = h * k, mm = m * m;
+    const s2 = hk - 6 * mm, s3 = (3 * hk - 8 * mm) * m, s4 = 3 * (hk - mm) * mm, s5 = hk * mm * m;
+    const D = 3 * sum + f * (1 - 3 * s2 / 14 + s3 / 6 + 9 * s2 * s2 / 88 - 3 * s4 / 22 - 9 * s2 * s3 / 52 + 3 * s5 / 26) / (B * Math.sqrt(B));
+    return (Z * F + (X - Z) * (Z - Y) / 3 * D + Math.sqrt(X * Y / Z)) / 2;
+  }
+  // the surface area of an ellipsoid with half axes a, b, c (numbers): { v, digits } (the largest as 1, so that nothing overflows)
   function ellipsoidAreaNum(a, b, c) {
-    const rule = (n, m) => {
-      const { x, w } = gaussLegendre(n);
-      let s = 0;
-      for (let j = 0; j < m; j++) {
-        const ph = 2 * Math.PI * (j + 0.5) / m, q = b * b * Math.cos(ph) ** 2 + a * a * Math.sin(ph) ** 2;
-        for (let i = 0; i < n; i++) { const u = x[i]; s += w[i] * Math.sqrt(a * a * b * b * u * u + c * c * (1 - u * u) * q); }
-      }
-      return s * 2 * Math.PI / m;
-    };
-    const v1 = rule(24, 48), v2 = rule(48, 96);
-    return { v: v2, digits: trustedDigits(Math.abs(v2 - v1) / Math.max(Math.abs(v2), 1e-300)) };
+    const m = Math.max(a, b, c), p = (a / m) ** 2, q = (b / m) ** 2, r = (c / m) ** 2;
+    return { v: 4 * Math.PI * carlsonG(p * q, p * r, q * r) * m * m, digits: 10 };
+  }
+  // a size of a shape as a number, in the unit of the panel (or in metres when the sizes have units of their own); NaN when it is none
+  async function geoNumber(t, ctx) {
+    const e = ctx.base ? `(${geoValue(t, '', ctx.unit)}) / (1 ${QalcCore.vars.unitsKept(ctx.base)})` : geoValue(t, '', ''); // (BG22: a number without a unit)
+    return numberOr(await askNumber(e), NaN, () => NaN);
   }
   // the row "Surface area" of the ellipsoid: the sizes as numbers in the unit of the panel (or in
   // metres when they have units of their own), then the rule above: { result, shown } or null
   async function ellipsoidArea(v, ctx) {
     const nums = [];
     for (const n of ['a', 'b', 'c']) {
-      const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${QalcCore.vars.unitsKept(ctx.base)})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
-      const x = numberOr(await askNumber(e), NaN, () => NaN);
+      const x = await geoNumber(v[n], ctx);
       if (!(x > 0)) return null;
       nums.push(x);
     }
@@ -24639,6 +24650,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!isFinite(r.v)) return null;
     const t = String(+r.v.toPrecision(Math.min(10, r.digits))), unit = ctx.base ? ' ' + ctx.base + '²' : '', text = '≈ ' + t + unit;
     return { result: text, shown: valueShown(text, 'shapes', 'area', true), num: r.v, expr: t + (ctx.base ? ' ' + ctx.base + '^2' : '') };
+  }
+  // ((2.3.0, NG-742) the perimeter of a thin ellipse. The sum of 360 points in the row "Perimeter" has more than 12 right digits while one
+  // half axis is not over 12 times the other; at 100 : 1 its 6th digit was wrong (400.109389, 400.109833 is right) and nothing said so
+  const ellipsePerimeterNum = (a, b) => { const m = Math.max(a, b); return 8 * carlsonG((a / m) ** 2, (b / m) ** 2, 0) * m; };
+  async function thinEllipse(v, ctx) {
+    const nums = [];
+    for (const n of ['a', 'b']) nums.push(await geoNumber(v[n], ctx));
+    const [a, b] = nums;
+    if (!(a > 0 && b > 0) || Math.max(a, b) <= 12 * Math.min(a, b)) return null; // (null: the sum of the row)
+    const r = ellipsePerimeterNum(a, b);
+    if (!isFinite(r)) return null;
+    const t = String(+r.toPrecision(14)), unit = ctx.base ? ' ' + ctx.base : '', text = '≈ ' + t + unit; // num-ok: approx
+    return { result: text, shown: valueShown(text, 'shapes', 'len', true), num: r, expr: t + unit };
   }
   // the volume of the liquid in a tank at height h (numbers in one unit), for the height from an amount
   const TANK_V = {
@@ -24946,7 +24970,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (k.kind !== 'value' || !k.last.endsWith(' kg')) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
         const kg = Number(numberPart(k.last.slice(0, -3)));
         // (D7: the weight with the digits set for weights; feature/screen-digits: the engine's answer rounded as a string)
-        const wtxt = resultText(Object.assign({}, r, { result: digitsText('shapes', r.result, null, 'mass', false, !!r.approx) }));
+        const wtxt = resultText(roundedResult('shapes', r, 'mass'));
         const tons = kg >= 1000 ? ' = ' + fmtDigits('shapes', kg / 1000, null, 'mass') + ' t' : '';
         const typical = G.dens !== 'own' && G.dens !== 'water' ? tr('t.typical.ef0c1b', ' (typical)', '（目安）') : '';
         wRow.expr = expr; wRow.shown = wtxt + tons + typical; wRow.copy = wtxt.replace(/^[=≈]\s*/, '');
@@ -25007,13 +25031,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // a diameter is halved where a radius goes (1.11.0)
           const sub = (unit) => row.def[2].replace(/\{(\w+)\}/g, (m, n) => { if (n === 'turn') return fullTurn(); const q = sh.p.find((x) => x[0] === n) || [], g = geoValue(v[n], q[2], unit); return G.dia && q[4] ? `(${g} / 2)` : g; });
           // a row worked out by the page itself (the surface of an ellipsoid, 1.11.0)
-          if (typeof row.def[2] === 'function') {
-            const rr = await row.def[2](G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit || target, base, vu: G.vu });
+          const own2 = typeof row.def[2] === 'function' ? row.def[2] : row.def[6]; // (def[6], 2.3.0: tried first; null: the expression of the row)
+          if (own2) {
+            const rr = await own2(G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit || target, base, vu: G.vu });
             if (!G.gen.current(seq)) return;
-            if (!rr) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
-            row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
-            row.node.dataset.value = row.shown; showResult(row.val, row.shown);
-            continue;
+            if (!rr && own2 === row.def[2]) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
+            if (rr) {
+              row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
+              row.node.dataset.value = row.shown; showResult(row.val, row.shown);
+              continue;
+            }
           }
           let expr = sub(''), full = expr, suffix = row.def[5] ? ' ' + row.def[5] : '';
           // the unit chosen for volumes or areas (1.11.0), when the lengths have one
@@ -25030,7 +25057,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
           if ((k.kind !== 'value' && k.kind !== 'form') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(k.text)) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
           // (the shared digits of its kind: 6 significant digits after "≈" when recommended, % with 1 decimal)
-          const r = Object.assign({}, r0, { result: digitsText('shapes', r0.result, null, kind, false, !!r0.approx) });
+          const r = roundedResult('shapes', r0, kind);
           row.expr = full; row.vol = pow === 3 && (G.unit || own.length) ? `(${sub(G.unit || target)})` : ''; row.result = r.result + suffix; row.shown = resultText(r) + suffix;
           row.num = NaN;
           row.node.dataset.value = row.shown;
@@ -26332,7 +26359,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const r1 = row(tr('t.average-end-area-trapezoids.cb1e72', 'Average end area (trapezoids)', '平均断面法（台形）'), 'Σ (Aᵢ + Aᵢ₊₁)/2 · Δx');
           if (!(await show(r1, trap, seq))) return;
           // Simpson: equal steps and an even number of them
-          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * Math.max(1, Math.abs(h0)));
+          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * h0 + 1e-15 * Math.max(Math.abs(pts[0].x.v), Math.abs(pts[n].x.v))); // ((2.3.0, NG-747) of the step itself: steps of 10⁻¹⁰ and 5 × 10⁻¹⁰ m were taken as equal)
           const h = `((${P(pts[n].x)} − ${P(pts[0].x)}) / ${n})`;
           const simp = (from, to) => { const t = []; for (let i = from; i <= to; i++) t.push((i === from || i === to ? '' : (i - from) % 2 ? '4 × ' : '2 × ') + P(pts[i].A)); return `${h} / 3 × (${t.join(' + ')})`; };
           const r2 = row(tr('t.simpson-s-rule.5cd8cb', "Simpson's rule", 'シンプソンの公式'), 'h/3 (A₀ + 4A₁ + 2A₂ + … + Aₙ)');
@@ -27775,6 +27802,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     return head + out;
   }
+  // ((2.3.0, NG-746) an exact value with more digits than the screen shows is rounded there: "≈", not "=" (a rectangle of 1.901 × 2.189 was
+  // "= 4.16129" for 4.161289). roundedResult: an answer of the engine, its approx set; roundedSigns: a text with its own signs, "= 6 +
+  // 1/3 m³ = 6.33333 m³" (t before the rounding, d after it: digitsText changes the numbers only, so the parts are the same)
+  function roundedResult(key, r, kind) {
+    const result = digitsText(key, r.result, null, kind, false, !!r.approx);
+    return Object.assign({}, r, { result, approx: r.approx || (result !== r.result && result.indexOf('≈') < 0) });
+  }
+  function roundedSigns(t, d) {
+    if (t === d || t.indexOf('= ') !== 0) return d;
+    const parts = (s) => s.split(/(?= [=≈] )/), was = parts(t), now = parts(d);
+    return now.map((x, i) => (x === was[i] ? x : x.replace(/^( ?)= /, '$1≈ '))).join('');
+  }
   // the recommended rule of a screen (of a kind of quantity, for the shared digits), and the line that says what
   // it is now and why
   function digitsAuto(key, kind) {
@@ -28742,6 +28781,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     });
   }
+  // ((2.3.0, NG-744) sums of money with interest as whole numbers of 10^−FX (BigInt), beside the computer's numbers: a Number has 15 to 17
+  // digits, and from about 10 trillion on the last digits shown were wrong (418,315,291,405 a month at 1.6 % for 73 years: …504.00 for
+  // …477.24; a loan at 0 % had −1,440 of interest). bigMoney shows a sum of 10⁸ or more from the whole number, a smaller one as before
+  const FX = 120, FX1 = 10n ** 120n;
+  /** @param {any} d @returns {bigint} */
+  const fxOf = (d) => (d ? (d.e >= -FX ? d.m * 10n ** BigInt(FX + d.e) : d.m / 10n ** BigInt(-FX - d.e)) : 0n);
+  /** @param {bigint} a @param {bigint} b @returns {bigint} */
+  const fxMul = (a, b) => a * b / FX1;
+  /** @param {bigint} a @param {number} n @returns {bigint} */
+  const fxPow = (a, n) => { let r = FX1; for (let b = a; n > 0; n = Math.floor(n / 2)) { if (n % 2) r = fxMul(r, b); b = fxMul(b, b); } return r; };
+  // (the twelfth root of a number near 1 or below it, by Newton's rule from the computer's)
+  /** @param {bigint} a @returns {bigint | null} */
+  const fxRoot12 = (a) => {
+    let x = fxOf(decOf(Math.pow(Number(a / 10n ** BigInt(FX - 18)) / 1e18, 1 / 12).toFixed(17))); // num-ok: approx (only where to start)
+    if (x <= 0n) return null;
+    for (let k = 0; k < 40; k++) { const y = (11n * x + a * FX1 / fxPow(x, 11)) / 12n; if (y === x || y === x + 1n || y === x - 1n) return y; x = y; }
+    return x;
+  };
+  /** @param {string} key @param {number} v @param {bigint | null} big @returns {string} */
+  const bigMoney = (key, v, big) => (big === null || Math.abs(v) < 1e8 ? fmtDigits(key, v) : fmtDigitsDec(key, { m: big / 10n ** BigInt(FX - 20), e: -20 }));
+  // (what an amount has grown by: from the whole numbers as soon as the amount itself is large, as its last digits are lost in the difference)
+  /** @param {string} key @param {number} v @param {number} paid @param {bigint | null} big @param {bigint} bPaid @returns {string} */
+  const grown = (key, v, paid, big, bPaid) => (big === null || Math.abs(v) < 1e8 ? fmtDigits(key, v - paid) : fmtDigitsDec(key, { m: (big - bPaid) / 10n ** BigInt(FX - 20), e: -20 }));
   // ---- Money: a loan (equal payments, or equal principal), with its table
   function openLoanTool() {
     return simpleTool('loan', tr('t.loan.36c71e', 'Loan', 'ローン'), {
@@ -28764,6 +28826,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the payments and the balances are worked out with the computer's numbers, log1p and expm1: about 15 digits)
         const P0 = boxAmount(v.amount, FP.money), r = boxAmount(v.rate, FP.rate) / 100 / 12;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
+        const bP = fxOf(boxDec(v.amount, FP.money)), bR = fxOf(rateD) / 1200n, N = BigInt(n); // ((NG-744) the same in whole numbers; big: null when the rate is too small for them)
+        const show = (x, big) => bigMoney('loan', x, big);
+        let bM = 0n, bT = 0n, bF = 0n, bL = 0n, big = true;
         let monthly, total, interest, first = 0, last = 0;
         const rE = `${boxExpr(v.rate, FP.rate)}% / 12`, P0E = boxExpr(v.amount, FP.money);
         let expr;
@@ -28778,28 +28843,40 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // the payment. Until then the balance went down by each month's principal and its error added up: 1,000,000 at 50 % for 100 years
           // still had 1,000,000 left after the last payment (34 of 90 such loans did not end at 0)
           const L1 = Math.log1p(r), den = r ? -Math.expm1(-n * L1) : n, balAt = (k) => (k >= n ? 0 : r ? P0 * -Math.expm1(-(n - k) * L1) / den : P0 * (n - k) / n);
-          let bal = P0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pr = Math.max(0, monthly - i), b = balAt(k); rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, monthly, pr, i, b]); bal = b; }
+          const q = r ? fxPow(FX1 * FX1 / (FX1 + bR), n) : 0n, bD = FX1 - q;
+          big = !r || bR > 10n ** 60n; // (a rate below 10⁻⁵⁷ %: only the computer's numbers)
+          if (big) { bM = r ? bP * bR / bD : bP / N; bT = r ? bM * N : bP; }
+          let bal = P0, bB = bP;
+          for (let k = 1; k <= n; k++) {
+            const i = bal * r, pr = Math.max(0, monthly - i), b = balAt(k), bI = fxMul(bB, bR), bN = k >= n ? 0n : bB + bI - bM, at = (x) => (big ? x : null);
+            rowsT.push([String(k), show(monthly, at(bM)), show(pr, at(bM - bI)), show(i, at(bI)), show(b, at(bN))]); rawT.push([k, monthly, pr, i, b]); bal = b; bB = bN;
+          }
         } else {
           const pr = P0 / n;
           let bal = P0; total = 0;
           // ((R5-05) the balance P × (n − k) / n, not P less n − k subtractions)
-          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal = b; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, pay, pr, i, b]); }
+          for (let k = 1; k <= n; k++) {
+            const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n, bB = bP * BigInt(n - k + 1) / N, bI = fxMul(bB, bR), bY = bP / N + bI;
+            if (k === 1) { first = pay; bF = bY; } if (k === n) { last = pay; bL = bY; } total += pay; bT += bI; bal = b;
+            rowsT.push([String(k), show(pay, bY), show(pr, bP / N), show(i, bI), show(b, bP * BigInt(n - k) / N)]); rawT.push([k, pay, pr, i, b]);
+          }
+          bT += bP;
           interest = total - P0;
           expr = `${P0E} / ${n} + ${P0E} × (${rE})`;
         }
+        const T = show(total, big ? bT : null);
         // ((A08) a number that is not finite is not shown as an empty value)
         if (![monthly, total, interest].concat(v.method === 'equal' ? [] : [first, last]).every((x) => x === undefined || isFinite(x))) return { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
         const rows = v.method === 'equal'
-          ? [{ name: tr('t.each-month.b34569', 'Each month', '毎月の返済額'), value: fmtDigits('loan', monthly) + unitWord(), expr }]
-          : [{ name: tr('t.first-month.c4e299', 'First month', '最初の月'), small: trf('t.last-month.365a4e', 'last month {0}', '最後の月 {0}', fmtDigits('loan', last) + unitWord()), value: fmtDigits('loan', first) + unitWord(), expr }];
-        rows.push({ name: tr('t.interest-in-all.e5c0e3', 'Interest in all', '利息の合計'), value: fmtDigits('loan', interest) + unitWord(), expr: '' }, { name: tr('t.paid-in-all.8246a8', 'Paid in all', '返す額の合計'), value: fmtDigits('loan', total) + unitWord(), expr: '' });
+          ? [{ name: tr('t.each-month.b34569', 'Each month', '毎月の返済額'), value: show(monthly, big ? bM : null) + unitWord(), expr }]
+          : [{ name: tr('t.first-month.c4e299', 'First month', '最初の月'), small: trf('t.last-month.365a4e', 'last month {0}', '最後の月 {0}', show(last, bL) + unitWord()), value: show(first, bF) + unitWord(), expr }];
+        rows.push({ name: tr('t.interest-in-all.e5c0e3', 'Interest in all', '利息の合計'), value: (big && total >= 1e8 ? grown('loan', total, P0, bT, bP) : fmtDigits('loan', interest)) + unitWord(), expr: '' }, { name: tr('t.paid-in-all.8246a8', 'Paid in all', '返す額の合計'), value: T + unitWord(), expr: '' });
         // ((2.1.0, fix/money-tables, J5-06) under the table: the payments as shown added up, against the total worked out (1,000 at 0 % for a
         // year: 83 a month shown, 996 in the table, 1,000 worked out; the difference is the rounding of what is shown)
-        const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(fmtDigits('loan', total));
+        const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(T);
         const diff = calc ? decAdd(calc, decNeg(shownSum)) : null, shownT = groupedNum(decText(shownSum));
         const note = !diff ? '' : !diff.m ? trf('t.the-payments-shown-add-up-to.a06004', 'The payments shown add up to {0}, the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
-          : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), fmtDigits('loan', total) + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
+          : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), T + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
         return { rows, table: { title: tr('t.payments-month-by-month.2502b3', 'Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('t.month.082bc3', 'Month', '回'), tr('t.payment.b41a92', 'Payment', '返済額'), tr('t.principal.f3b86b', 'Principal', '元金'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.left.8ae1c3', 'Left', '残り')], rows: rowsT, raw: rawT, note } };
       }
     });
@@ -28830,13 +28907,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((NG-709) what was put in is a sum of what was typed, exactly; the interest is worked out with the computer's numbers, about 15 digits)
         const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), i = boxAmount(v.rate, FP.rate) / 100 / 12;
         const paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
-        let bal = s0, paid = s0;
+        let bal = s0, paid = s0, bB = fxOf(s0D);
         const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('savings', paidD(k)), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        const bM = fxOf(mD), bI = FX1 + fxOf(rateD) / 1200n, gain = (k) => grown('savings', bal, paid, bB, fxOf(paidD(k)));
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; bB = fxMul(bB, bI) + bM; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('savings', paidD(k)), gain(k), bigMoney('savings', bal, bB)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${boxExpr(v.rate, FP.rate)}% / 12`, s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money);
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
-        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
-          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: fmtDigitsDec('savings', paidD(n)) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
+        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: bigMoney('savings', bal, bB) + unitWord(), expr },
+          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: fmtDigitsDec('savings', paidD(n)) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: gain(n) + unitWord(), expr: '' }],
           table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
@@ -29260,15 +29338,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((NG-709) what was put in exactly; the growth with the computer's numbers, about 15 digits)
         const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = boxAmount(v.rate, FP.rate), paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
         const i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
-        let bal = s0, paid = s0;
+        // ((2.3.0, NG-744) beside it in whole numbers, for the digits of a large amount)
+        const bM = fxOf(mD), bI = v.comp === 'month' ? FX1 + fxOf(rateD) / 1200n : fxRoot12(FX1 + fxOf(rateD) / 100n);
+        let bal = s0, paid = s0, bB = bI === null ? null : fxOf(s0D);
+        const gain = (k) => grown('yield', bal, paid, bB, fxOf(paidD(k)));
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('yield', paidD(k)), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (bB !== null) bB = fxMul(bB, bI) + bM; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('yield', paidD(k)), gain(k), bigMoney('yield', bal, bB)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const RE = boxExpr(v.rate, FP.rate), s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money); // ((2.2.0, D-060【３】) as typed
         const iE = v.comp === 'month' ? `${RE}% / 12` : `(1 + ${RE}%)^(1/12) − 1`;
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
-        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: money('yield', bal), expr },
+        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: bigMoney('yield', bal, bB) + unitWord(), expr },
           { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: moneyD('yield', paidD(n)), expr: m ? `${s0E} + ${mE} × ${n}` : '' },
-          { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(money('yield', bal - paid), bal - paid), expr: '' }],
+          { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(gain(n) + unitWord(), bal - paid), expr: '' }],
           table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.gain.96dd91', 'Gain', '増えた額'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
