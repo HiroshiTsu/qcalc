@@ -659,7 +659,8 @@
       for (let j = 0; j < M.cols; j++) r.push(v('c' + i + '_' + j));
       rows.push(r.join(', '));
     }
-    const m = '[' + rows.join('; ') + ']';
+    // ((2.3.0, NG-355) one cell with 1:30 is the time, in brackets: [1:30] is the row 1 to 30, for who types it)
+    const inBrackets = (list) => '[' + (list.length === 1 && list[0].includes(':') ? '(' + list[0] + ')' : list.join('; ')) + ']', m = inBrackets(rows);
     switch (M.op) {
       case 'det': return 'det(' + m + ')';
       // A^(−1) rather than inverse(A): the same result, but inverse() takes seconds from about 12 × 12 on
@@ -671,7 +672,7 @@
       case 'sys': {
         const b = [];
         for (let i = 0; i < M.rows; i++) b.push(v('b' + i));
-        return m + '^(−1) × [' + b.join('; ') + ']';
+        return m + '^(−1) × ' + inBrackets(b);
       }
     }
     return m;

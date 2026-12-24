@@ -11,9 +11,9 @@ const ROOT = path.join(__dirname, '../..'), EVERY = Number(opt('every', 20)), SE
 const SKIP = /^(?:rand|plot$|export$|load$|save$|command$|register$|error$|message$|title$|ramlatency$|for$|while$|foreach$|lunarphase$|nextlunarphase$|timevalue$|timestamp$|time$|now$|rate$|polylog$|Li$|montecarlo$|romberg$)/;
 // (their variable is found by the page: 3 m is 3 times the variable m there, D-137)
 const CALCULUS = /^(?:diff|derivative|extremum|solve|solve2|multisolve|dsolve|limit|multilimit|integrate|integral|sum|product|taylor|newtonsolve|secantsolve)$/;
-const BRACKETED = { '20%': '(20/100)', '3 m': '(3*m)', '2 kg': '(2*kg)', '1+2i': '(1+2*i)', '30°': '(30*deg)', '1/3': '(1/3)', 'pi/6': '(pi/6)', '-3': '(-3)', '-0.7': '(-0.7)', 'sqrt(2)': '(sqrt(2))', '[1 2 3]': '[1, 2, 3]', '[1 2 4]': '[1, 2, 4]', '[2 3 5]': '[2, 3, 5]', '[2 1; 1 3]': '[2, 1; 1, 3]', 'x^2+x': '((x^2)+x)', 'x^2=4': '(x^2)=4' };
+const BRACKETED = { '20%': '(20/(10^2))', '3 m': '(3*m)', '2 kg': '(2*kg)', '1+2i': '(1+2*i)', '30°': '(30*deg)', '1/3': '(1/3)', 'pi/6': '(pi/6)', '-3': '(-3)', '-0.7': '(-0.7)', 'sqrt(2)': '(sqrt(2))', '[1 2 3]': '[1, 2, 3]', '[1 2 4]': '[1, 2, 4]', '[2 3 5]': '[2, 3, 5]', '[2 1; 1 3]': '[2, 1; 1, 3]', 'x^2+x': '((x^2)+x)', 'x^2=4': '(x^2)=4' };
 const VALUES = ['7', '2.5', '-3', '3 m', '20%', '1+2i', '[1 2 3]', 'x', '0', '0.5', '1/3', 'pi/6', '30°', '-0.7', '2 kg', 'sqrt(2)', '12'], IN_FORMS = ['', '2.5', '3 m', '20%', '-3', '0.5', 'x', '30°', '1+2i', '[1 2 3]'];
-const FORMS = [['2@', '2*@'], ['pi @', 'pi*@'], ['2pi@', '2*pi*@'], ['@!', 'gamma((@)+1)'], ['@^2', '(@)^2'], ['@²', '(@)^2'], ['@%', '(@)/100'], ['@ to cm', '(@) to cm'], ['@ to rad', '(@) to rad'], ['-@', '-(@)'], ['1/@', '1/(@)'], ['@ x', '(@)*x'], ['@(2)', '(@)*2'], ['2+@/3', '2+((@)/3)'], ['@ to %', '(@) to %'], ['3 m @', '(3*m)*(@)']];
+const FORMS = [['2@', '2*@'], ['pi @', 'pi*@'], ['2pi@', '2*pi*@'], ['@!', 'gamma((@)+1)'], ['@^2', '(@)^2'], ['@²', '(@)^2'], ['@%', '(@)/10^2'], ['@ to cm', '(@) to cm'], ['@ to rad', '(@) to rad'], ['-@', '-(@)'], ['1/@', '1/(@)'], ['@ x', '(@)*x'], ['@(2)', '(@)*2'], ['2+@/3', '2+((@)/3)'], ['@ to %', '(@) to %'], ['3 m @', '(3*m)*(@)']];
 const BARE = [['@ #', '@'], ['2@ #', '2*@'], ['@² #', '(@)^2'], ['@^2 (#)', '(@)^2'], ['@ # + 1', '(@)+1']];
 const DEFAULT = (label, i) => {
   const l = label.toLowerCase(), m = /=([^\]]+)\]/.exec(label);
@@ -46,7 +46,7 @@ const DEFAULT = (label, i) => {
   const known = (t) => /(?:atom|planet).*1\+2i|(?:gcd|gcf|hcf|lcm)\((?:0|.* 0)[,)]|^3 m sinc\(3 m\)$|^date\(5, 1, 1, 1\+2i|^2sec -3$|^\d?(?:factor|factorize|expand)(?:²|\^2)? |^\(?log_\d+\(.*\)\)? to cm$/i.test(t); // (log_2(5) to cm: a number without a unit; the engine takes it for metres when it is a decimal, log(5, 2), and leaves the exact log2(5) as it is; 2.2.0 too)
   const same = (t) => String(t).replace(/[\s  ·]/g, ''), opts = { ...OPTS, angle: argv.includes('--deg') ? 'deg' : 'rad' }, count = { functions: names.length, expressions: 0, same: 0, late: 0, wrong: 0 }, bad = [];
   for (let i = SEED % EVERY; i < L.length; i += EVERY) {
-    const [typed, want] = L[i]; if (known(typed)) continue;
+    const [typed, want0] = L[i], want = /^\W*replace\(/.test(want0) ? want0.replace(/\(20\/\(10\^2\)\)/g, '(20/100)') : want0; if (known(typed)) continue; // (the 2 of 10^2 is not the user's, NG-573)
     const ask = async (e) => { const r = await E.ask({ cmd: 'calc', expr: e, opts, store: false, timeout: 4000, max_chars: 4000 }); return r && !r.timeout ? r : null; };
     count.expressions++;
     let sent = ''; try { const why = page.formatProblem(typed); sent = why ? '(' + why + ')' : page.engineForm(page.normalizeExpr(typed)).expr; } catch (e) { sent = '(' + e.message + ')'; }

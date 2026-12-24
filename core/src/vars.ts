@@ -202,11 +202,14 @@ const RUN = new RegExp('(?<![\\p{L}\\p{N}_])[\\d.,½⅓¼¾⁰¹²³⁴-⁹]*[\\
 export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<number> {
   const out = new Set<number>(), w = /(?<![\p{L}\p{N}_])where(?![\p{L}\p{N}_])/u.exec(s);
   if (!w) return out;
-  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index!, b: w.index + m.index! + m[0].length }));
+  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*(\\?)(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ slash: !!m[1], name: m[2], a: w.index + m.index!, b: w.index + m.index! + m[0].length }));
+  const slashed = heads.some((h) => h.slash);
   type Run = { readonly of: string; readonly at: readonly { readonly w: string; readonly a: number }[]; readonly tight: boolean };
   const runs: Run[] = [], measured = new Set<string>(), given = (u: string): boolean => Array.from(u).every((c) => names.includes(c));
   heads.forEach((h, i) => {
     const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
+    // (\q where \q = (2*cm) and \c = 1 and \m = 3, as the engine writes it: the unknowns have their \, so cm is the centimetre there, NG-568)
+    if (slashed) for (const u of s.slice(h.b, end).matchAll(/(?<![\\\p{L}\p{N}_])\p{L}+(?![\p{L}\p{N}_]|\s*\()/gu)) if (!'xyz'.includes(u[0]) && !ownName(u[0]) && (ONE_UNIT.test(u[0]) || isUnit(u[0]))) { out.add(h.b + u.index!); measured.add(h.name); }
     for (const m of s.slice(h.b, end).matchAll(RUN)) {
       const from = h.b + m.index! + m[0].length - m[2].length, at: { w: string; a: number }[] = [];
       for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || isUnit(u[0]))) break; at.push({ w: u[0], a: from + u.index! }); }

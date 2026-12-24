@@ -2993,7 +2993,8 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .ptab.on { background: var(--sk-tab-on); color: var(--sk-tab-on-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 :root[data-skin] .tb-toggle, :root[data-skin] .kb-fold, :root[data-skin] .kb-bar { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
-:root[data-skin] .chip { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
+/* (not the one chosen: its own rule, .cad-unit.on, says how it looks; this one was stronger, and the unit chosen for a drawing looked like the others, NG-236: test-chosen230.js) */
+:root[data-skin] .chip:where(:not(.on, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"])) { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .icon-btn { color: var(--sk-title); }
 /* (the chosen chips and toggles of the tools and the graph: the operator keys' text on the soft accent in the standard look; in a theme
    --sk-soft-text, checked on it by skins.py (Retro's operator keys are light with dark letters: 1.84:1 there)) */

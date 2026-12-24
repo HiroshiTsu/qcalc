@@ -17,5 +17,7 @@ for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$P/" && break; s
 BASE="http://127.0.0.1:$P/" node tests/ui/test-uiaudit221.js --shots "$OUT/shots" > "$OUT/ui-audit.log" 2>&1
 code=$?
 cat "$OUT/ui-audit.log"
+# ((2.3.0, NG-236) what is chosen looks chosen in every theme: the styles alone, a few seconds, in the first part)
+case "${UI_PART:-1/1}" in 1/*) node tests/ui/test-chosen230.js || code=1 ;; esac
 echo "ui-audit: exit $code (log and pictures in $OUT)"
 exit $code
