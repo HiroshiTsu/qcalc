@@ -1914,6 +1914,11 @@ function tokens(s, given = []) {
     put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined);
     continue;
    }
+   const u = i === 0 && whole ? /^\p{L}{2,}(?=\d+$)/u.exec(r) : null;
+   if (u && !functionOf(u[0]) && isMeasure(u[0]) && (longUnit(u[0]) || !Array.from(u[0]).some((c) => letters().has(c)))) {
+    put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined);
+    continue;
+   }
    const f = longest(r);
    if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) {
     put('fn', f.length, functionOf(f));
