@@ -89,9 +89,11 @@ async function use(browser, SEED) {
     await page.touchscreen.tap(at[0], at[1]);
     return at[2] || true;
   };
+  // ((D-168) the list at the top left and a choice in it, by real touches; sometimes closed first without a choice)
+  const toMode = async (id) => { for (const last of rnd(4) ? [true] : [false, true]) { if (!await tap('#mode-btn', 0)) return false; await sleep(500); if (last) return tap('#sheet.open [data-key="mode-' + id + '"]', 0); await tap('#sheet.open [data-key="cancel"]', 0); await sleep(500); } };
   const KEY = '#grid .key:not(.sym-blank):not(.sym-nav):not(.sym-field):not([data-act=more]), #toolbar .key:not(#k-kbd)';
   let whole = '', trail = [], m = await page.evaluate(E.look), cleared = null;
-  const settle = (ms) => sleep(ms || 330), modeTo = async (id) => { if (!await tap('#mode-btn', 0)) return false; await sleep(400); return tap('#sheet.open [data-key="mode-' + id + '"]', 0); }, modes = await page.evaluate(() => !!document.getElementById('mode-btn'));
+  const settle = (ms) => sleep(ms || 330), modes = await page.evaluate(() => !!document.getElementById('mode-btn'));
   for (let i = 0; i < MOVES; i++) {
     const act = pick(['key', 'key', 'key', 'key', 'digit', 'digit', 'type', 'type', 'del', 'del', 'left', 'right', 'hw', 'hw', 'select', 'paste', 'ime', 'undo', 'kbd', 'turn', 'away', 'eq', 'eq', 'whole', 'whole', 'line', 'answer', 'number', 'point', 'AC', 'UNDO', 'tab', 'reload', 'scroll'].concat(modes ? ['mode', 'mode', 'mode', 'mode'] : []));
     let what = act, exp = { kind: '' }, wait = 330;
@@ -146,7 +148,7 @@ async function use(browser, SEED) {
       else if (act === 'tab') { const t = pick(['num', 'fn', 'calc', 'mat', 'sym']); what += ' ' + t; await page.evaluate((t) => { const b = document.getElementById('tab-' + t); if (b && b.offsetParent) b.click(); }, t); exp = { kind: 'same' }; }
       else if (act === 'mode') { // ((2.3.0) Simple, Functions, Conversion, by a real touch: the expression stays (NG-650), and so do the values of Conversion
         const to = pick(['easy', 'func', 'conv']); what += ' ' + to; if (m.how === 'kept' || m.editing) continue;
-        if (!await modeTo(to)) continue; await settle(700);
+        if (!await toMode(to)) continue; await settle(700);
         if (to === 'conv') {
           const box = () => page.evaluate(() => { const q = [...document.querySelectorAll('#convpane input')], s = [...document.querySelectorAll('#convpane select')].map((x) => x.value); return { v: q.map((x) => x.value), on: q.indexOf(document.activeElement), s, kind: (document.querySelector('#convpane .geo-chip.on') || {}).dataset?.kind, seen: q.every((x) => { const r = x.getBoundingClientRect(); return r.height > 18 && r.top >= 0 && r.bottom <= innerHeight; }) }; });
           if (rnd(2)) { await tap('#convpane .geo-chip', rnd(8)); await settle(900); }
@@ -156,11 +158,11 @@ async function use(browser, SEED) {
           await settle(900); const now = await box();
           if (!bad && now.v[now.on] !== n && !now.v[now.on].endsWith(n)) bad = 'typed ' + n + ', the box has ' + JSON.stringify(now.v);
           if (!now.seen) bad = bad || 'a box is not in sight';
-          await modeTo(pick(['easy', 'func'])); await settle(700); await modeTo('conv'); await settle(700); const again = await box();
+          await toMode(pick(['easy', 'func'])); await settle(700); await toMode('conv'); await settle(700); const again = await box();
           if (JSON.stringify(again.v) !== JSON.stringify(now.v) || String(again.s) !== String(now.s)) bad = bad || 'Conversion had ' + JSON.stringify([now.v, now.s]) + ', after another page ' + JSON.stringify([again.v, again.s]);
           if (bad) faults.text.push([SEED, i, what, bad, trail.slice(-5).join(' > '), m.win]);
           if (now.kind === 'Length' || now.kind === 'Mass' || now.kind === 'Area' || now.kind === 'Volume') conv.push([SEED, i, now.v[now.on], now.s[1 + now.on], now.s[2 - now.on], now.v[1 - now.on]]);
-          await modeTo(pick(['easy', 'func'])); await settle(700);
+          await toMode(pick(['easy', 'func'])); await settle(700);
         }
         exp = { kind: 'same' }; what = 'mode ' + to;
       }
