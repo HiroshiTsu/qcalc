@@ -87,6 +87,7 @@ const AGAIN = {
     'c.height': 'a picture to share, made once',
   },
   'page/app/0470': {
+    'f.style.fontSize': 'fit of the pane of Convert, by onSize(vA',
     'c.style.height': 'chartCanvas, by onSize(chartArea and onSize(distChart',
     'c.width': 'chartCanvas, by onSize(chartArea and onSize(distChart',
     'c.height': 'chartCanvas, by onSize(chartArea and onSize(distChart',
