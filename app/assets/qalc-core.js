@@ -4890,7 +4890,7 @@ var scan = core.lex.scan;
 var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
 var CIRCULAR = core.functions.CIRCULAR, NUMBER_TEXTS = core.functions.NUMBER_TEXTS;
 var inBrackets = core.names.inBrackets;
-var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
+var own = core.symbols.own, ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
 var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, isEngineUnit = core.vars.isEngineUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
 const asWritten = (f) => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
@@ -5026,8 +5026,9 @@ l.add(x.name); parts(x).forEach(look); })(n);
 const v = Array.from(l);
 return v.length === 1 && v[0] !== 'x' ? v[0] : '';
 }
+const givenX = () => own('x');
 function variables(f, typed, said = { read: [], variable: [], large: false, infinite: false }, sure = false, keep = []) {
-const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
+const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) || (givenX() && uses(typed[0], 'x') ? 'x' : '') : '';
 const own = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
 if (v && !said.variable.includes(v))
 said.variable.push(v);
@@ -5043,7 +5044,7 @@ const A = letter(args[1]);
 if (f === 'integrate' && args.length === 2) {
 if (!A)
 return args;
-if (A.v === 'x' && uses(F, 'x'))
+if (A.v === 'x' && uses(F, 'x') && !givenX())
 return [F];
 const u = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
 out = [F, u, u, args[1]];
@@ -5242,7 +5243,7 @@ keep.push(own.name);
 body = named(free(body, v[1]), v[1], own);
 return write1(own, w);
 });
-return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep });
+return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep, hundred: true });
 }
 function call(n, w) {
 const own = written(n, w);
@@ -5292,7 +5293,7 @@ case 'num': return number(n.text);
 case 'text':
 case 'date':
 case 'ref': return n.text;
-case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
+case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
 case 'group': return '(' + write1(n.x, w) + ')';
 case 'call': return call(n, w);
 case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);

@@ -26,20 +26,20 @@ const errs = [];
   const open = async () => { await page.evaluate(() => document.getElementById('varsbtn').click()); await page.waitForFunction(() => document.querySelector('.panel.open .dv-row'), null, { timeout: 20000 }); await sleep(900); };
   const rows = () => page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('.panel.open .dv-row')).map((x) => [x.dataset.name, x.innerText.replace(/\s+/g, ' ')])));
   const toast = () => page.evaluate(() => document.getElementById('toast').textContent);
-  for (const t of ['m := 3', 'q(x) := m x^2', 'rate := 5']) await line(page, t);
+  for (const t of ['m := 3', 'q(x) := m x^2', 'h(t, a) := m t + a', 'x := 4', 'rate := 5']) await line(page, t);
   await open();
   const r0 = await rows();
-  for (const n of ['m', 'q']) { await page.evaluate((n) => document.querySelector('.panel.open .dv-row[data-name="' + n + '"] .dv-more').click(), n); await sleep(700); await page.evaluate(() => document.querySelector('#sheet button[data-key="keep"]').click()); await sleep(1300); }
+  for (const n of ['m', 'q', 'h', 'x']) { await page.evaluate((n) => document.querySelector('.panel.open .dv-row[data-name="' + n + '"] .dv-more').click(), n); await sleep(700); await page.evaluate(() => document.querySelector('#sheet button[data-key="keep"]').click()); await sleep(1300); }
   const r1 = await rows();
-  check('KD01', 'Save in ⋯', /temporary/.test(r0.m) && /temporary/.test(r0.q) && !/temporary/.test(r1.m) && !/temporary/.test(r1.q) && /temporary/.test(r1.rate), { r0, r1 });
+  check('KD01', 'Save in ⋯', /temporary/.test(r0.m) && /temporary/.test(r0.q) && !/temporary/.test(r1.m) && !/temporary/.test(r1.q) && !/temporary/.test(r1.h) && /h\(x, y\)/.test(r1.h) && !/temporary/.test(r1.x) && /temporary/.test(r1.rate), { r0, r1 });
   await page.evaluate(() => { const p = document.querySelector('.panel.open'), i = p.querySelectorAll('input'); for (const [k, v] of [[0, 'g'], [1, '9.8 m/s^2']]) { i[k].value = v; i[k].dispatchEvent(new Event('input', { bubbles: true })); } Array.from(p.querySelectorAll('button')).find((b) => b.textContent === 'Save variable').click(); }); await sleep(1600);
   const t2 = await toast(), r2 = await rows();
   check('KD02', 'g with the fields, and what its m is', /^Saved/.test(t2) && /m is your variable here.*meter/.test(t2) && !!r2.g && !/temporary/.test(r2.g), { t2, g: r2.g });
   const again = async () => { await page.evaluate(async () => { for (let i = 0; i < 9 && window.qalcBack(); i++); if (window.qalcPause) window.qalcPause(); await new Promise((r) => setTimeout(r, 600)); await fetch('__dev/engine-end?sid=' + sessionStorage.getItem('__devsid'), { method: 'POST' }); }); await page.reload(); await ready(page); };
   await again();
-  const o = {}; for (const t of ['2 m', 'q(2)', 'g', '5 km', '5 kg']) o[t] = (await line(page, t)).is;
+  const o = {}; for (const t of ['2 m', 'q(2)', 'h(2, 1)', 'x', 'integrate(x², x, 0, 1)', 'solve(x² = 9, x)', 'g', '5 km', '5 kg']) o[t] = (await line(page, t)).is;
   await open(); const r3 = await rows();
-  check('KD03', 'after QCalc is opened again', o['2 m'] === '= 6' && o['q(2)'] === '= 12' && /29\.4/.test(o.g) && o['5 km'] === '= 5 km' && o['5 kg'] === '= 5 kg' && !r3.rate && !!r3.m, { o, r3 });
+  check('KD03', 'after QCalc is opened again', o['2 m'] === '= 6' && o['q(2)'] === '= 12' && o['h(2, 1)'] === '= 7' && o.x === '= 4' && /3/.test(o['integrate(x², x, 0, 1)']) && /−3/.test(o['solve(x² = 9, x)']) && /29\.4/.test(o.g) && o['5 km'] === '= 5 km' && o['5 kg'] === '= 5 kg' && !r3.rate && !!r3.m, { o, r3 });
   await page.evaluate(() => { for (let i = 0; i < 9 && window.qalcBack(); i++); }); await sleep(400);
   await line(page, 'm := 4'); await again();
   const m4 = (await line(page, 'm')).is; check('KD04', 'm := 4 over the saved one is saved', m4 === '= 4', m4);
