@@ -30,9 +30,10 @@ const noteName = (label) => label.replace(NOTE_OTHERS, '_').replace(/^_+|_+$/g, 
 const formulaWords = (s) => Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g), (m) => ({ name: m[0], end: m.index + m[0].length }));
 const wordAs = (t, from, to) => t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (w) => (w === from ? to : w));
 const WORDS = new Set('to where and or xor nand nor not mod div cross dot hadamard undefined nCr nPr'.split(' '));
+const usesOne = (e, names) => (e.match(/[\p{L}_][\p{L}\p{N}_]*/gu) || []).some((w) => names.includes(w));
 const isWord = (n) => WORDS.has(n);
 const wordNamed = (h) => [h.name].concat(argsOf(h.args)).find(isWord) || '';
-return Object.freeze({ headOf, argsOf, inBrackets, isAns, defines, rightOf, isName, isFormName, isTypedName, isLetter, isNoteChar, hasNoteLetter, noteLine, noteName, formulaWords, wordAs, isWord, wordNamed });
+return Object.freeze({ headOf, argsOf, inBrackets, isAns, defines, rightOf, isName, isFormName, isTypedName, isLetter, isNoteChar, hasNoteLetter, noteLine, noteName, formulaWords, wordAs, usesOne, isWord, wordNamed });
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {
@@ -3963,8 +3964,10 @@ const newName = (n) => { if (!isTypedName(n))
 return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
 const knownCall = (w) => functionOf(w) !== '' || CALLS.has(w);
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
+const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
+const signed = (s) => s.replace(LIMITED, (w, at) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
 function parseIn(typed, holes) {
-const s = plain(withTwins(String(typed == null ? '' : typed))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
+const s = signed(plain(withTwins(String(typed == null ? '' : typed)))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
 const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
 if (odd && !holes && !/["“”]/.test(s))
 refuse('value', odd[0]);
@@ -4295,7 +4298,7 @@ return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![
 const refusedExact = (r) => /±/.test(String(r.result || '')) && /\([−-]?\d+\.\d{8,}(?:E[−+-]?\d+)?\)/.test(String(r.result)) || /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
 || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
 const noCoulombs = (t) => t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu, '1');
-const constantKept = (t) => t.replace(/(?<![\p{L}_°\\'"/·]|\d[\s\u202f])C(?=[xyz]{0,3}(?![\p{L}\p{N}_'"]))/gu, '\\C');
+const constantKept = (t) => (/'C'|"C"|\\C/.test(t) ? t : t.replace(/(?<![\p{L}_°\\'"/·]|\d[\s\u202f])C(?=[xyz]{0,3}(?![\p{L}\p{N}_'"]))/gu, '\\C'));
 const withConstant = (text, base = 10) => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
 const NUM = '[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)', ARG = '\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
 const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
@@ -5561,7 +5564,7 @@ const sign = (n) => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; retu
 const name = (n, now) => { if (Array.from(n).length > 1)
 called.set(n, now || !!called.get(n)); };
 for (const c of a.calls) {
-if (!c.bare && /^[\p{L}_]/u.test(c.named))
+if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named))
 name(c.named, c.text.slice(c.named.length).trimStart()[0] === '(');
 const s = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
 if (s && ANGLES.has(s[1]))
@@ -6383,7 +6386,7 @@ const PAGE_KEYS = Object.freeze({
 'qalc.trycadon': k('count', null), 'qalc.news': k('text', null), 'qalc.mark122': k('text', null), 'qalc.backuptip': k('text', null),
 'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
 'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
-'qalc.nfcache': k('data', null), 'qalc.defs.typed': k('data', null),
+'qalc.nfcache': k('data', null), 'qalc.near': k('data', null), 'qalc.defs.typed': k('data', null),
 'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });
 return Object.freeze({ registry, cellWord, PAGE_KEYS });
@@ -8420,6 +8423,7 @@ return (diff < 0n ? -diff : diff) <= k(5n, A.x - 1) + k(5n, B.x - 1);
 const decNoEndZeros = (d) => String(d).replace(/(\.\d*?)0+(?=E|$)/, '$1').replace(/\.(?=E|$)/, '');
 const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')', 'gu'), OWN = new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)', 'g');
 const ownSpread = (t) => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0)') : t);
+const withoutWidth = (t) => t.replace(SPREAD, '$1');
 const typedSpread = (t) => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
 const digitsOf = (h) => Number(h.prec) || 0;
 function shownDecimal(h) {
@@ -8447,7 +8451,9 @@ return null;
 const near = long ? [long] : partsOf(h);
 return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
 }
-const widthLost = (result, input, base) => String(base || 10) === '10' && String(result).includes('±') && !input.includes('±');
+const shownForm = (result, own) => ({ result: own ? result : result.split(' ≈ ').pop(), approx: !!own && result.includes(' ≈ ') && APPROX_DEC.test(own) });
+const widthLost = (result, input, base) => (String(base || 10) === '10' && String(result).includes('±') && !input.includes('±'))
+|| (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
 function answered(input, value, h, used = []) {
 if (!h.approx)
 return { input };
@@ -8492,7 +8498,7 @@ function ofItem(x, approx, w, digits) {
 const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) : [], near = d ? [told.length === 1 && decOf(told[0]) === d ? told[0] : d] : approx && Array.isArray(w) ? told : approx ? longIn(x, '', digits || 15) : [];
 return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
 }
-return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, typedSpread, shownDecimal, ofRow, widthLost, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem });
+return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, withoutWidth, typedSpread, shownDecimal, ofRow, shownForm, widthLost, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem });
 })();
 // ---- core/src/words.ts
 core.words = (function () {

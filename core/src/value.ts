@@ -155,6 +155,8 @@ export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)
 const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')', 'gu'), OWN = new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)', 'g');
 /** A value kept (its ± is its own) for the engine. */
 export const ownSpread = (t: string): string => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0)') : t);
+/** The value of a name without its ±, where that is only how far the digits of an approximate line are right (a := #1 of 0.84147): what uses it has no ± of its own (NG-578). */
+export const withoutWidth = (t: string): string => t.replace(SPREAD, '$1');
 /** The same as it is shown and typed. */
 export const typedSpread = (t: string): string => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
 
@@ -185,8 +187,12 @@ export function ofRow(h: Row): Kept | null {
   const near = long ? [long] : partsOf(h);
   return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
 }
+/** What is kept of an answer whose exact form is not (own: that form, else ''): the decimal of "2 a ≈ 10.00±0.20", not the name in it; and whether it is approximate (NG-579). */
+export const shownForm = (result: string, own: string): { readonly result: string; readonly approx: boolean } => ({ result: own ? result : result.split(' ≈ ').pop()!, approx: !!own && result.includes(' ≈ ') && APPROX_DEC.test(own) });
 /** 5 m ± 1 cm: the engine's exact form of 5.000±0.010 m is 5.0 m, and M+ and #n had the 5 m as exact; the answer shown is kept then, as in 2.2.0 (NG-733). */
-export const widthLost = (result: unknown, input: string, base: unknown): boolean => String(base || 10) === '10' && String(result).includes('±') && !input.includes('±');
+export const widthLost = (result: unknown, input: string, base: unknown): boolean => (String(base || 10) === '10' && String(result).includes('±') && !input.includes('±'))
+  // (5 °F², 66641.4225 K²: a power of °F is worked out from its zero, and 3 × 5 °F² is not 15 °F²; the answer is kept, NG-570)
+  || (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
 /**
  * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
  * The one decimal gets its sure zeros; the others are listed where they are approximate (none listed: the text is exact).

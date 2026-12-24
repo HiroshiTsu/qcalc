@@ -1494,9 +1494,13 @@ const newName = (n: string): boolean => { if (!isTypedName(n)) return false; con
 const knownCall = (w: string): boolean => functionOf(w) !== '' || CALLS.has(w);
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
+// integral_0^1 x² dx, int₀¹ x dx, the word with its limits as the sign ∫ has them (NG-546's list, 2.3.0): the sign in its place, and spaces, so that every place in the text stays (integral_ was an unknown).
+// Not a name of the user's, int_0 := 5
+const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
+const signed = (s: string): string => s.replace(LIMITED, (w, at: number) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
 function parseIn(typed: string, holes: boolean): Tree {
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
-  const s = plain(withTwins(String(typed == null ? '' : typed))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
+  const s = signed(plain(withTwins(String(typed == null ? '' : typed)))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');

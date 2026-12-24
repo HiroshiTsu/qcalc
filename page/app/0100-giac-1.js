@@ -986,7 +986,7 @@
     announce(entry);
     // (a variable defined: definitionMade reads the names of the user's variables again, so that a letter with a value of
     // its own gets no slider in a graph, 1.15.0)
-    definitionMade(r, expr);
+    definitionMade(r, expr, rx ? rx.expr : expr);
     startupMark('first');
     Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
@@ -1195,11 +1195,11 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map(), near: new Set(), spread: false }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null), (n) => definedVars.as.get(n)); // (as: its name in the engine, NG-844)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (!definedVars.values.has(n) ? null : definedVars.near.has(n) ? QalcCore.value.withoutWidth(definedVars.values.get(n)) : definedVars.values.get(n)), (n) => definedVars.as.get(n)); // (as: its name in the engine, NG-844)
   if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
@@ -1215,11 +1215,29 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as, definedVars.near]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
     for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.as.set(v.name, v.as || v.name); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
+    nearNames.read(r.variables || []);
+    definedVars.spread = Array.from(definedVars.values.values()).concat((r.functions || []).map((f) => f.expr), tempFuncs.entries().map((x) => x[1].expr)).some((t) => /±|uncertainty|interval/.test(String(t))); // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
+  // ((2.3.0, NG-578) the names made of an approximate line, a := #1 of 0.84147 with 5 digits: their ± says only how far the digits are right, which the engine does not keep. Kept with the
+  // value they had, so that a name made again another way is not one of them)
+  const nearNames = {
+    of: Object.assign({}, store.get('qalc.near', {})),
+    made(name, near) { if (near) nearNames.of[name] = ''; else if (name in nearNames.of) delete nearNames.of[name]; else return; store.persist('qalc.near', nearNames.of); },
+    // (is one of them in what is sent to the engine? Its answer has its digits then, as that of #1)
+    used: (e) => definedVars.near.size > 0 && QalcCore.names.usesOne(e, Array.from(definedVars.near, (n) => definedVars.as.get(n) || n)),
+    read(list) {
+      let changed = false;
+      for (const v of list) if (v.name in nearNames.of) {
+        if (nearNames.of[v.name] === '') { nearNames.of[v.name] = v.value; changed = true; }
+        if (nearNames.of[v.name] === v.value) definedVars.near.add(v.name);
+      }
+      if (changed) store.persist('qalc.near', nearNames.of);
+    }
+  };
   // the arguments of save(…) as the engine writes it, split at the commas outside brackets and quotes; null for
   // anything else (save(2, 'k') + 1, or a bracket not closed)
   function saveArgs(p) {
@@ -1238,7 +1256,7 @@
     out.push(cur.trim());
     return depth || q ? null : out;
   }
-  function definitionMade(r, expr) {
+  function definitionMade(r, expr, sent) {
     // (the engine writes save(2, 'k', "Temporary", 'k') for k := 2, save(5 centimeters, 'r', "Temporary", 'r', 1) or
     // save(5, 'x', "Temporary", "", 1) for r = 5 cm and x = 5, and save(x² + 1, "f(x)") for f(x) := x² + 1: the name is
     // always the second argument, in single or double quotes. 1.15.0: until then a third argument was looked for,
@@ -1256,6 +1274,7 @@
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    else nearNames.made(name, String(sent || '').includes('±') && !QalcCore.asks.spread(expr, sent));
     if (kind === 'variable' && was && !was.temporary) keepSaved(name);
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;

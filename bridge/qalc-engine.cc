@@ -536,6 +536,9 @@ static string print_input(const MathStructure &value) {
 	po.spell_out_logical_operators = true;
 	po.can_display_unicode_string_function = &can_be_read;
 	MathStructure m(value);
+	// (the constant of an integral is written 'C', and the coulomb C: ∫ (2 C) dx is 2x C + 'C', and #n and M+ use each as it is, 2.3.0, NG-576)
+	Variable *vc = CALCULATOR->getVariableById(VARIABLE_ID_C);
+	if(vc && m.contains(MathStructure(vc), true) > 0) m.replace(MathStructure(vc), MathStructure("C", true));
 	m.format(po);
 	if(unit_name_taken(m, true)) {
 		po.abbreviate_names = false;
@@ -652,6 +655,7 @@ static Opts make_opts(const JVal *o) {
 		string st = o->str("structuring", "simplify");
 		if(st == "factorize") eo.structuring = STRUCTURING_FACTORIZE;
 		else if(st == "expand") eo.structuring = STRUCTURING_EXPAND;
+		if(o->boolean("spread", false)) po.interval_display = INTERVAL_DISPLAY_PLUSMINUS;
 		if(!o->boolean("mixed_units", true)) eo.mixed_units_conversion = MIXED_UNITS_CONVERSION_NONE;
 	}
 	if(prec < 2) prec = 2;
@@ -830,7 +834,7 @@ static void store_ans(MathStructure m) {
 static void adaptive_interval_display(PrintOptions &po, const string &expr, const MathStructure &parsed) {
 	if(parsed.containsFunctionId(FUNCTION_ID_UNCERTAINTY) || expr.find("+/-") != string::npos || expr.find("+/" SIGN_MINUS) != string::npos || expr.find(SIGN_PLUSMINUS) != string::npos) po.interval_display = INTERVAL_DISPLAY_PLUSMINUS;
 	else if(parsed.containsFunctionId(FUNCTION_ID_INTERVAL)) po.interval_display = INTERVAL_DISPLAY_INTERVAL;
-	else po.interval_display = INTERVAL_DISPLAY_SIGNIFICANT_DIGITS;
+	else if(po.interval_display != INTERVAL_DISPLAY_PLUSMINUS) po.interval_display = INTERVAL_DISPLAY_SIGNIFICANT_DIGITS; // (the option spread: a name in it has a ± of its own, 2 a with a = 5 ± 0.1 was 10, NG-577)
 }
 
 // (1.15.0) taylor(f, x = x, a = 0, n = 5): the Taylor polynomial of f about x = a, up to degree n (20 at most): the
@@ -1083,8 +1087,36 @@ static bool left_undone(const MathStructure &m) {
 	return false;
 }
 
+// A variable of the user's that has a decimal for its value stays in an exact form: 2 q with q = sin(1). Kept so for the next calculations, the answer of the line was another one as soon as q
+// was (2 q, 1.68, then q = 5: #n x 3 was 30, without a word), and with q deleted its letters were units (2 a: 2 ares). Its value is put in its place (2.3.0, NG-579)
+static bool own_values(MathStructure &m) {
+	if(m.isVariable()) {
+		if(!m.variable()->isKnown() || !m.variable()->isLocal() || m.variable()->isBuiltin()) return false;
+		MathStructure v(((KnownVariable*) m.variable())->get());
+		m.set(v);
+		own_values(m);
+		return true;
+	}
+	bool found = false;
+	for(size_t i = 0; i < m.size(); i++) if(own_values(m[i])) {found = true; m.childUpdated(i + 1);}
+	return found;
+}
+static string input_of(MathStructure m) {
+	if(own_values(m)) {
+		EvaluationOptions eo;
+		eo.approximation = APPROXIMATION_APPROXIMATE;
+		eo.sync_units = false;
+		eo.auto_post_conversion = POST_CONVERSION_NONE;
+		eo.mixed_units_conversion = MIXED_UNITS_CONVERSION_NONE;
+		eo.parse_options.unknowns_enabled = false;
+		CALCULATOR->beginTemporaryStopMessages();
+		m.eval(eo);
+		CALCULATOR->endTemporaryStopMessages();
+	}
+	return print_input(m);
+}
 static string exact_input(const CalcResult &r) {
-	return print_input(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
+	return input_of(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
 }
 
 // An expression without what is in its texts. libqalculate looks for a "." or a "±" in the whole of it to choose between fractions and decimals, and how an
@@ -2701,7 +2733,7 @@ int main() {
 			// into an expression; the id is that of the calculation that produced it
 			g_ans_changed = false;
 			string ev = "{\"event\":\"ans\",\"id\":" + id_json + ",\"value\":" + jstr(vans[0]->get().print(CALCULATOR->save_printoptions))
-			            + ",\"input\":" + jstr(print_input(g_ans_exact_set ? g_ans_exact : vans[0]->get())) + "}";
+			            + ",\"input\":" + jstr(input_of(g_ans_exact_set ? g_ans_exact : vans[0]->get())) + "}";
 			g_ans_exact_set = false;
 			write_line(ev);
 		}

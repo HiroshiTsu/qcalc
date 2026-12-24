@@ -135,7 +135,8 @@ class Version {
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
       let kept = P.insertText(h) || '';
-      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(P.core.asks.unbased ? P.core.asks.unbased(x.expr) : x.expr), ex = first + '(0) + (' + one + ')' + to, at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q0 = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }), q = P.core.asks.unbased && q0 && q0.ok && !q0.timeout && q0.result ? await P.settleLoss(q0, ex, at, LIMIT) : q0; // (digits lost: as =, since 2.3.0)
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(P.core.asks.unbased ? P.core.asks.unbased(x.expr) : x.expr), ex = P.core.asks.definedAs ? P.core.asks.unbased(x.expr) : first + '(0) + (' + one + ')' + to, // (since 2.3.0 an empty memory gets the value of the expression by itself, NG-570)
+          at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q0 = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }), q = P.core.asks.unbased && q0 && q0.ok && !q0.timeout && q0.result ? await P.settleLoss(q0, ex, at, LIMIT) : q0; // (digits lost: as =, since 2.3.0)
         if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, at) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
@@ -412,7 +413,6 @@ if (require.main === module) (async () => {
   // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
   for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
     const q = await through(J, r.old.mem, r.now.mem); if (q === true) r.why = 'the memory in the unit typed'; else r.told = q;
-    if (!r.why && /^5 (?:fahrenheit|oF)[23]$/.test(r.t)) r.why = 'a power of °F, which has no meaning (NG-570)';
   }
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)

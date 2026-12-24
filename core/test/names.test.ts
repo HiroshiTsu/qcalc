@@ -5,7 +5,7 @@ import * as functions from '../src/functions.ts';
 import { useDefined } from '../src/symbols.ts';
 import { parse } from '../src/tree.ts';
 import { readFileSync, readdirSync } from 'node:fs';
-import { defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed } from '../src/names.ts';
+import { usesOne, defines, formulaWords, hasNoteLetter, headOf, isAns, isFormName, isLetter, isName, isNoteChar, isTypedName, isWord, noteLine, noteName, rightOf, wordAs, wordNamed } from '../src/names.ts';
 
 test('NM01 the beginning of a definition, as it was typed', () => {
   assert.deepEqual(headOf(' f(p, q) := p² + q '), { head: ' f(p, q) :=', name: 'f', args: 'p, q', sign: ':=', body: ' p² + q ' });
@@ -70,4 +70,7 @@ test('NM09 2e1 beside a variable e1 is 2 × 10¹, and said (NG-358)', () => {
     for (const t of ['e1', '2 e1', '2e12', '2E1', '2e-1', '2E+1', 'e1 + 5']) assert.deepEqual(said(t), [], t);
   });
   assert.deepEqual(said('2e1 where e1 = 5'), ['2e1 2 × 10¹']); assert.deepEqual(said('2e1 where x = 5'), []); assert.deepEqual(said('2e1'), []);
+});
+test('NM-U one of the names in an expression of the engine', () => {
+  assert.equal(usesOne('2*w', ['w']), true); assert.equal(usesOne('sin(a__v)', ['w', 'a__v']), true); assert.equal(usesOne('2*ww + w1', ['w']), false); assert.equal(usesOne('2', []), false);
 });
