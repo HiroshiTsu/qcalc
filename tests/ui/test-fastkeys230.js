@@ -30,7 +30,7 @@ const C = counter('FK'), bad = []; let n = 0;
       }
       await sleep(2500 + LAG * 30);
       const got = (await H.lines()).slice(was).map((h) => String(h.result)), val = (t) => { t = t.replace(/−/g, '-').split(/ [=≈] /).pop().replace(/E/, 'e'); const f = /^(-?\d+)\/(\d+)$/.exec(t); return f ? f[1] / f[2] : Number(t); };
-      if (got.length !== want.length || !got.every((g, i) => Math.abs(val(g) - want[i]) <= 1e-9 * Math.max(1, Math.abs(want[i])))) { bad.push([seed, mode, ['tapped', 'keyboard', 'phone keyboard'][way], keys.join(' '), 'is', got, 'for', want]); if (SAY) console.log('NG', JSON.stringify(bad[bad.length - 1])); }
+      if (got.length !== want.length || !got.every((g, i) => Math.abs(val(g) - want[i]) <= 1e-9 * Math.max(1, Math.abs(want[i])))) { bad.push([seed, mode, ['tapped', 'keyboard', 'phone keyboard'][way], keys.join(' '), 'is', got, 'for', want, (await H.lines()).slice(was).map((h) => h.expr)]); if (SAY) console.log('NG', JSON.stringify(bad[bad.length - 1])); }
     }
     await H.ctx.close();
   }
