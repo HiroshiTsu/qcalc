@@ -446,6 +446,7 @@
     const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索'), 'aria-label': tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索') });
     const none = el('div', { class: 'form-hint', hidden: true, text: tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') });
     const doc = el('div', { class: 'manual-doc', lang: m.lang || manualLang(), html: m.html });
+    for (const t of doc.querySelectorAll('table')) { let h = ''; for (const x of doc.querySelectorAll('h2, h3')) if (x.compareDocumentPosition(t) & 4) h = x.textContent; if (!t.hasAttribute('aria-label')) t.setAttribute('aria-label', h || m.title); } // ((2.3.0, NG-852) a table by the heading over it; num-ok: a flag of the DOM)
     p.body.append(el('div', { class: 'manual-top' },
       tapButton({ class: 'linkish', text: tr('t.detailed-version-with-photos.09afcd', 'Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
       tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);
@@ -9172,7 +9173,7 @@
       p.status = status;
       const head = el('tr', {}, el('th', { text: 'x' }), el('th', { text: 'f(x)' }));
       const tbody = el('tbody');
-      const tbl = el('table', { class: 'tool-tbl vt-tbl' }, el('thead', {}, head), tbody);
+      const tbl = el('table', { class: 'tool-tbl vt-tbl', 'aria-label': tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }, el('thead', {}, head), tbody);
       p.rows = [];
       // (for a spreadsheet: "-" as the minus sign)
       const tablePart = () => ({ head: ['x', inF.value.trim() || 'f(x)'], rows: p.rows.map((r) => [r.xCopy, r.v.none ? '' : r.v.copy].map((c) => String(c).replace(/−/g, '-'))) });
@@ -19770,6 +19771,8 @@
     if (Q3.viewMenu) { Q3.viewMenu.remove(); Q3.viewMenu = null; }
     if (Q3.viewBtn) Q3.viewBtn.setAttribute('aria-expanded', 'false');
   }
+  // (a touch anywhere else closes it, as the letters of the x key; its own button does by itself)
+  document.addEventListener('pointerdown', (e) => { if (Q3.viewMenu && !(/** @type {Element} */ (e.target)).closest('.view3d-menu, button.views')) closeViewMenu3d(); }, true);
   function toggleViewMenu3d() {
     if (Q3.viewMenu) { closeViewMenu3d(); return; }
     const b = Q3.viewBtn, wrap = b && b.closest('.plot-wrap');
@@ -21789,7 +21792,7 @@
     let b = wrap.querySelector(':scope > .tech-badge');
     if (!b) {
       b = el('button', { class: 'tech-badge', type: 'button', onclick: (e) => { e.stopPropagation(); openTech(); } }, el('span'));
-      wrap.append(b);
+      wrap.prepend(b); // (the first of the graph, as it is on the screen: a screen reader came to it after the buttons)
     }
     const t = techBadgeText();
     if (b.textContent !== t) {
@@ -25733,8 +25736,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const unitSel = el('select', { 'aria-label': tr('t.unit-of-the-lengths.5cf9f2', 'Unit of the lengths', '長さの単位') });
       for (const u of PF_UNITS) unitSel.append(el('option', { value: u, text: u }));
       unitSel.addEventListener('change', () => { D.unit = unitSel.value; save(); build(); run(); });
-      const table = el('div', { class: 'sec-table sec-2 pf-table', role: 'table' }), tools = el('div', { class: 'sec-tools' });
-      const itable = el('div', { class: 'sec-table sec-2 pf-table', role: 'table' }), itools = el('div', { class: 'sec-tools' });
+      const table = el('div', { class: 'sec-table sec-2 pf-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') }), tools = el('div', { class: 'sec-tools' });
+      const itable = el('div', { class: 'sec-table sec-2 pf-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') }), itools = el('div', { class: 'sec-tools' });
       const bLine = tapButton({ text: tr('t.straight-frustums.b5a804', 'Straight (frustums)', '直線（円錐台）') }, () => { D.smooth = false; sync(); save(); run(); }), bCurve = tapButton({ text: tr('t.smooth-monotone-cubic.0653a4', 'Smooth (monotone cubic)', 'なめらか（単調な 3 次）') }, () => { D.smooth = true; sync(); save(); run(); });
       const shrinkIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.shrink, placeholder: decSign(tr('t.e-g-12-5.607849', 'e.g. 12.5', '例：12.5')), 'aria-label': tr('t.shrinkage.90bd12', 'Shrinkage (%)', '収縮率（%）') });
       shrinkIn.addEventListener('input', () => { D.shrink = shrinkIn.value; shrinkIn.removeAttribute('aria-invalid'); save(); run(); });
@@ -26515,7 +26518,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const unit = el('select', { 'aria-label': tr('t.unit-of-the-lengths.5cf9f2', 'Unit of the lengths', '長さの単位') });
       for (const u of SEC_UNITS) unit.append(el('option', { value: u, text: u }));
       unit.value = M.unit;
-      const table = el('div', { class: 'sec-table', role: 'table' });
+      const table = el('div', { class: 'sec-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') });
       const tools = el('div', { class: 'sec-tools' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const outs = el('div', { class: 'geo-out', 'aria-live': 'polite' });
@@ -31070,7 +31073,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
             return el('td', {}, b);
           }));
-        const tbl = el('table', { class: 'note-tbl' }, el('thead', {}, head), el('tbody', {}, ...body), el('tfoot', {}, footRow('tot', tr('t.total.b25928', 'Total', '合計')), footRow('avg', tr('t.average.15f86c', 'Average', '平均'))));
+        const tbl = el('table', { class: 'note-tbl', 'aria-label': tr('t.table.0424f6', 'Table', '表') }, el('thead', {}, head), el('tbody', {}, ...body), el('tfoot', {}, footRow('tot', tr('t.total.b25928', 'Total', '合計')), footRow('avg', tr('t.average.15f86c', 'Average', '平均'))));
         const wrap = el('div', { class: 'note-tbl-wrap', role: 'region', tabindex: '0', 'aria-label': tr('t.table-swipe-sideways-for.0c961a', 'Table: swipe sideways for more columns', '表：横にずらすとほかの列') }, tbl);
         const addRow = tapButton({ class: 'btn', text: tr('t.row.8fc568', '+ Row', '＋ 行') }, () => { if (t.rows.length >= NOTE_MAX) return; t.rows.push(t.cols.map(() => '')); save(); build(); runTable(); const last = tbox.querySelector('tbody tr:last-child input'); if (last) last.focus(); });
         const addCol = tapButton({ class: 'btn', text: tr('t.column.5a7f40', '+ Column', '＋ 列') }, async () => {
@@ -36630,6 +36633,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ---------------------------------------------------------- back/pause
   window.qalcBack = function () {
     if (!varPopEl.hidden) { closeVarPop(); return true; }
+    if (Q3.viewMenu) { closeViewMenu3d(); return true; } // ((2.3.0, NG-851) the list of the views of the 3D graph: the back button closed the graph, and left the list open in it)
     if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)

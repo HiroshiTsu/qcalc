@@ -115,6 +115,24 @@
   const newScreen = (font) => { for (const [, fn] of again) fn(font); };
   if (window.addEventListener) window.addEventListener('resize', () => newScreen(false));
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => newScreen(true));
+  // ((2.3.0, NG-850) two quick taps on a button that opens or closes something: the second one met what had come under the finger meanwhile. It closed the sheet that the first had
+  // opened (nothing seemed to happen), opened the menu behind a screen that was closed, or typed a key. A touch in the same place within 0.4 s of the one before is let go when another
+  // sheet, panel or menu is on top than at that one, or when what the first touched is no longer in its place and another thing is (the line of a new answer had come under it); the same
+  // button, a key typed twice, two keys beside each other are as they were)
+  const TWICE = { ms: 400, px: 30 };
+  let tapped = null, letGo = false;
+  const onTop = () => { const s = document.querySelector('#sheet.open'), p = document.querySelectorAll('.panel.open'); return s ? s.firstChild : document.querySelector('#drawer.open') || p[p.length - 1] || document.body; }; // num-ok: count
+  const alike = (a, b) => a === b || a.contains(b) || b.contains(a) || (a.tagName === b.tagName && a.className === b.className && a.textContent === b.textContent); // (drawn again: the same)
+  const moved = (was) => { const now = document.elementFromPoint(was.x, was.y); return !!now && !alike(was.on, now); };
+  if (window.addEventListener) {
+    window.addEventListener('pointerdown', (e) => {
+      const top = onTop(), was = tapped;
+      letGo = !!was && e.isPrimary && e.timeStamp - was.at < TWICE.ms && Math.hypot(e.clientX - was.x, e.clientY - was.y) < TWICE.px && (top !== was.top || moved(was)); // num-ok: draw
+      if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+      tapped = { at: e.timeStamp, x: e.clientX, y: e.clientY, top, on: e.target };
+    }, true);
+    for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (!letGo || (type === 'click' && !e.detail)) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
+  }
   QC.ui = Object.freeze({ wholeChoice, onSize, onScreen });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
