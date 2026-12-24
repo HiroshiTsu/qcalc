@@ -1766,6 +1766,10 @@
 
 ## QCalc実装4
 
+**QCalc実装4（12-24 12:50）**
+- fix/cells-222 4c43b531 を push：NG-566・568 を直し（M+・M− に入れる値は、＝ と同じ道の 1 つの関数）。**NG-569（中、2.2.1 にある、2.2.0 より悪い）**：`9 ± 1%` ＝ の後の M+ が 9 ± 0.5 になる（2.2.0 は 9 ± 0.09）→ 同じコミットで直し済み。`a = 3` の後の `a = 5, b = 2` が [0 0] も直した（[5 2]）。
+- fix/letters-230 ba12e831 を push：上の fix/cells-222（fix/second2-221 688ad970、test/why-by-value を含む）をまとめた。型・core 447・check:* ・ratchet 合格。2.3.0 にはこの 1 本で入る。
+- 次：EN-against-old-settings（分けて、arm64 で合格に）。
 - 12-24 11:20（QCalc実装4）**fix/cells-222 = 40a62bf6 を push した（b21 f1deb79c の上、NG-559〜564 と --texts cells。2.2.2 の候補）。** cells 7,007 で理由のない違い 0、core 440/440。
 - **test/why-by-value = 287d0a49 を push した（fix/cells-222 の上、試験だけ）。** against-old の違いを、式の形の理由でなく値で確かめる。37,957 式で、新しい誤りは NG-565（低、2.2.0 も誤り）だけ。**今までの穴：全体試験の EN-against-old は --report のため、確かめられない値の違いが 400 あっても合格だった。** これからは、新しい物が 1 つでもあれば不合格。前からの 81 は tests/reading/against-open.json。記録 handoff/integration/test-why-by-value.md。
   - 訂正：08:42 に「決めたことの理由が NG-558 を隠していた」と書いたのは誤り。本当の理由は、欄に時刻などを入れた式がなかったこと。
