@@ -76,13 +76,13 @@ export const unitBy = (f: () => string): void => { unitNow = f; };
 export function inUnit<T>(u: string, f: () => T): T { const was = unitNow; if (u) unitNow = () => u; try { return f(); } finally { unitNow = was; } }
 const RATIO: Readonly<Record<string, string>> = { 'rad deg': '180 / π', 'deg rad': 'π / 180', 'rad gra': '200 / π', 'gra rad': 'π / 200', 'deg gra': '10 / 9', 'gra deg': '9 / 10' };
 /**
- * An expression whose value was kept in the unit from, for the unit to: arcsin, arccos and arctan (all that the engine writes) times the ratio of the two; one that has its ratio already
+ * An expression whose value was kept in the unit from, for the unit to: arcsin, arccos and arctan (all that the engine writes: arc and three letters) times the ratio of the two; one that has its ratio already
  * (the memory, turned before) gets the one of the unit it came from.
  */
 export function turned(text: string, from: string, to: string): string {
-  if (from === to || !RATIO[to + ' ' + from] || !/(?<![\p{L}_])arc(?:sin|cos|tan)\(/u.test(text)) return text;
+  if (from === to || !RATIO[to + ' ' + from] || !/(?<![\p{L}_])arc[a-z]{3}\(/u.test(text)) return text;
   let out = '', i = 0;
-  for (const m of text.matchAll(/(?<![\p{L}_])arc(?:sin|cos|tan)\(/gu)) {
+  for (const m of text.matchAll(/(?<![\p{L}_])arc[a-z]{3}\(/gu)) {
     if (m.index < i) continue; // (inside one that is written already)
     let k = m.index + m[0].length, deep = 1;
     for (; k < text.length && deep; k++) deep += text[k] === '(' ? 1 : text[k] === ')' ? -1 : 0;

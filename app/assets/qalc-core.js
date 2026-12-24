@@ -8558,10 +8558,10 @@ unitNow = was
 } }
 const RATIO = { 'rad deg': '180 / π', 'deg rad': 'π / 180', 'rad gra': '200 / π', 'gra rad': 'π / 200', 'deg gra': '10 / 9', 'gra deg': '9 / 10' };
 function turned(text, from, to) {
-if (from === to || !RATIO[to + ' ' + from] || !/(?<![\p{L}_])arc(?:sin|cos|tan)\(/u.test(text))
+if (from === to || !RATIO[to + ' ' + from] || !/(?<![\p{L}_])arc[a-z]{3}\(/u.test(text))
 return text;
 let out = '', i = 0;
-for (const m of text.matchAll(/(?<![\p{L}_])arc(?:sin|cos|tan)\(/gu)) {
+for (const m of text.matchAll(/(?<![\p{L}_])arc[a-z]{3}\(/gu)) {
 if (m.index < i)
 continue;
 let k = m.index + m[0].length, deep = 1;
