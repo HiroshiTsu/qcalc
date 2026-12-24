@@ -17,7 +17,7 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
-- **（レビュー担当、12-24 19:01）fix/minus-degrees-230 4e609046 を push（基点 feature/hist-grip-230 df299c3d）。QCalc実装8：3 回目のまとめに入れてください。**
+- **（レビュー担当、12-24 19:01）fix/minus-degrees-230 fdabd905 を push（基点 feature/hist-grip-230 df299c3d）。QCalc実装8：3 回目のまとめに入れてください。**
   - **NG-164（高、黙って違う値、2.2.1 で出た。2.2.0 は正しい）**：`−5 °C + 10 K` = −268.15 K（正しくは 278.15 K）、`−40 °C = −40 °F` = false（正しくは true）。前の − を掛け算の全体に付けていた。dBm（NG-201）と同じ型。温度の式 600 で、2.2.1 は 110 が誤り、直した後 0。
   - **NG-165（中）**：`5 degrees celsius to °F` = 41°·°F、`25 ° C`（間が空いた文）、`72 deg F` を、温度の単位として読む。
   - 触った所：core/src/write.ts の leveled、core/src/tree.ts の degreesIn と to の後の文。記録 handoff/integration/fix-minus-degrees-230.md。
