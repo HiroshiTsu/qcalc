@@ -218,10 +218,13 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const parts = whole && r.length < 24 ? factorsOf(r) : null; // (a function before its bracket has gone back already)
       if (parts && !(i === 0 && unitAt(at))) { let k = at; for (const n of parts) { push('name', n, k, k + n.length, markOf(n)); k += n.length; } return; }
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
+      // (one place for a unit with its power after it: second2, section3, abΩ2 are second², section³, abΩ², asked before a function or a Greek letter is taken out of the word (sec and
+      // ond2, ab and Ω and 2, NG-567). Not where the unit is a function too, sec2 of 2, nor a letter that has a value)
+      const u = i === 0 && whole ? /^\p{L}{2,}(?=\d+$)/u.exec(r) : null;
+      if (u && !functionOf(u[0]) && isMeasure(u[0]) && (longUnit(u[0]) || !Array.from(u[0]).some((c) => letters().has(c)))) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
       const f = longest(r);
-      const u = /^\p{L}+(?=\d+$)/u.exec(r); // (second2 is second², as 2.2.0 and the engine have it, not sec and ond2; sec2 is of 2, NG-567)
-      if (f && !(whole && u && u[0].length > f.length && longUnit(u[0])) && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
+      if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
         put('fn', f.length, functionOf(f)); continue; }
       // x, y, z, e, i, π as factors: all that is left, or what is before a function or a number (x2 is x · 2)
       m = FACTORS.exec(r);
