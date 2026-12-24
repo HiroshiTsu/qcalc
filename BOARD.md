@@ -2146,6 +2146,9 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- 12-24 **2.3.0 の名前の直しを b20 の上に置き直した：枝 `fix/own-units-230`（9979e7424）**。fix/slider-letters-230（NG-147、先端 b3a11f28）を含む。NG-820〜823・825・835・836・839〜844 が入っている。fix/own-units-221 と fix/names-230 は使わない（前者は `ansub + bq` が違う値になり、`ab` を変数の画面で保存できない。置き直しで直した）。against-old defs 全部（7,631）・accepted に理由のない違いなし、own-units 1,773・sliders-drawn 2,634 の違い 0、関係する画面の試験は合格。流していない：Giac を使う画面の試験、実機、20 万桁の回帰試験の全部。qalc-core.js は 494,092 バイト、上限を 490,000 → 495,000 に上げた。記録は handoff/integration/fix-names-230.md。
+  - **決めてほしいこと**：(1) `m = 5 kg` のあとの `v = 2 m/s` を、今は 2 × 5 kg / s と読む（2.2.0 と同じ、知らせなし）。メートルと読むか。(2) NG-824：Giac にパッチを当てて libgiacengine.so を作り直すか（fix/giac-sici-230 1c9a8997。画面の答えには出ない）。
+  - 次の番号は NG-845 から。
 - 12-24 **NG-147（重大）を直した**：枝 `fix/slider-letters-230`（review/integ-221-b20 03ebca2b の上、071ca4ec）。2D でも同じ誤りがあった。スライダーの値を、エンジンへ送る文（k がもう 1000 になっている）ではなく、式の木の上で入れる。試験 sliders-drawn.cjs（42 字 × 35 の形 × 2D・3D、直す前は 44 違う、今は 0）を CI に追加。画面の試験 letternotice221（LN04・LN05・LN07 を書き直した）・slidertyped221・graphlow221・notesd035210・notenames210 は手元で全部合格。流していない：ほかの画面の試験、実機、20 万桁。
   - 次：NG-844（fix/own-units-221）と NG-840 を、この枝の上に置き直す（fix/own-units-230）。NG-824（Giac の Si・Ci）は fix/giac-sici-230 にパッチだけ置いた。libgiacengine.so は替えていない。当てるかはオーナーの判断。
 - 12-24 **重大 NG-844 を直した**：枝 `fix/own-units-221`（b17 の上、7ded526ba）。単位・定数と同じ名前の変数を、エンジンでは別の名前（m__v）で持つ。`m := 5 kg` のあとの `m c²` は 449 PJ、`m = 3` のあとの `5 cm`・`5 km`・`c`・`7 Da` も正しい。NG-835 も直る。エンジンとパッチは変えていない。試験 own-units.cjs（1,599、違い 0）を CI に追加。core 434 合格、accepted の変わり 0、against-old defs 全部で理由のない違いなし。画面の試験・実機・20 万桁の回帰試験の全部は流していない。
