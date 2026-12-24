@@ -23,6 +23,7 @@
     - option "標準（41×41）" [selected]
     - option "細かい（61×61）"
   - button "描画"
+  - button "WebGL 2 · Vulkan で描いています。使っている技術の一覧を開きます": WebGL 2 · Vulkan
   - img "3D グラフ"
   - button "拡大": +
   - button "縮小": −
@@ -30,7 +31,6 @@
   - button "決まった向き（正面・上・横）"
   - button "x・y・z の目盛りの間隔をそろえる": 1:1
   - button "グラフを共有": ↗
-  - button "WebGL 2 · Vulkan で描いています。使っている技術の一覧を開きます": WebGL 2 · Vulkan
   - button "透明"
   - slider "濃さ（%）": "35"
   - text: 35%

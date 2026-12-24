@@ -8974,6 +8974,7 @@
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {
+    if (QC.ui.twice('step ' + h.id + ' ' + s.id)) return; // ((2.3.0, NG-855) a quick second tap added the line of the step again)
     await runStepOnly(h, s);
     reviewMoment('step'); // ((1.17.0, item 2) a next step used: a moment that worked, for the review)
   }
@@ -10949,6 +10950,7 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
+      if (QC.ui.twice('steps ' + h.id)) return;
       const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {
@@ -32587,7 +32589,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // tools share nothing of their own (a picture of the 3D view shared is one already: 'share')
   const toolMoment = () => reviewMoment('tool');
   const toolCopy = (text) => { copyText(text); toolMoment(); };
-  const toolKeep = (o) => { addToolLine(o); toolMoment(); };
+  const toolKeep = (o) => { if (QC.ui.twice('line ' + JSON.stringify([o.tool, o.input, o.answer]))) return; addToolLine(o); toolMoment(); };
   // (the notes: only when the lines went into a memo; not when the sheet of the notes was closed or a Pro feature was asked for)
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };
@@ -34752,6 +34754,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, refactor/result-value-221) shown or engine, and value: as resultSheet
   /** @param {any} o */
   async function keepResult({ expr, shown, engine, value, note, isans }) { // await-ok(1): nothing of the page is read before the value is there
+    if (QC.ui.twice('keep ' + [expr, shown, engine].join('\n'))) return;
     const text = engine === undefined ? shownToEngine(shown) : engine, exact = value && typeof value.ask === 'string' ? await askExact(value, text) : value;
     // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) the same
     if (!histStore.room()) return;

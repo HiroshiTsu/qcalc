@@ -1,7 +1,7 @@
 // What a screen reader is given, counted in the page ((2.3.0, feature/aria-230) NG-630 …): everything here is read from the real tree of the
 // page (what is hidden, inert or behind a panel is not counted). Used by test-aria230.js.
 module.exports = () => {
-  const seen = (e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; if (e.closest('[inert],[aria-hidden="true"]')) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
+  const seen = (e) => { for (let d = e.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) { const m = d.querySelector(':scope > summary'); if (!m || !m.contains(e)) return false; } if (e.closest('[inert],[aria-hidden="true"]')) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
   const words = (e) => { // the words of e as a reader gets them (aria-hidden left out)
     let t = ''; for (const n of e.childNodes) { if (n.nodeType === 3) t += n.nodeValue; else if (n.nodeType === 1 && !/^(SELECT|TEXTAREA)$/.test(n.tagName) && n.getAttribute('aria-hidden') !== 'true' && getComputedStyle(n).display !== 'none') t += ' ' + (n.getAttribute('aria-label') || words(n)) + ' '; }
     return t.replace(/\s+/g, ' ').trim();
@@ -32,7 +32,8 @@ module.exports = () => {
     if (b.bottom <= a.top + 1 && b.left < a.right) out.order.push(name(ctl[i - 1]).slice(0, 30) + ' → ' + name(ctl[i]).slice(0, 30));
     else if (b.right <= a.left + 1 && Math.abs((a.top + a.bottom) - (b.top + b.bottom)) < 8) out.order.push('row: ' + name(ctl[i - 1]).slice(0, 30) + ' → ' + name(ctl[i]).slice(0, 30));
   }
-  for (const d of document.querySelectorAll('[role=dialog]')) if (seen(d)) { const n = name(d); if (!d.getAttribute('aria-label') && !d.getAttribute('aria-labelledby')) out.dialog.push('no name ' + at(d)); else if (n.length > 80) out.dialog.push('long ' + n.slice(0, 40)); }
+  // (a question is the name of its sheet, whole: 124 letters in German)
+  for (const d of document.querySelectorAll('[role=dialog]')) if (seen(d)) { const n = name(d); if (!d.getAttribute('aria-label') && !d.getAttribute('aria-labelledby')) out.dialog.push('no name ' + at(d)); else if (n.length > (/^(ja|ko|zh)/.test(document.documentElement.lang) ? 80 : 130)) out.dialog.push('long ' + n.slice(0, 40)); }
   for (const g of document.querySelectorAll('[role=group],[role=tablist],[role=radiogroup]')) if (seen(g) && !g.getAttribute('aria-label') && !g.getAttribute('aria-labelledby')) out.group.push(at(g));
   for (const t of document.querySelectorAll('table,[role=table]')) if (seen(t) && !t.getAttribute('aria-label') && !t.getAttribute('aria-labelledby') && !t.querySelector('caption')) out.table.push(at(t));
   for (const s of document.querySelectorAll('svg,img,canvas,[role=img]')) if (seen(s) && !s.closest('button') && !s.getAttribute('aria-label') && !s.getAttribute('alt') && !s.querySelector('title')) out.img.push(at(s) + ' in ' + at(s.parentElement));

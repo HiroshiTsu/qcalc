@@ -128,18 +128,21 @@
   const slid = (e) => !!tapped && e.timeStamp - tapped.at < 1000 && !alike(tapped.on, e.target) && moved(tapped); // num-ok: draw
   if (window.addEventListener) {
     window.addEventListener('pointerdown', (e) => {
-      const top = onTop(), was = tapped;
+      const top = onTop(), was = tapped; quick = !!was && e.timeStamp - was.at < 600; // num-ok: draw
       letGo = !!was && e.isPrimary && e.timeStamp - was.at < TWICE.ms && Math.hypot(e.clientX - was.x, e.clientY - was.y) < TWICE.px && (top !== was.top || moved(was)); // num-ok: draw
       if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
       tapped = { at: e.timeStamp, x: e.clientX, y: e.clientY, top, on: e.target };
     }, true);
     for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (type === 'click' && !e.detail) return; if (!letGo && !(type === 'click' && slid(e))) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
   }
+  // ((2.3.0, NG-855) what adds a line to the history, asked for again by a quick second tap on the same button: true, and not done again (two lines the same were added)
+  let last = '', quick = false; // (quick: this tap came within 0.6 s of the one before; a key of a keyboard and a click by a program are no second tap)
+  const twice = (what) => { const same = quick && what === last; last = what; quick = false; return same; };
   // ((2.3.0, NG-851) what the back button closes first: each part of the page that opens a small list over itself says how; true: it was open, and is closed)
   const closers = [];
   const onBack = (fn) => { closers.push(fn); };
   const back = () => closers.some((fn) => fn());
-  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back });
+  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
   // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed

@@ -41,6 +41,7 @@ const open = () => {
     for (const s of list) {
       try {
         if (!await go(s) || s.quiet) continue; n++;
+        if (argv.includes('--progress')) process.stderr.write(s.id + ' ' + taps + '\n');
         if (DO.includes('read')) {
           const r = await P.evaluate(scan);
           for (const [k, l] of [['name', r.noname], ['long name', r.long], ['only a sign', r.signs], ['opens', r.noexp], ['sheet', r.dialog], ['picture', r.img], ['group', r.group], ['table', r.table], ['order', r.order.filter((x) => !/#\d/.test(x))]]) for (const x of l) if (!said.has(k + x)) { said.add(k + x); bad.read.push([s.id, k, x]); }
@@ -69,16 +70,18 @@ const open = () => {
               const b = Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).filter((x) => x.offsetParent && sign(x) === want).pop(); if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && (b.contains(t) || t.contains(b)) ? [x, y] : null; }, k);
             if (!at) return null; const lines = () => P.evaluate(() => [document.querySelectorAll('#history > .h-item').length, localStorage.length > 0 ? (localStorage.getItem('qalc.settings') || '').length : -1]);
             const l0 = await lines(), w0 = await P.evaluate(open);
-            await P.touchscreen.tap(at[0], at[1]); if (twice) { await sleep(70); await P.touchscreen.tap(at[0], at[1]); }
-            await sleep(900); const l1 = await lines(); return { was: w0, now: await P.evaluate(open), lines: l1[0] - l0[0] };
+            const t0 = Date.now(); await P.touchscreen.tap(at[0], at[1]); if (twice) { await sleep(70); await P.touchscreen.tap(at[0], at[1]); } const gap = Date.now() - t0;
+            await sleep(900); const l1 = await lines(); return { was: w0, now: await P.evaluate(open), lines: l1[0] - l0[0], gap };
           };
           const todo = (await buttons()).filter(([, k, cls]) => { const c = k.replace(/ (on|sel|active)\b/g, ''); if (tapped.has(c) || (kinds.get(cls) || 0) >= 5) return false; tapped.add(c); kinds.set(cls, (kinds.get(cls) || 0) + 1); return true; }); // (five of a kind)
           for (const [, k] of todo) {
             const a = await one(k, false); if (!a || JSON.stringify(a.was) === JSON.stringify(a.now) && !a.lines) continue; // (it opens and closes nothing)
             const again = async () => { await H.ctx.close(); H = await start(); P = H.page; }; // (the history deleted by it)
             if (a.lines < 0) await again();
-            const b = await one(k, true); taps++; if (!b) continue; if (b.lines < 0) await again();
-            if (JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0))) { console.log('  .. ' + s.id + ' ' + k + ' ' + JSON.stringify([a.now, a.lines, b.now, b.lines])); bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]); }
+            let b = await one(k, true); taps++; if (!b) continue; if (b.lines < 0) await again();
+            const other = () => JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0));
+            if (other() && b.gap > 350) { b = await one(k, true) || b; if (b.lines < 0) await again(); } // (on a busy computer the second tap came later than a quick one)
+            if (other()) { console.log('  .. ' + s.id + ' ' + k + ' ' + JSON.stringify([a.now, a.lines, b.now, b.lines])); bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]); }
           }
         }
       } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 200)]); try { await H.ctx.close(); } catch (x) { } H = await start(); P = H.page; }
