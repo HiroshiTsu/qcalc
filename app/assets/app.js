@@ -31629,9 +31629,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // the converter in a panel, or in its pane (pane: the keys type into it)
   function buildConverter(p, pane) {
-      const C = { kind: 'Length', from: 'a', at: 'a', keep: false, gen: QalcCore.async.latest('convert'), units: [] };
+      const C = { kind: 'Length', from: 'a', at: 'a', keep: false, early: false, gen: QalcCore.async.latest('convert'), units: [] };
       // (vb: the value typed in the second box, when the first follows it; ((2.2.1, fix/convert-answer-221, CV-2) until then not kept)
-      const save = () => store.persist('qalc.conv', Object.assign({ kind: C.kind, a: uA.value, b: uB.value, va: vA.value }, C.from === 'b' ? { vb: vB.value } : {}));
+      // ((2.3.0, NG-741) while the units are still on their way from the engine (the first time) nothing is kept nor converted: the units chosen last were
+      // written over by none; load does both when they have come)
+      const ready = () => !!(p.conv && p.conv.ready);
+      const save = () => ready() && store.persist('qalc.conv', Object.assign({ kind: C.kind, a: uA.value, b: uB.value, va: vA.value }, C.from === 'b' ? { vb: vB.value } : {}));
       // ((2.2.1, stage 3, K4) another number format: the value written in it, and converted again
       store.onFormat('qalc.conv', () => (C.from === 'b' ? { va: vA.value, vb: vB.value } : { va: vA.value }), (v) => { const b = C.from === 'b'; vA.value = v.va; if (b) vB.value = v.vb; (b ? vB : vA).dispatchEvent(new Event('input', { bubbles: true })); });
       const mode = pane ? 'none' : 'decimal';
@@ -31695,6 +31698,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // 1.23 with no word
       const leftOut = (r) => { const left = (r.messages || []).find((x) => x && isNote(x, 'left')); if (left) msg.textContent = '⚠ ' + localMessage(left.text); };
       const convert = debounce(async () => {
+        if (!ready()) return;
         const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
         const raw = src.value.trim();
@@ -31789,8 +31793,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // tap on it changed nothing, and nothing said that it was the one shown)
           ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { C.from = 'a'; setKind(q.kind, [q.a, q.b]); convert(); }); }));
       };
-      vA.addEventListener('input', () => { C.from = C.at = 'a'; C.keep = false; save(); convert(); });
-      vB.addEventListener('input', () => { C.from = C.at = 'b'; C.keep = false; save(); convert(); });
+      const typedIn = (at) => { C.from = C.at = at; C.keep = false; C.early = !ready(); save(); convert(); };
+      vA.addEventListener('input', () => typedIn('a'));
+      vB.addEventListener('input', () => typedIn('b'));
       // ---- the pane: the box the keys type into (C.at), its value taken as a whole at first (what is typed takes its place, an operator
       // goes on from it), and the numbers smaller when they are long
       const field = () => (C.at === 'b' ? vB : vA);
@@ -31810,13 +31815,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       other.addEventListener('change', () => { if (other.value) { C.from = 'a'; setKind(other.value); convert(); } });
       // what is kept, shown: when the converter is made, and when an answer is given to it (convertWith: ((2.2.1, CV-3) until then only when it
       // was made, and a unit without a second one was not taken: 5 g came as 5 kg = 11.02 lb)
+      const lastConv = () => store.kept('qalc.conv', null) || {};
+      const values = (saved) => { const b = typeof saved.vb === 'string'; vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = C.at = b ? 'b' : 'a'; choose(); };
       const load = () => {
-        const saved = store.kept('qalc.conv', null) || {}, b = typeof saved.vb === 'string';
-        vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = C.at = b ? 'b' : 'a';
+        const saved = lastConv(), early = C.early;
+        C.early = false;
+        if (!early) values(saved); // (typed before the units came: it stays, with = if it was pressed)
         setKind(saved.kind || 'Length', saved.a ? [saved.a, saved.b] : null);
-        choose();
         convert();
       };
+      values(lastConv()); // ((NG-741) at once, and chosen: 5 typed before the units came was 51)
       msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
       loadCatalog('units').then(() => {
         msg.textContent = ''; // await-ok: the converter's own message, when the units have come
