@@ -15,3 +15,8 @@ test('CA2 the history file keeps which it was', () => {
   const q = open(LINES), r = q.parseHistoryFile(q.historyCsv());
   assert.deepEqual(Array.from(r.lines, (h) => [h.expr, !!h.noans, !!h.isans]).sort(), [['2 km to m', true, false], ['3 km to m', true, true], ['7', false, false]]);
 });
+test('CA3 kept or written before 2.3.0: a line kept from a tool (noans alone) is not ans, as it was', () => {
+  const q = open([LINES[0], LINES[2]]), file = q.historyCsv();
+  assert.ok(/noans/.test(file) && !/noans ans/.test(file));
+  assert.deepEqual(Array.from(q.parseHistoryFile(file).lines, (h) => [h.expr, !!h.isans]).sort(), [['2 km to m', false], ['7', false]]);
+});
