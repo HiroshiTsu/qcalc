@@ -6899,8 +6899,9 @@ return Object.freeze({ jaNumber, enNumber, spokenExpr });
 core.typed = (function () {
 var isUnitName = core.tree.isUnitName, parse = core.tree.parse, other = core.tree.other;
 var forEngine = core.write.forEngine, ordered = core.write.ordered;
-var isBare = core.functions.isBare, isPowered = core.functions.isPowered;
-var LIMITS = core.vars.LIMITS;
+var INFIX_NAMES = core.functions.INFIX_NAMES, isBare = core.functions.isBare, isPowered = core.functions.isPowered;
+var KEY_FIELDS = core.symbols.KEY_FIELDS, keysOf = core.symbols.keysOf, own = core.symbols.own, ownFunction = core.symbols.ownFunction;
+var LIMITS = core.vars.LIMITS, lettersBefore = core.vars.lettersBefore;
 const OPEN = '\uE000';
 const word = (c) => /[\p{L}\p{N}_.]/u.test(c);
 const isPlain = (n) => n.k === 'num' || n.k === 'ref' || n.k === 'time';
@@ -7088,6 +7089,62 @@ function sameText(a, b) {
 const x = parse(a, true), y = parse(b, true);
 return x.k !== 'other' && x.k !== 'refused' && y.k !== 'other' && y.k !== 'refused' && meaning(x) === meaning(y);
 }
+const nameAt = (s, end) => { let i = end; while (i > 0) {
+const c = /[\uDC00-\uDFFF]/.test(s[i - 1]) && i > 1 ? 2 : 1;
+if (!/^[\p{L}\p{N}_]$/u.test(s.slice(i - c, i)))
+break;
+i -= c;
+} while (i < end && /^\p{N}/u.test(s.slice(i, i + 2)))
+i += /[\uD800-\uDBFF]/.test(s[i]) ? 2 : 1; return i; };
+const KEYS = KEY_FIELDS.flatMap((f) => keysOf(f, { pins: [], recent: [] }, 'en')).map((k) => k.ins), KEY_NAMES = new Set(KEYS.filter((t) => t.includes('(')).map((t) => t.slice(0, t.indexOf('('))));
+const KEY_WORD = new RegExp('(?:^|[^\\p{L}_\\\\]|[xyzπ])(' + KEYS.filter((t) => /^\p{L}{2,}$/u.test(t)).concat('ans').join('|') + ')$', 'u');
+function factors(w) {
+if (ownFunction(w) || KEY_NAMES.has(w))
+return 0;
+for (let i = 1; i < w.length; i++)
+if (ownFunction(w.slice(i)) || (KEY_NAMES.has(w.slice(i)) && /^(?:[xyzπei]+|[xyzπ]*ans)$/.test(w.slice(0, i))))
+return i;
+const m = /^[xyzπ]*ans(?=.)/.exec(w);
+if (m && lettersBefore(w.slice(m[0].length), '(') === 0)
+return m[0].length;
+return lettersBefore(w, '(');
+}
+function erased(s, p) {
+const r = takenBack(s, p) || (/\p{L}$/u.test(s.slice(Math.max(0, p - 2), p)) ? [p - (/[\uDC00-\uDFFF]/.test(s[p - 1]) ? 2 : 1), p] : null);
+if (!r)
+return null;
+const w = r[0] > 1 && s[r[0] - 1] === ' ' && /^[\p{L}√∛∜]/u.test(s.slice(r[0], r[0] + 2)) ? s.slice(nameAt(s, r[0] - 1), r[0] - 1) : '';
+return w && !INFIX_NAMES.includes(w) ? [r[0] - 1, r[1]] : r;
+}
+const PAIRS = { '|': '|', '‖': '‖', '⌊': '⌋', '⌈': '⌉', '[': ']', '{': '}', '(': ')' };
+function takenBack(s, p) {
+const near = s.slice(Math.max(0, p - 12), p), z = s.slice(p, p + 200), c = s[p - 1] || '';
+const sign = /(?: (?:[^\s\p{L}\p{N}()]{1,2}|to|mod) |[,;] |⁻¹)$/u.exec(near), word = sign ? sign[0] : (KEY_WORD.exec(near) || ['', ''])[1];
+if (word)
+return [p - word.length, p];
+if (c !== '(')
+return PAIRS[c] !== undefined && z[0] === PAIRS[c] ? [p - 1, p + 1] : null;
+const root = /[√∛∜]/.test(s[p - 2] || ''), a = root ? p - 2 : nameAt(s, p - 1), w = s.slice(a, p - 1), of = root ? 0 : factors(w), name = w.slice(of);
+if (!root && (!w || (/^(?:.|pi|[xyzπei]+|[xyzπ]*ans\d?)$/u.test(w) && !KEY_NAMES.has(w)) || own(w)) && !ownFunction(w)) {
+const over = /^□?\)\/\(□?\)/.exec(z);
+if (over)
+return [p - 1, p + over[0].length];
+if (/\)\/\($/.test(near) && /^□?\)/.test(z))
+return [p - 2, p + (z[0] === '□' ? 2 : 1)];
+return z[0] === ')' ? [p - 1, p + 1] : null;
+}
+const rest = /^(?:□\s*)?(?:[,;]\s*(?:□\s*)?)*\)/.exec(z) || (name === 'log' ? /^□?[,;] 2\)/ : name === 'diff' ? /^□?[,;] [xy](?:[,;] \d)?\)/ : /^(?!)/).exec(z);
+return rest ? [a + of, p + rest[0].length] : null;
+}
+function keyBeside(before, text) {
+if (!/^\\?\p{L}/u.test(text))
+return text;
+const a = nameAt(before, before.length), w = before.slice(before[a - 1] === '\\' ? a - 1 : a);
+if (!w || w.length > 40 || text.length > 200)
+return text;
+const t = text.replace(/□/g, '1').replace(/\(\)/g, '(1)');
+return sameText(w + t, w + ' ' + t) ? text : ' ' + text;
+}
 function typedText(n) {
 const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
 const holes = /[□\uE000]/.test(first), done = (s) => s.replace(/ ?\uE000/g, '').trim();
@@ -7107,7 +7164,7 @@ if (holes)
 return done(first);
 return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that is read as this');
 }
-return Object.freeze({ sameText, typedText });
+return Object.freeze({ sameText, erased, keyBeside, typedText });
 })();
 // ---- core/src/texread.ts
 core.texread = (function () {
@@ -7149,6 +7206,7 @@ const out = [];
 if (!comma)
 s = s.replace(/(?<![\d.}])\d{1,3}(?:(?:\{,\}\d{3}){2,}(?!\d|\{,\})|(?:\{,\}\d{3})+(?=\.\d))/g, (n) => n.replace(/\{,\}/g, ''));
 s = s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g, (_m, a, b) => '\\mathrm{' + (a || b) + '}');
+s = s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g, '\\operatorname{$1}');
 for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
 if (m[1] !== undefined || m[2] !== undefined)
 out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });

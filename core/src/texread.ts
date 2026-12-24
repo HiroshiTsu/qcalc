@@ -50,6 +50,8 @@ function signs(s: string, comma: boolean): Tok[] {
   if (!comma) s = s.replace(/(?<![\d.}])\d{1,3}(?:(?:\{,\}\d{3}){2,}(?!\d|\{,\})|(?:\{,\}\d{3})+(?=\.\d))/g, (n) => n.replace(/\{,\}/g, ''));
   // (7 \operatorname{mod} 3, 7 \mathbin{\mathrm{mod}} 3, NG-532)
   s = s.replace(/\\mathbin *\{ *(?:\\(?:mathrm|operatorname|text) *\{)?(mod|rem|div|cross|dot|hadamard)\}(?:(?<=\{\w+\})\})?|\\operatorname *\{(mod|rem|div)\}(?! *(?:\(|\\left))/g, (_m, a: string, b: string) => '\\mathrm{' + (a || b) + '}');
+  // (MathLive writes the names it does not know so, of the keys ₙCᵣ and ₙPᵣ: {perm}(5, 2) could not be read, NG-162)
+  s = s.replace(/\\operatorname *\{ *\\(?:mathrm|text) *\{([A-Za-z]+)\} *\}/g, '\\operatorname{$1}');
   for (const m of s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+/g, (u) => '^{' + Array.from(u, (c) => '0123456789-'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)]).join('') + '}').matchAll(/\\([A-Za-z]+) *|\\([\s\S])|(\d+(?:\.\d+)?|(?<!\\(?:left|right) *)\.\d+)(?:\{,\}(\d+))?|\s+|(\\$)|([\s\S])/gu)) {
     if (m[1] !== undefined || m[2] !== undefined) out.push({ t: 'cs', v: m[1] !== undefined ? m[1] : m[2] });
     // (MathLive writes a decimal comma as {,}: 1{,}5)

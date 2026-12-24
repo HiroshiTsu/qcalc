@@ -234,7 +234,7 @@
   window.qalcTextbookSet = (o) => {
     if (!ML.el) return null;
     if (o.text !== undefined) { exprEl.value = o.text; ML.last = null; mlFromField(); if (ML.bad) return { field: '', bad: ML.bad, kept: '' }; o = { latex: ML.el.getValue('latex') }; }
-    ML.el.setValue(o.latex, { silenceNotifications: true });
+    QC.textbook.set(ML.el, o.latex);
     mlChanged();
     return { field: exprEl.value, bad: ML.bad, kept: ML.el.getValue('latex') };
   };
