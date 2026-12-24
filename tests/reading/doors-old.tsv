@@ -430,3 +430,7 @@
 .	K 1 . 5 ×10ⁿ =
 .	N 半分 = 10⏎半分 × 2⏎half = 3⏎half × 2⏎5足す3⏎時間 = 4⏎5時間⏎o = 2⏎2 to the power of 3	半分 = 10 → = 10 ¦ 半分 × 2 → = 20 ¦ half = 3 → = 3 ¦ half × 2 → = 6 ¦ 5足す3 → = 8 ¦ 時間 = 4 → = 4 ¦ 5時間 → = 20 ¦ o = 2 → = 2 ¦ 2 to the power of 3 → = 8	words of a voice and of paper, and a name of the note (NG-342)
 ,	V 2,5足す1,5 ⏵ K =	= 4	2.2.0: refused (NG-342)
+.	N x₁ = 5⏎2x₁⏎x₁ + 1⏎x₁²	x₁ = 5 → = 5 ¦ 2x₁ → = 10 ¦ x₁ + 1 → = 6 ¦ x₁² → = 25	2.2.0: refused: a name with a number below it (NG-356)
+.	N 値段₂ = 100⏎値段₂ × 2⏎値段 = 3⏎値段₂ + 値段	値段₂ = 100 → = 100 ¦ 値段₂ × 2 → = 200 ¦ 値段 = 3 → = 3 ¦ 値段₂ + 値段 → = 103	2.2.0: refused: a name with a number below it (NG-356)
+.	N x = 2⏎x₁ = 5⏎x x₁⏎x + x₁	x = 2 → = 2 ¦ x₁ = 5 → = 5 ¦ x x₁ → = 10 ¦ x + x₁ → = 7	2.2.0: refused: a name with a number below it (NG-356)
+.	N v₀ = 3 m/s⏎v₀ × 2 s	v₀ = 3 m/s → = 3 m/s ¦ v₀ × 2 s → = 6 m	2.2.0: refused: a name with a number below it (NG-356)
