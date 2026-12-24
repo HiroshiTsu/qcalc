@@ -2,7 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.choose-the-screen-above-the.a9024b": "Choisissez l’écran au-dessus des touches : Simple (grandes touches), Fonctions ou Conversion (unités et monnaies)",
+    "t.the-button-at-the-top-left.070001": "Le bouton en haut à gauche change d’écran : Simple (grandes touches), Scientifique ou Conversion. L’historique est plus visible",
+    "t.graphs-for-work-and-daily.7c5887": "Graphiques pour le travail et la vie quotidienne : épargne mensuelle, prêt, seuil de rentabilité, distance d’arrêt. Réglez les curseurs sur vos propres nombres",
+    "t.the-button-with-the-angle.2099b9": "Le bouton de l’angle et des chiffres (« RAD · 15 ch. ») ouvre une liste : unité d’angle, exact ou approché, base et chiffres",
     "t.formulas-are-typed-with-the.aeff96": "Les formules se saisissent partout avec les touches de la calculatrice, aussi dans les graphiques, les outils et les notes : ^, =, √, ∫ et d’autres",
     "t.some-answers-were-corrected.5aea24": "Certains résultats ont été corrigés : ∫x² dx where x = 2 donne 8/3 + C, et non 4x + C. Les résultats de l’historique restent tels quels : refaites les calculs importants",
     "t.also-new-in-2-2-1.6ef636": "Aussi nouveau dans la 2.2.1",
@@ -616,8 +618,8 @@
     "t.high.b1a595": "Élevé",
     "t.embedded.0fd17b": "Embarqué",
     "t.months.200dcd": "Mois",
-    "t.break-even-point.2c8738 (sample)": "Seuil de rentabilité",
     "t.break-even-point.2c8738": "Seuil de rentabilité",
+    "t.break-even-point.2c8738 (graph)": "Seuil de rentabilité",
     "t.totals.65222d": "Totaux",
     "t.sales.59248c": "CA",
     "t.depreciation.599edd": "Amortissement",

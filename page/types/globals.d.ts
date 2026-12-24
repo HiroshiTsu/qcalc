@@ -39,10 +39,10 @@ declare const QalcCore: {
 type QcDec = { m: bigint; e: number };
 declare const QC: {
   text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string };
-  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; onSize(n: any, again: () => void, wide?: boolean): void; onScreen: { (f: () => void): void; now(): void }; };
+  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;
-  ui: { wholeChoice(sel: HTMLSelectElement): void };
+  ui: { wholeChoice(sel: HTMLSelectElement): void; onSize(box: Element, again: () => void, wide?: boolean): void; onScreen(order: number, fn: (font: boolean) => void): void };
   num: {
     decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
     decAdd(...xs: QcDec[]): QcDec;

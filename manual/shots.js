@@ -91,7 +91,7 @@ const SHOTS = {
   async main(page) {
     for (const x of ['1/3 + 1/4', '60 mph to km/h', 'sqrt(2)']) { await type(page, x); await eq(page); }
     await type(page, '2 + 3 × 4');
-    return centres(page, ['#btn-menu', '.chips', '#btn-hist', '#history', '#expr', '.pages-row', '#grid', '#grid .key:last-child']);
+    return centres(page, ['#btn-menu', '.chips', '#btn-hist', '#history', '#expr', '.pages-row', '#grid', '#grid .key:last-child', '#mode-btn']);
   },
   async tools(page) { await menu(page, 'tools'); },
   async price(page) {
@@ -100,9 +100,9 @@ const SHOTS = {
   },
   async loan(page) { await tool(page, 'loan', 0); },
   async convert(page) { await tool(page, 'convert'); await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(); const i = b.querySelector('.conv-row input'); i.value = '5'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await until(page, () => /3[.,]106/.test(Array.from(document.querySelectorAll('.panel.open .panel-body')).pop().textContent), '3.106 mi'); await sleep(500); },
-  // ((2.3.0) the screen Conversion, chosen above the keys: 5 km typed with its keys)
+  // ((2.3.0) the screen Conversion, chosen at the top left: 5 km typed with its keys)
   async modes(page) {
-    await page.locator('#mode-conv').click(); await sleep(800);
+    await page.locator('#mode-btn').click(); await page.locator('#sheet.open [data-key="mode-conv"]').click(); await sleep(800);
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.offsetParent && x.textContent.trim() === '5'); k.click(); });
     await until(page, () => Array.from(document.querySelectorAll('#convpane input')).some((x) => x.offsetParent && /3[.,]106/.test(x.value)), '3.106 mi');
   },

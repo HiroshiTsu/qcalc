@@ -1,0 +1,50 @@
+// The user's names beside the units of the engine (2.3.0, NG-361, NG-362, NG-364): a word that is a unit of the engine is that unit, whichever of its letters are the user's; what the page writes itself is a unit.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parse, type Tree } from '../src/tree.ts';
+import { forEngine } from '../src/write.ts';
+import { useDefined } from '../src/symbols.ts';
+import { FIXED, MONEY, SHORT, LONG } from '../src/units.ts';
+import { isEngineUnit, unitsKept, unitsBeside, unitTaken, constantsKept, ownFactors } from '../src/vars.ts';
+
+const LETTERS = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVW'.split('');
+const written = (s: string): string => { const n = parse(s); return n.k === 'refused' ? 'refused' : String(forEngine(n as Tree)); };
+const withNames = (l: readonly string[], f: () => void): void => { useDefined(() => l); try { f(); } finally { useDefined(null); } };
+
+test('OU1 the money, the short names of units made of others and the long ones are whole beside a number, with each of their letters and all the letters given', () => {
+  const plain = new Map<string, string>(), names = [...FIXED, ...SHORT, ...MONEY, ...LONG].filter((n) => /^\p{L}{2,}$/u.test(n));
+  for (const n of names) plain.set(n, written('5 ' + n));
+  assert.ok(names.length > 500, String(names.length));
+  // ("are" and "forint" have the function re and the word int in them, as in 2.2.1)
+  const bad: string[] = [];
+  withNames(LETTERS, () => { for (const n of names) if (written('5 ' + n) !== plain.get(n) && !/^(?:are|forint)$/.test(n)) bad.push(n + ' ' + written('5 ' + n)); });
+  assert.deepEqual(bad, []);
+  withNames(['L'], () => { assert.equal(written('5 PLN to EUR'), '(5*PLN) to EUR'); assert.equal(written('2 PLN + L'), '(2*PLN)+L__v'); });
+  withNames(['g'], () => assert.equal(written('30 mpg'), '30*mpg'));
+  withNames(['B'], () => assert.equal(written('2 KiB'), '2*KiB'));
+});
+test('OU2 the values of the engine with a name too; a run of letters that is none is still a product of the names', () => {
+  withNames(['t', 'h', 'a', 'm'], () => {
+    assert.equal(written('2 tau'), '2*tau'); assert.equal(written('phi'), 'phi'); assert.equal(written('thousand'), 'thousand');
+    assert.equal(written('5 mx'), '5*(m__v*x)'); assert.equal(written('at'), 'a__v*t__v');
+    assert.equal(ownFactors('mx')!.join(), 'm__v,x'); assert.equal(isEngineUnit('mx'), false); assert.equal(isEngineUnit('mm'), true);
+  });
+});
+test('OU3 a unit of the page written so that it is one: long names, no prefix and unit where there is none (ft, ch), and what cannot be written is told', () => {
+  withNames(['m', 'c', 'h', 'g', 'ft', 'km', 'mi', 'cd'], () => {
+    assert.equal(unitsKept('5 m'), '5 meter'); assert.equal(unitsKept('5 ft'), '5 foot'); assert.equal(unitsKept('ch'), 'chain'); assert.equal(unitsKept('cm'), 'centimeter');
+    assert.equal(unitsKept('km'), 'kilometer'); assert.equal(unitsKept('mi'), 'mile'); assert.equal(unitsKept('cd'), 'candela'); assert.equal(unitsKept('g/cm^3'), 'gram/centimeter^3');
+    assert.equal(unitTaken(unitsKept('m/s')), false);
+  });
+  withNames(['mph', 'PLN'], () => { assert.equal(unitsKept('mph'), 'mph'); assert.equal(unitTaken('mph'), true); assert.equal(unitTaken('PLN'), true); assert.equal(unitTaken('EUR'), false); });
+  assert.equal(unitsKept('5 m'), '5 m');
+});
+test('OU4 a value typed in a tool: the unit beside its number is the unit, a name alone the user\'s', () => {
+  withNames(['m', 's', 'g', 'c'], () => {
+    for (const [t, want] of [['3 m', '3 meter'], ['3 m/s', '3 meter/second'], ['500 g', '500 gram'], ['250 cm', '250 centimeter'], ['3 m^2/s^2', '3 meter^2/second^2'], ['m', 'm'], ['2 x', '2 x'], ['2 m + m', '2 meter + m'], ['m/s', 'm/s'], ['2 (m)', '2 (m)']]) assert.equal(unitsBeside(t!), want, t);
+  });
+});
+test('OU5 G and c of a formula are the constants; the places of the values stay', () => {
+  withNames(['G', 'c', 'm'], () => { assert.equal(constantsKept('G*{M}*{m}/{r}^2'), 'newtonian_constant*{M}*{m}/{r}^2'); assert.equal(constantsKept('planck*c/{c}'), 'planck*speed_of_light/{c}'); });
+  assert.equal(constantsKept('G*{M}'), 'G*{M}');
+});

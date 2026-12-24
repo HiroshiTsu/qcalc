@@ -2,7 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.choose-the-screen-above-the.a9024b": "Pilih layar di atas papan tombol: Sederhana (tombol besar), Fungsi, atau Konversi (satuan dan mata uang)",
+    "t.the-button-at-the-top-left.070001": "Tombol di kiri atas mengganti layar: Sederhana (tombol besar), Ilmiah, atau Konversi. Riwayat terlihat lebih banyak",
+    "t.graphs-for-work-and-daily.7c5887": "Grafik untuk pekerjaan dan sehari-hari: tabungan bulanan, pinjaman, titik impas, jarak berhenti mobil. Atur penggeser ke angka Anda sendiri",
+    "t.the-button-with-the-angle.2099b9": "Tombol sudut dan digit (“RAD · 15 dig”) membuka satu daftar: satuan sudut, eksak atau pendekatan, basis, dan digit",
     "t.formulas-are-typed-with-the.aeff96": "Rumus di mana pun diketik dengan tombol kalkulator, juga di grafik, alat, dan catatan: ^, =, √, ∫, dan lainnya",
     "t.some-answers-were-corrected.5aea24": "Beberapa jawaban diperbaiki: ∫x² dx where x = 2 adalah 8/3 + C, bukan 4x + C. Jawaban di riwayat tetap seperti semula, jadi hitung ulang yang penting",
     "t.also-new-in-2-2-1.6ef636": "Juga baru di 2.2.1",
@@ -611,8 +613,8 @@
     "t.high.b1a595": "Tinggi",
     "t.embedded.0fd17b": "Tertanam",
     "t.months.200dcd": "Bulan",
-    "t.break-even-point.2c8738 (sample)": "Titik impas",
     "t.break-even-point.2c8738": "Titik impas",
+    "t.break-even-point.2c8738 (graph)": "Titik impas",
     "t.totals.65222d": "Total",
     "t.sales.59248c": "penjualan",
     "t.depreciation.599edd": "Penyusutan",
