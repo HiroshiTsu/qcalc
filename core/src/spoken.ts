@@ -1,7 +1,8 @@
 // QCalc core: what a voice says and what is written in words (2.3.0, NG-342), as it is typed: 5足す3 → 5+3, 五分の三 → (3/5), 1000円の3割引 → (1000¥−30%), 2 to the
 // power of 3 → 2^(3), half of 10 → (1/2)×10, square root of 16 plus 9 → √(16)+9. All of the text is read, or nothing: a word that is not known here leaves the text as it is,
 // for the tree, which says so. Words that the tree reads itself (plus, times, percent) do not make a text a spoken one. A name of the user's own is never a word of it.
-import { isUnit, own } from './tree.ts';
+import { own } from './symbols.ts';
+import { isUnit } from './tree.ts';
 
 type Tok = { readonly k: 'num' | 'word' | 'name' | 'unit' | 'money'; readonly v: string };
 const table = (s: string): ReadonlyMap<string, string> => new Map(s.split('|').map((p) => p.split('=') as [string, string]));

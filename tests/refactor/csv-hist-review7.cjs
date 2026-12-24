@@ -247,3 +247,20 @@ test('NG-617 the lines kept from the tools: the file keeps what #n takes', async
   assert.equal(q.histValueFits('4π', '12.5664'), false); // (a calculation of the history: plain arithmetic only, as before)
   const b = setup([row(1, '1 km to mi', '0.62137119 mi', { input: '(15625/25146) km', noans: true, approx: true })]); assert.ok(!b.historyFileText().ok);
 });
+
+// (fix/walk-222, NG-619) a matrix typed with "," and the format changed to the decimal comma after it: shown, and written, with spaces between its entries. It is the same line
+test('NG-619 a matrix typed with "," is the same line with the decimal comma', async () => {
+  const lines = [['[1,2,3]', '[1  2  3]'], ['[1.5,2,3]', '[1.5  2  3]'], ['[1,2;3,4]', '[1  2; 3  4]'], ['[[1,2],[3,4]]', '[1  2; 3  4]'], ['[1, -2]', '[1  −2]'], ['[max(1,2),.5]', '[2  0.5]']];
+  for (const format of ['dot', 'comma']) for (const [e, r] of lines) {
+    const q = setup([row(1, e, r)], format), f = q.historyFileText(); assert.ok(f.ok, format + ' ' + e + ' is written');
+    await add(q, f.text); assert.equal(q.get().length, 1, format + ' ' + e + ' is there already');
+  }
+  // (stage/2.3.0-a, with NG-545 of fix/next-230: where spaces would be read another way an EM SPACE stands for the ",") the same, and what comes back is the matrix typed
+  for (const format of ['dot', 'comma']) for (const [e, r] of [['[1, s]', '[1  1 s]'], ['[5 m, 3 x]', '[5 m  3x]'], ['[1.5, s]', '[1.5  1 s]']]) {
+    const q = setup([row(1, e, r)], format), f = q.historyFileText(); assert.ok(f.ok, format + ' ' + e + ' is written');
+    if (format === 'comma') assert.ok(f.text.includes('\u2003'), e + ' is written with the EM SPACE');
+    await add(q, f.text); assert.equal(q.get().length, 1, format + ' ' + e + ' is there already');
+    const n = setup([], format); await add(n, f.text); assert.equal(n.get().length, 1); assert.equal(n.get()[0].expr.replace(/\s+/g, ''), e.replace(/\s+/g, ''), format + ' ' + e + ' comes back');
+  }
+  const f = setup([row(1, '[1,2,3]', '[1  2  3]')], 'comma').historyCsv(), q = setup([row(1, '[1,23]', '[1  2  3]')], 'comma'); await add(q, f); assert.equal(q.get().length, 2); // (another matrix is another line)
+});

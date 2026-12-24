@@ -21,9 +21,14 @@
       // the Japanese units have English titles and descriptions in the engine
       const jt = JA && kind === 'units' ? own(JA_UNIT_TEXT, it.name) : undefined;
       if (jt) { it.title = jt[0]; it.description = jt[1]; }
+      // ((2.3.0, NG-623) the usual units by their names in the language of the page (km Kilomètre); the search still finds the English)
+      const nt = !JA && kind === 'units' ? own(UNIT_NAMES, it.name) || own(UNIT_NAMES, it.abbr) : undefined, en = it.title;
+      if (nt) it.title = nt;
       const ja = JA ? it._ja + ' ' + it._cat.split('/').map((c) => own(CATEGORY_JA, c) || '').join(' ')
         : it._cat.split('/').map((c) => own(CATEGORIES, c) || '').join(' ');
-      it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja].join(' ').toLowerCase();
+      if (nt) it._en = en; // (the row shows both, as for the functions: the name in the language of the page first, the engine's after it)
+      it._own = nt || localName(kind, it); // ((2.3.0) found by the name shown)
+      it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
     catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
@@ -77,7 +82,7 @@
     'Physical Constants': '物理定数', 'Special Numbers': '特別な数', 'Traditional Numbers': '昔からの数え方'
   };
   // the categories in the other languages (categories in i18n-es.js …): shown in the lists and found by the search
-  const CATEGORIES = I18N.categories || {};
+  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {};
   // a category of the engine in the language of the user interface (English when there is no name for it)
   const catName = (c) => (JA ? own(CATEGORY_JA, c) : own(CATEGORIES, c)) || c;
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:
@@ -215,8 +220,8 @@
         if (q) {
           const rank = (it) => {
             const name = String(it.name || '').toLowerCase(), abbr = String(it.abbr || '').toLowerCase();
-            const title = String(it.title || '').toLowerCase(), ja = it._ja.toLowerCase();
-            if (name === q || abbr === q || ja.split(' ').indexOf(q) >= 0) return 0;
+            const title = String(it.title || '').toLowerCase(), ja = (it._ja || it._own || '').toLowerCase();
+            if (name === q || abbr === q || ja === q || ja.split(' ').indexOf(q) >= 0) return 0;
             if (name.indexOf(q) === 0 || title.indexOf(q) === 0 || ja.indexOf(q) >= 0) return 1;
             return title.indexOf(q) >= 0 || name.indexOf(q) >= 0 ? 2 : 3;
           };
@@ -271,13 +276,31 @@
     if (cat) p.setCategory(cat);
     return p;
   }
+  // ((2.3.0, D-122, proposal 3) the name of an item in the user's language, '' when there is none: in Japanese its name of the tables above; in the
+  // other languages, for a function that has a hint of its arguments (about 60), the first words of the hint, which is translated:
+  // "Größter gemeinsamer Teiler", "Kombinationen" (what comes after a colon, in brackets or as a formula left out; not those whose first words
+  // say nothing without the rest)
+  const NO_HINT_NAME = ['atan2', 'normdistinv', 'isprime'];
+  function localName(kind, it) {
+    if (JA) return it._ja ? it._ja.split(' ')[0] : '';
+    if (kind !== 'functions' || LANG === 'en') return '';
+    const h = NO_HINT_NAME.includes(it.name) ? null : own(HINT_NAMES, own(ARG_ALIAS, it.name) || it.name);
+    return h ? h[1].split(/\s*(?:[(（:：√]|n! =)/)[0].trim() : '';
+  }
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
+    // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
+    const own1 = it._own || '', en = it._en || it.title || it.name;
+    // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
+    // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
+    const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
+    named.of = kind === 'units' && it.abbr || it.name;
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
-      // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none)
-      el('div', { class: 't', lang: 'en' }, it.title || it.name, it._ja ? el('span', { class: 'ja', lang: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+      // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none);
+      // the name in the user's language in his
+      el('div', { class: 't', lang: own1 ? LANG : 'en' }, ...(own1 && own1 !== en && en.indexOf(own1) < 0 ? [own1 + ' ', el('span', { class: 'ja', lang: 'en', text: en })] : [own1 || en])), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
-    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
+    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', named.of), onclick: (e) => {
       e.stopPropagation();
       if (kind === 'functions' && FN_CARD[it.name]) openCard(FN_CARD[it.name]);
       else if (kind === 'units') openCard('units');
@@ -285,18 +308,18 @@
     } }));
     if (kind === 'functions') {
       row.append(el('div', { class: 'n', text: it.syntax }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
       const text = it.abbr || it.name;
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
-      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
-      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
+      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
+      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
     } else {
       row.append(el('div', { class: 'n', text: it.name + (it.display && it.display !== it.name ? '  (' + it.display + ')' : '') + (it.value ? '  = ' + it.value : '') }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
@@ -677,6 +700,7 @@
     hypot: ['sidea sideb', tr('t.the-hypotenuse-a-b.948ee5', 'The hypotenuse √(a² + b²)', '斜辺 √(a² + b²)'), 'hypot(3, 4) = 5'],
     isprime: ['n', tr('t.1-when-the-number-is-prime.04c3ad', '1 when the number is prime, else 0', '素数なら 1、そうでなければ 0'), 'isprime(97) = 1'],
   });
+  const HINT_NAMES = ARG_FUNCS('rad'); // ((2.3.0) localName)
   const ARG_ALIAS = {'arcsin': 'asin', 'arccos': 'acos', 'arctan': 'atan', 'inv': 'inverse'};
   const ahEl = $('#arghint');
   let ahHidden = ''; // the call whose hint was closed with ✕ ("name@position of its parenthesis")

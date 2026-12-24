@@ -523,7 +523,7 @@
     'kg1 m1 s-1': tr('t.momentum-impulse.8b2f30', 'momentum (impulse)', '運動量（力積）'), 's-1': tr('t.frequency.48a883', 'frequency', '振動数（周波数）'), 's1 A1': tr('t.electric-charge.a4116d', 'electric charge', '電気量'),
     'kg1 m2 s-3 A-1': tr('t.voltage.cb8dbf', 'voltage', '電圧'), 'kg1 m2 s-3 A-2': tr('t.resistance.181efe', 'resistance', '電気抵抗'), 'kg-1 m-2 s4 A2': tr('t.capacitance.7e1acc', 'capacitance', '電気容量'),
     'kg1 s-2 A-1': tr('t.magnetic-flux-density.6559b9', 'magnetic flux density', '磁束密度'), 'kg1 m2 s-2 A-1': tr('t.magnetic-flux.6ec5df', 'magnetic flux', '磁束'), 'kg1 m2 s-2 A-2': tr('t.inductance.12e8b5', 'inductance', 'インダクタンス'),
-    'kg1 m-3': tr('t.density.bbbf26', 'density', '密度'), 'm3 s-1': tr('t.flow-rate.602391', 'flow rate', '流量'), 'kg1 m2 s-1': tr('t.angular-momentum.8a7796', 'angular momentum', '角運動量'),
+    'kg1 m-3': tr('t.density.bbbf26 (matter)', 'density', '密度'), 'm3 s-1': tr('t.flow-rate.602391', 'flow rate', '流量'), 'kg1 m2 s-1': tr('t.angular-momentum.8a7796', 'angular momentum', '角運動量'),
     'kg1 m2': tr('t.moment-of-inertia.92ca8b', 'moment of inertia', '慣性モーメント'), 'kg1 s-2': tr('t.spring-constant.66ac19', 'spring constant', 'ばね定数'), 'kg1 m2 s-2 K-1': tr('t.heat-capacity.eea53d', 'heat capacity', '熱容量'),
     'm2 s-2 K-1': tr('t.specific-heat.8c609a', 'specific heat', '比熱'), 'kg1 m1 s-3 A-1': tr('t.electric-field.2ec848', 'electric field', '電場の強さ'), 'm-1 A1': tr('t.magnetic-field.a95bf0', 'magnetic field', '磁場の強さ'),
     'kg1 s-1': tr('t.mass-flow-rate.026bd4', 'mass flow rate', '質量流量'), 'kg1 m-1 s-1': tr('t.viscosity.217345', 'viscosity', '粘度'), 'kg1 m2 s-2 mol-1': tr('t.energy-per-mole.cedc5b', 'energy per mole', 'モルあたりのエネルギー'),
@@ -663,7 +663,8 @@
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
-      if (r.kind === 'ncr' || r.kind === 'minus-ten') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (r.kind === 'word') return localMessage('"' + r.part + '" is a built-in name and cannot be used'); // (NG-357: as the engine says it of pi)
+      if (r.kind === 'ncr' || r.kind === 'power-of-ten' || r.kind === 'minus-ten') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
@@ -688,6 +689,9 @@
   }
   // ============================================================ commit
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
+  // ((2.2.1, NG-736) an = being worked out is waited for before the engine is given the ans of the history (an edit taken back, a file read): the engine keeps the
+  // answer of that = as ans, and an ans sent after it, that of the line before, took its place
+  Bridge.eqDone = async () => { while (committing) await new Promise((r) => setTimeout(r, 15)); };
   // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
@@ -718,7 +722,7 @@
   async function exactCame(ns) {
     if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
   }
-  async function commitWork(given, pasted) { // await-ok(14): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+  async function commitWork(given, pasted) { // await-ok(15): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
     const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
@@ -774,10 +778,13 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
+    if (!editing) await Bridge.heldDone(); // ((NG-736) the lines below an edit being worked out again: their ans and #n are read after it
     if (!editing && lineRefs(expr).length) await exactCame(lineRefs(expr));
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
+    // ((2.3.0, NG-544) ans in a definition is the answer it is now: a := ans kept the word ans, and a was the newest answer at each use (5, a := ans → 5, 7, a × 3 = 21, with no word)
+    if (rx && defName(rx.expr)) rx.expr = ansPutIn(rx.expr, precAt);
     // ((2.2.0, ChatGPT's review of 12-20, QRF-41) a definition on = (name := …, f(x) := …, name = …, save(…)) whose right side is longer
     // than the limit of "Save variable" and "Save function" (20,000 characters, the engine's MAX_DEF_INPUT): refused at once, as there,
     // after the lines it uses (#n) are put in. Until then it went to the engine as a calculation, without a limit of length
@@ -809,7 +816,7 @@
     };
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
-      const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
+      const hd = rx.expr.indexOf('±') >= 0 ? QalcCore.names.headOf(rx.expr) : null, vd = !!hd && hd.args === null && !hd.body.startsWith('='), body = vd ? hd.body.trimStart() : '';
       const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
@@ -862,7 +869,7 @@
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
-      await applyHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      await heldHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
       if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
       return;
     }
@@ -905,6 +912,7 @@
     if (r.parsed && (r.messages || []).some(isMisplaced)) entry.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15) what was worked out
     if (r.units && typeof r.units === 'object' && r.units.base) entry.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // (1.18.0, ④)
     if (unc.length) entry.unc = unc; // ((2.0.0, 0-A-2) the approximate decimals in it, for when it is worked out again)
+    entry.read = QalcCore.history.READING; // ((2.3.0, NG-323)
     entry.prec = precAt; // ((2.0.0, 0-B) the digits it was worked out with)
     entry.ansAt = ansNos.slice(); // ((2.1.0, B-10 A02) ans, ans2 … as the engine had them for this =
     if (r.truncated) { // longer than MAX_RESULT: the engine ended it with "…" and sent its end
@@ -1171,11 +1179,12 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null), (n) => definedVars.as.get(n)); // (as: its name in the engine, NG-844)
+  if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -1190,8 +1199,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.as.set(v.name, v.as || v.name); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }

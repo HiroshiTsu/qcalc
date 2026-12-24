@@ -98,7 +98,8 @@
   // without the engine and are none of them. Until then ans2 of a line was the line two above it whatever it was: 7, 20, a line of a
   // tool, then ans2 + 1 was 8 after = (the engine's ans2: 7) and (20) + 1 when it was worked out again, and the lines that went on from
   // 7 were not found when 7 was edited.
-  const ansSkip = (h) => !!(h && (h.tool !== undefined || h.noans));
+  // ((2.3.0, NG-904) isans: the line of = of the screen "Convert", kept as a result of a tool and given to the engine as its ans: keepAsAns)
+  const ansSkip = (h) => !!(h && (h.tool !== undefined || (h.noans && !h.isans)));
   let ansNos = (() => {
     const a = store.get('qalc.ansnos', null);
     if (Array.isArray(a) && a.length <= 5 && a.every((n) => Number.isInteger(n) && n <= histNo)) return history.length ? a.slice() : [];
@@ -129,16 +130,38 @@
   // ((2.1.0, fix/tool-lines-csv) the engine's ans set to the history's line that is ans now (ansNowIndex; fresh: the history new, its
   // newest lines the engine's ans, ans2 …), or taken away when there is none or its answer cannot be given (ANS_NONE, as at the start: H04)
   async function ansFollowHistory(fresh) {
+    await Bridge.eqDone(); // ((NG-736)
     if (fresh) {
       const b = [];
       for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);
       setAnsNos(b);
     }
+    await ansOfNow();
+  }
+  // (the line that is ans now, given to the engine)
+  async function ansOfNow() {
     setAnsFromPage(true);
     const k = ansNowIndex();
     const a = k >= 0 ? ansBack(history[k]) : null;
     if (a) await Bridge.send('set_ans', a);
     else if (k < 0 || !ansLater) await Bridge.send('set_ans', ANS_NONE);
+  }
+  // ((2.3.0, NG-904, the reviewer of 12-24) = of the screen "Convert": the line that keep makes (isans) is ans, as after = of the calculator (7, then 2 km to mi, then ans × 4
+  // was 28). The engine keeps the line's value (its ans goes to ans2 …), and then has it as at a new start: with the digits of the line (ansBack). What uses ans meanwhile waits
+  async function keepAsAns(expr, keep) { // await-ok(5): the calculations of = wait (holdAns): ans is nobody else's until done
+    await Bridge.eqDone();
+    let done = () => { };
+    const first = QalcCore.lex.ansIn(expr).length ? await keep() : null; // (ans + 1 km to m: worked out with the ans before)
+    Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
+    try {
+      const h = first || await keep(), t = h ? insertText(h) : '';
+      if (!h) return;
+      const r = t ? await Bridge.newAns(t) : null;
+      if (!came(r)) { delete h.isans; saveHistory(); return; }
+      unkeptAns.add(r.id); // (its event "ans": the page gives the line's value itself)
+      setAnsNos([h.n].concat(ansNos));
+      await ansOfNow();
+    } finally { done(); }
   }
   // the index of the line that is the engine's ans now (as ansNos has it), or of the newest line it kept when that one is gone; −1
   function ansNowIndex() {

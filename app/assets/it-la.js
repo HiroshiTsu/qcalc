@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn, engOpts } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.la = Q._.la || {};
   const S = (x, d) => showN(x, d || 10);
 
@@ -105,7 +105,7 @@
   const MODES = () => [
     { k: 'gauss', label: T('t.gauss-jordan.e9379d', 'Gauss–Jordan', '掃き出し法'),
       fields: [['m', T('t.augmented-matrix-a-b-one-row.e0c833', 'Augmented matrix [A | b] (one row a line)', '拡大係数行列 [A | b]（1 行に 1 つ）'), '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3', { multi: true, rows: 4 }]],
-      ex: [[T('t.3-equations.2f99f8', '3 equations', '3 元'), { m: '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3' }], [T('t.fractions.9f62f4', 'Fractions', '分数'), { m: '1 2 | 1\n3 4 | 2' }], [T('t.no-solution.629ede', 'No solution', '解なし'), { m: '1 1 | 2\n2 2 | 5' }], [T('t.infinitely-many.86d2c8', 'Infinitely many', '解が無数'), { m: '1 2 3 | 6\n2 4 6 | 12\n1 1 1 | 3' }]],
+      ex: [[T('t.3-equations.2f99f8', '3 equations', '3 元'), { m: '2 1 -1 | 8\n-3 -1 2 | -11\n-2 1 2 | -3' }], [TC('numbers', 't.fractions.9f62f4', 'Fractions', '分数'), { m: '1 2 | 1\n3 4 | 2' }], [T('t.no-solution.629ede', 'No solution', '解なし'), { m: '1 1 | 2\n2 2 | 5' }], [T('t.infinitely-many.86d2c8', 'Infinitely many', '解が無数'), { m: '1 2 3 | 6\n2 4 6 | 12\n1 1 1 | 3' }]],
       hint: T('t.row-operations-swap-two-rows.7b9a1f', 'Row operations: swap two rows, divide a row by its pivot, subtract a multiple of the pivot row from the others, until the left side is the identity (reduced row echelon form). Exact fractions all the way. A row 0 … 0 | c (c ≠ 0): no solution; fewer pivots than unknowns: infinitely many.', '行の基本変形：2 行の入れ替え、行をピボットで割る、ほかの行からピボット行の倍数を引く、を左側が単位行列になるまで（簡約階段形）。最後まで分数で正確に計算します。0 … 0 | c（c ≠ 0）の行があれば解なし、ピボットが未知数より少なければ解は無数。'),
       input: (v) => H.oneLine(v.m),
       compute: async (v, ctx) => {
@@ -231,7 +231,7 @@
       } },
     { k: 'cos', label: T('t.cosine-similarity.57484e', 'Cosine similarity', 'コサイン類似度'),
       fields: [['a', 'a', '1 2 3', {}], ['b', 'b', '2 4 5', {}]],
-      ex: [[T('t.close.bbfa77', 'Close', '近い'), { a: '1 2 3', b: '2 4 5' }], [T('t.orthogonal.3e7b31', 'Orthogonal', '直交'), { a: '1 0 2', b: '0 3 0' }], [T('t.word-counts.b49ad2', 'Word counts', '単語の数'), { a: '3 0 1 2', b: '1 1 0 2' }]],
+      ex: [[TC('near', 't.close.bbfa77', 'Close', '近い'), { a: '1 2 3', b: '2 4 5' }], [T('t.orthogonal.3e7b31', 'Orthogonal', '直交'), { a: '1 0 2', b: '0 3 0' }], [T('t.word-counts.b49ad2', 'Word counts', '単語の数'), { a: '3 0 1 2', b: '1 1 0 2' }]],
       hint: T('t.cos-a-b-a-b-1-the-same.8b139d', 'cos θ = a·b ÷ (|a|·|b|): 1 the same direction, 0 at right angles, −1 opposite. Used to compare documents (word counts) and in recommendation.', 'cos θ = a・b ÷ (|a|・|b|)：1 なら同じ向き、0 なら直角、−1 なら逆向き。文書の比較（単語の数）や推薦に使われます。'),
       input: (v) => v.a + ' · ' + v.b,
       compute: async (v, ctx) => {

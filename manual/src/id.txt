@@ -283,7 +283,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :what: Ekspresi dan jawaban tersimpan di riwayat, sampai 300 baris. 🕘 di kanan atas untuk mencari, menjumlahkan baris yang dipilih, mengekspor, dan menghapus.
 :step: Satu baris bekerja dengan dua cara, tergantung di mana Anda mengetuknya: **ketuk jawabannya** untuk memakai nilainya ([[!=]] membuat baris baru; [Ketuk untuk menyisipkan hasil](#tap-insert)); **ketuk ekspresinya** untuk mengedit baris itu ([[!=]] menggantinya; [Mengedit baris riwayat](#edit-line)).
 :step: ⋯ di kiri baris menawarkan [[☆ Pin at the top]] dan [[Add a short note]].
-:step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], dan [[Clear the whole history]].
+:step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]], dan [[Clear the whole history]].
 :shot: history | Menu riwayat di 🕘
 :tip: Baris yang disematkan dengan bintang tetap ada saat riwayat penuh.
 :tip: Perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris pada ukuran teks saat ini tampil dalam satu baris: “#12  12 × 7 = 84”. Baris yang tidak muat, matriks, jawaban eksak dan pendekatan, baris dengan catatan, dan baris yang sedang diedit tetap dua baris. Dalam satu baris pun, ketukan pada ekspresi mengedit baris, ketukan pada jawaban menyisipkannya, dan nomor, sentuhan lama, serta ⋯ bekerja seperti biasa.

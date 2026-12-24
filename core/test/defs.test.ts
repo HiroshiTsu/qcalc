@@ -28,3 +28,19 @@ test('DF3 the names used after it (NG-828, NG-829, NG-831, NG-832)', () => {
   all({ '2π': '2*pi' });
   assert.equal(uses('A1x', 'x'), false);
 });
+test('DF4 a name that begins with the name of a function (NG-627)', () => {
+  names([]);
+  all({ 'expense = 5': 'expense = 5', 'expo = 5': 'expo = 5', 'expert = 5': 'expert = 5', 'second1 = 5': 'second1 = 5', 'cost_1 = 3': 'cost_1 = 3', 'cosbox = 5': 'cosbox = 5' });
+  all({ 'sin2x = 0.5': 'sin(2*x) = 0.5', 'sin30 = 0.5': 'sin(30) = 0.5', 'expx = 5': 'exp(x) = 5' });
+  names(['expense', 'cost_1']); all({ '2expense': '2*expense', 'cost_1 + 1': 'cost_1+1' });
+});
+test('DF5 x_2 and x2 are one name, as for the engine (NG-628)', () => {
+  names(['x_2', 'cost1']);
+  all({ 'x2': 'x_2', '2x2 + 1': '(2*x_2)+1', 'x2 = 1200': 'x_2 = 1200', 'x2 := 7': 'x_2 := 7', 'cost_1/2': 'cost1/2', 'x3': 'x*3', '"x2"': '"x2"' });
+  assert.equal(uses('x2 + 1', 'x'), false);
+  names(['x_2', 'x2']); all({ 'x2 + x_2': 'x2+x_2' });
+});
+test('DF6 a name of letters and an index in where: in quotes, for the engine reads \\cost_1 as \\c … (NG-629)', () => {
+  names([]);
+  all({ '2cost_1 where cost_1 = 3': '(2*"cost_1") where "cost_1" = 3', 'x_1 + 1 where x_1 = 3': '(\\x_1+1) where \\x_1 = 3', 'tan_2 where tan_2 = 3': '"tan_2" where "tan_2" = 3' });
+});

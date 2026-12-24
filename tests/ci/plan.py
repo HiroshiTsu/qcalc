@@ -42,6 +42,12 @@ def jobs():
         if r.returncode != 0:
             sys.stdout.write(r.stdout.decode('utf-8', 'replace'))
             raise SystemExit('run_all.py --list failed')
+        # (each kind by itself too, as its runner asks: a name made for one kind and used in another stopped the engines after an hour's wait, 12-24)
+        for k in ('phase', 'engine', 'sanitize', 'screens', 'ui'):
+            r = subprocess.run([sys.executable, 'tests/server/run_all.py', '--only', k, '--list', os.path.join(d, k + '.json'), '--out', d], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if r.returncode != 0:
+                sys.stdout.write(r.stdout.decode('utf-8', 'replace'))
+                raise SystemExit('run_all.py --only ' + k + ' failed')
         with open(out, encoding='utf-8') as f:
             return json.load(f)
 
@@ -75,10 +81,18 @@ def main():
     a.add_argument('--matrix', action='store_true')
     a.add_argument('--group', default='')
     a.add_argument('--names-out', default='')
+    a.add_argument('--just', default='', help='these groups alone (engine,ui-1): after a mend of the tests, the app being the same')
     o = a.parse_args()
     if not 1 <= o.groups <= 40:
         raise SystemExit('--groups: 1 to 40')
     p = plan(o.groups)
+    if o.just:
+        want = [x.strip() for x in o.just.split(',') if x.strip()]
+        if any(x not in p['groups'] for x in want):
+            raise SystemExit('no such group: ' + ', '.join(x for x in want if x not in p['groups']))
+        p['groups'] = {g: names for g, names in p['groups'].items() if g in want}
+        p['estimate'] = {g: s for g, s in p['estimate'].items() if g in want}
+        p['jobs'] = [j for j in p['jobs'] if j['group'] in want]
     if o.out:
         with open(o.out, 'w', encoding='utf-8') as f:
             json.dump(p, f, ensure_ascii=False, indent=1)

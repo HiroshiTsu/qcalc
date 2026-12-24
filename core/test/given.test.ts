@@ -31,7 +31,7 @@ test('GV04 a product, then a fraction of numbers and a unit', () => all([
 test('GV05 a divisor with a sign', () => all([['6 m/s // -2 m/s', 'trunc((6*m)/s/((-(2*m))/s))'], ['6 m / -2 m/s', '(6*m)/((-(2*m))/s)'], ['12 m/s mod -5 m/s', 'mod((12*m)/s, (-(5*m))/s)'], ['6 m / -2 s', '(6*m)/(-(2*s))']]));
 test('GV06 names of the user\'s among them (NG-552, NG-553)', () => {
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k']);
-  all([['f(G) := Gg', 'f(\\G) := \\G*g'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
+  all([['f(G) := Gg', 'f(\\G) := \\G*g__v'], ['at1 where a = 3', '(\\a*t1) where \\a = 3'], ['nRT0 where n = 1 and R = 8', '(\\n*\\R*T0) where \\n = 1 and \\R = 8'], ['mab where m = 2', '(\\m*ab) where \\m = 2'], ['F(c, p) := pk k²', 'F(\\c, \\p) := \\p*k*(k^2)'],
     ['ab where a = 4 and b = 5', 'ab where \\a = 4 and \\b = 5'], ['f(n) := ncost', 'f(\\n) := \\n*cost']]);
   useDefined(null);
 });
@@ -71,14 +71,14 @@ test('GV09 a name of the user\'s followed by a digit, letters that all are the u
   useDefined(() => ['g', 't1', 'T0', 'ab', 'cost', 'k', 'h'], (n) => n === 'mn');
   all([
   ['at12 where a = 3', 'at12 where \\a = 3'],
-  ['gk + a where a = 2', '(gk+\\a) where \\a = 2'],
-  ['1h30m', '1*h*30*m'],
+  ['gk + a where a = 2', '((g__v*k)+\\a) where \\a = 2'],
+  ['1h30m', '1*h__v*30*m'],
   ['mn(3) where m = 1 and n = 2', 'mn(3) where \\m = 1 and \\n = 2'],
   ['mn + 1 where m = 1 and n = 2', '((\\m*\\n)+1) where \\m = 1 and \\n = 2'],
   ['t1', 't1'],
   ['T0a where a = 2', '(T0*\\a) where \\a = 2'],
   ['q where q = 3 k and k = 2', '\\q where \\q = (3*k) and k = 2'],
-  ['ag² where a = 2', '(\\a*(g^2)) where \\a = 2']
+  ['ag² where a = 2', '(\\a*(g__v^2)) where \\a = 2']
   ]);
   useDefined(null);
 });
@@ -88,6 +88,7 @@ test('GV10 each letter keeps its place in the text (the drawing and the caret go
   assert.equal(places('1h30m where h = 2 and m = 3'), 'hh mm hh mm');
   assert.equal(places('5ny1 + mv² where n = 2 and v = 3'), 'nn yy mm vv nn vv');
 });
+// (2.3.0, NG-240) a percentage goes over 10^2: the same value, and its exact form is shown
 test('GV11 a divisor with its unit, beside spaces or none; to after them', () => all([
   ['6 m / x m/s', '(6*m)/((x*m)/s)'],
   ['6 m / π m/s', '(6*m)/((pi*m)/s)'],
@@ -97,7 +98,7 @@ test('GV11 a divisor with its unit, beside spaces or none; to after them', () =>
   ['x /2 m/s', 'x/((2*m)/s)'],
   ['6/2 m/s', '((6/2)*m)/s'],
   ['3m(4)/2 kg', '(3*m*(4))/(2*kg)'],
-  ['2×3!%', '2*((3!)/100)'],
+  ['2×3!%', '2*((3!)/(10^2))'],
   ['4 × 6 m/2 s ± 1 s', '4*(6*m)/((2*s)±(1*s))'],
   ['ab to cm where a = 2 m and b = 3 and c = 1 and m = 1', '(\\a*\\b) where \\a = (2*m) and \\b = 3 and \\c = 1 and \\m = 1 to cm'],
   ['ma to N where m = 2 kg and a = 3 m/s²', '(\\m*\\a) where \\m = (2*kg) and \\a = ((3*m)/(s^2)) to N'],
@@ -110,3 +111,12 @@ test('GV12 f(n) := sum(k², k, 1, n): the n is the end of the sum, not its varia
     all([['sn(3)', '(sum(\\k^2, 1, 3, \\k))'], ['pn(4)', '(product(\\k, 1, 4, \\k))'], ['in(2)', '(integrate(\\t^2, 0, 2, \\t))'], ['kn(3)', '(sum(\\k*(3), 1, 3, \\k))'], ['en(3)', '(sum(\\k^2, 1, 3, \\k))'], ['on(5)', '(sum(\\n, 1, 3, \\n))']]);
   } finally { useDefined(null); }
 });
+test('GV13 letters of the user\'s own spelled as a unit: their product, but the unit right after a number or × (NG-554)', () => {
+  useDefined(() => ['d', 'c', 'P', 'a', 'f', 't', 'dB']);
+  try {
+    all([['dd', 'd__v*d__v'], ['cd²', 'c__v*(d__v^2)'], ['1 + Pa', '1+(P__v*a__v)'], ['x cc', 'x*c__v*c__v'], ['ft where x = 2', '(f*t__v) where x = 2'], ['5 Pa', '5*Pa'], ['6ft', '6*ft'], ['5*Pa', '5*Pa'], ['(10^3)*Pa', '(10^3)*Pa'], ['10^3 Pa', '(10^3)*Pa'], ['Pa/5 cd', '((P__v*a__v)/5)*cd'], ['ha', 'ha'], ['dB', 'dB__v'], ['c', 'c__v'], ['cd = 5', 'cd__v = 5']]);
+  } finally { useDefined(null); }
+});
+test('GV14 a name and a letter of it, both given (NG-557)', () => all([
+  ['kx^2 + x where x = 4, kx = 5', '(("kx"^2)+x) where x = 4 and "kx" = 5'], ['at where t = 3 and at = 5', '"at" where \\t = 3 and "at" = 5'], ['f(x, kx) := kx + x', 'f(x, "kx") := "kx"+x'], ['f(m, mg) := mg/m', 'f(\\m, "mg") := "mg"/\\m'], ['pV where p = 1, V = 2, pV = 7', '"pV" where \\p = 1 and \\V = 2 and "pV" = 7'], ['pV = 2 where p = 1 and V = 2', '((\\p*\\V) = 2) where \\p = 1 and \\V = 2'], ['f(kx, x) := 2kx x', 'f("kx", x) := 2*"kx"*x']
+]));

@@ -48,3 +48,10 @@
 - same-doors 3,302、read-twice 25,012、words-said、accepted、reading-cross、tree-broken 20,000：悪い 0。explore（3,000、seed 1）：1 つ（作られた意味のない文 `(cH) where c=h30mandH=5`）。
 - 画面の試験 13 本：11 本合格。落ちた 2 つは IA03（intervalanswer210）と WD04（wordssaid221。この PC では答えが遅い言語が出る）で、直す前の枝（const-func-221、b17 と同じ土台）でも同じに落ちる。
 - 未実施：CI、全体試験、実機（声の入力、写真）、20 万桁の回帰試験。
+
+## stage/2.3.0-d 1eb4bc59 を取り込んだ（2026-12-24 13:4x）
+
+- 2.3.0-d にも 2.3.0-e の予定にも、この枝がなかったため、衝突 13 か所を解いて上に合わせた。
+- NG-345 は stage 側の NG-234 の直し（asks.spread）が同じ所を持っているので、この枝の `spread: true` は外した。表の `10 ± 5` の行は合格のまま。
+- 大きさ：合わせただけでは 500,983 バイト。記号の表で、読み方が名前と同じ物（525 個）を二度書かないようにして 490,812 バイト（上限 494,000 のまま）。組み立てた後の表は、前と全部同じ（183 個、JSON で比べた）。
+- 流した試験：core 477/477、check.yml の node --test 131/131、still-read・same-doors・accepted・words-said・own-units・names-put・given-letters・reading-cross・against-right は悪い 0、doors-old の関係する 32 行は悪い 0。未実施：画面の試験、CI、全体試験、実機。

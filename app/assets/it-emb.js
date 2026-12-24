@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn } = H;
   Q._.emb = Q._.emb || {};
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
@@ -172,7 +172,7 @@
         const signP = sg ? clean_.slice(0, 1) : '', intP = clean_.slice(sg ? 1 : 0, (sg ? 1 : 0) + m), fracP = clean_.slice((sg ? 1 : 0) + m);
         steps.push(TF('t.2.848f66', '{0} ÷ 2^{1} = {2}', '{0} ÷ 2^{1} = {2}', bs(raw), n, SN(val, 12)));
         const rows = [[T('t.word.44363c', 'Word', '語'), bs(raw) + ' = ' + hexW(raw, Math.ceil(w / 4) * 4)], [T('t.bits.a36a25', 'Bits', 'ビット'), (signP ? signP + ' | ' : '') + (intP || '·') + ' . ' + fracP], [T('t.value.8dce17', 'Value', '値'), SN(val, 12)],
-          [T('t.step-2.eb2aa5', 'Step (2⁻ⁿ)', '刻み（2⁻ⁿ）'), SN(1 / sc, 8)], [T('t.range.a16c5b', 'Range', '範囲'), SN(Number(lo) / sc, 10) + ' … ' + SN(Number(hi) / sc, 10)]];
+          [T('t.step-2.eb2aa5', 'Step (2⁻ⁿ)', '刻み（2⁻ⁿ）'), SN(1 / sc, 8)], [TC('values', 't.range.a16c5b', 'Range', '範囲'), SN(Number(lo) / sc, 10) + ' … ' + SN(Number(hi) / sc, 10)]];
         if (x !== null) rows.push([T('t.rounding-error.667050', 'Rounding error', '丸め誤差'), SN(val - x, 6)]);
         let ans = TF('t.word.5e4610', '{0} → {1} (word {2})', '{0} → {1}（語 {2}）', x === null ? sx : SN(x, 10), SN(val, 10), hexW(raw, Math.ceil(w / 4) * 4));
         if (opt(v.y)) {
@@ -188,7 +188,7 @@
         return { ans, note: notes.join(' · '), steps, blocks: [el('div', { class: 'it-tw' }, box), table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)], answer: ans, table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows, title: 'Q' + (m ? m + '.' : '') + n } };
       } },
     { k: 'ovf', label: T('t.integer-overflow.3a26a4', 'Integer overflow', '整数のあふれ'),
-      fields: [['t', T('t.type.3deb74', 'Type', '型'), 'int8', { pick: Object.keys(TYPES).map((k) => [k, k]) }], ['a', 'a', '100', {}], ['op', T('t.operation.430d32', 'Operation', '演算'), '+', { pick: [['+', '+'], ['-', '−'], ['*', '×'], ['<<', '<<'], ['neg', '−a']] }], ['b', 'b', '50', {}]],
+      fields: [['t', T('t.type.3deb74', 'Type', '型'), 'int8', { pick: Object.keys(TYPES).map((k) => [k, k]) }], ['a', 'a', '100', {}], ['op', TC('bits', 't.operation.430d32', 'Operation', '演算'), '+', { pick: [['+', '+'], ['-', '−'], ['*', '×'], ['<<', '<<'], ['neg', '−a']] }], ['b', 'b', '50', {}]],
       ex: [[T('t.int8-100-50.941d32', 'int8: 100 + 50', 'int8：100 + 50'), { t: 'int8', a: '100', op: '+', b: '50' }], [T('t.uint8-3-5.225b6f', 'uint8: 3 − 5', 'uint8：3 − 5'), { t: 'uint8', a: '3', op: '-', b: '5' }], [T('t.int32-a-large-product.5ed837', 'int32: a large product', 'int32：大きな積'), { t: 'int32', a: '50000', op: '*', b: '50000' }],
         [T('t.128-in-int8.ba9b68', '−(−128) in int8', 'int8 で −(−128)'), { t: 'int8', a: '-128', op: 'neg', b: '' }], [T('t.uint64-milliseconds.c94b50', 'uint64 milliseconds', 'uint64 のミリ秒'), { t: 'uint64', a: '18446744073709551615', op: '+', b: '1' }]],
       hint: T('t.a-type-of-w-bits-holds-2.cec092', 'A type of w bits holds 2ʷ values: unsigned 0 … 2ʷ − 1, signed (two’s complement) −2ʷ⁻¹ … 2ʷ⁻¹ − 1. The exact result is worked out first; the stored one keeps the low w bits (modulo 2ʷ). In C and C++, unsigned arithmetic wraps like this, but signed overflow is undefined behaviour (the compiler may assume it never happens); Java and C# wrap, Rust panics in debug builds.', 'w ビットの型は 2ʷ 個の値を持ちます：符号なし 0 … 2ʷ − 1、符号付き（2 の補数）−2ʷ⁻¹ … 2ʷ⁻¹ − 1。まず正確な結果を出し、格納されるのは下位 w ビット（2ʷ の剰余）。C・C++ では符号なしはこのように回りますが、符号付きのあふれは未定義動作です（コンパイラは起きないものとみなしてよい）。Java・C# は回り、Rust はデバッグビルドで停止します。'),
@@ -216,7 +216,7 @@
         if (over) notes.push(sg ? T('t.signed-overflow-undefined.1e255d', 'Signed overflow: undefined behaviour in C and C++', '符号付きのあふれ：C・C++ では未定義動作') : T('t.unsigned-wrap-around-modulo.7b2592', 'Unsigned wrap-around (modulo 2ʷ): defined in C', '符号なしの回り込み（2ʷ の剰余）：C でも定義どおり'));
         if (over && lostW) notes.push(TF('t.bits-lost-on-the-left.1465ba', 'Bits lost on the left: {0}', '左で失われるビット：{0}', lostW));
         const ans = over ? TF('t.overflow-is-stored-as.ca9a5d', 'Overflow: {0} is stored as {1}', 'あふれ：{0} は {1} として格納', bs(exact), bs(r)) : TF('t.no-overflow.8e1d70', '{0} = {1} (no overflow)', '{0} = {1}（あふれなし）', expr, bs(r));
-        return { ans, note: notes.join(' · '), steps, blocks: [table(['', T('t.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進'), T('t.hex.2eb18b', 'Hex', '16 進')], rows)], answer: v.t + ': ' + expr + ' → ' + bs(r) + (over ? ' (' + T('t.overflow.10e805', 'overflow', 'あふれ') + ')' : ''), table: { head: ['', T('t.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進'), T('t.hex.2eb18b', 'Hex', '16 進')], rows: rows.map((r2) => r2.cells || r2), title: v.t } };
+        return { ans, note: notes.join(' · '), steps, blocks: [table(['', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進'), T('t.hex.2eb18b', 'Hex', '16 進')], rows)], answer: v.t + ': ' + expr + ' → ' + bs(r) + (over ? ' (' + T('t.overflow.10e805', 'overflow', 'あふれ') + ')' : ''), table: { head: ['', TC('base', 't.decimal.e4c3a2', 'Decimal', '10 進'), T('t.binary.66639f', 'Binary', '2 進'), T('t.hex.2eb18b', 'Hex', '16 進')], rows: rows.map((r2) => r2.cells || r2), title: v.t } };
       } },
     { k: 'adc', label: T('t.a-d-d-a-converters.e82638', 'A/D, D/A converters', 'A/D・D/A 変換'),
       fields: [['n', T('t.bits.a36a25', 'Bits', 'ビット数'), '12', { mode: 'numeric' }], ['r', T('t.range-3-3-or-5-5.a5945e', 'Range (3.3, or −5..5)', '範囲（3.3、または −5..5）'), '3.3', {}], ['v', T('t.input-voltage-optional.d544fa', 'Input voltage (optional)', '入力電圧（なくてもよい）'), '1.65', {}],
@@ -228,11 +228,11 @@
         if (!opt(v.n) || !opt(v.r)) return null;
         const n = countIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 32 }), N = 2 ** n;
         const rm = /^\s*([−-]?[\d.,]+)\s*(?:\.\.|〜|～)\s*([−-]?[\d.,]+)\s*V?\s*$/.exec(v.r);
-        const volt = (t, what) => FR.rDec(H.numIn(String(t).replace(/\s*V$/, ''), what)), rg = T('t.range.a16c5b', 'Range', '範囲');
+        const volt = (t, what) => FR.rDec(H.numIn(String(t).replace(/\s*V$/, ''), what)), rg = TC('values', 't.range.a16c5b', 'Range', '範囲');
         const loV = rm ? volt(rm[1], rg) : FR.ZERO, hiV = volt(rm ? rm[2] : v.r, rg), vmin = FR.num(loV), vmax = FR.num(hiV);
         if (FR.cmp(hiV, loV) <= 0) throw SetErr('t.the-range-must-go-up-0-3-3.9b5453', 'The range must go up (0..3.3)', '範囲は小さい方から（0..3.3）');
         const lsb = (vmax - vmin) / N;
-        const rows = [[T('t.steps.cdde4f', 'Steps', '段数'), '2^' + n + ' = ' + G(N)], ['LSB', SN(lsb * 1e3, 6) + ' mV'], [T('t.top-code.2ac4f8', 'Top code', '最大のコード'), G(N - 1) + ' → ' + SN(vmax - lsb, 8) + ' V'], [T('t.ideal-snr.8e2074', 'Ideal SNR', '理想の SNR'), SN(6.02 * n + 1.76, 4) + ' dB']];
+        const rows = [[TC('count', 't.steps.cdde4f', 'Steps', '段数'), '2^' + n + ' = ' + G(N)], ['LSB', SN(lsb * 1e3, 6) + ' mV'], [T('t.top-code.2ac4f8', 'Top code', '最大のコード'), G(N - 1) + ' → ' + SN(vmax - lsb, 8) + ' V'], [T('t.ideal-snr.8e2074', 'Ideal SNR', '理想の SNR'), SN(6.02 * n + 1.76, 4) + ' dB']];
         const steps = [TF('t.lsb-v-2-mv.cbae0c', 'LSB = {0} V ÷ 2^{1} = {2} mV', 'LSB = {0} V ÷ 2^{1} = {2} mV', SN(vmax - vmin), n, SN(lsb * 1e3, 6))];
         let ans = 'LSB = ' + SN(lsb * 1e3, 6) + ' mV', vIn = null, code = null;
         if (opt(v.v)) {
@@ -245,7 +245,7 @@
           ans = TF('t.v-code.38cec3', '{0} V → code {1}', '{0} V → コード {1}', SN(vIn), G(code)) + ' (LSB ' + SN(lsb * 1e3, 6) + ' mV)';
         }
         if (opt(v.c)) {
-          const c = countIn(v.c, T('t.code.adac69', 'Code', 'コード'), { min: 0, max: N - 1 });
+          const c = countIn(v.c, TC('converter', 't.code.adac69', 'Code', 'コード'), { min: 0, max: N - 1 });
           steps.push(TF('t.d-a-v.63347c', 'D/A: {0} + {1} × {2} = {3} V', 'D/A：{0} + {1} × {2} = {3} V', SN(vmin), G(c), SN(lsb, 8), SN(vmin + c * lsb, 8)));
           rows.push([TF('t.d-a-of-code.d76a27', 'D/A of code {0}', 'コード {0} の D/A', G(c)), SN(vmin + c * lsb, 8) + ' V']);
           if (!opt(v.v)) ans = TF('t.code-v.856a60', 'Code {0} → {1} V', 'コード {0} → {1} V', G(c), SN(vmin + c * lsb, 8));
@@ -291,7 +291,7 @@
           ans = SN(dbm, 6) + ' dBm = ' + wShow(P);
           const e = await eng('10*log10((' + P.toPrecision(15) + ')/0.001)').catch(() => null);
           if (ctx.stale()) return null;
-          if (e && Math.abs(Number(e.v) - dbm) < 1e-9 * Math.max(1, Math.abs(dbm))) rows.push([T('t.check.4b5e84', 'Check', '確かめ'), T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました')]);
+          if (e && Math.abs(Number(e.v) - dbm) < 1e-9 * Math.max(1, Math.abs(dbm))) rows.push([TC('proof', 't.check.4b5e84', 'Check', '確かめ'), T('t.checked-by-the-engine.7c0f60', 'Checked by the engine', 'エンジンで確かめました')]);
         } else if (/^db$/i.test(u)) {
           const r = 10 ** (x / k);
           steps.push(TF('t.10.288901', '10^({0} ÷ {1}) = {2}', '10^({0} ÷ {1}) = {2}', SN(x), k, SN(r, 8)));
@@ -306,14 +306,14 @@
         }
         const blocks = [table([T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows)];
         if (opt(v.g) && dbm !== null) {
-          const gs = String(v.g).replace(/−/g, '-').trim().split(/[\s;]+/).filter(Boolean).map((g) => realIn(g.replace(/^\+/, '').replace(/dB$/i, ''), T('t.gain.96dd91', 'Gain', '利得')));
-          let lvl = dbm; const crows = [[T('t.start.952f37', 'Start', '入力'), '', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))]];
+          const gs = String(v.g).replace(/−/g, '-').trim().split(/[\s;]+/).filter(Boolean).map((g) => realIn(g.replace(/^\+/, '').replace(/dB$/i, ''), TC('signal', 't.gain.96dd91', 'Gain', '利得')));
+          let lvl = dbm; const crows = [[TC('signal', 't.start.952f37', 'Start', '入力'), '', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))]];
           gs.forEach((g, i) => { lvl += g; dbLim(lvl, TF('t.stage.bb94d0', 'Stage {0}', '{0} 段目', i + 1)); crows.push(lkRow('g' + i, [TF('t.stage.bb94d0', 'Stage {0}', '{0} 段目', i + 1), (g >= 0 ? '+' : '−') + SN(Math.abs(g)) + ' dB', SN(lvl, 6), wShow(1e-3 * 10 ** (lvl / 10))])); });
           steps.push(SN(dbm, 6) + ' ' + gs.map((g) => (g >= 0 ? '+ ' : '− ') + SN(Math.abs(g))).join(' ') + ' = ' + SN(lvl, 6) + ' dBm');
           ans += ' → ' + SN(lvl, 6) + ' dBm';
           // the level after each stage as a chart
           blocks.unshift(lineChart([{ pts: [[0, dbm]].concat(gs.map((g, i) => [i + 1, dbm + gs.slice(0, i + 1).reduce((a, b) => a + b, 0)])), marks: true, c: 'c2', label: 'dBm' }], { aria: T('t.level-after-each-stage.3fe926', 'Level after each stage', '段ごとのレベル'), xl: T('t.stage.ac5d84', 'stage', '段'), pl: 44 }));
-          blocks.push(table([T('t.stage.ca6d0e', 'Stage', '段'), T('t.gain.96dd91', 'Gain', '利得'), 'dBm', 'W'], crows));
+          blocks.push(table([T('t.stage.ca6d0e', 'Stage', '段'), TC('signal', 't.gain.96dd91', 'Gain', '利得'), 'dBm', 'W'], crows));
         }
         return { ans, steps, blocks, answer: ans, table: { head: [T('t.quantity.44f6af', 'Quantity', '項目'), T('t.value.8dce17', 'Value', '値')], rows, title: 'dB' } };
       } },
@@ -343,7 +343,7 @@
           note: T('t.within-1-within-2-more.9fa2ae', '✓ within ±1 % · △ within ±2 % · ✗ more', '✓ ±1 % 以内・△ ±2 % 以内・✗ それより大きい'), blocks: [chart, table(head, rows)], answer: G(b) + ' @ ' + fShow(f) + ': ' + ans, table: { head, rows: rows.map((x) => x.cells), title: T('t.baud-rate-error.8d4a7e', 'Baud rate error', 'ボーレート誤差') } };
       } },
     { k: 'timer', label: T('t.timer-prescaler.6a13a2', 'Timer prescaler', 'タイマーの分周'),
-      fields: [['f', T('t.clock.04f6b3', 'Clock', 'クロック'), '16 MHz', {}], ['want', T('t.wanted-frequency-or-period.74d9a8', 'Wanted frequency or period', '欲しい周波数か周期'), '1 kHz', {}], ['bits', T('t.counter.f40180', 'Counter', 'カウンター'), '8', { pick: [['8', T('t.8-bits.6c0b76', '8 bits', '8 ビット')], ['16', T('t.16-bits.66977e', '16 bits', '16 ビット')], ['32', T('t.32-bits.9c2d25', '32 bits', '32 ビット')]] }],
+      fields: [['f', T('t.clock.04f6b3', 'Clock', 'クロック'), '16 MHz', {}], ['want', T('t.wanted-frequency-or-period.74d9a8', 'Wanted frequency or period', '欲しい周波数か周期'), '1 kHz', {}], ['bits', TC('timer', 't.counter.f40180', 'Counter', 'カウンター'), '8', { pick: [['8', T('t.8-bits.6c0b76', '8 bits', '8 ビット')], ['16', T('t.16-bits.66977e', '16 bits', '16 ビット')], ['32', T('t.32-bits.9c2d25', '32 bits', '32 ビット')]] }],
         ['pre', T('t.prescalers-empty-any-from-1.826fd5', 'Prescalers (empty: any from 1 to 65536)', 'プリスケーラー（空なら 1〜65536 のどれでも）'), '1 8 64 256 1024', {}]],
       ex: [[T('t.1-khz-on-an-8-bit-timer.f5664a', '1 kHz on an 8-bit timer', '8 ビットで 1 kHz'), { f: '16 MHz', want: '1 kHz', bits: '8', pre: '1 8 64 256 1024' }], [T('t.1-s-tick-16-bits.b80e87', '1 s tick, 16 bits', '16 ビットで 1 秒'), { f: '16 MHz', want: '1 s', bits: '16', pre: '1 8 64 256 1024' }], [T('t.any-prescaler.a6786a', 'Any prescaler', '任意のプリスケーラー'), { f: '72 MHz', want: '50 Hz', bits: '16', pre: '' }]],
       hint: T('t.the-timer-counts-clock.9e1ac2', 'The timer counts clock ÷ prescaler; after N counts it overflows (or matches the compare value): f = clock ÷ (prescaler × N), with N from 1 to 2^bits. Each prescaler gives the N nearest to the wanted value; the best one has the smallest error, then the largest N (the finest PWM steps). Registers usually hold N − 1 (and on some parts the prescaler − 1).', 'タイマーはクロック ÷ プリスケーラーで数え、N 回でオーバーフロー（または比較値に一致）します：f = クロック ÷ (プリスケーラー × N)、N は 1〜2^ビット数。プリスケーラーごとに欲しい値にいちばん近い N を求め、誤差が最小、その中で N が最大（PWM の刻みが細かい）ものを選びます。レジスタにはふつう N − 1（部品によってはプリスケーラー − 1 も）を書きます。'),
@@ -376,7 +376,7 @@
       hint: T('t.x-k-x-n-e-2-i-kn-n-how-much.af5156', 'X[k] = Σₙ x[n] e^(−2πi kn/N): how much of the frequency k × fs ÷ N is in the samples (|X[k]| the size, its angle the phase). For real samples X[N − k] mirrors X[k], so 0 … N/2 is drawn; the size of a sine of amplitude A is A·N/2 (DC: N times the mean). The FFT gets the same in N log₂N steps instead of N² when N is a power of 2; here both are worked out and compared. Up to 4096 samples.', 'X[k] = Σₙ x[n] e^(−2πi kn/N)：周波数 k × fs ÷ N の成分がどれだけ含まれるか（|X[k]| が大きさ、角度が位相）。実数の標本では X[N − k] は X[k] の鏡像なので 0 … N/2 を描きます。振幅 A の正弦波の大きさは A·N/2（直流は平均の N 倍）。FFT は N が 2 のべき乗のとき、N² 回の代わりに N log₂N 回で同じ結果を出します。ここでは両方で計算して比べます。標本は 4096 個まで。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v) => {
-        const x = nums(v.x, T('t.samples.0fb594', 'Samples', '標本'), 4096);
+        const x = nums(v.x, TC('data', 't.samples.0fb594', 'Samples', '標本'), 4096);
         if (x.length < 2) return null;
         const N = x.length, fs = opt(v.fs) ? freqIn(v.fs, T('t.sampling-frequency.8763cb', 'Sampling frequency', '標本化周波数')) : null;
         const D = dft(x), pow2 = (N & (N - 1)) === 0;
@@ -401,12 +401,12 @@
           answer: 'DFT N = ' + N + ': ' + peaks.map(([k, m]) => fk(k) + ' ' + SN(m, 5)).join(LJ()), table: { head, rows: rows.map((r) => r.cells), title: 'DFT' } };
       } },
     { k: 'filt', label: T('t.moving-average-iir.5c0f4d', 'Moving average, IIR', '移動平均・IIR'),
-      fields: [['x', T('t.samples.0fb594', 'Samples', '標本'), '0 0 0 10 9 11 10 12 9 10 11 10 3 10', {}], ['n', T('t.moving-average-samples.502c9f', 'Moving average: samples', '移動平均：標本数'), '4', { mode: 'numeric' }], ['a', T('t.iir-0-to-1.7f4d82', 'IIR: α (0 to 1)', 'IIR：α（0〜1）'), '0.3', {}], ['fs', T('t.sampling-frequency-optional.336bcd', 'Sampling frequency (optional)', '標本化周波数（なくてもよい）'), '100 Hz', {}]],
+      fields: [['x', TC('data', 't.samples.0fb594', 'Samples', '標本'), '0 0 0 10 9 11 10 12 9 10 11 10 3 10', {}], ['n', T('t.moving-average-samples.502c9f', 'Moving average: samples', '移動平均：標本数'), '4', { mode: 'numeric' }], ['a', T('t.iir-0-to-1.7f4d82', 'IIR: α (0 to 1)', 'IIR：α（0〜1）'), '0.3', {}], ['fs', T('t.sampling-frequency-optional.336bcd', 'Sampling frequency (optional)', '標本化周波数（なくてもよい）'), '100 Hz', {}]],
       ex: [[T('t.a-noisy-step.6f41fb', 'A noisy step', 'ノイズのあるステップ'), { x: '0 0 0 10 9 11 10 12 9 10 11 10 3 10', n: '4', a: '0.3', fs: '100 Hz' }], [T('t.a-spike.0a1f4f', 'A spike', 'スパイク'), { x: '5 5 5 5 50 5 5 5 5 5', n: '3', a: '0.2', fs: '' }], [T('t.slow.c4d195', 'Slow α', 'ゆっくりの α'), { x: '0 0 10 10 10 10 10 10 10 10 10 10 10 10 10 10', n: '8', a: '0.1', fs: '1 kHz' }]],
       hint: T('t.moving-average-y-n-the-mean.a10280', 'Moving average: y[n] = the mean of the last N samples (a delay of (N − 1)/2 samples; a spike becomes 1/N as high but N samples long). First-order IIR (exponential smoothing): y[n] = y[n−1] + α (x[n] − y[n−1]); after a step it reaches 63 % in about 1/α samples (time constant τ = −Ts ÷ ln(1 − α)), and its cut-off is fc = fs · (−ln(1 − α)) ÷ 2π. It needs one memory and one multiplication.', '移動平均：y[n] = 直近 N 個の標本の平均（(N − 1)/2 標本の遅れ。スパイクは高さ 1/N で N 標本分の長さになる）。1 次 IIR（指数平滑）：y[n] = y[n−1] + α (x[n] − y[n−1])。ステップのあと約 1/α 標本で 63 % に達し（時定数 τ = −Ts ÷ ln(1 − α)）、遮断周波数は fc = fs · (−ln(1 − α)) ÷ 2π。記憶 1 つと掛け算 1 回で済みます。'),
       input: (v) => H.oneLine(v.x),
       compute: async (v) => {
-        const x = nums(v.x, T('t.samples.0fb594', 'Samples', '標本'), 5000);
+        const x = nums(v.x, TC('data', 't.samples.0fb594', 'Samples', '標本'), 5000);
         if (x.length < 2) return null;
         const N = countIn(v.n || '4', T('t.moving-average-samples.502c9f', 'Moving average: samples', '移動平均：標本数'), { min: 1, max: 1000 });
         const a = realIn(v.a || '0.3', 'α', { min: 0, max: 1 });

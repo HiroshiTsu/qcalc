@@ -2,12 +2,14 @@
 // (write.ts) is written from the tree, with every bracket and every ×, so that nothing is left for the engine to guess. The rules are those decided:
 // tests/reading/decided.cjs. A form not read yet is given back as k 'other' with why, and the whole expression goes the old way (forms.ts).
 import { fromAnswer, mapOutsideTexts, scan } from './lex.ts';
-import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, ownFunction } from './symbols.ts';
+import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, withTwins } from './symbols.ts';
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
-import { OTHER_NAME, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, unitOf, unitsOfValues } from './vars.ts';
+import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isUnit as longUnit, nameOf, ownTyped as typedName, unitOf } from './vars.ts';
 import { runTogether } from './mixed.ts';
+import { argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
+import { scopeOf } from './scope.ts';
 import { SHORT } from './units.ts';
 
 /** [a, b): the place in the text that was typed. */
@@ -39,8 +41,9 @@ export type Tree = At & (
 export type Unread = { readonly k: 'other'; readonly why: string };
 /** An expression that is not worked out, by decision, and why (the page says it): 'value': text is no value (0xG, 10%%); 'bars': text can be read in two ways, first or
  * second; 'digits': a space between two numbers, first: joined, second: multiplied; 'target': text is nothing to convert to; 'inverse': ln⁻¹;
+ * 'name': text is a word of an expression, no name (to := 5; to × 2 with a variable to of an earlier version: NG-357);
  * 'hole': a value is missing at text (8 + %, 7 ×× 3, max(5,)), open: at the end, more may come; 'unread': text is no form that is read (D-140: nothing goes to the engine unread). */
-export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
+export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'name' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
 function refuse(why: Refused['why'], text: string, first = '', second = '', open?: boolean): never { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 // ---------------------------------------------------------------- readings that the owner is still asked about, each in one place (2026-12-23)
 /** 5 ⊕ 3 as the engine reads ⊕ (0, whether one of them only is true); 'xor': of the bits, 6. */
@@ -119,9 +122,8 @@ function functionOf(w: string): string {
 const LOG_BASE = /^([\p{L}\p{N}]*?)log_(?:(\d+(?:\.\d+)?|(?:e|π|pi)(?![\p{L}\d_]))|\{ *(\d+(?:\.\d+)?|e|π|pi) *\}|\( *(\d+(?:\.\d+)?|e|π|pi) *\)(?= *\())/u;
 
 function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: the arguments of the function that is defined, names there: f(rate))
-  // (the names decided here, but one plain letter: 2alphax where alpha = 3 is 2 · alpha · x, xθ where θ = 1.2 is x · θ, NG-82, NG-93)
-  const L = scan(s), all = decidedNames(s, L), dec = all.filter((n) => !/^[A-Za-z]$/.test(n)), decided = (u: string): boolean => dec.some((n) => u.startsWith(n));
-  const out: Tok[] = [], own = Array.from(givenNames()).concat(given.filter((g) => g.length > 1), dec).sort((x, y) => y.length - x.length), ownSet = new Set(own);
+  const L = scan(s), S = scopeOf(s, L, given), { all, dec, names, set: ownSet, letters, here, ofLetters, unitAt } = S, decided = (u: string): boolean => dec.some((n) => u.startsWith(n));
+  const out: Tok[] = [];
   const bars = new Map<number, { side: 1 | -1; norm: boolean }>();
   if (s.includes('|')) {
     const B = barsOf(L.map((t) => (t.k === 'text' || (t.k === 'name' && dec.includes(s.slice(t.a, t.b))) ? 'x'.repeat(t.b - t.a) : s.slice(t.a, t.b))).join(''));
@@ -144,31 +146,18 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const ofPower = (): boolean => { const n = out.length - (isOp(last(), '−') ? 2 : 1), f = out[n - 1]; return n > 0 && isOp(out[n], '^') && f.k === 'fn'; };
 
   // letters typed on without a space, taken apart as they are meant: xln x, πr², 2xy, ln2.5x, log₂7log₂9
-  // the letters that are variables in s: decided here (t = 2, the variable of a call), a parameter, the user's own; and any letter alone in what is differentiated or integrated
-  let vars: Set<string> | null = null;
-  const letters = (): ReadonlySet<string> => {
-    if (vars) return vars;
-    vars = new Set(own.concat(given, all).filter((n) => n.length === 1));
-    if (/diff|integr|limit|sum|product|solve|[∫∂∑∏]|d\/d/.test(s)) for (const m of s.matchAll(/(?<![\p{L}\p{N}_])\p{L}(?![\p{L}\p{N}_])/gu)) vars.add(m[0]);
-    return vars;
-  };
-  // is w a product of letters, one of them a variable (of d/dv and ∫ … dr too)? (not a unit, a function, a longer word: inWord)
-  const told = new Set<string>(); // (the t of dt)
-  if (/[∫∂]|d\/d/.test(s)) for (const m of s.matchAll(/(?<![\p{L}\p{N}_])[d∂](\p{L})(?![\p{L}\p{N}_])/gu)) told.add(m[1]);
-  const ofLetters = (w: string): boolean => Array.from(w).some((c) => (told.has(c) || letters().has(c)) && inWord(w, c, '').length > 0);
-  // (what is given: by where, as an argument, or as the variable of a call or a dt)
-  const here = (c: string): boolean => all.includes(c) || given.includes(c) || told.has(c);
   // (and one at least here, the others the user's own: g = 4, then f(G) := Gg, NG-552; a longer name of the user's among them too: at1 where a = 3 is a · t1, nRT0, NG-553)
   const factorsOf = (w: string): string[] | null => {
     const l: string[] = [];
-    for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = own.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
-    return l.some(here) ? l : null;
+    for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = names.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
+    // (letters that all are the user's own, spelled as a unit: dd with d = 4 is d · d, but 5 Pa and 6ft, right after a number or ×, stay the unit, as the engine's text 5*Pa is read again for M+, NG-554)
+    return l.some(here) || (isMeasure(w) && !(last() && last()!.k === 'num') && !isOp(last(), '×')) ? l : null;
   };
-  let values: ReadonlySet<number> | null = null;
-  const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a);
-  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
+  const dx = s.includes('∫') || /integra(?:l|te) /i.test(s), longOwn = names.length ? names[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
+    const stem = typedName(w);
+    if (stem !== w && names.includes(stem)) { push('name', stem, a, a + w.length); return; } // (m__v, a text of the engine read again: the user's m, NG-844)
     const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null; // (1h30m, 6ft2in: NG-537)
     if (units) { // (h a variable: 2 · h · 30)
       const own1 = !unitAt(a) && units.some((u) => ownSet.has(w.slice(u.a, u.b)) || letters().has(w.slice(u.a, u.b)));
@@ -194,7 +183,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (dx && i === 0 && (m = /^((?:pi|[xyzπei])+)d\p{L}$/u.exec(w))) { word(m[1], a, ' '); push('name', w.slice(-2), a + m[1].length, a + w.length); return; } // (∫ xdx)
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
-      const mine = own.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
+      const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
       // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74)
       const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r))) || longest(r).length > mine.length);
       if (mine && !known) { put('name', mine.length, undefined, markOf(mine)); continue; }
@@ -340,7 +329,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       push('num', text, t.a, b);
       if (tail) { word(tail, b, s.charAt(b + tail.length)); continue; }
       // (1.5ᴇ3, 1.5ᴇ−3; 1.5 E 3 and 1.5E −3, a number of the E key with spaces in it, NG-516)
-      const e = ended || based || row() || (s.charAt(b) !== 'ᴇ' && (isGiven('E') || given.includes('E'))) ? null : EXPONENT.exec(s.slice(b, b + 40));
+      const e = ended || based || row() || (s.charAt(b) !== 'ᴇ' && (own('E') || given.includes('E'))) ? null : EXPONENT.exec(s.slice(b, b + 40));
       if (e) {
         const to = b + e[0].length;
         out.pop(); push('num', text + 'E' + e[1].replace('−', '-') + e[2], t.a, to);
@@ -371,7 +360,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         continue;
       }
       // (π E 3, (2)E−3, ans E 3: the key ×10ⁿ after what is no plain number)
-      const E3 = /^E(?:\d+\p{L}+)?$/u.test(v) && !row() && !isGiven('E') && !given.includes('E') ? EXPONENT.exec(s.slice(t.a, t.a + 40)) : null;
+      const E3 = /^E(?:\d+\p{L}+)?$/u.test(v) && !row() && !own('E') && !given.includes('E') ? EXPONENT.exec(s.slice(t.a, t.a + 40)) : null;
       if (E3) {
         const to = t.a + E3[0].length;
         push('num', '1E' + E3[1].replace('−', '-') + E3[2], t.a, to);
@@ -493,7 +482,9 @@ function meant(t: Tok[]): Tok[] {
     const D = derivative(t, j);
     if (D) { out.push({ ...x, k: 'fn', v: 'diff', b: D.b, base: 'd' + D.v + (D.n === '1' ? '' : '^' + D.n) }); j = D.last; continue; }
     // (nCr(5, 2) and 2nCr(5, 2): the function; 5 nCr 2 is read by expr)
-    if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
+    // ((NG-823) with its power too, mean(2, nCr²(2, 1)), 3 + nCr^2(4, 2): alone it was read, and in another expression refused)
+    const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
+    if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
       const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
       if (g && g.args.includes(t[j + 1].many || 1)) { out.push({ ...x, k: 'fn', v: g.name, unk: undefined }); continue; }
@@ -501,10 +492,7 @@ function meant(t: Tok[]): Tok[] {
     // (2 rem, rem + 1, 5 rem + 1 rem: the unit, for no value is after it)
     if (x.k === 'name' && x.v === 'rem' && !x.mine && !(t[j + 1] && (t[j + 1].k === 'op' ? /^[([{√∛∜⌊⌈−□]$/.test(t[j + 1].v) || t[j + 1].side === 1 || (t[j + 1].v === '^' && (is(j + 2, '(') || is(j + 3, '('))) : t[j + 1].k === 'sup' ? is(j + 2, '(') : t[j + 1].v !== 'to'))) { out.push({ ...x, mine: true }); continue; }
     if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
-      const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
-      if (k && is(k, '(')) {
-        if (t[k].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v)) { out.push({ ...x, k: 'fn' }); continue; }
-      }
+      if (o > j + 1 && is(o, '(') && (t[o].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v))) { out.push({ ...x, k: 'fn' }); continue; }
     }
     out.push(x);
   }
@@ -519,7 +507,7 @@ function opened(t: Tok[], s: string): string {
   if (t.some((x) => x.k === 'name' && x.v === 'where')) return '';
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
   // (3E, the key ×10ⁿ and nothing after it: a number that is not typed to its end, no 3; NG-346)
-  if (n > 1 && t[n - 1].k === 'name' && t[n - 1].v === 'E' && t[n - 2].k === 'num' && !isGiven('E')) refuse('hole', s.slice(t[n - 2].a).trim(), '', '', true);
+  if (n > 1 && t[n - 1].k === 'name' && t[n - 1].v === 'E' && t[n - 2].k === 'num' && !own('E')) refuse('hole', s.slice(t[n - 2].a).trim(), '', '', true);
   while (n > 0) {
     const x = t[n - 1];
     if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v)) break;
@@ -653,18 +641,25 @@ class Reader {
   // an ∫ before it (∫ ∫(2, 2, 5, y) da). None before it: two ways, said (∫(2x, x) dx, ∫(0, 1) x² dx). integral(2x, x) dx too (dx, dy, dz there; dm is a unit)
   private ofSign: Map<number, number> | null = null;
   private pairs(): Map<number, number> {
-    type Level = { open: number[]; full: number };
-    const of = new Map<number, number>(), start = (): Level => ({ open: [], full: -1 }), st: Level[] = [start()], t = this.t;
+    type Level = { open: number[]; full: number; word: number };
+    const of = new Map<number, number>(), start = (): Level => ({ open: [], full: -1, word: -1 }), st: Level[] = [start()], t = this.t;
     t.forEach((x, k) => {
       const top = st[st.length - 1], sign = x.k === 'fn' && x.v === 'integrate' && this.s.charAt(x.a) === '∫';
       if (x.k === 'op') {
         if ('([{'.includes(x.v)) st.push(start()); else if (')]}'.includes(x.v)) { if (st.length > 1) st.pop(); } else if (x.v === ',' || x.v === ';') st[st.length - 1] = start();
-      } else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) { if (t[k + 1] && t[k + 1].many !== undefined) top.full = k; } else if (sign) { top.open.push(k); top.full = -1; } else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
+      } else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) { if (t[k + 1] && t[k + 1].many !== undefined) top.full = k; else if (!top.open.length) top.word = k; } else if (sign) { top.open.push(k); top.full = -1; } else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
         const o = top.open.length ? top.open[top.open.length - 1] : -1;
-        if (o >= 0) { of.set(o, k); top.open.pop(); } else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes) this.twoWays(top.full, k);
+        if (o >= 0) { of.set(o, k); top.open.pop(); } else if (top.word >= 0 && /^d[xyzt]$/.test(x.v) && this.itsOwn(top.word, k)) { of.set(top.word, k); top.word = -1; } else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes) this.twoWays(top.full, k);
       }
     });
     return of;
+  }
+  // (integral x² dx, the word: its dx (dx, dy, dz, dt; dm is a unit) as that of ∫, NG-146: it was multiplied, (x⁴/3 + Cx) d. Not in integral(x²) + 3 dx, nor of x² × dx)
+  private itsOwn(f: number, k: number): boolean {
+    const t = this.t, sign = (i: number): string => (t[i].k === 'op' ? t[i].v : ''), whole = sign(f + 1) === '(' && !t[f + 1].sp;
+    if (/^[×*·]$/.test(sign(k - 1))) return false;
+    for (let i = f + 1, d = 0; whole && i < k; i++) { if (/^[([{]$/.test(sign(i))) d++; else if (/^[)\]}]$/.test(sign(i))) d--; else if (!d && /^[+−]$/.test(sign(i))) return false; }
+    return true;
   }
   // (A′ = 3, y′ = 2x)
   private primed(left: Tree): void {
@@ -764,7 +759,8 @@ class Reader {
     if (!this.word('where')) return e;
     const by = this.values();
     if (this.holes) return this.put({ k: 'where' as const, x: e, by }, from);
-    return by.reduce((x, y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? valued(x, y.l.name, { k: 'group', x: y.r, a: y.a, b: y.b }) : null) || refuse('unread', this.s.slice(from, this.at(from).b)), e);
+    const l = whereGives(by);
+    return (l.length === by.length ? l : [null]).reduce((x: Tree, y) => (y && valued(x, y.l.name, { k: 'group', x: y.r, a: y.a, b: y.b })) || refuse('unread', this.s.slice(from, this.at(from).b)), e);
   }
   // where x = 2, y = 3 and z = 4 (a comma that no name and = follow is not of it: max(x where x = 1, 3))
   private values(all = false): Tree[] {
@@ -1205,7 +1201,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
           left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
-          if (v === '×' && b.k === 'range') left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
+          if (v === '×' && beginsMeasured(b)) left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
           continue;
         }
         if (v === '^') {
@@ -1262,7 +1258,7 @@ const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after t
 const AFTER = 24.5; // (the level of what stands after ±: all that is side by side; a second ± is of the two)
 const PARTS_OF: ReadonlySet<string> = new Set(['%', '‰', '‱']);
 /** A number, or one with its ±: 5, #1, 5 ± 0.1, 5 ± 1%. What stands after the next ± is of the number, and a unit after that of all of it. */
-export const isMeasuredNumber = (n: Tree): boolean => n.k === 'num' || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
+export const isMeasuredNumber = (n: Tree): boolean => n.k === 'num' || isTens(n) || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
 /** l ± r: with r in %, ‰ or ‱ so much of l (op '±%', '±‰', '±‱'). */
 export function uncertain(l: Tree, r: Tree): { k: 'range'; op: string; l: Tree; r: Tree } {
   return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
@@ -1276,11 +1272,15 @@ export function oneNumber(x: readonly Factor[], a: number): Tree {
 /** 1.5, −1.5. */
 export const isNumber = (n: Tree): boolean => n.k === 'num' || (n.k === 'neg' && n.x.k === 'num');
 // l times n where n begins with a power of 10 (10^3, 10^3 m/s, 10^3 ± 5), l with that power; null: it does not
+const isTens = (n: Tree): boolean => n.k === 'pow' && n.base.k === 'num' && n.base.text === '10';
+/** Does what stands after × begin with a number and its ±: 10^3 ± 5, (10^3 ± 5) m of 1.5×10^3 ± 5 m (NG-820)? The number before × is part of it then: oneNumber. */
+export const beginsMeasured = (n: Tree): boolean => (n.k === 'prod' ? n.side && beginsMeasured(n.x[0].v) : n.k === 'range' && n.op !== '…');
 function tenTimes(l: Tree, n: Tree): Tree | null {
   if (n.k === 'range') { const q = n.op === '…' ? null : tenTimes(l, n.l); return q && { ...n, l: q, a: l.a }; }
   const u = n.k === 'prod' ? n.x[0].v : n;
+  if (n.k === 'prod' && beginsMeasured(n)) { const q = tenTimes(l, u); return q && { ...n, x: [{ op: '', v: q }, ...n.x.slice(1)], a: l.a }; }
   if (n.k === 'prod' && !n.side) { const q = tenTimes(l, u); return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null; }
-  return u.k === 'pow' && u.base.k === 'num' && u.base.text === '10' ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
+  return isTens(u) ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
 /** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, with what stands before it. */
 export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree } {
@@ -1341,18 +1341,49 @@ export function mapped(n: Tree, f: (x: Tree) => Tree): Tree {
     default: return n;
   }
 }
+// what a call has for its variable (write.ts puts it in its place, valued goes by it)
+export const letter = (n: Tree | undefined): { v: string; unknown: boolean } | null => {
+  if (!n || n.k !== 'name' || n.as === 'const' || n.as === 'ans') return null;
+  return /^[a-zA-Zα-ορ-ωϕϑϵϱ_]/u.test(n.name) ? { v: n.name, unknown: n.as === 'unknown' } : null;
+};
+export const parts = (n: Tree): readonly Tree[] => { switch (n.k) {
+  case 'call': return n.args; case 'pow': return [n.base, n.exp]; case 'prod': case 'sum': return n.x.map((q: { readonly v: Tree }) => q.v); case 'neg': case 'post': case 'not': case 'group': case 'to': case 'define': return [n.x];
+  case 'rel': case 'bits': case 'range': return [n.l, n.r]; case 'logic': case 'list': return n.x; case 'matrix': return n.rows.flat(); case 'where': return [n.x].concat(n.by); default: return [];
+} };
+export const uses = (n: Tree, v: string): boolean => (n.k === 'name' ? (n.name === v && n.as !== 'const') || (n.as === 'word' && v.length === 1 && inWord(n.name, v, '').length > 0) : parts(n).some((x) => uses(x, v)));
+/** Is the letter after the expression its variable (integrate(f, x, 0, 1)), not a limit (integrate(f, 0, 1, x))? */
+export function variableFirst(f: string, args: readonly Tree[], n: number, keep: readonly string[]): boolean {
+  const A = letter(args[1]), F = args[0];
+  if (!A || args.length < n + 2 || args.length > (f === 'limit' ? 4 : n + 2) || args[1 + n].k === 'text') return false; // ("x__", a name of the engine's, is the variable)
+  // (x, y and z are written without the sign of an unknown)
+  const B = letter(args[1 + n]), a = uses(F, A.v), b = !!B && uses(F, B.v), told = (l: { v: string; unknown: boolean }): boolean => l.unknown && !keep.includes(l.v) && !'xyz'.includes(l.v);
+  // (integrate(x y, y, 0, x) is over y, from 0 to x, as in 2.2.0: x was the variable of every expression with both, and the answer −y³/2, NG-336; integrate(a t, a, b, t) from a to b)
+  return !B ? true : told(A) !== told(B) ? told(A) : a !== b ? a : n === 1 || !letter(args[2]) || 'xyz'.includes(A.v);
+}
 const lettered = (n: Tree, v: string): boolean => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 // n with the value of the name v put in; of a derivative by v its value there; null: v is the variable of an integral without limits, and what is meant is not known
-function valued(n: Tree, v: string, x: Tree): Tree | null {
-  if (n.k === 'name') return n.name === v ? x : n;
-  const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v, has = (q: Tree): boolean => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
-  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
-    // (a limit of it only, integrate(x, 0, y) or sum(k, k, 1, n), is no variable of its own: 1 + (∫₀^y x dx where y = 2) was refused, NG-732)
-    const lim = /^(?:integrate|sum|product)$/.test(n.name) && n.args.length > 2 && n.args.slice(1).some(is) && (!has(n.args[0]) || (n.args.length === 3 && v !== 'x' && lettered(n.args[0], 'x')));
-    const [f, ...rest] = n.args, own = !lim && rest.some(is), one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
-    if (n.name === 'diff' && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
-    if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : !rest.some((q) => q.k === 'name'))) return null;
-    if (own) { const l = rest.map((q) => (is(q) ? q : valued(q, v, x))); return l.includes(null) ? null : { ...n, args: [f, ...(l as Tree[])] }; }
+/** n with x in every place of the variable v; null: it is not put in there (the variable of an integral). */
+export function valued(n: Tree, v: string, x: Tree): Tree | null {
+  if (n.k === 'name') {
+    if (n.name === v) return x;
+    // (xy, ax: a word the engine takes apart, v a factor of it, NG-836)
+    const at = n.as === 'word' && !n.unit && v.length === 1 ? inWord(n.name, v, '') : [];
+    if (!at.length) return n;
+    const parts: Factor[] = [];
+    for (let i = 0, k = 0; i <= at.length; k = at[i++]! + 1) { const to = i < at.length ? at[i]! : n.name.length; if (to > k) parts.push({ op: parts.length ? '×' : '', v: { k: 'name', name: n.name.slice(k, to), as: nameAs(n.name.slice(k, to)), a: n.a + k, b: n.a + to } }); if (i < at.length) parts.push({ op: parts.length ? '×' : '', v: x }); }
+    return { k: 'group', x: { ...product(parts[0]!.v, '×', parts[1]!.v, true, n.a), x: parts, a: n.a, b: n.b } as Tree, a: n.a, b: n.b };
+  }
+  const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v;
+  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (uses(n.args[0], v) || n.args.slice(1).some(is))) {
+    // which argument is its variable, as write.ts orders them (null: none is written, and x is it where the expression has one). v is that of the call only when it is that one, else a
+    // letter like any other, a limit too: (integrate(m x, x, 0, m) where m = 2) kept its m, without a word, 0.5 m³ (NG-841); 1 + (∫₀^y x dx where y = 2) was refused (NG-732)
+    const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
+    const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !uses(n.args[0], v) || (v !== 'x' && lettered(n.args[0], 'x'));
+    const [f, ...rest] = n.args, own = !lim && of.length > 0, one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
+    if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
+    if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : n.name === 'integrate' || !rest.some((q) => q.k === 'name'))) return null;
+    // (sum(n, 1, n) where n = 3: the n of the sum, and its end 3)
+    if (own || (!lim && LIMITS[n.name] !== undefined)) { const l = rest.map((q, i) => (is(q) && of.includes(i + 1) ? q : valued(q, v, x))); return l.includes(null) ? null : { ...n, args: [f, ...(l as Tree[])] }; }
   }
   let ok = true;
   const m = mapped(n, (q) => { const y = valued(q, v, x); if (!y) ok = false; return y || q; });
@@ -1373,8 +1404,13 @@ export function setOf(l: readonly Tree[]): { k: 'matrix'; rows: readonly (readon
   if (n > 1 && pairs.every((p) => p.length === n && p.every(single))) return { k: 'matrix', rows: pairs };
   return l.every(single) ? { k: 'matrix', rows: [l] } : { k: 'list', x: l };
 }
-const isGiven = (n: string): boolean => own(n);
-export const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
+/** A word of an expression where a value stands (2 to, to + 1), with a variable of that name, that an earlier version let be saved; '' when there is none: 3 km to m is the conversion. */
+export function wordForName(s: string): string {
+  if (!Array.from(givenNames()).some(isWord)) return '';
+  const l = scan(s).filter((k) => k.k !== 'space').map((k) => ({ k: k.k, v: s.slice(k.a, k.b) })), ends = (x: string): boolean => /^[)\]}!%°²³|′″'"]$/.test(x), starts = (x: string): boolean => /^[([{|√∛¬~−-]$/.test(x);
+  const x = l.find(({ k, v }, i) => k === 'name' && isWord(v) && own(v) && (l[i + 1] || { v: '' }).v !== '(' && (v === 'undefined' || !l[i + 1] || (l[i + 1].k === 'op' && !starts(l[i + 1].v)) || (v !== 'not' && (!l[i - 1] || (l[i - 1].k === 'op' && !ends(l[i - 1].v))))));
+  return x ? x.v : '';
+}
 // a date that s begins with, 2026-12-31 or 2026/12/31: as typed, and for the engine
 function dateIn(s: string): readonly [string, string] | null {
   const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d."\p{L}_])/u.exec(s);
@@ -1428,23 +1464,28 @@ export function parse(t: string, h = false): Tree | Unread | Refused {
 }
 // (a reading inside another one, the unit after "to", is this: what it asks belongs to the one around it)
 function readOnce(typed: string, holes = false): Tree | Unread | Refused {
-  try { return parseIn(typed, holes); } catch (e) { const n = unread(e); return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
+  try { return parseIn(typed, holes); } catch (e) {
+    const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));
+    if (w) return { k: 'refused', why: 'name', text: w, first: '', second: '' };
+    return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
-// (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5 and ln2 = 1 stay equations: NG-828)
-const newName = (n: string): boolean => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t.some((x) => x.k === 'fn') && (t[0].v === n || /[xyz\d₀-₉]/.test(n))) && !unitOf(n) && !isConstant(n); };
-const knownCall = (head: string): boolean => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
+// (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5, sin2x = 0.5 and ln2 = 1 stay equations: NG-828. expense = 5, expert, second1, cost_1 are names, as in 2.2.0: the x of exp is no x: NG-627)
+const newName = (n: string): boolean => { if (!isTypedName(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
+const knownCall = (w: string): boolean => functionOf(w) !== '' || CALLS.has(w);
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 function parseIn(typed: string, holes: boolean): Tree {
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
-  const s = plain(String(typed == null ? '' : typed)).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
+  const s = plain(withTwins(String(typed == null ? '' : typed))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');
+  const word = h && !holes ? wordNamed(h) : '';
+  if (word && (h!.sign === ':=' || h!.args === null || !knownCall(h!.name))) refuse('name', word); // (mod(5, 3) = 2 is a comparison)
   // (sum(k, k, 1, 10) = 55 is a comparison: a function of the engine is not given a value by =, NG-215)
-  if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]) && !/^\s*log[_\d₀-₉]/.test(d[1])))) return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
-  const name = d && !holes && !d[1].includes('(') ? d[1].slice(0, -1).trim() : '';
-  if (name && !/=|[,;]/.test(d![2]) && d![2].trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d![2]))) && newName(name)) return { k: 'define', head: d![1].trim(), x: new Reader(tokens(d![2]), d![2], holes).read(), a: 0, b: s.length };
+  if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart())))) return { k: 'define', head: d.head.trim(), x: new Reader(tokens(d.body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d.body, holes).read(), a: 0, b: s.length };
+  const name = d && !holes && d.args === null ? d.name : '';
+  if (name && !/=|[,;]/.test(d!.body) && d!.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d!.body))) && newName(name)) return { k: 'define', head: d!.head.trim(), x: new Reader(tokens(d!.body), d!.body, holes).read(), a: 0, b: s.length };
   const t = closed(tokens(s)), Z = t[t.length - 1];
   if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '='))) t.pop(); // (2 + 3 =, as on a calculator)
   // (brackets with nothing in them, and the name undefined alone, are no value: ( was 0)
@@ -1470,6 +1511,9 @@ function parseIn(typed: string, holes: boolean): Tree {
  * of ¬1 and 1 too (NG-335). s: what was typed, ~ stays as it is.
  */
 export const logical = <T extends Tree>(n: T, s = ''): T => (n.k === 'group' ? { ...n, x: logical(n.x, s) } : n.k === 'not' && n.op === '~' && (!s || s.charAt(n.a) === '¬') ? { ...n, op: '!' } : n);
+type Given = { readonly k: 'rel'; readonly op: '='; readonly l: Extract<Tree, { k: 'name' }>; readonly r: Tree; readonly a: number; readonly b: number };
+/** What the where of a tree gives a value: x = 2 and rate = 3; the one reading of it (words.ts, asks.ts, write.ts, and the where in brackets here). */
+export const whereGives = (by: readonly Tree[]): readonly Given[] => (by as readonly Given[]).filter((y) => y.k === 'rel' && y.op === '=' && y.l.k === 'name');
 /** What a name is (\\t, an unknown, is told by its sign). */
 export const nameAs = (n: string): 'const' | 'own' | 'word' | 'ans' => (/^ans[1-9]?$/.test(n) ? 'ans' : CONST.has(n) ? 'const' : own(n) ? 'own' : 'word');
 /** (NG-427) A function without brackets takes the values after a comma, and its first begins with an answer: log #1, 2, max ans², 5. The answer put in in its brackets, log (8), 2, would close it; and ln (3)² of ln #1² is (ln 3)² (NG-349). */

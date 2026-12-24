@@ -69,7 +69,7 @@ de-DE, fr-FR, ko-KR and zh-TW, after those translations have been added; listing
 The notes in German, French, Korean and Traditional Chinese were translated by machine (Claude) and
 have not been checked by native speakers.
 
-2.2.1 (versionCode 57, when 2.2.0 was the last release): paste store/release-notes-2.2.1.txt, the notes for the same 15 locales, each
+2.2.1 (versionCode 58, when 2.2.0 was the last release): paste store/release-notes-2.2.1.txt, the notes for the same 15 locales, each
 under 500 characters (188 to 483, counted by script). The same pairs have the same notes as for 2.2.0. The users' gains first: the
 statistics exact for values beyond 15 to 17 digits, values kept through a change of the number format, the history's table pasted back
 with its signs, "Sum as a formula" like the sum bar, typing kept while a calculation or a tool loads, safer history files. The memory
