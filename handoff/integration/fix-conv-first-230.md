@@ -17,5 +17,5 @@
 ## 流した試験
 
 - 画面：test-convfirst230 6/6、test-ui230-modes 59/59、test-ui230-doors 7/7、test-convertanswer221 7/7、test-conv200 13/13。
-- CI の check の段（この機械）：STEPS
+- CI の check の段（この機械）：96 段合格。
 - 流していない：CI、全体試験、実機。
