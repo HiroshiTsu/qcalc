@@ -1,33 +1,35 @@
 <en-US>
-• Choose the screen above the keys: Simple (large keys), Functions or Conversion
-• Type formulas anywhere (graphs, tools, notes) with the calculator’s keys: ^ = √ ∫ Σ
-• A Paste button for what you copied in another app
-• Messages of the calculation engine in your language
-• Easier to use with TalkBack
-• Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7, then a × 3: 21 → 15
+• Graphs for work and daily life: savings, a loan, the break-even point, a car’s stopping distance
+• Change the screen at the top left: Simple, Scientific or Conversion. More room for the history
+• The calculator’s keys for every formula: graphs, tools, notes
+• Tap DEG for the angle, base and digits in one list
+• Paste button; engine messages in your language; better with TalkBack
+• Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Please redo important results
 </en-US>
 <en-GB>
-• Choose the screen above the keys: Simple (large keys), Functions or Conversion
-• Type formulas anywhere (graphs, tools, notes) with the calculator’s keys: ^ = √ ∫ Σ
-• A Paste button for what you copied in another app
-• Messages of the calculation engine in your language
-• Easier to use with TalkBack
-• Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7, then a × 3: 21 → 15
+• Graphs for work and daily life: savings, a loan, the break-even point, a car’s stopping distance
+• Change the screen at the top left: Simple, Scientific or Conversion. More room for the history
+• The calculator’s keys for every formula: graphs, tools, notes
+• Tap DEG for the angle, base and digits in one list
+• Paste button; engine messages in your language; better with TalkBack
+• Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Please redo important results
 </en-GB>
 <en-AU>
-• Choose the screen above the keys: Simple (large keys), Functions or Conversion
-• Type formulas anywhere (graphs, tools, notes) with the calculator’s keys: ^ = √ ∫ Σ
-• A Paste button for what you copied in another app
-• Messages of the calculation engine in your language
-• Easier to use with TalkBack
-• Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7, then a × 3: 21 → 15
+• Graphs for work and daily life: savings, a loan, the break-even point, a car’s stopping distance
+• Change the screen at the top left: Simple, Scientific or Conversion. More room for the history
+• The calculator’s keys for every formula: graphs, tools, notes
+• Tap DEG for the angle, base and digits in one list
+• Paste button; engine messages in your language; better with TalkBack
+• Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Please redo important results
 </en-AU>
 <ja-JP>
-・キーの上で画面を選べます：かんたん（大きい 20 個のキー）、関数、換算（単位と通貨）
+・仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離など。スライダーを自分の数に合わせられます
+・左上で切り替え、画面が広くなりました：かんたん（大きい 20 個のキー）、関数電卓、換算。履歴が多く見えます
 ・グラフ・道具・計算メモなど、どの式の欄も、電卓と同じキーで入力できます：^ = √ ∫ Σ など。スマホのキーボードの上にも、数式のキーの段が出ます
+・DEG を押すと、角度の単位・厳密と近似・進数・桁数を 1 つの一覧で選べます
 ・ほかのアプリでコピーした数や式を、「貼り付け」のボタンで入れられます（押すまで中身は読みません）
 ・「全体を見る」で、長い答えの数字を画面の横幅いっぱいに表示します
 ・計算エンジンの知らせを、選んだ言語で表示します
@@ -36,53 +38,55 @@
 ・大事な答えは、もう一度計算してお確かめください
 </ja-JP>
 <de-DE>
-• Bildschirm über den Tasten wählen: Einfach (große Tasten), Funktionen oder Umrechnen
-• Formeln überall (Graphen, Werkzeuge, Notizen) mit den Tasten des Rechners eingeben: ^ = √ ∫ Σ
-• „Einfügen“ für Kopiertes aus anderen Apps
-• Meldungen des Rechenkerns in deiner Sprache
-• Besser mit TalkBack nutzbar
-• Ergebnisse korrigiert (vorher → jetzt): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7, dann a × 3: 21 → 15
+• Graphen für Beruf und Alltag: Sparen, Kredit, Break-even-Punkt, Anhalteweg
+• Bildschirm oben links wechseln: Einfach, Wissenschaftlich, Umrechnen. Mehr Platz für den Verlauf
+• Tasten des Rechners für alle Formeln, auch in Graphen und Notizen
+• DEG antippen: Winkel, Zahlensystem, Stellen in einer Liste
+• „Einfügen“-Taste, Meldungen in deiner Sprache, besser mit TalkBack
+• Ergebnisse korrigiert (vorher → jetzt): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Wichtiges bitte neu rechnen
 </de-DE>
 <es-ES>
-• Elige la pantalla encima de las teclas: Simple (teclas grandes), Funciones o Conversión
-• Fórmulas con las teclas de la calculadora también en gráficas, herramientas y notas: ^ = √ ∫ Σ
-• Botón Pegar para lo copiado en otra aplicación
-• Mensajes del motor de cálculo en tu idioma
-• Más fácil de usar con TalkBack
-• Resultados corregidos (antes → ahora): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7 y a × 3: 21 → 15
+• Gráficas para el trabajo y la vida diaria: ahorro, préstamo, punto de equilibrio, frenado
+• Cambia de pantalla arriba a la izquierda: Simple, Científica o Conversión. Más sitio para el historial
+• Teclas de la calculadora en todas las fórmulas
+• Toca DEG: ángulo, base y dígitos en una lista
+• Botón Pegar, mensajes en tu idioma, mejor con TalkBack
+• Resultados corregidos (antes → ahora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Repite los cálculos importantes
 </es-ES>
 <es-419>
-• Elige la pantalla encima de las teclas: Simple (teclas grandes), Funciones o Conversión
-• Fórmulas con las teclas de la calculadora también en gráficas, herramientas y notas: ^ = √ ∫ Σ
-• Botón Pegar para lo copiado en otra aplicación
-• Mensajes del motor de cálculo en tu idioma
-• Más fácil de usar con TalkBack
-• Resultados corregidos (antes → ahora): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7 y a × 3: 21 → 15
+• Gráficas para el trabajo y la vida diaria: ahorro, préstamo, punto de equilibrio, frenado
+• Cambia de pantalla arriba a la izquierda: Simple, Científica o Conversión. Más sitio para el historial
+• Teclas de la calculadora en todas las fórmulas
+• Toca DEG: ángulo, base y dígitos en una lista
+• Botón Pegar, mensajes en tu idioma, mejor con TalkBack
+• Resultados corregidos (antes → ahora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Repite los cálculos importantes
 </es-419>
 <fr-FR>
-• Choisissez l’écran au-dessus des touches : Simple (grandes touches), Fonctions ou Conversion
-• Touches de la calculatrice dans les graphiques, outils et notes : ^ = √ ∫ Σ
-• Bouton Coller pour ce qui a été copié ailleurs
-• Messages du moteur de calcul dans votre langue
-• Plus simple avec TalkBack
-• Résultats corrigés (avant → maintenant) : ∫x² dx where x = 2 : 4x + C → 8/3 + C ; 5, a := ans, 7, puis a × 3 : 21 → 15
+• Graphiques pour le travail et la vie quotidienne : épargne, prêt, seuil de rentabilité, freinage
+• Changez d’écran en haut à gauche : Simple, Scientifique ou Conversion. Historique plus visible
+• Touches de la calculatrice pour toutes les formules
+• Touchez DEG : angle, base et chiffres dans une liste
+• Bouton Coller, messages dans votre langue, mieux avec TalkBack
+• Résultats corrigés (avant → maintenant) : ∫x² dx where x = 2 : 4x + C → 8/3 + C
 • Refaites les calculs importants
 </fr-FR>
 <fr-CA>
-• Choisissez l’écran au-dessus des touches : Simple (grandes touches), Fonctions ou Conversion
-• Touches de la calculatrice dans les graphiques, outils et notes : ^ = √ ∫ Σ
-• Bouton Coller pour ce qui a été copié ailleurs
-• Messages du moteur de calcul dans votre langue
-• Plus simple avec TalkBack
-• Résultats corrigés (avant → maintenant) : ∫x² dx where x = 2 : 4x + C → 8/3 + C ; 5, a := ans, 7, puis a × 3 : 21 → 15
+• Graphiques pour le travail et la vie quotidienne : épargne, prêt, seuil de rentabilité, freinage
+• Changez d’écran en haut à gauche : Simple, Scientifique ou Conversion. Historique plus visible
+• Touches de la calculatrice pour toutes les formules
+• Touchez DEG : angle, base et chiffres dans une liste
+• Bouton Coller, messages dans votre langue, mieux avec TalkBack
+• Résultats corrigés (avant → maintenant) : ∫x² dx where x = 2 : 4x + C → 8/3 + C
 • Refaites les calculs importants
 </fr-CA>
 <ko-KR>
-• 키 위에서 화면을 고를 수 있습니다: 간단(큰 키 20개), 함수, 환산(단위와 통화)
+• 일과 생활의 그래프: 매달 적금, 대출 잔액, 손익분기점, 자동차 정지 거리 등. 슬라이더를 자신의 수에 맞출 수 있습니다
+• 왼쪽 위에서 화면을 바꾸고, 화면이 넓어졌습니다: 간단(큰 키 20개), 공학용, 환산
 • 그래프·도구·계산 메모 등 어디에서나 계산기와 같은 키로 식을 입력합니다: ^ = √ ∫ Σ 등. 휴대전화 키보드 위에도 수식 키의 줄이 나옵니다
+• DEG를 누르면 각도 단위, 정확·근사, 진법, 자릿수를 한 목록에서 고릅니다
 • 다른 앱에서 복사한 수나 식을 「붙여넣기」 버튼으로 넣습니다(누를 때까지 내용을 읽지 않습니다)
 • 계산 엔진의 알림을 고른 언어로 보여 줍니다
 • TalkBack으로 쓰기 쉬워졌습니다
@@ -90,8 +94,10 @@
 • 중요한 답은 다시 계산해 확인해 주세요
 </ko-KR>
 <zh-TW>
-• 可在按鍵上方選擇畫面：簡易（20 個大按鍵）、函數、換算（單位與貨幣）
+• 工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離等，可把滑桿調成自己的數字
+• 在左上方切換，畫面更寬：簡易（20 個大按鍵）、工程計算、換算
 • 圖形、工具、計算筆記等處的算式欄，可用和計算機相同的按鍵輸入：^ = √ ∫ Σ 等；手機鍵盤上方也有一列算式按鍵
+• 按 DEG，就能在一個清單中選擇角度單位、精確或近似、進位和位數
 • 用「貼上」按鈕放入在其他應用程式複製的數字或算式（按下之前不會讀取內容）
 • 計算引擎的訊息以您選擇的語言顯示
 • 使用 TalkBack 更方便
@@ -99,8 +105,10 @@
 • 重要的答案請重新計算確認
 </zh-TW>
 <zh-HK>
-• 可在按鍵上方選擇畫面：簡易（20 個大按鍵）、函數、換算（單位與貨幣）
+• 工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離等，可把滑桿調成自己的數字
+• 在左上方切換，畫面更寬：簡易（20 個大按鍵）、工程計算、換算
 • 圖形、工具、計算筆記等處的算式欄，可用和計算機相同的按鍵輸入：^ = √ ∫ Σ 等；手機鍵盤上方也有一列算式按鍵
+• 按 DEG，就能在一個清單中選擇角度單位、精確或近似、進位和位數
 • 用「貼上」按鈕放入在其他應用程式複製的數字或算式（按下之前不會讀取內容）
 • 計算引擎的訊息以您選擇的語言顯示
 • 使用 TalkBack 更方便
@@ -108,29 +116,29 @@
 • 重要的答案請重新計算確認
 </zh-HK>
 <it-IT>
-• Scegli la schermata sopra i tasti: Semplice (tasti grandi), Funzioni o Conversione
-• Tasti della calcolatrice per le formule anche in grafici, strumenti e note: ^ = √ ∫ Σ
-• Pulsante Incolla per ciò che hai copiato in un’altra app
-• Messaggi del motore di calcolo nella tua lingua
-• Più facile da usare con TalkBack
-• Risposte corrette (prima → ora): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7, poi a × 3: 21 → 15
+• Grafici per il lavoro e la vita quotidiana: risparmio, prestito, punto di pareggio, spazio di arresto
+• Cambia schermata in alto a sinistra: Semplice, Scientifica o Conversione. Più spazio per la cronologia
+• Tasti della calcolatrice per tutte le formule
+• Tocca DEG: angolo, base e cifre in un elenco
+• Pulsante Incolla, messaggi nella tua lingua, meglio con TalkBack
+• Risposte corrette (prima → ora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Rifai i calcoli importanti
 </it-IT>
 <pt-BR>
-• Escolha a tela acima das teclas: Simples (teclas grandes), Funções ou Conversão
-• Teclas da calculadora para fórmulas também em gráficos, ferramentas e notas: ^ = √ ∫ Σ
-• Botão Colar para o que foi copiado em outro app
-• Mensagens do motor de cálculo no seu idioma
-• Mais fácil de usar com o TalkBack
-• Respostas corrigidas (antes → agora): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7 e a × 3: 21 → 15
+• Gráficos para o trabalho e o dia a dia: poupança, empréstimo, ponto de equilíbrio, distância de parada
+• Troque de tela no canto superior esquerdo: Simples, Científica ou Conversão. Mais espaço para o histórico
+• Teclas da calculadora em todas as fórmulas
+• Toque em DEG: ângulo, base e dígitos em uma lista
+• Botão Colar, mensagens no seu idioma, melhor com TalkBack
+• Respostas corrigidas (antes → agora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Refaça os cálculos importantes
 </pt-BR>
 <id>
-• Pilih layar di atas papan tombol: Sederhana (tombol besar), Fungsi, atau Konversi
-• Ketik rumus di mana pun (grafik, alat, catatan) dengan tombol kalkulator: ^ = √ ∫ Σ
-• Tombol Tempel untuk yang disalin di aplikasi lain
-• Pesan mesin hitung dalam bahasa Anda
-• Lebih mudah dipakai dengan TalkBack
-• Jawaban diperbaiki (dulu → kini): ∫x² dx where x = 2: 4x + C → 8/3 + C; 5, a := ans, 7, lalu a × 3: 21 → 15
+• Grafik untuk pekerjaan dan sehari-hari: tabungan, pinjaman, titik impas, jarak berhenti mobil
+• Ganti layar di kiri atas: Sederhana, Ilmiah, atau Konversi. Riwayat terlihat lebih luas
+• Tombol kalkulator untuk semua rumus, juga di grafik dan catatan
+• Ketuk DEG: sudut, basis, dan digit dalam satu daftar
+• Tombol Tempel, pesan dalam bahasa Anda, lebih baik dengan TalkBack
+• Jawaban diperbaiki (dulu → kini): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Hitung ulang hasil yang penting
 </id>

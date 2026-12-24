@@ -6,7 +6,7 @@
 //   LN05 "Paste", where it was offered at the full height, is offered again after the low screens
 //   LN-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-lowscreen230.js
-const { chromium, sleep, counter, open } = require('./lib-invariants.js');
+const { chromium, sleep, counter, open } = require('./lib-invariants.js'), { keyMode } = require('./lib-review210.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('LN');
 const FULL = 926, LOW = [609, 520, 470, 430];
@@ -22,7 +22,7 @@ const CLIP = '(3+4)×12.5 and a text of some length, so that the button is as wi
     for (const screen of SCREENS) for (const [letters, sl] of Object.entries(LETTERS)) {
       const H = await open(browser, BASE, C, { w: 411, h: FULL, lang: 'ja', settings: Object.assign({ natural: true }, sl), store: { tbopen: true, keymode: /easy/.test(screen) ? 'easy' : 'func' } });
       const page = H.page, conv = screen === 'conv', paste = /^paste/.test(screen);
-      if (conv) { await page.click('#mode-conv'); await page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(900); }
+      if (conv) { await keyMode(page, 'conv'); await page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(900); }
       const at = () => page.evaluate(() => {
         const r = (e) => { const b = e.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
         const pane = document.getElementById('convpane'), inConv = !!pane && !!pane.offsetParent;

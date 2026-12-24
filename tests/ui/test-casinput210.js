@@ -12,6 +12,7 @@
 //        radians (2 × sin(30) × x ≈ −1.976…·x), as its decimal (it was "x ≈ −1.976…·x": the exact form asked again in degrees)
 //   CI--  no page errors (CI04's own exception aside)
 // Usage: node tests/ui/test-casinput210.js http://127.0.0.1:8787/   (a test server with Giac: tests/server/dev_server.py with DEV_GIAC)
+const NEXT_ANGLE = require('./next-angle.js');
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -127,7 +128,7 @@ async function open(browser, o) {
   // CI06
   const D = 'diff(x^2*sin(30),x)';
   const d0 = await P.calc(D);
-  await P.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(600);
+  await P.page.evaluate(NEXT_ANGLE); await sleep(600);
   await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === 'AC').click()); await sleep(500);
   const ex = await P.page.$$('.h-expr'); await ex[ex.length - 1].click(); await sleep(500);
   await P.page.evaluate((v) => { const e = document.getElementById('expr'); e.value = v; e.dispatchEvent(new InputEvent('input', { bubbles: true })); }, D + ' ');

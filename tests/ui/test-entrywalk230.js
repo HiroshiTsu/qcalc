@@ -31,7 +31,7 @@ async function walk(browser, SEED) {
     const capped = e.classList.contains('capped'), max = e.style.maxHeight; let need = null;
     if (capped) { const t = e.scrollTop; e.style.maxHeight = ''; need = Math.round(k.getBoundingClientRect().bottom - innerHeight); e.style.maxHeight = max; e.scrollTop = t; }
     const under = kb.top >= a.bottom - 1;
-    return { conv, paste: !!document.querySelector('#clipbtn:not([hidden])'), easy: document.getElementById('mode-easy').getAttribute('aria-pressed') === 'true' || document.getElementById('mode-easy').getAttribute('aria-selected') === 'true', hist: Math.round(document.getElementById('history').getBoundingClientRect().height), sight, capped, max, need, entry: [Math.round(a.top), Math.round(a.height)], keys: [Math.round(kb.top), Math.round(kb.bottom)], under, win: [innerWidth, innerHeight], cls: e.className, body: document.body.className, v: ex.value, editing: !!document.querySelector('.h-item.editing, .h-cell') };
+    return { conv, paste: !!document.querySelector('#clipbtn:not([hidden])'), easy: document.getElementById('mode-btn').dataset.mode === 'easy', hist: Math.round(document.getElementById('history').getBoundingClientRect().height), sight, capped, max, need, entry: [Math.round(a.top), Math.round(a.height)], keys: [Math.round(kb.top), Math.round(kb.bottom)], under, win: [innerWidth, innerHeight], cls: e.className, body: document.body.className, v: ex.value, editing: !!document.querySelector('.h-item.editing, .h-cell') };
   });
   try {
     for (let i = 0; i < STEPS; i++) {
@@ -47,7 +47,7 @@ async function walk(browser, SEED) {
       else if (act === 'line') await page.evaluate((n) => { const r = document.querySelectorAll('#history .h-expr'); if (r.length) r[n % r.length].click(); }, rnd(50));
       else if (act === 'scroll') await page.evaluate((f) => { const h = document.getElementById('history'); h.scrollTop = f * h.scrollHeight / 4; }, rnd(5));
       else if (act === 'back') await page.evaluate(() => { try { window.qalcBack(); } catch (e) { } });
-      else if (act === 'mode') { const m = pick(['easy', 'func', 'conv']); what += ' ' + m; await page.evaluate((m) => { const b = document.getElementById('mode-' + m); if (b && b.offsetParent) b.click(); }, m); }
+      else if (act === 'mode') { const m = pick(['easy', 'func', 'conv']); what += ' ' + m; await page.evaluate(async (m) => { const b = document.getElementById('mode-btn'); if (!b || !b.offsetParent || b.disabled) return; b.click(); await new Promise((r) => setTimeout(r, 60)); const q = document.querySelector('#sheet.open [data-key="mode-' + m + '"]'); if (q) q.click(); }, m); }
       else if (act === 'paste') await page.evaluate((t) => { window.__clip = { stamp: Date.now(), text: t }; window.qalcClip(); }, pick(['12.5', '(3+4)×12.5', '1/(1/(1/(2+3)))+sqrt(2)+integrate(x^2;0;5)']));
       else if (act === 'kind') await page.evaluate((n) => { const c = document.querySelectorAll('#convpane .geo-chip'); if (c.length && c[0].offsetParent) c[n % c.length].click(); }, rnd(50));
       trail.push(what); trail = trail.slice(-6);

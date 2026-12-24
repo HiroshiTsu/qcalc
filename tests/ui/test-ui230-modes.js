@@ -1,8 +1,9 @@
-// Simple, Functions, Convert above the keys (2.3.0, D-122 and D-129, proposal 1): with the app's engine (tests/server/dev_server.py)
-//   U101 at first Functions, for a new device and for one in use; the band 48 px to touch; the choice kept after a start; a wrong one: Functions
+// Simple, Functions, Convert, chosen at the top left (2.3.0, D-122 and D-129, proposal 1): with the app's engine (tests/server/dev_server.py)
+//   U101 at first Functions, for a new device and for one in use; the button 48 px to touch; the choice kept after a start; a wrong one: Functions
 //   U102 Simple: the twenty keys of the picture in their order, no row of x , ans, no pages, no angle; calculations with them; "," in German
 //   U103 ( ) of Simple: opens, closes, × after a value
-//   U104 Functions: the history loses 22 px at most to the band at 360 × 740 and 411 × 891, and keeps an answer at 320 × 640; every key 48 px
+//   U104 Functions: the history has 26 px more than in 2.2.1 at 360 × 740 and 411 × 891, and keeps an answer at 320 × 640; every key 48 px
+//        (2.3.0, feature/mode-title-230: the choice moved from a band above the keys, which took 22 px of it, to the top left)
 //   U105 Convert: length, money, temperature, area typed with the keys; the first digit takes the place of the value, an operator goes on
 //   U106 Convert: = keeps the line in the history, #n of it is the whole value; the other box; ⇅; a value that is not one
 //   U107 Convert: what is typed goes to the engine as it is (60 digits, exact); "," in German
@@ -17,17 +18,17 @@
 //   U199 no error of the page
 // Usage: node tests/ui/test-ui230-modes.js [<url>]
 const { chromium } = require('playwright');
-const { open, counter, sleep } = require('./lib-review210.js');
+const { open, counter, sleep, keyMode } = require('./lib-review210.js');
 const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
 const C = counter('U');
 const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'it', 'pt-BR', 'id', 'ko', 'zh-TW'];
 
 // (until the answer after = is there: the engine under qemu may take seconds)
 const answered = (p) => p.waitForFunction(() => document.querySelector('.entry.kept') && /^[=≈]/.test(document.getElementById('preview').textContent.trim()), null, { timeout: 30000 }).then(() => sleep(400));
-const mode = async (p, id) => { await p.click('#mode-' + id); await sleep(350); };
+const mode = async (p, id) => { await keyMode(p, id); await sleep(350); };
 const key = (p, t) => p.evaluate((t) => { const b = Array.from(document.querySelectorAll('#grid button')).find((x) => x.textContent.trim() === t); if (!b) throw new Error('no key ' + t); b.click(); }, t);
 const keys = async (p, s) => { for (const t of s.split(' ')) await key(p, t === '()' ? '( )' : t); };
-const now = (p) => p.evaluate(() => (Array.from(document.querySelectorAll('.kmode.on')).map((x) => x.id.slice(5)).join() + (document.documentElement.className.match(/km-\w+/g) || []).join()));
+const now = (p) => p.evaluate(() => document.getElementById('mode-btn').dataset.mode + (document.documentElement.className.match(/km-\w+/g) || []).join());
 const field = (p) => p.evaluate(() => document.getElementById('expr').value);
 const conv = (p) => p.evaluate(() => { const c = document.getElementById('convpane'); const [a, b] = c.querySelectorAll('.cp-row input'), [ua, ub] = c.querySelectorAll('.cp-row select'); return { seen: c.offsetHeight > 0, entry: document.querySelector('.entry').offsetHeight, a: a.value, b: b.value, ua: ua.value, ub: ub.value, msg: c.querySelector('.geo-msg').textContent }; });
 const ready = (p) => p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 30000 });
@@ -50,8 +51,8 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
   const b = await chromium.launch();
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'ja' }), p = H.page;
-    const t = await touch(p, '.kmode'), tb = await touch(p, '#toolbar button, .ptab, #grid button');
-    C.check('U101', 'at first Functions; 48 px', await now(p) === 'func' && t.length === 3 && Math.min(...t) >= 48 && Math.min(...tb) >= 48, { now: await now(p), t, tb: Math.min(...tb) });
+    const t = await touch(p, '.mode-btn'), tb = await touch(p, '#toolbar button, .ptab, #grid button');
+    C.check('U101', 'at first Functions; 48 px', await now(p) === 'func' && t.length === 1 && Math.min(...t) >= 48 && Math.min(...tb) >= 48, { now: await now(p), t, tb: Math.min(...tb) });
     await mode(p, 'easy'); await sleep(700); await p.reload(); await sleep(2500);
     const s1 = await now(p);
     await mode(p, 'func'); await sleep(700); await p.reload(); await sleep(2500);
@@ -84,10 +85,10 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     C.check('U102c', 'German: the key "," and 1,5 × 2 = 3', dk === ',' && /1,5/.test(de) && /=\s?3\b/.test(de), { dk, de });
     await D.ctx.close();
   }
-  for (const [w, h, least] of [[360, 740, 157], [411, 891, 308], [320, 640, 48]]) {
+  for (const [w, h, least] of [[360, 740, 205], [411, 891, 356], [320, 640, 96]]) {
     const H = await open(b, BASE, C, { w, h, lang: 'ja' }), p = H.page;
     await H.calc('1980−10%'); await H.calc('30×12');
-    const a = await high(p), t = Math.min(...await touch(p, '#grid button, .kmode, #toolbar button, .ptab')); await mode(p, 'easy'); const s = await high(p);
+    const a = await high(p), t = Math.min(...await touch(p, '#grid button, .mode-btn, #toolbar button, .ptab')); await mode(p, 'easy'); const s = await high(p);
     C.check('U104', w + ' × ' + h + ': the history in Functions ' + a + ', in Simple ' + s, a >= least && s > a && t >= 48, { a, s, t });
     await H.ctx.close();
   }
@@ -152,21 +153,21 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: { settings: { prog_keys: true } } }), p = H.page;
     await mode(p, 'func'); await p.evaluate(() => document.getElementById('tab-calc').click()); await sleep(200);
     await p.evaluate(() => document.querySelector('#grid button').click()); await sleep(500);
-    const open1 = await p.evaluate(() => document.body.classList.contains('cform-open')), band = await p.evaluate(() => document.getElementById('keymodes').offsetHeight);
+    const open1 = await p.evaluate(() => document.body.classList.contains('cform-open')), band = await p.evaluate(() => (document.getElementById('mode-btn').disabled ? 0 : 1));
     await p.evaluate(() => window.qalcBack()); await sleep(300);
     await p.setViewportSize({ width: 320, height: 640 }); await p.evaluate(() => document.getElementById('tab-prog').click()); await sleep(400);
-    const bits = await p.evaluate(() => [document.getElementById('keymodes').offsetHeight, Math.round(document.getElementById('grid').getBoundingClientRect().bottom)]);
-    C.check('U109b', 'the page of Bits at 320 × 640: every key on the screen (the band of the three gives its place)', bits[0] === 0 && bits[1] <= 640, bits);
+    const bits = await p.evaluate(() => [0, Math.round(document.getElementById('grid').getBoundingClientRect().bottom)]);
+    C.check('U109b', 'the page of Bits at 320 × 640: every key on the screen', bits[0] === 0 && bits[1] <= 640, bits);
     await p.evaluate(() => document.getElementById('tab-num').click()); await p.setViewportSize({ width: 360, height: 740 }); await sleep(300);
     await mode(p, 'easy');
-    C.check('U109', 'a form: no band; after it Simple can be chosen', open1 && band === 0 && await now(p) === 'easykm-easy', { open1, band, n: await now(p) });
+    C.check('U109', 'a form: the choice is off; after it Simple can be chosen', open1 && band === 0 && await now(p) === 'easykm-easy', { open1, band, n: await now(p) });
     await H.ctx.close();
   }
   for (const lang of LANGS) for (const [w, h, x] of [[320, 640, 1], [360, 740, 2]]) {
     const H = await open(b, BASE, C, { w, h, lang, store: { 'dev.fontscale': x } }), p = H.page, bad = [];
     for (const m of ['func', 'easy', 'conv']) {
       await mode(p, m); if (m === 'conv') { await ready(p); await sleep(400); }
-      const r = await p.evaluate(() => { const cut = Array.from(document.querySelectorAll('.kmode span, #grid button')).filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), wide = Array.from(document.querySelectorAll('.keymodes, .keymodes *, .convpane .cp-rows, .convpane .cp-rows *, #grid *')).filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length, k = document.getElementById('grid').getBoundingClientRect(); return { cut, wide, low: k.bottom > innerHeight + 1, hist: document.getElementById('history').clientHeight }; });
+      const r = await p.evaluate(() => { const cut = Array.from(document.querySelectorAll('.mode-name, #grid button')).filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent), wide = Array.from(document.querySelectorAll('.bar, .bar *, .convpane .cp-rows, .convpane .cp-rows *, #grid *')).filter((e) => { const q = e.getBoundingClientRect(); return q.width && (q.right > innerWidth + 1 || q.left < -1); }).length, k = document.getElementById('grid').getBoundingClientRect(); return { cut, wide, low: k.bottom > innerHeight + 1, hist: document.getElementById('history').clientHeight }; });
       if (r.cut.length || r.wide || r.low || r.hist < 44) bad.push([m, r]);
     }
     C.check('U110', lang + ' ' + w + ' × ' + h + ' text ' + x * 100 + ' %', !bad.length, bad);
@@ -177,8 +178,8 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     await H.calc('30×12');
     for (const m of ['func', 'easy', 'conv']) {
       await mode(p, m); if (m === 'conv') { await ready(p); await sleep(400); }
-      r[m] = await p.evaluate(() => { const q = Array.from(document.querySelectorAll('#grid button, .kmode')).map((e) => e.getBoundingClientRect()); return { low: Math.max(...q.map((e) => e.bottom)) <= innerHeight + 1, right: Math.max(...q.map((e) => e.right)) <= innerWidth + 1, hist: document.getElementById('history').clientHeight }; });
-      r[m].t = Math.min(...await touch(p, '#grid button, .kmode'));
+      r[m] = await p.evaluate(() => { const q = Array.from(document.querySelectorAll('#grid button, .mode-btn')).map((e) => e.getBoundingClientRect()); return { low: Math.max(...q.map((e) => e.bottom)) <= innerHeight + 1, right: Math.max(...q.map((e) => e.right)) <= innerWidth + 1, hist: document.getElementById('history').clientHeight }; });
+      r[m].t = Math.min(...await touch(p, '#grid button, .mode-btn'));
     }
     C.check('U111', w + ' × ' + h, Object.values(r).every((x) => x.low && x.right && x.t >= 48 && x.hist >= 48), r);
     await H.ctx.close();
