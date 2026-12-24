@@ -1,0 +1,453 @@
+# id, what is wrong, the text, the value (mpmath), the answer, what is said
+5	not worked out	integrate(cos(mod(3x - 3, 2)), -2.5, 0)	1.16038856850219	no: TIME	
+6	not worked out	integrate(floor(0.5t - 0.5)*(t^2 + 1), -3, 2, t)	-24.0	no: TIME	
+8	WRONG	integrate(sgn(3t + 1.5)*(t^2 + 1), -1, 3, t)	11.75	≈ 10.6666666666667	
+9	not worked out	integrate(round(floor(2x + 3) - 2), 1.5, 4)	15.0	no: TIME	
+10	not worked out	integrate(round(x^2 - 1)*(x^2 + 1), -2.5, 1.5)	16.94224302024821	no: TIME	
+11	not worked out	integrate(if(x + 0.5 < 1, 2, -1)*(x^3), 0, 1)	-0.203125	no: TIME	
+12	not worked out	integrate(x - 3 - frac(x - 1), -3, 1.5)	-15.0	no: TIME	
+15	not worked out	integrate(trunc(-2t - 1), -2, 0, t)	1.5	no: TIME	
+17	not worked out	integrate(floor(-2x - 0.5)*ceil(exp(x/2)), 0.5, 5)	-190.4861301946964	no: TIME	
+19	not worked out	integrate(floor(cos(x)), -2, 1.5)	-0.4292036732051034	no: TIME	
+20	not worked out	integrate(sin(trunc(x*(-2x + 1.5))), -3, -1)	0.08783602052529677	no: TIME	
+21	not worked out	integrate(x^3 + floor(exp(x/2)), 1.5, 2.5)	10.80277542266378	no: TIME	
+23	WRONG	integrate(x*sgn(-2x + 1), 0, 1.5)	-0.875	= −1.125	
+24	not worked out	integrate(floor(x + 3)*3, 1.5, 5)	60.0	no: TIME	
+25	not worked out	integrate(if(t - 3 < 0, t - 0.5, cos(t)) - max(cos(2t), t^2), 0, 1.5, t)	-1.144020449847341	no: TIME	
+27	not worked out	integrate(if(t + 1 > 1, cos(t), -1), 0, 2, t)	0.9092974268256817	no: TIME	
+28	not worked out	integrate(trunc(x - 3) + mod(sin(x), 2), 0.5, 4)	1.248040875574398	no: TIME	
+29	not worked out	integrate(rem(t^2 - 2, 2), -2.5, 1.5, t)	-2.76768718110031	no: TIME	
+30	not worked out	integrate(heaviside(cos(3x))*cos(x), -2, 0)	0.4092974268256817	no: TIME	
+31	not worked out	integrate(sgn(3x + 1.5)*frac(-x + 3), -2, 2.5)	0.625	no: TIME	
+32	not worked out	integrate(floor(rem(0.5x + 2, 2) - 1), 0, 3)	-2.0	no: TIME	
+34	not worked out	integrate(frac(exp(x/2))*heaviside(exp(x/2)), -3, 0)	1.55373967970314	no: TIME	
+37	not worked out	integrate(frac(x - 2), -1, 0.5)	-0.875	no: TIME	
+38	not worked out	integrate(frac(3x - 2)^2, -1, 3)	1.333333333333333	no: TIME	
+40	not worked out	integrate(t - if(0.5t < 1, exp(-t), cos(t)), -3, 4, t)	-14.78410171781745	no: TIME	
+42	not worked out	integrate(ceil(0.5t + 0.5)/(3 + sin(t)), -2.5, 0, t)	0.397391401066639	no: TIME	
+43	not worked out	integrate(sin(t)*round(exp(t/2)), -2, 0.5, t)	-0.694125587147071	no: TIME	
+44	not worked out	integrate(floor(3x - 0.5), -1, 0)	-2.5	no: TIME	
+46	not worked out	integrate(heaviside(x*(-x + 3))*2, -3, 3)	6.0	no: TIME	
+48	not worked out	integrate(min(exp(x/2), 1)*3, 0, 5)	15.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+50	not worked out	integrate(floor(3x + 0.5), 0.5, 1.5)	3.0	no: TIME	
+51	not worked out	integrate(x^2 + min(x - 1, sin(2x)), -2, 4)	19.18090354301375	no: TIME	
+53	not worked out	integrate(frac(0.5x + 0.5) - heaviside(-2x + 2), -2, 5)	-0.25	no: TIME	
+55	WRONG	integrate(sgn(3x + 3) - if(0.5x + 1 > 1, 0.5x - 0.5, cos(x)), -2, 0)	-0.9092974268256817	≈ −2.90929742682568	
+56	not worked out	integrate(sgn(x - 3)*heaviside(x^2 - 3), 0, 4)	-0.2679491924311227	no: TIME	
+57	not worked out	integrate(x^2 + ceil(x/3), -2.5, 1.5)	7.833333333333333	no: TIME	
+59	not worked out	integrate(round(exp(x/2))*ceil(sin(3x)), 0, 1)	1.189069783783671	no: TIME	
+60	not worked out	integrate(ceil(sin(t))/(3 + sin(t)), -2.5, 5, t)	0.8704197513671032	no: TIME	
+61	not worked out	integrate(if(x + 1.5 > 1, x^3, -1)^2, -1, 0.5)	0.5022321428571429	no: TIME	
+63	not worked out	integrate(cos(floor(t - 1)), -3, 2, t)	-0.51948064814306	no: TIME	
+65	not worked out	integrate(ceil(3t + 0.5) + if(t^2 - 2 > 1, cos(t), 1), -3, -2, t)	-7.268177418765814	no: TIME	
+66	not worked out	integrate(min(-2x + 1.5, sin(x)) + heaviside(x), -1, 1)	0.6626461618582054	no: TIME	
+68	not worked out	integrate(round(cos(x)), -3, 0)	0.1415926535897932	no: TIME	
+69	not worked out	integrate(round(t^2 - 2)*rem(3t + 1, 3), 2.5, 5, t)	44.80216462131696	no: TIME	
+70	not worked out	integrate(if(x/2 > 1, x^2 + 1, -1), 0, 2.5)	1.041666666666667	no: TIME	
+71	not worked out	integrate(t - 1 - if(t + 1 > 2, t^2, 0), -3, 1.5, t)	-8.666666666666667	no: TIME	
+73	not worked out	integrate(max(3t + 2, 1), -3, 1.5, t)	9.541666666666667	no: TIME	
+75	not worked out	integrate(trunc(2x - 0.5)^2, 0, 2.5)	11.0	no: TIME	
+76	not worked out	integrate(if(t + 0.5 > 2, 5, -1)/(3 + sin(t)), 1.5, 2.5, t)	1.29267000262684	no: TIME	
+77	not worked out	integrate(floor(-x - 3) - mod(x, 1), 0.5, 1.5)	-5.0	no: TIME	
+79	not worked out	integrate(if(3x + 0.5 < 1, exp(-x), -1) + abs(x/2), -3, 3)	20.90572186496372	no: TIME	
+80	not worked out	integrate(exp(-t) - round(cos(2t)), 0, 2, t)	1.293868389968491	no: TIME	
+81	not worked out	integrate(x - 2 - floor(3x - 1), -2.5, 4)	-12.95833333333333	no: TIME	
+84	not worked out	integrate(floor(x^2 - 2), 1, 2)	-0.1462643699419723	no: TIME	
+86	not worked out	integrate(t*min(-2t, t^3), -2.5, 0, t)	19.53125	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+87	not worked out	integrate(3 - trunc(-x - 0.5), 1.5, 3)	8.0	no: TIME	
+88	not worked out	integrate(2 - if(3t - 2 > 2, t^3, -1), -3, 5, t)	-135.1265432098765	no: TIME	
+89	not worked out	integrate(if(-2t + 3 > 1, t, t^2)*heaviside(3t + 2), -2.5, 5, t)	41.61111111111111	no: TIME	
+92	not worked out	integrate(min(exp(t/2), t^2 + 1), -2, 2.5, t)	6.217109389095024	no: TIME	
+96	WRONG	integrate(sgn(sin(2x)), -2, 5)	0.1415926535897932	= −3	
+97	not worked out	integrate(max(-2t - 3, sin(t))*(t^2 + 1), -2.5, 0, t)	4.483483452260845	no: TIME	
+98	not worked out	integrate(exp(-x) - mod(sin(3x), 1), -3, -2)	12.41464277616189	no: TIME	
+99	not worked out	integrate(exp(round(0.5x + 1)), 0, 3)	17.49639402632035	no: TIME	
+100	not worked out	integrate(ceil(x + 1), 0, 1)	2.0	no: TIME	
+101	not worked out	integrate(cos(x) - max(-2x + 1, x^3), 0, 2)	-3.327966096611326	no: TIME	
+102	not worked out	integrate(min(t + 1.5, 2)*(t^3), -3, 3, t)	58.7234375	no: TIME	
+106	not worked out	integrate(ceil(2x + 1)^3, 0, 4)	1012.0	no: TIME	
+107	not worked out	integrate(frac(t + 1), 0.5, 2.5, t)	1.0	no: TIME	
+108	not worked out	integrate(sgn(x - 3)*trunc(3x - 0.5), -3, 0)	13.5	no: TIME	
+110	not worked out	integrate(frac(exp(x/2)), -2, 0)	1.264241117657115	no: TIME	
+111	WRONG	integrate(2x - 1 - sgn(x^2 - 1), 0, 3)	5.0	= 3	
+112	not worked out	integrate(round(exp(x/2)), 0, 2)	3.356488320035361	no: TIME	
+114	not worked out	integrate(heaviside(cos(x)), -1, 4)	2.570796326794897	no: TIME	
+115	WRONG	integrate(sgn(x - 2)*(x^2 + 1), -2, 2.5)	-6.291666666666667	≈ 3.04166666666667	
+116	not worked out	integrate(mod(-t + 3, 4), 1, 4, t)	5.5	no: TIME	
+119	not worked out	integrate(x*ceil(x^2 - 2), -2, 3)	12.5	no: TIME	
+120	not worked out	integrate(rem(2x + 3, 3)*rem(0.5x + 1, 3), -1, 1.5)	4.958333333333333	no: TIME	
+122	not worked out	integrate(trunc(t/2)*max(cos(t), t^2 + 1), 0.5, 5, t)	63.33333333333333	no: TIME	
+124	not worked out	integrate(ceil(x - 2)*(x^2 + 1), 0, 3)	6.0	no: TIME	
+126	not worked out	integrate(rem(x^2 - 1, 2), -2, 1)	-0.5358983848622454	no: TIME	
+127	not worked out	integrate(min(2x, 1)*rem(x*(x + 1.5), 3), -1, 3)	4.4347450509642	no: TIME	
+128	not worked out	integrate(rem(x^2 - 4, 3) - heaviside(cos(2x)), -1, 2.5)	-4.172935169935885	no: TIME	
+129	not worked out	integrate(exp(-x) - floor(sin(3x)), -1, 2.5)	4.683394381031744	no: TIME	
+132	not worked out	integrate(x^2 + 1 - if(2x - 3 > 2, x^2, x), 1, 5)	6.25	no: TIME	
+134	not worked out	integrate(heaviside(x - 1)*trunc(x*(-x + 0.5)), 0, 3)	-5.647767591253752	no: TIME	
+135	not worked out	integrate(trunc(0.5x)*cos(x), 2.5, 4)	-1.355274639411885	no: TIME	
+137	not worked out	integrate(mod(x*(-2x - 3), 3), -2.5, 2.5)	6.906883619596716	no: TIME	
+138	not worked out	integrate(heaviside(x^2 - 2) + if(x - 3 < 0, x^2 + 1, -1), -3, 0)	13.5857864376269	no: TIME	
+139	not worked out	integrate(if(-2x + 1 < 2, x^2 + 1, 1)*abs(x^2 - 2), -1, 3)	40.62348063285955	no: TIME	
+140	WRONG	integrate(sgn(-2x - 0.5)*exp(-x), -2, 2.5)	4.903090264179066	≈ 7.47114109755455	
+141	not worked out	integrate(rem(exp(x/2), 2)^2, 1.5, 3)	1.561758193464588	no: TIME	
+142	not worked out	integrate(t - floor(t + 2), -3, 1.5, t)	-6.875	no: TIME	
+143	not worked out	integrate(sin(trunc(x + 1.5)), -2, 1)	1.296119698220737	no: TIME	
+145	not worked out	integrate(if(x^2 - 3 > 0, exp(-x), 1) - if(x^2 - 1 < 2, 2, exp(-x)), 0.5, 3)	-1.232050807568877	no: TIME	
+146	not worked out	integrate(if(x - 0.5 > 1, exp(-x), -1)*floor(x/3), -1, 0)	1.0	no: TIME	
+148	not worked out	integrate(ceil(cos(2x))*if(x - 3 < 2, 3x + 3, 3x - 0.5), 0, 2.5)	4.760407718798291	no: TIME	
+149	not worked out	integrate(min(3x - 1, -x + 2), 0, 2.5)	0.75	no: TIME	
+150	not worked out	integrate(heaviside(sin(x)), 0, 1)	1.0	no: TIME	
+151	not worked out	integrate(exp(sgn(x*(-2x - 2))), -2, 0)	3.086161269630488	no: TIME	
+152	not worked out	integrate(floor(max(3x + 0.5, 0) - 2), 0, 4)	16.0	no: TIME	
+155	not worked out	integrate(ceil(-x + 2)*(x^2 + 1), -2, 0)	17.33333333333333	no: TIME	
+156	not worked out	integrate(trunc(exp(x/2)), 1, 4)	9.949677277869171	no: TIME	
+157	not worked out	integrate(exp(-t)*min(t + 1.5, t^2 - 4), 1, 5, t)	-0.05736386362882045	no: TIME	
+158	not worked out	integrate(min(exp(x/2), x^2 - 4)*if(x/3 < 2, x^3, cos(x)), 0.5, 4)	302.9686051665623	no: TIME	
+159	not worked out	integrate(t - round(t + 1.5), 0, 2, t)	-3.0	no: TIME	
+160	not worked out	integrate((-2x + 3)*floor(x^2 - 3), -2, 0)	-18.43879310982592	no: TIME	
+161	not worked out	integrate(if(x*(3x + 3) > 0, exp(-x), 1), -2.5, 0)	10.46421213224443	no: TIME	
+163	not worked out	integrate(max(x*(-x + 1), x^2 + 1) - mod(sin(x), 4), 0, 4)	20.24606032682889	no: TIME	
+164	not worked out	integrate(sin(x) + ceil(-2x + 3), -2.5, 0)	13.19885638445307	no: TIME	
+165	not worked out	integrate(trunc(x - 2), -3, 0)	-9.0	no: TIME	
+166	not worked out	integrate(t - max(t + 1.5, 3t + 3), -2, 0.5, t)	-5.3125	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+168	not worked out	integrate(max(x - 2, x), -2, 2.5)	1.125	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+170	not worked out	integrate(x + max(2x - 2, 1), -2.5, 3)	9.125	no: TIME	
+171	not worked out	integrate(frac(t + 1.5), -1, 3, t)	2.0	no: TIME	
+172	not worked out	integrate(floor(3x - 3) - sgn(sin(x)), -1, 0)	-4.0	no: TIME	
+173	not worked out	integrate(heaviside(x + 0.5) + floor(sin(x)), -3, 0)	-2.5	no: TIME	
+175	not worked out	integrate(round(cos(2x))*heaviside(-2x + 3), -2, 1)	0.09439510239319549	no: TIME	
+177	not worked out	integrate(heaviside(-x + 2) + frac(0.5x - 0.5), -1, 0)	0.25	no: TIME	
+178	not worked out	integrate(if(x - 2 > 1, x - 2, cos(x)), 0, 5)	4.141120008059867	no: TIME	
+179	not worked out	integrate(min(-2x - 2, 0.5x - 3), -1, 1.5)	-8.7	no: TIME	
+180	not worked out	integrate(floor(x), -2.5, 0)	-4.5	no: TIME	
+182	not worked out	integrate(cos(floor(3x + 2)), 0, 1)	-0.6865943180037333	no: TIME	
+184	not worked out	integrate(exp(-x)*max(-2x + 0.5, x - 0.5), -2, 0.5)	20.01570351933536	no: TIME	
+187	WRONG	integrate(sin(x) - floor(x^2 - 1), 2, 2.5)	-1.429445500717241	≈ −1.4294563460002	
+188	not worked out	integrate(sin(heaviside(-x - 2)), -2, 3)	0.0	no: TIME	
+189	not worked out	integrate(if(x^2 - 3 > 2, exp(-x), -1)*min(x + 1, 2), 1.5, 5)	-1.271855997676979	no: TIME	
+191	not worked out	integrate(floor(0.5t + 1.5)*cos(t), -1, 5, t)	-3.017892832049283	no: TIME	
+194	not worked out	integrate(t^3 - frac(t/2), -3, 1, t)	-19.0	no: TIME	
+195	not worked out	integrate(if(-t + 2 < 1, sin(t), -1), -2, 1.5, t)	-2.530434895799563	no: TIME	
+199	not worked out	integrate(exp(-x) + floor(x), 1, 2.5)	2.285794442547544	no: TIME	
+204	not worked out	integrate(mod(-x - 2, 4)*exp(-x), 0, 4)	1.523025494057717	no: TIME	
+205	not worked out	integrate(floor(x/2) + abs(x^2 - 4), -1, 2)	8.0	no: TIME	
+206	not worked out	integrate(x^3 - round(-2x + 0.5), -2.5, 2.5)	-2.5	no: TIME	
+208	not worked out	integrate(x^3 - frac(exp(x/2)), -2.5, 4)	50.97894967372825	no: TIME	
+209	not worked out	integrate(sin(x) + rem(-2x - 0.5, 3), 0, 3)	-2.510007503399555	no: TIME	
+210	not worked out	integrate(ceil(-x + 1.5)^2, 0, 1)	2.5	no: TIME	
+213	not worked out	integrate(frac(3x - 3), -3, 1)	-2.0	no: TIME	
+214	not worked out	integrate(mod(x + 2, 3), -1, 1)	4.0	no: TIME	
+218	not worked out	integrate(round(x/3)*abs(x - 0.5), 0, 2)	0.625	no: TIME	
+221	not worked out	integrate(if(0.5t + 1 < 0, t^2 + 1, 1)*mod(2t - 1, 4), -2, -1, t)	2.0	no: TIME	
+222	not worked out	integrate(ceil(x^2 - 4), 0.5, 4)	9.030803399857398	no: TIME	
+224	not worked out	integrate(heaviside(x/3)*if(x*(0.5x - 2) > 2, 3, -1), -2, 0)	0.0	no: TIME	
+227	not worked out	integrate(frac(t - 1)^3, -2, 2.5, t)	-0.484375	no: TIME	
+228	not worked out	integrate(floor(x), 1, 3)	3.0	no: TIME	
+229	not worked out	integrate(min(x^2 - 4, x + 1.5), -3, 0)	-6.358677086349379	no: TIME	
+230	not worked out	integrate(t^3*round(t/3), -3, 0, t)	18.984375	no: TIME	
+231	not worked out	integrate(rem(x + 2, 3) - max(exp(x/2), x^2 + 1), 0.5, 2)	-2.251433476776957	no: TIME	
+235	not worked out	integrate(abs(cos(x)) - round(x*(x + 1.5)), -2, 2.5)	-7.102763553068384	no: TIME	
+237	not worked out	integrate(abs(x^2 - 3) + floor(x - 1), -2, 3)	5.523073127217685	no: TIME	
+238	not worked out	integrate(exp(if(x + 1 > 2, sin(x), cos(x))), 1, 4)	5.16460281300315	no: TIME	
+239	not worked out	integrate(mod(sin(x), 4)^2, 0.5, 5)	22.06159308278181	no: TIME	
+240	not worked out	integrate(mod(-x - 0.5, 4)/(3 + sin(x)), -1, 2.5)	2.287958746451734	no: TIME	
+243	not worked out	integrate(heaviside(x^2 - 4)*rem(0.5x - 3, 2), 0, 2.5)	-0.9375	no: TIME	
+244	not worked out	integrate(frac(2t + 0.5), -2, 4, t)	1.25	no: TIME	
+246	not worked out	integrate(trunc(-2t - 3), 0, 4, t)	-26.0	no: TIME	
+247	not worked out	integrate(mod(x + 2, 1)*(3x), -2.5, -2)	-2.5	no: TIME	
+249	not worked out	integrate(if(exp(x/2) > 1, sin(x), -1) + heaviside(cos(3x)), 0, 5)	3.334331692528268	no: TIME	
+252	not worked out	integrate(cos(heaviside(sin(2x))), 0, 2.5)	1.77790855062159	no: TIME	
+254	not worked out	integrate(ceil(2x - 2)^2, 0, 1)	0.5	no: TIME	
+257	not worked out	integrate(rem(x - 1, 3)*(x^2), -2.5, 1.5)	-7.208333333333333	no: TIME	
+258	not worked out	integrate(floor(t - 1), -3, 0, t)	-9.0	no: TIME	
+262	WRONG	integrate((x - 1)*sgn(x^2 - 4), -3, 1.5)	0.875	= −7.125	
+265	not worked out	integrate(x*mod(sin(3x), 4), 1, 3)	7.190979972319866	no: TIME	
+267	WRONG	integrate(cos(x)*sgn(x^2 - 4), -2, 0.5)	-1.388722965429885	≈ −0.479425538604203	
+268	not worked out	integrate(mod(exp(x/2), 4)*floor(x^2 - 1), 1.5, 5)	75.16950052160257	no: TIME	
+273	not worked out	integrate(round(cos(x))*if(3x + 0.5 > 2, sin(x), 1), 0, 3)	0.3875900652899273	no: TIME	
+274	WRONG	integrate(5*sgn(x^2 - 3), -2.5, 0)	-4.820508075688773	= 12.5	
+277	not worked out	integrate(ceil(x), 2, 3)	3.0	no: TIME	
+278	not worked out	integrate((-x)*floor(-2x), 1.5, 4)	43.75	no: TIME	
+279	not worked out	integrate(mod(cos(3x), 3), 2, 3)	1.376529693839078	no: TIME	
+280	not worked out	integrate(heaviside(-2x + 1)^3, 0, 4)	0.5	no: TIME	
+285	not worked out	integrate(rem(x - 0.5, 2)*(x^3), 0, 5)	146.4375	no: TIME	
+287	not worked out	integrate(cos(t) + mod(t*(-2t + 1.5), 4), -1, 1.5, t)	6.859799304745284	no: TIME	
+290	not worked out	integrate(trunc(x + 3) + mod(x - 0.5, 4), -3, 0)	9.0	no: TIME	
+292	not worked out	integrate(cos(frac(x - 2)), -2.5, 2)	3.845309477835789	no: TIME	
+294	not worked out	integrate(max(3t - 0.5, t^2)*heaviside(t + 2), -1, 5, t)	45.08670986290869	no: TIME	
+295	not worked out	integrate(heaviside(x^2 - 3)*heaviside(sin(3x)), 2, 4)	1.047197551196598	no: TIME	
+298	not worked out	integrate(mod(cos(3x), 3)*cos(x), 0, 4)	-1.288648352927288	no: TIME	
+299	not worked out	integrate(heaviside(-2x - 2) + frac(-2x + 1.5), 3, 5)	-1.0	no: TIME	
+302	WRONG	integrate(sgn(x - 3) + sgn(x^2 - 1), 0, 1)	-2.0	= −1	
+303	not worked out	integrate(abs(-2x + 1.5) - ceil(0.5x - 2), 1.5, 4)	10.5	no: TIME	
+304	not worked out	integrate(if(t^2 - 3 > 2, t^2, -1)^2, 0.5, 4, t)	195.3557280900008	no: TIME	
+306	not worked out	integrate(abs(sin(2x))*(x + 2), -2, 2)	4.692712758272776	no: TIME	
+307	not worked out	integrate(|-t + 1| + floor(t - 0.5), -3, 4, t)	9.0	no: TIME	
+308	not worked out	integrate(ceil(3x), 0.5, 2)	6.333333333333333	no: TIME	
+309	not worked out	integrate((x^2 + 1)*min(3x - 3, 0), -2, 5)	-33.75	no: TIME	
+310	not worked out	integrate(floor(3t + 2)^3, -2.5, 0, t)	-110.6666666666667	no: TIME	
+312	not worked out	integrate(round(x^2 - 2)*abs(-x + 2), 0.5, 1.5)	-1.113703305156273	no: TIME	
+315	not worked out	integrate(abs(x^2 - 1)*floor(x^2 - 2), 0.5, 3)	22.53948917034489	no: TIME	
+316	not worked out	integrate(mod(t^2 - 1, 4)^3, -2.5, -1, t)	15.91482377427225	no: TIME	
+317	not worked out	integrate(min(x^2 - 4, x^2)^3, 0.5, 2.5)	-27.10803571428571	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+318	not worked out	integrate(sin(min(3x - 0.5, 1)), -1, 0.5)	-0.4922529977196454	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+319	not worked out	integrate(max(x + 3, 3)^2, -3, 0)	27.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+322	not worked out	integrate(frac(x + 2)/(3 + sin(x)), 0, 4)	0.6112855838710341	no: TIME	
+323	not worked out	integrate(ceil(x + 2)*x, -3, -1)	-1.5	no: TIME	
+324	not worked out	integrate(floor(cos(2x)) + floor(0.5x + 3), 0, 1)	2.785398163397448	no: TIME	
+326	not worked out	integrate(sin(t) - if(t + 2 > 2, t^2 + 1, -1), -2, 1.5, t)	-1.111884038214845	no: TIME	
+328	not worked out	integrate(trunc(t + 0.5)*floor(sin(t)), -3, 5, t)	-5.57522203923062	no: TIME	
+329	not worked out	integrate(t^2 + if(t + 3 > 1, t^2, 0), -2.5, 0.5, t)	7.958333333333333	no: TIME	
+332	not worked out	integrate(cos(x) + if(3x - 1 < 2, cos(x), 0), -2.5, 5)	1.079490998352671	no: TIME	
+333	not worked out	integrate(ceil(x + 1.5)*ceil(3x - 1), 0, 5)	189.1666666666667	no: TIME	
+334	WRONG	integrate(sgn(cos(2t)), 0, 1.5, t)	0.07079632679489662	= −1.5	
+335	not worked out	integrate(heaviside(x^2 - 3)*cos(x), 0, 2)	-0.07772921816467209	no: TIME	
+336	not worked out	integrate(heaviside(x - 3) - round(0.5x - 1), 0, 1.5)	1.0	no: TIME	
+337	WRONG	integrate(sgn(cos(2x)), 1.5, 2.5)	-0.7123889803846899	= 4	
+344	not worked out	integrate(sin(x) + round(sin(x)), 1, 4)	2.477131233911338	no: TIME	
+345	not worked out	integrate(if(sin(3x) > 0, x^3, sin(x)) + |2x + 1.5|, 0, 3)	30.24031985953692	no: TIME	
+346	not worked out	integrate(round(if(x/2 < 1, 3, x^3) - 0.5), -2.5, 3)	29.25385610091692	no: TIME	
+347	not worked out	integrate(cos(if(x^2 - 4 < 2, x^2 + 1, 0)), 1, 3)	0.2540826807639748	no: TIME	
+348	not worked out	integrate(floor(x + 2)*rem(x^2 - 4, 2), 0, 4)	3.055649601940936	no: TIME	
+349	not worked out	integrate(floor(3x + 1.5), -1, 0)	-0.5	no: TIME	
+353	not worked out	integrate(mod(exp(t/2), 4), -3, 3, t)	7.607472709338395	no: TIME	
+354	WRONG	integrate(sgn(floor(x^2 - 3) - 1), 1.5, 2)	-0.5	= 1.5	
+357	not worked out	integrate(trunc(x/2)*floor(x), 0, 4)	5.0	no: TIME	
+358	not worked out	integrate(floor(x + 3) + |sin(3x)|, 0, 5)	28.25322930428627	no: TIME	
+361	not worked out	integrate(exp(-t)*floor(2t + 2), -3, 2.5, t)	-50.08153991109358	no: TIME	
+362	not worked out	integrate(rem(exp(x/2), 3)*sgn(3x - 3), -2.5, 5)	3.778130342449121	no: TIME	
+367	WRONG	integrate(sgn(x^2 - 3), -3, 0)	-0.4641016151377546	= 3	
+369	not worked out	integrate(heaviside(0.5x - 2) - round(2x), -3, 0.5)	8.75	no: TIME	
+370	not worked out	integrate(rem(exp(x/2), 2), 0, 5)	5.317525102886038	no: TIME	
+371	not worked out	integrate(heaviside(3x - 2)*floor(-x + 2), -2, 2.5)	-0.1666666666666667	no: TIME	
+375	not worked out	integrate(ceil(exp(t/2))*(t^2 + 1), -1, 5, t)	347.8881197293673	no: TIME	
+377	not worked out	integrate(if(2x + 0.5 < 1, x, x^3)/(3 + sin(x)), 0, 3)	5.688482778423221	no: TIME	
+379	not worked out	integrate(floor(2x - 1)*max(-2x - 0.5, 2x), 0, 3)	22.25	no: TIME	
+380	not worked out	integrate(if(x - 2 < 2, cos(x), exp(-x))*|-2x + 2|, 1.5, 4)	-6.987071603514254	no: TIME	
+383	not worked out	integrate(x^3*rem(x^2 - 2, 3), -3, -2.5)	-15.63802083333333	no: TIME	
+384	not worked out	integrate(round(rem(x*(-2x - 2), 2) - 0.5), 1, 2.5)	-2.208312438828771	no: TIME	
+385	not worked out	integrate(min(3t + 0.5, exp(-t)), -2, 0.5, t)	-4.638103496254202	no: TIME	
+386	not worked out	integrate(rem(x - 2, 3), -2.5, 0.5)	-4.5	no: TIME	
+387	not worked out	integrate(5*max(t - 0.5, 2t - 0.5), 0, 2.5, t)	25.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+388	WRONG	integrate(exp(-x)*sgn(x*(-2x + 1.5)), 0, 1.5)	0.2783970546664004	≈ 0.22313016014843	
+389	not worked out	integrate(round(0.5x + 1.5) + min(cos(2x), x^3), -2, 0)	-2.0	no: TIME	
+390	not worked out	integrate(sin(trunc(2t - 0.5)), -1, 0, t)	-0.6480598491103687	no: TIME	
+391	not worked out	integrate(ceil(x + 3), 0, 1)	4.0	no: TIME	
+392	not worked out	integrate(floor(-2x - 1), 0, 4)	-22.0	no: TIME	
+394	not worked out	integrate(trunc(t^2 - 1)*(t - 2), 1, 1.5, t)	-0.0465728752538099	no: TIME	
+396	not worked out	integrate(trunc(t^2 - 2), -2.5, 0, t)	0.5823914721481549	no: TIME	
+397	not worked out	integrate(trunc(exp(x/2)), 0, 3)	5.643892339304109	no: TIME	
+401	not worked out	integrate(floor(t + 3), 1.5, 2, t)	2.0	no: TIME	
+405	not worked out	integrate(trunc(x^2 - 1), 2, 4)	15.67706776979937	no: TIME	
+408	not worked out	integrate(floor(3t + 1.5), -1, 0.5, t)	0.3333333333333333	no: TIME	
+410	not worked out	integrate(if(x/3 > 1, x + 1.5, 0)*x, -2, 5)	44.66666666666667	no: TIME	
+413	WRONG	integrate(sgn(sgn(2x - 1) - 0.5), -1, 2.5)	0.5	= 1.5	
+414	not worked out	integrate(sgn(max(3t + 1, 1) - 1), -1, 0, t)	0.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+415	not worked out	integrate(sgn(cos(x))*ceil(0.5x + 0.5), -2, 0)	1.0	no: TIME	
+416	WRONG	integrate(sgn(x^2 - 2)*(x - 1), -2, 2)	1.65685424949238	= −4	
+417	not worked out	integrate(floor(x^2 - 2)/(3 + sin(x)), 0, 1.5)	-0.6865822183027061	no: TIME	
+418	not worked out	integrate(ceil(3x - 0.5), -1, 0)	-1.5	no: TIME	
+420	WRONG	integrate(floor(sgn(cos(2t)) - 1), 0, 2, t)	-2.429203673205103	= −4	
+422	not worked out	integrate(heaviside(abs(x^2 - 2) - 2), -2.5, 1)	0.5	no: TIME	
+423	not worked out	integrate(rem(2t + 1, 3)*(t + 3), -2, 0, t)	-2.666666666666667	no: TIME	
+424	not worked out	integrate(ceil(-2x - 1)^3, 0, 1.5)	-18.0	no: TIME	
+425	not worked out	integrate(abs(ceil(exp(x/2)) - 0.5), 0, 2.5)	5.16648106154389	no: TIME	
+429	not worked out	integrate(if(-t + 2 < 1, t, t^2 + 1) + round(0.5t + 1), 0, 2, t)	5.833333333333333	no: TIME	
+430	not worked out	integrate(if(t/2 > 0, 2, 1)*frac(t + 1.5), -1, 1, t)	1.5	no: TIME	
+436	not worked out	integrate(heaviside(x^2 - 3) + min(exp(x/2), 2), -3, 5)	15.3170493423256	no: TIME	
+437	not worked out	integrate(sin(floor(x^2 - 3)), -1, 3)	-0.8087044192398308	no: TIME	
+441	not worked out	integrate(t^3 + trunc(0.5t + 2), -1, 2, t)	8.75	no: TIME	
+442	not worked out	integrate(|sin(2t)|/(3 + sin(t)), -2, 0.5, t)	0.5868250112883454	no: TIME	
+443	not worked out	integrate(mod(2x + 1.5, 4), -3, 1.5)	9.0	no: TIME	
+444	not worked out	integrate(t*round(-2t + 0.5), 2, 3, t)	-11.375	no: TIME	
+445	not worked out	integrate(exp(-x)*floor(x*(x - 3)), 3, 5)	0.1006819898406177	no: TIME	
+446	not worked out	integrate(max(0.5t - 2, 0)^3, 0, 5, t)	0.03125	no: TIME	
+447	not worked out	integrate(heaviside(cos(3x))^3, -2, 5)	3.570796326794897	no: TIME	
+448	not worked out	integrate(trunc(x + 1.5), -2.5, 1.5)	3.0	no: TIME	
+449	not worked out	integrate(frac(0.5x + 1), 0, 3)	1.25	no: TIME	
+451	not worked out	integrate(|2t + 0.5|*floor(t/3), 0, 5, t)	17.0	no: TIME	
+452	WRONG	integrate(x^3 - sgn(x^2 - 3), 0, 2)	5.464101615137755	= 2	
+453	not worked out	integrate(ceil(t + 2)*(t^2), -2.5, 3, t)	45.0	no: TIME	
+455	not worked out	integrate((t^2 + 1)*if(3t - 0.5 > 2, t^2, -1), -1, 1.5, t)	0.01090534979423868	no: TIME	
+459	not worked out	integrate(frac(x + 3), 2, 4)	1.0	no: TIME	
+462	not worked out	integrate(min(t^2 - 1, sin(t)) + heaviside(cos(3t)), 0.5, 3, t)	2.20363328031773	no: TIME	
+468	not worked out	integrate(rem(x^2 - 2, 3), -3, 0)	0.1934853067379394	no: TIME	
+469	not worked out	integrate(floor(t + 1), -1, 1, t)	1.0	no: TIME	
+470	not worked out	integrate(floor(-2x - 3) + heaviside(x^2 - 2), 0.5, 1.5)	-5.414213562373095	no: TIME	
+473	not worked out	integrate(trunc(x - 3)^2, 0, 1.5)	4.5	no: TIME	
+474	not worked out	integrate(sin(mod(-x, 3)), 3, 4)	0.5738456600533031	no: TIME	
+475	not worked out	integrate(if(x - 1 < 0, x^3, 0)*abs(x^2 - 2), 0, 5)	0.3333333333333333	no: TIME	
+477	not worked out	integrate(floor(x + 1), -3, 0)	-3.0	no: TIME	
+480	not worked out	integrate(max(x + 1.5, 2x - 0.5)*trunc(cos(x)), -1, 2.5)	0.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+482	not worked out	integrate(x^2 + trunc(0.5x + 3), 2.5, 5)	47.45833333333333	no: TIME	
+484	not worked out	integrate(exp(heaviside(x - 2)), 0, 2.5)	3.359140914229523	no: TIME	
+486	not worked out	integrate(floor(x*(-2x - 1))*(x^2 + 1), 1.5, 3)	-136.9339623189419	no: TIME	
+490	not worked out	integrate(round(t + 0.5), -3, 1, t)	-2.0	no: TIME	
+491	not worked out	integrate(if(-t + 3 > 2, exp(-t), 1), -1, 1, t)	2.350402387287603	no: TIME	
+492	not worked out	integrate(heaviside(x^2 - 1)*ceil(x + 1.5), -1, 0)	0.0	no: TIME	
+493	not worked out	integrate(floor(floor(-x - 0.5) - 2), -2.5, 5)	-32.0	no: TIME	
+494	not worked out	integrate(exp(heaviside(t/3)), 0, 1.5, t)	4.077422742688568	no: TIME	
+497	not worked out	integrate(floor(exp(x/2))^3, 0, 1.5)	2.295939472160766	no: TIME	
+499	not worked out	integrate(floor(2x - 1) - round(-2x - 0.5), 0, 4)	28.0	no: TIME	
+501	not worked out	integrate(frac(0.5x - 3), -3, 0)	-1.25	no: TIME	
+504	not worked out	integrate(heaviside(-x + 3)^2, 0.5, 4)	2.5	no: TIME	
+505	not worked out	integrate(t^3*floor(exp(t/2)), 0.5, 2.5, t)	22.53100642964138	no: TIME	
+506	WRONG	integrate(sgn(x^2 - 1)^3, -2.5, 1.5)	0.0	= 4	
+509	not worked out	integrate(x^3 + floor(x + 0.5), -1, 0)	-0.75	no: TIME	
+510	not worked out	integrate(t^2*rem(t*(-2t + 1.5), 3), 0, 3, t)	-12.66669116126953	no: TIME	
+512	not worked out	integrate(frac(2x - 0.5)^2, -2, 3)	1.541666666666667	no: TIME	
+513	not worked out	integrate(round(x^2 - 3), 0, 1.5)	-3.431851652578137	no: TIME	
+514	not worked out	integrate(sin(x)*floor(sin(2x)), -3, 1)	1.0	no: TIME	
+517	not worked out	integrate(trunc(0.5x - 1) - if(x*(2x - 1) < 1, sin(x), -1), -2.5, 0)	-0.8775825618903727	no: TIME	
+518	not worked out	integrate(min(sin(2x), x^2 - 3)^2, 0, 2.5)	8.844234178857021	no: TIME	
+519	not worked out	integrate(if(-2x + 3 < 2, x^2 + 1, -1)*(x^2), -3, 1)	-8.55625	no: TIME	
+520	not worked out	integrate(x^2 - floor(0.5x + 2), 2.5, 5)	27.95833333333333	no: TIME	
+522	not worked out	integrate(mod(3x, 3), 1, 2.5)	1.875	no: TIME	
+523	not worked out	integrate(rem(3x - 1, 3)*(x + 2), 1.5, 5)	26.875	no: TIME	
+525	not worked out	integrate(floor(sin(3x)), -1, 5)	-3.094395102393195	no: TIME	
+527	not worked out	integrate(sin(x)*floor(exp(x/2)), 2.5, 3)	0.6238520629249095	no: TIME	
+528	not worked out	integrate(rem(-2x - 3, 2)*heaviside(sin(2x)), 0.5, 2)	-1.00501211988765	no: TIME	
+532	not worked out	integrate(max(x/3, 0)*cos(x), 0, 0.5)	0.03909844373082474	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+541	not worked out	integrate(ceil(t - 1) + trunc(t - 3), 1, 5, t)	10.0	no: TIME	
+542	not worked out	integrate(cos(round(cos(x))), -1, 2)	2.058908006282533	no: TIME	
+545	not worked out	integrate(frac(x)*(x^3), -1, 4)	37.5	no: TIME	
+546	not worked out	integrate(floor(x^2 - 4) - abs(x + 1.5), -1, 1.5)	-13.7892135623731	no: TIME	
+549	not worked out	integrate(ceil(-x + 1), -2.5, 2.5)	7.5	no: TIME	
+551	not worked out	integrate(if(2x > 2, 3, 0)^2, -1, 5)	36.0	no: TIME	
+552	not worked out	integrate(frac(t^2 - 2)*rem(t/2, 2), -3, 2.5, t)	-0.3671875	no: TIME	
+555	not worked out	integrate(t^2 + 1 - mod(3t - 1, 4), 0, 1, t)	-0.5	no: TIME	
+556	not worked out	integrate(mod(x*(x + 2), 1)*exp(-x), -2.5, -2)	2.044103290020312	no: TIME	
+557	WRONG	integrate(sgn(sin(3t)), 0, 2.5, t)	0.4056048976068045	= 2.5	
+560	not worked out	integrate(abs(x + 3)*trunc(2x), -2, 2.5)	19.0	no: TIME	
+561	not worked out	integrate(min(t^2 - 4, t^2 - 1)*if(3t - 1 > 0, sin(t), sin(t)), 0.5, 5, t)	-20.50434953990653	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+562	not worked out	integrate(heaviside(t^2 - 2) - if(t^2 - 4 > 2, t + 3, 1), 2, 5, t)	-14.60102051443364	no: TIME	
+563	not worked out	integrate(trunc(0.5x - 3), -2.5, 1.5)	-11.0	no: TIME	
+564	not worked out	integrate(round(x^2 - 3), 1.5, 5)	30.04179637455131	no: TIME	
+567	not worked out	integrate(rem(x - 2, 2), 0.5, 4)	0.875	no: TIME	
+568	not worked out	integrate(0.5x - 3 - floor(x^2 - 2), 1.5, 3)	-6.920713036337374	no: TIME	
+569	not worked out	integrate(3 - if(t^2 - 3 < 0, cos(t), t^2), 0, 2, t)	4.078357495911857	no: TIME	
+572	not worked out	integrate(round(cos(x)), 0, 2.5)	0.6415926535897932	no: TIME	
+573	not worked out	integrate(ceil(exp(t/2)), 0, 2, t)	4.613705638880109	no: TIME	
+574	not worked out	integrate(max(t^2 - 1, sin(t)) + heaviside(t^2 - 3), -1, 1.5, t)	0.6285477317537772	no: TIME	
+576	not worked out	integrate(floor(t^2 - 2)*(t^3), 0, 5, t)	2212.5	no: TIME	
+577	not worked out	integrate(sin(frac(cos(2x))), -1, 0)	0.4019315789884571	no: TIME	
+578	not worked out	integrate(if(0.5x + 1.5 > 2, 2, x^3) - rem(-x - 0.5, 2), 0, 4)	10.25	no: TIME	
+579	not worked out	integrate(ceil(x + 0.5) + round(x^2 - 3), 0, 4)	21.27765275643806	no: TIME	
+581	not worked out	integrate(if(t^2 - 1 < 2, t^2, 0)*heaviside(sin(3t)), -2, 0, t)	1.349257268305917	no: TIME	
+582	not worked out	integrate(floor(min(t/2, t) - 2), 1, 5, t)	-4.0	no: TIME	
+583	not worked out	integrate((t^2 + 1)*ceil(t + 0.5), 0.5, 1.5, t)	4.166666666666667	no: TIME	
+585	not worked out	integrate(|sin(3t)| + floor(3t - 3), -2.5, 1, t)	-17.95221427374486	no: TIME	
+586	not worked out	integrate(cos(x)*floor(3x + 1.5), 0, 3)	-4.586506027108065	no: TIME	
+589	not worked out	integrate(trunc(0.5x)^3, 3, 4)	1.0	no: TIME	
+593	not worked out	integrate(max(2x + 1, 2), -1, 1.5)	6.0	no: TIME	
+598	not worked out	integrate(max(x + 0.5, 3x + 0.5)*(-x - 2), -1, 5)	-211.3333333333333	no: TIME	
+600	not worked out	integrate(rem(x^2 - 3, 2), -1, 1.5)	-2.041666666666667	no: TIME	
+602	not worked out	integrate(round(x - 3), 0, 4)	-4.0	no: TIME	
+603	not worked out	integrate(cos(ceil(x*(-x - 0.5))), -3, 4)	1.591255151174885	no: TIME	
+605	not worked out	integrate(2*if(-x + 1.5 > 2, sin(x), 0), -1, 3)	-0.674560512044466	no: TIME	
+608	not worked out	integrate(if(x + 3 > 2, x^2 + 1, 0) - trunc(2x + 0.5), -3, 2)	8.25	no: TIME	
+609	not worked out	integrate(trunc(exp(x/2)), -2.5, 1)	1.0	no: TIME	
+610	not worked out	integrate(floor(cos(3x))^3, 3, 5)	-0.9528024488034023	no: TIME	
+612	not worked out	integrate(rem(-2t + 3, 2)*round(0.5t + 1.5), 2.5, 5, t)	-7.75	no: TIME	
+614	not worked out	integrate(x + round(-2x - 3), 0, 1.5)	-5.625	no: TIME	
+615	not worked out	integrate(trunc(x^2 - 2), 1.5, 5)	31.78043328729495	no: TIME	
+616	not worked out	integrate(floor(x + 1.5)*exp(-x), -2, 0)	-2.258645757892457	no: TIME	
+617	WRONG	integrate(sgn(t*(2t - 2)), 0, 5, t)	3.0	= 5	
+618	not worked out	integrate(mod(3x - 2, 2), -3, 0.5)	3.541666666666667	no: TIME	
+620	not worked out	integrate(abs(sin(3x))*(3x + 1), 0, 1.5)	3.033779509325132	no: TIME	
+750	WRONG	limit(exp(-x)*round(x - 3), 0.5, x, 1)	-1.213061319425267	≈ −1.8195919791379	
+752	WRONG	limit(mod(t*(-t + 1.5), 1), -2, t, -1)	1.0	= 0	
+760	not worked out	limit(if(t^2 - 3 > 0, 2, t + 1.5) + max(t, t^3), 3, t)	29.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+766	WRONG	limit(mod(x^2 - 1, 1)*(x^3), -1, x, 1)	-1.0	= 0	
+778	not worked out	limit(rem(0.5t + 0.5, 3) + max(2t + 1.5, t^2 + 1), 2, t, 1)	7.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+781	not worked out	limit(exp(min(3x - 1, x^2 + 1)), -2, x)	0.0009118819655545162	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+789	not worked out	limit(floor(x^2 - 1) - max(x^2 - 3, cos(x)), -1, x, 1)	-1.54030230586814	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+793	not worked out	limit(|-2x - 0.5| + min(x - 3, 0.5x - 2), 1, x)	0.5	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+810	not worked out	limit(cos(min(-2x - 2, sin(x))), -2, x)	0.6143002821164822	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+819	not worked out	limit(frac(0.5x + 1) - min(x^2 - 1, sin(x)), 0.5, x)	1.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+821	not worked out	limit(cos(max(2x - 2, 2)), -2, x)	-0.4161468365471424	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+822	WRONG	limit(mod(x^2 - 4, 4), -2, x, 1)	4.0	= 0	
+824	not worked out	limit(max(2x - 1, 3x + 1)/(3 + sin(x)), 1.5, x)	1.375861637958513	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+830	WRONG	limit(round(rem(x^2 - 3, 2) - 2), 1, x, 1)	-4.0	= −2	
+831	WRONG	limit(cos(x) + frac(-x - 2), -1, x, -1)	-0.4596976941318603	= cos(1) ≈ 0.54030230586814	
+845	WRONG	limit(floor(x*(-x - 3))*frac(x - 3), 2, x, 1)	11.0	= 0	
+848	WRONG	limit(t^2 + sgn(sin(t)), 0, t, -1)	-1.0	= 0	
+849	WRONG	limit(round(mod(x^2 - 2, 1) - 0.5), 3, x)	0.0	= −1	
+852	WRONG	limit(frac(x + 3)*(x^2), 3, x, -1)	9.0	= 0	
+859	WRONG	limit(rem(x*(x + 3), 2), 1, x, -1)	2.0	= 0	
+862	not worked out	limit(max(2x + 1.5, -2x - 3)*mod(-2x + 1.5, 1), 1, x, 1)	1.75	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+867	not worked out	limit(min(x^2 - 4, 0.5x + 2), 1.5, x)	-1.75	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+872	WRONG	limit(sgn(-x + 3)^2, 3, x)	1.0	= 0	
+873	WRONG	limit(rem(x + 2, 2) - sgn(x - 3), 3, x, -1)	2.0	= 1	
+880	not worked out	limit(sgn(2x - 1)*max(x^2 - 1, 2), -1, x)	-2.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+881	not worked out	diff(2 - mod(x - 0.5, 2), x, 1, -1.3)	-1.0	= −diff(mod(x − 0.5, 2), x, 1, −1.3)	
+883	not worked out	diff(min(3t + 0.5, t) + sgn(cos(2t)), t, 1, -1.3)	3.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+884	not worked out	diff(min(2t - 1, sin(t))*t, t, 1, 3.1)	-3.055738303413876	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+887	not worked out	diff(abs(-2t - 3) + floor(exp(t/2)), t, 1, 0.7)	2.0	≈ 2 + diff(floor(1.64872127070013^t), t, 1, 0.7)	
+889	not worked out	diff(if(x^2 - 1 < 2, 2, -1), x, 1, 1.3)	0.0	≈ diff(if(−1.73205080756888 < x < 1.73205080756888, 2, −1), x, 1, 1.3)	
+890	not worked out	diff(mod(exp(x/2), 4), x, 1, -1.3)	0.261022888380508	= diff(mod(exp(0.5x), 4), x, 1, −1.3)	
+891	not worked out	diff(floor(sin(t)), t, 1, 1.7)	0.0	= diff(floor(sin(t)), t, 1, 1.7)	
+892	not worked out	diff(if(sin(2x) < 2, 2, 0)*(x^2), x, 1, -0.4)	-1.6	= 0.16 × diff(if(sin(2x) < 2, 2, 0), x, 1, −0.4) − 1.6	
+894	not worked out	diff(heaviside(x - 1)*min(x*(x + 0.5), 0.5x - 3), x, 1, 2)	0.5	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+895	not worked out	diff(mod(sin(2x), 1)*max(x - 2, 0), x, 1, 0.7)	0.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+897	not worked out	diff(x^2 - if(x - 3 < 1, 3, 1), x, 1, -1.3)	-2.6	= −diff(if(x < 4, 3, 1), x, 1, −1.3) − 2.6	
+898	not worked out	diff((x^2 + 1)*if(-x - 1 > 2, x^2 + 1, -1), x, 1, 2.2)	-4.4	= 5.84 × diff(if(x < −3, x² + 1, −1), x, 1, 2.2) − 4.4	
+902	not worked out	diff(min(-x + 1, exp(-x)), x, 1, 1.7)	-1.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+904	not worked out	diff(abs(sgn(x + 3) - 1), x, 1, 0.7)	0.0	no: Could not calculate: it divides by zero	Division by zero.
+906	not worked out	diff(heaviside(heaviside(x + 1.5) - 1), x, 1, 2.2)	0.0	= 0(+∞)	
+907	not worked out	diff(floor(x - 2)*exp(-x), x, 1, -0.4)	4.475474092923811	≈ 4.47547409292381 + 1.49182469764127 × diff(floor(x − 2), x, 1, −0.4)	
+908	not worked out	diff(floor(exp(x/2)), x, 1, 2.2)	0.0	= diff(floor(exp(0.5x)), x, 1, 2.2)	
+909	not worked out	diff(floor(2x - 0.5)/(3 + sin(x)), x, 1, 0.7)	0.0	≈ 0.274407317516204 × diff(floor(2x − 0.5), x, 1, 0.7)	
+910	not worked out	diff(cos(x)*mod(0.5x + 1.5, 4), x, 1, 1.7)	-2.394834551711064	≈ −0.128844494295525 × diff(mod(0.5x + 1.5, 4), x, 1, 1.7) − 2.3304123045633	
+912	not worked out	diff(mod(-x - 3, 3), x, 1, 0.3)	-1.0	= diff(mod(−x − 3, 3), x, 1, 0.3)	
+913	not worked out	diff(min(t^2 - 2, t^2)*rem(-2t - 0.5, 2), t, 1, -1)	-1.0	= −diff(rem(−2t − 0.5, 2), t, 1, −1) − 3	
+915	not worked out	diff(round(2x - 0.5), x, 1, 1.7)	0.0	= diff(round(2x − 0.5), x, 1, 1.7)	
+916	not worked out	diff(floor(round(-x) - 2), x, 1, 0.7)	0.0	= diff(round(−x), x, 1, 0.7)	
+917	not worked out	diff(if(0.5x + 1 > 2, sin(x), -1)^3, x, 1, 3.1)	-0.005182368615507043	≈ 0.00518685446517379 × diff(if(x > 2, sin(x), −1), x, 1, 3.1)	
+918	not worked out	diff(ceil(x + 3) - |x - 0.5|, x, 1, -0.4)	1.0	= 1 + diff(ceil(x + 3), x, 1, −0.4)	
+919	not worked out	diff(if(-x - 1 > 1, x^3, x^3), x, 1, 2)	12.0	= diff(if(x < −2, x³, x³), x, 1, 2)	
+923	not worked out	diff(abs(x - 2)*mod(x/2, 2), x, 1, -1)	0.0	= 3 × diff(mod(x / 2, 2), x, 1, −1) − 3/2	
+927	not worked out	diff(trunc(x^2 - 1), x, 1, 0.3)	0.0	= diff(trunc(x² − 1), x, 1, 0.3)	
+928	not worked out	diff(if(x + 1 < 0, x^2, x^2 + 1)^3, x, 1, 1.7)	154.34742	= 45.3963 × diff(if(x < −1, x², x² + 1), x, 1, 1.7)	
+929	not worked out	diff(min(2x + 1.5, 3x + 2)*(x^2 + 1), x, 1, 1.3)	16.04	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+930	not worked out	diff(frac(x + 0.5)^2, x, 1, 1.3)	1.6	= 1.6 × diff(frac(x + 0.5), x, 1, 1.3)	
+931	not worked out	diff(floor(2x - 3)*x, x, 1, 3.1)	3.0	= 3 + 3.1 × diff(floor(2x − 3), x, 1, 3.1)	
+933	not worked out	diff((x^2 + 1)*trunc(0.5x + 2), x, 1, -1.3)	-2.6	= 2.69 × diff(trunc(0.5x + 2), x, 1, −1.3) − 2.6	
+937	not worked out	diff(max(x/3, x/2) + trunc(x/3), x, 1, 0.3)	0.5	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+939	not worked out	diff(min(2x - 1, exp(x/2))^3, x, 1, 2.2)	40.66895838098683	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+940	not worked out	diff((x + 1.5)*frac(x + 1.5), x, 1, 1.7)	3.4	= 0.2 + 3.2 × diff(frac(x + 1.5), x, 1, 1.7)	
+945	not worked out	diff(exp(-x)*min(x*(x + 2), 0), x, 1, 1.3)	0.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+948	not worked out	diff(mod(0.5x - 3, 3)*exp(-x), x, 1, 3.1)	-0.0473016625132357	≈ 0.0450492023935578 × diff(mod(0.5x − 3, 3), x, 1, 3.1) − 0.0698262637100146	
+949	not worked out	diff(max(exp(x/2), 2x + 2), x, 1, -1.3)	0.261022888380508	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+950	not worked out	diff(floor(-2x - 3), x, 1, 1.3)	0.0	= diff(floor(−2x − 3), x, 1, 1.3)	
+951	not worked out	diff(sgn(-2x + 2)*floor(x + 2), x, 1, 3.1)	0.0	= −diff(floor(x + 2), x, 1, 3.1)	
+953	not worked out	diff(max(2t + 2, sin(t)), t, 1, 2)	2.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+954	not worked out	diff(if(x + 2 < 1, x^2, x^2 + 1), x, 1, 3.1)	6.2	= diff(if(x < −1, x², x² + 1), x, 1, 3.1)	
+957	not worked out	diff(trunc(cos(2x))*2, x, 1, 2)	0.0	= 2 × diff(trunc(cos(2x)), x, 1, 2)	
+958	not worked out	diff(if(x^2 - 1 > 2, 2, x^2)*trunc(x - 3), x, 1, 0.7)	-2.8	≈ 0.49 × diff(trunc(x − 3), x, 1, 0.7) − 2 × diff(if(x > 1.73205080756888 or x < −1.73205080756888, 2, x²), x, 1, 0.7)	
+959	not worked out	diff(x + 2 + rem(2x - 1, 2), x, 1, 1.7)	3.0	= 1 + diff(rem(2x − 1, 2), x, 1, 1.7)	
+961	not worked out	diff(sgn(-x + 1)*trunc(0.5x), x, 1, 0.7)	0.0	= diff(trunc(0.5x), x, 1, 0.7)	
+962	not worked out	diff(min(x, 2) + mod(x - 0.5, 4), x, 1, -1)	2.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+964	not worked out	diff(if(3x - 0.5 > 2, x^2, 0), x, 1, 0.3)	0.0	≈ diff(if(x > 0.833333333333333, x², 0), x, 1, 0.3)	
+967	not worked out	diff(mod(cos(x), 3)*(x - 0.5), x, 1, 3.1)	1.892755127400165	≈ 2.00086484972672 + 2.6 × diff(mod(cos(x), 3), x, 1, 3.1)	
+968	not worked out	diff(sgn(-x - 0.5)*min(exp(x/2), x), x, 1, 0.7)	-1.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+972	not worked out	diff(if(cos(3t) < 0, cos(t), exp(-t)), t, 1, 0.3)	-0.7408182206817179	= diff(if(cos(3t) < 0, cos(t), exp(−t)), t, 1, 0.3)	
+973	not worked out	diff(heaviside(-2t - 1) - floor(0.5t - 0.5), t, 1, 1.7)	0.0	= −diff(floor(0.5t − 0.5), t, 1, 1.7)	
+974	not worked out	diff(trunc(-2t) - floor(t^2 - 4), t, 1, 2.2)	0.0	= diff(trunc(−2t), t, 1, 2.2) − diff(floor(t² − 4), t, 1, 2.2)	
+975	not worked out	diff(cos(ceil(3x + 0.5)), x, 1, 2.2)	0.0	≈ −0.989358246623382 × diff(ceil(3x + 0.5), x, 1, 2.2)	
+976	not worked out	diff(max(-x + 2, 1)^2, x, 1, 2.2)	0.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+977	not worked out	diff(frac(x/2) + sgn(-2x + 3), x, 1, -1)	0.5	= diff(frac(x / 2), x, 1, −1)	
+978	not worked out	diff(round(3x - 1)*2, x, 1, 3.1)	0.0	= 2 × diff(round(3x − 1), x, 1, 3.1)	
+979	not worked out	diff(5*min(-x, x^2 + 1), x, 1, 0.3)	-5.0	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+980	not worked out	diff(rem(x*(x + 1), 3)*(2x), x, 1, 3.1)	46.06	= 1.42 + 6.2 × diff(rem(x² + x, 3), x, 1, 3.1)	
+982	not worked out	diff(min(x/3, x^2 + 1)*sgn(x), x, 1, 1.3)	0.3333333333333333	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+983	not worked out	diff(floor(0.5x + 2), x, 1, 1.7)	0.0	= diff(floor(0.5x + 2), x, 1, 1.7)	
+984	not worked out	diff(max(x^2 - 2, cos(x))*5, x, 1, 1.7)	17.0	no: Unsolvable comparison in max().	Unsolvable comparison in max().
+990	not worked out	diff(if(x/2 < 1, x - 1, -1) - mod(0.5x, 1), x, 1, 1.3)	0.5	= diff(if(x < 2, x − 1, −1), x, 1, 1.3) − diff(mod(0.5x, 1), x, 1, 1.3)	
+992	not worked out	diff(x^3 - floor(-2x), x, 1, 1.3)	5.07	= 5.07 − diff(floor(−2x), x, 1, 1.3)	
+993	not worked out	diff(round(x/2)*x, x, 1, 1.7)	1.0	= 1 + 1.7 × diff(round(0.5x), x, 1, 1.7)	
+994	not worked out	diff(sin(t) + floor(t - 0.5), t, 1, 1.7)	-0.1288444942955247	≈ diff(floor(t − 0.5), t, 1, 1.7) − 0.128844494295525	
+995	not worked out	diff(x^3*frac(x - 0.5), x, 1, -0.4)	-0.496	= −0.064 × diff(frac(x − 0.5), x, 1, −0.4) − 0.432	
+996	not worked out	diff(min(x + 1, 3x - 2)*|x^2 - 1|, x, 1, -1.3)	17.41	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+997	not worked out	diff(|t + 2|*min(t + 2, sin(t)), t, 1, 0.7)	2.70929159290581	no: Unsolvable comparison in min().	Unsolvable comparison in min().
+1000	not worked out	diff(heaviside(x + 0.5)*floor(2x - 0.5), x, 1, 0.3)	0.0	= diff(floor(2x − 0.5), x, 1, 0.3)	

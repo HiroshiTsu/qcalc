@@ -1,0 +1,1000 @@
+{"id": 1, "kind": "integral", "t": "integrate(x^3 - abs(0.5x + 0.5), 0, 0.5)", "v": "-0.296875", "u": ["abs"]}
+{"id": 2, "kind": "integral", "t": "integrate(heaviside(x + 0.5)*cos(x), 0, 4)", "v": "-0.7568024953079283", "u": ["heaviside"]}
+{"id": 3, "kind": "integral", "t": "integrate(cos(sgn(x + 3)), 0, 1)", "v": "0.5403023058681397", "u": ["sgn"]}
+{"id": 4, "kind": "integral", "t": "integrate(sin(x) + rem(x^2 - 3, 3), 0.5, 2)", "v": "-0.5812706015624849", "u": ["rem"]}
+{"id": 5, "kind": "integral", "t": "integrate(cos(mod(3x - 3, 2)), -2.5, 0)", "v": "1.16038856850219", "u": ["mod"]}
+{"id": 6, "kind": "integral", "t": "integrate(floor(0.5t - 0.5)*(t^2 + 1), -3, 2, t)", "v": "-24.0", "u": ["floor"]}
+{"id": 7, "kind": "integral", "t": "integrate(heaviside(x + 2) + if(x/3 > 0, x^3, -1), 1.5, 3)", "v": "20.484375", "u": ["heaviside", "if"]}
+{"id": 8, "kind": "integral", "t": "integrate(sgn(3t + 1.5)*(t^2 + 1), -1, 3, t)", "v": "11.75", "u": ["sgn"]}
+{"id": 9, "kind": "integral", "t": "integrate(round(floor(2x + 3) - 2), 1.5, 4)", "v": "15.0", "u": ["floor", "round"]}
+{"id": 10, "kind": "integral", "t": "integrate(round(x^2 - 1)*(x^2 + 1), -2.5, 1.5)", "v": "16.94224302024821", "u": ["round"]}
+{"id": 11, "kind": "integral", "t": "integrate(if(x + 0.5 < 1, 2, -1)*(x^3), 0, 1)", "v": "-0.203125", "u": ["if"]}
+{"id": 12, "kind": "integral", "t": "integrate(x - 3 - frac(x - 1), -3, 1.5)", "v": "-15.0", "u": ["frac"]}
+{"id": 13, "kind": "integral", "t": "integrate(sgn(3x - 1), -2, 0)", "v": "-2.0", "u": ["sgn"]}
+{"id": 14, "kind": "integral", "t": "integrate((3x + 1)*abs(3x - 0.5), 0, 2)", "v": "26.09722222222222", "u": ["abs"]}
+{"id": 15, "kind": "integral", "t": "integrate(trunc(-2t - 1), -2, 0, t)", "v": "1.5", "u": ["trunc"]}
+{"id": 16, "kind": "integral", "t": "integrate(exp(max(exp(x/2), x - 1)), -1, 1)", "v": "5.935763887170644", "u": ["max"]}
+{"id": 17, "kind": "integral", "t": "integrate(floor(-2x - 0.5)*ceil(exp(x/2)), 0.5, 5)", "v": "-190.4861301946964", "u": ["ceil", "floor"]}
+{"id": 18, "kind": "integral", "t": "integrate(sgn(-t + 3), -3, -2.5, t)", "v": "0.5", "u": ["sgn"]}
+{"id": 19, "kind": "integral", "t": "integrate(floor(cos(x)), -2, 1.5)", "v": "-0.4292036732051034", "u": ["floor"]}
+{"id": 20, "kind": "integral", "t": "integrate(sin(trunc(x*(-2x + 1.5))), -3, -1)", "v": "0.08783602052529677", "u": ["trunc"]}
+{"id": 21, "kind": "integral", "t": "integrate(x^3 + floor(exp(x/2)), 1.5, 2.5)", "v": "10.80277542266378", "u": ["floor"]}
+{"id": 22, "kind": "integral", "t": "integrate(sin(x)*heaviside(-2x + 1.5), 1, 5)", "v": "0.0", "u": ["heaviside"]}
+{"id": 23, "kind": "integral", "t": "integrate(x*sgn(-2x + 1), 0, 1.5)", "v": "-0.875", "u": ["sgn"]}
+{"id": 24, "kind": "integral", "t": "integrate(floor(x + 3)*3, 1.5, 5)", "v": "60.0", "u": ["floor"]}
+{"id": 25, "kind": "integral", "t": "integrate(if(t - 3 < 0, t - 0.5, cos(t)) - max(cos(2t), t^2), 0, 1.5, t)", "v": "-1.144020449847341", "u": ["if", "max"]}
+{"id": 26, "kind": "integral", "t": "integrate(if(cos(t) > 1, t^2, 0), -2, 0, t)", "v": "0.0", "u": ["if"]}
+{"id": 27, "kind": "integral", "t": "integrate(if(t + 1 > 1, cos(t), -1), 0, 2, t)", "v": "0.9092974268256817", "u": ["if"]}
+{"id": 28, "kind": "integral", "t": "integrate(trunc(x - 3) + mod(sin(x), 2), 0.5, 4)", "v": "1.248040875574398", "u": ["mod", "trunc"]}
+{"id": 29, "kind": "integral", "t": "integrate(rem(t^2 - 2, 2), -2.5, 1.5, t)", "v": "-2.76768718110031", "u": ["rem"]}
+{"id": 30, "kind": "integral", "t": "integrate(heaviside(cos(3x))*cos(x), -2, 0)", "v": "0.4092974268256817", "u": ["heaviside"]}
+{"id": 31, "kind": "integral", "t": "integrate(sgn(3x + 1.5)*frac(-x + 3), -2, 2.5)", "v": "0.625", "u": ["frac", "sgn"]}
+{"id": 32, "kind": "integral", "t": "integrate(floor(rem(0.5x + 2, 2) - 1), 0, 3)", "v": "-2.0", "u": ["floor", "rem"]}
+{"id": 33, "kind": "integral", "t": "integrate(heaviside(3x - 3), 0.5, 2)", "v": "1.0", "u": ["heaviside"]}
+{"id": 34, "kind": "integral", "t": "integrate(frac(exp(x/2))*heaviside(exp(x/2)), -3, 0)", "v": "1.55373967970314", "u": ["frac", "heaviside"]}
+{"id": 35, "kind": "integral", "t": "integrate(sin(x)*if(x/3 > 0, exp(-x), 5), 0, 0.5)", "v": "0.08846649078581872", "u": ["if"]}
+{"id": 36, "kind": "integral", "t": "integrate(if(sin(t) < 2, t, 1), 1.5, 2, t)", "v": "0.875", "u": ["if"]}
+{"id": 37, "kind": "integral", "t": "integrate(frac(x - 2), -1, 0.5)", "v": "-0.875", "u": ["frac"]}
+{"id": 38, "kind": "integral", "t": "integrate(frac(3x - 2)^2, -1, 3)", "v": "1.333333333333333", "u": ["frac"]}
+{"id": 39, "kind": "integral", "t": "integrate(if(sin(x) > 1, x^2 + 1, -1) + sgn(x*(2x + 1)), 2, 5)", "v": "0.0", "u": ["if", "sgn"]}
+{"id": 40, "kind": "integral", "t": "integrate(t - if(0.5t < 1, exp(-t), cos(t)), -3, 4, t)", "v": "-14.78410171781745", "u": ["if"]}
+{"id": 41, "kind": "integral", "t": "integrate(if(x - 2 > 1, cos(x), 1)*abs(x - 2), 0, 3)", "v": "2.5", "u": ["abs", "if"]}
+{"id": 42, "kind": "integral", "t": "integrate(ceil(0.5t + 0.5)/(3 + sin(t)), -2.5, 0, t)", "v": "0.397391401066639", "u": ["ceil"]}
+{"id": 43, "kind": "integral", "t": "integrate(sin(t)*round(exp(t/2)), -2, 0.5, t)", "v": "-0.694125587147071", "u": ["round"]}
+{"id": 44, "kind": "integral", "t": "integrate(floor(3x - 0.5), -1, 0)", "v": "-2.5", "u": ["floor"]}
+{"id": 45, "kind": "integral", "t": "integrate(t + 1 - abs(t/3), 0, 4, t)", "v": "9.333333333333333", "u": ["abs"]}
+{"id": 46, "kind": "integral", "t": "integrate(heaviside(x*(-x + 3))*2, -3, 3)", "v": "6.0", "u": ["heaviside"]}
+{"id": 47, "kind": "integral", "t": "integrate(abs(x - 2) - abs(2x + 3), -1, 1)", "v": "-2.0", "u": ["abs"]}
+{"id": 48, "kind": "integral", "t": "integrate(min(exp(x/2), 1)*3, 0, 5)", "v": "15.0", "u": ["min"]}
+{"id": 49, "kind": "integral", "t": "integrate(if(2x - 0.5 < 1, x, sin(x)), -1, 0)", "v": "-0.5", "u": ["if"]}
+{"id": 50, "kind": "integral", "t": "integrate(floor(3x + 0.5), 0.5, 1.5)", "v": "3.0", "u": ["floor"]}
+{"id": 51, "kind": "integral", "t": "integrate(x^2 + min(x - 1, sin(2x)), -2, 4)", "v": "19.18090354301375", "u": ["min"]}
+{"id": 52, "kind": "integral", "t": "integrate(cos(x) - |-x + 1.5|, 3, 5)", "v": "-6.100044282723006", "u": ["bars"]}
+{"id": 53, "kind": "integral", "t": "integrate(frac(0.5x + 0.5) - heaviside(-2x + 2), -2, 5)", "v": "-0.25", "u": ["frac", "heaviside"]}
+{"id": 54, "kind": "integral", "t": "integrate(if(-2x + 2 < 2, x^2, 0)*sgn(x + 3), 0, 0.5)", "v": "0.04166666666666667", "u": ["if", "sgn"]}
+{"id": 55, "kind": "integral", "t": "integrate(sgn(3x + 3) - if(0.5x + 1 > 1, 0.5x - 0.5, cos(x)), -2, 0)", "v": "-0.9092974268256817", "u": ["if", "sgn"]}
+{"id": 56, "kind": "integral", "t": "integrate(sgn(x - 3)*heaviside(x^2 - 3), 0, 4)", "v": "-0.2679491924311227", "u": ["heaviside", "sgn"]}
+{"id": 57, "kind": "integral", "t": "integrate(x^2 + ceil(x/3), -2.5, 1.5)", "v": "7.833333333333333", "u": ["ceil"]}
+{"id": 58, "kind": "integral", "t": "integrate(3*if(x*(x + 1) < 2, 3, 0), 0, 0.5)", "v": "4.5", "u": ["if"]}
+{"id": 59, "kind": "integral", "t": "integrate(round(exp(x/2))*ceil(sin(3x)), 0, 1)", "v": "1.189069783783671", "u": ["ceil", "round"]}
+{"id": 60, "kind": "integral", "t": "integrate(ceil(sin(t))/(3 + sin(t)), -2.5, 5, t)", "v": "0.8704197513671032", "u": ["ceil"]}
+{"id": 61, "kind": "integral", "t": "integrate(if(x + 1.5 > 1, x^3, -1)^2, -1, 0.5)", "v": "0.5022321428571429", "u": ["if"]}
+{"id": 62, "kind": "integral", "t": "integrate(t^2*heaviside(2t + 1), 0, 1, t)", "v": "0.3333333333333333", "u": ["heaviside"]}
+{"id": 63, "kind": "integral", "t": "integrate(cos(floor(t - 1)), -3, 2, t)", "v": "-0.51948064814306", "u": ["floor"]}
+{"id": 64, "kind": "integral", "t": "integrate(sin(t)*round(t - 3), 2, 2.5, t)", "v": "-0.3849967789997913", "u": ["round"]}
+{"id": 65, "kind": "integral", "t": "integrate(ceil(3t + 0.5) + if(t^2 - 2 > 1, cos(t), 1), -3, -2, t)", "v": "-7.268177418765814", "u": ["ceil", "if"]}
+{"id": 66, "kind": "integral", "t": "integrate(min(-2x + 1.5, sin(x)) + heaviside(x), -1, 1)", "v": "0.6626461618582054", "u": ["heaviside", "min"]}
+{"id": 67, "kind": "integral", "t": "integrate(x + round(0.5x + 1), -3, 3)", "v": "6.0", "u": ["round"]}
+{"id": 68, "kind": "integral", "t": "integrate(round(cos(x)), -3, 0)", "v": "0.1415926535897932", "u": ["round"]}
+{"id": 69, "kind": "integral", "t": "integrate(round(t^2 - 2)*rem(3t + 1, 3), 2.5, 5, t)", "v": "44.80216462131696", "u": ["rem", "round"]}
+{"id": 70, "kind": "integral", "t": "integrate(if(x/2 > 1, x^2 + 1, -1), 0, 2.5)", "v": "1.041666666666667", "u": ["if"]}
+{"id": 71, "kind": "integral", "t": "integrate(t - 1 - if(t + 1 > 2, t^2, 0), -3, 1.5, t)", "v": "-8.666666666666667", "u": ["if"]}
+{"id": 72, "kind": "integral", "t": "integrate(max(-x - 3, x)*|0.5x - 2|, 1, 2.5)", "v": "2.8125", "u": ["bars", "max"]}
+{"id": 73, "kind": "integral", "t": "integrate(max(3t + 2, 1), -3, 1.5, t)", "v": "9.541666666666667", "u": ["max"]}
+{"id": 74, "kind": "integral", "t": "integrate(round(t + 1), 0.5, 1, t)", "v": "1.0", "u": ["round"]}
+{"id": 75, "kind": "integral", "t": "integrate(trunc(2x - 0.5)^2, 0, 2.5)", "v": "11.0", "u": ["trunc"]}
+{"id": 76, "kind": "integral", "t": "integrate(if(t + 0.5 > 2, 5, -1)/(3 + sin(t)), 1.5, 2.5, t)", "v": "1.29267000262684", "u": ["if"]}
+{"id": 77, "kind": "integral", "t": "integrate(floor(-x - 3) - mod(x, 1), 0.5, 1.5)", "v": "-5.0", "u": ["floor", "mod"]}
+{"id": 78, "kind": "integral", "t": "integrate(frac(-x - 0.5)*2, -1, 0)", "v": "0.0", "u": ["frac"]}
+{"id": 79, "kind": "integral", "t": "integrate(if(3x + 0.5 < 1, exp(-x), -1) + abs(x/2), -3, 3)", "v": "20.90572186496372", "u": ["abs", "if"]}
+{"id": 80, "kind": "integral", "t": "integrate(exp(-t) - round(cos(2t)), 0, 2, t)", "v": "1.293868389968491", "u": ["round"]}
+{"id": 81, "kind": "integral", "t": "integrate(x - 2 - floor(3x - 1), -2.5, 4)", "v": "-12.95833333333333", "u": ["floor"]}
+{"id": 82, "kind": "integral", "t": "integrate(if(x^2 - 1 > 0, cos(x), 5) + abs(sin(3x)), 1.5, 3)", "v": "0.1842670418942984", "u": ["abs", "if"]}
+{"id": 83, "kind": "integral", "t": "integrate(heaviside(t/3), -2.5, 0.5, t)", "v": "0.5", "u": ["heaviside"]}
+{"id": 84, "kind": "integral", "t": "integrate(floor(x^2 - 2), 1, 2)", "v": "-0.1462643699419723", "u": ["floor"]}
+{"id": 85, "kind": "integral", "t": "integrate(x^2 + 1 + floor(sin(2x)), -3, -2.5)", "v": "4.291666666666667", "u": ["floor"]}
+{"id": 86, "kind": "integral", "t": "integrate(t*min(-2t, t^3), -2.5, 0, t)", "v": "19.53125", "u": ["min"]}
+{"id": 87, "kind": "integral", "t": "integrate(3 - trunc(-x - 0.5), 1.5, 3)", "v": "8.0", "u": ["trunc"]}
+{"id": 88, "kind": "integral", "t": "integrate(2 - if(3t - 2 > 2, t^3, -1), -3, 5, t)", "v": "-135.1265432098765", "u": ["if"]}
+{"id": 89, "kind": "integral", "t": "integrate(if(-2t + 3 > 1, t, t^2)*heaviside(3t + 2), -2.5, 5, t)", "v": "41.61111111111111", "u": ["heaviside", "if"]}
+{"id": 90, "kind": "integral", "t": "integrate(heaviside(t + 0.5) + heaviside(t), 0, 1.5, t)", "v": "3.0", "u": ["heaviside"]}
+{"id": 91, "kind": "integral", "t": "integrate(if(cos(2x) < 2, cos(x), -1)^3, 0, 1)", "v": "0.642863239277578", "u": ["if"]}
+{"id": 92, "kind": "integral", "t": "integrate(min(exp(t/2), t^2 + 1), -2, 2.5, t)", "v": "6.217109389095024", "u": ["min"]}
+{"id": 93, "kind": "integral", "t": "integrate(|x - 3|, -1, 0)", "v": "3.5", "u": ["bars"]}
+{"id": 94, "kind": "integral", "t": "integrate(abs(t) + abs(t - 0.5), 1, 3, t)", "v": "7.0", "u": ["abs"]}
+{"id": 95, "kind": "integral", "t": "integrate(abs(x*(-2x - 3)), 0, 5)", "v": "120.8333333333333", "u": ["abs"]}
+{"id": 96, "kind": "integral", "t": "integrate(sgn(sin(2x)), -2, 5)", "v": "0.1415926535897932", "u": ["sgn"]}
+{"id": 97, "kind": "integral", "t": "integrate(max(-2t - 3, sin(t))*(t^2 + 1), -2.5, 0, t)", "v": "4.483483452260845", "u": ["max"]}
+{"id": 98, "kind": "integral", "t": "integrate(exp(-x) - mod(sin(3x), 1), -3, -2)", "v": "12.41464277616189", "u": ["mod"]}
+{"id": 99, "kind": "integral", "t": "integrate(exp(round(0.5x + 1)), 0, 3)", "v": "17.49639402632035", "u": ["round"]}
+{"id": 100, "kind": "integral", "t": "integrate(ceil(x + 1), 0, 1)", "v": "2.0", "u": ["ceil"]}
+{"id": 101, "kind": "integral", "t": "integrate(cos(x) - max(-2x + 1, x^3), 0, 2)", "v": "-3.327966096611326", "u": ["max"]}
+{"id": 102, "kind": "integral", "t": "integrate(min(t + 1.5, 2)*(t^3), -3, 3, t)", "v": "58.7234375", "u": ["min"]}
+{"id": 103, "kind": "integral", "t": "integrate(exp(-x) - |x^2 - 2|, 0, 2)", "v": "-1.573238116231533", "u": ["bars"]}
+{"id": 104, "kind": "integral", "t": "integrate(|x^2 - 2|, -2, 5)", "v": "37.87580566598984", "u": ["bars"]}
+{"id": 105, "kind": "integral", "t": "integrate(cos(x) - abs(2x - 0.5), -3, 0)", "v": "-10.35887999194013", "u": ["abs"]}
+{"id": 106, "kind": "integral", "t": "integrate(ceil(2x + 1)^3, 0, 4)", "v": "1012.0", "u": ["ceil"]}
+{"id": 107, "kind": "integral", "t": "integrate(frac(t + 1), 0.5, 2.5, t)", "v": "1.0", "u": ["frac"]}
+{"id": 108, "kind": "integral", "t": "integrate(sgn(x - 3)*trunc(3x - 0.5), -3, 0)", "v": "13.5", "u": ["sgn", "trunc"]}
+{"id": 109, "kind": "integral", "t": "integrate(heaviside(2x - 3), 0, 5)", "v": "3.5", "u": ["heaviside"]}
+{"id": 110, "kind": "integral", "t": "integrate(frac(exp(x/2)), -2, 0)", "v": "1.264241117657115", "u": ["frac"]}
+{"id": 111, "kind": "integral", "t": "integrate(2x - 1 - sgn(x^2 - 1), 0, 3)", "v": "5.0", "u": ["sgn"]}
+{"id": 112, "kind": "integral", "t": "integrate(round(exp(x/2)), 0, 2)", "v": "3.356488320035361", "u": ["round"]}
+{"id": 113, "kind": "integral", "t": "integrate(abs(x*(x - 0.5))*exp(-x), 0.5, 1.5)", "v": "0.1775456883910046", "u": ["abs"]}
+{"id": 114, "kind": "integral", "t": "integrate(heaviside(cos(x)), -1, 4)", "v": "2.570796326794897", "u": ["heaviside"]}
+{"id": 115, "kind": "integral", "t": "integrate(sgn(x - 2)*(x^2 + 1), -2, 2.5)", "v": "-6.291666666666667", "u": ["sgn"]}
+{"id": 116, "kind": "integral", "t": "integrate(mod(-t + 3, 4), 1, 4, t)", "v": "5.5", "u": ["mod"]}
+{"id": 117, "kind": "integral", "t": "integrate(min(sin(t), 2), -1, 3, t)", "v": "1.530294802468585", "u": ["min"]}
+{"id": 118, "kind": "integral", "t": "integrate(x^2 - if(x/3 > 1, sin(x), -1), -1, 1.5)", "v": "3.958333333333333", "u": ["if"]}
+{"id": 119, "kind": "integral", "t": "integrate(x*ceil(x^2 - 2), -2, 3)", "v": "12.5", "u": ["ceil"]}
+{"id": 120, "kind": "integral", "t": "integrate(rem(2x + 3, 3)*rem(0.5x + 1, 3), -1, 1.5)", "v": "4.958333333333333", "u": ["rem"]}
+{"id": 121, "kind": "integral", "t": "integrate(mod(sin(x), 2), 0.5, 2)", "v": "1.293729398437515", "u": ["mod"]}
+{"id": 122, "kind": "integral", "t": "integrate(trunc(t/2)*max(cos(t), t^2 + 1), 0.5, 5, t)", "v": "63.33333333333333", "u": ["max", "trunc"]}
+{"id": 123, "kind": "integral", "t": "integrate(2 - heaviside(exp(x/2)), -1, 2.5)", "v": "3.5", "u": ["heaviside"]}
+{"id": 124, "kind": "integral", "t": "integrate(ceil(x - 2)*(x^2 + 1), 0, 3)", "v": "6.0", "u": ["ceil"]}
+{"id": 125, "kind": "integral", "t": "integrate(sgn(t/2), -2.5, 3, t)", "v": "0.5", "u": ["sgn"]}
+{"id": 126, "kind": "integral", "t": "integrate(rem(x^2 - 1, 2), -2, 1)", "v": "-0.5358983848622454", "u": ["rem"]}
+{"id": 127, "kind": "integral", "t": "integrate(min(2x, 1)*rem(x*(x + 1.5), 3), -1, 3)", "v": "4.4347450509642", "u": ["min", "rem"]}
+{"id": 128, "kind": "integral", "t": "integrate(rem(x^2 - 4, 3) - heaviside(cos(2x)), -1, 2.5)", "v": "-4.172935169935885", "u": ["heaviside", "rem"]}
+{"id": 129, "kind": "integral", "t": "integrate(exp(-x) - floor(sin(3x)), -1, 2.5)", "v": "4.683394381031744", "u": ["floor"]}
+{"id": 130, "kind": "integral", "t": "integrate(heaviside(0.5x), -1, 2.5)", "v": "2.5", "u": ["heaviside"]}
+{"id": 131, "kind": "integral", "t": "integrate(abs(sin(3x)), -2.5, 1)", "v": "2.214452392921807", "u": ["abs"]}
+{"id": 132, "kind": "integral", "t": "integrate(x^2 + 1 - if(2x - 3 > 2, x^2, x), 1, 5)", "v": "6.25", "u": ["if"]}
+{"id": 133, "kind": "integral", "t": "integrate(sin(x) - |x^2 - 1|, -1, 0)", "v": "-1.126364360798527", "u": ["bars"]}
+{"id": 134, "kind": "integral", "t": "integrate(heaviside(x - 1)*trunc(x*(-x + 0.5)), 0, 3)", "v": "-5.647767591253752", "u": ["heaviside", "trunc"]}
+{"id": 135, "kind": "integral", "t": "integrate(trunc(0.5x)*cos(x), 2.5, 4)", "v": "-1.355274639411885", "u": ["trunc"]}
+{"id": 136, "kind": "integral", "t": "integrate(exp(-x) + rem(x^2 - 1, 3), -1, 0.5)", "v": "0.9867511687464118", "u": ["rem"]}
+{"id": 137, "kind": "integral", "t": "integrate(mod(x*(-2x - 3), 3), -2.5, 2.5)", "v": "6.906883619596716", "u": ["mod"]}
+{"id": 138, "kind": "integral", "t": "integrate(heaviside(x^2 - 2) + if(x - 3 < 0, x^2 + 1, -1), -3, 0)", "v": "13.5857864376269", "u": ["heaviside", "if"]}
+{"id": 139, "kind": "integral", "t": "integrate(if(-2x + 1 < 2, x^2 + 1, 1)*abs(x^2 - 2), -1, 3)", "v": "40.62348063285955", "u": ["abs", "if"]}
+{"id": 140, "kind": "integral", "t": "integrate(sgn(-2x - 0.5)*exp(-x), -2, 2.5)", "v": "4.903090264179066", "u": ["sgn"]}
+{"id": 141, "kind": "integral", "t": "integrate(rem(exp(x/2), 2)^2, 1.5, 3)", "v": "1.561758193464588", "u": ["rem"]}
+{"id": 142, "kind": "integral", "t": "integrate(t - floor(t + 2), -3, 1.5, t)", "v": "-6.875", "u": ["floor"]}
+{"id": 143, "kind": "integral", "t": "integrate(sin(trunc(x + 1.5)), -2, 1)", "v": "1.296119698220737", "u": ["trunc"]}
+{"id": 144, "kind": "integral", "t": "integrate(x^3*heaviside(x - 0.5), 0, 4)", "v": "63.984375", "u": ["heaviside"]}
+{"id": 145, "kind": "integral", "t": "integrate(if(x^2 - 3 > 0, exp(-x), 1) - if(x^2 - 1 < 2, 2, exp(-x)), 0.5, 3)", "v": "-1.232050807568877", "u": ["if"]}
+{"id": 146, "kind": "integral", "t": "integrate(if(x - 0.5 > 1, exp(-x), -1)*floor(x/3), -1, 0)", "v": "1.0", "u": ["floor", "if"]}
+{"id": 147, "kind": "integral", "t": "integrate(exp(-x) - heaviside(-2x + 2), 0, 4)", "v": "-0.01831563888873418", "u": ["heaviside"]}
+{"id": 148, "kind": "integral", "t": "integrate(ceil(cos(2x))*if(x - 3 < 2, 3x + 3, 3x - 0.5), 0, 2.5)", "v": "4.760407718798291", "u": ["ceil", "if"]}
+{"id": 149, "kind": "integral", "t": "integrate(min(3x - 1, -x + 2), 0, 2.5)", "v": "0.75", "u": ["min"]}
+{"id": 150, "kind": "integral", "t": "integrate(heaviside(sin(x)), 0, 1)", "v": "1.0", "u": ["heaviside"]}
+{"id": 151, "kind": "integral", "t": "integrate(exp(sgn(x*(-2x - 2))), -2, 0)", "v": "3.086161269630488", "u": ["sgn"]}
+{"id": 152, "kind": "integral", "t": "integrate(floor(max(3x + 0.5, 0) - 2), 0, 4)", "v": "16.0", "u": ["floor", "max"]}
+{"id": 153, "kind": "integral", "t": "integrate(sgn(0.5x), -1, 0)", "v": "-1.0", "u": ["sgn"]}
+{"id": 154, "kind": "integral", "t": "integrate(abs(x), 0, 3)", "v": "4.5", "u": ["abs"]}
+{"id": 155, "kind": "integral", "t": "integrate(ceil(-x + 2)*(x^2 + 1), -2, 0)", "v": "17.33333333333333", "u": ["ceil"]}
+{"id": 156, "kind": "integral", "t": "integrate(trunc(exp(x/2)), 1, 4)", "v": "9.949677277869171", "u": ["trunc"]}
+{"id": 157, "kind": "integral", "t": "integrate(exp(-t)*min(t + 1.5, t^2 - 4), 1, 5, t)", "v": "-0.05736386362882045", "u": ["min"]}
+{"id": 158, "kind": "integral", "t": "integrate(min(exp(x/2), x^2 - 4)*if(x/3 < 2, x^3, cos(x)), 0.5, 4)", "v": "302.9686051665623", "u": ["if", "min"]}
+{"id": 159, "kind": "integral", "t": "integrate(t - round(t + 1.5), 0, 2, t)", "v": "-3.0", "u": ["round"]}
+{"id": 160, "kind": "integral", "t": "integrate((-2x + 3)*floor(x^2 - 3), -2, 0)", "v": "-18.43879310982592", "u": ["floor"]}
+{"id": 161, "kind": "integral", "t": "integrate(if(x*(3x + 3) > 0, exp(-x), 1), -2.5, 0)", "v": "10.46421213224443", "u": ["if"]}
+{"id": 162, "kind": "integral", "t": "integrate(exp(-x)*abs(3x + 3), -2.5, 5)", "v": "34.44193502482869", "u": ["abs"]}
+{"id": 163, "kind": "integral", "t": "integrate(max(x*(-x + 1), x^2 + 1) - mod(sin(x), 4), 0, 4)", "v": "20.24606032682889", "u": ["max", "mod"]}
+{"id": 164, "kind": "integral", "t": "integrate(sin(x) + ceil(-2x + 3), -2.5, 0)", "v": "13.19885638445307", "u": ["ceil"]}
+{"id": 165, "kind": "integral", "t": "integrate(trunc(x - 2), -3, 0)", "v": "-9.0", "u": ["trunc"]}
+{"id": 166, "kind": "integral", "t": "integrate(t - max(t + 1.5, 3t + 3), -2, 0.5, t)", "v": "-5.3125", "u": ["max"]}
+{"id": 167, "kind": "integral", "t": "integrate(ceil(cos(2t)), 0, 0.5, t)", "v": "0.5", "u": ["ceil"]}
+{"id": 168, "kind": "integral", "t": "integrate(max(x - 2, x), -2, 2.5)", "v": "1.125", "u": ["max"]}
+{"id": 169, "kind": "integral", "t": "integrate(sgn(x - 3), -3, 2.5)", "v": "-5.5", "u": ["sgn"]}
+{"id": 170, "kind": "integral", "t": "integrate(x + max(2x - 2, 1), -2.5, 3)", "v": "9.125", "u": ["max"]}
+{"id": 171, "kind": "integral", "t": "integrate(frac(t + 1.5), -1, 3, t)", "v": "2.0", "u": ["frac"]}
+{"id": 172, "kind": "integral", "t": "integrate(floor(3x - 3) - sgn(sin(x)), -1, 0)", "v": "-4.0", "u": ["floor", "sgn"]}
+{"id": 173, "kind": "integral", "t": "integrate(heaviside(x + 0.5) + floor(sin(x)), -3, 0)", "v": "-2.5", "u": ["floor", "heaviside"]}
+{"id": 174, "kind": "integral", "t": "integrate(ceil(x/3), 1, 3)", "v": "2.0", "u": ["ceil"]}
+{"id": 175, "kind": "integral", "t": "integrate(round(cos(2x))*heaviside(-2x + 3), -2, 1)", "v": "0.09439510239319549", "u": ["heaviside", "round"]}
+{"id": 176, "kind": "integral", "t": "integrate(min(sin(3x), x + 3)^3, 0, 3)", "v": "0.4418898207841182", "u": ["min"]}
+{"id": 177, "kind": "integral", "t": "integrate(heaviside(-x + 2) + frac(0.5x - 0.5), -1, 0)", "v": "0.25", "u": ["frac", "heaviside"]}
+{"id": 178, "kind": "integral", "t": "integrate(if(x - 2 > 1, x - 2, cos(x)), 0, 5)", "v": "4.141120008059867", "u": ["if"]}
+{"id": 179, "kind": "integral", "t": "integrate(min(-2x - 2, 0.5x - 3), -1, 1.5)", "v": "-8.7", "u": ["min"]}
+{"id": 180, "kind": "integral", "t": "integrate(floor(x), -2.5, 0)", "v": "-4.5", "u": ["floor"]}
+{"id": 181, "kind": "integral", "t": "integrate(heaviside(-x - 0.5)*heaviside(x - 2), -3, 1)", "v": "0.0", "u": ["heaviside"]}
+{"id": 182, "kind": "integral", "t": "integrate(cos(floor(3x + 2)), 0, 1)", "v": "-0.6865943180037333", "u": ["floor"]}
+{"id": 183, "kind": "integral", "t": "integrate(ceil(exp(x/2)) + if(x - 2 < 0, exp(-x), -1), -1, 0)", "v": "2.718281828459045", "u": ["ceil", "if"]}
+{"id": 184, "kind": "integral", "t": "integrate(exp(-x)*max(-2x + 0.5, x - 0.5), -2, 0.5)", "v": "20.01570351933536", "u": ["max"]}
+{"id": 185, "kind": "integral", "t": "integrate(|2x|, -1, 2)", "v": "5.0", "u": ["bars"]}
+{"id": 186, "kind": "integral", "t": "integrate(heaviside(2x - 1), -2, 2)", "v": "1.5", "u": ["heaviside"]}
+{"id": 187, "kind": "integral", "t": "integrate(sin(x) - floor(x^2 - 1), 2, 2.5)", "v": "-1.429445500717241", "u": ["floor"]}
+{"id": 188, "kind": "integral", "t": "integrate(sin(heaviside(-x - 2)), -2, 3)", "v": "0.0", "u": ["heaviside"]}
+{"id": 189, "kind": "integral", "t": "integrate(if(x^2 - 3 > 2, exp(-x), -1)*min(x + 1, 2), 1.5, 5)", "v": "-1.271855997676979", "u": ["if", "min"]}
+{"id": 190, "kind": "integral", "t": "integrate(min(x + 1, 2)^3, -3, -2)", "v": "-3.75", "u": ["min"]}
+{"id": 191, "kind": "integral", "t": "integrate(floor(0.5t + 1.5)*cos(t), -1, 5, t)", "v": "-3.017892832049283", "u": ["floor"]}
+{"id": 192, "kind": "integral", "t": "integrate(abs(2x + 3), -1, 2)", "v": "12.0", "u": ["abs"]}
+{"id": 193, "kind": "integral", "t": "integrate(sgn(ceil(2t - 3) - 1), 2.5, 3, t)", "v": "0.5", "u": ["ceil", "sgn"]}
+{"id": 194, "kind": "integral", "t": "integrate(t^3 - frac(t/2), -3, 1, t)", "v": "-19.0", "u": ["frac"]}
+{"id": 195, "kind": "integral", "t": "integrate(if(-t + 2 < 1, sin(t), -1), -2, 1.5, t)", "v": "-2.530434895799563", "u": ["if"]}
+{"id": 196, "kind": "integral", "t": "integrate(heaviside(t + 0.5) - sgn(exp(t/2)), -1, 0.5, t)", "v": "-0.5", "u": ["heaviside", "sgn"]}
+{"id": 197, "kind": "integral", "t": "integrate(cos(t)*if(t + 0.5 < 2, 2t + 3, 0), -1, 0, t)", "v": "1.760866373071617", "u": ["if"]}
+{"id": 198, "kind": "integral", "t": "integrate(max(-2x + 0.5, 5), -1, 0)", "v": "5.0", "u": ["max"]}
+{"id": 199, "kind": "integral", "t": "integrate(exp(-x) + floor(x), 1, 2.5)", "v": "2.285794442547544", "u": ["floor"]}
+{"id": 200, "kind": "integral", "t": "integrate(sin(x) + rem(cos(2x), 3), -2.5, -2)", "v": "-0.4860576686773964", "u": ["rem"]}
+{"id": 201, "kind": "integral", "t": "integrate(heaviside(-2x - 2), 2, 2.5)", "v": "0.0", "u": ["heaviside"]}
+{"id": 202, "kind": "integral", "t": "integrate(2 - if(-2x + 1 > 1, 3x - 2, 2), 0, 1.5)", "v": "0.0", "u": ["if"]}
+{"id": 203, "kind": "integral", "t": "integrate((t^2 + 1)*abs(0.5t + 1), -2, 3, t)", "v": "26.04166666666667", "u": ["abs"]}
+{"id": 204, "kind": "integral", "t": "integrate(mod(-x - 2, 4)*exp(-x), 0, 4)", "v": "1.523025494057717", "u": ["mod"]}
+{"id": 205, "kind": "integral", "t": "integrate(floor(x/2) + abs(x^2 - 4), -1, 2)", "v": "8.0", "u": ["abs", "floor"]}
+{"id": 206, "kind": "integral", "t": "integrate(x^3 - round(-2x + 0.5), -2.5, 2.5)", "v": "-2.5", "u": ["round"]}
+{"id": 207, "kind": "integral", "t": "integrate(heaviside(3x - 2)*abs(0.5x - 2), -2, 2)", "v": "1.777777777777778", "u": ["abs", "heaviside"]}
+{"id": 208, "kind": "integral", "t": "integrate(x^3 - frac(exp(x/2)), -2.5, 4)", "v": "50.97894967372825", "u": ["frac"]}
+{"id": 209, "kind": "integral", "t": "integrate(sin(x) + rem(-2x - 0.5, 3), 0, 3)", "v": "-2.510007503399555", "u": ["rem"]}
+{"id": 210, "kind": "integral", "t": "integrate(ceil(-x + 1.5)^2, 0, 1)", "v": "2.5", "u": ["ceil"]}
+{"id": 211, "kind": "integral", "t": "integrate(heaviside(x^2 - 4)*sin(x), 0, 1.5)", "v": "0.0", "u": ["heaviside"]}
+{"id": 212, "kind": "integral", "t": "integrate(x*heaviside(x^2 - 2), 0, 2.5)", "v": "2.125", "u": ["heaviside"]}
+{"id": 213, "kind": "integral", "t": "integrate(frac(3x - 3), -3, 1)", "v": "-2.0", "u": ["frac"]}
+{"id": 214, "kind": "integral", "t": "integrate(mod(x + 2, 3), -1, 1)", "v": "4.0", "u": ["mod"]}
+{"id": 215, "kind": "integral", "t": "integrate((t - 0.5)*max(exp(t/2), 0), -2, -1, t)", "v": "-0.9347996474454531", "u": ["max"]}
+{"id": 216, "kind": "integral", "t": "integrate(exp(-t) + |-t + 1.5|, -3, 0, t)", "v": "28.08553692318767", "u": ["bars"]}
+{"id": 217, "kind": "integral", "t": "integrate(min(x^2 - 1, 0.5x + 1.5), -1, 0)", "v": "-0.6666666666666667", "u": ["min"]}
+{"id": 218, "kind": "integral", "t": "integrate(round(x/3)*abs(x - 0.5), 0, 2)", "v": "0.625", "u": ["abs", "round"]}
+{"id": 219, "kind": "integral", "t": "integrate(sgn(x*(3x)), 0, 1.5)", "v": "1.5", "u": ["sgn"]}
+{"id": 220, "kind": "integral", "t": "integrate(abs(sin(2x)), -2, 0)", "v": "1.173178189568194", "u": ["abs"]}
+{"id": 221, "kind": "integral", "t": "integrate(if(0.5t + 1 < 0, t^2 + 1, 1)*mod(2t - 1, 4), -2, -1, t)", "v": "2.0", "u": ["if", "mod"]}
+{"id": 222, "kind": "integral", "t": "integrate(ceil(x^2 - 4), 0.5, 4)", "v": "9.030803399857398", "u": ["ceil"]}
+{"id": 223, "kind": "integral", "t": "integrate(t^2 + 1 - sgn(t), -1, 1, t)", "v": "2.666666666666667", "u": ["sgn"]}
+{"id": 224, "kind": "integral", "t": "integrate(heaviside(x/3)*if(x*(0.5x - 2) > 2, 3, -1), -2, 0)", "v": "0.0", "u": ["heaviside", "if"]}
+{"id": 225, "kind": "integral", "t": "integrate(abs(x)*heaviside(3x), 2, 5)", "v": "10.5", "u": ["abs", "heaviside"]}
+{"id": 226, "kind": "integral", "t": "integrate(3*if(0.5x - 0.5 < 2, 2, 5), 1, 3)", "v": "12.0", "u": ["if"]}
+{"id": 227, "kind": "integral", "t": "integrate(frac(t - 1)^3, -2, 2.5, t)", "v": "-0.484375", "u": ["frac"]}
+{"id": 228, "kind": "integral", "t": "integrate(floor(x), 1, 3)", "v": "3.0", "u": ["floor"]}
+{"id": 229, "kind": "integral", "t": "integrate(min(x^2 - 4, x + 1.5), -3, 0)", "v": "-6.358677086349379", "u": ["min"]}
+{"id": 230, "kind": "integral", "t": "integrate(t^3*round(t/3), -3, 0, t)", "v": "18.984375", "u": ["round"]}
+{"id": 231, "kind": "integral", "t": "integrate(rem(x + 2, 3) - max(exp(x/2), x^2 + 1), 0.5, 2)", "v": "-2.251433476776957", "u": ["max", "rem"]}
+{"id": 232, "kind": "integral", "t": "integrate(abs(exp(x/2))*(x^3), -2, 2.5)", "v": "25.24286353001787", "u": ["abs"]}
+{"id": 233, "kind": "integral", "t": "integrate(trunc(cos(x)), -2, 3)", "v": "0.0", "u": ["trunc"]}
+{"id": 234, "kind": "integral", "t": "integrate(floor(sgn(-x - 0.5) - 1), -3, -2.5)", "v": "0.0", "u": ["floor", "sgn"]}
+{"id": 235, "kind": "integral", "t": "integrate(abs(cos(x)) - round(x*(x + 1.5)), -2, 2.5)", "v": "-7.102763553068384", "u": ["abs", "round"]}
+{"id": 236, "kind": "integral", "t": "integrate(x + if(x/3 < 0, x^3, -1), -3, -1)", "v": "-24.0", "u": ["if"]}
+{"id": 237, "kind": "integral", "t": "integrate(abs(x^2 - 3) + floor(x - 1), -2, 3)", "v": "5.523073127217685", "u": ["abs", "floor"]}
+{"id": 238, "kind": "integral", "t": "integrate(exp(if(x + 1 > 2, sin(x), cos(x))), 1, 4)", "v": "5.16460281300315", "u": ["if"]}
+{"id": 239, "kind": "integral", "t": "integrate(mod(sin(x), 4)^2, 0.5, 5)", "v": "22.06159308278181", "u": ["mod"]}
+{"id": 240, "kind": "integral", "t": "integrate(mod(-x - 0.5, 4)/(3 + sin(x)), -1, 2.5)", "v": "2.287958746451734", "u": ["mod"]}
+{"id": 241, "kind": "integral", "t": "integrate(ceil(sin(2x)) + abs(cos(x)), -1, 0)", "v": "0.8414709848078965", "u": ["abs", "ceil"]}
+{"id": 242, "kind": "integral", "t": "integrate(sgn(3t + 1), 0, 2.5, t)", "v": "2.5", "u": ["sgn"]}
+{"id": 243, "kind": "integral", "t": "integrate(heaviside(x^2 - 4)*rem(0.5x - 3, 2), 0, 2.5)", "v": "-0.9375", "u": ["heaviside", "rem"]}
+{"id": 244, "kind": "integral", "t": "integrate(frac(2t + 0.5), -2, 4, t)", "v": "1.25", "u": ["frac"]}
+{"id": 245, "kind": "integral", "t": "integrate(mod(x^2 - 4, 4)*x, -1, 1.5)", "v": "1.015625", "u": ["mod"]}
+{"id": 246, "kind": "integral", "t": "integrate(trunc(-2t - 3), 0, 4, t)", "v": "-26.0", "u": ["trunc"]}
+{"id": 247, "kind": "integral", "t": "integrate(mod(x + 2, 1)*(3x), -2.5, -2)", "v": "-2.5", "u": ["mod"]}
+{"id": 248, "kind": "integral", "t": "integrate((x^2 + 1)*abs(x + 3), -2.5, 4)", "v": "158.234375", "u": ["abs"]}
+{"id": 249, "kind": "integral", "t": "integrate(if(exp(x/2) > 1, sin(x), -1) + heaviside(cos(3x)), 0, 5)", "v": "3.334331692528268", "u": ["heaviside", "if"]}
+{"id": 250, "kind": "integral", "t": "integrate(exp(abs(x + 2)), -2, 2.5)", "v": "89.01713130052181", "u": ["abs"]}
+{"id": 251, "kind": "integral", "t": "integrate(exp(-x) - heaviside(0.5x + 1.5), 0.5, 1.5)", "v": "-0.6165995004357964", "u": ["heaviside"]}
+{"id": 252, "kind": "integral", "t": "integrate(cos(heaviside(sin(2x))), 0, 2.5)", "v": "1.77790855062159", "u": ["heaviside"]}
+{"id": 253, "kind": "integral", "t": "integrate(trunc(cos(3x))*cos(x), 2, 5)", "v": "0.0", "u": ["trunc"]}
+{"id": 254, "kind": "integral", "t": "integrate(ceil(2x - 2)^2, 0, 1)", "v": "0.5", "u": ["ceil"]}
+{"id": 255, "kind": "integral", "t": "integrate(if(exp(x/2) > 2, x^2, 1), -3, -1)", "v": "2.0", "u": ["if"]}
+{"id": 256, "kind": "integral", "t": "integrate(abs(t*(3t - 1)), -2.5, 5, t)", "v": "131.287037037037", "u": ["abs"]}
+{"id": 257, "kind": "integral", "t": "integrate(rem(x - 1, 3)*(x^2), -2.5, 1.5)", "v": "-7.208333333333333", "u": ["rem"]}
+{"id": 258, "kind": "integral", "t": "integrate(floor(t - 1), -3, 0, t)", "v": "-9.0", "u": ["floor"]}
+{"id": 259, "kind": "integral", "t": "integrate(trunc(x/3), 0, 2.5)", "v": "0.0", "u": ["trunc"]}
+{"id": 260, "kind": "integral", "t": "integrate(sin(x)*sgn(cos(x)), 2, 5)", "v": "0.1324846510839161", "u": ["sgn"]}
+{"id": 261, "kind": "integral", "t": "integrate(abs(2x - 2), 2.5, 4)", "v": "6.75", "u": ["abs"]}
+{"id": 262, "kind": "integral", "t": "integrate((x - 1)*sgn(x^2 - 4), -3, 1.5)", "v": "0.875", "u": ["sgn"]}
+{"id": 263, "kind": "integral", "t": "integrate(exp(-x)*if(3x - 1 < 1, x, -1), 1, 3)", "v": "-0.3180923728035784", "u": ["if"]}
+{"id": 264, "kind": "integral", "t": "integrate(2 - if(t - 2 > 1, t^2 + 1, sin(t)), -1, 0, t)", "v": "2.45969769413186", "u": ["if"]}
+{"id": 265, "kind": "integral", "t": "integrate(x*mod(sin(3x), 4), 1, 3)", "v": "7.190979972319866", "u": ["mod"]}
+{"id": 266, "kind": "integral", "t": "integrate(sin(t) + if(2t + 1 < 2, t^2 + 1, 0), -2, 0, t)", "v": "3.250519830119524", "u": ["if"]}
+{"id": 267, "kind": "integral", "t": "integrate(cos(x)*sgn(x^2 - 4), -2, 0.5)", "v": "-1.388722965429885", "u": ["sgn"]}
+{"id": 268, "kind": "integral", "t": "integrate(mod(exp(x/2), 4)*floor(x^2 - 1), 1.5, 5)", "v": "75.16950052160257", "u": ["floor", "mod"]}
+{"id": 269, "kind": "integral", "t": "integrate(abs(0.5t + 0.5)^3, 1, 1.5, t)", "v": "0.720703125", "u": ["abs"]}
+{"id": 270, "kind": "integral", "t": "integrate(rem(exp(x/2), 3)^3, 0.5, 1)", "v": "1.57645936915026", "u": ["rem"]}
+{"id": 271, "kind": "integral", "t": "integrate(x*abs(-x - 3), 2, 4)", "v": "36.66666666666667", "u": ["abs"]}
+{"id": 272, "kind": "integral", "t": "integrate(heaviside(rem(x^2 - 2, 2) - 2), -2, 3)", "v": "0.0", "u": ["heaviside", "rem"]}
+{"id": 273, "kind": "integral", "t": "integrate(round(cos(x))*if(3x + 0.5 > 2, sin(x), 1), 0, 3)", "v": "0.3875900652899273", "u": ["if", "round"]}
+{"id": 274, "kind": "integral", "t": "integrate(5*sgn(x^2 - 3), -2.5, 0)", "v": "-4.820508075688773", "u": ["sgn"]}
+{"id": 275, "kind": "integral", "t": "integrate(heaviside(0.5x + 0.5), 2.5, 5)", "v": "2.5", "u": ["heaviside"]}
+{"id": 276, "kind": "integral", "t": "integrate(0.5x + 1.5 - if(x < 0, cos(x), cos(x)), -3, 2)", "v": "5.199582565114451", "u": ["if"]}
+{"id": 277, "kind": "integral", "t": "integrate(ceil(x), 2, 3)", "v": "3.0", "u": ["ceil"]}
+{"id": 278, "kind": "integral", "t": "integrate((-x)*floor(-2x), 1.5, 4)", "v": "43.75", "u": ["floor"]}
+{"id": 279, "kind": "integral", "t": "integrate(mod(cos(3x), 3), 2, 3)", "v": "1.376529693839078", "u": ["mod"]}
+{"id": 280, "kind": "integral", "t": "integrate(heaviside(-2x + 1)^3, 0, 4)", "v": "0.5", "u": ["heaviside"]}
+{"id": 281, "kind": "integral", "t": "integrate(mod(x/2, 3), 1.5, 3)", "v": "1.6875", "u": ["mod"]}
+{"id": 282, "kind": "integral", "t": "integrate(mod(-x + 0.5, 4), 1, 1.5)", "v": "1.625", "u": ["mod"]}
+{"id": 283, "kind": "integral", "t": "integrate(heaviside(2t + 1)*t, -2, 0, t)", "v": "-0.125", "u": ["heaviside"]}
+{"id": 284, "kind": "integral", "t": "integrate(if(t - 2 > 1, t^2, t + 3), -2, -1, t)", "v": "1.5", "u": ["if"]}
+{"id": 285, "kind": "integral", "t": "integrate(rem(x - 0.5, 2)*(x^3), 0, 5)", "v": "146.4375", "u": ["rem"]}
+{"id": 286, "kind": "integral", "t": "integrate(x^2 + 1 - abs(-x + 3), -2, 0)", "v": "-3.333333333333333", "u": ["abs"]}
+{"id": 287, "kind": "integral", "t": "integrate(cos(t) + mod(t*(-2t + 1.5), 4), -1, 1.5, t)", "v": "6.859799304745284", "u": ["mod"]}
+{"id": 288, "kind": "integral", "t": "integrate(heaviside(exp(x/2))*(x^2), 0, 0.5)", "v": "0.04166666666666667", "u": ["heaviside"]}
+{"id": 289, "kind": "integral", "t": "integrate(abs(0.5x - 1), 0, 4)", "v": "2.0", "u": ["abs"]}
+{"id": 290, "kind": "integral", "t": "integrate(trunc(x + 3) + mod(x - 0.5, 4), -3, 0)", "v": "9.0", "u": ["mod", "trunc"]}
+{"id": 291, "kind": "integral", "t": "integrate(heaviside(3x + 3), 1.5, 4)", "v": "2.5", "u": ["heaviside"]}
+{"id": 292, "kind": "integral", "t": "integrate(cos(frac(x - 2)), -2.5, 2)", "v": "3.845309477835789", "u": ["frac"]}
+{"id": 293, "kind": "integral", "t": "integrate(abs(3x - 1), -2.5, 2)", "v": "16.20833333333333", "u": ["abs"]}
+{"id": 294, "kind": "integral", "t": "integrate(max(3t - 0.5, t^2)*heaviside(t + 2), -1, 5, t)", "v": "45.08670986290869", "u": ["heaviside", "max"]}
+{"id": 295, "kind": "integral", "t": "integrate(heaviside(x^2 - 3)*heaviside(sin(3x)), 2, 4)", "v": "1.047197551196598", "u": ["heaviside"]}
+{"id": 296, "kind": "integral", "t": "integrate(x^2 + 1 - if(-2x > 2, x^3, -1), -2.5, -2)", "v": "8.807291666666667", "u": ["if"]}
+{"id": 297, "kind": "integral", "t": "integrate(if(x^2 - 3 > 0, x^2 + 1, -1), -1, 0.5)", "v": "-1.5", "u": ["if"]}
+{"id": 298, "kind": "integral", "t": "integrate(mod(cos(3x), 3)*cos(x), 0, 4)", "v": "-1.288648352927288", "u": ["mod"]}
+{"id": 299, "kind": "integral", "t": "integrate(heaviside(-2x - 2) + frac(-2x + 1.5), 3, 5)", "v": "-1.0", "u": ["frac", "heaviside"]}
+{"id": 300, "kind": "integral", "t": "integrate(cos(x) + heaviside(0.5x), 1.5, 5)", "v": "1.543580738732807", "u": ["heaviside"]}
+{"id": 301, "kind": "integral", "t": "integrate(x^2*abs(x - 3), -1, 2)", "v": "5.25", "u": ["abs"]}
+{"id": 302, "kind": "integral", "t": "integrate(sgn(x - 3) + sgn(x^2 - 1), 0, 1)", "v": "-2.0", "u": ["sgn"]}
+{"id": 303, "kind": "integral", "t": "integrate(abs(-2x + 1.5) - ceil(0.5x - 2), 1.5, 4)", "v": "10.5", "u": ["abs", "ceil"]}
+{"id": 304, "kind": "integral", "t": "integrate(if(t^2 - 3 > 2, t^2, -1)^2, 0.5, 4, t)", "v": "195.3557280900008", "u": ["if"]}
+{"id": 305, "kind": "integral", "t": "integrate(abs(x + 1), 0, 3)", "v": "7.5", "u": ["abs"]}
+{"id": 306, "kind": "integral", "t": "integrate(abs(sin(2x))*(x + 2), -2, 2)", "v": "4.692712758272776", "u": ["abs"]}
+{"id": 307, "kind": "integral", "t": "integrate(|-t + 1| + floor(t - 0.5), -3, 4, t)", "v": "9.0", "u": ["bars", "floor"]}
+{"id": 308, "kind": "integral", "t": "integrate(ceil(3x), 0.5, 2)", "v": "6.333333333333333", "u": ["ceil"]}
+{"id": 309, "kind": "integral", "t": "integrate((x^2 + 1)*min(3x - 3, 0), -2, 5)", "v": "-33.75", "u": ["min"]}
+{"id": 310, "kind": "integral", "t": "integrate(floor(3t + 2)^3, -2.5, 0, t)", "v": "-110.6666666666667", "u": ["floor"]}
+{"id": 311, "kind": "integral", "t": "integrate(2 - |3x + 0.5|, -3, 1.5)", "v": "-7.208333333333333", "u": ["bars"]}
+{"id": 312, "kind": "integral", "t": "integrate(round(x^2 - 2)*abs(-x + 2), 0.5, 1.5)", "v": "-1.113703305156273", "u": ["abs", "round"]}
+{"id": 313, "kind": "integral", "t": "integrate(sgn(x/3), 0, 4)", "v": "4.0", "u": ["sgn"]}
+{"id": 314, "kind": "integral", "t": "integrate(if(cos(2t) < 2, cos(t), 0)*sin(t), 0, 2.5, t)", "v": "0.1790844536341934", "u": ["if"]}
+{"id": 315, "kind": "integral", "t": "integrate(abs(x^2 - 1)*floor(x^2 - 2), 0.5, 3)", "v": "22.53948917034489", "u": ["abs", "floor"]}
+{"id": 316, "kind": "integral", "t": "integrate(mod(t^2 - 1, 4)^3, -2.5, -1, t)", "v": "15.91482377427225", "u": ["mod"]}
+{"id": 317, "kind": "integral", "t": "integrate(min(x^2 - 4, x^2)^3, 0.5, 2.5)", "v": "-27.10803571428571", "u": ["min"]}
+{"id": 318, "kind": "integral", "t": "integrate(sin(min(3x - 0.5, 1)), -1, 0.5)", "v": "-0.4922529977196454", "u": ["min"]}
+{"id": 319, "kind": "integral", "t": "integrate(max(x + 3, 3)^2, -3, 0)", "v": "27.0", "u": ["max"]}
+{"id": 320, "kind": "integral", "t": "integrate(cos(x)*if(3x + 1 > 0, cos(x), 1), 2, 5)", "v": "1.55319534610464", "u": ["if"]}
+{"id": 321, "kind": "integral", "t": "integrate(heaviside(2t + 2)*sgn(3t), 0.5, 1, t)", "v": "0.5", "u": ["heaviside", "sgn"]}
+{"id": 322, "kind": "integral", "t": "integrate(frac(x + 2)/(3 + sin(x)), 0, 4)", "v": "0.6112855838710341", "u": ["frac"]}
+{"id": 323, "kind": "integral", "t": "integrate(ceil(x + 2)*x, -3, -1)", "v": "-1.5", "u": ["ceil"]}
+{"id": 324, "kind": "integral", "t": "integrate(floor(cos(2x)) + floor(0.5x + 3), 0, 1)", "v": "2.785398163397448", "u": ["floor"]}
+{"id": 325, "kind": "integral", "t": "integrate(floor(sgn(exp(t/2)) - 2), 2.5, 4, t)", "v": "-1.5", "u": ["floor", "sgn"]}
+{"id": 326, "kind": "integral", "t": "integrate(sin(t) - if(t + 2 > 2, t^2 + 1, -1), -2, 1.5, t)", "v": "-1.111884038214845", "u": ["if"]}
+{"id": 327, "kind": "integral", "t": "integrate(floor(t + 1)*sgn(t - 2), 0, 4, t)", "v": "4.0", "u": ["floor", "sgn"]}
+{"id": 328, "kind": "integral", "t": "integrate(trunc(t + 0.5)*floor(sin(t)), -3, 5, t)", "v": "-5.57522203923062", "u": ["floor", "trunc"]}
+{"id": 329, "kind": "integral", "t": "integrate(t^2 + if(t + 3 > 1, t^2, 0), -2.5, 0.5, t)", "v": "7.958333333333333", "u": ["if"]}
+{"id": 330, "kind": "integral", "t": "integrate(t - sgn(-2t), 0.5, 4, t)", "v": "11.375", "u": ["sgn"]}
+{"id": 331, "kind": "integral", "t": "integrate(heaviside(x^2 - 2), -1, 0)", "v": "0.0", "u": ["heaviside"]}
+{"id": 332, "kind": "integral", "t": "integrate(cos(x) + if(3x - 1 < 2, cos(x), 0), -2.5, 5)", "v": "1.079490998352671", "u": ["if"]}
+{"id": 333, "kind": "integral", "t": "integrate(ceil(x + 1.5)*ceil(3x - 1), 0, 5)", "v": "189.1666666666667", "u": ["ceil"]}
+{"id": 334, "kind": "integral", "t": "integrate(sgn(cos(2t)), 0, 1.5, t)", "v": "0.07079632679489662", "u": ["sgn"]}
+{"id": 335, "kind": "integral", "t": "integrate(heaviside(x^2 - 3)*cos(x), 0, 2)", "v": "-0.07772921816467209", "u": ["heaviside"]}
+{"id": 336, "kind": "integral", "t": "integrate(heaviside(x - 3) - round(0.5x - 1), 0, 1.5)", "v": "1.0", "u": ["heaviside", "round"]}
+{"id": 337, "kind": "integral", "t": "integrate(sgn(cos(2x)), 1.5, 2.5)", "v": "-0.7123889803846899", "u": ["sgn"]}
+{"id": 338, "kind": "integral", "t": "integrate(heaviside(t/3)*sin(t), 1, 1.5, t)", "v": "0.4695651042004368", "u": ["heaviside"]}
+{"id": 339, "kind": "integral", "t": "integrate(exp(abs(exp(x/2))), -2.5, 0)", "v": "4.518992052930333", "u": ["abs"]}
+{"id": 340, "kind": "integral", "t": "integrate(x^2 + 1 + heaviside(-2x), -2, 0)", "v": "6.666666666666667", "u": ["heaviside"]}
+{"id": 341, "kind": "integral", "t": "integrate(|t + 2|*exp(-t), 0.5, 2.5, t)", "v": "1.671389816562774", "u": ["bars"]}
+{"id": 342, "kind": "integral", "t": "integrate(min(x^2 - 2, 2)*sin(x), -1, 0.5)", "v": "0.4665112584728885", "u": ["min"]}
+{"id": 343, "kind": "integral", "t": "integrate(if(-x + 1 > 0, x, 0), -2.5, -2)", "v": "-1.125", "u": ["if"]}
+{"id": 344, "kind": "integral", "t": "integrate(sin(x) + round(sin(x)), 1, 4)", "v": "2.477131233911338", "u": ["round"]}
+{"id": 345, "kind": "integral", "t": "integrate(if(sin(3x) > 0, x^3, sin(x)) + |2x + 1.5|, 0, 3)", "v": "30.24031985953692", "u": ["bars", "if"]}
+{"id": 346, "kind": "integral", "t": "integrate(round(if(x/2 < 1, 3, x^3) - 0.5), -2.5, 3)", "v": "29.25385610091692", "u": ["if", "round"]}
+{"id": 347, "kind": "integral", "t": "integrate(cos(if(x^2 - 4 < 2, x^2 + 1, 0)), 1, 3)", "v": "0.2540826807639748", "u": ["if"]}
+{"id": 348, "kind": "integral", "t": "integrate(floor(x + 2)*rem(x^2 - 4, 2), 0, 4)", "v": "3.055649601940936", "u": ["floor", "rem"]}
+{"id": 349, "kind": "integral", "t": "integrate(floor(3x + 1.5), -1, 0)", "v": "-0.5", "u": ["floor"]}
+{"id": 350, "kind": "integral", "t": "integrate(abs(x^2 - 4)*2, 0, 2)", "v": "10.66666666666667", "u": ["abs"]}
+{"id": 351, "kind": "integral", "t": "integrate(sin(x)*sgn(3x + 1.5), 0.5, 2)", "v": "1.293729398437515", "u": ["sgn"]}
+{"id": 352, "kind": "integral", "t": "integrate((x - 0.5)*abs(x + 3), 0, 2)", "v": "4.666666666666667", "u": ["abs"]}
+{"id": 353, "kind": "integral", "t": "integrate(mod(exp(t/2), 4), -3, 3, t)", "v": "7.607472709338395", "u": ["mod"]}
+{"id": 354, "kind": "integral", "t": "integrate(sgn(floor(x^2 - 3) - 1), 1.5, 2)", "v": "-0.5", "u": ["floor", "sgn"]}
+{"id": 355, "kind": "integral", "t": "integrate(2*|-2x - 3|, 1, 1.5)", "v": "5.5", "u": ["bars"]}
+{"id": 356, "kind": "integral", "t": "integrate(sin(t)*sgn(2t + 0.5), 0, 3, t)", "v": "1.989992496600445", "u": ["sgn"]}
+{"id": 357, "kind": "integral", "t": "integrate(trunc(x/2)*floor(x), 0, 4)", "v": "5.0", "u": ["floor", "trunc"]}
+{"id": 358, "kind": "integral", "t": "integrate(floor(x + 3) + |sin(3x)|, 0, 5)", "v": "28.25322930428627", "u": ["bars", "floor"]}
+{"id": 359, "kind": "integral", "t": "integrate(floor(x/3)*(x^2), -3, 0)", "v": "-9.0", "u": ["floor"]}
+{"id": 360, "kind": "integral", "t": "integrate(heaviside(x - 3), 0.5, 2)", "v": "0.0", "u": ["heaviside"]}
+{"id": 361, "kind": "integral", "t": "integrate(exp(-t)*floor(2t + 2), -3, 2.5, t)", "v": "-50.08153991109358", "u": ["floor"]}
+{"id": 362, "kind": "integral", "t": "integrate(rem(exp(x/2), 3)*sgn(3x - 3), -2.5, 5)", "v": "3.778130342449121", "u": ["rem", "sgn"]}
+{"id": 363, "kind": "integral", "t": "integrate(sin(sgn(-2x + 2)), 0.5, 1.5)", "v": "0.0", "u": ["sgn"]}
+{"id": 364, "kind": "integral", "t": "integrate(abs(-2t - 1), 0, 3, t)", "v": "12.0", "u": ["abs"]}
+{"id": 365, "kind": "integral", "t": "integrate(-t - 3 + sgn(t + 0.5), 3, 5, t)", "v": "-12.0", "u": ["sgn"]}
+{"id": 366, "kind": "integral", "t": "integrate(abs(heaviside(-x - 1) - 1), -2.5, 4)", "v": "5.0", "u": ["abs", "heaviside"]}
+{"id": 367, "kind": "integral", "t": "integrate(sgn(x^2 - 3), -3, 0)", "v": "-0.4641016151377546", "u": ["sgn"]}
+{"id": 368, "kind": "integral", "t": "integrate(sgn(0.5x + 3)*heaviside(x + 3), 0.5, 1)", "v": "0.5", "u": ["heaviside", "sgn"]}
+{"id": 369, "kind": "integral", "t": "integrate(heaviside(0.5x - 2) - round(2x), -3, 0.5)", "v": "8.75", "u": ["heaviside", "round"]}
+{"id": 370, "kind": "integral", "t": "integrate(rem(exp(x/2), 2), 0, 5)", "v": "5.317525102886038", "u": ["rem"]}
+{"id": 371, "kind": "integral", "t": "integrate(heaviside(3x - 2)*floor(-x + 2), -2, 2.5)", "v": "-0.1666666666666667", "u": ["floor", "heaviside"]}
+{"id": 372, "kind": "integral", "t": "integrate(if(x + 3 > 2, exp(-x), x + 2), 1.5, 5)", "v": "0.2163922131493444", "u": ["if"]}
+{"id": 373, "kind": "integral", "t": "integrate(exp(-t) - rem(t + 1, 3), 0, 1.5, t)", "v": "-1.84813016014843", "u": ["rem"]}
+{"id": 374, "kind": "integral", "t": "integrate(5*abs(-2x + 2), -2.5, -2)", "v": "16.25", "u": ["abs"]}
+{"id": 375, "kind": "integral", "t": "integrate(ceil(exp(t/2))*(t^2 + 1), -1, 5, t)", "v": "347.8881197293673", "u": ["ceil"]}
+{"id": 376, "kind": "integral", "t": "integrate(max(x^2 - 2, x + 1), 4, 5)", "v": "18.33333333333333", "u": ["max"]}
+{"id": 377, "kind": "integral", "t": "integrate(if(2x + 0.5 < 1, x, x^3)/(3 + sin(x)), 0, 3)", "v": "5.688482778423221", "u": ["if"]}
+{"id": 378, "kind": "integral", "t": "integrate(cos(if(2t + 3 < 1, t^2, -1)), -1, 3, t)", "v": "2.161209223472559", "u": ["if"]}
+{"id": 379, "kind": "integral", "t": "integrate(floor(2x - 1)*max(-2x - 0.5, 2x), 0, 3)", "v": "22.25", "u": ["floor", "max"]}
+{"id": 380, "kind": "integral", "t": "integrate(if(x - 2 < 2, cos(x), exp(-x))*|-2x + 2|, 1.5, 4)", "v": "-6.987071603514254", "u": ["bars", "if"]}
+{"id": 381, "kind": "integral", "t": "integrate(cos(x) - rem(x*(-x + 1), 2), 0, 0.5)", "v": "0.3960922052708697", "u": ["rem"]}
+{"id": 382, "kind": "integral", "t": "integrate(t^2*abs(t^2 - 1), -2, 0, t)", "v": "4.0", "u": ["abs"]}
+{"id": 383, "kind": "integral", "t": "integrate(x^3*rem(x^2 - 2, 3), -3, -2.5)", "v": "-15.63802083333333", "u": ["rem"]}
+{"id": 384, "kind": "integral", "t": "integrate(round(rem(x*(-2x - 2), 2) - 0.5), 1, 2.5)", "v": "-2.208312438828771", "u": ["rem", "round"]}
+{"id": 385, "kind": "integral", "t": "integrate(min(3t + 0.5, exp(-t)), -2, 0.5, t)", "v": "-4.638103496254202", "u": ["min"]}
+{"id": 386, "kind": "integral", "t": "integrate(rem(x - 2, 3), -2.5, 0.5)", "v": "-4.5", "u": ["rem"]}
+{"id": 387, "kind": "integral", "t": "integrate(5*max(t - 0.5, 2t - 0.5), 0, 2.5, t)", "v": "25.0", "u": ["max"]}
+{"id": 388, "kind": "integral", "t": "integrate(exp(-x)*sgn(x*(-2x + 1.5)), 0, 1.5)", "v": "0.2783970546664004", "u": ["sgn"]}
+{"id": 389, "kind": "integral", "t": "integrate(round(0.5x + 1.5) + min(cos(2x), x^3), -2, 0)", "v": "-2.0", "u": ["min", "round"]}
+{"id": 390, "kind": "integral", "t": "integrate(sin(trunc(2t - 0.5)), -1, 0, t)", "v": "-0.6480598491103687", "u": ["trunc"]}
+{"id": 391, "kind": "integral", "t": "integrate(ceil(x + 3), 0, 1)", "v": "4.0", "u": ["ceil"]}
+{"id": 392, "kind": "integral", "t": "integrate(floor(-2x - 1), 0, 4)", "v": "-22.0", "u": ["floor"]}
+{"id": 393, "kind": "integral", "t": "integrate(trunc(exp(t/2)), -2.5, -2, t)", "v": "0.0", "u": ["trunc"]}
+{"id": 394, "kind": "integral", "t": "integrate(trunc(t^2 - 1)*(t - 2), 1, 1.5, t)", "v": "-0.0465728752538099", "u": ["trunc"]}
+{"id": 395, "kind": "integral", "t": "integrate(exp(heaviside(x^2 - 3)), 0, 0.5)", "v": "0.5", "u": ["heaviside"]}
+{"id": 396, "kind": "integral", "t": "integrate(trunc(t^2 - 2), -2.5, 0, t)", "v": "0.5823914721481549", "u": ["trunc"]}
+{"id": 397, "kind": "integral", "t": "integrate(trunc(exp(x/2)), 0, 3)", "v": "5.643892339304109", "u": ["trunc"]}
+{"id": 398, "kind": "integral", "t": "integrate(sin(sgn(x + 3)), 0, 1.5)", "v": "1.262206477211845", "u": ["sgn"]}
+{"id": 399, "kind": "integral", "t": "integrate(sgn(t*(3t)), 3, 5, t)", "v": "2.0", "u": ["sgn"]}
+{"id": 400, "kind": "integral", "t": "integrate(rem(cos(x), 2)*(x^2), -3, 4)", "v": "-20.77649882440349", "u": ["rem"]}
+{"id": 401, "kind": "integral", "t": "integrate(floor(t + 3), 1.5, 2, t)", "v": "2.0", "u": ["floor"]}
+{"id": 402, "kind": "integral", "t": "integrate(sgn(0.5x + 1), 1, 5)", "v": "4.0", "u": ["sgn"]}
+{"id": 403, "kind": "integral", "t": "integrate(if(x < 1, -x - 1, x^3)*(x^2), 0, 0.5)", "v": "-0.05729166666666667", "u": ["if"]}
+{"id": 404, "kind": "integral", "t": "integrate(floor(x^2 - 2)^2, 0, 0.5)", "v": "2.0", "u": ["floor"]}
+{"id": 405, "kind": "integral", "t": "integrate(trunc(x^2 - 1), 2, 4)", "v": "15.67706776979937", "u": ["trunc"]}
+{"id": 406, "kind": "integral", "t": "integrate(rem(0.5t - 2, 3) + |3t - 2|, 0, 1.5, t)", "v": "-0.7291666666666667", "u": ["bars", "rem"]}
+{"id": 407, "kind": "integral", "t": "integrate(rem(0.5x - 0.5, 2)*if(-2x - 0.5 < 2, 5, -1), 0, 2)", "v": "0.0", "u": ["if", "rem"]}
+{"id": 408, "kind": "integral", "t": "integrate(floor(3t + 1.5), -1, 0.5, t)", "v": "0.3333333333333333", "u": ["floor"]}
+{"id": 409, "kind": "integral", "t": "integrate(heaviside(t + 2), -2.5, 0, t)", "v": "2.0", "u": ["heaviside"]}
+{"id": 410, "kind": "integral", "t": "integrate(if(x/3 > 1, x + 1.5, 0)*x, -2, 5)", "v": "44.66666666666667", "u": ["if"]}
+{"id": 411, "kind": "integral", "t": "integrate(|x - 1|^3, 0, 5)", "v": "64.25", "u": ["bars"]}
+{"id": 412, "kind": "integral", "t": "integrate(heaviside(x + 3)*abs(-2x + 0.5), 0, 1.5)", "v": "1.625", "u": ["abs", "heaviside"]}
+{"id": 413, "kind": "integral", "t": "integrate(sgn(sgn(2x - 1) - 0.5), -1, 2.5)", "v": "0.5", "u": ["sgn"]}
+{"id": 414, "kind": "integral", "t": "integrate(sgn(max(3t + 1, 1) - 1), -1, 0, t)", "v": "0.0", "u": ["max", "sgn"]}
+{"id": 415, "kind": "integral", "t": "integrate(sgn(cos(x))*ceil(0.5x + 0.5), -2, 0)", "v": "1.0", "u": ["ceil", "sgn"]}
+{"id": 416, "kind": "integral", "t": "integrate(sgn(x^2 - 2)*(x - 1), -2, 2)", "v": "1.65685424949238", "u": ["sgn"]}
+{"id": 417, "kind": "integral", "t": "integrate(floor(x^2 - 2)/(3 + sin(x)), 0, 1.5)", "v": "-0.6865822183027061", "u": ["floor"]}
+{"id": 418, "kind": "integral", "t": "integrate(ceil(3x - 0.5), -1, 0)", "v": "-1.5", "u": ["ceil"]}
+{"id": 419, "kind": "integral", "t": "integrate(x^2*if(exp(x/2) < 1, 2, x^3), 0.5, 1)", "v": "0.1640625", "u": ["if"]}
+{"id": 420, "kind": "integral", "t": "integrate(floor(sgn(cos(2t)) - 1), 0, 2, t)", "v": "-2.429203673205103", "u": ["floor", "sgn"]}
+{"id": 421, "kind": "integral", "t": "integrate(x^3*if(x^2 - 2 < 1, sin(x), -1), 0, 1.5)", "v": "1.14601799933387", "u": ["if"]}
+{"id": 422, "kind": "integral", "t": "integrate(heaviside(abs(x^2 - 2) - 2), -2.5, 1)", "v": "0.5", "u": ["abs", "heaviside"]}
+{"id": 423, "kind": "integral", "t": "integrate(rem(2t + 1, 3)*(t + 3), -2, 0, t)", "v": "-2.666666666666667", "u": ["rem"]}
+{"id": 424, "kind": "integral", "t": "integrate(ceil(-2x - 1)^3, 0, 1.5)", "v": "-18.0", "u": ["ceil"]}
+{"id": 425, "kind": "integral", "t": "integrate(abs(ceil(exp(x/2)) - 0.5), 0, 2.5)", "v": "5.16648106154389", "u": ["abs", "ceil"]}
+{"id": 426, "kind": "integral", "t": "integrate(abs(x/3) - |x^2 - 4|, 0.5, 2)", "v": "-2.75", "u": ["abs", "bars"]}
+{"id": 427, "kind": "integral", "t": "integrate(abs(heaviside(2x - 2) - 2), -2.5, -1)", "v": "3.0", "u": ["abs", "heaviside"]}
+{"id": 428, "kind": "integral", "t": "integrate(t^2*heaviside(exp(t/2)), 1.5, 3, t)", "v": "7.875", "u": ["heaviside"]}
+{"id": 429, "kind": "integral", "t": "integrate(if(-t + 2 < 1, t, t^2 + 1) + round(0.5t + 1), 0, 2, t)", "v": "5.833333333333333", "u": ["if", "round"]}
+{"id": 430, "kind": "integral", "t": "integrate(if(t/2 > 0, 2, 1)*frac(t + 1.5), -1, 1, t)", "v": "1.5", "u": ["frac", "if"]}
+{"id": 431, "kind": "integral", "t": "integrate(0.5t + 3 + |2t + 1|, -1, 0, t)", "v": "3.25", "u": ["bars"]}
+{"id": 432, "kind": "integral", "t": "integrate(sgn(0.5x - 0.5), -3, -2.5)", "v": "-0.5", "u": ["sgn"]}
+{"id": 433, "kind": "integral", "t": "integrate(trunc(t - 0.5), 0.5, 1, t)", "v": "0.0", "u": ["trunc"]}
+{"id": 434, "kind": "integral", "t": "integrate(sgn(x - 2), -2.5, 0)", "v": "-2.5", "u": ["sgn"]}
+{"id": 435, "kind": "integral", "t": "integrate(t^2*|0.5t - 0.5|, 2.5, 5, t)", "v": "55.01302083333333", "u": ["bars"]}
+{"id": 436, "kind": "integral", "t": "integrate(heaviside(x^2 - 3) + min(exp(x/2), 2), -3, 5)", "v": "15.3170493423256", "u": ["heaviside", "min"]}
+{"id": 437, "kind": "integral", "t": "integrate(sin(floor(x^2 - 3)), -1, 3)", "v": "-0.8087044192398308", "u": ["floor"]}
+{"id": 438, "kind": "integral", "t": "integrate(sin(|x - 3|), -2.5, 5)", "v": "1.707477062255882", "u": ["bars"]}
+{"id": 439, "kind": "integral", "t": "integrate(heaviside(3x + 3)*heaviside(-x + 2), 2.5, 4)", "v": "0.0", "u": ["heaviside"]}
+{"id": 440, "kind": "integral", "t": "integrate(|t*(3t + 1)|, 1, 4, t)", "v": "70.5", "u": ["bars"]}
+{"id": 441, "kind": "integral", "t": "integrate(t^3 + trunc(0.5t + 2), -1, 2, t)", "v": "8.75", "u": ["trunc"]}
+{"id": 442, "kind": "integral", "t": "integrate(|sin(2t)|/(3 + sin(t)), -2, 0.5, t)", "v": "0.5868250112883454", "u": ["bars"]}
+{"id": 443, "kind": "integral", "t": "integrate(mod(2x + 1.5, 4), -3, 1.5)", "v": "9.0", "u": ["mod"]}
+{"id": 444, "kind": "integral", "t": "integrate(t*round(-2t + 0.5), 2, 3, t)", "v": "-11.375", "u": ["round"]}
+{"id": 445, "kind": "integral", "t": "integrate(exp(-x)*floor(x*(x - 3)), 3, 5)", "v": "0.1006819898406177", "u": ["floor"]}
+{"id": 446, "kind": "integral", "t": "integrate(max(0.5t - 2, 0)^3, 0, 5, t)", "v": "0.03125", "u": ["max"]}
+{"id": 447, "kind": "integral", "t": "integrate(heaviside(cos(3x))^3, -2, 5)", "v": "3.570796326794897", "u": ["heaviside"]}
+{"id": 448, "kind": "integral", "t": "integrate(trunc(x + 1.5), -2.5, 1.5)", "v": "3.0", "u": ["trunc"]}
+{"id": 449, "kind": "integral", "t": "integrate(frac(0.5x + 1), 0, 3)", "v": "1.25", "u": ["frac"]}
+{"id": 450, "kind": "integral", "t": "integrate(sgn(0.5x + 2), -3, 2.5)", "v": "5.5", "u": ["sgn"]}
+{"id": 451, "kind": "integral", "t": "integrate(|2t + 0.5|*floor(t/3), 0, 5, t)", "v": "17.0", "u": ["bars", "floor"]}
+{"id": 452, "kind": "integral", "t": "integrate(x^3 - sgn(x^2 - 3), 0, 2)", "v": "5.464101615137755", "u": ["sgn"]}
+{"id": 453, "kind": "integral", "t": "integrate(ceil(t + 2)*(t^2), -2.5, 3, t)", "v": "45.0", "u": ["ceil"]}
+{"id": 454, "kind": "integral", "t": "integrate(floor(|t/2| - 2), 2, 2.5, t)", "v": "-0.5", "u": ["bars", "floor"]}
+{"id": 455, "kind": "integral", "t": "integrate((t^2 + 1)*if(3t - 0.5 > 2, t^2, -1), -1, 1.5, t)", "v": "0.01090534979423868", "u": ["if"]}
+{"id": 456, "kind": "integral", "t": "integrate(if(t < 2, t^2, t^2), -2, 5, t)", "v": "44.33333333333333", "u": ["if"]}
+{"id": 457, "kind": "integral", "t": "integrate(heaviside(0.5x + 1)*(x^2 + 1), 1, 4)", "v": "24.0", "u": ["heaviside"]}
+{"id": 458, "kind": "integral", "t": "integrate(min(x + 2, 3x)*(x^2), -2.5, -1)", "v": "-28.546875", "u": ["min"]}
+{"id": 459, "kind": "integral", "t": "integrate(frac(x + 3), 2, 4)", "v": "1.0", "u": ["frac"]}
+{"id": 460, "kind": "integral", "t": "integrate((3x + 1.5)*if(-2x < 0, 2x - 0.5, 1), 1.5, 4)", "v": "129.6875", "u": ["if"]}
+{"id": 461, "kind": "integral", "t": "integrate(x + |x^2 - 2|, 2, 3)", "v": "6.833333333333333", "u": ["bars"]}
+{"id": 462, "kind": "integral", "t": "integrate(min(t^2 - 1, sin(t)) + heaviside(cos(3t)), 0.5, 3, t)", "v": "2.20363328031773", "u": ["heaviside", "min"]}
+{"id": 463, "kind": "integral", "t": "integrate(max(sin(2x), 0.5x + 1.5), 0.5, 1.5)", "v": "2.0", "u": ["max"]}
+{"id": 464, "kind": "integral", "t": "integrate(abs(sin(3x)), 0, 1)", "v": "0.6633308322001485", "u": ["abs"]}
+{"id": 465, "kind": "integral", "t": "integrate(max(-2t - 0.5, 0)*(t^3), 0, 0.5, t)", "v": "0.0", "u": ["max"]}
+{"id": 466, "kind": "integral", "t": "integrate(abs(x*(0.5x - 3)), -1, 0)", "v": "1.666666666666667", "u": ["abs"]}
+{"id": 467, "kind": "integral", "t": "integrate(cos(abs(3t + 0.5)), -1, 0, t)", "v": "0.3592992275693865", "u": ["abs"]}
+{"id": 468, "kind": "integral", "t": "integrate(rem(x^2 - 2, 3), -3, 0)", "v": "0.1934853067379394", "u": ["rem"]}
+{"id": 469, "kind": "integral", "t": "integrate(floor(t + 1), -1, 1, t)", "v": "1.0", "u": ["floor"]}
+{"id": 470, "kind": "integral", "t": "integrate(floor(-2x - 3) + heaviside(x^2 - 2), 0.5, 1.5)", "v": "-5.414213562373095", "u": ["floor", "heaviside"]}
+{"id": 471, "kind": "integral", "t": "integrate(|exp(x/2)|*(x^2 + 1), 0, 2.5)", "v": "18.64860105334933", "u": ["bars"]}
+{"id": 472, "kind": "integral", "t": "integrate(|2x|^2, 2.5, 5)", "v": "145.8333333333333", "u": ["bars"]}
+{"id": 473, "kind": "integral", "t": "integrate(trunc(x - 3)^2, 0, 1.5)", "v": "4.5", "u": ["trunc"]}
+{"id": 474, "kind": "integral", "t": "integrate(sin(mod(-x, 3)), 3, 4)", "v": "0.5738456600533031", "u": ["mod"]}
+{"id": 475, "kind": "integral", "t": "integrate(if(x - 1 < 0, x^3, 0)*abs(x^2 - 2), 0, 5)", "v": "0.3333333333333333", "u": ["abs", "if"]}
+{"id": 476, "kind": "integral", "t": "integrate(sgn(exp(t/2)), 0, 2.5, t)", "v": "2.5", "u": ["sgn"]}
+{"id": 477, "kind": "integral", "t": "integrate(floor(x + 1), -3, 0)", "v": "-3.0", "u": ["floor"]}
+{"id": 478, "kind": "integral", "t": "integrate(min(x - 1, 1)*(x^2), -1, 0)", "v": "-0.5833333333333333", "u": ["min"]}
+{"id": 479, "kind": "integral", "t": "integrate(exp(heaviside(x - 1)), -2, 0)", "v": "2.0", "u": ["heaviside"]}
+{"id": 480, "kind": "integral", "t": "integrate(max(x + 1.5, 2x - 0.5)*trunc(cos(x)), -1, 2.5)", "v": "0.0", "u": ["max", "trunc"]}
+{"id": 481, "kind": "integral", "t": "integrate(|sin(2t)|, -2, 1, t)", "v": "1.881251607841765", "u": ["bars"]}
+{"id": 482, "kind": "integral", "t": "integrate(x^2 + trunc(0.5x + 3), 2.5, 5)", "v": "47.45833333333333", "u": ["trunc"]}
+{"id": 483, "kind": "integral", "t": "integrate(heaviside(x/3)*(3x + 2), 0, 4)", "v": "32.0", "u": ["heaviside"]}
+{"id": 484, "kind": "integral", "t": "integrate(exp(heaviside(x - 2)), 0, 2.5)", "v": "3.359140914229523", "u": ["heaviside"]}
+{"id": 485, "kind": "integral", "t": "integrate(if(0.5t - 2 > 1, t^3, -1)*round(t + 1), -2, 0, t)", "v": "0.0", "u": ["if", "round"]}
+{"id": 486, "kind": "integral", "t": "integrate(floor(x*(-2x - 1))*(x^2 + 1), 1.5, 3)", "v": "-136.9339623189419", "u": ["floor"]}
+{"id": 487, "kind": "integral", "t": "integrate(cos(sgn(-2x + 2)), 0.5, 3)", "v": "1.350755764670349", "u": ["sgn"]}
+{"id": 488, "kind": "integral", "t": "integrate(t^3 - abs(sin(t)), 0.5, 1, t)", "v": "-0.102905256022233", "u": ["abs"]}
+{"id": 489, "kind": "integral", "t": "integrate(sgn(3x), -2.5, 1)", "v": "-1.5", "u": ["sgn"]}
+{"id": 490, "kind": "integral", "t": "integrate(round(t + 0.5), -3, 1, t)", "v": "-2.0", "u": ["round"]}
+{"id": 491, "kind": "integral", "t": "integrate(if(-t + 3 > 2, exp(-t), 1), -1, 1, t)", "v": "2.350402387287603", "u": ["if"]}
+{"id": 492, "kind": "integral", "t": "integrate(heaviside(x^2 - 1)*ceil(x + 1.5), -1, 0)", "v": "0.0", "u": ["ceil", "heaviside"]}
+{"id": 493, "kind": "integral", "t": "integrate(floor(floor(-x - 0.5) - 2), -2.5, 5)", "v": "-32.0", "u": ["floor"]}
+{"id": 494, "kind": "integral", "t": "integrate(exp(heaviside(t/3)), 0, 1.5, t)", "v": "4.077422742688568", "u": ["heaviside"]}
+{"id": 495, "kind": "integral", "t": "integrate(heaviside(-2t + 3), 0, 0.5, t)", "v": "0.5", "u": ["heaviside"]}
+{"id": 496, "kind": "integral", "t": "integrate(exp(-x)*|x - 0.5|, 0, 1.5)", "v": "0.2668009991284072", "u": ["bars"]}
+{"id": 497, "kind": "integral", "t": "integrate(floor(exp(x/2))^3, 0, 1.5)", "v": "2.295939472160766", "u": ["floor"]}
+{"id": 498, "kind": "integral", "t": "integrate(floor(-x + 2)*if(x/3 > 1, 3, 0), -2, 3)", "v": "0.0", "u": ["floor", "if"]}
+{"id": 499, "kind": "integral", "t": "integrate(floor(2x - 1) - round(-2x - 0.5), 0, 4)", "v": "28.0", "u": ["floor", "round"]}
+{"id": 500, "kind": "integral", "t": "integrate(sgn(abs(2t + 0.5) - 0.5), 0, 1.5, t)", "v": "1.5", "u": ["abs", "sgn"]}
+{"id": 501, "kind": "integral", "t": "integrate(frac(0.5x - 3), -3, 0)", "v": "-1.25", "u": ["frac"]}
+{"id": 502, "kind": "integral", "t": "integrate(min(t - 2, 0.5t + 3), 0, 2, t)", "v": "-2.0", "u": ["min"]}
+{"id": 503, "kind": "integral", "t": "integrate(x + if(x^2 - 1 < 2, 5, -1), 3, 5)", "v": "6.0", "u": ["if"]}
+{"id": 504, "kind": "integral", "t": "integrate(heaviside(-x + 3)^2, 0.5, 4)", "v": "2.5", "u": ["heaviside"]}
+{"id": 505, "kind": "integral", "t": "integrate(t^3*floor(exp(t/2)), 0.5, 2.5, t)", "v": "22.53100642964138", "u": ["floor"]}
+{"id": 506, "kind": "integral", "t": "integrate(sgn(x^2 - 1)^3, -2.5, 1.5)", "v": "0.0", "u": ["sgn"]}
+{"id": 507, "kind": "integral", "t": "integrate(x^2 + heaviside(-2x - 3), -2, 1)", "v": "3.5", "u": ["heaviside"]}
+{"id": 508, "kind": "integral", "t": "integrate(t^3 - trunc(t - 2), 0, 4, t)", "v": "64.0", "u": ["trunc"]}
+{"id": 509, "kind": "integral", "t": "integrate(x^3 + floor(x + 0.5), -1, 0)", "v": "-0.75", "u": ["floor"]}
+{"id": 510, "kind": "integral", "t": "integrate(t^2*rem(t*(-2t + 1.5), 3), 0, 3, t)", "v": "-12.66669116126953", "u": ["rem"]}
+{"id": 511, "kind": "integral", "t": "integrate(2 + heaviside(exp(x/2)), -3, 0.5)", "v": "10.5", "u": ["heaviside"]}
+{"id": 512, "kind": "integral", "t": "integrate(frac(2x - 0.5)^2, -2, 3)", "v": "1.541666666666667", "u": ["frac"]}
+{"id": 513, "kind": "integral", "t": "integrate(round(x^2 - 3), 0, 1.5)", "v": "-3.431851652578137", "u": ["round"]}
+{"id": 514, "kind": "integral", "t": "integrate(sin(x)*floor(sin(2x)), -3, 1)", "v": "1.0", "u": ["floor"]}
+{"id": 515, "kind": "integral", "t": "integrate(x - sgn(sin(x)), -1, 3)", "v": "2.0", "u": ["sgn"]}
+{"id": 516, "kind": "integral", "t": "integrate(t + 0.5 + floor(t/2), 2, 2.5, t)", "v": "1.875", "u": ["floor"]}
+{"id": 517, "kind": "integral", "t": "integrate(trunc(0.5x - 1) - if(x*(2x - 1) < 1, sin(x), -1), -2.5, 0)", "v": "-0.8775825618903727", "u": ["if", "trunc"]}
+{"id": 518, "kind": "integral", "t": "integrate(min(sin(2x), x^2 - 3)^2, 0, 2.5)", "v": "8.844234178857021", "u": ["min"]}
+{"id": 519, "kind": "integral", "t": "integrate(if(-2x + 3 < 2, x^2 + 1, -1)*(x^2), -3, 1)", "v": "-8.55625", "u": ["if"]}
+{"id": 520, "kind": "integral", "t": "integrate(x^2 - floor(0.5x + 2), 2.5, 5)", "v": "27.95833333333333", "u": ["floor"]}
+{"id": 521, "kind": "integral", "t": "integrate(heaviside(x + 3)*2, -2, 1.5)", "v": "7.0", "u": ["heaviside"]}
+{"id": 522, "kind": "integral", "t": "integrate(mod(3x, 3), 1, 2.5)", "v": "1.875", "u": ["mod"]}
+{"id": 523, "kind": "integral", "t": "integrate(rem(3x - 1, 3)*(x + 2), 1.5, 5)", "v": "26.875", "u": ["rem"]}
+{"id": 524, "kind": "integral", "t": "integrate(sin(x) - if(x/3 < 2, cos(x), 1), -2.5, 1)", "v": "-2.781389050326926", "u": ["if"]}
+{"id": 525, "kind": "integral", "t": "integrate(floor(sin(3x)), -1, 5)", "v": "-3.094395102393195", "u": ["floor"]}
+{"id": 526, "kind": "integral", "t": "integrate(|x*(0.5x + 3)|*cos(x), 0, 1)", "v": "1.2648866854923", "u": ["bars"]}
+{"id": 527, "kind": "integral", "t": "integrate(sin(x)*floor(exp(x/2)), 2.5, 3)", "v": "0.6238520629249095", "u": ["floor"]}
+{"id": 528, "kind": "integral", "t": "integrate(rem(-2x - 3, 2)*heaviside(sin(2x)), 0.5, 2)", "v": "-1.00501211988765", "u": ["heaviside", "rem"]}
+{"id": 529, "kind": "integral", "t": "integrate(sgn(x/2), 2, 4)", "v": "2.0", "u": ["sgn"]}
+{"id": 530, "kind": "integral", "t": "integrate(heaviside(2x + 1.5) + sgn(0.5x + 1), 2, 3)", "v": "2.0", "u": ["heaviside", "sgn"]}
+{"id": 531, "kind": "integral", "t": "integrate(cos(|3t + 3|), -2, -1, t)", "v": "0.04704000268662241", "u": ["bars"]}
+{"id": 532, "kind": "integral", "t": "integrate(max(x/3, 0)*cos(x), 0, 0.5)", "v": "0.03909844373082474", "u": ["max"]}
+{"id": 533, "kind": "integral", "t": "integrate(rem(x - 1, 2)^3, 0, 2.5)", "v": "1.015625", "u": ["rem"]}
+{"id": 534, "kind": "integral", "t": "integrate(heaviside(0.5t - 2) + heaviside(t/2), -2.5, 2, t)", "v": "2.0", "u": ["heaviside"]}
+{"id": 535, "kind": "integral", "t": "integrate(heaviside(exp(t/2))*5, 0, 0.5, t)", "v": "2.5", "u": ["heaviside"]}
+{"id": 536, "kind": "integral", "t": "integrate(abs(exp(x/2)), 0, 2.5)", "v": "4.980685914923683", "u": ["abs"]}
+{"id": 537, "kind": "integral", "t": "integrate(exp(rem(0.5t - 2, 2)), 1, 2.5, t)", "v": "0.4984727851851698", "u": ["rem"]}
+{"id": 538, "kind": "integral", "t": "integrate(heaviside(-2x)*sin(x), 0, 2.5)", "v": "0.0", "u": ["heaviside"]}
+{"id": 539, "kind": "integral", "t": "integrate(abs(exp(x/2))*x, -1, 0)", "v": "-0.3608160417241995", "u": ["abs"]}
+{"id": 540, "kind": "integral", "t": "integrate(min(x, 1), 2, 2.5)", "v": "0.5", "u": ["min"]}
+{"id": 541, "kind": "integral", "t": "integrate(ceil(t - 1) + trunc(t - 3), 1, 5, t)", "v": "10.0", "u": ["ceil", "trunc"]}
+{"id": 542, "kind": "integral", "t": "integrate(cos(round(cos(x))), -1, 2)", "v": "2.058908006282533", "u": ["round"]}
+{"id": 543, "kind": "integral", "t": "integrate(cos(x)*trunc(cos(x)), 2, 3)", "v": "0.0", "u": ["trunc"]}
+{"id": 544, "kind": "integral", "t": "integrate(frac(x/2) + abs(3x), -2.5, 2.5)", "v": "18.75", "u": ["abs", "frac"]}
+{"id": 545, "kind": "integral", "t": "integrate(frac(x)*(x^3), -1, 4)", "v": "37.5", "u": ["frac"]}
+{"id": 546, "kind": "integral", "t": "integrate(floor(x^2 - 4) - abs(x + 1.5), -1, 1.5)", "v": "-13.7892135623731", "u": ["abs", "floor"]}
+{"id": 547, "kind": "integral", "t": "integrate(|t*(t - 0.5)|*3, -1, 3, t)", "v": "22.125", "u": ["bars"]}
+{"id": 548, "kind": "integral", "t": "integrate(if(cos(3x) < 2, x^3, 1), 0, 3)", "v": "20.25", "u": ["if"]}
+{"id": 549, "kind": "integral", "t": "integrate(ceil(-x + 1), -2.5, 2.5)", "v": "7.5", "u": ["ceil"]}
+{"id": 550, "kind": "integral", "t": "integrate(round(sin(2x)), 2, 2.5)", "v": "-0.5", "u": ["round"]}
+{"id": 551, "kind": "integral", "t": "integrate(if(2x > 2, 3, 0)^2, -1, 5)", "v": "36.0", "u": ["if"]}
+{"id": 552, "kind": "integral", "t": "integrate(frac(t^2 - 2)*rem(t/2, 2), -3, 2.5, t)", "v": "-0.3671875", "u": ["frac", "rem"]}
+{"id": 553, "kind": "integral", "t": "integrate((x + 3)*heaviside(x/2), -3, 1)", "v": "3.5", "u": ["heaviside"]}
+{"id": 554, "kind": "integral", "t": "integrate(if(sin(2x) < 2, x^2, -1)*(x^3), 0, 2)", "v": "10.66666666666667", "u": ["if"]}
+{"id": 555, "kind": "integral", "t": "integrate(t^2 + 1 - mod(3t - 1, 4), 0, 1, t)", "v": "-0.5", "u": ["mod"]}
+{"id": 556, "kind": "integral", "t": "integrate(mod(x*(x + 2), 1)*exp(-x), -2.5, -2)", "v": "2.044103290020312", "u": ["mod"]}
+{"id": 557, "kind": "integral", "t": "integrate(sgn(sin(3t)), 0, 2.5, t)", "v": "0.4056048976068045", "u": ["sgn"]}
+{"id": 558, "kind": "integral", "t": "integrate(|-x - 1|, -1, 0.5)", "v": "1.125", "u": ["bars"]}
+{"id": 559, "kind": "integral", "t": "integrate(heaviside(t + 0.5), -3, 4, t)", "v": "4.5", "u": ["heaviside"]}
+{"id": 560, "kind": "integral", "t": "integrate(abs(x + 3)*trunc(2x), -2, 2.5)", "v": "19.0", "u": ["abs", "trunc"]}
+{"id": 561, "kind": "integral", "t": "integrate(min(t^2 - 4, t^2 - 1)*if(3t - 1 > 0, sin(t), sin(t)), 0.5, 5, t)", "v": "-20.50434953990653", "u": ["if", "min"]}
+{"id": 562, "kind": "integral", "t": "integrate(heaviside(t^2 - 2) - if(t^2 - 4 > 2, t + 3, 1), 2, 5, t)", "v": "-14.60102051443364", "u": ["heaviside", "if"]}
+{"id": 563, "kind": "integral", "t": "integrate(trunc(0.5x - 3), -2.5, 1.5)", "v": "-11.0", "u": ["trunc"]}
+{"id": 564, "kind": "integral", "t": "integrate(round(x^2 - 3), 1.5, 5)", "v": "30.04179637455131", "u": ["round"]}
+{"id": 565, "kind": "integral", "t": "integrate(x + sgn(x - 0.5), -3, -2)", "v": "-3.5", "u": ["sgn"]}
+{"id": 566, "kind": "integral", "t": "integrate(sin(sgn(x^2 - 1)), 2, 4)", "v": "1.682941969615793", "u": ["sgn"]}
+{"id": 567, "kind": "integral", "t": "integrate(rem(x - 2, 2), 0.5, 4)", "v": "0.875", "u": ["rem"]}
+{"id": 568, "kind": "integral", "t": "integrate(0.5x - 3 - floor(x^2 - 2), 1.5, 3)", "v": "-6.920713036337374", "u": ["floor"]}
+{"id": 569, "kind": "integral", "t": "integrate(3 - if(t^2 - 3 < 0, cos(t), t^2), 0, 2, t)", "v": "4.078357495911857", "u": ["if"]}
+{"id": 570, "kind": "integral", "t": "integrate(if(t + 1 > 2, cos(t), cos(t)) + if(sin(2t) < 2, exp(-t), -1), 0, 4, t)", "v": "0.2248818658033376", "u": ["if"]}
+{"id": 571, "kind": "integral", "t": "integrate(heaviside(t + 3), -1, 5, t)", "v": "6.0", "u": ["heaviside"]}
+{"id": 572, "kind": "integral", "t": "integrate(round(cos(x)), 0, 2.5)", "v": "0.6415926535897932", "u": ["round"]}
+{"id": 573, "kind": "integral", "t": "integrate(ceil(exp(t/2)), 0, 2, t)", "v": "4.613705638880109", "u": ["ceil"]}
+{"id": 574, "kind": "integral", "t": "integrate(max(t^2 - 1, sin(t)) + heaviside(t^2 - 3), -1, 1.5, t)", "v": "0.6285477317537772", "u": ["heaviside", "max"]}
+{"id": 575, "kind": "integral", "t": "integrate(sgn(sgn(exp(t/2)) - 2), -3, 0, t)", "v": "-3.0", "u": ["sgn"]}
+{"id": 576, "kind": "integral", "t": "integrate(floor(t^2 - 2)*(t^3), 0, 5, t)", "v": "2212.5", "u": ["floor"]}
+{"id": 577, "kind": "integral", "t": "integrate(sin(frac(cos(2x))), -1, 0)", "v": "0.4019315789884571", "u": ["frac"]}
+{"id": 578, "kind": "integral", "t": "integrate(if(0.5x + 1.5 > 2, 2, x^3) - rem(-x - 0.5, 2), 0, 4)", "v": "10.25", "u": ["if", "rem"]}
+{"id": 579, "kind": "integral", "t": "integrate(ceil(x + 0.5) + round(x^2 - 3), 0, 4)", "v": "21.27765275643806", "u": ["ceil", "round"]}
+{"id": 580, "kind": "integral", "t": "integrate(|0.5t - 3|, 0, 2, t)", "v": "5.0", "u": ["bars"]}
+{"id": 581, "kind": "integral", "t": "integrate(if(t^2 - 1 < 2, t^2, 0)*heaviside(sin(3t)), -2, 0, t)", "v": "1.349257268305917", "u": ["heaviside", "if"]}
+{"id": 582, "kind": "integral", "t": "integrate(floor(min(t/2, t) - 2), 1, 5, t)", "v": "-4.0", "u": ["floor", "min"]}
+{"id": 583, "kind": "integral", "t": "integrate((t^2 + 1)*ceil(t + 0.5), 0.5, 1.5, t)", "v": "4.166666666666667", "u": ["ceil"]}
+{"id": 584, "kind": "integral", "t": "integrate(heaviside(3t), -3, 0.5, t)", "v": "0.5", "u": ["heaviside"]}
+{"id": 585, "kind": "integral", "t": "integrate(|sin(3t)| + floor(3t - 3), -2.5, 1, t)", "v": "-17.95221427374486", "u": ["bars", "floor"]}
+{"id": 586, "kind": "integral", "t": "integrate(cos(x)*floor(3x + 1.5), 0, 3)", "v": "-4.586506027108065", "u": ["floor"]}
+{"id": 587, "kind": "integral", "t": "integrate(abs(x/3), -2.5, 2.5)", "v": "2.083333333333333", "u": ["abs"]}
+{"id": 588, "kind": "integral", "t": "integrate(|exp(x/2)|, -3, 1.5)", "v": "3.78773971292849", "u": ["bars"]}
+{"id": 589, "kind": "integral", "t": "integrate(trunc(0.5x)^3, 3, 4)", "v": "1.0", "u": ["trunc"]}
+{"id": 590, "kind": "integral", "t": "integrate(max(t + 3, t + 1.5), 1.5, 2.5, t)", "v": "5.0", "u": ["max"]}
+{"id": 591, "kind": "integral", "t": "integrate((-2x - 2)*heaviside(x/2), -2.5, -2)", "v": "0.0", "u": ["heaviside"]}
+{"id": 592, "kind": "integral", "t": "integrate(heaviside(x + 1.5), 0, 1.5)", "v": "1.5", "u": ["heaviside"]}
+{"id": 593, "kind": "integral", "t": "integrate(max(2x + 1, 2), -1, 1.5)", "v": "6.0", "u": ["max"]}
+{"id": 594, "kind": "integral", "t": "integrate(x*|sin(2x)|, 1.5, 2)", "v": "0.3285789552929659", "u": ["bars"]}
+{"id": 595, "kind": "integral", "t": "integrate(if(0.5x + 2 < 1, cos(x), exp(-x)), -2, 1.5)", "v": "7.16592593878222", "u": ["if"]}
+{"id": 596, "kind": "integral", "t": "integrate(heaviside(-t - 1) - abs(3t), 2.5, 3, t)", "v": "-4.125", "u": ["abs", "heaviside"]}
+{"id": 597, "kind": "integral", "t": "integrate(abs(exp(x/2))*x, -2, 2)", "v": "2.943035529371539", "u": ["abs"]}
+{"id": 598, "kind": "integral", "t": "integrate(max(x + 0.5, 3x + 0.5)*(-x - 2), -1, 5)", "v": "-211.3333333333333", "u": ["max"]}
+{"id": 599, "kind": "integral", "t": "integrate(heaviside(2x + 1)*abs(2x), -2.5, 4)", "v": "16.25", "u": ["abs", "heaviside"]}
+{"id": 600, "kind": "integral", "t": "integrate(rem(x^2 - 3, 2), -1, 1.5)", "v": "-2.041666666666667", "u": ["rem"]}
+{"id": 601, "kind": "integral", "t": "integrate(x*heaviside(2x + 2), -2.5, 0)", "v": "-0.5", "u": ["heaviside"]}
+{"id": 602, "kind": "integral", "t": "integrate(round(x - 3), 0, 4)", "v": "-4.0", "u": ["round"]}
+{"id": 603, "kind": "integral", "t": "integrate(cos(ceil(x*(-x - 0.5))), -3, 4)", "v": "1.591255151174885", "u": ["ceil"]}
+{"id": 604, "kind": "integral", "t": "integrate(2*abs(x + 0.5), -1, 0)", "v": "0.5", "u": ["abs"]}
+{"id": 605, "kind": "integral", "t": "integrate(2*if(-x + 1.5 > 2, sin(x), 0), -1, 3)", "v": "-0.674560512044466", "u": ["if"]}
+{"id": 606, "kind": "integral", "t": "integrate(sin(x)*if(x - 0.5 > 0, x, 1), 1.5, 2)", "v": "0.8502019158174664", "u": ["if"]}
+{"id": 607, "kind": "integral", "t": "integrate(if(0.5t - 3 > 2, sin(t), -1)*cos(t), 0, 2.5, t)", "v": "-0.5984721441039565", "u": ["if"]}
+{"id": 608, "kind": "integral", "t": "integrate(if(x + 3 > 2, x^2 + 1, 0) - trunc(2x + 0.5), -3, 2)", "v": "8.25", "u": ["if", "trunc"]}
+{"id": 609, "kind": "integral", "t": "integrate(trunc(exp(x/2)), -2.5, 1)", "v": "1.0", "u": ["trunc"]}
+{"id": 610, "kind": "integral", "t": "integrate(floor(cos(3x))^3, 3, 5)", "v": "-0.9528024488034023", "u": ["floor"]}
+{"id": 611, "kind": "integral", "t": "integrate(heaviside(heaviside(-2x + 0.5) - 1), -2, -1)", "v": "0.5", "u": ["heaviside"]}
+{"id": 612, "kind": "integral", "t": "integrate(rem(-2t + 3, 2)*round(0.5t + 1.5), 2.5, 5, t)", "v": "-7.75", "u": ["rem", "round"]}
+{"id": 613, "kind": "integral", "t": "integrate(sgn(heaviside(x + 1.5) - 1), 1, 2)", "v": "0.0", "u": ["heaviside", "sgn"]}
+{"id": 614, "kind": "integral", "t": "integrate(x + round(-2x - 3), 0, 1.5)", "v": "-5.625", "u": ["round"]}
+{"id": 615, "kind": "integral", "t": "integrate(trunc(x^2 - 2), 1.5, 5)", "v": "31.78043328729495", "u": ["trunc"]}
+{"id": 616, "kind": "integral", "t": "integrate(floor(x + 1.5)*exp(-x), -2, 0)", "v": "-2.258645757892457", "u": ["floor"]}
+{"id": 617, "kind": "integral", "t": "integrate(sgn(t*(2t - 2)), 0, 5, t)", "v": "3.0", "u": ["sgn"]}
+{"id": 618, "kind": "integral", "t": "integrate(mod(3x - 2, 2), -3, 0.5)", "v": "3.541666666666667", "u": ["mod"]}
+{"id": 619, "kind": "integral", "t": "integrate(heaviside(-x + 2)*(3x + 1), -1, 2)", "v": "7.5", "u": ["heaviside"]}
+{"id": 620, "kind": "integral", "t": "integrate(abs(sin(3x))*(3x + 1), 0, 1.5)", "v": "3.033779509325132", "u": ["abs"]}
+{"id": 621, "kind": "sum", "t": "sum(floor(x + 1) - abs(cos(x)), -2, 5, x)", "v": "15.15980341224215", "u": ["abs", "floor"]}
+{"id": 622, "kind": "sum", "t": "sum(ceil(x + 2)*rem(sin(3x), 3), 0, 7, x)", "v": "4.220870603340985", "u": ["ceil", "rem"]}
+{"id": 623, "kind": "sum", "t": "sum(heaviside(sin(n)), 1, 5, n)", "v": "3.0", "u": ["heaviside"]}
+{"id": 624, "kind": "sum", "t": "sum(exp(sgn(-n + 2)), -2, 2, n)", "v": "11.87312731383618", "u": ["sgn"]}
+{"id": 625, "kind": "sum", "t": "sum(heaviside(ceil(x^2 - 3) - 1), 0, 9, x)", "v": "7.5", "u": ["ceil", "heaviside"]}
+{"id": 626, "kind": "sum", "t": "sum(x^3 - trunc(-x - 1), 1, 9, x)", "v": "2079.0", "u": ["trunc"]}
+{"id": 627, "kind": "sum", "t": "sum(sgn(x^2 - 3), 1, 8, x)", "v": "6.0", "u": ["sgn"]}
+{"id": 628, "kind": "sum", "t": "sum(|-n - 3|, 1, 8, n)", "v": "60.0", "u": ["bars"]}
+{"id": 629, "kind": "sum", "t": "sum(floor(n + 1)^3, 0, 8, n)", "v": "2025.0", "u": ["floor"]}
+{"id": 630, "kind": "sum", "t": "sum(sin(x)*|cos(2x)|, -3, 2, x)", "v": "-0.1354992385909447", "u": ["bars"]}
+{"id": 631, "kind": "sum", "t": "sum(cos(n) - floor(-n + 1), 1, 9, n)", "v": "35.42162378262055", "u": ["floor"]}
+{"id": 632, "kind": "sum", "t": "sum(sgn(floor(sin(3x)) - 0.5), 0, 6, x)", "v": "-7.0", "u": ["floor", "sgn"]}
+{"id": 633, "kind": "sum", "t": "sum(rem(2n + 1, 2) - rem(cos(n), 2), 1, 4, n)", "v": "5.51948064814306", "u": ["rem"]}
+{"id": 634, "kind": "sum", "t": "sum(abs(x), -3, 2, x)", "v": "9.0", "u": ["abs"]}
+{"id": 635, "kind": "sum", "t": "sum(3n - 0.5 + rem(cos(n), 2), -2, 1, n)", "v": "-6.335542224810863", "u": ["rem"]}
+{"id": 636, "kind": "sum", "t": "sum(mod(2x + 1, 4), -2, 2, x)", "v": "9.0", "u": ["mod"]}
+{"id": 637, "kind": "sum", "t": "sum(2 + min(x*(-x - 1), 0), 0, 5, x)", "v": "-58.0", "u": ["min"]}
+{"id": 638, "kind": "sum", "t": "sum(rem(exp(x/2), 3), 1, 5, x)", "v": "7.420242229131362", "u": ["rem"]}
+{"id": 639, "kind": "sum", "t": "sum(exp(trunc(k + 2)), 1, 7, k)", "v": "12807.20071259721", "u": ["trunc"]}
+{"id": 640, "kind": "sum", "t": "sum(mod(n - 1, 1)^3, 0, 9, n)", "v": "0.0", "u": ["mod"]}
+{"id": 641, "kind": "sum", "t": "sum(floor(x^2 - 1)*abs(x + 1), 0, 4, x)", "v": "115.0", "u": ["abs", "floor"]}
+{"id": 642, "kind": "sum", "t": "sum(sgn(cos(3x)) - mod(exp(x/2), 3), 1, 10, x)", "v": "-11.649671547254", "u": ["mod", "sgn"]}
+{"id": 643, "kind": "sum", "t": "sum(cos(x) + if(x^2 - 1 > 2, cos(x), cos(x)), 0, 5, x)", "v": "-0.4716369253596676", "u": ["if"]}
+{"id": 644, "kind": "sum", "t": "sum(max(2k - 2, sin(k)), 1, 10, k)", "v": "90.8414709848079", "u": ["max"]}
+{"id": 645, "kind": "sum", "t": "sum(abs(k + 1), -3, 3, k)", "v": "13.0", "u": ["abs"]}
+{"id": 646, "kind": "sum", "t": "sum(max(k^2 - 4, sin(k)), 1, 8, k)", "v": "176.7507684116336", "u": ["max"]}
+{"id": 647, "kind": "sum", "t": "sum(|n - 2|, 1, 6, n)", "v": "11.0", "u": ["bars"]}
+{"id": 648, "kind": "sum", "t": "sum(round(k + 2), 0, 5, k)", "v": "27.0", "u": ["round"]}
+{"id": 649, "kind": "sum", "t": "sum(|exp(k/2)|*heaviside(cos(k)), 1, 8, k)", "v": "67.03220411328358", "u": ["bars", "heaviside"]}
+{"id": 650, "kind": "sum", "t": "sum(ceil(x^2 - 2)*abs(-x + 2), 1, 5, x)", "v": "103.0", "u": ["abs", "ceil"]}
+{"id": 651, "kind": "sum", "t": "sum(rem(sin(3x), 2)*abs(-x + 1), -2, 2, x)", "v": "0.2765909802781173", "u": ["abs", "rem"]}
+{"id": 652, "kind": "sum", "t": "sum(exp(-x)*heaviside(2x + 1), 0, 8, x)", "v": "1.581781475433862", "u": ["heaviside"]}
+{"id": 653, "kind": "sum", "t": "sum(trunc(k), -3, 2, k)", "v": "-3.0", "u": ["trunc"]}
+{"id": 654, "kind": "sum", "t": "sum(3*ceil(exp(x/2)), -2, 3, x)", "v": "39.0", "u": ["ceil"]}
+{"id": 655, "kind": "sum", "t": "sum(abs(n/2), 1, 9, n)", "v": "22.5", "u": ["abs"]}
+{"id": 656, "kind": "sum", "t": "sum(k*round(-k - 1), -3, 0, k)", "v": "-8.0", "u": ["round"]}
+{"id": 657, "kind": "sum", "t": "sum(trunc(x^2 - 2)/(3 + sin(x)), 0, 3, x)", "v": "1.813121741810305", "u": ["trunc"]}
+{"id": 658, "kind": "sum", "t": "sum(heaviside(n^2 - 3)*(3n - 3), -3, 6, n)", "v": "24.0", "u": ["heaviside"]}
+{"id": 659, "kind": "sum", "t": "sum(2 - heaviside(-k - 1), 0, 7, k)", "v": "16.0", "u": ["heaviside"]}
+{"id": 660, "kind": "sum", "t": "sum(trunc(x - 3), 1, 8, x)", "v": "12.0", "u": ["trunc"]}
+{"id": 661, "kind": "sum", "t": "sum(x^3*if(sin(x) < 1, x, 0), -3, 6, x)", "v": "2373.0", "u": ["if"]}
+{"id": 662, "kind": "sum", "t": "sum(n*round(sin(3n)), -2, 6, n)", "v": "-5.0", "u": ["round"]}
+{"id": 663, "kind": "sum", "t": "sum(2k - 1 - if(k - 1 < 0, cos(k), 2), -2, 4, k)", "v": "-2.124155469320997", "u": ["if"]}
+{"id": 664, "kind": "sum", "t": "sum(cos(k) + sgn(k^2 - 1), 0, 8, k)", "v": "7.332754044505223", "u": ["sgn"]}
+{"id": 665, "kind": "sum", "t": "sum(heaviside(x/3)*if(exp(x/2) < 2, x, 0), -2, 7, x)", "v": "1.0", "u": ["heaviside", "if"]}
+{"id": 666, "kind": "sum", "t": "sum(heaviside(x^2 - 4)^3, -3, 2, x)", "v": "1.25", "u": ["heaviside"]}
+{"id": 667, "kind": "sum", "t": "sum(abs(k), -2, 5, k)", "v": "18.0", "u": ["abs"]}
+{"id": 668, "kind": "sum", "t": "sum(heaviside(x + 2), 0, 6, x)", "v": "7.0", "u": ["heaviside"]}
+{"id": 669, "kind": "sum", "t": "sum(cos(round(x^2 - 3)), 0, 3, x)", "v": "0.09433325937091789", "u": ["round"]}
+{"id": 670, "kind": "sum", "t": "sum(heaviside(-k + 2)^3, 1, 4, k)", "v": "1.125", "u": ["heaviside"]}
+{"id": 671, "kind": "sum", "t": "sum(floor(sin(3x)) + abs(exp(x/2)), 0, 4, x)", "v": "15.23774826842789", "u": ["abs", "floor"]}
+{"id": 672, "kind": "sum", "t": "sum(sgn(cos(2k))^2, -3, 0, k)", "v": "4.0", "u": ["sgn"]}
+{"id": 673, "kind": "sum", "t": "sum(floor(-n - 2), 1, 9, n)", "v": "-63.0", "u": ["floor"]}
+{"id": 674, "kind": "sum", "t": "sum(heaviside(n^2 - 3)*(n^2), -3, 4, n)", "v": "42.0", "u": ["heaviside"]}
+{"id": 675, "kind": "sum", "t": "sum(sin(x) - sgn(x - 3), 1, 6, x)", "v": "-1.103253848476547", "u": ["sgn"]}
+{"id": 676, "kind": "sum", "t": "sum(2 + rem(x/2, 3), 1, 4, x)", "v": "13.0", "u": ["rem"]}
+{"id": 677, "kind": "sum", "t": "sum(ceil(k - 1), 1, 8, k)", "v": "28.0", "u": ["ceil"]}
+{"id": 678, "kind": "sum", "t": "sum(abs(n + 1) - sgn(n + 1), -3, 4, n)", "v": "15.0", "u": ["abs", "sgn"]}
+{"id": 679, "kind": "sum", "t": "sum(sin(if(2x - 3 < 0, 5, 0)), -3, 5, x)", "v": "-4.794621373315692", "u": ["if"]}
+{"id": 680, "kind": "sum", "t": "sum(abs(n + 1)*|n + 1|, -3, 6, n)", "v": "145.0", "u": ["abs", "bars"]}
+{"id": 681, "kind": "sum", "t": "sum(mod(k/3, 3)*ceil(cos(3k)), -2, 1, k)", "v": "2.333333333333333", "u": ["ceil", "mod"]}
+{"id": 682, "kind": "sum", "t": "sum(max(cos(x), 1)*x, 1, 4, x)", "v": "10.0", "u": ["max"]}
+{"id": 683, "kind": "sum", "t": "sum(sgn(x^2 - 1)*min(-x - 3, 2x - 1), 0, 4, x)", "v": "-15.0", "u": ["min", "sgn"]}
+{"id": 684, "kind": "sum", "t": "sum(sin(floor(x)), 0, 9, x)", "v": "1.95520948210738", "u": ["floor"]}
+{"id": 685, "kind": "sum", "t": "sum(exp(-k) + heaviside(2k + 1), 1, 7, k)", "v": "7.581446012805959", "u": ["heaviside"]}
+{"id": 686, "kind": "sum", "t": "sum(sgn(n*(n - 1)), -2, 5, n)", "v": "6.0", "u": ["sgn"]}
+{"id": 687, "kind": "sum", "t": "sum(abs(-k - 3)^2, -2, 1, k)", "v": "30.0", "u": ["abs"]}
+{"id": 688, "kind": "sum", "t": "sum(trunc(-x)*round(x - 1), 0, 7, x)", "v": "-112.0", "u": ["round", "trunc"]}
+{"id": 689, "kind": "sum", "t": "sum(mod(x^2 - 1, 2) + max(x + 1, 0), 0, 7, x)", "v": "40.0", "u": ["max", "mod"]}
+{"id": 690, "kind": "sum", "t": "sum(n^3*if(n^2 - 2 > 2, n^2 + 1, -1), 1, 9, n)", "v": "122799.0", "u": ["if"]}
+{"id": 691, "kind": "sum", "t": "sum(ceil(2x), 0, 8, x)", "v": "72.0", "u": ["ceil"]}
+{"id": 692, "kind": "sum", "t": "sum(abs(n - 3), 1, 8, n)", "v": "18.0", "u": ["abs"]}
+{"id": 693, "kind": "sum", "t": "sum(heaviside(n - 2)*n, -2, 4, n)", "v": "8.0", "u": ["heaviside"]}
+{"id": 694, "kind": "sum", "t": "sum(abs(2k - 3), -2, 3, k)", "v": "20.0", "u": ["abs"]}
+{"id": 695, "kind": "sum", "t": "sum(k^2*frac(k), -3, 5, k)", "v": "0.0", "u": ["frac"]}
+{"id": 696, "kind": "sum", "t": "sum((k^2 + 1)*if(-k + 1 < 1, sin(k), -1), 1, 5, k)", "v": "-30.15704437713351", "u": ["if"]}
+{"id": 697, "kind": "sum", "t": "sum(abs(2n), 1, 7, n)", "v": "56.0", "u": ["abs"]}
+{"id": 698, "kind": "sum", "t": "sum(if(2n + 1 > 0, exp(-n), n^2), -3, 1, n)", "v": "15.36787944117144", "u": ["if"]}
+{"id": 699, "kind": "sum", "t": "sum(sgn(-k + 2)/(3 + sin(k)), 1, 6, k)", "v": "-1.361338855316445", "u": ["sgn"]}
+{"id": 700, "kind": "sum", "t": "sum(ceil(sin(3x))*abs(x^2 - 2), 0, 4, x)", "v": "8.0", "u": ["abs", "ceil"]}
+{"id": 701, "kind": "sum", "t": "sum(round(x - 3)*sin(x), 1, 8, x)", "v": "1.469600692319608", "u": ["round"]}
+{"id": 702, "kind": "sum", "t": "sum(cos(trunc(x^2 - 2)), 1, 8, x)", "v": "-0.6854366600732096", "u": ["trunc"]}
+{"id": 703, "kind": "sum", "t": "sum(ceil(sin(x))*trunc(-x), 1, 10, x)", "v": "-30.0", "u": ["ceil", "trunc"]}
+{"id": 704, "kind": "sum", "t": "sum((x + 1)*|2x + 2|, 0, 7, x)", "v": "408.0", "u": ["bars"]}
+{"id": 705, "kind": "sum", "t": "sum(min(k^2 - 4, sin(k))*sgn(exp(k/2)), 0, 3, k)", "v": "-6.858879991940133", "u": ["min", "sgn"]}
+{"id": 706, "kind": "sum", "t": "sum(heaviside(n - 3) + trunc(n - 2), 1, 8, n)", "v": "25.5", "u": ["heaviside", "trunc"]}
+{"id": 707, "kind": "sum", "t": "sum(frac(x + 1)^3, 0, 3, x)", "v": "0.0", "u": ["frac"]}
+{"id": 708, "kind": "sum", "t": "sum(heaviside(k - 1)*exp(-k), 1, 9, k)", "v": "0.3979651646522275", "u": ["heaviside"]}
+{"id": 709, "kind": "sum", "t": "sum(n^3*max(2n - 2, 1), 1, 10, n)", "v": "44617.0", "u": ["max"]}
+{"id": 710, "kind": "sum", "t": "sum(mod(n + 1, 2)*cos(n), 0, 4, n)", "v": "-0.0697904574107543", "u": ["mod"]}
+{"id": 711, "kind": "sum", "t": "sum(heaviside(x + 1)^3, 1, 9, x)", "v": "9.0", "u": ["heaviside"]}
+{"id": 712, "kind": "sum", "t": "sum(sgn(cos(3k))*k, 0, 6, k)", "v": "3.0", "u": ["sgn"]}
+{"id": 713, "kind": "sum", "t": "sum(min(n/3, 0)/(3 + sin(n)), -3, 2, n)", "v": "-0.8230855584265988", "u": ["min"]}
+{"id": 714, "kind": "sum", "t": "sum(if(-n + 1 < 0, n^3, -1), 1, 9, n)", "v": "2023.0", "u": ["if"]}
+{"id": 715, "kind": "sum", "t": "sum(cos(min(k - 3, 0)), -3, 0, k)", "v": "-0.3998036453504651", "u": ["min"]}
+{"id": 716, "kind": "sum", "t": "sum(n^3*abs(2n), -2, 5, n)", "v": "1924.0", "u": ["abs"]}
+{"id": 717, "kind": "sum", "t": "sum((n^2 + 1)*mod(-n - 2, 2), -3, 3, n)", "v": "24.0", "u": ["mod"]}
+{"id": 718, "kind": "sum", "t": "sum(sgn(n)*(n^2 + 1), -2, 3, n)", "v": "10.0", "u": ["sgn"]}
+{"id": 719, "kind": "sum", "t": "sum(sgn(n - 1)^3, -3, 0, n)", "v": "-4.0", "u": ["sgn"]}
+{"id": 720, "kind": "sum", "t": "sum(floor(-x + 2)*sgn(x^2 - 1), 1, 10, x)", "v": "-36.0", "u": ["floor", "sgn"]}
+{"id": 721, "kind": "sum", "t": "sum(cos(k) + |exp(k/2)|, -3, 5, k)", "v": "29.51612700020459", "u": ["bars"]}
+{"id": 722, "kind": "sum", "t": "sum(2*if(n^2 - 1 > 0, n^3, cos(n)), 1, 7, n)", "v": "1567.080604611736", "u": ["if"]}
+{"id": 723, "kind": "sum", "t": "sum((3k - 3)*frac(k + 1), 1, 8, k)", "v": "0.0", "u": ["frac"]}
+{"id": 724, "kind": "sum", "t": "sum(round(rem(-x - 1, 2) - 1), 0, 5, x)", "v": "-9.0", "u": ["rem", "round"]}
+{"id": 725, "kind": "sum", "t": "sum(frac(x*(2x - 3)) - if(x/3 < 2, -x + 1.5, sin(x)), 1, 8, x)", "v": "6.133070652856755", "u": ["frac", "if"]}
+{"id": 726, "kind": "sum", "t": "sum((x^2 + 1)*if(x/3 > 0, x + 1.5, x^3), 0, 8, x)", "v": "1650.0", "u": ["if"]}
+{"id": 727, "kind": "sum", "t": "sum(if(cos(2n) < 2, n, 1), 1, 9, n)", "v": "45.0", "u": ["if"]}
+{"id": 728, "kind": "sum", "t": "sum(2*abs(k - 3), 1, 5, k)", "v": "12.0", "u": ["abs"]}
+{"id": 729, "kind": "sum", "t": "sum(n^2*round(n + 2), 1, 6, n)", "v": "623.0", "u": ["round"]}
+{"id": 730, "kind": "sum", "t": "sum(abs(-n - 3) - heaviside(sin(2n)), 1, 9, n)", "v": "69.0", "u": ["abs", "heaviside"]}
+{"id": 731, "kind": "sum", "t": "sum(max(k, 0)*sin(k), -3, 2, k)", "v": "2.66006583845926", "u": ["max"]}
+{"id": 732, "kind": "sum", "t": "sum(abs(x), 1, 5, x)", "v": "15.0", "u": ["abs"]}
+{"id": 733, "kind": "sum", "t": "sum(frac(cos(2k)), -3, 5, k)", "v": "-1.203811904405843", "u": ["frac"]}
+{"id": 734, "kind": "sum", "t": "sum(rem(k*(k - 1), 2), -3, 1, k)", "v": "0.0", "u": ["rem"]}
+{"id": 735, "kind": "sum", "t": "sum(k*min(2k + 2, k/3), -2, 6, k)", "v": "34.66666666666667", "u": ["min"]}
+{"id": 736, "kind": "sum", "t": "sum(min(x*(-x - 3), 2)*trunc(exp(x/2)), 1, 7, x)", "v": "-4162.0", "u": ["min", "trunc"]}
+{"id": 737, "kind": "sum", "t": "sum(if(n + 1 < 2, n^3, cos(n)), -2, 3, n)", "v": "-9.865837027279448", "u": ["if"]}
+{"id": 738, "kind": "sum", "t": "sum(sin(heaviside(-n - 3)), 1, 6, n)", "v": "0.0", "u": ["heaviside"]}
+{"id": 739, "kind": "sum", "t": "sum(round(k*(k - 1))*heaviside(-k + 1), -3, 0, k)", "v": "20.0", "u": ["heaviside", "round"]}
+{"id": 740, "kind": "sum", "t": "sum(sgn(x) + sgn(sin(x)), 1, 4, x)", "v": "6.0", "u": ["sgn"]}
+{"id": 741, "kind": "right", "t": "limit(sgn(x^2 - 2)*floor(x + 3), 0, x, 1)", "v": "-3.0", "u": ["floor", "sgn"]}
+{"id": 742, "kind": "left", "t": "limit(trunc(x^2 - 2) + floor(3x + 1), 1, x, -1)", "v": "2.0", "u": ["floor", "trunc"]}
+{"id": 743, "kind": "right", "t": "limit(if(x/3 < 1, x^2 + 1, -1) - abs(0.5x + 1), 0, x, 1)", "v": "0.0", "u": ["abs", "if"]}
+{"id": 744, "kind": "limit", "t": "limit(|x - 1|, 0, x)", "v": "1.0", "u": ["bars"]}
+{"id": 745, "kind": "limit", "t": "limit(abs(x - 1), 2, x)", "v": "1.0", "u": ["abs"]}
+{"id": 746, "kind": "limit", "t": "limit(t^3*sgn(-2t + 1), 1.5, t)", "v": "-3.375", "u": ["sgn"]}
+{"id": 747, "kind": "limit", "t": "limit(heaviside(x + 1.5), -2, x)", "v": "0.0", "u": ["heaviside"]}
+{"id": 748, "kind": "limit", "t": "limit(t - if(-t - 0.5 > 2, t + 3, t^3), -2, t)", "v": "6.0", "u": ["if"]}
+{"id": 749, "kind": "limit", "t": "limit(sgn(exp(t/2)), 2, t)", "v": "1.0", "u": ["sgn"]}
+{"id": 750, "kind": "right", "t": "limit(exp(-x)*round(x - 3), 0.5, x, 1)", "v": "-1.213061319425267", "u": ["round"]}
+{"id": 751, "kind": "limit", "t": "limit((x^2 + 1)*sgn(2x + 2), 0.5, x)", "v": "1.25", "u": ["sgn"]}
+{"id": 752, "kind": "left", "t": "limit(mod(t*(-t + 1.5), 1), -2, t, -1)", "v": "1.0", "u": ["mod"]}
+{"id": 753, "kind": "limit", "t": "limit(frac(2x + 1.5) + heaviside(3x + 0.5), 0.5, x)", "v": "1.5", "u": ["frac", "heaviside"]}
+{"id": 754, "kind": "limit", "t": "limit(floor(t + 3)*ceil(t/3), -1, t)", "v": "0.0", "u": ["ceil", "floor"]}
+{"id": 755, "kind": "right", "t": "limit(5 + rem(x^2 - 1, 2), 3, x, 1)", "v": "5.0", "u": ["rem"]}
+{"id": 756, "kind": "limit", "t": "limit(abs(3x + 1), 1, x)", "v": "4.0", "u": ["abs"]}
+{"id": 757, "kind": "limit", "t": "limit(cos(t)*frac(sin(3t)), 3, t)", "v": "-0.4079942080996804", "u": ["frac"]}
+{"id": 758, "kind": "left", "t": "limit(floor(-t - 1)*sin(t), -1, t, -1)", "v": "0.0", "u": ["floor"]}
+{"id": 759, "kind": "limit", "t": "limit(abs(x^2 - 1)*|x - 3|, 0, x)", "v": "3.0", "u": ["abs", "bars"]}
+{"id": 760, "kind": "limit", "t": "limit(if(t^2 - 3 > 0, 2, t + 1.5) + max(t, t^3), 3, t)", "v": "29.0", "u": ["if", "max"]}
+{"id": 761, "kind": "limit", "t": "limit(floor(x)^3, 1.5, x)", "v": "1.0", "u": ["floor"]}
+{"id": 762, "kind": "right", "t": "limit(heaviside(cos(x)) - floor(2x - 2), -1, x, 1)", "v": "5.0", "u": ["floor", "heaviside"]}
+{"id": 763, "kind": "limit", "t": "limit(cos(abs(x + 3)), 1.5, x)", "v": "-0.2107957994307797", "u": ["abs"]}
+{"id": 764, "kind": "right", "t": "limit(sgn(sin(2x)), 3, x, 1)", "v": "-1.0", "u": ["sgn"]}
+{"id": 765, "kind": "limit", "t": "limit(exp(-x) + floor(x/2), -1, x)", "v": "1.718281828459045", "u": ["floor"]}
+{"id": 766, "kind": "right", "t": "limit(mod(x^2 - 1, 1)*(x^3), -1, x, 1)", "v": "-1.0", "u": ["mod"]}
+{"id": 767, "kind": "limit", "t": "limit(sin(x)*if(3x + 3 > 0, x^2 + 1, x^3), 1.5, x)", "v": "3.241858706463177", "u": ["if"]}
+{"id": 768, "kind": "left", "t": "limit(heaviside(t^2 - 1)*trunc(-t), 2, t, -1)", "v": "-1.0", "u": ["heaviside", "trunc"]}
+{"id": 769, "kind": "limit", "t": "limit(heaviside(mod(-2x + 2, 2) - 2), 0.5, x)", "v": "0.0", "u": ["heaviside", "mod"]}
+{"id": 770, "kind": "limit", "t": "limit(t^2*sgn(t + 3), 1.5, t)", "v": "2.25", "u": ["sgn"]}
+{"id": 771, "kind": "limit", "t": "limit(abs(cos(2x))*(x^3), 3, x)", "v": "25.92459773955988", "u": ["abs"]}
+{"id": 772, "kind": "limit", "t": "limit(t^2 + 1 + abs(t^2 - 4), 1, t)", "v": "5.0", "u": ["abs"]}
+{"id": 773, "kind": "left", "t": "limit(min(2x - 1, 0)*(x^2), 0, x, -1)", "v": "0.0", "u": ["min"]}
+{"id": 774, "kind": "limit", "t": "limit(trunc(exp(x/2)), 0.5, x)", "v": "1.0", "u": ["trunc"]}
+{"id": 775, "kind": "left", "t": "limit(rem(x^2 - 2, 2), -2, x, -1)", "v": "0.0", "u": ["rem"]}
+{"id": 776, "kind": "limit", "t": "limit(cos(x) - heaviside(x^2 - 3), 1, x)", "v": "0.5403023058681397", "u": ["heaviside"]}
+{"id": 777, "kind": "limit", "t": "limit(heaviside(exp(x/2)), 1.5, x)", "v": "1.0", "u": ["heaviside"]}
+{"id": 778, "kind": "right", "t": "limit(rem(0.5t + 0.5, 3) + max(2t + 1.5, t^2 + 1), 2, t, 1)", "v": "7.0", "u": ["max", "rem"]}
+{"id": 779, "kind": "limit", "t": "limit(abs(2x + 2), 3, x)", "v": "8.0", "u": ["abs"]}
+{"id": 780, "kind": "limit", "t": "limit(t^2 - sgn(3t + 0.5), 0.5, t)", "v": "-0.75", "u": ["sgn"]}
+{"id": 781, "kind": "limit", "t": "limit(exp(min(3x - 1, x^2 + 1)), -2, x)", "v": "0.0009118819655545162", "u": ["min"]}
+{"id": 782, "kind": "limit", "t": "limit((0.5t + 2)*heaviside(-2t + 2), 2, t)", "v": "0.0", "u": ["heaviside"]}
+{"id": 783, "kind": "limit", "t": "limit(5*sgn(2x - 2), 2, x)", "v": "5.0", "u": ["sgn"]}
+{"id": 784, "kind": "limit", "t": "limit(abs(x^2 - 1), -1, x)", "v": "0.0", "u": ["abs"]}
+{"id": 785, "kind": "left", "t": "limit(sgn(x/2), 0.5, x, -1)", "v": "1.0", "u": ["sgn"]}
+{"id": 786, "kind": "limit", "t": "limit(abs(sgn(exp(t/2)) - 2), -1, t)", "v": "1.0", "u": ["abs", "sgn"]}
+{"id": 787, "kind": "limit", "t": "limit(x^3 - rem(-x + 0.5, 3), 0, x)", "v": "-0.5", "u": ["rem"]}
+{"id": 788, "kind": "right", "t": "limit(frac(x + 1), 3, x, 1)", "v": "0.0", "u": ["frac"]}
+{"id": 789, "kind": "right", "t": "limit(floor(x^2 - 1) - max(x^2 - 3, cos(x)), -1, x, 1)", "v": "-1.54030230586814", "u": ["floor", "max"]}
+{"id": 790, "kind": "left", "t": "limit(exp(-x) - ceil(3x + 1), -1, x, -1)", "v": "4.718281828459045", "u": ["ceil"]}
+{"id": 791, "kind": "left", "t": "limit(heaviside(2t - 1)*(-t + 2), 2, t, -1)", "v": "0.0", "u": ["heaviside"]}
+{"id": 792, "kind": "left", "t": "limit(x^3 - floor(-2x - 1), -2, x, -1)", "v": "-11.0", "u": ["floor"]}
+{"id": 793, "kind": "limit", "t": "limit(|-2x - 0.5| + min(x - 3, 0.5x - 2), 1, x)", "v": "0.5", "u": ["bars", "min"]}
+{"id": 794, "kind": "limit", "t": "limit(heaviside(round(0.5x + 0.5) - 0.5), 1.5, x)", "v": "1.0", "u": ["heaviside", "round"]}
+{"id": 795, "kind": "right", "t": "limit(frac(-2x + 1), 0.5, x, 1)", "v": "0.0", "u": ["frac"]}
+{"id": 796, "kind": "right", "t": "limit(sgn(x + 1.5), 0.5, x, 1)", "v": "1.0", "u": ["sgn"]}
+{"id": 797, "kind": "limit", "t": "limit(heaviside(x^2 - 2)*heaviside(x/3), -2, x)", "v": "0.0", "u": ["heaviside"]}
+{"id": 798, "kind": "limit", "t": "limit(heaviside(-x + 2), 0.5, x)", "v": "1.0", "u": ["heaviside"]}
+{"id": 799, "kind": "limit", "t": "limit(rem(0.5x + 1, 2), 1.5, x)", "v": "1.75", "u": ["rem"]}
+{"id": 800, "kind": "left", "t": "limit(floor(-x + 2), 1, x, -1)", "v": "1.0", "u": ["floor"]}
+{"id": 801, "kind": "limit", "t": "limit(heaviside(sin(3x))/(3 + sin(x)), 3, x)", "v": "0.3183577823942029", "u": ["heaviside"]}
+{"id": 802, "kind": "limit", "t": "limit(ceil(sin(3x)), 3, x)", "v": "1.0", "u": ["ceil"]}
+{"id": 803, "kind": "limit", "t": "limit(abs(t^2 - 2)*2, 2, t)", "v": "4.0", "u": ["abs"]}
+{"id": 804, "kind": "limit", "t": "limit(frac(t/3), 2, t)", "v": "0.6666666666666667", "u": ["frac"]}
+{"id": 805, "kind": "right", "t": "limit(heaviside(x^2 - 1), 0.5, x, 1)", "v": "0.0", "u": ["heaviside"]}
+{"id": 806, "kind": "limit", "t": "limit(abs(exp(x/2)), 1.5, x)", "v": "2.117000016612675", "u": ["abs"]}
+{"id": 807, "kind": "right", "t": "limit(floor(x^2 - 4)*heaviside(x^2 - 2), 2, x, 1)", "v": "0.0", "u": ["floor", "heaviside"]}
+{"id": 808, "kind": "limit", "t": "limit(sin(t) - heaviside(-t + 0.5), 2, t)", "v": "0.9092974268256817", "u": ["heaviside"]}
+{"id": 809, "kind": "limit", "t": "limit(heaviside(t^2 - 2), 0.5, t)", "v": "0.0", "u": ["heaviside"]}
+{"id": 810, "kind": "limit", "t": "limit(cos(min(-2x - 2, sin(x))), -2, x)", "v": "0.6143002821164822", "u": ["min"]}
+{"id": 811, "kind": "limit", "t": "limit(heaviside(2x)*abs(x + 1.5), 3, x)", "v": "4.5", "u": ["abs", "heaviside"]}
+{"id": 812, "kind": "right", "t": "limit(sgn(abs(x + 1.5) - 0.5), 0, x, 1)", "v": "1.0", "u": ["abs", "sgn"]}
+{"id": 813, "kind": "limit", "t": "limit(sgn(x^2 - 2), 3, x)", "v": "1.0", "u": ["sgn"]}
+{"id": 814, "kind": "limit", "t": "limit(mod(x^2 - 3, 3)*x, -2, x)", "v": "-2.0", "u": ["mod"]}
+{"id": 815, "kind": "left", "t": "limit(heaviside(x*(2x + 0.5)) - if(2x + 0.5 < 1, -x + 1, x), 1, x, -1)", "v": "0.0", "u": ["heaviside", "if"]}
+{"id": 816, "kind": "limit", "t": "limit(abs(|x - 2| - 0.5), 2, x)", "v": "0.5", "u": ["abs", "bars"]}
+{"id": 817, "kind": "limit", "t": "limit(x^2 + heaviside(x - 2), 3, x)", "v": "10.0", "u": ["heaviside"]}
+{"id": 818, "kind": "limit", "t": "limit(x^2 + 1 + floor(x/2), 1, x)", "v": "2.0", "u": ["floor"]}
+{"id": 819, "kind": "limit", "t": "limit(frac(0.5x + 1) - min(x^2 - 1, sin(x)), 0.5, x)", "v": "1.0", "u": ["frac", "min"]}
+{"id": 820, "kind": "limit", "t": "limit(min(-2x - 2, 0) + abs(2x + 0.5), 1, x)", "v": "-1.5", "u": ["abs", "min"]}
+{"id": 821, "kind": "limit", "t": "limit(cos(max(2x - 2, 2)), -2, x)", "v": "-0.4161468365471424", "u": ["max"]}
+{"id": 822, "kind": "right", "t": "limit(mod(x^2 - 4, 4), -2, x, 1)", "v": "4.0", "u": ["mod"]}
+{"id": 823, "kind": "limit", "t": "limit(heaviside(x + 1.5), 2, x)", "v": "1.0", "u": ["heaviside"]}
+{"id": 824, "kind": "limit", "t": "limit(max(2x - 1, 3x + 1)/(3 + sin(x)), 1.5, x)", "v": "1.375861637958513", "u": ["max"]}
+{"id": 825, "kind": "left", "t": "limit(sgn(|x^2 - 1| - 0.5), 1, x, -1)", "v": "-1.0", "u": ["bars", "sgn"]}
+{"id": 826, "kind": "limit", "t": "limit(sgn(-x + 3)^3, -1, x)", "v": "1.0", "u": ["sgn"]}
+{"id": 827, "kind": "limit", "t": "limit(sin(if(exp(x/2) > 2, exp(-x), 1)), 1, x)", "v": "0.8414709848078965", "u": ["if"]}
+{"id": 828, "kind": "limit", "t": "limit(trunc(cos(2x)), 1.5, x)", "v": "0.0", "u": ["trunc"]}
+{"id": 829, "kind": "right", "t": "limit(x - 3 + floor(-x), 0, x, 1)", "v": "-4.0", "u": ["floor"]}
+{"id": 830, "kind": "right", "t": "limit(round(rem(x^2 - 3, 2) - 2), 1, x, 1)", "v": "-4.0", "u": ["rem", "round"]}
+{"id": 831, "kind": "left", "t": "limit(cos(x) + frac(-x - 2), -1, x, -1)", "v": "-0.4596976941318603", "u": ["frac"]}
+{"id": 832, "kind": "left", "t": "limit(abs(exp(x/2)), 1.5, x, -1)", "v": "2.117000016612675", "u": ["abs"]}
+{"id": 833, "kind": "right", "t": "limit(x^2*rem(-x, 3), 3, x, 1)", "v": "0.0", "u": ["rem"]}
+{"id": 834, "kind": "limit", "t": "limit(heaviside(0.5t + 3)*(t^2), -1, t)", "v": "1.0", "u": ["heaviside"]}
+{"id": 835, "kind": "limit", "t": "limit(sgn(exp(x/2)), 2, x)", "v": "1.0", "u": ["sgn"]}
+{"id": 836, "kind": "right", "t": "limit(round(x/3), 1.5, x, 1)", "v": "1.0", "u": ["round"]}
+{"id": 837, "kind": "left", "t": "limit(exp(-x)*rem(0.5x + 0.5, 3), 3, x, -1)", "v": "0.09957413673572789", "u": ["rem"]}
+{"id": 838, "kind": "limit", "t": "limit(max(2x + 1, 0), 1.5, x)", "v": "4.0", "u": ["max"]}
+{"id": 839, "kind": "left", "t": "limit(trunc(t*(-t + 0.5))*cos(t), -1, t, -1)", "v": "-0.5403023058681397", "u": ["trunc"]}
+{"id": 840, "kind": "limit", "t": "limit(heaviside(x - 0.5), 1, x)", "v": "1.0", "u": ["heaviside"]}
+{"id": 841, "kind": "right", "t": "limit(ceil(x^2 - 1) - ceil(x^2 - 3), -2, x, 1)", "v": "2.0", "u": ["ceil"]}
+{"id": 842, "kind": "left", "t": "limit(round(-2x + 1.5) - if(x - 0.5 > 2, cos(x), 5), 0, x, -1)", "v": "-3.0", "u": ["if", "round"]}
+{"id": 843, "kind": "limit", "t": "limit(round(exp(x/2))^3, -1, x)", "v": "1.0", "u": ["round"]}
+{"id": 844, "kind": "left", "t": "limit(max(x + 3, x + 2) + sgn(-2x + 0.5), 1.5, x, -1)", "v": "3.5", "u": ["max", "sgn"]}
+{"id": 845, "kind": "right", "t": "limit(floor(x*(-x - 3))*frac(x - 3), 2, x, 1)", "v": "11.0", "u": ["floor", "frac"]}
+{"id": 846, "kind": "right", "t": "limit(heaviside(t/2)/(3 + sin(t)), 0, t, 1)", "v": "0.3333333333333333", "u": ["heaviside"]}
+{"id": 847, "kind": "right", "t": "limit(sin(x)*mod(x + 2, 2), 0, x, 1)", "v": "0.0", "u": ["mod"]}
+{"id": 848, "kind": "left", "t": "limit(t^2 + sgn(sin(t)), 0, t, -1)", "v": "-1.0", "u": ["sgn"]}
+{"id": 849, "kind": "limit", "t": "limit(round(mod(x^2 - 2, 1) - 0.5), 3, x)", "v": "0.0", "u": ["mod", "round"]}
+{"id": 850, "kind": "limit", "t": "limit(rem(3t - 1, 3)*cos(t), -1, t)", "v": "-0.5403023058681397", "u": ["rem"]}
+{"id": 851, "kind": "limit", "t": "limit(x^2 + 1 + if(x^2 - 3 > 0, cos(x), -1), 0.5, x)", "v": "0.25", "u": ["if"]}
+{"id": 852, "kind": "left", "t": "limit(frac(x + 3)*(x^2), 3, x, -1)", "v": "9.0", "u": ["frac"]}
+{"id": 853, "kind": "limit", "t": "limit(sin(x) - round(x^2 - 3), 1, x)", "v": "2.841470984807897", "u": ["round"]}
+{"id": 854, "kind": "limit", "t": "limit(if(x^2 - 3 < 2, sin(x), 2x - 1)*(x^2), -1, x)", "v": "-0.8414709848078965", "u": ["if"]}
+{"id": 855, "kind": "limit", "t": "limit(if(x*(x + 1.5) < 1, x, -1), 1.5, x)", "v": "-1.0", "u": ["if"]}
+{"id": 856, "kind": "limit", "t": "limit(cos(x)*abs(x + 2), -1, x)", "v": "0.5403023058681397", "u": ["abs"]}
+{"id": 857, "kind": "left", "t": "limit(floor(3x - 1)*(x^2 + 1), 1, x, -1)", "v": "2.0", "u": ["floor"]}
+{"id": 858, "kind": "right", "t": "limit(trunc(x + 2), 2, x, 1)", "v": "4.0", "u": ["trunc"]}
+{"id": 859, "kind": "left", "t": "limit(rem(x*(x + 3), 2), 1, x, -1)", "v": "2.0", "u": ["rem"]}
+{"id": 860, "kind": "limit", "t": "limit(sgn(x + 0.5), -2, x)", "v": "-1.0", "u": ["sgn"]}
+{"id": 861, "kind": "limit", "t": "limit(cos(rem(sin(t), 3)), 2, t)", "v": "0.6143002821164822", "u": ["rem"]}
+{"id": 862, "kind": "right", "t": "limit(max(2x + 1.5, -2x - 3)*mod(-2x + 1.5, 1), 1, x, 1)", "v": "1.75", "u": ["max", "mod"]}
+{"id": 863, "kind": "limit", "t": "limit(cos(if(x^2 - 1 > 0, x^2 + 1, -1)), 1.5, x)", "v": "-0.9941296760805462", "u": ["if"]}
+{"id": 864, "kind": "left", "t": "limit(trunc(x^2 - 3), 1.5, x, -1)", "v": "0.0", "u": ["trunc"]}
+{"id": 865, "kind": "limit", "t": "limit(mod(x^2 - 3, 4), 3, x)", "v": "2.0", "u": ["mod"]}
+{"id": 866, "kind": "limit", "t": "limit(x^3 + heaviside(2x + 2), 1.5, x)", "v": "4.375", "u": ["heaviside"]}
+{"id": 867, "kind": "limit", "t": "limit(min(x^2 - 4, 0.5x + 2), 1.5, x)", "v": "-1.75", "u": ["min"]}
+{"id": 868, "kind": "left", "t": "limit(floor(2x - 3)*sgn(x - 1), -2, x, -1)", "v": "8.0", "u": ["floor", "sgn"]}
+{"id": 869, "kind": "right", "t": "limit(x^3 - abs(x*(0.5x + 1)), 3, x, 1)", "v": "19.5", "u": ["abs"]}
+{"id": 870, "kind": "limit", "t": "limit(3 + |-x - 3|, 3, x)", "v": "9.0", "u": ["bars"]}
+{"id": 871, "kind": "limit", "t": "limit(abs(sgn(2x + 1) - 1), -2, x)", "v": "2.0", "u": ["abs", "sgn"]}
+{"id": 872, "kind": "limit", "t": "limit(sgn(-x + 3)^2, 3, x)", "v": "1.0", "u": ["sgn"]}
+{"id": 873, "kind": "left", "t": "limit(rem(x + 2, 2) - sgn(x - 3), 3, x, -1)", "v": "2.0", "u": ["rem", "sgn"]}
+{"id": 874, "kind": "right", "t": "limit((t^2 + 1)*abs(sin(3t)), 1, t, 1)", "v": "0.2822400161197344", "u": ["abs"]}
+{"id": 875, "kind": "right", "t": "limit(sgn(cos(t))*ceil(t + 2), -2, t, 1)", "v": "-1.0", "u": ["ceil", "sgn"]}
+{"id": 876, "kind": "left", "t": "limit(sin(frac(3x)), 0, x, -1)", "v": "0.0", "u": ["frac"]}
+{"id": 877, "kind": "limit", "t": "limit(trunc(-2x - 0.5)^3, 0, x)", "v": "0.0", "u": ["trunc"]}
+{"id": 878, "kind": "limit", "t": "limit(abs(sin(3x))*heaviside(x^2 - 1), 2, x)", "v": "0.2794154981989259", "u": ["abs", "heaviside"]}
+{"id": 879, "kind": "limit", "t": "limit(floor(3t - 0.5), -1, t)", "v": "-4.0", "u": ["floor"]}
+{"id": 880, "kind": "limit", "t": "limit(sgn(2x - 1)*max(x^2 - 1, 2), -1, x)", "v": "-2.0", "u": ["max", "sgn"]}
+{"id": 881, "kind": "derivative", "t": "diff(2 - mod(x - 0.5, 2), x, 1, -1.3)", "v": "-1.0", "u": ["mod"]}
+{"id": 882, "kind": "derivative", "t": "diff(heaviside(3x + 2), x, 1, 2)", "v": "0.0", "u": ["heaviside"]}
+{"id": 883, "kind": "derivative", "t": "diff(min(3t + 0.5, t) + sgn(cos(2t)), t, 1, -1.3)", "v": "3.0", "u": ["min", "sgn"]}
+{"id": 884, "kind": "derivative", "t": "diff(min(2t - 1, sin(t))*t, t, 1, 3.1)", "v": "-3.055738303413876", "u": ["min"]}
+{"id": 885, "kind": "derivative", "t": "diff(3*heaviside(t + 2), t, 1, -1.3)", "v": "0.0", "u": ["heaviside"]}
+{"id": 886, "kind": "derivative", "t": "diff(exp(-x) - sgn(exp(x/2)), x, 1, 0.3)", "v": "-0.7408182206817179", "u": ["sgn"]}
+{"id": 887, "kind": "derivative", "t": "diff(abs(-2t - 3) + floor(exp(t/2)), t, 1, 0.7)", "v": "2.0", "u": ["abs", "floor"]}
+{"id": 888, "kind": "derivative", "t": "diff(cos(x) + sgn(x*(-x - 3)), x, 1, 0.7)", "v": "-0.6442176872376911", "u": ["sgn"]}
+{"id": 889, "kind": "derivative", "t": "diff(if(x^2 - 1 < 2, 2, -1), x, 1, 1.3)", "v": "0.0", "u": ["if"]}
+{"id": 890, "kind": "derivative", "t": "diff(mod(exp(x/2), 4), x, 1, -1.3)", "v": "0.261022888380508", "u": ["mod"]}
+{"id": 891, "kind": "derivative", "t": "diff(floor(sin(t)), t, 1, 1.7)", "v": "0.0", "u": ["floor"]}
+{"id": 892, "kind": "derivative", "t": "diff(if(sin(2x) < 2, 2, 0)*(x^2), x, 1, -0.4)", "v": "-1.6", "u": ["if"]}
+{"id": 893, "kind": "derivative", "t": "diff(heaviside(x + 2) - heaviside(x - 3), x, 1, 1.7)", "v": "0.0", "u": ["heaviside"]}
+{"id": 894, "kind": "derivative", "t": "diff(heaviside(x - 1)*min(x*(x + 0.5), 0.5x - 3), x, 1, 2)", "v": "0.5", "u": ["heaviside", "min"]}
+{"id": 895, "kind": "derivative", "t": "diff(mod(sin(2x), 1)*max(x - 2, 0), x, 1, 0.7)", "v": "0.0", "u": ["max", "mod"]}
+{"id": 896, "kind": "derivative", "t": "diff(heaviside(exp(x/2))*sin(x), x, 1, -0.4)", "v": "0.9210609940028851", "u": ["heaviside"]}
+{"id": 897, "kind": "derivative", "t": "diff(x^2 - if(x - 3 < 1, 3, 1), x, 1, -1.3)", "v": "-2.6", "u": ["if"]}
+{"id": 898, "kind": "derivative", "t": "diff((x^2 + 1)*if(-x - 1 > 2, x^2 + 1, -1), x, 1, 2.2)", "v": "-4.4", "u": ["if"]}
+{"id": 899, "kind": "derivative", "t": "diff(heaviside(exp(t/2)), t, 1, 2.2)", "v": "0.0", "u": ["heaviside"]}
+{"id": 900, "kind": "derivative", "t": "diff(sgn(0.5x + 2), x, 1, -0.4)", "v": "0.0", "u": ["sgn"]}
+{"id": 901, "kind": "derivative", "t": "diff((x - 0.5)*|exp(x/2)|, x, 1, 2)", "v": "4.756993199803329", "u": ["bars"]}
+{"id": 902, "kind": "derivative", "t": "diff(min(-x + 1, exp(-x)), x, 1, 1.7)", "v": "-1.0", "u": ["min"]}
+{"id": 903, "kind": "derivative", "t": "diff(x - 3 - abs(3x + 3), x, 1, 0.7)", "v": "-2.0", "u": ["abs"]}
+{"id": 904, "kind": "derivative", "t": "diff(abs(sgn(x + 3) - 1), x, 1, 0.7)", "v": "0.0", "u": ["abs", "sgn"]}
+{"id": 905, "kind": "derivative", "t": "diff(|sin(2x)|, x, 1, -0.4)", "v": "-1.393413418694331", "u": ["bars"]}
+{"id": 906, "kind": "derivative", "t": "diff(heaviside(heaviside(x + 1.5) - 1), x, 1, 2.2)", "v": "0.0", "u": ["heaviside"]}
+{"id": 907, "kind": "derivative", "t": "diff(floor(x - 2)*exp(-x), x, 1, -0.4)", "v": "4.475474092923811", "u": ["floor"]}
+{"id": 908, "kind": "derivative", "t": "diff(floor(exp(x/2)), x, 1, 2.2)", "v": "0.0", "u": ["floor"]}
+{"id": 909, "kind": "derivative", "t": "diff(floor(2x - 0.5)/(3 + sin(x)), x, 1, 0.7)", "v": "0.0", "u": ["floor"]}
+{"id": 910, "kind": "derivative", "t": "diff(cos(x)*mod(0.5x + 1.5, 4), x, 1, 1.7)", "v": "-2.394834551711064", "u": ["mod"]}
+{"id": 911, "kind": "derivative", "t": "diff(heaviside(x), x, 1, 1.7)", "v": "0.0", "u": ["heaviside"]}
+{"id": 912, "kind": "derivative", "t": "diff(mod(-x - 3, 3), x, 1, 0.3)", "v": "-1.0", "u": ["mod"]}
+{"id": 913, "kind": "derivative", "t": "diff(min(t^2 - 2, t^2)*rem(-2t - 0.5, 2), t, 1, -1)", "v": "-1.0", "u": ["min", "rem"]}
+{"id": 914, "kind": "derivative", "t": "diff((-t - 2)*|sin(t)|, t, 1, 0.7)", "v": "-2.70929159290581", "u": ["bars"]}
+{"id": 915, "kind": "derivative", "t": "diff(round(2x - 0.5), x, 1, 1.7)", "v": "0.0", "u": ["round"]}
+{"id": 916, "kind": "derivative", "t": "diff(floor(round(-x) - 2), x, 1, 0.7)", "v": "0.0", "u": ["floor", "round"]}
+{"id": 917, "kind": "derivative", "t": "diff(if(0.5x + 1 > 2, sin(x), -1)^3, x, 1, 3.1)", "v": "-0.005182368615507043", "u": ["if"]}
+{"id": 918, "kind": "derivative", "t": "diff(ceil(x + 3) - |x - 0.5|, x, 1, -0.4)", "v": "1.0", "u": ["bars", "ceil"]}
+{"id": 919, "kind": "derivative", "t": "diff(if(-x - 1 > 1, x^3, x^3), x, 1, 2)", "v": "12.0", "u": ["if"]}
+{"id": 920, "kind": "derivative", "t": "diff(heaviside(x/2), x, 1, 2.2)", "v": "0.0", "u": ["heaviside"]}
+{"id": 921, "kind": "derivative", "t": "diff(x^3*|x - 2|, x, 1, -0.4)", "v": "1.216", "u": ["bars"]}
+{"id": 922, "kind": "derivative", "t": "diff(3 + |x + 3|, x, 1, 2)", "v": "1.0", "u": ["bars"]}
+{"id": 923, "kind": "derivative", "t": "diff(abs(x - 2)*mod(x/2, 2), x, 1, -1)", "v": "0.0", "u": ["abs", "mod"]}
+{"id": 924, "kind": "derivative", "t": "diff(abs(x + 1)/(3 + sin(x)), x, 1, 1.7)", "v": "0.2723554435639", "u": ["abs"]}
+{"id": 925, "kind": "derivative", "t": "diff(abs(-x + 0.5)*heaviside(3x - 0.5), x, 1, 1.7)", "v": "1.0", "u": ["abs", "heaviside"]}
+{"id": 926, "kind": "derivative", "t": "diff(heaviside(-t - 2) - heaviside(t^2 - 3), t, 1, 0.3)", "v": "0.0", "u": ["heaviside"]}
+{"id": 927, "kind": "derivative", "t": "diff(trunc(x^2 - 1), x, 1, 0.3)", "v": "0.0", "u": ["trunc"]}
+{"id": 928, "kind": "derivative", "t": "diff(if(x + 1 < 0, x^2, x^2 + 1)^3, x, 1, 1.7)", "v": "154.34742", "u": ["if"]}
+{"id": 929, "kind": "derivative", "t": "diff(min(2x + 1.5, 3x + 2)*(x^2 + 1), x, 1, 1.3)", "v": "16.04", "u": ["min"]}
+{"id": 930, "kind": "derivative", "t": "diff(frac(x + 0.5)^2, x, 1, 1.3)", "v": "1.6", "u": ["frac"]}
+{"id": 931, "kind": "derivative", "t": "diff(floor(2x - 3)*x, x, 1, 3.1)", "v": "3.0", "u": ["floor"]}
+{"id": 932, "kind": "derivative", "t": "diff(x + heaviside(2x + 2), x, 1, 2.2)", "v": "1.0", "u": ["heaviside"]}
+{"id": 933, "kind": "derivative", "t": "diff((x^2 + 1)*trunc(0.5x + 2), x, 1, -1.3)", "v": "-2.6", "u": ["trunc"]}
+{"id": 934, "kind": "derivative", "t": "diff(cos(x)*abs(x*(0.5x + 1)), x, 1, 0.3)", "v": "1.139982964565126", "u": ["abs"]}
+{"id": 935, "kind": "derivative", "t": "diff(abs(x*(2x - 1)), x, 1, 2)", "v": "7.0", "u": ["abs"]}
+{"id": 936, "kind": "derivative", "t": "diff(sgn(exp(x/2)), x, 1, 1.3)", "v": "0.0", "u": ["sgn"]}
+{"id": 937, "kind": "derivative", "t": "diff(max(x/3, x/2) + trunc(x/3), x, 1, 0.3)", "v": "0.5", "u": ["max", "trunc"]}
+{"id": 938, "kind": "derivative", "t": "diff(exp(sgn(3t - 3)), t, 1, 2.2)", "v": "0.0", "u": ["sgn"]}
+{"id": 939, "kind": "derivative", "t": "diff(min(2x - 1, exp(x/2))^3, x, 1, 2.2)", "v": "40.66895838098683", "u": ["min"]}
+{"id": 940, "kind": "derivative", "t": "diff((x + 1.5)*frac(x + 1.5), x, 1, 1.7)", "v": "3.4", "u": ["frac"]}
+{"id": 941, "kind": "derivative", "t": "diff(cos(sgn(-x + 3)), x, 1, 1.3)", "v": "0.0", "u": ["sgn"]}
+{"id": 942, "kind": "derivative", "t": "diff(sgn(floor(2x - 1) - 2), x, 1, -0.4)", "v": "0.0", "u": ["floor", "sgn"]}
+{"id": 943, "kind": "derivative", "t": "diff(|sin(2t)|, t, 1, 2.2)", "v": "0.6146657399568394", "u": ["bars"]}
+{"id": 944, "kind": "derivative", "t": "diff(abs(-t + 1.5) - heaviside(t^2 - 4), t, 1, 2.2)", "v": "1.0", "u": ["abs", "heaviside"]}
+{"id": 945, "kind": "derivative", "t": "diff(exp(-x)*min(x*(x + 2), 0), x, 1, 1.3)", "v": "0.0", "u": ["min"]}
+{"id": 946, "kind": "derivative", "t": "diff(heaviside(2x + 1.5)*|x*(0.5x + 2)|, x, 1, 2.2)", "v": "4.2", "u": ["bars", "heaviside"]}
+{"id": 947, "kind": "derivative", "t": "diff(x^3*sgn(x/2), x, 1, -1)", "v": "-3.0", "u": ["sgn"]}
+{"id": 948, "kind": "derivative", "t": "diff(mod(0.5x - 3, 3)*exp(-x), x, 1, 3.1)", "v": "-0.0473016625132357", "u": ["mod"]}
+{"id": 949, "kind": "derivative", "t": "diff(max(exp(x/2), 2x + 2), x, 1, -1.3)", "v": "0.261022888380508", "u": ["max"]}
+{"id": 950, "kind": "derivative", "t": "diff(floor(-2x - 3), x, 1, 1.3)", "v": "0.0", "u": ["floor"]}
+{"id": 951, "kind": "derivative", "t": "diff(sgn(-2x + 2)*floor(x + 2), x, 1, 3.1)", "v": "0.0", "u": ["floor", "sgn"]}
+{"id": 952, "kind": "derivative", "t": "diff(heaviside(sin(3x))*cos(x), x, 1, 0.3)", "v": "-0.2955202066613396", "u": ["heaviside"]}
+{"id": 953, "kind": "derivative", "t": "diff(max(2t + 2, sin(t)), t, 1, 2)", "v": "2.0", "u": ["max"]}
+{"id": 954, "kind": "derivative", "t": "diff(if(x + 2 < 1, x^2, x^2 + 1), x, 1, 3.1)", "v": "6.2", "u": ["if"]}
+{"id": 955, "kind": "derivative", "t": "diff(2 + |cos(t)|, t, 1, -0.4)", "v": "0.3894183423086505", "u": ["bars"]}
+{"id": 956, "kind": "derivative", "t": "diff(cos(sgn(t)), t, 1, 3.1)", "v": "0.0", "u": ["sgn"]}
+{"id": 957, "kind": "derivative", "t": "diff(trunc(cos(2x))*2, x, 1, 2)", "v": "0.0", "u": ["trunc"]}
+{"id": 958, "kind": "derivative", "t": "diff(if(x^2 - 1 > 2, 2, x^2)*trunc(x - 3), x, 1, 0.7)", "v": "-2.8", "u": ["if", "trunc"]}
+{"id": 959, "kind": "derivative", "t": "diff(x + 2 + rem(2x - 1, 2), x, 1, 1.7)", "v": "3.0", "u": ["rem"]}
+{"id": 960, "kind": "derivative", "t": "diff(|x - 1|^3, x, 1, 1.3)", "v": "0.27", "u": ["bars"]}
+{"id": 961, "kind": "derivative", "t": "diff(sgn(-x + 1)*trunc(0.5x), x, 1, 0.7)", "v": "0.0", "u": ["sgn", "trunc"]}
+{"id": 962, "kind": "derivative", "t": "diff(min(x, 2) + mod(x - 0.5, 4), x, 1, -1)", "v": "2.0", "u": ["min", "mod"]}
+{"id": 963, "kind": "derivative", "t": "diff(sgn(round(-x) - 0.5), x, 1, -0.4)", "v": "0.0", "u": ["round", "sgn"]}
+{"id": 964, "kind": "derivative", "t": "diff(if(3x - 0.5 > 2, x^2, 0), x, 1, 0.3)", "v": "0.0", "u": ["if"]}
+{"id": 965, "kind": "derivative", "t": "diff(cos(sgn(2x + 3)), x, 1, 2.2)", "v": "0.0", "u": ["sgn"]}
+{"id": 966, "kind": "derivative", "t": "diff(abs(3x - 0.5)*cos(x), x, 1, 3.1)", "v": "-3.363315280232795", "u": ["abs"]}
+{"id": 967, "kind": "derivative", "t": "diff(mod(cos(x), 3)*(x - 0.5), x, 1, 3.1)", "v": "1.892755127400165", "u": ["mod"]}
+{"id": 968, "kind": "derivative", "t": "diff(sgn(-x - 0.5)*min(exp(x/2), x), x, 1, 0.7)", "v": "-1.0", "u": ["min", "sgn"]}
+{"id": 969, "kind": "derivative", "t": "diff(sgn(ceil(x^2 - 2) - 1), x, 1, 2.2)", "v": "0.0", "u": ["ceil", "sgn"]}
+{"id": 970, "kind": "derivative", "t": "diff(|x/2|, x, 1, -0.4)", "v": "-0.5", "u": ["bars"]}
+{"id": 971, "kind": "derivative", "t": "diff(x^3 + abs(x^2 - 4), x, 1, 0.3)", "v": "-0.33", "u": ["abs"]}
+{"id": 972, "kind": "derivative", "t": "diff(if(cos(3t) < 0, cos(t), exp(-t)), t, 1, 0.3)", "v": "-0.7408182206817179", "u": ["if"]}
+{"id": 973, "kind": "derivative", "t": "diff(heaviside(-2t - 1) - floor(0.5t - 0.5), t, 1, 1.7)", "v": "0.0", "u": ["floor", "heaviside"]}
+{"id": 974, "kind": "derivative", "t": "diff(trunc(-2t) - floor(t^2 - 4), t, 1, 2.2)", "v": "0.0", "u": ["floor", "trunc"]}
+{"id": 975, "kind": "derivative", "t": "diff(cos(ceil(3x + 0.5)), x, 1, 2.2)", "v": "0.0", "u": ["ceil"]}
+{"id": 976, "kind": "derivative", "t": "diff(max(-x + 2, 1)^2, x, 1, 2.2)", "v": "0.0", "u": ["max"]}
+{"id": 977, "kind": "derivative", "t": "diff(frac(x/2) + sgn(-2x + 3), x, 1, -1)", "v": "0.5", "u": ["frac", "sgn"]}
+{"id": 978, "kind": "derivative", "t": "diff(round(3x - 1)*2, x, 1, 3.1)", "v": "0.0", "u": ["round"]}
+{"id": 979, "kind": "derivative", "t": "diff(5*min(-x, x^2 + 1), x, 1, 0.3)", "v": "-5.0", "u": ["min"]}
+{"id": 980, "kind": "derivative", "t": "diff(rem(x*(x + 1), 3)*(2x), x, 1, 3.1)", "v": "46.06", "u": ["rem"]}
+{"id": 981, "kind": "derivative", "t": "diff(|x|, x, 1, -1)", "v": "-1.0", "u": ["bars"]}
+{"id": 982, "kind": "derivative", "t": "diff(min(x/3, x^2 + 1)*sgn(x), x, 1, 1.3)", "v": "0.3333333333333333", "u": ["min", "sgn"]}
+{"id": 983, "kind": "derivative", "t": "diff(floor(0.5x + 2), x, 1, 1.7)", "v": "0.0", "u": ["floor"]}
+{"id": 984, "kind": "derivative", "t": "diff(max(x^2 - 2, cos(x))*5, x, 1, 1.7)", "v": "17.0", "u": ["max"]}
+{"id": 985, "kind": "derivative", "t": "diff(sgn(-x - 3) + heaviside(x + 3), x, 1, 0.7)", "v": "0.0", "u": ["heaviside", "sgn"]}
+{"id": 986, "kind": "derivative", "t": "diff(sgn(x + 2), x, 1, -1)", "v": "0.0", "u": ["sgn"]}
+{"id": 987, "kind": "derivative", "t": "diff(sgn(x - 1)*sgn(3x), x, 1, 0.7)", "v": "0.0", "u": ["sgn"]}
+{"id": 988, "kind": "derivative", "t": "diff(heaviside(exp(t/2)), t, 1, -1.3)", "v": "0.0", "u": ["heaviside"]}
+{"id": 989, "kind": "derivative", "t": "diff(exp(-t)*heaviside(cos(3t)), t, 1, 2.2)", "v": "-0.1108031583623339", "u": ["heaviside"]}
+{"id": 990, "kind": "derivative", "t": "diff(if(x/2 < 1, x - 1, -1) - mod(0.5x, 1), x, 1, 1.3)", "v": "0.5", "u": ["if", "mod"]}
+{"id": 991, "kind": "derivative", "t": "diff(x^2 + 1 + heaviside(x - 0.5), x, 1, 1.3)", "v": "2.6", "u": ["heaviside"]}
+{"id": 992, "kind": "derivative", "t": "diff(x^3 - floor(-2x), x, 1, 1.3)", "v": "5.07", "u": ["floor"]}
+{"id": 993, "kind": "derivative", "t": "diff(round(x/2)*x, x, 1, 1.7)", "v": "1.0", "u": ["round"]}
+{"id": 994, "kind": "derivative", "t": "diff(sin(t) + floor(t - 0.5), t, 1, 1.7)", "v": "-0.1288444942955247", "u": ["floor"]}
+{"id": 995, "kind": "derivative", "t": "diff(x^3*frac(x - 0.5), x, 1, -0.4)", "v": "-0.496", "u": ["frac"]}
+{"id": 996, "kind": "derivative", "t": "diff(min(x + 1, 3x - 2)*|x^2 - 1|, x, 1, -1.3)", "v": "17.41", "u": ["bars", "min"]}
+{"id": 997, "kind": "derivative", "t": "diff(|t + 2|*min(t + 2, sin(t)), t, 1, 0.7)", "v": "2.70929159290581", "u": ["bars", "min"]}
+{"id": 998, "kind": "derivative", "t": "diff(abs(cos(3x))*|-2x + 3|, x, 1, 3.1)", "v": "3.179213116573006", "u": ["abs", "bars"]}
+{"id": 999, "kind": "derivative", "t": "diff(abs(-x - 1)^3, x, 1, -1.3)", "v": "-0.27", "u": ["abs"]}
+{"id": 1000, "kind": "derivative", "t": "diff(heaviside(x + 0.5)*floor(2x - 0.5), x, 1, 0.3)", "v": "0.0", "u": ["floor", "heaviside"]}
