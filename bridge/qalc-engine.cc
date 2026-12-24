@@ -2561,6 +2561,7 @@ int main() {
 	add_japanese_units();
 	add_matrix_functions();
 	check_local_definitions();
+	CALCULATOR->keepBuiltinNames(); // ((2.3.0, NG-442) e = 5: the functions, constants and units that are built in go on with their own e)
 	CALCULATOR->loadLocalDefinitions();
 	// ((2.2.1, BR-1) a variable ans … ans5 of the user's kept by a version before: not taken, the names are those of the last answers)
 	for(size_t i = CALCULATOR->variables.size(); i-- > 0;) {
