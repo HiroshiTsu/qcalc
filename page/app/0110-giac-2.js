@@ -248,13 +248,13 @@
     const t = b ? normalizeExpr(b.value) : '';
     return t ? t + ')'.repeat(scanBox(t).open) : '';
   }
-  const isName = (t) => /^\\?[\p{L}_][\p{L}\p{Nd}_]*$/u.test(t);
+  const isName = QalcCore.names.isFormName;
   // A variable such as k or t is an unknown for the engine only as \k or \t (t alone is the tonne).
   // The letter typed in the other boxes means the variable of the form, so it is written the same way.
   function asUnknown(t, name) {
     if (!t || !name || name[0] !== '\\') return t;
     const l = name.slice(1);
-    return t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (tok) => (tok === l ? name : tok));
+    return QalcCore.names.wordAs(t, l, name);
   }
   // A letter as the unknown of a form: \t for a letter that is a unit or a constant, and also for a
   // letter that the user gave a value (after "x = 5", x is written \x: the form integrates or
@@ -1205,8 +1205,8 @@
     for (let i = 0; i < P.rows.length && lines.length < NOTE_MAX; i++) {
       const words = P.rows[i].filter((c, j) => c && P.vals[i][j] === null), vs = P.vals[i].filter((v) => v !== null).map(toDisplay);
       if (!vs.length) { lines.push('# ' + words.join(' ')); continue; }
-      const name = words.join('_').replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '').slice(0, 24);
-      if (vs.length === 1 && name && NOTE_ASSIGN.test(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
+      const name = QalcCore.names.noteName(words.join('_')).slice(0, 24);
+      if (vs.length === 1 && name && QalcCore.names.noteLine(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
       if (words.length) lines.push('# ' + words.join(' '));
       lines.push(...vs);
     }

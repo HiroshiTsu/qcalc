@@ -1,5 +1,5 @@
-// QCalc core: the names that a user gives a value, and what gives it (2.3.0, handoff/plan/names-230.md). Step 1: the beginning of a definition, read at one place; it was written
-// again in lex.ts (defName, usesText), engine.ts (definitionLength), vars.ts (definitionOf), tree.ts (parseIn) and at four places of the page.
+// QCalc core: the names that a user gives a value, and what gives it (2.3.0, handoff/plan/names-230.md). Step 1: the beginning of a definition; it was written
+// again in lex.ts (defName, usesText), engine.ts (definitionLength), vars.ts (definitionOf), tree.ts (parseIn) and at four places of the page. Step 2: what a name is made of.
 
 /** The beginning of a definition: x = 5, x := 5, f(p, q) := p² + q. head: all before the right side; args: what is in the brackets, null without them; body: the right side as it was typed. */
 export type Head = { readonly head: string; readonly name: string; readonly args: string | null; readonly sign: '=' | ':='; readonly body: string };
@@ -15,3 +15,29 @@ export const isAns = (n: string): boolean => /^ans\d?$/.test(n);
 export const defines = (s: string): Head | null => { const h = headOf(s); return h && !h.body.startsWith('=') && !isAns(h.name) ? h : null; };
 /** What a line works out: the right side of a definition, else all of it. */
 export const rightOf = (s: string): string => { const h = defines(s); return h ? h.body : s; };
+
+// ---- the letters of a name (step 2): each place that takes one, with the letters that it takes; the places differ as they did (NG-356 and NG-359 make them one)
+const ANY = /^[\p{L}_][\p{L}\p{N}_]*$/u, FORM = /^\\?[\p{L}_][\p{L}\p{Nd}_]*$/u, TYPED = /^[\p{L}_][\p{L}\d_₀-₉]*$/u, LETTER = /^[a-zA-Z]$/;
+const NOTE = 'A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
+const NOTE_CHAR = new RegExp('[' + NOTE + '0-9]'), NOTE_LETTER = new RegExp('[' + NOTE.replace('_', '') + ']'), NOTE_OTHERS = new RegExp('[^' + NOTE + '0-9]+', 'g');
+const NOTE_LINE = new RegExp('^\\s*([' + NOTE + '][' + NOTE + '0-9]*)\\s*[=＝]\\s*([^=].*)$');
+/** The new name of a variable or a function of the user's. */
+export const isName = (w: string): boolean => ANY.test(w);
+/** The letter or the name in the box of a form: x, rate, \t. */
+export const isFormName = (w: string): boolean => FORM.test(w);
+/** What "rate1 = 5" typed without := can define, by its letters: no x² (that is an equation). */
+export const isTypedName = (w: string): boolean => TYPED.test(w);
+/** A letter that can have a slider. */
+export const isLetter = (w: string): boolean => LETTER.test(w);
+/** Is c a letter, a digit or _ of a name in the notes; '' and undefined are none. */
+export const isNoteChar = (c: string | undefined): boolean => !!c && NOTE_CHAR.test(c);
+/** Is there a letter of a name in s? */
+export const hasNoteLetter = (s: string): boolean => NOTE_LETTER.test(s);
+/** A line of the notes, or a column, that has a name: 家賃 = 85000. */
+export function noteLine(s: string): { readonly name: string; readonly body: string } | null { const m = NOTE_LINE.exec(s); return m && { name: m[1], body: m[2] }; }
+/** A label as a name in the notes: "Rent (May)" is Rent_May; '' when nothing of it is left. */
+export const noteName = (label: string): string => label.replace(NOTE_OTHERS, '_').replace(/^_+|_+$/g, '');
+/** The words of a formula of the user's own (physics) that can be its letters, and where they end. */
+export const formulaWords = (s: string): readonly { readonly name: string; readonly end: number }[] => Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g), (m) => ({ name: m[0], end: m.index! + m[0].length }));
+/** t with the word `from` as `to` (t of a form as \t: the unknown, not the tonne); \t as it was typed stays. */
+export const wordAs = (t: string, from: string, to: string): string => t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (w) => (w === from ? to : w));

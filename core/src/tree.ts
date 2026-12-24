@@ -8,7 +8,7 @@ import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TE
 import type { Taking } from './functions.ts';
 import { OTHER_NAME, LIMITS, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, ownTyped as typedName, unitOf, unitsOfValues } from './vars.ts';
 import { runTogether } from './mixed.ts';
-import { headOf } from './names.ts';
+import { headOf, isTypedName } from './names.ts';
 import { SHORT } from './units.ts';
 
 /** [a, b): the place in the text that was typed. */
@@ -1466,7 +1466,7 @@ function readOnce(typed: string, holes = false): Tree | Unread | Refused {
   try { return parseIn(typed, holes); } catch (e) { const n = unread(e); return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
 // (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5, sin2x = 0.5 and ln2 = 1 stay equations: NG-828. expense = 5, expert, second1, cost_1 are names, as in 2.2.0: the x of exp is no x: NG-627)
-const newName = (n: string): boolean => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
+const newName = (n: string): boolean => { if (!isTypedName(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
 const knownCall = (w: string): boolean => functionOf(w) !== '' || CALLS.has(w);
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);

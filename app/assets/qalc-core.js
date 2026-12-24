@@ -12,7 +12,21 @@ function headOf(s) {
 const isAns = (n) => /^ans\d?$/.test(n);
 const defines = (s) => { const h = headOf(s); return h && !h.body.startsWith('=') && !isAns(h.name) ? h : null; };
 const rightOf = (s) => { const h = defines(s); return h ? h.body : s; };
-return Object.freeze({ headOf, isAns, defines, rightOf });
+const ANY = /^[\p{L}_][\p{L}\p{N}_]*$/u, FORM = /^\\?[\p{L}_][\p{L}\p{Nd}_]*$/u, TYPED = /^[\p{L}_][\p{L}\d_₀-₉]*$/u, LETTER = /^[a-zA-Z]$/;
+const NOTE = 'A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
+const NOTE_CHAR = new RegExp('[' + NOTE + '0-9]'), NOTE_LETTER = new RegExp('[' + NOTE.replace('_', '') + ']'), NOTE_OTHERS = new RegExp('[^' + NOTE + '0-9]+', 'g');
+const NOTE_LINE = new RegExp('^\\s*([' + NOTE + '][' + NOTE + '0-9]*)\\s*[=＝]\\s*([^=].*)$');
+const isName = (w) => ANY.test(w);
+const isFormName = (w) => FORM.test(w);
+const isTypedName = (w) => TYPED.test(w);
+const isLetter = (w) => LETTER.test(w);
+const isNoteChar = (c) => !!c && NOTE_CHAR.test(c);
+const hasNoteLetter = (s) => NOTE_LETTER.test(s);
+function noteLine(s) { const m = NOTE_LINE.exec(s); return m && { name: m[1], body: m[2] }; }
+const noteName = (label) => label.replace(NOTE_OTHERS, '_').replace(/^_+|_+$/g, '');
+const formulaWords = (s) => Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g), (m) => ({ name: m[0], end: m.index + m[0].length }));
+const wordAs = (t, from, to) => t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (w) => (w === from ? to : w));
+return Object.freeze({ headOf, isAns, defines, rightOf, isName, isFormName, isTypedName, isLetter, isNoteChar, hasNoteLetter, noteLine, noteName, formulaWords, wordAs });
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {
@@ -1628,7 +1642,7 @@ var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, unitOf = core.vars.unitOf, unitsOfValues = core.vars.unitsOfValues;
 var runTogether = core.mixed.runTogether;
-var headOf = core.names.headOf;
+var headOf = core.names.headOf, isTypedName = core.names.isTypedName;
 var SHORT = core.units.SHORT;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 const CIRCLED_PLUS = '⊕';
@@ -3814,7 +3828,7 @@ function readOnce(typed, holes = false) {
   return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' };
  }
 }
-const newName = (n) => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n))
+const newName = (n) => { if (!isTypedName(n))
  return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
 const knownCall = (w) => functionOf(w) !== '' || CALLS.has(w);
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
