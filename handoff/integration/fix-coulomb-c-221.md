@@ -26,4 +26,6 @@
 - tests/ui/test-coulombs221.js 7/7。b21 では 4 件不合格（CO01、CO01b、CO03b、CO04）。
 - check.yml の check の段：全部合格。npm test 442 合格。test-ansafter210 8/8、test-histreview220 8/8。
 
+- check.yml の reading の段を手元で：全部合格（answer-text は 17,609 式で不合格 0。b21 の CI で不合格だった x と C の 3 式も直った。against-old の表 6,939 式は理由のない違い 0）。answer-text は 1 回目に 2 式が時間切れで落ち、流し直して合格。
+
 流していない：全体試験、実機、画面の比べの全部。
