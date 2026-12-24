@@ -103,6 +103,6 @@ IT の道具で答えが違うと出た物は 1 つずつ見て、比べる側�
 
 - CI の check と同じ 99 の手順：99 OK（コミット 3c42a6bb。後の it-prac.js の直しの後は、下の 2 つと ratchet だけを流し直した）。
 - tool-values-230.cjs 7/7（基点では 7 本とも落ちる）、tool-values-221.cjs、test-toolvalues230.js 15/15（英・独）。
-- 関係する画面の試験：onevalue221・fullvalue221・roundedvalues210・shapesizes221・keptapprox210・graphlow221・unithist210・toolnumlines210・csvresults210・walkfix221・review8graph・convwhole210・result220・exprboxes230・regionwords221・toolnum210・la200・sys200・loan210・review5tools210・review6-top210：不合格 0。staleshape222 と toolexamples221（全部）は 15 分で時間切れ（結果なし）
+- 関係する画面の試験：onevalue221・fullvalue221・roundedvalues210・shapesizes221・keptapprox210・graphlow221・unithist210・toolnumlines210・csvresults210・walkfix221・review8graph・convwhole210・result220・exprboxes230・regionwords221・toolnum210・la200・sys200・loan210・review5tools210・review6-top210：不合格 0。toolexamples221 はマニュアルの例（英・日、104 件）と IT の例（英）だけ流して合格。staleshape222 と toolexamples221 の全部は 15 分で時間切れ（結果なし）
 - 基点 c2ba41be でも同じに落ちる物（この枝の前から）：test-grapharea221 の GA16（`integrate(ax, x)` に a のスライダーが付くようになり、「値がない」と言わない）、test-walklast221 の「WL..」（`#preview .r-line` がない時に止まる）。
 - 流していない：全体試験、実機、ほかの 8 言語の画面。
