@@ -6470,6 +6470,10 @@ function meaning(n) {
   }
  }
 }
+function sameText(a, b) {
+ const x = parse(a, true), y = parse(b, true);
+ return x.k !== 'other' && x.k !== 'refused' && y.k !== 'other' && y.k !== 'refused' && meaning(x) === meaning(y);
+}
 function typedText(n) {
  const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
  const holes = /[□\uE000]/.test(first), done = (s) => s.replace(/ ?\uE000/g, '').trim();
@@ -6489,7 +6493,7 @@ function typedText(n) {
   return done(first);
  return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that is read as this');
 }
-return Object.freeze({ typedText });
+return Object.freeze({ sameText, typedText });
 })();
 // ---- core/src/texread.ts
 core.texread = (function () {

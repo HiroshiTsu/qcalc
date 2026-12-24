@@ -1081,8 +1081,9 @@
   // out, made from the math-field's LaTeX by Bridge.readTeX (core/src/texread.ts), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js) the first time the setting is on.
-  const ML = { el: null, error: '', sync: false, bad: '', last: null };
-  const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
+  // plain: the expression is one that the math-field cannot hold (NG-640): it is typed in the field, as without the textbook input, until it can
+  const ML = { el: null, error: '', sync: false, bad: '', last: null, plain: false, ime: null };
+  const mlOn = () => !!S.textbook && !!ML.el && !ML.error && !ML.plain;
   // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
   // closed)
   const mlLoad = QalcCore.async.once(() => {
@@ -1095,7 +1096,7 @@
   // the math-field made or taken away, with the setting
   function mlSetup() {
     if (!S.textbook) {
-      if (ML.el) { ML.el.remove(); ML.el = null; entryEl.classList.remove('textbook'); exprEl.removeAttribute('aria-describedby'); autosize(); updateMathView(); }
+      if (ML.el) { ML.el.remove(); ML.el = null; ML.plain = false; entryEl.classList.remove('textbook'); exprEl.removeAttribute('aria-describedby'); autosize(); updateMathView(); }
       return;
     }
     if (ML.el) return;
@@ -1111,6 +1112,7 @@
       mf.mathVirtualKeyboardPolicy = 'manual';
       mf.menuItems = [];
       mf.addEventListener('input', mlChanged);
+      mlKeyboard(mf);
       // (a tap on the field under it puts the caret in the math-field)
       exprEl.addEventListener('focus', mlTakeFocus);
       ML.el = mf;
@@ -1119,6 +1121,7 @@
       exprEl.setAttribute('aria-describedby', 'mlwords');
       ML.last = null;
       mlFromField();
+      mlTakeFocus(); // (NG-643: the focus stayed on the field under it when the app was opened)
       autosize(); updateMathView();
     }).catch((e) => { if (!ML.error) ML.error = String((e && e.message) || e); try { console.warn('textbook input: ' + ML.error); } catch (x) { } });
   }
@@ -1126,25 +1129,42 @@
   // the notation of a text typed; null: it has none
   const mlDrawn = (t) => QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
   // the field's expression drawn in the math-field (an answer of the history put in, ans, AC, the undo, another setting): its notation
-  // (mathview.js), the decimal comma as MathLive writes it ({,}); what the notation cannot read stays only in the field
+  // (mathview.js), the decimal comma as MathLive writes it ({,}). ((2.2.2, NG-640) Only when it is read back from there as the same expression: until
+  // then "2+#1", which has no notation, was in the field alone, and the next key, typed into the empty math-field, took its place: ans+7 for 2+#1+7)
   function mlFromField() {
     if (!ML.el) return;
-    const t = exprEl.value;
-    if (t === ML.last) return;
-    ML.last = t;
-    const r = t.trim() && window.QMath ? mlDrawn(t) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
-    const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
+    const t = exprEl.value, phone = exprEl.inputMode === 'text'; // (the phone's keyboard, ⌨, types into the field: the math-field does not open it)
+    if (t === ML.last && phone === ML.phone) return;
+    ML.phone = phone; ML.last = t;
+    // (typed in the field: not taken away under a word being composed, nor from a caret in the middle)
+    if (ML.plain && (ML.composing || (t.trim() && document.activeElement === exprEl && exprEl.selectionEnd < t.length))) return;
+    let tex = '', ok = !phone; if (ok && t.trim()) {
+      const r = window.QMath && t.length < 3000 && !QC.textbook.open(t) ? mlDrawn(t) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
+      tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
+      if (!t.includes('□')) tex = tex.replace(/\s*\\placeholder\{\}$/, ''); // (2+: nothing is there yet)
+      ok = !!r;
+    }
     ML.sync = true;
-    try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
-    ML.bad = t.trim() && !r ? 'text' : '';
+    try {
+      ML.el.setValue(ok ? tex : '', { silenceNotifications: true });
+      if (ok && tex) { try { ok = QalcCore.typed.sameText(normalizeExpr(t), Bridge.readTeX(ML.el.getValue('latex'), true)); } catch (e) { ok = false; } }
+    } finally { ML.sync = false; }
+    ML.bad = ''; mlPlain(!ok);
+    if (ok && t.includes('□')) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); }
     mlWords();
   }
-  // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it
+  function mlPlain(on) {
+    if (ML.plain === on) return;
+    const had = document.activeElement === ML.el || document.activeElement === exprEl;
+    ML.plain = ML.el.hidden = on; entryEl.classList.toggle('textbook', !on);
+    if (had) { if (on) exprEl.focus({ preventScroll: true }); else ML.el.focus({ preventScroll: true }); }
+  }
+  // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it, a box still empty as □ (NG-641: the field was
+  // empty until every box was filled in, and 12+√□ was gone when the app was closed)
   function mlChanged() {
-    if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
+    if (ML.sync || ML.ime || !ML.el || ML.plain) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
-    let expr = '', bad = '';
-    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    let expr = '', bad = ''; if (latex.trim()) { try { expr = Bridge.readTeX(latex, true); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
     const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v;
@@ -1152,31 +1172,14 @@
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
   }
+  const mlText = (text, how) => QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true)));
+  const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), clear: () => action('clear'),
+    step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
   function mlWords() {
     if (!ML.words) return;
     const t = exprEl.value.trim();
     ML.words.textContent = t && window.QMath && QMath.speak ? QMath.speak(normalizeExpr(t), mathWords()) || '' : ML.bad && ML.el && ML.el.getValue('latex').trim() ? tr('t.an-empty-box-is-still-to-be.e20602', 'An empty box is still to be filled in', 'まだ空の箱があります') : '';
-  }
-  // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
-  // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
-  const ML_ONE = { '×': '\\times ', '*': '\\times ', '÷': '\\div ', '/': '\\div ', '−': '-', '-': '-', '+': '+', '=': '=', '<': '<', '>': '>', '≤': '\\le ',
-    '≥': '\\ge ', '≠': '\\ne ', 'π': '\\pi ', '∞': '\\infty ', '!': '!', '%': '\\%', '°': '\\degree ', '(': '(', ')': ')', '[': '\\lbrack ', ']': '\\rbrack ',
-    '^': '^{#0}', '²': '^{2}', '³': '^{3}', '→': '\\to ', ' to ': '\\to ', ' ': '' };
-  function mlTeX(text, back) {
-    let t = String(text);
-    if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
-    if (Object.prototype.hasOwnProperty.call(ML_ONE, t)) return ML_ONE[t];
-    if (/^[;,]\s*$/.test(t)) return commaMode ? (t[0] === ',' ? '{,}' : ';') : ',';
-    if (/^\.$/.test(t)) return '.';
-    if (/^\d+$/.test(t) || /^[A-Za-z]$/.test(t)) return t;
-    // (a power after what is there: x², x⁻¹, xʸ)
-    const pw = /^\^(.*)$/.exec(t);
-    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
-    const r = mlDrawn(t);
-    if (!r) return null;
-    let k = 0;
-    return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
   }
   // a key in the textbook input (insert's text): true when the math-field took it
   function mlInsert(text, back, isOp) {
@@ -1184,16 +1187,15 @@
     let goesOn = false;
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     if ((isOp || goesOn) && S.auto_ans && !ML.el.getValue('latex').trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
-    const tex = mlTeX(text, back);
-    if (tex === null) ML.el.executeCommand(['typedText', String(text)]);
-    else if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
+    const tex = QC.textbook.tex(text, back, mlDrawn, commaMode);
+    if (tex === null) { mlText(String(text)); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
+    if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
     if (document.activeElement !== ML.el) ML.el.focus({ preventScroll: true });
     mlChanged();
   }
   // ⌫ ◀ ▶ AC in the textbook input
   function mlAction(a) {
-    const mf = ML.el;
-    if (a === 'del') mf.executeCommand('deleteBackward');
+    const mf = ML.el; if (a === 'del') mf.executeCommand('deleteBackward');
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
     else if (a === 'clear') { offerUndo(exprEl.value); mf.setValue('', { silenceNotifications: true }); }
@@ -1213,8 +1215,10 @@
     // ((2.1.0, feature/mathlive) the textbook input: ⌫ ◀ ▶ AC in the math-field; = with a box still empty says so)
     if (mlOn() && f === exprEl && !editTarget) {
       if (a === 'del' || a === 'left' || a === 'right' || a === 'clear') { mlAction(a); return; }
-      if (a === 'eq' && ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()) {
-        msgEl.className = 'msg error'; msgEl.textContent = ML.bad === 'text' ? tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません') : tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください');
+      const box = exprEl.value.includes('□');
+      if (a === 'eq' && (box || (ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()))) {
+        msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
+        if (box) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); ML.el.focus({ preventScroll: true }); }
         return;
       }
     }
@@ -1300,12 +1304,13 @@
     const f = !editTarget && liveCellOn && histEdit && histEdit.cell && histEdit.cell.isConnected ? histEdit.cell : tgt();
     f.blur();
     setTimeout(text ? () => f.focus() : focusExpr, 30);
+    if (ML.el) mlFromField(); // (NG-644: with ⌨ the textbook input had no keyboard at all)
     updateToolbar();
   }
   // When the phone keyboard is closed (for example with the back gesture) the page grows
   // again; bring the on-screen keypad back instead of leaving an empty area.
   window.addEventListener('resize', () => {
-    if (exprEl.inputMode !== 'text') return;
+    if (exprEl.inputMode !== 'text') { if (liveCellOn && histEdit) requestAnimationFrame(revealCaret); return; } // (NG-647: turned, the line being edited was off the screen)
     if (window.innerWidth !== kbdW) { kbdW = window.innerWidth; kbdMinH = window.innerHeight; return; }
     kbdMinH = Math.min(kbdMinH, window.innerHeight);
     if (window.innerHeight > kbdMinH * 1.3) toggleKeyboard(false);
@@ -1401,7 +1406,7 @@
   exprEl.addEventListener('pointerdown', () => { if (keysFolded) foldKeys(false); }); // (1.16.2, V: the keys back)
   // ((1.17.1) a tap on a kept expression changes it, with the caret where it was tapped; a finger moved sideways only scrolls it
   // (no click then))
-  exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); });
+  exprEl.addEventListener('click', () => { if (kept) releaseKept('edit'); }); $('#app').addEventListener('click', () => { if (document.activeElement === document.body && exprEl.inputMode === 'none' && !String(getSelection())) focusExpr(); }); // (NG-646: a tap beside the keys, on the notation, took the hardware keyboard away)
   // the caret was put somewhere else by touching the field
   exprEl.addEventListener('click', () => { updateSuggest(false); updateNextBox(); });
 

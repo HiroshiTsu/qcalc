@@ -48,7 +48,7 @@ function counter(test) {
     const k = known[id];
     if (!ok && k) C.knownFails.push(id);
     if (ok && k) C.fixed.push(id);
-    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (!ok && k ? '  [known: ' + k.why + ']' : '') + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, ok ? 300 : 1200) : ''));
+    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (!ok && k ? '  [known: ' + k.why + ']' : '') + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, ok ? 300 : Number(process.env.LONG) || 1200) : ''));
   };
   C.skip = (id, name, why) => console.log('SKIP ' + id + '  ' + name + '  | ' + why);
   // ((2.2.1, stage 3, K8) the keys a page left in its storage that the page's registry does not know (QalcCore.persist.PAGE_KEYS): a key

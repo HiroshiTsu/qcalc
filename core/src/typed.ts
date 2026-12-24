@@ -152,6 +152,11 @@ function meaning(n: Tree): string {
     }
   }
 }
+/** Do two texts of the field mean the same expression? (not when one of them is not read) */
+export function sameText(a: string, b: string): boolean {
+  const x = parse(a, true), y = parse(b, true);
+  return x.k !== 'other' && x.k !== 'refused' && y.k !== 'other' && y.k !== 'refused' && meaning(x) === meaning(y);
+}
 /** The text of a tree for the field. Throws for one that has none. */
 export function typedText(n: Tree): string {
   const first = writer({ short: true })(n), full = forEngine(n), want = meaning(n);
