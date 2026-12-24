@@ -17,3 +17,8 @@
 期待値を変えた試験：tests/refactor/review7-stats-input.cjs の A9 の 1 つ。キーは ENTER の答えを待つようになったので、すぐ入る物（変換中の語）の形で同じ事を確かめる。
 
 見つけたが、この枝では直していない物：NG-379（分母の °C・°F、高）、NG-380（BTU、中）。板の「夜 5」。
+
+## 流した試験
+
+test-turn230（1 行・教科書の形は全部の行、自然表示は 11 行）、test-fastkeys230（種 1〜6）、test-rpnwalk230、test-textbook222、test-mathlive210、test-kbinput230 は合格。core の試験 537 / 0、型、ratchet、parts、tests/refactor（typed-before は引数が要るので手元では未実施）。test-kbinput230 の KB02 は、前の行に後から届く正確な形を「新しい行」と数えていたので、行が増えた時だけ数えるように直した。
+未実施：全体試験、実機（SH-M26）、20 万桁の回帰（core・エンジン・桁の扱いには触れていない）。
