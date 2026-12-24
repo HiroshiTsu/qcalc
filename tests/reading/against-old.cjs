@@ -218,6 +218,11 @@ function agrees(n, n0, set) {
 const SET_OK = [['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
   ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers'],
   ...['base2', 'base8', 'base16'].flatMap((b) => [[b, /^3\+4i to polar$/, 'the same numbers, in that base; no answer in 2.2.0'], [b, /^(?:stdev|var)\(1,2,3\)$/, 'typed where the comma is the decimal sign: 1,2,3 is no number there; 2.2.0: 0 / 0. Refused, and said'], [b, /^log₂\(x\) = 3$/, 'x is 8']])];
+// true: the one value is the other in another unit (1500 A² and 15 abA², ¥2353.2255 and $15), by the engine; else what the one through the other is
+async function through(V, a, b) {
+  const P = V.P.dot, m = (t) => P.normalizeJa(String(t).split('  {')[0]), e = P.engineForm(P.normalizeExpr('(' + m(a) + ') / (' + m(b) + ')')), q = e.error ? null : await V.ask(P, e.expr, P.optsFor(e.expr)), t = q && q.ok ? String(q.result) : '';
+  return (Math.abs(parseFloat(t) - 1) < (/[$¥€£]/.test(a + b) ? 1e-7 : 1e-12) /* (money is shown with four decimals) */ && !/\p{L}/u.test(t)) || t;
+}
 async function withSettings(T, sets, kept) {
   const rows = [], count = {}, L = sets.flatMap((set) => T.filter((q) => (set === 'comma' ? !q.comma : true)).map((q) => ({ q, set }))), t0 = Date.now(); // now-ok: the time it took
   const usual = new Map();
@@ -231,6 +236,22 @@ async function withSettings(T, sets, kept) {
       const { q, set } = L[k++], key = (q.comma ? ',' : '.') + (q.first ? q.first + ' ⏎ ' : '') + q.t;
       let o0 = kept.get(key); if (!o0) { o0 = await O.type(q); kept.set(key, o0); }
       let n0 = usual.get(key); if (!n0) { n0 = await W.type(q); usual.set(key, n0); }
+      const r = await one(O, W, q, set, o0, n0), c = r.bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
+      if (r.bad.length) rows.push(r);
+    }
+    O.E.p.kill(); W.E.p.kill();
+  }));
+  // (what differs is asked once more, each of the two with an engine of its own that nothing was asked of before, as without a setting: an earlier text left √2 in the engine of
+  // 2.2.0 as 1767766952966368811/1250000000000000000, on arm64 only, and its -√2.5 was −0.707: the full test of b19 to b22)
+  const O = await new Version(path.resolve(argv[0]), true).start(), W = await new Version(ROOT).start(), still = []; O.asSet = W.asSet = true;
+  for (const r of rows) {
+    for (const v of [O, W]) { v.E.p.kill('SIGKILL'); await v.start(); }
+    const x = await one(O, W, r.q, r.set, await O.type(r.q), await W.type(r.q));
+    if (x.bad.length) still.push(x); else { count[r.set][r.bad.join(', ')]--; count[r.set]['right, asked again'] = (count[r.set]['right, asked again'] || 0) + 1; }
+  }
+  O.E.p.kill(); W.E.p.kill(); rows.splice(0, rows.length, ...still);
+  // one text with one setting, beside the answers of the two versions without it: what is not as it must be
+  async function one(O, W, q, set, o0, n0) {
       const at = Object.assign({}, q, { set });
       if (set === 'comma') { at.comma = true; at.t = W.P.comma.toDisplay(q.t); if (q.first) at.first = W.P.comma.toDisplay(q.first); }
       const o = await O.type(at), n = await W.type(at), d0 = differ(o0, n0), d = differ(o, n), bad = [];
@@ -258,12 +279,15 @@ async function withSettings(T, sets, kept) {
       if (set === 'comma' && bad.length && /[[({][^\])}]*\d \d{3}(?!\d)[^\])}]*, /.test(q.t)) bad.length = 0;
       // (2.2.0 had no sure digit of #n with "Approximate" on, log(8)/log(2) × 3; here it is as without the setting)
       if (bad.join() === '2.2.0' && /No digit of this answer is sure/.test(o.next || '') && n.next === n0.next) bad.length = 0;
+      // (1 u to kg, 5 deg: #n × 3 and the memory × 3 are what they are without the setting, where they are those of 2.2.0)
+      const part = d === 'next' ? 'next' : d === 'memory' ? 'mem' : '';
+      if (bad.join() === '2.2.0' && part && !d0 && n[part] && n[part] === n0[part]) bad.length = 0;
+      // (1.6605E−27 kg × 3 with 5 digits is 4.98 yg, the digits that are sure of it, where 2.2.0 had 4.9815)
+      if (bad.join() === '2.2.0' && part && set === 'digits') { const [, x, u] = /^(\S+)(.*)$/.exec(o[part]) || [], [, y, v] = /^(\S+)(.*)$/.exec(n[part]) || []; if (u === v && /^[−-]?\d+\.\d+$/.test(y) && Math.abs(Number(x.replace('−', '-')) - Number(y.replace('−', '-'))) <= 0.5 * 10 ** -(y.split('.')[1].length) + 1e-12) bad.length = 0; }
+      if (bad.join() === '2.2.0' && d === 'memory' && !SETS[set].base && await through(W, o.mem, n.mem) === true) bad.length = 0;
       if (bad.length && SET_OK.some(([k, re]) => k === set && re.test(q.t))) bad.length = 0;
-      const c = bad.join(', ') || 'right'; count[set] = count[set] || {}; count[set][c] = (count[set][c] || 0) + 1;
-      if (bad.length) rows.push({ set, bad, d, d0, t: at.t, from: q.from, o0, n0, o, n });
-    }
-    O.E.p.kill(); W.E.p.kill();
-  }));
+      return { set, bad, d, d0, t: at.t, from: q.from, o0, n0, o, n, q };
+  }
   const say = (r) => (r.no ? 'no: ' + r.no : r.text + '  kept ' + r.input).slice(0, 110);
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   for (const r of rows.slice(0, Number(opt('show', 60)))) console.log('SETTING ' + r.set + ' [' + r.bad.join(', ') + '; ' + r.d + '] ' + r.t + '   2.2.0: ' + say(r.o) + '   now: ' + say(r.n) + '   usual: ' + say(r.n0));
@@ -387,8 +411,7 @@ if (require.main === module) (async () => {
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
   // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
   for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
-    const P = J.P.dot, m = (o) => P.normalizeJa(String(o.mem).split('  {')[0]), e = P.engineForm(P.normalizeExpr('(' + m(r.old) + ') / (' + m(r.now) + ')')), q = e.error ? null : await J.ask(P, e.expr, P.optsFor(e.expr));
-    if (q && q.ok && Math.abs(parseFloat(String(q.result)) - 1) < 1e-12 && !/\p{L}/u.test(String(q.result))) r.why = 'the memory in the unit typed'; else r.told = q && q.result;
+    const q = await through(J, r.old.mem, r.now.mem); if (q === true) r.why = 'the memory in the unit typed'; else r.told = q;
     if (!r.why && /^5 (?:fahrenheit|oF)[23]$/.test(r.t)) r.why = 'a power of °F, which has no meaning (NG-570)';
   }
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
