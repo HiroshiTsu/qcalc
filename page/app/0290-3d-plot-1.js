@@ -235,7 +235,7 @@
         Q3.points = null; Q3.pending = null; // they belong to the graph they were made for
         // the round shape of a sample or a sphere (1:1) and the marked sample stay while the same
         // surfaces are drawn again with another grid or range; other surfaces drop them (1.8.3)
-        if (plotExprs(ta.value, 4).join('\n') !== Q3.exprs.join('\n')) { Q3.equalOnce = false; if (Q3.samples) Q3.samples.clearChoice(); }
+        if (plotExprs(ta.value, 4).join('\n') !== Q3.exprs.join('\n')) { Q3.equalOnce = false; if (Q3.cards) Q3.cards.clear(); }
       }
       // (1.15.0) the solid of revolution made in 2D (its volume above the graph, "← Back to 2D", the angle and "Cut in
       // half") stays only while its own formulas are drawn again (another grid or range); other formulas end it,
@@ -260,13 +260,14 @@
       else msg.textContent = tr('t.press-draw-to-draw-the-graph.8a474d', 'Press "Draw" to draw the graph', '「描画」を押すとグラフを描きます');
     };
     Q3.partialEl = buildPartial3d();
+    Q3.cards = graphCards(true);
     return el('div', { class: 'plot-mode' },
       Q3.form = el('div', { class: 'plot-form' }, ta,
         el('div', { class: 'ranges3d' },
           el('div', { class: 'plot-range' }, el('span', { text: tr('t.x.925900', 'x:', 'x：') }), xmin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), xmax),
           el('div', { class: 'plot-range' }, el('span', { text: tr('t.y.cc5a7b', 'y:', 'y：') }), ymin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), ymax)),
         el('div', { class: 'plot-range' }, el('span', { text: tr('t.grid.e4e845', 'Grid:', '細かさ：') }), res, go)),
-      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.samples = buildSamples(SAMPLES3D, true, drawSample3d),
+      tryRow, backRow, wrap, Q3.sl.box, angleRow, levelRow, secRow, modelExtra, seeRow, realRow, legend, Q3.cards.note, msg, el('div', { class: 'tools' }, Q3.partialEl, buildVolume3d(), buildMeasure3d()), Q3.cards,
       el('div', { class: 'form-hint', text: tr('t.drag-to-rotate-pinch-to-zoom.04234f', 'Drag to rotate, pinch to zoom, tap to show the coordinates. The range of z is chosen automatically (extremely large values are not drawn).', 'ドラッグで回転、2本指で拡大・縮小、タップで座標を表示します。z の範囲は自動で決まります（極端に大きな値の部分は描きません）。') }));
   }
   // the z range: all values, or without the extreme ones when a few values are huge (poles)
@@ -287,7 +288,7 @@
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     opts = opts || {};
     endModel3d(false); // (D6)
-    if (Q3.samples) Q3.samples.clearChoice(); // (another graph than a sample, 1.8.2)
+    if (Q3.cards) Q3.cards.clear(); // (another graph than a sample, 1.8.2)
     const list = exprs.filter(Boolean).slice(0, 4);
     store.persist('qalc.plot3d.exprs', toDisplay(list.join('\n')));
     if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.persist('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
@@ -362,7 +363,7 @@
     const Md = link.model;
     Md.levelText = link.levelText;
     if (Md.tank) { Md.tank.hShow = Md.tank.h; Md.scale = link.scale || null; }
-    if (Q3.samples) Q3.samples.clearChoice();
+    if (Q3.cards) Q3.cards.clear();
     Q3.model = Md; Q3.link = link; Q3.fill = null;
     Q3.points = null; Q3.pending = null; Q3.rimSpec = null; Q3.grow = null;
     Q3.equalOnce = true;
@@ -394,7 +395,7 @@
   function showModel3d() {
     const Md = Q3.model;
     if (Q3.form) Q3.form.hidden = !!Md;
-    if (Q3.samples) Q3.samples.hidden = !!Md;
+    if (Q3.cards) Q3.cards.hidden = !!Md;
     if (Q3.partialEl) Q3.partialEl.hidden = !!Md;
     if (Q3.levelRow) Q3.levelRow.hidden = !(Md && Md.tank);
     if (Q3.modelExtra) {
