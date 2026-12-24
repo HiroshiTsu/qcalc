@@ -102,6 +102,34 @@
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   QC.press = { lifted: (node) => { lifted = { node }; } };
+  // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
+  // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
+  // nothing, for good.) say: { wait, failed, again } the words, a function for those that need the error; live: is the place still for this list?
+  QC.listing = (box, say, read, make, live) => {
+    const word = (w, e) => (typeof w === 'function' ? w(e) : w);
+    const node = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; return x; };
+    const start = () => {
+      const wait = say.wait ? node('div', 'form-hint', say.wait) : node('div', 'spinner', '');
+      box.replaceChildren(wait);
+      let making = false; // (what `make` does itself may already have taken the word away: its error is said all the same)
+      const mine = () => wait.parentNode === box && (!live || live());
+      return Promise.resolve().then(read).then((v) => {
+        if (!mine()) return;
+        making = true; // await-ok: of this reading alone
+        const made = [].concat(make(v) || []);
+        if (mine()) box.replaceChildren(...made);
+      }).catch((e) => {
+        try { console.error('list', e); } catch (e2) { }
+        if (!mine() && !making) return;
+        const again = node('button', 'btn primary list-again', say.again), said = node('div', 'form-hint list-failed', word(say.failed, e));
+        said.setAttribute('role', 'alert'); again.type = 'button'; again.addEventListener('click', start);
+        box.replaceChildren(said, again);
+      });
+    };
+    return start();
+  };
+  // (2.3.0, NG-655) where the caret of a field is: the end of a selection that moves (Shift+Home, Shift+◀: its start)
+  QC.caretAt = (field) => (field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd) || 0;
   // ---- ((2.2.2, fix/entry-222) the textbook input: moved as they were from page/app/0080; mlDrawn: the notation of a text; commaMode: the decimal comma)
   // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
   // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)

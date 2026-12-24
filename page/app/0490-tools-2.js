@@ -498,11 +498,9 @@
   function symDictInto(list, count) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     count.textContent = trf('t.symbols.59f7fb', '{0} symbols', '{0} 個の記号', sy.SYMBOLS.length);
-    const wait = el('div', { class: 'form-hint', text: tr('t.loading.33ce41', 'Loading…', '読み込み中…') });
-    list.append(wait);
-    symDictLoad().then((D) => {
-      if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
+    // (another level chosen in the meantime: the list is not this one's any more, QC.listing)
+    QC.listing(list, { wait: tr('t.loading.33ce41', 'Loading…', '読み込み中…'), failed: tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, symDictLoad, (D) => {
+      const made = [];
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -511,15 +509,16 @@
       day.append(el('span', { class: 'sd-day-t', text: tr('t.symbol-of-the-day.275a01', 'Symbol of the day', '今日の記号') }), el('span', { class: 'sd-big', text: s0.chars[0] }),
         el('span', { class: 'sd-day-n', text: sy.textIn(s0.name, lang) + ' — ' + (D.s[s0.id] || [''])[0] }));
       const done = symLearned();
-      list.append(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
+      made.push(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
       for (const f of sy.FIELDS) {
         const syms = sy.SYMBOLS.filter((s) => s.field === f);
         if (!syms.length) continue;
         const row = el('div', { class: 'sd-syms' });
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
-        list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
+        made.push(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
+      return made;
+    });
   }
   // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, shown as typed in the dictionary; a tap puts it into
   // the field (as the engine reads it). One of an angle says "(in radians)" and is worked out in them ((2.2.1, SD-1, the owner's decision of

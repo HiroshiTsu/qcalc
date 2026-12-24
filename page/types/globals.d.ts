@@ -51,6 +51,8 @@ declare const QC: {
     decDivText(a: QcDec, b: bigint | number | string, n: number): string;
     decText(a: QcDec): string;
   };
+  listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
+  caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
   textbook: { [name: string]: (...args: any[]) => any }; // ((2.2.2) the textbook input: tex, open, put, keyboard)
 };

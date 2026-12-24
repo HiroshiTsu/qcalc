@@ -410,10 +410,17 @@
   // the field as already cut, so that a cut once made (the phone's keyboard open: a low screen) was never let go, and each opening cut more, down to
   // a strip of 13 px with no field in it. Never lower than a line of the expression (ENTRY_LEAST): what is typed stays in sight
   const ENTRY_LEAST = 64;
+  // ((2.3.0, NG-654) on a low screen (320 × 568) the history had 21 px left while 1/2+3 was typed: less than a line. While it has less than HIST_LEAST, what the
+  // place of the expression shows twice goes, one after the other: the expression in its second form (the field's text under the notation, or the notation
+  // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time
+  const HIST_LEAST = 48, LOW_STEPS = ['low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
     const was = entryBox.style.maxHeight, at = entryBox.scrollTop;
-    entryBox.style.maxHeight = '';
+    entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS);
+    if (!kept && exprEl.value.trim() && histEl.offsetParent && keysEl.getBoundingClientRect().top >= entryBox.getBoundingClientRect().bottom - 1) for (const c of LOW_STEPS) { if (histEl.clientHeight >= HIST_LEAST) break; entryBox.classList.add(c); }
+    const beside = entryBox.classList.contains('low-row') && !entryBox.matches('.natural, .textbook');
+    if (beside !== !!fitEntry.beside) { fitEntry.beside = beside; requestAnimationFrame(caretKept); } // (the field is narrower or wider)
     const e = entryBox.getBoundingClientRect(), k = keysEl.getBoundingClientRect();
     const over = k.top < e.bottom - 1 ? 0 : k.bottom - window.innerHeight; // (two columns: the keys are beside it)
     const cut = over > 0.5 && e.height > ENTRY_LEAST;
@@ -422,9 +429,10 @@
     if (cut) entryBox.scrollTop = at;
     if (cut && entryBox.style.maxHeight !== was) fieldInSight();
   }
+  fitEntry.beside = false; // (the row of ⤢ is beside the field)
   // (the part of the cut area that is shown: the field, or the notation that stands for it)
   function fieldInSight() {
-    const f = ['#mlfield', entryBox.classList.contains('nat-same') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
+    const f = ['#mlfield', entryBox.classList.contains('nat-same') || entryBox.matches('.natural.low-field.math-caret:not(.math-wide), .natural.low-tight.math-caret') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
     if (!f) return;
     const b = entryBox.getBoundingClientRect(), r = f.getBoundingClientRect();
     if (r.bottom > b.bottom) entryBox.scrollTop += Math.min(r.bottom - b.bottom, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
