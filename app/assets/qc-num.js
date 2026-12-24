@@ -111,4 +111,100 @@
   }
   QC.ui = Object.freeze({ wholeChoice });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
+  // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
+  // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed
+  // ans. That click is let go when it falls on something else than what was touched
+  let lifted = null;
+  window.addEventListener('pointerdown', () => { lifted = null; }, true);
+  window.addEventListener('click', (e) => {
+    const l = lifted;
+    if (!l || !e.detail) return; // (detail 0: of a keyboard or a screen reader)
+    lifted = null;
+    if (l.node.isConnected && l.node.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+  QC.press = { lifted: (node) => { lifted = { node }; } };
+  // ---- ((2.2.2, fix/entry-222) the textbook input: moved as they were from page/app/0080; mlDrawn: the notation of a text; commaMode: the decimal comma)
+  // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
+  // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
+  const ONE = { '×': '\\times ', '*': '\\times ', '÷': '\\div ', '/': '\\div ', '−': '-', '-': '-', '+': '+', '=': '=', '<': '<', '>': '>', '≤': '\\le ',
+    '≥': '\\ge ', '≠': '\\ne ', 'π': '\\pi ', '∞': '\\infty ', '!': '!', '%': '\\%', '°': '\\degree ', '(': '(', ')': ')', '[': '\\lbrack ', ']': '\\rbrack ',
+    '^': '^{#0}', '²': '^{2}', '³': '^{3}', '→': '\\to ', ' to ': '\\to ', ' ': '' };
+  function tex(text, back, mlDrawn, commaMode) {
+    let t = String(text);
+    if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
+    if (Object.prototype.hasOwnProperty.call(ONE, t)) return ONE[t];
+    if (/^[;,]\s*$/.test(t)) return commaMode ? (t[0] === ',' ? '{,}' : ';') : ',';
+    if (/^\.$/.test(t)) return '.';
+    if (/^\d+$/.test(t) || /^[A-Za-z]$/.test(t)) return t;
+    // (a power after what is there: x², x⁻¹, xʸ)
+    const pw = /^\^(.*)$/.exec(t);
+    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
+    const r = mlDrawn(t);
+    if (!r) return null;
+    let k = 0;
+    return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
+  }
+  // brackets or a bar not closed yet: the next key goes inside them, which the math-field, that closes them, would not know
+  const open = (t) => { let d = 0, bars = 0; for (const c of String(t).replace(/"[^"]*"?/g, '')) { if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; else if (c === '|') bars++; } return d > 0 || bars % 2 === 1 || /#/.test(t); }; // (and a # whose number is still to come)
+  // a text put in at the caret of the math-field (pasted, composed, typed, #1) goes into the field's text there, as without the textbook input, and
+  // the whole is drawn again (NG-642: MathLive read it letter by letter, cos(60°) as c·o·s·60°, 2^10 as 2¹ × 0)
+  function put(mf, exprEl, text, how, read) {
+    const all = exprEl.value;
+    let a = all, b = '';
+    if (mf.selectionIsCollapsed ? mf.position !== mf.lastOffset : true) { // (not at the end: its place, from a mark put there and read back)
+      const was = mf.getValue('latex');
+      mf.executeCommand(['insert', '\\mathrm{qcalcmark}']);
+      try { [a, b] = read(mf.getValue('latex')).split(/\s*[×*]?\s*qcalcmark\s*[×*]?\s*/, 2); if (b === undefined) { a = all; b = ''; } } catch (e) { a = all; }
+      mf.setValue(was, { silenceNotifications: true });
+    }
+    if (!exprEl.dispatchEvent(new InputEvent('beforeinput', { inputType: how || 'insertText', data: text, cancelable: true }))) return; // (after =: beforeinput above)
+    exprEl.value = a + text + b;
+    exprEl.setSelectionRange((a + text).length, (a + text).length);
+    exprEl.dispatchEvent(new InputEvent('input', { inputType: how || 'insertText', data: text }));
+  }
+  // (hidden while it had the focus, MathLive thinks that it still has it and does not take it: its own box is given it then)
+  function focus(mf) {
+    mf.focus({ preventScroll: true });
+    const box = document.activeElement !== mf && mf.shadowRoot && mf.shadowRoot.querySelector('[part=keyboard-sink], [contenteditable=true], textarea');
+    if (box) box.focus({ preventScroll: true });
+  }
+  // a hardware keyboard, the clipboard and words being composed in the math-field
+  function keyboard(mf, exprEl, ML, DO) {
+    const own = (e) => { e.preventDefault(); e.stopPropagation(); };
+    mf.addEventListener('keydown', (e) => {
+      if (e.isComposing || e.keyCode === 229 || e.altKey) return;
+      const k = e.key, ctrl = e.ctrlKey || e.metaKey, box = ctrl && mf.shadowRoot && mf.shadowRoot.activeElement;
+      if (box && box.isContentEditable) { box.blur(); box.focus({ preventScroll: true }); getSelection().selectAllChildren(box); } // (without a place in it, a paste does not come)
+      if (k === 'Enter' && !ctrl) { own(e); DO.eq(); } else if (k === 'Escape') { own(e); if (!(window.qalcBack && window.qalcBack()) && exprEl.value) DO.clear(); } else if (ctrl && /^[zy]$/i.test(k)) { own(e); DO.step(k.toLowerCase() === 'z' && !e.shiftKey); }
+      // (at the end of the expression a character is typed after its text: inside a fraction or a power MathLive knows where)
+      else if (!ctrl && k.length === 1 && !ML.bad && mf.selectionIsCollapsed && mf.position === mf.lastOffset) { own(e); DO.text(k); }
+    }, true);
+    // (a character that comes without a key: an on-screen keyboard, ×, １; MathLive says one of its own for every key put in, from the math-field itself: not that)
+    mf.addEventListener('beforeinput', (e) => { if (e.composedPath()[0] !== mf && e.inputType === 'insertText' && e.data && !ML.ime && !e.isComposing && !ML.bad) { own(e); DO.text(e.data); } }, true);
+    mf.addEventListener('paste', (e) => {
+      const t = e.clipboardData ? e.clipboardData.getData('text') : '';
+      own(e);
+      if (!DO.pasted(t) && t.trim()) DO.text(t.trim(), 'insertFromPaste');
+    }, true);
+    // a word being composed: MathLive shows it; when it is done, or cut short by a key, a turned screen or another field, what MathLive made of it is taken
+    // back and the word goes into the text (ML.ime: from its beginning to its end; ended in one place, so that it can not stay)
+    const finish = () => {
+      const was = ML.ime;
+      if (!was) return;
+      ML.ime = null;
+      if (mf !== ML.el) return;
+      mf.setValue(was.tex, { silenceNotifications: true });
+      if (!was.end) mf.position = was.at;
+      if (was.text) DO.text(was.text);
+    };
+    mf.addEventListener('compositionstart', () => { finish(); ML.ime = { tex: mf.getValue('latex'), at: mf.position, end: mf.position === mf.lastOffset, text: '', finish }; }, true);
+    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; }, true);
+    mf.addEventListener('compositionend', (e) => { const was = ML.ime; if (was) was.text = e.data || ''; setTimeout(() => { if (was && ML.ime === was) finish(); else if (!ML.ime) DO.redraw(); }, 0); }, true);
+    mf.addEventListener('blur', finish);
+    // ("Next box ▶" beside the field: the next empty box of the math-field)
+    document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
+    for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);
+  }
+  QC.textbook = { tex, open, put, focus, keyboard };
 })();

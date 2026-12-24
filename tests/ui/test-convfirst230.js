@@ -15,6 +15,7 @@ const C = counter('CF');
       const real = window.fetch; window.fetch = async (...a) => { const body = a[1] && String(a[1].body || ''); const r = await real(...a); if (/catalog/.test(body) && /units/.test(body)) { window.__held = (window.__held || 0) + 1; await new Promise((k) => setTimeout(k, 2500)); } return r; };
     });
     H.tap = async (sel) => { const q = await p.evaluate((s) => { const e = s[0] === '#' ? document.querySelector(s) : Array.from(document.querySelectorAll('#grid .key')).find((x) => x.offsetParent && x.textContent.trim() === s), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await p.touchscreen.tap(q[0], q[1]); await sleep(120); }; // text-ok: 5, 8, 9 and = read the same in every language
+    H.conv = async () => { await H.tap('#mode-btn'); await p.waitForSelector('#sheet.open [data-key="mode-conv"]'); await sleep(300); const q = await p.evaluate(() => { const r = document.querySelector('#sheet.open [data-key="mode-conv"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await p.touchscreen.tap(q[0], q[1]); await p.waitForFunction(() => !!document.querySelector('#convpane')?.offsetParent); };
     H.is = () => p.evaluate(() => { const v = Array.from(document.querySelectorAll('#convpane input')), s = document.querySelectorAll('#convpane .cp-row select'), f = v[0]; return { a: f.value, b: v[1].value, ua: s[0].selectedOptions[0] && s[0].selectedOptions[0].text.split(' ')[0], ub: s[1].selectedOptions[0] && s[1].selectedOptions[0].text.split(' ')[0], all: f.selectionStart === 0 && f.selectionEnd === f.value.length, held: window.__held || 0 }; });
     H.done = async () => { for (let i = 0; i < 80; i++) { await sleep(100); const s = await H.is(); if (s.ua && s.b) return s; } return H.is(); };
     H.lines = () => p.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; return JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t).map((h) => h.expr); });
@@ -22,18 +23,18 @@ const C = counter('CF');
   };
   try {
     let H = await start();
-    await H.tap('#mode-conv'); await H.tap('5');
+    await H.conv(); await H.tap('5');
     let early = await H.is(), late = await H.done();
     C.check('CF01', '5 typed before the units have come: 5, and 5 km = 3.106856 mi after', early.held === 1 && !early.ua && early.a === '5' && late.a === '5' && late.ua === 'km' && late.ub === 'mi' && /^3[.,]106\s?856$/.test(late.b), { early, late });
     await H.ctx.close();
     H = await start();
-    await H.tap('#mode-conv'); await H.tap('5'); await H.tap('=');
+    await H.conv(); await H.tap('5'); await H.tap('=');
     late = await H.done(); await sleep(1500);
     const l = await H.lines();
     C.check('CF02', '= pressed before too: the one line', late.a === '5' && l.length === 1 && /^5 km to mi$/.test(l[0]), { late, l });
     await H.ctx.close();
     H = await start({ kind: 'Mass', a: 'kg', b: 'lb', va: '70' });
-    await H.tap('#mode-conv'); const was = await H.is(); await H.tap('8');
+    await H.conv(); const was = await H.is(); await H.tap('8');
     early = await H.is(); late = await H.done();
     C.check('CF03', 'the units of the last time, and the 8 typed early in the place of the 70 kept', was.a === '70' && early.a === '8' && late.a === '8' && late.ua === 'kg' && late.ub === 'lb' && /^17[.,]63/.test(late.b), { was, early, late });
     await H.ctx.close();
@@ -48,7 +49,7 @@ const C = counter('CF');
     C.check('CF04', 'the tool', tool.units === 0 && tool.late === '5' && /^3[.,]106/.test(tool.b), tool);
     await H.ctx.close();
     H = await start({ kind: 'Mass', a: 'kg', b: 'lb', va: '70' });
-    await H.tap('#mode-conv'); late = await H.done(); await H.tap('9'); const typed = await H.done();
+    await H.conv(); late = await H.done(); await H.tap('9'); const typed = await H.done();
     C.check('CF05', 'nothing typed early: the 70 kept is shown, chosen, and 9 takes its place', late.a === '70' && late.all && late.ua === 'kg' && typed.a === '9', { late, typed });
     await H.ctx.close();
   } catch (e) { C.check('CF..', String((e && e.stack) || e).slice(0, 600), false); }

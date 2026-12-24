@@ -40,9 +40,9 @@
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   const NEWS = () => [
-    // (Try it: Conversion, as a tap on its button above the keys)
+    // (Try it: the list of the three, as a tap on the name at the top left)
     ['123', tr('t.choose-the-screen-above-the.a9024b', 'Choose the screen above the keys: Simple (large keys), Functions, or Conversion (units and currencies)', 'キーの上で画面を選べます：かんたん（大きいキー）、関数、換算（単位と通貨）'),
-      () => { const t = document.getElementById('mode-conv'); if (t) t.click(); }],
+      () => { const t = document.getElementById('mode-btn'); if (t) t.click(); }],
     ['√', tr('t.the-formulas-of-the-graphs.ce0762', 'The formulas of the graphs are typed with the calculator’s own keys too: ^, =, √, ∫ and more', 'グラフの式も、電卓と同じキーで入力できます：^、=、√、∫ など'),
       () => { const t = /** @type {HTMLElement|null} */ (document.querySelector('[data-menu=plot]')); if (t) t.click(); }],
     ['✓', tr('t.some-answers-were-corrected.5aea24', 'Some answers were corrected: ∫x² dx where x = 2 is 8/3 + C, not 4x + C. The answers in the history stay as they are, so please work out important ones again', '答えを直した所があります：∫x² dx where x = 2 は 8/3 + C（前は 4x + C）。履歴の答えはそのままなので、大事な答えは、もう一度計算してお確かめください'),

@@ -68,7 +68,7 @@ async function open(browser, o) {
   }
   // NX02
   { const got = [];
-    for (const [n, until] of [[0, () => document.getElementById('mode-conv').getAttribute('aria-selected') === 'true'], [1, () => !!document.querySelector('.panel.open .plot-form')], [2, () => /^∫x² dx where x = 2$/.test(document.getElementById('expr').value) && /8\/3/.test(document.getElementById('preview').textContent)],
+    for (const [n, until] of [[0, () => !!document.querySelector('#sheet.open [data-key="mode-conv"]')], [1, () => !!document.querySelector('.panel.open .plot-form')], [2, () => /^∫x² dx where x = 2$/.test(document.getElementById('expr').value) && /8\/3/.test(document.getElementById('preview').textContent)],
       [3, () => document.getElementById('expr').value === 'sin^2 30°' && /1\/4|0\.25/.test(document.getElementById('preview').textContent)]]) {
       const P = await open(browser, { seen: '2.2' }); await P.page.evaluate((n) => document.querySelectorAll('.news-card .news-try')[n].click(), n); let ok = false;
       for (let i = 0; i < 60 && !ok; i++) { await sleep(200); ok = await P.page.evaluate(until); }

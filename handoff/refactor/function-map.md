@@ -11,7 +11,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 部分 | ファイル |
 |---|---|---|---|---|
-| draw3d | 23324 | 786 | 3D plot | 0320-3d-plot-4.js |
+| draw3d | 23324 | 786 | 3D plot | 0310-3d-plot-3.js |
 | openStatsTool | 31244 | 741 | statistics (1.12.0, C4) | 0470-statistics-2.js |
 | openNotesTool | 30275 | 669 | statistics (1.12.0, C4) | 0460-statistics-1.js |
 | openShapes | 24715 | 527 | shapes: area, length, volume | 0330-shapes-area-length-volume.js |
@@ -565,7 +565,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | resultNumbers | 7353 | 12 | — | 0110-giac-2.js |
 | around | 7365 | 1 | — | 0110-giac-2.js |
 | pairText | 7366 | 1 | — | 0110-giac-2.js |
-| formGraph | 7367 | 83 | — | 0120-giac-3.js |
+| formGraph | 7367 | 83 | — | 0110-giac-2.js |
 | plotMatrixRows | 7451 | 11 | — | 0120-giac-3.js |
 | plotSystem | 7463 | 15 | — | 0120-giac-3.js |
 | matrixRows | 7489 | 15 | — | 0120-giac-3.js |
@@ -803,7 +803,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| loadCatalog | 12341 | 34 | — | 0170-catalogs.js |
+| loadCatalog | 12341 | 34 | — | 0160-examples.js |
 | addRegionCurrency | 12381 | 7 | — | 0170-catalogs.js |
 | catName | 12425 | 1 | — | 0170-catalogs.js |
 | openCatalog | 12544 | 73 | — | 0170-catalogs.js |
@@ -905,7 +905,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| buildCalc2d | 14728 | 45 | — | 0200-calculus-in-the-2d.js |
+| buildCalc2d | 14728 | 45 | — | 0190-sliders.js |
 | measRound | 14776 | 1 | — | 0200-calculus-in-the-2d.js |
 | measShow | 14777 | 4 | — | 0200-calculus-in-the-2d.js |
 | measAnswer | 14782 | 13 | — | 0200-calculus-in-the-2d.js |
@@ -1245,7 +1245,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | cssRgb | 20843 | 1 | — | 0290-3d-plot-1.js |
 | mixRgb | 20844 | 1 | — | 0290-3d-plot-1.js |
 | hslRgb | 20845 | 4 | — | 0290-3d-plot-1.js |
-| volumeColor | 20853 | 31 | — | 0300-3d-plot-2.js |
+| volumeColor | 20853 | 31 | — | 0290-3d-plot-1.js |
 | triBuf | 20905 | 12 | — | 0300-3d-plot-2.js |
 | lampMap | 20929 | 50 | — | 0300-3d-plot-2.js |
 | lampLit | 20986 | 28 | — | 0300-3d-plot-2.js |
@@ -1301,7 +1301,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | seamPath | 23056 | 9 | — | 0310-3d-plot-3.js |
 | modelOverlay | 23068 | 251 | — | 0310-3d-plot-3.js |
 | modelData | 23320 | 4 | — | 0310-3d-plot-3.js |
-| draw3d | 23324 | 786 | — | 0320-3d-plot-4.js |
+| draw3d | 23324 | 786 | — | 0310-3d-plot-3.js |
 | buildMeasure3d | 24111 | 13 | — | 0320-3d-plot-4.js |
 | measTap3d | 24124 | 21 | — | 0320-3d-plot-4.js |
 | pick3d | 24145 | 25 | — | 0320-3d-plot-4.js |
@@ -1424,7 +1424,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| fmtTime | 26679 | 9 | — | 0390-exchange-rates.js |
+| fmtTime | 26679 | 9 | — | 0380-user-definitions.js |
 | openRates | 26688 | 27 | ratesTime | 0390-exchange-rates.js |
 
 ### history: search, selection (1.12.0)
@@ -1819,7 +1819,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| listTabs | 34516 | 8 | — | 0500-lists.js |
+| listTabs | 34516 | 8 | — | 0490-tools-2.js |
 | openLists | 34524 | 6 | — | 0500-lists.js |
 | recalcWithDigits | 34534 | 50 | — | 0500-lists.js |
 
@@ -1869,7 +1869,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| TRY3D_LINE | 35345 | 1 | — | 0540-pro.js |
+| TRY3D_LINE | 35345 | 1 | — | 0530-about.js |
 | proPrompt | 35351 | 36 | sheetResolve | 0540-pro.js |
 | termsNotice | 35388 | 5 | — | 0540-pro.js |
 | openTerms | 35396 | 1 | — | 0540-pro.js |
@@ -1893,7 +1893,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 
 | 関数 | 行 | 長さ | 書く変数 | ファイル |
 |---|---|---|---|---|
-| historyCsv | 35663 | 30 | — | 0550-export.js |
+| historyCsv | 35663 | 30 | — | 0540-pro.js |
 | plainNumber | 35698 | 4 | — | 0550-export.js |
 | clearHistImport | 35710 | 4 | histImport | 0550-export.js |
 | importHistory | 35714 | 6 | histImport | 0550-export.js |
