@@ -15363,6 +15363,9 @@
       if (xn < xr) { for (let i = 0; i < pts.length; i++) if (!pts[i][1]) k = i; } // the last point that is not real
       else { for (let i = pts.length - 1; i >= 0; i--) if (!pts[i][1]) k = i; } // the first one
       const j = xn < xr ? k + 1 : k - 1;
+      // ((2.3.0, NG-265) not real at xr as written: 0.3333333333333333 is a little less than 1/3, where √(3x − 1) begins. The edge is there, a hair on:
+      // until then the search ended far from it, "1/3" was not seen, and the area and the solids could not be calculated)
+      if (k >= 0 && pts.every((q) => !q[1])) { const d = 4e-16 * Math.max(Math.abs(xr), 1e-300) * (xr > xn ? 1 : -1); xn = xr; xr += d; break; }
       if (k < 0 || j < 0 || j >= pts.length || !pts[j][1]) break;
       if (pts[k][0] === xn && pts[j][0] === xr) break; // no closer
       xn = pts[k][0]; xr = pts[j][0];
@@ -15416,12 +15419,12 @@
     return r.series.map((s) => ({ x: s.x.map((q) => (side > 0 ? lo + (hi - lo) * Math.pow(10, -q) : hi - (hi - lo) * Math.pow(10, -q))), y: s.y })); // num-ok: approx (between which samples it crosses)
   }
   // ((2.3.0, NG-247) Where the expression e (in x) breaks between two samples p and q: { v, text, kind }, kind 'pole' (it grows without end, 1/x at 0) or
-  // 'jump' (its values on the two sides stay apart, floor(x) at 1); null: neither. Looked at closer and closer: at a pole the largest value grows
+  // 'jump' (its values on the two sides stay apart, floor(x) at 1), 'hole' (no value there, ln|x| at 0); null: neither. Looked at closer and closer: at a pole the largest value grows
   // each time the window shrinks, at a jump the step stays. A change of sign alone does not tell a zero from a pole: until then the solid of 1/x
   // from −1 to 2 was cut a little beside 0 and had the volume 5,600,000, and "Zeros and extrema" had a minimum of 1/x at −0.00007
   async function breakIn(e, p, q) {
     const D = [];
-    let lo = p, hi = q, size = 0;
+    let lo = p, hi = q, size = 0, none = false;
     for (let round = 0; round < 18 && hi - lo > 4e-15 * Math.max(1e-2, Math.abs(lo), Math.abs(hi)); round++) {
       const s = await fineSamples(e, lo, hi);
       if (!s) return undefined;
@@ -15435,6 +15438,7 @@
         if (round === 0 && ok(i)) size = Math.max(size, Math.abs(y[i]));
       }
       D.push(most);
+      none = hole > 0 && ok(hole - 1) && ok(hole + 1); // (no value at one point, and values on its two sides)
       if (hole < 0 && !(most > 1e-9 * size)) return null;
       const k = D.length;
       if (k === 5 && hole < 0 && most < D[1] * 0.2) return null; // (it gets smooth)
@@ -15444,7 +15448,7 @@
     }
     const k = D.length;
     if (k < 5 || !(D[1] > 0)) return null;
-    const m = Math.min(k - 1, 9), grow = Math.pow(D[m] / D[1], 1 / (m - 1)), kind = grow > 1.25 ? 'pole' : grow > 0.8 ? 'jump' : '';
+    const m = Math.min(k - 1, 9), grow = Math.pow(D[m] / D[1], 1 / (m - 1)), kind = grow > 1.25 ? 'pole' : grow > 0.8 ? 'jump' : none ? 'hole' : '';
     if (!kind) return null;
     const w = Math.max(hi - lo, 1e-13 * Math.max(1, Math.abs(lo)));
     return Object.assign({ kind }, simpleIn(lo - w, hi + w) || { v: (lo + hi) / 2, text: engineNum((lo + hi) / 2) });
@@ -15523,7 +15527,7 @@
     for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
   }
   // (for the zeros, extrema and tangents of 0200)
-  const lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples };
+  const lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples, arcByValues };
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
     const out = [];
@@ -15579,24 +15583,29 @@
     let k = kindOf(r);
     if (k.kind === 'absent' || k.kind === 'novalue') { r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 }); k = kindOf(r); }
     if (k.kind === 'absent') return undefined;
-    if ((k.kind !== 'value' && k.kind !== 'form') || String(k.first).includes('=')) return null; // ((2.3.0, NG-262) "√(5) / 2 = 0.5 × √(5)" is one value in two forms, not an equation: the line x/2 had no length)
+    if ((k.kind !== 'value' && k.kind !== 'form') || String(k.first).includes('=') || /δ\(/.test(k.text)) return null; // ((2.3.0, NG-262) "√(5) / 2 = 0.5 × √(5)" is one value in two forms, not an equation: the line x/2 had no length)
     return { text: k.first, points: k.notAt.slice() };
+  }
+  // √(1 + f′²) between a and b without the derivative, from two values of f close together, the second one towards a point inside. ((2.3.0, NG-263) the
+  // engine has no derivative of floor, min and max, and one with δ for sgn: these lines had no length and their solids no surface area)
+  function arcByValues(f, a, b) {
+    const d = `(((${a}) × 9 + (${b}) × 8) / 17 − x) × 10^(−12)`;
+    return `√(1 + (((${subXY(f, `(x + ${d})`, 'y')}) − (${f})) / (${d}))^2)`;
   }
   // the length of the curve of f from a to b: ∫ √(1 + f′²) dx. 1.9.3: cut at the points inside the
   // range where √(1 + f′²) is infinite (the rule needs a smooth integrand inside: the heart has a
   // corner at x = 0); { inf: true } when the length is infinite
   async function curveLength(f, a, b, lo, hi) {
     const s = await symInfo(`√(1 + (diff(${f}, x))^2)`);
-    if (!s) return null;
-    const L = recipSqrt(s.text);
-    const cuts = [];
+    if (s === undefined) return null;
+    const L = s && recipSqrt(s.text), cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       // ((2.3.0, NG-257) a curve with a pole inside has no end: until then the length of tan(x) from 0 to 2 was "≈ 4,300")
       const r = await Bridge.send('plot', { exprs: [f], min: String(a), max: String(b), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 });
       const breaks = r.ok && r.series && r.series[0] && await breaksOf(f, r.series[0].x, r.series[0].y);
       if (breaks && breaks.some((q) => q.kind === 'pole' && q.v > lo && q.v < hi)) return { inf: true };
       if (breaks) for (const q of breaks) if (q.v > lo + (hi - lo) * 1e-12 && q.v < hi - (hi - lo) * 1e-12) cuts.push({ v: q.v, text: q.text });
-      for (const p of new Set(s.points)) {
+      for (const p of new Set(s ? s.points : [])) {
         const v = numberOr(await askNumber(p), NaN, () => null);
         if (v === null) return null; // ((NG-301) whether the curve goes to infinity there is not known: no length, not one over the gap)
         if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
@@ -15606,9 +15615,9 @@
     }
     const bounds = [a].concat(cuts.map((c) => c.text), [b]), pieces = [];
     for (let i = 0; i + 1 < bounds.length; i++) {
-      const num = await tsIntegral(L, bounds[i], bounds[i + 1]);
+      const num = await tsIntegral(L || arcByValues(f, bounds[i], bounds[i + 1]), bounds[i], bounds[i + 1]);
       if (num && num.inf) return { inf: true };
-      const ex = await exactIntegral(`integrate(${L}, ${bounds[i]}, ${bounds[i + 1]})`, cuts.length ? 3000 : 6000);
+      const ex = L ? await exactIntegral(`integrate(${L}, ${bounds[i]}, ${bounds[i + 1]})`, cuts.length ? 3000 : 6000) : null;
       const val = bestValue(ex, num ? num.v : NaN, num ? num.digits : 10);
       if (!val) return null;
       pieces.push(val);
@@ -16417,7 +16426,7 @@
     const s = await symInfo(`√(1 + (diff(${e}, x))^2)`);
     // ((2.2.1, PG-4) an answer that did not come is not kept: asked again the next time (until then the surface had no value until a restart)
     if (s === undefined) return null;
-    const res = s ? { L: recipSqrt(s.text), points: s.points } : null;
+    const res = s ? { L: recipSqrt(s.text), points: s.points } : { L: '', points: [] };
     revArcCache.set(key, res);
     if (revArcCache.size > 60) revArcCache.delete(revArcCache.keys().next().value);
     return res;
@@ -16426,12 +16435,12 @@
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
   // the values of the curves es somewhere inside the piece q, to tell which is above which all along it: { t, m }, or null. ((2.3.0, NG-254) not at the
   // middle alone, where two curves may touch: x² from −1 to 1 around y = −3 had the volume 0, and around x = −3 the volume −4π)
-  async function revInside(q, es, apart) {
+  async function revInside(q, es, apart, valuesOf) {
     let best = null;
     for (const w of [0.5, 0.2893, 0.7621, 0.0317, 0.9683, 0.0013, 0.9987]) {
-      const t = q.lo + (q.hi - q.lo) * w, m = await revAt(es, engineNum(t));
-      if (!m) { if (w === 0.5) return null; continue; }
-      const near = apart(m).filter((v) => Math.abs(v) <= 1e-9 * Math.max(1, ...m.map(Math.abs))).length; // num-ok: index
+      const t = q.lo + (q.hi - q.lo) * w, m = await (valuesOf || revAt)(es, engineNum(t));
+      if (!m) continue; // (ln|x| has no value in the middle of −1 … 1)
+      const near = apart(m).filter((v) => Math.abs(v) <= 1e-9 * Math.max(1, ...m.filter(isFinite).map(Math.abs))).length; // num-ok: index
       if (!best || near < best.near) best = { t, m, near };
       if (!near) break;
     }
@@ -16665,9 +16674,9 @@
     const left = [];
     for (const p of parts.filter((q) => q.lo < kv)) {
       const hi = Math.min(p.hi, kv), ht = p.hi > kv ? k : p.b;
-      const ta = (textOr(await askText(`2 × ${revParen(k)} − ${revParen(ht)}`), '', () => '')) || `2 × ${revParen(k)} − ${revParen(ht)}`;
-      const tb = (textOr(await askText(`2 × ${revParen(k)} − ${revParen(p.a)}`), '', () => '')) || `2 × ${revParen(k)} − ${revParen(p.a)}`;
-      left.push({ lo: 2 * kv - hi, hi: 2 * kv - p.lo, a: ta, b: tb });
+      // (not rounded, where it is not a simple number: 0.666666666666667 is a little more than 2/3, and a root has no real value there)
+      const other = async (t, v) => niceNumber(v) || ((e, s) => (s && !/\.\d{9}/.test(s) ? s : `(${e})`))(`2 × ${revParen(k)} − ${revParen(t)}`, textOr(await askText(`2 × ${revParen(k)} − ${revParen(t)}`), '', () => ''));
+      left.push({ lo: 2 * kv - hi, hi: 2 * kv - p.lo, a: await other(ht, 2 * kv - hi), b: await other(p.a, 2 * kv - p.lo) });
     }
     left.sort((p, q) => p.lo - q.lo);
     if (right.length) sides.push({ name: 'R', f, g, parts: right });
@@ -16686,7 +16695,7 @@
     if (!cuts) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
     const events = [];
     for (const s of sides) for (const p of s.parts) for (const [v, text] of [[p.lo, p.a], [p.hi, p.b]]) if (v > X.lo && v < X.hi) events.push({ v, text });
-    const allCuts = cuts.concat(events).sort((p, q) => p.v - q.v).filter((c, i, arr) => i === 0 || c.v - arr[i - 1].v > (X.hi - X.lo) * 1e-10);
+    const allCuts = cuts.filter((c) => !events.some((e) => Math.abs(e.v - c.v) <= (X.hi - X.lo) * 1e-10)).concat(events).sort((p, q) => p.v - q.v).filter((c, i, arr) => i === 0 || c.v - arr[i - 1].v > (X.hi - X.lo) * 1e-10);
     const rho = k === '0' ? 'x' : `x − ${revParen(k)}`;
     const span = X.hi - X.lo, eps = span * 1e-9;
     const present = (s, t) => s.parts.some((p) => t > p.lo - eps && t < p.hi + eps);
@@ -16708,6 +16717,12 @@
       return out;
     };
     const lenExpr = (u) => u.map((q) => q.hi[0] + (q.lo[0] === '0' ? '' : ' − ' + revParen(q.lo[0]))).join(' + ');
+    // the values of the curves at t, of the sides that are there only (NaN: of the others). ((2.3.0, NG-266) the mirrored side has no real value beyond its
+    // range: √(x + 1) from 0 to 4 around x = 1/2 is mirrored to √(2 − x), and the solid could not be calculated)
+    const sideVals = async (which, t) => {
+      const on = curves.map((e, i) => i).filter((i) => which(sides[i >> 1])), v = await revAt(on.map((i) => curves[i]), t);
+      return v && curves.map((e, i) => (on.includes(i) ? v[on.indexOf(i)] : NaN));
+    };
     const pieces = [];
     for (const q of revPieces(X, allCuts)) {
       if (seq()) return null;
@@ -16715,7 +16730,7 @@
       if (!sides.some((s) => present(s, mid))) continue;
       // (one number for each two curves of the sides that are there: how far apart they are)
       const here = [].concat(...sides.map((s, n) => (present(s, mid) ? [2 * n, 2 * n + 1] : [])));
-      const inside = await revInside(q, curves, (m) => [].concat(...here.map((i, n) => here.slice(n + 1).map((j) => m[i] - m[j]))));
+      const inside = await revInside(q, curves, (m) => [].concat(...here.map((i, n) => here.slice(n + 1).map((j) => m[i] - m[j]))), (es, t) => sideVals((s) => present(s, mid), t));
       if (!inside) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
       const u = union(inside.t, inside.m, (s) => present(s, mid));
       pieces.push(Object.assign({}, q, { vol: `2π × (${rho}) × (${lenExpr(u)})`, h: lenExpr(u), surf: [].concat(...u.map((iv) => [{ e: iv.lo[0], w: rho }, { e: iv.hi[0], w: rho }])) }));
@@ -16728,7 +16743,7 @@
     for (const s of sides) for (const p of s.parts) for (const [t, text] of [[p.lo, p.a], [p.hi, p.b]]) {
       if (Math.abs(t - kv) <= eps || seen.some((x) => Math.abs(x - t) <= eps)) continue;
       seen.push(t);
-      const vals = await revAt(curves, engineNum(t));
+      const vals = await sideVals((s) => present(s, t), text);
       if (!vals) continue;
       const B = sides.filter((o) => present(o, t - eps * 10)), A = sides.filter((o) => present(o, t + eps * 10));
       const both = sides.filter((o) => B.includes(o) || A.includes(o)), common = B.filter((o) => A.includes(o));
@@ -16777,7 +16792,7 @@
     for (let n = 0; n < exprs.length; n++) rimSurf.push({ iv: [ivs[n]], z: {} });
     for (const rho of [...new Set([].concat(...ivs))]) {
       if (!(rho > 1e-12)) continue;
-      const vals = await revAt(curves, engineNum(kv + rho));
+      const vals = await sideVals((s) => present(s, kv + rho), engineNum(kv + rho));
       if (!vals) continue;
       for (let n = 0; n < exprs.length; n++) {
         const [a, b] = ivs[n];
@@ -17822,7 +17837,7 @@
         const arc = await revArc(s.e);
         if (stale()) return;
         if (!arc) { bad = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); break; }
-        const F = `2π × (${s.w}) × (${arc.L})`; // ((2.3.0, NG-260) both in brackets: around x = −1 the distance x + 1 was read as 2π × x + 1 × L: 27.98 for x² from −1 to 2, not 97.61)
+        const F = `2π × (${s.w}) × (${arc.L || lineShape.arcByValues(s.e, p.a, p.b)})`; // ((2.3.0, NG-260) both in brackets: around x = −1 the distance x + 1 was read as 2π × x + 1 × L: 27.98 for x² from −1 to 2, not 97.61)
         const v = await revIntegral(F, p, arc.points);
         if (stale()) return;
         if (late()) { bad = tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました'); break; }
