@@ -2,8 +2,9 @@
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
 import { own } from './symbols.ts';
 import { parse, parts, whereGives, wordForName, type Tree } from './tree.ts';
-import { variables, bare, withOwn } from './write.ts';
+import { variables, bare, withOwn, hasZero } from './write.ts';
 import { CIRCULAR, takingOf } from './functions.ts';
+import { decIs, parseDec } from './numbers.ts';
 import { hasOwnSpread, pmRight } from './engine.ts';
 import { inWord } from './vars.ts';
 import { defines } from './names.ts';
@@ -139,9 +140,16 @@ export function lettersAt(t: string): { readonly name: string; readonly a: numbe
 /** Is a function of an angle in it: sin, arctan (not sinh), atan2 … */
 export const angled = (t: string): boolean => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
 const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));
-/** What is worth a line under the answer. list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
+/** Is a temperature written by itself, −300 °C or (−500 °F), below absolute zero? (NG-755; not one worked out, and not in K: −5 K is a difference too) */
+function tooCold(n0: Tree): boolean {
+  const n = bare(n0), p = n.k === 'neg' ? bare(n.x) : n;
+  if (p.k !== 'prod' || p.x.length !== 2 || p.x[1].op === '/') return false;
+  const u = p.x[1].v, v = bare(p.x[0].v), w = v.k === 'neg' ? bare(v.x) : v;
+  return (n.k === 'neg') !== (v.k === 'neg') && w.k === 'num' && u.k === 'name' && u.as !== 'own' && hasZero(u.name) && decIs(parseDec(w.text), '>', parseDec(/[Ff℉]/.test(u.name) ? '459.67' : '273.15')!);
+}
+/** What is worth a line under the answer. cold: a temperature below absolute zero; list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
  * right after it, not xy²(3)); angle: sin(30); root: (−8)^(1/3); many: 5!!, (n)!!! */
-export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null };
+export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null; readonly cold: boolean };
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
@@ -165,7 +173,7 @@ export function notices(t: string): Notice | null {
   // (total 100,01 is 101, of 100 and 01; not total 1, 2 nor 1,2,3, which are meant so. apart: the function without brackets, and how many values it has)
   const w = of.k === 'call' && of.bare && !list ? (/^\p{L}+/u.exec(t.slice(of.a)) || [''])[0] : '', T = w ? takingOf(w) : null, rest = w ? t.slice(of.a, of.b) : '';
   const apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
-  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
+  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many, cold: tooCold(of) };
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was

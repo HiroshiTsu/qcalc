@@ -3548,6 +3548,7 @@
     "t.test-build.8d191f": "테스트 버전",
     "t.text-size.3cc6e1": "글자 크기",
     "t.thank-you-for-your-purchase.9e6674": "구입해 주셔서 감사합니다!",
+    "t.there-is-no-temperature.a05f4f": "절대 영도(0 K)보다 낮은 온도는 없습니다",
     "t.the-in-separates-values-it.1b7c8d": "‘{0}’의 ‘,’는 자릿수 구분이 아니라 값의 구분으로 처리됩니다. {1}처럼 이어서 넣으세요",
     "t.the-pro-features-of-later.52af81": "앞으로의 업데이트에서 늘어나는 Pro 기능도 추가 요금 없이 쓸 수 있습니다",
     "t.the-angle-is-from-0-to-360.60a8a6": "중심각은 0~360도로 하세요",

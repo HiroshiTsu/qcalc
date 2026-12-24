@@ -3557,6 +3557,7 @@
     "t.test-build.8d191f": "Versión de prueba",
     "t.text-size.3cc6e1": "Tamaño del texto",
     "t.thank-you-for-your-purchase.9e6674": "¡Gracias por tu compra!",
+    "t.there-is-no-temperature.a05f4f": "No hay temperaturas por debajo del cero absoluto (0 K)",
     "t.the-in-separates-values-it.1b7c8d": "La \",\" en {0} separa valores, no agrupa dígitos: escribe {1}",
     "t.the-pro-features-of-later.52af81": "Las funciones Pro de las próximas actualizaciones, sin costo adicional",
     "t.the-angle-is-from-0-to-360.60a8a6": "El ángulo va de 0 a 360 grados",

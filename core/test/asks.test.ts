@@ -33,6 +33,10 @@ test('AK04 what is worth a line', () => {
     ['true 1,234', 'true 20,000', 'true ', 'true ', 'true 1,000', 'true 1,000', 'false ', 'false ', 'false ', 'false ', 'false ']);
   assert.deepEqual([...N('foo(3) + 2sni²(x) + km²(3)').calls], [['foo', true], ['sni', false], ['km', false]]); assert.equal(N('ln x').calls.size, 0);
 });
+test('AK05 a temperature below absolute zero (NG-755)', () => {
+  const cold = ['−300 °C', '-300 °C to K', '−300 °C to °F', '(−300) °C', '−500 °F to °C', '−273.16 °C', '(−300 °C)'], well = ['−273.15 °C to K', '−459.67 °F', '−459 °F', '300 °C to K', '−5 K', '−300 K', '20 °C − 300 °C', '−300', '−300 m', '−300 / °C'];
+  assert.deepEqual(cold.filter((t) => !notices(t)!.cold), []); assert.deepEqual(well.filter((t) => notices(t)!.cold), []);
+});
 test('AS-n a name is asked for only when it is written as one: ₅C₂, ₃H₂, |x| and ∑ are none', () => {
   for (const t of ['₅C₂', '₅P₂ + 1', '₃H₂', '5 nCr 2', '|x|', '∑(k, 1, 3, k)', '⌊2.5⌋']) assert.equal(notices(t)!.calls.size, 0, t);
   assert.deepEqual([...notices('foo(3) + ₅C₂')!.calls], [['foo', true]]);

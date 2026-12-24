@@ -3549,6 +3549,7 @@
     "t.test-build.8d191f": "測試版",
     "t.text-size.3cc6e1": "文字大小",
     "t.thank-you-for-your-purchase.9e6674": "感謝您的購買！",
+    "t.there-is-no-temperature.a05f4f": "沒有低於絕對零度（0 K）的溫度",
     "t.the-in-separates-values-it.1b7c8d": "「{0}」中的「,」會被當成數值的分隔，而不是千位分隔：請輸入 {1}",
     "t.the-pro-features-of-later.52af81": "之後更新新增的 Pro 功能，也不需另外付費",
     "t.the-angle-is-from-0-to-360.60a8a6": "圓心角請介於 0～360 度",

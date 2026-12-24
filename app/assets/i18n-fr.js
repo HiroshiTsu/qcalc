@@ -3545,6 +3545,7 @@
     "t.test-build.8d191f": "Version de test",
     "t.text-size.3cc6e1": "Taille du texte",
     "t.thank-you-for-your-purchase.9e6674": "Merci pour votre achat !",
+    "t.there-is-no-temperature.a05f4f": "Il n’existe pas de température inférieure au zéro absolu (0 K)",
     "t.the-in-separates-values-it.1b7c8d": "La « , » dans {0} sépare des valeurs, elle ne groupe pas les chiffres : tapez {1}",
     "t.the-pro-features-of-later.52af81": "Les fonctionnalités Pro des prochaines mises à jour, sans frais supplémentaires",
     "t.the-angle-is-from-0-to-360.60a8a6": "L’angle va de 0 à 360 degrés",
