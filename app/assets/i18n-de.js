@@ -2,7 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.choose-the-screen-above-the.a9024b": "Wähle über den Tasten den Bildschirm: Einfach (große Tasten), Funktionen oder Umrechnen (Einheiten und Währungen)",
+    "t.the-button-at-the-top-left.070001": "Der Schalter oben links wechselt den Bildschirm: Einfach (große Tasten), Wissenschaftlich oder Umrechnen. Vom Verlauf ist mehr zu sehen",
+    "t.graphs-for-work-and-daily.7c5887": "Graphen für Beruf und Alltag: monatlich sparen, ein Kredit, der Break-even-Punkt, der Anhalteweg. Stelle die Schieberegler auf deine eigenen Zahlen",
+    "t.the-button-with-the-angle.2099b9": "Der Schalter mit Winkel und Stellen („RAD · 15 St.“) öffnet eine Liste: Winkeleinheit, exakt oder genähert, Zahlensystem und Stellen",
     "t.formulas-are-typed-with-the.aeff96": "Formeln gibst du überall mit den Tasten des Rechners ein, auch bei Graphen, Werkzeugen und Notizen: ^, =, √, ∫ und mehr",
     "t.some-answers-were-corrected.5aea24": "Einige Ergebnisse wurden korrigiert: ∫x² dx where x = 2 ist 8/3 + C, nicht 4x + C. Die Ergebnisse im Verlauf bleiben unverändert: Rechne wichtige bitte neu",
     "t.also-new-in-2-2-1.6ef636": "Auch neu in 2.2.1",

@@ -27324,7 +27324,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, NG-322, the reviewer's decision of 12-23 22:41) the card of 2.2.1, for those who used 2.2.0 or earlier: one row, the readings that were
   // corrected. The notes, the tables and the graphs keep only their text, so their values change when they are opened, and nothing said why. For one who
   // did not see the card of 2.2 its rows are under it, as they were
-  // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the screens above the keys, the keys for formulas, the answers that were
+  // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
   const NEWS_VERSION = '2.3';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
@@ -27336,11 +27336,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   const NEWS = () => [
-    // (Try it: the list of the three, as a tap on the name at the top left)
-    ['123', tr('t.choose-the-screen-above-the.a9024b', 'Choose the screen above the keys: Simple (large keys), Functions, or Conversion (units and currencies)', 'キーの上で画面を選べます：かんたん（大きいキー）、関数、換算（単位と通貨）'),
+    // (Try it: the list of the three screens, as a tap on the button at the top left)
+    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is in sight', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
       () => { const t = document.getElementById('mode-btn'); if (t) t.click(); }],
+    // (Try it: the first card of the row under the 2D graph, monthly savings)
+    ['📈', tr('t.graphs-for-work-and-daily.7c5887', 'Graphs for work and daily life: monthly savings, a loan, the break-even point, the stopping distance of a car. Move the sliders to your own numbers', '仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離。スライダーを自分の数に合わせられます'),
+      () => { openPlot(); const t = /** @type {HTMLElement|null} */ (document.querySelector('.graph-cards .sample')); if (t) t.click(); }],
     ['√', tr('t.formulas-are-typed-with-the.aeff96', 'Formulas are typed with the calculator’s own keys everywhere, in the graphs, the tools and the notes too: ^, =, √, ∫ and more', 'グラフ・道具・計算メモなど、どの式の欄も、電卓と同じキーで入力できます：^、=、√、∫ など'),
       () => { const t = /** @type {HTMLElement|null} */ (document.querySelector('[data-menu=plot]')); if (t) t.click(); }],
+    ['DEG', tr('t.the-button-with-the-angle.2099b9', 'The button with the angle and the digits (RAD, 15 dig) opens one list: the angle unit, exact or approximate, the base and the digits', '上の「RAD・15桁 ▾」を押すと、角度の単位、厳密・近似、進数、桁数を 1 つの一覧で選べます'),
+      () => { const t = document.getElementById('chip-angle'); if (t) t.click(); }],
     ['✓', tr('t.some-answers-were-corrected.5aea24', 'Some answers were corrected: ∫x² dx where x = 2 is 8/3 + C, not 4x + C. The answers in the history stay as they are, so please work out important ones again', '答えを直した所があります：∫x² dx where x = 2 は 8/3 + C（前は 4x + C）。履歴の答えはそのままなので、大事な答えは、もう一度計算してお確かめください'),
       () => { if (kept) releaseKept('clear'); setExpr('∫x² dx where x = 2'); focusExpr(); }]
   ];

@@ -2,7 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.choose-the-screen-above-the.a9024b": "Scegli la schermata sopra i tasti: Semplice (tasti grandi), Funzioni o Conversione (unità e valute)",
+    "t.the-button-at-the-top-left.070001": "Il pulsante in alto a sinistra cambia schermata: Semplice (tasti grandi), Scientifica o Conversione. Si vede più cronologia",
+    "t.graphs-for-work-and-daily.7c5887": "Grafici per il lavoro e la vita quotidiana: risparmio mensile, un prestito, il punto di pareggio, lo spazio di arresto. Porta i cursori sui tuoi numeri",
+    "t.the-button-with-the-angle.2099b9": "Il pulsante dell’angolo e delle cifre (“RAD · 15 cif.”) apre un elenco: unità degli angoli, esatto o approssimato, base e cifre",
     "t.formulas-are-typed-with-the.aeff96": "Le formule si scrivono ovunque con i tasti della calcolatrice, anche in grafici, strumenti e note: ^, =, √, ∫ e altro",
     "t.some-answers-were-corrected.5aea24": "Alcune risposte sono state corrette: ∫x² dx where x = 2 è 8/3 + C, non 4x + C. Le risposte nella cronologia restano come sono: rifai i calcoli importanti",
     "t.also-new-in-2-2-1.6ef636": "Novità anche della 2.2.1",

@@ -2,7 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.choose-the-screen-above-the.a9024b": "키 위에서 화면을 고를 수 있습니다: 간단(큰 키), 함수, 환산(단위와 통화)",
+    "t.the-button-at-the-top-left.070001": "왼쪽 위 버튼으로 화면을 고릅니다: 간단(큰 키), 공학용, 환산. 기록이 전보다 넓게 보입니다",
+    "t.graphs-for-work-and-daily.7c5887": "일과 생활의 그래프: 매달 적금, 대출 잔액, 손익분기점, 자동차 정지 거리. 슬라이더를 자신의 수에 맞출 수 있습니다",
+    "t.the-button-with-the-angle.2099b9": "위의 “RAD · 15자리 ▾”를 누르면 각도 단위, 정확·근사, 진법, 자릿수를 한 목록에서 고릅니다",
     "t.formulas-are-typed-with-the.aeff96": "그래프, 도구, 메모 등 어디에서나 계산기와 같은 키로 식을 입력합니다: ^, =, √, ∫ 등",
     "t.some-answers-were-corrected.5aea24": "일부 답을 바로잡았습니다: ∫x² dx where x = 2는 8/3 + C입니다(전에는 4x + C). 기록의 답은 그대로이므로 중요한 답은 다시 계산해 확인해 주세요",
     "t.also-new-in-2-2-1.6ef636": "2.2.1의 새 기능도",
