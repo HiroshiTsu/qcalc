@@ -31,7 +31,7 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 ## new-2-3 | Yang baru di 2.3
 Di QCalc 2.3 layar pertama bisa dipilih sesuai keperluan, dan rumus di grafik juga diketik dengan tombol kalkulator.
 - **Sederhana, Fungsi, Konversi**: tiga tombol di atas papan tombol. [[Simple]] punya 20 tombol besar, [[Functions]] adalah layar seperti sebelumnya, dan [[Conversion]] mengonversi satuan dan mata uang. Awalnya [[Functions]], dan pilihan Anda disimpan ([Sederhana, Fungsi, Konversi](#key-modes)).
-- **Tombol untuk rumus**: ketuk kolom rumus di layar grafik, dan tombol kalkulator muncul. Dengan papan ketik ponsel pun, satu baris berisi ^, =, √, dan simbol matematika tetap ada di atasnya ([Tombol untuk kolom rumus](#field-keys)).
+- **Tombol untuk rumus**: ketuk kolom rumus di grafik, alat, statistik, catatan perhitungan, atau variabel Anda, dan tombol kalkulator muncul. Dengan papan ketik ponsel pun, satu baris berisi ^, =, √, dan simbol matematika tetap ada di atasnya ([Tombol untuk kolom rumus](#field-keys)).
 - **[[View whole]]**: digit jawaban yang panjang memakai seluruh lebar layar, dengan ekspresi sekali saja dan satu baris tombol ([Membaca jawaban](#results)).
 - **Tombol Tempel**: setelah Anda menyalin angka atau ekspresi di aplikasi lain, [[Paste]] muncul di bawah kolom yang kosong. Isi salinan tidak dibaca sebelum tombol itu diketuk ([Mengetik ekspresi](#typing)).
 - **Nama variabel**: variabel dengan nama satuan atau konstanta (m, s, c) tidak lagi mengubah yang lain. Setelah `m := 5 kg`, `2 km to m` tidak bisa dihitung di versi sebelumnya; kini hasilnya 2000 m. Nama dengan angka kecil seperti `x₁ = 5` kini juga bisa dipakai di catatan perhitungan ([Variabel dan fungsi Anda](#variables)).
@@ -425,12 +425,13 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :note: Tanda untuk menulis (≈, ∀, ⊥ …) menghentikan perhitungan dengan alasannya; di dalam tanda kutip, sebagai catatan, tanda itu dapat ditulis ([Cara ekspresi dibaca](#reading)).
 
 ## field-keys | Tombol untuk kolom rumus
-:what: Kolom rumus dan rentang di grafik 2D dan 3D diisi dengan tombol kalkulator. Rumus yang sedang diketik digambar dalam notasi matematika di bawah kolom.
-:step: Di layar grafik, ketuk kolom rumus. Tombol 123, [[Functions]], [[Calculus]], dan ≦∈α muncul di bawah.
+:what: Semua kolom rumus diisi dengan tombol kalkulator: grafik dan rentangnya, alat, statistik, variabel dan fungsi Anda, catatan perhitungan. Rumus yang sedang diketik digambar dalam notasi matematika di bawah kolom.
+:step: Ketuk kolom rumus. Tombol 123, [[Functions]], [[Calculus]], dan ≦∈α muncul di bawah.
 :step: ^ dan = di ujung kiri selalu terlihat. Setelah itu ada huruf untuk rumus tersebut (x dan y, t, θ, z). ⏎ pindah ke rumus berikutnya.
-:step: [[Draw]] di kanan bawah menggambar grafik.
+:step: Tombol di kanan bawah bernama sesuai yang dilakukan layar itu: [[Draw]] di grafik.
 :step: ⌨ berganti ke papan ketik ponsel. Satu baris berisi ^, =, √, dan lainnya tetap di atasnya, dan [[Symbols]] menampilkan ∫, Σ, ∞, ≦, ≧, ≠, dan lainnya. 123 kembali ke tombol kalkulator.
 :shot: fieldkeys | Tombol untuk rumus (grafik 2D)
+:tip: Di kolom yang juga diisi kata-kata, seperti catatan perhitungan, papan ketik ponsel muncul lebih dulu dengan baris rumus di atasnya. 123 berganti ke tombol kalkulator.
 :tip: Tombol yang terakhir dipakai muncul lagi berikutnya. ⌄ atau kembali hanya menutup tombolnya.
 
 ## boxes | Kotak □ (formulir)

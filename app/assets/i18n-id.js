@@ -3,7 +3,7 @@
   texts: {
     // 2.3.0 (docs/230): the card of what is new
     "t.choose-the-screen-above-the.a9024b": "Pilih layar di atas papan tombol: Sederhana (tombol besar), Fungsi, atau Konversi (satuan dan mata uang)",
-    "t.the-formulas-of-the-graphs.ce0762": "Rumus di grafik juga diketik dengan tombol kalkulator: ^, =, √, ∫, dan lainnya",
+    "t.formulas-are-typed-with-the.aeff96": "Rumus di mana pun diketik dengan tombol kalkulator, juga di grafik, alat, dan catatan: ^, =, √, ∫, dan lainnya",
     "t.some-answers-were-corrected.5aea24": "Beberapa jawaban diperbaiki: ∫x² dx where x = 2 adalah 8/3 + C, bukan 4x + C. Jawaban di riwayat tetap seperti semula, jadi hitung ulang yang penting",
     "t.also-new-in-2-2-1.6ef636": "Juga baru di 2.2.1",
     "t.what-is-new-in-2-3-user.7b682e": "Yang baru di 2.3 (panduan) ›",

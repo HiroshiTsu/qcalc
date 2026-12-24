@@ -3,7 +3,7 @@
   texts: {
     // 2.3.0 (docs/230): the card of what is new
     "t.choose-the-screen-above-the.a9024b": "Scegli la schermata sopra i tasti: Semplice (tasti grandi), Funzioni o Conversione (unità e valute)",
-    "t.the-formulas-of-the-graphs.ce0762": "Anche le formule dei grafici si scrivono con i tasti della calcolatrice: ^, =, √, ∫ e altro",
+    "t.formulas-are-typed-with-the.aeff96": "Le formule si scrivono ovunque con i tasti della calcolatrice, anche in grafici, strumenti e note: ^, =, √, ∫ e altro",
     "t.some-answers-were-corrected.5aea24": "Alcune risposte sono state corrette: ∫x² dx where x = 2 è 8/3 + C, non 4x + C. Le risposte nella cronologia restano come sono: rifai i calcoli importanti",
     "t.also-new-in-2-2-1.6ef636": "Novità anche della 2.2.1",
     "t.what-is-new-in-2-3-user.7b682e": "Novità della 2.3 (manuale) ›",

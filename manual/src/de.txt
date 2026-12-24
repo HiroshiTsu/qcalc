@@ -31,7 +31,7 @@ QCalc ist ein Rechner, in den du einen Ausdruck so eingibst, wie du ihn auf Papi
 ## new-2-3 | Neu in 2.3
 In QCalc 2.3 wählst du den Startbildschirm, der zu deiner Aufgabe passt. Formeln gibst du auch bei den Graphen mit den Tasten des Rechners ein.
 - **Einfach, Funktionen, Umrechnen**: drei Schalter über den Tasten. [[Simple]] hat 20 große Tasten, [[Functions]] ist der bisherige Bildschirm, [[Conversion]] rechnet Einheiten und Währungen um. Am Anfang gilt [[Functions]]; deine Wahl bleibt erhalten ([Einfach, Funktionen, Umrechnen](#key-modes)).
-- **Tasten für Formeln**: Tippe bei den Graphen auf das Feld einer Formel, und die Tasten des Rechners erscheinen. Auch über der Tastatur des Telefons bleibt eine Zeile mit ^, =, √ und mathematischen Zeichen ([Tasten für Formelfelder](#field-keys)).
+- **Tasten für Formeln**: Tippe auf ein Formelfeld, ob bei Graphen, Werkzeugen, Statistik, Rechennotizen oder eigenen Variablen, und die Tasten des Rechners erscheinen. Auch über der Tastatur des Telefons bleibt eine Zeile mit ^, =, √ und mathematischen Zeichen ([Tasten für Formelfelder](#field-keys)).
 - **[[View whole]]**: Die Ziffern eines langen Ergebnisses nutzen die ganze Breite des Bildschirms; der Ausdruck steht nur einmal da, die Schalter in einer Zeile ([Das Ergebnis lesen](#results)).
 - **Einfügen mit einem Tippen**: Hast du in einer anderen App eine Zahl oder einen Ausdruck kopiert, erscheint unter dem leeren Feld [[Paste]]. Das Kopierte wird erst gelesen, wenn du darauf tippst ([Einen Ausdruck eingeben](#typing)).
 - **Namen von Variablen**: Eine Variable mit dem Namen einer Einheit oder Konstanten (m, s, c) ändert die anderen nicht mehr. Nach `m := 5 kg` ließ sich `2 km to m` in früheren Versionen nicht berechnen; jetzt ergibt es 2000 m. Namen mit kleinen Ziffern wie `x₁ = 5` gehen jetzt auch in Rechennotizen ([Eigene Variablen und Funktionen](#variables)).
@@ -425,12 +425,13 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :note: Zeichen zum Schreiben (≈, ∀, ⊥ …) halten eine Rechnung mit dem Grund an; in Anführungszeichen, als Notiz, können sie geschrieben werden ([Wie Ausdrücke gelesen werden](#reading)).
 
 ## field-keys | Tasten für Formelfelder
-:what: Die Felder für Formeln und Bereiche der 2D- und 3D-Graphen füllst du mit den Tasten des Rechners. Die Formel erscheint unter dem Feld in mathematischer Schreibweise.
-:step: Tippe bei den Graphen auf das Feld der Formel. Unten erscheinen die Tasten 123, [[Functions]], [[Calculus]] und ≦∈α.
+:what: Jedes Formelfeld füllst du mit den Tasten des Rechners: Graphen und ihre Bereiche, Werkzeuge, Statistik, eigene Variablen und Funktionen, Rechennotizen. Die Formel erscheint unter dem Feld in mathematischer Schreibweise.
+:step: Tippe auf das Feld der Formel. Unten erscheinen die Tasten 123, [[Functions]], [[Calculus]] und ≦∈α.
 :step: ^ und = ganz links sind immer zu sehen. Danach kommen die Buchstaben dieser Formel (x und y, t, θ, z). ⏎ führt zur nächsten Formel.
-:step: [[Draw]] unten rechts zeichnet den Graphen.
+:step: Die Taste unten rechts heißt so wie das, was der Bildschirm tut: bei den Graphen [[Draw]].
 :step: ⌨ wechselt zur Tastatur des Telefons. Darüber bleibt eine Zeile mit ^, =, √ und mehr; [[Symbols]] zeigt ∫, Σ, ∞, ≦, ≧, ≠ und andere. 123 führt zurück zu den Tasten des Rechners.
 :shot: fieldkeys | Die Tasten für eine Formel (2D-Graph)
+:tip: In Feldern, in die man auch Wörter schreibt, etwa Rechennotizen, kommt zuerst die Tastatur des Telefons, darüber die Zeile für Formeln. 123 wechselt zu den Tasten des Rechners.
 :tip: Beim nächsten Mal erscheinen die zuletzt benutzten Tasten. ⌄ oder Zurück blendet nur die Tasten aus.
 
 ## boxes | Kästchen □ (die Formulare)

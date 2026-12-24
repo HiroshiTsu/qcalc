@@ -31,7 +31,7 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 ## new-2-3 | Novedades de la 2.3
 En QCalc 2.3 eliges la primera pantalla según lo que haces, y las fórmulas de las gráficas también se escriben con las teclas de la calculadora.
 - **Simple, Funciones, Conversión**: tres botones encima de las teclas. [[Simple]] tiene veinte teclas grandes, [[Functions]] es la pantalla de siempre y [[Conversion]] convierte unidades y monedas. Empieza en [[Functions]] y se conserva lo que elijas ([Simple, Funciones, Conversión](#key-modes)).
-- **Teclas para las fórmulas**: toca el campo de una fórmula en la pantalla de gráficas y aparecen las teclas de la calculadora. También con el teclado del teléfono queda encima una fila con ^, =, √ y los signos matemáticos ([Teclas para los campos de fórmulas](#field-keys)).
+- **Teclas para las fórmulas**: toca un campo de fórmula, en las gráficas, las herramientas, la estadística, las notas de cálculo o tus variables, y aparecen las teclas de la calculadora. También con el teclado del teléfono queda encima una fila con ^, =, √ y los signos matemáticos ([Teclas para los campos de fórmulas](#field-keys)).
 - **[[View whole]]**: las cifras de un resultado largo ocupan todo el ancho de la pantalla, con la expresión una sola vez y una fila de botones ([Leer el resultado](#results)).
 - **Un botón para pegar**: cuando copias un número o una expresión en otra aplicación, aparece [[Paste]] bajo el campo vacío. Lo copiado no se lee hasta que lo tocas ([Escribir una expresión](#typing)).
 - **Nombres de variables**: una variable con el nombre de una unidad o constante (m, s, c) ya no cambia las demás. Tras `m := 5 kg`, `2 km to m` no se podía calcular en versiones anteriores; ahora da 2000 m. Los nombres con cifras pequeñas, como `x₁ = 5`, valen ahora también en las notas de cálculo ([Tus variables y funciones](#variables)).
@@ -425,12 +425,13 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :note: Los signos para escribir (≈, ∀, ⊥ …) detienen un cálculo con el motivo; entre comillas, como nota, se pueden escribir ([Cómo se leen las expresiones](#reading)).
 
 ## field-keys | Teclas para los campos de fórmulas
-:what: Los campos de fórmulas e intervalos de las gráficas 2D y 3D se rellenan con las teclas de la calculadora. La fórmula que escribes se dibuja debajo en notación matemática.
-:step: En la pantalla de gráficas, toca el campo de la fórmula. Abajo aparecen las teclas 123, [[Functions]], [[Calculus]] y ≦∈α.
+:what: Todos los campos de fórmulas se rellenan con las teclas de la calculadora: las gráficas y sus intervalos, las herramientas, la estadística, tus variables y funciones, las notas de cálculo. La fórmula que escribes se dibuja debajo en notación matemática.
+:step: Toca el campo de la fórmula. Abajo aparecen las teclas 123, [[Functions]], [[Calculus]] y ≦∈α.
 :step: ^ y =, a la izquierda, están siempre a la vista. Les siguen las letras de esa fórmula (x e y, t, θ, z). ⏎ pasa a la fórmula siguiente.
-:step: [[Draw]], abajo a la derecha, dibuja la gráfica.
+:step: La tecla de abajo a la derecha lleva el nombre de lo que hace la pantalla: [[Draw]] en las gráficas.
 :step: ⌨ cambia al teclado del teléfono. Encima queda una fila con ^, =, √ y más, y [[Symbols]] muestra ∫, Σ, ∞, ≦, ≧, ≠ y otros. 123 vuelve a las teclas de la calculadora.
 :shot: fieldkeys | Las teclas para una fórmula (gráfica 2D)
+:tip: En los campos donde también se escriben palabras, como las notas de cálculo, sale primero el teclado del teléfono, con la fila para fórmulas encima. 123 cambia a las teclas de la calculadora.
 :tip: La próxima vez aparecen las teclas que usaste al final. ⌄ o atrás oculta solo las teclas.
 
 ## boxes | Casillas □ (los formularios)

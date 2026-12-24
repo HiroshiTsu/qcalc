@@ -15,7 +15,7 @@
   texts: {
     // 2.3.0 (docs/230): the card of what is new
     "t.choose-the-screen-above-the.a9024b": "Elige la pantalla encima de las teclas: Simple (teclas grandes), Funciones o Conversión (unidades y monedas)",
-    "t.the-formulas-of-the-graphs.ce0762": "Las fórmulas de las gráficas también se escriben con las teclas de la calculadora: ^, =, √, ∫ y más",
+    "t.formulas-are-typed-with-the.aeff96": "Las fórmulas se escriben en todas partes con las teclas de la calculadora, también en gráficas, herramientas y notas: ^, =, √, ∫ y más",
     "t.some-answers-were-corrected.5aea24": "Se corrigieron algunos resultados: ∫x² dx where x = 2 es 8/3 + C, no 4x + C. Los resultados del historial siguen igual: repite los cálculos importantes",
     "t.also-new-in-2-2-1.6ef636": "También nuevo en 2.2.1",
     "t.what-is-new-in-2-3-user.7b682e": "Novedades de 2.3 (manual) ›",

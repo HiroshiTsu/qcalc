@@ -3,7 +3,7 @@
   texts: {
     // 2.3.0 (docs/230): the card of what is new
     "t.choose-the-screen-above-the.a9024b": "Escolha a tela acima das teclas: Simples (teclas grandes), Funções ou Conversão (unidades e moedas)",
-    "t.the-formulas-of-the-graphs.ce0762": "As fórmulas dos gráficos também são digitadas com as teclas da calculadora: ^, =, √, ∫ e mais",
+    "t.formulas-are-typed-with-the.aeff96": "As fórmulas são digitadas em todo lugar com as teclas da calculadora, também em gráficos, ferramentas e notas: ^, =, √, ∫ e mais",
     "t.some-answers-were-corrected.5aea24": "Algumas respostas foram corrigidas: ∫x² dx where x = 2 é 8/3 + C, não 4x + C. As respostas do histórico ficam como estão: refaça os cálculos importantes",
     "t.also-new-in-2-2-1.6ef636": "Também novo na 2.2.1",
     "t.what-is-new-in-2-3-user.7b682e": "Novidades da 2.3 (manual) ›",
