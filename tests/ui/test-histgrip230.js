@@ -1,12 +1,14 @@
-// QCalc 2.3.0 (feature/hist-grip-230, the owner of 12-24 17:58, 18:08 and 18:11): where to touch to scroll the history, also with a thick finger.
-//   HG01 no grip while everything fits; with more, one at the right edge, in the padding (over no answer), 64 px high at least, where the history stands
-//   HG02 a finger 5, 20 and 40 px from the edge drags it: the history goes with the finger, to its beginning and to its end; the grip grows meanwhile; the page has no error
-//   HG03 a finger that begins beside it, above it or 50 px and more from the edge scrolls as before (the other way: the lines go with the finger)
-//   HG04 a tap on an answer under the 44 px puts it in; a long touch there opens the menu of the line
-//   HG05 dragged back more than a screen: the keys fold when the finger is lifted, not before
+// QCalc 2.3.0 (D-173, D-174, the owner of 12-24 17:58, 18:08, 18:11, 19:57 and 20:00): where to touch to scroll the history, also with a thick finger: an upright drum at its right edge.
+//   HG01 no drum while everything fits; with more, one along the whole height at the right edge, in the padding (over no answer); its mark at the end
+//   HG02 a finger 5, 20 and 40 px from the edge, and a thick one 60 px from it, turns it: the history goes the way of the finger, 1.6 times its way when it is slow, more when it is
+//        fast; to its beginning and to its end; the drum takes its full color meanwhile and covers no answer, its ridges turn
+//   HG03 a finger 80 px and more from the edge scrolls as before
+//   HG04 a tap (with 6 px of a finger that rolls) on an answer under the 44 px puts it in; a long touch there opens the menu of the line
+//   HG05 back more than a screen: the keys fold when the finger is lifted, not before
 //   HG06 the number of a line: a button to see, 48 x 48 px to touch in a line of one row; a tap at its border puts #n in
-//   HG08 while lines are chosen the grip ends above the bar with the sum; the line chosen is seen
 //   HG07 the history has another color than the keys and the field (light, dark); its small text at 4.5:1 at least
+//   HG08 while lines are chosen the drum ends above the bar with the sum; the line chosen is seen
+//   HG09 let go in motion it runs on and comes to rest; a touch stops it and puts nothing in
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-histgrip230.js [url]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
@@ -17,41 +19,55 @@ const LINES = ['1980 × 3', '5940 + 10%', '6534 ÷ 4', '√(2) + 1', '12.5 × 8'
     const H = await open(b, BASE, C, Object.assign({ lang: 'ja', w: 360, h: 780, store: { keymode: 'func' } }, o)), P = H.page, D = await H.ctx.newCDPSession(P);
     for (const e of lines) await H.calc(e);
     await sleep(300);
-    const T = async (type, x, y) => { await D.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: 14, radiusY: 16 }] }); await sleep(16); };
-    const st = () => P.evaluate(() => { const h = document.getElementById('history'), g = document.querySelector('.grip'), r = g.getBoundingClientRect(), q = h.getBoundingClientRect(); return { top: h.scrollTop, max: h.scrollHeight - h.clientHeight, g: g.hidden ? null : { l: r.left, t: r.top, w: r.width, h: r.height }, box: { t: q.top, b: q.bottom, r: q.right }, held: g.classList.contains('held'), v: document.getElementById('expr').value, sheet: !!document.querySelector('#sheet.open'), fold: !document.getElementById('grid').offsetParent }; });
+    const T = async (type, x, y, wide) => { await D.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: wide || 14, radiusY: wide || 16 }] }); await sleep(16); };
+    const st = () => P.evaluate(() => { const h = document.getElementById('history'), g = document.querySelector('.grip'), r = g.getBoundingClientRect(), q = h.getBoundingClientRect(); return { top: h.scrollTop, max: h.scrollHeight - h.clientHeight, g: g.hidden ? null : { l: r.left, t: r.top, w: r.width, h: r.height }, box: { t: q.top, b: q.bottom, r: q.right }, held: g.classList.contains('held'), mark: g.children[1].getBoundingClientRect().bottom, turned: g.children[0].style.backgroundPositionY, v: document.getElementById('expr').value, sheet: !!document.querySelector('#sheet.open'), fold: !document.getElementById('grid').offsetParent }; });
     return { H, P, T, st, drag: async (x, y, to, n = 12, end = true) => { await T('touchStart', x, y); for (let i = 1; i <= n; i++) await T('touchMove', x, y + ((to - y) * i) / n); const m = await st(); if (end) { await T('touchEnd'); await sleep(500); } return m; } };
   };
   // HG01
   let q = await start({}, LINES.slice(0, 2)); let s = await q.st(); const none = s.g; await q.H.ctx.close();
   q = await start({}, LINES); s = await q.st();
-  C.check('HG01', 'the grip only with more than fits, at the edge, at the end of its way', none === null && !!s.g && s.g.l >= s.box.r - 14 && s.g.h >= 64 && Math.abs(s.g.t + s.g.h - s.box.b) < 2 && Math.abs(s.top - s.max) < 2, { none, s });
+  C.check('HG01', 'the drum only with more than fits, along the whole height, in the padding, its mark at the end', none === null && !!s.g && s.g.l >= s.box.r - 14.5 && Math.abs(s.g.h - (s.box.b - s.box.t)) < 1 && Math.abs(s.mark - s.box.b) < 1.5, { none, s });
   // HG02
-  const went = [];
-  for (const d of [5, 20, 40]) {
-    s = await q.st(); const x = s.box.r - d, y = s.g.t + s.g.h / 2, m = await q.drag(x, y, y - 60, 10, false);
-    const now = await q.st(), y2 = y - 60; await q.T('touchMove', x, s.box.t - 40); const first = await q.st(); await q.T('touchMove', x, s.box.b + 40); const last = await q.st(); await q.T('touchEnd'); await sleep(400);
-    went.push({ d, moved: Math.round(s.g.t - now.g.t), held: m.held && now.g.w > 24, first: Math.round(first.top), last: Math.round(last.max - last.top), after: (await q.st()).held, y2 });
+  const went = [], end = () => q.P.evaluate(() => { const h = document.getElementById('history'); h.scrollTop = h.scrollHeight; });
+  for (const [d, wide] of [[5, 0], [20, 0], [40, 0], [60, 36]]) {
+    await end(); await sleep(200); s = await q.st(); const x = s.box.r - d; let y = s.box.t + 60;
+    await q.T('touchStart', x, y, wide); await q.T('touchMove', x, y + 24, wide); await q.T('touchMove', x, y + 25, wide); y += 25; // (the browser keeps the first 15 px to itself: a tap may roll)
+    const a = await q.st();
+    for (let i = 1; i <= 20; i++) { await q.T('touchMove', x, y + i * 2, wide); await sleep(40); }
+    const slow = await q.st(); y += 40;
+    for (let i = 1; i <= 4; i++) await q.T('touchMove', x, y + i * 20, wide);
+    const fast = await q.st(); await sleep(150); await q.T('touchEnd'); await sleep(400);
+    went.push({ d, start: Math.round(a.max - a.top), slow: Math.round((a.top - slow.top) / 4) / 10, fast: Math.round((slow.top - fast.top) / 8) / 10, held: slow.held && slow.g.l >= slow.box.r - 14.5, turned: slow.turned !== a.turned, mark: slow.mark < a.mark, after: (await q.st()).held });
+    if ((await q.st()).fold) { await q.P.evaluate(() => { const k = document.getElementById('kb-bar'); if (k && k.offsetParent) k.click(); }); await sleep(300); }
   }
-  C.check('HG02', 'dragged from 5, 20 and 40 px off the edge', went.every((w) => Math.abs(w.moved - 60) <= 2 && w.held && w.first === 0 && w.last <= 1 && !w.after), went);
-  // HG03 (at the end; the finger goes down: the lines before come)
+  C.check('HG02', 'turned from 5, 20 and 40 px off the edge, and by a thick finger 60 px off', went.every((w) => w.start < 4 && w.slow >= 1.5 && w.slow <= 2 && w.fast >= 2.2 && w.held && w.turned && w.mark && !w.after), went);
+  // HG03
   const other = [];
-  for (const [n, x, dy] of [['50 px off the edge', 50, 0], ['the middle', 180, 0], ['above the grip', 10, -60]]) {
-    await q.P.evaluate(() => { const h = document.getElementById('history'); h.scrollTop = h.scrollHeight; }); await sleep(200); s = await q.st();
-    const y = dy ? s.g.t + dy + 10 : s.g.t + 20, m = await q.drag(s.box.r - x, y, y + 60, 10, false); await q.T('touchEnd'); await sleep(700);
-    other.push({ n, held: m.held, back: Math.round(s.max - m.top) });
+  for (const x of [80, 180]) {
+    await end(); await sleep(200); s = await q.st();
+    const y = s.box.t + 40, m = await q.drag(s.box.r - x, y, y + 60, 10, false); await q.T('touchEnd'); await sleep(700);
+    other.push({ x, held: m.held, back: Math.round(s.max - m.top) });
     if ((await q.st()).fold) { await q.P.evaluate(() => { const k = document.getElementById('kb-bar'); if (k && k.offsetParent) k.click(); }); await sleep(300); }
   }
   C.check('HG03', 'beside it the history scrolls with the finger as before', other.every((w) => !w.held && w.back > 20 && w.back < 75), other);
   // HG04
   await q.P.evaluate(() => { const h = document.getElementById('history'); h.scrollTop = h.scrollHeight; Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === 'AC').click(); }); await sleep(300);
   const find = () => q.P.evaluate(() => { const g = document.querySelector('.grip').getBoundingClientRect(), it = Array.from(document.querySelectorAll('#history .h-item.h-one')).map((i) => i.querySelector('.h-res')).filter((r) => { const c = r.getBoundingClientRect(); return (c.top + c.bottom) / 2 > g.top && (c.top + c.bottom) / 2 < g.bottom - 4; }).pop(), c = it.getBoundingClientRect(); return { x: c.right - 8, y: (c.top + c.bottom) / 2, t: it.textContent.trim(), edge: innerWidth - c.right + 8 }; });
-  const hit = await find(); await q.T('touchStart', hit.x, hit.y); await q.T('touchEnd'); await sleep(400); const put = (await q.st()).v, on = await find(); // (the lines have moved: the chips under the last one go with the first key)
+  const hit = await find(); await q.T('touchStart', hit.x, hit.y); await q.T('touchMove', hit.x + 2, hit.y + 6); await q.T('touchEnd'); await sleep(400); const put = (await q.st()).v, on = await find(); // (the lines have moved: the chips under the last one go with the first key)
   await q.T('touchStart', on.x, on.y); await sleep(800); await q.T('touchEnd'); await sleep(300); const menu = (await q.st()).sheet; await q.P.evaluate(() => window.qalcBack()); await sleep(300);
   C.check('HG04', 'a tap and a long touch on an answer beside the grip', hit.edge < 44 && put !== '' && hit.t.replace(/[=\s\u00a0]/g, '').startsWith(put.replace(/\s/g, '').slice(0, 2)) && menu, { hit, put, menu });
   // HG05
-  await q.P.evaluate(() => { const h = document.getElementById('history'); h.scrollTop = h.scrollHeight; }); await sleep(300); s = await q.st();
-  const y5 = s.g.t + s.g.h / 2, during = await q.drag(s.box.r - 12, y5, s.box.t + 20, 12, false); await q.T('touchEnd'); await sleep(700); const then = await q.st();
+  await end(); await sleep(300); s = await q.st();
+  await q.T('touchStart', s.box.r - 12, s.box.t + 20); for (let i = 1; i <= 16; i++) await q.T('touchMove', s.box.r - 12, s.box.t + 20 + i * 11);
+  const during = await q.st(); await sleep(150); await q.T('touchEnd'); await sleep(700); const then = await q.st();
   C.check('HG05', 'the keys fold when the finger is lifted', !during.fold && during.max - during.top > 250 && then.fold && Math.abs(then.top - during.top) < 3, { during: [during.fold, during.top], then: [then.fold, then.top] });
+  // HG09 (the keys folded: a place twice as high)
+  const was = (await q.st()).v; await end(); await sleep(300); s = await q.st();
+  const toss = async () => { await q.T('touchStart', s.box.r - 20, s.box.t + 100); for (let i = 1; i <= 5; i++) await q.T('touchMove', s.box.r - 20, s.box.t + 100 + i * 8); const at = await q.st(); await q.T('touchEnd'); return at; };
+  const t0 = await toss(); await sleep(1700); const t1 = await q.st(); await end(); await sleep(300);
+  await toss(); await sleep(60); const row = await q.P.evaluate(() => { const r = Array.from(document.querySelectorAll('#history .h-item.h-one .h-res')).map((x) => x.getBoundingClientRect()).filter((r) => r.top > 150)[1]; return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await q.T('touchStart', row[0], row[1]); const s1 = await q.st(); await q.T('touchEnd'); await sleep(500); const s2 = await q.st();
+  C.check('HG09', 'let go in motion it runs on; a touch stops it and puts nothing in', t0.top - t1.top > 40 && !t1.held && Math.abs(s2.top - s1.top) < 2 && !s2.held && s2.v === was && !s2.sheet, { ran: t0.top - t1.top, stopped: [s1.top, s2.top], v: [was, s2.v] });
   // HG08
   await q.P.evaluate(() => { const h = document.getElementById('history'); h.scrollTop = h.scrollHeight; }); await sleep(300);
   const p8 = await q.P.evaluate(() => { const r = Array.from(document.querySelectorAll('#history .h-item.h-one .h-res')).pop().getBoundingClientRect(); return [r.left + 5, r.top + r.height / 2]; });
