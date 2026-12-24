@@ -902,7 +902,7 @@
           if (k === f) continue;
           if (v[k] === undefined && def !== undefined) v[k] = decSign(def);
           const label = sym + '　' + PVn[nk];
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
           inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); vals()[k] = inp.value; save(); run(); });
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
@@ -945,7 +945,7 @@
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
       }, 150);
       // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
-      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
+      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
       const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });
       const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
       const ownFields = el('div', { class: 'tool-fields' });
@@ -973,7 +973,7 @@
         ownFind.append(el('span', { class: 'geo-lbl', text: tr('t.find.df251b', 'Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.find.df251b', 'Find', '求める量') }, ...btns));
         for (const w of names) {
           if (w === o.find) continue;
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
           inp.addEventListener('input', () => { o.vals[w] = inp.value; save(); run(); });
           ownFields.append(el('label', { class: 'geo-size phys-field' }, el('span', { class: 'geo-lbl', text: w }), inp));
         }

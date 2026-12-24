@@ -524,6 +524,53 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 .drawer .ico { width: 24px; text-align: center; font-size: 18px; color: var(--accent); }
 .drawer hr { border: 0; border-top: 1px solid var(--line); margin: 6px 0; }
 
+/* ((2.2.2, feature/expr-keys-222) the keys for a formula typed on a panel: at its foot, the body gives way (0087-expr-keys.js) */
+.fieldpad { flex: 0 0 auto; background: var(--bg); padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); min-width: 0; }
+.fieldpad[hidden], .fieldpad [hidden] { display: none; }
+.fp-row, .fp-first, .fp-letters, .fp-more, .fp-signs { display: flex; gap: 5px; min-width: 0; }
+.fp-row { margin-bottom: 5px; }
+.fp-first, .fp-letters, .fp-more { flex: 0 0 auto; }
+.fp-scroll { flex: 1 1 0; display: flex; gap: 5px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.fp-signs { overflow-x: auto; scrollbar-width: none; margin-bottom: 5px; }
+.fp-scroll::-webkit-scrollbar, .fp-signs::-webkit-scrollbar { display: none; }
+.fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
+.fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
+.fieldpad .fp-key.sm { font-size: 15px; }
+.fieldpad .fp-key.op { font-size: 23px; }
+.fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.fieldpad .grid .key { height: 48px; }
+.fieldpad .grid { max-height: calc(100vh - 230px); overflow-y: auto; }
+.fieldpad .grid .fp-do { font-size: 14px; font-weight: 700; line-height: 1.1; padding: 0 2px; white-space: normal; overflow-wrap: anywhere; }
+@media (max-height: 620px) { .panel.fp-open .panel-bar { display: none; } }
+@media (max-height: 520px) and (min-width: 600px) {
+  /* ten keys in a row: the digits as a block at the left (the rows 2 to 4 of the page), the rows 1 and 5 at the right */
+  .fieldpad { padding: 4px 8px; display: flex; flex-wrap: wrap; column-gap: 8px; }
+  .fp-row, .fieldpad .pages-row { flex: 1 1 40%; margin: 0 0 5px; min-width: 0; }
+  .fp-signs, .fieldpad .grid { flex: 1 0 100%; }
+  .fieldpad .grid { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: none; max-height: none; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(-n+10) { grid-row: 1; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(n+11) { grid-row: 2; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(n+16) { grid-row: 3; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+1) { grid-column: 1; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+2) { grid-column: 2; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+3) { grid-column: 3; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+4) { grid-column: 4; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5n+5) { grid-column: 5; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(1), .fieldpad .grid:not(.fp-flow) > :nth-child(21) { grid-column: 6; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(2), .fieldpad .grid:not(.fp-flow) > :nth-child(22) { grid-column: 7; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(3), .fieldpad .grid:not(.fp-flow) > :nth-child(23) { grid-column: 8; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(4), .fieldpad .grid:not(.fp-flow) > :nth-child(24) { grid-column: 9; }
+  .fieldpad .grid:not(.fp-flow) > :nth-child(5), .fieldpad .grid:not(.fp-flow) > :nth-child(25) { grid-column: 10; }
+}
+.panel.fp-open .pin-ans { display: none; }
+.fieldpad.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
+.sheet.fp-open { transition: none; padding-bottom: 6px; border-radius: 18px 18px 0 0; }
+@media (max-height: 620px) { .sheet.fp-open .stitle { display: none; } }
+.fieldpad > .fp-view { flex: 1 0 100%; background: var(--surface); border-radius: 10px; margin-bottom: 5px; }
+.fp-view { min-height: 34px; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; padding: 4px 8px; font-size: 19px; white-space: nowrap; }
+.fp-view[hidden] { display: none; }
+[data-fk]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+
 /* ---------------------------------------------------------------- panels */
 .panel {
   position: fixed; inset: 0;
@@ -3867,7 +3914,7 @@ body.typing-next #history .h-steps { display: none; }
 #sheet .quick-row button[data-key="precision:other"] { flex: 1 0 auto; padding-inline: 10px; } /* ("1234 · Andere …" whole: on a phone on its side it was cut) */
 #sheet .quick-row button small { display: block; font-size: 12.5px; font-weight: 400; }
 #sheet .quick-row button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
-html:is(.km-easy, .km-conv) :is(.toolbar, .pages-row) { display: none; }
+html:is(.km-easy, .km-conv) :is(.toolbar, #keypad .pages-row) { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
 html.km-conv .memrow { display: none; }
 .grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .grid.easy-grid .key { height: 56px; }

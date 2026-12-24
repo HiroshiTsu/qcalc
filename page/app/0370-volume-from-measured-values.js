@@ -32,7 +32,7 @@
       const ab = el('div', { class: 'sec-ab' });
       // a value box of the table; r, c: its place; on paste of several values (tabs, commas, lines) they fill the table from there
       const cell = (list, r, c, ph, label) => {
-        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
+        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
         inp.addEventListener('input', () => { list[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', (e) => {
           const t = (e.clipboardData || window.clipboardData).getData('text');
@@ -73,8 +73,8 @@
             btn(tr('t.row.9bac89', '− Row', '− 行'), tr('t.delete-the-last-row.eb328c', 'Delete the last row', '最後の行を削除'), () => { if (M.grid.length > 2) M.grid.pop(); }),
             btn(tr('t.column.5a7f40', '+ Column', '+ 列'), tr('t.add-a-column.46dd84', 'Add a column', '列を追加'), () => { for (const row of M.grid) row.push(''); }),
             btn(tr('t.column.67f06d', '− Column', '− 列'), tr('t.delete-the-last-column.4424f3', 'Delete the last column', '最後の列を削除'), () => { if (M.grid[0].length > 2) for (const row of M.grid) row.pop(); }));
-          const ia = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: M.a, 'aria-label': tr('t.spacing-a-across.7ecf68', 'Spacing a (across)', '間隔 a（横）') });
-          const ib = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: M.b, 'aria-label': tr('t.spacing-b-down.1ead88', 'Spacing b (down)', '間隔 b（縦）') });
+          const ia = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: M.a, 'aria-label': tr('t.spacing-a-across.7ecf68', 'Spacing a (across)', '間隔 a（横）') });
+          const ib = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: M.b, 'aria-label': tr('t.spacing-b-down.1ead88', 'Spacing b (down)', '間隔 b（縦）') });
           ia.addEventListener('input', () => { M.a = ia.value; ia.removeAttribute('aria-invalid'); save(); run(); });
           ib.addEventListener('input', () => { M.b = ib.value; ib.removeAttribute('aria-invalid'); save(); run(); });
           M.ia = ia; M.ib = ib;

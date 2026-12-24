@@ -429,17 +429,19 @@
     reviewMoment('select');
   }
   // a dialog with one line of text: the text, or null when cancelled
-  function promptSheet(title, value, placeholder, okText, numeric) {
+  // (kind: true for a number of digits; a text, the letters of a formula: the calculator's keys, data-fk of qc-keys.js)
+  function promptSheet(title, value, placeholder, okText, kind) {
     if (sheetResolve) closeSheet(null);
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
       const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
-      if (numeric) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
+      if (kind === true) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
+      else if (typeof kind === 'string') inp.dataset.fk = kind;
       const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
       sh.append(el('div', { class: 'stitle', text: title }), inp,
-        el('button', { class: 'accent', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
+        el('button', { class: 'accent', 'data-fk-do': '', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => done(null) }));
       sheetResolve = () => resolve(null);
       $('#scrim').classList.add('show', 'over-panels');

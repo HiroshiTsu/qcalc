@@ -9,6 +9,12 @@
     "t.date.eb9a4b (time)": "Datum",
     "t.ok.9ce3bd (notice)": "OK",
     "t.a-day.4286c1 (rate)": "Pro Tag",
+    // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
+    "t.the-keys-of-qcalc.953379": "Tasten von QCalc",
+    "t.the-keyboard-of-the-phone.ea4a4f": "Tastatur des Telefons",
+    "t.the-next-formula-a-new-line.db3b15": "Nächste Formel (neue Zeile)",
+    "t.next.bc9819": "Weiter",
+    "t.keys-for-the-formula.787c1b": "Tasten für die Formel",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} kann in einer Rechnung nicht verwendet werden: {1}",
     "t.letters-unknowns-not.0d7890": "{0}: Buchstaben (Unbekannte), keine Konstanten. Konstanten mit Namen: fine_structure, golden …",
