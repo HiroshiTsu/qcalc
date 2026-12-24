@@ -17,7 +17,9 @@ const FILE = path.join(__dirname, 'ui-audit-limits.json');
 // ((fix/ui-last-221) dots 68 → 45, over 14 → 0, tap 1067 → 1035: the names of the forms, the box of Σ measured by its letters, the menu of a line really open)
 // ((batch rr) tap 1028 → 1030: the button Details of the line 2+3) on hist-search of two forms, see ui-audit-limits.json)
 // (2.3.0, feature/ui-230 on batch b10: 1028 → 938 with Simple / Functions / Convert, and the 2 of batch rr above: 940)
-const MOST = { wide: 0, cut: 2, dots: 43, over: 0, split: 0, tap: 940, color: 0, name: 0 };
+// ((2.2.1, b22) tap 1030 → 1032: the ▾ of the one-line hint while typing, 42 and 44 px high at the largest letters. The limit was measured on b21, where NG-150 had
+// cut the field and the hint had more room; it is the screen of 2.2.0 again, and a tap anywhere on that line opens it too)
+const MOST = { wide: 0, cut: 2, dots: 43, over: 0, split: 0, tap: 942, color: 0, name: 0 };
 // every language at 360 px, the longest also at 320, with the text at 200 %, on its side and wide; the dark look twice
 const CONFIGS = ['360x740/en', '360x740/ja', '360x740/de', '360x740/es', '360x740/fr', '360x740/it', '360x740/pt-BR', '360x740/id', '360x740/ko', '360x740/zh-TW',
   '320x640/de', '320x640/ja/dark', '320x640/es/fs', '411x891/fr/fs/dark', '740x360/de', '640x900/fr', '900x1000/de',
