@@ -15,7 +15,7 @@ import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isU
 export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
-type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number } };
+type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean };
 
 export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -413,11 +413,18 @@ function write1(n: Tree, w: Where): string {
     case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
     case 'not': if (n.x.k === 'hole') other('no value'); return n.op + '(' + write1(n.x, w) + ')';
     // (T1 = 5, T2 = 6: a name with its value is the value, as T1 = 5 alone is; between other values the engine compared them, 0. x = 3 stays an equation, NG-334)
-    case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+    case 'list': {
+      const v = n.x.map((x) => (x.k === 'rel' && x.op === '=' && x.l.k === 'name' && (x.l.as === 'own' || (x.l.as === 'word' && !'xyz'.includes(x.l.name))) ? x.r : x)); // (with a defined too: a = 5, b = 2 was 0 and 0)
+      return n.open && v.every(single) ? '[' + v.map((x) => write1(x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+    }
     case 'matrix': { // ([10:30], alone in its brackets: the row 10 to 30, D-138, and [-1:3] −1 to 3; beside others 9:00 is a time, as in 2.2.0: [9:00, 17:30], NG-558)
       const one = n.rows.length === 1 && n.rows[0].length === 1 ? n.rows[0][0] : null, t = one && (one.k === 'neg' ? one.x : one);
-      if (one && t && t.k === 'time') return '[colon(' + (one === t ? '' : '-') + t.text.split(':').join(', ') + ')]';
-      return '[' + n.rows.map((r) => r.map((x) => write1(x, w)).join(', ')).join('; ') + ']';
+      if (one && t && t.k === 'time' && !w.beside) return '[colon(' + (one === t ? '' : '-') + t.text.split(':').join(', ') + ')]';
+      const at: Where = Object.assign({}, w, { beside: !one && n.rows.every((r) => r.every((x) => x.k === 'matrix')) }); // ([[1:30], [2:45]], a row in brackets each: two times, as in 2.2.0, NG-561)
+      return '[' + n.rows.map((r) => r.map((x) => {
+        const t = write1(x, x.k === 'matrix' ? at : Object.assign({}, w, { beside: false }));
+        return r.length < 2 && /^(?:logic|bits|to)$/.test(x.k) ? '(' + t + ')' : t; // ([1 and 0]: the engine parts a row with no comma at its spaces, 1 na·d and 0, NG-562)
+      }).join(', ')).join('; ') + ']';
     }
     // (expand is a word of the engine before the expression only)
     case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(n.to);

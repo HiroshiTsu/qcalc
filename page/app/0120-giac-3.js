@@ -293,6 +293,20 @@
   Bridge.putNames = (text, put, value) => {
     return replaceRefs(bareOfRefs(text), (all, k, at, str) => (k > 9000000 && k <= 9000000 + put.length ? value(put[k - 9000001], str.slice(0, at), str.slice(at + all.length)) : all)); // num-ok: index
   };
+  // ((2.3.0, NG-352) a formula of one's own (C = 2πr) as the question for the quantity find: the values (for the engine) in the places of the others, which are found by the
+  // reading that asked for them (functions.quantities). Two readings of the names did not agree: πr was asked for as one letter, and m(a + b) had no m)
+  Bridge.formulaOf = (eq, find, values) => {
+    const vals = [], put = (side) => {
+      const t = normalizeExpr(side);
+      let s = '', i = 0;
+      for (const q of QalcCore.functions.quantities(t)) {
+        if (q.name !== find && !Object.prototype.hasOwnProperty.call(values, q.name)) continue;
+        s += t.slice(i, q.a) + (q.name === find ? 'x' : '#' + (9000000 + vals.push(values[q.name]))); i = q.b;
+      }
+      return Bridge.putNames(s + t.slice(i), vals, (v) => v);
+    };
+    return 'solve((' + eq.split('=').map(put).join(') = (') + '), x)';
+  };
   /** @param {{ h?: any, own?: number, uses?: any }} at */
   function resolveRefs(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);

@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { constantIn, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
+import { constantIn, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const ONLY = ['laplace', 'partfrac'];
@@ -99,4 +99,7 @@ test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; no
 test('AK-C the C of an answer is the constant only where an integral without limits or a differential equation is in it; else it is coulombs (NG-731, NG-738)', () => {
   for (const t of ['∫x² dx', 'integrate(x^2)', 'integrate(x^2, x) + 1', 'dsolve(diff(y, x) = y)', '3 ∫x dx']) assert.equal(constantIn(t), true, t);
   for (const t of ['(4/3) C', 'sqrt(2) C', '2 A × 1 s / 3', 'integrate(2 C x, x, 0, 1)', '#1 × 3', 'ans + 1']) assert.equal(constantIn(t), false, t);
+});
+test('AS-D the value of a definition, as = answers it: with x defined too (NG-566)', () => {
+  for (const [t, want] of Object.entries({ 'x = 3': '3', 'x := 2+3': '2+3', ' rate = 5% ': '5%', 'a = 2 m': '2 m', 'x = 2x + 1': '', 'xy = 6': '6', 'x == 3': '', 'f(x) := 2x': '', 'x = 3 = 3': '', 'x =': '', '3 = x': '', '2+3': '', 'x = 3, y = 4': '' })) assert.equal(definedAs(t), want, t);
 });

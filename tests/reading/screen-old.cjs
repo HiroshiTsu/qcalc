@@ -139,8 +139,9 @@ if (require.main === module) (async () => {
   // (another value than 2.2.0: right by a value of its own, as in against-old.cjs)
   const J = await new Version(ROOT).start(), K = await new Version(OLD, true).start(), D = rows.filter((r) => r.d);
   await require('./against-right.cjs')(D, (P, e, x) => J.ask(P, e, x), J.P, (q) => K.type(q), (q) => J.type(q));
+  await require('./against-gained.cjs')(D, (q) => K.type(q), sameValue); // (an answer that 2.2.0 had not, and one that it had: by value too)
   J.E.p.kill(); K.E.p.kill();
-  const fail = rows.filter((r) => (r.d && !r.why) || r.bad.length); add('mended or decided'); count['mended or decided'] = rows.length - fail.length;
+  const fail = rows.filter((r) => (r.d && !r.why && !(r.d === 'gained' && r.unproved)) || r.bad.length); add('mended or decided'); count['mended or decided'] = rows.length - fail.length;
   if (opt('out', '')) fs.writeFileSync(opt('out', ''), rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   for (const r of fail.slice(0, Number(opt('show', 60)))) console.log('SCREEN [' + (r.d && !r.why ? r.d : '') + '] ' + r.t + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 70) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 70) + (r.bad.length ? '   ' + r.bad.join('; ').slice(0, 200) : ''));
   for (const p of kids) p.kill();

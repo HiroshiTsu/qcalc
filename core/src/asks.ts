@@ -7,6 +7,7 @@ import { CIRCULAR } from './functions.ts';
 import { pmRight } from './engine.ts';
 import { hasOwnSpread } from './value.ts';
 import { inWord } from './vars.ts';
+import { defines } from './names.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -78,6 +79,12 @@ export function constantIn(t: string): boolean {
   const word = /∫|integra|(?:^|[^\p{L}])de?solve/iu, a = word.test(t) ? asked(t) : null;
   if (word.test(t) && (!a || a.calls.some((c) => /^de?solve$/.test(c.name) || (c.name === 'integrate' && (c.args.length < 3 || c.args[1] === 'undefined'))))) return true;
   return word.test(withOwn(t).slice(t.length));
+}
+/** The value of a definition of one name, as = answers it: 3 of x = 3 and x := 3, whether x has a value already or not (M+ had asked whether x is 3, and added 1, NG-566). '': no such
+ * definition (x = 2x + 1, xy = 6, x == 3, f(x) := 2x). */
+export function definedAs(t: string): string {
+  const h = defines(t), n = h && h.args === null && h.body.trim() ? parse(t) : null;
+  return h && n && ((n.k === 'rel' && n.op === '=' && n.l.k === 'name' && !uses(h.body, h.name)) || n.k === 'define') ? h.body.trim() : '';
 }
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {

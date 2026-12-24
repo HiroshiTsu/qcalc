@@ -56,7 +56,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
   const at = (r) => String(r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem), was = (r) => String(r.d === 'value' ? r.old.raw : r.d === 'next' ? r.old.next : r.old.mem);
   const same = python('worked.py', all.map((r) => ({ now: at(r), old: was(r) })));
   const own = (r) => { const e = TABLE[key(r)]; return e && (r.d === 'value' ? e.calc : e[r.d]); };
-  const calc = python('worked.py', all.map((r, i) => (own(r) ? { now: at(r), calc: own(r) } : r.d !== 'value' ? { now: at(r), of: String(r.now.raw) } : rights[i] && !/[xy]/.test(at(r)) && Number(rights[i][1]) === 0 ? { now: at(r), calc: rights[i][0].replace(/^-/, '-1*') } : { now: '0', old: '1' }))); // num-ok: a value of the test
+  const calc = python('worked.py', all.map((r, i) => (own(r) ? { now: at(r), calc: own(r) } : r.d !== 'value' ? { now: at(r), of: /'C'/.test(at(r)) ? String(r.now.raw).replace(/(?<![\p{L}'])C(?![\p{L}'])/gu, "'C'") : String(r.now.raw) } /* (the constant of an integral, C as it is shown and 'C' in the next line; in 2.2.0 it had become a coulomb there) */ : rights[i] && !/[xy]/.test(at(r)) && Number(rights[i][1]) === 0 ? { now: at(r), calc: rights[i][0].replace(/^-/, '-1*') } : { now: '0', old: '1' }))); // num-ok: a value of the test
   const number = async (t) => {
     let e; try { e = P.engineForm('(' + t + ') where x = 1.7 and y = 2.3'); } catch (x) { return null; }
     if (!e || e.error) return null;
