@@ -5060,6 +5060,8 @@
     // (an antiderivative: "+ C", as the engine writes its own)
     const indefinite = QalcCore.asks.calls(expr, 'integrate').some((c, i) => !i && (c.args.length < 3 || c.args[1] === 'undefined'));
     if (indefinite && !r.result.endsWith('+ C')) r.result += ' + C'; // reply-ok: the constant is put in
+    // (2.3.0, NG-461) Giac's own decimals (about 12 digits right), none typed: the eigenvalues of [1 3 0; 3 4 5; 0 5 4] were "= [−2.46473533985 …]"
+    if (/\.\d{6}/.test(gText) && !typedDecimal(expr)) r.approx = true;
     r.cas = { by: 'giac', giac: String(rule || gText).slice(0, 2000), expr: back.expr, check: chk };
     if (rule) r.cas.rule = true;
     casUsed = true; // await-ok: a mark that only becomes true (Giac was used in this session)

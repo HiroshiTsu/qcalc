@@ -12,6 +12,7 @@ QCalc 2.3.0 (NG-447 to NG-459): solutions that were wrong, missing or no solutio
 - fix_eqs(): the sides changed places and the sign did not: 2 <= e^(x + 1) was x <= -0.307 (it is x >= -0.307), and 2 <= e^(5 - x) < 6 was wrong too (NG-457).
 - merge_logical_and(): x^2 = 2 and x < sqrt(2) was x < 1.414..., its solution -1.414... was lost: two approximate values that are the same are one now (NG-458).
 - sqrt(x) > -2 is x >= 0; 0 was left out (NG-459).
+- lambertw(x, -1) > -2 is left as it is: that branch goes down where x goes up, and it was solved as if it went up.
 Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-solutions).
 
 --- a/libqalculate/BuiltinFunctions-algebra.cc
@@ -863,6 +864,16 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  									return true;
  								}
  								if(ct_comp == COMPARISON_EQUALS_GREATER || ct_comp == COMPARISON_GREATER) {
+@@ -6175,7 +6491,8 @@
+ 					}
+ 					return true;
+ 				}
+-			} else if(CHILD(0).function()->id() == FUNCTION_ID_LAMBERT_W && (CHILD(0).size() == 1 || (CHILD(0).size() == 2 && CHILD(0)[1].isInteger())) && ((ct_comp == COMPARISON_EQUALS || ct_comp == COMPARISON_NOT_EQUALS) || (CHILD(0).size() == 1 || CHILD(0)[1].isZero() || CHILD(0)[1].isMinusOne()))) {
++			} else if(CHILD(0).function()->id() == FUNCTION_ID_LAMBERT_W && (CHILD(0).size() == 1 || (CHILD(0).size() == 2 && CHILD(0)[1].isInteger())) && ((ct_comp == COMPARISON_EQUALS || ct_comp == COMPARISON_NOT_EQUALS) || (CHILD(0).size() == 1 || CHILD(0)[1].isZero()))) {
++				// (QCalc) lambertw(x, -1) goes down where x goes up, from -1 at -1/e to -infinity at 0: its inequalities were solved as if it went up, and are left as they are
+ 				if(CHILD(0)[0].contains(x_var)) {
+ 					CHILDREN_UPDATED;
+ 					bool b_test = true;
 --- a/libqalculate/MathStructure-support.h
 +++ b/libqalculate/MathStructure-support.h
 @@ -193,6 +193,9 @@
