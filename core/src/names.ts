@@ -9,6 +9,10 @@ export function headOf(s: string): Head | null {
   const m = HEAD.exec(s);
   return m && { head: m[0], name: m[1], args: m[2] === undefined ? null : m[2], sign: m[3] as '=' | ':=', body: s.slice(m[0].length) };
 }
+/** The arguments in the brackets of a definition, p and q of f(p; q), as they were typed; [''] when there is nothing in them, [] without brackets (null). */
+export const argsOf = (args: string | null): string[] => (args === null ? [] : args.split(/[,;]/).map((v) => v.trim()));
+/** What is in the brackets of f(p, q), f(p, q) :=; '' without them. */
+export const inBrackets = (sig: string): string => (/\(([^()]*)\)/.exec(sig) || ['', ''])[1];
 /** Is the name one of ans, ans1 … ans9: the last answers, which nobody defines? */
 export const isAns = (n: string): boolean => /^ans\d?$/.test(n);
 /** The beginning of a line that defines something: not x :== 5, and not ans = 5. */
@@ -47,4 +51,4 @@ const WORDS = new Set('to where and or xor nand nor not mod div cross dot hadama
 /** Is n a word of an expression, that a value cannot be given to: to, where, and, mod, nCr? */
 export const isWord = (n: string): boolean => WORDS.has(n);
 /** The word that a definition gives a value to, or takes as an argument; '' when there is none. */
-export const wordNamed = (h: Head): string => [h.name].concat(h.args === null ? [] : h.args.split(/[,;]/).map((v) => v.trim())).find(isWord) || '';
+export const wordNamed = (h: Head): string => [h.name].concat(argsOf(h.args)).find(isWord) || '';

@@ -111,7 +111,7 @@
       if (cmd === 'define_var') {
         // (new in the screen of the variables: by the name typed, so that the engine refuses m, which it has, and takes ab, which is only a prefix and a unit; one that is there, or
         // comes back from a file, by its name there)
-        if (QalcCore.tree.own(p.name)) q.name = QalcCore.vars.engineName(p.name);
+        if (QalcCore.symbols.own(p.name)) q.name = QalcCore.vars.engineName(p.name);
       }
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });

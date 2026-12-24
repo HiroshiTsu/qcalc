@@ -603,14 +603,16 @@ export function givenNames(): Iterable<string> {
   if (!namesOf) return [];
   try { return namesOf() || []; } catch (e) { return []; }
 }
+/** Is n the name of a variable of the user's? */
+export const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
 // ((2.2.1, NG-628) for the engine x_2 and x2 are one name: with x_2 = 2.5 it read x2 as 2.5 (2.2.0), QCalc as 2x, and x2 = 1200 took x_2 away, a saved one too. So the one that is
 // not there is written as the one that is)
 /** The user's name that n is for the engine, x_2 for x2 and x2 for x_2 (x_10, cost_1); '' when n itself is one, or none is. */
 export function twinOf(n: string): string {
   const m = /^(\p{L}+)(_?)(\d+)$/u.exec(n);
   if (!m) return '';
-  const t = m[1]! + (m[2] ? '' : '_') + m[3]!, names = Array.from(givenNames());
-  return names.includes(t) && !names.includes(n) ? t : '';
+  const t = m[1]! + (m[2] ? '' : '_') + m[3]!;
+  return own(t) && !own(n) ? t : '';
 }
 /** t with such names written as the ones there are. */
 export const withTwins = (t: string): string => (Array.from(givenNames()).some((n) => /\p{L}_?\d+$/u.test(n)) ? mapOutsideTexts(t, (p) => p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu, (n) => twinOf(n) || n)) : t);

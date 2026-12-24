@@ -1,10 +1,11 @@
 // QCalc core: a tree (tree.ts) written for the engine, with every bracket and every ×: nothing is left for the engine to guess (2.2.1, D-133). No value is worked
 // out here: a number goes as it was typed.
 import { bodyOf } from './forms.ts';
-import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, type Tree, type Factor, type Term } from './tree.ts';
+import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor, type Term } from './tree.ts';
 import { scan } from './lex.ts';
 import { follows, unitAfter } from './mixed.ts';
 import { CIRCULAR } from './functions.ts';
+import { inBrackets } from './names.ts';
 import { ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
 
@@ -399,10 +400,10 @@ function write1(n: Tree, w: Where): string {
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
-      const given = n.by.flatMap((y) => (y.k === 'rel' && y.op === '=' && y.l.k === 'name' ? [y.l.name] : []));
+      const given = whereGives(n.by).map((y) => y.l);
       // (the letters given a value are unknowns in it: 2k where k = 3)
-      const names = n.by.flatMap((y) => (y.k === 'rel' && y.l.k === 'name' && (y.l.as === 'word' || y.l.as === 'unknown') ? [y.l.name] : [])), f = (x: Tree): Tree => names.sort((p, q) => q.length - p.length).reduce(free, x); // (kx where x = 4, kx = 5: the longer name first, or it was k · x, NG-557)
-      return as(f(n.x), { ...w, keep: w.keep.concat(given) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
+      const names = given.filter((l) => l.as === 'word' || l.as === 'unknown').map((l) => l.name).sort((p, q) => q.length - p.length), f = (x: Tree): Tree => names.reduce(free, x); // (kx where x = 4, kx = 5: the longer name first, or it was k · x, NG-557)
+      return as(f(n.x), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
     }
     case 'define': return define(n, w);
   }
@@ -431,8 +432,8 @@ export function letters(n: Tree, except = '', calls = false): LetterRead[] {
     if (x.k === 'name') { if (told && x.as === 'word') word(x.name, not, num); return; }
     if (x.k === 'prod') { x.x.forEach((f, i) => look(f.v, not, told, x.side && i > 0 && x.x[i - 1].v.k === 'num')); return; }
     if (x.k === 'pow') { look(x.base, not, told, num); look(x.exp, not, told, false); return; }
-    if (x.k === 'where') { look(x.x, not + x.by.map((b) => (b.k === 'rel' && b.l.k === 'name' ? b.l.name : '')).join(''), told, false); x.by.forEach((b) => look(b.k === 'rel' ? b.r : b, not, told, false)); return; }
-    if (x.k === 'define') { look(x.x, not + (/\(([^()]*)\)/.exec(x.head) || ['', ''])[1], told, false); return; }
+    if (x.k === 'where') { look(x.x, not + whereGives(x.by).map((b) => b.l.name).join(''), told, false); x.by.forEach((b) => look(b.k === 'rel' ? b.r : b, not, told, false)); return; }
+    if (x.k === 'define') { look(x.x, not + inBrackets(x.head), told, false); return; }
     if (x.k === 'call') {
       const before = lettersBefore(x.name, '('), name = before ? x.name.slice(before) : x.name;
       if (told && before) word(x.name.slice(0, before), not, num);

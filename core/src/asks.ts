@@ -1,6 +1,7 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
-import { own, parse, parts, wordForName, type Tree } from './tree.ts';
+import { own } from './symbols.ts';
+import { parse, parts, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare } from './write.ts';
 import { CIRCULAR } from './functions.ts';
 import { inWord } from './vars.ts';
@@ -150,7 +151,7 @@ export function readings(t: string): readonly Reading[] {
   // (is a name or a call in it?)
   const bound: string[] = [];
   function look(n: Tree): boolean {
-    if (n.k === 'where') n.by.forEach((q) => q.k === 'rel' && bound.push(of(q.l)));
+    if (n.k === 'where') bound.push(...whereGives(n.by).map((q) => q.l.name));
     const E = n.k === 'num' && /^([\d.]+)([eE](\d+))$/.exec(of(n));
     if (E && (own(E[2]) || bound.includes(E[2]))) out.push({ kind: 'power-of-ten', part: E[0], name: E[1] + ' × 10' + Array.from(E[3], (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt('0123456789'.indexOf(c))).join('') });
     let skip: Tree | null = null;
