@@ -2284,6 +2284,7 @@
     "t.15-315-and-5-of-the-profit.36c3b7": "15,315% e 5% do lucro, cada um arredondado para baixo",
     "t.this-is-the-principal-value.f7f522": "Este é o valor principal (um número complexo). A raiz cúbica real é cbrt(−{0}) (∛)",
     "t.this-is-the-principal-value.c936c2": "Este é o valor principal (um número complexo). A raiz real é root(−{0}, {1})",
+    "t.is-your-variable-here-for.1e4ebe": "Aqui {0} é a sua variável. Para a unidade, digite {1}",
     "t.was-taken-as-the-unit-for-an.702cc2": "“{0}” foi lido como a unidade {1}; para uma incógnita, use x, y ou z",
     "t.was-read-as.6acf5d": "“{0}” foi lido como {1}",
     "t.could-not-calculate-the.865ae4": "Não foi possível calcular: os vetores ou matrizes não têm o mesmo tamanho",

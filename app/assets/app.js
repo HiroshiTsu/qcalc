@@ -628,11 +628,8 @@
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {}, read = forms(cmd === 'define_func');
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
-      if (cmd === 'define_var') {
-        // (new in the screen of the variables: by the name typed, so that the engine refuses m, which it has, and takes ab, which is only a prefix and a unit; one that is there, or
-        // comes back from a file, by its name there)
-        if (QalcCore.symbols.own(p.name)) q.name = QalcCore.vars.engineName(p.name);
-      }
+      // ((2.3.0, NG-366) one with the name of a unit or a constant is kept too, by its name there: until then m := 3 was gone when the app was closed, and could not be saved)
+      if (cmd === 'define_var') q.name = QalcCore.vars.engineName(p.name);
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
@@ -5953,6 +5950,7 @@
     // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
     const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
     if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
+    if (kind === 'variable' && was && !was.temporary) keepSaved(name);
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
     toast.undo(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
@@ -12952,10 +12950,13 @@
   // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
   // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
   Bridge.wordNotes = async (expr) => {
-    const e = Bridge.typedOf(String(expr || '')), out = [];
-    if (!/[A-Za-z]{4}|K[A-Za-zΩ]/.test(e)) return out;
+    const e = Bridge.typedOf(String(expr || '')), out = [], words = /[A-Za-z]{4}|K[A-Za-zΩ]/.test(e);
+    if (!words && !definedVars.size) return out;
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
+    // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
+    for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
+    if (!words) return out;
     for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
       let read = w.read;
       if (!read) {
@@ -26686,7 +26687,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (late.kind === 'absent' && late.why === 'late') return localMessage('The definition took too long and was stopped');
     if (r.restart) return tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     const msgs = r.messages || [];
-    if (!shadow && noted(msgs, 'taken')) {
+    if (!shadow && noted(msgs, 'taken') && QalcCore.vars.engineName(name) === name) {
       await Bridge.send('delete_def', { kind, name });
       return trf('t.is-already-a-name-in-qcalc-a.c8a8a2', '"{0}" is already a name in QCalc (a unit, a constant or a function): choose another', '「{0}」は QCalc の中ですでに使われている名前です（単位・定数・関数）。別の名前にしてください', name);
     }
@@ -26707,6 +26708,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!r.ok) return { made: true, error: localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした') };
     if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
+  }
+  // ((2.3.0, NG-370) a saved variable given another value with := stays saved, with that value: until then it had it only until QCalc was closed, and the old one came back
+  // then, though the list showed the new one with no word "temporary")
+  async function keepSaved(name) {
+    const r = await userDefs(), d = r.ok && r.variables.find((x) => x.name === name);
+    const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
+    if (e) toast(e, 4000);
   }
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
@@ -26757,9 +26765,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const fn = kind === 'function', shown = fn ? d.sig : d.name;
         const acts = [['val', fn ? tr('t.change-the-expression.c012a7', 'Change the expression', '式を変える') : tr('t.change-the-value.714dd0', 'Change the value', '値を変える')], ['ren', tr('t.rename.d3f4cb', 'Rename', '名前を変える')]];
         if (fn && hasVar(d.expr, 'x') && !hasVar(d.expr, 'z')) acts.push(['graph', tr('t.graph.9a7405', 'Graph', 'グラフ')]);
+        if (d.temporary) acts.push(['keep', tr('t.save.efc007', 'Save', '保存')]); // ((2.3.0, NG-366) kept from now on, as one saved with the fields below)
         acts.push(['del', tr('t.delete.f6fdbe', 'Delete', '削除'), 'danger']);
         const k = await sheet(shown + ' = ' + clip(toDisplay(fn ? d.expr : d.value), 60) + (d.temporary ? '  ' + tr('t.temporary.145fc2', '(temporary)', '（一時的）') : ''), acts);
         if (k === 'graph') { graphOf(d.name + (hasVar(d.expr, 'y') ? '(x, y)' : '(x)')); return; }
+        if (k === 'keep') {
+          const e = (fn && noArgument(d.expr)) || await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, false);
+          if (fn && !e) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this definition, in the order sent
+          toast(e || tr('t.saved.c0ae8f', 'Saved', '保存しました'), e ? 4000 : undefined);
+          await changed();
+          return;
+        }
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
           const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '');
@@ -26863,7 +26879,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const r = await saveDefinition(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');
-        toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
+        const said = err ? [] : await Bridge.wordNotes(params.value || params.expr); // (9.8 m/s² with an m of the user's: NG-369)
+        toast([err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました'))].concat(said).join(' · '), said.length ? 6000 : undefined);
         clear.forEach((i) => { i.value = ''; });
         if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary) // await-ok: after the engine's answer to this definition, in the order sent
         invalidateCatalogs();

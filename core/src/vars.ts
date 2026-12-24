@@ -241,7 +241,7 @@ const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta
 const LONG_WHOLE: Readonly<Record<string, string>> = Object.freeze({ ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
 const longOf = (w: string): string => {
   const last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length), long = LONG_NAME[last];
-  return LONG_WHOLE[w] || (!long || SHORT.has(w) || FIXED.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
+  return LONG_WHOLE[w] || (!long || SHORT.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
 };
 // (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use. SHORT: also the letters that are not a to z, Ω, Å, ℓ, whose variable took ohm and liter away, NG-443)
 const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || SHORT.has(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
@@ -252,8 +252,10 @@ export const isPair = (w: string): boolean => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.t
 /** A word that is a unit of the engine as it stands, whatever letters are the user's: beside isUnit the money (PLN), the units made of others (ksi, mpg), those of two and three letters that isUnit
  * leaves to the variables of a call (nat), KiB. NG-362: with L := 3, 5 PLN was 5 P · 3 · N, without a word. */
 export const isEngineUnit = (w: string): boolean => { const l = w.toLowerCase(); return isUnit(w) || isPair(w) || FIXED.has(w) || SHORT.has(w) || LONG.has(l) || MONEY.has(l) || /^[KMGTPEZY]i(?:B|bit)$/.test(w); };
-// (and its values with a name: 5 tau with t := 2 was 5 t · a · u, phi with h := 4 p · h · i. Those that begin with the name of a function are read before)
-const VALUE = /^(?:alpha|avogadro|crore|dz|googol|gross?|lakh|no|now|pcm|phi|planck|rho|score|thousand|yes)$/;
+// (and its values with a name: 5 tau with t := 2 was 5 t · a · u, phi with h := 4 p · h · i)
+const VALUE = /^(?:alpha|avogadro|conductance_quantum|crore|dz|googol|gro(?:ss)?|lakh|no|now|pcm|phi|planck|rho|score|standard_gravity(?:_unit)?|thousand|tomorrow|uptime|yes)$/;
+/** A word that the engine has a unit or a value under, as it stands: it is not taken apart into the user's letters, nor into one and a function (5 are with a := 5 was a and re, NG-367). */
+export const isEngineWord = (w: string): boolean => isEngineUnit(w) || isConstant(w) || VALUE.test(w);
 const everyOwn = (w: string): boolean => Array.from(w).every(given);
 /** The letters run on in w (mx, ma) with the user's variables by their names in the engine, as factors; null: none in it, or w is a unit as it stands: km where m is a variable, and 5 mg
  * where m and g are (the tree has made a product already of an mg that is none, NG-554). */
@@ -263,7 +265,7 @@ export function ownFactors(w: string): readonly string[] | null {
   // (ansb with the user's b: the engine reads ans × b in it, keptUses of the page)
   const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]!) ? [engineName(a[2]!)] : ownFactors(a[2]!));
   if (rest) return [a![1]!, ...rest];
-  if (isEngineUnit(w) || isConstant(w) || VALUE.test(w)) return null;
+  if (isEngineWord(w)) return null;
   if (everyOwn(w)) return l.map(engineName);
   const at = of.flatMap((c) => inWord(w, c, ''));
   if (!at.length) return null;

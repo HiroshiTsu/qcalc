@@ -2291,6 +2291,7 @@
     "t.15-315-and-5-of-the-profit.36c3b7": "15,315 % et 5 % du gain, arrondis chacun vers le bas",
     "t.this-is-the-principal-value.f7f522": "C’est la valeur principale (un nombre complexe). La racine cubique réelle est cbrt(−{0}) (∛)",
     "t.this-is-the-principal-value.c936c2": "C’est la valeur principale (un nombre complexe). La racine réelle est root(−{0}, {1})",
+    "t.is-your-variable-here-for.1e4ebe": "{0} est ici votre variable. Pour l’unité, tapez {1}",
     "t.was-taken-as-the-unit-for-an.702cc2": "« {0} » a été lu comme l’unité {1} ; pour une inconnue, utilisez x, y ou z",
     "t.was-read-as.6acf5d": "« {0} » a été lu comme {1}",
     "t.could-not-calculate-the.865ae4": "Calcul impossible : les vecteurs ou matrices n’ont pas la même taille",
