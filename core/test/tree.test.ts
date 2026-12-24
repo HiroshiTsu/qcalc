@@ -142,6 +142,8 @@ test('TR49 a value in brackets for a limit of an integral or a sum (NG-732)', ()
   all({ '1 + (integrate(x, 0, y) where y = 2)': '1+(integrate(x, 0, 2))', '1 + (integrate(x y, 0, y) where y = 2)': '1+(integrate(x*(2), 0, 2))', '1 + (sum(k, k, 1, n) where n = 4)': '1+(sum(\\k, 1, 4, \\k))', '1 + (integrate(x^2, x, 0, 1) where x = 3)': '1+(integrate(x^2, 0, 1, x))' });
   for (const t of ['1 + (integrate(x^2, x) where x = 3)', '1 + (integrate(x^2, 0, x) where x = 3)']) assert.equal(parse(t).k, 'refused', t);
 });
+// (an integral without limits in a variable of its own, and then its value)
+const of = (f: string, v: string): string => `replace(integrate(${f}, undefined, undefined, \\x__), \\x__, ${v}, 1)`;
 test('TR50 a value in brackets for a letter that the function has and its limit too (NG-841)', () => {
   // (each kept its letter, without a word: ∫₀ᵐ m x dx with m = 2 was 0.5 m³, not 4)
   all({ '(integrate(m x, x, 0, m) where m = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, a, x) where a = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, 3) where a = 2) + 1': '(integrate((2)*x, 0, 3))+1',
@@ -397,8 +399,8 @@ test('NG-244 a value put in for a variable keeps what was one argument one argum
 test('TR50 an integral without limits is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and is 8/3 + C (NG-728)', () => {
   const F: Record<string, { sig: string; expr: string }> = { ix: { sig: 'ix(x)', expr: 'integrate(x^2)' }, iy: { sig: 'iy(x)', expr: '1 + integrate(x^2, undefined, undefined, x)' }, ia: { sig: 'ia(a)', expr: 'integrate(a x)' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);
-  try { all({ 'ix(2)': '(replace(integrate(x^2), x, 2, 1))', 'iy(2)': '(1+replace(integrate(x^2, undefined, undefined, x), x, 2, 1))', 'ia(2)': '(integrate((2)*x))' }); } finally { useDefined(null); }
-  all({ '∫x² dx where x = 2': 'replace(integrate(x^2), x, 2, 1)', '∫x² dx where y = 2': 'integrate(x^2) where y = 2', 'x² where x = 2': '(x^2) where x = 2' });
+  try { all({ 'ix(2)': `(${of('(\\x__)^2', '2')})`, 'iy(2)': `(1+${of('(\\x__)^2', '2')})`, 'ia(2)': '(integrate((2)*x))', 'ia(x)': `(${of('(x)*(\\x__)', 'x')})` }); } finally { useDefined(null); }
+  all({ '∫x² dx where x = 2': of('(\\x__)^2', '2'), '∫x² dx where y = 2': 'integrate(x^2) where y = 2', 'x² where x = 2': '(x^2) where x = 2' });
 });
 test('TR51 a sign and a number right after a name, with no space, are of it in a row: [3 m*2 4] is 3, 2 m and 4 (NG-729)', () => {
   all({ '[3 m*2 4]': '[3, m*2, 4]', '[2 s-1]': '[2, s-1]', '[3 m/2 4]': '[3, m/2, 4]', '[5 m/s 3]': '[(5*m)/s, 3]', '[3 kg*m 4]': '[(3*kg)*m, 4]', '[3 m^2 4]': '[3*(m^2), 4]', '[3 m * 2 4]': '[(3*m)*2, 4]' });
@@ -410,7 +412,7 @@ test('TR52 what is in a definition stands at its place in the whole text (NG-737
 test('TR50b an integral without limits in a function is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and f(x) of integrate(x^2, x) +∞ (NG-728, NG-739)', () => {
   const F: Record<string, { sig: string; expr: string }> = { ix: { sig: 'ix(x)', expr: 'integrate(x^2)' }, iy: { sig: 'iy(x)', expr: '1 + integrate(x^2, x)' }, ia: { sig: 'ia(a)', expr: 'integrate(a x)' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);
-  try { all({ 'ix(2)': '(replace(integrate(x^2), x, 2, 1))', 'iy(x)': '(1+replace(integrate(x^2), x, x, 1))', 'ia(2)': '(integrate((2)*x))' }); } finally { useDefined(null); }
+  try { all({ 'ix(2)': `(${of('(\\x__)^2', '2')})`, 'iy(x)': `(1+${of('(\\x__)^2', 'x')})`, 'ia(2)': '(integrate((2)*x))', 'ia(x)': `(${of('(x)*(\\x__)', 'x')})` }); } finally { useDefined(null); }
 });
 test('TR53 seconds2 is a power of the unit as meter2 is, not sec(onds2); a chain after where is refused; a letter with its sign leaves the units of the values', () => {
   all({ seconds2: 'seconds2', second1: 'second1', meter2: 'meter2', sec5: 'sec(5)', '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))': '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))', '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3': '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3' });

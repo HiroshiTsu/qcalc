@@ -1813,7 +1813,7 @@ function tokens(s, given = []) {
     put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined);
     continue;
    }
-   const f = longest(r), stem = whole ? r.replace(/\d+$/, '') : r;
+   const f = longest(r), stem = (whole && digitsAt(r, r.length) || [r])[0];
    if (f && stem.length < r.length && stem.length > f.length && longUnit(stem)) {
     put('name', r.length);
     continue;
@@ -4814,17 +4814,20 @@ function large(n) {
 function putIn(n, params, values, keep) {
  const f = (x) => putIn(x, params, values, keep);
  if (n.k === 'call' && VARIABLE_AT[n.name]) {
-  const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep);
-  if (own !== args)
+  const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep), to = args.length > 2 ? bare(args[1]) : null, open = n.name === 'integrate' && (!to || (to.k === 'name' && to.name === 'undefined'));
+  if (own !== args && !open)
    return { ...n, args: own.map(f), sure: true };
   const i = VARIABLE_AT[n.name][0], V = args.length > i ? letter(args[i]) : DEFAULT.has(n.name) ? { v: 'x' } : null, k = V ? params.indexOf(V.v) : -1, b = args.length > 1 ? bare(args[1]) : null;
   if (k >= 0 && (n.name === 'diff' ? args.length < 4 : LIMITS[n.name] && args.length > LIMITS[n.name] && !(b && b.k === 'name' && b.name === 'undefined'))) {
    const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
    return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
   }
-  if (k >= 0 && n.name === 'integrate') {
-   const at = { a: n.a, b: n.b }, x = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
-   return { k: 'call', name: 'replace', bare: false, args: [{ ...n, args: [putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), ...args.slice(1)], sure: true }, x, { k: 'group', x: values[k], ...at }, { k: 'num', text: '1', ...at }], ...at };
+  if (k >= 0 && n.name === 'diff')
+   return { ...n, args: [putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), args[1], ...args.slice(2).map(f)], sure: true };
+  if (open && V && (k >= 0 || values.some((q) => uses(q, V.v)))) {
+   const at = { a: n.a, b: n.b }, name = (t, as) => ({ k: 'name', name: t, as, ...at }), v = name(V.v + '__', 'unknown'), no = name('undefined', 'const');
+   const body = putIn(args[0], params.map((p, j) => (j === k ? '' : p)).concat(V.v), [...values, v], keep);
+   return { k: 'call', name: 'replace', bare: false, args: [{ ...n, args: [body, no, no, v], sure: true }, v, k < 0 ? args[i] || name('x', 'unknown') : { k: 'group', x: values[k], ...at }, { k: 'num', text: '1', ...at }], ...at };
   }
  }
  if (n.k !== 'name')

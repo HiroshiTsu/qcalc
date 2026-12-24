@@ -29,7 +29,7 @@ for u, v in BASE.items(): UNITS[u] = v
 UNITS['km/h'] = 1000 * m / (3600 * s)
 fact = lambda v: M.gamma(v + 1)
 psi = lambda v: M.digamma(v)
-FN = {'ln': M.log, 'floor': M.floor, 'sin': M.sin, 'cos': M.cos, 'tan': M.tan, 'artanh': M.atanh, 'arcosh': M.acosh, 'arsinh': M.asinh, 'Ci': M.ci, 'arctan': M.atan, 'factorial': fact, 'digamma': psi, 'zeta': M.zeta, 'gamma': M.gamma, 'arcsin': lambda v: M.asin(M.mpc(v)), 'besselj': M.besselj, 'cbrt': M.cbrt, 'sgn': M.sign, 'trigamma': lambda v: M.psi(1, v), 'mod': lambda a, b: a - b * M.floor(a / b),
+FN = {'ln': M.log, 'floor': M.floor, 'li': M.li, 'Ei': M.ei, 'sin': M.sin, 'cos': M.cos, 'tan': M.tan, 'artanh': M.atanh, 'arcosh': M.acosh, 'arsinh': M.asinh, 'Ci': M.ci, 'arctan': M.atan, 'factorial': fact, 'digamma': psi, 'zeta': M.zeta, 'gamma': M.gamma, 'arcsin': lambda v: M.asin(M.mpc(v)), 'besselj': M.besselj, 'cbrt': M.cbrt, 'sgn': M.sign, 'trigamma': lambda v: M.psi(1, v), 'mod': lambda a, b: a - b * M.floor(a / b),
  'rem': lambda a, b: a - b * (M.floor(a / b) if a / b >= 0 else M.ceil(a / b)), 'root': lambda a, n: a ** (1 / n), 'interval': lambda a, b: ('±', (a + b) / 2, abs(b - a) / 2), 'diff': None}
 def isv(v): return isinstance(v, list)
 def pm(v): return isinstance(v, tuple) and v[0] == '±'

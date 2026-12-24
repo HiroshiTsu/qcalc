@@ -474,6 +474,8 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
           # (2.2.1, D-154: expressions made towards the parts of the reading that none has gone through; what must hold for any of them)
+          # (2.2.1, NG-725, NG-728, NG-739, NG-740: a function of the user's with an integral, a sum, a limit in it, called; the same as its expression with the value typed there)
+          r node tests/reading/own-inside.cjs
           r node tests/reading/explore.cjs --n 3000 --seed 1
           r node tests/reading/cover.cjs
           # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)

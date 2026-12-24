@@ -172,8 +172,8 @@ function large(n: Tree): boolean {
 function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep: readonly string[]): Tree {
   const f = (x: Tree): Tree => putIn(x, params, values, keep);
   if (n.k === 'call' && VARIABLE_AT[n.name]) {
-    const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep);
-    if (own !== args) return { ...n, args: own.map(f), sure: true };
+    const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep), to = args.length > 2 ? bare(args[1]) : null, open = n.name === 'integrate' && (!to || (to.k === 'name' && to.name === 'undefined'));
+    if (own !== args && !open) return { ...n, args: own.map(f), sure: true };
     // (f(x) = ∫₀¹ x² dx, lim(x², 3), sum(x, 1, 3): their x is their own, whatever f is given; d/dx x³ is worked out, then its x is the value.
     // f(2) was ∫₀¹ 2² dx = 4, and diff(2³) = 0, without a word, NG-725; params: the n of f(n) := sum(k², k, 1, n) is the end of the sum, no variable of it, NG-555)
     const i = VARIABLE_AT[n.name][0], V = args.length > i ? letter(args[i]) : DEFAULT.has(n.name) ? { v: 'x' } : null, k = V ? params.indexOf(V.v) : -1, b = args.length > 1 ? bare(args[1]) : null;
@@ -181,10 +181,14 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep
       const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x: Tree = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
       return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
     }
-    // (f(x) = ∫ x² dx, without limits, is worked out first, then its x is the value, as d/dx. f(2) was ∫ 2² dx = 4x + C; it is 8/3 + C, NG-728)
-    if (k >= 0 && n.name === 'integrate') {
-      const at = { a: n.a, b: n.b }, x: Tree = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
-      return { k: 'call', name: 'replace', bare: false, args: [{ ...n, args: [putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), ...args.slice(1)], sure: true }, x, { k: 'group', x: values[k], ...at }, { k: 'num', text: '1', ...at }], ...at };
+    // (diff(x³, x, 1, 5) is taken at 5: its x is its own, only the place may have the value; f(2) was diff(8, 2, 1, 5), without an answer, NG-740)
+    if (k >= 0 && n.name === 'diff') return { ...n, args: [putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), args[1], ...args.slice(2).map(f)], sure: true };
+    // (f(x) = ∫ x² dx, without limits, is worked out first, in a variable of its own, then that one is the value: f(2) was ∫ 2² dx = 4x + C, and is 8/3 + C; f(x) of integrate(x², x)
+    // was +∞, NG-728, NG-739. And f(p) = ∫ p x dx at p = x: the x of the value is not that of the integral, x · x²/2 and not ∫ x² dx, NG-740)
+    if (open && V && (k >= 0 || values.some((q) => uses(q, V.v)))) {
+      const at = { a: n.a, b: n.b }, name = (t: string, as: 'const' | 'unknown'): Tree => ({ k: 'name', name: t, as, ...at }), v = name(V.v + '__', 'unknown'), no = name('undefined', 'const');
+      const body = putIn(args[0], params.map((p, j) => (j === k ? '' : p)).concat(V.v), [...values, v], keep);
+      return { k: 'call', name: 'replace', bare: false, args: [{ ...n, args: [body, no, no, v], sure: true }, v, k < 0 ? args[i] || name('x', 'unknown') : { k: 'group', x: values[k], ...at }, { k: 'num', text: '1', ...at }], ...at };
     }
   }
   if (n.k !== 'name') return mapped(n, f);
