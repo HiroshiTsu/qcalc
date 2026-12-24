@@ -572,8 +572,19 @@
   const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
     // every expression of a request read into the tree and written from it: the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
-    const raw = Bridge.send, forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
+    // ((2.2.1, NG-844) a variable with the name of a unit or a constant has a name of its own in the engine (m__v, QalcCore.vars.engineName): given to it here, and read back in all
+    // that the engine says, but the form to be worked out again (input: 2 a__v + 5 a has the variable and the ares apart; insertText of value.ts reads it). apart: there may be one (until then nothing is looked through)
+    let apart = false;
+    const first = Bridge.send, unitNames = new Set(), OWN = QalcCore.vars.ownTyped; // cache-ok: state (the names the engine has under another one, as it told last)
+    const back = (x) => (typeof x === 'string' ? OWN(x) : Array.isArray(x) ? x.map(back) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, back(v)])) : x);
+    const raw = (cmd, p) => {
+      apart = apart || cmd === 'define_var' || Object.keys(p || {}).some((k) => [].concat(p[k]).some((t) => typeof t === 'string' && t.includes('__v')));
+      const r = first(cmd, p);
+      return !apart || cmd === 'user_defs' ? r : Promise.resolve(r).then((a) => { if (!a || typeof a !== 'object') return a; for (const k of ['result', 'parsed', 'messages', 'error', 'items', 'names']) if (a[k]) a[k] = back(a[k]); return a; });
+    };
+    const forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
     // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
+    const REPLACED = 'A global unit or variable was deactivated. It will be restored after the new variable has been removed.';
     const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
     // (and the signs at the end that the tree left out, 1.5 + 2.25 /, said as the engine said of them; D-144)
     const said = (r, w) => {
@@ -594,19 +605,30 @@
         store.persist(DEFS_TYPED, d);
       },
       shown(r) {
-        const d = r && r.ok ? store.get(DEFS_TYPED, null) : null;
-        if (!d) return r;
-        const as = (l, at, text) => (l || []).map((x) => { const t = (d[at] || {})[x.name]; return Array.isArray(t) && t[0] === x[text] ? Object.assign({}, x, { [text]: t[1] }) : x; });
+        if (!r || !r.ok) return r;
+        const d = store.get(DEFS_TYPED, null) || {};
+        unitNames.clear(); for (const v of r.variables || []) if (OWN(v.name) !== v.name) unitNames.add(OWN(v.name)); // await-ok: the engine answers in order
+        apart = apart || unitNames.size > 0;
+        const as = (l, at, text) => (l || []).map((x) => {
+          const name = OWN(x.name), t = (d[at] || {})[name], was = Array.isArray(t) && t[0] === x[text] ? t[1] : unitNames.size ? QalcCore.vars.definitionRead(String(x[text]), unitNames) : x[text];
+          return name === x.name && was === x[text] ? x : Object.assign({}, x, { name, as: x.name, [text]: was }, x.title ? { title: OWN(x.title) } : {});
+        });
         return Object.assign({}, r, { variables: as(r.variables, 'v', 'value'), functions: as(r.functions, 'f', 'expr') });
       }
     };
     const send = (cmd, p) => {
       if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
+      if (cmd === 'delete_def' && p && p.kind === 'variable') return raw(cmd, Object.assign({}, p, { name: QalcCore.vars.engineName(p.name) }));
       if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
       const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !written.has(t) ? Bridge.refused(t) : '')).find(Boolean);
       if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
       const q = {}, read = forms(cmd === 'define_func');
       for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
+      if (cmd === 'define_var') {
+        // (new in the screen of the variables: by the name typed, so that the engine refuses m, which it has, and takes ab, which is only a prefix and a unit; one that is there, or
+        // comes back from a file, by its name there)
+        if (QalcCore.tree.own(p.name)) q.name = QalcCore.vars.engineName(p.name);
+      }
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
       const names = typeof q.expr === 'string' && q.expr.includes('__');
@@ -620,6 +642,9 @@
         // that is a decimal as "ans"; worked out with decimals then; what it
         // kept of the refused one as ans is taken back first)
         if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
+        const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
+        if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         return r;
@@ -5570,11 +5595,12 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map(), as: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
   Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
-  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null), (n) => definedVars.as.get(n)); // (as: its name in the engine, NG-844)
+  if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
@@ -5589,8 +5615,8 @@
   async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
-    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made, definedVars.as]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.as.set(v.name, v.as || v.name); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
     defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
@@ -7516,7 +7542,7 @@
   function shownRoundNote(h) {
     if (!h || !h.shownRound || !h.input) return '';
     const unit = String(h.result).endsWith('円') ? '円' : ''; // reply-ok: the unit of a money tool's line
-    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(h.input)) + unit;
+    const used = (APPROX_DEC.test(h.input) ? groupedNum(h.input.replace(/^−/, '-')) : toDisplay(QalcCore.vars.ownTyped(h.input))) + unit;
     const how = roundHowText(h.round);
     return '\n' + trf('t.shown-the-next-calculations.14984a', 'Shown {0} · the next calculations use {1}', '表示 {0} ／ 次の計算 {1}', displayText(h.result), used) + (how ? (LANG === 'ja' ? ' ／ ' : ' · ') + how : '');
   }
@@ -36423,6 +36449,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (bad: those that did not; sure: the engine's list was read. (fix/undo-defs-221, UD-b) Undo asks which)
   async function defineEach(defs) {
     const bad = new Set();
+    for (const v of defs.variables) definedVars.add(v.name); // (known before the first one is read: b = 2 m, with an m that comes after it, is of that m, NG-844)
     for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
     for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
     invalidateCatalogs();

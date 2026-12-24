@@ -615,13 +615,16 @@ export function twinOf(n: string): string {
 /** t with such names written as the ones there are. */
 export const withTwins = (t: string): string => (Array.from(givenNames()).some((n) => /\p{L}_?\d+$/u.test(n)) ? mapOutsideTexts(t, (p) => p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu, (n) => twinOf(n) || n)) : t);
 /** The user's variables for the readers and readings when none are passed (the page: () => definedVars; null: none); their functions */
-export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null): void { valueOf = value || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
+export function useDefined(f: (() => Iterable<string>) | null, funcs?: (n: string) => boolean, body?: (n: string) => Body | null, value?: (n: string) => string | null, as?: (n: string) => string | undefined): void { valueOf = value || null; asOf = as || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 /** A function of the user's: as it was written, f(a, b), and its expression; body: the engine's own, in \x, \y and \z (so is expr without sig). */
 export type Body = { readonly sig?: string; readonly expr: string; readonly body?: string };
 let bodyOf: ((n: string) => Body | null) | null = null;
 export const ownBody = (n: string): Body | null => (bodyOf === null ? null : bodyOf(n));
 let functionOf: ((n: string) => boolean) | null = null;
 let valueOf: ((n: string) => string | null) | null = null;
+let asOf: ((n: string) => string | undefined) | null = null;
+/** The name that the engine has a variable of the user's under (vars.ts, engineName); undefined: not told. */
+export const ownAs = (n: string): string | undefined => (asOf === null ? undefined : asOf(n));
 /** The value of a variable of the user's as the engine writes it to be read again (exact: √(2), 1/3), or null. */
 export const ownValue = (n: string): string | null => (valueOf === null ? null : valueOf(n));
 export const ownFunction = (n: string): boolean => functionOf !== null && functionOf(n);

@@ -66,7 +66,8 @@ function write(n: Tree): string {
       // (a quotient is one thing in the notation: (a/b) in brackets, but for the whole of it)
       for (const [i, q] of n.x.entries()) {
         if (!i) continue;
-        if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; s = (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t); continue; } // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
+        if (n.side) { const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a; const near = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && !pc && n.x[i - 1].v.b === q.v.a && n.x[i - 1].v.k === 'pow' && beside(s, t) !== s + t;
+          s = near ? '(' + s + ')' + t : (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t); continue; } // (near: 3 − erf^x(2)60%, right after it: 60% of the 3, not of erf(2)^x as with a space, NG-840) // (100 − ln(3) 10%: 10% of the ln 3, with the space; NG-811)
         const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? (ofUnit(q.v) ? '·' : '×') : ' ' + q.op + ' ';
         s += op + f(q, i);
       }
