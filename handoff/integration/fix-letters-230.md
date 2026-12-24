@@ -30,3 +30,13 @@ core 435/435、check.yml の node の試験 68 本、check:core・app・map・ra
 
 流した試験：core 443/443、check.yml の node の試験、check:core・app・map・ratchet・typecheck、same-doors、where-inside、given-letters（種 9561）、tree-oracle --kind forms（種 1 で 4,000、種 9601 で 1,500、違う答え 0）、against-old joined（種 9571、200 件）と made（種 9572、3,298 式。b19 と結果が同じ）、画面の test-chosen230・test-ownformula230（5/5）・test-constfunc221（3/3）。
 流していない：全体試験、画面の見張り、20 万桁、CI、実機。
+
+## 3 回目（12-24 午後、stage/2.3.0-d を取り込み、b22＝2.2.1 と値で比べ）
+| 番号 | 重さ | 現象 | 根本原因 | 直し | 防げた所・再発防止 |
+|---|---|---|---|---|---|
+| NG-574 | **高**（2.3.0 だけ。2.2.1 は正しい） | `c = 8`、`K(x1) := ½x1 × c` の K(5) が 4x（20 が正しい）。`F(tax, ma) := bma`、`f(L, y1) := 2m × mL²` なども | NG-844 で、自分の変数が単位と同じ名前の時、関数を式に開いて書く。開く時に本体だけを読み、引数の名前（x1、ma）を渡していなかった | write.ts の readBody が、決めた時と同じ「f(引数) := 本体」として読む。bodyTree と opened（Giac）で同じ | 試験：`--texts joined` は手で流すだけで CI に無かった → check.yml（1/4）と全体試験（EN-against-joined）へ。ON-B |
+| NG-572 | 中（2.3.0 だけ） | `7 mod [3 4]` の答えの #n が積になる | NG-56x の「セルの中の mod」が関数の mod( … ) も間の印と読んだ | 括弧に 2 つの値がある物は関数 | TR14 |
+| NG-573 | 低（2.3.0 だけ） | `replace(600%, 2, 3)` が 0.6 | NG-240 の 10^2 の 2 が置き換わる | replace の中は /100 | TR14、function-forms（毎回 1/40、全体は全部） |
+| NG-571 | 低（2.3.0 だけ） | `[7 4 [1, 2]]` が断られる | NG-564 の直しが中の「,」を行の物と数えた | 行の「,」だけを見る | against-old --texts cells |
+
+比べた物（b22 と）：corpus・made 39,039、表・セル・単位 14,809、名前 7,631、joined 1,000、保存した行 6,761（違い 6 は b22 を開き直しても同じ）。流していない物：20 万桁、実機。

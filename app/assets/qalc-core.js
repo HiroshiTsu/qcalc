@@ -5029,8 +5029,9 @@ function putIn(n, params, values, keep) {
 }
 const lettersIn = (n) => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
 const size = (n) => parts(n).reduce((s, x) => s + size(x), 1);
+const readBody = (b) => { const d = b.params.length ? parse('f(' + b.params.join(', ') + ') := ' + b.expr) : parse(b.expr); return d.k === 'define' ? d.x : d; };
 function bodyTree(n) {
- const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+ const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? readBody(b) : null;
  return b && t && t.k !== 'other' && t.k !== 'refused' ? { t, params: b.params } : null;
 }
 const binds = (n, deep = 0) => {
@@ -5049,7 +5050,7 @@ function opened(n) {
  const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
  if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length)))
   return null;
- const read = parse(text);
+ const read = b ? readBody(b) : parse(text);
  if (read.k === 'other' || read.k === 'refused')
   return null;
  const t = radians(read, false);

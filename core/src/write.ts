@@ -198,9 +198,11 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep
 }
 const lettersIn = (n: Tree): readonly string[] => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
 const size = (n: Tree): number => parts(n).reduce((s, x) => s + size(x), 1);
+// the body of a function of the user's as it was read when it was made, with its arguments known: the x1 of K(x1) := ½x1 × c is one name, not x · 1 (it was 4x for K(5) with c = 8, NG-574)
+const readBody = (b: { readonly params: readonly string[]; readonly expr: string }): ReturnType<typeof parse> => { const d = b.params.length ? parse('f(' + b.params.join(', ') + ') := ' + b.expr) : parse(b.expr); return d.k === 'define' ? d.x : d; };
 // a function of the user's in n: its expression as a tree, and its arguments; null: none, or not read
 function bodyTree(n: Tree): { readonly t: Tree; readonly params: readonly string[] } | null {
-  const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+  const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? readBody(b) : null;
   return b && t && t.k !== 'other' && t.k !== 'refused' ? { t, params: b.params } : null;
 }
 // has n a sum, an integral, a limit … with a variable of its own, or a function of the user's with one? The engine keeps a function without the variable of such a call,
@@ -224,7 +226,7 @@ export function opened(n: Tree): { readonly tree: Tree; readonly letters: readon
   if (!f && !(n.k === 'name' && (n.as === 'own' || (n.as === 'word' && ownFunction(n.name))))) return undefined;
   const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
   if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length))) return null;
-  const read = parse(text);
+  const read = b ? readBody(b) : parse(text);
   if (read.k === 'other' || read.k === 'refused') return null;
   const t = radians(read, false);
   const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
