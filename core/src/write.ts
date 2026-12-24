@@ -7,7 +7,7 @@ import { follows, unitAfter } from './mixed.ts';
 import { CIRCULAR } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { ownBody, ownFunction, ownValue } from './symbols.ts';
-import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
+import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, isEngineUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
  * variable where none is written (diff(2t): t, the only letter there; D-137); large: a
@@ -305,7 +305,7 @@ export function namesPut(s: string, names: readonly string[], typed: string): st
   const all = names.map((n, i) => ({ n, to: '#' + (9000001 + i) })).filter((v) => s.includes(v.n)); // num-ok: an index
   if (!all.length) return typed;
   // (5 mm with an m above it, x kg: the unit of the value before it, as it was; bare, ma is m · a)
-  const measured = scan(s).some((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && w.length > 1 && isUnit(w) && !names.includes(w) && Array.from(w).every((c) => names.includes(c)) && /[\p{L}\p{N})½¼¾⅓][ \u00a0]*$/u.test(s.slice(0, k.a)); });
+  const measured = scan(s).some((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && w.length > 1 && isEngineUnit(w) && !names.includes(w) && Array.from(w).every((c) => names.includes(c)) && /[\p{L}\p{N})½¼¾⅓][ \u00a0]*$/u.test(s.slice(0, k.a)); });
   // (5 mm to m: what it is converted to is the metre)
   const o = measured ? parse(s) : null, cut = (t: string): number => t.length - (/\s*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)(?!.*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)).*$/su.exec(t) || [''])[0].length;
   if (o) return o.k === 'to' && names.includes(o.to) ? typed.slice(0, cut(typed)) + s.slice(cut(s)) : typed;

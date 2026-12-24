@@ -1108,8 +1108,11 @@
         // currencies, which the engine may show with a symbol); temperatures (with their zero points)
         // with "to"
         const temp = C.kind === 'Temperature';
-        const q = temp ? `(${v} (${A.abbr})) to ${B.name}` : `(${v} (${A.abbr})) / (1 (${B.abbr}))`;
-        const expr = `${v} ${A.abbr} to ${B.abbr}`;
+        // ((2.3.0, NG-361) the units chosen are units, whatever names the user has given: with m := 2 the metre was the 2, and 7.5 m was 3.75 cm. One whose whole name is the user's and
+        // that has no longer one (mi := 11) cannot be written: not converted)
+        const unit = QalcCore.vars.unitsKept, ua = unit(A.abbr), ub = unit(B.abbr), taken = QalcCore.vars.unitTaken(ua) || QalcCore.vars.unitTaken(ub);
+        const q = temp ? `(${v} (${ua})) to ${unit(B.name)}` : `(${v} ${ua}) / (1 ${ub})`; // (beside its number a unit is one, whatever its letters: 1 ch with c and h given)
+        const expr = `${v} ${ua} to ${ub}`;
         // the digits (feature/screen-digits): currencies with 2 decimals more than the smallest unit of the
         // currency converted to (the zeros at the end shown up to that unit, as money: 0.60 USD, 155.2 JPY), the
         // other kinds 8 significant digits (an exact answer in full); the engine works with 12 digits more (with
@@ -1119,7 +1122,7 @@
         const ask = (prec) => Bridge.send('calc', { expr: q, opts: engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
         const answer = (r) => { const k = kindOf(r); return (k.kind === 'value' ? k.last : '').match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
-        let r = await ask(p1);
+        let r = taken ? { ok: false, refused: true, messages: [] } : await ask(p1);
         if (!C.gen.current(seq)) return;
         let m = answer(r);
         if (m) {

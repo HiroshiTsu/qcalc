@@ -5,7 +5,7 @@
 import { scan } from './lex.ts';
 import { argsOf, headOf, inBrackets } from './names.ts';
 import { givenNames, own, ownAs, twinOf } from './symbols.ts';
-import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
+import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, FIXED, MONEY, SHORT, SHORT_PREFIXES } from './units.ts';
 import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
 
 /** A place of the variable: [a, b), with its \ or its quotes, and whether it is written as an unknown there (\t, 't'); word: letters before it in the same word. */
@@ -225,12 +225,23 @@ export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<
 const AS = '__v', LONG_NAME: Readonly<Record<string, string>> = Object.freeze({ a: 'ares', b: 'barn', d: 'day', g: 'gram', h: 'hour', l: 'liter', m: 'meter', o: 'byte', s: 'second', t: 'tonne', u: 'dalton', A: 'ampere', B: 'byte', C: 'coulomb', D: 'debye', F: 'farad', H: 'henry', J: 'joule',
   K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
 const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
+// (names of two letters or more that are no prefix and a unit: ft is no femtotonne)
+const LONG_WHOLE: Readonly<Record<string, string>> = Object.freeze({ ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
+const longOf = (w: string): string => {
+  const last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length), long = LONG_NAME[last];
+  return LONG_WHOLE[w] || (!long || SHORT.has(w) || FIXED.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
+};
 // (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use)
 const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
 /** The name of the user's variable n in the engine: the one it has there, or for a new one n, and n__v where n is a unit or a constant. */
 export const engineName = (n: string): string => ownAs(n) || (taken(n) ? n + AS : n);
 /** Two units in one word: kWh, mAh. */
 export const isPair = (w: string): boolean => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
+/** A word that is a unit of the engine as it stands, whatever letters are the user's: beside isUnit the money (PLN), the units made of others (ksi, mpg), those of two and three letters that isUnit
+ * leaves to the variables of a call (nat), KiB. NG-362: with L := 3, 5 PLN was 5 P · 3 · N, without a word. */
+export const isEngineUnit = (w: string): boolean => { const l = w.toLowerCase(); return isUnit(w) || isPair(w) || FIXED.has(w) || SHORT.has(w) || LONG.has(l) || MONEY.has(l) || /^[KMGTPEZY]i(?:B|bit)$/.test(w); };
+// (and its values with a name: 5 tau with t := 2 was 5 t · a · u, phi with h := 4 p · h · i. Those that begin with the name of a function are read before)
+const VALUE = /^(?:alpha|avogadro|crore|dz|googol|gross?|lakh|no|now|pcm|phi|planck|rho|score|thousand|yes)$/;
 const everyOwn = (w: string): boolean => Array.from(w).every(given);
 /** The letters run on in w (mx, ma) with the user's variables by their names in the engine, as factors; null: none in it, or w is a unit as it stands: km where m is a variable, and 5 mg
  * where m and g are (the tree has made a product already of an mg that is none, NG-554). */
@@ -240,8 +251,9 @@ export function ownFactors(w: string): readonly string[] | null {
   // (ansb with the user's b: the engine reads ans × b in it, keptUses of the page)
   const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]!) ? [engineName(a[2]!)] : ownFactors(a[2]!));
   if (rest) return [a![1]!, ...rest];
-  if (everyOwn(w) && !isUnit(w) && !isPair(w)) return l.map(engineName);
-  const at = isUnit(w) || isPair(w) ? [] : of.flatMap((c) => inWord(w, c, ''));
+  if (isEngineUnit(w) || isConstant(w) || VALUE.test(w)) return null;
+  if (everyOwn(w)) return l.map(engineName);
+  const at = of.flatMap((c) => inWord(w, c, ''));
   if (!at.length) return null;
   const out: string[] = [];
   let from = 0;
@@ -250,13 +262,26 @@ export function ownFactors(w: string): readonly string[] | null {
 }
 /** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
 export function unitsKept(s: string): string {
-  if (!s.includes(AS) && !Array.from(givenNames()).some(taken)) return s;
+  if (!s.includes(AS) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n))) return s;
   return scan(s).map((k) => {
-    const w = s.slice(k.a, k.b), last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length);
+    const w = s.slice(k.a, k.b);
     if (k.k === 'name' && w.endsWith(AS)) return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w; // (gone since: said, not read as the unit)
-    if (k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) || !LONG_NAME[last]) return w;
-    return pre === '' ? LONG_NAME[last] : LONG_PREFIX[pre] ? LONG_PREFIX[pre] + LONG_NAME[last] : w;
+    return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) ? w : longOf(w);
   }).join('');
+}
+/** Is there a name of the user's in a unit that unitsKept could not write another way (mi := 11, and miles per hour)? */
+export const unitTaken = (s: string): boolean => scan(s).some((k) => k.k === 'name' && given(s.slice(k.a, k.b)));
+/** G and c of a formula of the page: the engine's constants, whatever the user has given. */
+export const constantsKept = (s: string): string => scan(s).reduceRight((t, k) => { const w = s.slice(k.a, k.b); return (w === 'G' || w === 'c') && given(w) && s[k.a - 1] !== '{' ? t.slice(0, k.a) + (w === 'G' ? 'newtonian_constant' : 'speed_of_light') + t.slice(k.b) : t; }, s);
+/** A value typed in a box of a tool that takes quantities: a unit beside its number is the unit, whatever names are the user's (500 g with g := 9.8, 3 m/s with m and s given); a name alone is the user's. */
+export function unitsBeside(s: string): string {
+  let on = false, out = '', from = 0;
+  for (const k of scan(s)) {
+    const w = s.slice(k.a, k.b);
+    if (k.k === 'name') { out += s.slice(from, k.a) + (on && (given(w) || everyOwn(w)) ? longOf(w) : w); from = k.b; }
+    on = k.k === 'num' || (on && (k.k === 'name' || w === '/' || w === '^' || !w.trim()));
+  }
+  return out + s.slice(from);
 }
 /** A text of the engine with the user's names as they were typed: m__v is m. */
 export const ownTyped = (s: string): string => (s.includes(AS) ? s.replace(/(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{N}_])/gu, '$1') : s);
