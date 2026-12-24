@@ -1,7 +1,7 @@
 // fix/stale-shape-222 (2.2.2, NG-150, NG-151, NG-152, NG-846): a size worked out from the screen or from a box, and set on a part of the page or drawn on a canvas, has to be worked out again when the
 // screen has another size (the phone turned, its keyboard, a split screen). tests/ui/test-staleshape222.js looks at the screens; this looks at the code: every line that sets a size
-// (style.height, width, top, left, fontSize …, a canvas's width) is in the table below with what works it out again. A new line without a reason fails: use onSize (page/app/0020)
-// for what is as large as its box, or the list at the resize in page/app/0520, and write here which.
+// (style.height, width, top, left, fontSize …, a canvas's width) is in the table below with what works it out again. A new line without a reason fails: use onSize (QC.ui, app/assets/qc-num.js)
+// for what is as large as its box, or onScreen for the rest, and write here which.
 //   MS01  every line that sets a size has its reason
 //   MS02  every reason is of a line that is there
 //   MS03  what the reasons name is in the code: the list of the resize, and onSize for each drawing
@@ -20,21 +20,21 @@ const SETS = /([\w$.[\]]+)\.style\.(height|width|left|top|right|bottom|maxHeight
 const AGAIN = {
   'page/app/0080': {
     'r.style.fontSize': 'freezeLong: only while two fingers make the history larger, let go by thawLong',
-    'varPopEl.style.left': 'the list at the resize (newScreen, 0520): placeVarPop',
-    'varPopEl.style.top': 'the list at the resize (newScreen, 0520): placeVarPop',
-    'v.style.fontSize': 'the list at the resize (newScreen, 0520): fitRpn',
-    'box.style.fontSize': 'the list at the resize (newScreen, 0520): fitText, from autosize and syncLiveRow',
-    'box.style.minHeight': 'the list at the resize (newScreen, 0520): fitText',
-    'box.style.height': 'the list at the resize (newScreen, 0520): fitText',
-    'exprEl.style.height': 'the list at the resize (newScreen, 0520): autosize',
-    'ta.style.width': 'the list at the resize (newScreen, 0520): wrapWidth, from autosize and syncLiveRow',
+    'varPopEl.style.left': 'onScreen: placeVarPop',
+    'varPopEl.style.top': 'onScreen: placeVarPop',
+    'v.style.fontSize': 'onScreen: fitRpn',
+    'box.style.fontSize': 'onScreen: fitText, from autosize and syncLiveRow',
+    'box.style.minHeight': 'onScreen: fitText',
+    'box.style.height': 'onScreen: fitText',
+    'exprEl.style.height': 'onScreen: autosize',
+    'ta.style.width': 'onScreen: wrapWidth, from autosize and syncLiveRow',
   },
   'page/app/0090': {
-    'm.style.top': 'the list at the resize (newScreen, 0520): mathMarks, from updateMathView',
-    'm.style.height': 'the list at the resize (newScreen, 0520): mathMarks',
-    'mvMarks[0].style.left': 'the list at the resize (newScreen, 0520): mathMarks',
-    'mvMarks[1].style.left': 'the list at the resize (newScreen, 0520): mathMarks',
-    'l.style.fontSize': 'fitLines, from fitMatrices: the width of the history (ResizeObserver, 0080) and the list at the resize (newScreen, 0520)',
+    'm.style.top': 'onScreen: mathMarks, from updateMathView',
+    'm.style.height': 'onScreen: mathMarks',
+    'mvMarks[0].style.left': 'onScreen: mathMarks',
+    'mvMarks[1].style.left': 'onScreen: mathMarks',
+    'l.style.fontSize': 'fitLines, from fitMatrices: the width of the history (ResizeObserver, 0080) and onScreen',
     'box.style.right': 'mjRedraw, let go at its end; again from fitLines at another width',
     'box.style.width': 'mjRedraw, let go at its end; again from fitLines at another width',
   },
@@ -51,7 +51,7 @@ const AGAIN = {
     'b.style.width': 'by the letters typed in it (ch), not by the screen',
   },
   'page/app/0120': {
-    'g.style.fontSize': 'fitMatrices: the width of the history and the list at the resize (newScreen, 0520)',
+    'g.style.fontSize': 'fitMatrices: the width of the history and onScreen',
     'no.style.top': 'placeNumbers, at the resize',
     'it.style.minHeight': 'placeNumbers, at the resize',
     'wv.style.top': 'placeNumbers, at the resize',
@@ -69,7 +69,7 @@ const AGAIN = {
     'sh.style.minHeight': 'high, at the resize while the sheet is open',
   },
   'page/app/0150': {
-    'cell.style.height': 'the list at the resize (newScreen, 0520): syncLiveRow',
+    'cell.style.height': 'onScreen: syncLiveRow',
     'n.style.maxWidth': 'the line at the bottom of a panel: ResizeObserver of the panel (later)',
     'pin.style.bottom': 'kb, at the resize of the visual viewport',
     't.style.fontSize': 'fitTitle, at the resize',
@@ -97,18 +97,18 @@ const AGAIN = {
     'c.height': 'paint, by onSize(c',
   },
   'page/app/0520': {
-    'entryBox.style.maxHeight': 'the list at the resize (newScreen, 0520): fitEntry, from the field with nothing set',
+    'entryBox.style.maxHeight': 'onScreen: fitEntry, from the field with nothing set',
   },
   'app/assets/it.js': {
-    's.style.width': 'diaView, by QalcOnSize(s.parentNode; the diagram of a pattern as wide as itself, scrolled',
-    's.style.height': 'diaView, by QalcOnSize(s.parentNode',
+    's.style.width': 'diaView, by onSize(s.parentNode; the diagram of a pattern as wide as itself, scrolled',
+    's.style.height': 'diaView, by onSize(s.parentNode',
     's.style.maxWidth': 'diaView; the diagram of a pattern',
     'g.style.width': 'the Gantt chart: as wide as its days, scrolled',
     'g.style.maxWidth': 'the Gantt chart',
   },
   'app/assets/cad.js': {
-    'cv.width': 'V.draw, by QalcOnSize(wrap',
-    'cv.height': 'V.draw, by QalcOnSize(wrap',
+    'cv.width': 'V.draw, by onSize(wrap',
+    'cv.height': 'V.draw, by onSize(wrap',
   },
 };
 const found = (text) => new Set(Array.from(text.replace(/^\s*\/\/.*$/gm, '').matchAll(SETS), (m) => m[1] ? m[1] + '.style.' + m[2] : m[3] + '.' + m[4]));
@@ -122,10 +122,10 @@ test('MS02 every reason is of a line that is there', () => {
   assert.deepEqual(gone, []);
 });
 test('MS03 what the reasons name is in the code', () => {
-  const s = read(files.find((f) => f.startsWith('page/app/0520'))), at = s.indexOf('const newScreen = '), list = s.slice(at, s.indexOf('\n  };', at));
-  assert.ok(at > 0 && s.includes("addEventListener('resize', newScreen)"));
-  for (const f of ['updateMathView()', 'autosize()', 'fitMatrices(previewEl)', 'syncLiveRow()', 'updateArgHint()', 'placeVarPop(', 'fitRpn()', 'fitEntry()']) assert.ok(list.includes(f), f);
-  for (const [k, l] of Object.entries(AGAIN)) for (const why of Object.values(l)) for (const m of why.matchAll(/(?:Qalc)?[oO]nSize\([\w.]+/g)) assert.ok(read(files.find((x) => x.startsWith(k))).includes(m[0]), k + ' ' + m[0]);
+  const all = files.map(read).join('\n'), ui = read('app/assets/qc-num.js');
+  assert.ok(ui.includes("addEventListener('resize', () => newScreen(false))") && ui.includes("addEventListener('loadingdone', () => newScreen(true))"));
+  for (const [order, f] of [[1, 'updateMathView()'], [2, 'autosize()'], [3, 'keptShow()'], [4, 'syncLiveRow()'], [5, 'updateArgHint()'], [6, 'fitRpn'], [7, 'fitEntry'], [8, 'placeVarPop('], [9, 'fitMatrices(histEl)']]) assert.ok(all.split('onScreen(' + order + ', ').length === 2 && all.split('onScreen(' + order + ', ')[1].slice(0, 300).includes(f), order + ' ' + f);
+  for (const [k, l] of Object.entries(AGAIN)) for (const why of Object.values(l)) for (const m of why.matchAll(/onSize\([\w.]+/g)) assert.ok(read(files.find((x) => x.startsWith(k))).includes(m[0]), k + ' ' + m[0]);
 });
 test('MS04 a line that nobody listed is found', () => {
   assert.deepEqual(missing('page/app/0140-x.js', "    box.style.height = r.height + 'px';\n    // no.style.top = 1\n"), ['page/app/0140-x.js: box.style.height']);

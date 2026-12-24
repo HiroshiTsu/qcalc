@@ -463,6 +463,7 @@
     placeVarPop(key);
   }
   // a touch anywhere else closes the letters
+  onScreen(2, () => { if (!kept) autosize(); }); onScreen(6, fitRpn); onScreen(8, () => { if (!varPopEl.hidden) requestAnimationFrame(() => requestAnimationFrame(() => { if (!varPopEl.hidden) placeVarPop(varPopEl._key); })); }); // (the last: its key is where the parts above leave it)
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
 
   let rpnKeys = false; // ((1.22.0, 7) the keys made with ENTER in the place of =)

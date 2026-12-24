@@ -2030,7 +2030,7 @@
     "t.work-and-daily-life.a892ab": "Beruf und Alltag",
     "t.work-and-daily-life-tap-one.0bba82": "Beruf und Alltag (zum Zeichnen antippen)",
     "t.work-and-daily-life-tap-one.a90cad": "Beruf und Alltag (antippen, dann die Regler bewegen)",
-    "t.upper-line-a-put-in-every.6ea698": "Obere Linie: jeden Monat a eingezahlt bei r % im Jahr, nach x Jahren. Gerade Linie: was Sie eingezahlt haben",
+    "t.upper-line-a-put-in-every.6ea698": "Obere Linie: jeden Monat a eingezahlt bei r % im Jahr, nach x Jahren. Gerade Linie: was du eingezahlt hast",
     "t.a-month-at-after-30-years.b0577c": "{0} im Monat bei {1} %: nach 30 Jahren {2} (eingezahlt: {3}, Gewinn: {4})",
     "t.sales-c-x-and-costs-a-b-x.b3dce3": "Umsatz c x und Kosten a + b x für x Stück: a die festen Kosten, b die Kosten für eines, c sein Preis",
     "t.from-pieces-on-the-sales.8eb3c4": "Ab {0} Stück deckt der Umsatz die Kosten (Umsatz {1})",
