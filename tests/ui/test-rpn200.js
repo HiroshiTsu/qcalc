@@ -72,7 +72,8 @@ async function open(browser, o) {
   H.hist = () => page.evaluate(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').map((h) => [h.n, h.expr, h.result]));
   H.clear = async () => {
     await page.evaluate(() => document.getElementById('btn-hist').click()); await H.sheet();
-    await page.locator('#sheet.open button', { hasText: 'Clear the whole history' }).click(); await sleep(300); await H.sheet();
+    await page.locator('#sheet.open button', { hasText: 'Clear the whole history' }).click(); await sleep(600); // (NG-850: a second tap in the same place within 0.4 s is let go)
+    await H.sheet();
     await page.locator('#sheet.open button', { hasText: 'Clear' }).first().click();
     await page.waitForFunction(() => JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]').length === 0, null, { timeout: 30000 });
     await H.idle(); await sleep(300);
