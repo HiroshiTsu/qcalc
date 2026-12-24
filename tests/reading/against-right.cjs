@@ -72,7 +72,7 @@ module.exports = async function judge(rows, ask, pages, old, now) {
   const all = rows.filter((r) => /^(?:value|next|memory)$/.test(r.d)), P = pages.dot, count = {};
   const rights = python('right.py', all.map((r) => (r.comma ? '' : r.t)));
   // (the constant of an integral without limits is written 'C' in the next line, and is that of the line; anywhere else a 'C' beside coulombs is an error, NG-738)
-  const own1 = (s, r) => (P.core.asks.constantIn(r.t) ? s.replace(/'C'|\\C/g, 'C') : s), at = (r) => own1(String(r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem), r), was = (r) => String(r.d === 'value' ? r.old.raw : r.d === 'next' ? r.old.next : r.old.mem);
+  const own1 = (s, r) => (P.core.asks.constantIn(r.now.expr || r.t) ? s.replace(/'C'|\\C/g, 'C') : s), at = (r) => own1(String(r.d === 'value' ? r.now.raw : r.d === 'next' ? r.now.next : r.now.mem), r), was = (r) => String(r.d === 'value' ? r.old.raw : r.d === 'next' ? r.old.next : r.old.mem);
   const same = python('worked.py', all.map((r) => ({ now: at(r), old: was(r) })));
   const letters = new Map(all.map((r) => [r, r.d === 'value' && !TABLE[key(r)] ? given(r.t) : null]));
   const own = (r) => { const e = TABLE[key(r)]; return letters.get(r) || (e && (r.d === 'value' ? e.calc : e[r.d])); };
