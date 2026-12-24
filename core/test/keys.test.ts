@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { erased, keyBeside } from '../src/typed.ts';
+import { erased, factorsFirst, keyBeside } from '../src/typed.ts';
 import { parse } from '../src/tree.ts';
+import { readTeX } from '../src/texread.ts';
 import { useDefined } from '../src/symbols.ts';
 
 // ⌫ at | : the text after it, or null: one character
@@ -22,8 +23,8 @@ test('KY03 (NG-158) the signs a key puts in with their spaces, and ans, at once'
 });
 test('KY07 the two bars and corners of a key', () => { for (const [t, to] of [['5||', '5|'], ['5(|)', '5|'], ['2π(|)', '2π|'], ['x[|]', 'x|'], ['{|}', '|'], ['⌊|⌋', '|'], ['2⌈|⌉+1', '2|+1']]) { const p = t === '5||' ? 2 : t.indexOf('|'), q = t === '5||' ? '5||' : t.replace('|', ''), r = erased(q, p); assert.ok(r); assert.equal(q.slice(0, r[0]) + '|' + q.slice(r[1]), to); } });
 test('KY04 (NG-157) two keys side by side do not run into another word', () => {
-  for (const [a, b, to] of [['n', 'sin()', 'n sin()'], ['\\a', 'sin()', '\\a sin()'], ['i', 'n', 'i n'], ['y', 'ans', 'y ans'], ['ans', 'integrate(□)', 'ans integrate(□)'], ['5+n', 'ln()', '5+n ln()'], ['7n', 'abs()', '7n abs()']]) assert.equal(a + keyBeside(a, b), to);
-  for (const [a, b] of [['2π', 'sin()'], ['x', 'sin()'], ['2', 'sin()'], ['3x', '√()'], ['(x)', 'sin()'], ['x', 'x'], ['x', 'π'], ['\\a', '\\b'], ['', 'sin()'], ['5', 'x'], ['x', '^2'], ['ans', '2'], ['n', ' = ']]) assert.equal(keyBeside(a, b), b, a + ' ' + b);
+  for (const [a, b, to] of [['\\a', 'sin()', '\\a sin()'], ['i', 'n', 'i n'], ['y', 'ans', 'y ans'], ['a', 'sin()', 'a sin()'], ['h', 'ans', 'h ans']]) assert.equal(a + keyBeside(a, b), to);
+  for (const [a, b] of [['n', 'sin()'], ['ans', 'integrate(□)'], ['5+n', 'ln()'], ['7n', 'abs()'], /* (n × sin as it stands since NG-159: no space needed) */ ['2π', 'sin()'], ['x', 'sin()'], ['2', 'sin()'], ['3x', '√()'], ['(x)', 'sin()'], ['x', 'x'], ['x', 'π'], ['\\a', '\\b'], ['', 'sin()'], ['5', 'x'], ['x', '^2'], ['ans', '2'], ['n', ' = ']]) assert.equal(keyBeside(a, b), b, a + ' ' + b);
 });
 test('KY05 whatever two keys of letters and functions stand side by side, the text is read as their product', () => {
   const L = ['x', 'y', 'n', 'z', 'e', 'i', 'π', 'ans', '\\a', '\\b', '\\c', '\\k', '\\t', '\\θ'], F = ['sin(2)', 'cos(2)', 'tan(2)', 'asin(2)', 'ln(2)', 'log10(2)', 'cbrt(2)', 'exp(2)', 'abs(2)', '√(2)', 'sinh(2)', 'max(1, 2)', 'gcd(4, 6)', 'integrate(x, x, 0, 2)', 'sum(k, k, 1, 3)', 'comb(4, 2)'];
@@ -36,4 +37,11 @@ test('KY05 whatever two keys of letters and functions stand side by side, the te
 });
 test('KY06 a function of one\'s own after a letter; a variable with the name of a function before a bracket', () => {
   useDefined(() => ['rate'], (n) => n === 'f'); try { assert.equal(del('2xf(|)'), '2x|'); assert.equal(del('rate(|)/(□)'), 'rate|'); assert.equal(del('f(|)'), '|'); } finally { useDefined(null); }
+});
+test('KY08 (NG-657) the factors before the word whose names are suggested', () => { for (const [w, n] of [['πsi', 1], ['xsq', 1], ['πxsq', 2], ['anssi', 3], ['sq', 0], ['x', 0], ['xs', 0], ['msi', 0]] as [string, number][]) assert.equal(factorsFirst(w), n, w); });
+test('KY09 (NG-661) a number whose digits after the point are still to come, in the textbook input', () => {
+  const nums = (t: string, comma: boolean): string => { try { return JSON.stringify(readTeX(t, undefined, comma)).match(/"text":"[^"]*"/g)!.join(); } catch (e) { return 'refused'; } };
+  for (const [t, c] of [['5.', false], ['5.+3', false], ['2\\sqrt{5.}', false], ['5{,}', true], ['5{,}+3', true]] as [string, boolean][]) assert.match(nums(t, c), /"5\."/, t);
+  for (const [t, c] of [['5..2', false], ['5{,}{,}2', true]] as [string, boolean][]) assert.doesNotMatch(nums(t, c), /"5\."/, t);
+  assert.match(nums('5.25', false), /"5\.25"/); assert.match(nums('5{,}25', true), /"5\.25"/);
 });

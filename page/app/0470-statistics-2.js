@@ -1209,9 +1209,9 @@
         convert();
       };
       values(lastConv()); // ((NG-741) at once, and chosen: 5 typed before the units came was 51)
-      msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
-      loadCatalog('units').then(() => {
-        msg.textContent = ''; // await-ok: the converter's own message, when the units have come
+      QC.listing(msg, { wait: tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…'), failed: tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, () => loadCatalog('units'), () => {
+        for (const x of kinds.querySelectorAll('.geo-chip')) x.remove(); // (tried again: what was made the first time)
+        other.textContent = '';
         // (the pane: money right after length, the two used most in sight without scrolling)
         for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => { const at = (k) => (k === 'Length' ? 0 : k === 'Currency' ? 1 : 2); return at(x[0]) - at(y[0]); }) : CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
@@ -1220,9 +1220,9 @@
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
         showRecent();
-        p.conv.ready = true; // await-ok: the converter's own mark, once, when the units have come
+        p.conv.ready = true;
         load();
-      }).catch(() => { msg.textContent = tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'); });
+      });
       p.conv = { vA, vB, uA, uB, setKind, load, ready: false, field, keep,
         typed: () => { CF.navSel = null; field().dispatchEvent(new Event('input', { bubbles: true })); } };
   }

@@ -306,5 +306,12 @@ UI-test-names230	60
 UI-test-messages222	75
 UI-test-convfirst230	30
 UI-test-modetap230	100
+UI-test-fnnames230	290
 UI-test-deletekey230	420
+UI-test-boxtap230	330
+UI-test-caretsight230	300
+UI-test-listing230	45
 UI-test-histgrip230	75
+UI-test-kbinput230	200
+UI-test-rpnwalk230	110
+UI-test-fastkeys230	190

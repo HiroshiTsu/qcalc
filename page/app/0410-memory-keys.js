@@ -78,12 +78,13 @@
       const none = kindOf(r), v = old() || err || !came(r) || none.kind === 'absent' ? '' : r.lossAns && !r.approx ? r.lossAns : await keptValue(r, expr, m.v, o, refs);
       return { v, lost: !!r.lossFail, no: v ? '' : (none.kind === 'absent' && none.why !== 'later' ? Bridge.noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) };
     };
-    // (and an integral, a sum …, whose terms may cancel: by itself first, with more digits where = does it. ∫₀¹ x⁵⁰ sin x dx in the memory was 3.2E18, for 0.0162…)
-    const ex = QalcCore.asks.unbased(m.ex), typed = QalcCore.asks.definedAs(ex) || ex, apart = QalcCore.tree.parse(typed).k === 'where' || QalcCore.asks.calls(typed, 'integrate', 'sum', 'product', 'limit', 'diff').length > 0, alone = apart ? await answer(typed, m.refs) : null;
+    // (always by itself first, as = works it out, with more digits where = needs them: ∫₀¹ x⁵⁰ sin x dx in the memory was 3.2E18, for 0.0162…, and 5 °F², 66641 K², was 5 °F², whose 3 times is
+    // another value, NG-570. In an empty memory it is that value; beside another a conversion stays what is done to the sum, 3 km to m)
+    const ex = QalcCore.asks.unbased(m.ex), typed = QalcCore.asks.definedAs(ex) || ex, alone = await answer(typed, m.refs);
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile)
-    if (alone && alone.lost) { toast(alone.no, 3500); return; }
-    const [first, one, to] = alone && alone.v ? ['', alone.v, ''] : QalcCore.asks.converted(typed);
-    const sum = await answer(first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to, (m.refs || []).concat({ measured: QalcCore.value.measuredText(memory) })), t = sum.v;
+    if (alone.lost) { toast(alone.no, 3500); return; }
+    const [first, one, to] = QalcCore.asks.converted(typed), sum = !memory && op === 'M+' && alone.v ? alone
+      : await answer(first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + (alone.v && !first && !to ? alone.v : one) + ')' + to, (m.refs || []).concat({ measured: QalcCore.value.measuredText(memory) })), t = sum.v;
     if (!memGen.current(g)) return;
     if (!t) { toast(sum.no || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;

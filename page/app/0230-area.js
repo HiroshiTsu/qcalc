@@ -529,7 +529,7 @@
     U.out.textContent = '';
     // (an integral that has no exact form, ∫(…) ≈ 0.7468: its value)
     const shown = QalcCore.answer.leftCall(k.first) ? '≈ ' + k.last : k.text;
-    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', shown, null, 'area') })); // (as shown: BG13)
+    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(roundedResult('graph', Object.assign({}, r, { result: shown }), 'area')); // (as shown: BG13)
     showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
     if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
     P.areaExpr = expr;

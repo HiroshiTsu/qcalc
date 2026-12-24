@@ -43,7 +43,8 @@ const SAME = ['speed_of_light', 'planck', 'newtonian_constant', 'standard_gravit
     hold(l, 'deleted', await value('7 ' + l), unit);
   }
   // (saved in the screen of the variables, and QCalc opened again)
-  hold('m', 'new in the screen', (await P.send('define_var', { name: 'm', value: '5 kg' })).ok, false);
+  // (2.3.0, NG-366, D-170: until then it was refused, and a variable m could not be kept; the engine has it as m__v, and the metre stays)
+  hold('m', 'new in the screen', (await P.send('define_var', { name: 'm', value: '5 kg' })).ok, true);
   await calc('m := 2', true); await P.defs.refresh(); await P.send('define_var', { name: 'm', value: '5 kg' }); await P.defs.refresh(); hold('m', 'm c² (saved)', await value('m c² to J'), await value('5 kg × speed_of_light² to J'));
   await calc('7', true); await calc('b := 10', true); await P.defs.refresh(); hold('b', 'ansb + 3', await value('ansb + 3'), '103');
   // (f(x) := a x + b made before its a and b is of the values they are given later)

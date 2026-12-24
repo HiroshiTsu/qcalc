@@ -124,7 +124,7 @@ test('MS02 every reason is of a line that is there', () => {
 test('MS03 what the reasons name is in the code', () => {
   const all = files.map(read).join('\n'), ui = read('app/assets/qc-num.js');
   assert.ok(ui.includes("addEventListener('resize', () => newScreen(false))") && ui.includes("addEventListener('loadingdone', () => newScreen(true))"));
-  for (const [order, f] of [[1, 'updateMathView()'], [2, 'autosize()'], [3, 'keptShow()'], [4, 'syncLiveRow()'], [5, 'updateArgHint()'], [6, 'fitRpn'], [7, 'fitEntry'], [8, 'placeVarPop('], [9, 'fitMatrices(histEl)']]) assert.ok(all.split('onScreen(' + order + ', ').length === 2 && all.split('onScreen(' + order + ', ')[1].slice(0, 300).includes(f), order + ' ' + f);
+  for (const [order, f] of [[1, 'updateMathView()'], [2, 'autosize()'], [3, 'keptShow()'], [4, 'syncLiveRow()'], [5, 'updateArgHint()'], [6, 'fitRpn'], [7, 'fitEntry'], [8, 'placeVarPop('], [9, 'fitMatrices(histEl)'], [11, 'caretKept']]) assert.ok(all.split('onScreen(' + order + ', ').length === 2 && all.split('onScreen(' + order + ', ')[1].slice(0, 300).includes(f), order + ' ' + f);
   for (const [k, l] of Object.entries(AGAIN)) for (const why of Object.values(l)) for (const m of why.matchAll(/onSize\([\w.]+/g)) assert.ok(read(files.find((x) => x.startsWith(k))).includes(m[0]), k + ' ' + m[0]);
 });
 test('MS04 a line that nobody listed is found', () => {

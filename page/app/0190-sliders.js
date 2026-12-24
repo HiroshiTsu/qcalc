@@ -11,6 +11,11 @@
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
   const slIsLetter = (w) => QalcCore.names.isLetter(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
+  // the letters of the keys for a box of formulas (data-fk): those of the graph, then those of its sliders (a, r … of a card), to type them too
+  const fkLetters = (letters, text, three) => {
+    const own = letters.split(' '), l = text.split('\n').filter((s) => s.trim()).map((s) => normalizeExpr(!three && boxKind(s) === 'polar' ? s.slice(s.indexOf('=') + 1) : s));
+    return own.concat(sliderLetters(l, three).filter((x) => x !== 'θ' && !own.includes(x))).join(' ');
+  };
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
@@ -345,7 +350,55 @@
   // (1.18.2) the share of the length of a line that lies on another part of it (within 2/10 000 of its size, away from it along the
   // line by more than 1/100 of its size, so that the two sides of a cusp, as that of the cardioid, do not count): about 1 for a
   // line drawn twice over, 0 for one that does not go over itself
+  // ((2.3.0, NG-245) How a polar line covers the plane around the origin. In the direction φ it lies at r(φ), −r(φ + π), r(φ + 2π) …, those of its
+  // range; the integral of r²/2 counts each. twice: the share of the directions in which two of them are the same point (r = cos θ on 0 … 2π is
+  // its circle twice). over: the share of the integral that is counted more than once (the inner loop of r = 1 + 2 cos θ, a spiral of two
+  // turns). parts: the pieces [from, to] of θ whose sectors are the region inside, each part of it once: the outermost point of each direction.
+  // From the samples, so that no line is taken for another one that only touches it: the petals of r = sin 2θ touch each other at the origin
+  // (overlapShare looked at the distance alone there: 1.4 % of the line, refused, NG-245). null: too few samples, or their θ is not known
+  function polarCover(C) {
+    const T = C.ts, V = C.rs, n = T && V ? T.length : 0;
+    if (n < 4 || V.length !== n) return null;
+    const lo = T[0], hi = T[n - 1], big = V.reduce((m, r) => Math.max(m, r === null ? 0 : Math.abs(r)), 0), step = (hi - lo) / (n - 1);
+    if (!(big > 0) || !(hi > lo) || hi - lo > 200) return null;
+    const at = (t) => {
+      if (t < lo || t > hi) return null;
+      let a = 0, b = n - 1;
+      while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= t) a = m; else b = m; }
+      const ra = V[a], rb = V[b], f = (t - T[a]) / (T[b] - T[a]);
+      return f <= 0 ? ra : f >= 1 ? rb : ra === null || rb === null ? null : ra + (rb - ra) * f;
+    };
+    // the points in the direction φ, away from the origin: [k, r], θ = φ + kπ; the outermost first
+    const points = (phi) => {
+      const out = [];
+      for (let k = Math.ceil((lo - phi) / Math.PI - 1e-9); phi + k * Math.PI <= hi + 1e-9; k++) {
+        const r = at(Math.min(hi, Math.max(lo, phi + k * Math.PI)));
+        if (r !== null && (k % 2 ? -r : r) > 0) out.push([k, Math.abs(r)]);
+      }
+      return out.sort((p, q) => q[1] - p[1] || p[0] - q[0]);
+    };
+    const far = (phi) => { const p = points(phi); return p.length ? p[0][0] : null; };
+    const M = Math.min(7200, Math.max(1440, Math.ceil(2 * Math.PI / step))), h = 2 * Math.PI / M, from = lo + h / 3, near = Math.max(5e-4, 2 * step * step); // (near: the samples are joined by straight lines)
+    let all = 0, more = 0, seen = 0, same = 0, k0 = far(from), start = from;
+    const parts = [];
+    const end = (k, a, b) => { if (k !== null && b > a) parts.push([a + k * Math.PI, b + k * Math.PI]); };
+    for (let i = 0; i < M; i++) {
+      const phi = from + i * h, p = points(phi);
+      p.forEach(([, r], j) => { all += r * r; if (j) more += r * r; });
+      if (p.length) { seen++; if (p.some(([, r], j) => j && r > big * 1e-3 && p[j - 1][1] - r < big * near)) same++; }
+      const k1 = far(phi + h);
+      if (k1 === k0) continue;
+      let a = phi, b = phi + h;
+      for (let s = 0; s < 45; s++) { const m = (a + b) / 2; if (far(m) === k0) a = m; else b = m; }
+      end(k0, start, a);
+      start = b; k0 = k1; // (a third one between the two, in less than a step: left out, less than a step of it)
+    }
+    end(k0, start, from + 2 * Math.PI);
+    return { twice: seen ? same / seen : 0, over: all > 0 ? more / all : 0, parts };
+  }
   function overlapShare(C) {
+    const cover = C.kind === 'polar' ? polarCover(C) : null;
+    if (cover) return cover.twice;
     const pts = [];
     for (let i = 0; i < (C.xs || []).length; i++) if (C.xs[i] !== null && isFinite(C.xs[i]) && isFinite(C.ys[i])) pts.push([C.xs[i], C.ys[i]]);
     const n = pts.length;
@@ -381,6 +434,39 @@
     for (let i = 0; i + 1 < n; i++) if (on[i] && on[i + 1]) lap += L[i + 1] - L[i];
     return lap / total;
   }
+  // the expression of the area inside a polar line whose integral over the whole range is not it: the sum over the parts of polarCover. Where r
+  // stops being real (the lemniscate r = √(cos 2θ)) the end lies between two samples: looked for with finer ones. null: the whole range will do
+  async function polarAreaParts(C, R, cover) {
+    const gaps = C.rs.some((r) => r === null);
+    if (!cover || !cover.parts.length || cover.parts.length > 48 || (!gaps && cover.over < 1e-9)) return null;
+    const T = C.ts, step = (T[T.length - 1] - T[0]) / (T.length - 1), big = C.rs.reduce((m, r) => Math.max(m, r === null ? 0 : Math.abs(r)), 0);
+    const edge = async (t, dir) => { // the last θ from t on with r real
+      const i = T.findIndex((x) => Math.abs(x - t) < step * 1e-6);
+      if (i < 0 || !(i + dir in T) || C.rs[i] === null || C.rs[i + dir] !== null) return t;
+      let a = t, w = Math.abs(T[i + dir] - t); // (the samples are not evenly spaced)
+      for (let k = 0; k < 3; k++) {
+        const s = await Bridge.send('plot', { exprs: [C.r], min: engineNum(dir > 0 ? a : a - w), max: engineNum(dir > 0 ? a + w : a), steps: 200, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 }), q = s.ok && s.series && s.series[0];
+        if (!q || !q.x.length) return a;
+        const at = dir > 0 ? q.y.map((y, j) => j) : q.y.map((y, j) => q.y.length - 1 - j);
+        let last = -1;
+        for (const j of at) { if (q.y[j] === null) break; last = j; }
+        if (last < 0) return a;
+        if (Math.abs(q.y[last]) > big * 1e3) return NaN; // (it grows without end there: a pole, not the end of the real values)
+        const next = q.x[last + dir];
+        a = q.x[last];
+        if (next === undefined) return a;
+        w = Math.abs(next - a);
+      }
+      return a;
+    };
+    const out = [];
+    for (const [a, b] of cover.parts) {
+      const p = gaps ? await edge(a, -1) : a, q = gaps ? await edge(b, 1) : b;
+      if (!isFinite(p) || !isFinite(q)) return null;
+      out.push(`integrate((${R})^2 / 2, ${engineNum(p)}, ${engineNum(q)})`);
+    }
+    return out.join(' + ');
+  }
   function curvesBoxOf(C) { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (let i = 0; i < C.xs.length; i++) { if (C.xs[i] === null) continue; x0 = Math.min(x0, C.xs[i]); x1 = Math.max(x1, C.xs[i]); y0 = Math.min(y0, C.ys[i]); y1 = Math.max(y1, C.ys[i]); } return { x0, x1, y0, y1 }; }
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
@@ -393,10 +479,12 @@
     // ((2.2.1, GR-1) nor of a line drawn over itself: r = cos θ on 0 … 2π is its circle twice, and the integral twice its area)
     if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
-    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
+    const cover = what === 'area' && C.kind === 'polar' ? polarCover(C) : null, parts = cover ? await polarAreaParts(C, sub(C.r), cover) : null;
+    if (parts) expr = parts;
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' || parts ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
     const k = kindOf(r);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx) + (parts && cover.over > 1e-9 ? ' ' + tr('t.a-part-inside-it-twice-is.53c315', '(a part inside it twice is counted once)', '（2 重に囲まれた所は 1 回だけ数えました）') : ''); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -572,10 +660,11 @@
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
       // ((2.3.0) the calculator's keys (qc-keys.js), with the letters of the line the caret is in; an empty line: of the kind before
       xmin.dataset.fk = xmax.dataset.fk = ''; go.dataset.fkDo = '';
-      ta.dataset.fk = 'x y';
+      let base = ta.dataset.fk = 'x y';
       ta.addEventListener('fk', () => {
         const at = ta.selectionStart || 0, t = ta.value.slice(ta.value.lastIndexOf('\n', at - 1) + 1).split('\n')[0], kind = t.trim() ? boxKind(t) : ta.value.trim() ? '' : 'fx';
-        if (kind) ta.dataset.fk = kind === 'param' ? 't x y' : kind === 'polar' ? 'θ r' : 'x y';
+        if (kind) base = kind === 'param' ? 't x y' : kind === 'polar' ? 'θ r' : 'x y';
+        ta.dataset.fk = fkLetters(base, ta.value, false);
       });
       const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
       const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
@@ -1331,3 +1420,32 @@
     draw();
   }
 
+  function setItems(text) {
+    P.itemsText = text;
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
+    items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
+    // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
+    // written stay for what is shown (P.slLabels: the formula with the values → as written)
+    const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
+    const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
+    P.slLabels = new Map(); // cache-ok: elements on screen
+    if (vals) {
+      for (const q of items) {
+        const raw = q.f;
+        for (const k of ['f', 'x', 'y', 'r', 'F']) if (q[k]) q[k] = withSliders(q[k], vals);
+        // ((2.2.1, GR-4) a x^2 and b x^2 with a = b are the same formula: a space more keeps each line its own name)
+        if (q.kind === 'fx') { while (P.slLabels.has(q.f)) q.f += ' '; P.slLabels.set(q.f, raw); }
+      }
+    }
+    P.slVals = vals;
+    if (P.sl) P.sl.set(letters);
+    P.items = items;
+    const fx = items.filter((q) => q.kind === 'fx');
+    P.exprs = fx.map((q) => q.f);
+    P.exprs.more = items.more;
+    P.exprColors = fx.map((q) => q.color);
+    P.curves = items.filter((q) => q.kind !== 'fx');
+  }

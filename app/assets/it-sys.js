@@ -658,7 +658,10 @@
           rate = mul(R(frameBits), fps);
         }
         if (String(v.ratio || '').trim()) {
-          const rt = String(v.ratio).trim(), m = /^1\s*\/\s*(.+)$/.exec(rt), k = rIn(m ? m[1] : rt, T('t.compression.46ead4', 'Compression', '圧縮率'), { pos: true });
+          // ((2.3.0, NG-743) below 1 (2/100, 0.4) and with % it is the size left, as 1/100: the size times it; 1 or more what the size is
+          // divided by (100, 10:1). Only 1/… was read so: 40 % made the video 2.5 times as large
+          const what = T('t.compression.46ead4', 'Compression', '圧縮率'), rt = String(v.ratio).trim(), two = /^([^:]+):([^:]+)$/.exec(rt);
+          const x = two ? div(rIn(two[1], what, { pos: true }), rIn(two[2], what, { pos: true })) : rIn(rt, what, { pos: true }), k = !two && (/%$/.test(rt) || num(x) < 1) ? div(ONE, x) : x;
           total = div(total, k); if (rate) rate = div(rate, k);
           steps.push(TF('t.compression-b.65646a', '÷ {0} (compression) = {1} B', '÷ {0}（圧縮）= {1} B', rs(k), rs(total)));
         }

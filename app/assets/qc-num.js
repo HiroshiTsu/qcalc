@@ -115,6 +115,25 @@
   const newScreen = (font) => { for (const [, fn] of again) fn(font); };
   if (window.addEventListener) window.addEventListener('resize', () => newScreen(false));
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => newScreen(true));
+  // ((2.3.0, NG-850) two quick taps on a button that opens or closes something: the second one met what had come under the finger meanwhile. It closed the sheet that the first had
+  // opened (nothing seemed to happen), opened the menu behind a screen that was closed, or typed a key. A touch in the same place within 0.4 s of the one before is let go when another
+  // sheet, panel or menu is on top than at that one, or when what the first touched is no longer in its place and another thing is (the line of a new answer had come under it); the same
+  // button, a key typed twice, two keys beside each other are as they were)
+  const TWICE = { ms: 400, px: 30 };
+  let tapped = null, letGo = false;
+  const onTop = () => { const s = document.querySelector('#sheet.open'), p = document.querySelectorAll('.panel.open'); return s ? s.firstChild : document.querySelector('#drawer.open') || p[p.length - 1] || document.body; }; // num-ok: count
+  const alike = (a, b) => a === b || a.contains(b) || b.contains(a) || (a.tagName === b.tagName && a.className === b.className && a.textContent === b.textContent); // (drawn again: the same)
+  const moved = (was) => { const now = document.elementFromPoint(was.x, was.y); return !!now && !alike(was.on, now); };
+  if (window.addEventListener) {
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.isTrusted) return; // (a finger's or a mouse's: one made by a script has no place, 0, 0)
+      const top = onTop(), was = tapped;
+      letGo = !!was && e.isPrimary && e.timeStamp - was.at < TWICE.ms && Math.hypot(e.clientX - was.x, e.clientY - was.y) < TWICE.px && (top !== was.top || moved(was)); // num-ok: draw
+      if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+      tapped = { at: e.timeStamp, x: e.clientX, y: e.clientY, top, on: e.target };
+    }, true);
+    for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (!letGo || (type === 'click' && !e.detail)) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
+  }
   QC.ui = Object.freeze({ wholeChoice, onSize, onScreen });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
@@ -130,6 +149,46 @@
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   QC.press = { lifted: (node) => { lifted = { node }; } };
+  // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
+  // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
+  // 12 + 3 = 5 + 1 = gave 12 + 35 …, and in RPN 3 ENTER 4 × 5 + gave 3 × 45.) say: shown when they wait half a second or longer (… × 2 =)
+  QC.inTurn = (say) => {
+    let on = false, timer; const q = [];
+    const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
+    return {
+      busy: () => on, asked: () => q.length, start: () => { on = true; }, drop: () => { q.length = 0; },
+      wait: (f, name) => { if (!on) return false; q.push([f, name]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
+      end: () => { on = false; clearTimeout(timer); while (!on && q.length) q.shift()[0](); if (q.length) timer = setTimeout(tell, 500); },
+    };
+  };
+  // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
+  // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
+  // nothing, for good.) say: { wait, failed, again } the words, a function for those that need the error; live: is the place still for this list?
+  QC.listing = (box, say, read, make, live) => {
+    const word = (w, e) => (typeof w === 'function' ? w(e) : w);
+    const node = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; return x; };
+    const start = () => {
+      const wait = say.wait ? node('div', 'form-hint', say.wait) : node('div', 'spinner', '');
+      box.replaceChildren(wait);
+      let making = false; // (what `make` does itself may already have taken the word away: its error is said all the same)
+      const mine = () => wait.parentNode === box && (!live || live());
+      return Promise.resolve().then(read).then((v) => {
+        if (!mine()) return;
+        making = true; // await-ok: of this reading alone
+        const made = [].concat(make(v) || []);
+        if (mine()) box.replaceChildren(...made);
+      }).catch((e) => {
+        try { console.error('list', e); } catch (e2) { }
+        if (!mine() && !making) return;
+        const again = node('button', 'btn primary list-again', say.again), said = node('div', 'form-hint list-failed', word(say.failed, e));
+        said.setAttribute('role', 'alert'); again.type = 'button'; again.addEventListener('click', start);
+        box.replaceChildren(said, again);
+      });
+    };
+    return start();
+  };
+  // (2.3.0, NG-655) where the caret of a field is: the end of a selection that moves (Shift+Home, Shift+◀: its start)
+  QC.caretAt = (field) => (field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd) || 0;
   // ---- ((2.3.0, D-173, D-174, the owner of 12-24 17:58, 18:08 and 19:57: "where do I touch to scroll the history", "my fingers are thick", "a flat upright drum") the drum at the right
   // edge of a list that scrolls. Turned with a finger the list goes the same way as the finger, at 1.6 times its way when it is slow (a line for 30 px) and up to 7.6 times when it is
   // fast; let go in motion it runs on. It answers over 44 px from the edge (more for a thick finger, whose middle is farther in: where the finger covers the drum), from the top of the list to its end. The lines are touched and held as before:
@@ -278,6 +337,7 @@
     }, true);
     // a word being composed: MathLive shows it; when it is done, or cut short by a key, a turned screen or another field, what MathLive made of it is taken
     // back and the word goes into the text (ML.ime: from its beginning to its end; ended in one place, so that it can not stay)
+    const look = () => { for (const ms of [0, 60, 200]) setTimeout(() => seen(mf), ms); }; // (MathLive draws, and scrolls, a little later)
     const finish = () => {
       const was = ML.ime;
       if (!was) return;
@@ -288,12 +348,27 @@
       if (was.text) DO.text(was.text);
     };
     mf.addEventListener('compositionstart', () => { finish(); ML.ime = { tex: mf.getValue('latex'), at: mf.position, end: mf.position === mf.lastOffset, text: '', finish }; }, true);
-    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; }, true);
+    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; look(); }, true);
     mf.addEventListener('compositionend', (e) => { const was = ML.ime; if (was) was.text = e.data || ''; setTimeout(() => { if (was && ML.ime === was) finish(); else if (!ML.ime) DO.redraw(); }, 0); }, true);
     mf.addEventListener('blur', finish);
+    // (Shift+Home and the like: MathLive scrolls when the caret moves, not when a selection grows; turned, or in another size, not at all)
+    mf.addEventListener('selection-change', look);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(look).observe(mf);
     // ("Next box ▶" beside the field: the next empty box of the math-field)
     document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
     for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);
+  }
+  // (2.3.0, NG-655) the caret of the math-field, or the end of a selection that moves, in sight sideways: also of a word being composed
+  function seen(mf) {
+    const c = mf.shadowRoot && mf.shadowRoot.querySelector('.ML__content');
+    if (!c || c.scrollWidth <= c.clientWidth + 1) return;
+    const b = c.getBoundingClientRect(), drawn = mf.selectionIsCollapsed && [...c.querySelectorAll('.ML__caret, .ML__text-caret, .ML__latex-caret, .ML__composition')].pop();
+    let x = null;
+    if (drawn) { const r = drawn.getBoundingClientRect(); x = r.right; }
+    else { const all = [...c.querySelectorAll('.ML__selected, .ML__selection')].map((e) => e.getBoundingClientRect()), s = mf.selection; if (all.length) x = s && s.direction === 'backward' ? Math.min(...all.map((r) => r.left)) : Math.max(...all.map((r) => r.right)); }
+    if (x === null) return;
+    const pad = Math.min(24, b.width / 4);
+    if (x < b.left + pad) c.scrollLeft += x - b.left - pad; else if (x > b.right - pad) c.scrollLeft += x - b.right + pad;
   }
   QC.textbook = { tex, open, put, focus, keyboard, math, set };
 })();

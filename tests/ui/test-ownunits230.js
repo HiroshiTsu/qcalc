@@ -4,6 +4,7 @@
 //   OW-- no page errors
 // Usage: node tests/ui/test-ownunits230.js http://127.0.0.1:8787/
 const { chromium } = require('playwright');
+const { keyMode } = require('./lib-review210.js');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/', sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let passed = 0, failed = 0;
 function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(-900))); }
@@ -24,7 +25,7 @@ const NAMES = ['m := 2', 's := 3', 'g := 9.8', 'c := 2', 'k := 3', 'L := 3', 'W 
     for (const n of names) await line(n);
     for (const t of ['5 PLN to EUR', '500 KRW to USD', '30 mpg to km/L', '2 KiB to byte', '4 tau']) out[t] = await line(t);
     // Convert
-    await page.locator('#mode-conv').click(); await page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5 && document.querySelector('.cp-row select').options.length > 3, null, { timeout: 60000 });
+    await keyMode(page, 'conv'); await page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5 && document.querySelector('.cp-row select').options.length > 3, null, { timeout: 60000 });
     const conv = (kind, from, to, v) => page.evaluate(async ([kind, from, to, v]) => {
       const c = document.getElementById('convpane'), wait = (ms) => new Promise((r) => setTimeout(r, ms)), chip = Array.from(c.querySelectorAll('.geo-chip')).find((x) => x.dataset.kind === kind), r = chip.getBoundingClientRect();
       if (!chip.classList.contains('on')) { for (const t of ['pointerdown', 'pointerup']) chip.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: r.x + 5, clientY: r.y + 5, pointerId: 1 })); chip.click(); await wait(500); }
@@ -35,7 +36,7 @@ const NAMES = ['m := 2', 's := 3', 'g := 9.8', 'c := 2', 'k := 3', 'L := 3', 'W 
     }, [kind, from, to, v]);
     for (const q of [['Currency', 'EUR', 'PLN', '5'], ['Mass', 'g', 'lb', '500'], ['Time', 's', 'min', '90'], ['Length', 'm', 'cm', '7.5']]) out[q.join(' ')] = await conv(...q);
     await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1500);
-    await page.locator('#mode-func').click(); await sleep(400);
+    await keyMode(page, 'func'); await sleep(400);
     out['ans × 2'] = await line('ans × 2');
     // the tools
     const tool = async (name, steps) => {

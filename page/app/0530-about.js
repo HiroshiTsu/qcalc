@@ -96,11 +96,9 @@
   }
   function openLicenses() {
     return panel('licenses', tr('t.open-source-licenses.6d319d', 'Open source licenses', 'オープンソースライセンス'), (p) => {
-      const hint = el('div', { class: 'form-hint', text: tr('t.loading.33ce41', 'Loading…', '読み込み中…') });
-      p.body.append(hint);
-      loadLicenses().then((L) => {
-        hint.remove();
-        p.body.append(el('div', { class: 'card', text: tr('t.qcalc-contains-the-following.d59c4f', 'QCalc contains the following open source software. Tap an item under a name to read the full license text. The complete source code of QCalc and of its calculation engine is published on GitHub.', 'QCalc には、次のオープンソースソフトウェアが含まれています。各ソフトウェアのライセンス全文は、名前の下の項目をタップすると表示されます。QCalc と計算エンジンの完全なソースコードは GitHub で公開しています。') }));
+      QC.listing(p.body, { wait: tr('t.loading.33ce41', 'Loading…', '読み込み中…'), failed: tr('t.could-not-load-the-license.b1c6a2', 'Could not load the license texts.', 'ライセンス文を読み込めませんでした。'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, loadLicenses, (L) => {
+        const made = [];
+        made.push(el('div', { class: 'card', text: tr('t.qcalc-contains-the-following.d59c4f', 'QCalc contains the following open source software. Tap an item under a name to read the full license text. The complete source code of QCalc and of its calculation engine is published on GitHub.', 'QCalc には、次のオープンソースソフトウェアが含まれています。各ソフトウェアのライセンス全文は、名前の下の項目をタップすると表示されます。QCalc と計算エンジンの完全なソースコードは GitHub で公開しています。') }));
         for (const c of L.components) {
           const card = el('div', { class: 'card lic' },
             el('div', { style: 'font-weight:700', text: c.name + (c.version ? ' ' + ((JA && c.version_ja) || c.version) : '') }),
@@ -115,9 +113,10 @@
             d.addEventListener('toggle', () => { if (d.open && !pre.textContent) pre.textContent = L.texts[t]; });
             card.append(d);
           }
-          p.body.append(card);
+          made.push(card);
         }
-      }).catch(() => { hint.textContent = tr('t.could-not-load-the-license.b1c6a2', 'Could not load the license texts.', 'ライセンス文を読み込めませんでした。'); });
+        return made;
+      });
     });
   }
 

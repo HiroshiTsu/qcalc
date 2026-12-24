@@ -49,6 +49,8 @@
     if (Q3.viewMenu) { Q3.viewMenu.remove(); Q3.viewMenu = null; }
     if (Q3.viewBtn) Q3.viewBtn.setAttribute('aria-expanded', 'false');
   }
+  // (a touch anywhere else closes it, as the letters of the x key; its own button does by itself)
+  document.addEventListener('pointerdown', (e) => { if (Q3.viewMenu && !(/** @type {Element} */ (e.target)).closest('.view3d-menu, button.views')) closeViewMenu3d(); }, true);
   function toggleViewMenu3d() {
     if (Q3.viewMenu) { closeViewMenu3d(); return; }
     const b = Q3.viewBtn, wrap = b && b.closest('.plot-wrap');
@@ -108,6 +110,7 @@
     const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
     for (const x of [xmin, xmax, ymin, ymax]) x.dataset.fk = ''; // ((2.3.0) the calculator's keys: qc-keys.js)
     ta.dataset.fk = 'x y z'; go.dataset.fkDo = '';
+    ta.addEventListener('fk', () => { ta.dataset.fk = fkLetters('x y z', ta.value, true); });
     const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.3d-graph.ed15f4', '3D graph', '3D グラフ') });
     const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
     const ctl = el('div', { class: 'plot-ctl' },

@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "y(x) esatta da confrontare (facoltativo)",
     "t.cooling.5569ac": "Raffreddamento",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): la pendenza all’inizio di ogni passo. L’errore di un passo è circa h², alla fine circa h (h dimezzato, errore dimezzato). Accanto il metodo migliorato (Heun).",
+    "t.h-is-longer-than-the-way.fd884c": "h è più lungo del tratto da x₀ alla fine",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h deve portare da x₀ alla fine",
     "t.up-to-steps.8a9479": "Fino a {0} passi",
     "t.exact-error-of-euler-of-heun.c106dc": "Esatto {0}: errore di Eulero {1}, di Heun {2}",
