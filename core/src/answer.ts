@@ -109,6 +109,8 @@ export function undone(result: string, asked: Asked = {}): Undone {
     if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle)) continue;
     if (!(exact && trig) && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
     if (pole(f, a, b, arg, angle)) return { why: 'pole', ...at };
+    // (2.3.0, NG-456: taylor(cos(x), x, 1, 3) = cos(1) − sin(1)(x − 1) − …: with an unknown beside it sin(1) is the exact number, not one left. It was "no answer was found", and tan(1) "a point with no value")
+    if (trig && LETTERS.test(noCoulombs(last))) continue;
     const whole = Number.isInteger(a);
     if (exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f) || (/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1))) continue;
     // (tan(1.5707963267949): the decimals of a point with no value)

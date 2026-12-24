@@ -15,6 +15,9 @@ test('AN1 a complex number in polar form is an answer (NG-42)', () => {
 });
 test('AN2 "Always exact": what has a value is the answer (NG-43)', () => {
   for (const t of ['cos(2)', 'tan(2)', 'gamma(1.2)', 'gamma(0.2)', 'zeta(3)', 'digamma(2)', '1 / sin(2)', '1 + cos(2)', 'sin(1E30)', 'mod(π, 2)', 'tan(1) / tan(90)', '2 × cos(π / 7)']) assert.equal(why(t, { exact: true }), '', t);
+  // (NG-456) beside an unknown the sine of 1 is a number, not something left; a point without a value stays one
+  for (const t of ['cos(1) − sin(1)(x − 1) − (cos(1)(x − 1)²) / 2 + O((x − 1)³)', 'tan(1) + (1 + tan(1)²)(x − 1) + O((x − 1)²)', 'sin(2) × x + C']) assert.equal(why(t), '', t);
+  for (const [t, w] of [['tan(0.5π) + x', 'pole'], ['sin(1)', 'none'], ['tan(1)', 'pole'], ['sin(1E30) × x', 'large']] as const) assert.equal(why(t), w, t);
   for (const [t, w, name] of [['tan(0.5π)', 'pole', 'tan'], ['tan(π / 2)', 'pole', 'tan'], ['tan((3π) / 2)', 'pole', 'tan'], ['zeta(1)', 'pole', 'zeta'], ['gamma(−1)', 'pole', 'gamma'], ['digamma(0)', 'pole', 'digamma'], ['mod(7, 0)', 'zero', undefined],
     ['factorial(−2)', 'negfact', undefined], ['factorial(100000000000)', 'large', undefined], ['cos(2) + zeta(1)', 'pole', 'zeta'], ['0⁰', 'zeropow', undefined], ['∞ − ∞', 'notdefined', undefined], ['∫(x^x, 0, 1)', 'integral', undefined]] as const) {
     const u = undone(t, { exact: true }); assert.equal(u.why, w, t); assert.equal(u.name, name, t);
