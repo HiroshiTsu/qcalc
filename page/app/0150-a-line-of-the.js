@@ -281,6 +281,11 @@
     if (liveCellOn && histEdit && histEdit.cell) { syncLiveRow(); revealX(histEdit.cell); return; }
     if (!exprEl.value) return;
     autosize();
+    caretDown();
+  }
+  // (a field that scrolls in itself: the line of its caret)
+  function caretDown() {
+    if (exprEl.scrollHeight <= exprEl.clientHeight + 1) return;
     const s = cellSpot(exprEl, QC.caretAt(exprEl)), h = exprEl.clientHeight;
     if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h;
   }
@@ -718,6 +723,7 @@
         : trf('t.lines-below-go-on-from-this.05ae9e', '{0} lines below go on from this line (its ans, #{1} or its variable). Work them out again too?', '下の {0} 行は、この行の答え（ans や #{1}）や変数を使っています。計算し直しますか？', deps.length, h.n),
         [['all', one ? tr('t.also-the-line-below.2d342a', 'Also the line below', '下の 1 行も計算し直す') : trf('t.also-the-lines-below.daf227', 'Also the {0} lines below', '下の {0} 行も計算し直す', deps.length)], ['one', tr('t.only-this-line.79b152', 'Only this line', 'この行だけ')]]);
       if (!a || history.indexOf(h) !== i || depLines.some((x, k) => history[deps[k]] !== x)) {
+        keyTurn.drop(); // (what was pressed for the next expression is not for this line)
         await engineAsHistory(isAnsNow(h), touched);
         toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
         return;
