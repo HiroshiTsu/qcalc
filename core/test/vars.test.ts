@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf } from '../src/vars.ts';
+import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf, inWord } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -113,4 +113,10 @@ test('DF8 the name and the body of a definition, and who keeps the value (NG-439
   assert.deepEqual(nameAndBody('kk = save(ans, j)'), { name: 'kk', body: 'save(ans, j)', kept: false, saves: true });
   assert.deepEqual(nameAndBody('ans*2'), { name: '', body: '', kept: false, saves: false });
   assert.deepEqual(nameAndBody('kk == 2'), { name: '', body: '', kept: false, saves: false });
+});
+test('lettersBefore: one letter, or letters that all are factors, before a bracket; a name with its base; nothing before a bracket is asked less (the changes that no test noticed)', () => {
+  const at = (w: string, after = '(', mine?: (c: string) => boolean): number => lettersBefore(w, after, mine);
+  assert.deepEqual([at('nsin'), at('absin'), at('xysin'), at('xnsin'), at('xnsin', '(', (c) => c === 'n'), at('absin', '')], [1, 0, 2, 0, 2, 2]);
+  assert.deepEqual([at('Nsin'), at('Asin'), at('_sin'), at('1sin'), at('nlog₂'), at('nlog12'), at('nnCr'), at('xrem'), at('xrem', '')], [1, 0, 0, 0, 1, 1, 1, 1, 0]);
+  assert.deepEqual([inWord('xtsin', 't', '('), inWord('tsin', 't', '(')], [[1], [0]]);
 });
