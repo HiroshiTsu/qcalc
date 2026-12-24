@@ -99,7 +99,8 @@ function unitSign(c: string): readonly [string, string] | null {
   const m = /^[℃℉㍱-㏟㏿]$/.test(c) ? /^(°?\p{L}+)([23]?)$/u.exec(c.normalize('NFKC')) : null;
   return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
 }
-const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
+/** A unit, m and h among them (longUnit of vars.ts: without the letters alone). */
+export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 // … of a whole word: those too that are no unit of the engine's by that name (Wh is W · h), or that only a whole word is taken for: °C, €, $, EUR, Ω, dB (NG-521: kWh^√4 was
 // refused, as a function kWh with a power)
 const isMeasure = (w: string): boolean => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
@@ -505,10 +506,12 @@ function opened(t: Tok[], s: string): string {
   let n = t.length;
   if (t.some((x) => x.k === 'name' && x.v === 'where')) return '';
   const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i: number): boolean => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i: number): boolean => at >= 0 && at < i - 1; // (to hex: a word there is a form of the answer)
+  // (3E, the key ×10ⁿ and nothing after it: a number that is not typed to its end, no 3; NG-346)
+  if (n > 1 && t[n - 1].k === 'name' && t[n - 1].v === 'E' && t[n - 2].k === 'num' && !own('E')) refuse('hole', s.slice(t[n - 2].a).trim(), '', '', true);
   while (n > 0) {
     const x = t[n - 1];
     if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v)) break;
-    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !own('E'))) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
+    if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1)) n--; else break;
   }
   if (n === t.length || n === 0) return '';
   const cut = s.slice(t[n].a).trim();
@@ -1009,8 +1012,8 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
     if (NO_VALUE.has(v) && !inverse && !this.starts(n, 0) && (!n || n.k !== 'op' || (n.v !== '□' && n.v !== '|'))) return mine([this.put({ k: 'hole' as const }, x.a)], false); // (time, 2 × rand)
     if (v === 'arcsec' && !this.starts(n, 0)) { this.p = from; return { k: 'name', name: v, as: 'word', a: x.a, b: x.b }; } // (3600 arcsec: the unit; its power is read after it, 5 arcsec², NG-202)
     if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k === 'op' && (n.v === '|' || n.v === '‖') && n.side !== -1) || (n.sp ? RESTS.has(v) || isOther(v) || takes !== undefined : n.k === 'num' && ONE_VALUE.has(v)))))) { this.p = from; return this.holes ? this.letters(x) : this.wrong('()'); }
-    // (log2 + 1, sin · 3, ln!: the value of the function is missing, not taken from what stands after the sign, NG-320; sin alone may go on)
-    if (!this.starts(n, 0) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1)!.sp)) { if (!this.holes && (n || (base !== undefined && !root))) return this.missing(); if (root || !this.holes) return mine([this.hole()], true); this.p = from; return this.letters(x); }
+    // (log2 + 1, sin · 3, ln!: the value of the function is missing, not taken from what stands after the sign, NG-320; sin alone may go on. √∠30 has one, NG-348)
+    if (!this.starts(n, 0) && !(this.op('∠') && this.starts(this.peek(1), 1)) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1)!.sp)) { if (!this.holes && (n || (base !== undefined && !root))) return this.missing(); if (root || !this.holes) return mine([this.hole()], true); this.p = from; return this.letters(x); }
     // (an absolute value as the operand takes its powers alone, as brackets do: ln|x|y is ln(|x|) · y)
     return mine(takes ? this.taken(takes, ofExpression, x.a) : [this.expr(24, false, true, false, root)], true);
   }

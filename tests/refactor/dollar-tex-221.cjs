@@ -12,5 +12,11 @@ test('DT01 a formula between dollars', () => {
 });
 test('DT02 money, and no formula', () => {
   all(DOT, [['$2+3$', '$2+3$'], ['$5 + $3', '$5+$3'], ['$1234.56', '$1234.56'], ['$5 \\$$', '5$'], ['$\\$1.50 + \\$2$', '$1.50+$2']]);
-  for (const t of ['\\frac{1}{2}', '$\\frac{1}{2}$ + 3', '$\\$5 \\times 3$']) assert.notEqual(DOT.formatProblem(t), '', t);
+  for (const t of ['\\frac{1}{', '$\\frac{1}{$ + 3', '$\\$5 \\times 3$']) assert.notEqual(DOT.formatProblem(t), '', t);
+});
+test('DT03 without dollars, or in a longer text (2.3.0, NG-344); a \\t is still the letter t', () => all(DOT, [['\\frac{1}{2}', '1/2'], ['$\\frac{1}{2}$ + 3', '(1/2)+3'], ['2 × $\\frac{1}{2}$ + 1', '2×(1/2)+1'], ['\\pi r^2 where r = 2', 'πr^2wherer=2'], ['\\left(1+2\\right)^2', '(1+2)^2'], ['3 \\times 4', '3×4'],
+  ['\\t + 1', '\\t+1'], ['\\x', '\\x'], ['5 \\ 2', '5\\2']]));
+test('DT04 what a voice says, through the same door (NG-342); full-width digits, 円 and a decimal comma', () => {
+  all(DOT, [['５足す３', '5+3'], ['1000円の3割引', '(1000¥−30%)'], ['2 to the power of 3', '2^(3)'], ['5 plus 3', '5plus3']]);
+  all(COMMA, [['2,5足す1', '2.5+1']]);
 });
