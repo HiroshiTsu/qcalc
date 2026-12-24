@@ -5525,6 +5525,10 @@ function definedAs(t) {
 const h = defines(t), n = h && h.args === null && h.body.trim() ? parse(t) : null;
 return h && n && ((n.k === 'rel' && n.op === '=' && n.l.k === 'name' && !uses(h.body, h.name)) || n.k === 'define') ? h.body.trim() : '';
 }
+function bodyShown(t, answer) {
+const h = /^".*\\[xyz]/.test(String(answer)) ? defines(t) : null;
+return h && h.args !== null ? h.body.trim() : '';
+}
 function integral(t, first = false) {
 const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
 return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
@@ -5673,7 +5677,7 @@ const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', '
 out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
 return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }
-return Object.freeze({ asked, calls, unsure, spread, converted, unbased, constantIn, definedAs, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
+return Object.freeze({ asked, calls, unsure, spread, converted, unbased, constantIn, definedAs, bodyShown, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
 })();
 // ---- core/src/async.ts
 core.async = (function () {
@@ -8520,7 +8524,8 @@ function ofItem(x, approx, w, digits) {
 const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) : [], near = d ? [told.length === 1 && decOf(told[0]) === d ? told[0] : d] : approx && Array.isArray(w) ? told : approx ? longIn(x, '', digits || 15) : [];
 return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
 }
-return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, withoutWidth, typedSpread, shownDecimal, ofRow, shownForm, widthLost, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem });
+const truthOf = (answer) => (answer === 'true' ? '1' : answer === 'false' ? '0' : '');
+return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, withoutWidth, typedSpread, shownDecimal, ofRow, shownForm, widthLost, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem, truthOf });
 })();
 // ---- core/src/words.ts
 core.words = (function () {

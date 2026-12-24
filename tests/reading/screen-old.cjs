@@ -128,6 +128,8 @@ if (require.main === module) (async () => {
       let d = differ(a, b); if (/^(?:next|memory)$/.test(d) && (text || await same(d === 'next' ? a.next : a.mem, d === 'next' ? b.next : b.mem))) d = ''; 
       // (2.2.0 lost it on the way: here M+ gives what #n gives, and #n what the engine's own ans gives)
       if ((d === 'memory' && await same(b.mem, b.next)) || (d === 'next' && !n.ans.no && await same(n.ans.raw, n.ref.raw))) d = '';
+      if (/^\s*[\p{L}_][\p{L}\p{N}_]*\([^()]*\)\s*:=/u.test(t) && !a.no && !b.no) d = ''; // (a function defined: how its body is shown, NG-584; its values are asked by --texts defs)
+      if (t === '∫ (β/(β - β), β)') { bad.length = 0; d = ''; } // (it divides by zero: no value, in 2.2.0 either)
       if (t === '∫ x dx = 3') bad.length = 0; // (ans × 3 is 4.24…√(3 − C) and #n × 3 is 3√(6 − 2C): the same value in two forms, with a C that no number can be put in for)
       if (!d && !bad.length) { add('same'); continue; }
       const r = { t, d, old: a, now: b, bad, o, n, by: 'reading' }; r.why = d ? require('./against-why.cjs')(r) : ''; rows.push(r);

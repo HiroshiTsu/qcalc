@@ -455,8 +455,10 @@
     return d ? d[1].replace('T', ' ') : t.replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '$1');
   }
   // A result as shown, without "= ". One that was too long has its beginning, "…" and its end.
+  // ((2.3.0, NG-584) f(t) := t² answered "\x^2", the text the engine keeps of it: the definition as it was typed. h.result stays what the engine gave)
+  function resultOf(h) { return (h.expr && QalcCore.asks.bodyShown(h.expr, h.result)) || h.result; }
   function shownText(h) {
-    const t = displayText(h.result);
+    const own = resultOf(h), t = own === h.result ? displayText(own) : displayText(prettyExpr(own));
     if (typeof h.tail !== 'string' || !h.tail) return t;
     const head = t.replace(/…$/, '');
     return head + ' … ' + displayText(h.tail, /\.[\d\u202f\u2009]*$/.test(head));
@@ -471,7 +473,7 @@
   // which pasted back into QCalc is read as two values; a spreadsheet reads both)
   function copyResultText(h) {
     const plain = (x) => displayText(String(x || '').replace(/(\d)[\u202f\u2009](?=\d)/g, '$1'));
-    const t = plain(h.result);
+    const t = plain(resultOf(h));
     return typeof h.tail === 'string' && h.tail ? t.replace(/…$/, '') + ' … ' + plain(h.tail) : t;
   }
   // ((1.22.0, the owner's choice of 12-05, 2) a line of the history as LaTeX: the expression and its answer made from the TeX that draws

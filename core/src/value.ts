@@ -246,3 +246,5 @@ export function ofItem(x: string, approx: boolean, w: unknown, digits: number): 
   const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) : [], near = d ? [told.length === 1 && decOf(told[0]) === d ? told[0]! : d] : approx && Array.isArray(w) ? told : approx ? longIn(x, '', digits || 15) : [];
   return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
 }
+/** 1 and 0 of the answers true and false, '' of any other: 1.5±0.1 > 0 went into the memory as 1±5E−14. */
+export const truthOf = (answer: unknown): string => (answer === 'true' ? '1' : answer === 'false' ? '0' : '');
