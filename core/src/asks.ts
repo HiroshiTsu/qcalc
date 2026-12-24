@@ -67,7 +67,7 @@ export function converted(t: string): readonly [string, string, string] {
     else for (const p of parts(x)) look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
   };
   if (n.k !== 'other' && n.k !== 'refused') look(n, false);
-  const number = (e: string, from = 0): string => at.filter(([a, b]) => a >= from && b <= from + e.length).sort((p, q) => q[0] - p[0]).reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
+  const number = (e: string, from = 0): string => at.filter(([, b]) => b <= from + e.length).reverse().reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
   if (n.k !== 'to') return ['', number(t), ''];
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
   return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
@@ -164,8 +164,8 @@ export function notices(t: string): Notice | null {
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was
- * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2); word: a word of an expression that is a variable's name too; power-of-ten: 2e1 as 2 × 10¹, with a variable e1). */
-export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten'; readonly part: string; readonly name?: string };
+ * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2); word: a word of an expression that is a variable's name too; power-of-ten: 2e1 as 2 × 10¹, with a variable e1; minus-ten: 1.5×10-3 as 1.5×10 − 3, NG-343). */
+export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten' | 'minus-ten'; readonly part: string; readonly name?: string };
 // the letters that look like a function of the books before brackets (Heaviside's step, Dirac's delta, Euler's totient; for the others the engine has none), D-061 ①
 const LOOKS: Readonly<Record<string, string>> = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 /** How it was read where it may look otherwise (D-058, D-061), by kind: small Greek letters as unknowns, or as functions before brackets; ¬ as "not" or of the bits; lb( as the
@@ -194,6 +194,9 @@ export function readings(t: string): readonly Reading[] {
       if (/^lb\s*\(/.test(w)) out.push({ kind: 'lb-log', part: w });
       if (m && n.args.length === 2 && n.args[0].a === n.a) out.push({ kind: 'ncr', part: w, name: n.name + '(' + of(n.args[0]) + ', ' + of(n.args[1]) + ')' });
     }
+    // (1.5×10-3: the power that a photo or a copied page has lost, or a subtraction: worked out as one, and said; 5×10−2 is the usual one, NG-343)
+    const S = n.k === 'sum' && n.x[1].sign === '−' && /^[1-9]\.\d+[×x*]10[−-]\d{1,2}(?!\d)/.exec(t.slice(n.a));
+    if (S) out.push({ kind: 'minus-ten', part: S[0], name: S[0].replace(/[−-]/, ' − ') });
     if (n.k === 'prod' && n.side) n.x.forEach(({ v }, i) => {
       if (!i) return;
       const l = n.x[i - 1].v, p = v.k === 'pow' ? v.base : v, q = l.k === 'prod' ? l.x[l.x.length - 1] : null, d = q && q.v;
@@ -209,7 +212,7 @@ export function readings(t: string): readonly Reading[] {
   // (β = 5 defines β)
   if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
   if (word) out.push({ kind: 'word', part: word });
-  const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+  const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
 }

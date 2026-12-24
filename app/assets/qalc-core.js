@@ -442,21 +442,21 @@ name: { en: "superscript digits", ja: "上付きの数字", de: "hochgestellte Z
 { id: "sqrt", chars: ["√"], ascii: [], latex: ["\\sqrt{}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
 name: { en: "square root", ja: "平方根（ルート）", de: "Quadratwurzel", es: "raíz cuadrada", fr: "racine carrée", it: "radice quadrata", "pt-BR": "raiz quadrada", id: "akar kuadrat", ko: "제곱근", "zh-TW": "平方根" }, reading: { en: "square root of", ja: "ルート", de: "Wurzel aus", es: "raíz cuadrada de", fr: "racine carrée de", it: "radice quadrata di", "pt-BR": "raiz quadrada de", id: "akar kuadrat dari", ko: "루트", "zh-TW": "根號" } },
 { id: "cbrt", chars: ["∛"], ascii: [], latex: ["\\sqrt[3]{}"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
-name: { en: "cube root", ja: "3 乗根", de: "Kubikwurzel", es: "raíz cúbica", fr: "racine cubique", it: "radice cubica", "pt-BR": "raiz cúbica", id: "akar pangkat tiga", ko: "세제곱근", "zh-TW": "立方根" }, reading: { en: "cube root of", ja: "さんじょうこん", de: "dritte Wurzel aus", es: "raíz cúbica de", fr: "racine cubique de", it: "radice cubica di", "pt-BR": "raiz cúbica de", id: "akar pangkat tiga dari", ko: "세제곱근", "zh-TW": "立方根" } },
+name: { en: "cube root", ja: "3 乗根", de: "Kubikwurzel", es: "raíz cúbica", fr: "racine cubique", it: "radice cubica", "pt-BR": "raiz cúbica", id: "akar pangkat tiga", ko: "세제곱근", "zh-TW": "立方根" }, reading: { en: "cube root of", ja: "さんじょうこん", de: "dritte Wurzel aus", es: "raíz cúbica de", fr: "racine cubique de", it: "radice cubica di", "pt-BR": "raiz cúbica de", id: "akar pangkat tiga dari" } },
 { id: "fourth-root", chars: ["∜"], ascii: [], latex: ["\\sqrt[4]{}"], field: "arith", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "fourth root", ja: "4 乗根", de: "vierte Wurzel", es: "raíz cuarta", fr: "racine quatrième", it: "radice quarta", "pt-BR": "raiz quarta", id: "akar pangkat empat", ko: "네제곱근", "zh-TW": "四次方根" }, reading: { en: "fourth root of", ja: "よんじょうこん", de: "vierte Wurzel aus", es: "raíz cuarta de", fr: "racine quatrième de", it: "radice quarta di", "pt-BR": "raiz quarta de", id: "akar pangkat empat dari", ko: "네제곱근", "zh-TW": "四次方根" } },
+name: { en: "fourth root", ja: "4 乗根", de: "vierte Wurzel", es: "raíz cuarta", fr: "racine quatrième", it: "radice quarta", "pt-BR": "raiz quarta", id: "akar pangkat empat", ko: "네제곱근", "zh-TW": "四次方根" }, reading: { en: "fourth root of", ja: "よんじょうこん", de: "vierte Wurzel aus", es: "raíz cuarta de", fr: "racine quatrième de", it: "radice quarta di", "pt-BR": "raiz quarta de", id: "akar pangkat empat dari" } },
 { id: "factorial", chars: ["!"], ascii: [], latex: ["!"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "factorial", ja: "階乗", de: "Fakultät", es: "factorial", fr: "factorielle", it: "fattoriale", "pt-BR": "fatorial", id: "faktorial", ko: "계승", "zh-TW": "階乘" }, reading: { en: "factorial", ja: "かいじょう", de: "Fakultät", es: "factorial", fr: "factorielle", it: "fattoriale", "pt-BR": "fatorial", id: "faktorial", ko: "팩토리얼", "zh-TW": "階乘" } },
+name: { en: "factorial", ja: "階乗", de: "Fakultät", es: "factorial", fr: "factorielle", it: "fattoriale", "pt-BR": "fatorial", id: "faktorial", ko: "계승", "zh-TW": "階乘" }, reading: { ja: "かいじょう", ko: "팩토리얼" } },
 { id: "double-factorial", chars: ["‼"], ascii: [], latex: ["!!"], field: "combinatorics", stage: "univ", kind: "compute", via: "engine", ins: "",
-name: { en: "double factorial", ja: "二重階乗", de: "Doppelfakultät", es: "doble factorial", fr: "double factorielle", it: "doppio fattoriale", "pt-BR": "fatorial duplo", id: "faktorial ganda", ko: "이중 계승", "zh-TW": "雙階乘" }, reading: { en: "double factorial", ja: "にじゅうかいじょう", de: "Doppelfakultät", es: "doble factorial", fr: "double factorielle", it: "doppio fattoriale", "pt-BR": "fatorial duplo", id: "faktorial ganda", ko: "더블 팩토리얼", "zh-TW": "雙階乘" } },
+name: { en: "double factorial", ja: "二重階乗", de: "Doppelfakultät", es: "doble factorial", fr: "double factorielle", it: "doppio fattoriale", "pt-BR": "fatorial duplo", id: "faktorial ganda", ko: "이중 계승", "zh-TW": "雙階乘" }, reading: { ja: "にじゅうかいじょう", ko: "더블 팩토리얼" } },
 { id: "abs", chars: ["|"], ascii: [], latex: ["\\left|\\right|"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "",
-name: { en: "absolute value", ja: "絶対値", de: "Betrag", es: "valor absoluto", fr: "valeur absolue", it: "valore assoluto", "pt-BR": "valor absoluto", id: "nilai mutlak", ko: "절댓값", "zh-TW": "絕對值" }, reading: { en: "absolute value of", ja: "ぜったいち", de: "Betrag von", es: "valor absoluto de", fr: "valeur absolue de", it: "valore assoluto di", "pt-BR": "valor absoluto de", id: "nilai mutlak dari", ko: "절댓값", "zh-TW": "的絕對值" } },
+name: { en: "absolute value", ja: "絶対値", de: "Betrag", es: "valor absoluto", fr: "valeur absolue", it: "valore assoluto", "pt-BR": "valor absoluto", id: "nilai mutlak", ko: "절댓값", "zh-TW": "絕對值" }, reading: { en: "absolute value of", ja: "ぜったいち", de: "Betrag von", es: "valor absoluto de", fr: "valeur absolue de", it: "valore assoluto di", "pt-BR": "valor absoluto de", id: "nilai mutlak dari", "zh-TW": "的絕對值" } },
 { id: "floor", chars: ["⌊", "⌋"], ascii: [], latex: ["\\lfloor\\rfloor"], field: "function", stage: "univ", kind: "split", via: "engine", ins: "",
 name: { en: "floor", ja: "床関数（切り捨て）", de: "Abrundung (Gauß-Klammer)", es: "parte entera (suelo)", fr: "partie entière (plancher)", it: "parte intera (pavimento)", "pt-BR": "piso (parte inteira)", id: "pembulatan ke bawah", ko: "내림 (바닥 함수)", "zh-TW": "下取整（地板函數）" }, reading: { en: "floor of", ja: "ゆかかんすう", de: "abgerundet", es: "suelo de", fr: "partie entière de", it: "parte intera di", "pt-BR": "piso de", id: "pembulatan ke bawah dari", ko: "내림", "zh-TW": "下取整" } },
 { id: "ceil", chars: ["⌈", "⌉"], ascii: [], latex: ["\\lceil\\rceil"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "",
 name: { en: "ceiling", ja: "天井関数（切り上げ）", de: "Aufrundung", es: "techo", fr: "plafond", it: "soffitto", "pt-BR": "teto", id: "pembulatan ke atas", ko: "올림 (천장 함수)", "zh-TW": "上取整（天花板函數）" }, reading: { en: "ceiling of", ja: "てんじょうかんすう", de: "aufgerundet", es: "techo de", fr: "plafond de", it: "soffitto di", "pt-BR": "teto de", id: "pembulatan ke atas dari", ko: "올림", "zh-TW": "上取整" } },
 { id: "mod", chars: ["mod"], ascii: [], latex: ["\\bmod"], field: "arith", stage: "hs", kind: "split", via: "engine", ins: "",
-name: { en: "modulo", ja: "剰余（mod）", de: "Modulo", es: "módulo", fr: "modulo", it: "modulo", "pt-BR": "módulo", id: "modulo", ko: "나머지 연산", "zh-TW": "取餘數" }, reading: { en: "mod", ja: "もっど", de: "modulo", es: "módulo", fr: "modulo", it: "modulo", "pt-BR": "módulo", id: "modulo", ko: "모드", "zh-TW": "模" } },
+name: { en: "modulo", ja: "剰余（mod）", de: "Modulo", es: "módulo", fr: "modulo", it: "modulo", "pt-BR": "módulo", id: "modulo", ko: "나머지 연산", "zh-TW": "取餘數" }, reading: { en: "mod", ja: "もっど", de: "modulo", ko: "모드", "zh-TW": "模" } },
 { id: "decimal-mark", chars: [".", ","], ascii: [], latex: [".", "{,}"], field: "number", stage: "elem", kind: "split", via: "engine", ins: "",
 name: { en: "decimal mark", ja: "小数点", de: "Dezimaltrennzeichen", es: "separador decimal", fr: "séparateur décimal", it: "separatore decimale", "pt-BR": "separador decimal", id: "pemisah desimal", ko: "소수점", "zh-TW": "小數點" }, reading: { en: "point", ja: "てん", de: "Komma", es: "coma", fr: "virgule", it: "virgola", "pt-BR": "vírgula", id: "koma", ko: "점", "zh-TW": "點" } },
 { id: "e-notation", chars: ["E", "ᴇ"], ascii: [], latex: ["\\times10^{}"], field: "number", stage: "hs", kind: "split", via: "engine", ins: "",
@@ -464,35 +464,35 @@ name: { en: "scientific notation", ja: "指数表記（E）", de: "wissenschaftl
 { id: "equals", chars: ["="], ascii: [], latex: ["="], field: "relation", stage: "elem", kind: "split", via: "engine", ins: "",
 name: { en: "equals sign", ja: "等号", de: "Gleichheitszeichen", es: "signo igual", fr: "signe égal", it: "segno di uguale", "pt-BR": "sinal de igual", id: "tanda sama dengan", ko: "등호", "zh-TW": "等號" }, reading: { en: "equals", ja: "いこーる", de: "gleich", es: "igual a", fr: "égale", it: "uguale", "pt-BR": "igual a", id: "sama dengan", ko: "같다", "zh-TW": "等於" } },
 { id: "neq", chars: ["≠"], ascii: ["!="], latex: ["\\neq", "\\ne"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
-name: { en: "not equal to", ja: "等しくない", de: "Ungleichheitszeichen", es: "distinto de", fr: "différent de", it: "diverso da", "pt-BR": "diferente de", id: "tidak sama dengan", ko: "같지 않음", "zh-TW": "不等號" }, reading: { en: "is not equal to", ja: "のっといこーる", de: "ungleich", es: "es distinto de", fr: "est différent de", it: "è diverso da", "pt-BR": "é diferente de", id: "tidak sama dengan", ko: "같지 않다", "zh-TW": "不等於" } },
+name: { en: "not equal to", ja: "等しくない", de: "Ungleichheitszeichen", es: "distinto de", fr: "différent de", it: "diverso da", "pt-BR": "diferente de", id: "tidak sama dengan", ko: "같지 않음", "zh-TW": "不等號" }, reading: { en: "is not equal to", ja: "のっといこーる", de: "ungleich", es: "es distinto de", fr: "est différent de", it: "è diverso da", "pt-BR": "é diferente de", ko: "같지 않다", "zh-TW": "不等於" } },
 { id: "approx", chars: ["≈", "≒"], ascii: [], latex: ["\\approx"], field: "relation", stage: "jhs", kind: "notation", via: "none", ins: "",
-name: { en: "approximately equal to", ja: "ほぼ等しい", de: "ungefähr gleich", es: "aproximadamente igual", fr: "environ égal à", it: "circa uguale", "pt-BR": "aproximadamente igual", id: "kira-kira sama dengan", ko: "근삿값 기호", "zh-TW": "約等號" }, reading: { en: "is approximately", ja: "にありーいこーる", de: "ungefähr gleich", es: "es aproximadamente", fr: "est environ égal à", it: "è circa uguale a", "pt-BR": "é aproximadamente", id: "kira-kira", ko: "거의 같다", "zh-TW": "約等於" }, aliases: [], why: { en: "\"Close\" has no exact test. QCalc writes ≈ before an answer that is rounded; in the field it is not a comparison.", ja: "「近い」には決まった判定がない。QCalc は丸めた答えの前に ≈ を書く。入力欄では比較にならない。", de: "„Ungefähr gleich“ lässt sich nicht genau prüfen. QCalc schreibt ≈ vor ein gerundetes Ergebnis; im Eingabefeld ist es kein Vergleich.", es: "«Aproximadamente» no tiene una prueba exacta. QCalc escribe ≈ delante de un resultado redondeado; en el campo no es una comparación.", fr: "« Environ égal » n’a pas de test exact. QCalc écrit ≈ devant un résultat arrondi ; dans le champ, ce n’est pas une comparaison.", it: "«Circa uguale» non ha una verifica esatta. QCalc scrive ≈ davanti a un risultato arrotondato; nel campo non è un confronto.", 'pt-BR': "“Aproximadamente” não tem um teste exato. O QCalc escreve ≈ antes de um resultado arredondado; no campo, não é uma comparação.", id: "“Kira-kira sama” tidak punya uji yang pasti. QCalc menulis ≈ di depan jawaban yang dibulatkan; di kolom input ini bukan perbandingan.", ko: "‘거의 같다’는 정확히 판정할 수 없습니다. QCalc는 반올림한 답 앞에 ≈를 씁니다. 입력란에서는 비교가 아닙니다.", 'zh-TW': "「約等於」沒有確定的判定。QCalc 在四捨五入的答案前寫 ≈；在輸入欄中它不是比較。" } },
+name: { en: "approximately equal to", ja: "ほぼ等しい", de: "ungefähr gleich", es: "aproximadamente igual", fr: "environ égal à", it: "circa uguale", "pt-BR": "aproximadamente igual", id: "kira-kira sama dengan", ko: "근삿값 기호", "zh-TW": "約等號" }, reading: { en: "is approximately", ja: "にありーいこーる", es: "es aproximadamente", fr: "est environ égal à", it: "è circa uguale a", "pt-BR": "é aproximadamente", id: "kira-kira", ko: "거의 같다", "zh-TW": "約等於" }, aliases: [], why: { en: "\"Close\" has no exact test. QCalc writes ≈ before an answer that is rounded; in the field it is not a comparison.", ja: "「近い」には決まった判定がない。QCalc は丸めた答えの前に ≈ を書く。入力欄では比較にならない。", de: "„Ungefähr gleich“ lässt sich nicht genau prüfen. QCalc schreibt ≈ vor ein gerundetes Ergebnis; im Eingabefeld ist es kein Vergleich.", es: "«Aproximadamente» no tiene una prueba exacta. QCalc escribe ≈ delante de un resultado redondeado; en el campo no es una comparación.", fr: "« Environ égal » n’a pas de test exact. QCalc écrit ≈ devant un résultat arrondi ; dans le champ, ce n’est pas une comparaison.", it: "«Circa uguale» non ha una verifica esatta. QCalc scrive ≈ davanti a un risultato arrotondato; nel campo non è un confronto.", 'pt-BR': "“Aproximadamente” não tem um teste exato. O QCalc escreve ≈ antes de um resultado arredondado; no campo, não é uma comparação.", id: "“Kira-kira sama” tidak punya uji yang pasti. QCalc menulis ≈ di depan jawaban yang dibulatkan; di kolom input ini bukan perbandingan.", ko: "‘거의 같다’는 정확히 판정할 수 없습니다. QCalc는 반올림한 답 앞에 ≈를 씁니다. 입력란에서는 비교가 아닙니다.", 'zh-TW': "「約等於」沒有確定的判定。QCalc 在四捨五入的答案前寫 ≈；在輸入欄中它不是比較。" } },
 { id: "identical", chars: ["≡"], ascii: [], latex: ["\\equiv"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "identical to", ja: "恒等・合同", de: "identisch", es: "idéntico a", fr: "identique à", it: "identico a", "pt-BR": "idêntico a", id: "identik dengan", ko: "항등 기호", "zh-TW": "恆等號" }, reading: { en: "is identical to", ja: "ごうどう", de: "identisch gleich", es: "es idéntico a", fr: "est identique à", it: "è identico a", "pt-BR": "é idêntico a", id: "identik dengan", ko: "항등이다", "zh-TW": "恆等於" }, aliases: [], why: { en: "Its three meanings are statements, not values.", ja: "3 つの意味はどれも主張で、値ではない。", de: "Seine drei Bedeutungen sind Aussagen, keine Werte.", es: "Sus tres significados son afirmaciones, no valores.", fr: "Ses trois sens sont des affirmations, pas des valeurs.", it: "I suoi tre significati sono affermazioni, non valori.", 'pt-BR': "Seus três significados são afirmações, não valores.", id: "Ketiga artinya adalah pernyataan, bukan nilai.", ko: "세 가지 뜻 모두 주장이며 값이 아닙니다.", 'zh-TW': "它的三種意思都是敘述，不是值。" } },
+name: { en: "identical to", ja: "恒等・合同", de: "identisch", es: "idéntico a", fr: "identique à", it: "identico a", "pt-BR": "idêntico a", id: "identik dengan", ko: "항등 기호", "zh-TW": "恆等號" }, reading: { en: "is identical to", ja: "ごうどう", de: "identisch gleich", es: "es idéntico a", fr: "est identique à", it: "è identico a", "pt-BR": "é idêntico a", ko: "항등이다", "zh-TW": "恆等於" }, aliases: [], why: { en: "Its three meanings are statements, not values.", ja: "3 つの意味はどれも主張で、値ではない。", de: "Seine drei Bedeutungen sind Aussagen, keine Werte.", es: "Sus tres significados son afirmaciones, no valores.", fr: "Ses trois sens sont des affirmations, pas des valeurs.", it: "I suoi tre significati sono affermazioni, non valori.", 'pt-BR': "Seus três significados são afirmações, não valores.", id: "Ketiga artinya adalah pernyataan, bukan nilai.", ko: "세 가지 뜻 모두 주장이며 값이 아닙니다.", 'zh-TW': "它的三種意思都是敘述，不是值。" } },
 { id: "less", chars: ["<"], ascii: [], latex: ["<"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
-name: { en: "less than", ja: "小なり", de: "kleiner als", es: "menor que", fr: "inférieur à", it: "minore di", "pt-BR": "menor que", id: "kurang dari", ko: "보다 작다", "zh-TW": "小於" }, reading: { en: "is less than", ja: "しょうなり", de: "kleiner als", es: "es menor que", fr: "est inférieur à", it: "è minore di", "pt-BR": "é menor que", id: "kurang dari", ko: "보다 작다", "zh-TW": "小於" } },
+name: { en: "less than", ja: "小なり", de: "kleiner als", es: "menor que", fr: "inférieur à", it: "minore di", "pt-BR": "menor que", id: "kurang dari", ko: "보다 작다", "zh-TW": "小於" }, reading: { en: "is less than", ja: "しょうなり", es: "es menor que", fr: "est inférieur à", it: "è minore di", "pt-BR": "é menor que" } },
 { id: "greater", chars: [">"], ascii: [], latex: [">"], field: "relation", stage: "elem", kind: "compute", via: "engine", ins: "",
-name: { en: "greater than", ja: "大なり", de: "größer als", es: "mayor que", fr: "supérieur à", it: "maggiore di", "pt-BR": "maior que", id: "lebih dari", ko: "보다 크다", "zh-TW": "大於" }, reading: { en: "is greater than", ja: "だいなり", de: "größer als", es: "es mayor que", fr: "est supérieur à", it: "è maggiore di", "pt-BR": "é maior que", id: "lebih dari", ko: "보다 크다", "zh-TW": "大於" } },
+name: { en: "greater than", ja: "大なり", de: "größer als", es: "mayor que", fr: "supérieur à", it: "maggiore di", "pt-BR": "maior que", id: "lebih dari", ko: "보다 크다", "zh-TW": "大於" }, reading: { en: "is greater than", ja: "だいなり", es: "es mayor que", fr: "est supérieur à", it: "è maggiore di", "pt-BR": "é maior que" } },
 { id: "le", chars: ["≤", "≦"], ascii: ["<="], latex: ["\\leq", "\\le", "\\leqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
 name: { en: "less than or equal to", ja: "小なりイコール", de: "kleiner oder gleich", es: "menor o igual que", fr: "inférieur ou égal à", it: "minore o uguale a", "pt-BR": "menor ou igual a", id: "kurang dari atau sama dengan", ko: "작거나 같다", "zh-TW": "小於或等於" }, reading: { en: "is at most", ja: "しょうなりいこーる", de: "kleiner gleich", es: "es menor o igual que", fr: "est inférieur ou égal à", it: "è minore o uguale a", "pt-BR": "é menor ou igual a", id: "paling banyak", ko: "이하", "zh-TW": "小於等於" } },
 { id: "ge", chars: ["≥", "≧"], ascii: [">="], latex: ["\\geq", "\\ge", "\\geqq"], field: "relation", stage: "jhs", kind: "compute", via: "engine", ins: "",
 name: { en: "greater than or equal to", ja: "大なりイコール", de: "größer oder gleich", es: "mayor o igual que", fr: "supérieur ou égal à", it: "maggiore o uguale a", "pt-BR": "maior ou igual a", id: "lebih dari atau sama dengan", ko: "크거나 같다", "zh-TW": "大於或等於" }, reading: { en: "is at least", ja: "だいなりいこーる", de: "größer gleich", es: "es mayor o igual que", fr: "est supérieur ou égal à", it: "è maggiore o uguale a", "pt-BR": "é maior ou igual a", id: "paling sedikit", ko: "이상", "zh-TW": "大於等於" } },
 { id: "much-less", chars: ["≪"], ascii: [], latex: ["\\ll"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "much less than", ja: "非常に小さい", de: "sehr viel kleiner als", es: "mucho menor que", fr: "très inférieur à", it: "molto minore di", "pt-BR": "muito menor que", id: "jauh lebih kecil dari", ko: "훨씬 작다", "zh-TW": "遠小於" }, reading: { en: "is much less than", ja: "ひじょうにちいさい", de: "sehr viel kleiner als", es: "es mucho menor que", fr: "est très inférieur à", it: "è molto minore di", "pt-BR": "é muito menor que", id: "jauh lebih kecil dari", ko: "훨씬 작다", "zh-TW": "遠小於" }, aliases: [], why: MUCH },
+name: { en: "much less than", ja: "非常に小さい", de: "sehr viel kleiner als", es: "mucho menor que", fr: "très inférieur à", it: "molto minore di", "pt-BR": "muito menor que", id: "jauh lebih kecil dari", ko: "훨씬 작다", "zh-TW": "遠小於" }, reading: { en: "is much less than", ja: "ひじょうにちいさい", es: "es mucho menor que", fr: "est très inférieur à", it: "è molto minore di", "pt-BR": "é muito menor que" }, aliases: [], why: MUCH },
 { id: "much-greater", chars: ["≫"], ascii: [], latex: ["\\gg"], field: "relation", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "much greater than", ja: "非常に大きい", de: "sehr viel größer als", es: "mucho mayor que", fr: "très supérieur à", it: "molto maggiore di", "pt-BR": "muito maior que", id: "jauh lebih besar dari", ko: "훨씬 크다", "zh-TW": "遠大於" }, reading: { en: "is much greater than", ja: "ひじょうにおおきい", de: "sehr viel größer als", es: "es mucho mayor que", fr: "est très supérieur à", it: "è molto maggiore di", "pt-BR": "é muito maior que", id: "jauh lebih besar dari", ko: "훨씬 크다", "zh-TW": "遠大於" }, aliases: [], why: MUCH },
+name: { en: "much greater than", ja: "非常に大きい", de: "sehr viel größer als", es: "mucho mayor que", fr: "très supérieur à", it: "molto maggiore di", "pt-BR": "muito maior que", id: "jauh lebih besar dari", ko: "훨씬 크다", "zh-TW": "遠大於" }, reading: { en: "is much greater than", ja: "ひじょうにおおきい", es: "es mucho mayor que", fr: "est très supérieur à", it: "è molto maggiore di", "pt-BR": "é muito maior que" }, aliases: [], why: MUCH },
 { id: "propto", chars: ["∝"], ascii: [], latex: ["\\propto"], field: "relation", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "proportional to", ja: "比例", de: "proportional zu", es: "proporcional a", fr: "proportionnel à", it: "proporzionale a", "pt-BR": "proporcional a", id: "sebanding dengan", ko: "비례", "zh-TW": "正比於" }, reading: { en: "is proportional to", ja: "ひれいする", de: "proportional zu", es: "es proporcional a", fr: "est proportionnel à", it: "è proporzionale a", "pt-BR": "é proporcional a", id: "sebanding dengan", ko: "비례한다", "zh-TW": "正比於" }, aliases: [], why: { en: "It states a relation with an unknown constant.", ja: "未知の定数を含む関係の主張。", de: "Es beschreibt eine Beziehung mit einer unbekannten Konstante.", es: "Expresa una relación con una constante desconocida.", fr: "Il exprime une relation avec une constante inconnue.", it: "Esprime una relazione con una costante sconosciuta.", 'pt-BR': "Expressa uma relação com uma constante desconhecida.", id: "Menyatakan hubungan dengan konstanta yang tidak diketahui.", ko: "알 수 없는 상수를 포함한 관계를 나타냅니다.", 'zh-TW': "表示含有未知常數的關係。" } },
+name: { en: "proportional to", ja: "比例", de: "proportional zu", es: "proporcional a", fr: "proportionnel à", it: "proporzionale a", "pt-BR": "proporcional a", id: "sebanding dengan", ko: "비례", "zh-TW": "正比於" }, reading: { en: "is proportional to", ja: "ひれいする", es: "es proporcional a", fr: "est proportionnel à", it: "è proporzionale a", "pt-BR": "é proporcional a", ko: "비례한다" }, aliases: [], why: { en: "It states a relation with an unknown constant.", ja: "未知の定数を含む関係の主張。", de: "Es beschreibt eine Beziehung mit einer unbekannten Konstante.", es: "Expresa una relación con una constante desconocida.", fr: "Il exprime une relation avec une constante inconnue.", it: "Esprime una relazione con una costante sconosciuta.", 'pt-BR': "Expressa uma relação com uma constante desconhecida.", id: "Menyatakan hubungan dengan konstanta yang tidak diketahui.", ko: "알 수 없는 상수를 포함한 관계를 나타냅니다.", 'zh-TW': "表示含有未知常數的關係。" } },
 { id: "def-equal", chars: ["≔"], ascii: [], latex: ["\\coloneqq", ":="], field: "relation", stage: "univ", kind: "split", via: "engine", ins: "",
-name: { en: "defined as", ja: "定義", de: "definiert als", es: "definido como", fr: "défini comme", it: "definito come", "pt-BR": "definido como", id: "didefinisikan sebagai", ko: "정의", "zh-TW": "定義為" }, reading: { en: "is defined as", ja: "ていぎする", de: "ist definiert als", es: "se define como", fr: "est défini comme", it: "è definito come", "pt-BR": "é definido como", id: "didefinisikan sebagai", ko: "로 정의한다", "zh-TW": "定義為" } },
+name: { en: "defined as", ja: "定義", de: "definiert als", es: "definido como", fr: "défini comme", it: "definito come", "pt-BR": "definido como", id: "didefinisikan sebagai", ko: "정의", "zh-TW": "定義為" }, reading: { en: "is defined as", ja: "ていぎする", de: "ist definiert als", es: "se define como", fr: "est défini comme", it: "è definito come", "pt-BR": "é definido como", ko: "로 정의한다" } },
 { id: "pi", chars: ["π"], ascii: [], latex: ["\\pi"], field: "number", stage: "jhs", kind: "compute", via: "engine", ins: "",
-name: { en: "pi", ja: "円周率", de: "Pi", es: "pi", fr: "pi", it: "pi greco", "pt-BR": "pi", id: "pi", ko: "파이", "zh-TW": "圓周率" }, reading: { en: "pi", ja: "ぱい", de: "Pi", es: "pi", fr: "pi", it: "pi greco", "pt-BR": "pi", id: "pi", ko: "파이", "zh-TW": "派" } },
+name: { en: "pi", ja: "円周率", de: "Pi", es: "pi", fr: "pi", it: "pi greco", "pt-BR": "pi", id: "pi", ko: "파이", "zh-TW": "圓周率" }, reading: { ja: "ぱい", "zh-TW": "派" } },
 { id: "e", chars: ["e", "ℯ"], ascii: [], latex: ["e", "\\mathrm{e}"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
 name: { en: "Euler's number", ja: "ネイピア数", de: "Eulersche Zahl", es: "número de Euler", fr: "nombre d’Euler", it: "numero di Nepero", "pt-BR": "número de Euler", id: "bilangan Euler", ko: "오일러 수", "zh-TW": "自然常數" }, reading: { en: "e", ja: "いー", de: "e", es: "e", fr: "e", it: "e", "pt-BR": "e", id: "e", ko: "이", "zh-TW": "e" } },
 { id: "i", chars: ["i", "ⅈ", "j"], ascii: [], latex: ["i", "\\mathrm{i}"], field: "complex", stage: "hs", kind: "split", via: "engine", ins: "",
 name: { en: "imaginary unit", ja: "虚数単位", de: "imaginäre Einheit", es: "unidad imaginaria", fr: "unité imaginaire", it: "unità immaginaria", "pt-BR": "unidade imaginária", id: "satuan imajiner", ko: "허수 단위", "zh-TW": "虛數單位" }, reading: { en: "i", ja: "あい", de: "i", es: "i", fr: "i", it: "i", "pt-BR": "i", id: "i", ko: "아이", "zh-TW": "i" } },
 { id: "infinity", chars: ["∞"], ascii: [], latex: ["\\infty"], field: "number", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "infinity", ja: "無限大", de: "Unendlich", es: "infinito", fr: "infini", it: "infinito", "pt-BR": "infinito", id: "tak hingga", ko: "무한대", "zh-TW": "無限大" }, reading: { en: "infinity", ja: "むげんだい", de: "unendlich", es: "infinito", fr: "infini", it: "infinito", "pt-BR": "infinito", id: "tak hingga", ko: "무한대", "zh-TW": "無限大" } },
+name: { en: "infinity", ja: "無限大", de: "Unendlich", es: "infinito", fr: "infini", it: "infinito", "pt-BR": "infinito", id: "tak hingga", ko: "무한대", "zh-TW": "無限大" }, reading: { ja: "むげんだい", de: "unendlich" } },
 { id: "naturals", chars: ["ℕ"], ascii: [], latex: ["\\mathbb{N}"], field: "set", stage: "hs", kind: "split", via: "none", ins: "",
 name: { en: "natural numbers", ja: "自然数全体", de: "natürliche Zahlen", es: "números naturales", fr: "entiers naturels", it: "numeri naturali", "pt-BR": "números naturais", id: "bilangan asli", ko: "자연수", "zh-TW": "自然數" }, reading: { en: "N", ja: "えぬ", de: "N", es: "N", fr: "N", it: "N", "pt-BR": "N", id: "N", ko: "엔", "zh-TW": "N" }, aliases: [], why: { en: "A set, not a value (whether it has 0 depends on the text).", ja: "集合で、値ではない（0 を含むかは書き手による）。", de: "Eine Menge, kein Wert (ob 0 dazugehört, hängt vom Text ab).", es: "Un conjunto, no un valor (si incluye el 0 depende del texto).", fr: "Un ensemble, pas une valeur (inclure 0 ou non dépend de l’ouvrage).", it: "Un insieme, non un valore (se contiene lo 0 dipende dal testo).", 'pt-BR': "Um conjunto, não um valor (se inclui o 0 depende do texto).", id: "Sebuah himpunan, bukan nilai (apakah memuat 0 tergantung bukunya).", ko: "값이 아니라 집합입니다(0을 포함하는지는 책마다 다릅니다).", 'zh-TW': "是集合，不是值（是否含 0 依書而定）。" } },
 { id: "integers", chars: ["ℤ"], ascii: [], latex: ["\\mathbb{Z}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
@@ -504,11 +504,11 @@ name: { en: "real numbers", ja: "実数全体", de: "reelle Zahlen", es: "númer
 { id: "complexes", chars: ["ℂ"], ascii: [], latex: ["\\mathbb{C}"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
 name: { en: "complex numbers", ja: "複素数全体", de: "komplexe Zahlen", es: "números complejos", fr: "nombres complexes", it: "numeri complessi", "pt-BR": "números complexos", id: "bilangan kompleks", ko: "복소수", "zh-TW": "複數" }, reading: { en: "C", ja: "しー", de: "C", es: "C", fr: "C", it: "C", "pt-BR": "C", id: "C", ko: "씨", "zh-TW": "C" }, aliases: [], why: A_SET },
 { id: "empty-set", chars: ["∅"], ascii: [], latex: ["\\emptyset", "\\varnothing"], field: "set", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "empty set", ja: "空集合", de: "leere Menge", es: "conjunto vacío", fr: "ensemble vide", it: "insieme vuoto", "pt-BR": "conjunto vazio", id: "himpunan kosong", ko: "공집합", "zh-TW": "空集合" }, reading: { en: "empty set", ja: "くうしゅうごう", de: "leere Menge", es: "conjunto vacío", fr: "ensemble vide", it: "insieme vuoto", "pt-BR": "conjunto vazio", id: "himpunan kosong", ko: "공집합", "zh-TW": "空集合" }, aliases: [], why: A_SET },
+name: { en: "empty set", ja: "空集合", de: "leere Menge", es: "conjunto vacío", fr: "ensemble vide", it: "insieme vuoto", "pt-BR": "conjunto vazio", id: "himpunan kosong", ko: "공집합", "zh-TW": "空集合" }, reading: { ja: "くうしゅうごう" }, aliases: [], why: A_SET },
 { id: "in", chars: ["∈"], ascii: [], latex: ["\\in"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-name: { en: "element of", ja: "属する", de: "Element von", es: "pertenece a", fr: "appartient à", it: "appartiene a", "pt-BR": "pertence a", id: "anggota dari", ko: "원소이다", "zh-TW": "屬於" }, reading: { en: "is an element of", ja: "ぞくする", de: "ist Element von", es: "pertenece a", fr: "appartient à", it: "appartiene a", "pt-BR": "pertence a", id: "anggota dari", ko: "의 원소이다", "zh-TW": "屬於" } },
+name: { en: "element of", ja: "属する", de: "Element von", es: "pertenece a", fr: "appartient à", it: "appartiene a", "pt-BR": "pertence a", id: "anggota dari", ko: "원소이다", "zh-TW": "屬於" }, reading: { en: "is an element of", ja: "ぞくする", de: "ist Element von", ko: "의 원소이다" } },
 { id: "not-in", chars: ["∉"], ascii: [], latex: ["\\notin"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-name: { en: "not an element of", ja: "属さない", de: "kein Element von", es: "no pertenece a", fr: "n’appartient pas à", it: "non appartiene a", "pt-BR": "não pertence a", id: "bukan anggota dari", ko: "원소가 아니다", "zh-TW": "不屬於" }, reading: { en: "is not an element of", ja: "ぞくさない", de: "ist kein Element von", es: "no pertenece a", fr: "n’appartient pas à", it: "non appartiene a", "pt-BR": "não pertence a", id: "bukan anggota dari", ko: "의 원소가 아니다", "zh-TW": "不屬於" } },
+name: { en: "not an element of", ja: "属さない", de: "kein Element von", es: "no pertenece a", fr: "n’appartient pas à", it: "non appartiene a", "pt-BR": "não pertence a", id: "bukan anggota dari", ko: "원소가 아니다", "zh-TW": "不屬於" }, reading: { en: "is not an element of", ja: "ぞくさない", de: "ist kein Element von", ko: "의 원소가 아니다" } },
 { id: "ni", chars: ["∋"], ascii: [], latex: ["\\ni"], field: "set", stage: "univ", kind: "notation", via: "none", ins: "",
 name: { en: "contains as an element", ja: "要素として含む", de: "enthält als Element", es: "contiene como elemento", fr: "contient comme élément", it: "contiene come elemento", "pt-BR": "contém como elemento", id: "memuat sebagai anggota", ko: "원소로 포함한다", "zh-TW": "包含元素" }, reading: { en: "contains", ja: "ふくむ", de: "enthält", es: "contiene", fr: "contient", it: "contiene", "pt-BR": "contém", id: "memuat", ko: "포함한다", "zh-TW": "包含" }, aliases: [], why: ABOUT_A_SET },
 { id: "subset", chars: ["⊂"], ascii: [], latex: ["\\subset"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
@@ -522,9 +522,9 @@ name: { en: "superset", ja: "含む（上位集合）", de: "Obermenge", es: "su
 { id: "supseteq", chars: ["⊇"], ascii: [], latex: ["\\supseteq"], field: "set", stage: "univ", kind: "compute", via: "sets", ins: "",
 name: { en: "superset or equal", ja: "含む（等しい場合を含む）", de: "Obermenge oder gleich", es: "superconjunto o igual", fr: "sur-ensemble ou égal", it: "soprainsieme o uguale", "pt-BR": "superconjunto ou igual", id: "superhimpunan atau sama", ko: "상위집합 (같음 포함)", "zh-TW": "超集或相等" }, reading: { en: "contains", ja: "ふくむ", de: "enthält", es: "contiene", fr: "contient", it: "contiene", "pt-BR": "contém", id: "memuat", ko: "포함한다", "zh-TW": "包含" } },
 { id: "union", chars: ["∪"], ascii: [], latex: ["\\cup"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-name: { en: "union", ja: "和集合", de: "Vereinigung", es: "unión", fr: "réunion", it: "unione", "pt-BR": "união", id: "gabungan", ko: "합집합", "zh-TW": "聯集" }, reading: { en: "union", ja: "かっぷ（または）", de: "vereinigt mit", es: "unión", fr: "union", it: "unione", "pt-BR": "união", id: "gabungan", ko: "합집합", "zh-TW": "聯集" } },
+name: { en: "union", ja: "和集合", de: "Vereinigung", es: "unión", fr: "réunion", it: "unione", "pt-BR": "união", id: "gabungan", ko: "합집합", "zh-TW": "聯集" }, reading: { ja: "かっぷ（または）", de: "vereinigt mit", fr: "union" } },
 { id: "intersection", chars: ["∩"], ascii: [], latex: ["\\cap"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
-name: { en: "intersection", ja: "共通部分", de: "Schnittmenge", es: "intersección", fr: "intersection", it: "intersezione", "pt-BR": "interseção", id: "irisan", ko: "교집합", "zh-TW": "交集" }, reading: { en: "intersection", ja: "きゃっぷ（かつ）", de: "geschnitten mit", es: "intersección", fr: "inter", it: "intersezione", "pt-BR": "interseção", id: "irisan", ko: "교집합", "zh-TW": "交集" } },
+name: { en: "intersection", ja: "共通部分", de: "Schnittmenge", es: "intersección", fr: "intersection", it: "intersezione", "pt-BR": "interseção", id: "irisan", ko: "교집합", "zh-TW": "交集" }, reading: { ja: "きゃっぷ（かつ）", de: "geschnitten mit", fr: "inter" } },
 { id: "set-minus", chars: ["∖"], ascii: [], latex: ["\\setminus"], field: "set", stage: "univ", kind: "compute", via: "engine", ins: "",
 name: { en: "set difference", ja: "差集合", de: "Differenzmenge", es: "diferencia de conjuntos", fr: "différence d’ensembles", it: "differenza di insiemi", "pt-BR": "diferença de conjuntos", id: "selisih himpunan", ko: "차집합", "zh-TW": "差集" }, reading: { en: "minus", ja: "さしゅうごう", de: "ohne", es: "menos", fr: "privé de", it: "meno", "pt-BR": "menos", id: "kurang", ko: "빼기", "zh-TW": "減" }, aliases: ["setdiff"], why: null },
 { id: "complement", chars: ["∁", "ᶜ"], ascii: [], latex: ["\\complement", "\\overline{A}", "A^{c}"], field: "set", stage: "hs", kind: "compute", via: "sets", ins: "",
@@ -532,19 +532,19 @@ name: { en: "complement", ja: "補集合", de: "Komplement", es: "complemento", 
 { id: "cardinality", chars: ["#"], ascii: [], latex: ["\\#", "n(A)"], field: "set", stage: "hs", kind: "split", via: "engine", ins: "",
 name: { en: "number of elements", ja: "要素の個数", de: "Anzahl der Elemente", es: "número de elementos", fr: "nombre d’éléments", it: "numero di elementi", "pt-BR": "número de elementos", id: "banyaknya anggota", ko: "원소의 개수", "zh-TW": "元素個數" }, reading: { en: "number of elements of", ja: "ようそのこすう", de: "Mächtigkeit von", es: "cardinal de", fr: "cardinal de", it: "cardinalità di", "pt-BR": "cardinalidade de", id: "kardinalitas dari", ko: "의 원소 개수", "zh-TW": "的元素個數" } },
 { id: "divides", chars: ["∣"], ascii: [], latex: ["\\mid"], field: "arith", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "divides", ja: "割り切る", de: "teilt", es: "divide a", fr: "divise", it: "divide", "pt-BR": "divide", id: "membagi", ko: "나누어떨어진다", "zh-TW": "整除" }, reading: { en: "divides", ja: "わりきる", de: "teilt", es: "divide a", fr: "divise", it: "divide", "pt-BR": "divide", id: "membagi", ko: "나누어떨어진다", "zh-TW": "整除" }, aliases: [], why: { en: "A statement; QCalc tests it with mod: b mod a = 0.", ja: "主張。QCalc では mod で調べる：b mod a = 0。", de: "Eine Aussage; QCalc prüft sie mit mod: b mod a = 0.", es: "Una afirmación; QCalc la comprueba con mod: b mod a = 0.", fr: "Une affirmation ; QCalc la vérifie avec mod : b mod a = 0.", it: "Un’affermazione; QCalc la verifica con mod: b mod a = 0.", 'pt-BR': "Uma afirmação; o QCalc a verifica com mod: b mod a = 0.", id: "Sebuah pernyataan; QCalc mengujinya dengan mod: b mod a = 0.", ko: "주장입니다. QCalc에서는 mod로 확인합니다: b mod a = 0.", 'zh-TW': "是敘述；QCalc 用 mod 檢查：b mod a = 0。" } },
+name: { en: "divides", ja: "割り切る", de: "teilt", es: "divide a", fr: "divise", it: "divide", "pt-BR": "divide", id: "membagi", ko: "나누어떨어진다", "zh-TW": "整除" }, reading: { ja: "わりきる" }, aliases: [], why: { en: "A statement; QCalc tests it with mod: b mod a = 0.", ja: "主張。QCalc では mod で調べる：b mod a = 0。", de: "Eine Aussage; QCalc prüft sie mit mod: b mod a = 0.", es: "Una afirmación; QCalc la comprueba con mod: b mod a = 0.", fr: "Une affirmation ; QCalc la vérifie avec mod : b mod a = 0.", it: "Un’affermazione; QCalc la verifica con mod: b mod a = 0.", 'pt-BR': "Uma afirmação; o QCalc a verifica com mod: b mod a = 0.", id: "Sebuah pernyataan; QCalc mengujinya dengan mod: b mod a = 0.", ko: "주장입니다. QCalc에서는 mod로 확인합니다: b mod a = 0.", 'zh-TW': "是敘述；QCalc 用 mod 檢查：b mod a = 0。" } },
 { id: "braces", chars: ["{", "}"], ascii: [], latex: ["\\{\\}"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
-name: { en: "braces", ja: "波かっこ", de: "geschweifte Klammern", es: "llaves", fr: "accolades", it: "parentesi graffe", "pt-BR": "chaves", id: "kurung kurawal", ko: "중괄호", "zh-TW": "大括號" }, reading: { en: "braces", ja: "なみかっこ", de: "geschweifte Klammern", es: "llaves", fr: "accolades", it: "graffe", "pt-BR": "chaves", id: "kurung kurawal", ko: "중괄호", "zh-TW": "大括號" } },
+name: { en: "braces", ja: "波かっこ", de: "geschweifte Klammern", es: "llaves", fr: "accolades", it: "parentesi graffe", "pt-BR": "chaves", id: "kurung kurawal", ko: "중괄호", "zh-TW": "大括號" }, reading: { ja: "なみかっこ", it: "graffe" } },
 { id: "brackets", chars: ["[", "]"], ascii: [], latex: ["[]"], field: "bracket", stage: "jhs", kind: "split", via: "engine", ins: "",
-name: { en: "square brackets", ja: "角かっこ", de: "eckige Klammern", es: "corchetes", fr: "crochets", it: "parentesi quadre", "pt-BR": "colchetes", id: "kurung siku", ko: "대괄호", "zh-TW": "中括號" }, reading: { en: "brackets", ja: "かくかっこ", de: "eckige Klammern", es: "corchetes", fr: "crochets", it: "quadre", "pt-BR": "colchetes", id: "kurung siku", ko: "대괄호", "zh-TW": "中括號" } },
+name: { en: "square brackets", ja: "角かっこ", de: "eckige Klammern", es: "corchetes", fr: "crochets", it: "parentesi quadre", "pt-BR": "colchetes", id: "kurung siku", ko: "대괄호", "zh-TW": "中括號" }, reading: { en: "brackets", ja: "かくかっこ", it: "quadre" } },
 { id: "parens", chars: ["(", ")"], ascii: [], latex: ["\\left(\\right)"], field: "bracket", stage: "elem", kind: "compute", via: "engine", ins: "",
-name: { en: "parentheses", ja: "丸かっこ", de: "runde Klammern", es: "paréntesis", fr: "parenthèses", it: "parentesi tonde", "pt-BR": "parênteses", id: "kurung biasa", ko: "소괄호", "zh-TW": "小括號" }, reading: { en: "parentheses", ja: "かっこ", de: "Klammern", es: "paréntesis", fr: "parenthèses", it: "parentesi", "pt-BR": "parênteses", id: "kurung", ko: "괄호", "zh-TW": "括號" } },
+name: { en: "parentheses", ja: "丸かっこ", de: "runde Klammern", es: "paréntesis", fr: "parenthèses", it: "parentesi tonde", "pt-BR": "parênteses", id: "kurung biasa", ko: "소괄호", "zh-TW": "小括號" }, reading: { ja: "かっこ", de: "Klammern", it: "parentesi", id: "kurung", ko: "괄호", "zh-TW": "括號" } },
 { id: "forall", chars: ["∀"], ascii: [], latex: ["\\forall"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "for all", ja: "全称記号", de: "für alle", es: "para todo", fr: "pour tout", it: "per ogni", "pt-BR": "para todo", id: "untuk semua", ko: "모든", "zh-TW": "對所有" }, reading: { en: "for all", ja: "すべての", de: "für alle", es: "para todo", fr: "pour tout", it: "per ogni", "pt-BR": "para todo", id: "untuk semua", ko: "모든", "zh-TW": "對所有" }, aliases: [], why: { en: "A statement about every element of a set, which a calculator cannot test.", ja: "集合のすべての要素についての主張で、電卓では調べられない。", de: "Eine Aussage über jedes Element einer Menge, die ein Rechner nicht prüfen kann.", es: "Una afirmación sobre cada elemento de un conjunto, que una calculadora no puede comprobar.", fr: "Une affirmation sur chaque élément d’un ensemble, qu’une calculatrice ne peut pas vérifier.", it: "Un’affermazione su ogni elemento di un insieme, che una calcolatrice non può verificare.", 'pt-BR': "Uma afirmação sobre cada elemento de um conjunto, que uma calculadora não consegue verificar.", id: "Pernyataan tentang setiap anggota himpunan, yang tidak bisa diuji oleh kalkulator.", ko: "집합의 모든 원소에 대한 주장으로, 계산기로는 확인할 수 없습니다.", 'zh-TW': "關於集合中每個元素的敘述，計算機無法檢查。" } },
+name: { en: "for all", ja: "全称記号", de: "für alle", es: "para todo", fr: "pour tout", it: "per ogni", "pt-BR": "para todo", id: "untuk semua", ko: "모든", "zh-TW": "對所有" }, reading: { ja: "すべての" }, aliases: [], why: { en: "A statement about every element of a set, which a calculator cannot test.", ja: "集合のすべての要素についての主張で、電卓では調べられない。", de: "Eine Aussage über jedes Element einer Menge, die ein Rechner nicht prüfen kann.", es: "Una afirmación sobre cada elemento de un conjunto, que una calculadora no puede comprobar.", fr: "Une affirmation sur chaque élément d’un ensemble, qu’une calculatrice ne peut pas vérifier.", it: "Un’affermazione su ogni elemento di un insieme, che una calcolatrice non può verificare.", 'pt-BR': "Uma afirmação sobre cada elemento de um conjunto, que uma calculadora não consegue verificar.", id: "Pernyataan tentang setiap anggota himpunan, yang tidak bisa diuji oleh kalkulator.", ko: "집합의 모든 원소에 대한 주장으로, 계산기로는 확인할 수 없습니다.", 'zh-TW': "關於集合中每個元素的敘述，計算機無法檢查。" } },
 { id: "exists", chars: ["∃"], ascii: [], latex: ["\\exists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "there exists", ja: "存在記号", de: "es gibt", es: "existe", fr: "il existe", it: "esiste", "pt-BR": "existe", id: "terdapat", ko: "존재한다", "zh-TW": "存在" }, reading: { en: "there exists", ja: "そんざいする", de: "es gibt", es: "existe", fr: "il existe", it: "esiste", "pt-BR": "existe", id: "terdapat", ko: "존재한다", "zh-TW": "存在" }, aliases: [], why: ABOUT_A_SET },
+name: { en: "there exists", ja: "存在記号", de: "es gibt", es: "existe", fr: "il existe", it: "esiste", "pt-BR": "existe", id: "terdapat", ko: "존재한다", "zh-TW": "存在" }, reading: { ja: "そんざいする" }, aliases: [], why: ABOUT_A_SET },
 { id: "not-exists", chars: ["∄"], ascii: [], latex: ["\\nexists"], field: "logic", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "there does not exist", ja: "存在しない", de: "es gibt kein", es: "no existe", fr: "il n’existe pas", it: "non esiste", "pt-BR": "não existe", id: "tidak terdapat", ko: "존재하지 않는다", "zh-TW": "不存在" }, reading: { en: "there is no", ja: "そんざいしない", de: "es gibt kein", es: "no existe", fr: "il n’existe pas", it: "non esiste", "pt-BR": "não existe", id: "tidak ada", ko: "존재하지 않는다", "zh-TW": "不存在" }, aliases: [], why: ABOUT_A_SET },
+name: { en: "there does not exist", ja: "存在しない", de: "es gibt kein", es: "no existe", fr: "il n’existe pas", it: "non esiste", "pt-BR": "não existe", id: "tidak terdapat", ko: "존재하지 않는다", "zh-TW": "不存在" }, reading: { en: "there is no", ja: "そんざいしない", id: "tidak ada" }, aliases: [], why: ABOUT_A_SET },
 { id: "not", chars: ["¬"], ascii: [], latex: ["\\neg", "\\lnot"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
 name: { en: "negation", ja: "否定", de: "Negation", es: "negación", fr: "négation", it: "negazione", "pt-BR": "negação", id: "negasi", ko: "부정", "zh-TW": "否定" }, reading: { en: "not", ja: "ひてい", de: "nicht", es: "no", fr: "non", it: "non", "pt-BR": "não", id: "bukan", ko: "아니다", "zh-TW": "非" } },
 { id: "and", chars: ["∧"], ascii: [], latex: ["\\land", "\\wedge"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
@@ -552,63 +552,63 @@ name: { en: "and (conjunction)", ja: "かつ（論理積）", de: "und (Konjunkt
 { id: "or", chars: ["∨"], ascii: [], latex: ["\\lor", "\\vee"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
 name: { en: "or (disjunction)", ja: "または（論理和）", de: "oder (Disjunktion)", es: "o (disyunción)", fr: "ou (disjonction)", it: "o (disgiunzione)", "pt-BR": "ou (disjunção)", id: "atau (disjungsi)", ko: "또는 (논리합)", "zh-TW": "或（析取）" }, reading: { en: "or", ja: "または", de: "oder", es: "o", fr: "ou", it: "o", "pt-BR": "ou", id: "atau", ko: "또는", "zh-TW": "或" } },
 { id: "xor", chars: ["⊻", "⊕"], ascii: [], latex: ["\\veebar", "\\oplus"], field: "logic", stage: "univ", kind: "compute", via: "engine", ins: "",
-name: { en: "exclusive or", ja: "排他的論理和", de: "exklusives Oder", es: "o exclusivo", fr: "ou exclusif", it: "o esclusivo", "pt-BR": "ou exclusivo", id: "atau eksklusif", ko: "배타적 논리합", "zh-TW": "互斥或" }, reading: { en: "xor", ja: "えっくすおあ", de: "entweder oder", es: "o exclusivo", fr: "ou exclusif", it: "o esclusivo", "pt-BR": "ou exclusivo", id: "atau eksklusif", ko: "배타적 또는", "zh-TW": "互斥或" } },
+name: { en: "exclusive or", ja: "排他的論理和", de: "exklusives Oder", es: "o exclusivo", fr: "ou exclusif", it: "o esclusivo", "pt-BR": "ou exclusivo", id: "atau eksklusif", ko: "배타적 논리합", "zh-TW": "互斥或" }, reading: { en: "xor", ja: "えっくすおあ", de: "entweder oder", ko: "배타적 또는" } },
 { id: "implies", chars: ["⇒"], ascii: [], latex: ["\\Rightarrow", "\\implies"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
-name: { en: "implies", ja: "ならば", de: "Implikation", es: "implica", fr: "implique", it: "implica", "pt-BR": "implica", id: "implikasi", ko: "함의", "zh-TW": "蘊涵" }, reading: { en: "implies", ja: "ならば", de: "folgt", es: "implica", fr: "implique", it: "implica", "pt-BR": "implica", id: "jika maka", ko: "이면", "zh-TW": "則" } },
+name: { en: "implies", ja: "ならば", de: "Implikation", es: "implica", fr: "implique", it: "implica", "pt-BR": "implica", id: "implikasi", ko: "함의", "zh-TW": "蘊涵" }, reading: { de: "folgt", id: "jika maka", ko: "이면", "zh-TW": "則" } },
 { id: "iff", chars: ["⇔"], ascii: [], latex: ["\\Leftrightarrow", "\\iff"], field: "logic", stage: "hs", kind: "compute", via: "logic", ins: "",
-name: { en: "if and only if", ja: "同値", de: "genau dann, wenn", es: "si y solo si", fr: "si et seulement si", it: "se e solo se", "pt-BR": "se e somente se", id: "jika dan hanya jika", ko: "필요충분조건", "zh-TW": "若且唯若" }, reading: { en: "if and only if", ja: "どうち", de: "genau dann, wenn", es: "si y solo si", fr: "si et seulement si", it: "se e solo se", "pt-BR": "se e somente se", id: "jika dan hanya jika", ko: "일 때 그리고 그때에만", "zh-TW": "若且唯若" } },
+name: { en: "if and only if", ja: "同値", de: "genau dann, wenn", es: "si y solo si", fr: "si et seulement si", it: "se e solo se", "pt-BR": "se e somente se", id: "jika dan hanya jika", ko: "필요충분조건", "zh-TW": "若且唯若" }, reading: { ja: "どうち", ko: "일 때 그리고 그때에만" } },
 { id: "arrow", chars: ["→"], ascii: ["->"], latex: ["\\to", "\\rightarrow"], field: "logic", stage: "hs", kind: "split", via: "engine", ins: "",
 name: { en: "right arrow", ja: "右矢印", de: "Pfeil nach rechts", es: "flecha a la derecha", fr: "flèche vers la droite", it: "freccia a destra", "pt-BR": "seta para a direita", id: "panah kanan", ko: "오른쪽 화살표", "zh-TW": "右箭頭" }, reading: { en: "to", ja: "やじるし", de: "nach", es: "a", fr: "vers", it: "a", "pt-BR": "para", id: "ke", ko: "으로", "zh-TW": "到" } },
 { id: "mapsto", chars: ["↦"], ascii: [], latex: ["\\mapsto"], field: "function", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "maps to", ja: "対応", de: "wird abgebildet auf", es: "se aplica en", fr: "a pour image", it: "manda in", "pt-BR": "leva em", id: "dipetakan ke", ko: "대응시킨다", "zh-TW": "映射到" }, reading: { en: "maps to", ja: "うつす", de: "wird abgebildet auf", es: "se aplica en", fr: "a pour image", it: "manda in", "pt-BR": "leva em", id: "dipetakan ke", ko: "대응시킨다", "zh-TW": "映射到" }, aliases: [], why: { en: "Describes a function; QCalc defines one as f(x) := x².", ja: "関数の書き方。QCalc では f(x) := x² で決める。", de: "Beschreibt eine Funktion; in QCalc definiert man sie als f(x) := x².", es: "Describe una función; en QCalc se define como f(x) := x².", fr: "Décrit une fonction ; dans QCalc, on la définit par f(x) := x².", it: "Descrive una funzione; in QCalc si definisce come f(x) := x².", 'pt-BR': "Descreve uma função; no QCalc ela é definida como f(x) := x².", id: "Menggambarkan fungsi; di QCalc fungsi didefinisikan sebagai f(x) := x².", ko: "함수를 나타내는 기호입니다. QCalc에서는 f(x) := x²처럼 정의합니다.", 'zh-TW': "表示函數的寫法；在 QCalc 中以 f(x) := x² 定義。" } },
+name: { en: "maps to", ja: "対応", de: "wird abgebildet auf", es: "se aplica en", fr: "a pour image", it: "manda in", "pt-BR": "leva em", id: "dipetakan ke", ko: "대응시킨다", "zh-TW": "映射到" }, reading: { ja: "うつす" }, aliases: [], why: { en: "Describes a function; QCalc defines one as f(x) := x².", ja: "関数の書き方。QCalc では f(x) := x² で決める。", de: "Beschreibt eine Funktion; in QCalc definiert man sie als f(x) := x².", es: "Describe una función; en QCalc se define como f(x) := x².", fr: "Décrit une fonction ; dans QCalc, on la définit par f(x) := x².", it: "Descrive una funzione; in QCalc si definisce come f(x) := x².", 'pt-BR': "Descreve uma função; no QCalc ela é definida como f(x) := x².", id: "Menggambarkan fungsi; di QCalc fungsi didefinisikan sebagai f(x) := x².", ko: "함수를 나타내는 기호입니다. QCalc에서는 f(x) := x²처럼 정의합니다.", 'zh-TW': "表示函數的寫法；在 QCalc 中以 f(x) := x² 定義。" } },
 { id: "therefore", chars: ["∴"], ascii: [], latex: ["\\therefore"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
-name: { en: "therefore", ja: "ゆえに", de: "also", es: "por lo tanto", fr: "donc", it: "quindi", "pt-BR": "portanto", id: "jadi", ko: "그러므로", "zh-TW": "所以" }, reading: { en: "therefore", ja: "ゆえに", de: "also", es: "por lo tanto", fr: "donc", it: "quindi", "pt-BR": "portanto", id: "jadi", ko: "그러므로", "zh-TW": "所以" }, aliases: [], why: REASONING },
+name: { en: "therefore", ja: "ゆえに", de: "also", es: "por lo tanto", fr: "donc", it: "quindi", "pt-BR": "portanto", id: "jadi", ko: "그러므로", "zh-TW": "所以" }, reading: {}, aliases: [], why: REASONING },
 { id: "because", chars: ["∵"], ascii: [], latex: ["\\because"], field: "logic", stage: "jhs", kind: "notation", via: "none", ins: "",
-name: { en: "because", ja: "なぜならば", de: "weil", es: "porque", fr: "car", it: "perché", "pt-BR": "porque", id: "karena", ko: "왜냐하면", "zh-TW": "因為" }, reading: { en: "because", ja: "なぜならば", de: "weil", es: "porque", fr: "car", it: "perché", "pt-BR": "porque", id: "karena", ko: "왜냐하면", "zh-TW": "因為" }, aliases: [], why: REASONING },
+name: { en: "because", ja: "なぜならば", de: "weil", es: "porque", fr: "car", it: "perché", "pt-BR": "porque", id: "karena", ko: "왜냐하면", "zh-TW": "因為" }, reading: {}, aliases: [], why: REASONING },
 { id: "compose", chars: ["∘"], ascii: [], latex: ["\\circ"], field: "function", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "composition", ja: "合成", de: "Verkettung", es: "composición", fr: "composition", it: "composizione", "pt-BR": "composição", id: "komposisi", ko: "합성", "zh-TW": "合成" }, reading: { en: "composed with", ja: "ごうせい", de: "verkettet mit", es: "compuesta con", fr: "rond", it: "composto", "pt-BR": "composta com", id: "komposisi", ko: "합성", "zh-TW": "合成" }, aliases: [], why: { en: "Works on functions; QCalc writes g(f(x)).", ja: "関数に対する操作。QCalc では g(f(x)) と書く。", de: "Wirkt auf Funktionen; QCalc schreibt g(f(x)).", es: "Actúa sobre funciones; QCalc escribe g(f(x)).", fr: "Agit sur des fonctions ; QCalc écrit g(f(x)).", it: "Agisce sulle funzioni; QCalc scrive g(f(x)).", 'pt-BR': "Atua sobre funções; o QCalc escreve g(f(x)).", id: "Bekerja pada fungsi; QCalc menulis g(f(x)).", ko: "함수에 대한 연산입니다. QCalc에서는 g(f(x))로 씁니다.", 'zh-TW': "作用於函數；QCalc 寫成 g(f(x))。" } },
+name: { en: "composition", ja: "合成", de: "Verkettung", es: "composición", fr: "composition", it: "composizione", "pt-BR": "composição", id: "komposisi", ko: "합성", "zh-TW": "合成" }, reading: { en: "composed with", ja: "ごうせい", de: "verkettet mit", es: "compuesta con", fr: "rond", it: "composto", "pt-BR": "composta com" }, aliases: [], why: { en: "Works on functions; QCalc writes g(f(x)).", ja: "関数に対する操作。QCalc では g(f(x)) と書く。", de: "Wirkt auf Funktionen; QCalc schreibt g(f(x)).", es: "Actúa sobre funciones; QCalc escribe g(f(x)).", fr: "Agit sur des fonctions ; QCalc écrit g(f(x)).", it: "Agisce sulle funzioni; QCalc scrive g(f(x)).", 'pt-BR': "Atua sobre funções; o QCalc escreve g(f(x)).", id: "Bekerja pada fungsi; QCalc menulis g(f(x)).", ko: "함수에 대한 연산입니다. QCalc에서는 g(f(x))로 씁니다.", 'zh-TW': "作用於函數；QCalc 寫成 g(f(x))。" } },
 { id: "inverse", chars: ["⁻¹"], ascii: [], latex: ["^{-1}"], field: "function", stage: "hs", kind: "split", via: "engine", ins: "",
-name: { en: "inverse", ja: "逆（逆関数・逆行列）", de: "Inverse", es: "inversa", fr: "inverse", it: "inversa", "pt-BR": "inversa", id: "invers", ko: "역", "zh-TW": "反" }, reading: { en: "inverse", ja: "いんばーす", de: "invers", es: "inversa", fr: "inverse", it: "inversa", "pt-BR": "inversa", id: "invers", ko: "역", "zh-TW": "反" } },
+name: { en: "inverse", ja: "逆（逆関数・逆行列）", de: "Inverse", es: "inversa", fr: "inverse", it: "inversa", "pt-BR": "inversa", id: "invers", ko: "역", "zh-TW": "反" }, reading: { ja: "いんばーす", de: "invers" } },
 { id: "sgn", chars: ["sgn"], ascii: [], latex: ["\\operatorname{sgn}"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "sgn()",
 name: { en: "sign function", ja: "符号関数", de: "Vorzeichenfunktion", es: "función signo", fr: "fonction signe", it: "funzione segno", "pt-BR": "função sinal", id: "fungsi tanda", ko: "부호 함수", "zh-TW": "符號函數" }, reading: { en: "sign of", ja: "ふごう", de: "Signum von", es: "signo de", fr: "signe de", it: "segno di", "pt-BR": "sinal de", id: "tanda dari", ko: "부호", "zh-TW": "符號" } },
 { id: "max", chars: ["max"], ascii: [], latex: ["\\max"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "max()",
-name: { en: "maximum", ja: "最大値", de: "Maximum", es: "máximo", fr: "maximum", it: "massimo", "pt-BR": "máximo", id: "maksimum", ko: "최댓값", "zh-TW": "最大值" }, reading: { en: "max", ja: "まっくす", de: "Maximum", es: "máximo", fr: "maximum", it: "massimo", "pt-BR": "máximo", id: "maksimum", ko: "맥스", "zh-TW": "最大" } },
+name: { en: "maximum", ja: "最大値", de: "Maximum", es: "máximo", fr: "maximum", it: "massimo", "pt-BR": "máximo", id: "maksimum", ko: "최댓값", "zh-TW": "最大值" }, reading: { en: "max", ja: "まっくす", ko: "맥스", "zh-TW": "最大" } },
 { id: "min", chars: ["min"], ascii: [], latex: ["\\min"], field: "function", stage: "hs", kind: "compute", via: "engine", ins: "min()",
-name: { en: "minimum", ja: "最小値", de: "Minimum", es: "mínimo", fr: "minimum", it: "minimo", "pt-BR": "mínimo", id: "minimum", ko: "최솟값", "zh-TW": "最小值" }, reading: { en: "min", ja: "みにまむ", de: "Minimum", es: "mínimo", fr: "minimum", it: "minimo", "pt-BR": "mínimo", id: "minimum", ko: "민", "zh-TW": "最小" } },
+name: { en: "minimum", ja: "最小値", de: "Minimum", es: "mínimo", fr: "minimum", it: "minimo", "pt-BR": "mínimo", id: "minimum", ko: "최솟값", "zh-TW": "最小值" }, reading: { en: "min", ja: "みにまむ", ko: "민", "zh-TW": "最小" } },
 { id: "gcd", chars: ["gcd"], ascii: [], latex: ["\\gcd"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "gcd()",
-name: { en: "greatest common divisor", ja: "最大公約数", de: "größter gemeinsamer Teiler", es: "máximo común divisor", fr: "plus grand commun diviseur", it: "massimo comune divisore", "pt-BR": "máximo divisor comum", id: "faktor persekutuan terbesar", ko: "최대공약수", "zh-TW": "最大公因數" }, reading: { en: "gcd", ja: "さいだいこうやくすう", de: "ggT", es: "mcd", fr: "PGCD", it: "MCD", "pt-BR": "MDC", id: "FPB", ko: "최대공약수", "zh-TW": "最大公因數" } },
+name: { en: "greatest common divisor", ja: "最大公約数", de: "größter gemeinsamer Teiler", es: "máximo común divisor", fr: "plus grand commun diviseur", it: "massimo comune divisore", "pt-BR": "máximo divisor comum", id: "faktor persekutuan terbesar", ko: "최대공약수", "zh-TW": "最大公因數" }, reading: { en: "gcd", ja: "さいだいこうやくすう", de: "ggT", es: "mcd", fr: "PGCD", it: "MCD", "pt-BR": "MDC", id: "FPB" } },
 { id: "lcm", chars: ["lcm"], ascii: [], latex: ["\\operatorname{lcm}"], field: "arith", stage: "jhs", kind: "compute", via: "engine", ins: "lcm()",
-name: { en: "least common multiple", ja: "最小公倍数", de: "kleinstes gemeinsames Vielfaches", es: "mínimo común múltiplo", fr: "plus petit commun multiple", it: "minimo comune multiplo", "pt-BR": "mínimo múltiplo comum", id: "kelipatan persekutuan terkecil", ko: "최소공배수", "zh-TW": "最小公倍數" }, reading: { en: "lcm", ja: "さいしょうこうばいすう", de: "kgV", es: "mcm", fr: "PPCM", it: "mcm", "pt-BR": "MMC", id: "KPK", ko: "최소공배수", "zh-TW": "最小公倍數" } },
+name: { en: "least common multiple", ja: "最小公倍数", de: "kleinstes gemeinsames Vielfaches", es: "mínimo común múltiplo", fr: "plus petit commun multiple", it: "minimo comune multiplo", "pt-BR": "mínimo múltiplo comum", id: "kelipatan persekutuan terkecil", ko: "최소공배수", "zh-TW": "最小公倍數" }, reading: { en: "lcm", ja: "さいしょうこうばいすう", de: "kgV", es: "mcm", fr: "PPCM", it: "mcm", "pt-BR": "MMC", id: "KPK" } },
 { id: "gamma-function", chars: ["Γ"], ascii: [], latex: ["\\Gamma"], field: "function", stage: "univ", kind: "compute", via: "engine", ins: "Γ()",
 name: { en: "gamma function", ja: "ガンマ関数", de: "Gammafunktion", es: "función gamma", fr: "fonction gamma", it: "funzione gamma", "pt-BR": "função gama", id: "fungsi gamma", ko: "감마 함수", "zh-TW": "伽瑪函數" }, reading: { en: "gamma", ja: "がんま", de: "Gamma", es: "gamma", fr: "gamma", it: "gamma", "pt-BR": "gama", id: "gamma", ko: "감마", "zh-TW": "伽瑪" } },
 { id: "exp", chars: ["exp"], ascii: [], latex: ["\\exp"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "exp()",
 name: { en: "exponential function", ja: "指数関数", de: "Exponentialfunktion", es: "función exponencial", fr: "fonction exponentielle", it: "funzione esponenziale", "pt-BR": "função exponencial", id: "fungsi eksponensial", ko: "지수 함수", "zh-TW": "指數函數" }, reading: { en: "exp", ja: "えくすぽ", de: "exp", es: "exp", fr: "exp", it: "exp", "pt-BR": "exp", id: "exp", ko: "익스포넨셜", "zh-TW": "exp" } },
 { id: "sin", chars: ["sin"], ascii: [], latex: ["\\sin"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "sin()",
-name: { en: "sine", ja: "正弦（サイン）", de: "Sinus", es: "seno", fr: "sinus", it: "seno", "pt-BR": "seno", id: "sinus", ko: "사인", "zh-TW": "正弦" }, reading: { en: "sine", ja: "さいん", de: "Sinus", es: "seno", fr: "sinus", it: "seno", "pt-BR": "seno", id: "sinus", ko: "사인", "zh-TW": "正弦" } },
+name: { en: "sine", ja: "正弦（サイン）", de: "Sinus", es: "seno", fr: "sinus", it: "seno", "pt-BR": "seno", id: "sinus", ko: "사인", "zh-TW": "正弦" }, reading: { ja: "さいん" } },
 { id: "cos", chars: ["cos"], ascii: [], latex: ["\\cos"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "cos()",
-name: { en: "cosine", ja: "余弦（コサイン）", de: "Kosinus", es: "coseno", fr: "cosinus", it: "coseno", "pt-BR": "cosseno", id: "kosinus", ko: "코사인", "zh-TW": "餘弦" }, reading: { en: "cosine", ja: "こさいん", de: "Kosinus", es: "coseno", fr: "cosinus", it: "coseno", "pt-BR": "cosseno", id: "kosinus", ko: "코사인", "zh-TW": "餘弦" } },
+name: { en: "cosine", ja: "余弦（コサイン）", de: "Kosinus", es: "coseno", fr: "cosinus", it: "coseno", "pt-BR": "cosseno", id: "kosinus", ko: "코사인", "zh-TW": "餘弦" }, reading: { ja: "こさいん" } },
 { id: "tan", chars: ["tan"], ascii: [], latex: ["\\tan"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "tan()",
-name: { en: "tangent", ja: "正接（タンジェント）", de: "Tangens", es: "tangente", fr: "tangente", it: "tangente", "pt-BR": "tangente", id: "tangen", ko: "탄젠트", "zh-TW": "正切" }, reading: { en: "tangent", ja: "たんじぇんと", de: "Tangens", es: "tangente", fr: "tangente", it: "tangente", "pt-BR": "tangente", id: "tangen", ko: "탄젠트", "zh-TW": "正切" } },
+name: { en: "tangent", ja: "正接（タンジェント）", de: "Tangens", es: "tangente", fr: "tangente", it: "tangente", "pt-BR": "tangente", id: "tangen", ko: "탄젠트", "zh-TW": "正切" }, reading: { ja: "たんじぇんと" } },
 { id: "cot", chars: ["cot"], ascii: [], latex: ["\\cot"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cot()",
-name: { en: "cotangent", ja: "余接（コタンジェント）", de: "Kotangens", es: "cotangente", fr: "cotangente", it: "cotangente", "pt-BR": "cotangente", id: "kotangen", ko: "코탄젠트", "zh-TW": "餘切" }, reading: { en: "cotangent", ja: "こたんじぇんと", de: "Kotangens", es: "cotangente", fr: "cotangente", it: "cotangente", "pt-BR": "cotangente", id: "kotangen", ko: "코탄젠트", "zh-TW": "餘切" } },
+name: { en: "cotangent", ja: "余接（コタンジェント）", de: "Kotangens", es: "cotangente", fr: "cotangente", it: "cotangente", "pt-BR": "cotangente", id: "kotangen", ko: "코탄젠트", "zh-TW": "餘切" }, reading: { ja: "こたんじぇんと" } },
 { id: "sec", chars: ["sec"], ascii: [], latex: ["\\sec"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sec()",
-name: { en: "secant", ja: "正割（セカント）", de: "Sekans", es: "secante", fr: "sécante", it: "secante", "pt-BR": "secante", id: "sekan", ko: "시컨트", "zh-TW": "正割" }, reading: { en: "secant", ja: "せかんと", de: "Sekans", es: "secante", fr: "sécante", it: "secante", "pt-BR": "secante", id: "sekan", ko: "시컨트", "zh-TW": "正割" } },
+name: { en: "secant", ja: "正割（セカント）", de: "Sekans", es: "secante", fr: "sécante", it: "secante", "pt-BR": "secante", id: "sekan", ko: "시컨트", "zh-TW": "正割" }, reading: { ja: "せかんと" } },
 { id: "csc", chars: ["csc", "cosec"], ascii: [], latex: ["\\csc"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "csc()",
-name: { en: "cosecant", ja: "余割（コセカント）", de: "Kosekans", es: "cosecante", fr: "cosécante", it: "cosecante", "pt-BR": "cossecante", id: "kosekan", ko: "코시컨트", "zh-TW": "餘割" }, reading: { en: "cosecant", ja: "こせかんと", de: "Kosekans", es: "cosecante", fr: "cosécante", it: "cosecante", "pt-BR": "cossecante", id: "kosekan", ko: "코시컨트", "zh-TW": "餘割" } },
+name: { en: "cosecant", ja: "余割（コセカント）", de: "Kosekans", es: "cosecante", fr: "cosécante", it: "cosecante", "pt-BR": "cossecante", id: "kosekan", ko: "코시컨트", "zh-TW": "餘割" }, reading: { ja: "こせかんと" } },
 { id: "arcsin", chars: ["arcsin", "asin"], ascii: [], latex: ["\\arcsin"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arcsin()",
-name: { en: "arcsine", ja: "逆正弦（アークサイン）", de: "Arkussinus", es: "arcoseno", fr: "arc sinus", it: "arcoseno", "pt-BR": "arco seno", id: "arkus sinus", ko: "아크사인", "zh-TW": "反正弦" }, reading: { en: "arcsine", ja: "あーくさいん", de: "Arkussinus", es: "arcoseno", fr: "arc sinus", it: "arcoseno", "pt-BR": "arco seno", id: "arkus sinus", ko: "아크사인", "zh-TW": "反正弦" } },
+name: { en: "arcsine", ja: "逆正弦（アークサイン）", de: "Arkussinus", es: "arcoseno", fr: "arc sinus", it: "arcoseno", "pt-BR": "arco seno", id: "arkus sinus", ko: "아크사인", "zh-TW": "反正弦" }, reading: { ja: "あーくさいん" } },
 { id: "arccos", chars: ["arccos", "acos"], ascii: [], latex: ["\\arccos"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arccos()",
-name: { en: "arccosine", ja: "逆余弦（アークコサイン）", de: "Arkuskosinus", es: "arcocoseno", fr: "arc cosinus", it: "arcocoseno", "pt-BR": "arco cosseno", id: "arkus kosinus", ko: "아크코사인", "zh-TW": "反餘弦" }, reading: { en: "arccosine", ja: "あーくこさいん", de: "Arkuskosinus", es: "arcocoseno", fr: "arc cosinus", it: "arcocoseno", "pt-BR": "arco cosseno", id: "arkus kosinus", ko: "아크코사인", "zh-TW": "反餘弦" } },
+name: { en: "arccosine", ja: "逆余弦（アークコサイン）", de: "Arkuskosinus", es: "arcocoseno", fr: "arc cosinus", it: "arcocoseno", "pt-BR": "arco cosseno", id: "arkus kosinus", ko: "아크코사인", "zh-TW": "反餘弦" }, reading: { ja: "あーくこさいん" } },
 { id: "arctan", chars: ["arctan", "atan"], ascii: [], latex: ["\\arctan"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arctan()",
-name: { en: "arctangent", ja: "逆正接（アークタンジェント）", de: "Arkustangens", es: "arcotangente", fr: "arc tangente", it: "arcotangente", "pt-BR": "arco tangente", id: "arkus tangen", ko: "아크탄젠트", "zh-TW": "反正切" }, reading: { en: "arctangent", ja: "あーくたんじぇんと", de: "Arkustangens", es: "arcotangente", fr: "arc tangente", it: "arcotangente", "pt-BR": "arco tangente", id: "arkus tangen", ko: "아크탄젠트", "zh-TW": "反正切" } },
+name: { en: "arctangent", ja: "逆正接（アークタンジェント）", de: "Arkustangens", es: "arcotangente", fr: "arc tangente", it: "arcotangente", "pt-BR": "arco tangente", id: "arkus tangen", ko: "아크탄젠트", "zh-TW": "反正切" }, reading: { ja: "あーくたんじぇんと" } },
 { id: "sinh", chars: ["sinh"], ascii: [], latex: ["\\sinh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "sinh()",
-name: { en: "hyperbolic sine", ja: "双曲線正弦", de: "Sinus hyperbolicus", es: "seno hiperbólico", fr: "sinus hyperbolique", it: "seno iperbolico", "pt-BR": "seno hiperbólico", id: "sinus hiperbolik", ko: "쌍곡사인", "zh-TW": "雙曲正弦" }, reading: { en: "hyperbolic sine", ja: "はいぱぼりっくさいん", de: "Sinus hyperbolicus", es: "seno hiperbólico", fr: "sinus hyperbolique", it: "seno iperbolico", "pt-BR": "seno hiperbólico", id: "sinus hiperbolik", ko: "쌍곡사인", "zh-TW": "雙曲正弦" } },
+name: { en: "hyperbolic sine", ja: "双曲線正弦", de: "Sinus hyperbolicus", es: "seno hiperbólico", fr: "sinus hyperbolique", it: "seno iperbolico", "pt-BR": "seno hiperbólico", id: "sinus hiperbolik", ko: "쌍곡사인", "zh-TW": "雙曲正弦" }, reading: { ja: "はいぱぼりっくさいん" } },
 { id: "cosh", chars: ["cosh"], ascii: [], latex: ["\\cosh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "cosh()",
-name: { en: "hyperbolic cosine", ja: "双曲線余弦", de: "Kosinus hyperbolicus", es: "coseno hiperbólico", fr: "cosinus hyperbolique", it: "coseno iperbolico", "pt-BR": "cosseno hiperbólico", id: "kosinus hiperbolik", ko: "쌍곡코사인", "zh-TW": "雙曲餘弦" }, reading: { en: "hyperbolic cosine", ja: "はいぱぼりっくこさいん", de: "Kosinus hyperbolicus", es: "coseno hiperbólico", fr: "cosinus hyperbolique", it: "coseno iperbolico", "pt-BR": "cosseno hiperbólico", id: "kosinus hiperbolik", ko: "쌍곡코사인", "zh-TW": "雙曲餘弦" } },
+name: { en: "hyperbolic cosine", ja: "双曲線余弦", de: "Kosinus hyperbolicus", es: "coseno hiperbólico", fr: "cosinus hyperbolique", it: "coseno iperbolico", "pt-BR": "cosseno hiperbólico", id: "kosinus hiperbolik", ko: "쌍곡코사인", "zh-TW": "雙曲餘弦" }, reading: { ja: "はいぱぼりっくこさいん" } },
 { id: "tanh", chars: ["tanh"], ascii: [], latex: ["\\tanh"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "tanh()",
-name: { en: "hyperbolic tangent", ja: "双曲線正接", de: "Tangens hyperbolicus", es: "tangente hiperbólica", fr: "tangente hyperbolique", it: "tangente iperbolica", "pt-BR": "tangente hiperbólica", id: "tangen hiperbolik", ko: "쌍곡탄젠트", "zh-TW": "雙曲正切" }, reading: { en: "hyperbolic tangent", ja: "はいぱぼりっくたんじぇんと", de: "Tangens hyperbolicus", es: "tangente hiperbólica", fr: "tangente hyperbolique", it: "tangente iperbolica", "pt-BR": "tangente hiperbólica", id: "tangen hiperbolik", ko: "쌍곡탄젠트", "zh-TW": "雙曲正切" } },
+name: { en: "hyperbolic tangent", ja: "双曲線正接", de: "Tangens hyperbolicus", es: "tangente hiperbólica", fr: "tangente hyperbolique", it: "tangente iperbolica", "pt-BR": "tangente hiperbólica", id: "tangen hiperbolik", ko: "쌍곡탄젠트", "zh-TW": "雙曲正切" }, reading: { ja: "はいぱぼりっくたんじぇんと" } },
 { id: "arsinh", chars: ["arsinh", "asinh"], ascii: [], latex: ["\\operatorname{arsinh}"], field: "trig", stage: "univ", kind: "compute", via: "engine", ins: "arsinh()",
-name: { en: "inverse hyperbolic sine", ja: "逆双曲線正弦", de: "Areasinus hyperbolicus", es: "argumento del seno hiperbólico", fr: "argument sinus hyperbolique", it: "settore seno iperbolico", "pt-BR": "argumento do seno hiperbólico", id: "invers sinus hiperbolik", ko: "역쌍곡사인", "zh-TW": "反雙曲正弦" }, reading: { en: "area hyperbolic sine", ja: "あーくはいぱぼりっくさいん", de: "Areasinus hyperbolicus", es: "arcoseno hiperbólico", fr: "argument sinus hyperbolique", it: "settore seno iperbolico", "pt-BR": "arco seno hiperbólico", id: "invers sinus hiperbolik", ko: "역쌍곡사인", "zh-TW": "反雙曲正弦" } },
+name: { en: "inverse hyperbolic sine", ja: "逆双曲線正弦", de: "Areasinus hyperbolicus", es: "argumento del seno hiperbólico", fr: "argument sinus hyperbolique", it: "settore seno iperbolico", "pt-BR": "argumento do seno hiperbólico", id: "invers sinus hiperbolik", ko: "역쌍곡사인", "zh-TW": "反雙曲正弦" }, reading: { en: "area hyperbolic sine", ja: "あーくはいぱぼりっくさいん", es: "arcoseno hiperbólico", "pt-BR": "arco seno hiperbólico" } },
 { id: "degree", chars: ["°"], ascii: [], latex: ["^{\\circ}", "\\degree"], field: "trig", stage: "jhs", kind: "compute", via: "engine", ins: "",
 name: { en: "degree (angle)", ja: "度", de: "Grad (Winkel)", es: "grado (ángulo)", fr: "degré (angle)", it: "grado (angolo)", "pt-BR": "grau (ângulo)", id: "derajat (sudut)", ko: "도 (각도)", "zh-TW": "度（角度）" }, reading: { en: "degrees", ja: "ど", de: "Grad", es: "grados", fr: "degrés", it: "gradi", "pt-BR": "graus", id: "derajat", ko: "도", "zh-TW": "度" } },
 { id: "arcminute", chars: ["′"], ascii: [], latex: ["^{\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
@@ -616,65 +616,65 @@ name: { en: "minute of arc (prime)", ja: "分（角度）・プライム", de: "
 { id: "arcsecond", chars: ["″"], ascii: [], latex: ["^{\\prime\\prime}"], field: "trig", stage: "hs", kind: "split", via: "engine", ins: "",
 name: { en: "second of arc", ja: "秒（角度）", de: "Bogensekunde", es: "segundo de arco", fr: "seconde d’arc", it: "secondo d’arco", "pt-BR": "segundo de arco", id: "detik busur", ko: "초 (각도)", "zh-TW": "角秒" }, reading: { en: "seconds", ja: "びょう", de: "Sekunden", es: "segundos", fr: "secondes", it: "secondi", "pt-BR": "segundos", id: "detik", ko: "초", "zh-TW": "秒" } },
 { id: "radian", chars: ["rad"], ascii: [], latex: ["\\,\\mathrm{rad}"], field: "trig", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "radian", ja: "ラジアン", de: "Radiant", es: "radián", fr: "radian", it: "radiante", "pt-BR": "radiano", id: "radian", ko: "라디안", "zh-TW": "弧度" }, reading: { en: "radians", ja: "らじあん", de: "Radiant", es: "radianes", fr: "radians", it: "radianti", "pt-BR": "radianos", id: "radian", ko: "라디안", "zh-TW": "弧度" } },
+name: { en: "radian", ja: "ラジアン", de: "Radiant", es: "radián", fr: "radian", it: "radiante", "pt-BR": "radiano", id: "radian", ko: "라디안", "zh-TW": "弧度" }, reading: { en: "radians", ja: "らじあん", es: "radianes", fr: "radians", it: "radianti", "pt-BR": "radianos" } },
 { id: "log", chars: ["log"], ascii: [], latex: ["\\log"], field: "explog", stage: "hs", kind: "split", via: "engine", ins: "log()",
-name: { en: "logarithm", ja: "対数", de: "Logarithmus", es: "logaritmo", fr: "logarithme", it: "logaritmo", "pt-BR": "logaritmo", id: "logaritma", ko: "로그", "zh-TW": "對數" }, reading: { en: "log", ja: "ろぐ", de: "Logarithmus", es: "logaritmo", fr: "logarithme", it: "logaritmo", "pt-BR": "logaritmo", id: "logaritma", ko: "로그", "zh-TW": "對數" } },
+name: { en: "logarithm", ja: "対数", de: "Logarithmus", es: "logaritmo", fr: "logarithme", it: "logaritmo", "pt-BR": "logaritmo", id: "logaritma", ko: "로그", "zh-TW": "對數" }, reading: { en: "log", ja: "ろぐ" } },
 { id: "ln", chars: ["ln"], ascii: [], latex: ["\\ln"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "ln()",
-name: { en: "natural logarithm", ja: "自然対数", de: "natürlicher Logarithmus", es: "logaritmo natural", fr: "logarithme népérien", it: "logaritmo naturale", "pt-BR": "logaritmo natural", id: "logaritma natural", ko: "자연로그", "zh-TW": "自然對數" }, reading: { en: "natural log", ja: "えるえぬ", de: "natürlicher Logarithmus", es: "logaritmo natural", fr: "logarithme népérien", it: "logaritmo naturale", "pt-BR": "logaritmo natural", id: "logaritma natural", ko: "자연로그", "zh-TW": "自然對數" } },
+name: { en: "natural logarithm", ja: "自然対数", de: "natürlicher Logarithmus", es: "logaritmo natural", fr: "logarithme népérien", it: "logaritmo naturale", "pt-BR": "logaritmo natural", id: "logaritma natural", ko: "자연로그", "zh-TW": "自然對數" }, reading: { en: "natural log", ja: "えるえぬ" } },
 { id: "lg", chars: ["lg"], ascii: [], latex: ["\\lg"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "lg()",
-name: { en: "common logarithm", ja: "常用対数", de: "Zehnerlogarithmus", es: "logaritmo decimal", fr: "logarithme décimal", it: "logaritmo decimale", "pt-BR": "logaritmo decimal", id: "logaritma biasa", ko: "상용로그", "zh-TW": "常用對數" }, reading: { en: "log base ten", ja: "じょうようたいすう", de: "Logarithmus zur Basis zehn", es: "logaritmo en base diez", fr: "logarithme de base dix", it: "logaritmo in base dieci", "pt-BR": "logaritmo na base dez", id: "logaritma basis sepuluh", ko: "상용로그", "zh-TW": "以十為底的對數" } },
+name: { en: "common logarithm", ja: "常用対数", de: "Zehnerlogarithmus", es: "logaritmo decimal", fr: "logarithme décimal", it: "logaritmo decimale", "pt-BR": "logaritmo decimal", id: "logaritma biasa", ko: "상용로그", "zh-TW": "常用對數" }, reading: { en: "log base ten", ja: "じょうようたいすう", de: "Logarithmus zur Basis zehn", es: "logaritmo en base diez", fr: "logarithme de base dix", it: "logaritmo in base dieci", "pt-BR": "logaritmo na base dez", id: "logaritma basis sepuluh", "zh-TW": "以十為底的對數" } },
 { id: "lb", chars: ["lb"], ascii: [], latex: ["\\operatorname{lb}"], field: "explog", stage: "univ", kind: "compute", via: "engine", ins: "lb()",
 name: { en: "binary logarithm", ja: "2 を底とする対数", de: "Zweierlogarithmus", es: "logaritmo binario", fr: "logarithme binaire", it: "logaritmo binario", "pt-BR": "logaritmo binário", id: "logaritma biner", ko: "이진 로그", "zh-TW": "二進位對數" }, reading: { en: "log base two", ja: "にをていとするたいすう", de: "Logarithmus zur Basis zwei", es: "logaritmo en base dos", fr: "logarithme de base deux", it: "logaritmo in base due", "pt-BR": "logaritmo na base dois", id: "logaritma basis dua", ko: "밑이 2인 로그", "zh-TW": "以二為底的對數" } },
 { id: "log-base", chars: ["log₂", "log₁₀"], ascii: [], latex: ["\\log_{}"], field: "explog", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "logarithm with a base", ja: "底のある対数", de: "Logarithmus mit Basis", es: "logaritmo con base", fr: "logarithme avec une base", it: "logaritmo con base", "pt-BR": "logaritmo com base", id: "logaritma dengan basis", ko: "밑이 있는 로그", "zh-TW": "有底的對數" }, reading: { en: "log base", ja: "ろぐ…てい", de: "Logarithmus zur Basis", es: "logaritmo en base", fr: "logarithme de base", it: "logaritmo in base", "pt-BR": "logaritmo na base", id: "logaritma basis", ko: "밑이 있는 로그", "zh-TW": "以…為底的對數" } },
+name: { en: "logarithm with a base", ja: "底のある対数", de: "Logarithmus mit Basis", es: "logaritmo con base", fr: "logarithme avec une base", it: "logaritmo con base", "pt-BR": "logaritmo com base", id: "logaritma dengan basis", ko: "밑이 있는 로그", "zh-TW": "有底的對數" }, reading: { en: "log base", ja: "ろぐ…てい", de: "Logarithmus zur Basis", es: "logaritmo en base", fr: "logarithme de base", it: "logaritmo in base", "pt-BR": "logaritmo na base", id: "logaritma basis", "zh-TW": "以…為底的對數" } },
 { id: "lim", chars: ["lim"], ascii: [], latex: ["\\lim_{x\\to a}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "limit", ja: "極限", de: "Grenzwert", es: "límite", fr: "limite", it: "limite", "pt-BR": "limite", id: "limit", ko: "극한", "zh-TW": "極限" }, reading: { en: "limit", ja: "りみっと", de: "Limes", es: "límite", fr: "limite", it: "limite", "pt-BR": "limite", id: "limit", ko: "리미트", "zh-TW": "極限" } },
+name: { en: "limit", ja: "極限", de: "Grenzwert", es: "límite", fr: "limite", it: "limite", "pt-BR": "limite", id: "limit", ko: "극한", "zh-TW": "極限" }, reading: { ja: "りみっと", de: "Limes", ko: "리미트" } },
 { id: "sum", chars: ["∑", "Σ"], ascii: [], latex: ["\\sum_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "summation", ja: "総和（シグマ）", de: "Summe", es: "sumatoria", fr: "somme", it: "sommatoria", "pt-BR": "somatório", id: "notasi sigma", ko: "합 (시그마)", "zh-TW": "總和（Σ）" }, reading: { en: "sum", ja: "しぐま", de: "Summe", es: "suma", fr: "somme", it: "somma", "pt-BR": "soma", id: "jumlah", ko: "시그마", "zh-TW": "總和" } },
+name: { en: "summation", ja: "総和（シグマ）", de: "Summe", es: "sumatoria", fr: "somme", it: "sommatoria", "pt-BR": "somatório", id: "notasi sigma", ko: "합 (시그마)", "zh-TW": "總和（Σ）" }, reading: { en: "sum", ja: "しぐま", es: "suma", it: "somma", "pt-BR": "soma", id: "jumlah", ko: "시그마", "zh-TW": "總和" } },
 { id: "product", chars: ["∏"], ascii: [], latex: ["\\prod_{}^{}"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
-name: { en: "product", ja: "総乗（パイ）", de: "Produkt", es: "productorio", fr: "produit", it: "produttoria", "pt-BR": "produtório", id: "notasi pi (perkalian)", ko: "곱 (파이)", "zh-TW": "連乘積（Π）" }, reading: { en: "product", ja: "ぱい（そうじょう）", de: "Produkt", es: "producto", fr: "produit", it: "prodotto", "pt-BR": "produto", id: "hasil kali", ko: "곱", "zh-TW": "連乘積" } },
+name: { en: "product", ja: "総乗（パイ）", de: "Produkt", es: "productorio", fr: "produit", it: "produttoria", "pt-BR": "produtório", id: "notasi pi (perkalian)", ko: "곱 (파이)", "zh-TW": "連乘積（Π）" }, reading: { ja: "ぱい（そうじょう）", es: "producto", it: "prodotto", "pt-BR": "produto", id: "hasil kali", ko: "곱", "zh-TW": "連乘積" } },
 { id: "integral", chars: ["∫"], ascii: [], latex: ["\\int_{}^{}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
-name: { en: "integral", ja: "積分", de: "Integral", es: "integral", fr: "intégrale", it: "integrale", "pt-BR": "integral", id: "integral", ko: "적분", "zh-TW": "積分" }, reading: { en: "integral", ja: "いんてぐらる", de: "Integral", es: "integral", fr: "intégrale", it: "integrale", "pt-BR": "integral", id: "integral", ko: "인테그랄", "zh-TW": "積分" } },
+name: { en: "integral", ja: "積分", de: "Integral", es: "integral", fr: "intégrale", it: "integrale", "pt-BR": "integral", id: "integral", ko: "적분", "zh-TW": "積分" }, reading: { ja: "いんてぐらる", ko: "인테그랄" } },
 { id: "double-integral", chars: ["∬"], ascii: [], latex: ["\\iint"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
-name: { en: "double integral", ja: "2 重積分", de: "Doppelintegral", es: "integral doble", fr: "intégrale double", it: "integrale doppio", "pt-BR": "integral dupla", id: "integral lipat dua", ko: "이중적분", "zh-TW": "二重積分" }, reading: { en: "double integral", ja: "にじゅうせきぶん", de: "Doppelintegral", es: "integral doble", fr: "intégrale double", it: "integrale doppio", "pt-BR": "integral dupla", id: "integral lipat dua", ko: "이중적분", "zh-TW": "二重積分" } },
+name: { en: "double integral", ja: "2 重積分", de: "Doppelintegral", es: "integral doble", fr: "intégrale double", it: "integrale doppio", "pt-BR": "integral dupla", id: "integral lipat dua", ko: "이중적분", "zh-TW": "二重積分" }, reading: { ja: "にじゅうせきぶん" } },
 { id: "contour-integral", chars: ["∮"], ascii: [], latex: ["\\oint"], field: "calculus", stage: "adv", kind: "notation", via: "none", ins: "",
-name: { en: "contour integral", ja: "周回積分", de: "Kurvenintegral", es: "integral de contorno", fr: "intégrale curviligne", it: "integrale di linea chiuso", "pt-BR": "integral de contorno", id: "integral kontur", ko: "선적분 (폐곡선)", "zh-TW": "環路積分" }, reading: { en: "contour integral", ja: "しゅうかいせきぶん", de: "Kurvenintegral", es: "integral de contorno", fr: "intégrale curviligne", it: "integrale di linea", "pt-BR": "integral de contorno", id: "integral kontur", ko: "주회적분", "zh-TW": "環路積分" }, aliases: [], why: { en: "Needs a path; QCalc has no path integrals.", ja: "道が要る。QCalc には線積分がない。", de: "Braucht einen Weg; QCalc hat keine Kurvenintegrale.", es: "Necesita un camino; QCalc no tiene integrales de línea.", fr: "Il faut un chemin ; QCalc n’a pas d’intégrales curvilignes.", it: "Serve un cammino; QCalc non ha integrali di linea.", 'pt-BR': "Precisa de um caminho; o QCalc não tem integrais de linha.", id: "Memerlukan lintasan; QCalc tidak punya integral garis.", ko: "경로가 필요합니다. QCalc에는 선적분이 없습니다.", 'zh-TW': "需要路徑；QCalc 沒有線積分。" } },
+name: { en: "contour integral", ja: "周回積分", de: "Kurvenintegral", es: "integral de contorno", fr: "intégrale curviligne", it: "integrale di linea chiuso", "pt-BR": "integral de contorno", id: "integral kontur", ko: "선적분 (폐곡선)", "zh-TW": "環路積分" }, reading: { ja: "しゅうかいせきぶん", it: "integrale di linea", ko: "주회적분" }, aliases: [], why: { en: "Needs a path; QCalc has no path integrals.", ja: "道が要る。QCalc には線積分がない。", de: "Braucht einen Weg; QCalc hat keine Kurvenintegrale.", es: "Necesita un camino; QCalc no tiene integrales de línea.", fr: "Il faut un chemin ; QCalc n’a pas d’intégrales curvilignes.", it: "Serve un cammino; QCalc non ha integrali di linea.", 'pt-BR': "Precisa de um caminho; o QCalc não tem integrais de linha.", id: "Memerlukan lintasan; QCalc tidak punya integral garis.", ko: "경로가 필요합니다. QCalc에는 선적분이 없습니다.", 'zh-TW': "需要路徑；QCalc 沒有線積分。" } },
 { id: "derivative", chars: ["d/dx"], ascii: [], latex: ["\\frac{d}{dx}"], field: "calculus", stage: "hs", kind: "compute", via: "engine", ins: "",
 name: { en: "derivative", ja: "微分（導関数）", de: "Ableitung", es: "derivada", fr: "dérivée", it: "derivata", "pt-BR": "derivada", id: "turunan", ko: "도함수", "zh-TW": "導數" }, reading: { en: "d by dx", ja: "でぃーでぃーえっくす", de: "d nach dx", es: "de sobre de equis", fr: "d sur dx", it: "d su dx", "pt-BR": "d sobre dx", id: "d per dx", ko: "디 디엑스", "zh-TW": "d dx" } },
 { id: "partial", chars: ["∂"], ascii: [], latex: ["\\partial"], field: "calculus", stage: "univ", kind: "compute", via: "engine", ins: "",
 name: { en: "partial derivative", ja: "偏微分", de: "partielle Ableitung", es: "derivada parcial", fr: "dérivée partielle", it: "derivata parziale", "pt-BR": "derivada parcial", id: "turunan parsial", ko: "편미분", "zh-TW": "偏導數" }, reading: { en: "partial", ja: "らうんどでぃー", de: "partiell", es: "parcial", fr: "d rond", it: "d tondo", "pt-BR": "parcial", id: "parsial", ko: "라운드", "zh-TW": "偏" } },
 { id: "nabla", chars: ["∇"], ascii: [], latex: ["\\nabla"], field: "calculus", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "nabla (del)", ja: "ナブラ", de: "Nabla", es: "nabla", fr: "nabla", it: "nabla", "pt-BR": "nabla", id: "nabla", ko: "나블라", "zh-TW": "梯度算子（nabla）" }, reading: { en: "nabla", ja: "なぶら", de: "Nabla", es: "nabla", fr: "nabla", it: "nabla", "pt-BR": "nabla", id: "nabla", ko: "나블라", "zh-TW": "nabla" }, aliases: ["del", "gradient", "勾配"], why: { en: "Works on functions of several variables; QCalc writes each partial derivative.", ja: "多変数の関数に対する操作。QCalc では偏微分を 1 つずつ書く。", de: "Wirkt auf Funktionen mehrerer Variablen; in QCalc schreibt man jede partielle Ableitung einzeln.", es: "Actúa sobre funciones de varias variables; en QCalc se escribe cada derivada parcial.", fr: "Agit sur des fonctions de plusieurs variables ; dans QCalc, on écrit chaque dérivée partielle.", it: "Agisce su funzioni di più variabili; in QCalc si scrive ogni derivata parziale.", 'pt-BR': "Atua sobre funções de várias variáveis; no QCalc, escreva cada derivada parcial.", id: "Bekerja pada fungsi beberapa variabel; di QCalc tulis setiap turunan parsial.", ko: "다변수 함수에 대한 연산입니다. QCalc에서는 편미분을 하나씩 씁니다.", 'zh-TW': "作用於多變數函數；QCalc 中逐一寫出偏導數。" } },
+name: { en: "nabla (del)", ja: "ナブラ", de: "Nabla", es: "nabla", fr: "nabla", it: "nabla", "pt-BR": "nabla", id: "nabla", ko: "나블라", "zh-TW": "梯度算子（nabla）" }, reading: { en: "nabla", ja: "なぶら", "zh-TW": "nabla" }, aliases: ["del", "gradient", "勾配"], why: { en: "Works on functions of several variables; QCalc writes each partial derivative.", ja: "多変数の関数に対する操作。QCalc では偏微分を 1 つずつ書く。", de: "Wirkt auf Funktionen mehrerer Variablen; in QCalc schreibt man jede partielle Ableitung einzeln.", es: "Actúa sobre funciones de varias variables; en QCalc se escribe cada derivada parcial.", fr: "Agit sur des fonctions de plusieurs variables ; dans QCalc, on écrit chaque dérivée partielle.", it: "Agisce su funzioni di più variabili; in QCalc si scrive ogni derivata parziale.", 'pt-BR': "Atua sobre funções de várias variáveis; no QCalc, escreva cada derivada parcial.", id: "Bekerja pada fungsi beberapa variabel; di QCalc tulis setiap turunan parsial.", ko: "다변수 함수에 대한 연산입니다. QCalc에서는 편미분을 하나씩 씁니다.", 'zh-TW': "作用於多變數函數；QCalc 中逐一寫出偏導數。" } },
 { id: "delta-capital", chars: ["Δ"], ascii: [], latex: ["\\Delta"], field: "calculus", stage: "hs", kind: "split", via: "engine", ins: "",
-name: { en: "Delta", ja: "デルタ（大文字）", de: "Delta", es: "Delta", fr: "Delta", it: "Delta", "pt-BR": "Delta", id: "Delta", ko: "델타", "zh-TW": "大寫 Delta" }, reading: { en: "delta", ja: "でるた", de: "Delta", es: "delta", fr: "delta", it: "delta", "pt-BR": "delta", id: "delta", ko: "델타", "zh-TW": "delta" } },
+name: { en: "Delta", ja: "デルタ（大文字）", de: "Delta", es: "Delta", fr: "Delta", it: "Delta", "pt-BR": "Delta", id: "Delta", ko: "델타", "zh-TW": "大寫 Delta" }, reading: { en: "delta", ja: "でるた", es: "delta", fr: "delta", it: "delta", "pt-BR": "delta", id: "delta", "zh-TW": "delta" } },
 { id: "vector-arrow", chars: ["⃗"], ascii: [], latex: ["\\vec{a}", "\\overrightarrow{AB}"], field: "vector", stage: "hs", kind: "notation", via: "none", ins: "",
 name: { en: "vector arrow", ja: "ベクトルの矢印", de: "Vektorpfeil", es: "flecha de vector", fr: "flèche de vecteur", it: "freccia di vettore", "pt-BR": "seta de vetor", id: "panah vektor", ko: "벡터 화살표", "zh-TW": "向量箭頭" }, reading: { en: "vector", ja: "べくとる", de: "Vektor", es: "vector", fr: "vecteur", it: "vettore", "pt-BR": "vetor", id: "vektor", ko: "벡터", "zh-TW": "向量" }, aliases: [], why: { en: "A mark on a name; QCalc writes the vector as a list: [1, 2].", ja: "名前に付ける印。QCalc ではベクトルを並びで書く：[1, 2]。", de: "Ein Zeichen an einem Namen; QCalc schreibt den Vektor als Liste: [1, 2].", es: "Una marca sobre un nombre; QCalc escribe el vector como lista: [1, 2].", fr: "Une marque sur un nom ; QCalc écrit le vecteur comme une liste : [1, 2].", it: "Un segno su un nome; QCalc scrive il vettore come lista: [1, 2].", 'pt-BR': "Uma marca sobre um nome; o QCalc escreve o vetor como lista: [1, 2].", id: "Tanda pada nama; QCalc menulis vektor sebagai daftar: [1, 2].", ko: "이름에 붙이는 표시입니다. QCalc에서는 벡터를 [1, 2]처럼 나열해 씁니다.", 'zh-TW': "加在名稱上的記號；QCalc 把向量寫成列：[1, 2]。" } },
 { id: "norm", chars: ["‖"], ascii: [], latex: ["\\left\\|\\right\\|"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "",
-name: { en: "norm", ja: "ノルム（大きさ）", de: "Norm", es: "norma", fr: "norme", it: "norma", "pt-BR": "norma", id: "norma", ko: "노름", "zh-TW": "範數" }, reading: { en: "norm of", ja: "のるむ", de: "Norm von", es: "norma de", fr: "norme de", it: "norma di", "pt-BR": "norma de", id: "norma dari", ko: "노름", "zh-TW": "的範數" } },
+name: { en: "norm", ja: "ノルム（大きさ）", de: "Norm", es: "norma", fr: "norme", it: "norma", "pt-BR": "norma", id: "norma", ko: "노름", "zh-TW": "範數" }, reading: { en: "norm of", ja: "のるむ", de: "Norm von", es: "norma de", fr: "norme de", it: "norma di", "pt-BR": "norma de", id: "norma dari", "zh-TW": "的範數" } },
 { id: "dot", chars: ["dot"], ascii: [], latex: ["\\cdot"], field: "vector", stage: "hs", kind: "compute", via: "engine", ins: "dot()",
-name: { en: "dot product", ja: "内積", de: "Skalarprodukt", es: "producto escalar", fr: "produit scalaire", it: "prodotto scalare", "pt-BR": "produto escalar", id: "hasil kali titik", ko: "내적", "zh-TW": "內積" }, reading: { en: "dot product", ja: "ないせき", de: "Skalarprodukt", es: "producto escalar", fr: "produit scalaire", it: "prodotto scalare", "pt-BR": "produto escalar", id: "hasil kali titik", ko: "내적", "zh-TW": "內積" } },
+name: { en: "dot product", ja: "内積", de: "Skalarprodukt", es: "producto escalar", fr: "produit scalaire", it: "prodotto scalare", "pt-BR": "produto escalar", id: "hasil kali titik", ko: "내적", "zh-TW": "內積" }, reading: { ja: "ないせき" } },
 { id: "cross", chars: ["cross"], ascii: [], latex: ["\\times"], field: "vector", stage: "univ", kind: "compute", via: "engine", ins: "cross()",
-name: { en: "cross product", ja: "外積", de: "Kreuzprodukt", es: "producto vectorial", fr: "produit vectoriel", it: "prodotto vettoriale", "pt-BR": "produto vetorial", id: "hasil kali silang", ko: "외적", "zh-TW": "外積" }, reading: { en: "cross product", ja: "がいせき", de: "Kreuzprodukt", es: "producto vectorial", fr: "produit vectoriel", it: "prodotto vettoriale", "pt-BR": "produto vetorial", id: "hasil kali silang", ko: "외적", "zh-TW": "外積" } },
+name: { en: "cross product", ja: "外積", de: "Kreuzprodukt", es: "producto vectorial", fr: "produit vectoriel", it: "prodotto vettoriale", "pt-BR": "produto vetorial", id: "hasil kali silang", ko: "외적", "zh-TW": "外積" }, reading: { ja: "がいせき" } },
 { id: "transpose", chars: ["ᵀ", "⊤"], ascii: [], latex: ["^{\\mathsf{T}}", "^{T}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "",
-name: { en: "transpose", ja: "転置", de: "Transponierte", es: "traspuesta", fr: "transposée", it: "trasposta", "pt-BR": "transposta", id: "transpos", ko: "전치", "zh-TW": "轉置" }, reading: { en: "transpose", ja: "てんち", de: "transponiert", es: "traspuesta", fr: "transposée", it: "trasposta", "pt-BR": "transposta", id: "transpos", ko: "전치", "zh-TW": "轉置" } },
+name: { en: "transpose", ja: "転置", de: "Transponierte", es: "traspuesta", fr: "transposée", it: "trasposta", "pt-BR": "transposta", id: "transpos", ko: "전치", "zh-TW": "轉置" }, reading: { ja: "てんち", de: "transponiert" } },
 { id: "det", chars: ["det"], ascii: [], latex: ["\\det"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "det()",
-name: { en: "determinant", ja: "行列式", de: "Determinante", es: "determinante", fr: "déterminant", it: "determinante", "pt-BR": "determinante", id: "determinan", ko: "행렬식", "zh-TW": "行列式" }, reading: { en: "determinant", ja: "ぎょうれつしき", de: "Determinante", es: "determinante", fr: "déterminant", it: "determinante", "pt-BR": "determinante", id: "determinan", ko: "행렬식", "zh-TW": "行列式" } },
+name: { en: "determinant", ja: "行列式", de: "Determinante", es: "determinante", fr: "déterminant", it: "determinante", "pt-BR": "determinante", id: "determinan", ko: "행렬식", "zh-TW": "行列式" }, reading: { ja: "ぎょうれつしき" } },
 { id: "trace", chars: ["tr"], ascii: [], latex: ["\\operatorname{tr}"], field: "matrix", stage: "univ", kind: "compute", via: "engine", ins: "tr()",
-name: { en: "trace", ja: "トレース（跡）", de: "Spur", es: "traza", fr: "trace", it: "traccia", "pt-BR": "traço", id: "trace (teras)", ko: "대각합", "zh-TW": "跡" }, reading: { en: "trace", ja: "とれーす", de: "Spur", es: "traza", fr: "trace", it: "traccia", "pt-BR": "traço", id: "trace", ko: "트레이스", "zh-TW": "跡" } },
+name: { en: "trace", ja: "トレース（跡）", de: "Spur", es: "traza", fr: "trace", it: "traccia", "pt-BR": "traço", id: "trace (teras)", ko: "대각합", "zh-TW": "跡" }, reading: { ja: "とれーす", id: "trace", ko: "트레이스" } },
 { id: "rank", chars: ["rank"], ascii: [], latex: ["\\operatorname{rank}"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "rank()",
-name: { en: "rank", ja: "階数（ランク）", de: "Rang", es: "rango", fr: "rang", it: "rango", "pt-BR": "posto", id: "rank", ko: "계수", "zh-TW": "秩" }, reading: { en: "rank", ja: "らんく", de: "Rang", es: "rango", fr: "rang", it: "rango", "pt-BR": "posto", id: "rank", ko: "랭크", "zh-TW": "秩" } },
+name: { en: "rank", ja: "階数（ランク）", de: "Rang", es: "rango", fr: "rang", it: "rango", "pt-BR": "posto", id: "rank", ko: "계수", "zh-TW": "秩" }, reading: { ja: "らんく", ko: "랭크" } },
 { id: "identity-matrix", chars: ["I"], ascii: [], latex: ["I", "E"], field: "matrix", stage: "univ", kind: "split", via: "engine", ins: "I()",
-name: { en: "identity matrix", ja: "単位行列", de: "Einheitsmatrix", es: "matriz identidad", fr: "matrice identité", it: "matrice identità", "pt-BR": "matriz identidade", id: "matriks identitas", ko: "단위행렬", "zh-TW": "單位矩陣" }, reading: { en: "identity", ja: "たんいぎょうれつ", de: "Einheitsmatrix", es: "identidad", fr: "identité", it: "identità", "pt-BR": "identidade", id: "identitas", ko: "단위행렬", "zh-TW": "單位矩陣" } },
+name: { en: "identity matrix", ja: "単位行列", de: "Einheitsmatrix", es: "matriz identidad", fr: "matrice identité", it: "matrice identità", "pt-BR": "matriz identidade", id: "matriks identitas", ko: "단위행렬", "zh-TW": "單位矩陣" }, reading: { en: "identity", ja: "たんいぎょうれつ", es: "identidad", fr: "identité", it: "identità", "pt-BR": "identidade", id: "identitas" } },
 { id: "angle-brackets", chars: ["⟨", "⟩"], ascii: [], latex: ["\\langle\\rangle"], field: "vector", stage: "univ", kind: "notation", via: "none", ins: "",
-name: { en: "angle brackets", ja: "山かっこ（内積）", de: "spitze Klammern", es: "corchetes angulares", fr: "chevrons", it: "parentesi angolari", "pt-BR": "colchetes angulares", id: "kurung sudut", ko: "꺾쇠괄호", "zh-TW": "角括號" }, reading: { en: "angle brackets", ja: "やまかっこ", de: "spitze Klammern", es: "corchetes angulares", fr: "chevrons", it: "parentesi angolari", "pt-BR": "colchetes angulares", id: "kurung sudut", ko: "꺾쇠괄호", "zh-TW": "角括號" }, aliases: [], why: { en: "QCalc writes dot(a, b).", ja: "QCalc では dot(a, b) と書く。", de: "QCalc schreibt dot(a, b).", es: "QCalc escribe dot(a, b).", fr: "QCalc écrit dot(a, b).", it: "QCalc scrive dot(a, b).", 'pt-BR': "O QCalc escreve dot(a, b).", id: "QCalc menulis dot(a, b).", ko: "QCalc에서는 dot(a, b)로 씁니다.", 'zh-TW': "QCalc 寫成 dot(a, b)。" } },
+name: { en: "angle brackets", ja: "山かっこ（内積）", de: "spitze Klammern", es: "corchetes angulares", fr: "chevrons", it: "parentesi angolari", "pt-BR": "colchetes angulares", id: "kurung sudut", ko: "꺾쇠괄호", "zh-TW": "角括號" }, reading: { ja: "やまかっこ" }, aliases: [], why: { en: "QCalc writes dot(a, b).", ja: "QCalc では dot(a, b) と書く。", de: "QCalc schreibt dot(a, b).", es: "QCalc escribe dot(a, b).", fr: "QCalc écrit dot(a, b).", it: "QCalc scrive dot(a, b).", 'pt-BR': "O QCalc escreve dot(a, b).", id: "QCalc menulis dot(a, b).", ko: "QCalc에서는 dot(a, b)로 씁니다.", 'zh-TW': "QCalc 寫成 dot(a, b)。" } },
 { id: "tensor", chars: ["⊗"], ascii: [], latex: ["\\otimes"], field: "matrix", stage: "adv", kind: "notation", via: "none", ins: "",
 name: { en: "tensor product", ja: "テンソル積", de: "Tensorprodukt", es: "producto tensorial", fr: "produit tensoriel", it: "prodotto tensoriale", "pt-BR": "produto tensorial", id: "hasil kali tensor", ko: "텐서곱", "zh-TW": "張量積" }, reading: { en: "tensor", ja: "てんそるせき", de: "Tensor", es: "tensor", fr: "tensoriel", it: "tensore", "pt-BR": "tensor", id: "tensor", ko: "텐서", "zh-TW": "張量" }, aliases: [], why: { en: "Not in QCalc.", ja: "QCalc にはない。", de: "Nicht in QCalc.", es: "No está en QCalc.", fr: "Absent de QCalc.", it: "Non presente in QCalc.", 'pt-BR': "Não existe no QCalc.", id: "Tidak ada di QCalc.", ko: "QCalc에는 없습니다.", 'zh-TW': "QCalc 沒有此功能。" } },
 { id: "conjugate", chars: ["z̄"], ascii: [], latex: ["\\overline{z}", "z^{*}"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "z̄()",
 name: { en: "complex conjugate", ja: "共役複素数", de: "konjugiert komplex", es: "conjugado complejo", fr: "conjugué", it: "coniugato complesso", "pt-BR": "conjugado complexo", id: "konjugat kompleks", ko: "켤레복소수", "zh-TW": "共軛複數" }, reading: { en: "conjugate of", ja: "きょうやく", de: "konjugiert", es: "conjugado de", fr: "conjugué de", it: "coniugato di", "pt-BR": "conjugado de", id: "konjugat dari", ko: "켤레", "zh-TW": "的共軛" } },
 { id: "re", chars: ["Re"], ascii: [], latex: ["\\operatorname{Re}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Re()",
-name: { en: "real part", ja: "実部", de: "Realteil", es: "parte real", fr: "partie réelle", it: "parte reale", "pt-BR": "parte real", id: "bagian real", ko: "실수부", "zh-TW": "實部" }, reading: { en: "real part of", ja: "じつぶ", de: "Realteil von", es: "parte real de", fr: "partie réelle de", it: "parte reale di", "pt-BR": "parte real de", id: "bagian real dari", ko: "실수부", "zh-TW": "的實部" } },
+name: { en: "real part", ja: "実部", de: "Realteil", es: "parte real", fr: "partie réelle", it: "parte reale", "pt-BR": "parte real", id: "bagian real", ko: "실수부", "zh-TW": "實部" }, reading: { en: "real part of", ja: "じつぶ", de: "Realteil von", es: "parte real de", fr: "partie réelle de", it: "parte reale di", "pt-BR": "parte real de", id: "bagian real dari", "zh-TW": "的實部" } },
 { id: "im", chars: ["Im"], ascii: [], latex: ["\\operatorname{Im}"], field: "complex", stage: "univ", kind: "compute", via: "engine", ins: "Im()",
-name: { en: "imaginary part", ja: "虚部", de: "Imaginärteil", es: "parte imaginaria", fr: "partie imaginaire", it: "parte immaginaria", "pt-BR": "parte imaginária", id: "bagian imajiner", ko: "허수부", "zh-TW": "虛部" }, reading: { en: "imaginary part of", ja: "きょぶ", de: "Imaginärteil von", es: "parte imaginaria de", fr: "partie imaginaire de", it: "parte immaginaria di", "pt-BR": "parte imaginária de", id: "bagian imajiner dari", ko: "허수부", "zh-TW": "的虛部" } },
+name: { en: "imaginary part", ja: "虚部", de: "Imaginärteil", es: "parte imaginaria", fr: "partie imaginaire", it: "parte immaginaria", "pt-BR": "parte imaginária", id: "bagian imajiner", ko: "허수부", "zh-TW": "虛部" }, reading: { en: "imaginary part of", ja: "きょぶ", de: "Imaginärteil von", es: "parte imaginaria de", fr: "partie imaginaire de", it: "parte immaginaria di", "pt-BR": "parte imaginária de", id: "bagian imajiner dari", "zh-TW": "的虛部" } },
 { id: "arg", chars: ["arg"], ascii: [], latex: ["\\arg"], field: "complex", stage: "hs", kind: "compute", via: "engine", ins: "arg()",
 name: { en: "argument (of a complex number)", ja: "偏角", de: "Argument (einer komplexen Zahl)", es: "argumento (de un número complejo)", fr: "argument (d’un nombre complexe)", it: "argomento (di un numero complesso)", "pt-BR": "argumento (de um número complexo)", id: "argumen (bilangan kompleks)", ko: "편각 (복소수)", "zh-TW": "輻角（複數）" }, reading: { en: "argument of", ja: "へんかく", de: "Argument von", es: "argumento de", fr: "argument de", it: "argomento di", "pt-BR": "argumento de", id: "argumen dari", ko: "편각", "zh-TW": "的輻角" } },
 { id: "combination", chars: ["ₙCᵣ"], ascii: [], latex: ["\\binom{n}{r}", "{}_{n}\\mathrm{C}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
@@ -684,25 +684,25 @@ name: { en: "permutations", ja: "順列", de: "Variationen", es: "variaciones", 
 { id: "repeated-combination", chars: ["ₙHᵣ"], ascii: [], latex: ["{}_{n}\\mathrm{H}_{r}"], field: "combinatorics", stage: "hs", kind: "compute", via: "engine", ins: "",
 name: { en: "combinations with repetition", ja: "重複組合せ", de: "Kombinationen mit Wiederholung", es: "combinaciones con repetición", fr: "combinaisons avec répétition", it: "combinazioni con ripetizione", "pt-BR": "combinações com repetição", id: "kombinasi dengan pengulangan", ko: "중복조합", "zh-TW": "重複組合" }, reading: { en: "n H r", ja: "えぬえいちあーる", de: "n H r", es: "n H r", fr: "n H r", it: "n H r", "pt-BR": "n H r", id: "n H r", ko: "n 에이치 r", "zh-TW": "n H r" } },
 { id: "probability", chars: ["P"], ascii: [], latex: ["P(A)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "probability", ja: "確率", de: "Wahrscheinlichkeit", es: "probabilidad", fr: "probabilité", it: "probabilità", "pt-BR": "probabilidade", id: "peluang", ko: "확률", "zh-TW": "機率" }, reading: { en: "probability of", ja: "かくりつ", de: "Wahrscheinlichkeit von", es: "probabilidad de", fr: "probabilité de", it: "probabilità di", "pt-BR": "probabilidade de", id: "peluang dari", ko: "확률", "zh-TW": "的機率" }, aliases: [], why: { en: "Names a probability; QCalc computes the numbers that make it (comb, fractions).", ja: "確率の名前。QCalc はそれを作る数（comb、分数）を計算する。", de: "Benennt eine Wahrscheinlichkeit; QCalc berechnet die Zahlen, aus denen sie besteht (comb, Brüche).", es: "Nombra una probabilidad; QCalc calcula los números que la forman (comb, fracciones).", fr: "Nomme une probabilité ; QCalc calcule les nombres qui la forment (comb, fractions).", it: "Indica una probabilità; QCalc calcola i numeri che la formano (comb, frazioni).", 'pt-BR': "Nomeia uma probabilidade; o QCalc calcula os números que a formam (comb, frações).", id: "Menamai sebuah peluang; QCalc menghitung bilangan yang membentuknya (comb, pecahan).", ko: "확률의 이름입니다. QCalc는 그것을 이루는 수(comb, 분수)를 계산합니다.", 'zh-TW': "機率的名稱；QCalc 計算組成它的數（comb、分數）。" } },
+name: { en: "probability", ja: "確率", de: "Wahrscheinlichkeit", es: "probabilidad", fr: "probabilité", it: "probabilità", "pt-BR": "probabilidade", id: "peluang", ko: "확률", "zh-TW": "機率" }, reading: { en: "probability of", ja: "かくりつ", de: "Wahrscheinlichkeit von", es: "probabilidad de", fr: "probabilité de", it: "probabilità di", "pt-BR": "probabilidade de", id: "peluang dari", "zh-TW": "的機率" }, aliases: [], why: { en: "Names a probability; QCalc computes the numbers that make it (comb, fractions).", ja: "確率の名前。QCalc はそれを作る数（comb、分数）を計算する。", de: "Benennt eine Wahrscheinlichkeit; QCalc berechnet die Zahlen, aus denen sie besteht (comb, Brüche).", es: "Nombra una probabilidad; QCalc calcula los números que la forman (comb, fracciones).", fr: "Nomme une probabilité ; QCalc calcule les nombres qui la forment (comb, fractions).", it: "Indica una probabilità; QCalc calcola i numeri che la formano (comb, frazioni).", 'pt-BR': "Nomeia uma probabilidade; o QCalc calcula os números que a formam (comb, frações).", id: "Menamai sebuah peluang; QCalc menghitung bilangan yang membentuknya (comb, pecahan).", ko: "확률의 이름입니다. QCalc는 그것을 이루는 수(comb, 분수)를 계산합니다.", 'zh-TW': "機率的名稱；QCalc 計算組成它的數（comb、分數）。" } },
 { id: "conditional", chars: ["P(A|B)", "P_A(B)"], ascii: [], latex: ["P(A\\mid B)", "P_{A}(B)"], field: "probability", stage: "hs", kind: "split", via: "engine", ins: "",
 name: { en: "conditional probability", ja: "条件付き確率", de: "bedingte Wahrscheinlichkeit", es: "probabilidad condicionada", fr: "probabilité conditionnelle", it: "probabilità condizionata", "pt-BR": "probabilidade condicional", id: "peluang bersyarat", ko: "조건부 확률", "zh-TW": "條件機率" }, reading: { en: "probability of A given B", ja: "じょうけんつきかくりつ", de: "Wahrscheinlichkeit von A unter B", es: "probabilidad de A dado B", fr: "probabilité de A sachant B", it: "probabilità di A dato B", "pt-BR": "probabilidade de A dado B", id: "peluang A jika B", ko: "B일 때 A의 확률", "zh-TW": "在 B 下 A 的機率" } },
 { id: "expectation", chars: ["E(X)"], ascii: [], latex: ["E(X)", "\\mathbb{E}[X]"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "expected value", ja: "期待値", de: "Erwartungswert", es: "esperanza", fr: "espérance", it: "valore atteso", "pt-BR": "valor esperado", id: "nilai harapan", ko: "기댓값", "zh-TW": "期望值" }, reading: { en: "expected value of", ja: "きたいち", de: "Erwartungswert von", es: "esperanza de", fr: "espérance de", it: "valore atteso di", "pt-BR": "valor esperado de", id: "nilai harapan dari", ko: "기댓값", "zh-TW": "的期望值" }, aliases: [], why: { en: "Names a value; QCalc computes the sum that makes it.", ja: "値の名前。QCalc はそれを作る和を計算する。", de: "Benennt einen Wert; QCalc berechnet die Summe, aus der er besteht.", es: "Nombra un valor; QCalc calcula la suma que lo forma.", fr: "Nomme une valeur ; QCalc calcule la somme qui la forme.", it: "Indica un valore; QCalc calcola la somma che lo forma.", 'pt-BR': "Nomeia um valor; o QCalc calcula a soma que o forma.", id: "Menamai sebuah nilai; QCalc menghitung jumlah yang membentuknya.", ko: "값의 이름입니다. QCalc는 그것을 이루는 합을 계산합니다.", 'zh-TW': "值的名稱；QCalc 計算組成它的和。" } },
+name: { en: "expected value", ja: "期待値", de: "Erwartungswert", es: "esperanza", fr: "espérance", it: "valore atteso", "pt-BR": "valor esperado", id: "nilai harapan", ko: "기댓값", "zh-TW": "期望值" }, reading: { en: "expected value of", ja: "きたいち", de: "Erwartungswert von", es: "esperanza de", fr: "espérance de", it: "valore atteso di", "pt-BR": "valor esperado de", id: "nilai harapan dari", "zh-TW": "的期望值" }, aliases: [], why: { en: "Names a value; QCalc computes the sum that makes it.", ja: "値の名前。QCalc はそれを作る和を計算する。", de: "Benennt einen Wert; QCalc berechnet die Summe, aus der er besteht.", es: "Nombra un valor; QCalc calcula la suma que lo forma.", fr: "Nomme une valeur ; QCalc calcule la somme qui la forme.", it: "Indica un valore; QCalc calcola la somma che lo forma.", 'pt-BR': "Nomeia um valor; o QCalc calcula a soma que o forma.", id: "Menamai sebuah nilai; QCalc menghitung jumlah yang membentuknya.", ko: "값의 이름입니다. QCalc는 그것을 이루는 합을 계산합니다.", 'zh-TW': "值的名稱；QCalc 計算組成它的和。" } },
 { id: "variance", chars: ["V(X)"], ascii: [], latex: ["V(X)", "\\operatorname{Var}(X)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "variance", ja: "分散", de: "Varianz", es: "varianza", fr: "variance", it: "varianza", "pt-BR": "variância", id: "variansi", ko: "분산", "zh-TW": "變異數" }, reading: { en: "variance of", ja: "ぶんさん", de: "Varianz von", es: "varianza de", fr: "variance de", it: "varianza di", "pt-BR": "variância de", id: "variansi dari", ko: "분산", "zh-TW": "的變異數" }, aliases: [], why: { en: "Names a value; QCalc's statistics compute it from data.", ja: "値の名前。QCalc の統計はデータから計算する。", de: "Benennt einen Wert; die Statistik von QCalc berechnet ihn aus Daten.", es: "Nombra un valor; la estadística de QCalc lo calcula a partir de datos.", fr: "Nomme une valeur ; les statistiques de QCalc la calculent à partir de données.", it: "Indica un valore; la statistica di QCalc lo calcola dai dati.", 'pt-BR': "Nomeia um valor; a estatística do QCalc o calcula a partir de dados.", id: "Menamai sebuah nilai; statistik QCalc menghitungnya dari data.", ko: "값의 이름입니다. QCalc의 통계가 데이터로 계산합니다.", 'zh-TW': "值的名稱；QCalc 的統計從資料計算它。" } },
+name: { en: "variance", ja: "分散", de: "Varianz", es: "varianza", fr: "variance", it: "varianza", "pt-BR": "variância", id: "variansi", ko: "분산", "zh-TW": "變異數" }, reading: { en: "variance of", ja: "ぶんさん", de: "Varianz von", es: "varianza de", fr: "variance de", it: "varianza di", "pt-BR": "variância de", id: "variansi dari", "zh-TW": "的變異數" }, aliases: [], why: { en: "Names a value; QCalc's statistics compute it from data.", ja: "値の名前。QCalc の統計はデータから計算する。", de: "Benennt einen Wert; die Statistik von QCalc berechnet ihn aus Daten.", es: "Nombra un valor; la estadística de QCalc lo calcula a partir de datos.", fr: "Nomme une valeur ; les statistiques de QCalc la calculent à partir de données.", it: "Indica un valore; la statistica di QCalc lo calcola dai dati.", 'pt-BR': "Nomeia um valor; a estatística do QCalc o calcula a partir de dados.", id: "Menamai sebuah nilai; statistik QCalc menghitungnya dari data.", ko: "값의 이름입니다. QCalc의 통계가 데이터로 계산합니다.", 'zh-TW': "值的名稱；QCalc 的統計從資料計算它。" } },
 { id: "mean-bar", chars: ["x̄"], ascii: [], latex: ["\\bar{x}", "\\overline{x}"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
 name: { en: "mean (bar)", ja: "平均（バー）", de: "Mittelwert (Querstrich)", es: "media (barra)", fr: "moyenne (barre)", it: "media (barra)", "pt-BR": "média (barra)", id: "rata-rata (garis atas)", ko: "평균 (윗줄)", "zh-TW": "平均（上橫線）" }, reading: { en: "x bar", ja: "えっくすばー", de: "x quer", es: "x barra", fr: "x barre", it: "x barrato", "pt-BR": "x barra", id: "x bar", ko: "엑스 바", "zh-TW": "x bar" }, aliases: [], why: { en: "A mark on a name; QCalc computes mean(…) of data.", ja: "名前に付ける印。QCalc は mean(…) で平均を計算する。", de: "Ein Zeichen an einem Namen; QCalc berechnet mean(…) von Daten.", es: "Una marca sobre un nombre; QCalc calcula mean(…) de datos.", fr: "Une marque sur un nom ; QCalc calcule mean(…) de données.", it: "Un segno su un nome; QCalc calcola mean(…) dei dati.", 'pt-BR': "Uma marca sobre um nome; o QCalc calcula mean(…) de dados.", id: "Tanda pada sebuah nama; QCalc menghitung mean(…) dari data.", ko: "이름에 붙이는 표시입니다. QCalc는 mean(…)으로 데이터의 평균을 계산합니다.", 'zh-TW': "加在名稱上的記號；QCalc 用 mean(…) 計算資料的平均。" } },
 { id: "normal-dist", chars: ["N(μ, σ²)"], ascii: [], latex: ["N(\\mu,\\sigma^2)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "normal distribution", ja: "正規分布", de: "Normalverteilung", es: "distribución normal", fr: "loi normale", it: "distribuzione normale", "pt-BR": "distribuição normal", id: "distribusi normal", ko: "정규분포", "zh-TW": "常態分布" }, reading: { en: "normal distribution", ja: "せいきぶんぷ", de: "Normalverteilung", es: "distribución normal", fr: "loi normale", it: "distribuzione normale", "pt-BR": "distribuição normal", id: "distribusi normal", ko: "정규분포", "zh-TW": "常態分布" }, aliases: [], why: { en: "Names a distribution; QCalc's statistics tools compute with it.", ja: "分布の名前。QCalc の統計の道具で計算する。", de: "Benennt eine Verteilung; die Statistikwerkzeuge von QCalc rechnen damit.", es: "Nombra una distribución; las herramientas de estadística de QCalc calculan con ella.", fr: "Nomme une loi ; les outils de statistiques de QCalc calculent avec elle.", it: "Indica una distribuzione; gli strumenti di statistica di QCalc calcolano con essa.", 'pt-BR': "Nomeia uma distribuição; as ferramentas de estatística do QCalc calculam com ela.", id: "Menamai sebuah distribusi; alat statistik QCalc menghitung dengannya.", ko: "분포의 이름입니다. QCalc의 통계 도구로 계산합니다.", 'zh-TW': "分布的名稱；QCalc 的統計工具用它計算。" } },
+name: { en: "normal distribution", ja: "正規分布", de: "Normalverteilung", es: "distribución normal", fr: "loi normale", it: "distribuzione normale", "pt-BR": "distribuição normal", id: "distribusi normal", ko: "정규분포", "zh-TW": "常態分布" }, reading: { ja: "せいきぶんぷ" }, aliases: [], why: { en: "Names a distribution; QCalc's statistics tools compute with it.", ja: "分布の名前。QCalc の統計の道具で計算する。", de: "Benennt eine Verteilung; die Statistikwerkzeuge von QCalc rechnen damit.", es: "Nombra una distribución; las herramientas de estadística de QCalc calculan con ella.", fr: "Nomme une loi ; les outils de statistiques de QCalc calculent avec elle.", it: "Indica una distribuzione; gli strumenti di statistica di QCalc calcolano con essa.", 'pt-BR': "Nomeia uma distribuição; as ferramentas de estatística do QCalc calculam com ela.", id: "Menamai sebuah distribusi; alat statistik QCalc menghitung dengannya.", ko: "분포의 이름입니다. QCalc의 통계 도구로 계산합니다.", 'zh-TW': "分布的名稱；QCalc 的統計工具用它計算。" } },
 { id: "binomial-dist", chars: ["B(n, p)"], ascii: [], latex: ["B(n,p)"], field: "probability", stage: "hs", kind: "notation", via: "none", ins: "",
-name: { en: "binomial distribution", ja: "二項分布", de: "Binomialverteilung", es: "distribución binomial", fr: "loi binomiale", it: "distribuzione binomiale", "pt-BR": "distribuição binomial", id: "distribusi binomial", ko: "이항분포", "zh-TW": "二項分布" }, reading: { en: "binomial distribution", ja: "にこうぶんぷ", de: "Binomialverteilung", es: "distribución binomial", fr: "loi binomiale", it: "distribuzione binomiale", "pt-BR": "distribuição binomial", id: "distribusi binomial", ko: "이항분포", "zh-TW": "二項分布" }, aliases: [], why: { en: "Names a distribution.", ja: "分布の名前。", de: "Benennt eine Verteilung.", es: "Nombra una distribución.", fr: "Nomme une loi.", it: "Indica una distribuzione.", 'pt-BR': "Nomeia uma distribuição.", id: "Menamai sebuah distribusi.", ko: "분포의 이름입니다.", 'zh-TW': "分布的名稱。" } },
+name: { en: "binomial distribution", ja: "二項分布", de: "Binomialverteilung", es: "distribución binomial", fr: "loi binomiale", it: "distribuzione binomiale", "pt-BR": "distribuição binomial", id: "distribusi binomial", ko: "이항분포", "zh-TW": "二項分布" }, reading: { ja: "にこうぶんぷ" }, aliases: [], why: { en: "Names a distribution.", ja: "分布の名前。", de: "Benennt eine Verteilung.", es: "Nombra una distribución.", fr: "Nomme une loi.", it: "Indica una distribuzione.", 'pt-BR': "Nomeia uma distribuição.", id: "Menamai sebuah distribusi.", ko: "분포의 이름입니다.", 'zh-TW': "分布的名稱。" } },
 { id: "distributed", chars: ["∼"], ascii: [], latex: ["\\sim"], field: "probability", stage: "univ", kind: "notation", via: "none", ins: "",
 name: { en: "is distributed as; similar", ja: "分布に従う・相似", de: "ist verteilt wie; ähnlich", es: "se distribuye como; semejante", fr: "suit la loi ; semblable", it: "si distribuisce come; simile", "pt-BR": "segue a distribuição; semelhante", id: "berdistribusi; sebangun", ko: "분포를 따른다; 닮음", "zh-TW": "服從分布；相似" }, reading: { en: "tilde", ja: "にょろ", de: "Tilde", es: "tilde", fr: "tilde", it: "tilde", "pt-BR": "til", id: "tilde", ko: "물결표", "zh-TW": "波浪號" }, aliases: [], why: { en: "A statement.", ja: "主張。", de: "Eine Aussage.", es: "Una afirmación.", fr: "Une affirmation.", it: "Un’affermazione.", 'pt-BR': "Uma afirmação.", id: "Sebuah pernyataan.", ko: "주장입니다.", 'zh-TW': "是敘述。" } },
 { id: "angle", chars: ["∠"], ascii: [], latex: ["\\angle"], field: "geometry", stage: "jhs", kind: "split", via: "engine", ins: "∠",
-name: { en: "angle", ja: "角", de: "Winkel", es: "ángulo", fr: "angle", it: "angolo", "pt-BR": "ângulo", id: "sudut", ko: "각", "zh-TW": "角" }, reading: { en: "angle", ja: "かく", de: "Winkel", es: "ángulo", fr: "angle", it: "angolo", "pt-BR": "ângulo", id: "sudut", ko: "각", "zh-TW": "角" }, aliases: ["polar", "cis"], why: null },
+name: { en: "angle", ja: "角", de: "Winkel", es: "ángulo", fr: "angle", it: "angolo", "pt-BR": "ângulo", id: "sudut", ko: "각", "zh-TW": "角" }, reading: { ja: "かく" }, aliases: ["polar", "cis"], why: null },
 { id: "triangle", chars: ["△"], ascii: [], latex: ["\\triangle"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-name: { en: "triangle", ja: "三角形", de: "Dreieck", es: "triángulo", fr: "triangle", it: "triangolo", "pt-BR": "triângulo", id: "segitiga", ko: "삼각형", "zh-TW": "三角形" }, reading: { en: "triangle", ja: "さんかっけい", de: "Dreieck", es: "triángulo", fr: "triangle", it: "triangolo", "pt-BR": "triângulo", id: "segitiga", ko: "삼각형", "zh-TW": "三角形" }, aliases: [], why: { en: "Names a figure.", ja: "図形の名前。", de: "Benennt eine Figur.", es: "Nombra una figura.", fr: "Nomme une figure.", it: "Dà il nome a una figura.", 'pt-BR': "Dá nome a uma figura.", id: "Menamai sebuah bangun.", ko: "도형의 이름입니다.", 'zh-TW': "圖形的名稱。" } },
+name: { en: "triangle", ja: "三角形", de: "Dreieck", es: "triángulo", fr: "triangle", it: "triangolo", "pt-BR": "triângulo", id: "segitiga", ko: "삼각형", "zh-TW": "三角形" }, reading: { ja: "さんかっけい" }, aliases: [], why: { en: "Names a figure.", ja: "図形の名前。", de: "Benennt eine Figur.", es: "Nombra una figura.", fr: "Nomme une figure.", it: "Dà il nome a una figura.", 'pt-BR': "Dá nome a uma figura.", id: "Menamai sebuah bangun.", ko: "도형의 이름입니다.", 'zh-TW': "圖形的名稱。" } },
 { id: "perpendicular", chars: ["⊥"], ascii: [], latex: ["\\perp"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
 name: { en: "perpendicular", ja: "垂直", de: "senkrecht", es: "perpendicular", fr: "perpendiculaire", it: "perpendicolare", "pt-BR": "perpendicular", id: "tegak lurus", ko: "수직", "zh-TW": "垂直" }, reading: { en: "is perpendicular to", ja: "すいちょく", de: "steht senkrecht auf", es: "es perpendicular a", fr: "est perpendiculaire à", it: "è perpendicolare a", "pt-BR": "é perpendicular a", id: "tegak lurus pada", ko: "수직이다", "zh-TW": "垂直於" }, aliases: [], why: ABOUT_FIGURES },
 { id: "parallel", chars: ["∥"], ascii: [], latex: ["\\parallel"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
@@ -712,9 +712,9 @@ name: { en: "congruent", ja: "合同", de: "kongruent", es: "congruente", fr: "i
 { id: "similar", chars: ["∽"], ascii: [], latex: ["\\backsim"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
 name: { en: "similar", ja: "相似", de: "ähnlich", es: "semejante", fr: "semblable", it: "simile", "pt-BR": "semelhante", id: "sebangun", ko: "닮음", "zh-TW": "相似" }, reading: { en: "is similar to", ja: "そうじ", de: "ist ähnlich zu", es: "es semejante a", fr: "est semblable à", it: "è simile a", "pt-BR": "é semelhante a", id: "sebangun dengan", ko: "닮았다", "zh-TW": "相似於" }, aliases: [], why: ABOUT_FIGURES },
 { id: "arc", chars: ["⌒"], ascii: [], latex: ["\\overset{\\frown}{AB}"], field: "geometry", stage: "jhs", kind: "notation", via: "none", ins: "",
-name: { en: "arc", ja: "弧", de: "Bogen", es: "arco", fr: "arc", it: "arco", "pt-BR": "arco", id: "busur", ko: "호", "zh-TW": "弧" }, reading: { en: "arc", ja: "こ", de: "Bogen", es: "arco", fr: "arc", it: "arco", "pt-BR": "arco", id: "busur", ko: "호", "zh-TW": "弧" }, aliases: [], why: { en: "Names a part of a circle.", ja: "円の一部の名前。", de: "Benennt einen Teil eines Kreises.", es: "Nombra una parte de una circunferencia.", fr: "Nomme une partie d’un cercle.", it: "Dà il nome a una parte di una circonferenza.", 'pt-BR': "Dá nome a uma parte de uma circunferência.", id: "Menamai bagian dari lingkaran.", ko: "원의 일부의 이름입니다.", 'zh-TW': "圓的一部分的名稱。" } },
+name: { en: "arc", ja: "弧", de: "Bogen", es: "arco", fr: "arc", it: "arco", "pt-BR": "arco", id: "busur", ko: "호", "zh-TW": "弧" }, reading: { ja: "こ" }, aliases: [], why: { en: "Names a part of a circle.", ja: "円の一部の名前。", de: "Benennt einen Teil eines Kreises.", es: "Nombra una parte de una circunferencia.", fr: "Nomme une partie d’un cercle.", it: "Dà il nome a una parte di una circonferenza.", 'pt-BR': "Dá nome a uma parte de uma circunferência.", id: "Menamai bagian dari lingkaran.", ko: "원의 일부의 이름입니다.", 'zh-TW': "圓的一部分的名稱。" } },
 { id: "ratio", chars: ["∶", ":"], ascii: [], latex: [":"], field: "arith", stage: "elem", kind: "notation", via: "none", ins: "",
-name: { en: "ratio", ja: "比", de: "Verhältnis", es: "razón", fr: "rapport", it: "rapporto", "pt-BR": "razão", id: "perbandingan", ko: "비", "zh-TW": "比" }, reading: { en: "to", ja: "たい", de: "zu", es: "es a", fr: "est à", it: "sta a", "pt-BR": "está para", id: "banding", ko: "대", "zh-TW": "比" }, aliases: [], why: { en: "A pair of numbers, not one value: QCalc writes a/b for its value.", ja: "2 つの数の組で、1 つの値ではない。値は a/b で計算する。", de: "Ein Zahlenpaar, kein einzelner Wert: Für den Wert schreibt QCalc a/b.", es: "Un par de números, no un solo valor: para su valor, QCalc escribe a/b.", fr: "Une paire de nombres, pas une seule valeur : pour sa valeur, QCalc écrit a/b.", it: "Una coppia di numeri, non un valore: per il suo valore QCalc scrive a/b.", 'pt-BR': "Um par de números, não um único valor: para o valor, o QCalc escreve a/b.", id: "Pasangan dua bilangan, bukan satu nilai: untuk nilainya QCalc menulis a/b.", ko: "하나의 값이 아니라 두 수의 쌍입니다. 값은 a/b로 계산합니다.", 'zh-TW': "是兩個數的組，不是一個值：其值在 QCalc 中寫成 a/b。" } },
+name: { en: "ratio", ja: "比", de: "Verhältnis", es: "razón", fr: "rapport", it: "rapporto", "pt-BR": "razão", id: "perbandingan", ko: "비", "zh-TW": "比" }, reading: { en: "to", ja: "たい", de: "zu", es: "es a", fr: "est à", it: "sta a", "pt-BR": "está para", id: "banding", ko: "대" }, aliases: [], why: { en: "A pair of numbers, not one value: QCalc writes a/b for its value.", ja: "2 つの数の組で、1 つの値ではない。値は a/b で計算する。", de: "Ein Zahlenpaar, kein einzelner Wert: Für den Wert schreibt QCalc a/b.", es: "Un par de números, no un solo valor: para su valor, QCalc escribe a/b.", fr: "Une paire de nombres, pas une seule valeur : pour sa valeur, QCalc écrit a/b.", it: "Una coppia di numeri, non un valore: per il suo valore QCalc scrive a/b.", 'pt-BR': "Um par de números, não um único valor: para o valor, o QCalc escreve a/b.", id: "Pasangan dua bilangan, bukan satu nilai: untuk nilainya QCalc menulis a/b.", ko: "하나의 값이 아니라 두 수의 쌍입니다. 값은 a/b로 계산합니다.", 'zh-TW': "是兩個數的組，不是一個值：其值在 QCalc 中寫成 a/b。" } },
 { id: "greek-alpha", chars: ["α"], ascii: [], latex: ["\\alpha"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
 name: { en: "Greek letter alpha", ja: "ギリシャ文字 アルファ", de: "griechischer Buchstabe Alpha", es: "letra griega alfa", fr: "lettre grecque alpha", it: "lettera greca alfa", "pt-BR": "letra grega alfa", id: "huruf Yunani alfa", ko: "그리스 문자 알파", "zh-TW": "希臘字母 alpha" }, reading: { en: "alpha", ja: "アルファ", de: "Alpha", es: "alfa", fr: "alpha", it: "alfa", "pt-BR": "alfa", id: "alfa", ko: "알파", "zh-TW": "alpha" } },
 { id: "greek-beta", chars: ["β"], ascii: [], latex: ["\\beta"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
@@ -776,7 +776,7 @@ name: { en: "Greek letter Psi", ja: "ギリシャ文字 プサイ（大文字）
 { id: "greek-omega-capital", chars: ["Ω"], ascii: [], latex: ["\\Omega"], field: "greek", stage: "hs", kind: "split", via: "engine", ins: "",
 name: { en: "Greek letter Omega", ja: "ギリシャ文字 オメガ（大文字）", de: "griechischer Buchstabe Omega (groß)", es: "letra griega Omega (mayúscula)", fr: "lettre grecque Oméga (majuscule)", it: "lettera greca Omega (maiuscola)", "pt-BR": "letra grega Ômega (maiúscula)", id: "huruf Yunani Omega (kapital)", ko: "그리스 문자 대문자 오메가", "zh-TW": "希臘字母大寫 Omega" }, reading: { en: "Omega", ja: "オメガ（大文字）", de: "großes Omega", es: "Omega mayúscula", fr: "Oméga majuscule", it: "Omega maiuscola", "pt-BR": "Ômega maiúsculo", id: "Omega kapital", ko: "대문자 오메가", "zh-TW": "大寫 Omega" } },
 ];
-const SYMBOLS = deepFreeze(LEDGER.map((e) => Object.assign({}, e, { aliases: e.aliases || [], why: e.why || null })));
+const SYMBOLS = deepFreeze(LEDGER.map((e) => Object.assign({}, e, { reading: Object.assign({}, e.name, e.reading), aliases: e.aliases || [], why: e.why || null })));
 const isWord = (c) => !!c && /[\p{L}\p{N}_]/u.test(c);
 const OPEN = '([{';
 const BARE = oneOf(BARE_NAMES);
@@ -2503,11 +2503,13 @@ let n = t.length;
 if (t.some((x) => x.k === 'name' && x.v === 'where'))
 return '';
 const at = t.findIndex((x) => x.v === 'to' || x.v === '→'), value = (i) => i > 1 && /^(?:num|name)$/.test(t[i - 2].k), to = (i) => at >= 0 && at < i - 1;
+if (n > 1 && t[n - 1].k === 'name' && t[n - 1].v === 'E' && t[n - 2].k === 'num' && !own('E'))
+refuse('hole', s.slice(t[n - 2].a).trim(), '', '', true);
 while (n > 0) {
 const x = t[n - 1];
 if (x.k === 'op' && x.v.length === 1 && !COMING.includes(x.v))
 break;
-if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v) || (x.v === 'E' && n > 1 && t[n - 2].k === 'num' && !own('E'))) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
+if (x.k === 'fn' ? n > 1 && !to(n) && !NO_VALUE.has(x.v) && x.v !== 'arcsec' && !(x.base && (x.v === 'diff' || x.base.includes(','))) : x.k === 'name' ? !x.unk && !x.mine && !to(n) && (INFIX.has(x.v) || !!LOGIC[x.v] || /^(?:n[CP]r|to)$/.test(x.v)) : x.k === 'op' && (x.v === '‖' ? t.slice(0, n).filter((y) => y.v === '‖').length % 2 === 1 : x.v === '|' ? x.side !== -1 && (value(n) ? !t.some((y) => y !== x && y.v === '|') : n > 1) : x.side === undefined ? !/^(?:[)\]}%‰‱°′″⌋⌉⊤□=:@$₀-₉]+|!+)$/.test(x.v) : x.side === 1))
 n--;
 else
 break;
@@ -3304,7 +3306,7 @@ if (!(isBare(v) || root || (v === 'root' && base !== undefined) || (n && ((n.k =
 this.p = from;
 return this.holes ? this.letters(x) : this.wrong('()');
 }
-if (!this.starts(n, 0) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
+if (!this.starts(n, 0) && !(this.op('∠') && this.starts(this.peek(1), 1)) && !((this.op('−') || (root && this.op('+'))) && this.starts(this.peek(1), 1) && !this.peek(1).sp)) {
 if (!this.holes && (n || (base !== undefined && !root)))
 return this.missing();
 if (root || !this.holes)
@@ -3970,7 +3972,7 @@ if (n && n.k !== 'other' && n.k !== 'refused')
 look(n);
 return found;
 }
-return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, beginsMeasured, measured, isUnitName, angles, mapped, letter, parts, uses, variableFirst, valued, single, setOf, wordForName, parse, logical, whereGives, nameAs, takesAnswer });
+return Object.freeze({ other, unread, isUnit, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, beginsMeasured, measured, isUnitName, angles, mapped, letter, parts, uses, variableFirst, valued, single, setOf, wordForName, parse, logical, whereGives, nameAs, takesAnswer });
 })();
 // ---- core/src/angles.ts
 core.angles = (function () {
@@ -5430,7 +5432,7 @@ look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
 };
 if (n.k !== 'other' && n.k !== 'refused')
 look(n, false);
-const number = (e, from = 0) => at.filter(([a, b]) => a >= from && b <= from + e.length).sort((p, q) => q[0] - p[0]).reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
+const number = (e, from = 0) => at.filter(([, b]) => b <= from + e.length).reverse().reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
 if (n.k !== 'to')
 return ['', number(t), ''];
 const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
@@ -5567,6 +5569,9 @@ out.push({ kind: 'lb-log', part: w });
 if (m && n.args.length === 2 && n.args[0].a === n.a)
 out.push({ kind: 'ncr', part: w, name: n.name + '(' + of(n.args[0]) + ', ' + of(n.args[1]) + ')' });
 }
+const S = n.k === 'sum' && n.x[1].sign === '−' && /^[1-9]\.\d+[×x*]10[−-]\d{1,2}(?!\d)/.exec(t.slice(n.a));
+if (S)
+out.push({ kind: 'minus-ten', part: S[0], name: S[0].replace(/[−-]/, ' − ') });
 if (n.k === 'prod' && n.side)
 n.x.forEach(({ v }, i) => {
 if (!i)
@@ -5591,7 +5596,7 @@ if (tree)
 look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
 if (word)
 out.push({ kind: 'word', part: word });
-const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'minus-ten', 'lb-log', 'ncr'];
 out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
 return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }
@@ -6598,6 +6603,254 @@ const neg = a < 0n, b = neg ? -a : a;
 return (neg ? '-' : '') + (D ? (b / U) + '.' + String(b % U).padStart(D, '0') : String(b));
 }
 return Object.freeze({ toMoney, toPeople, toAmountDec, toRate, toStep, moneyStepText, moneyScale, roundFn, price, split, splitExact, unitsText });
+})();
+// ---- core/src/spoken.ts
+core.spoken = (function () {
+var own = core.symbols.own;
+var isUnit = core.tree.isUnit;
+const table = (s) => new Map(s.split('|').map((p) => p.split('=')));
+const words = (m) => '(?:' + Array.from(m.keys()).join('|') + ')';
+const DIGITS = '〇一二三四五六七八九', LARGE_AT = '万億兆';
+const arabic = (t) => t.replace(/[〇一二三四五六七八九]/g, (c) => String(DIGITS.indexOf(c)));
+const JA_NUMBER = /^(?:[\d〇一二三四五六七八九十百千万億兆]|[.点](?=[\d〇一二三四五六七八九]))+/;
+function four(s) {
+if (/^\d{0,4}$/.test(s))
+return s.padStart(4, '0');
+const m = /^(?:(\d?)千)?(?:(\d{3})|(?:(\d?)百)?(?:(\d{2})|(?:(\d?)十)?(\d?)))$/.exec(s), d = (x) => (x === undefined ? '0' : x || '1');
+return !m ? '' : d(m[1]) + (m[2] || d(m[3]) + (m[4] || d(m[5]) + (m[6] || '0')));
+}
+const cut0 = (s) => s.replace(/^0+(?=\d)/, '');
+function jaNumber(t) {
+const s = arabic(t).replace('点', '.'), m = /^(?:([^兆億万.]+)兆)?(?:([^億万.]+)億)?(?:([^万.]+)万)?([^.]*)$/.exec(s), l = /^(\d+)\.(\d+)([万億兆])$/.exec(s);
+if (/^\d+(?:\.\d+)?$/.test(s))
+return s;
+if (l) {
+const n = 4 * LARGE_AT.indexOf(l[3]) + 4;
+return l[2].length > n ? '' : cut0(l[1] + l[2].padEnd(n, '0'));
+}
+if (!m || /[十百千]\d$/.test(t.replace(/十\d$/, '')) || /[万億兆]\d{1,3}$/.test(t))
+return '';
+const all = m.slice(1).map((x) => four(x || ''));
+return all.includes('') ? '' : cut0(all.join(''));
+}
+const JA_WORDS = table('足す=+|たす=+|足して=+|たして=+|プラス=+|引く=−|ひく=−|引いて=−|ひいて=−|マイナス=−|掛ける=×|かける=×|掛けて=×|かけて=×|割る=÷|わる=÷|割って=÷|わって=÷|' +
+'分の=over|乗=power|階乗=!|平方根=root|ルート=√(|半分=half|倍=fold|引き=off|引=off|オフ=off|パーセント=%|度=°|の=no|円周率=π|パイ=π|サイン=sin(|コサイン=cos(|タンジェント=tan(|' +
+'かっこ閉じる=)|かっこ閉じ=)|かっことじる=)|かっこ=(|括弧閉じる=)|括弧閉じ=)|括弧=(|イコール=equals|は=equals|いくつ=equals');
+const JA_UNITS = table('キロメートル=km|センチメートル=cm|センチ=cm|ミリメートル=mm|ミリグラム=mg|ミリリットル=mL|ミリ=mm|メートル=m|キログラム=kg|グラム=g|リットル=L|時間=h|分=min|秒=s|ドル=$|ユーロ=€');
+const JA_WORD = new RegExp('^' + words(JA_WORDS)), JA_UNIT = new RegExp('^(?!分の)' + words(JA_UNITS));
+const JA_TENTHS = /^(\d|[一二三四五六七八九十])割(?![るっり])(?:(\d|[一二三四五六七八九])分)?/;
+const ONES = 'one|two|three|four|five|six|seven|eight|nine', TEENS = 'ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen', TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
+const NUMBER_WORD = '(?:zero|' + [ONES, TEENS, TENS].join('|') + '|hundred|thousand|million|billion|trillion)(?![a-z])';
+const EN_NUMBER = new RegExp('^(?:\\d{1,3} +(?=(?:hundred|thousand|million|billion|trillion)(?![a-z])))?' + NUMBER_WORD + '(?:[ -]+(?:and +)?' + NUMBER_WORD + ')*(?:(?<=hundred) +\\d{1,2}(?![\\d.]))?', 'i');
+const at = (words, w, from) => (w ? words.split('|').indexOf(w) + from : 0);
+const HUNDREDS = new RegExp('^(?:(?:(' + ONES + ')|(\\d))? ?(hundred)(?: and)? ?)?(?:(' + TEENS + ')|(' + TENS + ')?[ -]?(' + ONES + ')?|(\\d{1,3}))$');
+function three(s) {
+const m = HUNDREDS.exec(s);
+if (!m)
+return '';
+const low = m[7] || (m[4] ? '1' + at(TEENS, m[4], 0) : `${at(TENS, m[5], 2)}${at(ONES, m[6], 1)}`), h = m[3] ? m[2] || String(at(ONES, m[1], 1) || 1) : '';
+return cut0(h + low.padStart(2, '0')).padStart(3, '0');
+}
+function enNumber(t) {
+const s = t.toLowerCase().replace(/ +/g, ' ').trim();
+if (s === 'zero')
+return '0';
+const m = /^(?:(.+? |)trillion ?)?(?:(.+? |)billion ?)?(?:(.+? |)million ?)?(?:(.+? |)thousand ?)?(?:and )?(.*)$/.exec(s), all = m.slice(1).map((x, i) => (x === undefined ? '000' : i < 4 ? three(x.trim() || 'one') : three(x)));
+return all.some((x) => x.length !== 3) ? '' : cut0(all.join(''));
+}
+const ORDINALS = 'second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth', ORDINAL = new RegExp('^(?:(\\d+)(?:st|nd|rd|th)|(' + ORDINALS + '))(?: +power)?(?![a-z])', 'i');
+const PARTS = new RegExp('^(?:(' + ORDINALS.slice(7) + ')s?|quarters?)(?![a-z])', 'i');
+const EN_WORDS = table('plus=+|minus=−|times=×|multiplied by=×|divided by=÷|over=÷|negative=−|percent=%|per cent=%|degrees=°|degree=°|pi=π|squared=²|cubed=³|to the power of=^|to the power=^|to the=^|raised to=^|' +
+'factorial=!|off=enoff|of=of|the square root of=√(|square root of=√(|the cube root of=∛(|cube root of=∛(|the sine of=sin(|sine of=sin(|cosine of=cos(|tangent of=tan(|the natural log of=ln(|natural log of=ln(|' +
+'and a half=+½|a half=½|one half=½|half of=½of|a third=⅓|a quarter=¼|what is=what|what\'s=what|whats=what|calculate=what|equals=equals|equal=equals|is=equals|point=point');
+const EN_WORD = new RegExp('^' + words(EN_WORDS) + '(?![\\p{L}\\d])', 'iu'), POINT_DIGIT = new RegExp('^(zero|' + ONES + ')(?![a-z])', 'i');
+const TREES = /^(?:plus|minus|times|percent|of|degrees?|pi)$/i;
+function tokens(t) {
+const l = [];
+let s = t.trim().replace(/\s+/g, ' '), spoken = false, worded = false, said = false, m = null;
+const put = (k, v) => { l.push({ k, v }); };
+const next = (r) => { m = r.exec(s); if (!m)
+return false; s = s.slice(m[0].length).trimStart(); return true; };
+const after = () => (l.length ? l[l.length - 1].k : '');
+while (s) {
+if (l.length && l[l.length - 1].v === '^' && next(ORDINAL)) {
+put('num', m[1] || String(at(ORDINALS, m[2].toLowerCase(), 2)));
+spoken = true;
+}
+else if (next(JA_TENTHS)) {
+put('num', cut0((m[1] === '十' ? '10' : arabic(m[1])) + (m[2] ? arabic(m[2]) : '0')));
+put('word', '%');
+spoken = true;
+}
+else if (!/^one half/i.test(s) && next(EN_NUMBER)) {
+const v = enNumber(m[0]);
+if (!v)
+return null;
+put('num', v);
+worded = worded || !/^\d/.test(m[0]);
+spoken = spoken || /\d$/.test(m[0]);
+}
+else if (next(JA_NUMBER)) {
+const v = jaNumber(m[0]);
+if (!v)
+return null;
+put('num', v);
+}
+else if (after() === 'num' && next(PARTS)) {
+put('word', 'part');
+put('num', m[1] ? String(at(ORDINALS, m[1].toLowerCase(), 2)) : '4');
+spoken = true;
+}
+else if (next(EN_WORD)) {
+if (m[0].split(/ +/).some(own))
+return null;
+const v = EN_WORDS.get(m[0].toLowerCase());
+put('word', v);
+said = true;
+spoken = spoken || !TREES.test(m[0]);
+if (v === 'point')
+while (next(POINT_DIGIT))
+put('num', String(at('zero|' + ONES, m[1].toLowerCase(), 0)));
+}
+else if (after() === 'num' && /^[A-Za-zµμΩ]{1,3}(?![A-Za-z\d])/.test(s) && !/^x/i.test(s) && isUnit(/^[A-Za-zµμΩ]+/.exec(s)[0])) {
+next(/^[A-Za-zµμΩ]+/);
+put('unit', m[0]);
+}
+else if (next(JA_UNIT)) {
+put('unit', JA_UNITS.get(m[0]));
+spoken = true;
+}
+else if (next(JA_WORD)) {
+put('word', JA_WORDS.get(m[0]));
+spoken = true;
+}
+else if (/^x\s*\d/i.test(s) && after() === 'num' && next(/^x/i))
+put('word', '×');
+else if (next(/^[xyzπ](?![\p{L}\d_])/iu))
+put('name', m[0]);
+else if (next(/^[$¥€£₩]/))
+put('money', m[0]);
+else if (next(/^[-+−×÷*/^()%°!²³=?]/))
+put('word', { '-': '−', '*': '×', '/': '÷', '=': 'equals', '?': 'equals' }[m[0]] || m[0]);
+else
+return null;
+}
+return spoken || (worded && said) ? l : null;
+}
+function spokenExpr(t, names = []) {
+if (names.some((n) => (/^[a-z]/i.test(n) ? t.split(/[^\p{L}\d_]+/u).includes(n) : t.includes(n))))
+return '';
+const l = (t.length < 300 && /[ぁ-んァ-ヶ一-龠]|[a-z]{2}/i.test(t) && tokens(t)) || [];
+let p = 0;
+if (!l.length)
+return '';
+const NO = {}, fail = () => { throw NO; };
+const is = (...v) => p < l.length && l[p].k !== 'num' && v.includes(l[p].v);
+const take = (...v) => (is(...v) ? l[p++].v : '');
+const kind = (k) => (p < l.length && l[p].k === k ? l[p++].v : '');
+const num = () => kind('num') || fail();
+const inner = (e) => (/^\([^()]*\)$/.test(e) ? e.slice(1, -1) : e), one = (e) => (/^(?:[\d.]+|[a-zπ]|\([^()]*\))$/i.test(e) ? e : `(${e})`);
+function sum() {
+let out = factor();
+for (let o; (o = take('+', '−', '×', '÷'));) {
+const f = factor();
+out += o + (o === '÷' && f.includes('×') ? `(${f})` : f);
+}
+return out;
+}
+function factor() {
+if (take('−'))
+return '−' + factor();
+if (p < l.length && /.\($/.test(l[p].v))
+return l[p++].v + inner(factor()) + ')';
+if (take('½of'))
+return '(1/2)×' + factor();
+const part = { '½': '(1/2)', '⅓': '(1/3)', '¼': '(1/4)' }[take('½', '⅓', '¼')];
+if (part)
+return after(part);
+if (take('(')) {
+const e = sum();
+if (!take(')') && p < l.length)
+fail();
+return after(`(${e})`);
+}
+const letter = kind('name') || take('π');
+if (letter)
+return after(letter);
+const money = kind('money');
+let e = money + num();
+if (take('point')) {
+e += '.' + num();
+while (p < l.length && l[p].k === 'num')
+e += num();
+}
+else if (take('part'))
+e = `(${e}/${num()})`;
+else if (take('+½'))
+e = `(${e}+1/2)`;
+else if (take('over'))
+e = `(${num()}/${e})`;
+else {
+for (let u; (u = kind('unit')); e += p + 1 < l.length && l[p].k === 'num' && l[p + 1].k === 'unit' ? ' ' + num() : '')
+e += ' ' + u;
+e += kind('money');
+}
+e = after(e);
+return /^[\d.]+$/.test(e) && (is('π', '(') || (p < l.length && l[p].k === 'name')) ? e + factor() : e;
+}
+function after(e) {
+if (take('²'))
+return after(one(e) + '^2');
+if (take('³'))
+return after(one(e) + '^3');
+if (take('^')) {
+const sign = take('−');
+return after(`${one(e)}^(${sign}${num()})`);
+}
+if (take('!'))
+return after(one(e) + '!');
+if (take('°'))
+return after(e + '°');
+if (take('%')) {
+if (take('enoff'))
+return `(${factor()}−${e}%)`;
+return take('of') ? `${e}%×${factor()}` : after(e + '%');
+}
+if (/^\(\d+\/\d+\)$/.test(e) && take('of'))
+return `${e}×${factor()}`;
+if (!take('no'))
+return e;
+if (take('half'))
+return one(e) + '/2';
+if (take('root'))
+return `√(${inner(e)})`;
+if (take('!'))
+return after(one(e) + '!');
+const n = num();
+if (take('power'))
+return after(`${one(e)}^${n}`);
+if (take('fold'))
+return after(`${e}×${n}`);
+if (take('over'))
+return `${e}×(${num()}/${n})`;
+if (!take('%'))
+fail();
+return after(take('off') ? `(${e}−${n}%)` : `${e}×${n}%`);
+}
+try {
+take('what');
+const e = sum();
+while (take('equals'))
+;
+return p === l.length ? e : '';
+}
+catch (x) {
+if (x === NO)
+return '';
+throw x;
+}
+}
+return Object.freeze({ jaNumber, enNumber, spokenExpr });
 })();
 // ---- core/src/typed.ts
 core.typed = (function () {

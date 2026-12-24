@@ -19,22 +19,43 @@
   // changed.
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
-  function normalizeExpr(s, name) {
-    const tex = name ? '' : dollarTeX(s);
-    if (tex) return tex;
+  /** @param {any} s @param {boolean} [name] @param {string[]} [names] */
+  function normalizeExpr(s, name, names) {
+    const given = name ? '' : givenExpr(s, names);
+    if (given) return given;
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
     return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
   }
-  // ((2.2.1, NG-337) a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ (and "where r = 2" after it): 1/2+1/3. The engine reads what is between two $ as
-  // LaTeX when there is a \word in it ($2+3$ is money), and so did 2.2.0; the tree does not read a \word (NG-328). '' for anything else
-  function dollarTeX(s) {
-    const m = String(s).length < 5000 ? /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(s) : null;
-    if (!m || !/\\[A-Za-z%({[|$]/.test(m[2])) return '';
-    if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
-    try { return Bridge.readTeX(m[2].trim()) + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : ''); } catch (e) { return ''; }
+  // ((2.3.0, NG-342, NG-344, refactor/given) what is given as another writing of an expression, as it is typed: the one place, asked by all who read a text (normalizeExpr) or say
+  // what is wrong with it (formatProblem). '' when it is typed as it is.
+  //   LaTeX    a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ ((2.2.1, NG-337); "where r = 2" after it, and in a longer text: 2 × $\frac{1}{2}$), as 2.2.0 read it.
+  //            $2+3$ is money. Without dollars, \frac{1}{2}, where the tree has no reading of it
+  //   words    5足す3, 2 to the power of 3 (core/src/spoken.ts). names: those of the notes, which are no words
+  const TEX_IN = /\\[A-Za-z%({[|$]/;
+  /** @param {unknown} s @param {string[]} [names] @returns {string} */
+  function givenExpr(s, names) {
+    const t = String(s);
+    if (t.length > 5000) return '';
+    if (t.indexOf('\\') >= 0 && TEX_IN.test(t)) {
+      const m = /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(t);
+      const read = (x) => { try { return Bridge.readTeX(x.trim()); } catch (e) { return ''; } };
+      if (m && TEX_IN.test(m[2])) {
+        if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
+        const e = read(m[2]);
+        return e && e + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : '');
+      }
+      if (!/\\[A-Za-z]{2}/.test(t)) return '';
+      let ok = true;
+      const parts = t.replace(/(\$\$?)((?:[^$\\]|\\[^])+)\1/g, (all, d, x) => { if (!TEX_IN.test(x)) return all; const e = read(x); ok = ok && !!e; return '(' + e + ')'; });
+      if (parts !== t) return ok ? toInternal(normalizeJa(parts)).trim() : '';
+      const w = /^([^]*?)(\s+where\s[^$\\]*)?$/.exec(t), e = QalcCore.tree.parse(toInternal(normalizeJa(t)).trim()).k === 'refused' ? read(w[1]) : '';
+      return e && e + (w[2] ? toInternal(normalizeJa(w[2])).trimEnd() : '');
+    }
+    const w = toInternal(normalizeJa(t)).trim();
+    return QalcCore.spoken.spokenExpr(w, names);
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);

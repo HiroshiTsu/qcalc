@@ -27,6 +27,7 @@ declare const QalcCore: {
   clock: typeof import('../../core/src/clock.ts');
   native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
+  spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
   names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)
