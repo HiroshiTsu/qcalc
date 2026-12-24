@@ -803,7 +803,7 @@
     const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
-    if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
+    if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.length > raw.length && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
     else if (exprEl.gen.current(edits)) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
