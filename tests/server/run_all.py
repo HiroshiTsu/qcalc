@@ -71,6 +71,8 @@ def run(job, out):
         f.write('$ ' + cmd + '\n' + text)
     p, f, state = count(text, code)
     fails = [l[:200] for l in text.splitlines() if re.match(r'^\s*FAIL\b', l)][:20]
+    if state != 'OK' and not fails and not (p and not f):  # (no FAIL line: how it ended, 'EN-against-old-settings STOPPED? exit 1' said nothing of what differed)
+        fails = [l[:300] for l in text.splitlines() if l.strip()][-20:]
     return name, p, f, state, round(time.time() - t0), fails
 
 
