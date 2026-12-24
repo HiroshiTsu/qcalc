@@ -138,8 +138,8 @@ async function use(browser, SEED) {
         exp = { kind: '' };
       }
       else if (act === 'line') { const t = await tap('#history .h-item .h-expr', rnd(20)); what += ' ' + t; wait = 600; }
-      else if (act === 'answer') { const t = await tap('#history .h-item .h-res', rnd(20), 0.9); what += ' ' + t; exp = { kind: t && !m.editing ? 'put' : '', over: true }; }
-      else if (act === 'number') { const t = await tap('#history .h-item .h-no', rnd(20)); what += ' ' + t; exp = { kind: t && !m.editing ? 'put' : '' }; }
+      else if (act === 'answer') { const t = await tap('#history .h-item .h-res', rnd(20), 0.9); what += ' ' + t; exp = { kind: t && !m.editing && !/^(number|answer)/.test(trail[trail.length - 1] || '') ? 'put' : '', over: true }; }
+      else if (act === 'number') { const t = await tap('#history .h-item .h-no', rnd(20)); what += ' ' + t; exp = { kind: t && !m.editing && !/^(number|answer)/.test(trail[trail.length - 1] || '') ? 'put' : '' }; } // (one tapped after another takes its place)
       else if (act === 'point') { const t = await tap(rnd(2) ? '#expr' : '#mathview, #mlfield', 0, rnd(10) / 10); what += ' ' + !!t; exp = { kind: 'same' }; }
       else if (act === 'AC') { const v = m.v; await page.evaluate(() => { const b = [...document.querySelectorAll('#grid .key')].find((x) => x.textContent.trim() === 'AC'); if (b && b.offsetParent) b.click(); }); if (m.how !== 'kept' && !m.editing && v.trim()) cleared = v; exp = { kind: '' }; } // text-ok: a key
       else if (act === 'UNDO') { if (!m.undo) continue; await tap('#undo', 0); if (cleared !== null && trail.length && /^AC/.test(trail[trail.length - 1])) exp = { kind: 'text', want: cleared, why: 'Undo after AC' }; }

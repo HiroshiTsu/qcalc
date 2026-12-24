@@ -46,7 +46,7 @@ const look = () => {
 };
 const squash = (t) => String(t).normalize('NFKC').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/→/g, '->').replace(/[−‐–]/g, '-').replace(/[\s\u200b]/g, '');
 // the letters, digits and # of a text, counted: what a textbook field, which writes the expression again in its own way, must still have
-const count = (t) => { const m = {}; for (const c of String(t).match(/[#\p{N}]|\p{L}/gu) || []) m[c] = (m[c] || 0) + 1; return m; };
+const count = (t) => { const m = {}; for (const c of String(t).normalize('NFKC').match(/[#\p{N}]|\p{L}/gu) || []) m[c] = (m[c] || 0) + 1; return m; };
 const lost = (was, now) => { const n = count(now); return Object.entries(count(was)).filter(([c, k]) => /[#\p{N}]/u.test(c) && (n[c] || 0) < k).map(([c]) => c).join(''); };
 
 // what is wrong after a step: [kind, words] of each

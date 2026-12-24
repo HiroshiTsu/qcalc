@@ -93,7 +93,7 @@
     return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
   }
   // brackets or a bar not closed yet: the next key goes inside them, which the math-field, that closes them, would not know
-  const open = (t) => { let d = 0, bars = 0; for (const c of String(t).replace(/"[^"]*"?/g, '')) { if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; else if (c === '|') bars++; } return d > 0 || bars % 2 === 1; };
+  const open = (t) => { let d = 0, bars = 0; for (const c of String(t).replace(/"[^"]*"?/g, '')) { if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; else if (c === '|') bars++; } return d > 0 || bars % 2 === 1 || /#/.test(t); }; // (and a # whose number is still to come)
   // a text put in at the caret of the math-field (pasted, composed, typed, #1) goes into the field's text there, as without the textbook input, and
   // the whole is drawn again (NG-642: MathLive read it letter by letter, cos(60°) as c·o·s·60°, 2^10 as 2¹ × 0)
   function put(mf, exprEl, text, how, read) {
@@ -109,6 +109,12 @@
     exprEl.value = a + text + b;
     exprEl.setSelectionRange((a + text).length, (a + text).length);
     exprEl.dispatchEvent(new InputEvent('input', { inputType: how || 'insertText', data: text }));
+  }
+  // (hidden while it had the focus, MathLive thinks that it still has it and does not take it: its own box is given it then)
+  function focus(mf) {
+    mf.focus({ preventScroll: true });
+    const box = document.activeElement !== mf && mf.shadowRoot && mf.shadowRoot.querySelector('[part=keyboard-sink], [contenteditable=true], textarea');
+    if (box) box.focus({ preventScroll: true });
   }
   // a hardware keyboard, the clipboard and words being composed in the math-field
   function keyboard(mf, exprEl, ML, DO) {
@@ -132,8 +138,8 @@
       setTimeout(() => { if (!was || !ML.el) return; mf.setValue(was.tex, { silenceNotifications: true }); if (!was.end) mf.position = was.at; ML.ime = null; if (t) DO.text(t); }, 0);
     }, true);
     // ("Next box ▶" beside the field: the next empty box of the math-field)
-    document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); mf.focus({ preventScroll: true }); }, true);
+    document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
     for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);
   }
-  QC.textbook = { tex, open, put, keyboard };
+  QC.textbook = { tex, open, put, focus, keyboard };
 })();

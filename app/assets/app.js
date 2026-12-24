@@ -2836,7 +2836,7 @@
       autosize(); updateMathView();
     }).catch((e) => { if (!ML.error) ML.error = String((e && e.message) || e); try { console.warn('textbook input: ' + ML.error); } catch (x) { } });
   }
-  function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) ML.el.focus({ preventScroll: true }); }, 0); }
+  function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) QC.textbook.focus(ML.el); }, 0); }
   // the notation of a text typed; null: it has none
   const mlDrawn = (t) => QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
   // the field's expression drawn in the math-field (an answer of the history put in, ans, AC, the undo, another setting): its notation
@@ -2868,7 +2868,7 @@
     if (ML.plain === on) return;
     const had = document.activeElement === ML.el || document.activeElement === exprEl;
     ML.plain = ML.el.hidden = on; entryEl.classList.toggle('textbook', !on);
-    if (had) { if (on) exprEl.focus({ preventScroll: true }); else ML.el.focus({ preventScroll: true }); }
+    if (had) { if (on) exprEl.focus({ preventScroll: true }); else { QC.textbook.focus(ML.el); mlTakeFocus(); } }
   }
   // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it, a box still empty as □ (NG-641: the field was
   // empty until every box was filled in, and 12+√□ was gone when the app was closed)
@@ -2901,7 +2901,7 @@
     const tex = QC.textbook.tex(text, back, mlDrawn, commaMode);
     if (tex === null) { mlText(String(text)); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
     if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
-    if (document.activeElement !== ML.el) ML.el.focus({ preventScroll: true });
+    if (document.activeElement !== ML.el) QC.textbook.focus(ML.el);
     mlChanged();
   }
   // ⌫ ◀ ▶ AC in the textbook input
@@ -2910,7 +2910,7 @@
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
     else if (a === 'clear') { offerUndo(exprEl.value); mf.setValue('', { silenceNotifications: true }); }
-    if (document.activeElement !== mf) mf.focus({ preventScroll: true });
+    if (document.activeElement !== mf) QC.textbook.focus(mf);
     mlChanged();
   }
   function action(a) {
@@ -2929,7 +2929,7 @@
       const box = exprEl.value.includes('□');
       if (a === 'eq' && (box || (ML.bad && ML.el.getValue('latex').trim() && !exprEl.value.trim()))) {
         msgEl.className = 'msg error'; msgEl.textContent = box ? tr('t.fill-in-the-empty-boxes.1c422e', 'Fill in the empty boxes first', '空の箱を先に埋めてください') : tr('t.this-expression-cannot-be.33b0e3', 'This expression cannot be shown in the textbook input', 'この式は教科書入力では表せません');
-        if (box) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); ML.el.focus({ preventScroll: true }); }
+        if (box) { ML.el.executeCommand('moveToMathfieldStart'); ML.el.executeCommand('moveToNextPlaceholder'); QC.textbook.focus(ML.el); }
         return;
       }
     }
