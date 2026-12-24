@@ -3823,6 +3823,7 @@ body.typing-next #history .h-steps { display: none; }
 .arghint.ah-small .ah-sig { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .ah-more { flex: 0 0 auto; width: 40px; height: 36px; margin: -4px 0; border: 0; border-radius: 18px; background: transparent; color: var(--accent); font-size: 16px; position: relative; }
 .ah-more::before, .ah-x::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.ah-more::before { left: -5px; right: -3px; } .arghint.ah-small :is(.ah-more, .ah-x)::before { top: -14px; } /* ((2.3.0) one line of help while typing: the keys below take what is under it, 41 px were left to touch) */
 .ah-x { position: relative; }
 /* (2.0.0) the two-player game: a best reply underlined, P for a Pareto optimal cell */
 .it-g2 { white-space: nowrap; }

@@ -512,9 +512,6 @@
   "calc": {
    "tap": 6
   },
-  "calc-typing": {
-   "tap": 2
-  },
   "calc-error": {
    "tap": 1
   },
