@@ -5483,7 +5483,8 @@
     clearTimeout(flashTimer);
     keptNoEl.textContent = trf('t.recorded.d9d12c', '✓ #{0} recorded', '✓ #{0} 記録', h.n);
     keptNoEl.classList.add('kept-ok');
-    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
+    keptFit();
+    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) { keptNoEl.textContent = '#' + h.n; keptFit(); } }, 1500); // ((2.3.0, NG-846) the room of the words is the expression's again)
   }
   // ((2.2.2, NG-846) the answer kept, cut to its room: always from the answer as it is, not from what the last cut left of it (its digits in a box of their own, smaller letters, or a
   // fraction written as text because the screen was low: it stayed text when the screen was high again)
