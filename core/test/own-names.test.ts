@@ -1,0 +1,30 @@
+// A variable with the name of a unit or a constant has a name of its own in the engine (NG-844): the text for the engine, and what is read again of an answer.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parse, type Tree } from '../src/tree.ts';
+import { forEngine } from '../src/write.ts';
+import { engineName, ownTyped, unitsKept } from '../src/vars.ts';
+import { useDefined } from '../src/symbols.ts';
+
+const sent = (t: string): unknown => forEngine(parse(t) as Tree);
+const all = (names: string[], rows: Record<string, string>, as?: (n: string) => string | undefined): void => {
+  useDefined(() => names, undefined, undefined, undefined, as);
+  try { for (const [t, want] of Object.entries(rows)) assert.equal(sent(t), want, t); } finally { useDefined(null); }
+};
+test('ON1 the variable by its name in the engine, the unit written with it as it is', () => {
+  all(['m', 'g', 'rate'], { 'm c^2': 'm__v*(c^2)', 'mc²': 'm__v*(c^2)', '5 km': '5*km', '5 cm to m': '(5*cm) to m', '5 kg': '5*kg', '5 m': '5*m__v', 'mx': '(m__v*x)', 'mg': 'm__v*g__v', '5 mg': '5*mg', '2 rate': '2*rate', 'solve(m x = 6, m)': 'solve((\\m*x) = 6, \\m)', 'sin m': 'sin(m__v)' });
+  all(['h'], { '2 kWh': '2*kWh', '5 mAh': '5*mAh', '3h': '3*h__v' });
+  all([], { 'm := 5 kg': 'm__v := 5*kg', 'm = 3': 'm__v = 3', 'rate := 2': 'rate := 2', 'save(3, "m")': 'save(3, "m__v")', '5 m': '5*m', 'x where m = 3': 'x where \\m = 3' });
+});
+test('ON2 a name that the engine has as it is (kept by a version before) stays', () => {
+  all(['m'], { '2m': '2*m', 'm := 4': 'm := 4' }, (n) => (n === 'm' ? 'm' : undefined));
+});
+test('ON3 a text of the engine read again: the names as typed, the units apart from them', () => {
+  assert.deepEqual([engineName('m'), engineName('rate'), engineName('c'), ownTyped('2 × m__v + rate__v1')], ['m__v', 'rate', 'c__v', '2 × m + rate__v1']);
+  useDefined(() => ['m', 'a']);
+  try {
+    assert.deepEqual(['5 m', '5 mm', '5 km', '2 a__v + 3 a', '5 kg·m/s²', '3'].map(unitsKept), ['5 meter', '5 millimeter', '5 km', '2 a + 3 ares', '5 kg·meter/s²', '3']);
+    assert.equal(sent('2 m__v'), '2*m__v');
+  } finally { useDefined(null); }
+  assert.equal(unitsKept('2 a__v'), '2 a__v'); // (the variable gone: said by the engine, not read as the unit)
+});

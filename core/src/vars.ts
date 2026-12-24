@@ -4,7 +4,7 @@
 // tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
 import { scan } from './lex.ts';
 import { headOf } from './names.ts';
-import { givenNames, twinOf } from './symbols.ts';
+import { givenNames, ownAs, twinOf } from './symbols.ts';
 import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
 import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
 
@@ -217,4 +217,51 @@ export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<
   });
   for (const r of runs) if (!r.at.some((u) => /[abdhtl]$/.test(u.w)) && r.at.some((u) => Array.from(u.w).some((c) => measured.has(c)))) r.at.forEach((u) => out.add(u.a));
   return out;
+}
+// ---- a variable with the name of a unit or a constant (NG-844)
+// The engine puts a unit out of use while a variable has its name, and with it whatever is written in it: after m := 5 kg, m c² was 11.23 TN·g²/pm (the c of the engine is 299792458 m/s),
+// after m = 3, 5 cm was 13.49 GHz, 5 km refused, 7 Da a ninth, 1 inch to cm wrong. So such a variable has a name of its own there, m__v, and the unit stays. Only here, in write.ts, which
+// writes the names, and in the bridge, which reads them back, is that name known
+const AS = '__v', LONG_NAME: Readonly<Record<string, string>> = Object.freeze({ a: 'ares', b: 'barn', d: 'day', g: 'gram', h: 'hour', l: 'liter', m: 'meter', o: 'byte', s: 'second', t: 'tonne', u: 'dalton', A: 'ampere', B: 'byte', C: 'coulomb', D: 'debye', F: 'farad', H: 'henry', J: 'joule',
+  K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
+const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
+// (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use)
+const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
+/** The name of the user's variable n in the engine: the one it has there, or for a new one n, and n__v where n is a unit or a constant. */
+export const engineName = (n: string): string => ownAs(n) || (taken(n) ? n + AS : n);
+/** Two units in one word: kWh, mAh. */
+export const isPair = (w: string): boolean => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
+const everyOwn = (w: string): boolean => Array.from(w).every(given);
+/** The letters run on in w (mx, ma) with the user's variables by their names in the engine, as factors; null: none in it, or w is a unit as it stands: km where m is a variable, and 5 mg
+ * where m and g are (the tree has made a product already of an mg that is none, NG-554). */
+export function ownFactors(w: string): readonly string[] | null {
+  const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
+  if (l.length < 2 || !of.length || given(w)) return null;
+  // (ansb with the user's b: the engine reads ans × b in it, keptUses of the page)
+  const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]!) ? [engineName(a[2]!)] : ownFactors(a[2]!));
+  if (rest) return [a![1]!, ...rest];
+  if (everyOwn(w) && !isUnit(w) && !isPair(w)) return l.map(engineName);
+  const at = isUnit(w) || isPair(w) ? [] : of.flatMap((c) => inWord(w, c, ''));
+  if (!at.length) return null;
+  const out: string[] = [];
+  let from = 0;
+  for (const i of Array.from(new Set(at)).sort((p, q) => p - q)) { if (i > from) out.push(w.slice(from, i)); out.push(engineName(w.charAt(i))); from = i + 1; }
+  return from < w.length ? out.concat(w.slice(from)) : out;
+}
+/** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
+export function unitsKept(s: string): string {
+  if (!s.includes(AS) && !Array.from(givenNames()).some(taken)) return s;
+  return scan(s).map((k) => {
+    const w = s.slice(k.a, k.b), last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length);
+    if (k.k === 'name' && w.endsWith(AS)) return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w; // (gone since: said, not read as the unit)
+    if (k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) || !LONG_NAME[last]) return w;
+    return pre === '' ? LONG_NAME[last] : LONG_PREFIX[pre] ? LONG_PREFIX[pre] + LONG_NAME[last] : w;
+  }).join('');
+}
+/** A text of the engine with the user's names as they were typed: m__v is m. */
+export const ownTyped = (s: string): string => (s.includes(AS) ? s.replace(/(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{N}_])/gu, '$1') : s);
+/** The same for a definition, to be read again: its units kept apart from the names (2 m__v + 5 m: 2 m + 5 meter). names: those that the engine has under another name. */
+export function definitionRead(s: string, names: ReadonlySet<string>): string {
+  if (!names.size) return s;
+  return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w; }).join('');
 }

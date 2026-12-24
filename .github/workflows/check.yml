@@ -502,10 +502,14 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
           # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)
           r node tests/reading/same-everywhere.cjs
+          # (the value of a slider is the one that is drawn, whatever letter it is, NG-147)
+          r node tests/reading/sliders-drawn.cjs
           # (a value given inside brackets, (∫₀ᵐ m x dx where m = 2) + 1: put in wherever the letter is, NG-841)
           r node tests/reading/where-inside.cjs
           # (the values of the names of the notes and of a formula of one's own, NG-836, NG-843)
           r node tests/reading/names-put.cjs
+          # (a variable with the name of a unit or a constant changes nothing but that name, NG-844)
+          r node tests/reading/own-units.cjs
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4

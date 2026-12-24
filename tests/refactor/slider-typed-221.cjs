@@ -45,5 +45,6 @@ test('ST-04 the letter s', () => {
   for (const [t, want] of [['2 s', '2 #'], ['2s', '2#'], ['3s²', '3#²'], ['3s^2', '3#^2'], ['s(4 − s)', '#(4 − #)'], ['πs', 'π#'], ['s', '#'], ['√(s)', '√(#)'], ['sin(2s)', 'sin(2#)'], ['1.5s/2', '1.5#/2']]) assert.equal(put(q.normalizeExpr(t), 's', '#').replace(/ \* /g, ' ').replace(/-/g, '−'), want.replace(/-/g, '−'), t);
   for (const t of ['as', 's2 + 1', 'sin(1)', 'abs(2)', 's_1']) assert.equal(put(t, 's', '#'), t);
   // (the sliders read a letter before a raised digit too)
-  assert.equal(q.withSliders(q.normalizeExpr('a² x'), { a: '2' }).replace(/\s/g, ''), '(2)²x'); assert.deepEqual(Array.from(q.sliderLetters([q.normalizeExpr('a² x + b')], false)), ['a', 'b']);
+  assert.equal(q.withSliders(q.normalizeExpr('a² x'), { a: '2' }).replace(/\s/g, ''), '((2)^2)*x'); // (put in on the tree, so written as for the engine; it was (2)²x, the same value, NG-147)
+  assert.deepEqual(Array.from(q.sliderLetters([q.normalizeExpr('a² x + b')], false)), ['a', 'b']);
 });

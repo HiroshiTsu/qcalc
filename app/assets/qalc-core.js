@@ -973,11 +973,13 @@ function twinOf(n) {
  return names.includes(t) && !names.includes(n) ? t : '';
 }
 const withTwins = (t) => (Array.from(givenNames()).some((n) => /\p{L}_?\d+$/u.test(n)) ? mapOutsideTexts(t, (p) => p.replace(/(?<![\p{L}_])\p{L}+_?\d+(?![\p{L}\d_])/gu, (n) => twinOf(n) || n)) : t);
-function useDefined(f, funcs, body, value) { valueOf = value || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
+function useDefined(f, funcs, body, value, as) { valueOf = value || null; asOf = as || null; namesOf = f; functionOf = funcs || null; bodyOf = body || null; }
 let bodyOf = null;
 const ownBody = (n) => (bodyOf === null ? null : bodyOf(n));
 let functionOf = null;
 let valueOf = null;
+let asOf = null;
+const ownAs = (n) => (asOf === null ? undefined : asOf(n));
 const ownValue = (n) => (valueOf === null ? null : valueOf(n));
 const ownFunction = (n) => functionOf !== null && functionOf(n);
 function ncrStopped(s) {
@@ -1235,7 +1237,7 @@ function pinDropped(list, id) {
 function candidates(typed, lang, max) {
  return findSymbols(typed, lang, max * 4).filter(keyable).slice(0, max).map((s) => keyOf(s, lang));
 }
-return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, BARE, POWER, ownWord, barsOf, givenNames, twinOf, withTwins, useDefined, ownBody, ownValue, ownFunction, ENGINE_GREEK, GREEK_FN, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
+return Object.freeze({ LANGS, FIELDS, STAGES, SYMBOLS, BARE, POWER, ownWord, barsOf, givenNames, twinOf, withTwins, useDefined, ownBody, ownAs, ownValue, ownFunction, ENGINE_GREEK, GREEK_FN, hasZeroPow, stopSymbol, textIn, symbolById, nameIndex, findSymbols, typedReplace, KEY_FIELDS, fieldName, keyOf, keysOf, used, pinned, pinDropped, candidates });
 })();
 // ---- core/src/forms.ts
 core.forms = (function () {
@@ -1311,7 +1313,7 @@ return Object.freeze({ LONG, COMPOSITE, SHORT, K_WHOLE, LONG_PREFIXES, SHORT_PRE
 core.vars = (function () {
 var scan = core.lex.scan;
 var headOf = core.names.headOf;
-var givenNames = core.symbols.givenNames, twinOf = core.symbols.twinOf;
+var givenNames = core.symbols.givenNames, ownAs = core.symbols.ownAs, twinOf = core.symbols.twinOf;
 var COMPOSITE = core.units.COMPOSITE, K_WHOLE = core.units.K_WHOLE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
 var BARE_NAMES = core.functions.BARE_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
 const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
@@ -1531,7 +1533,54 @@ function unitsOfValues(s, names) {
    r.at.forEach((u) => out.add(u.a));
  return out;
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues });
+const AS = '__v', LONG_NAME = Object.freeze({ a: 'ares', b: 'barn', d: 'day', g: 'gram', h: 'hour', l: 'liter', m: 'meter', o: 'byte', s: 'second', t: 'tonne', u: 'dalton', A: 'ampere', B: 'byte', C: 'coulomb', D: 'debye', F: 'farad', H: 'henry', J: 'joule',
+ K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
+const LONG_PREFIX = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
+const taken = (n) => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
+const engineName = (n) => ownAs(n) || (taken(n) ? n + AS : n);
+const isPair = (w) => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
+const everyOwn = (w) => Array.from(w).every(given);
+function ownFactors(w) {
+ const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
+ if (l.length < 2 || !of.length || given(w))
+  return null;
+ const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]) ? [engineName(a[2])] : ownFactors(a[2]));
+ if (rest)
+  return [a[1], ...rest];
+ if (everyOwn(w) && !isUnit(w) && !isPair(w))
+  return l.map(engineName);
+ const at = isUnit(w) || isPair(w) ? [] : of.flatMap((c) => inWord(w, c, ''));
+ if (!at.length)
+  return null;
+ const out = [];
+ let from = 0;
+ for (const i of Array.from(new Set(at)).sort((p, q) => p - q)) {
+  if (i > from)
+   out.push(w.slice(from, i));
+  out.push(engineName(w.charAt(i)));
+  from = i + 1;
+ }
+ return from < w.length ? out.concat(w.slice(from)) : out;
+}
+function unitsKept(s) {
+ if (!s.includes(AS) && !Array.from(givenNames()).some(taken))
+  return s;
+ return scan(s).map((k) => {
+  const w = s.slice(k.a, k.b), last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length);
+  if (k.k === 'name' && w.endsWith(AS))
+   return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w;
+  if (k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) || !LONG_NAME[last])
+   return w;
+  return pre === '' ? LONG_NAME[last] : LONG_PREFIX[pre] ? LONG_PREFIX[pre] + LONG_NAME[last] : w;
+ }).join('');
+}
+const ownTyped = (s) => (s.includes(AS) ? s.replace(/(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{N}_])/gu, '$1') : s);
+function definitionRead(s, names) {
+ if (!names.size)
+  return s;
+ return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w; }).join('');
+}
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues, engineName, isPair, ownFactors, unitsKept, ownTyped, definitionRead });
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {
@@ -1577,7 +1626,7 @@ var fromAnswer = core.lex.fromAnswer, mapOutsideTexts = core.lex.mapOutsideTexts
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, ownFunction = core.symbols.ownFunction, withTwins = core.symbols.withTwins;
 var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
-var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, unitOf = core.vars.unitOf, unitsOfValues = core.vars.unitsOfValues;
+var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, unitOf = core.vars.unitOf, unitsOfValues = core.vars.unitsOfValues;
 var runTogether = core.mixed.runTogether;
 var headOf = core.names.headOf;
 var SHORT = core.units.SHORT;
@@ -1707,6 +1756,11 @@ function tokens(s, given = []) {
  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
  const word = (w, a, next) => {
   let i = 0;
+  const stem = typedName(w);
+  if (stem !== w && own.includes(stem)) {
+   push('name', stem, a, a + w.length);
+   return;
+  }
   const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null;
   if (units) {
    const own1 = !unitAt(a) && units.some((u) => ownSet.has(w.slice(u.a, u.b)) || letters().has(w.slice(u.a, u.b)));
@@ -4664,8 +4718,7 @@ var scan = core.lex.scan;
 var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
 var CIRCULAR = core.functions.CIRCULAR;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
-var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit;
-const TWO = /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/;
+var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
 const isPercent = (n) => {
@@ -4910,11 +4963,17 @@ function withOwn(typed) {
  })(typed);
  return out;
 }
+const renamed = (n, params, deep = 0) => {
+ if (n.k === 'name')
+  return !params.includes(n.name) && ((n.as === 'own' && engineName(n.name) !== n.name) || (n.as === 'word' && !n.unit && ownFactors(n.name) !== null));
+ const b = n.k === 'call' && deep < 7 ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+ return (t !== null && t.k !== 'other' && t.k !== 'refused' && renamed(t, b.params, deep + 1)) || parts(n).some((x) => renamed(x, params, deep));
+};
 function written(n, w) {
  if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX)
   return null;
  const b = bodyOf(n.name), t = b ? parse(b.expr) : null, keep = n.args.flatMap(lettersIn);
- if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || w.define || !binds(t))
+ if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || w.define || !(binds(t) || renamed(t, b.params)))
   return null;
  w.spent.n += size(t);
  if (w.spent.n > WRITTEN_MAX) {
@@ -4946,6 +5005,18 @@ function substituted(s, by, put = putAll) {
  const w = read(s), bare = (t) => t.replace(/\((7\.0\d+03)\)/g, '$1');
  return put(!w || bare(read(put(w, num))) === bare(read(put(s, num))) ? s : w, of((v) => by[v]));
 }
+function readWith(s, all) {
+ const n = parse(s + ' where ' + all.map((v) => v.n + ' = ' + v.to).join(' and '));
+ if (n.k !== 'where' || n.by.length !== all.length)
+  return null;
+ const t = all.reduce((x, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = t && forEngine(t);
+ return typeof w === 'string' ? w : null;
+}
+function slidersPut(s, by) {
+ const all = Object.keys(by).filter((v) => s.includes(v)).map((n, i) => ({ n, to: '#' + (9000001 + i) })), c = parse(s), w = all.length ? readWith(c.k !== 'other' && c.k !== 'refused' && c.cut ? s.slice(0, c.b) : s, all) : null;
+ const of = new Map(all.map((v) => [v.to, by[v.n]]));
+ return w === null ? s : w.replace(/#9\d{6}(?!\d)/g, (k) => (of.has(k) ? '(' + of.get(k) + ')' : k));
+}
 function namesPut(s, names, typed) {
  const all = names.map((n, i) => ({ n, to: '#' + (9000001 + i) })).filter((v) => s.includes(v.n));
  if (!all.length)
@@ -4954,18 +5025,15 @@ function namesPut(s, names, typed) {
  const o = measured ? parse(s) : null, cut = (t) => t.length - (/\s*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)(?!.*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)).*$/su.exec(t) || [''])[0].length;
  if (o)
   return o.k === 'to' && names.includes(o.to) ? typed.slice(0, cut(typed)) + s.slice(cut(s)) : typed;
- const n = parse(s + ' where ' + all.map((v) => v.n + ' = ' + v.to).join(' and '));
- if (n.k !== 'where' || n.by.length !== all.length)
-  return typed;
- const put = all.reduce((x, v) => x && valued(x, v.n, { k: 'ref', text: v.to, a: 0, b: 0 }), n.x), w = put && forEngine(put), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
- return typeof w !== 'string' || w === same ? typed : w;
+ const w = readWith(s, all), t = parse(typed), same = t.k === 'refused' || t.k === 'other' ? '' : forEngine(t);
+ return w === null || w === same ? typed : w;
 }
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 function define(n, w) {
  const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
  if (!m)
-  return n.head + ' ' + write1(n.x, w);
+  return n.head.replace(/^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u, (_a, v) => engineName(v)) + ' ' + write1(n.x, w);
  const many = m[2].split(/[,;]/).length > 3, keep = ['x', 'y', 'z'];
  let body = n.x;
  for (const v of m[2].split(/[,;]/).map((t) => t.trim()).filter((t) => /^\p{L}{2,}$/u.test(t)))
@@ -4994,11 +5062,17 @@ function call(n, w) {
   name = 'ar' + name.slice(3);
  if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
   name = 'multisolve';
- const args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep), arg = (x) => write1(bare(x), w);
+ let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
+ const arg = (x) => write1(bare(x), w);
  if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
   w.said.infinite = true;
  if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
   w.said.large = true;
+ if (n.name === 'save' && args.length > 1) {
+  const v = bare(args[1]), t = v.k === 'text' ? v.text.slice(1, -1) : v.k === 'name' ? v.name : '';
+  if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(t) && engineName(t) !== t)
+   args = args.map((x, i) => (i === 1 ? { k: 'text', text: '"' + engineName(t) + '"', a: v.a, b: v.b } : x));
+ }
  if (n.name === 'root4')
   return 'root(' + arg(args[0]) + ', 4)';
  if (n.base !== undefined)
@@ -5016,16 +5090,17 @@ function factorial(op, x, w) {
 const spreads = (n) => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
 const perSecond = (s, one = false) => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
+const product = (w) => { const f = ownFactors(w); return f ? '(' + f.join('*') + ')' : ''; };
 function write1(n, w) {
  switch (n.k) {
   case 'num': return number(n.text);
   case 'text':
   case 'date':
   case 'ref': return n.text;
-  case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.name === 'inf' ? '∞' : perSecond(n.name, true);
+  case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
   case 'group': return '(' + write1(n.x, w) + ')';
   case 'call': return call(n, w);
-  case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && TWO.test(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
+  case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
   case 'prod': return factors(n.x, n.side, w);
   case 'neg': {
    const l = leveled(n.x);
@@ -5057,7 +5132,7 @@ function write1(n, w) {
    const x = as(n.x, w);
    return n.op === '%' ? x + '/100' : n.op === '‰' ? x + '/1000' : n.op === '‱' ? x + '/10000' : x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
   }
-  case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? n.l.name : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
+  case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
   case 'logic':
    if (n.x.some((x) => x.k === 'hole'))
     other('no value');
@@ -5144,14 +5219,14 @@ function letters(n, except = '', calls = false) {
  look(n, except, !calls, false);
  return out;
 }
-return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, namesPut, namesTyped, forEngine, letters });
+return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, slidersPut, namesPut, namesTyped, forEngine, letters });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
 var parse = core.tree.parse, parts = core.tree.parts;
 var variables = core.write.variables, bare = core.write.bare;
 var CIRCULAR = core.functions.CIRCULAR;
-var namesIn = core.vars.namesIn;
+var inWord = core.vars.inWord;
 const lead = (n) => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
 let of = null, kept = null;
 function asked(t) {
@@ -5245,9 +5320,11 @@ function lettersAt(t) {
     seen.add(n.a);
     const other = new Set(Array.from(n.name).filter((c) => !'xyzθπ'.includes(c)));
     if (other.size < 2)
-     for (const { at, name } of namesIn(n.name, Array.from(new Set(n.name)).filter((c) => /[a-zA-Z]/.test(c)), t[n.b] || ''))
-      if (!(n.a + at + 1 === n.b && /^\s*\(/.test(t.slice(n.b))))
-       out.push({ name, a: n.a + at, b: n.a + at + 1 });
+     for (const name of new Set(n.name))
+      if (/[a-zA-Z]/.test(name))
+       for (const at of inWord(n.name, name, t[n.b] || ''))
+        if (!(n.a + at + 1 === n.b && /^\s*\(/.test(t.slice(n.b))))
+         out.push({ name, a: n.a + at, b: n.a + at + 1 });
    }
    (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
   })(s.tree);
@@ -6416,7 +6493,8 @@ function writer(how) {
       continue;
      if (n.side) {
       const t = f(q, i), pc = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && q.v.x.k === 'num' && n.x[i - 1].v.b !== q.v.a;
-      s = (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t);
+      const near = q.v.k === 'post' && /^[%‰‱]$/.test(q.v.op) && !pc && n.x[i - 1].v.b === q.v.a && n.x[i - 1].v.k === 'pow' && beside(s, t) !== s + t;
+      s = near ? '(' + s + ')' + t : (pc && !/[\d.]$/.test(s)) || ofUnit(q.v) ? s + ' ' + t : beside(s, t);
       continue;
      }
      const op = q.typed === '%' ? ' % ' : q.op === '/' ? '/' : q.op === '×' ? (ofUnit(q.v) ? '·' : '×') : ' ' + q.op + ' ';
@@ -7716,6 +7794,7 @@ return Object.freeze({ ends, bare, spanOf, bareIn, padSure, nearIn, longIn });
 core.value = (function () {
 var lastForm = core.answer.lastForm, lastPlain = core.answer.lastPlain;
 var ansIn = core.lex.ansIn, fromAnswer = core.lex.fromAnswer;
+var unitsKept = core.vars.unitsKept;
 var bare = core.width.bare, ends = core.width.ends, longIn = core.width.longIn, nearIn = core.width.nearIn, padSure = core.width.padSure, spanOf = core.width.spanOf;
 const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
 const namesAns = (t) => ansIn(String(t == null ? '' : t)).length > 0;
@@ -7766,7 +7845,7 @@ function legacyInsertText(h) {
   if (!t || namesAns(t))
    return null;
  }
- return wrapValue(fromAnswer(t.replace(/[\u202f\u2009]/g, '')));
+ return wrapValue(unitsKept(fromAnswer(t.replace(/[\u202f\u2009]/g, ''))));
 }
 function approxDecimal(text, approx) {
  const t = String(text || '').replace(/^\((.*)\)$/, '$1').replace(/[\s\u202f\u2009]/g, '');
@@ -7779,7 +7858,7 @@ function insertText(h) {
  if (wideDec(h))
   return bare(String(h.input));
  if (h.input && !namesAns(h.input))
-  return wrapValue(fromAnswer(String(h.input)).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1'));
+  return wrapValue(unitsKept(fromAnswer(String(h.input))).replace(/'([\p{L}_][\p{L}\p{Nd}_]*)'/gu, '\\$1'));
  return legacyInsertText(h);
 }
 function halfUlp(dec) {
