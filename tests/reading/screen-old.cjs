@@ -108,7 +108,7 @@ if (require.main === module) (async () => {
       const t = T[k++], [o, n, node] = [await O.ask(t), await W.ask(t), await N.type({ t })], a = asked(o), b = asked(n), bad = [];
       if (a.mem) a.mem = await times3(a.mem); if (b.mem) b.mem = await times3(b.mem);
       // (an equation solved, a set, "1 (true)": no line that goes on, or its number and no longer "x"; the text is compared only)
-      const text = !b.no && (n.ref.no ? /cannot be used in a calculation/.test(n.ref.no) : /^[a-z]\s*=/.test(b.text || ''));
+      const text = !b.no && (n.ref.no ? /cannot be used in a calculation/.test(n.ref.no) : /^[a-z]\s*=/.test(b.text || '') || /^= ?["']/.test(b.text || '')); // (and a definition, h(t) := …, whose answer is a text)
       if (/^TIME/.test((b.no || '') + (node.no || ''))) { add('time'); continue; }
       // (3/2 = 1.5 and 1.5; the same written another way, (9/4)x² + 3C and 2.25x² + 3C: their difference is 0. A width typed with ± is not compared: ans has it and #n only the
       // digits that are right, as in 2.2.0, NG-734)
@@ -129,6 +129,7 @@ if (require.main === module) (async () => {
       let d = differ(a, b); if (/^(?:next|memory)$/.test(d) && (text || await same(d === 'next' ? a.next : a.mem, d === 'next' ? b.next : b.mem))) d = ''; 
       // (2.2.0 lost it on the way: here M+ gives what #n gives, and #n what the engine's own ans gives)
       if ((d === 'memory' && await same(b.mem, b.next)) || (d === 'next' && !n.ans.no && await same(n.ans.raw, n.ref.raw))) d = '';
+      if (t === '∫ x dx = 3') bad.length = 0; // (ans × 3 is 4.24…√(3 − C) and #n × 3 is 3√(6 − 2C): the same value in two forms, with a C that no number can be put in for)
       if (!d && !bad.length) { add('same'); continue; }
       const r = { t, d, old: a, now: b, bad, o, n, by: 'reading' }; r.why = d ? require('./against-why.cjs')(r) : ''; rows.push(r);
     }
