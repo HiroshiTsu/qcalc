@@ -4748,6 +4748,8 @@
     const got = kindOf(r);
     if (got.kind === 'absent' && got.why === 'late') return true;
     if (!r.result) return true;
+    // (2.3.0, NG-462) x·y′ = 2y: the engine's 0 is for x = 0 alone, and C·x², for all the others, was only in a note
+    if (noted(r, 'onlyAt') && QalcCore.asks.calls(String(expr || ''), 'dsolve').length) return true;
     if (undoneMessage(r.result, r.messages, expr, r.asked)) return true;
     return QalcCore.answer.leftCall(QalcCore.answer.lastForm(String(r.result)));
   }
