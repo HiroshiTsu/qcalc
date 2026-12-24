@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "y(x) exacta para comparar (opcional)",
     "t.cooling.5569ac": "Enfriamiento",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): la pendiente al inicio de cada paso. El error de un paso es de orden h², al final de orden h (h a la mitad, error a la mitad). Al lado, el método mejorado (Heun).",
+    "t.h-is-longer-than-the-way.fd884c": "h es más largo que el camino de x₀ al final",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h debe ir de x₀ hasta el final",
     "t.up-to-steps.8a9479": "Hasta {0} pasos",
     "t.exact-error-of-euler-of-heun.c106dc": "Exacto {0}: error de Euler {1}, de Heun {2}",

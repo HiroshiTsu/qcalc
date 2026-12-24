@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "y(x) exata para comparar (opcional)",
     "t.cooling.5569ac": "Resfriamento",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): a inclinação no início de cada passo. O erro de um passo é cerca de h², no fim cerca de h (h pela metade, erro pela metade). Ao lado, o método melhorado (Heun).",
+    "t.h-is-longer-than-the-way.fd884c": "h é maior que o caminho de x₀ até o fim",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h deve levar de x₀ ao fim",
     "t.up-to-steps.8a9479": "Até {0} passos",
     "t.exact-error-of-euler-of-heun.c106dc": "Exato {0}: erro de Euler {1}, de Heun {2}",
