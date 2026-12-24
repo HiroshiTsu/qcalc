@@ -155,7 +155,7 @@
   // (the notation says just what the field does: all of it in sight, no part drawn in two dimensions, the same signs and digits)
   function sameAsNotation(t) {
     const html = mathEl.querySelector('.katex-html'), a0 = exprEl.selectionStart, b0 = exprEl.selectionEnd;
-    if (a0 !== b0 && t.slice(a0, b0) !== '□') return false; // (NG-645: a part selected is shown in the field only: Ctrl+A showed nothing, and the next key took all of it away)
+    if ((a0 !== b0 && t.slice(a0, b0) !== '□') || !mathEl.querySelector('.q-caret, .q-hole')) return false; // (NG-645: a part selected is shown in the field only: Ctrl+A showed nothing, and the next key took all of it away; and a caret that the notation has no place for, after a space at the end: "ln ")
     // (a notation wider than its place shows only a part: the field, which wraps, shows all of it)
     if (mathEl.scrollWidth > mathEl.clientWidth + 2) return false;
     if (!html || html.querySelector('.mfrac, .sqrt, .msupsub, .op-symbol, .delimsizing, .accent, .overline, .underline, .mtable, svg, .q-hole')) return false;

@@ -1308,7 +1308,7 @@
   }
   // When the phone keyboard is closed (for example with the back gesture) the page grows
   // again; bring the on-screen keypad back instead of leaving an empty area.
-  window.addEventListener('resize', () => {
+  window.addEventListener('resize', () => { if (!kept && exprEl.value) requestAnimationFrame(() => { if (kept) return; autosize(); const s = cellSpot(exprEl, exprEl.selectionEnd || 0), h = exprEl.clientHeight; if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h; }); // (NG-647: and the field)
     if (exprEl.inputMode !== 'text') { if (liveCellOn && histEdit) requestAnimationFrame(revealCaret); return; } // (NG-647: turned, the line being edited was off the screen)
     if (window.innerWidth !== kbdW) { kbdW = window.innerWidth; kbdMinH = window.innerHeight; return; }
     kbdMinH = Math.min(kbdMinH, window.innerHeight);

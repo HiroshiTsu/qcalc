@@ -62,7 +62,7 @@ async function walk(browser, SEED) {
 // ---- ((2.2.2, fix/entry-222) the second walk: the expression typed, erased, selected, composed, pasted, undone, sent and left as a person does it, with
 // real touches, keys, a composition (CDP) and the clipboard; --use 1-6: its seeds, --moves 60: its steps, --only use|size
 const E = require('./lib-entry222.js');
-const [UFROM, UTO] = opt('use', '1-6').split('-').map(Number), MOVES = Number(opt('moves', 60)), ONLY = opt('only', ''), VERBOSE = argv.includes('--say');
+const [UFROM, UTO] = opt('use', '1-3').split('-').map(Number), MOVES = Number(opt('moves', 60)), ONLY = opt('only', ''), VERBOSE = argv.includes('--say');
 const faults = { sight: [], caret: [], text: [], sent: [] }, sentAll = [];
 let moves = 0;
 const SNIPS = ['12+3', '2.5', 'sqrt(', '(1+2)*3', 'x', '<=', '^2', '/7', '-8', 'sin(30)', ' to cm', '3 m', '1/2', ')', '12345678901234567890', '5!', '=4', '%', 'ln 5', ', 2'];

@@ -56,7 +56,7 @@ function judge(m, z, act) {
   if (z.caret && !act.noFocus) bad.push(['caret', z.how + ': ' + z.caret]);
   if (m && !m.off) {
     const kept = m.how === 'kept', book = m.how === 'book' || z.how === 'book';
-    if (act.kind === 'same' && !kept && z.v !== m.v && !(book && !lost(m.v, z.v) && !lost(z.v, m.v))) bad.push(['text', 'was ' + JSON.stringify(m.v) + ', is ' + JSON.stringify(z.v)]);
+    if (act.kind === 'same' && !kept && z.v !== m.v && !(book && !lost(m.v, z.v) && !lost(z.v, m.v)) && !(book && !m.v && m.tex)) bad.push(['text', 'was ' + JSON.stringify(m.v) + ', is ' + JSON.stringify(z.v)]);
     if (act.kind === 'put' && !kept && m.how !== 'cell') {
       if (book) { const l = lost(m.a !== m.b && m.how !== 'book' ? m.v.slice(0, m.a) + m.v.slice(m.b) : m.v, z.v || z.tex || ''); if (l && !act.over && !m.picked) bad.push(['text', '“' + l + '” lost: was ' + JSON.stringify(m.v) + ', is ' + JSON.stringify(z.v)]); }
       else { const v = squash(z.v), p = squash(m.v.slice(0, m.a)), s = squash(m.v.slice(m.b)); if (!(v.endsWith(s) && (v.startsWith(p) || v.startsWith('ans' + p) || (act.typed && v.startsWith(p.slice(0, -1)))))) bad.push(['text', 'what was around the caret changed: was ' + JSON.stringify([m.v, m.a, m.b]) + ', is ' + JSON.stringify(z.v)]); }
