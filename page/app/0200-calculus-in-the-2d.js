@@ -140,7 +140,7 @@
     if (!live()) return '';
     // ((2.3.0, NG-249) no real value or slope there (1/ln(x) at −1.5: until then a line with complex numbers was drawn), or a corner or a jump: the
     // slopes on the two sides stay apart (|x| at 0 had the tangent y = 0)
-    if (![x, y, slope].every(isFinite) || !await lineShape.smoothAt(f.expr, x, y, slope)) { if (live()) toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
+    if (![x, y, slope].every(isFinite) || !await P.lineShape.smoothAt(f.expr, x, y, slope)) { if (live()) toast(tr('t.could-not-find-the-tangent.0f812d', 'Could not find the tangent there', 'その点の接線を求められませんでした'), 2200); return ''; }
     const eq = textOr(await askText(line), '', () => '');
     if (!live()) return '';
     P.marks = (P.marks || []).filter((k) => !k.tangent);
@@ -177,7 +177,7 @@
         let x = numberOr(numberOf(kindOf(r)), NaN, () => NaN); // (then the place of the largest value drawn)
         // ((2.3.0, NG-247) a root of f′ in the bracket: an extremum, when f′ is 0 there. Else f′ has none (a corner, |x|) or f breaks (1/x at 0, whose two
         // samples beside 0 were its "min" and "max"; floor(x)): looked at closer
-        x = await lineShape.topIn(f.expr, df, x, lo, hi, d0 > 0);
+        x = await P.lineShape.topIn(f.expr, df, x, lo, hi, d0 > 0);
         if (!live()) { gone(); return; }
         if (x !== null) ext.push({ x: Math.abs(x) < 1e-5 * (hi - lo) ? 0 : x, max: d0 > 0 }); // (the 0 of sin(x)/x, where the engine divides by 0)
       }
@@ -189,7 +189,7 @@
       if (!live()) { gone(); return; }
       ys.push(isFinite(y) ? y : seriesY(f, e.x));
     }
-    await lineShape.zerosTouched(f, ext, ys, zeros, live);
+    await P.lineShape.zerosTouched(f, ext, ys, zeros, live);
     if (!live()) { gone(); return; }
     zeros.sort((p, q) => p.x - q.x);
     P.marks = (P.marks || []).filter((k) => k.tangent);

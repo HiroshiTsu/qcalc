@@ -33,9 +33,12 @@ async function area(expr, drawn, a, b, o = {}) {
   const asks = [];
   q.Bridge.send = async (cmd, p) => {
     asks.push(Object.assign({ cmd }, p));
-    if (cmd === 'plot') return o.noPlot || p.exprs.some((e) => !FN[e]) ? // (2.3.0: a sample near the ends, x put in: not here)
-      { ok: false, error: 'stopped' } : { ok: true, series: p.exprs.map((e) => samples(e, num(p.min), num(p.max), p.steps)), messages: [] };
-    const list = /^\[(.*), (.*)\]$/.exec(p.expr);
+    if (cmd === 'plot') {
+      // (2.3.0: samples beside the ends and of pieces are asked for too, with x put in or ends worked out by the engine: not here)
+      if (o.noPlot || p.exprs.some((e) => !FN[e]) || /[×()]/.test(p.min + p.max)) return { ok: false, error: 'stopped' };
+      return { ok: true, series: p.exprs.map((e) => samples(e, num(p.min), num(p.max), p.steps)), messages: [] };
+    }
+    const list = /sum\(/.test(p.expr) ? null : /^\[(.*), (.*)\]$/.exec(p.expr);
     if (list) { // (the two ends, in the form asked for)
       const form = (v) => (p.opts.base === 16 ? '0x' + v.toString(16) : p.opts.fraction === 'fraction' && v % 1 ? v * 2 + '/2' : String(v));
       return { ok: true, result: '[' + list.slice(1).map((t) => form(num(t))).join('  ') + ']', messages: [] };
@@ -51,7 +54,7 @@ async function area(expr, drawn, a, b, o = {}) {
   q.P.areaCross = await q.findCrossings(q.P.series[0], null);
   const n0 = asks.length;
   await q.computeAreaOnly(false);
-  const mine = asks.slice(n0), last = mine.filter((a) => /integrate\(/.test(a.expr || '')).pop();
+  const mine = asks.slice(n0), last = mine.filter((a) => /^(abs\(integrate|integrate\(abs)/.test(a.expr || '')).pop();
   return { q, mine, expr: last.expr, cuts: Array.from(last.expr.matchAll(/integrate\([^,]*, ([^,]+), ([^)]+)\)/g)).map((m) => [num(m[1]), num(m[2])]) };
 }
 const near = (got, want) => assert.ok(got.length === want.length && got.every((p, i) => Math.abs(p[0] - want[i][0]) < 1e-6 && Math.abs(p[1] - want[i][1]) < 1e-6), JSON.stringify(got) + ' for ' + JSON.stringify(want));

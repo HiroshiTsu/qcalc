@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hasOwnSpread } from '../src/engine.ts';
-import { widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal, decOf } from '../src/value.ts';
+import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -127,4 +127,17 @@ test('VL-M a width typed with ± is the value’s own (5 ± 0.1), one the page g
   assert.deepEqual(m({ result: '5.000±0.010 m', approx: true }), { text: '5.000±0.010 m', plain: '5.000 m', p: 0, low: false });
   assert.equal(m({ input: '0.78343051', result: '0.78343051', approx: true, prec: 8 }), null); assert.equal(m({ input: '7/3', result: '7/3' }), null);
   assert.deepEqual(['5.00±0.10', '15±3', '0.78343051±5E-9', '1.5', '34.2689679203215±5.5E-14'].map(measuredText), [true, true, false, false, false]);
+});
+test('KV-K what is kept: not a power of °F (NG-570), not the name of a decimal (NG-579); the ± of an approximate line is none of a name (NG-578)', () => {
+  assert.equal(widthLost('66641.4225 K²', '5 °F²', 10), true); assert.equal(widthLost('5 °F', '5 °F', 10), false); assert.equal(widthLost('1500 A²', '15 abA²', 10), false);
+  assert.deepEqual(shownForm('2 a ≈ 10.00±0.20', ''), { result: '10.00±0.20', approx: false });
+  assert.deepEqual(shownForm('2 q ≈ 1.68', '1.682941969615793'), { result: '2 q ≈ 1.68', approx: true });
+  assert.deepEqual(shownForm('√(2) ≈ 1.41', '√(2)'), { result: '√(2) ≈ 1.41', approx: false });
+  assert.equal(withoutWidth('0.80751±5E-6 m'), '0.80751 m');
+});
+test('VA-T true and false in the memory are 1 and 0', () => { assert.deepEqual(['true', 'false', 'x = 3', '1', undefined].map(truthOf), ['1', '0', '', '', '']); });
+test('VA-P 0 for −0, and = for a number with all its digits: 1E400001 (2.3.0)', () => {
+  const at = (e: string, a: string, x = true): string => { const r = plainAnswer(e, a, x); return (r.approx ? '≈ ' : '= ') + r.result; };
+  assert.deepEqual([at('-1e-9', '−0'), at('1-1.001', '−0 m'), at('[-0.001, 1]', '[−0  1]'), at('x', '−0 + 2i'), at('x', '−0.5'), at('x', '−0.05 + 2i'), at('x', '3 − 0i')], ['≈ 0', '≈ 0 m', '≈ [0  1]', '≈ 0 + 2i', '≈ −0.5', '≈ −0.05 + 2i', '≈ 3 − 0i']);
+  assert.deepEqual([at('1e400001', '1E400001'), at('10^400001', '1E400001'), at('12.50e400001', '1.25E400002'), at('1e400001+1', '1E400001'), at('1.23456789012345678e400001', '1.23456789012346E400001'), at('1.5e3', '1500', false)], ['= 1E400001', '= 1E400001', '= 1.25E400002', '≈ 1E400001', '≈ 1.23456789012346E400001', '= 1500']);
 });

@@ -155,6 +155,8 @@ export const decNoEndZeros = (d: unknown): string => String(d).replace(/(\.\d*?)
 const NUMBER = '\\d+(?:\\.\\d+)?(?:E[−+-]?\\d+)?', SPREAD = new RegExp('(?<![\\p{L}\\p{N}_.])(' + NUMBER + ')±(' + NUMBER + ')', 'gu'), OWN = new RegExp('uncertainty\\((' + NUMBER + '), (' + NUMBER + '), 0\\)', 'g');
 /** A value kept (its ± is its own) for the engine. */
 export const ownSpread = (t: string): string => (t.includes('±') && !t.includes('"') ? t.replace(SPREAD, 'uncertainty($1, $2, 0)') : t);
+/** The value of a name without its ±, where that is only how far the digits of an approximate line are right (a := #1 of 0.84147): what uses it has no ± of its own (NG-578). */
+export const withoutWidth = (t: string): string => t.replace(SPREAD, '$1');
 /** The same as it is shown and typed. */
 export const typedSpread = (t: string): string => (t.includes('uncertainty(') ? t.replace(OWN, '$1±$2') : t);
 
@@ -185,8 +187,12 @@ export function ofRow(h: Row): Kept | null {
   const near = long ? [long] : partsOf(h);
   return Object.freeze({ text: text === null ? long : text, exact: !near.length, near: Object.freeze(near.slice()), digits: digitsOf(h), from: String(h.expr || '') });
 }
+/** What is kept of an answer whose exact form is not (own: that form, else ''): the decimal of "2 a ≈ 10.00±0.20", not the name in it; and whether it is approximate (NG-579). */
+export const shownForm = (result: string, own: string): { readonly result: string; readonly approx: boolean } => ({ result: own ? result : result.split(' ≈ ').pop()!, approx: !!own && result.includes(' ≈ ') && APPROX_DEC.test(own) });
 /** 5 m ± 1 cm: the engine's exact form of 5.000±0.010 m is 5.0 m, and M+ and #n had the 5 m as exact; the answer shown is kept then, as in 2.2.0 (NG-733). */
-export const widthLost = (result: unknown, input: string, base: unknown): boolean => String(base || 10) === '10' && String(result).includes('±') && !input.includes('±');
+export const widthLost = (result: unknown, input: string, base: unknown): boolean => (String(base || 10) === '10' && String(result).includes('±') && !input.includes('±'))
+  // (5 °F², 66641.4225 K²: a power of °F is worked out from its zero, and 3 × 5 °F² is not 15 °F²; the answer is kept, NG-570)
+  || (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
 /**
  * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
  * The one decimal gets its sure zeros; the others are listed where they are approximate (none listed: the text is exact).
@@ -239,4 +245,13 @@ export const toItem = (k: Kept): { x: string; w?: readonly string[] } => (!k.exa
 export function ofItem(x: string, approx: boolean, w: unknown, digits: number): Kept {
   const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) : [], near = d ? [told.length === 1 && decOf(told[0]) === d ? told[0]! : d] : approx && Array.isArray(w) ? told : approx ? longIn(x, '', digits || 15) : [];
   return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
+}
+/** 1 and 0 of the answers true and false, '' of any other: 1.5±0.1 > 0 went into the memory as 1±5E−14. */
+export const truthOf = (answer: unknown): string => (answer === 'true' ? '1' : answer === 'false' ? '0' : '');
+/** An answer in plainer signs: 0 for −0 (−1E−9 with two decimal places), and no ≈ for a power of ten or a number that is shown whole, 1E400001 as it was typed: the engine says
+ * "approximate" of every number of which it does not write all the zeros. e: the expression sent. */
+export function plainAnswer(e: string, answer: string, approx: boolean): { readonly result: string; readonly approx: boolean } {
+  const parts = (t: string): string => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m) return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = d.replace(/0+$/, ''); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
+  const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
+  return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,E])/g, '$10'), approx: approx && !whole };
 }

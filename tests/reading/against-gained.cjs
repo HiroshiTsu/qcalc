@@ -33,17 +33,34 @@ function putIn(s) {
   });
   return ok ? out : '';
 }
+// LaTeX in the signs that 2.2.0 reads (typed in the field; it read \sin(x) as s × in × x). A small one of its own: what it does not know stays, and is then not proved
+const TEX = [[/\\(?:left|right)\s*\./g, ''], [/\\(?:left|right|displaystyle|limits)(?![A-Za-z])/g, ''], [/\\[,;:! ]|\\q?quad(?![A-Za-z])/g, ' '], [/\\text\{([^{}]*)\}/g, (m, x) => x.replace(/[“”]/g, '"').replace(/\\/g, '')], [/\\mathbin\{\\%\}/g, ' rem '], [/\\%/g, '%'], [/\\([|{}])/g, '$1'],
+  [/\\(?:mathrm|operatorname|mathit)\{([^{}]*)\}/g, '$1'], [/\\(?:cdot|times|ast)(?![A-Za-z])\s*/g, '*'], [/\\div(?![A-Za-z])/g, '/'], [/\\pm(?![A-Za-z])/g, '±'], [/\\(?:land|wedge)(?![A-Za-z])/g, ' and '], [/\\(?:lor|vee)(?![A-Za-z])/g, ' or '], [/\\(?:lnot|neg)(?![A-Za-z])\s*(?=\d)/g, '~'], [/\\(?:lnot|neg)(?![A-Za-z])\s*/g, '!'], [/\\(ln|log)(?=\\)/g, '$1 '], [/\\b?mod(?![A-Za-z])/g, ' mod '],
+  [/\\le(?:q|qq|qslant)?(?![A-Za-z])/g, '<='], [/\\ge(?:q|qq|qslant)?(?![A-Za-z])/g, '>='], [/\\(?:neq?|not\s*=)(?![A-Za-z])/g, '!='], [/\^\{?\\circ\}?/g, '°'], [/\\lfloor(.*?)\\rfloor/g, 'floor($1)'], [/\\lceil(.*?)\\rceil/g, 'ceil($1)'], [/\\[lr]vert(?![A-Za-z])/g, '|'], [/\\Gamma(?![A-Za-z])/g, 'gamma'], [/\\pi(?![A-Za-z])/g, ' pi '], [/\\to\s*$/, ''],
+  [/\\frac\s*(\d)\s*(\d)/g, '(($1)/($2))'], [/\\binom\s*(\d)\s*(\d)/g, 'comb($1, $2)'], [/\\sqrt\s*(\d)/g, 'sqrt($1)'], [/\\(sin|cos|tan)\s*\^\s*\{?-1\}?/g, 'arc$1 '], [/\\(sin|cos|tan|ln)\s*\^\s*(\d)\s*(\([^()]*\)|[a-z\d])/g, (m, f, n, x) => '((' + f + '(' + x + '))^' + n + ')'],
+  [/\\(sin|cos|tan|ln)\s*(-?[a-z\d]+)(?![a-z\d(.,])/g, '$1($2)'], [/\\int\s*(.*?)\s*d([a-z])$/, 'integrate($1, $2)'], [/\^\{([^{}]*)\}/g, '^($1)']];
+function texPlain(t) {
+  let s = t.replace(/\$([^$]*)\$/g, (m, x) => (m === t ? x : '(' + x + ')'))
+    .replace(/\\frac\{(?:\\mathrm\{d\}|d)(?:\^\{?(\d)\}?)?\}\{(?:\\mathrm\{d\}|d)([a-z])(?:\^\{?\d\}?)?\}\s*(\([^()]*\)|[^\s+]+)$/, (m, n, v, f) => 'diff(' + f + ', ' + v + (n ? ', ' + n : '') + ')');
+  for (let n = 0, was = ''; was !== s && n < 12; n++) {
+    was = s;
+    for (const [re, by] of TEX) s = s.replace(re, by);
+    s = s.replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, '(($1)/($2))').replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'comb($1, $2)').replace(/\\sqrt\[([^[\]{}]*)\]\{([^{}]*)\}/g, 'root($2, $1)').replace(/\\sqrt\{([^{}]*)\}/g, 'sqrt($1)');
+  }
+  return s.replace(/\\([A-Za-z]{2,})/g, '$1').trim();
+}
 /** The text in the letters and signs that 2.2.0 reads: [[text, name, letter], …], the first without another letter. */
 function plainer(t) {
   let s = t.normalize('NFKC') === t || !/[\uff01-\uff5e]/.test(t) ? t : t.normalize('NFKC');
   for (const [re, by] of SIGNS) s = s.replace(re, by);
   const out = s === t ? [] : [[s, '', '']], given = putIn(s); if (given) out.unshift([given, '', '']);
+  if (/\\[A-Za-z]{2}|\\[,;]/.test(t)) out.unshift([texPlain(t), '', '']);
   const names = new Set((s.match(/(?<![\p{L}_\\])\\?[\p{L}_][\p{L}\p{Nd}₀-₉_]*(?![\p{L}\p{Nd}₀-₉_]|\s*\()/gu) || []).filter((w) => !['pi', 'e', 'i', 'x', 'y', 'z', 'where', 'and', 'to', 'ans'].includes(w))), free = ['x', 'y', 'z'].filter((v) => !new RegExp('(?<!\\p{L})' + v + '(?!\\p{L})', 'u').test(s));
   for (const n of names) if (free.length) out.push([s.replace(new RegExp('(?<![\\p{L}_\\\\])' + n.replace(/\\/g, '\\\\') + '(?![\\p{L}\\p{Nd}₀-₉_])', 'gu'), free[0]), n.replace(/^\\/, ''), free[0]]);
   return out.slice(0, 8);
 }
 /** rows: the differences; old: a text typed in 2.2.0; table: against-right.json's answer for a row or undefined. Sets r.right, or r.unproved with r.not. */
-module.exports = async function gained(rows, old, sameValue, at17) {
+module.exports = async function gained(rows, old, sameValue, at17, calcOf = () => undefined) {
   const count = {}, add = (k) => { count[k] = (count[k] || 0) + 1; };
   // (the same value, shown another way: each part of what is shown is it, = √(33)/2 ≈ 2.87)
   const F = rows.filter((r) => r.d === 'sign' || r.d === 'form'), parts = F.map((r) => String(r.now.text).replace(/^[=≈]\s*/, '').split(/ [=≈] /)), pairs = parts.flatMap((l) => l.slice(1).map((q) => ({ now: q, old: l[0] })));
@@ -68,6 +85,7 @@ module.exports = async function gained(rows, old, sameValue, at17) {
     else if (got) { r.why = ''; r.not = 'the value of its tree is ' + V[i].v; r.wrong = true; add('another than its tree'); }
   }
   // (a value that against-right.cjs could not work out: ma where m = 4 and a = 2 m/s² as (4)*(2 m/s²) in 2.2.0)
+  for (const r of rows) if (r.d === 'value' && r.unproved && /^\s*[\p{L}_][\p{L}\p{N}_]*\([^()]*\)\s*:=/u.test(r.t)) { r.right = r.why = 'a definition: its values are asked by --texts defs'; r.unproved = false; r.not = undefined; add(r.why); }
   for (const r of rows) if (r.d === 'value' && r.unproved && await plain(r)) { r.right = r.why = '2.2.0, in plainer signs'; r.unproved = false; r.not = undefined; add(r.why); }
   const G = rows.filter((r) => r.d === 'gained' || r.d === 'refused');
   if (!G.length) return count;
@@ -79,7 +97,8 @@ module.exports = async function gained(rows, old, sameValue, at17) {
     if (r.d === 'refused') { if (right && !/^TIME/.test(r.now.no) && near(value(r.old.raw), right)) { r.why = ''; r.not = 'the answer of 2.2.0 was right'; add('a right answer lost'); } continue; }
     if (/:=/.test(r.t)) { r.why = 'a definition: its values are asked by --texts defs'; add(r.why); continue; }
     let by = '';
-    if (r.want !== undefined && near(value(r.now.raw), [].concat(r.want).concat(0).slice(0, 2).map(Number))) by = 'its value'; // num-ok: a value of the test
+    const calc = calcOf(r); if (calc) { const got = python('worked.py', [{ now: String(r.now.raw), calc }])[0]; if (got === 'right') by = 'its value'; else { r.why = ''; r.not = got; add('another than its value'); continue; } }
+    if (!by && r.want !== undefined && near(value(r.now.raw), [].concat(r.want).concat(0).slice(0, 2).map(Number))) by = 'its value'; // num-ok: a value of the test
     if (!by && right && !/[xyzC]/.test(r.now.raw)) { if (near(value(r.now.raw), right)) by = 'mpmath'; else { r.why = ''; r.not = 'right.py: ' + R[i][0]; add('another than mpmath'); continue; } }
     if (!by && await plain(r)) by = '2.2.0, in plainer signs';
     if (by) { r.right = r.why = by; add(by); } else { r.unproved = true; r.why = ''; r.not = 'an answer that is not worked out'; add('not worked out'); }
@@ -87,3 +106,4 @@ module.exports = async function gained(rows, old, sameValue, at17) {
   return count;
 };
 module.exports.plainer = plainer;
+module.exports.texPlain = texPlain;

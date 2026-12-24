@@ -151,11 +151,11 @@ jobs:
       - name: The values after a comma of a function without brackets, log 8, 2, for every function that takes two (NG-235) - the calculation, the drawing, Giac, the graphs and the tools read one tree
         run: node tests/reading/bare-args.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
-        run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs tests/refactor/dollar-tex-221.cjs tests/refactor/text-no-id-230.cjs tests/refactor/convert-ans-230.cjs
+        run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs tests/refactor/dollar-tex-221.cjs tests/refactor/text-no-id-230.cjs tests/refactor/convert-ans-230.cjs tests/refactor/listing-230.cjs
       - name: Every line that sets a size says what works it out again on another screen (2.2.2, NG-150, NG-151, NG-152, NG-846)
         run: node --test tests/refactor/measured-size-222.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
-        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs
+        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs tests/refactor/tool-values-230.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
         run: node --test tests/refactor/csv-hist-review7.cjs
       - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
@@ -445,6 +445,18 @@ jobs:
       - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
         if: always() && !matrix.variant
         run: node tests/engine/ans-in-itself.cjs
+      # (2.3.0, NG-445, NG-446: the memory or the stack was used up)
+      - name: What went round for ever ends, and what takes too much memory is told so (tests/engine/no-end.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/no-end.cjs
+      # (2.3.0, NG-447 to NG-459: compared with mpmath)
+      - name: The solutions of equations, inequalities and systems, put back and looked for (tests/engine/solutions.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/solutions.py --n 150 --seed 2
+      # (2.3.0, NG-824: a patch to Giac)
+      - name: Si and Ci of Giac on both sides of 0 (tests/engine/giac-sici.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/giac-sici.py
       # (2.3.0, NG-442: the names that matter most; the full test takes all 404)
       - name: What is built in, after e, pi, x … were defined by the user (tests/engine/builtin-names.py)
         if: always() && !matrix.variant
@@ -502,6 +514,7 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
           r node tests/reading/tree-oracle.cjs --kind letters --n 3000 --seed 1
           r node tests/reading/unit-names.cjs
+          r node tests/reading/function-names.cjs
           # (2.2.1, NG-124, NG-403 to NG-406: every name with every prefix; all of them in the full test)
           r node tests/reading/unit-prefixes.cjs --every 8
           # (NG-113, NG-127: the names in the answers, −γ, ℑ(z)², read by the next line; all of them: without --every, 8 minutes)
@@ -538,6 +551,8 @@ jobs:
           r node tests/reading/names-put.cjs
           # (a variable with the name of a unit or a constant changes nothing but that name, NG-844)
           r node tests/reading/own-units.cjs
+          # (2.3.0, NG-443: 3 meters with m := 7; a sixth of the names, all of them in the full test)
+          r node tests/reading/spelled-units.cjs --part 1/6
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4

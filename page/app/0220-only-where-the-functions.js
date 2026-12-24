@@ -220,7 +220,7 @@
     for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
   }
   // (for the zeros, extrema and tangents of 0200)
-  const lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples, arcByValues, integral: integralInPieces, roughly, curveOwn, curveRange };
+  P.lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples, arcByValues, integral: integralInPieces, roughly, curveOwn, curveRange };
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
     const out = [];

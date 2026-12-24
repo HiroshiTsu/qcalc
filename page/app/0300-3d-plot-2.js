@@ -590,7 +590,7 @@
     let b = wrap.querySelector(':scope > .tech-badge');
     if (!b) {
       b = el('button', { class: 'tech-badge', type: 'button', onclick: (e) => { e.stopPropagation(); openTech(); } }, el('span'));
-      wrap.append(b);
+      wrap.prepend(b); // (the first of the graph, as it is on the screen: a screen reader came to it after the buttons)
     }
     const t = techBadgeText();
     if (b.textContent !== t) {

@@ -151,6 +151,7 @@
       invalidateCatalogs();
       if (!before || now - before >= RATES_TELL) toast(tr('t.exchange-rates-updated.75bccd', 'Exchange rates updated', '為替レートを最新に更新しました'), 1800);
       if (exprEl.value.trim()) exprChanged();
+      Bridge.ratesCame();
     }
   }
   // Back in the app (1.12.1): the app can stay alive in the background for days and the engine starts only
@@ -234,7 +235,7 @@
   window.qalcTextbookSet = (o) => {
     if (!ML.el) return null;
     if (o.text !== undefined) { exprEl.value = o.text; ML.last = null; mlFromField(); if (ML.bad) return { field: '', bad: ML.bad, kept: '' }; o = { latex: ML.el.getValue('latex') }; }
-    ML.el.setValue(o.latex, { silenceNotifications: true });
+    QC.textbook.set(ML.el, o.latex);
     mlChanged();
     return { field: exprEl.value, bad: ML.bad, kept: ML.el.getValue('latex') };
   };

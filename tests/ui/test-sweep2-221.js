@@ -57,7 +57,7 @@ const work = {
   },
   async convert(H, nf) {
     const out = {};
-    const cases = [['Length', 'km', 'mi', '1/7', 0], ['Length', 'ft', 'mm', '1234.5678', 1], ['Mass', 'kg', 'lb', '0.0123', 0], ['Temperature', 'oC', 'oF', '36.65', 0], ['Temperature', 'oC', 'oF', '98.77', 1], ['Currency', 'EUR', 'JPY', '1234.56', 0],
+    const cases = [['Length', 'km', 'mi', '1/7', 0], ['Length', 'ft', 'mm', '1234.5678', 1], ['Mass', 'kg', 'lb', '0.0123', 0], ['Temperature', '°C', '°F', '36.65', 0], ['Temperature', '°C', '°F', '98.77', 1], ['Currency', 'EUR', 'JPY', '1234.56', 0],
       ['Area', null, null, '2.5', 0], ['Volume', null, null, '0.75', 1], ['Speed', null, null, '99.9', 0], ['Time', null, null, '100', 0], ['fuel', null, null, '15.5', 0], ['Length', 'km', 'mi', '1E-7', 0]];
     for (const [k, a, b, v, second] of FULL ? cases : cases.filter((x, i) => ![1, 6, 8].includes(i))) {
       out[[k, a, b, v, second].join(' ')] = await H.page.evaluate(async ([k, a, b, v, second]) => {

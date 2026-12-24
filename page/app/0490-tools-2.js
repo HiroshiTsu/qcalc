@@ -501,11 +501,9 @@
   function symDictInto(list, count) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     count.textContent = trf('t.symbols.59f7fb', '{0} symbols', '{0} 個の記号', sy.SYMBOLS.length);
-    const wait = el('div', { class: 'form-hint', text: tr('t.loading.33ce41', 'Loading…', '読み込み中…') });
-    list.append(wait);
-    symDictLoad().then((D) => {
-      if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
+    // (another level chosen in the meantime: the list is not this one's any more, QC.listing)
+    QC.listing(list, { wait: tr('t.loading.33ce41', 'Loading…', '読み込み中…'), failed: tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, symDictLoad, (D) => {
+      const made = [];
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -514,15 +512,16 @@
       day.append(el('span', { class: 'sd-day-t', text: tr('t.symbol-of-the-day.275a01', 'Symbol of the day', '今日の記号') }), el('span', { class: 'sd-big', text: s0.chars[0] }),
         el('span', { class: 'sd-day-n', text: sy.textIn(s0.name, lang) + ' — ' + (D.s[s0.id] || [''])[0] }));
       const done = symLearned();
-      list.append(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
+      made.push(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
       for (const f of sy.FIELDS) {
         const syms = sy.SYMBOLS.filter((s) => s.field === f);
         if (!syms.length) continue;
         const row = el('div', { class: 'sd-syms' });
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
-        list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
+        made.push(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
+      return made;
+    });
   }
   // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, shown as typed in the dictionary; a tap puts it into
   // the field (as the engine reads it). One of an angle says "(in radians)" and is worked out in them ((2.2.1, SD-1, the owner's decision of
@@ -661,24 +660,15 @@
     return p;
   }
   // a card made from the list (a function of the engine without a card of its own; a constant)
-  function autoArgs(it) {
-    const m = /\((.*)\)$/.exec(it.syntax || '');
-    if (!m) return 1;
-    let n = 0, d = 0, cur = '';
-    const parts = [];
-    for (const ch of m[1]) { if (ch === '[' || ch === '(') d++; else if (ch === ']' || ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += ch; }
-    parts.push(cur);
-    n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
-    return n;
-  }
+  const autoArgs = (it) => (it.syntax ? syntaxArgs(it).filter((x) => x && x[0] !== '[' && x !== '…').length : 1);
   function openAutoCard(kind, it) {
     const id = (kind === 'variables' ? 'var-' : 'fn-') + it.name;
-    const p = panel('card-' + id, it.title || it.name, (p) => {
+    const p = panel('card-' + id, it._own || it.title || it.name, (p) => {
       const exList = el('div', { class: 'lc-exs' }), graphBox = el('div', { class: 'lc-graph-box' });
       const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
       p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
         it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
-        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : it.syntax || it.name + '()' })),
+        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : syntaxText(it) })),
         cardSection(tr('t.example-worked-out-by-the.db2037', 'Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
         el('div', { class: 'form-hint lc-auto-note', text: tr('t.a-card-made-from-the-list-of.fd26af', 'A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));
       if (kind === 'variables') { cardExample(exList, it.name, live); graphBox.remove(); return; }
@@ -864,7 +854,7 @@
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
-  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || rpnBusy;
+  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || keyTurn.busy();
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {

@@ -29,11 +29,6 @@ test('ON3 a text of the engine read again: the names as typed, the units apart f
   } finally { useDefined(null); }
   assert.equal(unitsKept('2 a__v'), '2 a__v'); // (the variable gone: said by the engine, not read as the unit)
 });
-test('ON4 a definition of the engine read again: m__v is m, and the unit m beside it by its long name; \\m and the other names as they are', () => {
-  const of = (t: string): string => definitionRead(t, new Set(['m', 'rate']));
-  assert.deepEqual(['2 m__v + 5 m', '\\m + m', '\\m__v', 'rate m', '3 s + 2 km', '5 × 4'].map(of), ['2 m + 5 meter', '\\m + meter', '\\m__v', 'rate meter', '3 s + 2 km', '5 × 4']);
-  assert.equal(definitionRead('2 m__v + 5 m', new Set()), '2 m__v + 5 m');
-});
 test('ON-B a function written out keeps the names of its arguments: the x1 of K(x1) := ½x1 × c is no x · 1 (NG-574)', () => {
   const F: Record<string, { sig: string; expr: string }> = { K: { sig: 'K(x1)', expr: '½x1 × c' }, F: { sig: 'F(tax, ma)', expr: 'bma' }, G: { sig: 'G(x12, v0)', expr: '2mx12 + v0' }, L: { sig: 'L(c, b)', expr: '2Lb c' } };
   useDefined(() => ['c', 'b', 'm', 'L'], (n) => n in F, (n) => F[n] || null);
@@ -86,4 +81,8 @@ test('ON13 nothing told of the names: a new name by the rule; the user\'s functi
   useDefined(() => ['m'], (n) => n === 'f', () => ({ sig: 'f(x)', expr: 'x' }), () => '5', (n) => (n === 'm' ? 'm' : undefined));
   assert.deepEqual([ownAs('m'), ownAs('x'), ownFunction('f'), ownValue('m'), ownBody('f')!.expr], ['m', undefined, true, '5', 'x']);
   useDefined(null); assert.deepEqual([ownAs('m'), ownFunction('f'), ownValue('m'), ownBody('f'), Array.from(givenNames())], [undefined, false, null, null, []]);
+});
+test('ON-F a name of the user\'s before a function: A of Asin(2), only when it has a value (NG-159)', () => {
+  all(['A', 'rate'], { 'Asin(2)': 'A__v*sin(2)', 'Asin 2': 'A__v*sin(2)', 'ratesin(2)': 'rate*sin(2)', 'asin(2)': 'asin(2)', 'Acos²(2)': 'A__v*(cos(2)^2)' });
+  assert.equal(sent('Asin(2)'), 'asin(2)');
 });

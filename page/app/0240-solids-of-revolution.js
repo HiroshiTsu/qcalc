@@ -69,13 +69,13 @@
   async function revCuts(es, lo, hi, a, b, seq) {
     const S0 = await revSamplesOf(es, a, b);
     if (!S0) return null;
-    const cuts = [], ends = [await lineShape.endSamples(es, lo, hi, 1), await lineShape.endSamples(es, lo, hi, -1)].filter(Boolean);
+    const cuts = [], ends = [await P.lineShape.endSamples(es, lo, hi, 1), await P.lineShape.endSamples(es, lo, hi, -1)].filter(Boolean);
     for (let n = 0; n < es.length; n++) {
       const { x, y } = S0[n];
       const scale = Math.max(1e-300, ...y.filter((v) => v !== null && isFinite(v)).map(Math.abs));
       const tol = 1e-9 * Math.max(1, scale);
       // ((2.3.0, NG-247) where the expression breaks (a pole, a jump): a cut there, and no zero looked for across it
-      const breaks = await lineShape.breaksOf(es[n], x, y);
+      const breaks = await P.lineShape.breaksOf(es[n], x, y);
       if (!breaks) return null;
       if (seq && seq()) return null;
       cuts.push(...breaks);
@@ -152,10 +152,10 @@
     cuts.sort((x, y) => x.v - y.v);
     const bounds = [p.a].concat(cuts.map((c) => c.text), [p.b]), vals = [];
     for (let i = 0; i + 1 < bounds.length; i++) {
-      const num = await lineShape.integral(F, bounds[i], bounds[i + 1]);
+      const num = await P.lineShape.integral(F, bounds[i], bounds[i + 1]);
       if (num && num.inf) return { inf: true };
       const ex = await exactIntegral(`integrate(${F}, ${bounds[i]}, ${bounds[i + 1]})`, cuts.length ? 3000 : 6000);
-      const val = bestValue(num || !ex || await lineShape.roughly(F, bounds[i], bounds[i + 1], ex.v) ? ex : null, num ? num.v : NaN, num ? num.digits : 10);
+      const val = bestValue(num || !ex || await P.lineShape.roughly(F, bounds[i], bounds[i + 1], ex.v) ? ex : null, num ? num.v : NaN, num ? num.digits : 10);
       if (!val) return null;
       vals.push(val);
     }
@@ -166,7 +166,7 @@
   async function areaByPieces(d, parts, live, onlyBroken) {
     let any = !onlyBroken;
     for (const p of any ? [] : parts) {
-      const s = await revSamplesOf([d], p.a, p.b), breaks = s && await lineShape.breaksOf(d, s[0].x, s[0].y);
+      const s = await revSamplesOf([d], p.a, p.b), breaks = s && await P.lineShape.breaksOf(d, s[0].x, s[0].y);
       any = any || !!breaks && breaks.some((q) => q.v > p.lo && q.v < p.hi);
     }
     if (!any || !live()) return null;
@@ -189,14 +189,14 @@
     for (const p of spans) {
       const at = [p.a].concat(crossIn(p.lo, p.hi), [p.b]);
       for (let i = 0; i + 1 < at.length; i++) {
-        const n = i < 9 ? await tsIntegral(d, at[i], at[i + 1]) : null;
+        const n = i < 9 ? await P.lineShape.integral(d, at[i], at[i + 1]) : null;
         if (!n || n.inf || n.digits < 4) return isFinite(v); else sum += Math.abs(n.v);
         off = Math.max(off, Math.pow(10, 1 - n.digits));
       }
     }
     const near = (x) => Math.abs(sum - x) <= off * Math.abs(sum) + 1e-12; return near(v) || near(((await sumVector(`[${expr}]`, 15)) || [NaN])[0]); // (as decimals: "1 + 1/4" and hexadecimal digits are no numbers here)
   }
-  const areaParts = { byPieces: areaByPieces, agrees: areaAgrees };
+  P.areaParts = { byPieces: areaByPieces, agrees: areaAgrees };
   // a value of an expression without x (an end face): { text, exact, v } or null
   async function revConst(e) {
     const num = numberOr(await askNumber(e), NaN, () => NaN);
@@ -1042,7 +1042,7 @@
     }
     const ax = { kind: R.axis === 'x' || R.axis === 'h' ? 'h' : 'v', k, kv };
     P.revAxis = { kind: ax.kind, v: kv };
-    const range = await lineShape.curveRange(C, tRange(C.kind)); if (stale()) return;
+    const range = await P.lineShape.curveRange(C, tRange(C.kind)); if (stale()) return;
     const sh = curveSolidShape(C, ax, range);
     if (sh.error) { P.revCurve = null; draw(); return fail(sh.error); }
     P.revCurve = Object.assign({ ax, color: C.color }, sh);
@@ -1441,7 +1441,7 @@
         const arc = await revArc(s.e);
         if (stale()) return;
         if (!arc) { bad = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); break; }
-        const F = `2π × (${s.w}) × (${arc.L || lineShape.arcByValues(s.e, p.a, p.b)})`; // ((2.3.0, NG-260) both in brackets: around x = −1 the distance x + 1 was read as 2π × x + 1 × L: 27.98 for x² from −1 to 2, not 97.61)
+        const F = `2π × (${s.w}) × (${arc.L || P.lineShape.arcByValues(s.e, p.a, p.b)})`; // ((2.3.0, NG-260) both in brackets: around x = −1 the distance x + 1 was read as 2π × x + 1 × L: 27.98 for x² from −1 to 2, not 97.61)
         const v = await revIntegral(F, p, arc.points);
         if (stale()) return;
         if (late()) { bad = tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました'); break; }

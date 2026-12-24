@@ -1,0 +1,899 @@
+QCalc 2.3.0 (NG-447 to NG-459): solutions that were wrong, missing or no solutions, without a message.
+- MathStructure::isolate_x_sub(): a/x <= -b gave the interval of a/x >= -b when the border is below 0 (1/x <= -1 is -1 <= x < 0, it was x < -1 or x > 0); x^(-2) < 0 has no solution (NG-447).
+- RealRoots, used with newton_raphson(): the solutions of a polynomial were looked for from a few points, and what was not found was not said: x^5 + 20x^4 + 14x^3 + 30x^2 + 23x + 17 = 0 was "false", its solution is -19.35.
+  All of them are found now, between the zeros of the derivative, up to the 60th power (NG-448).
+- fix_inequalities(): x^2 + x^4 >= -2 is always true; it became x^2 + x^4 = 0 (NG-449).
+- take_out_undefined(): x*ln(x) = 0 has x = 1 only; x = 0 is where ln(x) has no value (NG-450).
+- factorize(): of the powers of x in all the terms the least is put in front, not the greatest: x^2*e^x = x^3 lost x = 0, for it was made (e^x/x - 1)x^3 (NG-451).
+- Number::lambertW(): the interval was smaller than the error for a value below 1, so that a solution was taken for wrong at some numbers of digits: x^2 = 100^x was "false" with 56 (NG-452).
+- multisolve(): every solution is kept whole. y = x^2, y = x + 2 gave [2 -2 1 -1] for x and [4 1] for y; x^2 = 4, y^2 = 9 gave two of the four (NG-453).
+- check_solutions(): the solutions of a system ("and") are tried in the equations; ones that came in with a square are taken out (NG-454).
+- integrate_info(): the 1 of sin(x + 1) was "1 rad" in what is added: the integral of sin(x + 1)^2 from 0 to 1/2 had sin(1 rad + 2 rad^2) in it (NG-455).
+- fix_eqs(): the sides changed places and the sign did not: 2 <= e^(x + 1) was x <= -0.307 (it is x >= -0.307), and 2 <= e^(5 - x) < 6 was wrong too (NG-457).
+- merge_logical_and(): x^2 = 2 and x < sqrt(2) was x < 1.414..., its solution -1.414... was lost: two approximate values that are the same are one now (NG-458).
+- sqrt(x) > -2 is x >= 0; 0 was left out (NG-459).
+- lambertw(x, -1) > -2 is left as it is: that branch goes down where x goes up, and it was solved as if it went up.
+Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-solutions).
+
+--- a/libqalculate/BuiltinFunctions-algebra.cc
++++ b/libqalculate/BuiltinFunctions-algebra.cc
+@@ -807,188 +807,118 @@
+ 		}
+ 	}
+ 
+-	MathStructure mv; mv.clearVector();
+-	MathStructure mand; mand.resizeVector(eorder.size(), mv);
+-	if(mand.size() < eorder.size()) return 0;
+-
++	// (QCalc) every solution is kept whole: a value for each of the unknowns so far, and what has to hold with them (msols: vectors of values, mconds: vectors of comparisons).
++	// The values were kept for each unknown by itself: y = x^2 and y = x + 2 gave [2 -2 1 -1] for x and [4 1] for y, where it is (2, 4) and (-1, 1)
++	MathStructure mempty; mempty.clearVector();
++	vector<MathStructure> msols, mconds;
++	msols.push_back(mempty);
++	mconds.push_back(mempty);
+ 	for(size_t i = 0; i < eorder.size(); i++) {
+-		if(CALCULATOR->aborted()) return 0;
+-		MathStructure msolve(vargs[0][eorder[i]]);
+-		EvaluationOptions eo2 = eo;
+-		eo2.isolate_var = &vargs[1][i];
+-		for(size_t i2 = 0; i2 < i; i2++) {
+-			if(mstruct[i2].isVector()) {
+-				msolve.transform(STRUCT_LOGICAL_OR);
+-				for(size_t i4 = 1; i4 < mstruct[i2].size(); i4++) msolve.addChild(msolve[0]);
+-				for(size_t i4 = 0; i4 < mstruct[i2].size(); i4++) {
+-					msolve[i4].replace(vargs[1][i2], mstruct[i2][i4]);
+-				}
+-			} else {
+-				msolve.replace(vargs[1][i2], mstruct[i2]);
+-			}
+-		}
+-		msolve.eval(eo2);
+-		if(msolve.isComparison()) {
+-			if(msolve[0] != vargs[1][i]) {
+-				if(!b) {
+-					CALCULATOR->error(true, _("Unable to isolate %s.\n\nYou might need to place the equations and variables in an appropriate order so that each equation at least contains the corresponding variable (if automatic reordering failed)."), format_and_print(vargs[1][i]).c_str(), NULL);
+-				} else {
+-					CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+-				}
+-				return 0;
+-			} else {
+-				if(msolve.comparisonType() == COMPARISON_EQUALS) {
+-					mstruct.addChild(msolve[1]);
+-				} else {
+-					CALCULATOR->error(true, _("Inequalities are not allowed in %s()."), name().c_str(), NULL);
++		vector<MathStructure> msols_new, mconds_new;
++		for(size_t i_s = 0; i_s < msols.size(); i_s++) {
++			if(CALCULATOR->aborted()) return 0;
++			MathStructure msolve(vargs[0][eorder[i]]);
++			EvaluationOptions eo2 = eo;
++			eo2.isolate_var = &vargs[1][i];
++			for(size_t i2 = 0; i2 < i; i2++) msolve.replace(vargs[1][i2], msols[i_s][i2]);
++			msolve.eval(eo2);
++			// no value of this unknown goes with the values before it (of more than one): this one is no solution
++			if(msolve.isZero() && msols.size() > 1) continue;
++			if(!msolve.isLogicalOr()) msolve.transform(STRUCT_LOGICAL_OR);
++			for(size_t i2 = 0; i2 < msolve.size(); i2++) {
++				if(!msolve[i2].isLogicalAnd()) msolve[i2].transform(STRUCT_LOGICAL_AND);
++				MathStructure mcond(mconds[i_s]);
++				size_t i_solve = msolve[i2].size();
++				b = true;
++				for(size_t i4 = 0; i4 < msolve[i2].size() && b; i4++) {
++					if(!msolve[i2][i4].isComparison()) b = false;
++					else if(i_solve == msolve[i2].size() && msolve[i2][i4].comparisonType() == COMPARISON_EQUALS && msolve[i2][i4][0] == vargs[1][i]) i_solve = i4;
++					else mcond.addChild(msolve[i2][i4]);
++				}
++				if(!b || i_solve == msolve[i2].size()) {
++					if(b && msolve[i2].size() == 1 && msolve[i2][0][0] == vargs[1][i]) CALCULATOR->error(true, _("Inequalities are not allowed in %s()."), name().c_str(), NULL);
++					else CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+ 					return 0;
+ 				}
+-			}
+-		} else if(msolve.isLogicalOr()) {
+-			for(size_t i2 = 0; i2 < msolve.size(); i2++) {
+-				if(msolve[i2].isLogicalAnd()) {
+-					size_t i_solve = 0;
+-					b = false;
+-					for(size_t i4 = 0; i4 < msolve[i2].size(); i4++) {
+-						if(!b && msolve[i2][i4].isComparison() && msolve[i2][i4].comparisonType() == COMPARISON_EQUALS && msolve[i2][i4][0] == vargs[1][i]) {
+-							msolve[i2][i4].setToChild(2, true);
+-							i_solve = i4;
+-							b = true;
+-						} else if(msolve[i2][i4].isComparison()) {
+-							bool b2 = false;
+-							for(size_t i3 = 0; i3 < vargs[1].size(); i3++) {
+-								if(msolve[i2][i4][0] == vargs[1][i3]) {
+-									mand[i3].addChild(msolve[i2][i4]);
+-									b2 = true;
+-									break;
+-								}
+-							}
+-							if(!b2) {b = false; break;}
+-						} else {
+-							b = false;
+-							break;
+-						}
+-					}
+-					if(!b) {
+-						CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+-						return 0;
+-					}
+-					msolve[i2].setToChild(i_solve + 1, true);
+-				} else if(msolve[i2].isComparison() && msolve[i2].comparisonType() == COMPARISON_EQUALS && msolve[i2][0] == vargs[1][i]) {
+-					msolve[i2].setToChild(2, true);
+-				} else {
++				MathStructure msol(msols[i_s]);
++				msol.addChild(msolve[i2][i_solve][1]);
++				// the values before it can have this unknown in them
++				for(size_t i4 = 0; i4 < i; i4++) {
++					msol[i4].replace(vargs[1][i], msol[i]);
++					msol.childUpdated(i4 + 1);
++				}
++				if(msols_new.size() >= 1000) {
+ 					CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+ 					return 0;
+ 				}
++				msols_new.push_back(msol);
++				mconds_new.push_back(mcond);
+ 			}
+-			msolve.setType(STRUCT_VECTOR);
+-			mstruct.addChild(msolve);
+-		} else if(msolve.isLogicalAnd() && msolve[0].isComparison()) {
+-			b = false;
+-			for(size_t i2 = 0; i2 < msolve.size(); i2++) {
+-				if(!b && msolve[i2].isComparison() && msolve[i2].comparisonType() == COMPARISON_EQUALS && msolve[i2][0] == vargs[1][i]) {
+-					mstruct.addChild(msolve[i2][1]);
+-					b = true;
+-				} else if(msolve[i2].isComparison()) {
+-					bool b2 = false;
+-					for(size_t i3 = 0; i3 < vargs[1].size(); i3++) {
+-						if(msolve[i2][0] == vargs[1][i3]) {
+-							mand[i3].addChild(msolve[i2]);
+-							b2 = true;
+-							break;
+-						}
+-					}
+-					if(!b2) {b = false; break;}
+-				} else {
+-					b = false;
+-					break;
+-				}
+-			}
+-			if(!b) {
+-				CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+-				return 0;
+-			}
+-		} else {
++		}
++		if(msols_new.empty()) {
+ 			CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+ 			return 0;
+ 		}
+-		for(size_t i2 = 0; i2 < i; i2++) {
+-			for(size_t i3 = 0; i3 <= i; i3++) {
+-				if(i2 != i3) {
+-					size_t index1 = i2;
+-					size_t index2 = i3;
+-					if(mstruct[index2].isVector()) {
+-						MathStructure m;
+-						m.clearVector();
+-						m.resizeVector(mstruct[index2].size(), mstruct[index1]);
+-						if(m.size() < mstruct[index2].size()) return 0;
+-						for(size_t i4 = 0; i4 < mstruct[index2].size(); i4++) {
+-							m[i4].replace(vargs[1][index2], mstruct[index2][i4]);
+-						}
+-						m.flattenVector(mstruct[index1]);
+-					} else {
+-						mstruct[index1].replace(vargs[1][index2], mstruct[index2]);
+-					}
+-				}
+-			}
+-		}
++		msols = msols_new;
++		mconds = mconds_new;
+ 	}
+ 
+-	for(size_t i = 0; i < mstruct.size(); i++) {
+-		if(mstruct[i].isVector()) {
+-			vector<bool> b_eval;
+-			b_eval.resize(mstruct[i].size(), false);
+-			for(size_t i2 = 0; i2 < mstruct[i].size(); i2++) {
+-				for(size_t i3 = 0; i3 < mand[i].size(); i3++) {
+-					MathStructure mtest(mand[i][i3]);
+-					mtest[0] = mstruct[i][i2];
+-					CALCULATOR->beginTemporaryStopMessages();
+-					mtest.eval(eo);
+-					CALCULATOR->endTemporaryStopMessages();
+-					if(!mtest.isOne()) {
+-						CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+-						return 0;
+-					}
+-				}
+-				for(size_t i3 = i2 + 1; i3 < mstruct[i].size();) {
+-					ComparisonResult cr = mstruct[i][i2].compare(mstruct[i][i3]);
+-					if(cr == COMPARISON_RESULT_EQUAL || cr == COMPARISON_RESULT_EQUAL_LIMITS) {
+-						mstruct[i].delChild(i3 + 1);
+-						b_eval.erase(b_eval.begin() + i3);
+-					} else {
+-						if(cr == COMPARISON_RESULT_UNKNOWN && (!b_eval[i2] || !b_eval[i3])) {
+-							if(!b_eval[i2]) mstruct[i][i2].eval(eo);
+-							if(!b_eval[i3]) mstruct[i][i3].eval(eo);
+-							b_eval[i2] = true;
+-							b_eval[i3] = true;
+-							ComparisonResult cr = mstruct[i][i2].compare(mstruct[i][i3]);
+-							if(cr == COMPARISON_RESULT_EQUAL || cr == COMPARISON_RESULT_EQUAL_LIMITS) {
+-								mstruct[i].delChild(i3 + 1);
+-								b_eval.erase(b_eval.begin() + i3);
+-								continue;
+-							}
+-						}
+-						i3++;
+-					}
+-				}
+-				if(mstruct[i].size() == 1) {
+-					mstruct[i].setToChild(1, true);
+-					break;
+-				}
++	// the conditions, and (for more than one solution) the equations themselves, with the values
++	bool b_several = msols.size() > 1;
++	for(size_t i = 0; i < msols.size();) {
++		if(CALCULATOR->aborted()) return 0;
++		bool b_drop = false;
++		if(b_several) {
++			for(size_t i2 = 0; i2 < msols[i].size(); i2++) {
++				msols[i][i2].eval(eo);
++				msols[i].childUpdated(i2 + 1);
++			}
++			b_drop = divides_by_zero(msols[i]);
++			for(size_t i2 = 0; i2 < i && !b_drop; i2++) {
++				b_drop = true;
++				for(size_t i3 = 0; i3 < msols[i].size() && b_drop; i3++) {
++					ComparisonResult cr = msols[i][i3].compare(msols[i2][i3]);
++					if(cr != COMPARISON_RESULT_EQUAL && cr != COMPARISON_RESULT_EQUAL_LIMITS) b_drop = false;
++				}
++			}
++			for(size_t i2 = 0; i2 < vargs[0].size() && !b_drop; i2++) {
++				MathStructure mtest(vargs[0][i2]);
++				for(size_t i3 = 0; i3 < msols[i].size(); i3++) mtest.replace(vargs[1][i3], msols[i][i3]);
++				b_drop = is_not_equal(mtest, eo);
+ 			}
+-		} else {
+-			for(size_t i3 = 0; i3 < mand[i].size(); i3++) {
+-				if(CALCULATOR->aborted()) return 0;
+-				mand[i][i3][0] = mstruct[i];
+-				CALCULATOR->beginTemporaryStopMessages();
+-				mand[i][i3].eval(eo);
+-				CALCULATOR->endTemporaryStopMessages();
+-				if(!mand[i][i3].isOne()) {
+-					CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][i]).c_str(), NULL);
+-					return 0;
+-				}
++		}
++		for(size_t i2 = 0; i2 < mconds[i].size() && !b_drop; i2++) {
++			MathStructure mtest(mconds[i][i2]);
++			for(size_t i3 = 0; i3 < msols[i].size(); i3++) mtest.replace(vargs[1][i3], msols[i][i3]);
++			CALCULATOR->beginTemporaryStopMessages();
++			mtest.eval(eo);
++			CALCULATOR->endTemporaryStopMessages();
++			if(mtest.isZero() && b_several) {
++				b_drop = true;
++			} else if(!mtest.isOne()) {
++				CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][0]).c_str(), NULL);
++				return 0;
+ 			}
+ 		}
++		if(b_drop) {
++			msols.erase(msols.begin() + i);
++			mconds.erase(mconds.begin() + i);
++		} else {
++			i++;
++		}
++	}
++	if(msols.empty()) {
++		CALCULATOR->error(true, _("Unable to isolate %s."), format_and_print(vargs[1][0]).c_str(), NULL);
++		return 0;
++	}
++	// one solution: the values; more: a row for each of the unknowns, a column for each of the solutions
++	if(msols.size() == 1) {
++		mstruct = msols[0];
++	} else {
++		for(size_t i = 0; i < msols[0].size(); i++) {
++			mstruct.addChild(mempty);
++			for(size_t i2 = 0; i2 < msols.size(); i2++) mstruct.last().addChild(msols[i2][i]);
++		}
+ 	}
+ 
+ 	return 1;
+--- a/libqalculate/MathStructure-calculate.cc
++++ b/libqalculate/MathStructure-calculate.cc
+@@ -4249,6 +4249,16 @@
+ struct PutIn {PutIn() {n_put_in++;} ~PutIn() {n_put_in--;}};
+ #define MAY_PUT_IN (n_put_in < 100)
+ 
++// (QCalc) two approximate numbers with a common part, whose uncertainty is only in the digits that are not shown
++bool same_value(const MathStructure &m1, const MathStructure &m2) {
++	if(!m1.isNumber() || !m2.isNumber() || !m1.number().isReal() || !m2.number().isReal()) return false;
++	if(m1.number().isRational() && m2.number().isRational()) return false;
++	if(m1.number().isInterval() && m1.number().precision(true) < PRECISION) return false;
++	if(m2.number().isInterval() && m2.number().precision(true) < PRECISION) return false;
++	Number nr(m1.number());
++	return nr.subtract(m2.number()) && !nr.isNonZero();
++}
++
+ int MathStructure::merge_logical_and(MathStructure &mstruct, const EvaluationOptions &eo, MathStructure *mparent, size_t index_this, size_t index_mstruct, bool) {
+ 	KeepThis keep_this(this, mparent != NULL);
+ 
+@@ -4327,6 +4337,8 @@
+ 	} else if(isComparison() && mstruct.isComparison()) {
+ 		if(CHILD(0) == mstruct[0]) {
+ 			ComparisonResult cr = mstruct[1].compare(CHILD(1));
++			// (QCalc) two values that are the same to the last digit are one: x^2 = 2 and x >= sqrt(2) is x = 1.414..., it was x >= 1.414...
++			if(cr >= COMPARISON_RESULT_UNKNOWN && same_value(CHILD(1), mstruct[1])) cr = COMPARISON_RESULT_EQUAL;
+ 			ComparisonType ct1 = ct_comp, ct2 = mstruct.comparisonType();
+ 			switch(cr) {
+ 				case COMPARISON_RESULT_NOT_EQUAL: {
+@@ -4555,7 +4567,8 @@
+ 							MathStructure mbak(mstruct);
+ 							CALCULATOR->beginTemporaryStopMessages();
+ 							mstruct.calculateReplace(CHILD(0), CHILD(1), eo);
+-							if(!mstruct.isolate_x(eo, eo) && !mbak[1].contains(CHILD(0))) {
++							// (QCalc) only what is an equation can be put into the other: of x = 1.4142 and x < 1.4142 the x = was lost
++							if(!mstruct.isolate_x(eo, eo) && mbak.comparisonType() == COMPARISON_EQUALS && !mbak[1].contains(CHILD(0))) {
+ 								CALCULATOR->endTemporaryStopMessages();
+ 								mstruct = mbak;
+ 								calculateReplace(mstruct[0], mstruct[1], eo);
+--- a/libqalculate/MathStructure-eval.cc
++++ b/libqalculate/MathStructure-eval.cc
+@@ -354,6 +354,14 @@
+ 			if(contains_duplicate_interval_variables_eq(m, x_var, vars)) {
+ 				if(!m[0].contains(x_var)) {
+ 					m.swapChildren(1, 2);
++					// (QCalc) the sides change places: 2 <= e^(x + 1) is e^(x + 1) >= 2
++					switch(m.comparisonType()) {
++						case COMPARISON_LESS: {m.setComparisonType(COMPARISON_GREATER); break;}
++						case COMPARISON_GREATER: {m.setComparisonType(COMPARISON_LESS); break;}
++						case COMPARISON_EQUALS_LESS: {m.setComparisonType(COMPARISON_EQUALS_GREATER); break;}
++						case COMPARISON_EQUALS_GREATER: {m.setComparisonType(COMPARISON_EQUALS_LESS); break;}
++						default: {}
++					}
+ 				} else if(m[0].isAddition()) {
+ 					for(size_t i = 0; i < m[0].size();) {
+ 						if(!m[0][i].contains(x_var)) {
+@@ -2585,10 +2593,9 @@
+ 				break;
+ 			}
+ 			case COMPARISON_EQUALS_LESS: {
+-				if((a_nneg && b_npos) || (b_nneg && a_npos)) {
+-					m.setComparisonType(COMPARISON_EQUALS);
+-					m[1].clear(true);
+-					m.childUpdated(2);
++				// (QCalc) never above 0 <= never below 0 is true, not an equation; and only what may be 0 on both sides is one: x^2 + x^4 <= -1 was x^4 + x^2 = 0
++				if(b_nneg && a_npos) {
++					m.set(1, 1, 0, true);
+ 					return true;
+ 				}
+ 				if((a_pos && (b_neg || b_npos)) || (a_nneg && b_neg)) {
+@@ -2599,6 +2606,10 @@
+ 					m.set(1, 1, 0, true);
+ 					return true;
+ 				}
++				if(a_nneg && b_npos) {
++					m.setComparisonType(COMPARISON_EQUALS);
++					return true;
++				}
+ 				break;
+ 			}
+ 			case COMPARISON_GREATER: {
+@@ -2613,10 +2624,8 @@
+ 				break;
+ 			}
+ 			case COMPARISON_EQUALS_GREATER: {
+-				if((a_nneg && b_npos) || (b_nneg && a_npos)) {
+-					m.setComparisonType(COMPARISON_EQUALS);
+-					m[1].clear(true);
+-					m.childUpdated(2);
++				if(a_nneg && b_npos) { // (QCalc: as above; x^2 + x^4 >= -2 was x^4 + x^2 = 0)
++					m.set(1, 1, 0, true);
+ 					return true;
+ 				}
+ 				if((a_pos && (b_neg || b_npos)) || (a_nneg && b_neg)) {
+@@ -2627,6 +2636,10 @@
+ 					m.clear(true);
+ 					return true;
+ 				}
++				if(b_nneg && a_npos) {
++					m.setComparisonType(COMPARISON_EQUALS);
++					return true;
++				}
+ 				break;
+ 			}
+ 			default: {}
+@@ -2715,6 +2728,14 @@
+ 
+ 	unformat(eo);
+ 
++	// (QCalc) a system of equations is kept, to try the solutions in it
++	MathStructure meqs;
++	if(eo.isolate_x && eo.test_comparisons && isLogicalAnd()) {
++		bool b_eqs = true;
++		for(size_t i = 0; i < SIZE && b_eqs; i++) b_eqs = CHILD(i).isComparison() && CHILD(i).comparisonType() == COMPARISON_EQUALS;
++		if(b_eqs) meqs = *this;
++	}
++
+ 	if(CALCULATOR->aborted() || m_type == STRUCT_UNDEFINED || m_type == STRUCT_ABORTED || m_type == STRUCT_DATETIME || m_type == STRUCT_UNIT || m_type == STRUCT_SYMBOLIC || (m_type == STRUCT_VARIABLE && !o_variable->isKnown())) return *this;
+ 
+ 	if(eo.structuring != STRUCTURING_NONE && eo.sync_units) {
+@@ -3120,6 +3141,8 @@
+ 
+ 	simplify_functions(*this, eo2, feo);
+ 
++	if(meqs.isLogicalAnd()) check_solutions(*this, meqs, eo);
++
+ 	if(CALCULATOR->aborted()) return *this;
+ 
+ 	if(eo.structuring != STRUCTURING_NONE) {
+--- a/libqalculate/MathStructure-factor.cc
++++ b/libqalculate/MathStructure-factor.cc
+@@ -719,7 +719,9 @@
+ 									}
+ 									b = true;
+ 								} else if(cmp_mstruct->isPower() && IS_REAL((*cmp_mstruct)[1]) && cmp_mstruct->base()->equals(*bas)) {
+-									if(cmp_mstruct->exponent()->number().compareAbsolute(exp ? exp->number() : nr_one) == COMPARISON_RESULT_LESS) {
++									// (QCalc) of powers above 0 the least is in all of them: 2^x*x^2 - x^3 is (2^x - x)x^2; it was (2^x/x - 1)x^3, which has no value for x = 0
++									const Number &nr_cmp = cmp_mstruct->exponent()->number(), &nr_exp = exp ? exp->number() : nr_one;
++									if(nr_cmp.compareAbsolute(nr_exp) == (nr_cmp.isPositive() && nr_exp.isPositive() ? COMPARISON_RESULT_GREATER : COMPARISON_RESULT_LESS)) {
+ 										exp = cmp_mstruct->exponent();
+ 									}
+ 									b = true;
+--- a/libqalculate/MathStructure-integrate.cc
++++ b/libqalculate/MathStructure-integrate.cc
+@@ -204,7 +204,8 @@
+ 					}
+ 				}
+ 			} else if(radunit && mstruct[i] == CALCULATOR->getRadUnit()) {
+-				madd.addChild(mstruct[i]);
++				// (QCalc) x rad + 1 rad: the unit is not in what is added, as for 2 rad above; sin(x + 1)^2 had 1 rad^2 in its integral
++				madd.addChild(m_one);
+ 			} else if(radunit || mstruct[i].containsRepresentativeOf(x_var, true, true) != 0) {
+ 				if(!radunit && mexp_as_fx && (mexp.isZero() || mexp == mstruct[i])) {
+ 					mexp = mstruct[i];
+--- a/libqalculate/MathStructure-isolatex.cc
++++ b/libqalculate/MathStructure-isolatex.cc
+@@ -515,6 +515,169 @@
+ 
+ }
+ 
++// (QCalc) All the real roots of a polynomial, not only those that newton_raphson() comes to from its one place to begin (x^4 - 10x^3 + 23x^2 + 9x + 1 = 0 was false, "no solution"; it has two).
++// Between two neighbouring roots of its derivative a polynomial goes only up or only down: a root is between them if the signs at the two differ, and one more is where the derivative and it are both 0.
++class RealRoots {
++	struct Value {
++		mpfr_t v;
++		int order; // the root is a simple one of the derivative of this order
++		Value(mpfr_prec_t p) : order(0) {mpfr_init2(v, p); mpfr_set_zero(v, 1);}
++		Value(const Value &o) : order(o.order) {mpfr_init2(v, mpfr_get_prec(o.v)); mpfr_set(v, o.v, MPFR_RNDN);}
++		Value &operator=(const Value &o) {if(this != &o) {order = o.order; mpfr_set_prec(v, mpfr_get_prec(o.v)); mpfr_set(v, o.v, MPFR_RNDN);} return *this;}
++		~Value() {mpfr_clear(v);}
++	};
++	typedef vector<Value> Polynomial;
++	vector<Polynomial> derivatives; // [0]: the polynomial itself, its constant term first
++	mpfr_prec_t prec, zero_bits;
++	// y = p(x); size: the sum of the terms without their signs
++	void at(const Polynomial &p, const mpfr_t x, mpfr_t y, mpfr_t size, mpfr_prec_t bits) const {
++		Value t(bits), ax(bits);
++		mpfr_abs(ax.v, x, MPFR_RNDN);
++		mpfr_set_prec(y, bits); mpfr_set_zero(y, 1);
++		mpfr_set_prec(size, bits); mpfr_set_zero(size, 1);
++		for(size_t i = p.size(); i-- > 0;) {
++			mpfr_mul(y, y, x, MPFR_RNDN); mpfr_add(y, y, p[i].v, MPFR_RNDN);
++			mpfr_abs(t.v, p[i].v, MPFR_RNDN);
++			mpfr_mul(size, size, ax.v, MPFR_RNDN); mpfr_add(size, size, t.v, MPFR_RNDN);
++		}
++	}
++	int sign(const Polynomial &p, const mpfr_t x) const {
++		Value y(prec), size(prec);
++		at(p, x, y.v, size.v, prec);
++		mpfr_div_2ui(size.v, size.v, zero_bits, MPFR_RNDN);
++		return mpfr_cmpabs(y.v, size.v) <= 0 ? 0 : mpfr_sgn(y.v);
++	}
++	// the root of derivatives[order] between a and b, where it has different signs
++	bool between(size_t order, const Value &a, const Value &b, int sign_a, Value &x) const {
++		const Polynomial &p = derivatives[order], &d = derivatives[order + 1];
++		Value lo(a), hi(b), y(prec), dy(prec), size(prec), step(prec), old(prec), next(prec);
++		mpfr_sub(old.v, hi.v, lo.v, MPFR_RNDN);
++		mpfr_add(x.v, lo.v, hi.v, MPFR_RNDN); mpfr_div_2ui(x.v, x.v, 1, MPFR_RNDN);
++		for(long i = 0; i < 4L * prec + 1000; i++) {
++			if(CALCULATOR->aborted()) return false;
++			at(p, x.v, y.v, size.v, prec);
++			if(mpfr_zero_p(y.v)) return true;
++			if((mpfr_sgn(y.v) > 0) == (sign_a > 0)) mpfr_set(lo.v, x.v, MPFR_RNDN); else mpfr_set(hi.v, x.v, MPFR_RNDN);
++			at(d, x.v, dy.v, size.v, prec);
++			bool b_newton = !mpfr_zero_p(dy.v);
++			if(b_newton) {
++				mpfr_div(step.v, y.v, dy.v, MPFR_RNDN);
++				mpfr_sub(next.v, x.v, step.v, MPFR_RNDN);
++				mpfr_mul_2ui(size.v, step.v, 1, MPFR_RNDN);
++				b_newton = mpfr_cmp(next.v, lo.v) >= 0 && mpfr_cmp(next.v, hi.v) <= 0 && mpfr_cmpabs(size.v, old.v) <= 0;
++			}
++			if(!b_newton) {
++				mpfr_add(next.v, lo.v, hi.v, MPFR_RNDN); mpfr_div_2ui(next.v, next.v, 1, MPFR_RNDN);
++				mpfr_sub(step.v, next.v, x.v, MPFR_RNDN);
++			}
++			mpfr_set(old.v, step.v, MPFR_RNDN);
++			mpfr_set(x.v, next.v, MPFR_RNDN);
++			if(mpfr_zero_p(step.v) || (!mpfr_zero_p(x.v) && mpfr_get_exp(step.v) < mpfr_get_exp(x.v) - (mpfr_exp_t) prec + 8)) return true;
++		}
++		return true;
++	}
++  public:
++	RealRoots() : prec(0), zero_bits(0) {}
++	// m: the sum of numbers and of numbers times powers of x_var; false: it is something else, or too long
++	bool set(const MathStructure &m, const MathStructure &x_var, int precision) {
++		vector<Number> coefficients;
++		if(!m.isAddition()) return false;
++		for(size_t i = 0; i < m.size(); i++) {
++			const MathStructure *mx = &m[i];
++			Number nr(1, 1, 0);
++			if(mx->isMultiplication() && mx->size() == 2 && (*mx)[0].isNumber()) {nr = (*mx)[0].number(); mx = &(*mx)[1];}
++			size_t n = 0;
++			if(mx->isNumber() && mx == &m[i]) nr = mx->number();
++			else if(*mx == x_var) n = 1;
++			else if(mx->isPower() && (*mx)[0] == x_var && (*mx)[1].isNumber() && (*mx)[1].number().isInteger() && (*mx)[1].number().isPositive() && (*mx)[1].number().isLessThanOrEqualTo(60)) n = (size_t) (*mx)[1].number().intValue();
++			else return false;
++			if(!nr.isReal() || nr.isInterval() || !(nr.isRational() || nr.isFloatingPoint())) return false;
++			if(n >= coefficients.size()) coefficients.resize(n + 1);
++			if(!coefficients[n].add(nr)) return false;
++		}
++		while(!coefficients.empty() && coefficients.back().isZero()) coefficients.pop_back();
++		if(coefficients.size() < 2) return false;
++		const mpfr_prec_t wanted = (mpfr_prec_t) (precision * 3.3219281) + 96;
++		size_t largest = 0;
++		bool b_approximate = false;
++		for(size_t i = 0; i < coefficients.size(); i++) {
++			if(coefficients[i].isRational()) largest = std::max(largest, mpz_sizeinbase(mpq_numref(coefficients[i].internalRational()), 2) + mpz_sizeinbase(mpq_denref(coefficients[i].internalRational()), 2));
++			else b_approximate = true;
++		}
++		if(largest > 20000) return false;
++		// (as many digits as tell the roots of whole numbers of this size apart; the wanted ones are made after that, by finish())
++		prec = 512 + 64 * (mpfr_prec_t) coefficients.size() + 4 * (mpfr_prec_t) largest;
++		zero_bits = prec / 2;
++		if(b_approximate) zero_bits = std::min(zero_bits, (mpfr_prec_t) (precision * 3));
++		const mpfr_prec_t bits = std::max(prec, wanted);
++		derivatives.assign(1, Polynomial(coefficients.size(), Value(bits)));
++		for(size_t i = 0; i < coefficients.size(); i++) {
++			if(coefficients[i].isRational()) mpfr_set_q(derivatives[0][i].v, coefficients[i].internalRational(), MPFR_RNDN);
++			else mpfr_set(derivatives[0][i].v, coefficients[i].internalLowerFloat(), MPFR_RNDN);
++		}
++		while(derivatives.back().size() > 1) {
++			const Polynomial &p = derivatives.back();
++			Polynomial d(p.size() - 1, Value(bits));
++			for(size_t i = 1; i < p.size(); i++) mpfr_mul_ui(d[i - 1].v, p[i].v, i, MPFR_RNDN);
++			derivatives.push_back(d);
++		}
++		return true;
++	}
++	// the roots, the smallest first; false: stopped
++	bool find(vector<Number> &roots, int precision) {
++		// (all of them, and of the derivatives, are nearer to 0 than this)
++		Value limit(prec), t(prec);
++		for(size_t o = 0; o + 1 < derivatives.size(); o++) {
++			const Polynomial &p = derivatives[o];
++			for(size_t i = 0; i + 1 < p.size(); i++) {
++				mpfr_div(t.v, p[i].v, p.back().v, MPFR_RNDN); mpfr_abs(t.v, t.v, MPFR_RNDN); mpfr_add_ui(t.v, t.v, 2, MPFR_RNDN);
++				if(mpfr_cmp(t.v, limit.v) > 0) mpfr_set(limit.v, t.v, MPFR_RNDN);
++			}
++		}
++		vector<Value> found; // of the derivative before
++		for(size_t o = derivatives.size() - 1; o-- > 0;) {
++			vector<Value> places, now;
++			Value low(limit);
++			mpfr_neg(low.v, low.v, MPFR_RNDN);
++			places.push_back(low); places.insert(places.end(), found.begin(), found.end()); places.push_back(limit);
++			int sign_before = 0;
++			for(size_t i = 0; i < places.size(); i++) {
++				if(CALCULATOR->aborted()) return false;
++				const int sg = sign(derivatives[o], places[i].v);
++				if(i > 0 && sign_before * sg < 0) {
++					Value x(prec);
++					if(!between(o, places[i - 1], places[i], sign_before, x)) return false;
++					x.order = (int) o;
++					now.push_back(x);
++				}
++				if(sg == 0) now.push_back(places[i]);
++				sign_before = sg;
++			}
++			found = now;
++		}
++		const mpfr_prec_t wanted = (mpfr_prec_t) (precision * 3.3219281) + 96;
++		for(size_t i = 0; i < found.size(); i++) {
++			Value x(std::max(prec, wanted));
++			mpfr_set(x.v, found[i].v, MPFR_RNDN);
++			// (more digits than prec: Newton's method, twice as many each time)
++			for(mpfr_prec_t have = prec / 4; prec < wanted && have < wanted; have *= 2) {
++				if(CALCULATOR->aborted()) return false;
++				Value y(wanted), dy(wanted), size(wanted);
++				at(derivatives[found[i].order], x.v, y.v, size.v, wanted);
++				at(derivatives[found[i].order + 1], x.v, dy.v, size.v, wanted);
++				if(mpfr_zero_p(y.v) || mpfr_zero_p(dy.v)) break;
++				mpfr_div(y.v, y.v, dy.v, MPFR_RNDN);
++				mpfr_sub(x.v, x.v, y.v, MPFR_RNDN);
++			}
++			Number nr;
++			nr.setInternal(x.v);
++			nr.setPrecision(precision + 10);
++			roots.push_back(nr);
++		}
++		return true;
++	}
++};
++
+ int find_interval_precision(const MathStructure &mstruct) {
+ 	if(mstruct.isNumber()) {
+ 		return mstruct.number().precision(1);
+@@ -775,6 +938,107 @@
+ 	return true;
+ }
+ 
++// (QCalc) a division by zero, or ln(0), is left in the value
++bool divides_by_zero(const MathStructure &m) {
++	if(m.isUndefined() || (m.isNumber() && m.number().includesInfinity())) return true;
++	if(m.isFunction() && m.function()->id() == FUNCTION_ID_LOG && m.size() >= 1 && m[0].isZero()) return true;
++	if(m.isPower() && m[0].isZero() && m[1].isNumber() && !m[1].number().isPositive()) return true;
++	for(size_t i = 0; i < m.size(); i++) {if(divides_by_zero(m[i])) return true;}
++	return false;
++}
++// (QCalc) an equation with the values in it: whether the sides are surely different (not only in the last digits of approximate values)
++bool is_not_equal(const MathStructure &m, const EvaluationOptions &eo) {
++	if(!m.isComparison() || m.comparisonType() != COMPARISON_EQUALS) return false;
++	EvaluationOptions eo2 = eo;
++	eo2.approximation = APPROXIMATION_APPROXIMATE;
++	MathStructure m1(m[0]), m2(m[1]);
++	CALCULATOR->beginTemporaryStopMessages();
++	m1.eval(eo2);
++	m2.eval(eo2);
++	CALCULATOR->endTemporaryStopMessages();
++	if(divides_by_zero(m1) || divides_by_zero(m2)) return true;
++	if(!m1.isNumber() || !m2.isNumber()) return false;
++	Number nr(m1.number()), nr1(m1.number()), nr2(m2.number()), nr_lim(1, 1, -(PRECISION / 2));
++	if(!nr.subtract(m2.number()) || !nr.abs() || !nr1.abs() || !nr2.abs() || !nr1.add(nr2) || !nr1.add(1) || !nr_lim.multiply(nr1)) return false;
++	return nr.isGreaterThan(nr_lim);
++}
++// (QCalc) the solutions of a system, with a number for every unknown: the ones that are none (they came in with a square) are taken out
++void check_solutions(MathStructure &m, const MathStructure &meqs, const EvaluationOptions &eo) {
++	if(!m.isLogicalOr() && !m.isLogicalAnd()) return;
++	bool b_or = m.isLogicalOr();
++	for(size_t i = 0; i < (b_or ? m.size() : 1);) {
++		if(CALCULATOR->aborted()) return;
++		const MathStructure &msol = b_or ? m[i] : m;
++		MathStructure mtest(meqs);
++		if(msol.isLogicalAnd()) {
++			for(size_t i2 = 0; i2 < msol.size(); i2++) {
++				if(msol[i2].isComparison() && msol[i2].comparisonType() == COMPARISON_EQUALS && msol[i2][0].isUnknown() && !msol[i2][1].containsUnknowns()) mtest.replace(msol[i2][0], msol[i2][1]);
++			}
++		}
++		bool b_drop = false;
++		if(!mtest.containsUnknowns()) {
++			for(size_t i2 = 0; i2 < mtest.size() && !b_drop; i2++) b_drop = is_not_equal(mtest[i2], eo);
++		}
++		if(!b_drop) {
++			i++;
++		} else if(!b_or) {
++			m.clear(true);
++			return;
++		} else {
++			m.delChild(i + 1);
++		}
++	}
++	if(b_or && m.size() == 0) m.clear(true);
++	else if(b_or && m.size() == 1) m.setToChild(1, true);
++}
++// (QCalc) x*ln(x) = 0: x = 0 is no solution, for ln(0) has no value. msolution: what the factor number index of m is 0 for; the values of x where another factor has no value are taken out
++void take_out_undefined(MathStructure &msolution, const MathStructure &m, size_t index, const MathStructure &x_var, const EvaluationOptions &eo) {
++	if(msolution.isLogicalOr()) {
++		for(size_t i = 0; i < msolution.size(); i++) {
++			take_out_undefined(msolution[i], m, index, x_var, eo);
++			msolution.childUpdated(i + 1);
++		}
++		return;
++	}
++	if(msolution.isLogicalAnd()) {
++		// x = 0 and what goes with it: when x = 0 is out, all of it is
++		for(size_t i = 0; i < msolution.size(); i++) {
++			if(!msolution[i].isComparison() || msolution[i].comparisonType() != COMPARISON_EQUALS) continue;
++			take_out_undefined(msolution[i], m, index, x_var, eo);
++			if(msolution[i].isZero()) {
++				msolution.clear(true);
++				return;
++			}
++		}
++		return;
++	}
++	if(!msolution.isComparison() || msolution.comparisonType() != COMPARISON_EQUALS || msolution[1].contains(x_var, true) != 0) return;
++	// x^(3/2) = 0 is not solved yet, but it is x = 0
++	if(msolution[0] != x_var && !(msolution[0].isPower() && msolution[0][0] == x_var && msolution[0][1].isNumber() && msolution[0][1].number().isPositive() && msolution[1].isZero())) return;
++	EvaluationOptions eo2 = eo;
++	eo2.approximation = APPROXIMATION_APPROXIMATE;
++	eo2.assume_denominators_nonzero = false;
++	// what x is can still be a sum to do (tan(0), 0^(2/3)); only a number is tried
++	MathStructure msol(msolution[1]);
++	if(!msol.isNumber()) {
++		CALCULATOR->beginTemporaryStopMessages();
++		msol.eval(eo2);
++		CALCULATOR->endTemporaryStopMessages();
++		if(!msol.isNumber()) return;
++	}
++	for(size_t i = 0; i < m.size(); i++) {
++		if(i == index || !m[i].contains(x_var)) continue;
++		MathStructure mvalue(m[i]);
++		CALCULATOR->beginTemporaryStopMessages();
++		mvalue.replace(x_var, msol);
++		mvalue.eval(eo2);
++		CALCULATOR->endTemporaryStopMessages();
++		if(divides_by_zero(mvalue)) {
++			msolution.clear(true);
++			return;
++		}
++	}
++}
+ bool MathStructure::isolate_x_sub(const EvaluationOptions &eo, EvaluationOptions &eo2, const MathStructure &x_var, MathStructure *morig) {
+ 	return isolate_x_sub(eo, eo2, x_var, morig, 0);
+ }
+@@ -3916,6 +4180,7 @@
+ 					eo3.approximation = APPROXIMATION_APPROXIMATE;
+ 					if(ct_comp == COMPARISON_EQUALS) clear(true);
+ 					else set(1, 1, 0, true);
++					const MathStructure mpolynomial(mtest);
+ 					while((ret = newton_raphson(mtest, x_value, x_var, eo3)) > 0) {
+ 						if(isNumber()) {
+ 							set(x_var, true);
+@@ -3938,6 +4203,46 @@
+ 						}
+ 						if(!mtest.contains(x_var)) break;
+ 					}
++					// (QCalc) the real roots that were not found, and all of them where the search came to nothing; the values and the order of those found stay
++					RealRoots polynomial;
++					vector<Number> roots;
++					if(!CALCULATOR->aborted() && polynomial.set(mpolynomial, x_var, PRECISION) && polynomial.find(roots, PRECISION)) {
++						vector<MathStructure> values;
++						if(ret >= 0) {
++							if(isComparison()) values.push_back(CHILD(1));
++							else if(isLogicalOr() || isLogicalAnd()) {for(size_t i = 0; i < SIZE; i++) values.push_back(CHILD(i)[1]);}
++						}
++						vector<bool> is_known(roots.size(), false);
++						vector<MathStructure> kept;
++						for(size_t i = 0; i < values.size(); i++) {
++							for(size_t i2 = 0; i2 < roots.size(); i2++) {
++								Number nr_near(1, 1, -(PRECISION / 2)), nr_apart(roots[i2]);
++								if(roots[i2].isGreaterThan(1) || roots[i2].isLessThan(-1)) {Number nr_size(roots[i2]); nr_size.abs(); nr_near *= nr_size;}
++								if(is_known[i2] || !values[i].isNumber() || !nr_apart.subtract(values[i].number()) || !nr_apart.abs() || !nr_apart.isLessThan(nr_near)) continue;
++								is_known[i2] = true;
++								kept.push_back(values[i]);
++								break;
++							}
++						}
++						for(size_t i2 = roots.size(); i2-- > 0;) {
++							if(!is_known[i2]) kept.push_back(MathStructure(roots[i2]));
++						}
++						ret = 0;
++						if(mbak.comparisonType() == COMPARISON_EQUALS) clear(true);
++						else set(1, 1, 0, true);
++						for(size_t i = 0; i < kept.size(); i++) {
++							MathStructure *mnew = new MathStructure(x_var);
++							mnew->transform(STRUCT_COMPARISON, kept[i]);
++							mnew->setComparisonType(mbak.comparisonType());
++							if(i == 0) {
++								set_nocopy(*mnew, true);
++								mnew->unref();
++							} else {
++								if(isComparison()) transform(mbak.comparisonType() == COMPARISON_NOT_EQUALS ? STRUCT_LOGICAL_AND : STRUCT_LOGICAL_OR);
++								addChild_nocopy(mnew);
++							}
++						}
++					}
+ 					CALCULATOR->endTemporaryStopIntervalArithmetic();
+ 					if(ret < 0) {
+ 						set(mbak);
+@@ -4022,6 +4327,7 @@
+ 					}
+ 					MathStructure mbak(*this);
+ 					collect_nonzero_checks(*this, mcheckpowers);
++					size_t n_erased = 0;
+ 					for(size_t i = 0; i < SIZE;) {
+ 						if(CALCULATOR->aborted()) {
+ 							set(mbak);
+@@ -4031,10 +4337,12 @@
+ 						if(checktype[i] == 1) {
+ 							ERASE(i)
+ 							checktype.erase(checktype.begin() + i);
++							n_erased++;
+ 						} else {
+ 							CHILD(i).transform(STRUCT_COMPARISON, m_zero);
+ 							CHILD(i).setComparisonType(ct_comp_bak);
+ 							CHILD(i).isolate_x_sub(eo, eo2, x_var, morig, depth + 1);
++							if(ct_comp_bak == COMPARISON_EQUALS) take_out_undefined(CHILD(i), mbak, i + n_erased, x_var, eo2);
+ 							CHILD_UPDATED(i)
+ 							i++;
+ 						}
+@@ -5368,11 +5676,12 @@
+ 							else SET_TRUE_TPA
+ 							return true;
+ 						}
++						// (QCalc) x^-2 < 0 is never true (it was x != 0, and made 1/x^2 - x <= 1 true for every x but 0); nor is x^(-1/2) < 0
++						if((ct_comp == COMPARISON_EQUALS_LESS || ct_comp == COMPARISON_LESS) && (!CHILD(0)[1].number().isInteger() || CHILD(0)[1].number().isEven())) {
++							SET_FALSE_TPA
++							return true;
++						}
+ 						if(CHILD(0)[1].number().isInteger() && CHILD(0)[1].number().isEven()) {
+-							if(ct_comp == COMPARISON_EQUALS_LESS) {
+-								SET_FALSE_TPA
+-								return true;
+-							}
+ 							ct_comp = COMPARISON_NOT_EQUALS;
+ 							CHILD(1).clear(true);
+ 							CHILD(0).setToChild(1);
+@@ -5434,6 +5743,9 @@
+ 						}
+ 						return true;
+ 					} else if(b_neg && ct_comp != COMPARISON_EQUALS && ct_comp != COMPARISON_NOT_EQUALS) {
++						// (QCalc) 1/y <= c: for a c above 0, y >= 1/c where y > 0, and y <= 1/c (all) where y < 0; for a c below 0 the other way round: 1/x <= -1 is -1 <= x < 0
++						const bool b_below = CHILD(1).representsNegative(true);
++						if(!b_below && !CHILD(1).representsPositive(true)) return false;
+ 						if(CHILD(0)[1].number().isMinusOne()) {
+ 							CHILD(0).setToChild(1);
+ 						} else {
+@@ -5454,9 +5766,9 @@
+ 							ct_comp = COMPARISON_GREATER;
+ 						}
+ 						isolate_x_sub(eo, eo2, x_var, morig, depth + 1);
+-						mtest->add(m_zero, OPERATION_GREATER);
++						mtest->add(m_zero, b_below ? OPERATION_LESS : OPERATION_GREATER);
+ 						MathStructure *mtest_alt = new MathStructure(*mtest);
+-						mtest_alt->setComparisonType(COMPARISON_LESS);
++						mtest_alt->setComparisonType(b_below ? COMPARISON_GREATER : COMPARISON_LESS);
+ 						mtest->isolate_x_sub(eo, eo2, x_var, NULL, depth + 1);
+ 						add_nocopy(mtest, OPERATION_LOGICAL_AND);
+ 						calculatesub(eo2, eo, false);
+@@ -5697,7 +6009,11 @@
+ 							if(ct_comp != COMPARISON_EQUALS && ct_comp != COMPARISON_NOT_EQUALS) {
+ 								if(CHILD(1).representsNegative(true)) {
+ 									if(ct_comp == COMPARISON_EQUALS_LESS || ct_comp == COMPARISON_LESS) SET_FALSE_TPA
+-									else {CHILD(0).setToChild(1, true); CHILD(1).clear(true); CHILDREN_UPDATED}
++									else {
++										// (QCalc) sqrt(x) > -2 is x >= 0, not x > 0
++										if(!b_neg) ct_comp = COMPARISON_EQUALS_GREATER;
++										CHILD(0).setToChild(1, true); CHILD(1).clear(true); CHILDREN_UPDATED
++									}
+ 									return true;
+ 								}
+ 								if(ct_comp == COMPARISON_EQUALS_GREATER || ct_comp == COMPARISON_GREATER) {
+@@ -6175,7 +6491,8 @@
+ 					}
+ 					return true;
+ 				}
+-			} else if(CHILD(0).function()->id() == FUNCTION_ID_LAMBERT_W && (CHILD(0).size() == 1 || (CHILD(0).size() == 2 && CHILD(0)[1].isInteger())) && ((ct_comp == COMPARISON_EQUALS || ct_comp == COMPARISON_NOT_EQUALS) || (CHILD(0).size() == 1 || CHILD(0)[1].isZero() || CHILD(0)[1].isMinusOne()))) {
++			} else if(CHILD(0).function()->id() == FUNCTION_ID_LAMBERT_W && (CHILD(0).size() == 1 || (CHILD(0).size() == 2 && CHILD(0)[1].isInteger())) && ((ct_comp == COMPARISON_EQUALS || ct_comp == COMPARISON_NOT_EQUALS) || (CHILD(0).size() == 1 || CHILD(0)[1].isZero()))) {
++				// (QCalc) lambertw(x, -1) goes down where x goes up, from -1 at -1/e to -infinity at 0: its inequalities were solved as if it went up, and are left as they are
+ 				if(CHILD(0)[0].contains(x_var)) {
+ 					CHILDREN_UPDATED;
+ 					bool b_test = true;
+--- a/libqalculate/MathStructure-support.h
++++ b/libqalculate/MathStructure-support.h
+@@ -193,6 +193,9 @@
+ bool warn_about_denominators_assumed_nonzero_or_positive(const MathStructure &mstruct, const MathStructure &mstruct2, const EvaluationOptions &eo);
+ bool warn_about_denominators_assumed_nonzero_llgg(const MathStructure &mstruct, const MathStructure &mstruct2, const MathStructure &mstruct3, const EvaluationOptions &eo);
+ bool is_differentiable(const MathStructure &m);
++bool divides_by_zero(const MathStructure &m);
++bool is_not_equal(const MathStructure &m, const EvaluationOptions &eo);
++void check_solutions(MathStructure &m, const MathStructure &meqs, const EvaluationOptions &eo);
+ int test_comparisons(const MathStructure &msave, MathStructure &mthis, const MathStructure &x_var, const EvaluationOptions &eo, bool sub = false, int alt = 0);
+ bool replace_function(MathStructure &m, MathFunction *f1, MathFunction *f2, const EvaluationOptions &eo);
+ bool replace_intervals_f(MathStructure &mstruct);
+--- a/libqalculate/Number.cc
++++ b/libqalculate/Number.cc
+@@ -8291,6 +8291,8 @@
+ 				prev_zero = false;
+ 				mpfr_sub(testXW, x, wTimesExpW, MPFR_RNDN);
+ 				mpfr_div(testXW, testXW, wPlusOneTimesExpW, MPFR_RNDN);
++				// (QCalc) the interval made below is wPrec times w: the step left must be below that, not below wPrec (for w below 1 the interval could be without the value)
++				if(!mpfr_zero_p(w)) mpfr_div(testXW, testXW, w, MPFR_RNDN);
+ 				mpfr_abs(testXW, testXW, MPFR_RNDN);
+ 				if(mpfr_cmp(wPrec, testXW) > 0) {
+ 					break;

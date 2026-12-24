@@ -18,7 +18,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: dsolve() works in radians, whatever the angle unit (NG-60); solve() reads no value that was not set (NG-436).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: dsolve() works in radians, whatever the angle unit (NG-60); solve() reads no value that was not set (NG-436); the solutions of multisolve() (NG-453).
  */
  
  #include "support.h"
@@ -50,7 +50,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: a whole word that is a prefix and a unit is not cut at a shorter name (NG-406).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: a whole word that is a prefix and a unit is not cut at a shorter name (NG-406); a vector inside a function in [[…], […]] (NG-565).
  */
  
  #include "support.h"
@@ -74,7 +74,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: calculateFunctions() keeps the angle unit in use for
-+    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441); default values with the built-in names (NG-442).
++    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441); default values with the built-in names (NG-442); merge_logical_and() ends (NG-446), and takes two approximate values that are the same for one (NG-458).
  */
  
  #include "support.h"
@@ -99,7 +99,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: eval() keeps the angle unit in use for compare() (NG-27, NG-28); the angles
 +    of the polar, the cis and the exponential form (NG-203, NG-408); a square completed only where
-+    the coefficient is not 0 (NG-402); the unknown of fix_eqs() (NG-433).
++    the coefficient is not 0 (NG-402); the unknown of fix_eqs() (NG-433); the parts of solve_intervals2() (NG-445); fix_inequalities() (NG-449), the sides of fix_eqs() (NG-457), the solutions of a system tried (NG-454).
  */
  
  #include "support.h"
@@ -110,7 +110,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: x^a with the common factor (x^a)^b (the patch powers); integers that run over (NG-437).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: x^a with the common factor (x^a)^b (the patch powers); integers that run over (NG-437); the least power in front (NG-451).
  */
  
  #include "support.h"
@@ -122,7 +122,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: x^n*a^x with x in n, y = x^a below 0, and
-+    1/(x*sqrt(ax+bx^2+c)) with b = 1 or c = 0 (NG-115, NG-400, NG-401); ln(root(ax, n)) (NG-504); romberg() (NG-430, NG-432).
++    1/(x*sqrt(ax+bx^2+c)) with b = 1 or c = 0 (NG-115, NG-400, NG-401); ln(root(ax, n)) (NG-504); romberg() (NG-430, NG-432); integrate_info() (NG-455).
  */
  
  #include "support.h"
@@ -146,7 +146,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: AngleUnitInUse, remove_rad_unit() and
-+    inverse_trig_unit() (NG-27, NG-28, NG-60).
++    inverse_trig_unit() (NG-27, NG-28, NG-60); check_solutions() and what it uses (NG-450, NG-454).
  */
  
  #ifndef MATHSTRUCTURE_SUPPORT_H
@@ -168,7 +168,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      Modified for QCalc by HiroshiTsu, 2026-11-16: special functions of real numbers
      at a high precision are calculated with Arb (FLINT) when QALC_USE_ARB is defined.
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: frac() and mod() of an interval that contains
-+    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30), and a sum that is 0 on the way; print() (NG-90); Arb for large arguments (NG-100); print() of great exponents (NG-431); equalsApproximately() (NG-435).
++    an integer keep the sign of the value (NG-24); betainc() with an interval for p or q (NG-30), and a sum that is 0 on the way; print() (NG-90); Arb for large arguments (NG-100); print() of great exponents (NG-431); equalsApproximately() (NG-435); the interval of lambertW() (NG-452).
  */
  
  #include "support.h"
@@ -257,7 +257,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-24: isolate_x_sub() reads no freed term (NG-433).
++    Modified for QCalc by HiroshiTsu, 2026-12-24: isolate_x_sub() reads no freed term (NG-433); solutions that were wrong, missing or none (NG-447, NG-448, NG-450, NG-454, NG-459).
  */
  
  #include "support.h"

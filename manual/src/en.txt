@@ -31,6 +31,7 @@ QCalc is a calculator where you type an expression as you would write it on pape
 ## new-2-3 | New in 2.3
 In QCalc 2.3 the top left changes the screen, which leaves more room for the history. There are graphs for work and daily life, and formulas are typed with the calculator’s own keys in the graphs too.
 - **Simple, Scientific, Conversion**: press [[Scientific]] ▾ at the top left and choose the screen from a list. [[Simple]] has twenty large keys, [[Scientific]] is the screen as it was, and [[Conversion]] converts units and currencies. It starts with [[Scientific]], and what you choose is kept ([Simple, Scientific, Conversion](#key-modes)).
+- **A wheel for the history**: turn the ridged wheel at the right edge of the history up or down with a finger to move quickly through a long history; flick it and it goes on turning, touch it and it stops. It shows when there are more lines than fit. The line numbers (#5) are now buttons: a tap puts #5 into the expression ([History and memory](#history)).
 - **Graphs for work and daily life**: the row [[Work and daily life]] under the 2D graph has [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] and [[Length of the day]]. Tap one and move its sliders; the answer is under the graph. The 3D graph (QCalc Pro) has [[Best price]], [[Box with least material]] and [[Heat in a plate]]. There are new samples to look at too: [[Butterfly]], [[Flower pattern]], [[Mountains]] and [[Solid heart]] ([2D graph](#graph-2d)).
 - **Keys for formulas**: tap a box for a formula, in the graphs, the tools, statistics, calculation notes or your variables, and the keys of the calculator come up. With the phone’s keyboard too, a row with ^, =, √ and the signs of mathematics stays above it ([Keys for the box of a formula](#field-keys)).
 - **[[View whole]]**: the digits of a long answer use the whole width of the screen, with the expression shown once and one row of buttons ([Reading the answer](#results)).
@@ -302,6 +303,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :step: ⋯ at the left of a line offers [[☆ Pin at the top]] and [[Add a short note]].
 :step: 🕘 offers [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] and [[Clear the whole history]].
 :shot: history | The history menu of 🕘
+:tip: To move quickly through a long history, turn the wheel at its right edge up or down with a finger. Flick it and it goes on turning; touch it and it stops. It shows when there are more lines than fit; a swipe on the lines works as before.
 :tip: Lines pinned with a star stay when the history is full.
 :tip: A short calculation whose expression and answer fit in one row at the text size of now shows in one row: "#12  12 × 7 = 84". A line that does not fit, a matrix, the exact and the approximate answers, a line with a note and the line being edited keep two rows. In one row too, a tap on the expression edits the line, a tap on the answer puts it in, and the number, touching and holding and ⋯ work as before.
 
@@ -456,7 +458,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :tip: √ and xʸ make boxes too. xʸ after a number, a letter or ")" makes the box of its exponent; with nothing before it, a box for the base too. With a part of the expression selected, that part in brackets is the base. ∛, eˣ and |x| on the page of functions make boxes, and holding ÷ makes a fraction.
 :tip: The box the caret is in (a numerator, a denominator, an exponent, what is under a root) is framed with a dotted line. ◀ ▶ go to the next place of the expression above (the brackets and the "/" of a fraction are stepped over at once). A tap on the expression above puts the caret there too.
 :tip: ⌫ does not break a fraction or a power: at the start of a box it goes to the place before, and a fraction or a power whose boxes are all empty goes as a whole.
-:tip: With the natural display, a=b in the top row of keys becomes the fraction key (□/□); the other keys (x , → ans ⌨ ◀ ▶) stay where they are. Type a=b with the phone's keyboard (⌨), or turn the natural display off for it.
+:tip: With the natural display, a=b in the top row of keys becomes the fraction key (□/□); the other keys (x , → ans ⌨ ◀ ▶) stay where they are. The = of an equation is on the key page ≦∈α (and on the phone's keyboard, ⌨); with the natural display off, the a=b key is there again.
 :tip: The input field under the drawing is put out of sight when it says the same (no fraction, power or root, all of it in sight), and the answer comes right under the drawing. A drawing wider than its place shows “…” on the side where it is cut.
 :mistake: A box □ left empty cannot be calculated. [[!=]] selects the box that is left.
 

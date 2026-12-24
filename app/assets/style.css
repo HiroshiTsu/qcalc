@@ -168,6 +168,25 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .history.scrolled::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .history::before { transition: none; } }
+/* ((2.3.0, feature/hist-grip-230, the owner of 12-24 17:58 and 18:08) where to touch: the history has a color of its own, another one than the keys and the field (a theme with a display: that
+   of its display), and an upright drum with ridges at its right edge (D-174, the owner 19:57; QC.grip, qc-num.js; drawn only while there is more than fits). 14 px of it are seen, in the
+   padding of the history, over no answer; it answers over 44 px and more and the whole height, for a thick finger, and takes the full color under it. The ridges turn, the mark says where one is */
+.history { scrollbar-width: none; background: var(--bg); }
+.history::-webkit-scrollbar { display: none; }
+@supports (background: color-mix(in srgb, red 7%, blue)) { .history { background: color-mix(in srgb, var(--accent) 7%, var(--bg)); } }
+.grip {
+  position: fixed; z-index: 3; width: 14px; box-sizing: border-box; pointer-events: none; overflow: hidden; --ridge: var(--accent);
+  background: var(--surface-2); border-left: 1px solid var(--line); transition: background .12s;
+}
+@supports (background: color-mix(in srgb, red 7%, blue)) { .grip { background: color-mix(in srgb, var(--accent) 20%, var(--surface)); } }
+.grip > i { position: absolute; inset: 0 2px 0 4px; background: repeating-linear-gradient(var(--ridge) 0 2px, transparent 2px 11px) 0 0 / 100% 11px; opacity: .8; }
+/* (round: darker towards its two ends) */
+.grip::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 0, 0, .28), transparent 28%, transparent 72%, rgba(0, 0, 0, .28)); }
+.grip > b { position: absolute; left: 0; width: 3px; height: 28px; background: var(--accent); z-index: 1; }
+.grip.held { background: var(--accent); --ridge: var(--surface); } /* (no wider: the last digits of the lines stay to be read while it turns) */
+.grip.held > i { opacity: 1; }
+.grip.held > b { width: 5px; background: var(--text); }
+@media (prefers-reduced-motion: reduce) { .grip { transition: none; } }
 /* the first screen: short enough to be seen whole above the keypad on a small phone */
 .history .empty {
   color: var(--muted);
@@ -1671,6 +1690,12 @@ body.cform-open #history, body.cform-open .entry { display: none; }
 .h-no::before { content: ""; position: absolute; left: -6px; right: -10px; top: -2px; bottom: -14px; }
 .h-no { overflow: visible; }
 .h-no:active { color: var(--accent); }
+/* ((2.3.0, feature/hist-grip-230, the owner of 12-24 18:11) the number is seen as the button it is, and is as large as one for a thick finger: 36 px wide at least, 48 x 48 to touch in a
+   line of one row (it was 16 px of plain text, 26 px wide to touch, between the menu and the expression) */
+.h-no { left: -6px; min-width: 36px; max-width: none; padding: .32em .4em; box-sizing: border-box; text-align: center; line-height: 1.15; background: var(--surface); color: var(--accent); border: 1px solid var(--line); border-radius: 9px; }
+.h-no::before { left: -8px; right: -8px; top: -1px; bottom: -10px; }
+.h-no:active { background: var(--accent-soft); }
+.h-no:disabled { background: none; border-color: transparent; color: var(--num); }
 body.hselect .h-no { pointer-events: none; }
 /* ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line in one row, when its expression and its answer fit at the size of
    now: its number, the expression (gray, as wide as the room left: a tap there edits the line) and the answer (bold: a tap puts
@@ -1678,7 +1703,7 @@ body.hselect .h-no { pointer-events: none; }
    message, the line being edited: two rows as before (app.js oneLines) */
 .h-item.h-one:not(.editing):not(.live) { display: flex; align-items: stretch; column-gap: .45em; min-height: 48px; box-sizing: border-box; padding-top: 3px; padding-bottom: 3px; }
 .h-item.h-one:not(.editing):not(.live) > .h-no { position: relative; top: 0 !important; left: 0; order: -1; flex: 0 0 auto; align-self: center; max-width: none; } /* (relative: its area to touch, ::before, stays around it) */
-.h-item.h-one:not(.editing):not(.live) > .h-no::before { top: -14px; bottom: -14px; right: -4px; }
+.h-item.h-one:not(.editing):not(.live) > .h-no::before { top: -12px; bottom: -12px; left: -2px; right: -10px; }
 .h-item.h-one:not(.editing):not(.live) > .h-expr { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; overflow: hidden; padding-top: .25em; }
 .h-item.h-one:not(.editing):not(.live) > .h-expr > .wr { flex: 0 0 auto; }
 .h-item.h-one:not(.editing):not(.live) > .h-res { flex: 0 0 auto; display: flex; align-items: center; margin-top: 0; white-space: nowrap; max-height: none; overflow: visible; }
@@ -1848,6 +1873,7 @@ body.hselect .h-item { padding-left: 44px; }
 /* (1.16.2) the box at the top of the line, above its number (#4 under the box of a line of two answers, centred) */
 body.hselect .h-item::before { content: ""; position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; border: 2px solid var(--muted); border-radius: 6px; box-sizing: border-box; }
 body.hselect .h-item.sel { background: var(--surface-2); }
+:root:not(.dark):not([data-skin]) body.hselect .h-item.sel { background: var(--surface); } /* (2.3.0: on the history's own color --surface-2 was nearly the same) */
 body.hselect .h-item.sel::before { background: var(--accent); border-color: var(--accent); }
 body.hselect .h-item.sel::after { content: "✓"; position: absolute; left: 15px; top: 11px; color: var(--accent-text); font-size: 15px; font-weight: 700; }
 body.hselect .h-item .h-more { visibility: hidden; }
@@ -2514,8 +2540,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .wv-row { display: flex; flex-wrap: wrap; column-gap: .8em; align-items: baseline; padding: .25em 0; border-top: 1px solid var(--line); }
 .wv-lbl { flex: 0 0 auto; color: var(--muted); font-size: .65em; min-width: 5em; }
 .wv-val { flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: .85em; white-space: pre-wrap; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.wv-btns { flex: 0 0 auto; display: flex; gap: 8px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
-.wv-btns .btn { flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 4px 8px; line-height: 1.2; white-space: normal; overflow-wrap: break-word; }
+.wv-btns { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); }
+.wv-btns .btn { flex: 1 1 0; min-width: min-content; min-height: 48px; padding: 4px 8px; line-height: 1.2; white-space: normal; overflow-wrap: break-word; }
 #wholebtn { font-size: 16px; position: relative; }
 #wholebtn::before { content: ""; position: absolute; inset: -10px -5px; } /* ((2.2.1, UI-01) 30 px high to see, 48 to tap) */
 
@@ -3847,9 +3873,23 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
    12: "…" over the soft edge where a notation wider than its place is cut */
 body.typing-next #history .h-steps { display: none; }
 .entry.natural #expr { min-height: 0; }
-.entry.natural.nat-same .wscroll { position: absolute; left: 14px; top: 0; width: 1px; height: 1px; overflow: hidden; }
-.entry.natural.nat-same #expr { position: absolute; left: 14px; top: 0; width: 1px !important; height: 1px !important; min-height: 0; max-height: 1px; padding: 0; margin: 0; opacity: 0; overflow: hidden; pointer-events: none; }
-.entry.natural.nat-same .wscroll #expr { left: 0; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) .wscroll { position: absolute; left: 14px; top: 0; width: 1px; height: 1px; overflow: hidden; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) #expr { position: absolute; left: 14px; top: 0; width: 1px !important; height: 1px !important; min-height: 0; max-height: 1px; padding: 0; margin: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) .wscroll #expr { left: 0; }
+/* ((2.3.0, NG-654, fitEntry) a low screen on which the history would have less than a line: what is there twice goes; ⤢, ↶ and "Next box" stay */
+.entry.low-tip .hedit-tip { display: none; }
+.entry.low-field:not(.natural) :is(#mathview, #parsed) { display: none; }
+.entry.low-field:not(.natural) .parsed-row { justify-content: flex-end; }
+.entry.low-answer .preview { max-height: 48px; }
+.entry.low-answer .preview.two .r-line.math { display: none; } /* (its decimal is under it) */
+.entry.low-answer .preview:not(.two) .r-line.math { font-size: .68em; }
+.entry.low-row:not(.natural) .parsed-row { position: absolute; right: 14px; top: 6px; z-index: 1; width: auto; }
+.entry.low-row:not(.natural, .textbook) .wscroll { width: auto; margin-right: var(--row, 46px); }
+.entry.low-row.textbook:not(.natural) #mlfield { width: calc(100% - var(--row, 46px)); }
+.entry.low-tight.textbook:not(.natural) #mlfield { font-size: calc(20px * var(--fs, 1)); }
+.entry.low-msg .msg { max-height: 2.9em; overflow-y: auto; }
+.entry.low-tight { padding-top: 2px; padding-bottom: 2px; }
+.entry.low-tight .msg { max-height: 1.45em; }
 .mv-more { position: absolute; display: flex; align-items: center; font-size: calc(17px * var(--fs)); font-weight: 600; color: var(--muted); pointer-events: none; z-index: 1; }
 .mv-more[hidden] { display: none; }
 .mv-l { padding: 0 12px 0 1px; background: linear-gradient(to right, var(--surface) 50%, transparent); }
@@ -3927,8 +3967,12 @@ html.key-hints .grid.easy-grid { row-gap: 6px; margin-top: 0; } html.key-hints .
 html.km-conv .grid.easy-grid { gap: 5px 6px; }
 html.km-conv .grid.easy-grid .key { height: 50px; }
 @media (max-height: 640px) { .grid.easy-grid, html.km-conv .grid.easy-grid { row-gap: 4px; } .grid.easy-grid .key { height: 52px; } html.km-conv .grid.easy-grid .key { height: 48px; } }
-/* ((2.3.0, NG-846) lower still (a split screen): Conversion's rows share what is left, or the row of 0 and = went under the screen (54 px at 430) */
-@media (max-height: 484px) { html.km-conv .grid.easy-grid .key { height: clamp(36px, calc((100vh - 244px) / 5), 48px); } }
+/* ((2.3.0, NG-847) a very low screen (a split screen, a small phone; fitLowKeys, 0085): the rows of the keys as high as there is room for, or the row of 0 and = went under the screen */
+.keypad.low-keys { padding-top: 4px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); }
+.keypad.low-keys .grid { row-gap: 4px; }
+.keypad.low-keys .grid .key { height: var(--low-key, 48px) !important; }
+/* ((2.3.0, NG-848, the rest of NG-152) and the names to choose over the row of the tabs, which are back when one is chosen: under the field they had no room, and were out of sight */
+html.low-screen .entry .suggest { position: fixed; left: 0; right: 0; bottom: calc(var(--keys-h, 280px) - 45px); z-index: 6; margin: 0; padding: 3px 10px; border-top: 0; border-bottom: 1px solid var(--line); }
 /* the pane of Convert in the place of the field: the kinds in one row (scrolled sideways), a unit and its value on each of two lines, ⇅ beside them */
 html.km-conv .entry { display: none; }
 body:is(.cform-open, .hselect) .convpane { display: none; }

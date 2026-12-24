@@ -37,7 +37,7 @@ const KNOWN = new Set([].concat(FNS.OTHER_NAMES, FNS.BARE_NAMES, FNS.INFIX_NAMES
   'simplify factor factorize expand factors fraction decimal hex bin oct dec base roman time utc solve true false infinity plus minus times per percent the with diff integral lim limit sum product montecarlo ans'.split(' ')).map((w) => String(w).toLowerCase()));
 function words(t) {
   const l = Array.from(t.matchAll(/(?<![\\\p{L}\p{N}_"'])\p{L}{3,}(?![\p{L}\p{N}_"']|\s*(?:[(⁻⁰¹²³⁴-⁹^]|\*\*|:=))/gu), (m) => m[0]).filter((w) => !KNOWN.has(w.toLowerCase()) && !VRS.isUnit(w) && !VRS.isConstant(w) && !/^[xyzeiπ]+$|^[xyz]?(?:sin|cos|tan|ln|log|sqrt|exp|max|min)[xyz]?$/.test(w));
-  return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was|does)\b|\\[sdwb][*+]|\\U\+|\\p\{/.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
+  return l.length > 1 || l.some((w) => w.length > 4) || /^[A-Z]{2}\d+ |\b(?:then|is|are|the|was|does)\b|\\[sdwb][*+]|\\U\+|\\p\{|\p{L}__v?(?!\p{L})|^try\d |^minus-ten$|^[A-Z]{2,}(?:--| =)$/u.test(t); // (RF3 2e3² is (2e3)²: the name of a test)
 }
 function corpus() {
   const ts = require('typescript'), out = new Map();
@@ -107,7 +107,7 @@ class Version {
   }
   // (first: a line before it, #1 and ans in typed)
   async line(P, typed, first) {
-    this.before = null;
+    this.before = null; typed = typed.replace(/\\pm(?![A-Za-z])/g, '±'); // (the page asks whether a ± was typed of the text as it is given to it, LaTeX read)
     if (first) { const f = await this.line(P, first); if (f.no) return { no: 'FIRST ' + f.no }; this.before = this.kept; typed = typed.replace(/#1(?!\d)/g, '#' + this.kept.n); P.histStore.set([this.kept]); }
     let x; try { x = this.read(P, typed, this.n + 1); } catch (e) { return { no: 'THROWS ' + e.message }; }
     if (x.no) return x;
@@ -135,7 +135,8 @@ class Version {
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
       let kept = P.insertText(h) || '';
-      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(P.core.asks.unbased ? P.core.asks.unbased(x.expr) : x.expr), ex = first + '(0) + (' + one + ')' + to, at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q0 = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }), q = P.core.asks.unbased && q0 && q0.ok && !q0.timeout && q0.result ? await P.settleLoss(q0, ex, at, LIMIT) : q0; // (digits lost: as =, since 2.3.0)
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(P.core.asks.unbased ? P.core.asks.unbased(x.expr) : x.expr), ex = P.core.asks.definedAs ? P.core.asks.unbased(x.expr) : first + '(0) + (' + one + ')' + to, // (since 2.3.0 an empty memory gets the value of the expression by itself, NG-570)
+          at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q0 = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }), q = P.core.asks.unbased && q0 && q0.ok && !q0.timeout && q0.result ? await P.settleLoss(q0, ex, at, LIMIT) : q0; // (digits lost: as =, since 2.3.0)
         if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, at) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
@@ -224,7 +225,7 @@ async function through(V, a, b) {
   return (Math.abs(parseFloat(t) - 1) < (/[$¥€£]/.test(a + b) ? 1e-7 : 1e-12) /* (money is shown with four decimals) */ && !/\p{L}/u.test(t)) || t;
 }
 async function withSettings(T, sets, kept) {
-  const rows = [], count = {}, L = sets.flatMap((set) => T.filter((q) => (set === 'comma' ? !q.comma : true)).map((q) => ({ q, set }))), t0 = Date.now(); // now-ok: the time it took
+  const rows = [], count = {}, L = sets.flatMap((set) => T.filter((q) => (set === 'comma' ? !q.comma && !q.t.includes('{,}') : true)).map((q) => ({ q, set }))), t0 = Date.now(); // now-ok: the time it took
   const usual = new Map();
   let k = 0;
   await Promise.all(Array.from({ length: JOBS }, async () => {
@@ -302,7 +303,7 @@ const SAVED_OK = [
   [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|integral|derivative|diff\(|[Σ∑∏Π]|sum\(|product\(/, 'NG-725'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
   [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],
   [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
-  [/integrate|d\/dx|lim/, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
+  [/integra|d\/dx|lim/i, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
   [/^(?:'x' \+ 'y'|a "x" ≠|log10\(2\.5\(5\)\))$/, "the same letters without their quotes; 2.2.0: 0 for log10(12.5)"], [/±/, 'a ± that was typed is kept in the next line'], [/\\frac|^g3030$/, 'no value in either'],
   [/^\d'\d'\d?$|^\\ln 2$/, "2.2.0 read 5'2' as 5 × an unknown called 2, \\ln 2 as l × n × 2 (6'l'n); such a line is refused now, and said"], [/^diff x²$/, 'the derivative 2x, 3.4 at 1.7; 2.2.0: 0']];
 async function saved(T, sets) {
@@ -406,13 +407,12 @@ if (require.main === module) (async () => {
   for (const r of rows) { if (DECIDED.has(r.t)) r.want = DECIDED.get(r.t); if (r.cell) r.right = r.cell; }
   // (a number put in for x: the answer as it is kept, read by the engine; inSet: with the unit of angle that its tree is written for)
   const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); return a.no ? null : a.raw; } if (!r.now.input) return null; const e = J.P.dot.engineForm('(' + r.now.input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad' })); return a && a.ok ? String(a.result) : null; };
-  Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17));
+  Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17, (r) => judge.calcOf(r)));
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
   // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
   for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
     const q = await through(J, r.old.mem, r.now.mem); if (q === true) r.why = 'the memory in the unit typed'; else r.told = q;
-    if (!r.why && /^5 (?:fahrenheit|oF)[23]$/.test(r.t)) r.why = 'a power of °F, which has no meaning (NG-570)';
   }
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)

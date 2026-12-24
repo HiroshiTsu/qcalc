@@ -30,8 +30,8 @@ const look = () => {
   else if (cell && act === cell) { how = 'cell'; const q = cell.getBoundingClientRect(), hb = document.getElementById('history').getBoundingClientRect(); caret = inBox(caretOf(cell), meet(meet(q, hb), screen)); }
   else if (ml && ml.offsetParent) {
     how = 'book';
-    const root = ml.shadowRoot, c = root && root.querySelector('.ML__caret, .ML__text-caret, .ML__latex-caret, .ML__placeholder-selected, .ML__selected, .ML__selection');
-    caret = act !== ml ? 'the focus is on ' + (act && (act.id || act.tagName)) : !c ? (ml.getValue('latex') && ml.selectionIsCollapsed ? 'no caret is drawn' : '') : inBox(c.classList.contains('ML__caret') ? (() => { const r = c.getBoundingClientRect(); return { left: r.left, right: r.left + 1, top: r.top, bottom: r.bottom }; })() : c.getBoundingClientRect(), shown(ml));
+    const root = ml.shadowRoot, back = ml.selection && ml.selection.direction === 'backward', marks = root ? [...root.querySelectorAll('.ML__selected, .ML__selection')].sort((x, y) => { const p = x.getBoundingClientRect(), q = y.getBoundingClientRect(); return back ? p.left - q.left : q.right - p.right; }) : [], c = root && (root.querySelector('.ML__caret, .ML__text-caret, .ML__latex-caret, .ML__placeholder-selected') || marks[0]); // (of a selection: its end that moves; MathLive draws several, not in their order)
+    caret = act !== ml ? 'the focus is on ' + (act && (act.id || act.tagName)) : !c ? (ml.getValue('latex') && ml.selectionIsCollapsed ? 'no caret is drawn' : '') : inBox(c.classList.contains('ML__caret') ? (() => { const r = c.getBoundingClientRect(); return { left: r.left, right: r.left + 1, top: r.top, bottom: r.bottom }; })() : marks.includes(c) ? (() => { const r = c.getBoundingClientRect(), x = back ? r.left : r.right - 1; return { left: x, right: x + 1, top: r.top, bottom: r.bottom }; })() : c.getBoundingClientRect(), shown(ml));
   } else {
     const q = shown(mv) && mv.querySelector('.q-caret, .q-hole');
     how = shown(mv) && e.classList.contains('natural') ? 'natural' : 'line';
