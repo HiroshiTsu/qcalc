@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { erased, keyBeside } from '../src/typed.ts';
+import { erased, factorsFirst, keyBeside } from '../src/typed.ts';
 import { parse } from '../src/tree.ts';
 import { useDefined } from '../src/symbols.ts';
 
@@ -37,3 +37,4 @@ test('KY05 whatever two keys of letters and functions stand side by side, the te
 test('KY06 a function of one\'s own after a letter; a variable with the name of a function before a bracket', () => {
   useDefined(() => ['rate'], (n) => n === 'f'); try { assert.equal(del('2xf(|)'), '2x|'); assert.equal(del('rate(|)/(□)'), 'rate|'); assert.equal(del('f(|)'), '|'); } finally { useDefined(null); }
 });
+test('KY08 (NG-657) the factors before the word whose names are suggested', () => { for (const [w, n] of [['πsi', 1], ['xsq', 1], ['πxsq', 2], ['anssi', 3], ['sq', 0], ['x', 0], ['xs', 0], ['msi', 0]] as [string, number][]) assert.equal(factorsFirst(w), n, w); });

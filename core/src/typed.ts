@@ -208,6 +208,11 @@ function takenBack(s: string, p: number): readonly [number, number] | null {
   const rest = /^(?:□\s*)?(?:[,;]\s*(?:□\s*)?)*\)/.exec(z) || (name === 'log' ? /^□?[,;] 2\)/ : name === 'diff' ? /^□?[,;] [xy](?:[,;] \d)?\)/ : /^(?!)/).exec(z);
   return rest ? [a + of, p + rest[0].length] : null;
 }
+/** How long the factors are at the start of letters typed in one go, before a word of two letters or more: 2 of "πxsq", 0 of "sq" (for the names suggested; NG-657). */
+export function factorsFirst(w: string): number {
+  const m = /^(?:ans|[πxyz])+(?=\p{L}{2,}$)/u.exec(w);
+  return m ? m[0].length : 0;
+}
 /**
  * What a key puts in after the text before: with a space before it where the two would run into another word. (2.3.0, NG-157) The keys n and sin were "nsin(2)", nano · s · in for the
  * engine, a and sin asin, i and n the inch, and \\a and sin could not be read.

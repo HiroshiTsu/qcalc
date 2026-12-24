@@ -579,10 +579,16 @@
       if (v[cx.end] !== '(') text += '()';
       pos += 1; // between the parentheses
     }
-    dropUndo();
-    exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
-    exprEl.setSelectionRange(pos, pos);
-    exprChanged();
+    if (cx.end === v.length && pos < cx.start + text.length) { // ((NG-658) a function, at the end: put in as its key does. In the textbook input its caret came after the brackets, and 3 typed then gave sin()3)
+      exprEl.value = v.slice(0, cx.start); exprEl.setSelectionRange(cx.start, cx.start);
+      exprChanged();
+      insert(text, cx.start + text.length - pos);
+    } else {
+      dropUndo();
+      exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
+      exprEl.setSelectionRange(pos, pos);
+      exprChanged();
+    }
     showSuggest([]);
     focusExpr();
   }
@@ -766,6 +772,10 @@
       if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
-    showSuggest(cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src), cx);
+    const chips = cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src);
+    // ((NG-657) letters that are factors before the word: 2πsi, xsq, anssi had no suggestions)
+    const own = !chips.length && !cx.conv && QalcCore.typed.factorsFirst(cx.word);
+    if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
+    showSuggest(chips, cx);
   }
 
