@@ -194,7 +194,7 @@
   // their values), and where its real values begin (√(x − 1) at 1)
   async function zerosTouched(f, ext, ys, zeros, live) {
     const size = f.y.reduce((m, y) => (y !== null && isFinite(y) ? Math.max(m, Math.min(Math.abs(y), 1e6)) : m), 0), more = [], on = (i) => f.y[i] !== null && isFinite(f.y[i]);
-    ext.forEach((e, k) => { if (Math.abs(ys[k]) <= 1e-11 * size) more.push({ x: e.x, text: (simpleIn(e.x - 1e-10, e.x + 1e-10) || { text: String(+e.x.toPrecision(5)) }).text }); });
+    ext.forEach((e, k) => { if (Math.abs(ys[k]) <= 1e-11 * size) more.push({ x: e.x, text: (simpleIn(e.x - 1e-10, e.x + 1e-10) || { text: String(+e.x.toPrecision(5)) }).text }); }); // num-ok: draw (the label of a mark)
     for (let k = 1; k < f.x.length && more.length <= 12; k++) {
       if (on(k) === on(k - 1)) continue;
       const i = on(k) ? k : k - 1;
