@@ -241,7 +241,7 @@ const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta
 const LONG_WHOLE: Readonly<Record<string, string>> = Object.freeze({ ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
 const longOf = (w: string): string => {
   const last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length), long = LONG_NAME[last];
-  return LONG_WHOLE[w] || (!long || SHORT.has(w) || FIXED.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
+  return LONG_WHOLE[w] || (!long || SHORT.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
 };
 // (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use)
 const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));

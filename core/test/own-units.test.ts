@@ -6,7 +6,7 @@ import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 import { FIXED, MONEY, SHORT, LONG } from '../src/units.ts';
 import { ownAsUnits } from '../src/words.ts';
-import { isEngineUnit, unitsKept, unitsBeside, unitTaken, constantsKept, ownFactors } from '../src/vars.ts';
+import { isEngineUnit, unitsKept, unitsBeside, unitTaken, unitsOfValues, constantsKept, ownFactors } from '../src/vars.ts';
 
 const LETTERS = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVW'.split('');
 const written = (s: string): string => { const n = parse(s); return n.k === 'refused' ? 'refused' : String(forEngine(n as Tree)); };
@@ -36,6 +36,7 @@ test('OU3 a unit of the page written so that it is one: long names, no prefix an
     assert.equal(unitsKept('km'), 'kilometer'); assert.equal(unitsKept('mi'), 'mile'); assert.equal(unitsKept('cd'), 'candela'); assert.equal(unitsKept('g/cm^3'), 'gram/centimeter^3');
     assert.equal(unitTaken(unitsKept('m/s')), false);
   });
+  withNames(['pt', 'gr', 'xm'], () => assert.deepEqual(['pt', 'gr', 'xm'].map(unitsKept), ['pt', 'gr', 'xm'])); // (no picotonne; no long name: as they are)
   withNames(['mph', 'PLN'], () => { assert.equal(unitsKept('mph'), 'mph'); assert.equal(unitTaken('mph'), true); assert.equal(unitTaken('PLN'), true); assert.equal(unitTaken('EUR'), false); });
   assert.equal(unitsKept('5 m'), '5 m');
 });
@@ -59,4 +60,10 @@ test('OU7 the user\'s variable written as the unit of a number beside a unit is 
     for (const [t, want] of [['2 m/s', 'm meter'], ['2m/s', 'm meter'], ['v = 9.8 m/s^2', 'm meter'], ['5 km/h', 'km kilometer'], ['12 V A', 'V volt'], ['sin(2 m/s) + 3 m/s', 'm meter'], ['2 m', ''], ['2 d/t', ''], ['2 m x', ''], ['2 × m/s', ''], ['m/s', ''], ['2 rate/s', ''], ['2 m + 5 cm', ''], ['5 kg m/s²', '']]) assert.equal(of(t!), want, t);
   });
   assert.deepEqual(ownAsUnits(parse('2 m/s') as Tree, '2 m/s'), []);
+});
+test('OU8 the units in the values of names typed with \\: not x, not a name of the user\'s, not a word that is none (NG-568)', () => {
+  withNames(['rate', 'g'], () => {
+    const at = (t: string): string => Array.from(unitsOfValues(t, ['q', 'c'])).map((i) => /^\p{L}+/u.exec(t.slice(i))![0]).join(' ');
+    assert.deepEqual(['\\q where \\q = (2*cm) and \\c = 1', '\\q where \\q = (2*s) and \\c = (3*x)', '\\q where \\q = (2*rate)', '\\q where \\q = (2*foo)', '\\q where \\q = (2*g)', '\\q where \\q = (2*sin(3))'].map(at), ['cm', 's', '', '', '', '']);
+  });
 });
