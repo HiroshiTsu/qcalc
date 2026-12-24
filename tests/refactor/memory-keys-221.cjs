@@ -41,9 +41,9 @@ function setup(answer) {
 const sum = (delays) => {
   let k = 0;
   return async (expr) => {
-    const m = /^\((.*)\) ([+−]) \((.*)\)$/.exec(expr), wait = delays[k++] || 0;
+    const m = /^\((.*)\) ([+−]) \((.*)\)$/.exec(expr), wait = delays[k++] || 0; // ((2.3.0, NG-570) the value typed is worked out by itself first, then the sum)
     if (wait) await sleep(wait);
-    const v = String(Number(m[1]) + (m[2] === '+' ? 1 : -1) * Number(m[3]));
+    const v = !m ? expr : String(Number(m[1]) + (m[2] === '+' ? 1 : -1) * Number(m[3]));
     return {ok: true, result: v, input: v, approx: false, messages: []};
   };
 };
@@ -66,7 +66,7 @@ test('CW-1 an approximate value without an exact form is kept with its ± (as #n
   assert.equal(q.memory(), '0.7834305107±5E-11');
   assert.equal(q.shown(), 'M ≈ 0.7834305107');
   // (M+ again: the memory goes with its ±, and the answer's digits that are right are kept, with their ±)
-  q.Bridge.send = async (c, p) => { q.asks.push(p); return {ok: true, result: '1.7834305107±5E-11', input: '1.7834305107±5E-11', approx: false, messages: []}; };
+  q.Bridge.send = async (c, p) => { q.asks.push(p); if (p.expr === '1') return {ok: true, result: '1', input: '1', approx: false, messages: []}; return {ok: true, result: '1.7834305107±5E-11', input: '1.7834305107±5E-11', approx: false, messages: []}; };
   q.field('1');
   await q.memOp('M+');
   assert.match(q.asks.at(-1).expr, /0\.7834305107±5E-11/);
@@ -91,7 +91,7 @@ test('CW-2 two M+ in a row while the engine is busy add both (1 + 2 = 3), one af
   const b = q.memOp('M+');
   await Promise.all([a, b]);
   assert.equal(q.memory(), '3');
-  assert.equal(q.asks[1].expr, '(1) + (2)');
+  assert.deepEqual(q.asks.map((a) => a.expr), ['1', '2', '(1) + (2)']); // (NG-570: each value by itself first; the first is the memory)
 });
 
 test('CW-2 MC while an M+ is on its way: the memory stays clear; an M+ after MC starts from it', async () => {

@@ -16,8 +16,8 @@
 // files of 2.2.0 at its start. Run (about 15 minutes; ONLY=dot or comma, QUICK=1 without the tools of IT):
 //   node tests/ui/test-upgrade221.js [port, default 8790]
 const fs = require('fs'), path = require('path');
-const L = require('../compat/upgrade-2.2.0/lib.cjs');
-const DIR = path.join(__dirname, '..', 'compat', 'upgrade-2.2.0'), PORT = Number(process.argv[2]) || 8790;
+const FROM = process.env.FROM || '2.2.0', L = require('../compat/upgrade-' + FROM + '/lib.cjs'); // (FROM=2.2.1: the sample of 2.2.1, D-172)
+const DIR = path.join(__dirname, '..', 'compat', 'upgrade-' + FROM), PORT = Number(process.argv[2]) || 8790;
 let passed = 0, failed = 0;
 const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok ? '' : '  | ' + JSON.stringify(detail).slice(0, 3000))); };
 const read = (f) => fs.readFileSync(path.join(DIR, f), 'utf8'), whole = (t) => L.inflate({ t }).t;
@@ -27,12 +27,19 @@ function differ(was, now, parts) {
   for (const k of parts || Object.keys(was)) {
     let a = was[k], b = now[k];
     if (k === 'after') continue;
-    if (k === 'history') b = b.map((h) => { const o = Object.assign({}, h); delete o.uses; return o; });
+    // (2.3.0: the minus of the range under the 3D graph is −, and the example of the heart has its name in German)
+    if (k === '3d') { const m = (l) => JSON.parse(JSON.stringify(l).replace(/([：:] ?)-(?=\d)/g, '$1−').replace(/,?"Herz in 3D"/g, '')); a = m(a); b = m(b); }
+    // (from 2.2.1, 2.3.0: a word of a table, "Brot", was read as units there; the m of a formula is written meter when the user has an m, NG-364)
+    if (k === 'memo') [a, b] = [a, b].map((x) => JSON.parse(JSON.stringify(x).replace(/"[^"]*rWb·bits",?/g, '')));
+    if (k === 'physics') b = JSON.parse(JSON.stringify(b).replace(/meter/g, 'm'));
+    if (k === 'history') [a, b] = [a, b].map((l) => l.map((h) => { const o = Object.assign({}, h); delete o.uses; return o; }));
     // (PW-a, the owner's decision of 12-22: a date is words, so the total of the first column of the table is now that of "Version 2.2" alone,
     // read as units; 2.2.0 added 22.12.2026 to it as 22.122026 and said that the units are mixed)
     if (k === 'memo' && b && b.lines) b = Object.assign({}, b, { lines: b.lines.filter((x) => !/rWb·bits$/.test(x)) });
     // (2.2.1 says du in German: the two lines of help over the notes)
     if (k === 'memo') a = JSON.parse(JSON.stringify(a).replace(/Tippen Sie auf/g, 'Tippe auf'));
+    // (2.3.0: the ends of z are written with the minus sign of the page, −, as everywhere else; the values are the same)
+    if (k === '3d') a = JSON.parse(JSON.stringify(a).replace(/z：-/g, 'z：−'));
     if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }
     if (JSON.stringify(a) === JSON.stringify(b)) continue;
     const flat = (x) => (x && x.boxes ? x.boxes.map((v, i) => 'box ' + i + ' = ' + v).concat((x.on || []).map((v) => 'on ' + v), x.lines || []) : Array.isArray(x) ? x.map((v) => JSON.stringify(v)) : [JSON.stringify(x)]);

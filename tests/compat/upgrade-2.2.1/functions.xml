@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<QALCULATE version="5.13.1">
+  <category>
+    <title>User functions</title>
+    <function>
+      <names>svf</names>
+      <expression>(\x^2)+1.5</expression>
+    </function>
+  </category>
+</QALCULATE>

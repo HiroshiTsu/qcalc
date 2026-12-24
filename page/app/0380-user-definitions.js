@@ -58,9 +58,18 @@
   }
   // ((2.2.1, NG-354) a function saved without x, y or z has no argument for the engine: with 100 + 10% (or n^2) f(3) was f × 3, 330, without a word. Said, and not saved
   const noArgument = (e) => (['x', 'y', 'z'].some((v) => QalcCore.asks.uses(e, v)) ? '' : tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'));
+  // the expression of f(t) := … as a saved function has it, of x, y and z in the order of its arguments; as it is when it has another x, y or z in it already
+  function savedForm(d) {
+    const to = 'xyz', args = QalcCore.names.argsOf(QalcCore.names.inBrackets(d.sig)).map((a) => a.replace(/^\\|["']/g, ''));
+    if (!args.length || args.length > 3 || args.every((a, i) => a === to[i]) || Array.from(to).some((v) => !args.includes(v) && QalcCore.asks.uses(d.expr, v))) return d.expr;
+    return QalcCore.vars.putAll(d.expr, Object.fromEntries(args.map((a, i) => [a, to[i]])));
+  }
   async function defineAgain(kind, name, sig, value, temp, shadow) {
     if (!temp) {
-      const r = await saveDefinition(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
+      const send = () => saveDefinition(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
+      let r = await send();
+      // ((2.3.0, NG-373) x, n or phi, saved, comes back from a data file or by Undo: the engine takes the name of one of its own only when the user has it already, as x := 4 makes it)
+      if (!r.ok && shadow && kind === 'variable' && !(await defineAgain(kind, name, sig, value, true, true))) r = await send();
       if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
       const err = (r.messages || []).find((m) => m.type === 'error');
       if (err) return localMessage(err.text);
@@ -76,7 +85,7 @@
     if (late.kind === 'absent' && late.why === 'late') return localMessage('The definition took too long and was stopped');
     if (r.restart) return tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
     const msgs = r.messages || [];
-    if (!shadow && noted(msgs, 'taken')) {
+    if (!shadow && noted(msgs, 'taken') && QalcCore.vars.engineName(name) === name) {
       await Bridge.send('delete_def', { kind, name });
       return trf('t.is-already-a-name-in-qcalc-a.c8a8a2', '"{0}" is already a name in QCalc (a unit, a constant or a function): choose another', '「{0}」は QCalc の中ですでに使われている名前です（単位・定数・関数）。別の名前にしてください', name);
     }
@@ -97,6 +106,13 @@
     if (!r.ok) return { made: true, error: localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした') };
     if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
+  }
+  // ((2.3.0, NG-370) a saved variable given another value with := stays saved, with that value: until then it had it only until QCalc was closed, and the old one came back
+  // then, though the list showed the new one with no word "temporary")
+  async function keepSaved(name) {
+    const r = await userDefs(), d = r.ok && r.variables.find((x) => x.name === name);
+    const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
+    if (e) toast(e, 4000);
   }
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
@@ -147,9 +163,17 @@
         const fn = kind === 'function', shown = fn ? d.sig : d.name;
         const acts = [['val', fn ? tr('t.change-the-expression.c012a7', 'Change the expression', '式を変える') : tr('t.change-the-value.714dd0', 'Change the value', '値を変える')], ['ren', tr('t.rename.d3f4cb', 'Rename', '名前を変える')]];
         if (fn && hasVar(d.expr, 'x') && !hasVar(d.expr, 'z')) acts.push(['graph', tr('t.graph.9a7405', 'Graph', 'グラフ')]);
+        if (d.temporary) acts.push(['keep', tr('t.save.efc007', 'Save', '保存')]); // ((2.3.0, NG-366) kept from now on, as one saved with the fields below)
         acts.push(['del', tr('t.delete.f6fdbe', 'Delete', '削除'), 'danger']);
         const k = await sheet(shown + ' = ' + clip(toDisplay(fn ? d.expr : d.value), 60) + (d.temporary ? '  ' + tr('t.temporary.145fc2', '(temporary)', '（一時的）') : ''), acts);
         if (k === 'graph') { graphOf(d.name + (hasVar(d.expr, 'y') ? '(x, y)' : '(x)')); return; }
+        if (k === 'keep') {
+          const v = fn ? savedForm(d) : d.value, e = (fn && noArgument(v)) || await defineAgain(kind, d.name, d.sig || d.name, v, false);
+          if (fn && !e) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this definition, in the order sent
+          toast(e || tr('t.saved.c0ae8f', 'Saved', '保存しました'), e ? 4000 : undefined);
+          await changed();
+          return;
+        }
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
           const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '');
@@ -253,7 +277,8 @@
         const r = await saveDefinition(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');
-        toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
+        const said = err ? [] : await Bridge.wordNotes(params.value || params.expr); // (9.8 m/s² with an m of the user's: NG-369)
+        toast([err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました'))].concat(said).join(' · '), said.length ? 6000 : undefined);
         clear.forEach((i) => { i.value = ''; });
         if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary) // await-ok: after the engine's answer to this definition, in the order sent
         invalidateCatalogs();

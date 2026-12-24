@@ -1,7 +1,7 @@
 // What a screen reader is given, counted in the page ((2.3.0, feature/aria-230) NG-630 …): everything here is read from the real tree of the
 // page (what is hidden, inert or behind a panel is not counted). Used by test-aria230.js.
 module.exports = () => {
-  const seen = (e) => { if (e.closest('[inert],[aria-hidden="true"]')) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
+  const seen = (e) => { if (e.closest('details:not([open])') && !e.closest('summary')) return false; if (e.closest('[inert],[aria-hidden="true"]')) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden'; };
   const words = (e) => { // the words of e as a reader gets them (aria-hidden left out)
     let t = ''; for (const n of e.childNodes) { if (n.nodeType === 3) t += n.nodeValue; else if (n.nodeType === 1 && !/^(SELECT|TEXTAREA)$/.test(n.tagName) && n.getAttribute('aria-hidden') !== 'true' && getComputedStyle(n).display !== 'none') t += ' ' + (n.getAttribute('aria-label') || words(n)) + ' '; }
     return t.replace(/\s+/g, ' ').trim();
@@ -16,7 +16,7 @@ module.exports = () => {
     const n = name(e).trim();
     if (!n) { out.noname.push(at(e)); continue; }
     // (a name with a description in it: longer than any label, 110 letters, 60 where a letter is a syllable or a word)
-    if (n.length > (/^(ja|ko|zh)/.test(document.documentElement.lang) ? 60 : 110) && e.tagName !== 'BUTTON') out.long.push(at(e) + ' ' + n.length + ' ' + n.slice(0, 40));
+    if (n.length > (/^(ja|ko|zh)/.test(document.documentElement.lang) ? 60 : 110) && !/^(BUTTON|TR)$/.test(e.tagName) && !/^https?:/.test(n)) out.long.push(at(e) + ' ' + n.length + ' ' + n.slice(0, 40));
     // a name that is only a sign, where the sign is not a letter or a figure that is read as it is
     if (!/[\p{L}\p{N}]/u.test(n)) out.signs.push(at(e) + ' ' + n);
     if (/[▾▴▼▲]\s*$/.test(e.textContent.trim()) && !e.hasAttribute('aria-expanded') && !e.hasAttribute('aria-haspopup') && e.tagName !== 'SUMMARY') out.noexp.push(at(e) + ' ' + n);
@@ -25,6 +25,9 @@ module.exports = () => {
   for (const [k, l] of near) if (l.length > 1) out.dup.push(l.length + '× ' + k + ' ' + at(l[0]));
   // the order: the next control in the tree is wholly above this one, and no other column begins (it is not to its right)
   for (let i = 1; i < ctl.length; i++) {
+    // (a bar that stays in its place while the rest scrolls, the numbers in a picture, a list that has opened over it: no order of the page)
+    const stays = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const p = getComputedStyle(x).position; if ((p === 'sticky' || p === 'fixed' || (p === 'absolute' && x.getAttribute('role') === 'menu')) && !/\b(panel|sheet|drawer)\b/.test(x.className)) return true; } return !!e.closest('svg, .bar, .panel-bar, .pin-ans, .area-toggle'); }; // (.area-toggle: the buttons of the parts stand in one row, and each is read before its own part)
+    if (stays(ctl[i - 1]) || stays(ctl[i])) continue;
     const a = ctl[i - 1].getBoundingClientRect(), b = ctl[i].getBoundingClientRect();
     if (b.bottom <= a.top + 1 && b.left < a.right) out.order.push(name(ctl[i - 1]).slice(0, 30) + ' → ' + name(ctl[i]).slice(0, 30));
     else if (b.right <= a.left + 1 && Math.abs((a.top + a.bottom) - (b.top + b.bottom)) < 8) out.order.push('row: ' + name(ctl[i - 1]).slice(0, 30) + ' → ' + name(ctl[i]).slice(0, 30));

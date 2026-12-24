@@ -29,6 +29,7 @@ async function open(browser, BASE, C, o) {
     } catch (e) { }
   }, o);
   if (o.big) await ctx.addInitScript(() => { const st = document.createElement('style'); st.textContent = 'html{-webkit-text-size-adjust:200%!important}'; document.addEventListener('DOMContentLoaded', () => document.head.append(st)); });
+  if (o.before) await ctx.addInitScript(o.before); // (a function that runs in the page before its own scripts)
   const page = await ctx.newPage();
   page.on('pageerror', (e) => C.errors.push(o.stack ? String(e.stack).split('\n').slice(0, 5).join(' ') : e.message));
   await page.goto(BASE + '?pro=all');

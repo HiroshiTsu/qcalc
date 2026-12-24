@@ -134,3 +134,6 @@ test('RK9 the forms of a text, whether one came, and what the messages are about
   assert.ok(noted(m, 'limit') && noted({ ok: true, messages: m }, 'dfact') && !noted(m, 'zero') && !noted(null, 'zero') && isNote(m[1], 'limit') && !isNote(null, 'limit'));
 });
 test('RK10 a comparison', () => { assert.deepEqual([ok('true'), ok('1'), ok('false'), ok('0'), ok('x > 1'), ok('true', { timeout: true }), null].map((r) => truthOf(r as { ok: true })), [true, true, false, false, null, null, null]); });
+test('AN-C the constant that the engine has marked is left as it is, and the coulombs beside it (NG-576)', () => {
+  for (const t of ["2x C + 'C'", "3'C'x + 5 C", 'x² + \\C + 2 C']) assert.equal(constantKept(t), t);
+});

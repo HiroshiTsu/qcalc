@@ -13,7 +13,7 @@ function unpacked() {
   if (tar.length !== 1) throw new Error('not one libqalculate in third_party: ' + tar);
   execFileSync('tar', ['xf', path.join(T, tar[0]), '-C', d]);
   const src = path.join(d, tar[0].replace('.tar.xz', ''));
-  for (const p of fs.readdirSync(path.join(ROOT, 'patches')).filter((f) => f.endsWith('.patch')).sort()) execFileSync('patch', ['-s', '-d', src, '-p1', '-i', path.join(ROOT, 'patches', p)]);
+  for (const p of fs.readdirSync(path.join(ROOT, 'patches')).filter((f) => /^libqalculate-.*\.patch$/.test(f)).sort()) execFileSync('patch', ['-s', '-d', src, '-p1', '-i', path.join(ROOT, 'patches', p)]);
   return src;
 }
 // the source without its comments, the lines kept
@@ -100,7 +100,9 @@ function pageOf(lang) {
   if (lang !== 'en' && lang !== 'ja') vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'app/assets/i18n-' + lang + '.js'), 'utf8'), { window });
   const bounds = (/^ {2}const NO_BOUNDS = .*$/m.exec(s) || [''])[0];
   const kinds = s.includes('  const KIND_WORDS = ') ? s.slice(s.indexOf('  const KIND_WORDS = '), s.indexOf('\n  };', s.indexOf('  const KIND_WORDS = ')) + 5) + '\n' + cut('  function kindText(') : '';
-  return vm.runInNewContext('(function (LANG, JA, I18N) {' + table + '\n' + bounds + '\n' + kinds + '\n' + cut('  function localMessage(') + '\nreturn { localMessage, MESSAGES }; })', {})(lang, lang === 'ja', lang === 'en' || lang === 'ja' ? {} : window.QCALC_I18N[lang]());
+  // (2.3.0) the names of the arguments of a function called with too few
+  const at = s.indexOf('  const ARG_JA = '), args = at < 0 ? '' : 'const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);\n' + s.slice(at, s.indexOf('\n  };', at) + 5) + '\n' + cut('  function argName(') + '\n' + /  const argNames = .*/.exec(s)[0];
+  return vm.runInNewContext('(function (LANG, JA, I18N) {' + table + '\n' + bounds + '\n' + kinds + '\n' + args + '\n' + cut('  function localMessage(') + '\nreturn { localMessage, MESSAGES }; })', {})(lang, lang === 'ja', lang === 'en' || lang === 'ja' ? {} : window.QCALC_I18N[lang]());
 }
 const LANGS = ['ja'].concat(fs.readdirSync(path.join(ROOT, 'app/assets')).map((f) => /^i18n-([A-Za-z-]+)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort());
 
@@ -128,7 +130,7 @@ const EXACT = [
   ['Argument 1, Index (n), in f() must be an integer >= 0 and <= 18446744073709551615.', 'f() の 1 番目の引数は、0 以上の整数でなければなりません'],
   ['Argument 2, Degree (n), in root() must be a rational number that is nonzero.', 'root() の 2 番目の引数が合っていません（必要なもの：有理数（0 でない））'],
   ['Argument 2, Property, in atom() must be name of a data property (symbol, number, or density).', 'atom() の 2 番目の引数が合っていません（必要なもの：データの項目の名前 (symbol, number または density)）'],
-  ['You need at least 2 arguments (A, B) in function f().', 'f() には引数が 2 個以上必要です（A, B）'],
+  ['You need at least 2 arguments (A, B) in function f().', 'f() には引数が 2 個以上必要です（A、B）'],
   ['A global function was deactivated. It will be restored after the new function has been removed.', '同じ名前の組み込みの関数を一時的に置き換えました（新しい関数を削除すると元に戻ります）'],
 ];
 const filled = (m) => { let k = 0; return m.t.replace(/%[sc]/g, () => { const a = m.args[k++]; return a === 'number' ? String(2 + k) : 'Qz' + k; }); };
