@@ -61,18 +61,24 @@
       const { x, y } = S0[n];
       const scale = Math.max(1e-300, ...y.filter((v) => v !== null && isFinite(v)).map(Math.abs));
       const tol = 1e-9 * Math.max(1, scale);
+      // ((2.3.0, NG-247) where the expression breaks (a pole, a jump): a cut there, and no zero looked for across it
+      const breaks = await breaksOf(es[n], x, y);
+      if (!breaks) return null;
+      if (seq && seq()) return null;
+      cuts.push(...breaks);
       let last = -1;
       const br = [];
       for (let i = 0; i < x.length; i++) {
         const v = y[i];
         if (v === null || !isFinite(v)) { last = -1; continue; }
         if (Math.abs(v) <= tol) continue;
-        if (last >= 0 && (y[last] < 0) !== (v < 0)) br.push([x[last], x[i]]);
+        if (last >= 0 && (y[last] < 0) !== (v < 0) && !breaks.some((q) => q.v >= x[last] && q.v <= x[i])) br.push([x[last], x[i]]);
         last = i;
       }
       if (!br.length) continue;
+      if (br.length > 60) return null; // ((2.3.0, NG-253) no value rather than one with cuts left out: until then the ones after the 24th were)
       const exact = br.length <= 12 ? await revSolve(es[n]) : [];
-      for (const [p, q] of br.slice(0, 24)) {
+      for (const [p, q] of br) {
         if (seq && seq()) return null;
         const ex = exact.find((r) => r.v >= p - 1e-12 * Math.max(1, Math.abs(p)) && r.v <= q + 1e-12 * Math.max(1, Math.abs(q)));
         if (ex) { cuts.push({ v: ex.v, text: ex.text }); continue; }
@@ -121,6 +127,31 @@
       vals.push(val);
     }
     return sumValues(vals);
+  }
+  // the area between d (f − g) and 0 over the parts [{ lo, hi, a, b }], cut where d changes its sign or breaks: a sum as those of the solids, { inf }, or
+  // null. onlyBroken: null when d breaks nowhere
+  async function areaByPieces(d, parts, live, onlyBroken) {
+    if (onlyBroken) {
+      let any = false;
+      for (const p of parts) {
+        const s = await revSamplesOf([d], p.a, p.b), breaks = s && await breaksOf(d, s[0].x, s[0].y);
+        if (!live()) return null;
+        if (breaks && breaks.some((q) => q.v > p.lo && q.v < p.hi)) { any = true; break; }
+      }
+      if (!any) return null;
+    }
+    const vals = [];
+    for (const p of parts) {
+      const cuts = await revCuts([d], p.lo, p.hi, p.a, p.b, () => !live());
+      if (!cuts || !live()) return null;
+      for (const q of revPieces(p, cuts)) {
+        const v = await revIntegral(d, q, []);
+        if (!v || !live()) return null;
+        if (v.inf) return { inf: true };
+        vals.push(v.v < 0 ? { v: -v.v, text: '≈ ' + fmtV(-v.v), exact: '', digits: v.digits || 10 } : v);
+      }
+    }
+    return vals.length ? sumValues(vals) : null;
   }
   // a value of an expression without x (an end face): { text, exact, v } or null
   async function revConst(e) {

@@ -104,9 +104,11 @@
     // accurate: 1.9.2 showed 10 digits of which only 3 to 7 were right (Beats 27.39 for 27.50). The
     // range is then cut into 32 and 64, then 128 and 256 equal parts with the 15-point Kronrod rule
     // in each; the difference between the two counts of parts tells how many digits can be trusted.
+    let before = 0;
     for (const [n1, n2] of [[32, 64], [128, 256]]) {
       if (!res || res.inf || res.digits >= 10) break;
-      const more = await gkParts(F, a, b, n1, n2);
+      const more = await gkParts(F, a, b, n1, n2, before);
+      if (more) before = more.apart;
       if (more && more.digits > res.digits) res = more;
     }
     return res;
@@ -127,7 +129,9 @@
   const GK_W = ['0.022935322010529224963732008058970', '0.063092092629978553290700663189204', '0.104790010322250183839876322541518', '0.140653259715525918745189590510238',
     '0.169004726639267902826583426598550', '0.190350578064785409913256402421014', '0.204432940075298892414161999234649', '0.209482141084727828012999174891714'];
   // ∫ F from a to b with that rule on n1 and on n2 equal parts: { v (with n2), digits }, or null
-  async function gkParts(F, a, b, n1, n2) {
+  // ((2.3.0, NG-252) before: how far apart the rules with a quarter of the parts were. How much closer these are tells how fast it goes, and so what is
+  // left: x² sin(1/x) − x from −2 to 2 was shown with 8 digits, 0.65183283, of which 6 were right (0.65183210))
+  async function gkParts(F, a, b, n1, n2, before) {
     const rule = (n) => {
       const w = `(((${b}) − (${a})) / ${2 * n})`, mid = `((${a}) + (2\\p + 1) × ${w})`;
       const at = (u) => `(${subXY(F, `${mid} + ${w} × ${u}`, 'y')})`;
@@ -138,7 +142,8 @@
     if (!r || r.length !== 2 || !r.every(isFinite)) return null;
     // (the finer one is much closer than the difference: about its power 1.5, as in QUADPACK)
     const scale = Math.max(Math.abs(r[1]), 1e-300);
-    return { v: r[1], digits: trustedDigits(Math.pow(Math.abs(r[1] - r[0]) / scale, 1.5)) };
+    const apart = Math.abs(r[1] - r[0]) / scale, rate = before > 0 ? Math.min(0.9, Math.sqrt(apart / before)) : 0;
+    return { v: r[1], apart, digits: trustedDigits(before > 0 ? Math.max(apart * rate / (1 - rate), Math.pow(apart, 1.5)) : Math.pow(apart, 1.5)) };
   }
   // ∬ F over the ring r0 ≤ √(x² + y²) ≤ r1 (the disk when r0 = 0), numerically: r by the rule above
   // (t from −3.2 to 3.2), θ in 36 even steps of a full turn (the integrand is periodic in θ; each

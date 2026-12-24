@@ -95,6 +95,118 @@
     if (start) out.push({ lo: start.v, hi, a: start.text, b });
     return Object.assign(out.filter((p) => p.hi > p.lo), { unsure });
   }
+  // 25 samples of e between two numbers: { x: [], y: [] }, or null
+  async function fineSamples(e, lo, hi) {
+    const r = await Bridge.send('plot', { exprs: [e], min: engineNum(lo), max: engineNum(hi), steps: 24, var: 'x', opts: sampleOpts(), timeout: 5000 });
+    return r.ok && r.series && r.series[0] ? { x: r.series[0].x, y: r.series[0].y } : null;
+  }
+  // ((2.3.0, NG-247) Where the expression e (in x) breaks between two samples p and q: { v, text, kind }, kind 'pole' (it grows without end, 1/x at 0) or
+  // 'jump' (its values on the two sides stay apart, floor(x) at 1); null: neither. Looked at closer and closer: at a pole the largest value grows
+  // each time the window shrinks, at a jump the step stays. A change of sign alone does not tell a zero from a pole: until then the solid of 1/x
+  // from −1 to 2 was cut a little beside 0 and had the volume 5,600,000, and "Zeros and extrema" had a minimum of 1/x at −0.00007
+  async function breakIn(e, p, q) {
+    const D = [];
+    let lo = p, hi = q, size = 0;
+    for (let round = 0; round < 18 && hi - lo > 4e-15 * Math.max(1e-2, Math.abs(lo), Math.abs(hi)); round++) {
+      const s = await fineSamples(e, lo, hi);
+      if (!s) return undefined;
+      const { x, y } = s, n = x.length, ok = (i) => y[i] !== null && isFinite(y[i]);
+      if (n < 5) break;
+      // the largest step between two neighbours, or a point with no value: the window is closed around it
+      let d = 0, most = 0, hole = -1;
+      for (let i = 1; i < n; i++) {
+        if (!ok(i) && i + 1 < n) hole = i;
+        if (ok(i) && ok(i - 1) && Math.abs(y[i] - y[i - 1]) > most) { most = Math.abs(y[i] - y[i - 1]); d = i; }
+        if (round === 0 && ok(i)) size = Math.max(size, Math.abs(y[i]));
+      }
+      D.push(most);
+      if (hole < 0 && !(most > 1e-9 * size)) return null;
+      const k = D.length;
+      if (k === 5 && hole < 0 && most < D[1] * 0.2) return null; // (it gets smooth)
+      const a = Math.max(0, (hole > 0 ? hole : d) - 2), b = Math.min(n - 1, (hole > 0 ? hole : d) + 1);
+      if (!(x[b] - x[a] < (hi - lo) * 0.9)) break;
+      lo = x[a]; hi = x[b];
+    }
+    const k = D.length;
+    if (k < 5 || !(D[1] > 0)) return null;
+    const m = Math.min(k - 1, 9), grow = Math.pow(D[m] / D[1], 1 / (m - 1)), kind = grow > 1.25 ? 'pole' : grow > 0.8 ? 'jump' : '';
+    if (!kind) return null;
+    const w = Math.max(hi - lo, 1e-13 * Math.max(1, Math.abs(lo)));
+    return Object.assign({ kind }, simpleIn(lo - w, hi + w) || { v: (lo + hi) / 2, text: engineNum((lo + hi) / 2) });
+  }
+  // the breaks of e inside a … b, from its samples { x, y } (numbers): [{ v, text, kind }] in order; null: no answer
+  async function breaksOf(e, x, y) {
+    const n = x.length, ok = (i) => y[i] !== null && isFinite(y[i]), a = y.filter((v) => v !== null && isFinite(v)).map(Math.abs).sort((p, q) => p - q), mid = a[a.length >> 1] || 0;
+    const steps = []; for (let i = 1; i < n; i++) if (ok(i) && ok(i - 1)) steps.push(Math.abs(y[i] - y[i - 1]));
+    steps.sort((p, q) => p - q);
+    const usual = steps[Math.floor(steps.length * 0.8)] || 0, spots = [], out = [];
+    for (let i = 1; i < n; i++) {
+      const gap = !ok(i) || !ok(i - 1), v = ok(i) ? Math.abs(y[i]) : 0, peak = ok(i) && v > 3 * mid && v >= Math.abs(ok(i - 1) ? y[i - 1] : 0) && (i + 1 >= n || !ok(i + 1) || v >= Math.abs(y[i + 1]));
+      if (gap ? ok(i) !== ok(i - 1) || (i > 1 && ok(i - 2)) : peak || Math.abs(y[i] - y[i - 1]) > Math.max(8 * usual, 1e-9 * mid)) spots.push([x[Math.max(0, i - 2)], x[Math.min(n - 1, i + 1)]]);
+    }
+    for (const [p, q] of spots) {
+      const last = out[out.length - 1];
+      if (out.length > 60) return null; // (too many: no value rather than a wrong one)
+      if (last && last.v >= p && last.v <= q) continue;
+      const b = await breakIn(e, p, q);
+      if (b === undefined) return null;
+      if (b && !out.some((o) => Math.abs(o.v - b.v) <= 1e-9 * Math.max(1, Math.abs(b.v)))) out.push(b);
+    }
+    return out.sort((p, q) => p.v - q.v);
+  }
+  // true unless the slopes of e on the two sides of x are seen to stay apart from m (its value there: y); no answer: as before
+  async function smoothAt(e, x, y, m) {
+    const size = Math.max(1e-3, Math.abs(x)), off = [];
+    for (const h of [1e-3, 1e-5].map((q) => q * size)) {
+      const v = await sumVector('[' + [x - h, x + h].map((q) => subXY(e, '(' + engineNum(q) + ')', 'y')).join(', ') + ']', 25);
+      if (!v || v.length !== 2) return true;
+      off.push(Math.max(Math.abs((y - v[0]) / h - m), Math.abs((v[1] - y) / h - m)));
+    }
+    return !(off[1] > 1e-3 * Math.max(1, Math.abs(m)) && off[1] > off[0] * 0.3);
+  }
+  // the place between lo and hi where e is largest (max) or smallest, without its derivative; null when e breaks there (or is not seen again)
+  async function cornerIn(e, lo, hi, max) {
+    if (await breakIn(e, lo, hi)) return null;
+    for (let round = 0; round < 14 && hi - lo > 1e-12 * Math.max(1e-3, Math.abs(lo), Math.abs(hi)); round++) {
+      const s = await fineSamples(e, lo, hi);
+      if (!s || s.x.length < 3) return null;
+      let k = -1;
+      s.y.forEach((y, i) => { if (y !== null && isFinite(y) && (k < 0 || (max ? y > s.y[k] : y < s.y[k]))) k = i; });
+      if (k < 0) return null;
+      const a = Math.max(0, k - 1), b = Math.min(s.x.length - 1, k + 1);
+      if (!(s.x[b] - s.x[a] < hi - lo)) return s.x[k];
+      lo = s.x[a]; hi = s.x[b];
+      if (round > 5 && s.y[a] === s.y[b] && s.y[a] === s.y[k]) break; // (flat to the last digit)
+    }
+    const nice = simpleIn(lo - 1e-12, hi + 1e-12);
+    return nice ? nice.v : (lo + hi) / 2;
+  }
+  // where e has its extremum between lo and hi (max: the largest value): the root x of its derivative df when df is 0 there, else looked at closer;
+  // null when there is none
+  async function topIn(e, df, x, lo, hi, max) {
+    if (x >= lo && x <= hi) {
+      const s = await sumVector('[' + [x, lo, hi].map((q) => subXY(df, '(' + engineNum(q) + ')', 'y')).join(', ') + ']', 25);
+      if (s && s.length === 3 && Math.abs(s[0]) <= 1e-6 * Math.max(Math.abs(s[1]), Math.abs(s[2]), 1e-300)) return x;
+    }
+    return cornerIn(e, lo, hi, max);
+  }
+  // ((2.3.0, NG-250) the zeros of f with no change of sign, added to zeros: where the line touches the axis (x² − 2x + 1 at 1; ext, ys: its extrema and
+  // their values), and where its real values begin (√(x − 1) at 1)
+  async function zerosTouched(f, ext, ys, zeros, live) {
+    const size = f.y.reduce((m, y) => (y !== null && isFinite(y) ? Math.max(m, Math.min(Math.abs(y), 1e6)) : m), 0), more = [], on = (i) => f.y[i] !== null && isFinite(f.y[i]);
+    ext.forEach((e, k) => { if (Math.abs(ys[k]) <= 1e-11 * size) more.push({ x: e.x, text: (simpleIn(e.x - 1e-10, e.x + 1e-10) || { text: String(+e.x.toPrecision(5)) }).text }); });
+    for (let k = 1; k < f.x.length && more.length <= 12; k++) {
+      if (on(k) === on(k - 1)) continue;
+      const i = on(k) ? k : k - 1;
+      if (!(Math.abs(f.y[i]) <= 0.05 * size)) continue;
+      const edge = await realEdge(f.expr, f.x[on(k) ? k - 1 : k], f.x[i]), y = numberOr(await askNumber(`(${f.expr}) where x = ${edge.text}`), NaN, () => NaN);
+      if (!live()) return;
+      if (Math.abs(y) <= 1e-11 * size) more.push({ x: edge.v, text: edge.text });
+    }
+    for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
+  }
+  // (for the zeros, extrema and tangents of 0200)
+  const lineShape = { smoothAt, topIn, zerosTouched };
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
     const out = [];
