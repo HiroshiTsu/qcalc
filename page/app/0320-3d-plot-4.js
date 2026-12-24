@@ -822,7 +822,7 @@
   function pick3d(clientX, clientY) {
     const D = Q3.data;
     if (!D) return;
-    const r = Q3.canvas.getBoundingClientRect(), mx = clientX - r.left, my = clientY - r.top;
+    const r = Q3.canvas.getBoundingClientRect(), z = QC.ui.drawn(Q3.canvas), mx = (clientX - r.left) / z, my = (clientY - r.top) / z; // num-ok: draw
     // ((2.0.0, item 30) a model that measures on itself: the tap is its own while it measures)
     if (Q3.model && Q3.model.tap && Q3.model.tap(mx, my)) return;
     let best = null;
@@ -862,7 +862,7 @@
       // (D6) a tank of "Shapes": a drag that starts at the level of the liquid moves it (up and down), not the graph
       if (!pts.size && !lv && Q3.model && Q3.model.tank && nearLevel3d(e.clientX, e.clientY) && Q3.levelHit && Q3.levelHit.perH) {
         if (Q3.fill) { Q3.fill = null; Q3.model.tank.hShow = Q3.model.tank.h; }
-        lv = { id: e.pointerId, y: e.clientY, h: Q3.model.tank.h, per: Q3.levelHit.perH, at: { x: e.clientX, y: e.clientY } };
+        lv = { id: e.pointerId, y: e.clientY, h: Q3.model.tank.h, per: Q3.levelHit.perH * QC.ui.drawn(Q3.canvas), at: { x: e.clientX, y: e.clientY } };
         if (Q3.canvas) Q3.canvas.dataset.drag = 'level';
         return;
       }
@@ -907,9 +907,9 @@
         const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y);
         keepLast();
         if (d0 < 10 || d1 < 10) return;
-        const r = Q3.canvas ? Q3.canvas.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
-        const m0 = [(a0.x + b0.x) / 2 - r.left - r.width / 2, (a0.y + b0.y) / 2 - r.top - r.height / 2];
-        const m1 = [(a1.x + b1.x) / 2 - r.left - r.width / 2, (a1.y + b1.y) / 2 - r.top - r.height / 2];
+        const r = Q3.canvas ? Q3.canvas.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, z = Q3.canvas ? QC.ui.drawn(Q3.canvas) : 1;
+        const m0 = [((a0.x + b0.x) / 2 - r.left - r.width / 2) / z, ((a0.y + b0.y) / 2 - r.top - r.height / 2) / z];
+        const m1 = [((a1.x + b1.x) / 2 - r.left - r.width / 2) / z, ((a1.y + b1.y) / 2 - r.top - r.height / 2) / z];
         const pan = (Q3.pan || [0, 0]).slice();
         // pinch: the point between the fingers stays where it is
         const z1 = Math.max(0.4, Math.min(6, Q3.zoom * d1 / d0)), f = z1 / Q3.zoom;

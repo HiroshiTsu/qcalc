@@ -512,11 +512,11 @@
     cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), k: V.k, ox: V.ox, oy: V.oy, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; } e.preventDefault(); });
     cv.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
-      const prev = pts.get(e.pointerId), cur = [e.clientX, e.clientY];
+      const prev = pts.get(e.pointerId), cur = [e.clientX, e.clientY], z = window.QC.ui.drawn(cv); // (NG-858)
       pts.set(e.pointerId, cur);
-      if (pts.size === 1) { V.ox += cur[0] - prev[0]; V.oy += cur[1] - prev[1]; moved += Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1]); V.draw(); }
+      if (pts.size === 1) { V.ox += (cur[0] - prev[0]) / z; V.oy += (cur[1] - prev[1]) / z; moved += Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1]); V.draw(); }
       else if (pts.size === 2 && pinch) {
-        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = cv.getBoundingClientRect(), m = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top], m0 = [pinch.m[0] - r.left, pinch.m[1] - r.top];
+        const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), r = cv.getBoundingClientRect(), m = [((a[0] + b[0]) / 2 - r.left) / z, ((a[1] + b[1]) / 2 - r.top) / z], m0 = [(pinch.m[0] - r.left) / z, (pinch.m[1] - r.top) / z];
         const f = d / (pinch.d || 1), k = Math.max(1e-9, pinch.k * f);
         V.ox = m[0] - (m0[0] - pinch.ox) * k / pinch.k; V.oy = m[1] - (m0[1] - pinch.oy) * k / pinch.k; V.k = k; moved += 10; V.draw();
       }
@@ -529,11 +529,11 @@
         const r = cv.getBoundingClientRect(), now = Date.now();
         if (now - lastTap < 300 && !V.onTap) { V.fit(); lastTap = 0; return; }
         lastTap = now;
-        if (V.onTap) V.onTap(e.clientX - r.left, e.clientY - r.top);
+        const z = window.QC.ui.drawn(cv); if (V.onTap) V.onTap((e.clientX - r.left) / z, (e.clientY - r.top) / z);
       }
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, f = Math.exp(-e.deltaY * 0.0015); V.ox = x - (x - V.ox) * f; V.oy = y - (y - V.oy) * f; V.k *= f; V.draw(); }, { passive: false });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(), z = window.QC.ui.drawn(cv), x = (e.clientX - r.left) / z, y = (e.clientY - r.top) / z, f = Math.exp(-e.deltaY * 0.0015); V.ox = x - (x - V.ox) * f; V.oy = y - (y - V.oy) * f; V.k *= f; V.draw(); }, { passive: false });
     return V;
   }
 

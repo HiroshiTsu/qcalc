@@ -1,7 +1,16 @@
   // ---------------------------------------------------------- catalogs
   const catalogs = {};
-  async function loadCatalog(kind) {
-    if (catalogs[kind]) return catalogs[kind];
+  // ((2.3.0, NG-856) a list asked for by two parts at once (the names offered and the converter) is read once: the second reading took the place of the one that the names offered are made
+  // of, whose units then had no text, and typing stopped with an error until the app was started again. The reading under way is kept beside the lists, and is emptied with them)
+  function loadCatalog(kind) {
+    if (catalogs[kind]) return Promise.resolve(catalogs[kind]);
+    const way = '?' + kind;
+    if (!catalogs[way]) {
+      const mine = catalogs[way] = readCatalog(kind).then((items) => { if (catalogs[way] === mine) { delete catalogs[way]; catalogs[kind] = items; } return items; }, (e) => { if (catalogs[way] === mine) delete catalogs[way]; throw e; }); // await-ok: kept only while this reading is the one under way
+    }
+    return catalogs[way];
+  }
+  async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
     const hidden = HIDDEN_ITEMS[kind] || [];
@@ -31,7 +40,6 @@
       it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
-    catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
     return items;
   }
   // (1.16.2) The money of the region in the list of units, also when the engine keeps it out: the engine hides the

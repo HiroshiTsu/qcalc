@@ -92,6 +92,13 @@ const open = () => {
     if (DO.includes('read')) C.check('ES02', 'what a screen reader gets', n > 0 && !bad.read.length, [bad.read.length]);
     if (DO.includes('taps')) C.check('ES03', 'two quick taps do what one does (' + taps + ' buttons)', !bad.taps.length, [bad.taps.length]);
   } catch (e) { C.check('ES..', String((e && e.stack) || e).slice(0, 500), false); }
+  try { // (the units asked for by two parts at once, NG-856: read once, and a unit typed after it is still offered)
+    const H = await lib.open(browser, BASE, C, { w: 411, h: 891, lang: LANG, numfmt: 'dot' }), P = H.page; let asked = 0;
+    P.on('request', (r) => { const b = r.postData() || ''; if (/__dev\/send/.test(r.url()) && /"catalog"/.test(b) && /"units"/.test(b)) asked++; });
+    await P.evaluate(() => { const x = document.getElementById('expr'); x.value = '5 km to m'; x.setSelectionRange(9, 9); x.dispatchEvent(new Event('input', { bubbles: true })); window.qalcOpen('convert'); });
+    await sleep(4000); await P.evaluate(() => { window.qalcBack(); const x = document.getElementById('expr'); x.value = '5 km to mi'; x.setSelectionRange(10, 10); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(1500);
+    const names = await P.evaluate(() => document.querySelectorAll('#suggest button, .suggest button, .sug button').length); C.check('ES04', 'the units asked for by two parts at once are read once, and offered', asked === 1 && names > 0, [asked, names]); await H.ctx.close();
+  } catch (e) { C.check('ES04', String((e && e.message) || e).slice(0, 300), false); }
   C.check('ES--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
 })();

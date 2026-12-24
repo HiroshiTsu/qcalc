@@ -128,6 +128,7 @@
   const slid = (e) => !!tapped && e.timeStamp - tapped.at < 1000 && !alike(tapped.on, e.target) && moved(tapped); // num-ok: draw
   if (window.addEventListener) {
     window.addEventListener('pointerdown', (e) => {
+      if (!e.isTrusted) { letGo = false; return; } // (made by a program, at no place)
       const top = onTop(), was = tapped; quick = !!was && e.timeStamp - was.at < 600; // num-ok: draw
       letGo = !!was && e.isPrimary && e.timeStamp - was.at < TWICE.ms && Math.hypot(e.clientX - was.x, e.clientY - was.y) < TWICE.px && (top !== was.top || moved(was)); // num-ok: draw
       if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
@@ -142,7 +143,10 @@
   const closers = [];
   const onBack = (fn) => { closers.push(fn); };
   const back = () => closers.some((fn) => fn());
-  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice });
+  // ((2.3.0, NG-858) how much larger an element is drawn than its own pixels are (with large letters of the phone the panels are, up to 1.15 times): the place of a finger is in the pixels of the
+  // screen, a drawing counts in its own; without it a tap on a drawing of CAD or a 3D graph took a point up to 15 % of the width away from the finger
+  const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth || 1; // num-ok: draw
+  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
   // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed

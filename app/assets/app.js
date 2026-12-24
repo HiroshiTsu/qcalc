@@ -12435,8 +12435,17 @@
 
   // ---------------------------------------------------------- catalogs
   const catalogs = {};
-  async function loadCatalog(kind) {
-    if (catalogs[kind]) return catalogs[kind];
+  // ((2.3.0, NG-856) a list asked for by two parts at once (the names offered and the converter) is read once: the second reading took the place of the one that the names offered are made
+  // of, whose units then had no text, and typing stopped with an error until the app was started again. The reading under way is kept beside the lists, and is emptied with them)
+  function loadCatalog(kind) {
+    if (catalogs[kind]) return Promise.resolve(catalogs[kind]);
+    const way = '?' + kind;
+    if (!catalogs[way]) {
+      const mine = catalogs[way] = readCatalog(kind).then((items) => { if (catalogs[way] === mine) { delete catalogs[way]; catalogs[kind] = items; } return items; }, (e) => { if (catalogs[way] === mine) delete catalogs[way]; throw e; }); // await-ok: kept only while this reading is the one under way
+    }
+    return catalogs[way];
+  }
+  async function readCatalog(kind) {
     const r = await Bridge.send('catalog', { kind });
     if (!r.ok) throw new Error(r.error || 'catalog');
     const hidden = HIDDEN_ITEMS[kind] || [];
@@ -12466,7 +12475,6 @@
       it._q = [it.name, it.abbr, it.display, it.title, nt ? en : '', it.description, it._cat, ja, it._own].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
-    catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
     return items;
   }
   // (1.16.2) The money of the region in the list of units, also when the engine keeps it out: the engine hides the
@@ -19542,9 +19550,11 @@
       el('button', { role: 'menuitem', 'data-view': k, text: name, onclick: () => { closeViewMenu3d(); setView3d(R); } })));
     wrap.appendChild(m);
     const place = () => {
-      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
-      m.style.right = Math.max(4, Math.min(wr.right - br.left + 6, wr.width - m.offsetWidth - 4)) + 'px';
-      m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
+      // ((2.3.0, NG-857) z: with large letters the page is drawn larger, and a rect is counted in the pixels of the screen: the list stood past the left edge)
+      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect(), z = QC.ui.drawn(wrap), W = wr.width / z, H = wr.height / z, x = (br.left - wr.left) / z; // num-ok: draw
+      m.style.maxWidth = Math.max(120, x - 10) + 'px'; if (m.scrollWidth > m.clientWidth) m.style.maxWidth = ''; // (its own button and the one under it are not covered: German at 320 px) num-ok: draw
+      m.style.right = Math.max(4, Math.min(W - x + 6, W - m.offsetWidth - 4)) + 'px'; // num-ok: draw
+      m.style.top = Math.max(4, Math.min((br.top - wr.top) / z, H - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph) num-ok: draw
     };
     place(); onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
     Q3.viewMenu = m;
@@ -20118,7 +20128,7 @@
   function nearLevel3d(cx, cy) {
     const H = Q3.levelHit, c = Q3.canvas;
     if (!H || !c || !Q3.model || !Q3.model.tank) return false;
-    const r = c.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, b = H.box;
+    const r = c.getBoundingClientRect(), z = QC.ui.drawn(c), x = (cx - r.left) / z, y = (cy - r.top) / z, b = H.box; // num-ok: draw
     if (b && x >= b.x - 10 && x <= b.x + b.w + 10 && y >= b.y - 10 && y <= b.y + b.h + 10) return true;
     const R = H.ring;
     if (R.length < 3) return Math.abs(y - H.wallY) < 16;
@@ -24259,7 +24269,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function pick3d(clientX, clientY) {
     const D = Q3.data;
     if (!D) return;
-    const r = Q3.canvas.getBoundingClientRect(), mx = clientX - r.left, my = clientY - r.top;
+    const r = Q3.canvas.getBoundingClientRect(), z = QC.ui.drawn(Q3.canvas), mx = (clientX - r.left) / z, my = (clientY - r.top) / z; // num-ok: draw
     // ((2.0.0, item 30) a model that measures on itself: the tap is its own while it measures)
     if (Q3.model && Q3.model.tap && Q3.model.tap(mx, my)) return;
     let best = null;
@@ -24299,7 +24309,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (D6) a tank of "Shapes": a drag that starts at the level of the liquid moves it (up and down), not the graph
       if (!pts.size && !lv && Q3.model && Q3.model.tank && nearLevel3d(e.clientX, e.clientY) && Q3.levelHit && Q3.levelHit.perH) {
         if (Q3.fill) { Q3.fill = null; Q3.model.tank.hShow = Q3.model.tank.h; }
-        lv = { id: e.pointerId, y: e.clientY, h: Q3.model.tank.h, per: Q3.levelHit.perH, at: { x: e.clientX, y: e.clientY } };
+        lv = { id: e.pointerId, y: e.clientY, h: Q3.model.tank.h, per: Q3.levelHit.perH * QC.ui.drawn(Q3.canvas), at: { x: e.clientX, y: e.clientY } };
         if (Q3.canvas) Q3.canvas.dataset.drag = 'level';
         return;
       }
@@ -24344,9 +24354,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const d0 = Math.hypot(a0.x - b0.x, a0.y - b0.y), d1 = Math.hypot(a1.x - b1.x, a1.y - b1.y);
         keepLast();
         if (d0 < 10 || d1 < 10) return;
-        const r = Q3.canvas ? Q3.canvas.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
-        const m0 = [(a0.x + b0.x) / 2 - r.left - r.width / 2, (a0.y + b0.y) / 2 - r.top - r.height / 2];
-        const m1 = [(a1.x + b1.x) / 2 - r.left - r.width / 2, (a1.y + b1.y) / 2 - r.top - r.height / 2];
+        const r = Q3.canvas ? Q3.canvas.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 }, z = Q3.canvas ? QC.ui.drawn(Q3.canvas) : 1;
+        const m0 = [((a0.x + b0.x) / 2 - r.left - r.width / 2) / z, ((a0.y + b0.y) / 2 - r.top - r.height / 2) / z];
+        const m1 = [((a1.x + b1.x) / 2 - r.left - r.width / 2) / z, ((a1.y + b1.y) / 2 - r.top - r.height / 2) / z];
         const pan = (Q3.pan || [0, 0]).slice();
         // pinch: the point between the fingers stays where it is
         const z1 = Math.max(0.4, Math.min(6, Q3.zoom * d1 / d0)), f = z1 / Q3.zoom;
