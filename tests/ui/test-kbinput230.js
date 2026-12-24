@@ -52,7 +52,7 @@ const flat = (t) => String(t).normalize('NFKC').replace(/[−‐–]/g, '-').rep
       // = : the answer of what the model holds
       const before = await H.lines(); await sleep(120); await p.keyboard.press('Enter'); await sleep(700);
       for (let i = 0; i < 20; i++) { const L = await H.lines(); if (JSON.stringify(L) !== JSON.stringify(before)) break; await sleep(150); }
-      const L = await H.lines(), got = JSON.stringify(L) !== JSON.stringify(before) ? cell ? (L.find((x, i) => JSON.stringify(x) !== JSON.stringify(before[i])) || {}).result : L[L.length - 1].result : '', same = L.length === before.length;
+      const L = await H.lines(), got = (cell ? JSON.stringify(L) !== JSON.stringify(before) : L.length > before.length) ? cell ? (L.find((x, i) => JSON.stringify(x) !== JSON.stringify(before[i])) || {}).result : L[L.length - 1].result : '', same = L.length === before.length;
       const m = await p.evaluate(() => (document.getElementById('msg') || {}).textContent); await p.evaluate(() => { for (let i = 0; i < 3 && document.querySelector('.h-cell'); i++) window.qalcBack(); });
       if (/^\s*[*/^×÷%!]/.test(v)) continue; // (nothing before the sign: it goes on from ans in an empty field only)
       const want = await answer(v), changed = cell ? !before.some((x) => flat(x.expr) === flat(v)) : true;

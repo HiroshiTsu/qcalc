@@ -11106,8 +11106,10 @@
     const tip = editBand.querySelector('.hedit-tip');
     if (!tip.hidden && v !== toDisplay(H.expr)) tip.hidden = true;
     if (!liveComposing) {
+      // (the field's caret is taken only when the field moved it since: one just moved in the box, not told yet, was taken back; NG-662)
+      const at = exprEl.selectionStart + ',' + exprEl.selectionEnd, moved = cell.value !== v || at !== cell._at; cell._at = at;
       if (cell.value !== v) cell.value = v;
-      if (liveCellOn && document.activeElement === cell && (cell.selectionStart !== exprEl.selectionStart || cell.selectionEnd !== exprEl.selectionEnd)) cell.setSelectionRange(exprEl.selectionStart, exprEl.selectionEnd);
+      if (moved && liveCellOn && document.activeElement === cell && (cell.selectionStart !== exprEl.selectionStart || cell.selectionEnd !== exprEl.selectionEnd)) cell.setSelectionRange(exprEl.selectionStart, exprEl.selectionEnd);
     }
     fitText(cell, 17 * histScale() * (H.fs || 1), 1.35, 8); // (1.16.2, R2 and Z4)
     wrapWidth(cell); // (1.16.3, F1)
@@ -11199,7 +11201,7 @@
   document.addEventListener('selectionchange', () => {
     const c = histEdit && histEdit.cell;
     if (!c || document.activeElement !== c || liveComposing) return;
-    if (exprEl.selectionStart !== c.selectionStart || exprEl.selectionEnd !== c.selectionEnd) { exprEl.setSelectionRange(c.selectionStart, c.selectionEnd); updateSuggest(false); updateNextBox(); }
+    if (exprEl.selectionStart !== c.selectionStart || exprEl.selectionEnd !== c.selectionEnd) { exprEl.setSelectionRange(c.selectionStart, c.selectionEnd); c._at = c.selectionStart + ',' + c.selectionEnd; updateSuggest(false); updateNextBox(); }
   });
   // after a key that only moves the caret (◀ ▶) or changes the field: the box's caret as the field's
   function liveCaret() {

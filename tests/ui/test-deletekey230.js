@@ -22,7 +22,8 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans'], ['5', '+'], ['('], []]; // (
     const tap = async (q) => { await P.touchscreen.tap(q.x, q.y); await sleep(24); };
     const label = async (t) => { for (const pg of [null, 'num', 'fn']) { if (pg) await page(pg); const q = (await keys()).find((k) => k.t === t); if (q) return tap(q); } throw new Error('no key ' + t); };
     const clear = async () => { await page('num'); await P.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === 'AC'); if (k) k.click(); }); await sleep(20); };
-    const bare = (t) => t.replace(/\\placeholder\{\}|\s/g, ''); // (an empty box in the brackets, or none: the same)
+    const bare = (t) => t.replace(/\\placeholder\{\}|\s/g, '').replace(/\\right\./g, '\\right)'); // (a bracket MathLive closes by itself, drawn pale: the same, as the field says ())
+    // (an empty box in the brackets, or none: the same)
     const lost = [], slow = [], seen = new Set(); let tried = 0;
     const FIELDS = await P.evaluate(() => QalcCore.symbols.KEY_FIELDS.length);
     for (const pg of ['num', 'fn', 'calc', 'mat'].concat(Array.from({ length: FIELDS }, (x, i) => 'sym' + i))) {
