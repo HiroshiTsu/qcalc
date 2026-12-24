@@ -2,7 +2,7 @@
 //   U401 a phone as it is at first: one chip at the top with the angle and the digits (D-169); 48 px to touch
 //   U402 what is not as at first shows its chip: 16 as the base, 30 digits, always approximate; after a start too
 //   U403 a chip tapped through its values does not go away under the finger; after the next start it does
-//   U301 the list of functions: the name in the language first and bold, the English one after it; without one, the English as before
+//   U301 the list of functions: the name in the language first and bold, the English one after it (every function has one since docs/function-names-230)
 //   U302 found by that name, the function itself first
 //   U201 a text copied in another app: "Paste" over the empty field, 48 px, nothing moved, and the text not read before the tap
 //   U202 a tap puts it into the field (1,234.5 as pasted; full-width; a value from a list asked about); not offered again
@@ -66,7 +66,7 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     await p.waitForSelector('.panel.open .item', { timeout: 20000 });
     const rows = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item')).map((x) => { const t = x.querySelector('.t'), j = t.querySelector('.ja'); return { fn: x.querySelector('.n').textContent.split('(')[0], first: t.firstChild.textContent.trim(), second: j ? j.textContent : null }; }));
     const all = await rows(), g = all.find((x) => x.fn === 'gcd'), a2 = all.find((x) => x.fn === 'accrintm');
-    C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && /^Accrued interest/.test(a2.first) && a2.second === null, { g, a2 });
+    C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && !/^Accrued interest/.test(a2.first) && /^Accrued interest/.test(a2.second || ''), { g, a2 });
     await p.fill('.panel.open input.search', word); await sleep(700);
     const f = await rows();
     C.check('U302', lang + ' ' + word, f.length > 0 && f[0].fn === fn, f.slice(0, 3));
