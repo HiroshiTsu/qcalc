@@ -24,7 +24,7 @@
   QC.exprKeys = function (p) {
     const { el, tr, store, vibrate, bindPress, makeKey } = p;
     let cur = null, was = ''; // the box typed into, and what it held when it was entered
-    const EK = { get box() { if (cur && !cur.isConnected) leave(); return cur; }, node: null, nodes: {}, view: null, fresh: false, down: false, phone: (box) => (wordy(box || EK.box) ? store.get('qalc.fieldwords', 'phone') : store.get('qalc.fieldkeys', 'keys')) === 'phone' };
+    const EK = { aside: false, get box() { if (cur && !cur.isConnected) leave(); return EK.aside ? null : cur; }, node: null, nodes: {}, view: null, fresh: false, down: false, phone: (box) => (wordy(box || EK.box) ? store.get('qalc.fieldwords', 'phone') : store.get('qalc.fieldkeys', 'keys')) === 'phone' };
     const FP_PAGES = ['num', 'fn', 'calc', 'sym'];
     // the signs above the phone's keyboard ("Symbols"): those of formulas, which that keyboard has not or hides
     const FP_SIGNS = [['∫', 'integrate(□)', 'int'], ['Σ', 'sum(□, □, □)', 'sum'], ['∞', '∞'], ['≦', '≦'], ['≧', '≧'], ['≠', '≠'], ['<', '<'], ['>', '>'], ['θ', 'θ'], ['α', 'α'], ['β', 'β'], ['λ', 'λ'], ['²', '²'], ['³', '³'], ['∛', 'cbrt()', 1], ['!', '!'], ['°', '°'], ['±', '±'], ['%', '%']];

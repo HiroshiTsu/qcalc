@@ -515,3 +515,10 @@
   $('#chip-approx').addEventListener('click', () => { vibrate(); cycle('approx', ['auto', 'exact', 'approx']); toast(APPROX_WORDS[S.approx], 1400); });
   $('#chip-base').addEventListener('click', () => { vibrate(); cycle('base', ['10', '16', '2', '8']); toast(trf('t.results-in.f12e82', 'Results in {0}', '結果を {0}で表示', BASE_NAME[String(S.base)]), 1200); });
 
+  function saveSettings() {
+    if (kept && S.keep_eq === false) releaseKept('clear');
+    for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
+    lastSaved = Object.assign({}, S);
+    store.persist('qalc.settings', S);
+    if (touched.size) store.persist('qalc.touched', Array.from(touched));
+  }

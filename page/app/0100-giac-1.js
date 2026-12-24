@@ -683,9 +683,8 @@
     const shown = toDisplay(fix);
     return el('span', { class: 'inch-note' }, el('span', { text: tr('t.in-was-worked-out-as-the.99056b', '“in” was worked out as the inch. To convert: ', 'in はインチとして計算しました。換算なら：') }),
       tapButton({ class: 'chip inch-fix', type: 'button', text: shown, 'aria-label': trf('t.put-into-the-field.341099', 'Put {0} into the field', '{0} を入力欄に入れる', shown) }, () => {
-        if (histEdit) endHistEdit(true);
-        if (kept) releaseKept('clear');
-        setExpr(fix); focusExpr();
+        const put = () => { if (histEdit) endHistEdit(true); if (kept) releaseKept('clear'); setExpr(fix); focusExpr(); };
+        QC.turn.put(put, shown);
       }));
   }
   // "The middle of this long result is not shown (456,574 digits)", for a result longer than MAX_RESULT
@@ -709,17 +708,25 @@
   const previewGen = QalcCore.async.latest('preview');
   const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
   // (NG-660: a keyboard's keys pressed while a calculation is worked out wait for it as those of the screen)
-  const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); keyTurn.wait(() => (k === 'Enter' ? action('eq') : k === 'Backspace' ? action('del') : insert(k, 0, /^[-+*/^!%]/.test(k))), k === 'Enter' ? '=' : k === 'Backspace' ? '⌫' : k); };
-  const typedIn = (ev, f) => { for (const box of [exprEl.closest('.entry') || exprEl, histEl]) box.addEventListener(ev, (e) => { if (box !== histEl || /** @type {Element} */ (e.target).matches('.h-cell')) f(e); }, true); }; // (and in the box of a line being edited)
-  typedIn('keydown', (e) => {
-    const k = e.key; if (keyTurn.busy() && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || k === 'Enter' || k === 'Backspace')) later(e, k);
-  });
+  const DOING = { Enter: ['=', () => action('eq')], Backspace: ['⌫', () => action('del')], ArrowLeft: ['◀', () => action('left')], ArrowRight: ['▶', () => action('right')], Home: ['⇤', () => fieldEnd(false)], End: ['⇥', () => fieldEnd(true)], Delete: ['⌦', () => { if (fieldStep()) action('del'); }] };
+  const fieldEnd = (end) => { if (mlOn()) ML.el.executeCommand(end ? 'moveToMathfieldEnd' : 'moveToMathfieldStart'); else { const n = end ? exprEl.value.length : 0; exprEl.setSelectionRange(n, n); } };
+  const fieldStep = () => { const at = () => (mlOn() ? ML.el.position : exprEl.selectionStart), was = at(); action('right'); return at() !== was; };
+  const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); const d = DOING[k]; if (d) QC.turn.at(d[1], d[0]); else QC.turn.at(() => QC.turn.type(k), k); }; // (in the textbook input as text, as when nothing is waited for: / by insert opened a fraction, and what was typed on stood in its denominator; NG-381)
+  const waits = (e) => QC.turn.busy() && tgt() === exprEl && !!e.target.closest && (!!e.target.closest('.entry') || (!!histEdit && e.target === histEdit.cell)); // (the field, or the box of the line being edited)
+  document.addEventListener('keydown', (e) => {
+    const k = e.key; if (waits(e) && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || (DOING[k] && !e.shiftKey))) later(e, k);
+  }, true);
   const word = { on: false }; // (a word being composed goes in as a whole, by its own way)
-  for (const ev of ['compositionstart', 'compositionend']) typedIn(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); });
-  typedIn('beforeinput', (e) => { // (a phone's keyboard says no key)
-    if (!keyTurn.busy() || e.isComposing || word.on) return;
+  for (const ev of ['compositionstart', 'compositionend']) document.addEventListener(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); }, true);
+  document.addEventListener('beforeinput', (e) => { // (a phone's keyboard says no key)
+    if (e.isComposing || word.on || !waits(e)) return;
     if (e.inputType === 'insertText' && e.data) later(e, e.data); else if (e.inputType === 'deleteContentBackward') later(e, 'Backspace');
-  });
+  }, true);
+  document.addEventListener('paste', (e) => { // (NG-376: until then it went in before the keys that waited, and was lost with the expression of the = being worked out)
+    if (!waits(e)) return;
+    const t = e.clipboardData ? e.clipboardData.getData('text') : '';
+    e.preventDefault(); e.stopImmediatePropagation(); QC.turn.at(() => { if (kept) releaseKept('clear'); pasteText(t); }, t.trim().slice(0, 24));
+  }, true);
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
@@ -728,9 +735,9 @@
   async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
-    if (given === undefined && keyTurn.wait(() => commit(), '=')) return;
-    const own = !keyTurn.busy();
-    if (own) keyTurn.start();
+    if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
+    const own = !QC.turn.busy();
+    if (own) QC.turn.start();
     try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -740,7 +747,16 @@
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
-    } finally { if (own) keyTurn.end(); }
+    } finally { if (own) { const was = given === undefined ? unanswered() : ''; QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
+  }
+  // ((2.3.0, NG-377) keys wait and the = before them gave no answer (an error, the time is up): its reason went as the first of them went in, before it could be read: shown a while. And a
+  // number that was to begin the next calculation is not put behind the expression that failed (1 ÷ 0 = 5 + 1 = gave 1 ÷ 05 + 1 = 1.2): it begins, and that expression can be brought back
+  function unanswered() {
+    if (!QC.turn.asked() || kept || !exprEl.value.trim() || !/error/.test(msgEl.className)) return '';
+    toast(msgEl.textContent, 4000);
+    const next = QC.turn.next();
+    if (histEdit || rpnKeys || keptGoesOn(next) || /^(?:[=⌫◀▶⇤⇥⌦✎#]|AC|ENTER)/.test(next)) return '';
+    const was = exprEl.value; exprEl.value = ''; exprEl.gen.next(); mlFromField(); return was;
   }
   // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
   // its =, 2^0.5 was used as its decimal, 1.4142135623731, and the answer had 13 digits. The engine says it right after the reply of that =, before
@@ -992,7 +1008,7 @@
       const more = given === undefined && exprEl.value.startsWith(raw) ? exprEl.value.slice(raw.length).trim() : '';
       if (more) exprEl.value = '';
       exprChanged();
-      if (more) insert(more, 0, keptGoesOn(more));
+      if (more) QC.turn.wait(() => insert(more, 0, keptGoesOn(more)), more, false, true); // (before the keys pressed after it)
     }
     saveDraft();
     // only the new line is added (and the oldest one taken away when the history is full), unless
@@ -1150,7 +1166,7 @@
       if (histPinned) histEl.scrollTop = histEl.scrollHeight;
     }
     previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx'); previewEl.style.maxHeight = '';
-    if (how === 'clear') { exprEl.value = ''; showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
+    if (how === 'clear') { exprEl.value = ''; mlFromField(); showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
     // ((2.0.0, found with the photos of the manual) once more after the field is set: called above only, the field still held the line

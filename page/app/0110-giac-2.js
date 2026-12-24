@@ -73,7 +73,7 @@
   previewEl.addEventListener('click', () => {
     const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
     if (!committing || !N || !N.cancel) return;
-    stopping = true; keyTurn.drop();
+    stopping = true; QC.turn.drop();
     previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
     const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
     stop();
@@ -892,7 +892,7 @@
   }
   // puts the expression into the input field; calc: and calculates it
   function formInsert(calc) {
-    if (!CF.id) return;
+    if (!CF.id || QC.turn.wait(() => formInsert(calc), calc ? '=' : '↵', true)) return;
     const id = CF.id, text = toDisplay(FORMS[id].build(formValue, CF.dir));
     const [s, e] = CF.sel;
     closeForm();

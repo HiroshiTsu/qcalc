@@ -26,7 +26,7 @@
   };
   function runStarter(x) {
     // (a price and a percentage as a decimal, as money is read: 48 + 20% = 57.6, not 288/5 = 57.6)
-    if (x.expr) { setExpr(x.expr); nextOpts = /%/.test(x.expr) ? { raw: exprEl.value.trim(), opts: { fraction: 'decimal' } } : null; commit(); return; }
+    if (x.expr) { if (QC.turn.wait(() => runStarter(x), x.expr)) return; setExpr(x.expr); nextOpts = /%/.test(x.expr) ? { raw: exprEl.value.trim(), opts: { fraction: 'decimal' } } : null; commit(); return; }
     if (x.tool === 'loan') { toolWith('loan', Object.assign({}, x.vals, { amount: decSign(x.vals.amount), rate: decSign(x.vals.rate) }), openLoanTool); return; }
     if (x.graph) openPlotWith(x.graph);
   }
@@ -178,8 +178,7 @@
   ];
   function useExample(text) {
     while (panelStack.length) closePanel();
-    setExpr(text);
-    focusExpr();
+    QC.turn.put(() => { setExpr(text); focusExpr(); }, text);
   }
   function openExamples(at) {
     const p = panel('examples', tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例'), (p) => {

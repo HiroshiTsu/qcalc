@@ -1,4 +1,5 @@
   function focusExpr() {
+    if (QC.turn.aside) return; // (NG-376: a key that waited: the box in front keeps the focus)
     // with inputmode="none" this only shows the caret, not the system keyboard
     // (the box of an open calculus form gets the focus instead of the input field)
     // ((1.16.2, E2) or the box of the line being edited, when the caret is there)

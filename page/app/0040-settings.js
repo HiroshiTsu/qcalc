@@ -140,11 +140,4 @@
   // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
   const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', []))); // cache-ok: state (the settings the user changed)
   let lastSaved = Object.assign({}, S);
-  function saveSettings() {
-    if (kept && S.keep_eq === false) releaseKept('clear');
-    for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
-    lastSaved = Object.assign({}, S);
-    store.persist('qalc.settings', S);
-    if (touched.size) store.persist('qalc.touched', Array.from(touched));
-  }
 

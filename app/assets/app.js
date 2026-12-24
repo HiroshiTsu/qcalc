@@ -886,13 +886,6 @@
   // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
   const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', []))); // cache-ok: state (the settings the user changed)
   let lastSaved = Object.assign({}, S);
-  function saveSettings() {
-    if (kept && S.keep_eq === false) releaseKept('clear');
-    for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
-    lastSaved = Object.assign({}, S);
-    store.persist('qalc.settings', S);
-    if (touched.size) store.persist('qalc.touched', Array.from(touched));
-  }
 
   // ------------------------------------------------------- number format
   // 1.12.0: how numbers are written, setting "Number format": 1,234.5, 1.234,5 or 1 234,5, or
@@ -2152,7 +2145,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
-      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.wait(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
+      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
       if (rpnKeys && !boxed() && !KM.field() && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
@@ -2552,7 +2545,7 @@
     rpnSave(); rpnPaint();
   }
   const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
-  const keyTurn = QC.inTurn((t) => toast(t, 1000)); // ((2.3.0, NG-659) one step at a time; the keys pressed meanwhile wait and come after it, in their order)
+  const keyTurn = QC.turn = QC.inTurn((t) => toast(t, 1000)); // ((2.3.0, NG-659) one step at a time; the keys pressed meanwhile wait and come after it, in their order)
   function rpnSave() { store.persist('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
   function rpnSnap() { RPN.undo.push(JSON.stringify(RPN.stack)); if (RPN.undo.length > 30) RPN.undo.shift(); }
   const RPN_BIN = { '+': '+', '−': '−', '×': '×', '÷': '/', 'xʸ': '^' };
@@ -2804,9 +2797,7 @@
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
     kmLeave(); text = toDisplay(text);
-    const prev = exprEl.value;
-    exprEl.value = text; exprEl.gen.next(); // ((A9))
-    exprEl.setSelectionRange(text.length, text.length);
+    const prev = exprEl.value; exprEl.value = text; exprEl.gen.next(); exprEl.setSelectionRange(text.length, text.length); // ((A9))
     if (prev.trim() && prev !== text) offerUndo(prev);
     exprChanged();
   }
@@ -2819,12 +2810,14 @@
   const EK = QC.exprKeys ? QC.exprKeys({ el, tr, store, vibrate, bindPress, makeKey, pages: PAGES, tabs: PAGE_TABS, names: KEY_NAMES,
     draw: (node, t, rich) => { const ok = !!window.QMath && QMath.render(node, normalizeExpr(t), nfOpts({ richOnly: rich })); if (ok) commaMath(node); return ok; } }) : { box: null };
   const tgt = () => EK.box || KM.field() || editTarget || exprEl, boxed = () => !!(EK.box || editTarget);
+  // ((2.3.0, NG-376) a step on the field that waited, with another box in front by then (Conversion, a form, a panel): the field as it was meant; that box as it was after it
+  keyTurn.type = (k) => (mlOn() ? mlText(k) : insert(k, 0, /^[-+*/^!%]/.test(k))); keyTurn.field = { is: () => tgt() === exprEl, go: (f) => { const box = editTarget, was = KM.now; editTarget = null; KM.now = 'func'; EK.aside = true; try { f(); } finally { EK.aside = false; if (!editTarget) editTarget = box; KM.now = was; kmSync(); } } };
   function targetChanged() { if (EK.box) EK.box.dispatchEvent(new InputEvent('input', { bubbles: true })); else if (KM.field()) KM.pane.typed(); else if (editTarget) { CF.reveal = true; CF.typing = true; CF.navSel = null; formChanged(); } else exprChanged(); }
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
   insert.done = null;
-  function insert(text, back, isOp) {
+  function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { dropUndo(); exprEl.gen.next(); } // ((A9))
@@ -2987,7 +2980,7 @@
     ML.last = v; ML.sync = true; try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
   }
-  const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || (QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true))), ML.typed = exprEl.value);
+  const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || (how === 'insertFromPaste' && kept && releaseKept('clear'), QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true))), ML.typed = exprEl.value); // (pasted after =: a new calculation, as in the field; NG-378: 4+4 went behind 12+3, 12+34+4 = 50)
   const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), del: () => action('del'), clear: () => action('clear'), redraw: () => { ML.last = null; mlFromField(); },
     step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
@@ -3001,23 +2994,23 @@
     if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); dropUndo(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
-    if ((isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
-    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    if (from && tex !== null) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
     const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
-    if (tex === null) { mlText(String(text)); if (on) ML.text = exprEl.value; put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
+    if (tex === null) { mlText(on ? String(text) : from + String(text).trimStart()); if (on) ML.text = exprEl.value; put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
     QC.textbook.math(ML.el);
     if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
     put();
-    if (document.activeElement !== ML.el) QC.textbook.focus(ML.el);
+    if (document.activeElement !== ML.el && !keyTurn.aside) QC.textbook.focus(ML.el);
     mlChanged();
   }
   // ⌫ ◀ ▶ AC in the textbook input
   function mlAction(a) {
-    if (ML.ime) ML.ime.finish(); const mf = ML.el, just = ML.key && ML.key.now === mf.getValue('latex') && ML.key.then === mf.position; if (a === 'del' && !just && QC.textbook.back(ML, exprEl, exprChanged)) { ML.key = null; return; } if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
+    if (ML.ime) ML.ime.finish(); const mf = ML.el, just = ML.key && ML.key.now === mf.getValue('latex') && ML.key.then === mf.position; if (a === 'del' && !just && QC.textbook.back(ML, exprEl, exprChanged)) { ML.key = null; if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf); return; } if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
     else if (a === 'clear') { offerUndo(exprEl.value); QC.textbook.set(mf, ''); }
-    if (document.activeElement !== mf) QC.textbook.focus(mf);
+    if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf);
     mlChanged();
   }
   function action(a) {
@@ -3441,6 +3434,7 @@
   // an expression put into the field, or a page of keys asked for, from another screen: where they are seen
   function kmLeave(easyToo) { if (KM.mode === 'conv' || (easyToo && KM.mode === 'easy')) kmSet('func'); }
   function focusExpr() {
+    if (QC.turn.aside) return; // (NG-376: a key that waited: the box in front keeps the focus)
     // with inputmode="none" this only shows the caret, not the system keyboard
     // (the box of an open calculus form gets the focus instead of the input field)
     // ((1.16.2, E2) or the box of the line being edited, when the caret is there)
@@ -5409,9 +5403,8 @@
     const shown = toDisplay(fix);
     return el('span', { class: 'inch-note' }, el('span', { text: tr('t.in-was-worked-out-as-the.99056b', '“in” was worked out as the inch. To convert: ', 'in はインチとして計算しました。換算なら：') }),
       tapButton({ class: 'chip inch-fix', type: 'button', text: shown, 'aria-label': trf('t.put-into-the-field.341099', 'Put {0} into the field', '{0} を入力欄に入れる', shown) }, () => {
-        if (histEdit) endHistEdit(true);
-        if (kept) releaseKept('clear');
-        setExpr(fix); focusExpr();
+        const put = () => { if (histEdit) endHistEdit(true); if (kept) releaseKept('clear'); setExpr(fix); focusExpr(); };
+        QC.turn.put(put, shown);
       }));
   }
   // "The middle of this long result is not shown (456,574 digits)", for a result longer than MAX_RESULT
@@ -5435,17 +5428,25 @@
   const previewGen = QalcCore.async.latest('preview');
   const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
   // (NG-660: a keyboard's keys pressed while a calculation is worked out wait for it as those of the screen)
-  const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); keyTurn.wait(() => (k === 'Enter' ? action('eq') : k === 'Backspace' ? action('del') : insert(k, 0, /^[-+*/^!%]/.test(k))), k === 'Enter' ? '=' : k === 'Backspace' ? '⌫' : k); };
-  const typedIn = (ev, f) => { for (const box of [exprEl.closest('.entry') || exprEl, histEl]) box.addEventListener(ev, (e) => { if (box !== histEl || /** @type {Element} */ (e.target).matches('.h-cell')) f(e); }, true); }; // (and in the box of a line being edited)
-  typedIn('keydown', (e) => {
-    const k = e.key; if (keyTurn.busy() && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || k === 'Enter' || k === 'Backspace')) later(e, k);
-  });
+  const DOING = { Enter: ['=', () => action('eq')], Backspace: ['⌫', () => action('del')], ArrowLeft: ['◀', () => action('left')], ArrowRight: ['▶', () => action('right')], Home: ['⇤', () => fieldEnd(false)], End: ['⇥', () => fieldEnd(true)], Delete: ['⌦', () => { if (fieldStep()) action('del'); }] };
+  const fieldEnd = (end) => { if (mlOn()) ML.el.executeCommand(end ? 'moveToMathfieldEnd' : 'moveToMathfieldStart'); else { const n = end ? exprEl.value.length : 0; exprEl.setSelectionRange(n, n); } };
+  const fieldStep = () => { const at = () => (mlOn() ? ML.el.position : exprEl.selectionStart), was = at(); action('right'); return at() !== was; };
+  const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); const d = DOING[k]; if (d) QC.turn.at(d[1], d[0]); else QC.turn.at(() => QC.turn.type(k), k); }; // (in the textbook input as text, as when nothing is waited for: / by insert opened a fraction, and what was typed on stood in its denominator; NG-381)
+  const waits = (e) => QC.turn.busy() && tgt() === exprEl && !!e.target.closest && (!!e.target.closest('.entry') || (!!histEdit && e.target === histEdit.cell)); // (the field, or the box of the line being edited)
+  document.addEventListener('keydown', (e) => {
+    const k = e.key; if (waits(e) && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || (DOING[k] && !e.shiftKey))) later(e, k);
+  }, true);
   const word = { on: false }; // (a word being composed goes in as a whole, by its own way)
-  for (const ev of ['compositionstart', 'compositionend']) typedIn(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); });
-  typedIn('beforeinput', (e) => { // (a phone's keyboard says no key)
-    if (!keyTurn.busy() || e.isComposing || word.on) return;
+  for (const ev of ['compositionstart', 'compositionend']) document.addEventListener(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); }, true);
+  document.addEventListener('beforeinput', (e) => { // (a phone's keyboard says no key)
+    if (e.isComposing || word.on || !waits(e)) return;
     if (e.inputType === 'insertText' && e.data) later(e, e.data); else if (e.inputType === 'deleteContentBackward') later(e, 'Backspace');
-  });
+  }, true);
+  document.addEventListener('paste', (e) => { // (NG-376: until then it went in before the keys that waited, and was lost with the expression of the = being worked out)
+    if (!waits(e)) return;
+    const t = e.clipboardData ? e.clipboardData.getData('text') : '';
+    e.preventDefault(); e.stopImmediatePropagation(); QC.turn.at(() => { if (kept) releaseKept('clear'); pasteText(t); }, t.trim().slice(0, 24));
+  }, true);
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
@@ -5454,9 +5455,9 @@
   async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
     const busy = committing;
     // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
-    if (given === undefined && keyTurn.wait(() => commit(), '=')) return;
-    const own = !keyTurn.busy();
-    if (own) keyTurn.start();
+    if (given === undefined && QC.turn.wait(() => commit(), '=')) return;
+    const own = !QC.turn.busy();
+    if (own) QC.turn.start();
     try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -5466,7 +5467,16 @@
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
-    } finally { if (own) keyTurn.end(); }
+    } finally { if (own) { const was = given === undefined ? unanswered() : ''; QC.turn.end(); if (was && !QC.turn.busy() && exprEl.value.trim()) offerUndo(was); } }
+  }
+  // ((2.3.0, NG-377) keys wait and the = before them gave no answer (an error, the time is up): its reason went as the first of them went in, before it could be read: shown a while. And a
+  // number that was to begin the next calculation is not put behind the expression that failed (1 ÷ 0 = 5 + 1 = gave 1 ÷ 05 + 1 = 1.2): it begins, and that expression can be brought back
+  function unanswered() {
+    if (!QC.turn.asked() || kept || !exprEl.value.trim() || !/error/.test(msgEl.className)) return '';
+    toast(msgEl.textContent, 4000);
+    const next = QC.turn.next();
+    if (histEdit || rpnKeys || keptGoesOn(next) || /^(?:[=⌫◀▶⇤⇥⌦✎#]|AC|ENTER)/.test(next)) return '';
+    const was = exprEl.value; exprEl.value = ''; exprEl.gen.next(); mlFromField(); return was;
   }
   // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
   // its =, 2^0.5 was used as its decimal, 1.4142135623731, and the answer had 13 digits. The engine says it right after the reply of that =, before
@@ -5718,7 +5728,7 @@
       const more = given === undefined && exprEl.value.startsWith(raw) ? exprEl.value.slice(raw.length).trim() : '';
       if (more) exprEl.value = '';
       exprChanged();
-      if (more) insert(more, 0, keptGoesOn(more));
+      if (more) QC.turn.wait(() => insert(more, 0, keptGoesOn(more)), more, false, true); // (before the keys pressed after it)
     }
     saveDraft();
     // only the new line is added (and the oldest one taken away when the history is full), unless
@@ -5876,7 +5886,7 @@
       if (histPinned) histEl.scrollTop = histEl.scrollHeight;
     }
     previewEl.classList.remove('kept-cut', 'kept-more', 'kept-mx'); previewEl.style.maxHeight = '';
-    if (how === 'clear') { exprEl.value = ''; showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
+    if (how === 'clear') { exprEl.value = ''; mlFromField(); showPreview(null); autosize(); updateMathView(); updateSuggest(false); wholeBtn.hidden = true; plotBtnEl.hidden = true; }
     else if (how === 'edit') exprChanged();
     else { previewEl.textContent = ''; msgEl.textContent = ''; msgEl.className = 'msg'; }
     // ((2.0.0, found with the photos of the manual) once more after the field is set: called above only, the field still held the line
@@ -6125,7 +6135,7 @@
   previewEl.addEventListener('click', () => {
     const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
     if (!committing || !N || !N.cancel) return;
-    stopping = true; keyTurn.drop();
+    stopping = true; QC.turn.drop();
     previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
     const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
     stop();
@@ -6944,7 +6954,7 @@
   }
   // puts the expression into the input field; calc: and calculates it
   function formInsert(calc) {
-    if (!CF.id) return;
+    if (!CF.id || QC.turn.wait(() => formInsert(calc), calc ? '=' : '↵', true)) return;
     const id = CF.id, text = toDisplay(FORMS[id].build(formValue, CF.dir));
     const [s, e] = CF.sel;
     closeForm();
@@ -8398,6 +8408,7 @@
   }
   // (asRef, 1.16.0 feature/hist-excel: "#12", the line by its number, instead of its value; the same taps and marks)
   function insertResult(h, asRef) {
+    if (QC.turn.at(() => insertResult(h, asRef), '#' + (h.n || '?'))) return;
     if (kept && tgt() === exprEl) releaseKept('clear'); // ((1.17.1) an answer tapped after =: a new calculation with its value)
     if (autoFolded && keysFolded) foldKeys(false); // ((1.17.1, C④) the keys folded by scrolling back come back to go on)
     // ((2.2.0, ChatGPT's 2nd review, QRF-70) a line without a number (the numbers ran out): said, not "#undefined"
@@ -9663,8 +9674,8 @@
   async function rowActions(row) {
     if (!row || !row.expr || !row.shown) return;
     const a = await sheet(row.label + '\n' + clip(row.shown, 200), [['ins', tr('t.put-the-expression-in-the.9c0dfa', 'Put the expression in the field', '式を入力欄に入れる')], ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')], ['copy', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')]]);
-    if (a === 'ins') { setExpr(row.expr); focusExpr(); }
-    else if (a === 'keep') { if (row.opts) await keepWithOpts(row.expr, row.opts, row.note); else { setExpr(row.expr); commit(); } }
+    if (a === 'ins') QC.turn.put(() => { setExpr(row.expr); focusExpr(); }, row.label);
+    else if (a === 'keep') { if (row.opts) await keepWithOpts(row.expr, row.opts, row.note); else QC.turn.put(() => { setExpr(row.expr); commit(); }, row.label); }
     else if (a === 'copy') copyText(ungroupText(row.shown)); // (1.16.0, R8)
   }
   // ---- 1.18 ① Steps of the working (途中式; free)
@@ -11148,7 +11159,7 @@
     return '';
   }
   function startHistEdit(h) {
-    if (history.indexOf(h) < 0) return;
+    if (history.indexOf(h) < 0 || QC.turn.wait(() => startHistEdit(h), '✎ #' + h.n)) return;
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)
@@ -12369,6 +12380,57 @@
       value: own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) }
     });
   }
+
+  function openRates() {
+    const p = panel('rates', tr('t.update-exchange-rates.628322', 'Update exchange rates', '為替レートの更新'), (p) => {
+      const info = el('div', { class: 'card' });
+      const btn = el('button', { class: 'btn primary', text: tr('t.update-now.c4cbac', 'Update now', '今すぐ更新') });
+      const result = el('div', { class: 'form-hint' });
+      p.body.append(info, btn, result,
+        el('div', { class: 'card muted', style: 'margin-top:14px', html: tr('t.currency-conversion-for.9ca06c', 'Currency conversion (for example <span class="mono">100 USD to EUR</span>) uses rates from the same sources as the official Qalculate! (the European Central Bank, Coinbase and others). Updating needs an internet connection.', '通貨の換算（例：<span class="mono">100 USD to JPY</span>）には、公式の Qalculate! と同じ取得元（欧州中央銀行、Coinbase など）のレートを使います。更新にはインターネット接続が必要です。') }));
+      const show = () => { info.innerHTML = ''; info.append(el('div', { text: tr('t.last-updated.1133d9', 'Last updated: ', '最終更新：') + fmtTime(ratesTime) })); };
+      btn.addEventListener('click', async () => { // await-ok(1): the button is disabled until the rates come back
+        btn.disabled = true;
+        result.textContent = tr('t.downloading.c177e4', 'Downloading…', 'ダウンロード中…');
+        let r; // ((2.2.1, fix/busy-let-go-221) the button on again, and the reason said, after an exception too
+        try { r = await Bridge.updateRates(); } catch (e) { r = { ok: false }; } finally { btn.disabled = false; }
+        if (r.time) ratesTime = r.time;
+        show();
+        if (r.ok) {
+          const failed = r.failed && r.failed.length ? r.failed : null;
+          result.textContent = trf('t.updated-from-of-sources.ca5267', 'Updated from {0} of {1} sources.', '{0} / {1} 件の取得元から更新しました。', r.updated, r.total)
+            + (failed ? trf('t.not-available.2a82ca', ' (Not available: {0})', '（取得できなかったもの：{0}）', failed.join(tr('t.x.d3bc9a', ', ', '、'))) : '');
+        } else result.textContent = localMessage(r.error) || tr('t.could-not-update.ebc8ef', 'Could not update', '更新できませんでした');
+        if (r.ok) { invalidateCatalogs(); exprChanged(); Bridge.ratesCame(); }
+      });
+      p.show = show;
+    });
+    p.show();
+    return p;
+  }
+
+  // a dialog with one line of text: the text, or null when cancelled
+  // (kind: true for a number of digits; a text, the letters of a formula: the calculator's keys, data-fk of qc-keys.js)
+  function promptSheet(title, value, placeholder, okText, kind) {
+    if (sheetResolve) closeSheet(null);
+    return new Promise((resolve) => {
+      const sh = $('#sheet');
+      sh.textContent = '';
+      const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
+      if (kind === true) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
+      else if (typeof kind === 'string') inp.dataset.fk = kind;
+      const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
+      sh.append(el('div', { class: 'stitle', text: title }), inp,
+        el('button', { class: 'accent', 'data-fk-do': '', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
+        el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => done(null) }));
+      sheetResolve = () => resolve(null);
+      $('#scrim').classList.add('show', 'over-panels');
+      sh.classList.add('open');
+      sh.inert = false;
+      setTimeout(() => { inp.focus(); inp.select(); }, 60);
+    });
+  }
   // ---------------------------------------------------------- examples
   // Expressions to try: tapping one puts it into the input field (the preview then shows the result).
   // They are written as the on-screen keys write them (×, −, π); a phone keyboard's * and - work too.
@@ -12397,7 +12459,7 @@
   };
   function runStarter(x) {
     // (a price and a percentage as a decimal, as money is read: 48 + 20% = 57.6, not 288/5 = 57.6)
-    if (x.expr) { setExpr(x.expr); nextOpts = /%/.test(x.expr) ? { raw: exprEl.value.trim(), opts: { fraction: 'decimal' } } : null; commit(); return; }
+    if (x.expr) { if (QC.turn.wait(() => runStarter(x), x.expr)) return; setExpr(x.expr); nextOpts = /%/.test(x.expr) ? { raw: exprEl.value.trim(), opts: { fraction: 'decimal' } } : null; commit(); return; }
     if (x.tool === 'loan') { toolWith('loan', Object.assign({}, x.vals, { amount: decSign(x.vals.amount), rate: decSign(x.vals.rate) }), openLoanTool); return; }
     if (x.graph) openPlotWith(x.graph);
   }
@@ -12549,8 +12611,7 @@
   ];
   function useExample(text) {
     while (panelStack.length) closePanel();
-    setExpr(text);
-    focusExpr();
+    QC.turn.put(() => { setExpr(text); focusExpr(); }, text);
   }
   function openExamples(at) {
     const p = panel('examples', tr('t.examples-and-tips.8ac652', 'Examples and tips', '使い方と例'), (p) => {
@@ -27157,33 +27218,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   };
   // the rates have come: what is open with an answer of the old ones is worked out again
   Bridge.ratesCame = () => { for (const k of ['convert', 'fxstock']) if (digitsRefresh[k]) digitsRefresh[k](); };
-  function openRates() {
-    const p = panel('rates', tr('t.update-exchange-rates.628322', 'Update exchange rates', '為替レートの更新'), (p) => {
-      const info = el('div', { class: 'card' });
-      const btn = el('button', { class: 'btn primary', text: tr('t.update-now.c4cbac', 'Update now', '今すぐ更新') });
-      const result = el('div', { class: 'form-hint' });
-      p.body.append(info, btn, result,
-        el('div', { class: 'card muted', style: 'margin-top:14px', html: tr('t.currency-conversion-for.9ca06c', 'Currency conversion (for example <span class="mono">100 USD to EUR</span>) uses rates from the same sources as the official Qalculate! (the European Central Bank, Coinbase and others). Updating needs an internet connection.', '通貨の換算（例：<span class="mono">100 USD to JPY</span>）には、公式の Qalculate! と同じ取得元（欧州中央銀行、Coinbase など）のレートを使います。更新にはインターネット接続が必要です。') }));
-      const show = () => { info.innerHTML = ''; info.append(el('div', { text: tr('t.last-updated.1133d9', 'Last updated: ', '最終更新：') + fmtTime(ratesTime) })); };
-      btn.addEventListener('click', async () => { // await-ok(1): the button is disabled until the rates come back
-        btn.disabled = true;
-        result.textContent = tr('t.downloading.c177e4', 'Downloading…', 'ダウンロード中…');
-        let r; // ((2.2.1, fix/busy-let-go-221) the button on again, and the reason said, after an exception too
-        try { r = await Bridge.updateRates(); } catch (e) { r = { ok: false }; } finally { btn.disabled = false; }
-        if (r.time) ratesTime = r.time;
-        show();
-        if (r.ok) {
-          const failed = r.failed && r.failed.length ? r.failed : null;
-          result.textContent = trf('t.updated-from-of-sources.ca5267', 'Updated from {0} of {1} sources.', '{0} / {1} 件の取得元から更新しました。', r.updated, r.total)
-            + (failed ? trf('t.not-available.2a82ca', ' (Not available: {0})', '（取得できなかったもの：{0}）', failed.join(tr('t.x.d3bc9a', ', ', '、'))) : '');
-        } else result.textContent = localMessage(r.error) || tr('t.could-not-update.ebc8ef', 'Could not update', '更新できませんでした');
-        if (r.ok) { invalidateCatalogs(); exprChanged(); Bridge.ratesCame(); }
-      });
-      p.show = show;
-    });
-    p.show();
-    return p;
-  }
 
 
   // ------------------------------------------- history: search, selection (1.12.0)
@@ -27616,28 +27650,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     copyText(rows.join('\n'));
     toast(trf('t.lines-copied-as-a-table.f5fda6', '{0} lines copied as a table: paste them into a spreadsheet', '{0} 行を表としてコピーしました（表計算ソフトに貼れます）', list.length), 2500);
     reviewMoment('select');
-  }
-  // a dialog with one line of text: the text, or null when cancelled
-  // (kind: true for a number of digits; a text, the letters of a formula: the calculator's keys, data-fk of qc-keys.js)
-  function promptSheet(title, value, placeholder, okText, kind) {
-    if (sheetResolve) closeSheet(null);
-    return new Promise((resolve) => {
-      const sh = $('#sheet');
-      sh.textContent = '';
-      const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
-      if (kind === true) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
-      else if (typeof kind === 'string') inp.dataset.fk = kind;
-      const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
-      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
-      sh.append(el('div', { class: 'stitle', text: title }), inp,
-        el('button', { class: 'accent', 'data-fk-do': '', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
-        el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => done(null) }));
-      sheetResolve = () => resolve(null);
-      $('#scrim').classList.add('show', 'over-panels');
-      sh.classList.add('open');
-      sh.inert = false;
-      setTimeout(() => { inp.focus(); inp.select(); }, 60);
-    });
   }
 
   // -------------------------------------------------------- memory keys
@@ -34950,7 +34962,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ['to', tr('t.type-to-and-a-unit-after-it.ccb8c3', 'Type "to" and a unit after it (→)', 'うしろに「to 単位」を打つ（→）')]]);
     if (a === 'card') openCard('units');
     else if (a === 'convert') convertWith(src);
-    else if (a === 'to' && src.expr) { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }
+    else if (a === 'to' && src.expr) QC.turn.put(() => { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }, '→');
   }
   // ---- (1.18.0, the owner's request of 11-30 06:43, 3) Learn → "Using QCalc": cards of QCalc's own features: what it does in one
   // line, where it is, Try it (the feature opened, or an example put in) and its section of the manual. The features of QCalc Pro
@@ -35017,7 +35029,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
-  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || keyTurn.busy();
+  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || QC.turn.busy();
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {
@@ -35691,6 +35703,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   $('#chip-approx').addEventListener('click', () => { vibrate(); cycle('approx', ['auto', 'exact', 'approx']); toast(APPROX_WORDS[S.approx], 1400); });
   $('#chip-base').addEventListener('click', () => { vibrate(); cycle('base', ['10', '16', '2', '8']); toast(trf('t.results-in.f12e82', 'Results in {0}', '結果を {0}で表示', BASE_NAME[String(S.base)]), 1200); });
 
+  function saveSettings() {
+    if (kept && S.keep_eq === false) releaseKept('clear');
+    for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
+    lastSaved = Object.assign({}, S);
+    store.persist('qalc.settings', S);
+    if (touched.size) store.persist('qalc.touched', Array.from(touched));
+  }
   // --------------------------------------------------------------- about
   let engineName = '', engineError = '';
   // ((2.0.0, group 6) the policy in the ten languages of the app, each at its anchor; English at the top)

@@ -347,7 +347,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
-      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.wait(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
+      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.at(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
       if (rpnKeys && !boxed() && !KM.field() && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
@@ -747,7 +747,7 @@
     rpnSave(); rpnPaint();
   }
   const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
-  const keyTurn = QC.inTurn((t) => toast(t, 1000)); // ((2.3.0, NG-659) one step at a time; the keys pressed meanwhile wait and come after it, in their order)
+  const keyTurn = QC.turn = QC.inTurn((t) => toast(t, 1000)); // ((2.3.0, NG-659) one step at a time; the keys pressed meanwhile wait and come after it, in their order)
   function rpnSave() { store.persist('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
   function rpnSnap() { RPN.undo.push(JSON.stringify(RPN.stack)); if (RPN.undo.length > 30) RPN.undo.shift(); }
   const RPN_BIN = { '+': '+', '−': '−', '×': '×', '÷': '/', 'xʸ': '^' };
@@ -999,9 +999,7 @@
   // text: in the engine's form (an example, a line of the history, a tool's expression)
   function setExpr(text) {
     kmLeave(); text = toDisplay(text);
-    const prev = exprEl.value;
-    exprEl.value = text; exprEl.gen.next(); // ((A9))
-    exprEl.setSelectionRange(text.length, text.length);
+    const prev = exprEl.value; exprEl.value = text; exprEl.gen.next(); exprEl.setSelectionRange(text.length, text.length); // ((A9))
     if (prev.trim() && prev !== text) offerUndo(prev);
     exprChanged();
   }
@@ -1014,12 +1012,14 @@
   const EK = QC.exprKeys ? QC.exprKeys({ el, tr, store, vibrate, bindPress, makeKey, pages: PAGES, tabs: PAGE_TABS, names: KEY_NAMES,
     draw: (node, t, rich) => { const ok = !!window.QMath && QMath.render(node, normalizeExpr(t), nfOpts({ richOnly: rich })); if (ok) commaMath(node); return ok; } }) : { box: null };
   const tgt = () => EK.box || KM.field() || editTarget || exprEl, boxed = () => !!(EK.box || editTarget);
+  // ((2.3.0, NG-376) a step on the field that waited, with another box in front by then (Conversion, a form, a panel): the field as it was meant; that box as it was after it
+  keyTurn.type = (k) => (mlOn() ? mlText(k) : insert(k, 0, /^[-+*/^!%]/.test(k))); keyTurn.field = { is: () => tgt() === exprEl, go: (f) => { const box = editTarget, was = KM.now; editTarget = null; KM.now = 'func'; EK.aside = true; try { f(); } finally { EK.aside = false; if (!editTarget) editTarget = box; KM.now = was; kmSync(); } } };
   function targetChanged() { if (EK.box) EK.box.dispatchEvent(new InputEvent('input', { bubbles: true })); else if (KM.field()) KM.pane.typed(); else if (editTarget) { CF.reveal = true; CF.typing = true; CF.navSel = null; formChanged(); } else exprChanged(); }
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
   insert.done = null;
-  function insert(text, back, isOp) {
+  function insert(text, back, isOp) { if (keyTurn.at(() => insert(text, back, isOp), text)) return;
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
     if (f === exprEl) { dropUndo(); exprEl.gen.next(); } // ((A9))
@@ -1182,7 +1182,7 @@
     ML.last = v; ML.sync = true; try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
   }
-  const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || (QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true))), ML.typed = exprEl.value);
+  const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || (how === 'insertFromPaste' && kept && releaseKept('clear'), QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true))), ML.typed = exprEl.value); // (pasted after =: a new calculation, as in the field; NG-378: 4+4 went behind 12+3, 12+34+4 = 50)
   const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), del: () => action('del'), clear: () => action('clear'), redraw: () => { ML.last = null; mlFromField(); },
     step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
@@ -1196,23 +1196,23 @@
     if (ML.ime) ML.ime.finish(); if (!ML.bad && exprEl.value !== ML.last) mlFromField(); dropUndo(); let goesOn = false; // (the field changed just now: a line put in its place)
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
     const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
-    if ((isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
-    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    const on = QC.textbook.goesOn(ML, exprEl.value, text, back), from = (isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length ? 'ans ' : '', tex = on ? null : QC.textbook.tex(text, back, mlDrawn, commaMode);
+    if (from && tex !== null) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
     const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
-    if (tex === null) { mlText(String(text)); if (on) ML.text = exprEl.value; put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
+    if (tex === null) { mlText(on ? String(text) : from + String(text).trimStart()); if (on) ML.text = exprEl.value; put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
     QC.textbook.math(ML.el);
     if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
     put();
-    if (document.activeElement !== ML.el) QC.textbook.focus(ML.el);
+    if (document.activeElement !== ML.el && !keyTurn.aside) QC.textbook.focus(ML.el);
     mlChanged();
   }
   // ⌫ ◀ ▶ AC in the textbook input
   function mlAction(a) {
-    if (ML.ime) ML.ime.finish(); const mf = ML.el, just = ML.key && ML.key.now === mf.getValue('latex') && ML.key.then === mf.position; if (a === 'del' && !just && QC.textbook.back(ML, exprEl, exprChanged)) { ML.key = null; return; } if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
+    if (ML.ime) ML.ime.finish(); const mf = ML.el, just = ML.key && ML.key.now === mf.getValue('latex') && ML.key.then === mf.position; if (a === 'del' && !just && QC.textbook.back(ML, exprEl, exprChanged)) { ML.key = null; if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf); return; } if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
     else if (a === 'clear') { offerUndo(exprEl.value); QC.textbook.set(mf, ''); }
-    if (document.activeElement !== mf) QC.textbook.focus(mf);
+    if (document.activeElement !== mf && !keyTurn.aside) QC.textbook.focus(mf);
     mlChanged();
   }
   function action(a) {

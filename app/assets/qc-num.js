@@ -152,14 +152,25 @@
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
   // 12 + 3 = 5 + 1 = gave 12 + 35 …, and in RPN 3 ENTER 4 × 5 + gave 3 × 45.) say: shown when they wait half a second or longer (… × 2 =)
+  // (NG-376) one that waited does what it did when it was pressed, in the field (field.go), whatever was opened meanwhile (Conversion, a form, a panel with formulas: aside, they keep
+  // the focus). at: a step on the field, only while the field is what is typed into; put: waits, or is done at once. One that fails does not take the others with it. first: before those that wait
   QC.inTurn = (say) => {
     let on = false, timer; const q = [];
-    const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
-    return {
-      busy: () => on, asked: () => q.length, start: () => { on = true; }, drop: () => { q.length = 0; },
-      wait: (f, name) => { if (!on) return false; q.push([f, name]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
-      end: () => { on = false; clearTimeout(timer); while (!on && q.length) q.shift()[0](); if (q.length) timer = setTimeout(tell, 500); },
+    // (led: one that waited opened another box itself, ∫ its form: those after it go there, as they would have)
+    let led = false;
+    const go = (x) => {
+      const here = !T.field || T.field.is(); if (here) led = false;
+      try { if (x[2] || here || led) x[0](); else { T.aside = true; T.field.go(x[0]); } } catch (e) { try { console.error('turn', e); } catch (e2) { } }
+      if (here && T.field && !T.field.is()) led = true; T.aside = false;
     };
+    const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
+    const T = {
+      field: null, type: null, aside: false, at: (f, name) => !!T.field && T.field.is() && T.wait(f, name), put: (f, name) => { if (!T.wait(f, name)) f(); },
+      busy: () => on, asked: () => q.length, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
+      wait: (f, name, own, first) => { if (!on) return false; q[first ? 'unshift' : 'push']([f, String(name), own]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
+      end: () => { on = false; clearTimeout(timer); while (!on && q.length) go(q.shift()); if (q.length) timer = setTimeout(tell, 500); else led = false; },
+    };
+    return T;
   };
   // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
   // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or

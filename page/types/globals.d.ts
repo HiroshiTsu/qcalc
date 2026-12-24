@@ -52,7 +52,7 @@ declare const QC: {
     decDivText(a: QcDec, b: bigint | number | string, n: number): string;
     decText(a: QcDec): string;
   };
-  inTurn(say: (text: string) => void): { busy(): boolean; asked(): number; start(): void; wait(f: () => void, name: string): boolean; drop(): void; end(): void }; // ((2.3.0, NG-659) one step at a time, the rest in its order
+  inTurn(say: (text: string) => void): Turn; turn: Turn; // ((2.3.0, NG-659) one step at a time, the rest in its order
   listing(box: Element, say: { wait?: string; failed: string | ((e: any) => string); again: string }, read: () => any, make: (value: any) => any, live?: () => boolean): Promise<void>; // ((2.3.0, NG-656) a list read, then made
   caretAt(field: HTMLTextAreaElement | HTMLInputElement): number; // ((2.3.0, NG-655) the end of the selection that moves
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
@@ -69,3 +69,9 @@ declare const MathLive: any;
 declare const occtimportjs: any;
 declare const Filament: any;
 interface Window { [name: string]: any }
+// (2.3.0, NG-659, NG-376) the steps that wait for the engine, one at a time (QC.inTurn, qc-num.js)
+interface Turn {
+  field: { is(): boolean; go(f: () => void): void } | null; type: ((k: string) => void) | null; aside: boolean;
+  at(f: () => void, name: string): boolean; put(f: () => void, name: string): void; busy(): boolean; asked(): number; next(): string;
+  start(): void; wait(f: () => void, name: string, own?: boolean, first?: boolean): boolean; drop(): void; end(): void;
+}
