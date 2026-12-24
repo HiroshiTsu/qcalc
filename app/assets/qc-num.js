@@ -325,7 +325,7 @@
       const k = e.key, ctrl = e.ctrlKey || e.metaKey, box = ctrl && mf.shadowRoot && mf.shadowRoot.activeElement;
       if (box && box.isContentEditable) { box.blur(); box.focus({ preventScroll: true }); getSelection().selectAllChildren(box); } // (without a place in it, a paste does not come)
       if (k === 'Enter' && !ctrl) { own(e); DO.eq(); } else if (k === 'Escape') { own(e); if (!(window.qalcBack && window.qalcBack()) && exprEl.value) DO.clear(); } else if (ctrl && /^[zy]$/i.test(k)) { own(e); DO.step(k.toLowerCase() === 'z' && !e.shiftKey); }
-      else if (k === 'Backspace' && !ctrl && ML.typed === exprEl.value) { own(e); DO.del(); }
+      else if (k === 'Backspace' && !ctrl && (ML.typed === exprEl.value || ML.drawn === exprEl.value)) { own(e); DO.del(); }
       // (at the end of the expression a character is typed after its text: inside a fraction or a power MathLive knows where)
       else if (!ctrl && k.length === 1 && !ML.bad && mf.selectionIsCollapsed && mf.position === mf.lastOffset) { own(e); DO.text(k); }
     }, true);
@@ -372,12 +372,24 @@
     if (x < b.left + pad) c.scrollLeft += x - b.left - pad; else if (x > b.right - pad) c.scrollLeft += x - b.right + pad;
   }
   // (NG-663) typed as a text, 2/128: ⌫ takes its last character. MathLive went into the fraction, and what came next went into it too: 2/128 ⌫ + 1 was 2/(128+□)1
+  // The same of a text drawn (Undo, from the history: ML.drawn); there an empty pair of brackets, with its function, goes at once, as after its key: (, AC, Undo gave (), and ⌫
+  // had to be pressed three times (NG-664)
   function back(ML, f, changed) {
-    const t = f.value, mf = ML.el;
-    if (!t || ML.typed !== t || !mf.selectionIsCollapsed || mf.position !== mf.lastOffset) return false;
-    f.value = ML.typed = Array.from(t).slice(0, -1).join(''); f.setSelectionRange(f.value.length, f.value.length);
+    const t = f.value, mf = ML.el, typed = ML.typed === t;
+    if (!t || !(typed || ML.drawn === t) || !mf.selectionIsCollapsed || mf.position !== mf.lastOffset) return false;
+    const all = typed ? null : window.QalcCore.typed.erased(t, t.length) || (/[([{|‖⌊⌈][)\]}|‖⌋⌉]$/.test(t) ? window.QalcCore.typed.erased(t, t.length - 1) : null);
+    f.value = ML.typed = all ? t.slice(0, all[0]) + t.slice(all[1]) : Array.from(t).slice(0, -1).join(''); f.setSelectionRange(f.value.length, f.value.length);
     changed();
+    ML.text = f.value;
     return true;
   }
-  QC.textbook = { back, tex, open, put, focus, keyboard, math, set };
+  // after that ⌫ a key goes on in the text too: 2^34 ⌫ 5 is 2^35, and 1/3 ⌫ 5 is 1/5 (drawn, the caret is after the power, or after a fraction with an empty box);
+  // true: put in as a text. A key with boxes, or with brackets for what comes, goes into the empty box
+  function goesOn(ML, value, text, back) {
+    if (!value || ML.text !== value) return false;
+    if (!back && !String(text).includes('□')) return true;
+    if (!value.includes('□') && ML.el.getValue('latex').includes('\\placeholder')) for (const c of ['moveToMathfieldStart', 'moveToNextPlaceholder']) ML.el.executeCommand(c);
+    return false;
+  }
+  QC.textbook = { back, goesOn, tex, open, put, focus, keyboard, math, set };
 })();
