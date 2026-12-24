@@ -33,7 +33,7 @@
   // shown as 1,700,000,007)
   function statNumAll(v) {
     if (!isFinite(v)) return '';
-    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d);
+    for (let d = 10; d < 17; d++) if (+v.toPrecision(d) === v) return statNum(v, d); // num-ok: approx (the shortest digits of a double)
     return statNum(v, 17);
   }
   // a value typed or pasted into the table (the number format, also 1.5e3); NaN if it is not a number
@@ -51,36 +51,27 @@
   // 1500円, 100株; not a %): every digit kept, a space only between groups of three ("2 3" is not 23); else a number with an exponent
   // (1.5e3, 2,5e-3 with a decimal comma) or with a point when the decimal sign is a comma, as the table took them before
   /** @param {unknown} t @param {import('../../core/src/numbers.ts').NumberFormat} [nf] @returns {string | null} */
+  // ((2.2.1 stage 4a) moved to the core as it was: QalcCore.numbers.readCell, cells.golden.json)
   function statPlain(t, nf) {
-    nf = nf || NF;
-    const s = String(t || '').trim();
-    if (!s) return '';
-    const Q = QalcCore.numbers, r = Q.readAmount(s, nf, Q.POLICY.data); // (not FP: read also at the start, by 0050, before FP is set)
-    if (r.kind === 'num') {
-      // (the decimal as it was typed when it is one, its groups taken out: 1.500 keeps its three decimals, which are the decimals of the
-      // data shown, and −0 its sign; else the value read, 3万 as 30000)
-      const x = s.replace(/[\s\u00a0\u202f]/g, '').replace(/，/g, ',').replace(/．/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0)).replace(/[−–]/g, '-');
-      const dec = nf.dec === ',' ? ',' : '.', at = x.indexOf(dec), ip = at < 0 ? x : x.slice(0, at);
-      const typed = ip.split(dec === ',' ? '.' : ',').join('') + (at < 0 ? '' : '.' + x.slice(at + 1));
-      return /^-?(\d+(?:\.\d*)?|\.\d+)$/.test(typed) && Q.decEq(typed, r.dec) ? typed : r.dec;
-    }
-    const e = s.replace(/[−–]/g, '-').replace(nf.dec === ',' ? ',' : /^$/, '.');
-    return /^-?(\d+(?:\.\d*)?|\.\d+)(e[+-]?\d+)?$/i.test(e) ? e : null;
+    return QalcCore.numbers.readCell(t, nf || NF); // (not FP: read also at the start, by 0050, before FP is set)
   }
+
   // ((2.1.0, fix/stats-table-format, B-10 R6-01: ChatGPT's sixth review of 12-14) a text of the statistics (a cell, x to predict, a value
   // of a distribution) written again from the number format it was typed in into another, so that it is read as the same value: the
   // decimal sign and the groups swapped (1,234 → 1.234), or without the groups, or the decimal written plainly with the new sign; an
   // empty text, or one that is not a number, as it is. Until then the table was read again in the new format: 1,234 and 2,345 (sum
   // 3,579) became 1.234 and 2.345 (3.579) once a decimal comma was set
+  // ((2.2.1 stage 4a, K5) the values compared as the decimals read (QalcCore.numbers.decEq), not as JavaScript numbers: a text written
+  // again is taken only when it is the same decimal, every digit)
   function statTextTo(t, from, to) {
     const s = String(t == null ? '' : t);
     if (!from || !to || nfKey(from) === nfKey(to) || !s.trim()) return s;
-    const a = statVal(s, from);
-    if (!Number.isFinite(a)) return s;
-    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (statVal(c, to) === a) return c;
-    const p = statPlain(s, from);
-    const w = p ? p.replace('.', to.dec) : s;
-    return statVal(w, to) === a ? w : s;
+    const a = statPlain(s, from);
+    if (!a) return s;
+    const same = (c) => { const p = statPlain(c, to); return !!p && QalcCore.numbers.decEq(p, a); };
+    for (const c of [swapNumFmt(s, from, to), swapNumFmt(s, from, to, true)]) if (same(c)) return c;
+    const w = a.replace('.', to.dec);
+    return same(w) ? w : s;
   }
   // the texts of a kept state of the statistics (the table, the table of before, your table while an example is tried, x to predict, the
   // values of the distributions) written again from one format into another; o is changed
@@ -95,12 +86,13 @@
     return o;
   }
   // (an old table, kept without its format: a cell read as two numbers in two formats (1,234: 1234 or 1.234), the first; else null)
+  // ((2.2.1 stage 4a, K5) { cell, as, other: [[format, value]] } with the values as the decimals read (statPlain), compared with decEq)
   function statsAmbiguous(o) {
     const cells = [].concat(...[o, o.prev].filter((t) => t && Array.isArray(t.rows)).map((t) => [].concat(...t.rows.filter(Array.isArray))));
     for (const c of cells) {
-      const a = statVal(c, NF);
-      if (!Number.isFinite(a)) continue;
-      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => [f, statVal(c, f)]).filter((x) => Number.isFinite(x[1]) && x[1] !== a); // (not nfKey: also at the start)
+      const a = statPlain(c, NF);
+      if (!a) continue;
+      const other = Object.values(NUMFMTS).filter((f) => f.dec + f.group !== NF.dec + NF.group).map((f) => /** @type {[typeof NF, string | null]} */ ([f, statPlain(c, f)])).filter((x) => !!x[1] && !QalcCore.numbers.decEq(x[1], a)); // (not nfKey: also at the start)
       if (other.length) return { cell: c, as: a, other };
     }
     return null;
@@ -305,7 +297,7 @@
   // same name can mean another thing in another memo). A name is letters (any script), digits and _,
   // not starting with a digit; it stands for itself where it is not part of a longer word.
   const NOTE_MAX = 300, NOTE_TOTAL = /^\s*(合計|小計|total|subtotal|sum|summe|gesamt|zwischensumme|suma|totale?|somme|합계|소계|總計|合計|小計)\s*[:：=]?\s*$/i;
-  const NOTE_NAME_CH = 'A-Za-z_\\u00C0-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
+  const NOTE_NAME_CH = 'A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
   const NOTE_ASSIGN = new RegExp('^\\s*([' + NOTE_NAME_CH + '][' + NOTE_NAME_CH + '0-9]*)\\s*[=＝]\\s*([^=].*)$');
   const NOTE_EX = () => [
     [tr('t.rent-and-bills.857b88', 'Rent and bills', '家賃と光熱費'), [tr('t.rent.511bd3', 'rent', '家賃') + ' = 85000 JPY', tr('t.electricity.3894e2', 'electricity', '電気') + ' = 6200 JPY', tr('t.water.6d5a45', 'water', '水道') + ' = 3100 JPY', tr('t.total.5a537e', 'total', '合計'), tr('t.ans-12.72826f', 'ans × 12', 'ans × 12')]],
@@ -317,19 +309,28 @@
   // replaced in the line as the longer names had left it, so that the value put for one could be read again for another. 距離 = 5 m,
   // m = 2, then 距離 × 4 was (5 (2)) × 4 = 40 (the unit m of 5 m taken for the name m), not 20 m. At each place the longest name that
   // is a whole word there is taken)
+  // ((2.2.1, NG-833, NG-625) price + tax with tax = 10% is 1320, as price + 10% typed, and as in 2.2.0: in brackets, 1200 + (10%), it is 1200.1. A line that is a percentage and
+  // nothing else is kept as it is written (c.pct), not in the engine's form (10/100, no percentage any more); its name, #n, ans and the total put it in so (putValue of the core)
+  const notePercent = QalcCore.lex.percentOnly, notePut = QalcCore.lex.putValue;
   function noteExpand(text, names, prev) {
-    const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
     const s = String(text);
     const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
+    // (π beside a name is the number, 2πr, unless a name has it: 2πr was not worked out with the r above it, NG-350)
+    const pi = keys.some((k) => k.includes('π')), isCh = (c) => !!c && (c !== 'π' || pi) && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
+    // ((2.2.1, NG-830) 2a with a = 3 is 2 × 3, as in the field: the digits before a name are a number, not a part of it (x2a is one word); until then 2a was 200 m², two ares, and
+    // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
+    const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
     let out = '', i = 0;
+    const put = [];
     while (i < s.length) {
       let hit = null;
-      if (!isCh(s[i - 1])) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
-      if (hit === null) { out += s[i]; i++; continue; }
-      out += '(' + (hit === 'ans' && !(hit in names) ? prev : names[hit]) + ')';
+      if (free(i)) for (const k of keys) if (s.startsWith(k, i) && !isCh(s[i + k.length])) { hit = k; break; }
+      if (hit === null || (/^e$/i.test(hit) && /\d$/.test(out) && /^[+\-−]?\d/.test(s.slice(i + 1)))) { out += s[i]; i++; continue; } // (2e+3 is a number)
+      const v = String(hit === 'ans' && !(hit in names) ? prev : names[hit]);
       i += hit.length;
+      out += '#' + (9000000 + put.push(v));
     }
-    return { expr: out };
+    return { expr: Bridge.putNames(out, put, notePut) };
   }
   // ---- (1.18.3, the owner's request of 12-01 14:27) names and amounts pasted into the notes: a payslip, a receipt or a statement copied
   // as text. Several lines pasted are read so (notePasteRead) when at least two of them are a name with an amount and no line is a
@@ -743,8 +744,9 @@
   const NOTE_COLS = 12;
   const NOTE_TABLE_EX = () => ({ cols: [{ n: tr('t.item.ecdda5', 'Item', '品目'), f: '' }, { n: tr('t.qty.1e5ff9', 'Qty', '数量'), f: '' }, { n: tr('t.price.3e8248', 'Price', '単価'), f: '' }, { n: tr('t.amount.43dc85', 'Amount', '金額'), f: tr('t.qty-price.013a3a', 'Qty × Price', '数量 × 単価') }],
     rows: [[tr('t.apples.76c243', 'apples', 'りんご'), '3', decSign(MONEY().dec ? '1.2 ' : '120 ') + MONEY().cur, ''], [tr('t.bread.6ff291', 'bread', 'パン'), '2', decSign(MONEY().dec ? '2.5 ' : '250 ') + MONEY().cur, ''], [tr('t.milk.cf5dbf', 'milk', '牛乳'), '1', decSign(MONEY().dec ? '1.8 ' : '180 ') + MONEY().cur, '']] });
-  // a cell without a digit is a word (the name of an item), not a value: left out of the totals
-  const noteWord = (s) => !/[0-9０-９]/.test(s);
+  // a cell without a digit is a word (the name of an item), not a value: left out of the totals. ((2.2.1, PW-a) decided in the core, the same for
+  // what is kept: a comment, a date and a version (22.12.2026) are words too; until then a total took 22.12.2026 as 22.122026)
+  const noteWord = (s) => QalcCore.persist.cellWord(String(s));
   // the names of the columns that a formula uses (as whole words)
   function noteUses(f, cols, j) {
     const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
@@ -755,27 +757,37 @@
       return false;
     });
   }
+  // ((2.2.1, stage 3, K4) the values of the cells of the tables of the notes, kept for the definitions and the settings they were worked out
+  // with: until then a table kept a cell with k worked out before k := 5, or sin(30) in radians after the angle was changed to degrees, while
+  // the notes stayed open (one cache of the page: the tables are built again when the notes are)
+  const NOTES_FRESH = Object.freeze({ defs: true, settings: Object.freeze(['angle', 'precision', 'approx', 'complex', 'units', 'fraction', 'numfmt']) });
+  const notesCalc = Bridge.fresh.derivedCache('notesTable', NOTES_FRESH);
   function openNotesTool() {
     const p = panel('notes', tr('t.calculation-notes.3f9344', 'Calculation notes', '計算メモ'), (p) => {
-      const saved = store.get('qalc.notes', null) || {};
+      const saved = store.kept('qalc.notes', null) || {};
       // ((2.1.0, fix/notes-memo-limit) every memo saved (until then the first 50: a 51st was lost at the next save)
-      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, seq: 0, cache: [], focus: null };
+      const N = { memos: Array.isArray(saved.memos) && saved.memos.length ? saved.memos.slice() : [{ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: NOTE_EX()[0][1].map(decSign) }], cur: saved.cur || 1, gen: QalcCore.async.latest('notes'), cache: [], focus: null }; // cache-ok: the results of the lines of the memo shown (N.forget, N.stamp below)
+      // ((2.2.1, stage 3, K4) the results of the lines (N.cache) are kept for the lines above the one worked out, for one version of the
+      // definitions and the settings (N.stamp, NOTES_FRESH): until then the lines above kept results of before a definition or a change of
+      // the angle, and the notes opened again showed them (p.fresh below)
+      N.forget = () => { N.cache = []; }; // cache-ok: (as N.cache)
+      N.stamp = '';
       if (!N.memos.some((m) => m.id === N.cur)) N.cur = N.memos[0].id;
       const memo = () => N.memos.find((m) => m.id === N.cur) || N.memos[0];
       const isTable = () => memo().kind === 'table' && memo().table && Array.isArray(memo().table.cols);
-      const save = () => store.set('qalc.notes', { memos: N.memos, cur: N.cur });
+      const save = () => store.persist('qalc.notes', { memos: N.memos, cur: N.cur });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
-        ...NOTE_EX().map(([label, lines]) => tapButton({ class: 'area-chip', text: label }, () => { memo().kind = ''; memo().lines = lines.map(decSign); N.cache = []; save(); build(); run(0); }))); // (BG17: 3,6 m with a decimal comma)
+        ...NOTE_EX().map(([label, lines]) => tapButton({ class: 'area-chip', text: label }, () => { memo().kind = ''; memo().lines = lines.map(decSign); N.forget(); save(); build(); run(0); }))); // (BG17: 3,6 m with a decimal comma)
       const pick = el('select', { 'aria-label': tr('t.memo.1fd79b', 'Memo', 'メモ') });
       const fillPick = () => { pick.textContent = ''; for (const m of N.memos) pick.append(el('option', { value: String(m.id), text: m.title })); pick.value = String(N.cur); };
-      pick.addEventListener('change', () => { N.cur = Number(pick.value); N.cache = []; save(); build(); run(0); });
+      pick.addEventListener('change', () => { N.cur = Number(pick.value); N.forget(); save(); build(); run(0); });
       const addBtn = tapButton({ class: 'btn', text: tr('t.new-memo.617a34', '+ New memo', '＋ 新しいメモ') + (PRO_GATES.notes === 'pro' && !hasPro() && N.memos.length >= 1 ? '  ⭐ Pro' : ''), 'aria-label': tr('t.new-memo.18fa5b', 'New memo', '新しいメモ') }, () => {
         // ((2.1.0, fix/notes-memo-limit) 50 memos at most, as a memo read from a file or pasted (until then a 51st could be made here,
         // and it was lost when the notes were opened again: the first 50 were opened, then saved)
         if (N.memos.length >= 50) { messageSheet(tr('t.there-can-be-up-to-50-memos.98398f', 'There can be up to 50 memos', 'メモは 50 個までです')); return; }
         if (N.memos.length >= 1 && !proGate('notes')) return;
         const id = Math.max(...N.memos.map((m) => m.id)) + 1;
-        N.memos.push({ id, title: trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''] }); N.cur = id; N.cache = []; save(); fillPick(); build(); run(0);
+        N.memos.push({ id, title: trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''] }); N.cur = id; N.forget(); save(); fillPick(); build(); run(0);
         const f = list.querySelector('input'); if (f) f.focus();
       });
       // (1.16.0) lines or a table: a switch above the memo
@@ -796,6 +808,9 @@
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       // the lines of the memo changed in place, the numbers in them following (map), and the results again from line `from`
       const relines = (L, map, from) => { memo().lines = map ? noteRenumber(L, map) : L; N.cache.length = Math.min(N.cache.length, from); save(); build(); run(from); };
+      // ((2.2.1, fix/memo-undo-221, NT-1) "Undo" puts the lines back only into the memo they are from, as long as it is as it was left (as after a
+      // paste); until then a line moved, then another memo chosen: Undo put the lines of the first over those of the second)
+      const linesUndo = (back, from) => { const m = memo(); return { before: back, now: () => (memo() === m ? m.lines : null), put: (L) => relines(L, null, from), changed: tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません') }; };
       const insertLine = (at) => { const L = memo().lines.slice(); if (L.length >= NOTE_MAX) return; const L2 = noteRenumber(L, (k) => (k >= at + 1 ? k + 1 : k)); L2.splice(at, 0, ''); relines(L2, null, at); };
       const deleteLine = (d) => { const L = noteRenumber(memo().lines, (k) => (k === d + 1 ? 0 : k > d + 1 ? k - 1 : k)); L.splice(d, 1); relines(L, null, d); };
       const moveLine = (i, to) => {
@@ -805,11 +820,11 @@
         // said, with Undo (only the two lines swapped change their order)
         for (const j of [from, Math.max(i, to)]) {
           const n = lineRefs(L[j]).find((k) => typeof k === 'number' && k >= j + 1);
-          if (n) { toast(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => relines(before, null, from)]); break; }
+          if (n) { toast.undo(trf('t.line-uses-so-it-cannot-be.98342e', 'Line {1} uses #{0}, so it cannot be worked out above #{0}', '{1} 行目は #{0} を使っているので、#{0} より上では計算できません', n, j + 1), 7000, linesUndo(before, from)); break; }
         }
       };
       // the number of a line: what can be done with the line (a reference to it in the line being edited, insert, move, delete)
-      const lineSheet = async (i) => {
+      const lineSheet = async (i) => { // await-ok(1): what the user chose in the sheet
         const L = memo().lines, f = N.focus, acts = [];
         if (f !== null && f > i && f < L.length) acts.push(['ref', trf('t.write-in-line.b87763', 'Write #{0} in line {1}', '{1} 行目に #{0} を書く', i + 1, f + 1), 'accent']);
         acts.push(['above', tr('t.insert-a-line-above.776fb4', 'Insert a line above', '上に行を入れる')], ['below', tr('t.insert-a-line-below.74fc99', 'Insert a line below', '下に行を入れる')]);
@@ -833,7 +848,7 @@
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
         const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
-        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet(memo().lines[i], c.expr, c.shown); });
+        const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); });
         inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
         const keep = () => { N.focus = i; N.caret = inp.selectionStart; };
         inp.addEventListener('focus', keep); inp.addEventListener('keyup', keep); inp.addEventListener('click', keep); inp.addEventListener('blur', keep);
@@ -866,7 +881,7 @@
           // ((1.18.3) names and amounts (a payslip, a receipt): "name = amount" lines, with Undo: notePasteRead)
           const read = notePasteRead(rows);
           if (!read) { relines(plain, null, i); return; }
-          const made = with_(read.lines, true), madeText = JSON.stringify(made);
+          const made = with_(read.lines, true);
           // ((2.1.0, B-10 R3-02) read so, they would be too many (the lines of the sums of a payslip): pasted as they are)
           if (made.over) { relines(plain, null, i); return; }
           relines(made, null, i);
@@ -874,12 +889,7 @@
           if (read.paired) said.push(trf('t.names-and-amounts-in-columns.6e38d7', 'Names and amounts in columns were paired in order ({0})', '名前の列と金額の列を、上から順に組にしました（{0} 組）', read.paired));
           if (read.slip) said.push(tr('t.as-a-payslip-lines-with-the.ed532a', 'As a payslip: lines with the sums of the payments and the deductions were added', '給与明細として、支給と控除の合計の行を足しました'));
           if (read.mismatch) said.push(tr('t.the-net-amount-does-not.d4d54c', 'The net amount does not match (the line with ⚠)', '差引支給額が合いません（⚠ の行）'));
-          const memoNow = memo();
-          toast(said.join(tr('t.x.94c67d', '. ', '。')), 10000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => {
-            // (only while the lines are still as they were made: otherwise what was typed since would be lost)
-            if (memo() !== memoNow || JSON.stringify(memo().lines) !== madeText) { toast(tr('t.the-lines-were-changed.e09fdc', 'The lines were changed meanwhile: nothing was undone', 'そのあと行が変わったので、元に戻していません')); return; }
-            relines(plain, null, i);
-          }]);
+          toast.undo(said.join(tr('t.x.94c67d', '. ', '。')), 10000, linesUndo(plain, i)); // (only while the lines are still as they were made)
         });
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];
@@ -895,8 +905,10 @@
       };
       // the results from line `from` on (the lines above keep theirs)
       const run = async (from) => {
+        const stamp = Bridge.fresh.freshKey(NOTES_FRESH);
+        if (N.stamp !== stamp) { N.forget(); N.stamp = stamp; from = 0; }
         if (isTable()) { runTable(); return; }
-        const seq = ++N.seq, L = memo().lines, rows = list.querySelectorAll('.note-line');
+        const seq = N.gen.next(), L = memo().lines, rows = list.querySelectorAll('.note-line');
         // (what the lines above give: their names, the value of the line above, the start of the sum)
         // ((2.1.0, fix/notes-d035, B-10 R3-12, D-035) and the lines in error a line may rely on: prevErr, the line above when it is in error
         // (for ans); errNames, the names whose line is in error; sumErr, the first line in error since the last total (for a total). Such a
@@ -909,8 +921,8 @@
           const c = N.cache[i];
           // (a line not finished, or changed meanwhile, is calculated again from there)
           if (!c || !c.done || c.text !== String(L[i] || '')) { from = i; break; }
-          if (c.name) names[c.name] = c.expr;
-          if (c.ok) { prev = c.expr; prevErr = 0; } else if (c.err) prevErr = c.root || i + 1;
+          if (c.name) names[c.name] = c.pct || c.expr;
+          if (c.ok) { prev = c.pct || c.expr; prevErr = 0; } else if (c.err) prevErr = c.root || i + 1;
           if (c.aname) { if (c.ok) delete errNames[c.aname]; else if (c.err) errNames[c.aname] = c.root || i + 1; }
           if (c.total) { sumFrom = i + 1; sumErr = 0; } else if (c.err && !sumErr) sumErr = c.root || i + 1;
         }
@@ -924,14 +936,14 @@
         const DEP = /\u0000(\d+)\u0000/;
         const depErr = (n) => trf('t.fix-the-error-on-line-above.630aaa', 'Fix the error on line {0} above', '上の {0} 行目のエラーを直してください', n);
         for (let i = from; i < L.length; i++) {
-          if (seq !== N.seq) return;
-          const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text };
+          if (!N.gen.current(seq)) return;
+          const text = String(L[i] || ''), res = rows[i] && rows[i].querySelector('.note-res'), c = { text }, was = N.cache[i];
           N.cache[i] = c;
           if (!text.trim() || NOTE_COMMENT.test(text)) { c.done = true; if (res) { res.textContent = ''; res.classList.remove('bad'); } continue; }
           let body = text, name = null;
           if (NOTE_TOTAL.test(text)) {
             const parts = [];
-            for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push('(' + N.cache[k].expr + ')');
+            for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push(notePut(N.cache[k].pct || N.cache[k].expr, parts.length ? '+' : '', ''));
             body = parts.length ? parts.join(' + ') : '0'; c.total = true; sumFrom = i + 1;
             // ((R3-12) a line above it in error: no total)
             if (sumErr) {
@@ -960,6 +972,9 @@
           // (#n: the result of line n, a line above this one)
           let refErr = '';
           if (!c.total) {
+            // (a line above that is a percentage: 1200 + #2, NG-625)
+            ex = { expr: replaceRefs(ex.expr, (all, k, at, str) => { const q = N.cache[Number(k) - 1]; return q && q.ok && q.pct && Number(k) <= i ? notePut(q.pct, str.slice(0, at), str.slice(at + all.length)) : all; }) }; // num-ok: index
+            c.pct = notePercent(ex.expr);
             const rx = expandLineRefs(ex.expr, (n) => {
               if (n === '?') return { error: tr('t.the-line-it-referred-to-was.ca0898', '#?: the line it referred to was deleted', '#?：参照していた行は消されました') };
               const q = N.cache[n - 1];
@@ -975,20 +990,23 @@
             if (res) { res.textContent = refErr; res.classList.add('bad'); }
             continue;
           }
-          const r = await withGiac(ex.expr, engineOpts(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts(), timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
-          if (seq !== N.seq) return;
-          c.done = true;
+          const r = await withGiac(ex.expr, engineOpts.shown(), 4000, () => Bridge.send('calc', { expr: ex.expr, opts: engineOpts.shown(), timeout: 4000 })); // shown-only: only shown (a name in the notes stands for its expression). ((2.1.0, LOW-5) and Giac
+          if (!N.gen.current(seq)) return;
+          // ((2.2.1, fix/failed-not-kept-221, FK-a) no answer (the engine stopped or started again) is not kept: the line is asked again, with the
+          // lines below it, the next time the notes are worked out; one that took too long is asked again once (as the cells of the table)
+          const k = kindOf(r), und = whyNone(r, ex.expr);
+          c.slow = k.kind === 'absent' && k.why === 'late';
+          c.done = (k.kind !== 'absent' || c.slow) && !(c.slow && !(was && was.slow && was.text === text));
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
-          const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, ex.expr) : '';
-          if (r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error')) {
+          if (!und) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
-            if (name) { c.name = name; c.aname = name; names[name] = ex.expr; delete errNames[name]; }
-            prev = ex.expr; prevErr = 0;
+            if (name) { c.name = name; c.aname = name; names[name] = c.pct || ex.expr; delete errNames[name]; }
+            prev = c.pct || ex.expr; prevErr = 0;
             if (res) { res.textContent = (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
             if (res && r.cas) res.append(el('span', { class: 'note-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, LOW-5, as D-021)
           } else {
             c.ok = false;
-            const err = r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした');
+            const err = c.slow ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und;
             c.err = err;
             failed(i, c, name, i + 1);
             if (res) { res.textContent = err; res.classList.add('bad'); }
@@ -998,20 +1016,27 @@
         msg.textContent = '';
       };
       // ---- the table (1.16.0): the columns, the cells, the formula columns and the totals worked out
-      const TB = { seq: 0, calc: new Map(), fx: [], foot: [] };
+      const TB = { gen: QalcCore.async.latest('notesTable'), calc: notesCalc, fx: [], foot: [] };
       // (a cell shows its value without "= "; an average with 8 significant digits at most: 1040 / 3 ≈ 346.66667)
       const calcOne = async (expr, prec, more) => {
         const key = (prec || '') + '|' + (more ? JSON.stringify(more) : '') + '|' + expr;
         if (TB.calc.has(key)) return TB.calc.get(key);
-        const o = Object.assign(engineOpts(), prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {});
+        const o = engineOpts.shown(prec ? { precision: Math.min(prec, Number(S.precision) || prec) } : {}, more || {}); // num-ok: count
         const r = await withGiac(expr, o, 4000, () => Bridge.send('calc', { expr, opts: o, timeout: 4000 })); // ((2.1.0, LOW-5) and Giac
-        const und = r.ok && r.result && !r.timeout ? undoneMessage(r.result, r.messages, expr) : ''; // ((2.1.0) as a line of the notes
-        const v = r.ok && r.result && !r.timeout && !und && !(r.messages || []).some((q) => q.type === 'error') ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
-          : { ok: false, err: r.timeout ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und || localMessage(((r.messages || []).find((q) => q.type === 'error') || {}).text || r.error) || tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした') };
-        if (TB.calc.size > 3000) TB.calc.clear();
+        const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', und = whyNone(r, expr); // ((2.1.0) as a line of the notes
+        const v = !und ? { ok: true, expr, shown: groupText(resultText(r)).replace(/^=\s*/, '') }
+          : { ok: false, err: late ? tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました') : und };
+        if (TB.calc.size > 3000) TB.calc.clear(); // await-ok: the cache's own size kept down; each run of the table checks TB.gen
+        // ((2.2.1, fix/failed-not-kept-221, PG-3) no answer (the engine stopped or started again) is not kept: asked again when the table is worked
+        // out again; one that took too long is asked again once, then kept (each asking takes 4 s). Until then the error stayed in the cell
+        if (k.kind === 'absent' && !late) return v;
+        if (late && !TB.calc.has('slow|' + key)) { TB.calc.set('slow|' + key, v); return v; }
         TB.calc.set(key, v);
         return v;
       };
+      // ((2.2.1, CL-1) a name no other column has: qty, then qty_2 (as the names of the lines pasted). Until then two columns could be "qty", and
+      // qty × price, price renamed qty, was qty × qty without a word)
+      const freeName = (n, but) => { const has = (x) => memo().table.cols.some((c) => c !== but && c.n === x); let k = 2, x = n; while (has(x)) x = n + '_' + k++; return x; };
       const colName = (j) => memo().table.cols[j].n || String.fromCharCode(65 + j);
       const colSheet = async (j) => {
         const t = memo().table, c = t.cols[j], acts = [['name', tr('t.rename.d3f4cb', 'Rename', '名前を変える')], ['f', c.f ? tr('t.change-the-formula.d1fcb1', 'Change the formula', '式を変える') : tr('t.work-it-out-by-a-formula.32a1d9', 'Work it out by a formula', '式で計算する列にする')]];
@@ -1037,7 +1062,7 @@
           const v = await promptSheet(tr('t.name-of-the-column.3c03a6', 'Name of the column', '列の名前'), c.n, tr('t.e-g-qty.754938', 'e.g. Qty', '例：数量'), tr('t.save.efc007', 'Save', '保存'));
           if (v === null || !v.trim()) return;
           // (the formulas that use the old name use the new one)
-          const old = c.n, nn = v.trim().slice(0, 24);
+          const old = c.n, nn = freeName(v.trim().slice(0, 24), c);
           for (const o of t.cols) if (o.f && old) o.f = noteExpand(o.f, { [old]: nn }, null).expr.split('(' + nn + ')').join(nn);
           c.n = nn;
         } else if (k === 'f') {
@@ -1089,7 +1114,7 @@
         rows = pastedDecimals(rows).map((r) => r.map((x) => (noteWord(x) ? x : ungroupPasted(x))));
         const wide = Math.max(...rows.map((r) => r.length));
         let cut = false, kept = '';
-        if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => noteWord(x))) {
+        if (i0 === 0 && j0 === 0 && rows.length >= 2 && rows[0].some((x) => x) && rows[0].every((x) => !/[0-9０-９]/.test(x))) {
           const nc = Math.min(NOTE_COLS, wide), cols = [];
           for (let j = 0; j < nc; j++) { let nm = (rows[0][j] || '').slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', j + 1); while (cols.some((c) => c.n === nm)) nm += '′'; cols.push({ n: nm, f: '' }); }
           cut = wide > NOTE_COLS || rows.length - 1 > NOTE_MAX;
@@ -1129,7 +1154,7 @@
         const body = t.rows.map((r, i) => el('tr', {}, el('th', { class: 'note-no-c', scope: 'row' }, tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.row-insert-move-delete.9cc2bc', 'Row {0}: insert, move, delete', '{0} 行目：行を入れる・移す・消す', i + 1) }, () => rowSheet(i))),
           ...t.cols.map((c, j) => {
             if (c.f) {
-              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet(colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), v.expr, v.shown); });
+              const b = tapButton({ class: 'note-fx', 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, false); return; } if (v && v.ok) resultSheet({ title: colName(j) + ' ' + trf('t.row.7e5e8f', '(row {0})', '（{0} 行目）', i + 1), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
               TB.fx[i][j] = b;
               return el('td', { class: 'note-fxc' }, b);
             }
@@ -1155,7 +1180,7 @@
           })));
         const footRow = (kind, label) => el('tr', { class: 'note-foot' }, el('th', { class: 'note-no-c', scope: 'row', text: label }),
           ...t.cols.map((c, j) => {
-            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet(label + ' ' + colName(j), v.expr, v.shown); });
+            const b = tapButton({ class: 'note-fx note-tot', 'aria-label': trf('t.x.4d3c41', '{0}: {1}', '{0}：{1}', label, colName(j)) }, () => { const v = b._v; if (!(v && v.ok)) { noteCellWhy(v, true); return; } if (v && v.ok) resultSheet({ title: label + ' ' + colName(j), expr: v.expr, shown: v.shown, value: { ask: v.expr } }); });
             (TB.foot[j] || (TB.foot[j] = {}))[kind] = b;
             return el('td', {}, b);
           }));
@@ -1168,7 +1193,7 @@
           if (v === null) return;
           let n = 1; while (t.cols.some((o) => o.n === trf('t.column.9d9f12', 'Column {0}', '列{0}', n))) n++;
           const m = NOTE_ASSIGN.exec(v);
-          t.cols.push(m ? { n: m[1], f: m[2].trim() } : { n: v.trim().slice(0, 24) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push(''));
+          t.cols.push(m ? { n: freeName(m[1], null), f: m[2].trim() } : { n: (v.trim() && freeName(v.trim().slice(0, 24), null)) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
           save(); build(); runTable();
         });
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
@@ -1187,7 +1212,7 @@
       };
       const runTable = async () => {
         if (!isTable()) return;
-        const seq = ++TB.seq, t = memo().table, nr = t.rows.length, nc = t.cols.length;
+        const seq = TB.gen.next(), t = memo().table, nr = t.rows.length, nc = t.cols.length;
         // the cells as expressions: the cells typed (with their units), the formula cells worked out; null: empty or a word
         const ex = t.rows.map(() => new Array(nc).fill(null));
         for (let j = 0; j < nc; j++) {
@@ -1213,7 +1238,7 @@
             if (blank || !uses.length && !c.f.trim()) { paint(b, null, true); continue; }
             if (word) { paint(b, { ok: false, err: trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', word) }); continue; }
             const v = await calcOne(noteExpand(normalizeExpr(c.f), names, null).expr);
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
             ex[i][j] = v.ok ? v.expr : null;
             paint(b, v);
           }
@@ -1222,10 +1247,10 @@
         // the total and the average of each column of values (the words and the empty cells left out)
         for (let j = 0; j < nc; j++) {
           const f = TB.foot[j] || {}, parts = [];
-          for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push('(' + ex[i][j] + ')');
+          for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push(notePut(ex[i][j], parts.length ? '+' : '', ''));
           if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
           let tot = await calcOne(parts.join(' + '));
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           // (1.16.0, the owner's note of 11-24, P2) a cell with a digit that is not a value ("apples 2 pcs" as the name of an
           // item) made the total "… is not a variable, function or unit": such cells left out of the total and the average
           if (!tot.ok && !t.cols[j].f) {
@@ -1233,17 +1258,17 @@
             for (let i = 0; i < nr; i++) {
               if (ex[i][j] === null) continue;
               const v = await calcOne(ex[i][j]);
-              if (seq !== TB.seq) return;
-              if (v.ok) parts.push('(' + ex[i][j] + ')');
+              if (!TB.gen.current(seq)) return;
+              if (v.ok) parts.push(notePut(ex[i][j], parts.length ? '+' : '', ''));
             }
             if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
             tot = await calcOne(parts.join(' + '));
-            if (seq !== TB.seq) return;
+            if (!TB.gen.current(seq)) return;
           }
           // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
           // said in the total and the average, not shown as their values
           const top = tot.ok ? String(tot.shown).split(' ≈ ')[0].replace(/\([^()]*\)/g, '') : '';
-          if (/\s[+−]\s/.test(top) && /[A-Za-z¥$€£₩₹]/.test(top.replace(/\d\s*i$/, ''))) {
+          if (/\s[+−]\s/.test(top) && /[A-Za-z¥$€£₩₹]/.test(top.replace(/\d\s*i$/, '').replace(/\b0[xob][\dA-F.]+/gi, '0'))) { // ((2.2.1, NK-2) 0x4 + 0x215/0x2BC has no unit)
             const mixed = { ok: false, err: tr('t.values-of-different-units.2e7c7f', 'Values of different units are mixed', '単位のちがう値が混じっています') };
             paint(f.tot, mixed); paint(f.avg, mixed); continue;
           }
@@ -1251,7 +1276,7 @@
           // (L5) the average of money with 2 decimals, as the average cost of the stocks (¥183.33, €1.83)
           const isMoney = tot.ok && /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(top);
           const avg = await calcOne('(' + parts.join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
-          if (seq !== TB.seq) return;
+          if (!TB.gen.current(seq)) return;
           paint(f.avg, avg);
         }
         TB.ex = ex;
@@ -1294,18 +1319,18 @@
       const lock = () => (PRO_GATES.notes === 'pro' && !hasPro() ? '  ⭐ Pro' : '');
       const titleIn = el('input', { inputmode: 'text', 'aria-label': tr('t.name-of-the-memo.f0af6e', 'Name of the memo', 'メモの名前') });
       titleIn.addEventListener('input', () => { memo().title = titleIn.value.trim() || tr('t.memo.1fd79b', 'Memo', 'メモ'); save(); fillPick(); });
-      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => {
+      const delBtn = tapButton({ class: 'btn', text: tr('t.delete-this-memo.9cf520', 'Delete this memo', 'このメモを消す') }, async () => { // await-ok(1): the memo deleted after the user confirmed it
         const k = await sheet(tr('t.delete-this-memo.fe019c', 'Delete this memo?', 'このメモを消しますか？'), [['del', tr('t.delete.f6fdbe', 'Delete', '消す'), 'danger']]);
         if (k !== 'del') return;
         N.memos = N.memos.filter((m) => m.id !== N.cur);
         if (!N.memos.length) N.memos.push({ id: 1, title: tr('t.memo-1.ba745a', 'Memo 1', 'メモ 1'), lines: [''] });
-        N.cur = N.memos[0].id; N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+        N.cur = N.memos[0].id; N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
       });
       // (1.15.0) what was read: as a new memo (an empty memo takes it; a second memo is QCalc Pro), at the end of this memo,
       // or one line into the input field; (1.16.0) a CSV file with two columns or more also as a table (its first row: the
       // names of the columns; QCalc Pro, as tables are); ((2.0.1) true when the lines went into a memo: not when the sheet was
       // closed, a Pro feature was asked for, the memo was full, or the line went into the input field)
-      p.importLines = async (got) => {
+      p.importLines = async (got) => { // await-ok(1): the lines the user chose to put in, after the sheet
         // (P1: values pasted into the input field go into the example memo of a first start, as into an empty memo)
         const example = got.pasted && N.memos.length === 1 && !isTable() && JSON.stringify(memo().lines) === JSON.stringify(NOTE_EX()[0][1].map(decSign));
         const L = memo().lines, empty = example || (!isTable() && L.every((l) => !String(l).trim())), n = got.lines.length;
@@ -1351,7 +1376,7 @@
             const id = Math.max(...N.memos.map((m) => m.id)) + 1;
             N.memos.push({ id, title: got.title || trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: [''], kind: 'table', table: tbl }); N.cur = id;
           }
-          N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+          N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(trf('t.read-into-as-a-table-rows.0d428f', 'Read into “{0}” as a table: {1} rows, {2} columns', '「{0}」に表として読み込みました（{1} 行、{2} 列）', memo().title, tbl.rows.length, cols.length), 2500);
           return true;
         }
@@ -1363,7 +1388,7 @@
             const id = Math.max(...N.memos.map((m) => m.id)) + 1;
             N.memos.push({ id, title: got.title || trf('t.memo.711a21', 'Memo {0}', 'メモ {0}', N.memos.length + 1), lines: got.lines.slice() }); N.cur = id;
           }
-          N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0);
+          N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0);
           toast(got.pasted ? trf('t.put-into-lines.001c54', 'Put into “{0}”: {1} lines', '「{0}」に {1} 行を入れました', memo().title, n) : trf('t.read-into-lines.6fc440', 'Read into “{0}”: {1} lines', '「{0}」に {1} 行を読み込みました', memo().title, n), 2500);
           return true;
         }
@@ -1385,7 +1410,7 @@
       // (1.16.0) from the list of variables: a memo shown at one of its lines
       p.showMemo = (id, line) => {
         if (!N.memos.some((m) => m.id === id)) return;
-        if (N.cur !== id) { N.cur = id; N.cache = []; save(); fillPick(); titleIn.value = memo().title; build(); run(0); }
+        if (N.cur !== id) { N.cur = id; N.forget(); save(); fillPick(); titleIn.value = memo().title; build(); run(0); }
         if (isTable()) { memo().kind = ''; save(); build(); run(0); }
         setTimeout(() => { const f = list.querySelectorAll('input')[line]; if (f) { f.scrollIntoView({ block: 'center' }); f.classList.add('note-flash'); setTimeout(() => f.classList.remove('note-flash'), 1800); } }, 150);
       };
@@ -1398,7 +1423,12 @@
       const hint = el('div', { class: 'form-hint', text: tr('t.one-calculation-on-each-line.408eab', 'One calculation on each line. "name = …" gives a name for the lines below (in this memo), "ans" is the line above, "#3" is the result of line 3, and "total" adds the lines above. Tap a line number to insert, move or delete a line; tap a result for the three actions.', '1 行に 1 つの計算。「名前 = 式」で下の行で使える名前（このメモの中だけ）、「ans」は上の行の値、「#3」は 3 行目の結果、「合計」で上の行を足します。行の番号をタップすると行を入れる・移す・消す、結果をタップすると 3 つの操作。') });
       p.body.append(chips, el('div', { class: 'geo-size note-pick' }, pick, addBtn), modeSeg, list, tbox, msg, el('div', { class: 'tool-tbl-btns' }, copyBtn, shareBtn), more, hint);
       fillPick(); build(); run(0);
+      // (opened again: worked out again when the definitions or the settings changed meanwhile)
+      p.fresh = () => { if (N.stamp !== Bridge.fresh.freshKey(NOTES_FRESH)) run(0); };
+      // ((2.2.1, the owner 12-21 18:30) another number format: the lines and the tables written in it (their comments as typed)
+      store.onFormat('qalc.notes', () => ({ memos: N.memos, cur: N.cur }), (v) => { if (!v || !Array.isArray(v.memos)) return; N.memos = v.memos; save(); N.forget(); fillPick(); build(); run(0); });
     });
+    if (p.fresh) p.fresh();
     return p;
   }
   // ---- (1.16.0, feature/stats-plus, the owner's request of 11-23 11:16: the statistics of R, made here) probability

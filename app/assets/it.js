@@ -35,8 +35,10 @@
     return [row, inp];
   }
   // a row of buttons that put a sign into an input (at the caret)
+  // ((2.2.1, UI-07) a sign with no name of its own is read aloud by its name in the table of symbols (core/src/symbols.ts), not as a sign)
+  const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) : sign; };
   function signRow(inp, signs, after) {
-    return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Signs', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label || sign }, () => {
+    return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Signs', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
       const a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, b = inp.selectionEnd === null ? a : inp.selectionEnd;
       const pair = { '( )': '()', '[ ]': '[]', '{ }': '{}' };
       const ins = pair[sign] || (sign === '¯' ? 'ᶜ' : sign);
@@ -83,11 +85,11 @@
       cur = k;
       box.textContent = langs.find((x) => x[0] === k)[2];
       for (const c of chips.children) c.setAttribute('aria-selected', String(c.dataset.k === k));
-      try { A.store.set('qalc.it.code', k); } catch (e) { }
+      A.store.persist('qalc.it.code', k);
     };
     for (const [k, label] of langs) chips.append(A.tapButton({ class: 'chip it-code-chip', type: 'button', role: 'tab', 'data-k': k, text: label }, () => pick(k)));
     const copy = A.tapButton({ class: 'btn it-copy', type: 'button', text: T('t.copy.af74f7', 'Copy', 'コピー') }, () => { A.copyText(box.textContent); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); });
-    const want = A.store.get('qalc.it.code', '');
+    const want = A.store.kept('qalc.it.code', '');
     pick(langs.some((x) => x[0] === want) ? want : langs[0][0]);
     return el('div', { class: 'it-codebox' }, chips, box, copy);
   }
@@ -118,10 +120,20 @@
   // a number as shown on the page (the decimal comma)
   const num = (x) => A.decSign(String(x));
   // the inputs kept between visits of a tool
-  const keep = (k, o) => { try { A.store.set('qalc.it.' + k, o); } catch (e) { } };
-  const kept = (k) => { try { return A.store.get('qalc.it.' + k, null); } catch (e) { return null; } };
-  // a tool's panel: built once, then shown again with what it had
-  function toolPanel(id, title, build) { return A.panel('it-' + id, title, build); }
+  // ((2.2.1, M4-5) registered as what the page keeps (persist.ts, qalc.it.*): in Reset everything and the data file, a number with its format)
+  const keep = (k, o) => A.store.persist('qalc.it.' + k, o);
+  const kept = (k) => A.store.kept('qalc.it.' + k, null);
+  // a tool's panel: built once, then shown again with what it had; ((2.2.1, M4-5) built again from what is kept after another number format
+  // is chosen: at once when it is on screen, else when it is opened)
+  function toolPanel(id, title, build) {
+    const again = (p) => { p.oldForm = false; p.body.textContent = ''; build(p); };
+    const p = A.panel('it-' + id, title, (p) => {
+      build(p);
+      A.store.onFormat('qalc.it.' + id, () => null, () => { if (p.node.classList.contains('open')) again(p); else p.oldForm = true; });
+    });
+    if (p.oldForm) again(p);
+    return p;
+  }
 
   // ================================================================ 1. sets
   // Values: a set is { set: Map(key → element) }, an element { k, t } (k: the key that makes it the same, t: as written), a number or
@@ -129,7 +141,10 @@
   const SET_MAX = 2000, POW_MAX = 12, PROD_MAX = 2000;
   // (an error to show: its English and Japanese texts with {0} … for the parts, translated when shown: errText)
   const SetErr = (id, en, ja, ...p) => { const e = new Error(en); e.id = id; e.en = en; e.ja = ja; e.p = p; e.user = true; return e; };
-  const errText = (e) => (e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
+  // the one form of "no value" of the tools (core/src/real.ts, D-146): f(x), the conditions of sets and of ∀ and ∃, and what they show. Never NaN, 0 or false
+  const REAL = window.QalcCore.real;
+  const noNumber = () => T('t.these-values-give-no-number.92bc43', 'These values give no number as the answer (it would be infinite, or not a number: a division by 0, or too large on the way). Check the values.', 'この値では答えが数になりません（無限大か、数でない値になります。0 で割る、途中で大きくなりすぎる など）。値を確かめてください。');
+  const errText = (e) => (REAL.isNoValue(e) ? (e.at === undefined ? noNumber() : T('t.f-is-not-defined-at-a-point.661a0e', 'f is not defined at a point of the division', '分点のどこかで f が定義されていません')) : e && e.user ? TF(e.id, e.en, e.ja, ...(e.p || [])) : T('t.not-understood.29262d', 'Not understood', '読めません'));
   // ((2.2.0, QRF-37 of ChatGPT's review) a number is the same element as another only when it is the same number: its key and its text
   // are its exact decimal (the sign, the digits without leading zeros, the fraction without trailing zeros: 1.0 = 1, −0 = 0, 1.50 = 1.5).
   // The key was made from Number, and 9007199254740993 was the same element as 9007199254740992, 1 as 1.0000000000000001. n (Number) is
@@ -414,22 +429,24 @@
   function setEval(tree, defs, steps, notes) {
     const U = () => setUniverse(defs, tree).u;
     // ((28) the value of a condition of a rule for an element e)
-    const num = (x) => (typeof x === 'number' ? x : NaN);
+    // ((D-146) its values: a number, a word (red), or REAL.NONE (6/x for x = 0, red + 1); its truth: true, false or REAL.NONE)
+    const R = REAL, num = (x) => (typeof x === 'number' ? x : R.NONE);
     const cv = (c, e) => {
       switch (c.op) {
         case 'num': return c.v; case 'str': return c.v;
         case 'var': return e.n !== undefined ? e.n : e.t;
-        case 'ar': { const a = num(cv(c.a, e)), b = num(cv(c.b, e)); return c.o === '+' ? a + b : c.o === '-' ? a - b : c.o === '*' ? a * b : c.o === '/' ? a / b : b === 0 ? NaN : ((a % b) + b) % b; }
+        case 'ar': { const a = num(cv(c.a, e)), b = num(cv(c.b, e)); return c.o === '+' ? R.add(a, b) : c.o === '-' ? R.sub(a, b) : c.o === '*' ? R.mul(a, b) : c.o === '/' ? R.div(a, b) : R.lift((p, q) => ((p % q) + q) % q)(a, b); }
         case 'cmp': {
           const a = cv(c.a, e), b = cv(c.b, e);
+          if (R.isNone(a) || R.isNone(b)) return R.NONE;
           if (c.o === '=' || c.o === '≠') { const same = typeof a === 'number' && typeof b === 'number' ? a === b : String(a) === String(b); return c.o === '=' ? same : !same; }
           if (typeof a !== 'number' || typeof b !== 'number') return false;
           return c.o === '<' ? a < b : c.o === '≤' ? a <= b : c.o === '>' ? a > b : a >= b;
         }
-        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); const has = s.set.has(c.a.op === 'var' ? e.k : elemOf(String(x)).k); return c.neg ? !has : has; } // ((QRF-37) the element itself, not its Number)
-        case 'and': return !!cv(c.a, e) && !!cv(c.b, e);
-        case 'or': return !!cv(c.a, e) || !!cv(c.b, e);
-        case 'not': return !cv(c.a, e);
+        case 'in': { const x = cv(c.a, e), s = need(ev(c.set), '∈'); if (R.isNone(x)) return R.NONE; const has = s.set.has(c.a.op === 'var' ? e.k : elemOf(String(x)).k); return c.neg ? !has : has; } // ((QRF-37) the element itself, not its Number)
+        case 'and': return R.all([() => cv(c.a, e), () => cv(c.b, e)]);
+        case 'or': return R.some([() => cv(c.a, e), () => cv(c.b, e)]);
+        case 'not': return R.not(cv(c.a, e));
         default: return false;
       }
     };
@@ -461,7 +478,7 @@
           v = { set: new Map(out.map((e) => [e.k, e])), ordered: true }; break;
         }
         case 'card': v = need(ev(n.a), '| |').set.size; break;
-        case 'build': { const d = need(ev(n.dom), '∈'); v = mkSet(Array.from(d.set.values()).filter((e) => cv(n.cond, e))); break; }
+        case 'build': { const d = need(ev(n.dom), '∈'); const is = Array.from(d.set.values()).map((e) => [e, cv(n.cond, e)]), none = is.find((q) => R.isNone(q[1])); v = mkSet(is.filter((q) => q[1] === true).map((q) => q[0])); if (none && notes) (notes.none || notes).push(TF('t.for-the-condition-has-no.0cbd6e', 'For {0} = {1} the condition has no value (a division by 0, for example): it is neither true nor false', '{0} = {1} では条件に値がありません（0 で割るなど）。真でも偽でもありません', n.v, none[0].t)); break; }
         case 'rel': {
           const a = ev(n.a), b = need(ev(n.b), n.r);
           if (n.r === '∈' || n.r === '∉') { if (isSet(a)) { const k = setKey(a); v = b.set.has(k) === (n.r === '∈'); } else v = b.set.has(a.k) === (n.r === '∈'); break; }
@@ -683,7 +700,7 @@
         case 'diff': return '(' + py(n.a) + ' - ' + py(n.b) + ')'; case 'xor': return '(' + py(n.a) + ' ^ ' + py(n.b) + ')';
         case 'c': return '(U - ' + py(n.a) + ')'; case 'card': return 'len(' + py(n.a) + ')';
         case 'prod': return 'set(itertools.product(' + py(n.a) + ', ' + py(n.b) + '))';
-        case 'pow': return '[set(c) for r in range(len(' + py(n.a) + ') + 1) for c in itertools.combinations(sorted(' + py(n.a) + '), r)]';
+        case 'pow': return '[set(c) for r in range(len(' + py(n.a) + ') + 1) for c in itertools.combinations(' + py(n.a) + ', r)]';
         case 'rel': return n.r === '∈' ? py(n.a) + ' in ' + py(n.b) : n.r === '∉' ? py(n.a) + ' not in ' + py(n.b) : py(n.a) + ' ' + ({ '⊆': '<=', '⊂': '<', '⊇': '>=', '⊃': '>', '=': '==', '≠': '!=' }[n.r]) + ' ' + py(n.b);
         default: return '?';
       }
@@ -943,6 +960,14 @@
     Object.defineProperty(tree, 'sugar', { value: sugar, enumerable: false });
     return tree;
   }
+  // ((2.2.1, NG-607) the same where only 0 and 1 have a place (a circuit, the coverage of a decision, an argument): a string of bits, 100, is refused. It was
+  // taken as a gate without inputs: an exception, or a value that is none
+  function logTree(src) {
+    const tree = logParse(src), bits = [], go = (n) => { if (n.op === 'bits') bits.push(n.v); if (n.a) go(n.a); if (n.b) go(n.b); };
+    go(tree);
+    if (bits.length) throw SetErr('t.not-understood-here.1985e9', 'Not understood here: {0}', 'ここでは読めません：{0}', bits[0]);
+    return tree;
+  }
   // the line that says how a chain was read (under the answer)
   const readsNote = (tree) => {
     const ls = tree ? (tree.sugar || []).slice(0, 3).map((s) => TF('t.read-as.ff6300', 'Read {0} as {1}.', '{0} を {1} と読みました。', s.src, logShow(s.r))).concat((tree.reads || []).slice(0, 3).map((r) => TF('t.read-as-brackets-make-it.893255', 'Read as {0}: brackets make it sure.', '{0} と読みました。かっこを付けると確実です。', logShow(r)))) : [];
@@ -1092,7 +1117,7 @@
     for (let k = 0; k < w; k++) out += at(tree, k);
     return { w, out, bits };
   }
-  window.QIT._.logic = { logParse, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
+  window.QIT._.logic = { logParse, logTree, logEval, logTable, logVars, logShow, logCode, logBits, sortVars };
   tools.logic = function (arg) {
     const p = toolPanel('logic', T('t.logic-and-truth-tables.b0e102', 'Logic and truth tables', '論理と真理値表'), (p) => {
       const sv = kept('logic') || {};
@@ -1157,7 +1182,7 @@
         const m = /^(.*?)(?:⊢|∴|\|-|therefore|ゆえに|よって)(.*)$/i.exec(text);
         try {
           if (!m || !m[2].trim()) throw SetErr('t.write-the-premises-then-and.5d0f4f', 'Write the premises, then ⊢ and the conclusion: p → q, p ⊢ q', '前提、⊢、結論の順に書いてください：p → q, p ⊢ q');
-          const prem = splitTop(m[1]).map(logParse), concl = logParse(m[2]);
+          const prem = splitTop(m[1]).map(logTree), concl = logTree(m[2]);
           const vars = sortVars(Array.from(new Set([].concat(...prem.map((x) => logVars(x)), logVars(concl)))));
           const tb = logTable(concl, vars);
           const bad = tb.rows.filter((r) => prem.every((x) => logEval(x, r.env)) && !r.y);
@@ -1367,9 +1392,9 @@
     const frames = Array.from(km.querySelectorAll('.it-k-g')), cells = Array.from(km.querySelectorAll('.it-k-c'));
     km.classList.add('it-pickable');
     const light = (ks, ms) => {
-      frames.forEach((f) => { const on = ks.has(Number(f.dataset.term)); f.classList.toggle('on', on); f.classList.toggle('dim', ks.size > 0 && !on); });
-      cells.forEach((c) => c.classList.toggle('lit', ms.has(Number(c.dataset.m))));
-      tEls.forEach((t) => { const k = Number(t.dataset.term); t.classList.toggle('sel', ks.has(k)); t.style.setProperty('--term', km._km.cols[k % km._km.cols.length]); });
+      frames.forEach((f) => { const on = ks.has(Number(f.dataset.term)); f.classList.toggle('on', on); f.classList.toggle('dim', ks.size > 0 && !on); }); // num-ok: index
+      cells.forEach((c) => c.classList.toggle('lit', ms.has(Number(c.dataset.m)))); // num-ok: index
+      tEls.forEach((t) => { const k = Number(t.dataset.term); t.classList.toggle('sel', ks.has(k)); t.style.setProperty('--term', km._km.cols[k % km._km.cols.length]); }); // num-ok: index
     };
     const termInfo = (k) => {
       const p = Q.cover[k], all = Array.from({ length: 1 << n }, (x, m) => m).filter((m) => covers(p, m));
@@ -1395,7 +1420,7 @@
       if (i < 0 || j < 0 || i >= g.R || j >= g.C) return;
       pick({ m: g.cellAt(i, j) });
     });
-    tEls.forEach((t) => { t.addEventListener('click', () => pick({ term: Number(t.dataset.term) })); t.style.setProperty('--term', km._km.cols[Number(t.dataset.term) % km._km.cols.length]); });
+    tEls.forEach((t) => { t.addEventListener('click', () => pick({ term: Number(t.dataset.term) })); t.style.setProperty('--term', km._km.cols[Number(t.dataset.term) % km._km.cols.length]); }); // num-ok: index
   }
   window.QIT._.simp = { qm, impTree, sumTree, mintermsOf, simpSteps };
   tools.simplify = function (arg) {
@@ -2064,15 +2089,18 @@
     const jCases = A0.K.map((q) => '      case ' + I(q) + ':\n' + jIn(q, '        ') + '        break;\n').join('');
     const jAcc = acc.length ? acc.map((q) => 's == State.' + I(q)).join(' || ') : 'false';
     const java = 'enum State { ' + sid.join(', ') + ', DEAD }\n' + (strJ ? 'enum Event { ' + eid.join(', ') + ' }\nstatic Event event(String x) {\n  switch (x) {\n' + A0.S.map((a) => '    case ' + sLit(a) + ': return Event.' + E(a) + ';').join('\n') + '\n    default: return null;\n  }\n}\n// accepts(' + A0.S.slice(0, 2).map(sLit).join(', ') + ')\nstatic boolean accepts(String... w) {\n  State s = State.' + I(A0.q0) + ';\n  for (String x : w) {\n    Event e = event(x);\n    if (e == null) return false;\n' : 'static boolean accepts(String w) {\n  State s = State.' + I(A0.q0) + ';\n  for (char c : w.toCharArray()) {\n') + '    switch (s) {\n' + jCases + '      default:\n        return false;\n    }\n  }\n  return ' + jAcc + ';\n}';
-    const bits = Math.max(1, Math.ceil(Math.log2(A0.K.length)));
+    // ((2.2.1, CG-1) a symbol with no transition leads to one more state, dead, as in C and Java: the state stayed, and a word was accepted
+    // that the automaton rejects)
+    const missing = (q) => A0.S.some((a) => !to(q, a)), dead = A0.K.some(missing) ? A0.K.length : -1;
+    const bits = Math.max(1, Math.ceil(Math.log2(A0.K.length + (dead < 0 ? 0 : 1))));
     const sb = Math.max(1, Math.ceil(Math.log2(A0.S.length)));
-    const vcase = A0.K.map((q, i) => '      ' + bits + "'d" + i + ': case (in)\n' + A0.S.map((a, j) => to(q, a) ? '        ' + sb + "'d" + j + ': state <= ' + bits + "'d" + A0.K.indexOf(to(q, a)) + ';  // ' + q + ' -' + a + '-> ' + to(q, a) : '').filter(Boolean).join('\n') + (has(q) ? '\n' : '') + '        default: state <= state;\n      endcase').join('\n');
+    const vcase = A0.K.map((q, i) => '      ' + bits + "'d" + i + ': case (in)\n' + A0.S.map((a, j) => to(q, a) ? '        ' + sb + "'d" + j + ': state <= ' + bits + "'d" + A0.K.indexOf(to(q, a)) + ';  // ' + q + ' -' + a + '-> ' + to(q, a) : '').filter(Boolean).join('\n') + (has(q) ? '\n' : '') + '        default: state <= ' + (missing(q) ? bits + "'d" + dead : 'state') + ';\n      endcase').join('\n');
     return [
       ['py', 'Python', 'DELTA = {\n' + pyT + '\n}\nSTART, ACCEPT = ' + sLit(A0.q0) + ', ' + sLit(acc) + '\n\n' + eg + 'def accepts(w):\n    q = START\n    for a in w:\n        q = DELTA[q].get(a)\n        if q is None:\n            return False\n    return q in ACCEPT'],
       ['js', 'JavaScript', 'const DELTA = {\n' + pyT + '\n};\nconst START = ' + sLit(A0.q0) + ', ACCEPT = new Set(' + sLit(acc) + ');\n' + eg.replace('#', '//') + 'function accepts(w) {\n  let q = START;\n  for (const a of w) { q = DELTA[q][a]; if (q === undefined) return false; }\n  return ACCEPT.has(q);\n}'],
       ['c', 'C', c],
       ['java', 'Java', java],
-      ['v', 'Verilog', '// the states: ' + A0.K.map((q, i) => i + ' = ' + q).join(', ') + '; the input: ' + A0.S.map((a, j) => j + ' = ' + a).join(', ') + '\nmodule fsm(input clk, input rst, input [' + (sb - 1) + ':0] in, output acc);\n  reg [' + (bits - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + bits + "'d" + A0.K.indexOf(A0.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign acc = ' + (acc.length ? acc.map((q) => '(state == ' + bits + "'d" + A0.K.indexOf(q) + ')').join(' | ') : "1'b0") + ';\nendmodule']
+      ['v', 'Verilog', '// the states: ' + A0.K.map((q, i) => i + ' = ' + q).join(', ') + (dead < 0 ? '' : ', ' + dead + ' = dead') + '; the input: ' + A0.S.map((a, j) => j + ' = ' + a).join(', ') + '\nmodule fsm(input clk, input rst, input [' + (sb - 1) + ':0] in, output acc);\n  reg [' + (bits - 1) + ':0] state;\n  always @(posedge clk) begin\n    if (rst) state <= ' + bits + "'d" + A0.K.indexOf(A0.q0) + ';\n    else case (state)\n' + vcase + '\n      default: state <= state;\n    endcase\n  end\n  assign acc = ' + (acc.length ? acc.map((q) => '(state == ' + bits + "'d" + A0.K.indexOf(q) + ')').join(' | ') : "1'b0") + ';\nendmodule']
     ];
   }
   window.QIT._.auto = { autoParse, autoRun, autoWords, autoNFA, epsClose, autoDef, autoCode, autoInputs, specCheck, coverTests };
@@ -2166,7 +2194,7 @@
       const out = el('div', { class: 'it-out' });
       const hint = el('div', { class: 'form-hint', text: T('t.a-transition-q0-0-q1-q0-0-q1.00f77a', 'A transition: “q0 0 q1”, “q0 -0-> q1”, “(q0, 0) → q1” or “δ(q0, 0) = q1”; “q0 a,b q1” is a or b; several next states or ε make an NFA (“q0 ε q1”). “start q0” and “accept q2 q3”, or the marks →q0 (the start) and *q2 or q2* (accepting); without a start, the first state. A table: the symbols on the first line (“state a b”), then a row a state, the cells its next states ({q1, q2} for several, − for none). A symbol is a character or a word (login, ok, timeout: an event; then the input is typed with spaces between). Up to 200 states and 64 symbols.',
         '遷移は「q0 0 q1」「q0 -0-> q1」「(q0, 0) → q1」「δ(q0, 0) = q1」のどれでも。「q0 a,b q1」は a か b。次の状態が 2 つ以上や ε（「q0 ε q1」）があると NFA です。「start q0」と「accept q2 q3」、または印 →q0（初期）と *q2・q2*（受理）。初期状態がなければ最初の状態。表なら 1 行目に記号（「state a b」）、2 行目から 1 行に 1 つの状態、マスに次の状態（2 つ以上は {q1, q2}、なしは −）。記号は 1 文字か語（login、ok、timeout などのイベント。そのときは入力を空白で区切ります）。状態は 200 個、記号は 64 種類まで。') });
-      let word = sv.word || '1011';
+      let word = typeof sv.word === 'string' ? sv.word : '1011'; // ((2.2.1, fix/random-walk-221, RW-19) the empty word is one too, not the first example again
       const run = A.debounce(() => {
         keep('automata', { text: inT.value, word });
         msg.textContent = ''; out.textContent = '';
@@ -2839,8 +2867,10 @@
     const inner = (n, out) => { if (!n) return out; if (n.t === 'grp' && n.cap) out.push(2 * n.cap, 2 * n.cap + 1); inner(n.a, out); inner(n.b, out); return out; };
     // (and a round past the least number that takes no character fails: the "empty check" of JavaScript)
     let loops = 0;
-    const body = (n, free) => { const sl = inner(n, []); if (sl.length) emit({ op: 'reset', sl }); if (!free) { c(n); return; } const k = loops++; emit({ op: 'mark', k }); c(n); emit({ op: 'check', k }); };
-    const emit = (ins) => { prog.push(ins); if (prog.length > RX_NFA * 2) throw SetErr('t.the-expression-is-too-large.970423', 'The expression is too large (more than {0} steps)', '式が大きすぎます（{0} 手を超えます）', RX_NFA * 2); return prog.length - 1; };
+    // (within: of each step, the rounds that are open there (the outermost first), for pikeRun)
+    const within = []; let open = [];
+    const body = (n, free) => { const sl = inner(n, []); if (sl.length) emit({ op: 'reset', sl }); if (!free) { c(n); return; } const k = loops++; emit({ op: 'mark', k }); const was = open; open = open.concat(k); c(n); emit({ op: 'check', k }); open = was; };
+    const emit = (ins) => { prog.push(ins); within.push(open); if (prog.length > RX_NFA * 2) throw SetErr('t.the-expression-is-too-large.970423', 'The expression is too large (more than {0} steps)', '式が大きすぎます（{0} 手を超えます）', RX_NFA * 2); return prog.length - 1; };
     const c = (n) => {
       switch (n.t) {
         case 'set': emit({ op: 'set', s: n.s }); break;
@@ -2885,19 +2915,29 @@
     // (the marks of the rounds after the slots of the parts)
     const mk0 = base + 2 * parts.length;
     for (const ins of prog) if (ins.op === 'mark' || ins.op === 'check') ins.k += mk0;
-    return { prog, slots: mk0 + loops, parts, G, base, anchS: !!tree.anchS, anchE: !!tree.anchE };
+    // (the place of each step in the table of pikeRun: one more than its open rounds)
+    const at = new Int32Array(prog.length + 1);
+    for (let k = 0; k < prog.length; k++) at[k + 1] = at[k] + within[k].length + 1;
+    return { within: within.map((l) => l.map((k) => k + mk0)), at, prog, slots: mk0 + loops, parts, G, base, anchS: !!tree.anchS, anchE: !!tree.anchE };
   }
   // the first match from `from` (leftmost; then the preferred one, as in JavaScript); whole: it must take the whole string.
   // cps: the code points. Returns the slots (0, 1: the match; 2g, 2g+1: group g; then the parts) or null
   function pikeRun(M, cps, from, whole) {
-    const prog = M.prog, n = cps.length, mark = new Int32Array(prog.length).fill(-1);
+    // ((2.2.1, fix/seeded-tests-221, CV-R1) a step reached twice at one place of the string is one thread, the preferred one, only when both go on
+    // alike: not when one is in a round that has taken no character yet and the other is not (the first may fail at the end of the round, "check").
+    // Until then the second was left out: (?:((?:a){1,3}){0,2}(a{0,2}|(?:b){1,3})){2,} found bbaa in bbaabbb, not all of it. The rounds are
+    // one in the other, so what counts is how many of them, from the innermost, are still without a character
+    const prog = M.prog, n = cps.length, mark = new Int32Array(M.at[prog.length]).fill(-1), listed = new Int32Array(prog.length).fill(-1);
+    const emptyRounds = (pc, caps, pos) => { const l = M.within[pc]; let k = l.length; while (k > 0 && caps[l[k - 1]] === pos) k--; return l.length - k; };
     let clist = [], matched = null, stepId = 0;
     const addThread = (list, pc0, caps0, pos) => {
       const stack = [[pc0, caps0]];
       while (stack.length) {
         const [pc, caps] = stack.pop();
-        if (pc >= prog.length || mark[pc] === stepId) continue;
-        mark[pc] = stepId;
+        if (pc >= prog.length) continue;
+        const seen = M.at[pc] + emptyRounds(pc, caps, pos);
+        if (mark[seen] === stepId) continue;
+        mark[seen] = stepId;
         const ins = prog[pc];
         if (ins.op === 'jmp') stack.push([ins.x, caps]);
         else if (ins.op === 'split') { stack.push([ins.y, caps]); stack.push([ins.x, caps]); }
@@ -2908,7 +2948,7 @@
         else if (ins.op === 'bol') { if (pos === 0 || (ins.m && isLT(cps[pos - 1]))) stack.push([pc + 1, caps]); }
         else if (ins.op === 'eol') { if (pos === n || (ins.m && isLT(cps[pos]))) stack.push([pc + 1, caps]); }
         else if (ins.op === 'wb' || ins.op === 'nwb') { const a = pos > 0 && csHas(ins.ws, cps[pos - 1]), b = pos < n && csHas(ins.ws, cps[pos]); if ((a !== b) === (ins.op === 'wb')) stack.push([pc + 1, caps]); }
-        else if (ins.op !== 'fail') list.push([pc, caps]);
+        else if (ins.op !== 'fail' && listed[pc] !== stepId) { listed[pc] = stepId; list.push([pc, caps]); } // (once a character is taken, no round is empty)
       }
     };
     const start = new Array(M.slots).fill(-1);
@@ -3497,7 +3537,7 @@
               fold(T('t.taking-the-states-away-one.3dded1', 'Taking the states away one by one (S → … → E)', '状態を 1 つずつ消す（S → … → E）'), false, table([T('t.taken-away.45d381', 'Taken away', '消した状態'), T('t.s-to-e-now.446a9e', 'S to E now', 'いまの S から E')], R.steps.map((x) => [x.q, x.rx || 'ε']))),
               fold(T('t.in-programs-javascript.4d7dda', 'In programs (JavaScript, Python, Java, grep)', 'プログラムで（JavaScript・Python・Java・grep）'), false, codeBlock(rxCode(rxParse(rxShow(R.rx)), false)))));
           }
-          view = autoView(p, A1, { word, noCheck: true, layout: 'layers' });
+          view = autoView(p, A1, { word, onWord: (w) => { word = w; save(); }, noCheck: true, layout: 'layers' });
           autoOut.append(...extra, block(title, view),
             A1.cond ? '' : A1.S.every((a) => Array.from(a).length === 1) && !A1.read ? A.tapButton({ class: 'btn', type: 'button', text: T('t.open-in-finite-automata.c576f7', 'Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); })
               : L.kind === 'rx' && L.tree && rxSets(L.tree).every((s) => s.length === 1 && s[0][0] === s[0][1]) ? A.tapButton({ class: 'btn', type: 'button', text: T('t.open-in-finite-automata.c576f7', 'Open in “Finite automata”', '「有限オートマトン」で開く') }, () => { keep('automata', { text: autoText(A1), word: '' }); A.closePanel(); window.QIT.open('automata', { state: { text: autoText(A1), word: '' } }, A); }) : '');
@@ -3890,23 +3930,30 @@
   // The sampling frequency, the bits a sample, the channels and the time give the amount of data (bit = fs × n × ch × t, ÷ 8 for bytes);
   // also the bit rate, the sampling period 1/fs, the levels 2ⁿ and the sampling theorem (fs > 2 fmax). Every number is worked out by the engine.
   const PCM_LIM = { f: 1e12, t: 1e9, n: 64, ch: 1024 };
-  // the engine: a value as a decimal (internal), approx when it is not exact
-  async function eng(expr) {
-    const r = await A.Bridge.send('calc', { expr, opts: Object.assign(A.engineOpts(), { approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
-    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-    const v = r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-').trim();
+  // the settings of a request of the tools ((2.2.1, fix/tool-opts-221) not those of the calculator's own line where they change the value:
+  // angles in radians, as the tools' own JavaScript works, every decimal place, 30 digits (TO-a), complex numbers as a + bi. Until then in degrees, where a
+  // new phone starts, ∫₀¹ sin x dx was "exact 0.0087", and with 1 decimal place 1.23456 s was 1.2 s. The digits shown are each tool's own)
+  const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, precision: 30, complex: 'rect' }, o);
+  // the engine: a value as a decimal (internal), approx when it is not exact; null: none, and with no answer too: a check that is left out. need: the value is what the tool
+  // is about: no answer is said, not taken for a wrong input (NG-303)
+  async function eng(expr, need) {
+    const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
+    const k = window.QalcCore.answer.kindOf(r); // ((2.2.1, R5) by its kind)
+    if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true }); }
+    if (k.kind !== 'value') return null;
+    const v = k.last.replace(/−/g, '-');
     if (!/^-?\d+(?:\.\d+)?(?:E[-+]?\d+)?$/i.test(v)) return null;
-    return { v, approx: !!r.approx || / ≈ /.test(r.result) };
+    return { v, approx: k.approx || k.text.includes(' ≈ ') };
   }
   // a number typed (with a unit or not) as a number of the unit: "44.1 kHz" → 44100 (Hz)
   async function qty(text, unit) {
-    const t = A.toInternal(String(text).trim());
+    const t = toEng(String(text).trim());
     if (!t) return null;
     // ((2.0.0, the review of 12-07 14:38, 5) a number too large for the tools (1e309, 1E400 s), refused with the reason, as numIn does)
     const big = () => SetErr('t.too-large.5e3304', 'Too large: {0}', '大きすぎます：{0}', clipT(String(text), 20));
     if (/^\d+(?:\.\d+)?(?:e[-+]?\d+)?$/i.test(t)) { if (!Number.isFinite(Number(t))) throw big(); return { v: t, approx: false }; }
     if (t.length > 60 || /[;{}[\]]/.test(t)) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', text);
-    const r = await eng('(' + t + ') / (1 ' + unit + ')');
+    const r = await eng('(' + t + ') / (1 ' + unit + ')', true);
     if (!r) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', text);
     if (!Number.isFinite(Number(r.v))) throw big();
     return r;
@@ -3916,8 +3963,8 @@
     let s = x.v, ap = x.approx;
     const [i, f] = s.replace('-', '').split(/E/i)[0].split('.');
     if (/E/i.test(s) || (f && f.length > 10) || (i.length > 15)) {
-      const n = Number(s), r = n.toPrecision(10);
-      ap = ap || Number(r) !== n || /E/i.test(s) && !/e/.test(r) && String(n) !== s.toLowerCase().replace('+', '');
+      const r = Number(NUMS.sigText(s, 10)).toPrecision(10); // num-ok: count (10 digits, rounded as decimals: the number near 0.99840064995 is below it)
+      ap = ap || !NUMS.decEq(r, s); // ((2.2.1, NG-707) of the decimal: 1234567890.00000000000000001 is not = 1234567890)
       s = r.replace(/(\.\d*?)0+(e|$)/, '$1$2').replace(/\.(e|$)/, '$1');
       if (/e/.test(s)) s = s.replace(/e\+?(-?)(\d+)/, ' × 10^$1$2');
     }
@@ -3942,9 +3989,10 @@
         keep('pcm', { f: inF.value, n: inN.value, ch: inC.value, t: inT.value, fm: inM.value });
         msg.textContent = '';
         try {
-          const n = Number(A.toInternal(inN.value.trim())), ch = Number(A.toInternal(inC.value.trim()));
-          if (!Number.isInteger(n) || n < 1 || n > PCM_LIM.n) throw SetErr('t.bits-a-sample-a-whole-number.ebe47a', 'Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
-          if (!Number.isInteger(ch) || ch < 1 || ch > PCM_LIM.ch) throw SetErr('t.channels-a-whole-number-from.1528e5', 'Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
+          const whole = (t, max) => { const r = NUMS.readField(t, numFormat(), { int: true, min: 1, max }); return r.kind === 'num' ? Number(r.dec) : 0; }; // num-ok: count
+          const n = whole(inN.value, PCM_LIM.n), ch = whole(inC.value, PCM_LIM.ch);
+          if (!n) throw SetErr('t.bits-a-sample-a-whole-number.ebe47a', 'Bits a sample: a whole number from 1 to {0}', '量子化ビット数は 1〜{0} の整数です', PCM_LIM.n);
+          if (!ch) throw SetErr('t.channels-a-whole-number-from.1528e5', 'Channels: a whole number from 1 to {0}', 'チャンネル数は 1〜{0} の整数です', PCM_LIM.ch);
           const f = await qty(inF.value, 'Hz'), t = await qty(inT.value, 's'), fm = inM.value.trim() ? await qty(inM.value, 'Hz') : null;
           if (my !== seq) return;
           if (!f || !(Number(f.v) > 0) || Number(f.v) > PCM_LIM.f) throw SetErr('t.the-sampling-frequency-more.c3789c', 'The sampling frequency: more than 0 Hz, up to 10¹² Hz', '標本化周波数は 0 Hz より大きく 10¹² Hz までです');
@@ -4014,14 +4062,14 @@
   const GR_DIR = ['→', '->', '⇒', '=>'], GR_BOTH = ['↔', '<->'], GR_UND = ['—', '–', '--', '-', '―'];
   const GR_OP = /\s*(<->|↔|->|→|⇒|=>|--|—|–|―|-)\s*/;
   function grName(t) {
-    t = String(t).trim();
+    t = String(t === undefined || t === null ? '' : t).trim(); // ((2.2.1, NG-609) "," alone had two vertices named undefined)
     if (!t) throw SetErr('t.a-name-of-a-vertex-is.d9bb00', 'A name of a vertex is missing', '頂点の名前がありません');
     if (Array.from(t).length > GR_NAME) throw SetErr('t.a-name-of-a-vertex-is-up-to.5b75c1', 'A name of a vertex is up to {0} letters: {1}', '頂点の名前は {0} 文字までです：{1}', GR_NAME, clipT(t, 12));
     if (!/^[\p{L}\p{N}_.'’]+$/u.test(t)) throw SetErr('t.not-a-name-of-a-vertex.0fe495', 'Not a name of a vertex: {0}', '頂点の名前として読めません：{0}', clipT(t, 16));
     return t;
   }
   function grWeight(t) {
-    const s = A.toInternal(String(t).trim()).replace(/−/g, '-');
+    const s = toEng(String(t).trim()).replace(/−/g, '-');
     if (!/^-?\d+(?:\.\d+)?$/.test(s)) throw SetErr('t.not-a-weight.bf5619', 'Not a weight: {0}', '重みとして読めません：{0}', clipT(String(t), 16));
     const x = Number(s);
     if (!Number.isFinite(x) || Math.abs(x) > 1e12) throw SetErr('t.a-weight-is-too-large.37a2dd', 'A weight is too large: {0}', '重みが大きすぎます：{0}', clipT(String(t), 16));
@@ -4029,7 +4077,7 @@
   }
   // ((2.1.0, R3-05) a weight of an edge: its number and its decimal text as typed ("-0.0000002"), from which its digits are counted (the
   // double's text would be "-2e-7"); grWeight takes no exponent, so the text has none
-  function grWeightDec(t) { const x = grWeight(t); return { x, d: A.toInternal(String(t).trim()).replace(/−/g, '-').replace(/^-(?=0*(?:\.0*)?$)/, '') }; }
+  function grWeightDec(t) { const x = grWeight(t); return { x, d: toEng(String(t).trim()).replace(/−/g, '-').replace(/^-(?=0*(?:\.0*)?$)/, '') }; }
   function graphParse(text) {
     const lines = String(text).split('\n').map((l) => l.replace(/(^|\s)#.*$/, '').trim()).filter(Boolean);
     if (!lines.length) return null;
@@ -4095,7 +4143,7 @@
       if (!hasOp(l) || csvRow(l)) {
         const parts = cells(l);
         if (parts.length === 1) { vx(parts[0]); continue; }
-        if (parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
+        if (!parts.length || parts.length > 3) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めません：{0}', clipT(l, 30));
         dirOps++;
         edge(parts[0], parts[1], parts[2] !== undefined ? grWeightDec(parts[2]) : undefined);
         continue;
@@ -4594,7 +4642,7 @@
     if (!s0) {
       let drag = null, from = null, moved = false;
       const pt = (e) => { const m = s.getScreenCTM(); if (!m) return null; const p0 = s.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const q = p0.matrixTransform(m.inverse()); return [q.x, q.y]; };
-      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+      s.addEventListener('pointerdown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (!gq) return; drag = Number(gq.dataset.v); from = [e.clientX, e.clientY]; moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); }); // num-ok: index
       s.addEventListener('pointermove', (e) => {
         if (drag === null) return;
         if (!moved && Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 6) return;
@@ -4605,8 +4653,8 @@
       });
       s.addEventListener('pointerup', () => { const v = drag; drag = null; s._dragging = false; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
       s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
-      s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); });
-      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } });
+      s.addEventListener('click', (e) => { const p = e.target.closest && e.target.closest('[data-e]'); if (p && !e.target.closest('.it-g-v') && s._onTapE) s._onTapE(Number(p.getAttribute('data-e'))); }); // num-ok: index
+      s.addEventListener('keydown', (e) => { const gq = e.target.closest && e.target.closest('.it-g-v'); if (gq && (e.key === 'Enter' || e.key === ' ') && s._onTapV) { e.preventDefault(); s._onTapV(Number(gq.dataset.v)); } }); // num-ok: index
     }
     return s;
   }
@@ -4701,7 +4749,7 @@
     const summary = TF('t.vertices-edges.0f160d', '{0} vertices, {1} edges', '頂点 {0} 個、辺 {1} 本', n, m) + ' · ' + kindsTxt.join(T('t.x.d3bc9a', ', ', '、'));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
       ...G.notes.map((t) => el('div', { class: 'it-note', text: t })),
-      answerBar({ tool: 'graph', input: () => oneLine(G.E.map(eText).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('t.graph.9a7405', 'Graph', 'グラフ'),
+      answerBar({ tool: 'graph', input: () => oneLine(G.E.map((x, e) => eText(e)).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('t.graph.9a7405', 'Graph', 'グラフ'),
         table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [grDecText(G, x.wi)] : [])), title: T('t.edges.dffa33', 'Edges', '辺'), name: 'graph-edges' }) })));
     if (big) dia.append(el('div', { class: 'it-note', text: TF('t.the-picture-is-drawn-for-up.18d20c', 'The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
     out.append(block(T('t.graph.9a7405', 'Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('t.a-vertex-can-be-moved-with-a.686b03', 'A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
@@ -4777,7 +4825,7 @@
       const t = e.target.closest('[data-e], [data-v], [data-ij]');
       if (!t || t.closest('button')) return;
       if (t.dataset.ij) { const [i, j] = t.dataset.ij.split(',').map(Number); const es = G.E.map((x, k) => k).filter((k) => { const x = G.E[k]; return (x.u === i && x.v === j) || (!G.dir && x.u === j && x.v === i); }); if (es.length) { stopPlay(); clear(); es.forEach((k) => st.litE.add(k)); info.textContent = es.map((k) => 'e' + (k + 1) + ': ' + eText(k)).join('; '); draw(); } else { stopPlay(); clear(); info.textContent = TF('t.no-edge-from-to.d2ebbe', 'No edge from {0} to {1}', '{0} から {1} への辺がありません', vName(i), vName(j)); draw(); } return; }
-      if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v));
+      if (t.dataset.e !== undefined) pickE(Number(t.dataset.e)); else pickV(Number(t.dataset.v)); // num-ok: index
     });
     linked.push(() => {
       for (const x of reps.querySelectorAll('.on')) x.classList.remove('on');
@@ -4894,8 +4942,8 @@
     (async () => {
       let eng = null;
       try {
-        const r = await A.Bridge.send('calc', { expr, opts: Object.assign(A.engineOpts(), { approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 60, units: 'none' }), timeout: 4000 });
-        if (r && r.ok && r.result && !r.approx) { const t = r.result.replace(/^[=≈]\s*/, '').trim(); const mm = /^\[(.*)\]$/.exec(t); if (mm) eng = mm[1].split(/\s*;\s*/).map((row) => row.trim().split(/\s+/).map((x) => x.replace(/−/g, '-'))); else if (n === 1 && /^\d+$/.test(t)) eng = [[t]]; }
+        const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', base: 10, grouping: false, notation: 'normal', precision: 60, units: 'none' }), timeout: 4000 });
+        const k = window.QalcCore.answer.kindOf(r); if (k.kind === 'value' && !k.approx) { const t = k.text; const mm = /^\[(.*)\]$/.exec(t); if (mm) eng = mm[1].split(/\s*;\s*/).map((row) => row.trim().split(/\s+/).map((x) => x.replace(/−/g, '-'))); else if (n === 1 && /^\d+$/.test(t)) eng = [[t]]; }
       } catch (e) { eng = null; }
       if (o.alive && !o.alive()) return;
       const same = eng && eng.length === n && eng.every((row, i) => row.length === n && row.every((x, j) => x === R[i][j].toString()));
@@ -5438,7 +5486,7 @@
       const drag = (s, pts, onMove, onDone) => {
         let k = -1, moved = false;
         const at = (e) => { const b = s.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
-        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); });
+        s.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; k = Number(h.dataset.h); moved = false; try { s.setPointerCapture(e.pointerId); } catch (x) { } e.preventDefault(); }); // num-ok: index
         s.addEventListener('pointermove', (e) => { if (k < 0) return; const [x, y] = at(e), b = s.getBoundingClientRect(); pts[k] = [Math.max(0, Math.min(b.width, x)), Math.max(0, Math.min(b.height, y))]; moved = true; onMove(); });
         s.addEventListener('pointerup', () => { const done = k >= 0 && moved; k = -1; moved = false; if (done && onDone) onDone(); });
         s.addEventListener('pointercancel', () => { k = -1; moved = false; });
@@ -5446,11 +5494,11 @@
         const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
         // ((2.0.1) the point keeps the focus: the picture is drawn again on each move, and the point focused was gone after the first
         // arrow (found by the test of the review: a second arrow did nothing))
-        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); });
+        s.addEventListener('keydown', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (!h) return; const i = Number(h.dataset.h), st = e.shiftKey ? 10 : 1, d = ARROWS[e.key]; if (!d) return; e.preventDefault(); pts[i] = [pts[i][0] + d[0] * st, pts[i][1] + d[1] * st]; onMove(); const g = s.querySelector('[data-h="' + i + '"]'); if (g && g !== document.activeElement) g.focus(); }); // num-ok: index
         s.addEventListener('keyup', (e) => { const h = e.target.closest && e.target.closest('[data-h]'); if (h && ARROWS[e.key] && onDone) onDone(); });
       };
       const res = el('div', { class: 'it-out', 'aria-live': 'polite' });
-      let state = { a: null, b: null, c: null, size: null };
+      let state = { a: null, b: null, c: null, size: null }, drawnW = 0;
       const useBar = (text, mm, deg) => {
         const bar = answerBar({ tool: 'ruler', input: () => (deg !== undefined ? T('t.protractor.c2dfdb', 'Protractor', '分度器') : T('t.ruler.c2281c', 'Ruler', '定規')), text: () => text, state: () => ({}), title: T('t.ruler.c2281c', 'Ruler', '定規') });
         bar.append(A.tapButton({ class: 'chip it-abtn', type: 'button', text: T('t.into-the-input-field.31b79a', 'Into the input field', '入力欄へ') }, () => { A.closePanel(); A.setExpr(deg !== undefined ? num(String(Math.round(deg * 10) / 10)) + '°' : num(String(valIn(mm))) + ' ' + unit); A.focusExpr(); }));
@@ -5459,7 +5507,7 @@
       };
       function draw() {
         box.textContent = ''; res.textContent = '';
-        const W = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
+        const W = drawnW = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
         if (mode === 'cal') {
           // a circle (a coin) or a rectangle (a card) made as large as the real thing with the slider, or a line measured with a ruler
           const refs = RULER_REF(), cur = refs.find((r) => r[0] === (state.ref || sv.ref || 'yen1')) || refs[0];
@@ -5485,7 +5533,7 @@
           const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
           const line = svg('svg', { class: 'it-ruler-svg', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
           const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-length.21814d', 'Use this length', 'この長さで合わせる') }, () => {
-            const mm = Number(A.toInternal(inReal.value.trim()));
+            const len = NUMS.readField(inReal.value, numFormat()), mm = len.kind === 'num' ? Number(len.dec) : 0; // num-ok: draw
             if (!(mm > 5 && mm < 1000)) { A.toast(T('t.a-length-from-5-to-1000-mm.68b2f5', 'A length from 5 to 1000 mm', '5〜1000 mm の長さを入れてください'), 2500); return; }
             ppm = (W - 40) / mm; sv.ref = 'line'; sv.refName = T('t.a-ruler.f0ed70', 'a ruler', '定規'); sv.at = Date.now(); save(); showStatus(); mode = 'ruler'; save(); modes(); draw(); A.toast(T('t.set.448ab7', 'Set', '合わせました'), 1500);
           });
@@ -5561,6 +5609,14 @@
       modes(); units(); showStatus();
       p.body.append(el('div', { class: 'it-tool' }, modeRow, status, box, res));
       p.run = () => { measured = false; showStatus(); draw(); };
+      // ((2.2.1, fix/random-walk-221, RW-12) the phone turned: drawn again as wide as the screen is now (the ruler of a phone on its side went
+      // 366 px past the edge upright); the points that are off the picture then go back to where they start
+      if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
+        const w = box.clientWidth, W = Math.max(240, Math.min(w, 900));
+        if (!w || !drawnW || W === drawnW) return;
+        if ([state.a, state.b, state.c, state.p1, state.p2].some((q) => q && q[0] > W)) state.a = state.b = state.c = null;
+        draw();
+      }).observe(box);
       setTimeout(draw, 50);
     });
     if (p.run) p.run();
@@ -5609,27 +5665,104 @@
     if (a.length > max) throw SetErr('t.up-to-lines.d752a5', 'Up to {0} lines', '{0} 行までです', max);
     return a;
   }
-  // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message
+  // the number format of the page as the core reads it
+  const NUMS = window.QalcCore && window.QalcCore.numbers, numFormat = () => (A.commaMode() ? { dec: ',', group: '.' } : { dec: '.', group: ',' });
+  // a text typed in a tool in the engine's form. ((2.2.1, NG-700) with the decimal comma, 1.000 was 1: the groups go first)
+  const toEng = (t) => A.toInternal(NUMS.withoutGroups(String(t), numFormat()));
+  // a number typed in the language of the page ("1,5" in German) as an internal decimal text; what: its name for the message; o: { empty, min, max, int }.
+  // ((2.2.1, R20, NG-700, NG-701) read by the core as the boxes of the money tools are, and held against min, max and "a whole number" as the decimal typed)
   function numIn(t, what, o) {
     o = o || {};
-    const s = A.toInternal(String(t == null ? '' : t).trim()).replace(/[−–]/g, '-').replace(/\s+/g, '').replace(/_/g, '');
-    if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
-    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?$/i.test(s)) throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
-    const x = Number(s);
-    if (!Number.isFinite(x)) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
-    if (o.min !== undefined && x < o.min) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
-    if (o.max !== undefined && x > o.max) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
-    if (o.int && !Number.isInteger(x)) throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
-    return s.replace(/^\+/, '');
+    const r = NUMS.readField(t, numFormat(), o);
+    if (r.kind === 'num') return r.dec;
+    if (r.kind === 'empty') { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
+    if (r.why === 'size') throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
+    if (r.why === 'low') throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
+    if (r.why === 'high') throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
+    if (r.why === 'whole') throw SetErr('t.a-whole-number.d0eccf', '{0}: a whole number', '{0}：整数にしてください', what);
+    throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(String(t), 16));
+  }
+  // ((2.2.1, R20) the two places where a number typed becomes a JavaScript number. realIn: a value of a tool that works with the computer's numbers
+  // and shows at most 15 digits of its answer; countIn: a whole number, a count or a key
+  const realIn = (t, what, o) => Number(numIn(t, what, o));
+  const countIn = (t, what, o) => {
+    const x = realIn(t, what, Object.assign({}, o, { int: true }));
+    if (!Number.isSafeInteger(x)) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', what);
+    return x;
+  };
+  // ------------------------------------------------------------ exact fractions { n, d } of BigInts, for money, probabilities, sizes and steps ((2.2.1, R20) one for
+  // all the tools: it-mgmt.js and it-sys.js had each its own)
+  const FR = (() => {
+    const gcd = (a, b) => { a = a < 0n ? -a : a; b = b < 0n ? -b : b; while (b) [a, b] = [b, a % b]; return a; };
+    const R = (n, d) => { d = d === undefined ? 1n : d; if (d === 0n) throw SetErr('t.division-by-0.bd3624', 'Division by 0', '0 で割っています'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
+    const ONE = R(1n), ZERO = R(0n);
+    const add = (a, b) => R(a.n * b.d + b.n * a.d, a.d * b.d), sub = (a, b) => R(a.n * b.d - b.n * a.d, a.d * b.d);
+    const mul = (a, b) => R(a.n * b.n, a.d * b.d), div = (a, b) => R(a.n * b.d, a.d * b.n), neg = (a) => R(-a.n, a.d);
+    const cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x > 0n ? 1 : x < 0n ? -1 : 0; };
+    const isZ = (a) => a.n === 0n;
+    const toNum = (r) => { const s = Number(r.n) / Number(r.d); if (Number.isFinite(s)) return s; const k = r.n.toString().length - r.d.toString().length; return Number(r.n / 10n ** BigInt(Math.max(0, k - 15))) / Number(r.d) * 10 ** Math.max(0, k - 15); };
+    function rDec(s) {
+      const m = /^(-?)(\d*)(?:\.(\d*))?(?:e([-+]?\d+))?$/i.exec(String(s).trim());
+      if (!m || !(m[2] + (m[3] || ''))) throw SetErr('t.not-a-number.505a7b', 'Not a number: {0}', '数として読めません：{0}', s);
+      let n = BigInt((m[2] || '0') + (m[3] || '')), d = 10n ** BigInt((m[3] || '').length);
+      const e = Number(m[4] || 0); // num-ok: count
+      if (Math.abs(e) > 400) throw SetErr('t.too-large.b2eb6a', '{0}: too large', '{0}：大きすぎます', s);
+      if (e > 0) n *= 10n ** BigInt(e); else if (e < 0) d *= 10n ** BigInt(-e);
+      return R(m[1] ? -n : n, d);
+    }
+    function rDecStr(r) {
+      let d = r.d, a = 0, b = 0;
+      while (d % 2n === 0n) { d /= 2n; a++; }
+      while (d % 5n === 0n) { d /= 5n; b++; }
+      if (d !== 1n || Math.max(a, b) > 60) return null;
+      const k = Math.max(a, b), q = (r.n < 0n ? -r.n : r.n) * 10n ** BigInt(k) / r.d;
+      let s = q.toString();
+      if (k) { s = s.padStart(k + 1, '0'); s = s.slice(0, s.length - k) + '.' + s.slice(s.length - k); s = s.replace(/\.?0+$/, ''); }
+      return (r.n < 0n ? '-' : '') + s;
+    }
+    // the number of n significant digits nearest to a fraction (rounded as decimals), to be shown with as many
+    const near = (r, n) => { const N = NUMS, d = (x) => N.dec(x, 0); return Number(N.sigText(N.decQuotText(d(r.n), d(r.d), n + 2 + Math.max(0, r.d.toString().length - r.n.toString().length)), n)); }; // num-ok: count
+    // a number typed as a fraction: 0.95, 3/4, 5 % (divided by 100)
+    function rIn(t, what, o) {
+      o = o || {};
+      const s = String(t == null ? '' : t).trim();
+      if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
+      const fr = /^(-?\d+)\s*\/\s*(\d+)$/.exec(s);
+      let r = fr ? R(BigInt(fr[1]), BigInt(fr[2])) : rDec(numIn(s.replace(/\s*%$/, ''), what));
+      if (/%$/.test(s)) r = div(r, R(100n));
+      if (o.min !== undefined && cmp(r, rDec(String(o.min))) < 0) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, num(o.min));
+      if (o.max !== undefined && cmp(r, rDec(String(o.max))) > 0) throw SetErr('t.at-most.839543', '{0}: at most {1}', '{0}：{1} 以下にしてください', what, num(o.max));
+      if (o.pos && !(r.n > 0n)) throw SetErr('t.more-than-0.f727ba', '{0}: more than 0', '{0}：0 より大きくしてください', what);
+      return r;
+    }
+    return { gcd, R, ONE, ZERO, add, sub, mul, div, neg, cmp, isZ, num: toNum, near, rDec, rDecStr, rIn };
+  })();
+  // whole numbers written in groups of digits, as copied from a book (1 000 007, 12345 67890: groups as long as each other, of 3 or more, the first
+  // no longer) → without the spaces; 1 2 is two numbers, and said ((2.2.1, NT-1): it was 12 without a word)
+  function joinDigits(t, what) {
+    return String(t).replace(/\d+(?:[ \u00a0\u2009\u202f_']+\d+)+/g, (m) => {
+      const g = m.split(/[ \u00a0\u2009\u202f_']+/), n = g[1].length;
+      if (n < 3 || g[0].length > n || g.slice(1).some((x) => x.length !== n)) throw SetErr('t.not-a-number.4172e2', '{0}: not a number: {1}', '{0}：数として読めません：{1}', what, clipT(m, 16));
+      return g.join('');
+    });
+  }
+  // the parts of a list of numbers. ((2.2.1, UI-1) 1,000 2,000 was 1, 0, 2, 0 without a word: a number written with its thousands is told from a
+  // separator when another space or line parts the list, or a group starts with 0; then what to type is said)
+  function numParts(raw, sep) {
+    const words = raw.split(/[;\s]+/).map((x) => x.replace(/^,+|,+$/g, '')).filter(Boolean);
+    const g = (A.commaMode() ? undefined : words.find((x) => /^[-+−]?[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(x) && (words.length > 1 || /,0/.test(x))))
+      || (/(?:^|[;,\s])([-+−]?[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})*[ \u00a0\u202f]0\d\d(?:[ \u00a0\u202f]0\d\d)*)(?![\d.,]\d)/.exec(raw) || [])[1];
+    if (g) throw SetErr('t.a-list-has-no-thousands.77a215', 'A list has no thousands separators: type {1} for one number, not {0} (several numbers: a space between them)', '数の並びの中では、桁区切りは使えません。1 つの数なら {0} でなく {1}、いくつかの数なら間を空白にしてください', g, g.replace(/[,\s]/g, ''));
+    return raw.split(sep).filter(Boolean);
   }
   // a list of numbers (commas, semicolons, spaces or lines between; the decimal comma: semicolons or spaces between)
-  function numList(t, what, max) {
+  function numList(t, what, max, read) {
     const raw = String(t || '').trim();
     if (!raw) return [];
-    const parts = A.commaMode() ? raw.split(/[;\s]+/) : raw.split(/[,;\s]+/);
-    const a = parts.filter(Boolean);
+    // ((2.2.1, M4-5) with the decimal comma, a comma and a space separate too: 1, 2, 3 typed before the format was changed)
+    const a = numParts(raw, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (a.length > max) throw SetErr('t.up-to-numbers.706e72', '{0}: up to {1} numbers', '{0}：数は {1} 個までです', what, max);
-    return a.map((x) => Number(numIn(x, what)));
+    return a.map((x) => (read || realIn)(x, what));
   }
   // a decimal shown with the decimal sign and the groups of the settings (≈ when approx)
   // (beyond the doubles, 1E309 or 1E-400: from the digits themselves); the minus sign −
@@ -5652,7 +5785,7 @@
   }
   // a JS number shown: whole numbers as they are, else 10 significant digits (≈ when cut)
   function showN(x, digits) {
-    if (!Number.isFinite(x)) return String(x);
+    x = REAL.need(x); // (no number is not written as one: the form says so)
     if (Number.isInteger(x) && Math.abs(x) < 1e15) return A.groupText(A.toDisplay(String(x))).replace(/-/g, '−');
     const r = Number(x.toPrecision(digits || 10));
     let s = String(r);
@@ -5661,6 +5794,11 @@
   }
   // a form of a mode: m = { k, label, fields: [[key, label, default, { ph, multi, rows, mode, pick: [[value, label]], signs }]], ex: [[label, values]],
   // hint, input(v) (the input as a line of the history), compute: async (v, ctx) → { ans, sub, note, steps, blocks, table, answer, memo, copy } }
+  // the values of an example: a box that it does not name goes back to its first text. ((2.2.1, UI-3) until then it kept what the example before had
+  // put there: after the slerp of the quaternions the other four said "give the second axis"). A choice (the method of a sort) stays as chosen
+  // ((NG-700) an example is written with the decimal point; with the decimal comma, one with three decimals (18.432 MHz) would be read as 18432: its sign is put)
+  const shownEx = (t) => (typeof t === 'string' && A.commaMode() ? t.replace(/(?<![\w.,])([1-9]\d{0,2})\.(\d{3})(?![\w.,])/g, '$1,$2') : t);
+  const exampleOf = (m, vals) => Object.fromEntries(Object.entries(Object.assign(Object.fromEntries(m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => [f[0], f[2]])), vals)).map(([k, t]) => [k, shownEx(t)]));
   function form(id, m, v0, onSave) {
     const ins = {}, rows = [];
     let run = () => { };
@@ -5676,7 +5814,7 @@
         ins[k] = { get: () => val, set: (x) => { val = x; paint(); }, row };
         rows.push(row);
       } else {
-        const [row, inp] = field(label, v0[k] !== undefined ? v0[k] : def, oo);
+        const [row, inp] = field(label, v0[k] !== undefined ? v0[k] : shownEx(def), oo);
         inp.dataset.k = k;
         inp.addEventListener('input', () => run());
         ins[k] = { get: () => inp.value, set: (x) => { inp.value = x; }, row, inp };
@@ -5711,7 +5849,7 @@
       if (!r) return;
       // ((2.0.0, the review of 12-07 14:38, 5) a result with an infinite value or a value that is not a number (1 ÷ 0, an overflow, 0 ÷ 0) is
       // not shown as an answer: the values are said to give none. The modes about IEEE 754 itself show ∞ and NaN on purpose (m.nonFinite)
-      if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = T('t.these-values-give-no-number.92bc43', 'These values give no number as the answer (it would be infinite, or not a number: a division by 0, or too large on the way). Check the values.', 'この値では答えが数になりません（無限大か、数でない値になります。0 で割る、途中で大きくなりすぎる など）。値を確かめてください。'); return; }
+      if (!m.nonFinite && hasNonFinite(r)) { out.textContent = ''; node._last = null; node._err = msg.textContent = noNumber(); return; }
       const ansEl = el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v' }, r.ans instanceof Node ? r.ans : tidyEq(r.ans)), r.sub ? el('span', { class: 'it-ans-n', text: ' ' + tidyEq(r.sub) }) : '');
       const inputText = () => (m.input ? m.input(v) : m.fields.filter((f) => !(f[3] && f[3].pick)).map((f) => oneLine(v[f[0]] || '')).filter(Boolean).join(', '));
       out.append(block(null, ansEl, answerBar({ tool: id, input: inputText, text: () => r.copy || ansEl.textContent.replace(/\s+/g, ' ').trim(), answer: () => tidyEq(r.answer || ansEl.textContent.replace(/\s+/g, ' ').trim()),
@@ -5721,9 +5859,12 @@
       for (const b of r.blocks || []) if (b) out.append(b);
       if (lk) { if (lkAll(lk).length) lightUp(lk); else lk = ''; }
     }, 250);
-    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(vals); run(); }) : '', ...rows, msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
+    node.append(m.ex && m.ex.length ? exampleRow(m.ex, (vals) => { set(exampleOf(m, vals)); run(); }) : '', ...rows,
+      // ((2.2.1, FX-G) f(x) of the numerical tools: its log is log10, the calculator's log(x) the natural one: said under the fields)
+      m.fx ? el('div', { class: 'form-hint', 'data-fxlog': '1', text: 'log = ' + T('t.common-logarithm-base-10.f827ff', 'Common logarithm (base 10)', '常用対数（底は 10）') }) : '', msg, out, m.hint ? el('div', { class: 'form-hint', text: m.hint }) : '');
     return { node, run, get, set: (v) => { set(v); run(); }, ins };
   }
+  // ((D-146) the second net: showN writes no such word any more, it throws REAL.noValue)
   // ((2.0.0, the review of 12-07 14:38, 5) Infinity or NaN anywhere in what a mode would show (the words of JavaScript: shown values use ∞)
   function hasNonFinite(r) {
     const bad = (t) => /(^|[^A-Za-z])-?(Infinity|NaN)(?![A-Za-z])/.test(String(t == null ? '' : t));
@@ -5733,6 +5874,95 @@
     if (r.table && [r.table.head || []].concat(r.table.rows || []).some((row) => (row.cells || row || []).some((c) => bad(txt(c))))) return true;
     return (r.blocks || []).some((b) => b instanceof Node && bad(b.textContent));
   }
+  // ((2.2.1, S4 of handoff/plan/one-parser-221.md) what is typed in the numerical tools, read by the one parser (QalcCore.fx): the text for the engine (.src) and
+  // the tree of that text (.tree), from which the tool works out its own values: what is drawn, what the engine works out and what the calculator reads are one.
+  // log is the common logarithm (log10), said under the fields. null: nothing typed
+  const fxUnknown = (w) => SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', A.toDisplay ? A.toDisplay(w) : w);
+  const fxBad = (t) => SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', clipT(t, 8));
+  function readTyped(src, vars, most) {
+    const typed = String(src), s = A.normalizeExpr ? A.normalizeExpr(NUMS.withoutGroups(typed, numFormat())) : toEng(typed);
+    if (s.length > most) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', most);
+    const r = window.QalcCore.fx.readOf(s, vars);
+    if (r && !r.tree) throw fxBad(r.text || typed.trim());
+    return r;
+  }
+  // a function of x (and y …) for the tables and the charts: the computer's own numbers (the answer itself is the engine's)
+  const fxWhole = (x) => Number.isInteger(x);
+  const NO = () => NaN; // none-ok: what lift() takes for "no number"; it never leaves it
+  const FX_LANCZOS = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  function fxFactorial(n, step = 1) { let r = 1; for (let k = n; k > 1 && r < Infinity; k -= step) r *= k; return r; }
+  function fxGamma(z) {
+    if (fxWhole(z)) return z > 0 ? fxFactorial(z - 1) : NO();
+    if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * fxGamma(1 - z));
+    const t = z + 6.5; // num-ok: draw (Lanczos, 15 digits)
+    return Math.sqrt(2 * Math.PI) * Math.pow(t, (z - 0.5) / 2) * Math.exp(-t) * Math.pow(t, (z - 0.5) / 2) * FX_LANCZOS.reduce((s, c, i) => s + (i ? c / (z - 1 + i) : c), 0);
+  }
+  const fxRounded = (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5); // (a half away from 0)
+  // (b in a a whole number of times, but for the last digits of the computer's numbers: x rem (x/2590) is 0)
+  const fxDivides = (a, b) => { const q = a / b; return Math.abs(q - Math.round(q)) <= 1e-15 * Math.abs(q); };
+  // the functions by the names of the engine, as write.ts writes them, with how many values they take. Each gives a number, or REAL.NONE where it has no value
+  // (core/src/real.ts, D-146: never NaN, 0 or false); those of fxLarge may be too large for the computer's numbers (∞), which is not "no value"
+  const fxAll = (o, large) => Object.freeze(Object.fromEntries(Object.keys(o).map((k) => [k, REAL.lift(o[k], large)])));
+  const fxFactorialOf = (x, step) => (fxWhole(x) && x >= 0 ? fxFactorial(x, step) : NO());
+  const FX_ONE = Object.freeze(Object.assign({}, fxAll({
+    sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
+    tanh: Math.tanh, sech: (x) => 1 / Math.cosh(x), csch: (x) => 1 / Math.sinh(x), coth: (x) => 1 / Math.tanh(x),
+    sin1: Math.asin, cos1: Math.acos, tan1: Math.atan, sec1: (x) => Math.acos(1 / x), csc1: (x) => Math.asin(1 / x), cot1: (x) => Math.atan(1 / x),
+    sinh1: Math.asinh, cosh1: Math.acosh, tanh1: Math.atanh, sech1: (x) => Math.acosh(1 / x), csch1: (x) => Math.asinh(1 / x), coth1: (x) => Math.atanh(1 / x),
+    ln: Math.log, log10: Math.log10, lg: Math.log10, log2: Math.log2, lb: Math.log2, sqrt: Math.sqrt, cbrt: Math.cbrt,
+    abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: fxRounded, trunc: Math.trunc, int: Math.trunc, sgn: Math.sign
+  }, false), fxAll({ sinh: Math.sinh, cosh: Math.cosh, exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), gamma: fxGamma, factorial: (x) => fxFactorialOf(x) }, true)));
+  const FX_TWO = fxAll({
+    log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: (a, b) => (fxDivides(a, b) ? 0 : a - b * Math.floor(a / b)), rem: (a, b) => (fxDivides(a, b) ? 0 : a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
+    root: (x, n) => (!fxWhole(n) || n <= 0 ? NO() : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NO()) : Math.pow(x, 1 / n))
+  }, false);
+  const FX_MANY = Object.freeze({ max: REAL.lift(Math.max), min: REAL.lift(Math.min), gcd: REAL.gcd, lcm: REAL.lcm });
+  const FX_BIG = Object.freeze({ k: 1000, M: 1000000 });
+  const fxHas = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+  // arcsin, asin, arsinh, asinh: the inverse of sin, sinh
+  const fxInverse = (name) => { const p = ['arc', 'ar', 'a'].find((q) => name.startsWith(q) && fxHas(FX_ONE, name.slice(q.length) + '1')); return p ? name.slice(p.length) + '1' : name; };
+  // the value of a tree that was written for the engine: names, numbers, brackets, × / + − ^, calls (each other form is written with these: 5%, 7 mod 3, 30°)
+  function fxValue(n, vars, typed) {
+    const unknown = (w) => { throw fxUnknown(w); }, bad = (t) => { throw fxBad(t || typed); };
+    const go = (x) => fxValue(x, vars, typed), R = REAL;
+    switch (n.k) {
+      case 'num': { const v = Number(n.text.replace('−', '-')); if (v !== v) bad(n.text); return () => v; } // num-ok: draw
+      case 'name': {
+        const name = n.name;
+        if (vars.includes(name)) return (at) => at[name];
+        const v = name === 'pi' || name === 'π' ? Math.PI : name === 'e' && n.as === 'const' ? Math.E : name === 'deg' ? Math.PI / 180 : null;
+        return v === null ? unknown(name) : () => v;
+      }
+      case 'group': return go(n.x);
+      case 'neg': { const a = go(n.x); return (at) => R.neg(a(at)); }
+      case 'pow': { const a = go(n.base), b = go(n.exp); return (at) => R.pow(a(at), b(at)); }
+      case 'prod': {
+        // (2k, 3M: thousands and millions right after a number, as the engine takes them, and 2k² is (2k)²)
+        const big = (v) => (n.side && v.k === 'name' && v.as === 'word' && !vars.includes(v.name) && fxHas(FX_BIG, v.name) ? FX_BIG[v.name] : 0), L = [];
+        n.x.forEach((q, i) => {
+          const pow = q.v.k === 'pow', b = i && n.x[i - 1].v.k === 'num' ? big(pow ? q.v.base : q.v) : 0;
+          if (!b) { L.push({ op: q.op, v: go(q.v) }); return; }
+          const a = L.pop(), e = pow ? go(q.v.exp) : null;
+          L.push({ op: a.op, v: e ? (at) => R.pow(R.mul(a.v(at), b), e(at)) : (at) => R.mul(a.v(at), b) });
+        });
+        return L.reduce((a, q) => (a === null ? q.v : q.op === '×' ? (at) => R.mul(a(at), q.v(at)) : q.op === '/' ? (at) => R.div(a(at), q.v(at)) : bad()), null);
+      }
+      case 'sum': return n.x.map((q) => ({ minus: q.sign === '−', v: go(q.v) })).reduce((a, q) => (a === null ? (q.minus ? (at) => R.neg(q.v(at)) : q.v) : q.minus ? (at) => R.sub(a(at), q.v(at)) : (at) => R.add(a(at), q.v(at))), null);
+      case 'post': {
+        const a = go(n.x), step = n.op.length;
+        return /^!+$/.test(n.op) ? (at) => R.lift((v) => fxFactorialOf(v, step), true)(a(at)) : bad(n.op);
+      }
+      case 'call': {
+        const name = fxInverse(n.name), a = n.args.flatMap((x) => (x.k === 'matrix' && fxHas(FX_MANY, name) ? x.rows.flat() : [x])).map(go), // (max([1, x]))
+          v = a.length === 1 && fxHas(FX_ONE, name) ? FX_ONE[name] : null, w = a.length === 2 && fxHas(FX_TWO, name) ? FX_TWO[name] : null, l = a.length && fxHas(FX_MANY, name) ? FX_MANY[name] : null;
+        return v ? (at) => v(a[0](at)) : w ? (at) => w(a[0](at), a[1](at)) : l ? (at) => l(...a.map((f) => f(at))) : unknown(n.name);
+      }
+      default: return bad();
+    }
+  }
+  // vars: the names; the function takes them as { x: … } and gives a number or QalcCore.real.NONE (isNone, need)
+  const fxParse = (src, vars) => { const v = vars || ['x'], r = readTyped(src, v, 200); return r && fxValue(r.tree, v, String(src).trim()); };
+  const engFx = (src, vars) => { const r = readTyped(src, vars || ['x'], 200); return r ? r.src : ''; };
   // a tool of modes (kept: { m: the mode, v: { mode: its values } })
   function modeTool(id, title, modes, arg) {
     const p = toolPanel(id, title, (p) => {
@@ -5740,19 +5970,23 @@
       let cur = modes.some((m) => m.k === sv.m) ? sv.m : modes[0].k;
       const vals = Object.assign({}, sv.v || {});
       const chips = el('div', { class: 'it-ex it-modes', role: 'tablist', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') });
+      // ((2.2.1, the owner's choice C) seven calculations or more in one choice: up to 15 chips took six rows, and the answer was out of sight
+      const pick = modes.length >= 7 ? el('select', { class: 'it-in it-mode-pick', 'aria-label': T('t.calculations.05d27d', 'Calculations', '計算') }, ...modes.map((m) => el('option', { value: m.k, text: m.label }))) : null;
+      if (pick) pick.addEventListener('change', () => { A.vibrate(); showMode(pick.value); });
       const area = el('div');
       const built = {};
       const save = () => keep(id, { m: cur, v: vals });
       const showMode = (k, st) => {
         cur = k;
+        if (pick) pick.value = k;
         for (const c of chips.children) { const on = c.dataset.k === k; c.classList.toggle('on', on); c.setAttribute('aria-selected', String(on)); }
         if (!built[k]) { const m = modes.find((x) => x.k === k); built[k] = form(id, m, vals[k] || {}, (v) => { vals[k] = v; save(); }); area.append(built[k].node); }
         for (const kk of Object.keys(built)) built[kk].node.hidden = kk !== k;
         if (st) built[k].set(st); else built[k].run();
         save();
       };
-      for (const m of modes) chips.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'tab', 'data-k': m.k, text: m.label }, () => showMode(m.k)));
-      p.body.append(el('div', { class: 'it-tool' }, modes.length > 1 ? chips : '', area));
+      if (!pick) for (const m of modes) chips.append(A.tapButton({ class: 'chip it-mode', type: 'button', role: 'tab', 'data-k': m.k, text: m.label }, () => showMode(m.k)));
+      p.body.append(el('div', { class: 'it-tool' }, pick || (modes.length > 1 ? chips : ''), area));
       p.showMode = showMode;
       p.setState = (st) => showMode(modes.some((m) => m.k === st.m) ? st.m : cur, st.v || null);
       p.mode = () => cur;
@@ -5764,7 +5998,7 @@
     return p;
   }
   window.QIT.h = { A: () => A, T, TF, el, exam, field, signRow, exampleRow, block, fold, table, rowPick, codeBlock, msgEl, answerBar, oneLine, svg, num, keep, kept,
-    toolPanel, SetErr, errText, clipT, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, numList,
+    toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
   window.QIT.calc = function (kind, expr, api, dry) {
@@ -5777,17 +6011,17 @@
       if (m && !/[=＝]/.test(m[2])) {
         // a set defined: kept for the next expressions
         const tree = setParse(m[2]);
-        const v = setEval(tree, setDefs(defsText).defs, []);
+        const said = [], v = setEval(tree, setDefs(defsText).defs, [], { none: said, push() { } }); // (of what is said, a condition with no value)
         if (!isSet(v)) throw SetErr('t.needs-a-set.9b79d8', '{0} needs a set', '{0} には集合が要ります', m[1]);
         vars[m[1]] = setText(v) === '∅' ? '{}' : setText(v);
         if (!dry) keep('setvars', vars); // (not by the preview)
-        return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('t.a-set-for-a-vector.8f9371', 'A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : '' };
+        return { tool: 'sets', input: x, answer: m[1] + ' = ' + setText(v), state: { defs: setVarsText(), ex: m[1] }, note: /^\s*\{[^{}]*\}\s*$/.test(m[2]) ? T('t.a-set-for-a-vector.8f9371', 'A set (for a vector, [ ])', '集合として（ベクトルは [ ]）') : said.join(' ') };
       }
       const tree0 = setParse(x);
-      const v = setEval(tree0, setDefs(defsText).defs, []);
+      const said = [], v = setEval(tree0, setDefs(defsText).defs, [], { none: said, push() { } }); // (of what is said, a condition with no value)
       const N = nameLits(tree0, defsText), names = setNames(N.tree).filter((n) => n !== 'U');
       // with the decimal comma (German, …) “1,5” in { } is two elements: said
-      const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : '';
+      const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : said.join(' ');
       return { tool: 'sets', input: x, answer: setText(v), note, state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
     }
     if (kind === 'logic') {

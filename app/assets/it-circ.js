@@ -12,7 +12,7 @@
   const PR_EVAL = 1000000, PR_DOM = 10000, PR_TIME = 1500;
   // a range: {1..10}, {−3..3}, {1, 2, 5}, 1..10
   function domParse(t) {
-    const s = A.toInternal(String(t).trim()).replace(/[−–]/g, '-').replace(/^\{|\}$/g, '').trim();
+    const s = H.toEng(String(t).trim()).replace(/[−–]/g, '-').replace(/^\{|\}$/g, '').trim();
     if (!s) throw SetErr('t.a-range-is-needed-1-10.92fa22', 'A range is needed: {1..10}', '範囲を入れてください：{1..10}');
     const r = /^(-?\d+)\s*(?:\.\.|…)\s*(-?\d+)$/.exec(s);
     if (r) {
@@ -21,13 +21,14 @@
       if (b - a + 1 > PR_DOM) throw SetErr('t.a-range-has-up-to-values.66bc24', 'A range has up to {0} values', '範囲は {0} 個までです', PR_DOM);
       const out = []; for (let x = a; x <= b; x++) out.push(x); return out;
     }
-    const parts = (A.commaMode() ? s.split(/[;\s]+/) : s.split(/[,;\s]+/)).filter(Boolean);
+    // ((2.2.1, KY-1) read as every list of numbers is: 1,000, 2,000 was 1, 0, 2, 0, and with the decimal comma 1; 2 was not read)
+    const parts = Q.h.numParts(String(t).trim().replace(/[−–]/g, '-').replace(/^\{|\}$/g, '').trim(), A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
     if (parts.length > PR_DOM) throw SetErr('t.a-range-has-up-to-values.66bc24', 'A range has up to {0} values', '範囲は {0} 個までです', PR_DOM);
-    return Array.from(new Set(parts.map((x) => { if (!/^-?\d+(\.\d+)?$/.test(x)) throw SetErr('t.not-a-number-of-a-range.410d0a', 'Not a number of a range: {0}', '範囲の数として読めません：{0}', x); return Number(x); })));
+    return Array.from(new Set(parts.map((x0) => { const x = H.toEng(x0); if (!/^-?\d+(\.\d+)?$/.test(x)) throw SetErr('t.not-a-number-of-a-range.410d0a', 'Not a number of a range: {0}', '範囲の数として読めません：{0}', x); return Number(x); })));
   }
   // tokens of a formula
   function prTokens(src) {
-    const s = A.toInternal(String(src)), out = [];
+    const s = H.toEng(String(src)), out = [];
     let i = 0;
     const W = { forall: '∀', all: '∀', exists: '∃', some: '∃', and: '∧', or: '∨', not: '¬', mod: 'mod', div: 'div', in: '∈', true: 'T', false: 'F', xor: '⊕', implies: '→', iff: '↔' };
     while (i < s.length) {
@@ -138,21 +139,23 @@
     return f;
   }
   const isPrime = (n) => { if (!Number.isInteger(n) || n < 2) return false; if (n < 4) return true; if (n % 2 === 0) return false; for (let d = 3; d * d <= n; d += 2) if (n % d === 0) return false; return true; };
-  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  // a number, or REAL.NONE (6/x for x = 0, √(−1), gcd(2.5, 2)): core/src/real.ts, D-146
+  const REAL = window.QalcCore.real, sqrtR = REAL.lift(Math.sqrt), absR = REAL.lift(Math.abs), modR = REAL.lift((a, b) => ((a % b) + b) % b), floorR = REAL.lift(Math.floor);
   function numEval(e, env) {
+    const of = (x) => numEval(x, env);
     switch (e.op) {
       case 'n': return e.v;
       case 'id': if (!(e.v in env)) throw SetErr('t.is-not-bound-by-or.2ecbbf', '{0} is not bound by ∀ or ∃', '{0} は ∀ か ∃ で決まっていません', e.v); return env[e.v];
-      case 'neg': return -numEval(e.a, env);
-      case 'abs': return Math.abs(numEval(e.a, env));
-      case '+': return numEval(e.a, env) + numEval(e.b, env);
-      case '-': return numEval(e.a, env) - numEval(e.b, env);
-      case '*': return numEval(e.a, env) * numEval(e.b, env);
-      case '/': return numEval(e.a, env) / numEval(e.b, env);
-      case 'mod': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : ((a % b) + b) % b; }
-      case 'div': { const a = numEval(e.a, env), b = numEval(e.b, env); return b === 0 ? NaN : Math.floor(a / b); }
-      case '^': return Math.pow(numEval(e.a, env), numEval(e.b, env));
-      case 'fn': { const a = e.args.map((x) => numEval(x, env)); return e.f === 'abs' ? Math.abs(a[0]) : e.f === 'gcd' ? gcdN(a[0], a[1]) : e.f === 'sqrt' ? Math.sqrt(a[0]) : a[0] * a[0]; }
+      case 'neg': return REAL.neg(of(e.a));
+      case 'abs': return absR(of(e.a));
+      case '+': return REAL.add(of(e.a), of(e.b));
+      case '-': return REAL.sub(of(e.a), of(e.b));
+      case '*': return REAL.mul(of(e.a), of(e.b));
+      case '/': return REAL.div(of(e.a), of(e.b));
+      case 'mod': return modR(of(e.a), of(e.b));
+      case 'div': return floorR(REAL.div(of(e.a), of(e.b)));
+      case '^': return REAL.pow(of(e.a), of(e.b));
+      case 'fn': { const a = e.args.map(of); return e.f === 'abs' ? absR(a[0]) : e.f === 'gcd' ? REAL.gcd(a[0], a[1]) : e.f === 'sqrt' ? sqrtR(a[0]) : REAL.mul(a[0], a[0]); }
       default: throw SetErr('t.x.5bab61', '?', '?');
     }
   }
@@ -162,14 +165,15 @@
     if (++ctx.n > PR_EVAL || (ctx.n % 4096 === 0 && Date.now() - ctx.t0 > PR_TIME)) throw SetErr('t.too-many-cases-over-or-s.4139d7', 'Too many cases (over {0} or {1} s): make the ranges smaller', '場合が多すぎます（{0} 回か {1} 秒を超える）：範囲を小さくしてください', PR_EVAL.toLocaleString('en'), PR_TIME / 1000);
     switch (f.op) {
       case 'k': return f.v;
-      case 'not': return !prEval(f.a, env, ctx);
-      case 'and': return prEval(f.a, env, ctx) && prEval(f.b, env, ctx);
-      case 'or': return prEval(f.a, env, ctx) || prEval(f.b, env, ctx);
-      case 'xor': return prEval(f.a, env, ctx) !== prEval(f.b, env, ctx);
-      case 'imp': return !prEval(f.a, env, ctx) || prEval(f.b, env, ctx);
-      case 'iff': return prEval(f.a, env, ctx) === prEval(f.b, env, ctx);
+      case 'not': return REAL.not(prEval(f.a, env, ctx));
+      case 'and': return REAL.all([() => prEval(f.a, env, ctx), () => prEval(f.b, env, ctx)]);
+      case 'or': return REAL.some([() => prEval(f.a, env, ctx), () => prEval(f.b, env, ctx)]);
+      case 'xor': return REAL.not(REAL.alike(prEval(f.a, env, ctx), prEval(f.b, env, ctx)));
+      case 'imp': return REAL.some([() => REAL.not(prEval(f.a, env, ctx)), () => prEval(f.b, env, ctx)]);
+      case 'iff': return REAL.alike(prEval(f.a, env, ctx), prEval(f.b, env, ctx));
       case 'cmp': {
         const a = numEval(f.a, env), b = numEval(f.b, env);
+        if (REAL.isNone(a) || REAL.isNone(b)) return REAL.NONE;
         switch (f.c) { case '=': return near(a, b); case '≠': return !near(a, b); case '<': return a < b && !near(a, b); case '>': return a > b && !near(a, b); case '≤': return a < b || near(a, b); case '≥': return a > b || near(a, b); case '|': {
           // ((2.0.0, the review of 12-07 16:14, 31) a | b: b = a×k for some integer k, so 0 | 0 is true (and x | 0 for every x); a divisor 0 is
           // said once under the answer)
@@ -181,17 +185,14 @@
       case 'pred': {
         if (!f.args.length) throw SetErr('t.not-known-write-a-comparison.824d69', 'Not known: {0} (write a comparison, or even(x), odd(x), prime(x))', '知らない述語：{0}（比較か even(x)・odd(x)・prime(x) で書いてください）', f.name);
         const x = numEval(f.args[0], env);
+        if (REAL.isNone(x)) return REAL.NONE;
         return f.name === 'even' ? Number.isInteger(x) && x % 2 === 0 : f.name === 'odd' ? Number.isInteger(x) && Math.abs(x % 2) === 1 : isPrime(x);
       }
       case 'all': case 'ex': {
         const D = domOf(f, ctx);
-        for (const x of D) {
-          const e2 = Object.assign({}, env, { [f.v]: x });
-          const r = prEval(f.a, e2, ctx);
-          if (f.op === 'all' && !r) return false;
-          if (f.op === 'ex' && r) return true;
-        }
-        return f.op === 'all';
+        // (ctx.none: the first value for which what is after it is neither true nor false)
+        const at = (x) => () => { const r = prEval(f.a, Object.assign({}, env, { [f.v]: x }), ctx); if (REAL.isNone(r) && !ctx.none) ctx.none = [f.v, x]; return r; };
+        return f.op === 'all' ? REAL.all(D.map(at)) : REAL.some(D.map(at));
       }
       default: throw SetErr('t.x.5bab61', '?', '?');
     }
@@ -323,7 +324,10 @@
     return GFN[g.kind](g.kids.map((k) => circValue(k, env)));
   }
   // the drawing: inputs as switches (tap: 0 ↔ 1), wires lit when 1, the output as a lamp
-  function circDraw(root, lay, env, onTap) {
+  // ((2.2.1, fix/random-walk-221, RW-2) the layout is made here, of the tree drawn: it was given beside it, and the half adder got that of another
+  // copy of its tree: every place NaN, and nothing was drawn)
+  function circDraw(root, env, onTap) {
+    const lay = circLayout(root);
     const cw = 92, rh = 44, y0 = 16;
     const labs = [];
     const lw0 = (g) => { if (g.kind === 'in') labs.push(g.v + '=0'); (g.kids || []).forEach(lw0); };
@@ -392,6 +396,24 @@
     jk: { ins: ['J', 'K'], next: (q, [j, k]) => (j && k ? 1 - q : j ? 1 : k ? 0 : q), eq: 'Q⁺ = J·Q̄ + K̄·Q' },
     t: { ins: ['T'], next: (q, [t]) => (t ? 1 - q : q), eq: 'Q⁺ = T ⊕ Q' }
   };
+  // the inputs typed (A=1 B=0; the ones not named are 0). ((2.2.1, IN-1) A=2, A=10 and a name that is not there were passed over without a word)
+  function inputsIn(t, vars) {
+    const env = {}, bad = [];
+    for (const w of String(t || '').replace(/\s*=\s*/g, '=').split(/[\s,;]+/).filter(Boolean)) { const m = /^([\p{L}_][\p{L}\p{N}_]*)=([01])$/u.exec(w); if (m && vars.includes(m[1])) env[m[1]] = m[2] === '1' ? 1 : 0; else bad.push(w); }
+    if (bad.length) throw SetErr('t.not-understood.769f20', 'Not understood: {0}', '読めない文字：{0}', bad.slice(0, 3).join(' '));
+    for (const x of vars) if (!(x in env)) env[x] = 0;
+    return env;
+  }
+  // a number to add: bits (in groups too), or a whole number in base 10. ((2.2.1, NT-1) 1 2 was 12)
+  function bitsIn(t, nm, base) {
+    const s = String(t).trim();
+    if (!s) return null;
+    if (base === '10') return BigInt(Q.h.numIn(s, nm, { int: true, min: 0, max: 999999999999999 })).toString(2);
+    const b = s.replace(/^0b/i, '').replace(/[\s_]/g, '');
+    if (!/^[01]{1,64}$/.test(b)) throw SetErr('t.up-to-64-bits-of-0-and-1.77b4de', '{0}: up to 64 bits of 0 and 1', '{0}：0 と 1 で 64 ビットまでです', nm);
+    return b;
+  }
+  Object.assign(Q._.circ, { inputsIn, bitsIn });
   const FF_MAX = 64;
   function ffRun(kind, seq, q0) {
     const F = FF[kind], n = F.ins.length;
@@ -455,6 +477,7 @@
         if (!f) return null;
         const ctx = { n: 0, t0: Date.now(), doms: {}, dflt: domParse(v.d), cache: {} };
         const val = prEval(f, {}, ctx);
+        if (REAL.isNone(val)) throw ctx.none ? SetErr('t.for-the-condition-has-no.0cbd6e', 'For {0} = {1} the condition has no value (a division by 0, for example): it is neither true nor false', '{0} = {1} では条件に値がありません（0 で割るなど）。真でも偽でもありません', ctx.none[0], String(ctx.none[1]).replace('-', '−')) : REAL.noValue();
         const why = [];
         // ¬∀x P is read as ∃x ¬P (and ¬∃x P as ∀x ¬P) for the witness
         const negTop = f.op === 'not' && (f.a.op === 'all' || f.a.op === 'ex');
@@ -473,7 +496,7 @@
         // one name: the table of the values
         if ((f.op === 'all' || f.op === 'ex') && f.a.op !== 'all' && f.a.op !== 'ex') {
           const D = domOf(f, ctx).slice(0, 60);
-          const rows = D.map((x) => { const r = prEval(f.a, { [f.v]: x }, ctx); return { cells: [String(x).replace('-', '−'), r ? T('t.true.5ffe53', 'true', '真') : T('t.false.7cb6ef', 'false', '偽')], cls: r ? '' : 'it-bad-r' }; });
+          const rows = D.map((x) => { const r = prEval(f.a, { [f.v]: x }, ctx); return { cells: [String(x).replace('-', '−'), REAL.isNone(r) ? '—' : r ? T('t.true.5ffe53', 'true', '真') : T('t.false.7cb6ef', 'false', '偽')], cls: r === true ? '' : 'it-bad-r' }; });
           blocks.push(block(TF('t.for-each.6b0d8b', '{0} for each {1}', '{1} ごとの {0}', showF(f.a), f.v), table([f.v, showF(f.a)], rows)));
         }
         const ans = val ? T('t.true.88b33e', 'True', '真') : T('t.false.97cdbd', 'False', '偽');
@@ -515,19 +538,17 @@
       input: (v) => v.x,
       compute: async (v, ctx) => {
         if (!String(v.x).trim()) return null;
-        const tree = L().logParse(v.x);
+        const tree = L().logTree(v.x);
         const vars = L().sortVars(L().logVars(tree));
         if (vars.length > 6) throw SetErr('t.up-to-inputs.eb244b', 'Up to {0} inputs', '入力は {0} 個までです', 6);
         const root = toGates(tree), lay = circLayout(root);
         // the inputs typed (A=1 B=0) or tapped
-        const env = {};
-        for (const m of String(v.in || '').matchAll(/([\p{L}_][\p{L}\p{N}_]*)\s*=\s*([01])/gu)) env[m[1]] = Number(m[2]);
-        for (const x of vars) if (!(x in env)) env[x] = 0;
+        const env = inputsIn(v.in, vars);
         const holder = el('div', { class: 'it-tw it-scroll it-circbox' });
         const out = el('div', { class: 'it-note', 'aria-live': 'polite' });
         const paint = () => {
           holder.textContent = '';
-          holder.append(circDraw(root, lay, env, (name) => { env[name] = 1 - env[name]; const f = ctx.out.closest('.it-form'); const inp = f && f.querySelector('.it-in[data-k="in"]'); if (inp) inp.value = vars.map((x) => x + '=' + env[x]).join(' '); paint(); }));
+          holder.append(circDraw(root, env, (name) => { env[name] = 1 - env[name]; const f = ctx.out.closest('.it-form'); const inp = f && f.querySelector('.it-in[data-k="in"]'); if (inp) inp.value = vars.map((x) => x + '=' + env[x]).join(' '); paint(); }));
           out.textContent = vars.map((x) => x + ' = ' + env[x]).join(', ') + ' → Y = ' + (circValue(root, env) ? 1 : 0);
         };
         paint();
@@ -552,23 +573,16 @@
         '半加算器：S = A ⊕ B、C = A・B。全加算器：S = A ⊕ B ⊕ Cin、Cout = A・B ＋ Cin・(A ⊕ B)。全加算器を n 個つなぐと n ビットの加算（リプルキャリー加算器）。最上位からの桁上がりは、n ビット（符号なし）のあふれです。'),
       input: (v) => v.a + ' + ' + v.b + ' (' + v.base + ')',
       compute: async (v) => {
-        const rd = (t, nm) => {
-          const s = String(t).trim().replace(/^0b/i, '').replace(/[\s_]/g, '');
-          if (!s) return null;
-          if (v.base === '10') { if (!/^\d{1,15}$/.test(s)) throw SetErr('t.a-whole-number-from-0.54f1f7', '{0}: a whole number from 0', '{0}：0 以上の整数にしてください', nm); return Number(s).toString(2); }
-          if (!/^[01]{1,64}$/.test(s)) throw SetErr('t.up-to-64-bits-of-0-and-1.77b4de', '{0}: up to 64 bits of 0 and 1', '{0}：0 と 1 で 64 ビットまでです', nm);
-          return s;
-        };
-        const a = rd(v.a, 'A'), b = rd(v.b, 'B');
+        const a = bitsIn(v.a, 'A', v.base), b = bitsIn(v.b, 'B', v.base);
         if (!a || !b) return null;
         const r = addBits(a, b);
         const rows = r.rows.slice().reverse().map((x) => ({ cells: [String(x.i), String(x.a), String(x.b), String(x.cin), String(x.s), String(x.cout)], cls: x.cout ? 'it-one' : '' }));
         const dec = (t) => BigInt('0b' + t).toString();
         const steps = r.rows.map((x) => TF('t.bit-carry-s-carry.9ea957', 'Bit {0}: {1} + {2} + {3} (carry) = {4} → S = {5}, carry {6}', '{0} ビット目：{1} + {2} + {3}（桁上がり）= {4} → S = {5}、桁上がり {6}', x.i, x.a, x.b, x.cin, x.a + x.b + x.cin, x.s, x.cout));
         // the half and full adders drawn (as circuits of their expressions)
-        const half = circDraw(toGates(L().logParse('A ⊕ B')), circLayout(toGates(L().logParse('A ⊕ B'))), { A: 1, B: 1 }, () => { });
+        const half = circDraw(toGates(L().logParse('A ⊕ B')), { A: 1, B: 1 }, () => { });
         const fa = toGates(L().logParse('(A ∧ B) ∨ (C ∧ (A ⊕ B))'));
-        const full = circDraw(fa, circLayout(fa), { A: 1, B: 0, C: 1 }, () => { });
+        const full = circDraw(fa, { A: 1, B: 0, C: 1 }, () => { });
         return { ans: (r.carry ? '1' : '') + r.sum, sub: '= ' + A.groupText(dec((r.carry ? '1' : '') + r.sum)) + ' (' + A.groupText(dec(a)) + ' + ' + A.groupText(dec(b)) + ')',
           note: r.carry ? TF('t.a-carry-out-of-bit-in-bits.dd27bb', 'A carry out of bit {0}: in {1} bits (unsigned) it overflows and {2} is left', '{0} ビット目から桁上がり：{1} ビット（符号なし）ではあふれて {2} が残ります', r.n - 1, r.n, r.sum) : '',
           steps, blocks: [table([T('t.bit.e8835c', 'Bit', 'ビット'), 'A', 'B', 'Cin', 'S', 'Cout'], rows),

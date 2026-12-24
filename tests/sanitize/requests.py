@@ -130,6 +130,21 @@ REQS = [
     ('define_func', {'cmd': 'define_func', 'name': 'f', 'expr': 'x^2 + y'}),
     ('use defs', calc('f(r, 2)')),
     ('user_defs', {'cmd': 'user_defs'}),
+    # ((2.2.1, BR-1 to BR-5) the walk through the definitions, circles, ans as a name, a long denominator, nesting without brackets)
+    ('define circle 1', {'cmd': 'define_var', 'name': 'zp', 'value': '1'}),
+    ('define circle 2', {'cmd': 'define_var', 'name': 'zq', 'value': 'zp + 1'}),
+    ('define circle 3', {'cmd': 'define_var', 'name': 'zp', 'value': 'zq + 1'}),
+    ('define itself', {'cmd': 'define_var', 'name': 'zself', 'value': 'zself + 1'}),
+    ('define func circle', {'cmd': 'define_func', 'name': 'f', 'expr': 'f(x, y) + 1'}),
+    ('use after circle', calc('zp + zq')),
+    ('save in a variable', {'cmd': 'define_var', 'name': 'zsave', 'value': 'save(7, "zz")'}),
+    ('preview of it', calc('zsave', preview=True)),
+    ('plot of it', {'cmd': 'plot', 'exprs': ['x + zsave'], 'min': '0', 'max': '1', 'steps': 10}),
+    ('ans as a name', calc('ans := 5', store=True)),
+    ('define ans', {'cmd': 'define_var', 'name': 'ans', 'value': '5'}),
+    ('long denominator', calc('10^-300000')),
+    ('roots', calc('√' * 6000 + '4')),
+    ('powers', calc('2**' * 6000 + '1')),
     ('define bad name', {'cmd': 'define_var', 'name': '1+1', 'value': '2'}),
     ('define long', {'cmd': 'define_func', 'name': 'g' * 300, 'expr': 'x' * 10000}),  # (100,000 took 160 s even without the sanitizers: SAN-01)
     # ((2.2.0, SAN-01, D-060【２】) the limit of 20,000 characters and the watchdog of the definitions: refused at once; stopped by the
@@ -148,6 +163,30 @@ REQS = [
     ('calc f(x := ', calc('f(x := ' + 'x' * 30000, store=True)),
     ('calc :=', calc(':=', store=True)),
     ('calc preview := 20,001', calc('k23 := ' + '1' * 20001)),
+    # ((2.2.1, WW-3, stage 1E) a graph refuses what defines or saves (plot_changes_something): in an expression, a bound, deep, in quotes,
+    # not closed, long)
+    ('plot :=', {'cmd': 'plot', 'exprs': ['pv := x^2'], 'min': '-1', 'max': '2', 'steps': 36, 'var': 'x'}),
+    ('plot save', {'cmd': 'plot', 'exprs': ['x + save(7, "pq")', 'sin(x)'], 'min': '-1', 'max': '1', 'steps': 10, 'var': 'x'}),
+    ('plot save in a bound', {'cmd': 'plot', 'exprs': ['x'], 'min': 'save(1, "pr")', 'max': '2', 'steps': 10, 'var': 'x'}),
+    ('plot := in quotes', {'cmd': 'plot', 'exprs': ['x + len("a := b")'], 'min': '-1', 'max': '1', 'steps': 10, 'var': 'x'}),
+    ('plot save not closed', {'cmd': 'plot', 'exprs': ['save(' + '(' * 290 + 'x'], 'min': '-1', 'max': '1', 'steps': 10, 'var': 'x'}),
+    ('plot := long', {'cmd': 'plot', 'exprs': ['p := ' + 'x+' * 10000 + 'x'], 'min': '-1', 'max': '1', 'steps': 10, 'var': 'x'}),
+    ('plot3d save', {'cmd': 'plot3d', 'exprs': ['x + y + save(9, "pw")'], 'nx': 3, 'ny': 3}),
+    ('plot3d save in a bound', {'cmd': 'plot3d', 'exprs': ['x y'], 'xmin': 'save(-2, "pb")', 'nx': 3, 'ny': 3}),
+    # ((2.2.1, N-1) set_ans defines and saves nothing either: a save, a := , one with 200,000 digits before it, one not closed
+    ('set_ans save', {'cmd': 'set_ans', 'expr': '2 + save(5, "sb")', 'keep': True}),
+    ('set_ans :=', {'cmd': 'set_ans', 'expr': 'sc := 3'}),
+    ('set_ans long then save', {'cmd': 'set_ans', 'expr': '1.' + '3' * 200000 + ' + save(1, "sd")', 'precision': 200000}, 600),
+    ('set_ans save not closed', {'cmd': 'set_ans', 'expr': 'save(4, "se"'}),
+    # ((2.2.1, K9) the table of the commands, and a pure command's field that is not a string (left alone)
+    ('commands', {'cmd': 'commands'}),
+    # ((2.2.1, T1) the state the tests compare before and after a request
+    ('state', {'cmd': 'state'}),
+    # ((2.2.1, T2b) the names a text uses (read only): a word of known names, ans, a long text, one with := (refused)
+    ('uses', {'cmd': 'uses', 'expr': 'xπ + ans2 + f(2)'}),
+    ('uses long', {'cmd': 'uses', 'expr': '+'.join(['x'] * 5000)}),
+    ('uses :=', {'cmd': 'uses', 'expr': 'k := 3'}),
+    ('plot3d bound not a string', {'cmd': 'plot3d', 'exprs': ['x y'], 'ymax': 5, 'nx': 3, 'ny': 3}),
     ('catalog with a limit', {'cmd': 'catalog', 'kind': 'units', 'timeout': 60000}),
     ('delete_def', {'cmd': 'delete_def', 'kind': 'variable', 'name': 'r'}),
     ('delete_def missing', {'cmd': 'delete_def', 'kind': 'function', 'name': 'nope'}),

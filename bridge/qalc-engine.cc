@@ -24,6 +24,8 @@
 //
 // License: GPL-2.0-or-later (same as libqalculate).
 
+#include <algorithm>
+#include <functional>
 #include <libqalculate/qalculate.h>
 #include <libxml/parser.h>
 
@@ -39,6 +41,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <vector>
+#include <gmp.h>
 #include <atomic>
 #include <mutex>
 #include <thread>
@@ -111,11 +114,6 @@ static void watchdog() {
 	}
 }
 
-// The commands under the watchdog. ((2.2.0, SAN-01, D-060【２】) the definitions and the lists too: a long definition took minutes and
-// the engine answered nothing else meanwhile)
-static bool watched_command(const string &cmd) {
-	return cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans" || cmd == "define_var" || cmd == "define_func" || cmd == "catalog" || cmd == "user_defs" || cmd == "delete_def";
-}
 
 // ---------------------------------------------------------------- JSON input
 struct JVal {
@@ -410,9 +408,69 @@ static size_t count_digits(const string &s) {
 	return n;
 }
 
+// ((2.2.1, answer-text) The text of an answer that is read again (#n, ans, the memory, an answer put into the field) is not the text that
+// is shown: no name in it may mean something else, or nothing, when it is read. The names of one sign that the page reads as a letter (γ, θ(, δ(, φ(, ℑ(, R_☉)
+// are given by their own names: euler, heaviside(, im(, solar_radius. Until then the page had a table of them (fromAnswer in core/src/lex.ts, NG-113,
+// NG-123), which is now only for the lines kept by 2.2.0 and before. arg: ° alone is not to be used either (x / °, where no number is before it).
+static bool can_be_read(const char *name, void *arg) {
+	static const char *const OF_A_LETTER[] = {"Γ", "Σ", "Π", "∑", "∏", "∫", "ℑ", "ℜ", "☉", "ℏ", "ƛ", "\xCC\x84", "primeπ"};
+	for(const char *c : OF_A_LETTER) if(strstr(name, c)) return false;
+	// (a small Greek letter: α is the fine-structure constant there, an unknown on the page; not μ, the prefix, nor π)
+	for(const char *c = name; *c; c++) if((c[0] == '\xCE' && (unsigned char) c[1] >= 0xB1 && (unsigned char) c[1] <= 0xBF && c[1] != '\xBC') || (c[0] == '\xCF' && (unsigned char) c[1] >= 0x81 && (unsigned char) c[1] <= 0x89)) return false;
+	return !arg || strcmp(name, "°") != 0;
+}
+// is there a unit in m whose name, as it is written, is that of something else? aC is read as abcoulomb, not attocoulomb; e as the number e, not the unit
+static bool unit_name_taken(const MathStructure &m, bool abbreviated) {
+	if(m.isUnit()) {
+		const string name = m.unit()->preferredDisplayName(abbreviated, true, false, false, can_be_read, NULL).formattedName(TYPE_UNIT, true, true, false, true, true); // (as it is written: e of e_unit)
+		string full = name;
+		// (25 min: the name of a function is one only before a bracket)
+		if(m.prefix()) full = m.prefix()->preferredDisplayName(abbreviated, true, false, false, can_be_read, NULL).name + name;
+		const ExpressionItem *it = CALCULATOR->getActiveExpressionItem(full);
+		if((it && it != m.unit() && it->type() != TYPE_FUNCTION) || CALCULATOR->getActiveVariable(full)) return true;
+	}
+	for(size_t i = 0; i < m.size(); i++) if(unit_name_taken(m[i], abbreviated)) return true;
+	return false;
+}
+// ("x / °", "(°": a degree with no number before it)
+static bool degree_alone(const string &t) {
+	for(size_t i = t.find("°"); i != string::npos; i = t.find("°", i + 2)) {
+		if(i + 2 < t.size() && (t[i + 2] == 'C' || t[i + 2] == 'F' || t[i + 2] == 'R')) continue;
+		size_t j = i;
+		while(j > 0 && t[j - 1] == ' ') j--;
+		if(j == 0 || strchr("/(,;+[", t[j - 1]) || (j >= 2 && t.compare(j - 2, 2, "×") == 0) || (j >= 3 && t.compare(j - 3, 3, SIGN_MINUS) == 0)) return true;
+	}
+	return false;
+}
+
 // A value as text that can be typed back into an expression: decimal, or a fraction when a
 // decimal would not be exact, no digit grouping, and all digits of exact numbers.
 static string print_input(const MathStructure &value) {
+	// ((2.2.1, BR-3) an exact decimal that ends, with a denominator of more than 4,096 bits: its digits and the power of ten (7E−50000), exact
+	// too. All its zeros were written (10^-300000: 300,000 characters, 4 s on a PC and 18 s under qemu, after the reply of =)
+	if(value.isNumber() && value.number().isRational() && !value.number().isApproximate() && mpz_sizeinbase(mpq_denref(value.number().internalRational()), 2) > 4096) {
+		const mpq_t &q = value.number().internalRational();
+		mpz_t d, f;
+		mpz_init_set(d, mpq_denref(q));
+		mpz_init_set_ui(f, 2);
+		const unsigned long twos = mpz_remove(d, d, f);
+		mpz_set_ui(f, 5);
+		const unsigned long fives = mpz_remove(d, d, f);
+		const bool ends = mpz_cmp_ui(d, 1) == 0;
+		string s;
+		if(ends) {
+			mpz_ui_pow_ui(f, twos > fives ? 5 : 2, twos > fives ? twos - fives : fives - twos);
+			mpz_mul(f, f, mpq_numref(q));
+			const bool minus = mpz_sgn(f) < 0;
+			mpz_abs(f, f);
+			char *c = mpz_get_str(NULL, 10, f);
+			s = string(minus ? SIGN_MINUS : "") + c + "E" SIGN_MINUS + std::to_string(twos > fives ? twos : fives);
+			free(c);
+		}
+		mpz_clear(d);
+		mpz_clear(f);
+		if(ends) return s;
+	}
 	PrintOptions po;
 	po.base = 10;
 	po.number_fraction_format = FRACTION_DECIMAL_EXACT; // 1.524 and 1/3, never rounded
@@ -429,9 +487,19 @@ static string print_input(const MathStructure &value) {
 	po.abbreviate_names = true;
 	po.use_unit_prefixes = true;
 	po.spell_out_logical_operators = true;
+	po.can_display_unicode_string_function = &can_be_read;
 	MathStructure m(value);
 	m.format(po);
-	return m.print(po);
+	if(unit_name_taken(m, true)) {
+		po.abbreviate_names = false;
+		if(unit_name_taken(m, false)) po.use_reference_names = true; // (e_unit, planck_unit: e and planck are constants)
+	}
+	string s = m.print(po);
+	if(degree_alone(s)) {
+		po.can_display_unicode_string_arg = (void*) "°";
+		s = m.print(po);
+	}
+	return s;
 }
 
 // Highest precision (significant digits) the app can ask for: as high as works well on Android.
@@ -450,6 +518,8 @@ static const size_t MAX_DEF_INPUT = 20000;
 // the time limit of the commands that are not calculations (define_var, define_func, catalog, user_defs, delete_def) when the
 // request gives none: the watchdog answers 3 s after it, before the app's own limit of 30 s (Engine.java)
 static const int DEF_TIMEOUT = 20000, MAX_DEF_TIMEOUT = 60000;
+// ((2.2.1, K9) the time limit a request asks, within what the table of the commands allows (below, before main))
+static int asked_timeout(const JVal &req, const char *cmd);
 
 struct Opts {
 	EvaluationOptions eo;
@@ -553,6 +623,9 @@ static int exact_full_digits(const MathStructure &m) {
 	if(m.isNumber()) {
 		const Number &n = m.number();
 		if(!n.isRational() || n.isApproximate()) return 0;
+		// ((2.2.1, BR-3) a denominator of more than 4,096 bits (10^-1300) is not looked at: it was divided by 2 and 5 one at a time and all
+		// its decimals printed to be counted (10^-300000 took 21 s), for a number that is shown as 1E−300000 all the same
+		if(mpz_sizeinbase(mpq_denref(n.internalRational()), 2) > 4096) return 0;
 		Number d(n.denominator());
 		while(d.isEven()) d.divide(2);
 		while(d.isIntegerDivisible(Number(5, 1))) d.divide(5);
@@ -820,23 +893,87 @@ static string taylor_ascending(const PrintOptions &po, const EvaluationOptions &
 	return out;
 }
 
-// Functions that change something (definitions, files) instead of only computing a value.
-static bool changes_something(const MathStructure &m, int depth = 0) {
-	if(depth > 200) return false;
+// What an expression does through the definitions it uses ((2.2.1, BR-1, BR-2 and BR-4 of handoff/reviews/qcalc-impl-all.md) one walk:
+// into the value of each variable of the user and the formula of each function too, each looked at once):
+//   changes   a function that changes something (a definition, a file) instead of only computing a value. Until then only the text of a
+//             function called directly was looked at: with zr = save(7, "zz") the preview of zr made zz, before =
+//   circle    the name of a definition that comes back to itself (za = zb + 1, zb = za + 1): libqalculate follows it until the stack ends
+//   ans       a save(…, "ans") … "ans5": the names of the last answers are the engine's own
+struct Walk {
+	bool changes = false;
+	string circle, ans;
+	vector<const ExpressionItem *> path, seen;
+};
+static bool ans_name(const string &n) { return n == "ans" || (n.size() == 4 && n.compare(0, 3, "ans") == 0 && n[3] >= '2' && n[3] <= '5'); }
+static void walk(const MathStructure &m, Walk &w, int depth = 0) {
+	if(depth > 400) return;
+	const ExpressionItem *it = nullptr;
+	string text;
 	if(m.isFunction() && m.function()) {
 		switch(m.function()->id()) {
-			case FUNCTION_ID_SAVE: case FUNCTION_ID_EXPORT: case FUNCTION_ID_COMMAND:
-			case FUNCTION_ID_REGISTER: case FUNCTION_ID_STACK: case FUNCTION_ID_PLOT:
-				return true;
+			case FUNCTION_ID_SAVE:
+				w.changes = true;
+				if(m.size() > 1 && m[1].isSymbolic() && ans_name(m[1].symbol())) w.ans = m[1].symbol();
+				break;
+			case FUNCTION_ID_EXPORT: case FUNCTION_ID_COMMAND: case FUNCTION_ID_REGISTER: case FUNCTION_ID_STACK: case FUNCTION_ID_PLOT:
+				w.changes = true;
+				break;
 		}
-		if(m.function()->subtype() == SUBTYPE_USER_FUNCTION) {
-			const string formula = ((UserFunction*) m.function())->formula();
-			if(formula.find("save") != string::npos || formula.find("export") != string::npos || formula.find(":=") != string::npos) return true;
+		if(m.function()->subtype() == SUBTYPE_USER_FUNCTION && m.function()->isLocal()) {
+			it = m.function();
+			text = ((const UserFunction*) m.function())->formula();
+			if(text.find("save") != string::npos || text.find("export") != string::npos || text.find(":=") != string::npos) w.changes = true;
+		}
+	} else if(m.isVariable() && m.variable() && m.variable()->isKnown() && m.variable()->isLocal() && ((const KnownVariable*) m.variable())->isExpression()) {
+		it = m.variable();
+		text = ((const KnownVariable*) m.variable())->expression();
+	}
+	if(it) {
+		if(std::find(w.path.begin(), w.path.end(), it) != w.path.end()) { if(w.circle.empty()) w.circle = it->referenceName(); }
+		else if(std::find(w.seen.begin(), w.seen.end(), it) == w.seen.end()) {
+			w.path.push_back(it);
+			EvaluationOptions eo = default_user_evaluation_options;
+			eo.parse_options.comma_as_separator = false;
+			MathStructure in;
+			CALCULATOR->beginTemporaryStopMessages();
+			CALCULATOR->parse(&in, text, eo.parse_options);
+			CALCULATOR->endTemporaryStopMessages();
+			walk(in, w, depth + 1);
+			w.path.pop_back();
+			w.seen.push_back(it);
 		}
 	}
-	for(size_t i = 0; i < m.size(); i++) if(changes_something(m[i], depth + 1)) return true;
-	return false;
+	for(size_t i = 0; i < m.size(); i++) walk(m[i], w, depth + 1);
 }
+static bool changes_something(const MathStructure &m) { Walk w; walk(m, w); return w.changes; }
+// (a run of more than 30 digits read as one digit: digits define nothing, and the parse of a value of 200,000 digits took 1.4 s on a PC)
+static string short_digits(const string &text) {
+	string t;
+	t.reserve(text.size() < 4096 ? text.size() : 4096);
+	for(size_t i = 0; i < text.size();) {
+		size_t j = i;
+		while(j < text.size() && text[j] >= '0' && text[j] <= '9') j++;
+		if(j - i > 30) { t += '1'; i = j; }
+		else if(j > i) { t.append(text, i, j - i); i = j; }
+		else t += text[i++];
+	}
+	return t;
+}
+// (the text of a calculation, already unlocalized: the part before "to")
+static Walk walk_text(const string &text, const EvaluationOptions &eo) {
+	string from_str = short_digits(text), to_str;
+	CALCULATOR->parseComments(from_str, eo.parse_options);
+	CALCULATOR->separateToExpression(from_str, to_str, eo, true);
+	Walk w;
+	MathStructure m;
+	CALCULATOR->beginTemporaryStopMessages();
+	transform_expression_for_equals_save(from_str, eo.parse_options);
+	CALCULATOR->parse(&m, from_str, eo.parse_options);
+	CALCULATOR->endTemporaryStopMessages();
+	walk(m, w);
+	return w;
+}
+static string uses_itself(const string &name) { return "The definition of \"" + name + "\" uses itself"; }
 
 // (libqalculate, Calculator-calculate.cc, not in its headers) an expression that must not be worked out a second time
 // (save, plot, random numbers, time, …): used for the exact form of the text to insert a result (exact_again)
@@ -854,6 +991,14 @@ struct CalcResult {
 	string evaluated;
 	bool recalc_ok = false;
 };
+// Has it an integral, a derivative, a limit or an equation in it that was not worked out? Such a form is no exact answer beside the decimals.
+static bool left_undone(const MathStructure &m) {
+	static const int undone[] = {FUNCTION_ID_INTEGRATE, FUNCTION_ID_ROMBERG, FUNCTION_ID_MONTE_CARLO, FUNCTION_ID_DIFFERENTIATE, FUNCTION_ID_SOLVE,
+	                             FUNCTION_ID_SOLVE_MULTIPLE, FUNCTION_ID_D_SOLVE, FUNCTION_ID_LIMIT, FUNCTION_ID_NEWTON_RAPHSON, FUNCTION_ID_SECANT_METHOD};
+	for(int id : undone) if(m.containsFunctionId(id, true, true, true)) return true;
+	return false;
+}
+
 static string exact_input(const CalcResult &r) {
 	return print_input(r.have_exact ? as_answer(r.exact) : as_answer(r.value));
 }
@@ -925,7 +1070,8 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 				// 5: as qalc does. In automatic mode an exact form that is a sum of more than 5 terms
 				// (or very large) is not shown in front of the approximate result.
 				calculate_dual_exact(mexact, &mstruct, str, &parsed_struct, evalops, auto_approx, 0, 5);
-				if(CALCULATOR->aborted()) mexact.setUndefined();
+				// (NG-131: of a sum with i the integral stayed in it where the computer was fast enough, 6i + 3 × ∫(…) ≈ 1.17… + 6i)
+				if(CALCULATOR->aborted() || (!mexact.isUndefined() && mstruct.isApproximate() && left_undone(mexact))) mexact.setUndefined();
 			}
 			if(do_factors) {
 				if((mstruct.isNumber() || mstruct.isVector()) && !fraction_changed) {
@@ -1082,8 +1228,15 @@ static void calculate_once(string str, int msecs, EvaluationOptions evalops, Pri
 
 // libqalculate parses and evaluates recursively; ~2000 nested calls overflow the stack (SIGSEGV)
 static bool too_deeply_nested(const string &s, int max_depth = 300) {
-	int depth = 0, powers = 0;
+	int depth = 0, powers = 0, open = 0;
 	for(size_t i = 0; i < s.size(); i++) {
+		// ((2.2.1, BR-5) and signs that take all that follows them, without a bracket: √√√…, ~~~…, |||…, ∑∑∑…, √2√2√2…; until then 6,000 √
+		// ended the engine. Counted until a sign that ends what they take)
+		if(s[i] == '~' || s[i] == '|' || s.compare(i, 3, "√") == 0 || s.compare(i, 3, "∛") == 0 || s.compare(i, 3, "∜") == 0 || s.compare(i, 3, "∑") == 0 || s.compare(i, 3, "∏") == 0
+		   || s.compare(i, 3, "∫") == 0) { if(++open > max_depth) return true; }
+		else if(s[i] == '+' || s[i] == '-' || s[i] == '/' || s[i] == ',' || s[i] == ';' || s[i] == ')' || s[i] == ']' || (s[i] == '*' && (i + 1 >= s.size() || s[i + 1] != '*') && (i == 0 || s[i - 1] != '*'))
+		        || s.compare(i, 3, "−") == 0 || s.compare(i, 2, "×") == 0) open = 0;
+		if(s[i] == '*' && i + 1 < s.size() && s[i + 1] == '*' && ++powers > 1000) return true;  // (a**b**c is a^b^c)
 		if(s[i] == '(' || s[i] == '[' || s[i] == '{') {if(++depth > max_depth) return true;}
 		else if((s[i] == ')' || s[i] == ']' || s[i] == '}') && depth > 0) depth--;
 		else if(s[i] == '^' && ++powers > 1000) return true;  // a^b^c^... nests to the right
@@ -1092,23 +1245,44 @@ static bool too_deeply_nested(const string &s, int max_depth = 300) {
 }
 
 static bool restart_after_reply = false;
+// ((2.2.1, BR-6) a calculation of a command other than calc (ans given back, the range of a graph) that did not end in its time and had to be
+// stopped by force: libqalculate's state is not safe then, and the app starts a new engine, as after calc
+static bool stopped_by_force(bool ended, const MathStructure &m) {
+	if(!ended && m.isAborted()) restart_after_reply = true;
+	return !ended;
+}
 
 
 // (1.16.0, fix/insert-exact) An approximate result whose exact form the automatic approximation did not give (π, e,
 // 2^(1/3), ln(2), 1/3 + √(2), a matrix with √(2): the exact form is the expression itself, or it was not shown): worked out
 // again exactly, briefly (400 ms), for the text to insert it. Kept only when it is exact, not long (60 parts, 2000
 // characters) and not a calculation left undone (an integral, a solution or a limit the engine could only approximate).
+// ((2.2.1, answer-text) a complex answer in another form than 3 + 4i: worked out again in that one, exact or not. Read again as it is written, its angle was
+// another one: 5e^(i × arctan(4/3)) with the angles in degrees, where arctan gives 53.13…, and 36° was written 0.2π° (NG-128, NG-200)
+static bool has_complex_form(const MathStructure &m) {
+	if(m.isFunction() && m.function()->id() == FUNCTION_ID_CIS) return true;
+	if((m.isNumber() && m.number().hasImaginaryPart()) || (m.isVariable() && m.variable()->id() == VARIABLE_ID_I)) return true;
+	for(size_t i = 0; i < m.size(); i++) if(has_complex_form(m[i])) return true;
+	return false;
+}
 static void exact_again(CalcResult &r, EvaluationOptions eo) {
-	if(!r.recalc_ok || !r.value.isApproximate()) return;
+	const bool turned = eo.complex_number_form != COMPLEX_NUMBER_FORM_RECTANGULAR && has_complex_form(r.have_exact ? r.exact : r.value);
+	if(!r.recalc_ok || (!turned && (r.have_exact || !r.value.isApproximate()))) return;
+	if(turned) {
+		eo.complex_number_form = COMPLEX_NUMBER_FORM_RECTANGULAR;
+		MathStructure mr;
+		CALCULATOR->beginTemporaryStopMessages();
+		const bool done = CALCULATOR->calculate(&mr, r.evaluated, 2000, eo);
+		CALCULATOR->endTemporaryStopMessages();
+		if(done && !mr.isAborted() && !mr.isUndefined()) { r.exact = mr; r.have_exact = true; }
+	}
 	eo.approximation = APPROXIMATION_EXACT;
 	MathStructure mx;
 	CALCULATOR->beginTemporaryStopMessages();
 	bool ok = CALCULATOR->calculate(&mx, r.evaluated, 400, eo);
 	CALCULATOR->endTemporaryStopMessages();
 	if(!ok || mx.isAborted() || mx.isApproximate() || mx.isUndefined() || mx.countTotalChildren(false) > 60) return;
-	static const int undone[] = {FUNCTION_ID_INTEGRATE, FUNCTION_ID_ROMBERG, FUNCTION_ID_MONTE_CARLO, FUNCTION_ID_DIFFERENTIATE, FUNCTION_ID_SOLVE,
-	                             FUNCTION_ID_SOLVE_MULTIPLE, FUNCTION_ID_D_SOLVE, FUNCTION_ID_LIMIT, FUNCTION_ID_NEWTON_RAPHSON, FUNCTION_ID_SECANT_METHOD};
-	for(int id : undone) if(mx.containsFunctionId(id, true, true, true)) return;
+	if(left_undone(mx)) return;
 	if(print_input(as_answer(mx)).size() > 2000) return;
 	r.exact = mx; r.have_exact = true;
 }
@@ -1315,7 +1489,7 @@ static long definition_chars(const string &e) {
 
 static string cmd_calc(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
-	int timeout = req.integer("timeout", 3000, 100, MAX_CALC_TIMEOUT);
+	int timeout = asked_timeout(req, "calc");
 	int max_chars = req.integer("max_chars", 200000, 100, 10000000);
 	// A result longer than max_chars is cut. With tail_chars (the live preview) its end is kept
 	// too, so that the beginning and the end can be shown, with "chars" and "digits" of the whole.
@@ -1331,20 +1505,15 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	// something (expression_contains_save_function: ":=", "name = …" or a save( that the parse finds), so that an equation is never refused)
 	if(!preview && definition_chars(expr) > (long) MAX_DEF_INPUT && expression_contains_save_function(uexpr, op.eo.parse_options))
 		return "The definition is too long (at most 20,000 characters)";
+	// ((2.2.1, BR-1, BR-2) a definition that comes back to itself (kept by a version before; define_var and define_func refuse it now), and a
+	// definition named ans … ans5: said, nothing worked out
+	const Walk w = walk_text(uexpr, op.eo);
+	if(!w.circle.empty()) return uses_itself(w.circle);
+	if(!preview && !w.ans.empty()) return "\"" + w.ans + "\" is a built-in name and cannot be used";
 	// A live preview must not change anything: while "a = a + 1" is being typed it would
 	// otherwise run again after every key press. It runs when "=" is pressed.
 	if(preview) {
-		bool deferred = expression_contains_save_function(uexpr, op.eo.parse_options);
-		if(!deferred) {
-			string from_str = uexpr, to_str;
-			CALCULATOR->parseComments(from_str, op.eo.parse_options);
-			CALCULATOR->separateToExpression(from_str, to_str, op.eo, true);
-			MathStructure mparsed;
-			CALCULATOR->beginTemporaryStopMessages();
-			CALCULATOR->parse(&mparsed, from_str, op.eo.parse_options);
-			CALCULATOR->endTemporaryStopMessages();
-			deferred = changes_something(mparsed);
-		}
+		bool deferred = w.changes || expression_contains_save_function(uexpr, op.eo.parse_options);
 		if(deferred) {
 			CALCULATOR->clearMessages();
 			out.str("result", "").str("parsed", "").boolean("approx", false).boolean("comparison", false)
@@ -1355,7 +1524,7 @@ static string cmd_calc(const JVal &req, JOut &out) {
 	CalcResult r;
 	calculate_once(uexpr, timeout, op.eo, op.po, op.af, op.aa, r);
 	string msgs = collect_messages();
-	if((store || req.boolean("input", false)) && r.have_value && !r.timed_out && !r.have_exact) exact_again(r, op.eo);
+	if((store || req.boolean("input", false)) && r.have_value && !r.timed_out) exact_again(r, op.eo);
 	if(store && r.have_value && !r.timed_out) {
 		store_ans(r.value);
 		// (1.16.0) the event "ans" gives the text to insert from the exact form, when there is one
@@ -1481,12 +1650,42 @@ static string cmd_set_tz(const JVal &req, JOut &out) {
 	return "";
 }
 
+// ((2.2.1, refactor/k2-engine-plot-221: WW-3 of QCalc実装2's whole review of 12-21, stage 1E of handoff/plan/refactor-prevention-221.md,
+// the owner's decision; moved here for set_ans) a graph only computes. An expression of plot or plot3d, or a bound of its range, that defines or saves something
+// is refused before any point is worked out, with the checks of calc's live preview: ":=" that libqalculate takes for a definition
+// (expression_contains_save_function: "zv := x^2", "f(x) := x"), and save(…) and the other functions of changes_something, also inside a
+// user function. Until then plot ["zv := x^2"] left zv the value of its last point, and plot ["x + save(7, \"zq\")"] made zq 7, with no
+// word. An equation with "=" is not refused here: a plot works it out point by point as a comparison and defines nothing (zz2 = x: zz2
+// stays undefined), and the page sends "x = 2" or "y = …" for lines of its own
+// circle: the name of a definition it uses that comes back to itself (BR-2), or ""
+static bool text_changes_something(const string &text, const EvaluationOptions &eo, string &circle) {
+	if(too_deeply_nested(text)) return false;  // (refused by the command itself)
+	string s = CALCULATOR->unlocalizeExpression(short_digits(text), eo.parse_options);  // ((N-1) a value of 200,000 digits given back as ans)
+	if(s.find(":=") != string::npos && expression_contains_save_function(s, eo.parse_options)) return true;
+	string from_str = s, to_str;
+	CALCULATOR->parseComments(from_str, eo.parse_options);
+	CALCULATOR->separateToExpression(from_str, to_str, eo, true);
+	MathStructure m;
+	CALCULATOR->beginTemporaryStopMessages();
+	CALCULATOR->parse(&m, from_str, eo.parse_options);
+	CALCULATOR->endTemporaryStopMessages();
+	Walk w;
+	walk(m, w);
+	circle = w.circle;
+	return w.changes;
+}
+
 static string cmd_set_ans(const JVal &req, JOut &out) {
 	string expr = req.str("expr");
 	if(expr.empty()) return "expr missing";
 	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
 	EvaluationOptions eo = default_user_evaluation_options;
 	eo.parse_options.comma_as_separator = false;
+	// ((2.2.1, N-1 of stage 0 (refactor/guards-221, I1-E4), the owner's decision of 12-21) the value given back as ans only computes, as a
+	// graph (stage 1E): one that defines or saves something (":=", save(…) and the other functions of changes_something) is refused
+	// before it is worked out. Until then set_ans "save(7, \"i1q\")" made i1q 7. The page gives it the values of its lines (numbers and
+	// the expressions of their answers), which do neither: nothing it sends is refused
+	// ((N-1, K9) a value that would define or save something is refused by the table of the commands before this runs)
 	// ((2.1.0, fix/ans-restore) "approx": the decimal of an approximate line that has no exact form (ln 2 with 200,000 digits), as it was
 	// shown: approximate again (a floating-point number), not an exact decimal (whose next answers, exact numbers of 200,000 digits, took
 	// minutes) nor an interval (which shows one or two digits fewer)
@@ -1512,7 +1711,7 @@ static string cmd_set_ans(const JVal &req, JOut &out) {
 	vector<KnownVariable*> vars;
 	string fast = read_long_numbers(expr, vars);
 	MathStructure m;
-	bool ok = CALCULATOR->calculate(&m, fast, 15000, eo) && !m.isAborted();
+	bool ok = !stopped_by_force(CALCULATOR->calculate(&m, fast, 15000, eo), m) && !m.isAborted();
 	for(size_t i = 0; ok && i < vars.size(); i++) {
 		// the value must not keep a reference to the temporary variables
 		if(m.contains(MathStructure(vars[i]), true)) ok = false;
@@ -1567,12 +1766,13 @@ static string cmd_plot(const JVal &req, JOut &out) {
 	if(!exprs || exprs->t != JVal::ARR) return "exprs missing";
 	string var = req.str("var", "x");
 	int steps = req.integer("steps", 300, 10, 4000);
-	int timeout = req.integer("timeout", 8000, 100, MAX_PLOT_TIMEOUT);
+	int timeout = asked_timeout(req, "plot");
 	if(exprs->a.size() > 12) return "too many expressions";
 	Opts op = make_opts(req.get("opts"));
 	EvaluationOptions eo = op.eo;
 	eo.approximation = APPROXIMATION_APPROXIMATE;
 	CALCULATOR->clearMessages();
+	// ((WW-3, K9) nothing defined or saved by a graph: its fields are checked by the table of the commands before it runs)
 	// the points are sent as doubles: do not compute them with up to 100000 digits
 	int save_prec = CALCULATOR->getPrecision();
 	if(save_prec > 20) CALCULATOR->setPrecision(20);
@@ -1580,8 +1780,8 @@ static string cmd_plot(const JVal &req, JOut &out) {
 	// the range is user input too: evaluate it with a time limit
 	MathStructure mmin, mmax;
 	bool range_ok = !too_deeply_nested(req.str("min")) && !too_deeply_nested(req.str("max"))
-	   && CALCULATOR->calculate(&mmin, CALCULATOR->unlocalizeExpression(req.str("min", "-10"), eo.parse_options), 2000, eo)
-	   && CALCULATOR->calculate(&mmax, CALCULATOR->unlocalizeExpression(req.str("max", "10"), eo.parse_options), 2000, eo);
+	   && !stopped_by_force(CALCULATOR->calculate(&mmin, CALCULATOR->unlocalizeExpression(req.str("min", "-10"), eo.parse_options), 2000, eo), mmin)
+	   && !stopped_by_force(CALCULATOR->calculate(&mmax, CALCULATOR->unlocalizeExpression(req.str("max", "10"), eo.parse_options), 2000, eo), mmax);
 	bool ok1 = false, ok2 = false;
 	double dmin = range_ok ? to_double(mmin, ok1) : 0, dmax = range_ok ? to_double(mmax, ok2) : 0;
 	if(!ok1 || !ok2 || !(dmin < dmax)) { CALCULATOR->setPrecision(save_prec); collect_messages(); return "invalid range"; }
@@ -1645,7 +1845,7 @@ static string cmd_plot3d(const JVal &req, JOut &out) {
 	if(!exprs || exprs->t != JVal::ARR || exprs->a.empty()) return "exprs missing";
 	if(exprs->a.size() > 4) return "too many expressions";
 	int nx = req.integer("nx", 41, 2, 121), ny = req.integer("ny", 41, 2, 121);
-	int timeout = req.integer("timeout", 15000, 100, MAX_PLOT_TIMEOUT);
+	int timeout = asked_timeout(req, "plot3d");
 	Opts op = make_opts(req.get("opts"));
 	EvaluationOptions eo = op.eo;
 	eo.approximation = APPROXIMATION_APPROXIMATE;
@@ -1653,6 +1853,8 @@ static string cmd_plot3d(const JVal &req, JOut &out) {
 	eo.allow_complex = true;
 	eo.parse_options.read_precision = DONT_READ_PRECISION;
 	CALCULATOR->clearMessages();
+	// ((WW-3) nothing defined or saved by a graph: the expressions and the four bounds)
+	// ((WW-3, K9) its fields are checked by the table of the commands before it runs)
 	// the points are sent as doubles: do not compute them with up to 100000 digits
 	int save_prec = CALCULATOR->getPrecision();
 	if(save_prec > 20) CALCULATOR->setPrecision(20);
@@ -1665,7 +1867,7 @@ static string cmd_plot3d(const JVal &req, JOut &out) {
 	for(int k = 0; k < 4; k++) {
 		string s = req.str(keys[k], defaults[k]);
 		bool ok = false;
-		if(!too_deeply_nested(s) && CALCULATOR->calculate(&lim[k], CALCULATOR->unlocalizeExpression(s, eo.parse_options), 2000, eo)) d[k] = to_double(lim[k], ok);
+		if(!too_deeply_nested(s) && !stopped_by_force(CALCULATOR->calculate(&lim[k], CALCULATOR->unlocalizeExpression(s, eo.parse_options), 2000, eo), lim[k])) d[k] = to_double(lim[k], ok);
 		if(!ok || (k % 2 == 1 && !(d[k - 1] < d[k]))) {
 			CALCULATOR->setPrecision(save_prec);
 			collect_messages();
@@ -1935,6 +2137,7 @@ static void check_local_definitions() {
 	}
 }
 
+static bool comes_back(const MathStructure &m) { Walk w; walk(m, w); return !w.circle.empty(); }
 static string cmd_define(const JVal &req, JOut &out, bool is_function) {
 	string name = req.str("name");
 	string value = req.str(is_function ? "expr" : "value");
@@ -1967,24 +2170,40 @@ static string cmd_define(const JVal &req, JOut &out, bool is_function) {
 		string formula = value;
 		fix_user_function_expression(formula, eo);
 		if(CALCULATOR->hasToExpression(formula, false, eo)) return "\"to\" cannot be used in the expression of a function";
-		if(existing) {
-			((UserFunction*) existing)->setFormula(formula);
-			if(!title.empty()) existing->setTitle(title);
-		} else {
-			CALCULATOR->addFunction(new UserFunction("User functions", name, formula, true, -1, title));
+		// ((2.2.1, BR-2) put in, and taken back when it comes back to itself: f(x) = g(x) + 1 with g(x) = f(x) ended the engine when used)
+		const string old = existing ? ((UserFunction*) existing)->formula() : "";
+		MathFunction *f = existing;
+		if(existing) ((UserFunction*) existing)->setFormula(formula);
+		else f = CALCULATOR->addFunction(new UserFunction("User functions", name, formula, true, -1, title));
+		if(comes_back(MathStructure(f, NULL))) {
+			if(existing) ((UserFunction*) existing)->setFormula(old); else f->destroy();
+			CALCULATOR->clearMessages();
+			return uses_itself(name);
 		}
+		if(existing && !title.empty()) existing->setTitle(title);
 	} else {
+		if(ans_name(name)) return "\"" + name + "\" is a built-in name and cannot be used";  // ((2.2.1, BR-1) ans stayed that value for good)
 		if(!CALCULATOR->variableNameIsValid(name)) return "The variable name contains characters that cannot be used";
 		ExpressionItem *existing = CALCULATOR->getActiveVariable(name, true);
 		if(!existing) existing = CALCULATOR->getActiveUnit(name, true);
 		if(existing && (!existing->isLocal() || existing->type() != TYPE_VARIABLE || !((Variable*) existing)->isKnown())) return "\"" + name + "\" is a built-in name and cannot be used";
 		string expr = CALCULATOR->unlocalizeExpression(value, eo.parse_options);
 		if(existing) {
-			((KnownVariable*) existing)->set(expr);
+			KnownVariable *kv = (KnownVariable*) existing;
+			const bool was_text = kv->isExpression();
+			const string old = was_text ? kv->expression() : "";
+			const MathStructure old_value = was_text ? MathStructure() : kv->get();
+			kv->set(expr);
+			if(comes_back(MathStructure(kv))) {  // ((BR-2) za = zb + 1 with zb = za + 1)
+				if(was_text) kv->set(old); else kv->set(old_value);
+				CALCULATOR->clearMessages();
+				return uses_itself(name);
+			}
 			if(!title.empty()) existing->setTitle(title);
 			if(existing->category() == CALCULATOR->temporaryCategory()) existing->setCategory("User variables");
 		} else {
-			CALCULATOR->addVariable(new KnownVariable("User variables", name, expr, title, true));
+			Variable *v = CALCULATOR->addVariable(new KnownVariable("User variables", name, expr, title, true));
+			if(comes_back(MathStructure(v))) { v->destroy(); CALCULATOR->clearMessages(); return uses_itself(name); }
 		}
 	}
 	bool saved = save_definitions();
@@ -2104,6 +2323,183 @@ static void add_matrix_functions() {
 	}
 }
 
+// ---------------------------------------------------------------------- (2.2.1, K9) the table of the commands
+// What each command does with the user's text, the fields of that text, whether it may change the engine's state, and its time limit, in
+// one place (refactor-prevention-221 K9, the owner's decision): the dispatch, the watchdog, the check of a text that would keep something
+// and the command "commands" read it, and tests/phase1/engine-defs.py makes its cases from "commands" (SD26, SD27). Until then each
+// command had its own: the list of the watchdog, the limits in each command and in the dispatch, and the checks of WW-3 (plot, plot3d) and
+// N-1 (set_ans) written in each, so that a new command could do without one.
+//   none     no text of the user is worked out
+//   pure     the user's text is worked out and nothing may be kept: a field with ":=" or save(…) (text_changes_something) is refused with
+//            the command's refusal before anything is worked out
+//   calc     the calculation: its preview keeps nothing (deferred, cmd_calc), = may define
+//   defines  a definition of the user's own (define_var, define_func)
+enum CmdText { CT_NONE, CT_PURE, CT_CALC, CT_DEFINES };
+static const char *const CT_NAMES[] = {"none", "pure", "calc", "defines"};
+static string cmd_init(const JVal &, JOut &body) {
+	body.str("engine", "libqalculate " QALC_ENGINE_VERSION).num("rates_time", (double) CALCULATOR->getExchangeRatesTime())
+	    .boolean("ans_defined", !vans[0]->get().isUndefined());
+	if(!defs_problem.empty()) body.str("defs_error", defs_problem);
+	return "";
+}
+static string run_unstore(const JVal &, JOut &o) { return cmd_unstore(o); }
+static string run_rates_info(const JVal &, JOut &o) { return cmd_rates_info(o); }
+static string run_rates_reload(const JVal &, JOut &o) { return cmd_rates_reload(o); }
+static string run_define_var(const JVal &r, JOut &o) { return cmd_define(r, o, false); }
+static string run_define_func(const JVal &r, JOut &o) { return cmd_define(r, o, true); }
+static string run_user_defs(const JVal &, JOut &o) { return cmd_user_defs(o); }
+static string cmd_commands(const JVal &, JOut &o);
+// ((2.2.1, T1 of refactor-prevention-221 appendix C, the owner's decision) "state": what a request could leave behind, for the tests to
+// compare before and after (tests/phase1/engine-defs.py SD28): the calculator's settings, and the names of its variables, functions and
+// units with their numbers (an inactive one marked). Not the values: ans and the definitions of calc are its job.
+static string state_names(const char *key, size_t n, const std::function<ExpressionItem *(size_t)> &at, JOut &o) {
+	string a = "[";
+	for(size_t i = 0; i < n; i++) {
+		ExpressionItem *it = at(i);
+		if(a.size() > 1) a += ",";
+		a += jstr(it->referenceName() + (it->isActive() ? "" : " (inactive)"));
+	}
+	JOut r;
+	r.num("count", (double) n).raw("names", a + "]");
+	o.raw(key, r.done());
+	return "";
+}
+// ((2.2.1, T2b of refactor-prevention-221 appendix C, the owner's decision of 12-22: case (a)) "uses": the names a text uses as the engine
+// reads it, its variables and functions with all their names, and ans … ans5 as their numbers. libqalculate reads a word it does not know
+// as the known names in it (zqπ is zq × π, ansα ans × α: Calculator-parse.cc), which the page's lexer cannot read without the list of
+// names: the page asks once when a line is kept, and works the lines out again after an edit with it (QalcCore.lex.lineUses). Read only,
+// as calc reads its text (the part before "to"): nothing is worked out, nothing kept (a pure command: := and save(…) refused by the table;
+// tests/phase1/engine-defs.py SD29, SD27, SD28).
+static void uses_in(const MathStructure &m, vector<string> &names, vector<int> &ans, int depth) {
+	if(depth > 400) return;
+	ExpressionItem *it = m.isVariable() ? (ExpressionItem *) m.variable() : m.isFunction() ? (ExpressionItem *) m.function() : nullptr;
+	if(it) {
+		int a = 0;
+		for(int i = 0; i < 5; i++) if(it == (ExpressionItem *) vans[i]) a = i + 1;
+		if(a) { if(std::find(ans.begin(), ans.end(), a) == ans.end()) ans.push_back(a); }
+		else for(size_t i = 1; i <= it->countNames(); i++) {
+			const string &n = it->getName(i).name;
+			if(!n.empty() && std::find(names.begin(), names.end(), n) == names.end()) names.push_back(n);
+		}
+	}
+	for(size_t i = 0; i < m.size(); i++) uses_in(m[i], names, ans, depth + 1);
+}
+static string cmd_uses(const JVal &req, JOut &out) {
+	string expr = req.str("expr");
+	if(too_deeply_nested(expr)) return "The expression is nested too deeply";
+	int save_prec = CALCULATOR->getPrecision();  // (make_opts sets the precision: put back, as nothing is worked out)
+	Opts op = make_opts(req.get("opts"));
+	string from = CALCULATOR->unlocalizeExpression(expr, op.eo.parse_options), to;
+	CALCULATOR->parseComments(from, op.eo.parse_options);
+	CALCULATOR->separateToExpression(from, to, op.eo, true);
+	MathStructure m;
+	CALCULATOR->beginTemporaryStopMessages();
+	CALCULATOR->parse(&m, from, op.eo.parse_options);
+	CALCULATOR->endTemporaryStopMessages();
+	if(CALCULATOR->getPrecision() != save_prec) CALCULATOR->setPrecision(save_prec);
+	vector<string> names;
+	vector<int> ans;
+	uses_in(m, names, ans, 0);
+	string n = "[", a = "[";
+	for(const string &s : names) { if(n.size() > 1) n += ","; n += jstr(s); }
+	for(int i : ans) { if(a.size() > 1) a += ","; a += std::to_string(i); }
+	out.raw("names", n + "]").raw("ans", a + "]");
+	return "";
+}
+static string cmd_state(const JVal &, JOut &o) {
+	JOut s;
+	Assumptions *as = CALCULATOR->defaultAssumptions();
+	s.num("precision", CALCULATOR->getPrecision()).boolean("interval", CALCULATOR->usesIntervalArithmetic())
+	 .num("binary_prefixes", CALCULATOR->usesBinaryPrefixes()).num("temperature", CALCULATOR->getTemperatureCalculationMode())
+	 .boolean("variable_units", CALCULATOR->variableUnitsEnabled()).boolean("concise_uncertainty", CALCULATOR->conciseUncertaintyInputEnabled())
+	 .num("fixed_denominator", (double) CALCULATOR->fixedDenominator()).boolean("matlab_matrices", CALCULATOR->usesMatlabStyleMatrices())
+	 .boolean("simplified_percentage", CALCULATOR->simplifiedPercentageUsed()).str("input_base", CALCULATOR->customInputBase().print())
+	 .str("output_base", CALCULATOR->customOutputBase().print()).num("assume_type", as ? as->type() : -1).num("assume_sign", as ? as->sign() : -1)
+	 .boolean("rates_warning", CALCULATOR->exchangeRatesWarningEnabled());
+	o.raw("settings", s.done());
+	state_names("variables", CALCULATOR->variables.size(), [](size_t i) { return (ExpressionItem *) CALCULATOR->variables[i]; }, o);
+	state_names("functions", CALCULATOR->functions.size(), [](size_t i) { return (ExpressionItem *) CALCULATOR->functions[i]; }, o);
+	state_names("units", CALCULATOR->units.size(), [](size_t i) { return (ExpressionItem *) CALCULATOR->units[i]; }, o);
+	return "";
+}
+struct CmdRow {
+	const char *name;
+	string (*run)(const JVal &, JOut &);
+	CmdText text;
+	const char *fields[6];  // the fields of the user's text a "pure" command checks (strings, or arrays of strings); nullptr ends
+	const char *refusal;    // the error of a "pure" command when a field would keep something
+	bool user_opts;         // its text is read with the request's opts (make_opts), not the engine's defaults
+	bool changes;           // it may change the engine's state (ans, a definition, the time zone, the rates)
+	bool watched;           // under the watchdog
+	bool answers_timeout;   // stopped by the watchdog: an answer that took too long (ok, "timeout"), not an error
+	int def_ms, max_ms;     // its time limit when none is asked, and the most it may ask
+	const char *stopped;    // its error when it is stopped (not answers_timeout)
+};
+static const char *const PLOT_DEFINES = "A graph cannot define or save anything: define it in the calculation field";
+static const char *const ANS_DEFINES = "A value given back as ans cannot define or save anything";
+static const char *const DEF_STOPPED = "The definition took too long and was stopped", *const LIST_STOPPED = "The calculation took too long and was stopped";
+static const char *const USES_DEFINES = "The names a text uses are only read: it cannot define or save anything";
+static const CmdRow COMMANDS[] = {
+	{"calc", cmd_calc, CT_CALC, {nullptr}, nullptr, true, true, true, true, 3000, MAX_CALC_TIMEOUT, nullptr},
+	{"set_ans", cmd_set_ans, CT_PURE, {"expr", nullptr}, ANS_DEFINES, false, true, true, true, 15000, MAX_PLOT_TIMEOUT, nullptr},
+	{"unstore", run_unstore, CT_NONE, {nullptr}, nullptr, false, true, false, false, 0, 0, nullptr},
+	{"set_tz", cmd_set_tz, CT_NONE, {nullptr}, nullptr, false, true, false, false, 0, 0, nullptr},
+	{"plot", cmd_plot, CT_PURE, {"exprs", "min", "max", nullptr}, PLOT_DEFINES, true, false, true, true, 8000, MAX_PLOT_TIMEOUT, nullptr},
+	{"plot3d", cmd_plot3d, CT_PURE, {"exprs", "xmin", "xmax", "ymin", "ymax", nullptr}, PLOT_DEFINES, true, false, true, true, 15000, MAX_PLOT_TIMEOUT, nullptr},
+	{"catalog", cmd_catalog, CT_NONE, {nullptr}, nullptr, false, false, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, LIST_STOPPED},
+	{"rates_info", run_rates_info, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"rates_reload", run_rates_reload, CT_NONE, {nullptr}, nullptr, false, true, false, false, 0, 0, nullptr},
+	{"define_var", run_define_var, CT_DEFINES, {nullptr}, nullptr, false, true, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, DEF_STOPPED},
+	{"define_func", run_define_func, CT_DEFINES, {nullptr}, nullptr, false, true, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, DEF_STOPPED},
+	{"delete_def", cmd_delete, CT_NONE, {nullptr}, nullptr, false, true, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, LIST_STOPPED},
+	{"user_defs", run_user_defs, CT_NONE, {nullptr}, nullptr, false, false, true, false, DEF_TIMEOUT, MAX_DEF_TIMEOUT, LIST_STOPPED},
+	{"init", cmd_init, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"commands", cmd_commands, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"state", cmd_state, CT_NONE, {nullptr}, nullptr, false, false, false, false, 0, 0, nullptr},
+	{"uses", cmd_uses, CT_PURE, {"expr", nullptr}, USES_DEFINES, false, false, true, false, 5000, MAX_DEF_TIMEOUT, LIST_STOPPED},
+};
+static const CmdRow *find_command(const string &name) {
+	for(const CmdRow &c : COMMANDS) if(name == c.name) return &c;
+	return nullptr;
+}
+static int asked_timeout(const JVal &req, const char *cmd) {
+	const CmdRow *c = find_command(cmd);
+	return req.integer("timeout", c->def_ms, 100, c->max_ms);
+}
+// the refusal of a "pure" command when a field of its text would keep something, or ""
+static string keeps_something(const CmdRow &c, const JVal &req) {
+	if(c.text != CT_PURE) return "";
+	EvaluationOptions eo = default_user_evaluation_options;
+	if(c.user_opts) eo = make_opts(req.get("opts")).eo;
+	else eo.parse_options.comma_as_separator = false;
+	for(int k = 0; k < 6 && c.fields[k]; k++) {
+		const JVal *v = req.get(c.fields[k]);
+		if(!v) continue;
+		string circle;
+		if(v->t == JVal::STR && text_changes_something(v->s, eo, circle)) return c.refusal;
+		if(v->t == JVal::ARR) for(const JVal &e : v->a) {
+			if(e.t == JVal::STR && circle.empty() && text_changes_something(e.s, eo, circle)) return c.refusal;
+		}
+		if(!circle.empty() && c.run != cmd_uses) return uses_itself(circle);  // (uses only reads the names)
+	}
+	return "";
+}
+static string cmd_commands(const JVal &, JOut &o) {
+	string a = "[";
+	for(const CmdRow &c : COMMANDS) {
+		if(a.size() > 1) a += ",";
+		JOut r;
+		string f = "[";
+		for(int k = 0; k < 6 && c.fields[k]; k++) { if(f.size() > 1) f += ","; f += jstr(c.fields[k]); }
+		f += "]";
+		r.str("name", c.name).str("text", CT_NAMES[c.text]).raw("fields", f).boolean("changes", c.changes).boolean("watched", c.watched)
+		 .num("timeout", c.def_ms).num("max_timeout", c.max_ms);
+		a += r.done();
+	}
+	o.raw("commands", a + "]");
+	return "";
+}
+
 // --------------------------------------------------------------------- main
 int main() {
 	new Calculator(true);
@@ -2115,6 +2511,11 @@ int main() {
 	add_matrix_functions();
 	check_local_definitions();
 	CALCULATOR->loadLocalDefinitions();
+	// ((2.2.1, BR-1) a variable ans … ans5 of the user's kept by a version before: not taken, the names are those of the last answers)
+	for(size_t i = CALCULATOR->variables.size(); i-- > 0;) {
+		Variable *v = CALCULATOR->variables[i];
+		if(v->isLocal() && ans_name(v->referenceName())) v->destroy();
+	}
 	CALCULATOR->clearMessages();
 	// The phone's currency (from the app; the engine itself runs without a locale): currency
 	// results are shown in it, as Qalculate! does with the local currency (100 USD = ¥15 688).
@@ -2157,42 +2558,27 @@ int main() {
 			string cmd = req.str("cmd");
 			// ((1.17.0, the ECC review of 1.16.5) set_ans too: the value the app gives back to a new engine; Engine.java forgets it when
 			// it is not set)
-			if(watched_command(cmd)) {
+			const CmdRow *row = find_command(cmd);  // ((2.2.1, K9) the table of the commands
+			if(row && row->watched) {
 				// Time limit + 3 s. libqalculate's own abort() would wait 5 s + ∛precision s and then
 				// cancel the calculation thread, after which the engine must be restarted anyway;
 				// answering and restarting sooner keeps the app responsive.
 				// ((2.2.0, SAN-01) a definition or a list stopped so is not a result: "ok" false, with its error; a definition stopped
 				// is not saved, and the new engine reads the definitions from the file)
-				bool calcs = cmd == "calc" || cmd == "plot" || cmd == "plot3d" || cmd == "set_ans";
 				std::lock_guard<std::mutex> lock(out_mutex);
 				wd_id = id_json;
-				wd_error = calcs ? "" : (cmd == "define_var" || cmd == "define_func" ? "The definition took too long and was stopped" : "The calculation took too long and was stopped");
-				wd_deadline = now_ms() + (calcs ? req.integer("timeout", cmd == "calc" ? 3000 : (cmd == "plot" ? 8000 : 15000), 100,
-				                                              cmd == "calc" ? MAX_CALC_TIMEOUT : MAX_PLOT_TIMEOUT)
-				                                : req.integer("timeout", DEF_TIMEOUT, 100, MAX_DEF_TIMEOUT)) + 3000;
+				wd_error = row->answers_timeout ? "" : row->stopped;
+				wd_deadline = now_ms() + asked_timeout(req, row->name) + 3000;
 			}
 			string err;
 			JOut body;
 			close_message_stops(false);
 			try {
-				if(cmd == "calc") err = cmd_calc(req, body);
-				else if(cmd == "set_ans") err = cmd_set_ans(req, body);
-				else if(cmd == "unstore") err = cmd_unstore(body);
-				else if(cmd == "set_tz") err = cmd_set_tz(req, body);
-				else if(cmd == "plot") err = cmd_plot(req, body);
-				else if(cmd == "plot3d") err = cmd_plot3d(req, body);
-				else if(cmd == "catalog") err = cmd_catalog(req, body);
-				else if(cmd == "rates_info") err = cmd_rates_info(body);
-				else if(cmd == "rates_reload") err = cmd_rates_reload(body);
-				else if(cmd == "define_var") err = cmd_define(req, body, false);
-				else if(cmd == "define_func") err = cmd_define(req, body, true);
-				else if(cmd == "delete_def") err = cmd_delete(req, body);
-				else if(cmd == "user_defs") err = cmd_user_defs(body);
-				else if(cmd == "init") {
-					body.str("engine", "libqalculate " QALC_ENGINE_VERSION).num("rates_time", (double) CALCULATOR->getExchangeRatesTime())
-					    .boolean("ans_defined", !vans[0]->get().isUndefined());
-					if(!defs_problem.empty()) body.str("defs_error", defs_problem);
-				} else err = "unknown command";
+				if(!row) err = "unknown command";
+				else {
+					err = keeps_something(*row, req);  // ((K9) a "pure" command's text that would define or save: refused, nothing worked out
+					if(err.empty()) err = row->run(req, body);
+				}
 			} catch(const std::exception &e) {
 				// e.g. std::bad_alloc for gigantic results; libqalculate may be inconsistent now
 				err = string("engine error: ") + e.what();

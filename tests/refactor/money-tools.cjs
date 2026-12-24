@@ -28,14 +28,15 @@ const TOOLS = { percent: 'openPercentTool', unitprice: 'openUnitPriceTool', loan
   fxstock: 'openFxStockTool', date: 'openDateTool', time: 'openTimeTool' };
 
 // (the engine's part: "(500 g) to g" and the like for the unit price, a fixed rate for the foreign stocks; anything else is not answered)
-const STUB = "Bridge.send=async(op,x)=>{const e=x&&x.expr||'';let m=/^\\(([0-9.]+) (g|kg|mL|L)\\) to (g|mL)$/.exec(e);" +
-  "if(op==='calc'&&m){const f={g:1,kg:1000,mL:1,L:1000}[m[2]],ok=(m[2][0]==='m'||m[2]==='L')===(m[3]==='mL');return ok?{ok:true,result:String(Number(m[1])*f)+' '+m[3]}:{ok:false}}" +
-  "if(op==='calc'&&/^\\(1 \\(/.test(e))return {ok:true,result:'150.5'};return {ok:false}};";
+// ((2.2.1, refactor/reply-kinds-221) what the engine cannot turn into g or mL is an answer with an error; { ok: false } is an engine that does not answer, which the tool now says)
+const STUB = "const NONE={ok:true,result:'',messages:[{type:'error',text:'no'}]};Bridge.send=async(op,x)=>{const e=x&&x.expr||'';let m=/^\\(([0-9.]+) (g|kg|mL|L)\\) to (g|mL)$/.exec(e);" +
+  "if(op==='calc'&&m){const f={g:1,kg:1000,mL:1,L:1000}[m[2]],ok=(m[2][0]==='m'||m[2]==='L')===(m[3]==='mL');return ok?{ok:true,result:String(Number(m[1])*f)+' '+m[3]}:NONE}" +
+  "if(op==='calc'&&/^\\(1 \\(/.test(e))return {ok:true,result:'150.5'};return NONE};";
 const HOOK = [
   "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';" + STUB,
   // ((2.2.0, refactor/field-policy) the readings of the boxes with their policy, when the page has boxAmount: to check that a tool reads
-  // each box with the policy its field says (read:), which is the one used when the box is written again in another number format)
-  "window.qaCalls=[];if(typeof boxAmount==='function'){const ba=boxAmount;boxAmount=function(t,p,nf){window.qaCalls.push([t,p]);return ba(t,p,nf)}}",
+  // ((2.2.1, R20) readBox, which boxAmount, boxDec and boxExpr read with: the checks ask the decimal now) each box with the policy its field says (read:), which is the one used when the box is written again in another number format)
+  "window.qaCalls=[];if(typeof readBox==='function'){const ba=readBox;readBox=function(t,p,nf){window.qaCalls.push([t,p]);return ba(t,p,nf)}}",
   'window.qa={' + Object.entries(TOOLS).map(([k, f]) => k + ':' + f + '()').join(',') + ',store,toolSaved,statVal,statPlain,money:()=>MONEY(),calls:()=>window.qaCalls};'].join('\n');
 const setup = (locale, numfmt, lang) => pageVm(root, locale, numfmt, lang, undefined, HOOK);
 

@@ -38,7 +38,7 @@
       sh.classList.add('open');
       sh.inert = false;
     });
-    REVIEW.proAt = clock.now(); // (In-App Review: not within a minute after the Pro sheet)
+    REVIEW.proAt = clock.now(); // (In-App Review: not within a minute after the Pro sheet) // await-ok: the time the Pro sheet was shown
     if (k === 'buy') buyPro();
     else if (k === 'restore') restorePro();
     else if (k === 'pro') openPro();
@@ -264,7 +264,7 @@
       const flag = (k, label, def) => {
         const b = el('input', { type: 'checkbox' });
         try { const v = localStorage.getItem('qalc.dev.' + k); b.checked = v === null ? def : v === 'true'; } catch (e) { b.checked = def; }
-        b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } });
+        b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } }); // storage-ok: the developer's switches, this browser only
         return el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: label })), b);
       };
       body.append(el('div', { class: 'section-title', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
@@ -278,7 +278,7 @@
         '3D のお試し：{0}。レビュー：入れて {1} 日、使った日 {2} 日（うまくいった回数 {5}）、最後に出した日 {3}、今：{4}',
         store.get('qalc.try3d', '') ? tr('t.used.192a56', 'used', '使用済み') : tr('t.not-used.487f8b', 'not used', '未使用'),
         Math.floor((clock.now() - (inst || R.first || clock.now())) / DAY_MS), Array.isArray(R.useDays) ? R.useDays.length : 0,
-        (R.asked || []).length ? new Date(R.asked[R.asked.length - 1]).toISOString().slice(0, 10) : '—', why || tr('t.it-may-be-asked-for.556048', 'it may be asked for', '出せる'), Number(R.good) || 0);
+        (R.asked || []).length ? QalcCore.clock.localDay(new Date(R.asked[R.asked.length - 1])) : '—', why || tr('t.it-may-be-asked-for.556048', 'it may be asked for', '出せる'), Number(R.good) || 0);
       body.append(
         el('button', { class: 'btn dev-try3d', text: tr('t.give-the-free-trial-of-3d.0207fc', 'Give the free trial of 3D again', '3D のお試しを元に戻す'), onclick: () => {
           store.del('qalc.try3d'); TRY3D.used = false; TRY3D.on = false;

@@ -76,7 +76,7 @@ The design document set (19th edition, for 2.0.0) is in [design/](design/), in E
 | `app/assets/` | The user interface (HTML / CSS / JavaScript). `mathview.js` turns expressions into math notation, shown with KaTeX (`katex/`). `licenses.js` holds the license texts of the bundled software |
 | `app/jniLibs/arm64-v8a/libqalcengine.so` | The prebuilt calculation engine (an arm64 executable; `build-engine.sh` rebuilds it) |
 | `third_party/` | Source archives of libqalculate, GMP, MPFR, FLINT and libxml2, which are built into the engine ([details](third_party/README.md)) |
-| `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb, and (1.19.0) two values of units as libqalculate's main branch has them ([details](patches/README.md)) |
+| `patches/` | QCalc's changes to libqalculate: special functions at a high precision with FLINT's Arb, (1.19.0) two values of units as libqalculate's main branch has them, and (2.2.1) corrections of wrong answers (integrals, derivatives and comparisons in degrees, x! differentiated, percentages as arguments, some antiderivatives, distributions, loans and dates at the ends of their range, …), (2.2.2) powers and roots of −x ([details](patches/README.md)) |
 | `fetch-sources.sh` | Extracts the sources in `third_party/` into `src/` |
 | `build-engine.sh` | Builds the engine statically for arm64 (with zig; the Android NDK is not needed) |
 | `engine-symbols.sh` | Makes `native-debug-symbols.zip` for Google Play: the same engine with its symbols, checked to have the same code as `app/jniLibs` |
@@ -98,11 +98,11 @@ The design document set (19th edition, for 2.0.0) is in [design/](design/), in E
 
 ```
 sudo apt install build-essential autoconf automake libtool intltool autopoint gettext pkg-config \
-  aapt zipalign apksigner openjdk-25-jdk-headless git curl xz-utils qemu-user-static
+  aapt zipalign apksigner git curl xz-utils qemu-user-static
 pip install ziglang==0.17.1
 ```
 
-The JDK is 27 (the newest; 21 or later works: Ubuntu 24.04 has no package of 27, and its `openjdk-25-jdk-headless` above works too), and the Java code is Java 21 (1.18.3; the app still runs on Android 7.0, API 24: d8 and R8 turn it into code for that). The Android SDK platform files and d8 are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34" "build-tools;35.0.0"`: d8 (in Build-Tools 35.0.0: D8 8.6.2) turns the Java classes into `classes.dex` (dalvik-exchange, dx, reads Java 8 at most and is no longer used). The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code), `CORE_JAR` (the core-for-system-modules.jar of API 36, the Java classes of Android that javac compiles against), `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later) and `D8` (the d8 of the Build-Tools).
+The JDK is 27 (the newest; the package `openjdk-27-jdk-headless` of Ubuntu 26.10, or a JDK 27 from another vendor on older systems), and the Java code is Java 27 (2.2.1; the app still runs on Android 7.0, API 24: D8 and R8 turn it into code for that). The Android SDK platform files are also needed (they are not in this repository). Install them with the SDK Manager of Android Studio or with `sdkmanager "platforms;android-36" "platforms;android-34"`. D8, which turns the Java classes into `classes.dex`, is `r8-9.6.3.jar` from Google's Maven repository (set `R8_JAR` to it; the address and the sha256 are in `build-common.sh`; the d8 of the SDK Build-Tools may be older than Java 27). The scripts look under `$ANDROID_HOME` (or `~/Android/Sdk` when it is not set). If the files are somewhere else, set `ANDROID_JAR` (the android.jar of API 36, used to compile the Java code), `CORE_JAR` (the core-for-system-modules.jar of API 36, the Java classes of Android that javac compiles against), `AAPT2_JAR` (the android.jar of API 34, because the aapt2 of Ubuntu cannot read API 35 or later) and `D8` (the d8 of the Build-Tools).
 
 `librsvg2-bin` and `imagemagick` are needed only to rebuild the icons (`icon/make-icons.sh`). Changing the drawing itself (`icon/draw-icon.py`) also needs the Python package `fonttools` and the font Inter.
 
@@ -129,7 +129,7 @@ echo '{"id":2,"cmd":"plot3d","exprs":["sin(x) cos(y)"],"nx":5,"ny":5}' | QALCULA
 
 ## Differences from libqalculate
 
-Since QCalc 1.5.0, `fetch-sources.sh` applies one patch to libqalculate, `patches/libqalculate-5.13.2-arb.patch` ([details](patches/README.md)): at a high precision, special functions (zeta, gamma, digamma, erf, erfc, erfinv, Ei, li, Si, Ci, Shi, Chi, polylog, airy and the Bessel functions) are calculated with FLINT's Arb, which gives rigorous error bounds, instead of libqalculate's own series. The results agree with those of the official `qalc`; they come much sooner with many digits. Since 1.19.0 a second patch, `patches/libqalculate-5.13.2-units.patch`, gives two units the values libqalculate's main branch has had since 5.13.2 (the horsepower and the millimetre of mercury; to be dropped with the next release of libqalculate). Apart from these patches, the archive in `third_party/` is built as it is. `bridge/qalc-engine.cc` adds only these three things to the running engine:
+Since QCalc 1.5.0, `fetch-sources.sh` applies one patch to libqalculate, `patches/libqalculate-5.13.2-arb.patch` ([details](patches/README.md)): at a high precision, special functions (zeta, gamma, digamma, erf, erfc, erfinv, Ei, li, Si, Ci, Shi, Chi, polylog, airy and the Bessel functions) are calculated with FLINT's Arb, which gives rigorous error bounds, instead of libqalculate's own series. The results agree with those of the official `qalc`; they come much sooner with many digits. Since 1.19.0 a second patch, `patches/libqalculate-5.13.2-units.patch`, gives two units the values libqalculate's main branch has had since 5.13.2 (the horsepower and the millimetre of mercury; to be dropped with the next release of libqalculate). Apart from these patches, the archive in `third_party/` is built as it is. `bridge/qalc-engine.cc` adds only these three things to the running engine: Since 2.2.1 nine more patches correct answers that are wrong in libqalculate 5.13.2, so here QCalc and the official `qalc` differ: integrals, limits, derivatives, comparisons and uncertainties when the angle unit is the degree or the gradian, the derivative of x!, a percentage as an argument of a function, `rem` and `frac` below 0 in a graph, `subtract()` with an x, the digits of `betainc()`, distributions at the ends of their range, loans without interest or paid at the beginning of a period, `coupnum()`, `bmi()` without units, a month after January 31 (February 28), `ymd()`, and `rem()` and `mod()` of a multiple (`rem(pi, pi)` is 0). Special functions of large arguments (`fresnels(7)`, `zeta(2, 0.3)`, `igamma(2.5, 5000)`) have a value.
 
 - Traditional Japanese units (坪, 反, 寸, 尺, 間, 里, 合, 升, 匁, 貫)
 - The matrix trace `trace()` (libqalculate has `det()` and `rk()`, but no trace)
@@ -145,14 +145,14 @@ QCalc uses Play App Signing: Google manages the key that signs the app, and the 
 
 ## Opening the project in Android Studio
 
-1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.3, JDK 27 (21 or later) and compileSdk 37.
+1. In Android Studio, choose "Open" and open this folder (the one that contains `settings.gradle`). The project uses Android Gradle Plugin 9.5.3, Gradle 9.9.4, JDK 27 and compileSdk 37.
 2. Connect a phone with USB debugging and run the app (▶) to install the debug build (`io.github.hiroshitsu.qcalc.debug`).
 3. For Google Play, choose "Generate Signed App Bundle or APK…" in the Build menu, select Android App Bundle, and give the upload key to build the release. If you copy `keystore.properties.example` to `keystore.properties` and fill it in, release builds are signed automatically (do not publish this file either).
 
 Notes:
 
 - Android Studio does not build the engine; it packages `app/jniLibs/arm64-v8a/libqalcengine.so` as it is. After changing `bridge/qalc-engine.cc` or libqalculate, run `./build-engine.sh` on Linux (WSL on Windows).
-- The Gradle build has been checked with the `gradle` command (9.9.3, with JDK 27): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. R8 shrinks it (`app/proguard-rules.pro`); to try the purchase on a phone with what R8 leaves, build the debug build with billing through R8 too: `gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
+- The Gradle build has been checked with the `gradle` command (9.9.4, with JDK 27): `gradle bundleRelease -Pqcalc.billing=true` makes the signed App Bundle with billing that is uploaded to Google Play. R8 shrinks it (`app/proguard-rules.pro`); to try the purchase on a phone with what R8 leaves, build the debug build with billing through R8 too: `gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`. Android Studio itself has not been tried. If you use an `.aab` built with Gradle, check with `bundletool dump config --bundle=app-release.aab` that `uncompressNativeLibraries` is not enabled (there is no `"enabled": true`).
 - `gradlew` is not included (Android Studio does not need it).
 
 ## License

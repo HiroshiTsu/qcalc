@@ -109,7 +109,9 @@ const agrees = (got, ref) => {
   }
   // PB03
   {
-    const P = await open(browser);
+    // ((2.2.1) 60 s for the first: it takes about 20 s, the limit of the settings, on a computer, and failed on a slower one; the digits are
+    // looked at here, and #1 is worked out again in 15 s at most whatever the setting)
+    const P = await open(browser, { settings: { time_limit: 60 } });
     const a = await P.eq('integrate(x^x, 0, 1)', 90000);
     await P.digits(40);
     const c = await P.eq('#1 × 2', 90000);
@@ -155,9 +157,9 @@ const agrees = (got, ref) => {
     const ref = await P.calc('2 × ' + (st0[0] && st0[0].x), 45);
     await P.type('integrate(e^(sin(x)), 0, 1)'); await sleep(300); await P.key('ENTER'); await sleep(2500);
     await P.key('2'); await sleep(150); await P.key('×'); await sleep(2500);
-    const e = await P.last();
+    const e = await P.last(), x0 = String((st0[0] || {}).x).replace(/(\.\d*?)0+$/, '$1'); // (a fifteenth digit that is 0 is not written in the expression: one run in ten, 1.60943791243410)
     check('PB06', 'RPN: rand() (15 digits) ENTER, clear, 40 digits, 2 × → "' + c.expr + '" ≈ ' + c.result + ' and the note; integrate(e^(sin(x)), 0, 1) ENTER 2 × → "' + e.expr + '" ≈ (40 digits)',
-      st0.length === 1 && st0[0].p === 15 && c.approx && c.expr === st0[0].x + ' × 2' && sig(c.result) <= 15 && agrees(c.result, ref) && c.msgs.some((m) => new RegExp('^' + st0[0].x.replace('.', '\\.') + ' was worked out with 15 digits').test(m))
+      st0.length === 1 && st0[0].p === 15 && c.approx && c.expr === x0 + ' × 2' && sig(c.result) <= 15 && agrees(c.result, ref) && c.msgs.some((m) => new RegExp('^' + x0.replace('.', '\\.') + ' was worked out with 15 digits').test(m))
         && /^#\d+ × 2$/.test(e.expr) && e.approx && sig(e.result) >= 37, { st0, c, ref, e });
     await P.ctx.close();
   }

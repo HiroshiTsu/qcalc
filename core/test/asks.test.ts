@@ -1,0 +1,88 @@
+// QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
+
+const ONLY = ['laplace', 'partfrac'];
+test('AK01 who works it out', () => {
+  for (const [t, want] of [['integrate(x)', 'fallback'], ['∫(x², x)', 'fallback'], ['2laplace(t, t, s)', 'only'], ['integrate(e^-x, 0, ∞)', 'first'], ['integrate(e^-x, x, 0, inf)', 'first'], ['sum(k, k, 1, n)', 'first'], ['sum(x, 1, 5)', 'fallback'],
+    ['integrate(ln(sin(x)), 0, π)', 'rule'], ['integrate(ln sin 2x, 0, π)', 'rule'], ['integrate(ln(1+x)/x, 0, 1)', 'rule'], ['integrate(ln(1+x)/x)', 'fallback'], ['integrate(ln(2+x)/x, 0, 1)', 'fallback'], ['lim(sin(x)/x, x, 0)', 'fallback'], ['sin(x)+1', null], ['"integrate(x)"', null], ['2 3', null]] as [string, string | null][]) assert.equal(giacKind(t, ONLY), want, t);
+});
+test('AK02 the integral and its limits, as the engine orders them', () => {
+  assert.deepEqual(integral('integrate(t^2, t, 0, 1)'), { f: 't^2', v: 't', from: '0', to: '1', definite: true, text: 'integrate(t^2, t, 0, 1)' });
+  assert.deepEqual(integral('integrate(x^2)'), { f: 'x^2', v: 'x', from: '', to: '', definite: false, text: 'integrate(x^2)' });
+  assert.equal(integral('integrate(t^2, t)')!.definite, false); assert.equal(integral('integrate(t^2, t)')!.v, 't');
+  assert.equal(integral('integrate(x) + 1'), null); assert.equal(integral('integrate(x) + 1', true)!.f, 'x'); assert.equal(integral('1 + integrate(x)', true), null);
+});
+test('AK03 angles, bits, decimals, names', () => {
+  for (const t of ['sin x', 'sin²(x)', 'arctan(2)', 'atan2(1, 2)', '2cos 3']) assert.ok(angled(t), t);
+  for (const t of ['sinh(1)', 'arsinh 1', 'asinh(1)', 'ln 2']) assert.ok(!angled(t), t);
+  for (const t of ['5 & 3', '~5', '5 xor 3', '5 << 1']) assert.ok(bitwise(t), t);
+  assert.ok(!bitwise('|x|')); assert.ok(asked('0.5x')!.decimal && !asked('5x')!.decimal); assert.ok(uses('√(1 + i x)', 'i') && !uses('sin(x)', 'i'));
+  assert.equal(calls('tan(pi/2) + 1', 'tan')[0].text, 'tan(pi/2)');
+});
+test('AK04 what is worth a line', () => {
+  const N = (t: string) => notices(t)!;
+  assert.deepEqual(N('sin(30)').angle, ['sin(30)', '30']); assert.deepEqual(N('2cos -45').angle, ['cos(−45)', '−45']); assert.equal(N('sin(30°)').angle, null); assert.equal(N('sin(31)').angle, null); assert.equal(N('arcsin(30)').angle, null);
+  assert.deepEqual(N('(-8)^(1/3)').root, ['8', '3']); assert.equal(N('(-8)^(1/2)').root, null); assert.equal(N('8^(1/3)').root, null);
+  assert.deepEqual(N('5!!').many, { n: '5', op: '!!' }); assert.deepEqual(N('(n)!!!').many, { n: '', op: '!!!' }); assert.equal(N('5!').many, null);
+  assert.deepEqual([N('1,000 + 500').list, N('1,000 + 500').thousands], [true, '1,000']); assert.deepEqual([N('1, 2').list, N('1, 2').thousands], [true, '']); assert.equal(N('max(1, 2)').list, false);
+  // (the "," of a value to be converted, defined, or put in: it was not said, NG-723)
+  assert.deepEqual(['1,234.5 USD to JPY', 'k := 20,000', '2,5 km → m', '2,5 x where x = 3', 'total 1,000', '1,000 to hex', 'log 8, 2', 'x where x = 2,5', '(2,5) to m', 'max(1,000)', '[1,000] to hex'].map((t) => [notices(t)!.list, notices(t)!.thousands].join(' ')),
+    ['true 1,234', 'true 20,000', 'true ', 'true ', 'true 1,000', 'true 1,000', 'false ', 'false ', 'false ', 'false ', 'false ']);
+  assert.deepEqual([...N('foo(3) + 2sni²(x) + km²(3)').calls], [['foo', true], ['sni', false], ['km', false]]); assert.equal(N('ln x').calls.size, 0);
+});
+test('AS-n a name is asked for only when it is written as one: ₅C₂, ₃H₂, |x| and ∑ are none', () => {
+  for (const t of ['₅C₂', '₅P₂ + 1', '₃H₂', '5 nCr 2', '|x|', '∑(k, 1, 3, k)', '⌊2.5⌋']) assert.equal(notices(t)!.calls.size, 0, t);
+  assert.deepEqual([...notices('foo(3) + ₅C₂')!.calls], [['foo', true]]);
+});
+// Each line is the shortest text that a mutant of asks.ts reads otherwise (tests/refactor/mutate-core.mjs; the texts were looked for at random, and the answers read over)
+test('what is asked of an expression, at the edges of each rule', () => {
+  const said = (n: Notice | null): string | null => n && [n.list ? 'list' : '', n.thousands, Array.from(n.calls, (c) => c.join(':')).join(' '), n.root ? n.root.join(' ') : ''].filter(Boolean).join(' ');
+  const F: Record<string, (t: string) => unknown> = {
+    calls: (t) => (asked(t) || { calls: [] }).calls.map((c) => [c.name, c.args.join(';'), c.whole, c.first, c.text, c.named].join(':')).join(' | '), giacKind: (t) => giacKind(t, ['laplace']), bitwise,
+    lettersAt: (t) => lettersAt(t).map((l) => l.name + l.a + '-' + l.b).join(' '), notices: (t) => said(notices(t)), readings: (t) => readings(t).map((r) => r.kind + ':' + r.part + (r.name ? '=' + r.name : '')).join(' | ') };
+  const T: Record<string, readonly (readonly [string, unknown])[]> = {
+    calls: [
+      ["|1| to m", "abs:1:false:true:|1|:"], ["1!", ""],
+    ],
+    giacKind: [
+      ["integrate(1, 1, a)", "fallback"], ["integrate(ln(1+t)/t, 0, 1)", "rule"], ["integrate(ln(1+t)/x, 0, 1)", "fallback"], ["integrate(ln(cos x), 0, 1)", "rule"],
+      ["integrate(ln(tant), π, a2, θ)", "fallback"], ["sum(1, 1)", "fallback"], ["integrate(2ln(1+x)/x, 0, 1)", "rule"], ["integrate(exp(sin(x)), 0, 1)", "fallback"],
+    ],
+    bitwise: [
+      ["1!", false], ["1 or 1", false], ["1 & 3", true], ["not 1", false], ["~1", true], ["|1|", false], ["bitand(1,2)", true],
+    ],
+    lettersAt: [
+      ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", ""],
+      ["(−x)^(1/2)−rate^x integrate(ln(x)/x, undefined, π)", "x2-3 x16-17 x31-32 x34-35"],
+    ],
+    notices: [
+      ["1 1", null], ["(1,00)", ""], ["f(1)", ""], ["aπ×(x)", ""], ["a2 (kθ)", "a2:false"], ["a2θ", ""], ["ab(limit(i, ab, 2k))", "limit:true ab:true"],
+      ["(−8)^(1/3)", "8 3"], ["1²", ""], ["1^(1/3)", ""], ["(1)²", ""], ["(−8)^(1/2)", ""],
+    ],
+    readings: [
+      ["|rate|+10 nCr 2^x", ""], ["θ% (∞)", "greek:θ"], ["1/2 π", "spaced-div:1/2 π"], ["1/x π", ""], ["¬¬30", "not-bits:30 | not-bits:¬30"],
+    ],
+  };
+  for (const [f, rows] of Object.entries(T)) for (const [t, want] of rows) assert.deepEqual(F[f](t), want, f + ' ' + t);
+  assert.deepEqual(integral('integrate(1, 2)'), { f: '1', v: 'x', from: '2', to: '', definite: false, text: 'integrate(1, 2)' }); assert.equal(asked('1 1'), null);
+});
+test('the readings in the order they are said, and what has an uncertainty', () => {
+  assert.deepEqual(readings('αlb(¬(3))').map((r) => r.kind), ['greek', 'not-bits', 'lb-log']);
+  for (const t of ['9 ± 1', 'uncertainty(9, 1)', 'interval(1, 2)']) assert.equal(unsure(t), true, t);
+  for (const t of ['>', '9 + 1', 'max(1, 2)']) assert.equal(unsure(t), false, t);
+});
+
+test('converted: what is done to all of an expression apart from what it is done to, for M+ (NG-327)', () => {
+  assert.deepEqual(converted('3*km to m'), ['', '3*km', ' to m']);
+  assert.deepEqual(converted('3*km to m to cm'), ['', '3*km', ' to m to cm']);
+  assert.deepEqual(converted('expand (x+1)^2'), ['expand ', '(x+1)^2', '']);
+  assert.deepEqual(converted('2+3'), ['', '2+3', '']);
+  assert.deepEqual(converted('3 percent'), ['', '3 (1/100)', '']);
+  assert.deepEqual(converted('3 permille'), ['', '3 (1/1000)', '']);
+  assert.deepEqual(converted('3 permyriad'), ['', '3 (1/10000)', '']);
+  // (after a + or a − it is a part of what is before it: 100 − 20 percent is 80, NG-341)
+  for (const t of ['100-(20*percent)', '100 - 20 percent', '2*(100-(20*percent))', '100+(5+3)*percent']) assert.deepEqual(converted(t), ['', t, '']);
+  assert.deepEqual(converted('(3*percent)+5'), ['', '(3*(1/100))+5', '']); assert.deepEqual(converted('((3-1)*percent) to hex'), ['', '((3-1)*(1/100))', ' to hex']); assert.deepEqual(converted('5+sqrt(4*percent)'), ['', '5+sqrt(4*(1/100))', '']);
+});

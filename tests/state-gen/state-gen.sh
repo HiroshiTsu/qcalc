@@ -12,6 +12,6 @@ public class Context {
 }
 JAVA
 src=app/src/io/github/hiroshitsu/qcalc
-javac -d "$d/classes" "$d/Context.java" "$src/StateStore.java" "$src/Lang.java" tests/state-gen/StateGenQA.java
+javac -d "$d/classes" "$d/Context.java" "$src/StateStore.java" "$src/SafeFile.java" "$src/Lang.java" tests/state-gen/StateGenQA.java
 (cd "$d" && java -cp classes io.github.hiroshitsu.qcalc.StateGenQA)
 node "$root/tests/state-gen/generation.cjs"

@@ -25,7 +25,7 @@
   // (1.16.0, fix/hist-edit-scroll: the line of the history kept in sight for a moment { h, until, run }, revealHistLine; the
   // lines just worked out again, marked for a moment: line → time it ends, flashLines)
   let histReveal = null;
-  const histFlash = new Map();
+  const histFlash = new Map(); // cache-ok: state (lines flashing on screen)
   // ((1.16.5, the owner's report of 11-28 18:07: the newest line half hidden after =, the last line hidden when the result
   // under the field made it taller) The end stays in sight when the lines change their height after the history was taken
   // there: the boxes of long answers follow the height of the history (fitResultBox, after the ResizeObserver of the history
@@ -426,11 +426,11 @@
     const saved = store.get('qalc.symfield', ''), cur = F.indexOf(saved) > 0 || (saved === 'mine' && sy.keysOf('mine', mine, lang).length) ? saved : sy.keysOf('mine', mine, lang).length ? 'mine' : 'relation';
     // (drawn again: the click that follows the touch would land on the new key under the finger, ▶ twice; swallowed for 400 ms)
     const redraw = () => { const g = $('#grid'), stop = (e) => { e.stopPropagation(); e.preventDefault(); }; g.addEventListener('click', stop, true); setTimeout(() => g.removeEventListener('click', stop, true), 400); renderPage(); };
-    const go = (f) => { store.set('qalc.symfield', f); redraw(); }, step = (d) => go(F[(F.indexOf(cur) + d + F.length) % F.length]);
-    const use = (k, o) => { if (k.form && !editTarget) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(o && o.ins !== undefined ? o.ins : toDisplay(k.ins), k.back, false); store.set('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); }; // ((QRF-48) as typed in the number format: the key . as "," (makeKey), comb(; ) with ";")
+    const go = (f) => { store.persist('qalc.symfield', f); redraw(); }, step = (d) => go(F[(F.indexOf(cur) + d + F.length) % F.length]);
+    const use = (k, o) => { if (k.form && !editTarget) { if (kept) releaseKept('clear'); openForm(k.form); } else insert(o && o.ins !== undefined ? o.ins : toDisplay(k.ins), k.back, false); store.persist('qalc.symrecent', sy.used(store.get('qalc.symrecent', []), k.id)); }; // ((QRF-48) as typed in the number format: the key . as "," (makeKey), comb(; ) with ";")
     const pin = (k) => {
       const was = store.get('qalc.sympins', []), now = sy.pinned(was, k.id), on = now.includes(k.id), off = on && sy.pinDropped(was, k.id), gone = off ? sy.keyOf(sy.symbolById(off), lang).label : ''; // ((R-4) the 21st: the oldest comes off, said)
-      store.set('qalc.sympins', now);
+      store.persist('qalc.sympins', now);
       toast(on ? (gone ? trf('t.pinned-to-my-symbols-came.462740', 'Pinned to My symbols: {0}. {1} came off (20 at most)', '「よく使う記号」に留めました：{0}。20 個までなので {1} を外しました', k.label + ' ' + k.title, gone) : trf('t.pinned-to-my-symbols.1f81ca', 'Pinned to My symbols: {0}', '「よく使う記号」に留めました：{0}', k.label + ' ' + k.title)) : trf('t.unpinned.2bc106', 'Unpinned: {0}', '留めるのをやめました：{0}', k.label + ' ' + k.title), 4000);
       if (cur === 'mine') redraw();
     };
@@ -441,7 +441,8 @@
       ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
     return [...page, ...keys.map((k) => [k.label, { run: (b, o) => use(k, o), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
         // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
-      ...Array.from({ length: Math.max(0, 20 - keys.length) }, () => ['', { run: () => {}, cls: 'sym-blank' }])];
+      // ((2.2.1, the owner's choice A) the last cell, where = is on the other pages: = works it out (blue, "Calculate"; the = of the relations types it). A field of 20 keys has no free cell
+      ...Array.from({ length: Math.max(0, 20 - keys.length) }, (x, i) => (i === 19 - keys.length ? ['=', { act: 'eq', cls: 'eq', title: tr('t.calculate.8e5903', 'Calculate', '計算する') }] : ['', { run: () => {}, cls: 'sym-blank' }]))];
   }
   // the fields of the page of symbols to choose from, in the pop-up of the x key (a grid of their names)
   function symFields(key, cur, go) {
@@ -486,7 +487,7 @@
       tabs.parentNode.insertBefore(row, tabs);
       row.append(tabs);
       const t = el('button', { class: 'tb-toggle', id: 'tb-toggle', text: '⌨', 'aria-controls': 'toolbar', 'aria-expanded': 'false', 'aria-label': tr('t.show-the-row-of-x-ans-the.0e0e76', 'Show the row of x, ans, the arrows and the keyboard', 'x・ans・矢印・キーボードの段を出す'), hidden: true });
-      bindPress(t, () => { vibrate(); store.set('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
+      bindPress(t, () => { vibrate(); store.persist('qalc.tbopen', !$('#keypad').classList.contains('tb-open')); applyCompactKeys(); histEl.scrollTop = histEl.scrollHeight; });
       row.append(t);
       // (1.16.2, V) ⌄ at the end of the tabs folds the keys away (foldKeys); ⌃ on the thin bar brings them back
       const f = el('button', { class: 'kb-fold', id: 'kb-fold', type: 'button', text: '⌄', 'aria-controls': 'keypad', 'aria-expanded': 'true', 'aria-label': tr('t.hide-the-keys.a78927', 'Hide the keys', 'キーを隠す') });
@@ -648,7 +649,7 @@
   if ([10, 16, 2, 8].indexOf(PROG.ib) < 0) PROG.ib = 10;
   if ([8, 16, 32, 64].indexOf(PROG.w) < 0) PROG.w = 32;
   const PROG_PREFIX = { 16: '0x', 2: '0b', 8: '0o' };
-  let progLast = null, progSeq = 0;
+  let progLast = null; const progGen = QalcCore.async.latest('programmer');
   const progOn = () => S.prog_keys && (dualKeys ? page2 : page) === 'prog';
   function progDigitOk(ch) {
     const d = parseInt(ch, 16);
@@ -690,7 +691,7 @@
     progEl.hidden = !on;
     if (on) progPaint();
   }
-  function progSave() { store.set('qalc.prog', { ib: PROG.ib, w: PROG.w, signed: PROG.signed }); }
+  function progSave() { store.persist('qalc.prog', { ib: PROG.ib, w: PROG.w, signed: PROG.signed }); }
   // ---- (1.22.0, 7, the owner's request of 12-05) RPN, a setting (off at first; QCalc Pro as proposed). ENTER puts the number typed
   // onto a stack (an expression typed is worked out first); + − × ÷ xʸ take the last two values (Y, X), a function the last one (X);
   // with a number in the field it goes onto the stack first, as on a calculator with RPN. The stack is kept by the page and each step
@@ -703,7 +704,7 @@
   // start the numbers again at #1, and a value never takes the line that has its number now), a an approximation, x its exact form (the
   // engine's text, at most SHORT_RESULT characters). A value whose line is gone is used as x (3/7 stays 3/7); an approximate value with no
   // exact form as its decimal give or take half a unit of its last digit, so that the answer is ≈ and has no more digits than it had.
-  const RPN = { stack: [], undo: [] };
+  const RPN = { stack: [], undo: [] }; exprEl.gen = QalcCore.async.latest('field'); QalcCore.async.countValue(exprEl, exprEl.gen); // ((2.2.0, A9; CW-3; 2.2.1, stage 2: its lane) the field edited (typed, a key, pasted, an IME, undone, replaced: every change of its text), counted for =, ENTER and IT
   try { const o = store.get('qalc.rpn', null); if (o && Array.isArray(o.stack)) RPN.stack = o.stack.filter((x) => x && typeof x === 'object' && typeof x.v === 'string').map(rpnClean).slice(-50); } catch (e) { }
   // a value of the stack as it may be kept (from the phone: only the fields and kinds the app writes, v and x not too long)
   function rpnClean(x) {
@@ -712,15 +713,16 @@
     if (Number.isFinite(x.t)) it.t = x.t;
     if (x.a) it.a = true;
     if (typeof x.x === 'string' && x.x && x.x.length <= SHORT_RESULT) it.x = x.x;
+    if (Array.isArray(x.w) && x.w.length) it.w = x.w.filter((d) => typeof d === 'string' && d.length <= SHORT_RESULT).slice(0, 50);
     if (Number.isInteger(x.p) && x.p > 0) it.p = x.p;
     return it;
   }
   // the value of a line of the history for the stack
   function rpnItem(h) {
-    const r = String(h.result || ''), x = insertText(h);
+    const r = String(h.result || ''), k = QalcCore.value.ofRow(h), x = k && !h.big ? QalcCore.value.toItem(k) : null;
     const it = { v: r.length > SHORT_RESULT ? r.slice(0, SHORT_RESULT) + '…' : r, n: h.n, t: Number(h.t) || 0 };
     if (h.approx) it.a = true;
-    if (x && x.length <= SHORT_RESULT) it.x = x;
+    if (x && x.x.length <= SHORT_RESULT) Object.assign(it, x); // (its exact form, or its approximate decimals)
     if (h.prec) it.p = Number(h.prec); // ((2.0.0, 0-B) the digits its line was worked out with)
     return it;
   }
@@ -730,7 +732,7 @@
   function rpnFill(h) {
     if (!h || !h.n || !RPN.stack.length) return;
     let changed = false;
-    for (const it of RPN.stack) if (it.n === h.n && (Number(it.t) || 0) === (Number(h.t) || 0)) { delete it.a; delete it.x; delete it.p; Object.assign(it, rpnItem(h)); changed = true; }
+    for (const it of RPN.stack) if (it.n === h.n && (Number(it.t) || 0) === (Number(h.t) || 0)) { delete it.a; delete it.x; delete it.p; delete it.w; Object.assign(it, rpnItem(h)); changed = true; }
     if (changed) { rpnSave(); rpnPaint(); }
   }
   // ((2.0.0, 0-A-2) Undo of "Clear the whole history": the lines worked out since get new numbers, and the values that are them too
@@ -743,14 +745,14 @@
   }
   const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
   let rpnBusy = false;
-  function rpnSave() { store.set('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
+  function rpnSave() { store.persist('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
   function rpnSnap() { RPN.undo.push(JSON.stringify(RPN.stack)); if (RPN.undo.length > 30) RPN.undo.shift(); }
   const RPN_BIN = { '+': '+', '−': '−', '×': '×', '÷': '/', 'xʸ': '^' };
   const RPN_POST = { 'x²': '(□)^2', 'x⁻¹': '(□)^(−1)', 'n!': '(□)!', '√': 'sqrt(□)', '%': '(□)/100' };
   // the key of an operation: true when RPN did it
   function rpnKey(label, o) {
     if (o.act || o.form || o.dig || o.hex) return false;
-    if (RPN_BIN[label]) { rpnOp((y, x) => y + ' ' + RPN_BIN[label] + ' ' + x, 2); return true; }
+    if (RPN_BIN[label]) { rpnOp((y, x) => (label === 'xʸ' && /^[−-]/.test(y) ? '(' + y + ')' : y) + ' ' + RPN_BIN[label] + ' ' + x, 2); return true; } // (−2 ENTER 2 xʸ is (−2)², 4: −2 ^ 2 is −4, NG-351)
     if (RPN_POST[label]) { rpnOp((x) => RPN_POST[label].replace('□', x), 1); return true; }
     if (typeof o.ins === 'string' && o.back === 1 && /^[a-z][a-z0-9]*\(\)$/.test(o.ins)) { const f = o.ins.slice(0, -2); rpnOp((x) => f + '(' + x + ')', 1); return true; }
     return false;
@@ -768,9 +770,9 @@
       if (p.length > 1) { x = p[0]; approx = false; } else x = v; // ("3/7 ≈ 0.43": its exact form first)
       if (!/^−?\d+(?:\.\d+)?$/.test(x)) x = wrapValue(x);
     }
-    const d = approxDecimal(x, approx);
-    if (d) { unc.push({ d, p: Number(it.p) || 0 }); return /^−/.test(d) ? '(' + d + ')' : d; } // ((2.0.0, 0-B) p: the digits it was worked out with)
-    return x;
+    const k = QalcCore.value.ofItem(x, approx, it.w, Number(it.p) || 0); // num-ok: count
+    for (const d of k.near) unc.push({ d, p: k.digits }); // ((2.0.0, 0-B) p: the digits it was worked out with)
+    return /^−/.test(k.text) && k.near.length === 1 && approxDecimal(k.text, true) ? '(' + k.text + ')' : k.text;
   }
   // an expression worked out as a line of the history; its value for the stack, or null (the error is said under the field). unc: the
   // approximate decimals in it (rpnArg: { d, p })
@@ -778,7 +780,7 @@
   async function rpnWork(expr, unc) {
     const last = history[history.length - 1];
     commitUnc = unc && unc.length ? unc.slice() : null;
-    try { await commit(expr); } finally { commitUnc = null; }
+    try { await commit(expr); } finally { commitUnc = null; } // await-ok: the decimals of this step, let go when its = has ended
     const h = history[history.length - 1];
     if (!h || h === last || !h.result || (h.msgs || []).some((m) => m && m.type === 'error')) return null;
     return rpnItem(h);
@@ -795,13 +797,13 @@
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error'; return false; }
     const t = toInternal(raw).replace(/^-/, '−');
     if (/^−?(?:\d+(?:\.\d*)?|\.\d+)$/.test(t)) { RPN.stack.push({ v: t.replace(/\.$/, '') }); setExpr(''); return true; }
-    const it = await rpnWork(raw);
+    const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
-    RPN.stack.push(it);
-    setExpr('');
+    RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
+    if (exprEl.gen.current(edits) && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
-  async function rpnOp(make, n) {
+  async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -826,7 +828,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnEnter() {
+  async function rpnEnter() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -837,7 +839,7 @@
       rpnSave();
     } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
   }
-  async function rpnSwap() {
+  async function rpnSwap() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
     if (rpnBusy) return;
     rpnBusy = true;
     try {
@@ -925,14 +927,14 @@
     if (!progEl) return;
     let r = progLast;
     if ((!r || !r.ok) && kept && kept.h) r = { ok: true, result: kept.h.result, approx: kept.h.approx, base: kept.h.base };
-    let v = r && r.ok && !r.timeout && !r.deferred && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null;
-    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) {
-      const seq = ++progSeq, raw = exprEl.value.trim();
-      const rx = editRefs(withoutOpenTo(normalizeExpr(raw)), histEdit && histEdit.h);
+    let v = came(r) && Number(r.base === undefined ? S.base : r.base) === 10 ? progInt(r.result, r.approx) : null; // num-ok: count
+    if (v === null && r && r.ok && Number(r.base === undefined ? S.base : r.base) !== 10 && exprEl.value.trim()) { // num-ok: count
+      const seq = progGen.next(), fg = exprEl.gen.now();
+      const rx = memValue(); // ((MM-3) the line kept in the field is its answer: with ans in it, the band had another number (63 for ans × 3 = 21))
       if (!rx.error) {
-        const q = await Bridge.send('calc', { expr: rx.expr, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
-        if (seq !== progSeq || exprEl.value.trim() !== raw) return;
-        v = q && q.ok && !q.timeout ? progInt(q.result, q.approx) : null;
+        const q = await Bridge.send('calc', { expr: rx.ex, opts: Object.assign(lineOpts(histEdit && histEdit.h), { base: 10 }), timeout: 1500 });
+        if (!progGen.current(seq) || !exprEl.gen.current(fg)) return;
+        v = came(q) ? progInt(q.result, q.approx) : null;
       }
     }
     const P = v === null ? null : progParts(v);
@@ -983,7 +985,7 @@
     const t = undoText;
     dropUndo();
     vibrate();
-    exprEl.value = t;
+    exprEl.value = t; exprEl.gen.next(); // ((A9))
     exprEl.setSelectionRange(t.length, t.length);
     exprChanged();
     focusExpr();
@@ -993,7 +995,7 @@
   function setExpr(text) {
     text = toDisplay(text);
     const prev = exprEl.value;
-    exprEl.value = text;
+    exprEl.value = text; exprEl.gen.next(); // ((A9))
     exprEl.setSelectionRange(text.length, text.length);
     if (prev.trim() && prev !== text) offerUndo(prev);
     exprChanged();
@@ -1009,7 +1011,7 @@
   function insert(text, back, isOp) {
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
-    if (f === exprEl) dropUndo();
+    if (f === exprEl) { dropUndo(); exprEl.gen.next(); } // ((A9))
     // (as in a cell of a spreadsheet, what is typed takes the place of what the box held)
     if (boxSelected(f)) f.value = '';
     // ((1.17.1) after =: a number or a function starts a new calculation, an operator goes on from the answer)
@@ -1076,21 +1078,20 @@
   // ---- ((2.1.0, feature/mathlive, B-4 PoC-1, D-014) the textbook input (setting "Textbook input", off at first): MathLive's math-field
   // (app/assets/mathlive, unchanged) above the field, where fractions, powers and roots are typed as in a textbook, with QCalc's keys (not
   // MathLive's keyboard; the phone's keyboard does not open: its field has inputmode none). The field (#expr) holds what the engine works
-  // out, made from the math-field's LaTeX by mltex.js (QalcLatex.toExpr), shown smaller under it: what is drawn is what is worked out, as
+  // out, made from the math-field's LaTeX by Bridge.readTeX (core/src/texread.ts), shown smaller under it: what is drawn is what is worked out, as
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
-  // MathLive's English. Loaded (mathlive.min.js, mltex.js) the first time the setting is on.
-  const ML = { el: null, p: null, error: '', sync: false, bad: '', last: null };
+  // MathLive's English. Loaded (mathlive.min.js) the first time the setting is on.
+  const ML = { el: null, error: '', sync: false, bad: '', last: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error;
-  function mlLoad() {
-    if (ML.error) return Promise.reject(new Error(ML.error));
-    if (!ML.p) {
+  // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
+  // closed)
+  const mlLoad = QalcCore.async.once(() => {
+      ML.error = '';
       const one = (src) => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error(src + ' could not be read')); document.head.append(sc); });
-      ML.p = Promise.all([window.MathfieldElement ? null : one('mathlive/mathlive.min.js'), window.QalcLatex ? null : one('mltex.js')])
+      return (window.MathfieldElement ? Promise.resolve() : one('mathlive/mathlive.min.js'))
         .then(() => window.customElements.whenDefined('math-field'))
         .catch((e) => { ML.error = String((e && e.message) || e); throw e; });
-    }
-    return ML.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // the math-field made or taken away, with the setting
   function mlSetup() {
     if (!S.textbook) {
@@ -1098,7 +1099,7 @@
       return;
     }
     if (ML.el) return;
-    mlLoad().then(() => {
+    mlLoad().then(() => { // await-ok: MathLive's field, made once when its script has come
       if (!S.textbook || ML.el) return;
       const M = window.MathfieldElement;
       M.fontsDirectory = null; // (the KaTeX fonts of katex.min.css: the same letters as the math view)
@@ -1122,6 +1123,8 @@
     }).catch((e) => { if (!ML.error) ML.error = String((e && e.message) || e); try { console.warn('textbook input: ' + ML.error); } catch (x) { } });
   }
   function mlTakeFocus() { if (mlOn() && !editTarget) setTimeout(() => { if (mlOn() && document.activeElement === exprEl) ML.el.focus({ preventScroll: true }); }, 0); }
+  // the notation of a text typed; null: it has none
+  const mlDrawn = (t) => QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
   // the field's expression drawn in the math-field (an answer of the history put in, ans, AC, the undo, another setting): its notation
   // (mathview.js), the decimal comma as MathLive writes it ({,}); what the notation cannot read stays only in the field
   function mlFromField() {
@@ -1129,33 +1132,25 @@
     const t = exprEl.value;
     if (t === ML.last) return;
     ML.last = t;
-    const r = t.trim() && window.QMath ? QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true }) : null; // (unk: \t drawn \mathit{t}, which mltex.js reads back as \t)
+    const r = t.trim() && window.QMath ? mlDrawn(t) : null; // (unk: \t drawn \mathit{t}, which texread.ts reads back as \t)
     const tex = r ? r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, '\\placeholder{}') : ''; // (a box □ to fill in: MathLive's)
     ML.sync = true;
     try { ML.el.setValue(tex, { silenceNotifications: true }); } finally { ML.sync = false; }
     ML.bad = t.trim() && !r ? 'text' : '';
     mlWords();
   }
-  // the math-field changed (a key, a physical keyboard): the field gets the expression mltex.js reads from it
+  // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it
   function mlChanged() {
-    if (ML.sync || !ML.el) return;
+    if (ML.sync || !ML.el) return; exprEl.gen.next(); // ((A9))
     const latex = ML.el.getValue('latex');
     let expr = '', bad = '';
-    if (latex.trim()) { try { expr = window.QalcLatex.toExpr(latex).expr; } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
+    if (latex.trim()) { try { expr = Bridge.readTeX(latex); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
-    const v = bad ? '' : toDisplay(mlTidy(expr));
+    const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v;
     ML.sync = true;
     try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
-  }
-  // mltex.js's expression as the field shows it: × for *, √( for sqrt(, and no brackets around one number or one letter where they hold nothing more
-  // (((1)/(4)) is (1/4), x^(2) is x^2). A bracket after a name, a number or ")" (a function, a product), or before what would join the
-  // number or the letter (x^(2)3 is x²·3, not x^23; (f)(2) is not f(2)), stays
-  function mlTidy(e) {
-    let t = String(e).replace(/\*/g, '×').replace(/(^|[^\p{L}\p{N}_\\])sqrt\(/gu, '$1√('), u; // (√( as the key √ types it)
-    do { u = t; t = t.replace(/(^|[^\p{L}\p{N}_)\]√∛∜])\(([\p{N}.]+|\\?\p{L})\)(?![\p{L}\p{N}_.(])/gu, '$1$2'); } while (t !== u); // (√(2) stays: √2^2 would be √(2²))
-    return t;
   }
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
   function mlWords() {
@@ -1172,13 +1167,13 @@
     let t = String(text);
     if (back) t = t.slice(0, t.length - back) + '□' + t.slice(t.length - back);
     if (Object.prototype.hasOwnProperty.call(ML_ONE, t)) return ML_ONE[t];
-    if (/^[;,]\s*$/.test(t)) return commaMode && t[0] === ',' ? '{,}' : ',';
+    if (/^[;,]\s*$/.test(t)) return commaMode ? (t[0] === ',' ? '{,}' : ';') : ',';
     if (/^\.$/.test(t)) return '.';
     if (/^\d+$/.test(t) || /^[A-Za-z]$/.test(t)) return t;
     // (a power after what is there: x², x⁻¹, xʸ)
     const pw = /^\^(.*)$/.exec(t);
-    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && QMath.toTeX(normalizeExpr(inner), { nf: NF, unk: true }); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
-    const r = QMath.toTeX(normalizeExpr(t), { nf: NF, unk: true });
+    if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
+    const r = mlDrawn(t);
     if (!r) return null;
     let k = 0;
     return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
@@ -1207,7 +1202,7 @@
   }
   function action(a) {
     if (a === 'eq' && rpnKeys && !editTarget && !histEdit) { rpnEnter(); return; } // ((1.22.0, 7) RPN: ENTER)
-    const f = tgt();
+    const f = tgt(); if (f === exprEl && (a === 'del' || a === 'clear')) exprEl.gen.next(); // ((A9) ⌫ and AC edit it)
     // ((1.17.1) the owner's choices of 11-29 14:43: = again does nothing; ⌫ takes the last character away and the expression can be
     // changed (= then makes a new line), as ◀ ▶; AC empties the field; the line goes back to the history)
     if (kept && f === exprEl && !editTarget) {
@@ -1241,7 +1236,8 @@
           // is right after its "name(":  sin(|)  integrate(|, 0, 1)  diff(|, x, 2)
           let n = 1;
           const before = v.slice(0, s);
-          const m = before.match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u);
+          let w = s - 1; while (v[s - 1] === '(' && w > 0) { const c = /[\uDC00-\uDFFF]/.test(v[w - 1]) && w > 1 ? v.slice(w - 2, w) : v[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+          const m = v[s - 1] === '(' && before.slice(Math.max(0, w - 1)).match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u); // ((A12) the name before "(" from its start found once, from the end
           // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
           // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
           const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
@@ -1334,8 +1330,8 @@
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey || !inField) return;
     const k = e.key.toLowerCase();
-    if (k === 'z' && !e.shiftKey) { if (stepField(true)) e.preventDefault(); }
-    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) e.preventDefault(); }
+    if (k === 'z' && !e.shiftKey) { if (stepField(true)) { e.preventDefault(); exprEl.gen.next(); } } // ((A9))
+    else if (k === 'y' || (k === 'z' && e.shiftKey)) { if (stepField(false)) { e.preventDefault(); exprEl.gen.next(); } }
     else if (k === 'c' && exprEl.selectionStart === exprEl.selectionEnd) {
       const pv = previewEl.textContent.trim(), last = history.length ? displayResult(history[history.length - 1]) : '';
       const t = /^[=≈]/.test(pv) ? pv : last;
@@ -1379,7 +1375,7 @@
     e.preventDefault();
     pasteChoice(P);
   });
-  exprEl.addEventListener('input', (e) => {
+  exprEl.addEventListener('input', (e) => { exprEl.gen.next(); // ((2.2.0, A9) typed, pasted, an IME, undone by the keyboard
     if (kept && exprEl.value.trim() !== kept.raw) releaseKept('type'); // ((1.17.1) the field changed by other means)
     dropUndo();
     if (!e.isComposing) normalizeField();

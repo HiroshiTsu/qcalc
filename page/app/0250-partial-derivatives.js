@@ -4,27 +4,28 @@
   // as the variable, whichever is shorter. (The engine's for the doughnut was twice as long, and its long formula made
   // the edges slow to find on a phone.)
   async function partialOf(e, v) {
-    const d1 = await exactText(`diff(${e}, ${v})`);
+    const d1 = textOr(await askText(`diff(${e}, ${v})`), '', () => '');
     const R = /(?:√|sqrt)\(\s*x\s*\^\s*2\s*\+\s*y\s*\^\s*2\s*\)/g;
     if (!R.test(e)) return d1;
     const e2 = e.replace(R, '(x)');
     if (hasVar(e.replace(R, '(1)'), 'x') || hasVar(e.replace(R, '(1)'), 'y')) return d1;
-    const g = await exactText(`diff(${e2}, x)`);
-    if (!g || /diff\(|undefined/.test(g)) return d1;
+    const g = textOr(await askText(`diff(${e2}, x)`), '', () => '');
+    if (!g || QalcCore.answer.leftCall(g) || /undefined/.test(g)) return d1;
     const rr = 'x^2 + y^2';
-    const g2 = String(g).replace(/(?<![\p{L}_])x(?:²|\^2)(?![\p{N}])/gu, '\u0001').replace(/(?<![\p{L}_])x(?![\p{L}\p{N}_])/gu, '√(' + rr + ')').replace(/\u0001/g, '(' + rr + ')');
+    const g2 = QalcCore.vars.put(g, 'x', '\u0001').replace(/\u0001(?:²|\^2)(?![\p{N}])/gu, '(' + rr + ')').replace(/\u0001/g, '√(' + rr + ')');
     const d2 = g2 === '0' ? '0' : `(${g2}) × ${v} / √(${rr})`;
-    return !d1 || /diff\(|undefined/.test(d1) || toDisplay(d2).length < toDisplay(d1).length ? d2 : d1;
+    return !d1 || QalcCore.answer.leftCall(d1) || /undefined/.test(d1) || toDisplay(d2).length < toDisplay(d1).length ? d2 : d1;
   }
   function buildPartial3d() {
     const f = el('select', { 'aria-label': tr('t.surface.cda05c', 'Surface', '曲面') });
     const add = async (v) => {
-      const s1 = Q3.data && Q3.data.series[Number(f.value)];
+      const D0 = Q3.data, s1 = D0 && D0.series[Number(f.value)], live = () => Q3.data === D0; // ((2.2.1, stage 2) of the surfaces drawn now
       if (!s1) return;
       // worked out first: the 3D graph puts numbers for y into the expression before diff() could
       // see y, so diff(f, y) would be drawn wrong
       const d = await partialOf(s1.label || s1.expr, v);
-      if (!d || /diff\(|undefined/.test(d)) { toast(tr('t.could-not-find-the-partial.09125e', 'Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
+      if (!live()) return;
+      if (!d || QalcCore.answer.leftCall(d) || /undefined/.test(d)) { toast(tr('t.could-not-find-the-partial.09125e', 'Could not find the partial derivative', '偏導関数を求められませんでした'), 2200); return; }
       const expr = normalizeExpr(d);
       const lines = Q3.ta.value.split('\n').map((t) => t.trim()).filter(Boolean);
       if (lines.indexOf(expr) >= 0) return;

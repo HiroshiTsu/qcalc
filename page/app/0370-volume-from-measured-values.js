@@ -14,12 +14,12 @@
   function openSections() {
     if (!proGate('sections')) return null;
     const p = panel('sections', tr('t.volume-from-measured-values.19beec', 'Volume from measured values', '測った値から体積'), (p) => {
-      const saved = store.get('qalc.sections', null) || {};
-      const M = { mode: saved.mode === 'grid' ? 'grid' : 'sec', unit: SEC_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : 'm', seq: 0,
+      const saved = store.kept('qalc.sections', null) || {};
+      const M = { mode: saved.mode === 'grid' ? 'grid' : 'sec', unit: SEC_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : 'm', gen: QalcCore.async.latest('measured'),
         rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : [['0', '0'], ['1', '1'], ['2', '4'], ['3', '9'], ['4', '16']],
         a: typeof saved.a === 'string' ? saved.a : '10', b: typeof saved.b === 'string' ? saved.b : '10',
         grid: Array.isArray(saved.grid) && saved.grid.length ? saved.grid : [['1', '1', '1'], ['1', '1', '1'], ['1', '1', '1']] };
-      const save = () => store.set('qalc.sections', { mode: M.mode, unit: M.unit, rows: M.rows, a: M.a, b: M.b, grid: M.grid });
+      const save = () => store.persist('qalc.sections', { mode: M.mode, unit: M.unit, rows: M.rows, a: M.a, b: M.b, grid: M.grid });
       const bSec = tapButton({ text: tr('t.cross-sections.4c3692', 'Cross sections', '断面積の表') }, () => setMode('sec')), bGrid = tapButton({ text: tr('t.grid-of-heights.2c9fe4', 'Grid of heights', '点高法（格子の高さ）') }, () => setMode('grid'));
       const unit = el('select', { 'aria-label': tr('t.unit-of-the-lengths.5cf9f2', 'Unit of the lengths', '長さの単位') });
       for (const u of SEC_UNITS) unit.append(el('option', { value: u, text: u }));
@@ -96,7 +96,7 @@
           // ((1.18.1, found by the search for buttons that do nothing) a row without a value (Simpson's rule with two sections) did
           // nothing when tapped: it says its reason again)
           if (!r.expr) { const t = val.textContent.trim(); if (t && t !== '…') toast(name + tr('t.x.ceca32', ': ', '：') + t, 3500); return; }
-          resultSheet(name, r.expr, r.result);
+          resultSheet({ title: name, expr: r.expr, shown: r.result, value: { ask: r.expr, near: true } });
         });
         r.node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         outs.append(r.node);
@@ -107,27 +107,35 @@
       const show = async (r, e, seq) => {
         const u = M.unit, withUnit = `(${e}) × 1 ${u}^3`;
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
-        if (seq !== M.seq) return false;
-        if (!v.ok || !v.result || v.timeout || (v.messages || []).some((m) => m.type === 'error')) { r.val.textContent = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
-        const exact = v.result.split(' ≈ ')[0].split(' = ')[0].trim(), dec = numberPart(v.result).replace(/-/g, '−');
-        let text = '= ' + exact + ' ' + u + '³';
-        if (dec !== exact) text += (v.result.indexOf(' ≈ ') >= 0 || v.approx ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
+        if (!M.gen.current(seq)) return false;
+        const k = kindOf(v);
+        if (k.kind !== 'value') { r.val.textContent = k.kind === 'absent' ? Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); return false; }
+        const exact = k.first, dec = numberPart(k.last).replace(/-/g, '−');
+        // ((2.2.1, GR-22) a value the engine gives by its digits alone (14.5/3): "≈", and the expression itself for the input field, not those digits)
+        const about = !k.exact, twice = k.approx || k.text.includes(' ≈ ');
+        let text = (about ? '≈ ' : '= ') + exact + ' ' + u + '³';
+        if (dec !== exact) text += (twice ? ' ≈ ' : ' = ') + dec + ' ' + u + '³';
         for (const to of (u === 'm' ? [] : ['m^3']).concat(['L'])) {
           const c = await Bridge.send('calc', { expr: `${withUnit} to ${to}`, opts: iOpts({ approx: 'approx', precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
-          if (seq !== M.seq) return false;
+          if (!M.gen.current(seq)) return false;
           // ("21333.33333 L", "0.0000025 m³": the number and its unit)
-          if (c.ok && c.result) text += (c.result.indexOf('≈') >= 0 || v.approx || v.result.indexOf(' ≈ ') >= 0 ? ' ≈ ' : ' = ') + numberPart(c.result).replace(/-/g, '−').replace(/^([−\d.Ee+×^]+)(.*)$/, (all, n, un) => n + ' ' + (un || (to === 'L' ? 'L' : 'm³')));
+          const kc = kindOf(c);
+          if (kc.kind === 'value') text += (twice || kc.text.includes('≈') ? ' ≈ ' : ' = ') + numberPart(kc.last).replace(/-/g, '−').replace(/^([−\d.Ee+×^]+)(.*)$/, (all, n, un) => n + ' ' + (un || (to === 'L' ? 'L' : 'm³')));
         }
         // (as plain text: the math notation would put the unit into the fraction; BG13: in the number format)
         r.val.textContent = valueShown(text, 'sections');
-        r.result = valueShown(text, 'sections'); r.expr = withUnit.replace(`(${e})`, '(' + exact + ')');
+        r.result = valueShown(text, 'sections'); r.expr = about ? withUnit : withUnit.replace(`(${e})`, '(' + exact + ')');
         return true;
       };
-      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: await numValue(s) } : null; };
+      const num = async (t) => { const s = normalizeExpr(t); return s ? { t: s, v: numberOr(await askNumber(s), NaN, Bridge.noAnswer) } : null; };
+      // ((NG-303) no answer came for one of them: said so, and no box is marked as wrong)
+      const gone = (/** @type {({ v: number | string } | null)[]} */ ...l) => { const q = l.find((x) => !!x && typeof x.v === 'string'); if (q) bad(null, String(q.v)); return !!q; };
       const bad = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; how.textContent = ''; };
       const inputAt = (r, c) => table.querySelectorAll('input')[M.mode === 'sec' ? r * 2 + c : r * M.grid[0].length + c];
-      const run = async () => {
-        const seq = ++M.seq;
+      // ((2.2.1, stage 3, K4) another number format: the rows, the spacings and the grid typed, written in it (as they are kept)
+      store.onFormat('qalc.sections', () => ({ rows: M.rows, a: M.a, b: M.b, grid: M.grid }), (v) => { M.rows = v.rows; M.a = v.a; M.b = v.b; M.grid = v.grid; save(); build(); run(); });
+      const run = async () => { // await-ok(9): after each wait a check of M.gen, or show(…, seq), which gives false when this run is old
+        const seq = M.gen.next();
         msg.textContent = ''; outs.textContent = ''; how.textContent = '';
         if (M.mode === 'sec') {
           // the rows with both values, in order of x
@@ -136,7 +144,8 @@
             const [x, A] = M.rows[r];
             if (!String(x || '').trim() && !String(A || '').trim()) continue;
             const nx = await num(x), nA = await num(A);
-            if (seq !== M.seq) return;
+            if (!M.gen.current(seq)) return;
+            if (gone(nx, nA)) return;
             if (!nx || !isFinite(nx.v)) return bad(inputAt(r, 0), trf('t.row-enter-the-distance-as-a.a9b930', 'Row {0}: enter the distance as a number', '{0} 行目：距離を数で入れてください', r + 1));
             if (!nA || !isFinite(nA.v)) return bad(inputAt(r, 1), trf('t.row-enter-the-area-as-a.01c41d', 'Row {0}: enter the area as a number', '{0} 行目：断面積を数で入れてください', r + 1));
             if (nA.v < 0) return bad(inputAt(r, 1), trf('t.row-an-area-cannot-be.83f3c8', 'Row {0}: an area cannot be negative', '{0} 行目：断面積は負にできません', r + 1));
@@ -169,7 +178,8 @@
         }
         // the grid of heights
         const na = await num(M.a), nb = await num(M.b);
-        if (seq !== M.seq) return;
+        if (!M.gen.current(seq)) return;
+        if (gone(na, nb)) return;
         if (!na || !(na.v > 0)) return bad(M.ia, tr('t.enter-the-spacing-a-as-a.249bf5', 'Enter the spacing a as a positive number', '間隔 a を正の数で入れてください'));
         if (!nb || !(nb.v > 0)) return bad(M.ib, tr('t.enter-the-spacing-b-as-a.c65215', 'Enter the spacing b as a positive number', '間隔 b を正の数で入れてください'));
         const R = M.grid.length, C = M.grid[0].length, H = [];
@@ -179,7 +189,8 @@
             const t = String(M.grid[r][c] || '').trim();
             if (!t) { H[r].push(null); continue; }
             const v = await num(t);
-            if (seq !== M.seq) return;
+            if (!M.gen.current(seq)) return;
+            if (gone(v)) return;
             if (!v || !isFinite(v.v)) return bad(inputAt(r, c), trf('t.row-column-enter-the-height.48dbcb', 'Row {0}, column {1}: enter the height as a number', '{0} 行 {1} 列：高さを数で入れてください', r + 1, c + 1));
             H[r].push(v);
           }
@@ -223,7 +234,7 @@
   async function showSphere(r) {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;
-    if (!built) { store.set('qalc.plot.mode', '3d'); store.set('qalc.plot3d.ok', false); }
+    if (!built) { store.persist('qalc.plot.mode', '3d'); store.persist('qalc.plot3d.ok', false); }
     openPlot();
     if (built) P.setMode('3d');
     drawSphere(r);

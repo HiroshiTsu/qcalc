@@ -38,7 +38,7 @@
   function pfShape(pts, smooth) {
     const segs = [];
     for (let i = 1; i < pts.length; i++) if (pts[i].z > pts[i - 1].z) segs.push({ a: pts[i - 1], b: pts[i], i: i - 1 });
-    const slope = new Map();
+    const slope = new Map(); // cache-ok: work (one shape)
     if (smooth) {
       // the runs without a step
       let run = [pts[0]];
@@ -125,11 +125,11 @@
   }
   function openProfileTool() {
     const p = panel('profile', tr('t.solid-from-a-profile.6abbc0', 'Solid from a profile', '輪郭から回転体'), (p) => {
-      const saved = store.get('qalc.profile', null) || {};
+      const saved = store.kept('qalc.profile', null) || {};
       const ex = PF_EX()[0][1];
       const D = { unit: PF_UNITS.indexOf(saved.unit) >= 0 ? saved.unit : ex.unit, dia: saved.dia !== false, smooth: !!saved.smooth, shrink: saved.shrink || '',
-        rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : ex.rows.map((r) => r.map(decSign)), inner: Array.isArray(saved.inner) ? saved.inner : [], dens: saved.dens !== undefined ? saved.dens : ex.dens, dv: saved.dv || '', seq: 0, q: '' };
-      const save = () => store.set('qalc.profile', { unit: D.unit, dia: D.dia, smooth: D.smooth, shrink: D.shrink, rows: D.rows, inner: D.inner, dens: D.dens, dv: D.dv });
+        rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows : ex.rows.map((r) => r.map(decSign)), inner: Array.isArray(saved.inner) ? saved.inner : [], dens: saved.dens !== undefined ? saved.dens : ex.dens, dv: saved.dv || '', gen: QalcCore.async.latest('profile'), q: '' };
+      const save = () => store.persist('qalc.profile', { unit: D.unit, dia: D.dia, smooth: D.smooth, shrink: D.shrink, rows: D.rows, inner: D.inner, dens: D.dens, dv: D.dv });
       const chips = el('div', { class: 'rev-ex tool-chips' }, el('span', { class: 'area-lbl', text: tr('t.examples.2b8a0d', 'Examples: ', '例：') }),
         ...PF_EX().map(([label, e]) => tapButton({ class: 'area-chip', text: label }, () => {
           Object.assign(D, { unit: e.unit, dia: e.dia, rows: e.rows.map((r) => r.map(decSign)), inner: e.inner.map((r) => r.map(decSign)), dens: e.dens }); // (BG17: 0,5 with a decimal comma)
@@ -154,6 +154,7 @@
       dens.append(el('option', { value: '', text: tr('t.weight-choose-a-material.78b1cd', 'Weight: choose a material', '重さ：材料を選ぶ') }));
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
+      QC.ui.wholeChoice(dens); // (UL-02)
       const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.dv, placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       dens.addEventListener('change', () => { D.dens = dens.value; sync(); save(); run(); });
       densIn.addEventListener('input', () => { D.dv = densIn.value; save(); run(); });
@@ -222,8 +223,10 @@
           btn(tr('t.clear.719ea3', 'Clear', 'すべて消す'), tr('t.clear-the-table.de65dd', 'Clear the table', '表をすべて消す'), () => { L.length = 0; if (!inner) L.push(['', ''], ['', '']); }));
       };
       const build = () => { fillTable(table, tools, () => D.rows, false); fillTable(itable, itools, () => D.inner, true); };
+      // ((2.2.1, stage 3, K4) another number format: the rows, the shrinkage and the density typed, written in it (as they are kept)
+      store.onFormat('qalc.profile', () => ({ shrink: D.shrink, rows: D.rows, inner: D.inner, dv: D.dv }), (v) => { D.shrink = v.shrink; shrinkIn.value = D.shrink; D.rows = v.rows; D.inner = v.inner; D.dv = v.dv; densIn.value = D.dv; save(); build(); run(); });
       const row = (name, small, shown, expr) => {
-        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet(name, expr, shown); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
+        const node = tapButton({ class: 'geo-row' }, () => { if (expr) resultSheet({ title: name, expr, shown, value: { ask: expr, near: true } }); else if (shown) valueSheet(name, shown); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), el('span', { class: 'geo-val', text: shown }));
         outs.append(node);
         D.vals.push({ name, small, text: shown, expr }); // (BG21: for the 3D view)
@@ -248,7 +251,7 @@
         pic.innerHTML = `<svg viewBox="0 0 200 150" role="img" aria-label="${tr('t.the-profile-turned-about-its.304500', 'The profile turned about its axis', '軸のまわりに回した輪郭')}">${t}</svg>`;
       };
       const run = async () => {
-        const seq = ++D.seq;
+        const seq = D.gen.next();
         msg.textContent = ''; outs.textContent = ''; quickBox.textContent = ''; view.hidden = true; D.three = null; stlBtn.hidden = true; D.stl = null; D.vals = [];
         const o = pfPoints(D.rows, D.dia);
         if (o.error) { if (o.row !== undefined) mark(table, o.row, o.col); msg.textContent = o.error; pic.textContent = ''; return; }
@@ -265,9 +268,10 @@
         const pfEx = !D.smooth, oV = '(' + pfExact(o) + ')', iV = i ? '(' + pfExact(i) + ')' : '';
         let outerText = '≈ ' + pk(so.volume, 'vol') + u3, outerExpr = approxExpr(so.volume) + ' ' + u + '^3';
         if (!D.smooth) {
-          const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts(), timeout: 4000 });
-          if (seq !== D.seq) return;
-          if (r.ok && r.result && !r.timeout) { const ex = r.result.split(' ≈ ')[0].split(' = ')[0].trim(); outerText = '= ' + ex + u3 + (/π|√/.test(ex) ? ' ≈ ' + pk(so.volume, 'vol') + u3 : ''); outerExpr = '(' + pfExact(o) + ') ' + u + '^3'; }
+          const r = await Bridge.send('calc', { expr: pfExact(o), opts: engineOpts.value(), timeout: 4000 });
+          if (!D.gen.current(seq)) return;
+          const k = kindOf(r);
+          if (k.kind === 'value') { const ex = k.first; if (k.exact) outerText = '= ' + ex + u3 + (/π|√/.test(ex) ? ' ≈ ' + pk(so.volume, 'vol') + u3 : ''); outerExpr = '(' + pfExact(o) + ') ' + u + '^3'; }
         }
         row(tr('t.outer-volume.47c938', 'Outer volume', '外側の体積'), inCm3(so.volume), outerText, outerExpr).classList.add('tool-main');
         let cap = 0;

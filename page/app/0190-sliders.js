@@ -8,18 +8,14 @@
   // QCalc Pro feature (PRO_GATES.sliders3d), as is the moving picture (GIF) of a slider (share_pro). A letter is one
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
-  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']);
-  const SL_TOKEN = /(?:(?![θπ])[\p{L}_])(?:(?![θπ])[\p{L}\p{N}_])*/gu; // (θ and π end a name: kθ is k times θ)
+  const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
   const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
     const out = [];
     for (const t of texts) {
-      const s = String(t || '');
-      for (const m of s.matchAll(SL_TOKEN)) {
-        const w = m[0];
+      for (const { name: w } of QalcCore.asks.lettersAt(String(t || ''))) { // ((2.2.1) the k of sum(x k, k, 1, 3) is the sum's own: no slider)
         if (!slIsLetter(w) || (three && w === 'z') || definedVars.has(w) || out.includes(w)) continue;
-        if (/^\s*\(/.test(s.slice(m.index + 1))) continue; // (f(x): a function)
         out.push(w);
       }
     }
@@ -28,7 +24,11 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return String(s).replace(SL_TOKEN, (w, off, all) => (w.length === 1 && Object.prototype.hasOwnProperty.call(vals, w) && !/^\s*\(/.test(all.slice(off + 1)) ? '(' + vals[w] + ')' : w));
+    return QalcCore.write.substituted(String(s), vals, (t, by) => { // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x)
+      let out = '', at = 0;
+      for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(by, name)) { out += t.slice(at, a) + by[name]; at = b; }
+      return out + t.slice(at);
+    });
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -44,21 +44,15 @@
   }
   function sliderSet(key, l, o, keep) {
     if (!SLV[key]) sliderOf(key, l);
-    SLV[key][l] = { min: o.min, max: o.max, step: o.step, v: o.v };
-    if (keep) store.set(key, SLV[key]);
-  }
-  // a value with the digits of the step (no more), as plain digits
-  function sliderNum(v, step) {
-    const d = Math.max(0, Math.min(12, Math.ceil(-Math.log10(step) - 1e-9)));
-    const r = Number(v.toFixed(d));
-    return Object.is(r, -0) ? '0' : r.toFixed(d).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+    SLV[key][l] = Object.assign({ min: o.min, max: o.max, step: o.step, v: o.v }, o.typed ? { typed: true } : {});
+    if (keep) store.persist(key, SLV[key]);
   }
   function sliderValues(key, letters) {
     const vals = {};
-    for (const l of letters) { const o = sliderOf(key, l); vals[l] = engineNum(sliderNum(o.v, o.step)); }
+    for (const l of letters) { const o = sliderOf(key, l); vals[l] = engineNum(QalcCore.numbers.sliderText(o)); }
     return vals;
   }
-  const sliderShown = (o) => decSign(sliderNum(o.v, o.step)).replace(/^-/, '−');
+  const sliderShown = (o) => decSign(QalcCore.numbers.sliderShort(o)).replace(/^-|(?<=≈ )-/, '−');
   // The box of sliders under a graph. cfg: key (the store), redraw(final) → a promise of the drawing (final: when a slider
   // stops, everything is worked out again, the tools too), locked() (3D without Pro: a line instead of the sliders), gif(l)
   function sliderBox(cfg) {
@@ -74,10 +68,10 @@
       R.val.setAttribute('aria-label', trf('t.tap-to-type-a-value.b4eabe', '{0} = {1} (tap to type a value)', '{0} = {1}（タップで値を入力）', l, sliderShown(o)));
       R.rng.setAttribute('aria-valuetext', l + ' = ' + sliderShown(o));
     };
-    const setV = (l, v, final, snap) => {
+    const setV = (l, v, final, snap, typed) => {
       const o = cur(l);
       if (snap) v = o.min + Math.round((v - o.min) / o.step) * o.step;
-      o.v = Math.min(o.max, Math.max(o.min, v));
+      o.v = Math.min(o.max, Math.max(o.min, v)); o.typed = !!typed;
       sliderSet(cfg.key, l, o, final);
       show(l);
       return cfg.redraw(final);
@@ -116,15 +110,16 @@
     };
     const typeValue = async (l) => {
       const o = cur(l);
-      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(sliderNum(o.v, o.step)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
+      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
       if (v === null || !String(v).trim()) return;
-      const n = await numValue(normalizeExpr(String(v)));
+      const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, Bridge.noAnswer);
+      if (typeof n === 'string') { toast(n, 2400); return; } // ((NG-303) no answer came: the number may be right)
       if (!isFinite(n)) { toast(tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'), 1800); return; }
       S.stop(true);
       // (a value outside the range widens it)
       if (n < o.min) o.min = n; if (n > o.max) o.max = n;
       sliderSet(cfg.key, l, o, false);
-      setV(l, n, true, false);
+      setV(l, n, true, false, true);
     };
     const settings = async (l) => {
       if (sheetResolve) closeSheet(null);
@@ -143,7 +138,8 @@
       if (k === 'gif') { if (proGate('share_pro')) { S.stop(true); cfg.gif(l); } return; }
       if (k === 'reset') { S.stop(true); Object.assign(o, { min: SL_DEF.min, max: SL_DEF.max, step: SL_DEF.step }); o.v = Math.min(o.max, Math.max(o.min, o.v)); sliderSet(cfg.key, l, o, true); show(l); cfg.redraw(true); return; }
       if (k !== 'ok') return;
-      const [n0, n1, ns] = await Promise.all([a, b, st].map((i) => numValue(normalizeExpr(i.value || ''))));
+      const [n0, n1, ns] = (await Promise.all([a, b, st].map((i) => askNumber(normalizeExpr(i.value || ''))))).map((n) => numberOr(n, NaN, Bridge.noAnswer));
+      if (typeof n0 === 'string' || typeof n1 === 'string' || typeof ns === 'string') { toast(String([n0, n1, ns].find((n) => typeof n === 'string')), 2400); return; } // (NG-303)
       if (!isFinite(n0) || !isFinite(n1) || !(n1 > n0)) { toast(tr('t.the-end-must-be-larger-than.5de01c', 'The end must be larger than the start', '最大は最小より大きくしてください'), 2200); return; }
       if (!(ns > 0) || (n1 - n0) / ns > 1e5) { toast(tr('t.check-the-step-more-than-0.c23665', 'Check the step (more than 0, at most 100 000 steps)', '刻みを確認してください（0 より大きく、10 万段まで）'), 2600); return; }
       S.stop(true);
@@ -205,7 +201,7 @@
           else if (v && P.exprs.length) { const pad = (v.x1 - v.x0) * 0.5; await compute(engineNum(v.x0 - pad), engineNum(v.x1 + pad), true, !fin); }
           else await compute(...P.xr(), !!v, !fin);
         } while (P.slAgain);
-      } finally { P.slJob = null; }
+      } finally { P.slJob = null; } // await-ok: the mark of this redraw, let go when it ends
     })();
     return P.slJob;
   }
@@ -215,12 +211,12 @@
     if (cfg.busy()) return;
     cfg.busy(true);
     toast(tr('t.making-the-moving-picture.07ed71', 'Making the moving picture…', '動く画像を作っています…'), 3000);
-    const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v;
+    const key = cfg.key, o0 = sliderOf(key, l), keep = o0.v, typed0 = !!o0.typed;
     const N = 20, frames = [];
     try {
       for (let f = 0; f <= N; f++) {
         const o = sliderOf(key, l);
-        o.v = o.min + (o.max - o.min) * f / N;
+        o.v = o.min + (o.max - o.min) * f / N; o.typed = false;
         sliderSet(key, l, o, false);
         await cfg.redraw(false);
         await new Promise((r) => requestAnimationFrame(() => r()));
@@ -244,7 +240,7 @@
       if (out) shareData(out, 'image/gif', cfg.words() + ' — QCalc');
       else toast(tr('t.the-moving-picture-would-be.169cb9', 'The moving picture would be too large', '動く画像が大きくなりすぎます'), 2500);
     } finally {
-      const o = sliderOf(key, l); o.v = keep; sliderSet(key, l, o, true);
+      const o = sliderOf(key, l); o.v = keep; o.typed = typed0; sliderSet(key, l, o, true);
       cfg.busy(false);
       cfg.box().set(cfg.box().letters);
       cfg.redraw(true);
@@ -393,16 +389,18 @@
   async function curveValue(C, what, out) {
     const [a, b] = tRange(C.kind).map((s) => normalizeExpr(String(s)));
     // (t is a unit, tonne, for the engine's calculations: x here; also after a number, as in sin(2t), not inside a name)
-    const sub = (e) => String(e).replace(/(?<![\p{L}_][\p{L}\p{N}_]*)t(?![\p{L}\p{N}_])/gu, 'x');
+    const sub = (e) => QalcCore.vars.asX(e, 't');
     let expr;
     if (C.kind === 'polar') { const R = sub(C.r); expr = what === 'area' ? `integrate((${R})^2 / 2, ${a}, ${b})` : `integrate(sqrt((${R})^2 + (diff(${R}, x))^2), ${a}, ${b})`; }
     else { const X = sub(C.x), Y = sub(C.y); expr = what === 'area' ? `abs(integrate(((${X}) × diff(${Y}, x) − (${Y}) × diff(${X}, x)) / 2, ${a}, ${b}))` : `integrate(sqrt(diff(${X}, x)^2 + diff(${Y}, x)^2), ${a}, ${b})`; }
     if (what === 'area' && C.kind === 'param' && crossesItself(C)) { out.textContent = tr('t.area-the-line-crosses-itself.079247', 'Area: the line crosses itself, so no area is given', '面積：線が自分と交わるので出しません'); return; }
+    // ((2.2.1, GR-1) nor of a line drawn over itself: r = cos θ on 0 … 2π is its circle twice, and the integral twice its area)
+    if (what === 'area' && overlapShare(C) > 0.01) { out.textContent = tr('t.area.2745de', 'Area', '面積') + ': ' + tr('t.the-line-goes-over-itself-so.af4782', 'The line goes over itself, so the region inside it is not clear', '線が自分と重なるので、内側の領域が決まりません'); return; }
     out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
-    const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
+    const k = kindOf(r);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = !r.ok || r.timeout || err || !r.result || /integrate|diff/.test(r.result) ? name + tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした') : shortValue(name, resultText(r), r.approx);
+    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -429,10 +427,13 @@
   }
   async function computeCurves(min, max, quick) {
     const C = P.curves || [];
-    for (const c of C) { c.error = ''; if (c.kind === 'param' || c.kind === 'polar') await sampleCurve(c); }
+    for (const c of C) { c.error = ''; if (c.kind === 'param' || c.kind === 'polar') await sampleCurve(c); if (P.curves !== C) return; } // ((2.2.1, GR-2) other lines meanwhile: their own run draws them)
     const imp = C.filter((c) => c.kind === 'implicit');
     if (imp.length) {
-      const win = P.view ? implicitWindow() : implicitWindow(await numValue(min), await numValue(max));
+      const lo = P.view ? 0 : numberOr(await askNumber(min), NaN, () => NaN), hi = P.view ? 0 : numberOr(await askNumber(max), NaN, () => NaN);
+      if (P.curves !== C) return;
+      // ((2.2.1, GR-3) the range typed from its larger end: turned round, as for y = f(x))
+      const win = P.view ? implicitWindow() : implicitWindow(Math.min(lo, hi), Math.max(lo, hi));
       await computeImplicit(imp, win, quick);
     }
   }
@@ -478,6 +479,8 @@
   function openPlot() {
     // (D6: a solid of "Shapes" in the 3D graph ends when the graph is opened for something else)
     if (Q3.model && !Q3.opening3d) endModel3d(false);
+    // ((2.2.1, WW-5) a graph made with other settings (the angle unit …) is drawn again when it is opened again
+    if (panels.plot) { P.fresh(); Q3.fresh(); }
     const p = panel('plot', tr('t.graph.9a7405', 'Graph', 'グラフ'), (p) => {
       // (D6: and when the graph is closed: "← Back to the shape" and Back)
       // (feature/ratings: and the 3D view is left, which ends the free trial)
@@ -502,7 +505,7 @@
         mode3d = m === '3d';
         if (mode3d && !Q3.shownAt) Q3.shownAt = clock.now();
         if (left) left3d();
-        store.set('qalc.plot.mode', m);
+        store.persist('qalc.plot.mode', m);
         b2.classList.toggle('on', m === '2d'); b3.classList.toggle('on', m === '3d');
         b2.setAttribute('aria-pressed', String(m === '2d')); b3.setAttribute('aria-pressed', String(m === '3d'));
         f2.hidden = m !== '2d'; f3.hidden = m !== '3d';
@@ -519,9 +522,9 @@
         setMode('3d');
       });
       const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line.53b8ac', 'Functions (one per line, variable x)', '関数（1行に1つ、変数は x）'), spellcheck: 'false', autocapitalize: 'off' });
-      ta.value = store.get('qalc.plot.exprs', 'sin(x)\nx^2/10');
-      const xmin = el('input', { value: store.get('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め') });
-      const xmax = el('input', { value: store.get('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり') });
+      ta.value = store.kept('qalc.plot.exprs', 'sin(x)\nx^2/10');
+      const xmin = el('input', { value: store.kept('qalc.plot.min', '-10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め') });
+      const xmax = el('input', { value: store.kept('qalc.plot.max', '10'), inputmode: 'text', autocapitalize: 'off', 'aria-label': tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり') });
       // (1.15.0) the kind of the lines (that of the first line, told from its form; a tap on another kind puts its example
       // in the box, with Undo), and the range row for x, t (parametric) or θ (polar), each kept apart
       const rangeLbl = el('span', { text: tr('t.x.925900', 'x:', 'x：') });
@@ -537,11 +540,11 @@
         const rv = rangeOf(k);
         if (rv !== rangeVar || force) {
           if (rv !== rangeVar) {
-            if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
-            else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+            if (rangeVar === 'x') { store.persist('qalc.plot.min', xmin.value); store.persist('qalc.plot.max', xmax.value); }
+            else { store.persist('qalc.plot.' + rangeVar + '.min', xmin.value); store.persist('qalc.plot.' + rangeVar + '.max', xmax.value); }
           }
           rangeVar = rv;
-          const ab = rv === 'x' ? [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')] : tRange(rv);
+          const ab = rv === 'x' ? [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')] : tRange(rv);
           xmin.value = String(ab[0]); xmax.value = String(ab[1]); // (kept as typed, in the number format: BG14)
         }
         const v = rv === 'param' ? 't' : rv === 'polar' ? 'θ' : 'x';
@@ -549,6 +552,8 @@
         xmin.setAttribute('aria-label', trf('t.graph-from.d47db1', 'Graph: {0} from', 'グラフの {0} の始め', v)); xmax.setAttribute('aria-label', trf('t.graph-to.93a84c', 'Graph: {0} to', 'グラフの {0} の終わり', v));
         ta.placeholder = KIND_PH()[k];
       };
+      // ((2.2.1, KD-1) its Undo, taken away when something is typed: until then it put the text of before over what was typed)
+      let kindUndo = null;
       const chooseKind = (k) => {
         if (boxKind(ta.value) === k && ta.value.trim()) return;
         const before = ta.value;
@@ -556,16 +561,17 @@
         syncKind();
         if (k !== 'fx') { P.equal = true; }
         go.click();
-        if (before.trim()) toast(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { ta.value = before; syncKind(); go.click(); }]);
+        if (before.trim()) toast.undo(tr('t.an-example-of-this-kind-is.29e7f3', 'An example of this kind is in the box', 'この種類の例を入れました'), 4000, { before, now: () => ta.value, put: (t) => { ta.value = t; syncKind(); go.click(); } });
+        kindUndo = before.trim() ? $('#toast button') : null;
       };
       for (const k of KIND_IDS) {
         const b = el('button', { type: 'button', text: kindName(k), 'aria-pressed': 'false' });
         b.addEventListener('click', () => chooseKind(k));
         kindBtns[k] = b; kindSeg.append(b);
       }
-      ta.addEventListener('input', () => syncKind());
+      ta.addEventListener('input', () => { if (kindUndo) kindUndo.remove(); kindUndo = null; syncKind(); });
       // the range of x for the functions and the implicit lines (from the row when it is for x)
-      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.get('qalc.plot.min', '-10'), store.get('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
+      P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
       const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
@@ -580,11 +586,11 @@
         // the same length for one unit on both axes (a circle stays round); kept for the next graphs
         P.eqBtn = el('button', { class: 'eq', text: '1:1', 'aria-label': tr('t.the-same-scale-on-the-x-and.d5c57c', 'The same scale on the x and y axes', 'x と y の目盛りの間隔をそろえる'), onclick: () => {
           P.equal = !P.equal;
-          store.set('qalc.plot.equal', P.equal);
+          store.persist('qalc.plot.equal', P.equal);
           // ((1.16.2, B3) and for the functions drawn, when their 1:1 was kept with them: the choice made now)
-          const kf = store.get('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
+          const kf = store.kept('qalc.plot.equalFor', null), drawn = (P.items || []).map((q) => q.text).join('\n');
           // ((1.18.1) and for parametric, polar and implicit lines alone, whose 1:1 is on unless turned off for them: equal2dFor)
-          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.set('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
+          if ((kf && typeof kf === 'object' && kf.exprs === drawn) || ((P.items || []).length && P.items.every((q) => q.kind !== 'fx'))) store.persist('qalc.plot.equalFor', { exprs: drawn, on: P.equal });
           P.view = null; P.mark = null; P.tip.style.display = 'none';
           draw();
         } }),
@@ -615,11 +621,19 @@
       p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('t.type-of-graph.3718c8', 'Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
       P.ta = ta; P.go = go; P.setMode = setMode; P.xmin = xmin; P.xmax = xmax;
+      // ((2.2.1, stage 3, K4) another number format: the box and the range written in it (as they are kept)
+      store.onFormat('qalc.plot.exprs', () => ta.value, (v) => { ta.value = v; });
+      store.onFormat('qalc.plot.min', () => xmin.value, (v) => { xmin.value = v; });
+      store.onFormat('qalc.plot.max', () => xmax.value, (v) => { xmax.value = v; });
+      // ((2.2.1, fix/random-walk-221, RW-8) what was typed is kept when its box is left, not only with "Draw": the app ended before it had the range of before
+      const saveTyped = () => {
+        const k = 'qalc.plot.' + (rangeVar === 'x' ? '' : rangeVar + '.');
+        store.persist('qalc.plot.exprs', ta.value); store.persist(k + 'min', xmin.value); store.persist(k + 'max', xmax.value);
+      };
+      for (const x of [ta, xmin, xmax]) x.addEventListener('change', saveTyped);
       go.addEventListener('click', () => {
         if (P.sl) P.sl.stop(true);
-        store.set('qalc.plot.exprs', ta.value);
-        if (rangeVar === 'x') { store.set('qalc.plot.min', xmin.value); store.set('qalc.plot.max', xmax.value); }
-        else { store.set('qalc.plot.' + rangeVar + '.min', xmin.value); store.set('qalc.plot.' + rangeVar + '.max', xmax.value); }
+        saveTyped();
         document.activeElement && document.activeElement.blur();
         // points and marks belong to the graph they were made for (a matrix, a form), not to one drawn by hand
         if (!P.keep) {
@@ -635,6 +649,26 @@
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
         compute(...P.xr());
       });
+      // ((2.2.1, the whole review of 12-21, WW-5) drawn again for other settings (P.fresh): the lines drawn, the view and the range of the
+      // area kept ("Draw" would put the range of the area back to its own: 0..1 typed became −10..10); what was worked out on the graph
+      // before (the marks of the zeros, a measure) goes, and the area and solid tools are worked out again from the new samples: their
+      // crossing points too (they stayed those of radians, −3π … 3π, test-i4-fresh I4-03), the range kept (typedBase: as if typed after)
+      P.drawAgain = async () => {
+        P.marks = []; P.meas = null;
+        if (P.calcUI) P.calcUI.out.textContent = '';
+        if (P.measUI) { P.measUI.out.textContent = ''; P.measUI.info.textContent = ''; }
+        const keep = !!P.view, was = P.sampleKey;
+        // ((2.2.1, stage 2) compute takes its generation of the lane plot before its first wait: a newer drawing meanwhile leaves its view
+        // and its area tools as they are)
+        const job = compute(...P.xr(), keep), gen = P.drawGen.now();
+        await job;
+        if (!P.drawGen.current(gen)) return;
+        // ((NG-606) not drawn (an end of the range that cannot be read, the time limit): the samples are still those of the other settings. Said, and nothing is worked
+        // out from them: the area tools asked for the graph to be drawn again (P.fresh), which failed again, for ever, some 25 requests a second to the engine
+        if (P.sampleKey === was && P.fresh.stale()) { areaNotDrawn(P.msg.textContent); return; }
+        if (keep && !P.viewByUser) { P.view = null; draw(); } // (the view fitted to the new values, unless moved by hand)
+        if (keep && P.areaUI && !P.areaUI.box.hidden) { P.areaUI.auto = true; P.areaUI.typedBase = { a: -1, b: -1 }; areaFunctionsChanged(); P.areaUI.typedBase = null; }
+      };
       setupPlotGestures(wrap);
       window.addEventListener('resize', debounce(() => { draw(); draw3d(); }, 120));
       setItems(ta.value);
@@ -643,7 +677,7 @@
       digitsButton(p, 'graph');
       digitsRefresh.graph = () => {
         if (P.areaUI && !P.areaUI.box.hidden) computeArea(true);
-        if (Q3.volUI && !Q3.volUI.box.hidden) volumeAndSurface(++Q3.volUI.seq);
+        if (Q3.volUI && !Q3.volUI.box.hidden) volumeAndSurface(Q3.volUI.gen.next());
       };
       setMode(store.get('qalc.plot.mode', '2d') === '3d' ? '3d' : '2d');
     });
@@ -664,20 +698,20 @@
     if (!opts.sample && P.samples) P.samples.clearChoice();
     const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
     // (the fields as typed: in the number format, BG14)
-    store.set('qalc.plot.exprs', toDisplay(list.join('\n')));
-    if (opts.range) { store.set('qalc.plot.min', toDisplay(String(opts.range[0]))); store.set('qalc.plot.max', toDisplay(String(opts.range[1]))); }
+    store.persist('qalc.plot.exprs', toDisplay(list.join('\n')));
+    if (opts.range) { store.persist('qalc.plot.min', toDisplay(String(opts.range[0]))); store.persist('qalc.plot.max', toDisplay(String(opts.range[1]))); }
     // (1.15.0) the range of t (parametric) or θ (polar)
-    if (opts.trange) { const k = boxKind(list.join('\n')); if (k === 'param' || k === 'polar') { store.set('qalc.plot.' + k + '.min', toDisplay(String(opts.trange[0]))); store.set('qalc.plot.' + k + '.max', toDisplay(String(opts.trange[1]))); } }
-    store.set('qalc.plot.mode', '2d');
+    if (opts.trange) { const k = boxKind(list.join('\n')); if (k === 'param' || k === 'polar') { store.persist('qalc.plot.' + k + '.min', toDisplay(String(opts.trange[0]))); store.persist('qalc.plot.' + k + '.max', toDisplay(String(opts.trange[1]))); } }
+    store.persist('qalc.plot.mode', '2d');
     P.points = opts.points || null;
     P.marks = [];
     P.guides = null;
     P.equal = !!opts.equal || equal2dFor(toDisplay(list.join('\n'))); // the same scale on both axes (a circle stays round)
     // ((1.16.2, B3) kept with the functions, as the page may be opened again: Android ends it to free memory)
-    if (opts.equal) store.set('qalc.plot.equalFor', { exprs: equal2dKey(toDisplay(list.join('\n'))), on: true });
+    if (opts.equal) store.persist('qalc.plot.equalFor', { exprs: equal2dKey(toDisplay(list.join('\n'))), on: true });
     P.pending = opts;
     const built = !!panels.plot;
-    if (!built) store.set('qalc.plot.ok', true);
+    if (!built) store.persist('qalc.plot.ok', true);
     openPlot();
     if (built && P.ta) {
       P.ta.value = toDisplay(list.join('\n'));
@@ -689,26 +723,35 @@
   }
   // ((2.2.0, refactor/engine-gate-tools, D-056 【１】 EngineGate) the one place where the tools ask the engine a question through the gate
   // (numValue and exactText for now; core/tools/ratchet.mjs counts, as "engine", the places of app.js that ask it directly)
-  // ((fix/engine-gate-tools) the reply as the gate takes it (QalcCore.engine.toolAnswer): { ok, text, approx } or { ok: false, why }; no
-  // answer for a reply that failed, timed out or said an error, and an interval "a±b" as its digits that are right, or no answer when
-  // fewer than the digits asked (opts.precision) are right
-  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/engine.ts').ToolAnswer>} */
+  // ((2.2.1, refactor/reply-kinds-221, R5, R6) the reply by its kind (QalcCore.answer.kindOf): a value, one without, or no answer that came. Until then a number
+  // that never came was NaN and a text '', as one that has no value
+  /** @param {string} expr @param {{ precision?: number | string }} opts @param {number} timeout @returns {Promise<import('../../core/src/answer.ts').Kind & { parsed: string }>} */
   async function askEngine(expr, opts, timeout) {
     const r = await Bridge.send('calc', { expr, opts, timeout });
-    return QalcCore.engine.toolAnswer(r, Number(opts && opts.precision) || curPrecision()); // num-ok: count (the digits asked)
+    return Object.assign({}, QalcCore.answer.kindOf(r, Number(opts && opts.precision) || curPrecision()), { parsed: String((r && r.parsed) || '') }); // num-ok: count (the digits asked)  (parsed: how the engine read it, NG-104)
   }
-  // a number from an expression (π/2, √2, 1/3), or NaN
+  // the number of an expression (π/2, √2, 1/3): { kind: 'number', x }, 'novalue' or 'absent' (numberOr: what is done with each)
   // (1.11.0: shown as a decimal whatever the setting "Fractions" is: with "auto" the engine shows the
   // input 0.5 as "1/2" and 2.5 as "2 + 1/2", which were not read as numbers: the circle of radius 0.5
   // in the 2D graph was refused with "The size must be a positive number")
-  async function numValue(expr) {
-    const a = await askEngine(String(expr), Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false, fraction: 'decimal', base: 10, notation: 'auto', max_decimals: -1 }), 1500);
-    return a.ok ? Number(numberPart(a.text)) : NaN;
+  /** @param {unknown} expr @returns {Promise<import('../../core/src/answer.ts').Num>} */
+  async function askNumber(expr) {
+    if (!String(expr).trim() || QalcCore.box.unread(String(expr))) return { kind: 'novalue', why: 'empty' }; // ((2.2.1, RW-10) "(", "5 +": no value, as the tool then says; nor an empty box, which was 0)
+    return QalcCore.answer.numberOf(await askEngine(String(expr), engineOpts.value({ approx: 'approx', precision: 15, grouping: false, fraction: 'decimal' }), 1500));
   }
-  // the exact text of a result, as an expression (the part before ≈ or "="), or ''
-  async function exactText(expr) {
-    const a = await askEngine(expr, Object.assign(engineOpts(), { grouping: false }), 3000);
-    return a.ok ? a.text.split(' ≈ ')[0].split(' = ')[0].trim() : '';
+  // the exact text of a result, as an expression (the part before ≈ or "="): { kind: 'text', text }, 'novalue' or 'absent' (textOr)
+  /** @param {string} expr @returns {Promise<import('../../core/src/answer.ts').Txt>} */
+  async function askText(expr) { return QalcCore.answer.textOf(await askEngine(expr, engineOpts.value({ grouping: false }), 3000)); }
+  // ((2.2.1, GR-23) the formulas of a graph for its tools (area, length, solid, tangent, volume): an indefinite integral as the antiderivative that is drawn, C = 0.
+  // Until then the engine's C went on into the answer: the area under integrate(2x, x) was |3C + 7| / 3
+  // (vals: what was drawn; a line with no values stays as it is, and is named so in the note)
+  async function withoutC(exprs, vals) {
+    const out = [];
+    for (const [i, e] of exprs.entries()) {
+      const t = vals[i] && vals[i].some((v) => typeof v === 'number') && /integrate\s*\(/.test(e) && !QalcCore.vars.uses(e, 'C') ? textOr(await askText(e), '', () => '') : '';
+      out.push(t && QalcCore.vars.uses(t, 'C') ? QalcCore.vars.put(t, 'C', '(0)') : e);
+    }
+    return out;
   }
   // after a graph was drawn: the marks, the area, the tangent asked for by openPlotWith
   async function applyPending() {
@@ -716,22 +759,30 @@
     P.pending = null;
     if (!o) return;
     const f = P.series[0];
+    // ((2.2.1, stage 2, K3) the marks, the zeros and the solid asked with the graph (a card, the notes) belong to the functions drawn then:
+    // other functions drawn meanwhile (P.items made again) take none of them; until then they were put on the new graph)
+    const items0 = P.items, live = () => P.items === items0;
     if (o.marks && f) {
       for (const m of o.marks) {
-        const x = await numValue(m.x);
+        const x = numberOr(await askNumber(m.x), NaN, () => NaN);
+        if (!live()) return;
         if (isFinite(x)) P.marks.push({ x, y: seriesY(f, x), label: m.label || '' });
       }
     }
     for (const p of o.pts || []) if (isFinite(p.x) && isFinite(p.y)) P.marks.push({ x: p.x, y: p.y, label: p.label || '' });
     if (o.zeros && f) {
-      for (const z of await findCrossings(f, null)) P.marks.push({ x: z.x, y: 0, label: 'x = ' + (z.text.length < 12 ? z.text : short(z.x)) });
+      const zs = await findCrossings(f, null);
+      if (!live()) return;
+      for (const z of zs) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x)) });
     }
     if (o.roots && P.series.length >= 2) {
-      for (const p of await findCrossings(P.series[0], P.series[1])) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + short(p.x) });
+      const ps = await findCrossings(P.series[0], P.series[1]);
+      if (!live()) return;
+      for (const p of ps) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x)) });
     }
     if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
       const line = await drawTangent(f, String(o.tangentAt));
-      if (line) { P.ta.value = P.ta.value.trim() + '\n' + toDisplay(line); P.keep = true; P.go.click(); return; }
+      if (line && live()) { P.ta.value = P.ta.value.trim() + '\n' + toDisplay(line); P.keep = true; P.go.click(); return; }
     }
     if (o.area && f && P.areaUI) {
       const U = P.areaUI;
@@ -741,8 +792,10 @@
       areaFunctionsChanged();
       U.f1.value = '0'; U.f2.value = o.area.between && P.series.length > 1 ? '1' : 'axis';
       await areaPairChanged();
+      if (!live()) return;
       U.a.value = toDisplay(String(o.area.a)); U.b.value = toDisplay(String(o.area.b));
       await computeArea(); // the result the switch shows (the area or the length/perimeter)
+      if (!live()) return;
     }
     draw();
   }
@@ -750,7 +803,7 @@
     // ((1.18.1, found by the search for buttons that do nothing: a page error) the values of an older drawing that came back after a
     // newer one had begun (a sample tapped, then another line drawn at once) were taken with the newer functions: their lines had no
     // expression (undefined), the older picture was drawn over the newer one, and "Make a solid" stopped on them. Only the newest counts
-    const gen = P.drawGen = (P.drawGen || 0) + 1;
+    const gen = P.drawGen.next();
     if (!P.exprs.length && !(P.curves && P.curves.length)) {
       // only points (the rows of a matrix)
       if (P.points && P.points.length) {
@@ -761,46 +814,60 @@
         P.view = null;
         P.legend.textContent = '';
         P.legend.append(el('span', { style: '--c:' + COLORS[0], text: tr('t.points.dffb35', 'Points: ', '点：') + P.points.length }));
-        P.msg.textContent = '';
+        P.msg.textContent = P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '';
         draw();
         applyPending();
+      } else if (P.refused && P.refused.length) {
+        // ((2.2.1, WW-3) every line defines something: none drawn, and the lines of before are not left on the graph
+        P.series = []; P.dataX = null; P.view = null; P.area = null; P.marks = []; P.legend.textContent = '';
+        P.msg.textContent = Bridge.refusedNote(P.refused);
+        draw();
       } else P.msg.textContent = tr('t.enter-a-function-for-example.d37d98', 'Enter a function (for example sin(x)), or tap a sample', '関数を入れてください（例：sin(x)）。下のサンプルもタップで描けます');
       return;
     }
     if (!quick) P.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (feature/ratings, VR01) what a and b had been changed by the person when this graph was asked for: typed after it, they stay
     const typedAtDraw = P.areaUI ? Object.assign({ a: 0, b: 0 }, P.areaUI.typed) : null;
-    const exprs = P.exprs.slice();
-    const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
-    if (gen !== P.drawGen) return;
+    const exprs = P.exprs.slice(), key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
+    const r = exprs.length ? await Bridge.send('plot', { exprs, min: String(min), max: String(max), steps: 600, var: 'x', opts: engineOpts.shown(), timeout: 12000 }) : { ok: true, series: [], messages: [] };
+    if (!P.drawGen.current(gen)) return;
     if (!r.ok && r.error === 'invalid range' && !keepView && !P.swapped) {
       // the range the wrong way round ("5 to 1"): the two ends change places
-      const a = await numValue(min), b = await numValue(max);
+      const a = numberOr(await askNumber(min), NaN, () => NaN), b = numberOr(await askNumber(max), NaN, () => NaN);
+      if (!P.drawGen.current(gen)) return;
       if (isFinite(a) && isFinite(b) && a > b && P.xmin) {
         const t = P.xmin.value; P.xmin.value = P.xmax.value; P.xmax.value = t;
-        store.set('qalc.plot.min', P.xmin.value); store.set('qalc.plot.max', P.xmax.value);
+        store.persist('qalc.plot.min', P.xmin.value); store.persist('qalc.plot.max', P.xmax.value);
         P.swapped = true;
-        try { await compute(max, min); } finally { P.swapped = false; }
+        try { await compute(max, min); } finally { P.swapped = false; } // await-ok: the mark of this swap, let go when the drawing it asked for ends
         return;
       }
+      if (!P.drawGen.current(gen)) return; // (the guard reads the wait of the swapped drawing above, which returns)
     }
     if (!r.ok) { P.msg.textContent = r.error === 'invalid range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした')); return; }
     if (!Array.isArray(r.series)) { P.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!quick) P.letterNotes = (await Bridge.letterNotes(exprs.concat((P.curves || []).filter((C) => C.F).map((C) => C.F)))).concat(await Bridge.letterNotes((P.curves || []).flatMap((C) => [C.x, C.y, C.r].filter(Boolean)), 't')); // ((2.2.1) ax: a read as the are)
+    if (!P.drawGen.current(gen)) return;
+    const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.y));
+    if (!P.drawGen.current(gen)) return;
+    own.forEach((e, i) => { if (e !== exprs[i]) P.slLabels.set(e, shownExpr(exprs[i])); });
+    P.sampleKey = key;
     // moving or zooming the graph only reads its values again: the shaded area and its results stay
     const kept = keepView && P.area ? [P.series.indexOf(P.area.f), P.area.g ? P.series.indexOf(P.area.g) : -1] : null;
-    P.series = r.series.map((s, i) => ({ expr: exprs[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
+    P.series = r.series.map((s, i) => ({ expr: own[i], x: s.x, y: s.y, color: (P.exprColors && P.exprColors[i]) || COLORS[i % COLORS.length] }));
     // (1.15.0) the parametric, polar and implicit lines
     if (!keepView) { P.view = null; P.viewByUser = false; }
     if (P.curves && P.curves.length) await computeCurves(min, max, quick);
-    if (gen !== P.drawGen) return;
+    if (!P.drawGen.current(gen)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     const curveNotes = (P.curves || []).map((C) => (C.error ? C.error : C.kind === 'implicit' && C.empty ? trf('t.no-curve-of-in-the-view-try.29e769', 'No curve of {0} in the view: try another range', '{0}の曲線は表示範囲にありません（範囲を変えてみてください）', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : (C.kind !== 'implicit' && !(C.xs || []).some((x) => x !== null)) ? trf('t.no-values-for-check-the.648e7d', 'No values for {0}: check the expression and the range', '{0}は値が出ません。式と範囲を確認してください', JA ? '「' + clip(C.text, 18) + '」' : '"' + clip(C.text, 18) + '" ') : '')).filter(Boolean);
-    P.msg.textContent = [plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes).filter(Boolean).join(' ');
+    P.msg.textContent = [P.refused && P.refused.length ? Bridge.refusedNote(P.refused) : '', plotNote(err, P.exprs, P.series.filter((q) => !q.y.some((v) => v !== null)).map((q) => q.expr), 6, false)].concat(curveNotes, P.letterNotes || []).filter(Boolean).join(' ');
     let x0 = Infinity, x1 = -Infinity;
     for (const s of P.series) for (const x of s.x) { if (x < x0) x0 = x; if (x > x1) x1 = x; }
     const cb = curvesBox();
     if (cb && !P.series.length) { x0 = cb.x0; x1 = cb.x1; }
     P.dataX = isFinite(x0) ? [x0, x1] : null;
+    P.rangeText = [String(min), String(max)]; // (the range asked for, as it is typed: 1/3)
     P.legend.textContent = '';
     for (const q of P.items || []) {
       const s = q.kind === 'fx' ? P.series[P.exprs.indexOf(q.f)] : null;
@@ -825,9 +892,9 @@
       if (P.areaUI) { P.areaUI.auto = !P.areaUI.box.hidden && !(P.pending && P.pending.area); P.areaUI.typedBase = typedAtDraw; areaFunctionsChanged(); P.areaUI.typedBase = null; }
     }
     if (P.calcUI) calcFunctionsChanged();
-    store.set('qalc.plot.ok', false);
+    store.persist('qalc.plot.ok', false);
     draw();
-    store.set('qalc.plot.ok', true);
+    store.persist('qalc.plot.ok', true);
     applyPending();
   }
   function autoView() {
@@ -903,9 +970,10 @@
     const f = raw / p;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
   }
-  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions)
+  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions). ((2.2.1, NG-242) the e of a power of ten alone: a range of θ
+  // from 0 to e went as E and was 0, exp(1) as Exp(1))
   function engineNum(v) {
-    return String(v).replace('e', 'E');
+    return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   // axis label: as many digits as needed to tell neighbouring grid lines apart
   function fmt(v, step) {
@@ -1112,7 +1180,7 @@
     }
   }, 350);
   function setupPlotGestures(wrap) {
-    const pts = new Map();
+    const pts = new Map(); // cache-ok: pointers (the fingers on the graph)
     let start = null, moved = false;
     const toData = (cx, cy) => {
       const r = P.canvas.getBoundingClientRect(), v = P.view;
@@ -1156,7 +1224,7 @@
         axisTap = h && h.axis ? h.axis : '';
       } else { kdrag = null; axisTap = ''; }
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       moved = false;
     });
     wrap.addEventListener('pointermove', (e) => {
@@ -1239,7 +1307,7 @@
         }
       }
       if (!moved && pts.size === 0 && P.view && e.type === 'pointerup') showPoint(toData(e.clientX, e.clientY));
-      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) };
+      if (pts.size) start = { view: Object.assign({}, P.view), pts: new Map(Array.from(pts, ([k, p]) => [k, Object.assign({}, p)])) }; // cache-ok: pointers
       else { start = null; if (moved) refetchIfNeeded(); }
     };
     wrap.addEventListener('pointerup', end);

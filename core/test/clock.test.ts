@@ -22,3 +22,16 @@ test('fixed: the time it is given, moved and set; whole ms only', () => {
   assert.throws(() => c.to(Number.NaN), TypeError);
   assert.ok(Object.isFrozen(c));
 });
+// ((2.2.1, the review of 12-21 18:26, K10) the day on the user's own calendar, whatever the zone the test runs in
+test('localDay: the day of the date on the calendar of its own zone, YYYY-MM-DD', async () => {
+  const { localDay } = await import('../src/clock.ts');
+  assert.equal(localDay(new Date(2026, 11, 21, 8, 30)), '2026-12-21');
+  assert.equal(localDay(new Date(2026, 0, 5, 0, 1)), '2026-01-05');
+  assert.equal(localDay(new Date(2026, 0, 5, 23, 59, 59)), '2026-01-05');
+  assert.equal(localDay(new Date(999, 2, 9, 12)), '0999-03-09');
+  for (const tz of ['Asia/Tokyo', 'America/Lima']) {
+    const d = new Date(Date.UTC(2026, 11, 20, 23, 30));
+    const want = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    if (Intl.DateTimeFormat().resolvedOptions().timeZone === tz) assert.equal(localDay(d), want, tz);
+  }
+});

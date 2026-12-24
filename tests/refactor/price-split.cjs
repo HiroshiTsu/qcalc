@@ -22,10 +22,10 @@ const root = path.resolve(args.find((a, i) => !a.startsWith('--') && args[i - 1]
 const GOLDEN = path.join(__dirname, 'price-split.golden.json');
 
 const HOOK = [
-  "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
+  "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=Object.assign(()=>{},{undo:()=>{}});sheet=async()=>'keep';",
   'window.qa={price:openPriceTool(),split:openSplitTool(),store,S,toolSaved,historyCsv,expandHistRefs,digitsMark,shownBefore,',
   'hist:()=>history,money:()=>MONEY(),nfKey:()=>nfKey(NF),',
-  "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history[history.length-1]},",
+  "keep:async r=>{await(resultSheet.length>1?resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact):resultSheet({title:r.name,expr:r.expr,shown:'= '+r.value,copy:r.value,value:r.exact}));return history[history.length-1]},",
   "importCSV:async(text,how)=>{const prev=sheet,prevSend=Bridge.send;try{sheet=async()=>how;Bridge.send=async(op,x)=>{if(op!=='set_ans')throw Error(op);return {ok:true}};await readHistoryFile(text)}finally{sheet=prev;Bridge.send=prevSend}},",
   '};'].join('\n');
 const setup = (locale, numfmt, lang, history) => pageVm(root, locale, numfmt, lang, history, HOOK);

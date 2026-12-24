@@ -3,16 +3,16 @@
 #
 #   bash tests/ci/run-group.sh GROUP OUT [GROUPS]
 #
-# GROUP is "phase" or "ui-K" (tests/ci/plan.py), OUT a new folder for the results (summary.tsv and logs/ of run_all.py, and
+# GROUP is "phase", "engine", "sanitize", "screens" or "ui-K" (tests/ci/plan.py), OUT a new folder for the results (summary.tsv and logs/ of run_all.py, and
 # group.txt, names.txt, env.txt, exit.txt, servers/), GROUPS how many groups share the tests of the page (default 8, as the plan).
 # QCALC_CI_NAMES (a file of job names, one a line) runs those jobs instead of the group's: for a short local check.
 #
 # The app's own engine and Giac (app/jniLibs/arm64-v8a, static arm64 programs) run as they are on an arm64 computer (the arm64 runner
 # of GitHub Actions) and under qemu-aarch64-static on another (then the tests that read QCALC_TIME_LIMIT get 240 s). The tests of
 # the page need the test server (tests/server/dev_server.py) with Giac, and test-intervalanswer210 two more with the simulated lossy
-# engine (tests/server/lossy_engine.py), without and with Giac. The exit status is run_all.py's: 0 only when every job ran and passed.
+# engine (tests/server/lossy_engine.py), without and with Giac, test-i3-lastwins one more with the slowed engine (slow_engine.py), test-names220 one with the page and the engine of release/2.1.1. The exit status is run_all.py's: 0 only when every job ran and passed.
 set -uo pipefail
-GROUP=${1:?GROUP: phase or ui-K}
+GROUP=${1:?GROUP: phase, engine, sanitize, screens or ui-K}
 OUT=${2:?OUT: a folder for the results}
 GROUPS_N=${3:-8}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -112,15 +112,35 @@ ARGS=(--out "$OUT" --names "$OUT/names.txt" --qemu "$QEMU" --limit "${QCALC_CI_L
 [ "$(id -u)" = 0 ] && [ -n "${QCALC_CI_USER:-}" ] && ARGS+=(--user "$QCALC_CI_USER")
 if [ "$GROUP" = phase ]; then
   ARGS+=(--only phase)
+elif [ "$GROUP" = sanitize ]; then
+  ARGS+=(--only sanitize)
+elif [ "$GROUP" = screens ]; then
+  serve 8787 main || exit 3   # (without Giac, and nothing else running: as tests/ci/ui-audit.sh)
+  ARGS+=(--only ui --url http://127.0.0.1:8787/ --jobs 1)
+elif [ "$GROUP" = engine ]; then
+  serve 8787 main DEV_GIAC="$GIAC" || exit 3
+  ARGS+=(--only engine --url http://127.0.0.1:8787/)
 else
   serve 8787 main DEV_GIAC="$GIAC" || exit 3
-  ARGS+=(--only ui --url http://127.0.0.1:8787/ --jobs "${QCALC_CI_JOBS:-2}")
+  ARGS+=(--only ui --url http://127.0.0.1:8787/ --giac http://127.0.0.1:8787/ --jobs "${QCALC_CI_JOBS:-2}")
   if grep -qx 'UI-test-intervalanswer210' "$OUT/names.txt"; then
     SIM_ENV=(DEV_QEMU="$ROOT/tests/server/lossy_engine.py")
     [ -n "$QEMU" ] && SIM_ENV+=(LOSSY_QEMU="$QEMU")
     serve 8815 sim "${SIM_ENV[@]}" || exit 3
     serve 8816 simg "${SIM_ENV[@]}" DEV_GIAC="$GIAC" || exit 3
     ARGS+=(--sim http://127.0.0.1:8815/ --simg http://127.0.0.1:8816/)
+  fi
+  if grep -qx 'UI-test-names220' "$OUT/names.txt"; then
+    # (the page and the engine of 2.1.1, out of git: the names must be read as they were)
+    BEFORE=$(mktemp -d)
+    REV=$(git rev-parse -q --verify origin/release/2.1.1 || git rev-parse -q --verify release/2.1.1) || { echo "release/2.1.1 is not here: test-names220 cannot run"; exit 3; }
+    git archive "$REV" app/assets app/jniLibs/arm64-v8a/libqalcengine.so | tar -x -C "$BEFORE" || exit 3
+    serve 8788 before DEV_ASSETS="$BEFORE/app/assets" DEV_ENGINE="$BEFORE/app/jniLibs/arm64-v8a/libqalcengine.so" || exit 3
+    ARGS+=(--before http://127.0.0.1:8788/)
+  fi
+  if grep -qx 'UI-test-i3-lastwins' "$OUT/names.txt"; then
+    serve 8817 slow DEV_QEMU="$ROOT/tests/server/slow_engine.py" ${QEMU:+SLOW_QEMU="$QEMU"} || exit 3
+    ARGS+=(--slow http://127.0.0.1:8817/)
   fi
 fi
 python3 tests/server/run_all.py "${ARGS[@]}"

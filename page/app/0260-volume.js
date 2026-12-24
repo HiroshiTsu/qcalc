@@ -37,7 +37,7 @@
     // 1.11.0: a region typed as formulas (computeCustom): its kind, its fields, examples. The kind and
     // the values are remembered (qalc.vol.custom)
     const bCus = tapButton({ text: tr('t.custom.081ae3', 'Custom', '指定'), 'aria-label': tr('t.a-region-given-by-formulas.bac187', 'A region given by formulas', '式で指定する範囲') }, () => setRegion('custom'));
-    const cusSaved = store.get('qalc.vol.custom', null) || {};
+    const cusSaved = store.kept('qalc.vol.custom', null) || {};
     const C = { kind: CUS_KINDS.some((k) => k[0] === cusSaved.kind) ? cusSaved.kind : 'xs', vals: CUS_DEF(), unit: cusSaved.unit === 'rad' ? 'rad' : 'deg', inputs: {} };
     for (const [k] of CUS_KINDS) if (cusSaved.vals && cusSaved.vals[k] && typeof cusSaved.vals[k] === 'object') C.vals[k] = Object.assign(C.vals[k], cusSaved.vals[k]);
     const kindSel = el('select', { 'aria-label': tr('t.kind-of-region.b5e0a4', 'Kind of region', '範囲の種類') });
@@ -45,15 +45,17 @@
     const cusFields = el('div', { class: 'cus-fields' });
     const cusErr = el('div', { class: 'form-hint warn cus-err', role: 'alert' });
     const cusText = el('div', { class: 'form-hint cus-text', 'aria-live': 'polite' });
-    const saveC = () => store.set('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
+    const saveC = () => store.persist('qalc.vol.custom', { kind: C.kind, vals: C.vals, unit: C.unit });
     const bDeg = tapButton({ text: tr('t.degrees.a63788', 'degrees', '度') }, () => setUnit('deg')), bRad = tapButton({ text: tr('t.radians.75a9c8', 'radians', 'ラジアン') }, () => setUnit('rad'));
     // ((1.18.1, found by the search for buttons that do nothing) with aria-pressed, as the other choices: the one chosen is said)
     const setUnit = (u) => { C.unit = u; bDeg.classList.toggle('on', u === 'deg'); bRad.classList.toggle('on', u === 'rad'); bDeg.setAttribute('aria-pressed', String(u === 'deg')); bRad.setAttribute('aria-pressed', String(u === 'rad')); saveC(); if (Q3.volUI && Q3.volUI.region === 'custom') volumeAuto(); };
+    // ((2.2.1, stage 3, K4) another number format: the formulas and values of the regions typed, written in it (as they are kept)
+    store.onFormat('qalc.vol.custom', () => ({ vals: C.vals }), (v) => { if (v && v.vals) { C.vals = v.vals; saveC(); buildFields(); } });
     const buildFields = () => {
       cusFields.textContent = ''; C.inputs = {};
       const v = C.vals[C.kind];
       // (a rectangle starts as the drawn range)
-      if (C.kind === 'rect') ['a', 'b', 'c', 'd'].forEach((k, i) => { if (!v[k]) v[k] = Q3.range[i] || ['-5', '5', '-5', '5'][i]; });
+      if (C.kind === 'rect') ['a', 'b', 'c', 'd'].forEach((k, i) => { if (!v[k]) v[k] = toDisplay(Q3.range[i] || ['-5', '5', '-5', '5'][i]); });
       const kname = CUS_KINDS.find((k) => k[0] === C.kind)[1];
       for (const row of CUS_ROWS[C.kind]) {
         const r = el('div', { class: 'cus-row' });
@@ -113,7 +115,7 @@
       Q3.volUI.signed = s; bVol.classList.toggle('on', !s); bInt.classList.toggle('on', s);
       bVol.setAttribute('aria-pressed', String(!s)); bInt.setAttribute('aria-pressed', String(s));
       signHint.textContent = s ? tr('t.parts-below-count-as.da335b', 'parts below count as negative', '下の部分はマイナス') : tr('t.parts-below-count-as.22a4e4', 'parts below count as positive', '下の部分もプラス');
-      store.set('qalc.vol.signed', s);
+      store.persist('qalc.vol.signed', s);
       if (!quiet) volumeAuto();
     };
     // quiet: only set (the caller calculates afterwards)
@@ -149,13 +151,13 @@
     const toggle = el('button', { class: 'btn area-toggle vol-toggle', text: tr('t.volume-and-surface.566302', 'Volume and surface ▾', '体積・表面積 ▾') });
     // opened: the volume and the surface area of the drawn surface are shown at once
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) volumeSurfacesChanged(); else { Q3.volUI.seq++; Q3.volShade = null; Q3.liqBuf = null; requestDraw3d(); } });
+    toggle.addEventListener('click', () => { box.hidden = !box.hidden; toggle.classList.toggle('on', !box.hidden); toggle.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) volumeSurfacesChanged(); else { Q3.volUI.gen.next(); Q3.volShade = null; Q3.liqBuf = null; requestDraw3d(); } });
     s1.addEventListener('change', () => { if (s2.value === s1.value) s2.value = 'plane'; volumeAuto(); });
     s2.addEventListener('change', () => volumeAuto());
     R.addEventListener('change', () => volumeAuto());
     R.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); R.blur(); } });
     ins.addEventListener('click', () => { if (Q3.volExpr) useExample(Q3.volExpr); });
-    Q3.volUI = { s1, s2, out, ins, box, rangeText, encText, R, toggle, setRegion, legend, seq: 0, timer: 0, cus: C, signed: false, setSigned, tools, solidBox };
+    Q3.volUI = { s1, s2, out, ins, box, rangeText, encText, R, toggle, setRegion, legend, gen: QalcCore.async.latest('volume'), timer: 0, cus: C, signed: false, setSigned, tools, solidBox };
     setRegion('rect', true);
     setSigned(store.get('qalc.vol.signed', false) === true, true);
     setUnit(C.unit);
@@ -166,25 +168,27 @@
   function volumeAuto() {
     const U = Q3.volUI;
     if (!U || U.box.hidden || solidNow()) return;
-    U.seq++;
+    U.gen.next();
     clearTimeout(U.timer);
     U.timer = setTimeout(async () => {
       if (U.box.hidden) return;
-      await volumeAndSurface(U.seq);
+      await volumeAndSurface(U.gen.now());
     }, 80);
   }
   // 1.12.0 (BG21): the surface area is not looked for when the volume could not be measured for a reason
   // that holds for it too (the region: no real values in part of a disk), so the reason is said once
   async function volumeAndSurface(seq) {
+    { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const U = Q3.volUI;
     const v = await computeVolume(seq);
-    if (seq === U.seq && !U.box.hidden && !(v && v.reason)) await computeSurface(true, seq, v);
+    if (U.gen.current(seq) && !U.box.hidden && !(v && v.reason)) await computeSurface(true, seq, v);
   }
   // a sphere of radius r: the upper and the lower half over the disk of radius r, round (the same
   // scale on all axes), with its volume and surface area
-  async function drawSphere(r) {
+  async function drawSphere(r) { // await-ok(2): the sphere the button asks for, put into the box and drawn
     clearVolume();
-    const n = await numValue(r);
+    const n = numberOr(await askNumber(r), NaN, Bridge.noAnswer);
+    if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const r2 = (await symText(`(${r})^2`)) || `(${r})^2`;
     const top = `√(${r2} − x^2 − y^2)`;
@@ -201,9 +205,9 @@
       U.box.hidden = false; U.toggle.classList.add('on');
       volumeSurfacesChanged(true);
       U.s1.value = '0'; U.s2.value = '1';
-      U.setRegion('disk', true); U.R.value = r;
+      U.setRegion('disk', true); U.R.value = toDisplay(r);
       clearTimeout(U.timer);
-      await volumeAndSurface(++U.seq);
+      await volumeAndSurface(U.gen.next());
     };
     Q3.go.click();
   }
@@ -211,7 +215,7 @@
   function clearVolume() {
     const U = Q3.volUI;
     if (!U) return;
-    U.seq++;
+    U.gen.next();
     clearTimeout(U.timer);
     U.out.textContent = ''; U.ins.hidden = true;
     Q3.volShade = null;
@@ -219,10 +223,11 @@
   // the solid that is measured, for draw3d (1.8.4): the chosen surfaces of this graph and the
   // region, with the radius of a disk as a number (the engine is asked when it is an expression)
   async function setVolumeShade(S) {
-    const D = Q3.data;
+    const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     if (!S || !D) { Q3.volShade = null; requestDraw3d(); return; }
     let R = 0;
-    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); }
+    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => NaN); }
+    if (!live()) return;
     Q3.volShade = S.disk && !(R > 0) ? null : { D, fi: D.series.indexOf(S.f), gi: S.g ? D.series.indexOf(S.g) : -1, disk: S.disk, R };
     // 1.11.0: the enclosed part: d (above 0 inside, with the sign found) at the points of the drawn grid
     if (Q3.volShade && S.enc) {
@@ -258,7 +263,7 @@
     for (const v of so.values()) {
       const val = el('span', { class: 'geo-val' });
       if (v.result) showResult(val, valueShown(v.result)); else val.textContent = v.text || '…';
-      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet(v.name, v.expr, v.result ? valueShown(v.result) : v.text); else if (v.text) valueSheet(v.name, v.text); });
+      const node = tapButton({ class: 'geo-row' }, () => { if (v.expr) resultSheet({ title: v.name, expr: v.expr, shown: v.result ? valueShown(v.result) : v.text, value: { ask: v.expr, near: true } }); else if (v.text) valueSheet(v.name, v.text); });
       node.append(el('span', { class: 'geo-name' }, v.name, v.small ? el('small', { text: v.small }) : ''), val);
       U.solidBox.append(node);
     }
@@ -295,8 +300,8 @@
     U.s2.value = same && (k2 === 'plane' || ok(k2)) ? k2 : (series.length > 1 ? '1' : 'plane');
     if (U.s2.value === U.s1.value) U.s2.value = 'plane';
     const [x0, x1, y0, y1] = Q3.range;
-    U.rangeText.textContent = 'x ' + (x0 || '-5') + ' 〜 ' + (x1 || '5') + tr('t.x.d3bc9a', ', ', '、') + 'y ' + (y0 || '-5') + ' 〜 ' + (y1 || '5');
-    if (!U.R.value) U.R.value = r6(Math.min(Math.abs(Number(x0) || 5), Math.abs(Number(x1) || 5), Math.abs(Number(y0) || 5), Math.abs(Number(y1) || 5)));
+    U.rangeText.textContent = 'x ' + toDisplay(x0 || '-5') + ' 〜 ' + toDisplay(x1 || '5') + tr('t.x.d3bc9a', ', ', '、') + 'y ' + toDisplay(y0 || '-5') + ' 〜 ' + toDisplay(y1 || '5');
+    if (!U.R.value) U.R.value = toDisplay(r6(Math.min(Math.abs(Number(x0) || 5), Math.abs(Number(x1) || 5), Math.abs(Number(y0) || 5), Math.abs(Number(y1) || 5))));
     U.out.textContent = ''; U.ins.hidden = true;
     // (1.11.0: for a new graph, "Enclosed" when the chosen surfaces cross or end inside the drawn
     // range, else the rectangle as before; a sample or the sphere of the shapes sets its own region after this)
@@ -327,22 +332,23 @@
   // coordinates, between radii found exactly along the x axis. Else a rectangle counts only the
   // points where the surfaces are real (about 4 digits), and a disk is not measured.
   // Returns null (the region as it is), { rings, note }, { mask: true } or { error }.
-  const realRegionCache = new Map();
+  const realRegionCache = Bridge.fresh.derivedCache('realRegion', { defs: true });
   async function realRegion(S) {
     const key = JSON.stringify([S.es, S.disk, S.disk ? S.R : [S.x0, S.x1, S.y0, S.y1], iOpts()]);
     if (realRegionCache.has(key)) return realRegionCache.get(key);
-    const res = await findRealRegion(S);
+    const told = { unsure: false }, res = await findRealRegion(S, told);
     if (res === undefined) return null; // (the engine did not answer: not kept)
+    if (told.unsure) return res; // ((2.2.1, GR-1) nor what the samples alone said, without its answer about the edge)
     realRegionCache.set(key, res);
     if (realRegionCache.size > 50) realRegionCache.delete(realRegionCache.keys().next().value);
     return res;
   }
-  async function findRealRegion(S) {
+  async function findRealRegion(S, told) {
     const D = Q3.data, es = S.es, zs = [S.f.z].concat(S.g ? [S.g.z] : []);
     const X0 = D.xs[0], X1 = D.xs[D.nx - 1], Y0 = D.ys[0], Y1 = D.ys[D.ny - 1];
     const inner = Math.min(-X0, X1, -Y0, Y1); // the largest disk around the origin in the grid (≤ 0: the origin is outside)
     let R = NaN;
-    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = await numValue(S.R); if (!(R > 0)) return null; }
+    if (S.disk) { R = Number(S.R); if (!isFinite(R)) R = numberOr(await askNumber(S.R), NaN, () => { told.unsure = true; return NaN; }); if (!(R > 0)) return null; } // ((NG-302) no answer: not kept as "no region")
     if (!S.disk || R <= inner) {
       let gap = false;
       for (let j = 0; j < D.ny && !gap; j++) for (let i = 0; i < D.nx; i++) {
@@ -386,7 +392,7 @@
     const s0 = await realSamples(e0, '0', rmaxText, 400);
     if (!s0) return undefined;
     let rings = [{ lo: 0, hi: rmax, a: '0', b: rmaxText }];
-    for (let m = 0; m < es.length; m++) rings = intersectParts(rings, await realIntervals(e0[m], s0[m], 0, rmax, '0', rmaxText, true));
+    for (let m = 0; m < es.length; m++) { const q = await realIntervals(e0[m], s0[m], 0, rmax, '0', rmaxText, true); if (q.unsure) told.unsure = true; rings = intersectParts(rings, q); }
     if (!rings.length) return { error: tr('t.the-surfaces-have-no-real.5d1b15', 'The surfaces have no real values in this region', 'この範囲では曲面に実数の値がありません') };
     if (rings.length === 1 && rings[0].lo === 0 && rings[0].hi === rmax) return null; // real on every ray (the gaps of the grid are poles)
     if (rings.length !== rays[0].length) return notRound();
@@ -455,13 +461,13 @@
     const S = volumeSetup();
     if (!S) { setVolumeShade(null); return; }
     const { U, f, g } = S;
-    if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
+    if (seq === undefined) { clearTimeout(U.timer); seq = U.gen.next(); }
     await setVolumeShade(S);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     U.ins.hidden = true;
     S.real = await realRegion(S);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     if (S.real && S.real.error) {
       U.out.textContent = S.real.error;
       if (S.real.offer) await encOffer(S, seq, tr('t.choose-a-smaller-radius-r.a8af28', 'Choose a smaller radius R.', '半径 R を小さくしてください。'));
@@ -470,8 +476,8 @@
     const d = g ? `(${f.expr}) − (${g.expr})` : f.expr;
     // 1.11.0: or the integral, where the parts below count as negative
     const signed = U.signed;
-    const r = await regionIntegral(S, signed ? d : `abs(${d})`, signed ? null : d, (v) => { if (v && seq === U.seq) U.out.textContent = aboutValue(signed ? tr('t.integral.e3b59c', 'Integral', '積分の値') : tr('t.volume.3b18e8', 'Volume', '体積'), v); });
-    if (seq !== U.seq) return;
+    const r = await regionIntegral(S, signed ? d : `abs(${d})`, signed ? null : d, (v) => { if (v && U.gen.current(seq)) U.out.textContent = aboutValue(signed ? tr('t.integral.e3b59c', 'Integral', '積分の値') : tr('t.volume.3b18e8', 'Volume', '体積'), v); });
+    if (!U.gen.current(seq)) return;
     if (!r.val) { U.out.textContent = signed ? tr('t.could-not-calculate-the.2f2d40', 'Could not calculate the integral', '積分の値を計算できませんでした') : tr('t.could-not-calculate-the.7a8d22', 'Could not calculate the volume', '体積を計算できませんでした'); return { fail: true, signed }; }
     U.out.textContent = '';
     showResult(U.out, (signed ? tr('t.integral.c12d5b', 'Integral ', '積分の値 ') : tr('t.volume.fa15ea', 'Volume ', '体積 ')) + valueShown(shownValue(r.val), 'graph', 'vol'));
@@ -486,7 +492,7 @@
   // the rectangle or the disk, which cannot measure such surfaces); else the other way out (other)
   async function encOffer(S, seq, other, box) {
     const U = S.U, E = await encRegion(S);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     box = box || U.out;
     if (E && !E.error && E.parts && E.parts.length) {
       box.append(el('div', { class: 'form-hint vol-offer' }, el('span', { text: tr('t.enclosed-measures-only-where.59d718', '"Enclosed" measures only where the surfaces have real values. ', '「囲まれた部分」なら、実数の値がある部分だけで測れます。') }),
@@ -500,20 +506,20 @@
     const S = volumeSetup();
     if (!S) return;
     const { U, f, g } = S;
-    if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
+    if (seq === undefined) { clearTimeout(U.timer); seq = U.gen.next(); }
     const out = append ? el('div', { class: 'area-out' }) : U.out;
     if (append) U.out.append(out); else { U.out.textContent = ''; U.ins.hidden = true; }
     out.textContent = tr('t.calculating-the-surface-area.a88a2a', 'Calculating the surface area…', '表面積を計算中…');
     // (1.12.0, BG21: when the volume could not be calculated either, one line says both)
     const fail = (text) => {
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
       if (!text && append && prior && prior.fail && !prior.signed) { U.out.textContent = tr('t.could-not-calculate-the.586fb1', 'Could not calculate the volume or the surface area', '体積と表面積を計算できませんでした'); return; }
       out.textContent = text || tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした');
     };
     const parts = [], names = [], items = [];
     let missing = 0;
     S.real = await realRegion(S);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     if (S.real && S.real.error) { fail(S.real.error); return; }
     // the floor z = 0 under one surface: the region, or (1.9.3) its part where the surface has real values
     const rings = S.real && S.real.rings, mask = S.real && S.real.mask;
@@ -528,15 +534,15 @@
     }
     const floor = g ? null : rings ? await exactIntegral(rings.map((p) => `π × ((${p.b})^2 − (${p.a})^2)`).join(' + '), 3000)
       : S.disk ? await exactIntegral(`π × (${S.R})^2`, 3000) : await exactIntegral(`abs(((${S.x1}) − (${S.x0})) × ((${S.y1}) − (${S.y0})))`, 3000);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     if (!g && rings && !floor) { fail(); return; }
     // the numeric value of each surface first: their sum is shown while the exact values are looked for
     for (const s1 of g ? [f, g] : [f]) {
       const A = recipSqrt(await symText(`√(1 + (diff(${s1.expr}, x))^2 + (diff(${s1.expr}, y))^2)`));
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
       if (!A) { fail(); return; }
       const n = await regionNumeric(S, A, true);
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
       items.push({ A, n, name: clip(s1.expr, 24) });
     }
     if (items.every((it) => isFinite(it.n.num))) {
@@ -545,14 +551,14 @@
     }
     for (const it of items) {
       const val = bestValue(await regionExact(S, regionExpr(S, it.A), SURFACE_EXACT_MS), it.n.num, regionDigits(S, it.n));
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
       if (!val) { fail(); return; }
       parts.push(val); names.push(it.name);
       missing += it.n.missing;
     }
     if (floor) { parts.push(floor); names.push(tr('t.floor-z-0.577550', 'floor z = 0', '底面 z = 0')); }
     const total = await sumValues(parts);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     out.textContent = '';
     showResult(out, tr('t.surface-area.a0bf36', 'Surface area ', '表面積 ') + valueShown(shownValue(total), 'graph', 'area'));
     out.append(el('div', { class: 'form-hint', text: parts.map((p, i) => names[i] + tr('t.x.ceca32', ': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr('t.x.0d0c4d', ' / ', ' ／ ')) }));
@@ -811,7 +817,7 @@
   }
   // the parts of the enclosed region with their shapes: { sign, G, lab, d, parts: [{ id, shape, cut }],
   // dExpr, scale } or { error }. Kept for the same surfaces, range and settings
-  const encCache = new Map();
+  const encCache = Bridge.fresh.derivedCache('enclosed', { defs: true });
   async function encRegion(S) {
     const key = JSON.stringify([S.es, S.x0, S.x1, S.y0, S.y1, iOpts()]);
     if (encCache.has(key)) return encCache.get(key);
@@ -849,17 +855,18 @@
   // "Enclosed": the volume and the surface area, part by part
   async function computeEnclosed(seq) {
     if (!proGate('enclosed')) return;
+    { const j = Q3.fresh(); if (j) await j; } // ((2.2.1, WW-5) a 3D graph made with other settings is drawn again first
     const S = volumeSetup();
     if (!S) { setVolumeShade(null); return; }
     const { U } = S;
-    if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
+    if (seq === undefined) { clearTimeout(U.timer); seq = U.gen.next(); }
     U.out.textContent = tr('t.finding-the-part-enclosed-by.08384f', 'Finding the part enclosed by the surfaces…', '曲面で囲まれた部分を探しています…');
     U.ins.hidden = true;
     const E = await encRegion(S);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     if (E.error) { if (E.again) encCache.clear(); U.out.textContent = E.error; U.encText.textContent = ''; setVolumeShade(null); return; }
     await setVolumeShade(Object.assign({}, S, { enc: E }));
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     const many = E.parts.length > 1, names = E.parts.map((q, m) => (many ? trf('t.part.e99f74', 'Part {0}', '部分 {0}', m + 1) + tr('t.x.ceca32', ': ', '：') : '') + encText(q.shape));
     U.encText.textContent = names.join(tr('t.x.0d0c4d', ' / ', ' ／ '));
     U.out.textContent = '';
@@ -871,12 +878,12 @@
     const vals = [], exprs = [];
     for (const q of E.parts) {
       const r = await encIntegral(q.shape, E.dExpr, E.d, E.G, E.lab, q.id, E.d, VOLUME_EXACT_MS);
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
       if (!r.val) { vol.textContent = tr('t.could-not-calculate-the.7a8d22', 'Could not calculate the volume', '体積を計算できませんでした'); return; }
       vals.push(r.val); exprs.push(r.expr || r.val.exact || numberPart(r.val.text));
     }
     const total = await sumValues(vals);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     vol.textContent = '';
     showResult(vol, tr('t.volume.fa15ea', 'Volume ', '体積 ') + valueShown(shownValue(total), 'graph', 'vol'));
     if (many) vol.append(el('div', { class: 'form-hint', text: vals.map((v, m) => trf('t.part.e99f74', 'Part {0}', '部分 {0}', m + 1) + tr('t.x.ceca32', ': ', '：') + valueShown(shownValue(v), 'graph', 'vol').replace(/^= /, '')).join(tr('t.x.0d0c4d', ' / ', ' ／ ')) }));
@@ -887,7 +894,7 @@
     const A = [];
     for (const s1 of S.g ? [S.f, S.g] : [S.f]) {
       const a = recipSqrt(await symText(`√(1 + (diff(${s1.expr}, x))^2 + (diff(${s1.expr}, y))^2)`));
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
       if (!a) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
       A.push({ a, name: clip(s1.expr, 24) });
     }
@@ -896,7 +903,7 @@
     let AG = null;
     if (E.parts.some((q) => !q.shape.round && !q.shape.rect)) {
       const G2 = await encGrid(S, A.map((x) => x.a));
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
       AG = G2 ? G2.z : null;
     }
     const sums = [];
@@ -906,15 +913,15 @@
         const general = !q.shape.round && !q.shape.rect;
         if (general && !AG) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
         const r = await encIntegral(q.shape, A[m].a, general ? AG[m] : null, E.G, E.lab, q.id, E.d, SURFACE_EXACT_MS);
-        if (seq !== U.seq) return;
+        if (!U.gen.current(seq)) return;
         if (!r.val) { surf.textContent = tr('t.could-not-calculate-the.478eea', 'Could not calculate the surface area', '表面積を計算できませんでした'); return; }
         pv.push(r.val);
       }
       sums.push(await sumValues(pv));
-      if (seq !== U.seq) return;
+      if (!U.gen.current(seq)) return;
     }
     const all = await sumValues(sums);
-    if (seq !== U.seq) return;
+    if (!U.gen.current(seq)) return;
     surf.textContent = '';
     showResult(surf, tr('t.surface-area.a0bf36', 'Surface area ', '表面積 ') + valueShown(shownValue(all), 'graph', 'area'));
     surf.append(el('div', { class: 'form-hint', text: sums.map((p, m) => A[m].name + tr('t.x.ceca32', ': ', '：') + valueShown(shownValue(p), 'graph', 'area').replace(/^= /, '')).join(tr('t.x.0d0c4d', ' / ', ' ／ ')) }));

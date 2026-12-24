@@ -28,10 +28,25 @@
     ys: [[['c', 'c'], '≤ y ≤', ['d', 'd']], [['h1', 'h₁(y)'], '≤ x ≤', ['h2', 'h₂(y)']]],
     ineq: [[['ineq', 'x^2/4 + y^2 ≤ 1 ' + AND_WORD() + ' y ≥ 0']]]
   };
+  // "x ≥ 0 e y ≥ 0" cut at the words "e" that stand between two conditions: a relation on both sides, and no operand missing next to it
+  function splitAtE(t) {
+    const w = t.trim().split(/\s+/), rel = /[≤≥<>]/, out = [];
+    let from = 0;
+    for (let i = 1; i + 1 < w.length; i++) {
+      if (w[i] !== 'e' || /[≤≥<>=+−*×·/÷^(-]$/.test(w[i - 1]) || /^[≤≥<>=+*×·/÷^)]/.test(w[i + 1])) continue;
+      if (!rel.test(w.slice(from, i).join(' ')) || !rel.test(w.slice(i + 1).join(' '))) continue;
+      out.push(w.slice(from, i).join(' ')); from = i + 1;
+    }
+    return out.concat(w.slice(from).join(' '));
+  }
   // the conditions of "… ≤ … and … ≥ …" (chains such as 0 ≤ y ≤ 1 too): [{ L, op, R, d }] with d the
   // amount by which the condition holds (above 0: inside), or null when it cannot be read
   function parseIneqs(text) {
-    const parts = String(text || '').split(/\s*(?:∧|&&|&|;|,|、|，|\bかつ\b|かつ|\band\b|\bund\b|\bet\b|그리고|並且|且)\s*/i).map((s) => s.trim()).filter(Boolean);
+    // ((2.2.1, GR-19, GR-18) "dan" (Indonesian) and "e" (Italian, Portuguese) too: with AND_WORD's own "e" the half ellipse of the examples was
+    // y² ≤ 1 × e × y …, 6.35 instead of π. "e" is Euler's number as well: it joins only between two conditions, whole on both sides. A comma is
+    // read as in the lines of a graph (topParts): not the decimal comma of 2,25, not inside brackets)
+    const words = String(text || '').split(/∧|&&|&|、|，|かつ|\band\b|\bund\b|\bet\b|\bdan\b|그리고|並且|且/i);
+    const parts = words.flatMap(topParts).flatMap((t) => (AND_WORD() === 'e' ? splitAtE(t) : [t])).filter(Boolean);
     if (!parts.length) return null;
     const out = [];
     for (const p of parts) {
@@ -56,9 +71,10 @@
     const num = async (k) => {
       const t = need(k);
       if (t === null) return bad(k, tr('t.enter-a-number.44f5c8', 'Enter a number', '数を入れてください'));
-      const v = await numValue(t);
+      const v = numberOr(await askNumber(t), NaN, Bridge.noAnswer);
+      if (typeof v === 'string') return bad('', v); // ((NG-303) no field is marked: none is wrong)
       if (!isFinite(v)) return bad(k, tr('t.this-is-not-a-number.d81d1b', 'This is not a number', '数になっていません'));
-      nums[k] = v;
+      nums[k] = v; // await-ok: nums is this call's own (made by the function around this one)
       return null;
     };
     const tx = (k) => normalizeExpr(vals[k]);
@@ -100,7 +116,7 @@
         if (span > full * (1 + 1e-12)) return bad('t2', tr('t.the-angle-must-be-one-turn.0a11d7', 'The angle must be one turn or less', '角度の幅は 1 回転以内にしてください'));
         // the angles in the unit of the setting (the integral in θ is in it, times 2π/turn)
         const same = (unit === 'deg' && S.angle === 'deg') || (unit === 'rad' && S.angle === 'rad');
-        const conv = async (k) => (same ? tx(k) : (await exactText(`${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`)) || `${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`);
+        const conv = async (k) => (same ? tx(k) : (textOr(await askText(`${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`), '', () => '')) || `${cusP(tx(k))} × ${cusP(turn)} / ${unit === 'deg' ? '360' : '(2π)'}`);
         t0 = await conv('t1'); t1 = await conv('t2');
         const a1 = nums.t1 * 2 * Math.PI / full, a2 = nums.t2 * 2 * Math.PI / full;
         const c1 = `${engineNum(-Math.sin(a1))} × (x − ${cusP(cx)}) + ${engineNum(Math.cos(a1))} × (y − ${cusP(cy)})`;
@@ -125,7 +141,7 @@
       const lo = need(k1), hi = need(k2);
       if (!lo) return bad(k1, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
       if (!hi) return bad(k2, tr('t.enter-a-function.8fa1c9', 'Enter a function', '関数を入れてください'));
-      for (const [k, e] of [[k1, lo], [k2, hi]]) if (new RegExp('(^|[^\\p{L}])' + w + '([^\\p{L}]|$)', 'u').test(e)) return bad(k, trf('t.use-only-here.c79f69', 'Use only {0} here', 'ここでは {0} だけを使ってください', v));
+      for (const [k, e] of [[k1, lo], [k2, hi]]) if (QalcCore.vars.uses(e, w)) return bad(k, trf('t.use-only-here.c79f69', 'Use only {0} here', 'ここでは {0} だけを使ってください', v));
       // (sampled as functions of x: a function of y is read with y named x)
       const asX = (e) => (v === 'x' ? e : subXY(e, 'y', 'x'));
       const sm = await revSamplesOf([asX(lo), asX(hi), `(${asX(hi)}) − (${asX(lo)})`], tx(ka), tx(kb));
@@ -149,9 +165,9 @@
   // inequalities cut into pieces between curves, inside the drawn range: [{ t: 'xs', a, b, lo, hi }]
   // or null (the conditions cannot be solved for y, or a piece has no single interval of y)
   async function ineqPieces(conds, S, seq) {
-    const X0 = await numValue(S.x0), X1 = await numValue(S.x1), Y0 = await numValue(S.y0), Y1 = await numValue(S.y1);
+    const X0 = numberOr(await askNumber(S.x0), NaN, () => NaN), X1 = numberOr(await askNumber(S.x1), NaN, () => NaN), Y0 = numberOr(await askNumber(S.y0), NaN, () => NaN), Y1 = numberOr(await askNumber(S.y1), NaN, () => NaN);
     if (![X0, X1, Y0, Y1].every(isFinite)) return null;
-    const hasY = (e) => /(^|[^\p{L}\\])y([^\p{L}]|$)/u.test(e);
+    const hasY = (e) => QalcCore.vars.uses(e, 'y');
     // the curves where a condition holds with equality, as functions of x (y = …); conditions in x
     // alone give the places of x where they change
     const curves = [S.y0, S.y1], xcuts = [];
@@ -162,11 +178,12 @@
         for (const q of r) if (q.v > X0 && q.v < X1) xcuts.push({ v: q.v, text: q.text });
         continue;
       }
-      const rs = await Bridge.send('calc', { expr: `solve(${eq}, y)`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false, approx: 'exact' }), timeout: 3000 });
+      const rs = await Bridge.send('calc', { expr: `solve(${eq}, y)`, opts: engineOpts.value({ precision: 15, grouping: false, approx: 'exact' }), timeout: 3000 });
       if (seq()) return null;
-      if (!rs.ok || !rs.result || rs.timeout || /solve\(|=|≠|∨|∧|\bor\b|\band\b/.test(rs.result) || (rs.messages || []).some((m) => m.type === 'error')) return null;
-      const m = parseMatrix(rs.result.trim());
-      const list = m ? m.rows[0] : [rs.result.trim()];
+      const k = kindOf(rs);
+      if ((k.kind !== 'value' && k.kind !== 'form') || /=|≠|∨|∧|\bor\b|\band\b/.test(k.text)) return null;
+      const m = parseMatrix(k.text);
+      const list = m ? m.rows[0] : [k.text];
       for (const t of list) { const e = t.replace(/^\((.*)\)$/, '$1').trim(); if (e && !hasY(e)) curves.push(e); else return null; }
     }
     if (curves.length > 10) return null;
@@ -320,8 +337,9 @@
   }
   // the region shown in the graph: d at the points of the drawn grid
   async function cusShade(S, dExpr) {
-    const D = Q3.data;
+    const D = Q3.data, live = () => Q3.data === D; // ((2.2.1, stage 2) the shade of the surfaces drawn now (other ones meanwhile: none)
     const r = await Bridge.send('plot3d', { exprs: [dExpr], xmin: S.x0, xmax: S.x1, ymin: S.y0, ymax: S.y1, nx: D.nx, ny: D.ny, opts: sampleOpts(), timeout: 15000 });
+    if (!live()) return false;
     if (!r.ok || !r.series || !r.series[0] || r.x.length !== D.nx || r.y.length !== D.ny) { Q3.volShade = null; requestDraw3d(); return false; }
     const z = r.series[0].z, d = new Float64Array(z.length);
     for (let k = 0; k < z.length; k++) d[k] = typeof z[k] === 'number' && isFinite(z[k]) ? z[k] : NaN;
@@ -335,8 +353,8 @@
     const S = volumeSetup();
     if (!S) { setVolumeShade(null); return; }
     const { U } = S, C = U.cus;
-    if (seq === undefined) { clearTimeout(U.timer); seq = ++U.seq; }
-    const stale = () => seq !== U.seq;
+    if (seq === undefined) { clearTimeout(U.timer); seq = U.gen.next(); }
+    const stale = () => !U.gen.current(seq);
     C.clearErr();
     U.ins.hidden = true;
     U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
@@ -422,17 +440,8 @@
   // the line; until the fix "0,5x^2" was drawn as the two functions 0 and 5x^2.
   function plotExprs(text, max) {
     const all = [];
-    for (const line of text.split('\n')) {
-      let d = 0, cur = '';
-      for (let i = 0; i < line.length; i++) {
-        const c = line[i];
-        if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
-        const dec = c === ',' && commaMode && isDigit(line[i + 1] || '') && (isDigit(line[i - 1] || '') || !/[\p{L}\p{N}_)\]]/u.test(line[i - 1] || ''));
-        if ((c === ',' || c === ';') && d <= 0 && !dec) { all.push(cur); cur = ''; } else cur += c;
-      }
-      all.push(cur);
-    }
-    const list = all.map(normalizeExpr).filter(Boolean);
+    for (const line of text.split('\n')) all.push(...topParts(line)); // ((2.2.1, GR-18) the one reader of these commas; a copy of it until then)
+    const list = all.map((t) => normalizeExpr(t)).filter(Boolean);
     const out = list.slice(0, max);
     out.more = list.length - out.length;
     return out;

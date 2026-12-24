@@ -191,7 +191,9 @@
   // is very small), as the statistics do (R4-03): 1 of 10,000,000 was "0 %", it is "0.00001 %". Money keeps its smallest unit (a profit of
   // 0.0000001 is 0 yen), and digits chosen are kept. Each number shown is noted with its value (digitsSeen, for shownBefore)
   const SMALL_SIG = 3;
+  // ((2.2.0, fix/review7-stats-input, A16) v may also be a decimal worked out exactly, { m, e }, or a quotient { n, d }: shown by fmtDigitsDec)
   function fmtDigits(key, v, auto, kind, small) {
+    if (v && typeof v === 'object') return fmtDigitsDec(key, v, auto, kind, small);
     if (!isFinite(v)) return '';
     const r = digitsRule(key, auto, kind, 'js');
     const p = roundDigits(jsDigits(v), r.m, r.n, r.zeros, r.minDec, false, r.round);
@@ -320,8 +322,9 @@
     let at = s.indexOf('≈');
     const head = at >= 0 ? s.slice(0, at + 1) : '', tail = at >= 0 ? s.slice(at + 1) : s;
     if (at < 0 && approx) at = 0;
-    const re = /(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:E[−+-]?\d+)?/g;
+    const re = /0x[\dA-F]+(?:\.[\dA-F]+)?|(\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:E[−+-]?\d+)?/g; // ((2.2.1, HX-1) a hexadecimal number whole)
     const out = tail.replace(re, (num, intPart, off, all) => {
+      if (num[1] === 'x') return num; // (not decimal digits: 0xA.5E3B was made 0xA.5000B)
       if (at < 0 && num.indexOf('.') < 0 && num.indexOf('E') < 0) return num; // an integer of an exact text
       if (/[\p{L}_^]/u.test(all[off - 1] || '') && !/[×·]/.test(all[off - 1])) return num; // a power or a name (x^2.5, a2)
       const sign = /[−-]$/.test(all.slice(0, off)) ? '-' : '';
@@ -413,7 +416,7 @@
         if (c) { d.mode = c.m; d.n = c.n; if (c.zeros !== undefined) d.zeros = c.zeros; } else d.mode = 'auto';
         S.digits = d; digitsChanged();
       } else {
-        if (c) store.set('qalc.digits.' + key, { m: c.m, n: c.n, zeros: c.zeros !== false }); else store.del('qalc.digits.' + key);
+        if (c) store.persist('qalc.digits.' + key, { m: c.m, n: c.n, zeros: c.zeros !== false }); else store.del('qalc.digits.' + key);
         screenDigitsChanged(key);
       }
       show();

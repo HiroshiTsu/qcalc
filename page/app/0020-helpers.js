@@ -46,7 +46,7 @@
     return e === t.length - 1 ? { g, del: true } : { g, at: e + 1 };
   }
   // the newest generation seen for each key (both copies; also of a copy that could not be read), so that a save is always newer
-  const genSeen = new Map(), genPending = new Map(), genNames = new Map();
+  const genSeen = new Map(), genPending = new Map(), genNames = new Map(); // cache-ok: store (the generations of its keys)
   const seeGen = (k, g) => { if (!genSeen.has(k) || g > genSeen.get(k)) genSeen.set(k, Math.max(0, g)); };
   function copies(k) {
     let n = null, l = null;
@@ -71,7 +71,7 @@
   function genWrite(k, g, line) {
     let fileQueued = false, localOk = false;
     if (nativeState) { try { nativeState.saveState(stateName(k), line); fileQueued = true; } catch (e) { } }
-    try { localStorage.setItem(k, line); localOk = true; } catch (e) { }
+    try { localStorage.setItem(k, line); localOk = true; } catch (e) { } // storage-ok: the store itself
     genNames.set(stateName(k), k);
     // (the file is written later: its failure comes as the event "statefail"; until then only localStorage is known)
     if (localOk) genPending.delete(k);
@@ -106,7 +106,7 @@
       // StateStore.MAX_CHARS is measured in UTF-16 units. A larger value is kept in localStorage only, and the file gets a deletion of
       // the same generation (the value is read before it) once localStorage has the value; else the last committed copies stay
       if (nativeState && line.length > STATE_MAX) {
-        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; }
+        try { localStorage.setItem(k, line); } catch (e) { unsaved(); return; } // storage-ok: the store itself
         try { nativeState.saveState(stateName(k), genText(g)); } catch (e) { }
         genPending.delete(k);
         return;
@@ -127,7 +127,47 @@
       const k = genNames.get(name);
       if (k !== undefined && genPending.get(k) === g) { genPending.delete(k); unsaved(); }
     },
-    onUnsaved: null
+    onUnsaved: null,
+    // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the keys the page saves and their kinds (QalcCore.persist.PAGE_KEYS):
+    // persist is the only place that writes a key (the guard rawStores of core/tools/ratchet.mjs); a key not registered or a value that
+    // does not fit its kind is noted (misfits: none, tests/refactor/k4-fresh-persist.cjs). asKept: the value is what was kept (a data
+    // file read again, a reset taken back), put back as it is
+    // An expression typed (expr) and a table of typed texts (table) are kept in the engine's form with the number format they were typed in,
+    // and read in the format of now (WW-2: the box and the range of a graph and the value of the converter kept with "," were read with
+    // "." as they were shown: x^2 + 1,5 was drawn as x^2 + 1 and 5). form: that format and its two ways (toInternal, toDisplay), given by
+    // 0050; until then (the settings read at the start) nothing of those kinds is written or read
+    saved: QalcCore.persist.registry(QalcCore.persist.PAGE_KEYS),
+    misfits: [],
+    /** @type {null | (() => { nf: string, toEngine: (t: string) => string, toShown: (t: string) => string })} */
+    form: null,
+    /** @type {(k: string, v: any, fmt: any) => any} */
+    typedIn: (k, v) => v,
+    /** @type {(v: any) => any} */
+    engineDraft: (v) => v,
+    persist(k, v, asKept) {
+      const e = store.saved.entry(k);
+      if (!e || (!asKept && !store.saved.fits(k, v))) { store.misfits.push(k); try { console.warn('persist: ' + k + (e ? ' is not a ' + e.kind : ' is not registered')); } catch (err) { } }
+      store.set(k, asKept || !e || !store.form ? v : store.saved.encode(k, v, store.form()));
+    },
+    // a key as the page uses it (what was kept before 2.2.1 as it was)
+    kept(k, d) {
+      const v = store.get(k, undefined);
+      return v === undefined ? d : store.form ? store.saved.decode(k, v, store.form()) : v;
+    },
+    // ((2.2.1, stage 3, K4; the owner 12-21 18:30) the values on screen that hold typed texts (the notes, the drafts of the forms, the box
+    // and the range of the graphs, the converter, the solid's k), written again when the number format changes (settingsChanged): through
+    // the fields of their key as it is kept, so that what is on screen and what is kept are read alike. get() gives the value as shown,
+    // set(v) shows it; formBefore() takes each in the engine's form before the format changes, formAfter(them) shows them in the new one
+    formHooks: [],
+    onFormat(k, get, set) { store.formHooks.push({ k, get, set }); },
+    formBefore() {
+      const f = store.form ? store.form() : null;
+      return store.formHooks.map((h) => { try { return f ? store.saved.encode(h.k, h.get(), f) : undefined; } catch (e) { return undefined; } });
+    },
+    formAfter(them) {
+      const f = store.form ? store.form() : null;
+      store.formHooks.forEach((h, i) => { if (f && them[i] !== undefined) try { h.set(store.saved.decode(h.k, them[i], f)); } catch (e) { } });
+    }
   };
   // ((1.18.0) what Reset everything and Read data… change, kept a few seconds for Undo: see resetAll)
   const RESET_UNDO = 'qalc.resetundo';
@@ -149,18 +189,24 @@
       return !!r && !r.bad && !r.del && r.g === (genSeen.get(k) || 0);
     } catch (e) { return false; }
   }
-  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest): true when
-  // all are held
+  // the keys a reset or a data file changed, as they were (ru: the copy for Undo); the deletions first (room for the rest). The keys that are not held:
+  // none when all are back
+  // ((2.2.1, fix/undo-defs-221, UD-c) once more when some are not, with those that are back taken out of the copy first (room for the rest)
   function putBackKeys(ru) {
-    const data = ru.data || {}, keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [];
-    const had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    const data = ru.data || {}, had = (k) => Object.prototype.hasOwnProperty.call(data, k);
+    const put = (keys) => keys.filter((k) => !had(k)).concat(keys.filter(had)).filter((k) => {
+      if (had(k)) store.persist(k, data[k], true); else store.del(k);
+      return !storeHeld(k, !had(k));
+    });
     return quietly(() => {
-      let ok = true;
-      for (const k of keys) if (!had(k)) { store.del(k); if (!storeHeld(k, true)) ok = false; }
-      for (const k of keys) if (had(k)) { store.set(k, data[k]); if (!storeHeld(k)) ok = false; }
-      return ok;
+      const keys = Array.isArray(ru.keys) ? ru.keys.filter((k) => typeof k === 'string') : [], left = put(keys);
+      if (!left.length || left.length === keys.length) return left;
+      store.persist(RESET_UNDO, keysLeft(ru, left));
+      return put(left);
     });
   }
+  // (the copy for Undo with the keys that are not back only)
+  const keysLeft = (ru, left) => Object.assign({}, ru, { keys: left, data: Object.fromEntries(Object.entries(ru.data || {}).filter((e) => left.indexOf(e[0]) >= 0)) });
   // the app ended while such a change was made (the mark still open): what was there before is put back before anything is read (the
   // history, the settings, the language); the variables and functions once the engine has started (resetPutBack, see resetUndo)
   let resetPutBack = null;
@@ -168,7 +214,18 @@
     const st = store.get(RESET_STEP, null);
     if (st && typeof st === 'object' && st.open) {
       const ru = store.get(RESET_UNDO, null);
-      if (ru && typeof ru === 'object' && ru.at === st.at) { putBackKeys(ru); resetPutBack = ru; }
+      if (ru && typeof ru === 'object' && ru.at === st.at) {
+        let left = putBackKeys(ru);
+        // ((fix/undo-words-221) the last time: the copy itself is taken out of the storage first (it holds the same data twice), and put back when
+        // something is still not held: until then the notes were given up although there was room for them without the copy)
+        if (left.length && Number(ru.tries) >= 3) { // num-ok: count
+          const rest = keysLeft(ru, left);
+          quietly(() => store.del(RESET_UNDO));
+          left = putBackKeys(rest);
+          quietly(() => store.persist(RESET_UNDO, keysLeft(rest, left)));
+        }
+        resetPutBack = Object.assign({}, ru, { left }); // (left: RS-1, putBackLater)
+      }
       else store.del(RESET_STEP);
     }
   }
@@ -228,8 +285,8 @@
     }
     let chosen = store.get('qalc.lang', '');
     if (!store.get('qalc.langinit', 0)) {
-      store.set('qalc.langinit', 1);
-      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.set('qalc.lang', chosen); }
+      store.persist('qalc.langinit', 1);
+      if (LANGS.indexOf(chosen) < 0 && had) { chosen = oldDeviceLang(navigator.language); store.persist('qalc.lang', chosen); }
     }
     if (LANGS.indexOf(chosen) >= 0) return chosen;
     const list = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
@@ -252,6 +309,8 @@
   // ((2.2.0, refactor/parts-qc, D-056 【３】) the decimals of the tools from the script qc-num.js (QC.num, before app.js in index.html),
   // under the names they had here; first in the function, so that they are there wherever they are used
   const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;
+  const { decIs, decWhole } = QalcCore.numbers; // (what a tool asks of a box, on the decimal typed: 0440)
+  const { clip } = QC.text; // ((2.2.1) the same script: the beginning of a long text, for titles and announcements, which 21 parts use)
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
   // date }, described in i18n-es.js.
@@ -293,6 +352,22 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, ms || 2200);
   }
+  // ((2.2.1, R14) a change said with its "Undo": the one form of it (core/src/undo.ts). c: { before, put, now }: put back once, in its time, only when what
+  // the change was about is as the change left it (now; without it, put keeps by itself what was done meanwhile). undone: said when it is back;
+  // changed: said when it was changed since. The offer is given back, for a second message with the same Undo
+  /** @param {string} msg @param {number} ms @param {{ before?: any, put: (before: any) => any, now?: () => any, able?: () => boolean, undone?: string, changed?: string, label?: string }} c */
+  toast.undo = (msg, ms, c) => {
+    const o = QalcCore.undo.offer(clock, { before: c.before, put: c.put, now: c.now, able: c.able, ms: ms + 1000 }); // (the button is there until the message is gone)
+    const run = async () => {
+      const r = await o.take();
+      if (r.kind === 'changed') toast(c.changed || tr('t.could-not-undo-something.ee89d4', 'Could not undo: something else was changed since', 'ほかの変更があったため、元に戻せませんでした'), 4000);
+      else if (r.kind === 'failed') toast(r.why, 4000);
+      else if (r.kind === 'back' && c.undone) toast(c.undone, 2500);
+    };
+    const button = [c.label || tr('t.undo.39fc72', 'Undo', '元に戻す'), run];
+    toast(msg, ms, button);
+    return { left: () => o.until() - 1000 - clock.now(), button };
+  };
   // ((1.18.0, found by the table of states × operations of 11-30) while the Undo of a reset is shown, another message goes under the
   // field for its time: until then it went nowhere, and "=" on the empty field said nothing for 10 s)
   let heldTimer = null;
@@ -350,7 +425,7 @@
       p.body.classList.add('manual-body');
       p.body.append(el('div', { class: 'muted', text: '…' }));
       p.ready = loadManual().then((m) => renderManual(p, m), () => {
-        p.body.textContent = '';
+        p.body.textContent = ''; // await-ok: the manual's own panel, written when its file has come
         p.body.append(el('div', { class: 'form-hint', text: tr('t.the-manual-could-not-be.e81d82', 'The manual could not be opened.', '説明書を開けませんでした。') }));
       });
     });
@@ -425,7 +500,7 @@
   };
   const FORM_HELP = { int: 'calculus', diff: 'calculus', lim: 'calculus', sum: 'calculus', prod: 'calculus', dsolve: 'calculus', subst: 'calculus', solve: 'equations', mat: 'matrices' };
   // every id the app links to (for the test of the links; '' is the top of the manual)
-  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits',
+  const MANUAL_IDS = Array.from(new Set(['', 'forms', 'pro-features', 'new-1-12', 'graph-3d', 'volume-3d', 'area-length', 'solid', 'tanks', 'stl', 'shapes-3d', 'digits', // cache-ok: constant
     // ((1.18.0) the cards of Learn → Using QCalc, and the sections of the study features)
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)

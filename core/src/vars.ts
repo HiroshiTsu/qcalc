@@ -1,0 +1,211 @@
+// QCalc core: the variable of an expression, in one place (2.2.1, refactor/calculus-sweep-221): where a letter or a name stands in it as the variable (2x, x²,
+// x²y, πt, xln x, |x|, \t), and which argument of integrate, sum, limit … is the variable. Until then eight places of the page asked patterns of their own, each
+// wrong for some form, and the engine was sent the variable as the lower limit: integrate(2x, x) = −∞, integrate(x², x) = +∞, without a word.
+// tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
+import { scan } from './lex.ts';
+import { givenNames, twinOf } from './symbols.ts';
+import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
+import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
+
+/** A place of the variable: [a, b), with its \ or its quotes, and whether it is written as an unknown there (\t, 't'); word: letters before it in the same word. */
+export type Place = { readonly a: number; readonly b: number; readonly unknown: boolean; readonly word: boolean };
+
+const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX: ReadonlySet<string> = new Set(INFIX_NAMES);
+// the units of two and three letters (libqalculate 5.13.2), and those of one that a prefix goes before (kg, ft, ms; yL): such a word is the unit
+// (and the constant whose name begins with that of a function: 2 seconds was 2/cos(onds), NG-96)
+const UNITS: ReadonlySet<string> = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
+  + ' atm bar bit btu cal cup deg dyn erg fur gal hph kat kph lbf min mol mph nmi ohm ozf ppm ppb psi rad rem rpm sec tex tsp ton yr day oct'
+  + ' second_radiation').split(' '));
+const PREFIXED = /^(?:da|[QRYZEPTGMkhcdmuμµnpfazyrq])(?:[gmstLJWVNACKFHTSBdab]|bar|bit|ohm)$/; // (one letter, and the three that are no abbreviations; the rest: units.ts)
+// ((2.2.1, NG-403, NG-405, D-146) and every name that the engine has, from its own data (units.ts): a long name with or without a long prefix (one of three letters, cup, only with it: a, b, c may be variables), a short one after a short
+// prefix. 2 picoseconds was 2π/sin(…), pi · cosec(onds); 2 μBa was the Bohr magneton and a. A phone's keyboard begins with a capital: 2 Second; a long name has no case)
+const longName = (w: string): boolean => { const l = w.toLowerCase(); return (l.length > 3 && LONG.has(l)) || COMPOSITE.has(l) || LONG_PREFIXES.some((p) => l.startsWith(p) && LONG.has(l.slice(p.length))); };
+const shortName = (w: string): boolean => SHORT_PREFIXES.some((p) => w.startsWith(p) && SHORT.has(w.slice(p.length)));
+export const isUnit = (w: string): boolean => UNITS.has(w) || PREFIXED.test(w) || (w.length < 28 && (longName(w) || shortName(w)));
+/** A constant of the engine by its name (a value of its own: [1  euler] has two elements; million, percent, ppm stay with their number, and π, e, i are not here). */
+export const isConstant = (w: string): boolean => /^(?:euler|catalan|golden|omega|pythagoras|apery|plastic|tau|(?:deuteron|electron|helion|neutron|proton|tau|muon|triton|alpha_particle)_(?:u|eV|mass)|quark_[a-z]|(?:higgs|[wz])_boson|(?:[a-z]+_)?compton_wavelength(?:_2pi)?|(?:Hz|m|J|K|kg)_to_(?:Hz|m|J|K|kg)|pauli_\d|(?:characteristic_imped|conductance_quant|inverse_conductance_quant)(?:ance|um)|(?:electric|magnetic|newtonian|hartree|gas|atomic_mass|electronvolt)_constant|planck(?:2pi)?|standard_gravity|bohr_(?:magneton|radius)|coulombs_constant|elementary_charge|josephson(?:_conventional)?|magnetic_flux_quantum|nuclear_magneton|klitzing(?:_conventional)?|classical_electron_radius|fermi_coupling|fine_structure|quantum_circulation(?:_2)?|rydberg|thomson_cross_section|weinberg|w_z_ratio|lattice_(?:spacing|parameter)_Si(?:220)?|avogadro|boltzmann|molar_(?:mass|planck)|faraday|(?:first|second)_radiation(?:_sr)?|loschmidt_(?:100|atm)|(?:ideal_gas_molar|sackur_tetrode)(?:_atm)?|stefan|wien_(?:frequency|displacement)|HiggsBoson|FineStructure|FermiCoupling|LatticeParameterSi|SackurTetrode(?:Atm|100))$/.test(w);
+// a capital K for the prefix k (D-147): Kg is kg, Khz kHz, KW kW, and it is said (words.ts). The rest is a unit, letter for letter, or whatever its case where it is one only (KHZ;
+// of the letters alone w, v, j, n, G and M: Kc is no kC). K · g is written K g or K·g. '': no such word (KHR, Kph, Kelvin, KK)
+const KILO: readonly string[] = [...SHORT, 'bit', 'bar', 'ohm', 'Wh', 'Ah', 'VA'], ONE: Readonly<Record<string, string>> = { w: 'W', v: 'V', j: 'J', n: 'N', G: 'g', M: 'm' };
+const ONE_LETTER = /^[gmstLJWVNACFHTSBdabhlΩ]$/;
+export function kiloOf(w: string): string {
+  const m = /^K(\p{L}+)([23]?)$/u.exec(w);
+  if (!m || /^[K\u212a]$/.test(m[1]) || K_WHOLE.has('k' + m[1].toLowerCase())) return '';
+  if (m[1][0] === 'i' && ONE_LETTER.test(m[1].slice(1))) return ''; // (KiN, KiB: Ki and N, as MiN)
+  const r = m[1], l = r.toLowerCase(), some = KILO.filter((u) => u.toLowerCase() === l);
+  const unit = some.includes(r) || ONE_LETTER.test(r) ? r : ONE[r] || (some.length === 1 ? some[0] : '');
+  return unit && 'k' + unit + m[2];
+}
+// (5 lbs, 30 mins, 2 kgs: the unit, as it is written of more than one; the engine read pound · second. Not Ns, Js, Vs, As: products that are written so; NG-539)
+const MANY = /^(lb|oz|yd|yr|min|deg|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
+// (2 quarts, 2 pints, 5 qt: qu · a · r · ts, pi · nt and quectotonnes for the engine, which has them as liq_qt and liq_pt; NG-542)
+const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt' });
+/** A unit written in another way than the engine has it: Kg, lbs, quarts; '': no such word. */
+export const unitOf = (w: string): string => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
+const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
+const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
+const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return twinOf(w) !== ''; };
+
+// where a function's name begins and ends in w, after factors, something run on after it: sinx 0 3, xln2x 1 3
+function runOn(w: string): readonly [number, number] {
+  for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++) for (let b = Math.min(w.length - 1, a + 8); b > a + 1; b--) if (isBare(w.slice(a, b))) return [a, b];
+  return [0, 0];
+}
+// a function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none
+export function lettersBefore(w: string, after: string): number {
+  if (isFunction(w)) return 0;
+  const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
+  return f && !given(w) ? w.length - f.length : 0;
+}
+// where v (one letter) stands in the word w as a factor. w: letters; the engine reads a word it does not know as the product of what it knows in it
+export function inWord(w: string, v: string, after: string): number[] {
+  if (w === v) return [0];
+  if (!w.includes(v) || given(w) || isFunction(w)) return [];
+  // (x1x, rate2x with the names x1 and rate2: the name and what is after it, as tree.ts reads them, NG-831)
+  for (let i = w.length - 1; i > 1; i--) if (/[\d₀-₉]/.test(w.charAt(i - 1)) && !/[\d₀-₉]/.test(w.charAt(i)) && given(w.slice(0, i))) return inWord(w.slice(i), v, after).map((k) => k + i);
+  // (sinx, 2sint, xlnx: a function and what is run on after it, NG-837)
+  const [from, at] = runOn(w);
+  if (at && !isUnit(w) && Array.from(w.slice(at)).every((c) => c === v || 'xyzπ0123456789'.includes(c))) return Array.from(w).flatMap((c, i) => (c === v && (i < from || i >= at) ? [i] : []));
+  const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
+  // (x1, x_2: names of their own; ym with the variable m is y times m; four letters or more: a word)
+  if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v)))))) return [];
+  if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c))) return [];
+  return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
+}
+const ownName = given;
+/** Every place of s where v (a letter, or a longer name: rate, x_1) is the variable; not in a text, a unit (lx) or a function's name (exp). */
+export function placesOf(s: string, v: string): Place[] {
+  const t = String(s == null ? '' : s), out: Place[] = [];
+  if (!v || !t.includes(v)) return out;
+  for (const k of scan(t)) {
+    let a = k.a, w = t.slice(a, k.b);
+    // (an answer of the engine has 't' for \t; x, y and z are never written so: "x" is a text)
+    if (k.k === 'text' && w.slice(1, -1) === v && !'xyz'.includes(v)) out.push({ a, b: k.b, unknown: true, word: false });
+    if (k.k !== 'name') continue;
+    if (t[a - 1] === '\\') {
+      if (w === v || (v.length === 1 && w[0] === v && !/[\p{N}_]/u.test(w[1]))) out.push({ a: a - 1, b: a + v.length, unknown: true, word: false });
+      if (w === v) continue;
+      a++; w = w.slice(1);
+    }
+    for (const i of v.length === 1 ? inWord(w, v, t[k.b] || '') : w === v && t[k.b] !== '(' ? [0] : []) out.push({ a: a + i, b: a + i + v.length, unknown: false, word: a + i > k.a });
+  }
+  return out;
+}
+/** Is v a variable of s? */
+export const uses = (s: string, v: string): boolean => placesOf(s, v).length > 0;
+// does a function's name end t: sin, xln
+const ended = (t: string): boolean => { const w = (/\p{L}*$/u.exec(t) || [''])[0]; return isBare(w) || lettersBefore(w, '') > 0; };
+/** s with by[v] in every place of each variable v of by: at once, so that what is put in is not read again. */
+export function putAll(s: string, by: Readonly<Record<string, string>>): string {
+  const t = String(s == null ? '' : s), all = Object.keys(by).flatMap((v) => placesOf(t, v).map((p) => ({ p, to: by[v] }))).sort((q, r) => q.p.a - r.p.a);
+  let out = '', at = 0;
+  // (brackets after a letter are a product: πx is π × (…), not a function π(…))
+  for (const { p, to } of all) { out += t.slice(at, p.a) + (p.word && to[0] === '(' && !ended(t.slice(0, p.a)) ? ' × ' : '') + to; at = p.b; }
+  return out + t.slice(at);
+}
+export const put = (s: string, v: string, by: string): string => putAll(s, { [v]: by });
+/** r(θ) of a polar line with θ as \t, the unknown t: kθ is k times t, not kt, the kilotonne. (NG-241) Until 2.2.1 it went as " t " with its spaces, and a space parts what
+ * is written together: r = sin 2θ was sin(2) × θ, a spiral, and 1/2θ was θ/2; y = sin 2x never was. The space after it stays before a letter, a digit or a bracket: sinθcosθ
+ * is sin(θ) × cos(θ), as in 2.2.0, not sin(θ × cos(θ)), and \to would be →. */
+export const angleAsT = (s: string): string => s.replace(/\\?(?:θ|theta)(?=([\p{L}\d_(])?)/gu, (_all, next?: string) => '\\t' + (next ? ' ' : ''));
+/** The variable v (t, the parameter of a line; a unit for the engine) as the engine's x: \x beside a letter or a digit after it, so that it stays apart from them (a\t is
+ * a times x, not ax; NG-241). */
+export const asX = (s: string, v: string): string => put(s, v, '\\x').replace(/(?<!\p{L}[\p{N}_]*)\\x(?![\p{L}\p{N}_])/gu, 'x');
+
+/** Where each function has its variables among its arguments (the engine's order). The first is the variable of the expression, the first argument; a function with more
+ *  than one, or with others than the first to work out (a loop), has them in all its arguments (WHOLE). Kept to the engine's data by tests/refactor/vars-names-221.cjs. */
+export const VARIABLE_AT: Readonly<Record<string, readonly number[]>> = Object.freeze({ diff: [1], integrate: [3], sum: [3], product: [3], limit: [2], solve: [1], extremum: [1], newtonsolve: [2], secantsolve: [3], romberg: [5], montecarlo: [4],
+  taylor: [1], genvector: [4], coeff: [2], lcoeff: [1], tcoeff: [1], degree: [1], ldegree: [1], punit: [1], primpart: [1], pcontent: [1], bernoulli: [1], elasticity: [2], replace: [1], solve2: [2, 3], multisolve: [1], multilimit: [1],
+  select: [2], find: [2], foreach: [3, 4], for: [1, 6], while: [3], process: [1, 3, 4], processm: [1, 3, 4, 5], csum: [4, 5, 7, 8], entrywise: [2, 4, 6] });
+/** The other names they have, the engine's and those QCalc reads (lim, ∂, ∏); the page and Giac are given the first one. A name of letters is also read in capitals, as
+ * the engine does (Integrate). The one table of them: tree.ts takes it into the names it writes another way (NG-130: lim was in that table alone, so lim(k₂, 4, k₂) did not
+ * know its variable). */
+export const OTHER_NAME: Readonly<Record<string, string>> = Object.freeze({ integral: 'integrate', '∫': 'integrate', derivative: 'diff', '∂': 'diff', lim: 'limit', 'Σ': 'sum', '∑': 'sum', 'Π': 'product', '∏': 'product' });
+export const WHOLE: ReadonlySet<string> = Object.freeze(new Set(['bernoulli', 'solve2', 'multisolve', 'multilimit', 'select', 'find', 'foreach', 'for', 'while', 'process', 'processm', 'csum', 'entrywise']));
+// the limits: the two or the one it has before the variable, which people write after it
+export const LIMITS: Readonly<Record<string, number>> = Object.freeze({ integrate: 2, sum: 2, product: 2, limit: 1 });
+/** The function of VARIABLE_AT that a word names, by another name or in capitals too; '' for none. */
+export const nameOf = (w: string): string => { const l = /^[a-z0-9]+$/i.test(w) ? w.toLowerCase() : w; return OTHER_NAME[l] || (l in VARIABLE_AT ? l : ''); };
+
+/** The names that an expression decides itself, for all of it: those that where gives a value (rate rate where rate = 1.2) and those that stand where a function has
+ * its variable (diff(x₁², x₁), integrate(2rate, rate), solve(…, [a₁, a₂])). They are read before the names of the engine (NG-92, NG-93). */
+export function decidedNames(s: string, S = scan(s)): readonly string[] {
+  const out = new Set<string>(), L = S.filter((t) => t.k !== 'space'), text = (i: number): string => (L[i] ? s.slice(L[i].a, L[i].b) : '');
+  const isName = (i: number): boolean => !!L[i] && L[i].k === 'name' && /^\p{L}/u.test(text(i));
+  const call = (w: string): string => { if (nameOf(w)) return nameOf(w); for (let j = 1; j < Math.min(w.length, 24); j++) if (nameOf(w.slice(j))) return nameOf(w.slice(j)); return ''; };
+  // args: of each value the names it is (a name alone, or a list of them), null: something else
+  type Frame = { f: string; args: (string[] | null)[]; now: string[] | null; any: boolean; list: boolean };
+  const open: Frame[] = [], frame = (f: string, list: boolean): Frame => ({ f, args: [], now: [], any: false, list });
+  const end = (q: Frame): void => { q.args.push(q.any ? q.now : null); q.now = []; q.any = false; };
+  const shut = (q: Frame): void => {
+    end(q);
+    const up = open[open.length - 1];
+    if (q.list) { if (up) { up.now = !up.any && q.args.every((x) => x !== null) ? q.args.flatMap((x) => x!) : null; up.any = true; } return; }
+    if (up) { up.now = null; up.any = true; }
+    const at = VARIABLE_AT[q.f], n = LIMITS[q.f], c = q.args.length;
+    if (at) q.args.forEach((x, i) => { if (x && (at.includes(i) || (i === 1 && ((n !== undefined && c >= n + 2) || (q.f === 'integrate' && c === 2))))) x.forEach((v) => out.add(v)); });
+  };
+  let where = false;
+  // (rate = 3, max = 5: a variable with the name of a function of the engine, not a function without values, NG-210; Area = 4 too, NG-320)
+  if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=') out.add(text(0)); // (max := 3 is a definition, read before it comes here)
+  for (let i = 0; i < L.length; i++) {
+    const v = text(i), q = open[open.length - 1];
+    if (v === 'where') where = true;
+    if (where && isName(i) && text(i + 1) === '=' && /^(?:where|and|,|\\)$/.test(text(i - 1))) out.add(v);
+    if (v === '(' || v === '[' || v === '{') { open.push(frame(v === '(' ? call(text(i - 1)) : '', v !== '(')); continue; }
+    if (!q) continue;
+    if (v === ')' || v === ']' || v === '}') { open.pop(); shut(q); } else if (v === ',' || v === ';') end(q);
+    else if (v !== '\\') { if (q.any || !isName(i)) q.now = null; else q.now = [v]; q.any = true; }
+  }
+  while (open.length) shut(open.pop()!);
+  if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c))) out.delete(text(0)); // (pV = nRT where p = 1, V = 2 …: p · V, not the name pv, NG-548)
+  return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
+}
+// f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out
+// or taken as 1000 (f(3) = 1). So the arguments, and their places in the body, are written as unknowns. With more than three, the engine's 4th, 5th … are named
+// a, b … themselves: such a letter has a _ after it
+const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
+/** f(p, q) := p² + q as it was typed: { sig: f(p, q), expr: p² + q }; null: no such definition, or one with ans in it (its value is of then). */
+export function definitionOf(s: string): { sig: string; expr: string } | null {
+  const m = DEFINITION.exec(s);
+  return m && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(m[4]) ? { sig: (m[1] + m[2]).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: m[4].trim() } : null;
+}
+/** The name and the arguments, and the expression, of a function as the engine writes them, as they were typed: q("rate", \p), 'p'² → q(rate, p), p². */
+export function definitionTyped(sig: string, expr: string): { sig: string; expr: string } {
+  const names = (/\(([^()]*)\)/.exec(sig) || ['', ''])[1].split(/[,;]/).map((a) => a.trim().replace(/^(?:\\|["'])|["']$/g, '')), typed = (n: string): string => n.replace(/^([a-w])_$/, '$1');
+  return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
+}
+type Call = { readonly at: number; readonly name: string; readonly typed: string; readonly open: number; close: number; readonly cuts: number[]; readonly inside: Call[]; now: string };
+
+/** A letter read as something of the engine's, not as a letter: the unit (a: the are), the constant (c: the speed of light) or the prefix (the k of 2k: 1000). */
+export type LetterRead = { readonly c: string; readonly as: 'unit' | 'constant' | 'prefix' };
+/** The letters alone that the engine (5.13.2) reads so; a k or an M only right after a number. Kept to its data by tests/refactor/vars-names-221.cjs. */
+export const LETTERS: Readonly<Record<LetterRead['as'], string>> = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
+// ---- the units in the values that where gives (NG-549)
+const ONE_UNIT = /^[gmstLJWVNACKFHTSBdabhlΩ]$/, UNIT_POWER = '(?:\\^(?:[+\\-−]?\\d+|\\([^()]*\\))|[⁰¹²³⁴-⁹⁻]+)?';
+const RUN = new RegExp('(?<![\\p{L}\\p{N}_])[\\d.,½⅓¼¾⁰¹²³⁴-⁹]*[\\d½⅓¼¾⁰¹²³⁴-⁹](?:[eEᴇ][+\\-−]?\\d+)?([ \\u00a0]*)(\\p{L}+' + UNIT_POWER + '(?:(?:[ \\u00a0]*[/÷·⋅][ \\u00a0]*|[ \\u00a0]+)\\p{L}+' + UNIT_POWER + ')*)', 'gu');
+/**
+ * Where the units stand in the values of a where: 1/2 m v² where m = 2 kg and v = 3 m/s has the metre there, not the m of 2 kg; V = 12 V the volt. A name right
+ * after a number, and those that go on with it (/ · and a space, not ×). 2a and 2a/b,
+ * nothing between, of letters that are all given plain numbers, stay their product, and 2a and 3t whatever a and t are: with h = 3m and m = 2 kg it is 3 metres, with V = 2a and a = 3 cm it is twice a.
+ * names: the letters given a value.
+ */
+export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<number> {
+  const out = new Set<number>(), w = /(?<![\p{L}\p{N}_])where(?![\p{L}\p{N}_])/u.exec(s);
+  if (!w) return out;
+  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index!, b: w.index + m.index! + m[0].length }));
+  type Run = { readonly of: string; readonly at: readonly { readonly w: string; readonly a: number }[]; readonly tight: boolean };
+  const runs: Run[] = [], measured = new Set<string>(), given = (u: string): boolean => Array.from(u).every((c) => names.includes(c));
+  heads.forEach((h, i) => {
+    const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
+    for (const m of s.slice(h.b, end).matchAll(RUN)) {
+      const from = h.b + m.index! + m[0].length - m[2].length, at: { w: string; a: number }[] = [];
+      for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || isUnit(u[0]))) break; at.push({ w: u[0], a: from + u.index! }); }
+      if (!at.length) continue;
+      const r: Run = { of: h.name, at, tight: m[1] === '' };
+      if (at.some((u) => !given(u.w) || (h.name.length === 1 && u.w.includes(h.name))) || (!r.tight && !/^[ab]$/.test(at[0].w))) { at.forEach((u) => out.add(u.a)); measured.add(h.name); } else runs.push(r);
+    }
+  });
+  for (const r of runs) if (!r.at.some((u) => /[abdhtl]$/.test(u.w)) && r.at.some((u) => Array.from(u.w).some((c) => measured.has(c)))) r.at.forEach((u) => out.add(u.a));
+  return out;
+}

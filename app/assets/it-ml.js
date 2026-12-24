@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.ml = Q._.ml || {};
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
@@ -24,46 +24,11 @@
   }
   const pc = (x, d) => S(x * 100, d || 4) + ' %';
   // (the noise of doubles hidden: 0 − 0.1 × (−6) is 0.6)
-  const SN = (x, d) => (Number.isFinite(x) ? showN(Number(x.toPrecision(12)), d || 8) : String(x));
+  const REAL = window.QalcCore.real, SN = (x, d) => showN(Number(REAL.need(x).toPrecision(12)), d || 8), or0 = (v, d) => REAL.shown(v, (x) => S0(x, d));
   const SP = (x) => (x < 0 ? '(' + SN(x) + ')' : SN(x));
 
-  // ------------------------------------------------------------ a function of x in JavaScript (2x, x², sin, exp …)
-  const FN = { sin: Math.sin, cos: Math.cos, tan: Math.tan, exp: Math.exp, ln: Math.log, log: Math.log10, sqrt: Math.sqrt, abs: Math.abs, atan: Math.atan, tanh: Math.tanh };
-  function fxParse(src) {
-    let s = A.toInternal(String(src)).replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/[−–]/g, '-').replace(/√/g, 'sqrt').replace(/π/g, 'pi')
-      .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => '^' + Array.from(m).map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.indexOf(c)).join(''));
-    if (s.length > 200) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 200);
-    let i = 0;
-    const ws = () => { while (s[i] === ' ') i++; };
-    const peek = () => { ws(); return s[i]; };
-    const prim = () => {
-      ws();
-      const m = /^(\d+\.?\d*|\.\d+)(e[-+]?\d+)?/i.exec(s.slice(i));
-      if (m) { i += m[0].length; const v = Number(m[0]); return mulNext(() => v); }
-      const w = /^[a-z]+/i.exec(s.slice(i));
-      if (w) {
-        i += w[0].length;
-        const nm = w[0].toLowerCase();
-        if (nm === 'x') return mulNext((x) => x);
-        if (nm === 'pi') return mulNext(() => Math.PI);
-        if (nm === 'e') return mulNext(() => Math.E);
-        if (!FN[nm]) throw SetErr('t.not-known-here.56a8fe', 'Not known here: {0}', 'ここでは使えません：{0}', nm);
-        const a = peek() === '(' ? prim() : pow();
-        return mulNext((x) => FN[nm](a(x)));
-      }
-      if (peek() === '(') { i++; const a = add(); if (peek() !== ')') throw SetErr('t.a-is-missing.2f8601', 'A “)” is missing', '「)」がありません'); i++; return mulNext(a); }
-      throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', H.clipT(s.slice(i) || '…', 8));
-    };
-    const mulNext = (a) => { const c = peek(); if (c && /[a-z(]/i.test(c) && !/^(e[-+]?\d)/i.test(s.slice(i))) { const b = pow(); return (x) => a(x) * b(x); } return a; };
-    const pow = () => { const a = prim(); if (peek() === '^') { i++; const b = unary(); return (x) => Math.pow(a(x), b(x)); } return a; };
-    const unary = () => { if (peek() === '-') { i++; const a = unary(); return (x) => -a(x); } if (peek() === '+') { i++; return unary(); } return pow(); };
-    const mul = () => { let a = unary(); for (;;) { const c = peek(); if (c === '*' || c === '/') { i++; const b = unary(), l = a; a = c === '*' ? (x) => l(x) * b(x) : (x) => l(x) / b(x); } else return a; } };
-    const add = () => { let a = mul(); for (;;) { const c = peek(); if (c === '+' || c === '-') { i++; const b = mul(), l = a; a = c === '+' ? (x) => l(x) + b(x) : (x) => l(x) - b(x); } else return a; } };
-    if (!s.trim()) return null;
-    const f = add();
-    if (peek() !== undefined) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', H.clipT(s.slice(i), 8));
-    return f;
-  }
+  // ------------------------------------------------------------ a function of x in JavaScript (it.js), as a function of the number
+  const fxParse = (src) => { const f = H.fxParse(src); return f && ((x) => f({ x })); }; // (a number or REAL.NONE)
   Q._.ml.fxParse = fxParse;
 
   // ------------------------------------------------------------ charts: lines and points, with colours
@@ -83,9 +48,9 @@
       svg('text', { x: L, y: Hh - 6, class: 'it-ch-t' }, lab(x0)), svg('text', { x: W - 8, y: Hh - 6, 'text-anchor': 'end', class: 'it-ch-t' }, lab(x1)));
     if (o.xl) s.append(svg('text', { x: (L + W) / 2, y: Hh - 6, 'text-anchor': 'middle', class: 'it-ch-t' }, o.xl));
     if (o.yl) s.append(svg('text', { x: L + 4, y: 14, class: 'it-ch-t' }, o.yl));
-    for (const p of o.fill ? [o.fill] : []) s.append(svg('path', { d: p.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' }));
+    for (const p of o.fill ? [o.fill] : []) s.append(svg('path', { d: p.map((q, k) => (k ? 'L' : 'M') + X(q[0]).toFixed(1) + ' ' + Y(q[1]).toFixed(1)).join(' ') + 'Z', class: 'it-ch-fill' })); // num-ok: draw
     series.forEach((sr, i) => {
-      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) + (sr.dash ? ' it-ml-dash' : '') }));
+      if (sr.pts.length > 1 && !sr.noline) s.append(svg('path', { d: sr.pts.map((p, k) => (k ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' '), class: 'it-ch-l c' + (sr.c !== undefined ? sr.c : i) + (sr.dash ? ' it-ml-dash' : '') })); // num-ok: draw
       if (sr.marks) sr.pts.forEach((p, k) => s.append(svg('circle', { cx: X(p[0]), cy: Y(p[1]), r: sr.r || 3.5, class: 'it-ml-p k' + (sr.cls ? sr.cls[k] : (sr.c !== undefined ? sr.c : i)) + (sr.big ? ' big' : '') })));
     });
     return el('div', { class: 'it-tw' }, s);
@@ -124,12 +89,12 @@
         const heat = table([T('t.actual-predicted.0e86c2', 'Actual \\ predicted', '実際 \\ 予測')].concat(M.map((r, j) => nm(j))), M.map((r, i) => [nm(i)].concat(r.map((x, j) => ({ text: String(x), class: (i === j ? 'it-ml-ok' : x ? 'it-ml-ng' : '') })))));
         if (n === 2) {
           const [[tp, fn], [fp, tn]] = M, P = tp + fn, Pp = tp + fp;
-          const prec = Pp ? tp / Pp : NaN, rec = P ? tp / P : NaN, f1 = prec + rec ? 2 * prec * rec / (prec + rec) : NaN;
+          const prec = REAL.ratio(tp, Pp), rec = REAL.ratio(tp, P), f1 = REAL.ratio(2 * tp, 2 * tp + fp + fn);
           const rows = [[T('t.accuracy.12a3a4', 'Accuracy', '正解率'), '(TP + TN) ÷ ' + T('t.all.d87c44', 'all', '全体'), frac(tp + tn, tot)], [T('t.precision.3dd4db', 'Precision', '適合率'), 'TP ÷ (TP + FP)', frac(tp, Pp)], [T('t.recall-sensitivity.fd3f9a', 'Recall (sensitivity)', '再現率（感度）'), 'TP ÷ (TP + FN)', frac(tp, P)],
             [T('t.specificity.e2d3a8', 'Specificity', '特異度'), 'TN ÷ (TN + FP)', frac(tn, tn + fp)], ['F1', '2PR ÷ (P + R)', 2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'], [T('t.false-positive-rate.68a03f', 'False positive rate', '偽陽性率'), 'FP ÷ (FP + TN)', frac(fp, fp + tn)]];
-          return { ans: 'F1 = ' + (2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'), sub: TF('t.precision-recall.c4c108', '(precision {0}, recall {1})', '（適合率 {0}、再現率 {1}）', S0(prec, 4), S0(rec, 4)), note: TF('t.tp-fn-fp-tn-accuracy.6942c4', 'TP {0}, FN {1}, FP {2}, TN {3}; accuracy {4}', 'TP {0}、FN {1}、FP {2}、TN {3}、正解率 {4}', tp, fn, fp, tn, pc((tp + tn) / tot)),
+          return { ans: 'F1 = ' + (2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'), sub: TF('t.precision-recall.c4c108', '(precision {0}, recall {1})', '（適合率 {0}、再現率 {1}）', or0(prec, 4), or0(rec, 4)), note: TF('t.tp-fn-fp-tn-accuracy.6942c4', 'TP {0}, FN {1}, FP {2}, TN {3}; accuracy {4}', 'TP {0}、FN {1}、FP {2}、TN {3}、正解率 {4}', tp, fn, fp, tn, pc((tp + tn) / tot)),
             steps: [TF('t.precision.57399b', 'Precision = {0} ÷ ({0} + {1}) = {2}', '適合率 = {0} ÷ ({0} + {1}) = {2}', tp, fp, frac(tp, Pp)), TF('t.recall.251b47', 'Recall = {0} ÷ ({0} + {1}) = {2}', '再現率 = {0} ÷ ({0} + {1}) = {2}', tp, fn, frac(tp, P)), TF('t.f1-2-2.20a2ee', 'F1 = 2 × {0} ÷ (2 × {0} + {1} + {2}) = {3}', 'F1 = 2 × {0} ÷ (2 × {0} + {1} + {2}) = {3}', tp, fp, fn, frac(2 * tp, 2 * tp + fp + fn))],
-            blocks: [heat, table([T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows)], answer: T('t.precision.3dd4db', 'Precision', '適合率') + ' ' + S0(prec, 4) + ', ' + T('t.recall.3f7e1f', 'Recall', '再現率') + ' ' + S0(rec, 4) + ', F1 ' + S0(f1, 4) + ', ' + T('t.accuracy.12a3a4', 'Accuracy', '正解率') + ' ' + S0((tp + tn) / tot, 4),
+            blocks: [heat, table([T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows)], answer: T('t.precision.3dd4db', 'Precision', '適合率') + ' ' + or0(prec, 4) + ', ' + T('t.recall.3f7e1f', 'Recall', '再現率') + ' ' + or0(rec, 4) + ', F1 ' + or0(f1, 4) + ', ' + T('t.accuracy.12a3a4', 'Accuracy', '正解率') + ' ' + S0((tp + tn) / tot, 4),
             table: { head: [T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows, title: T('t.confusion-matrix.b5baa4', 'Confusion matrix', '混同行列') } };
         }
         const per = M.map((r, i) => { const tp = r[i], act = r.reduce((s, x) => s + x, 0), pred = M.reduce((s, rr) => s + rr[i], 0); const p = pred ? tp / pred : 0, rc = act ? tp / act : 0; return { tp, act, pred, p, rc, f: p + rc ? 2 * p * rc / (p + rc) : 0 }; });
@@ -145,7 +110,7 @@
       hint: T('t.lower-the-threshold-step-by.4c8710', 'Lower the threshold step by step: each step gives a point (false positive rate, true positive rate). AUC is the area under that curve: 1 is perfect, 0.5 is guessing. It equals the probability that a random positive scores higher than a random negative (ties half) — checked here by counting every pair.', 'しきい値を順に下げると、各段階で点（偽陽性率、真陽性率）ができます。AUC はその曲線の下の面積で、1 なら完全、0.5 ならあてずっぽうと同じ。ランダムな陽性がランダムな陰性より高いスコアになる確率（同点は半分）に等しく、ここではすべての組を数えて確かめます。'),
       input: (v) => H.oneLine(v.x).slice(0, 60),
       compute: async (v) => {
-        const data = H.lines(v.x, 20000).map((l, i) => { const p = l.split(/[\s;\t]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-score-and-1-or-0.2d7b2a', 'Line {0}: a score and 1 or 0', '{0} 行目：スコアと 1 か 0', i + 1); const y = /^(1|yes|pos|\+|true|y)$/i.test(p[1]) ? 1 : /^(0|no|neg|-|false|n)$/i.test(p[1]) ? 0 : null; if (y === null) throw SetErr('t.line-the-actual-class-is-1.d5fa97', 'Line {0}: the actual class is 1 or 0', '{0} 行目：実際のクラスは 1 か 0 です', i + 1); return { s: Number(numIn(p[0], T('t.score.489f48', 'Score', 'スコア'))), y }; });
+        const data = H.lines(v.x, 20000).map((l, i) => { const p = l.split(/[\s;\t]+/).filter(Boolean); if (p.length < 2) throw SetErr('t.line-a-score-and-1-or-0.2d7b2a', 'Line {0}: a score and 1 or 0', '{0} 行目：スコアと 1 か 0', i + 1); const y = /^(1|yes|pos|\+|true|y)$/i.test(p[1]) ? 1 : /^(0|no|neg|-|false|n)$/i.test(p[1]) ? 0 : null; if (y === null) throw SetErr('t.line-the-actual-class-is-1.d5fa97', 'Line {0}: the actual class is 1 or 0', '{0} 行目：実際のクラスは 1 か 0 です', i + 1); return { s: realIn(p[0], T('t.score.489f48', 'Score', 'スコア')), y }; });
         if (!data.length) return null;
         const r = rocOf(data);
         if (!r.P || !r.N) throw SetErr('t.both-positives-and-negatives.da955d', 'Both positives and negatives are needed', '陽性と陰性の両方が要ります');
@@ -154,7 +119,7 @@
         if (pos.length * neg.length <= 2e7) { for (const a of pos) for (const b of neg) { pairs++; win += a > b ? 1 : a === b ? 0.5 : 0; } }
         const notes = [];
         if (pairs) notes.push(Math.abs(win / pairs - r.auc) < 1e-12 ? TF('t.checked-by-counting-all.3b6d1f', 'Checked by counting all {0} positive–negative pairs: {1} ÷ {0}', '陽性と陰性のすべての組 {0} 個を数えて確かめました：{1} ÷ {0}', S(pairs), S(win)) : 'CHECK FAILED');
-        if (opt(v.t)) { const t = Number(numIn(v.t, T('t.threshold.c51f7b', 'Threshold', 'しきい値'))); const tp = pos.filter((x) => x >= t).length, fp = neg.filter((x) => x >= t).length; notes.push(TF('t.at-score-positive-tpr-fpr-tp.a0eb9b', 'At {0} (score ≥ {0} positive): TPR {1}, FPR {2} (TP {3}, FP {4})', 'しきい値 {0}（スコア ≥ {0} を陽性）：真陽性率 {1}、偽陽性率 {2}（TP {3}、FP {4}）', S(t), frac(tp, r.P), frac(fp, r.N), tp, fp)); }
+        if (opt(v.t)) { const t = realIn(v.t, T('t.threshold.c51f7b', 'Threshold', 'しきい値')); const tp = pos.filter((x) => x >= t).length, fp = neg.filter((x) => x >= t).length; notes.push(TF('t.at-score-positive-tpr-fpr-tp.a0eb9b', 'At {0} (score ≥ {0} positive): TPR {1}, FPR {2} (TP {3}, FP {4})', 'しきい値 {0}（スコア ≥ {0} を陽性）：真陽性率 {1}、偽陽性率 {2}（TP {3}、FP {4}）', S(t), frac(tp, r.P), frac(fp, r.N), tp, fp)); }
         const rows = r.th.slice(0, 200).map(([t, tp, fp]) => [S(t), String(tp), String(fp), frac(tp, r.P), frac(fp, r.N)]);
         const aucT = pairs && Math.abs(win / pairs - r.auc) < 1e-12 ? frac(Math.round(2 * win), 2 * pairs) : S(r.auc, 6);
         return { ans: 'AUC = ' + aucT, sub: TF('t.positives-negatives.87cb28', '({0} positives, {1} negatives)', '（陽性 {0}、陰性 {1}）', r.P, r.N), note: notes.join(' · '),
@@ -171,15 +136,15 @@
         if (!y.length || !p.length) return null;
         if (y.length !== p.length) throw SetErr('t.as-many-predicted-values-as.f012ea', 'As many predicted values as actual ones ({0} and {1})', '予測値を実際の値と同じ数にしてください（{0} と {1}）', y.length, p.length);
         const n = y.length, e = y.map((x, i) => x - p[i]), mae = e.reduce((s, x) => s + Math.abs(x), 0) / n, mse = e.reduce((s, x) => s + x * x, 0) / n, mean = y.reduce((s, x) => s + x, 0) / n;
-        const sst = y.reduce((s, x) => s + (x - mean) ** 2, 0), sse = e.reduce((s, x) => s + x * x, 0), r2 = sst ? 1 - sse / sst : NaN, mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
+        const sst = y.reduce((s, x) => s + (x - mean) ** 2, 0), sse = e.reduce((s, x) => s + x * x, 0), r2 = REAL.sub(1, REAL.ratio(sse, sst)), r2S = REAL.shown(r2, (x) => S(x, 6)), mape = y.every((x) => x !== 0) ? e.reduce((s, x, i) => s + Math.abs(x / y[i]), 0) / n : null;
         const rm = await eng('sqrt(' + mse + ')');
         if (ctx.stale()) return null;
         const rows = y.slice(0, 200).map((x, i) => [String(i + 1), S(x), S(p[i]), S(e[i]), S(e[i] * e[i])]);
         const lo = Math.min(...y, ...p), hi = Math.max(...y, ...p);
-        return { ans: 'RMSE = ' + (rm ? show(rm.v, rm.approx) : S(Math.sqrt(mse))), sub: '(MAE = ' + S(mae) + ', R² = ' + (Number.isNaN(r2) ? '—' : S(r2, 6)) + ')', note: 'MSE = ' + S(mse) + (mape !== null ? ' · MAPE = ' + pc(mape) : ''),
-          steps: [TF('t.errors-y.777287', 'Errors y − ŷ: {0}', '誤差 y − ŷ：{0}', e.slice(0, 12).map((x) => S(x)).join(LJ()) + (n > 12 ? ' …' : '')), TF('t.mse-rmse.533777', 'MSE = {0} ÷ {1} = {2}; RMSE = √{2} = {3}', 'MSE = {0} ÷ {1} = {2}、RMSE = √{2} = {3}', S(sse), n, S0(mse), S(Math.sqrt(mse))), TF('t.r-1.110e65', 'R² = 1 − {0} ÷ {1} = {2}', 'R² = 1 − {0} ÷ {1} = {2}', S(sse), S(sst), S(r2, 6))],
+        return { ans: 'RMSE = ' + (rm ? show(rm.v, rm.approx) : S(Math.sqrt(mse))), sub: '(MAE = ' + S(mae) + ', R² = ' + r2S + ')', note: 'MSE = ' + S(mse) + (mape !== null ? ' · MAPE = ' + pc(mape) : ''),
+          steps: [TF('t.errors-y.777287', 'Errors y − ŷ: {0}', '誤差 y − ŷ：{0}', e.slice(0, 12).map((x) => S(x)).join(LJ()) + (n > 12 ? ' …' : '')), TF('t.mse-rmse.533777', 'MSE = {0} ÷ {1} = {2}; RMSE = √{2} = {3}', 'MSE = {0} ÷ {1} = {2}、RMSE = √{2} = {3}', S(sse), n, S0(mse), S(Math.sqrt(mse))), TF('t.r-1.110e65', 'R² = 1 − {0} ÷ {1} = {2}', 'R² = 1 − {0} ÷ {1} = {2}', S(sse), S(sst), r2S)],
           blocks: [chart([{ pts: [[lo, lo], [hi, hi]], c: 5, dash: true }, { pts: y.slice(0, 2000).map((x, i) => [x, p[i]]), c: 2, marks: true, noline: true }], { pad: true, xl: T('t.actual.50f461', 'actual', '実際'), yl: T('t.predicted.29660b', 'predicted', '予測'), aria: T('t.actual-and-predicted.114712', 'Actual and predicted', '実際と予測') }), table(['#', 'y', 'ŷ', 'y − ŷ', '(y − ŷ)²'], rows)],
-          answer: 'RMSE ' + S(Math.sqrt(mse)) + ', MAE ' + S(mae) + ', R² ' + S(r2, 6) };
+          answer: 'RMSE ' + S(Math.sqrt(mse)) + ', MAE ' + S(mae) + ', R² ' + r2S };
       } },
     { k: 'scale', label: T('t.standardize-normalize.7679cb', 'Standardize, normalize', '標準化・正規化'),
       fields: [['x', T('t.values.b1564f', 'Values', '値'), '62 75 48 90 81 55', {}], ['sd', T('t.standard-deviation.fd746f', 'Standard deviation', '標準偏差'), 'pop', { pick: [['pop', T('t.population-n.d3d2a9', 'Population (÷ n)', '母集団（÷ n）')], ['smp', T('t.sample-n-1.411f91', 'Sample (÷ (n − 1))', '標本（÷ (n − 1)）')]] }]],
@@ -203,7 +168,7 @@
       compute: async (v) => {
         const P = H.lines(v.p, 5000).map((l, i) => { const a = H.numList(l, T('t.point.f79a28', 'Point', '点'), 2); if (a.length !== 2) throw SetErr('t.line-x-and-y.026c8d', 'Line {0}: x and y', '{0} 行目：x と y', i + 1); return a; });
         if (!P.length) return null;
-        const k = Number(numIn(v.k, 'k', { int: true, min: 1, max: 10 }));
+        const k = countIn(v.k, 'k', { min: 1, max: 10 });
         if (k > P.length) throw SetErr('t.k-must-not-be-more-than-the.072368', 'k must not be more than the points ({0})', 'k は点の数（{0}）以下です', P.length);
         const d2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2;
         // the first centres: given, or the first point and then each time the point farthest from the centres so far
@@ -226,21 +191,21 @@
           blocks: [chart([{ pts: P, marks: true, noline: true, cls: lab }, { pts: C, marks: true, noline: true, cls: C.map((z, j) => j), big: true, r: 7 }], { pad: true, aria: 'k-means' }), table([T('t.round.ec7b59', 'Round', '回'), T('t.centres.db9272', 'Centres', '中心'), 'SSE'], hist)],
           answer: 'k-means k = ' + k + ': ' + C.map((c) => '(' + S0(c[0], 5) + LJ() + S0(c[1], 5) + ')').join(' ') + ', SSE ' + S(sse) };
       } },
-    { k: 'gd', label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
+    { k: 'gd', fx: true, label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
       fields: [['f', 'f(x)', '(x − 3)^2', { signs: [['^', '^'], ['( )', T('t.brackets.19ab36', 'Brackets', 'かっこ')], ['x', 'x']] }], ['x0', T('t.start-x.05331b', 'Start x₀', '初期値 x₀'), '0', {}], ['eta', T('t.learning-rate.92bc06', 'Learning rate η', '学習率 η'), '0.1', {}], ['n', T('t.steps.cdde4f', 'Steps', 'ステップ数'), '20', { mode: 'numeric' }]],
       ex: [[T('t.a-parabola.44b7a3', 'A parabola', '放物線'), { f: '(x − 3)^2', x0: '0', eta: '0.1', n: '20' }], [T('t.too-large.9881fe', 'Too large η', 'η が大きすぎる'), { f: '(x − 3)^2', x0: '0', eta: '1.1', n: '10' }], [T('t.two-valleys.6a13ca', 'Two valleys', '谷が 2 つ'), { f: 'x^4 − 3x^2 + x', x0: '2', eta: '0.05', n: '30' }]],
       hint: T('t.x-x-f-x-a-step-downhill.f2558e', 'xₙ₊₁ = xₙ − η·f′(xₙ): a step downhill against the slope. A small η is slow; a large one overshoots and can diverge (for (x − 3)², η > 1). It finds a nearby minimum, not always the lowest one. The derivative is worked out by the engine.', 'xₙ₊₁ = xₙ − η・f′(xₙ)：傾きと逆向きに坂を下ります。η が小さいと遅く、大きいと行き過ぎて発散することがあります（(x − 3)² なら η > 1）。近くの極小値を見つけるもので、いつも最小値とは限りません。導関数はエンジンで求めます。'),
       input: (v) => 'f = ' + v.f + ', x0 = ' + v.x0 + ', η = ' + v.eta,
       compute: async (v, ctx) => {
         if (!opt(v.f) || !opt(v.x0) || !opt(v.eta)) return null;
-        const f = fxParse(v.f), x0 = Number(numIn(v.x0, 'x₀')), eta = Number(numIn(v.eta, 'η', { min: 0 })), n = Number(numIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { int: true, min: 1, max: 1000 }));
-        const src = A.toInternal(String(v.f)).replace(/[−–]/g, '-').replace(/[×·]/g, '*');
-        const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ';x)', opts: Object.assign(A.engineOpts(), { approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
+        const fx = fxParse(v.f), f = (x) => REAL.need(fx(x), x), x0 = realIn(v.x0, 'x₀'), eta = realIn(v.eta, 'η', { min: 0 }), n = countIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { min: 1, max: 1000 });
+        const src = H.engFx(v.f);
+        const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ', x)', opts: engOpts({ approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
         if (ctx.stale()) return null;
         let df = null, dText = '';
-        if (dr && dr.ok && dr.result && !(dr.messages || []).some((m) => m.type === 'error')) { dText = dr.result; try { df = fxParse(A.toInternal(dText)); } catch (e) { df = null; } }
+        if (dr && dr.ok && dr.result && !(dr.messages || []).some((m) => m.type === 'error')) { dText = dr.result; try { df = fxParse(dText); } catch (e) { df = null; } }
         const numD = (x) => { const h = 1e-6 * Math.max(1, Math.abs(x)); return (f(x + h) - f(x - h)) / (2 * h); };
-        const D = df || numD;
+        const D = df ? (x) => REAL.need(df(x), x) : numD;
         let x = x0; const rows = [], path = [[x, f(x)]]; let div = false;
         for (let k = 0; k < n; k++) {
           const g = D(x), nx = x - eta * g;
@@ -251,7 +216,7 @@
         // growing steps and a growing f: it diverges
         if (!div && path.length > 3) { const L = path.length; if (path[L - 1][1] > path[0][1] && Math.abs(path[L - 1][0] - path[L - 2][0]) > Math.abs(path[1][0] - path[0][0])) div = true; }
         const xs = path.map((p) => p[0]).filter(Number.isFinite), lo = Math.min(...xs, x0) - 1, hi = Math.max(...xs, x0) + 1, curve = [];
-        for (let i = 0; i <= 80; i++) { const t = lo + (hi - lo) * i / 80, y = f(t); if (Number.isFinite(y)) curve.push([t, y]); }
+        for (let i = 0; i <= 80; i++) { const t = lo + (hi - lo) * i / 80, y = fx(t); if (!REAL.isNone(y) && Number.isFinite(y)) curve.push([t, y]); }
         const ys = curve.map((p) => p[1]);
         const steps = [TF('t.f-x.a3b720', 'f′(x) = {0}', 'f′(x) = {0}', dText || T('t.by-a-small-difference.a4569e', '(by a small difference)', '（小さな差で）')), TF('t.x.371510', 'x₁ = {0} − {1} × {2} = {3}', 'x₁ = {0} − {1} × {2} = {3}', SN(x0), SN(eta), SP(D(x0)), SN(x0 - eta * D(x0)))];
         return { ans: div ? T('t.diverges.6846bc', 'Diverges', '発散') : 'x ≈ ' + SN(x).replace(/^≈ /, ''), sub: div ? TF('t.is-too-large.62cf50', '(η = {0} is too large)', '（η = {0} は大きすぎる）', S(eta)) : TF('t.f-x-after-steps.97391b', '(f(x) ≈ {0} after {1} steps)', '（{1} ステップ後 f(x) ≈ {0}）', SN(f(x)).replace(/^≈ /, ''), path.length - 1), note: !div ? TF('t.slope-there-f.29edf1', 'Slope there f′ = {0}', 'そこでの傾き f′ = {0}', S(D(x), 4)) : '', steps,
@@ -266,7 +231,7 @@
       compute: async (v) => {
         const D = H.lines(v.d, 500).map((l, i) => { const a = H.numList(l, T('t.data.e5e429', 'Data', 'データ'), 3); if (a.length !== 3) throw SetErr('t.line-x-x-and-the-class.502868', 'Line {0}: x₁ x₂ and the class', '{0} 行目：x₁ x₂ とクラス', i + 1); const y = a[2] === -1 ? 0 : a[2]; if (y !== 0 && y !== 1) throw SetErr('t.line-the-class-is-1-or-0.59dbce', 'Line {0}: the class is 1 or 0', '{0} 行目：クラスは 1 か 0 です', i + 1); return [a[0], a[1], y]; });
         if (!D.length) return null;
-        const eta = Number(numIn(v.eta, 'η', { min: 0 }));
+        const eta = realIn(v.eta, 'η', { min: 0 });
         let w = opt(v.w) ? H.numList(v.w, T('t.weights.c4f103', 'Weights', '重み'), 3) : [0, 0, 0];
         if (w.length !== 3) throw SetErr('t.three-numbers-w-w-b.1c6dd1', 'Three numbers: w₁ w₂ b', 'w₁ w₂ b の 3 つの数です');
         w = w.slice();
@@ -294,7 +259,7 @@
       input: (v) => 'n = ' + v.n + ', k = ' + v.k,
       compute: async (v) => {
         if (!opt(v.n) || !opt(v.k)) return null;
-        const n = Number(numIn(v.n, T('t.samples.0fb594', 'Samples', 'データ数'), { int: true, min: 2, max: 1e9 })), k = Number(numIn(v.k, 'k', { int: true, min: 2, max: Math.min(n, 50) }));
+        const n = countIn(v.n, T('t.samples.0fb594', 'Samples', 'データ数'), { min: 2, max: 1e9 }), k = countIn(v.k, 'k', { min: 2, max: Math.min(n, 50) });
         const sz = Array.from({ length: k }, (z, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
         const W = 300, rowH = 18, Hh = k * rowH + 24, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-cv', role: 'img', 'aria-label': T('t.folds.2d8b81', 'Folds', '分割') });
         let acc = 0; const L = 54, span = W - L - 6;
@@ -320,7 +285,7 @@
       compute: async (v, ctx) => {
         const x = nums(v.x, T('t.values.b1564f', 'Values', '値'), 50);
         if (!x.length) return null;
-        const t = opt(v.t) ? Number(numIn(v.t, 'T', { min: 1e-6 })) : 1;
+        const t = opt(v.t) ? realIn(v.t, 'T', { min: 1e-6 }) : 1;
         const sm = (T0) => { const m = Math.max(...x.map((a) => a / T0)), e = x.map((a) => Math.exp(a / T0 - m)), s = e.reduce((p, q) => p + q, 0); return e.map((q) => q / s); };
         const p1 = sm(1), pt = sm(t);
         const chk = await eng('exp(' + x[0] + '/' + t + ')/(' + x.map((a) => 'exp(' + a + '/' + t + ')').join('+') + ')');

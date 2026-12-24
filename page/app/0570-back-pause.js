@@ -26,28 +26,13 @@
     ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
   const RESET_UNDO_MS = 10000;
-  const RESET_PLOT = ['qalc.plot.exprs', 'qalc.plot.min', 'qalc.plot.max', 'qalc.plot.mode', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.sliders', 'qalc.plot.param.min', 'qalc.plot.param.max',
-    'qalc.plot.polar.min', 'qalc.plot.polar.max', 'qalc.plot3d.exprs', 'qalc.plot3d.equal', 'qalc.plot3d.res', 'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.xmin', 'qalc.plot3d.xmax',
-    'qalc.plot3d.ymin', 'qalc.plot3d.ymax', 'qalc.plot3d.sliders'];
+  // ((2.2.1, stage 3, K8) the keys of a part: those registered with it (QalcCore.persist.PAGE_KEYS, part), and the keys here now that match a
+  // pattern of it (qalc.digits.*, qalc.tool.*). Until then the lists were made by hand here and in backupPartOf, and a key added elsewhere
+  // could be left out of both (qalc.rev, the solid of revolution's axis and k, was)
   function resetKeys(part) {
     const ls = [];
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('qalc.') === 0) ls.push(k); } } catch (e) { }
-    const pre = (x) => ls.filter((k) => k.indexOf(x) === 0);
-    // ((2.2.0, fix/symbol-settings-backup) and the symbols marked "I knew it" in the dictionary of symbols (D-054 S3)
-    const study = ['qalc.practice.redo', 'qalc.physics.own', 'qalc.tool.physics', 'qalc.tool.practice', 'qalc.learn', 'qalc.symlearned'];
-    if (part === 'history') return ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.histimport', 'qalc.ansnos'];
-    if (part === 'notes') return ['qalc.notes'];
-    if (part === 'study') return study;
-    if (part !== 'settings') return [];
-    const all = ['qalc.settings', 'qalc.touched', 'qalc.lang', 'qalc.langsys', 'qalc.conv', 'qalc.conv.recent', 'qalc.tools.recent', 'qalc.lists.tab', 'qalc.area.mode', 'qalc.stats', 'qalc.shapes',
-      'qalc.sections', 'qalc.profile', 'qalc.stl', 'qalc.vol.custom', 'qalc.vol.signed', 'qalc.forms', 'qalc.tablecopy', 'qalc.tbopen',
-      // ((2.2.0, fix/symbol-settings-backup) the page of symbols (D-054 S2): its field, the pinned and the recent symbols, <= → ≤ as typed;
-      // kept in storage keys of their own, they were neither in the data file nor cleared with the settings)
-      'qalc.symfield', 'qalc.sympins', 'qalc.symrecent', 'qalc.symreplace',
-      // (and the programmer's keys: the base typed, the width and the sign, kept since 1.x on the phone only: found while looking for the others)
-      'qalc.prog']
-      .concat(RESET_PLOT, DIGIT_SCREENS().map((x) => 'qalc.digits.' + x[0]), TOOLS.map((t) => 'qalc.tool.' + t[0]), pre('qalc.digits.'), pre('qalc.tool.'), pre('qalc.plot.'), pre('qalc.plot3d.'));
-    return Array.from(new Set(all)).filter((k) => !/\.ok$/.test(k) && study.indexOf(k) < 0);
+    return store.saved.resetKeys(part, ls); // ((M4-5) 'defs': the sets named in the input field; the variables and functions are the engine's)
   }
   function resetSheet() {
     if (sheetResolve) closeSheet(null);
@@ -76,9 +61,9 @@
   // nothing changed and neither left, when one of them is not held (the storage full)
   function undoKept(ru) {
     return quietly(() => {
-      store.set(RESET_UNDO, ru);
+      store.persist(RESET_UNDO, ru);
       if (storeHeld(RESET_UNDO)) {
-        store.set(RESET_STEP, { at: ru.at, open: true });
+        store.persist(RESET_STEP, { at: ru.at, open: true });
         if (storeHeld(RESET_STEP)) return true;
       }
       store.del(RESET_STEP);
@@ -89,7 +74,7 @@
   // the change done: the 10 s of Undo begin now (the mark that cannot be written is taken away: not one left open, which would put
   // back at the next start what was done)
   function undoReady(ru) {
-    store.set(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
+    store.persist(RESET_STEP, { at: ru.at, open: false, shown: clock.now(), failed: ru.failed || 0 });
     if (!storeHeld(RESET_STEP)) store.del(RESET_STEP);
   }
   const UNDO_FULL = () => tr('t.nothing-was-changed-there-is.5143a4', 'Nothing was changed: there is no room to keep a copy for Undo (the storage of QCalc is full). Delete some long lines of the history or of the notes, then try again.',
@@ -98,13 +83,13 @@
   // a key that could not be written while the data was changed: what was there is put back (the keys, then the variables and functions),
   // and said; the mark stays when not all could be put back (the next start tries again)
   async function undoAfterFailure(ru) {
-    let ok = putBackKeys(ru);
-    if (ru.defs && !(await putBackDefs(ru))) ok = false;
-    if (ok) { store.del(RESET_STEP); store.del(RESET_UNDO); }
-    messageSheet(tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
+    const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
+    if (!keys.length && !defs) { store.del(RESET_STEP); store.del(RESET_UNDO); } else putBackLater(ru, keys, defs);
+    messageSheet(keys.length || defs ? tr('t.the-data-could-not-be-saved.f2768d', 'The data could not be saved (the storage of QCalc is full). Part of what was here before is not back yet. The rest is put back the next time you open the app.', 'データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータの一部は、まだ戻っていません。次にアプリを開いたときに、続きを戻します。')
+      : tr('t.nothing-was-changed-the-data.59da10', 'Nothing was changed: the data could not be saved (the storage of QCalc is full). What was here before was put back.',
       '何も変えていません：データを保存できませんでした（QCalc の保存場所がいっぱいです）。前のデータに戻しました。'), true);
   }
-  async function resetAll(chosen) {
+  async function resetAll(chosen) { // await-ok(4): a reset the user confirmed; the store is held (storeFrozen) at its end, before the page starts again
     const keys = [];
     for (const part of chosen) keys.push(...resetKeys(part));
     const data = {};
@@ -136,25 +121,74 @@
   // (the user's variables and functions all deleted in the engine: before a reset, and before those of a data file or of Undo go in)
   async function deleteUserDefs(d) {
     for (const v of d.variables || []) await Bridge.send('delete_def', { kind: 'variable', name: v.name });
-    for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); }
+    for (const f of d.functions || []) { await Bridge.send('delete_def', { kind: 'function', name: f.name }); tempFuncs.delete(f.name); } // await-ok: after the engine's answer, in the order sent
     invalidateCatalogs();
   }
-  // the variables and functions of before a reset or a data file made again (ru: the copy for Undo); false when the engine did not start
+  // the variables and functions of before a reset or a data file made again (ru: the copy for Undo). What is not done: null when all is, else
+  // { defs, put }, the definitions not back and the names of the data file not deleted yet
+  // ((2.2.1, fix/undo-defs-221, RS-1) looked at whether they came back, as for a data file (defineEach), and those that did not made once more, up to
+  // three times: until then the engine stopped or started again in the middle counted as done, the copy was deleted, and they were gone
   async function putBackDefs(ru) {
+    let defs = { variables: ru.defs.variables || [], functions: (ru.defs.functions || []).map((f) => Object.assign({}, f, { sig: f.sig || f.name + '(x)' })) };
+    let put = ru.kind === 'import' && ru.put !== null ? ru.put || 'all' : null, look = !!ru.tries;
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
-    if (!engineReady) return false;
-    // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back)
-    if (ru.kind === 'import') { const d = await userDefs(); if (d.ok) await deleteUserDefs(d); }
-    for (const v of ru.defs.variables || []) await defineAgain('variable', v.name, v.name, v.value, v.temporary, true);
-    for (const f of ru.defs.functions || []) await defineAgain('function', f.name, f.sig || f.name + '(x)', f.expr, f.temporary, true);
-    invalidateCatalogs();
-    return true;
+    if (!engineReady) return { defs, put };
+    for (let k = 0; k < 3; k++) {
+      if (k) await new Promise((r) => setTimeout(r, 400 * k));
+      // ((1.21.0) after a data file was read in: its variables and functions go first, then those of before come back. (UD-a) looked at whether they
+      // are gone, and kept in the copy until then: until then the engine not ready left them for good)
+      if (put) { if (!(await namesGone(put))) continue; put = null; }
+      // ((UD-b) at a later start: a name made meanwhile stays as it is)
+      if (look) {
+        const d = await userDefs();
+        if (!d.ok) continue;
+        look = false;
+        defs = defsOf(defs, (kind, name) => !d[kind].some((x) => x.name === name));
+      }
+      const r = await defineEach(defs);
+      if (r.sure) defs = defsOf(defs, (kind, name) => r.bad.has(kind[0] + ':' + name));
+      if (r.sure && !defs.variables.length && !defs.functions.length) return null;
+    }
+    return { defs, put };
   }
-  async function resetUndo(ru) {
+  const defsOf = (defs, f) => ({ variables: defs.variables.filter((v) => f('variables', v.name)), functions: defs.functions.filter((v) => f('functions', v.name)) });
+  // the variables and functions of these names ('all': a copy of before 2.2.1) deleted: whether the engine has none of them now
+  async function namesGone(put) {
+    const mine = (d) => (put === 'all' ? d : defsOf(d, (kind, name) => (put[kind] || []).indexOf(name) >= 0));
+    let d = await userDefs();
+    if (!d.ok) return false;
+    await deleteUserDefs(mine(d));
+    d = await userDefs();
+    if (!d.ok) return false;
+    const left = mine(d);
+    return !left.variables.length && !left.functions.length;
+  }
+  // ((RS-1) not all put back (keys: those not held; defs: see putBackDefs): what is left stays in the copy, for the next start; three starts at most,
+  // and (UD-b, UD-c) only what is left, so that what is made meanwhile is not taken back. After them it is said what is lost (fix/undo-words-221,
+  // the owner's decision of 12-22), and the copy goes when that was read ("OK"): closed by something else, it is tried and said again at the next start
+  function putBackLater(ru, keys, defs) {
+    const tries = (Number(ru.tries) || 0) + 1; // num-ok: count
+    const left = Object.assign(keysLeft(ru, keys), { tries: Math.min(tries, 3), defs: defs ? defs.defs : null, put: defs ? defs.put : null }, keys.length ? {} : { parts: ['defs'] });
+    delete left.left;
+    quietly(() => { store.persist(RESET_UNDO, left); store.persist(RESET_STEP, { at: ru.at, open: true }); });
+    if (tries > 3) lostSheet(left).then((a) => { if (a === 'ok') { store.del(RESET_STEP); store.del(RESET_UNDO); } }); // await-ok: the copy this message is about (no other is made while its mark is open)
+  }
+  // what could not be put back: the variables and functions with their values (all of them with "Copy", the long ones shortened here), and the
+  // names of the other parts
+  function lostSheet(ru) {
+    const D = ru.defs || { variables: [], functions: [] }, all = D.functions.map((f) => [f.sig || f.name, f.expr]).concat(D.variables.map((v) => [v.name, v.value])).map(([n, v]) => n + ' = ' + toDisplay(String(v)));
+    const parts = RESET_PARTS().filter(([k]) => ru.keys.some((x) => backupPartOf(x) === k)).map(([k, label]) => (k === 'history' ? tr('t.history.90ccd6', 'History', '履歴') : k === 'settings' ? tr('t.settings.c7f73b', 'Settings', '設定') : label));
+    const text = [tr('t.part-of-what-was-here-before.0329b7', 'Part of what was here before could not be put back.', '前のデータの一部を戻せませんでした。')];
+    if (all.length) text.push(trf('t.variables-and-functions-not.d64e92', 'Variables and functions not put back: {0}. Make them again in Lists › Your definitions.', '戻せなかった変数・関数：{0}。ユーザー定義で作り直してください。', all.map((t) => clip(t, 200)).join(JA ? '、' : ', ')));
+    if (parts.length) text.push(trf('t.not-put-back.9ae18d', 'Not put back: {0}.', '戻せなかったもの：{0}。', parts.join(JA ? '、' : ', ')));
+    const said = messageSheet(text.join('\n'), true);
+    if (all.length) $('#sheet .stitle').after(el('button', { class: 'lost-copy', text: tr('t.copy.af74f7', 'Copy', 'コピー'), onclick: () => copyText(all.join('\n')) }));
+    return said;
+  }
+  async function resetUndo(ru) { // await-ok(1): the undo of a reset the user asked for; the store is held at its end, before the page starts again
     // ((2.1.0, B-10 H01) the mark open again while Undo works: the app ended in the middle, its next start finishes it)
-    store.set(RESET_STEP, { at: ru.at, open: true });
-    let ok = putBackKeys(ru);
-    if (ru.defs && !(await putBackDefs(ru))) ok = false;
+    store.persist(RESET_STEP, { at: ru.at, open: true });
+    const keys = putBackKeys(ru), defs = ru.defs ? await putBackDefs(ru) : null;
     if ((ru.parts || []).indexOf('settings') >= 0) {
       const l = (ru.data || {})['qalc.lang'];
       try {
@@ -166,7 +200,7 @@
     // ((2.1.0, B-10 H04) the history of before back: the engine's ans its line, given by the page at the start)
     if ((ru.parts || []).indexOf('history') >= 0) setAnsFromPage(true);
     // (not all held: the copy and the mark stay, and the next start puts back what is left)
-    if (ok) { store.del(RESET_UNDO); store.del(RESET_STEP); }
+    if (!keys.length && !defs) { store.del(RESET_UNDO); store.del(RESET_STEP); } else putBackLater(ru, keys, defs);
     storeFrozen = true;
     location.reload();
   }
@@ -180,7 +214,9 @@
       if ((back.parts || []).indexOf('history') >= 0) setAnsFromPage(true); // ((2.1.0, B-10 H04) before the engine starts: see step('ans')
       (async () => {
         // (the engine not started: the mark stays, and the next start makes them again)
-        if (!back.defs || await putBackDefs(back)) { store.del(RESET_STEP); store.del(RESET_UNDO); }
+        const defs = back.defs ? await putBackDefs(back) : null;
+        if (defs || back.left.length) { putBackLater(back, back.left, defs); return; } // ((RS-1) not said to be back when it is not
+        store.del(RESET_STEP); store.del(RESET_UNDO);
         messageSheet(tr('t.the-last-change-of-your-data.303573', 'The last change of your data (Reset everything or Read data…) did not finish: what was here before was put back.',
           '前回のデータの変更（すべてリセット、またはデータの読み込み）が終わっていませんでした。前のデータに戻しました。'), true);
       })().catch((e) => { try { console.error('put back', e); } catch (e2) { } });
@@ -196,7 +232,7 @@
     const done = ru.kind !== 'import' ? tr('t.reset-done.0e1714', 'Reset done', 'リセットしました')
       : failed ? trf('t.data-read-in-of-your.01875f', 'Data read in ({0} of your variables and functions could not be made)', 'データを読み込みました（自分で決めた変数・関数のうち {0} 個は作れませんでした）', failed)
         : tr('t.data-read-in.022eb0', 'Data read in', 'データを読み込みました');
-    setTimeout(() => toast(done, Math.max(1500, left - 300), [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => resetUndo(ru)]), 300);
+    setTimeout(() => toast.undo(done, Math.max(1500, left - 300), { before: ru, put: resetUndo }), 300);
     setTimeout(() => { if (store.get(RESET_UNDO, null) && store.get(RESET_UNDO, null).at === ru.at) { store.del(RESET_UNDO); store.del(RESET_STEP); } }, left + 400);
   })();
   // ---- (1.21.0, the owner's answers of 12-03 21:40) All the data in one file, free (Settings → More settings → Data). "Export data…" writes
@@ -217,18 +253,15 @@
     ['settings', tr('t.settings-with-what-the-tools.57f3c2', 'Settings, with what the tools and the graph keep', '設定（道具やグラフに残る入力も）')],
     ['study', tr('t.study-records-the-practice.400a15', 'Study records: the practice problems, your own physics formulas', '勉強の記録：練習問題の記録・自分の物理の公式など')]
   ];
-  const BACKUP_HIST = ['qalc.history', 'qalc.histno', 'qalc.draft', 'qalc.memory', 'qalc.ansnos']; // (ansnos: 2.1.0, B-10 A02)
-  // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes
+  // the part a key of the file belongs to, or '' when it is not one that "Export data…" writes ((2.2.1, stage 3, K8) the registry's: the
+  // language of the system (qalc.langsys) and what lasts a moment (qalc.histimport) are reset but not in the file)
   function backupPartOf(k) {
     if (typeof k !== 'string' || k.length > 80 || k.indexOf('qalc.') !== 0) return '';
-    if (BACKUP_HIST.indexOf(k) >= 0) return 'history';
-    if (k === 'qalc.notes') return 'notes';
-    if (resetKeys('study').indexOf(k) >= 0) return 'study';
-    if (k === 'qalc.langsys' || /\.ok$/.test(k)) return '';
-    if (resetKeys('settings').indexOf(k) >= 0 || /^qalc\.(digits|tool|plot|plot3d)\.[A-Za-z0-9_-]{1,40}$/.test(k)) return 'settings';
-    return '';
+    return store.saved.filePart(k);
   }
   const plainObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  // ((2.2.1, stage 3, K4) a table kept with its number format ({ kept: 1, nf, t }, QalcCore.persist: the notes): what is inside
+  const keptInner = (v) => (plainObj(v) && v.kept === 1 && typeof v.nf === 'string' ? v.t : v);
   // (the names and the expressions or values of the variables and functions of a file)
   const nameOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= 100;
   const textOk = (s) => typeof s === 'string' && s.length > 0 && s.length <= MAX_INPUT;
@@ -262,13 +295,19 @@
     if (k === 'qalc.histno') { const n = typeof v === 'number' || typeof v === 'string' ? Number(v) : NaN; return Number.isSafeInteger(n) && n >= 0 && n <= QalcCore.history.MAX_LINE_NO ? n : undefined; } // num-ok: count
     // ((2.2.0, QRF-38) the names of the settings changed: a list of names of settings, as the start reads them; else left out
     if (k === 'qalc.touched') { const ok = QalcCore.settings.touchedNames(v, Object.keys(DEFAULTS)); return ok && ok.length === v.length ? ok : undefined; }
-    if (k === 'qalc.draft' || k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    if (k === 'qalc.memory') return typeof v === 'string' && v.length <= MAX_INPUT ? v : undefined;
+    if (k === 'qalc.draft') { const e = plainObj(v) && v.kept === 1 && typeof v.nf === 'string' ? v.e : v; return typeof e === 'string' && e.length <= MAX_INPUT ? store.engineDraft(v) : undefined; } // ((2.2.1, RW-21) until then the engine's form alone
+    // ((M4-5) the sets named in the input field: names and texts; the tools of IT and AR: of the kind they are kept in
+    if (k === 'qalc.it.setvars') return plainObj(v) && Object.keys(v).length <= BACKUP_DEFS_MAX && Object.keys(v).every((n) => nameOk(n) && textOk(v[n])) ? v : undefined;
+    if (/^qalc\.(it\.|ar$)/.test(k)) return store.saved.fits(k, keptInner(v)) ? v : undefined;
     if (k === 'qalc.lang') return LANGS.indexOf(v) >= 0 ? v : undefined;
     if (k === 'qalc.notes') {
       // ((2.1.0, B-10 H02) every memo whole (its lines texts), and no more than BACKUP_MEMOS_MAX; else none. (fix/notes-memo-limit) The
       // notes make 50 at most and open all that are saved: 51 or more, made before that limit, are read back too)
-      if (!plainObj(v) || !Array.isArray(v.memos) || v.memos.length > BACKUP_MEMOS_MAX) return undefined;
-      if (!v.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
+      // ((2.2.1, stage 3, K4) kept with its number format since 2.2.1: its memos checked inside)
+      const n = keptInner(v);
+      if (!plainObj(n) || !Array.isArray(n.memos) || n.memos.length > BACKUP_MEMOS_MAX) return undefined;
+      if (!n.memos.every((m) => plainObj(m) && (m.lines === undefined || (Array.isArray(m.lines) && m.lines.every((l) => typeof l === 'string'))))) return undefined;
       return v;
     }
     if (k === 'qalc.settings') {
@@ -300,7 +339,7 @@
     try { f = JSON.parse(text.replace(/^﻿/, '')); } catch (e) { return { error: 'json' }; }
     if (!plainObj(f) || f.format !== BACKUP_FORMAT || !Number.isInteger(f.version) || f.version < 1) return { error: 'format' };
     if (f.version > BACKUP_VERSION) return { error: 'newer' };
-    const keys = { history: {}, notes: {}, settings: {}, study: {} };
+    const keys = { history: {}, notes: {}, defs: {}, settings: {}, study: {} };
     for (const [k, v] of Object.entries(plainObj(f.keys) ? f.keys : {})) {
       const part = backupPartOf(k);
       if (!part) continue;
@@ -328,7 +367,7 @@
     const n = (o) => Object.keys(o).length;
     const has = { history: n(keys.history) > 0, notes: n(keys.notes) > 0, defs: !!defs, settings: n(keys.settings) > 0, study: n(keys.study) > 0 };
     if (!Object.values(has).some(Boolean)) return { error: 'empty' };
-    const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keys.notes['qalc.notes'].memos.length : 0;
+    const lines = (keys.history['qalc.history'] || []).length, memos = keys.notes['qalc.notes'] ? keptInner(keys.notes['qalc.notes']).memos.length : 0;
     const counts = {
       history: has.history ? trf('t.lines.d83212', 'lines: {0}', '{0} 行', lines) : '',
       notes: has.notes ? trf('t.memos.b8382f', 'memos: {0}', 'メモ {0} 件', memos) : '',
@@ -352,7 +391,7 @@
     decode: (text) => {
       const c = backupCheck(text);
       if (c.error) return { ok: false, why: c.error + (c.part ? ' (' + c.part + ')' : '') };
-      return { ok: true, value: { keys: Object.assign({}, c.keys.history, c.keys.notes, c.keys.settings, c.keys.study), defs: c.defs } };
+      return { ok: true, value: { keys: Object.assign({}, ...Object.keys(c.keys).map((p) => c.keys[p])), defs: c.defs } };
     },
     keys: (d) => {
       const out = [];
@@ -389,8 +428,8 @@
       // (taken out, the whole part: a history without its lines would not be read either)
       const drop = () => { for (const x of Object.keys(data.keys)) if (backupPartOf(x) === part) delete data.keys[x]; };
       if (n > BACKUP_KEY_MAX) out.push({ text: trf('t.characters-at-most.f4c888', '{0}: {1} characters ({2} at most)', '{0}：{1} 文字（{2} 文字まで）', label(part), groupedInt(n), groupedInt(BACKUP_KEY_MAX)), drop });
-      else if (k === 'qalc.notes' && v && Array.isArray(v.memos) && v.memos.length > BACKUP_MEMOS_MAX) {
-        out.push({ text: trf('t.memos-at-most.515b43', '{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), v.memos.length, BACKUP_MEMOS_MAX), drop });
+      else if (k === 'qalc.notes' && keptInner(v) && Array.isArray(keptInner(v).memos) && keptInner(v).memos.length > BACKUP_MEMOS_MAX) {
+        out.push({ text: trf('t.memos-at-most.515b43', '{0}: {1} memos ({2} at most)', '{0}：メモ {1} 個（{2} 個まで）', label(part), keptInner(v).memos.length, BACKUP_MEMOS_MAX), drop });
       }
     }
     const d = data.defs;
@@ -422,7 +461,6 @@
     if (!d.ok) return null;
     const keys = {};
     for (const [part] of BACKUP_PARTS()) {
-      if (part === 'defs') continue;
       for (const k of resetKeys(part)) {
         if (backupPartOf(k) !== part) continue;
         const v = store.get(k, undefined);
@@ -432,6 +470,8 @@
     // ((2.1.0, B-10 H02) the lines the next start keeps (histLineCheck), as Read data… takes them)
     keys['qalc.history'] = trimHistory(history).filter((h) => histLineCheck(Object.assign({}, h)) > 0);
     keys['qalc.histno'] = histNo;
+    // ((M4-5) written with no set too: a file without the key (2.2.0) leaves the sets that are here, one of none clears them)
+    if (!keys['qalc.it.setvars']) keys['qalc.it.setvars'] = {};
     let app = '';
     try { if (window.QalcNative) app = String(JSON.parse(QalcNative.appInfo()).version || ''); } catch (e) { }
     return {
@@ -439,7 +479,7 @@
       defs: { variables: d.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: d.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) }
     };
   }
-  async function backupExport() {
+  async function backupExport() { // await-ok(2): the backup file the user asked for, written once
     if (backupTip) closeBackupTip();
     let data = null;
     try { data = await backupData(); } catch (e) { data = null; }
@@ -468,7 +508,7 @@
     const back = QalcCore.codec.saveChecked(BACKUP_FILE, data);
     if (!back.ok || back.text !== text) { messageSheet(tr('t.not-written-qcalc-could-not.d16a59', 'Not written: QCalc could not read back the file it would write', '書き出しませんでした：書き出すファイルを QCalc が読み戻せませんでした'), true); return; }
     const now = clock.date(), name = 'QCalc-backup-' + now.getFullYear() + String(now.getMonth() + 1).padStart(2, '0') + String(now.getDate()).padStart(2, '0') + '.json';
-    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.set('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
+    if (window.QalcNative && QalcNative.saveFile) { savingWhat = 'backup'; store.persist('qalc.backup.saving', clock.now()); QalcNative.saveFile(name, 'application/json', text); return; }
     const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/json' })), download: name });
     document.body.append(a);
     a.click();
@@ -478,7 +518,7 @@
   // the file written: when (shown under "Export data…"; the card that suggests it no longer comes)
   function backupSaved() {
     const now = clock.now();
-    store.set('qalc.backup.last', now);
+    store.persist('qalc.backup.last', now);
     store.del('qalc.backup.saving');
     // (the row in the settings, when they are open: the time now)
     for (const row of document.querySelectorAll('.backup-out-row .lbl')) {
@@ -547,7 +587,7 @@
     go.addEventListener('click', () => { const chosen = Object.keys(boxes).filter((k) => boxes[k].checked); closeSheet(null); if (chosen.length) backupApply(got, chosen); });
     const made = got.created ? (got.app ? trf('t.made-on-with-qcalc.cece2b', 'Made on {0} with QCalc {1}', '{0} に QCalc {1} で作ったファイルです', fmtTime(got.created / 1000), got.app) : trf('t.made-on.476009', 'Made on {0}', '{0} に作ったファイルです', fmtTime(got.created / 1000))) : '';
     sh.append(el('div', { class: 'stitle', text: tr('t.read-data-choose-what-to.caf2db', 'Read data: choose what to bring back', 'データを読み込む：戻すものを選びます') }),
-      made ? el('div', { class: 'reset-note backup-made', text: made }) : null, ...rows,
+      ...(made ? [el('div', { class: 'reset-note backup-made', text: made })] : []), ...rows, // (UL-08: "null" was written for a file without its date)
       el('div', { class: 'reset-note', text: tr('t.what-you-choose-replaces.a440e0', 'What you choose replaces what is here now (your QCalc Pro purchase stays). Undo shows for a few seconds after.', '選んだものは、今のデータと置き換わります（QCalc Pro の購入はそのまま）。読み込んだあと少しの間「元に戻す」が出ます。') }),
       go, el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
     sheetResolve = () => { };
@@ -560,7 +600,9 @@
   // definition that failed, and one made before the engine started again (a time limit: the new engine has only the file of definitions,
   // not the temporary ones made before), so the engine's list is read after them. Until then only the answers were counted, and a save()
   // stopped by the time limit counted as brought back
-  async function defineAll(defs) {
+  const defineAll = async (defs) => (await defineEach(defs)).bad.size;
+  // (bad: those that did not; sure: the engine's list was read. (fix/undo-defs-221, UD-b) Undo asks which)
+  async function defineEach(defs) {
     const bad = new Set();
     for (const v of defs.variables) if (await defineAgain('variable', v.name, v.name, v.value, v.temporary, true)) bad.add('v:' + v.name);
     for (const f of defs.functions) if (await defineAgain('function', f.name, f.sig, f.expr, f.temporary, true)) bad.add('f:' + f.name);
@@ -570,12 +612,12 @@
       for (const v of defs.variables) if (!now.variables.some((x) => x.name === v.name)) bad.add('v:' + v.name);
       for (const f of defs.functions) if (!now.functions.some((x) => x.name === f.name)) bad.add('f:' + f.name);
     }
-    return bad.size;
+    return { bad, sure: !!now.ok };
   }
-  async function backupApply(got, chosen) {
+  async function backupApply(got, chosen) { // await-ok(5): a backup the user confirmed; the store is held at its end, before the page starts again
     for (let i = 0; i < 100 && !engineReady; i++) await new Promise((r) => setTimeout(r, 100));
     const all = [];
-    for (const part of chosen) if (part !== 'defs') all.push(...resetKeys(part).filter((k) => backupPartOf(k) === part), ...Object.keys(got.keys[part] || {}));
+    for (const part of chosen) all.push(...(part === 'defs' ? [] : resetKeys(part).filter((k) => backupPartOf(k) === part)), ...Object.keys(got.keys[part] || {}));
     const keys = Array.from(new Set(all)), data = {};
     for (const k of keys) { const v = store.get(k, undefined); if (v !== undefined) data[k] = v; }
     if (chosen.indexOf('history') >= 0) { data['qalc.history'] = trimHistory(history); data['qalc.histno'] = histNo; }
@@ -586,9 +628,12 @@
       if (!now.ok) { messageSheet(ENGINE_WAIT()); return; }
       defs = { variables: now.variables.map((v) => ({ name: v.name, value: v.value, temporary: !!v.temporary })), functions: now.functions.map((f) => ({ name: f.name, sig: f.sig, expr: f.expr, temporary: !!f.temporary })) };
     }
-    const ru = { at: clock.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0 };
+    const ru = { at: clock.now(), kind: 'import', keys, data, defs, parts: chosen, failed: 0,
+      put: defs && got.defs ? { variables: got.defs.variables.map((v) => v.name), functions: got.defs.functions.map((f) => f.name) } : null }; // ((2.2.1, UD-a) the names of the file: see putBackDefs)
     // ((2.1.0, fix/backup-safety, B-10 H01) nothing replaced unless the copy for Undo is held, and what could not be written put back)
     if (!undoKept(ru)) { messageSheet(UNDO_FULL(), true); return; }
+    // ((2.2.1, NF-1) the settings of the file not taken: what was typed in its number format is written in that of now
+    const fmt = chosen.indexOf('settings') < 0 ? (got.keys.settings['qalc.settings'] || {}).numfmt : '';
     if (defs && got.defs) {
       await deleteUserDefs(now);
       ru.failed += await defineAll(got.defs);
@@ -596,7 +641,7 @@
     }
     const held = quietly(() => keys.reduce((ok, k) => {
       const fk = got.keys[backupPartOf(k)] || {}, has = Object.prototype.hasOwnProperty.call(fk, k);
-      if (has) store.set(k, fk[k]); else store.del(k);
+      if (has) store.persist(k, fmt ? store.typedIn(k, fk[k], fmt) : fk[k], true); else store.del(k);
       return storeHeld(k, !has) && ok;
     }, true));
     if (!held) { await undoAfterFailure(ru); return; }
@@ -628,7 +673,7 @@
     const r = reviewRec(), today = clock.date().toDateString();
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return false;
     if ($('#sheet').classList.contains('open')) return false;
-    store.set('qalc.backuptip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.backuptip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card backup-tip', role: 'region', 'aria-label': tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: '💾 ' + tr('t.keep-a-copy-of-your-data.c22307', 'Keep a copy of your data', 'データの控えを取っておけます') })),
       el('div', { class: 'backup-tip-s', text: tr('t.your-history-has-passed-100.53f93f', 'Your history has passed 100 lines. Before you reinstall QCalc or change phones, you can save the history, the notes, your variables and the settings in one file (free).',
@@ -643,7 +688,7 @@
     return true;
   }
   window.qalcPause = function () {
-    store.set('qalc.history', trimHistory(history));
-    store.set('qalc.draft', toInternal(exprEl.value));
+    store.persist('qalc.history', trimHistory(history));
+    store.persist('qalc.draft', exprEl.value);
   };
 

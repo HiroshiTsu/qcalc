@@ -8,77 +8,52 @@
   // Giac's answer is worked out by the engine with the settings and digits of now (a stored calculation: the line's answer and ans
   // are the engine's, the numbers text, as up to 2.0; up to 200,000 digits). 1 ÷ 0 stays the engine's (D-020).
   const GIAC_ONLY = ['eigenvalues', 'eigenvectors', 'laplace', 'ilaplace', 'invlaplace', 'partfrac'];
-  const GIAC_ONLY_RE = new RegExp('(^|[^\\p{L}\\p{N}_])(' + GIAC_ONLY.join('|') + ')\\s*\\(', 'u');
   const casOn = () => { try { return Bridge.giacPresent(); } catch (e) { return false; } };
+  // ((2.2.1, S5) from the tree of the expression, QalcCore.asks: ∫(x², x), sin x and 2laplace(…) too, as they are read; until then by patterns on its text. "rule"
+  // (2.1.0, feature/cas-rules, D-028): a definite integral of a form the rules of cas.js work out, ln(sin …), ln(cos …), ln(1 ± …)/x: Giac at once with the
+  // rules (the engine tried ln(sin kx) for its whole time limit and found nothing); when they give no answer, the engine after)
   function casKind(expr) {
     const e = String(expr || '');
-    if (!/[a-z]\s*\(/.test(e) || !casOn()) return null;
-    if (GIAC_ONLY_RE.test(e)) return 'only';
-    let first = false;
-    for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/gu)) {
-      const a = topArgs(e.slice(m.index + m[0].length));
-      if (!a) continue;
-      if (m[2] === 'integrate' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[1]) || /∞|\binf(inity)?\b/.test(a[2]))) first = true;
-      if (m[2] === 'sum' && a.length >= 3 && (/∞|\binf(inity)?\b/.test(a[2]) || /[\p{L}]/u.test(a[2].replace(/\binf(inity)?\b|∞|π|pi|e\b/g, '')))) first = true;
-    }
-    if (first) return 'first';
-    if (casRuleForm(e)) return 'rule';
-    return /(^|[^\p{L}\p{N}_])(integrate|limit|sum|product|solve|dsolve)\s*\(/u.test(e) ? 'fallback' : null;
+    return casOn() && !QalcCore.lex.giacRefused(e) ? QalcCore.asks.giacKind(e, GIAC_ONLY) : null; // ((2.2.1 stage 4, K7) none for what toGiac does not send, the same rule: "= works it out in Giac" was said for laplace(t => 2, t, s))
   }
-  // ((2.1.0, feature/cas-rules, D-028) a definite integral of a form the rules of cas.js work out (RULES): ln(sin …) or ln(cos …) in it
-  // (beta, scale), or ln(1 ± …)/x of its variable (log1p). It goes to Giac at once with the rules ("rule": the engine tried ln(sin kx) for
-  // its whole time limit, 20 s, and found nothing); when they give no answer, the engine after, as before. Only the form is looked at
-  // here: the rules themselves check their conditions
-  function casRuleForm(e) {
-    for (const m of e.matchAll(/(^|[^\p{L}\p{N}_])integrate\s*\(/gu)) {
-      const a = topArgs(e.slice(m.index + m[0].length));
-      if (!a || (a.length !== 3 && a.length !== 4)) continue;
-      const f = a[0].replace(/\s+/g, ''), v = (a.length === 4 ? a[3] : 'x').trim().replace(/^\\/, '');
-      if (!/^[A-Za-z]$/.test(v)) continue;
-      if (/(^|[^\p{L}\p{N}_])ln\((sin|cos)\(/u.test(f)) return true;
-      if (new RegExp('(^|[^\\p{L}\\p{N}_])ln\\(1[+−-][^()]*' + v + '[^()]*\\)/' + v + '(?![\\p{L}\\p{N}_(^])', 'u').test(f)) return true;
-    }
-    return false;
-  }
+  const lateReply = (r) => { const k = kindOf(r); return k.kind === 'absent' && k.why === 'late'; };
   // whether the engine left it unworked out: no answer to show (undoneMessage), or the function still there
   function casUnsolved(r, expr) {
     if (!r || !r.ok) return !(r && (r.code === 'cancelled'));
-    if (r.timeout) return true;
+    const got = kindOf(r);
+    if (got.kind === 'absent' && got.why === 'late') return true;
     if (!r.result) return true;
-    if (undoneMessage(r.result, r.messages, expr)) return true;
-    return /∫\(|(?:^|[^\p{L}\p{N}_])(integrate|limit|solve|dsolve)\(|Σ\(|∏\(/u.test(String(r.result).split(/ [=≈] /).pop());
+    if (undoneMessage(r.result, r.messages, expr, r.asked)) return true;
+    return QalcCore.answer.leftCall(QalcCore.answer.lastForm(String(r.result)));
   }
   // ((2.1.0, feature/cas-rules, D-028) the engine's answer of a definite integral or a sum only a decimal: the engine found no exact form
   // (not one it found and the page does not show first, a fraction of 5 digits or more: plainerForms), the setting "Automatic", no
   // decimals typed (0.5 asks for decimals)
+  const typedDecimal = (e) => (QalcCore.asks.asked(String(e || '')) || {}).decimal;
   function casApproxOnly(r, expr) {
-    if (!r || !r.ok || r.timeout || !r.result || r.cas || !r.approx || r.plainer || S.approx !== 'auto') return false;
-    const e = String(expr || '');
-    if (!/(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) || /\d\.\d/.test(e)) return false;
-    return /^[−+-]?\d[\d.]*(?:E[−+-]?\d+)?$/.test(String(r.result).trim().replace(/^≈\s*/, ''));
+    if (!came(r) || r.cas || !r.approx || r.plainer || S.approx !== 'auto') return false;
+    if (!QalcCore.asks.calls(String(expr || ''), 'integrate', 'sum').length || typedDecimal(expr)) return false;
+    const t = String(r.result).trim();
+    return /^(?:≈\s*)?[−+-]?\d[\d.]*(?:E[−+-]?\d+)?$/.test(t); // (that number and no other form)
   }
   // ((2.1.0, fix/anti-giac, the owner's decision of 12-13 15:31; B-9: I07) an antiderivative the engine gave with i or with decimals in it
   // (∫√(1 − x²) dx = 0.5 × √(1 − x²) × x − 0.5i × ln(ix + √(1 − x²)) + C: arcsin as a complex logarithm), the integrand typed without
   // i and decimals, "Automatic": Giac's antiderivative instead, when it has neither and its derivative is the integrand (casCheck,
   // verified); else the engine's answer stays
   function casAntiOdd(r, expr) {
-    if (!r || !r.ok || r.timeout || !r.result || r.cas || S.approx !== 'auto') return false;
-    const e = String(expr || '').trim();
-    if (!/^integrate\(.*\)$/su.test(e)) return false; // (the integral alone, not a part of an expression)
-    const a = topArgs(e.slice('integrate('.length));
-    if (!a || a.length > 2 || a.join(',').length !== e.length - 'integrate()'.length) return false; // (one call: not integrate(f) + integrate(g))
-    if (/\d\.\d/.test(e) || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(a[0])) return false;
-    const t = String(r.result).split(/ [=≈] /)[0];
+    if (!came(r) || r.cas || S.approx !== 'auto') return false;
+    const e = String(expr || '').trim(), I = QalcCore.asks.integral(e); // (the integral alone, not a part of an expression)
+    if (!I || I.definite || typedDecimal(e) || QalcCore.asks.uses(I.f, 'i')) return false;
+    const t = firstForm(String(r.result));
     return /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])|\d\.\d/u.test(t);
   }
-  // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as
-  // units), or ''
+  // what the preview says of an expression that = gives to Giac (the engine's answer is not shown: it has none, or it read the name as units), or ''
   function casHint(expr, r) {
     // ((2.1.0, fix/preview-after-eq, the reviewer's of 12-13) in degrees or gradians with sin …, = does not give it to Giac (fix/cas-wrong):
     // the preview says so, as = will ("angle"), when Giac would have been asked at once or the engine has no answer of its own. Until then
     // it showed the engine's reading of Giac's name as units: laplace(sin(t), t, s) ≈ 5.12… × sin(1 t) × pGy·s·rad·m² … "Did you mean
     // replace?". An answer of the engine's own stays (an integral of sin in degrees)
-    if (casAngled(engineOpts(), expr)) {
+    if (casAngled(engineOpts.shown(), expr)) {
       const k0 = casKind(expr);
       return k0 && (k0 === 'only' || casUnsolved(r, expr)) ? CAS_FAIL().angle : '';
     }
@@ -111,7 +86,7 @@
   // pass), and ∫₀¹ x⁷·ln(1 + x) dx ≈ 0.079 was "0", so Giac's 533/6720 was not the same and was not shown. The angle, the units, the
   // precision and the structuring stay as set
   const CAS_PLAIN = { max_decimals: -1, base: 10, fraction: 'auto', notation: 'auto', complex: 'rect' };
-  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts(), CAS_PLAIN, more || {});
+  const casPlain = (opts, more) => Object.assign({}, opts || engineOpts.shown(), CAS_PLAIN, more || {});
   const casShownPlain = (opts) => !opts || Object.keys(CAS_PLAIN).every((k) => opts[k] === undefined || String(opts[k]) === String(CAS_PLAIN[k]));
   // ((M04) the engine's answer as it is with those settings, for the choices made from it (left unworked out, only a decimal, an
   // antiderivative with i or decimals) and its value compared with Giac's: r itself when they are the settings, else worked out again
@@ -121,209 +96,14 @@
     if (!r || casShownPlain(opts)) return r;
     const o = casPlain(opts), t0 = clock.now(), p = await Bridge.send('calc', { expr, opts: o, timeout: limitMs, store: false, preview: true, max_chars: MAX_RESULT });
     // ((fix/interval-answer) with digits it lost worked out again, as = does (settleLoss)
-    return p && p.ok && !p.timeout ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
+    return kindOf(p).kind !== 'absent' && p.ok ? settleLoss(await fixIntegral(plainerForms(p, expr), expr, o), expr, o, limitMs - (clock.now() - t0)) : r; // (as the engine's answer of = comes: engineNow)
   }
-  // the engine's comparison of two values (no JavaScript number): true, false, or null when it cannot tell
-  async function casSame(a, b, opts) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−10) × (1 + abs(' + b + '))', opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
-    const t = r && r.ok ? String(r.result || '').trim() : '';
-    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
-  }
-  // ((2.1.0, B-7, PoC-10, D-024; R-9 of the review of 12-13) the check of an answer that only Giac gave (the engine had none):
-  // 'verified', 'contradicted' (not shown: CAS_FAIL check) or 'unknown' (shown as before, "Calculated with Giac"; D-024 leaves a mark
-  // "checked" undecided, so none is shown). The engine does the numbers (30 digits, the decimals as text, no JavaScript number):
-  //   integrate(f) (no limits)  Giac's simplify(diff(F) − f) is 0; else F′ (the engine's derivative at the point) = f at 5 points
-  //   solve(f = g, v)           each solution put in: f = g (one outside the domain, −2 of ln x + ln(x − 1) = ln 6, does not pass)
-  //   dsolve(eq[, y0])          the solution, its constants given values, put into the equation at 3 points; y(0) = y0
-  //   eigenvalues(A)            as many as the rows of A, each with det(A − λI) = 0
-  //   partfrac(f[, v])          the same values as f at 5 points
-  //   sum, product to a letter  the same values as the engine's sum (product) for the letter = the lower limit … 4 more
-  // At points: 'contradicted' when 2 or more disagree and none agrees, 'verified' when 2 or more agree and none disagrees, else unknown.
-  // Not checked (unknown): what the engine has no value of (a definite integral or a limit), infinite sums, laplace, ilaplace,
-  // eigenvectors, and whether the solutions are all of them (x² = 4 answered {2} is not found out; R-9)
-  const CK_PTS = ['0.37', '1.23', '2.71', '−0.83', '0.59'], CK_CONST = ['0.7', '−1.3', '1.9', '−0.4', '2.3', '−2.1'];
-  // the engine's value of expr as a decimal (30 digits, a real or a complex number, as text), or null
-  // ((2.1.0, fix/approx-setting) the checks ask the engine for its approximate mode, approx: 'approx' (the engine knows 'exact',
-  // 'approx' and 'dual'; the 'always' sent until then was taken as automatic: exact forms worked out too, then the decimal taken)
-  async function casNum(expr, opts) {
-    const r = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 60, grouping: false, fraction: 'decimal', units: 'none' }), timeout: 8000, store: false, preview: false });
-    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-    const v = String(r.result).split(/ [=≈] /).pop().trim();
-    return /\d/.test(v) && /^[−+\-\d.Ei ]+$/.test(v) ? v : null;
-  }
-  // a and b (numbers as text, or expressions of them) the same within 10⁻¹² (10⁻⁸ for an answer with decimals) of their size, or of
-  // size (the size of the terms that cancel in a and b: an equation put in, whose sides are 0 by cancelling terms of 10¹⁹ at x = 2.71)
-  async function casClose(a, b, loose, size) {
-    const r = await Bridge.send('calc', { expr: 'abs((' + a + ') − (' + b + ')) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + a + ') + abs(' + b + ')' + (size ? ' + ' + size : '') + ')', opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
-    const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
-    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
-  }
-  const ckVerdict = (agree, disagree) => (disagree >= 2 && !agree ? 'contradicted' : agree >= 2 && !disagree ? 'verified' : 'unknown');
-  const listOf = (t) => { const x = String(t).trim(); if (!/^\[/.test(x)) return [x]; const a = topArgs(x.slice(1).replace(/\]$/, ')')); return a ? a.map((q) => q.trim()) : null; };
-  async function casCheck(expr, ans, giacAns, opts) {
-    const m = /^\s*(integrate|solve|dsolve|eigenvalues|partfrac|sum|product)\(/.exec(expr);
-    if (!m) return 'unknown';
-    const a = topArgs(expr.slice(m[0].length));
-    if (!a || expr.slice(m[0].length + a.join(',').length).trim() !== ')') return 'unknown';
-    const f = m[1], loose = /\d\.\d/.test(ans);
-    // values at the points: [agree, disagree]
-    const atPoints = async (pts, one) => { let ok = 0, bad = 0; for (const p of pts) { const r = await one(p); if (r === true) ok++; else if (r === false) bad++; } return ckVerdict(ok, bad); };
-    if (f === 'integrate' && a.length >= 3 && !(a.length === 4 && a[1].trim() === 'undefined')) return casDefinite(a, ans, opts, loose);
-    if (f === 'integrate') {
-      const v = a.length === 1 ? 'x' : a.length === 2 ? a[1].trim() : a.length === 4 && a[1].trim() === 'undefined' ? a[3].trim() : null;
-      if (!v || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
-      try {
-        const C = await casLoad(), fg = C.toGiac(a[0]);
-        if (fg && giacAns) { const g = await Bridge.giac('eval', { expr: 'simplify(diff(' + giacAns + ',' + v.replace(/^\\/, '') + ')-(' + fg + '))', timeout: 8000 }); if (g && g.ok && String(g.result).trim() === '0') return 'verified'; }
-      } catch (e) { /* the numbers then */ }
-      return atPoints(CK_PTS, async (p) => {
-        const d = await casNum('diff(' + ans + ', ' + v + ', 1, ' + p + ')', opts), y = d === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
-        return d === null || y === null ? null : casClose(d, y, loose);
-      });
-    }
-    if (f === 'partfrac') {
-      const v = a.length > 1 ? a[1].trim() : 'x';
-      return atPoints(CK_PTS, async (p) => {
-        const u = await casNum('(' + ans + ') where ' + v + ' = ' + p, opts), y = u === null ? null : await casNum('(' + a[0] + ') where ' + v + ' = ' + p, opts);
-        return u === null || y === null ? null : casClose(u, y, loose);
-      });
-    }
-    if (f === 'solve') {
-      const eq = topSplit(a[0], '='), v = a.length > 1 ? a[1].trim() : 'x', sols = listOf(ans);
-      if (!eq || !sols || !sols.length || !/^\\?[A-Za-z]$/.test(v)) return 'unknown';
-      let all = true;
-      for (const x of sols) {
-        const L = await casNum('(' + eq[0] + ') where ' + v + ' = (' + x + ')', opts), R = L === null ? null : await casNum('(' + eq[1] + ') where ' + v + ' = (' + x + ')', opts);
-        const ok = L === null || R === null ? null : await casClose(L, R, loose || /\d\.\d/.test(x));
-        if (ok === false) return 'contradicted';
-        if (ok !== true) all = false;
-      }
-      return all ? 'verified' : 'unknown';
-    }
-    if (f === 'dsolve') {
-      const eq = a[0].replace(/\s+/g, ''), y0 = a.length > 1 ? a[1].trim() : null;
-      const ks = Array.from(new Set(ans.match(/'C[₀-₉]+'/g) || []));
-      if (ks.length > CK_CONST.length || !/=/.test(eq)) return 'unknown';
-      let S = ans;
-      ks.forEach((k, i) => { S = S.split(k).join('(' + CK_CONST[i] + ')'); });
-      if (y0 !== null) { const v0 = await casNum('(' + S + ') where x = 0', opts); if (v0 !== null && await casClose(v0, y0, loose) === false) return 'contradicted'; }
-      return atPoints(CK_PTS.slice(0, 3), async (p) => {
-        const Y = await casNum('(' + S + ') where x = ' + p, opts);
-        if (Y === null) return null;
-        let t = eq, bad = false;
-        const size = ['abs(' + Y + ')'];
-        for (const dm of Array.from(new Set(eq.match(/diff\(y,x(?:,\d+)?\)/g) || []))) {
-          const n = (/,(\d+)\)$/.exec(dm) || [0, '1'])[1], D = await casNum('diff(' + S + ', x, ' + n + ', ' + p + ')', opts);
-          if (D === null) { bad = true; break; }
-          t = t.split(dm).join('(' + D + ')');
-          size.push('abs(' + D + ')');
-        }
-        if (bad || /diff\(/.test(t)) return null;
-        t = t.replace(/(^|[^\p{L}\p{N}_'])y(?![\p{L}\p{N}_'(])/gu, '$1(' + Y + ')').replace(/(^|[^\p{L}\p{N}_'])x(?![\p{L}\p{N}_'(])/gu, '$1(' + p + ')');
-        const e2 = topSplit(t, '=');
-        return e2 ? casClose(e2[0], e2[1], loose, size.join(' + ')) : null;
-      });
-    }
-    if (f === 'eigenvalues') {
-      const M = a[0].trim(), n = /^\[\s*\[/.test(M) ? (topArgs(M.slice(1).replace(/\]\s*$/, ')')) || []).length : M.split(';').length, ls = listOf(ans);
-      if (!ls || n < 1 || ls.length !== n) return 'unknown';
-      let all = true;
-      for (const l of ls) {
-        const r = await Bridge.send('calc', { expr: 'abs(det((' + M + ') − (' + l + ') × identity(' + n + '))) ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(det((' + M + ') − ((' + l + ') + 1) × identity(' + n + '))))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
-        const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
-        if (/^(false|0)$/.test(t)) return 'contradicted';
-        if (!/^(true|1)$/.test(t)) all = false;
-      }
-      // ((2.1.0, fix/cas-check-more, M03) and as many times as they are roots: det(A − xI) = (λ₁ − x)(λ₂ − x)…(λₙ − x) at n points x = 0 …
-      // n − 1 (both are polynomials of degree n with the same first term (−x)ⁿ, so their difference, of degree n − 1 at most, is 0 when it
-      // is 0 at n points). Each of 1, 1 is a root of det(A − λI) for [[2,1],[1,2]], whose roots are 1 and 3: [1, 1] passed. Not known at a
-      // point (the engine had no answer): not checked
-      if (all) {
-        const P = (x) => ls.map((l) => '((' + l + ') − (' + x + '))').join(' × '), D = (x) => 'det((' + M + ') − (' + x + ') × identity(' + n + '))';
-        for (let x = 0; x < n; x++) {
-          const r = await Bridge.send('calc', { expr: 'abs(' + D(x) + ' − ' + P(x) + ') ≤ 10^(−' + (loose ? 8 : 12) + ') × (1 + abs(' + D(x) + ') + abs(' + P(x) + '))', opts: casPlain(engineOpts(), { approx: 'approx', precision: 30 }), timeout: 8000, store: false, preview: false });
-          const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
-          if (/^(false|0)$/.test(t)) return 'contradicted';
-          if (!/^(true|1)$/.test(t)) all = false;
-        }
-      }
-      return all ? 'verified' : 'unknown';
-    }
-    if (f === 'sum' || f === 'product') {
-      const lo = (a[1] || '').trim(), hi = (a[2] || '').trim(), k = a.length > 3 ? a[3].trim() : 'x';
-      const L = /^\\?([A-Za-z])$/.exec(hi);
-      if (!L || !/^[−-]?\d+$/.test(lo) || /∞|inf/.test(hi)) return 'unknown';
-      // ((2.1.0, fix/cas-check-more, M05) the points as whole numbers of any size (BigInt: start + 1 as a JavaScript number was start again
-      // from 2⁵³ on, the five points 2⁵³, 2⁵³, 2⁵³ + 2, 2⁵³ + 4, 2⁵³ + 4); two values that are both whole numbers are compared exactly (within
-      // 10⁻¹² of their size, an answer 1 off passed at 4.5 × 10¹⁶)
-      const q = /^[xyz]$/.test(L[1]) ? L[1] : "'" + L[1] + "'", start = BigInt(lo.replace('−', '-'));
-      const whole = (t) => /^[−-]?\d+$/.test(t) ? BigInt(t.replace('−', '-')) : null;
-      return atPoints([0n, 1n, 2n, 3n, 4n].map((d) => String(start + d)), async (mm) => {
-        const u = await casNum('(' + ans + ') where ' + q + ' = ' + mm, opts), w = u === null ? null : await casNum(f + '(' + a[0] + ', ' + lo + ', ' + mm + ', ' + k + ')', opts);
-        if (u === null || w === null) return null;
-        const U = whole(u), W = whole(w);
-        return U !== null && W !== null ? U === W : casClose(u, w, loose);
-      });
-    }
-    return 'unknown';
-  }
-  // the engine's true or false for a condition of numbers (60 digits), or null
-  async function casBoolNum(expr) {
-    const r = await Bridge.send('calc', { expr, opts: casPlain(engineOpts(), { approx: 'approx', precision: 60, units: 'none' }), timeout: 8000, store: false, preview: false });
-    const t = r && r.ok && !r.timeout ? String(r.result || '').trim() : '';
-    return /^(true|1)$/.test(t) ? true : /^(false|0)$/.test(t) ? false : null;
-  }
-  // a definite integral that Giac answered and the engine has no value of (R-9: the ordinary integral, not its principal value): Giac's
-  // antiderivative F, the real singular points of f inside (a, b) and F's one-sided limits there and at a and b. F going to ±∞ (or having
-  // no limit) at one of them: the integral does not exist, and a finite answer is contradicted (∫₀¹ 1/(x − ½) dx = 0 is the principal
-  // value). Else the sum of F's changes on the pieces between them is compared with the answer. A singular point Giac does not list
-  // (tan x lists ±π/2 only) leaves it unknown only when the pieces do not give the answer
-  async function casDefinite(a, ans, opts, loose) {
-    const C = await casLoad();
-    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), lo = C.toGiac(a[1]), hi = C.toGiac(a[2]);
-    if (!fg || !lo || !hi || !/^[A-Za-z]$/.test(v)) return 'unknown';
-    const g = async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
-    // ((2.1.0, fix/cas-wrong) an interval the other way (∫₁⁻¹): its pieces from the smaller end, and ∫ₐᵇ = −∫ᵇₐ (until then the points
-    // inside were looked for between a and b in that order, none was found, and ∫₁⁻¹ 1/x dx = 0 passed its check)
-    const rev = /inf|∞/.test(a[1] + a[2]) ? false : await casBoolNum('(' + a[1] + ') > (' + a[2] + ')');
-    if (rev === null) return 'unknown';
-    const [aLo, aHi, gLo, gHi] = rev ? [a[2], a[1], hi, lo] : [a[1], a[2], lo, hi];
-    const F = await g('integrate(' + fg + ',' + v + ')');
-    if (!F || /\b(integrate|int)\(/.test(F)) return 'unknown';
-    const sing = await g('singular(' + fg + ',' + v + ')');
-    if (!sing || !/^\[.*\]$/.test(sing)) return 'unknown';
-    const inner = [];
-    for (const s0 of (sing.length > 2 ? topArgs(sing.slice(1, -1) + ')') || [] : [])) {
-      const sg = s0.trim();
-      if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg)) continue; // (not real)
-      const e = C.fromGiac(sg);
-      if (e.none || e.letters.length) return 'unknown';
-      const inside = await casBoolNum('((' + e.expr + ') > (' + aLo + ')) and ((' + e.expr + ') < (' + aHi + '))');
-      if (inside === null) return 'unknown';
-      if (inside) inner.push({ g: sg, e: e.expr });
-    }
-    for (let i = 1; i < inner.length; i++) for (let j = i; j > 0; j--) { const lt = await casBoolNum('(' + inner[j].e + ') < (' + inner[j - 1].e + ')'); if (lt === null) return 'unknown'; if (lt) [inner[j], inner[j - 1]] = [inner[j - 1], inner[j]]; else break; }
-    // F's limit at p from the side dir (+1 from the right, −1 from the left; none at ±∞): { e } or { inf } or null
-    const lim = async (p, dir) => {
-      const r = await g('limit(' + F + ',' + v + ',' + p + (/inf/.test(p) ? '' : ',' + dir) + ')');
-      if (!r) return null;
-      if (/infinity|\bundef\b|bounded_function/.test(r)) return { inf: true };
-      const e = C.fromGiac(r);
-      return e.none || e.letters.length ? null : { e: e.expr };
-    };
-    const ends = [gLo].concat(inner.map((q) => q.g)).concat([gHi]), parts = [];
-    let inf = false, gone = false;
-    for (let i = 0; i + 1 < ends.length; i++) {
-      const L = await lim(ends[i], 1), R = await lim(ends[i + 1], -1);
-      if (!L || !R) { gone = true; continue; }
-      if (L.inf || R.inf) { inf = true; continue; }
-      parts.push('(' + R.e + ') − (' + L.e + ')');
-    }
-    if (inf) return /∞/.test(ans) ? 'unknown' : 'contradicted';
-    if (gone || !parts.length || /∞/.test(ans)) return 'unknown';
-    const ok = await casClose(ans, rev ? '−(' + parts.join(' + ') + ')' : parts.join(' + '), loose);
-    return ok === true ? 'verified' : ok === false ? 'contradicted' : 'unknown';
-  }
+  // the checks of Giac's answers, by the numbers of the engine and by Giac (cas.js checks): casCheck 'verified', 'contradicted' (not shown) or 'unknown'
+  const casAsks = { calc: (expr, more, opts) => Bridge.ask('calc', { expr, opts: casPlain(opts, more), timeout: 8000 }),
+    giac: async (e) => { const r = await Bridge.giac('eval', { expr: e, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; } };
+  const casChecks = async () => (await casLoad()).checks(casAsks);
+  const casSame = async (a, b, opts) => (await casChecks()).same(a, b, opts), casClose = async (a, b, loose) => (await casChecks()).close(a, b, loose);
+  const casBoolNum = async (expr) => (await casChecks()).bool(expr), casCheck = async (expr, ans, giacAns, opts) => (await casChecks()).check(expr, ans, giacAns, opts);
   // ((2.1.0, fix/interior-pole, the owner's decision of 12-13 15:31; B-9: interior_pole) a definite integral that has no value found (Giac
   // has none, or its answer did not pass its check: ∫₀¹ 1/(x − ½) dx = 0 is the principal value): when the integrand has a pole inside the
   // interval, it is said so, "The integral diverges (x = ½ is a pole inside the interval)". A pole: a real singular point c of f (Giac's
@@ -331,19 +111,17 @@
   // large as k/|x − c| on that side, and its integral there is infinite. A point that can be taken away (sin x / x at 0) or whose integral
   // is finite (1/√|x − 1|, ln|x|: (x − c)·f → 0) is not one: nothing is said then, as before. { fail: 'pole', text } or null
   async function casPoleFail(expr, C) {
-    const e = String(expr || '').trim();
-    if (!/^integrate\(.*\)$/s.test(e)) return null;
-    const a = topArgs(e.slice('integrate('.length));
-    if (!a || a.length < 3 || a.join(',').length !== e.length - 'integrate()'.length) return null;
-    const v = (a.length > 3 ? a[3] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]);
-    if (!fg || !/^[A-Za-z]$/.test(v) || !C.toGiac(a[1]) || !C.toGiac(a[2])) return null;
+    const I = QalcCore.asks.integral(String(expr || '').trim());
+    if (!I || !I.definite) return null;
+    const v = I.v.replace(/^\\/, ''), fg = C.toGiac(I.f, v);
+    if (!fg || !/^[A-Za-z]$/.test(v) || !C.toGiac(I.from) || !C.toGiac(I.to)) return null;
     const g = async (q) => { const r = await Bridge.giac('eval', { expr: q, timeout: 8000 }); return r && r.ok && r.result !== undefined ? String(r.result).trim() : null; };
     const sing = await g('singular(' + fg + ',' + v + ')');
     if (!sing || !/^\[.+\]$/.test(sing)) return null;
     for (const s0 of topArgs(sing.slice(1, -1) + ')') || []) {
       const sg = s0.trim(), c = C.fromGiac(sg);
       if (/(^|[^A-Za-z])i([^A-Za-z]|$)/.test(sg) || c.none || c.letters.length) continue; // (not real, or with a letter: tan's π/2 + n·π)
-      const inside = await casBoolNum('(((' + c.expr + ') > (' + a[1] + ')) and ((' + c.expr + ') < (' + a[2] + '))) or (((' + c.expr + ') > (' + a[2] + ')) and ((' + c.expr + ') < (' + a[1] + ')))');
+      const inside = await casBoolNum('(((' + c.expr + ') > (' + I.from + ')) and ((' + c.expr + ') < (' + I.to + '))) or (((' + c.expr + ') > (' + I.to + ')) and ((' + c.expr + ') < (' + I.from + ')))');
       if (inside !== true) continue;
       for (const dir of [1, -1]) {
         const L = await g('limit((' + v + '-(' + sg + '))*(' + fg + '),' + v + ',' + sg + ',' + dir + ')');
@@ -351,8 +129,8 @@
         const Le = /infinity/.test(L) ? null : C.fromGiac(L);
         const pole = /^[+-]?infinity$/.test(L) || (!!Le && !Le.none && !Le.letters.length && (await casBoolNum('abs(' + Le.expr + ') > 0')) === true);
         if (!pole) continue;
-        const shown = await Bridge.send('calc', { expr: c.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // (1/2, π/2)
-        const at = shown && shown.ok && shown.result && !shown.timeout ? String(shown.result).split(/ [=≈] /)[0].trim() : c.expr;
+        const shown = await Bridge.send('calc', { expr: c.expr, opts: engineOpts.shown({ approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // (1/2, π/2) // shown-only: the point said in the message
+        const at = came(shown) ? firstForm(String(shown.result)) : c.expr;
         return { fail: 'pole', text: trf('t.the-integral-diverges-is-a.255e28', 'The integral diverges ({0} = {1} is a pole inside the interval)', '積分は発散します（{0} = {1} が区間の中の極です）', v, at) };
       }
     }
@@ -363,21 +141,19 @@
   // them, "The limit does not exist (from the left −2, from the right 2)". Not when a side has no limit or the two are the same or cannot
   // be compared: nothing is said then, as before. { fail: 'sides', text } or null
   async function casSidesFail(expr, C) {
-    const e = String(expr || '').trim();
-    if (!/^limit\(.*\)$/s.test(e)) return null;
-    const a = topArgs(e.slice('limit('.length));
-    if (!a || a.length < 2 || a.length > 3 || a.join(',').length !== e.length - 'limit()'.length) return null; // (no side given)
-    const v = (a.length > 2 ? a[2] : 'x').trim().replace(/^\\/, ''), fg = C.toGiac(a[0]), pg = C.toGiac(a[1]);
+    const c = QalcCore.asks.calls(String(expr || '').trim(), 'limit').find((q) => q.whole), a = c ? c.args : [];
+    if (a.length < 2 || a.length > 3) return null; // (no side given)
+    const v = (a.length > 2 ? a[2] : 'x').replace(/^\\/, ''), fg = C.toGiac(a[0], v), pg = C.toGiac(a[1]);
     if (!fg || !pg || !/^[A-Za-z]$/.test(v) || /inf|∞/.test(a[1])) return null;
     const side = async (dir) => {
       const r = await Bridge.giac('eval', { expr: 'limit(' + fg + ',' + v + ',' + pg + ',' + dir + ')', timeout: 8000 });
       const t = r && r.ok && r.result !== undefined ? String(r.result).trim() : '';
-      if (/^\+?infinity$/.test(t)) return { inf: 1, text: '+∞' };
+      if (/^\+infinity$/.test(t)) return { inf: 1, text: '+∞' };
       if (/^-infinity$/.test(t)) return { inf: -1, text: '−∞' };
       const b = t && !/infinity|undef|bounded_function/.test(t) ? C.fromGiac(t) : null;
       if (!b || b.none || b.letters.length) return null;
-      const shown = await Bridge.send('calc', { expr: b.expr, opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true });
-      return shown && shown.ok && shown.result && !shown.timeout ? { e: b.expr, text: String(shown.result).split(/ [=≈] /)[0].trim() } : null;
+      const shown = await Bridge.send('calc', { expr: b.expr, opts: engineOpts.shown({ approx: 'exact', fraction: 'fraction' }), timeout: 3000, store: false, preview: true }); // shown-only: the point said in the message
+      return came(shown) ? { e: b.expr, text: firstForm(String(shown.result)) } : null;
     };
     const L = await side(-1), R = L ? await side(1) : null;
     if (!L || !R) return null;
@@ -385,23 +161,12 @@
     if (same !== false) return null;
     return { fail: 'sides', text: trf('t.the-limit-does-not-exist.dda71b', 'The limit does not exist (from the left {0}, from the right {1})', '極限はありません（左から {0}、右から {1}）', L.text, R.text) };
   }
-  // the two sides of a relation at the top level (f = g; f alone is f = 0), or null
-  function topSplit(t, rel) {
-    let d = 0;
-    for (let i = 0; i < t.length; i++) {
-      const c = t[i];
-      if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--;
-      else if (d === 0 && c === rel && t[i + 1] !== '=' && t[i - 1] !== '=' && !/[<>!≤≥≠]/.test(t[i - 1] || '')) return [t.slice(0, i), t.slice(i + 1)];
-    }
-    return /[<>≤≥≠]/.test(t) ? null : [t, '0'];
-  }
   // Giac's answer for expr (the engine's form), worked out by the engine and kept as ans: { r } (r.cas set) or { fail: why } or null
   // (nothing asked: an expression Giac is not given). rLib: the engine's own reply (null for "only"). For a line kept (= ), store.
   // ((2.1.0, fix/cas-wrong) Giac works in radians: with the angle in degrees or gradians, an expression with a trigonometric function
   // (sin, arctan …: not sinh) is not given to it, and an answer of Giac's with one is not shown ("angle"). Until then ∫₀^(π/2) ln(sin x) dx
   // in degrees was Giac's −π·ln 2/2, the integral for x in radians, and laplace(sin(t)) 1/(s² + 1)
-  const CAS_TRIG = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)\s*\(|(^|[^\p{L}\p{N}_])(?:atan2|cis|sinc)\s*\(/u;
-  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && CAS_TRIG.test(String(e || '')));
+  const casAngled = (opts, e) => !!(opts && opts.angle && opts.angle !== 'rad' && QalcCore.asks.angled(QalcCore.write.withOwn(String(e || '')))); // ((NG-62) also the sin in a function of the user's own)
   // ((2.1.0, B-10 M02) stop: a function that says the calculation was stopped (= tapped "Calculating…"): looked at after the waits for
   // Giac and before its answer is kept as ans ({ fail: 'stopped' }); until then an answer that came after the stop was kept and shown)
   // ((2.1.0, fix/interval-answer) Giac's answer of a definite integral as "[exact, its numerical value]", Giac's own sign that the exact
@@ -409,7 +174,7 @@
   // "[−1.1E37±2.2E37  0.0438544883413]"). Any other answer as it is
   function giacPairExact(expr, gr) {
     const t = String((gr && gr.result) || '').trim();
-    if (!/^\s*integrate\(/.test(String(expr || '')) || !/∫ ~=/.test(String((gr && gr.messages) || '')) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
+    if (!QalcCore.asks.integral(String(expr || ''), true) || !/∫ ~=/.test(String((gr && gr.messages) || '')) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
     let depth = 0, cut = -1;
     for (let i = 1; i < t.length - 1; i++) {
       const c = t[i];
@@ -419,18 +184,34 @@
     }
     return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
   }
+  // ((2.2.1) Giac's infinity without a sign (1/x at 0, Σ (−3)ⁿ, but also Σ 3ⁿ and Σ −3ⁿ): it only says that there is no finite value. Until then it was
+  // +∞: limit(1/x, 0), sum(-3^n, 0, ∞, n). A sum of terms that keep their sign (20 of them, far out) goes to the infinity of that sign; anything else has
+  // no value (a limit: its two sides are looked at, casSidesFail)
+  async function casSigned(expr, C, t) {
+    if (t !== 'infinity') return t;
+    const c = QalcCore.asks.calls(String(expr || '').trim(), 'sum').find((q) => q.whole), a = c ? c.args : [];
+    if (a.length < 3 || !/^\+?(?:∞|inf|infinity)$/.test(a[2])) return 'undef';
+    const v = (a[3] || 'x').replace(/^\\/, ''), fg = /^[A-Za-z]$/.test(v) ? C.toGiac(a[0], v) : null;
+    if (!fg) return 'undef';
+    const r = await Bridge.giac('eval', { expr: 'seq(sign(evalf(subst(' + fg + ',' + v + '=qck))),qck,100,119)', timeout: 8000 }), s = r && r.ok ? String(r.result).replace(/[^-\d.,]/g, '').split(',') : []; // reply-ok: Giac's list of signs
+    return s.length === 20 && s.every((x) => /^1(?:\.0*)?$/.test(x)) ? '+infinity' : s.length === 20 && s.every((x) => /^-1(?:\.0*)?$/.test(x)) ? '-infinity' : 'undef';
+  }
+  // ((2.2.1, NG-417) store 'later': nothing kept as ans here; what to give the engine as ans is in r.setAns, for who shows the answer
   async function casTry(expr, kind, rLib, opts, limitMs, store, stop) {
+    const later = store === 'later';
+    if (later) store = false;
+    expr = ansPutIn(expr);
     if (casAngled(opts, expr)) return { fail: 'angle' };
     let C;
     try { C = await casLoad(); } catch (e) { return null; }
-    const g = C.toGiac(expr);
-    if (!g) return null;
+    const g = C.toGiac(expr), took = g ? C.picks(expr) : [], known = took.length ? await Bridge.send('user_defs') : null; // ((GT-a) a variable not written that has a value: not a variable)
+    if (!g || (known && (!known.ok || (known.variables || []).some((v) => took.includes(v.name))))) return null;
     const gr = await Bridge.giac('eval', { expr: g, timeout: limitMs });
     if (stop && stop()) return { fail: 'stopped' };
-    if (!gr || !gr.ok) return (gr && gr.code !== 'absent' && !gr.timeout && gr.code !== 'timeout' && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : gr && (gr.timeout || gr.code === 'timeout') ? 'timeout' : 'error' };
-    const gText = giacPairExact(expr, gr); // ((fix/interval-answer) [exact, numerical value]: the exact value
+    if (!gr || !gr.ok) return (gr && gr.code === 'refused' && { fail: 'refused', text: trf('t.could-not-calculate-the.a2db03', 'Could not calculate: the function {0} cannot be used in QCalc', '計算できませんでした（関数 {0} は QCalc では使えません）', String(gr.name || '?')) }) || (gr && gr.code !== 'absent' && !lateReply(gr) && (await casSidesFail(expr, C))) || { fail: gr && gr.code === 'absent' ? 'absent' : lateReply(gr) ? 'timeout' : 'error' };
+    const gText = await casSigned(expr, C, giacPairExact(expr, gr)); // ((fix/interval-answer) [exact, numerical value]: the exact value
     let back = C.fromGiac(gText), rule = null;
-    if (/^undef$/.test(String(gr.result).trim())) { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
+    if (gText === 'undef') { const sd = await casSidesFail(expr, C); if (sd) return sd; } // ((fix/limit-sides) e^(1/x) at 0
     // ((2.1.0, feature/cas-rules, PoC-11, D-024, D-028) a definite integral Giac leaves as it is: the general rules with their conditions (cas.js
     // RULES), defined in Giac's session first (one started again has none). An answer of a rule is checked below as any answer only Giac
     // gave, and against Giac's own numerical integral; one that does not agree is not shown
@@ -444,27 +225,28 @@
       if (b2 && !b2.none && !b2.letters.length) { back = b2; rule = String(rr.result); }
     }
     if (back.none) return (await casPoleFail(expr, C)) || { fail: back.none }; // ((fix/interior-pole) Giac's undef: a pole inside?
-    if (casAngled(opts, back.expr + ' ' + gr.result)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
+    if (casAngled(opts, back.expr)) return { fail: 'angle' }; // ((fix/cas-wrong) atan(2) in degrees: not shown
+    if (stop && stop()) return { fail: 'stopped' }; // ((NG-417) a search given up asks no more
     const libHas = !!(rLib && rLib.ok && rLib.result && !casUnsolved(rLib, expr));
     // ((2.1.0, fix/cas-wrong, B-10 H07) a definite integral: a pole inside the interval looked for first, before any check by numbers (a
     // numerical value that agrees can be the principal value, ∫₁⁻¹ 1/x dx = 0): with one, Giac's finite answer is not shown, and it is said
     // that the integral diverges (an answer ±∞ stays: ∫₋₁¹ 1/x² dx = +∞)
-    if (!/∞|infinity/.test(back.expr) && /^\s*integrate\(/.test(expr)) { const pf = await casPoleFail(expr, C); if (pf) return pf; }
+    if (!/∞|infinity/.test(back.expr) && QalcCore.asks.integral(expr)) { const pf = await casPoleFail(expr, C); if (pf) return pf; }
     const scalar = !/[\[\]]/.test(back.expr) && !back.letters.some((v) => !/^[ei]$/.test(v));
     let chk = 'unknown'; // ((2.1.0, B-7) its check: verified, unknown (contradicted: not shown)
     // ((2.1.0, feature/cas-rules, D-028) "exact": only Giac's exact form beside the engine's decimal, when they agree; a form with i (the
     // engine's value real: −i·√π·erf(i)/2 for ∫₀¹ e^(x²) dx) or letters is not one; else the engine's answer stays as it is
     if (kind === 'exact') {
       if (!libHas || !scalar || /(^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_(])/u.test(back.expr)) return { keep: true };
-      if (await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts) !== true) return { keep: true };
+      if ((stop && stop()) || await casSame(back.expr, lastForm(rLib.result), opts) !== true || (stop && stop())) return { keep: true };
       // (shown only as "exact ≈ decimal", and not an exact form of numbers of 13 digits or more (a fraction of 40 digits: the decimal
       // stays the answer, as plainerForms does for the engine's own): looked at before anything is kept as ans
       const look = await Bridge.send('calc', { expr: back.expr, opts, timeout: Math.min(limitMs, 5000), store: false, preview: true });
-      let lt = look && look.ok && !look.timeout ? String(look.result || '') : '';
+      let lt = came(look) ? String(look.result) : '';
       // (the engine showing it only as a decimal with the settings of now: its exact form as below, "533/6720 ≈ 0.0793…")
       if (lt && !/ [=≈] /.test(lt) && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
         const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
-        const exact = ex && ex.ok && ex.result && !ex.approx && !ex.timeout ? ex.result.split(' = ')[0] : '';
+        const exact = came(ex) && !ex.approx ? firstForm(ex.result) : '';
         if (exact && exact !== lt) lt = exact + ' ≈ ' + lt;
       }
       if (!/ [=≈] /.test(lt) || /\d{13,}/.test(lt.split(/ [=≈] /)[0])) return { keep: true };
@@ -479,30 +261,32 @@
     }
     // (D-018: both answered and differ: a numerical value of the expression decides; one it does not confirm is not shown)
     if (libHas && scalar && kind !== 'exact') {
-      const same = await casSame(back.expr, rLib.result.split(/ [=≈] /).pop(), opts);
+      const same = await casSame(back.expr, lastForm(rLib.result), opts);
       if (same === true) chk = 'verified';
       // (the engine's own exact answer, confirmed by Giac's: it stays, shown as the engine wrote it ("1/2 = 0.5", "√π ≈ 1.77…"), no line of
       // Giac; Giac's is used when the engine's was only a numerical approximation)
       if (same === true && !rLib.approx) return { keep: true };
       if (same === false) {
-        const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
-        const v = num && num.ok && num.result && !casUnsolved(num, expr) ? num.result.split(/ [=≈] /).pop() : null;
-        const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(rLib.result.split(/ [=≈] /).pop(), v, opts) : null;
+        const num = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000) });
+        const v = came(num) && !casUnsolved(num, expr) ? lastForm(num.result) : null;
+        const gOk = v ? await casSame(back.expr, v, opts) : null, lOk = v ? await casSame(lastForm(rLib.result), v, opts) : null;
         if (gOk !== true) return lOk === true ? { keep: true } : { fail: 'differ' };
         chk = 'verified';
       }
-    } else if (!libHas && scalar && kind !== 'only' && kind !== 'rule' && /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr)) {
+    } else if (!libHas && scalar && kind !== 'only' && kind !== 'rule' && QalcCore.asks.calls(expr, 'integrate').length) {
       // ((feature/cas-rules) not for a form of the rules: the engine's numerical integral is what took its whole time limit; a rule's
       // answer is checked against Giac's numerical integral below)
       // (a definite integral the engine could not work out exactly: its numerical value, when it has one, checks Giac's)
-      const num = await Bridge.send('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000), store: false, preview: false });
-      const same = num && num.ok && num.result && !casUnsolved(num, expr) ? await casSame(back.expr, num.result.split(/ [=≈] /).pop(), opts) : null;
+      const num = await Bridge.ask('calc', { expr, opts: casPlain(opts, { approx: 'approx', precision: 30 }), timeout: Math.min(limitMs, 15000) });
+      const same = came(num) && !casUnsolved(num, expr) ? await casSame(back.expr, lastForm(num.result), opts) : null;
       if (same === false) return { fail: 'differ' };
       if (same === true) chk = 'verified';
     }
     // ((2.1.0, B-7) an answer only Giac gave: checked; one the check contradicts is not shown (D-024)
-    if (!libHas && chk === 'unknown') {
+    // ((2.2.1, NG-419) also beside an answer of the engine that its number was not compared with (Σ to n, first): the engine's stays then
+    if (chk === 'unknown') {
       try { chk = await casCheck(expr, back.expr, gText, opts); } catch (e) { chk = 'unknown'; }
+      if (chk === 'contradicted' && libHas) return { keep: true };
       if (chk === 'contradicted') return (await casPoleFail(expr, C)) || { fail: 'check' }; // ((fix/interior-pole) Giac's principal value
     }
     // ((feature/cas-rules) a rule's answer and Giac's numerical integral of the same (about 12 digits): within 10⁻⁸ of their size
@@ -524,28 +308,32 @@
     // moved the ans of the line before to ans3 (7, then ∫₀¹ x⁴(1 − x)⁵ dx: ans2 was 0.000793…, not 7)
     const replace = store === 'replace';
     if (stop && stop()) return { fail: 'stopped' };
-    const t0 = clock.now(), r0 = await Bridge.send('calc', { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, store: !!store && !replace, preview: !store, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
-    if (!r0 || !r0.ok || r0.timeout || !r0.result) return { fail: r0 && r0.timeout ? 'timeout' : 'error' };
+    const t0 = clock.now(), q0 = { expr: back.expr, opts: symbolic && opts.approx !== 'approx' ? Object.assign({}, opts, { approx: 'exact' }) : opts, timeout: limitMs, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, r0 = await (store ? Bridge.commit('calc', q0, !replace) : Bridge.ask('calc', q0)); // (= : engineCommit; else an ask)
+    const got = kindOf(r0);
+    if (!came(r0)) return { fail: got.kind === 'absent' && got.why === 'late' ? 'timeout' : 'error' };
     // ((fix/interval-answer) the engine lost the digits of Giac's exact value (∫₀¹ x⁸⁰·cos x dx: numbers of 118 digits × sin 1 and cos 1,
     // 0.0±1.1E74 with 15 digits): worked out again with more digits as the engine's own answer (settleLoss); ans set to the value found,
     // or taken back when none is (the engine kept the value it lost the digits of when this stored it)
     const r = await settleLoss(r0, back.expr, opts, limitMs - (clock.now() - t0), stop);
     if (r.lossFail) { if (store && !replace) ansAgain(r0); return { fail: 'error' }; }
-    if (replace) await Bridge.send('set_ans', r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true });
+    const setAns = r.lossP && r.lossAns ? { expr: r.lossAns, precision: r.lossP, keep: true } : { expr: back.expr, precision: Number(opts.precision) || curPrecision(), keep: true }; // num-ok: count
+    if (later) r.setAns = setAns;
+    if (replace) await Bridge.send('set_ans', setAns);
     else if (store && r.lossP && r.lossAns) await Bridge.send('set_ans', { expr: r.lossAns, precision: r.lossP, keep: true });
     // (the exact form Giac found, beside the decimal, when the engine shows only the decimal with the settings of now (π/2 is "≈ 1.57…"
     // with "Automatic"): the engine's exact form of it, as the engine writes "π/(2√2) ≈ 1.11…")
-    if (r.approx && !/ ≈ /.test(r.result) && opts.approx !== 'approx' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
+    if (r.approx && !r.result.includes(' ≈ ') && // reply-ok: a second form is put beside the one it has
+         opts.approx !== 'approx' && !/[.]\d|[0-9]e[−-]?\d/i.test(back.expr)) {
       const ex = await Bridge.send('calc', { expr: back.expr, opts: Object.assign({}, opts, { approx: 'exact' }), timeout: Math.min(limitMs, 5000), store: false, preview: true });
-      const exact = ex && ex.ok && ex.result ? ex.result.split(' = ')[0] : ''; // (the first form: "π/2", not "π/2 = 0.5π")
-      if (exact && !ex.approx && !ex.timeout && exact !== r.result && !(ex.messages || []).some((m) => m.type === 'error')) r.result = exact + ' ≈ ' + r.result.replace(/^≈\s*/, '');
+      const k = kindOf(ex), exact = (k.kind === 'value' || k.kind === 'form') && !k.approx ? k.first : ''; // (the first form: "π/2", not "π/2 = 0.5π")
+      if (exact && exact !== r.result) r.result = exact + ' ≈ ' + lastForm(' ' + r.result).trim();
     }
     // (an antiderivative: "+ C", as the engine writes its own)
-    const indefinite = /(^|[^\p{L}\p{N}_])integrate\(/u.test(expr) && (() => { const m = /(?:^|[^\p{L}\p{N}_])integrate\(/u.exec(expr); const a = m && topArgs(expr.slice(m.index + m[0].length)); return !!a && a.length <= 2; })();
-    if (indefinite && !/\+ C$/.test(r.result)) r.result += ' + C';
+    const indefinite = QalcCore.asks.calls(expr, 'integrate').some((c, i) => !i && (c.args.length < 3 || c.args[1] === 'undefined'));
+    if (indefinite && !r.result.endsWith('+ C')) r.result += ' + C'; // reply-ok: the constant is put in
     r.cas = { by: 'giac', giac: String(rule || gText).slice(0, 2000), expr: back.expr, check: chk };
     if (rule) r.cas.rule = true;
-    casUsed = true;
+    casUsed = true; // await-ok: a mark that only becomes true (Giac was used in this session)
     r.srcExpr = expr;
     return { r };
   }
@@ -554,8 +342,10 @@
   // table): Giac as = asks it (at once, first, or when the engine left it unworked
   // out), nothing kept as ans. engine(): the engine's reply (not asked for a function only Giac has). The reply, Giac's (r.cas set), or
   // Giac's reason it has none
-  async function withGiac(ex, opts, limitMs, engine) {
+  // (soon: { job }, given by who can put the exact form into its line later (a line edited): as =, the decimal after LATE_MS (NG-417))
+  async function withGiac(ex, opts, limitMs, engine, soon) {
     const k = casKind(ex), t0 = clock.now();
+    if (k) Bridge.late.end();
     let r = k === 'only' || k === 'rule' ? null : await engine();
     if (r) r = await settleLoss(r, ex, opts, limitMs - (clock.now() - t0)); // ((2.1.0, fix/interval-answer) digits lost: worked out again, as =
     if (!k) return r;
@@ -564,7 +354,8 @@
     if (k === 'fallback' && !casUnsolved(rP, ex)) {
       const anti = casAntiOdd(rP, ex);
       if (!anti && !casApproxOnly(rP, ex)) return r;
-      const c = await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
+      const c = soon && !anti ? await Bridge.late.soon((stop) => casTry(ex, 'exact', rP, opts, Math.min(limitMs, 8000), 'later', stop), ex, opts, () => stopping) : await casTry(ex, anti ? 'anti' : 'exact', rP, opts, Math.min(limitMs, 8000), false);
+      if (soon && Bridge.late.job && !Bridge.late.job.follows) soon.job = Bridge.late.job; // await-ok: the caller's own
       return c && c.r ? c.r : r;
     }
     const c = await casTry(ex, k, rP, opts, limitMs, false);
@@ -573,15 +364,20 @@
     if (c && c.fail && (k === 'rule' ? r && casUnsolved(r, ex) : c.fail === 'differ' || k === 'only' || casUnsolved(r, ex)) && casFailText(c)) return { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: ex };
     return r || { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: ex };
   }
-  function undoneMessage(result, messages, expr) {
-    const all = String(result || ''), t = all.split(' ≈ ')[0], last = all.split(/ [=≈] /).pop();
+  // ((2.2.1, fix/answer-forms-221, NG-42, NG-43) what the text of the answer says is told by QalcCore.answer.undone, the one place; here its reason in
+  // words, with what the messages and the expression say. asked: how it was asked (r.asked, put by Bridge.send)
+  function undoneMessage(result, messages, expr, asked) {
+    const all = String(result || ''), t = all.split(' ≈ ')[0], last = QalcCore.answer.lastForm(all), how = asked || QalcCore.answer.askedAs(engineOpts.shown()), u = QalcCore.answer.undone(all, how);
     const M = messages || [];
+    // ((2.2.1, NG-32, NG-63) f(x) := [x 1] − [1 1], f(x) := sum(t x, 1, 3, t): the answer is the text of the function made, nothing left undone in it: the engine has it, and refused
+    // here f was no function of the user's for the page (u(2) was then 2 u). Its variables have names of their own (write.ts, define), so it is right for every argument
+    if (/^(["']).*\1$/s.test(all) && QalcCore.lex.defName(expr) && !M.some((m) => m.type === 'error' || (m.unknownFn && m.split))) return '';
     // (1.16.0, the review of 11-24 (4), H8) 1/0 stayed "= 1/0" with a warning, and the lines with it went on (#1 × 2 = 2/0)
-    if (M.some((m) => /^Division by zero/.test(String(m.text || ''))) && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
-    if (/\]\s*[+−-]\s*\[/.test(t)) return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
-    if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return tr('t.could-not-calculate-the.5d9cff', 'Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
+    if (noted(M, 'zero') && /\/\s*0(?![\d.,])/.test(t)) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
+    if (u.why === 'sizes') return tr('t.could-not-calculate-the.865ae4', 'Could not calculate: the vectors or matrices are not the same size', '計算できませんでした（ベクトルや行列の大きさが違います）');
+    if (u.why === 'negfact') return tr('t.could-not-calculate-the.5d9cff', 'Could not calculate: the factorial of a negative integer is not defined', '計算できませんでした（負の整数の階乗は定義されていません）');
     // ((2.0.0, 0-C) a bit operation on a number that is not whole: the engine leaves it as it is (5.5 & 3, ~5.5), or says so of shift())
-    if (/&|\||xor|~|<<|>>|shift\(/i.test(String(expr || '')) && (/(?:^|[^&|])\s(?:&|\||xor)\s(?![&|])|(?:^|[^\p{L}\p{N}_])~|(?:^|[^\p{L}\p{N}_])(?:shift|xor)\(/u.test(last) || M.some((m) => /in shift\(\) must be an integer/.test(String(m.text || '')))))
+    if (QalcCore.asks.bitwise(String(expr || '')) && (/(?:^|[^&|])\s(?:&|\||xor)\s(?![&|])|(?:^|[^\p{L}\p{N}_])~|(?:^|[^\p{L}\p{N}_])(?:shift|xor)\(/u.test(last) || noted(M, 'bits')))
       return tr('t.and-or-xor-and-the-shifts.7f25ee', 'AND, OR, XOR and the shifts work on whole numbers', 'AND・OR・XOR・シフトは整数で使えます');
     // ((2.1.0, M03) a name before "(" that is neither a function nor one unit or variable: the engine's answer is units and letters
     // multiplied, with or without an error of its own (foo(3) = 3 fB·B): no answer, the note says why)
@@ -591,52 +387,55 @@
     // is not a function says so
     const err = M.find((m) => m.type === 'error');
     if (err) {
-      if (/in (?:factorial2|multifactorial)\(\)/.test(String(err.text))) return tr('t.could-not-calculate-is-for.deb111', 'Could not calculate: !! is for integers from −1 only', '計算できませんでした（!! は −1 以上の整数だけです）');
+      if (isNote(err, 'dfact')) return tr('t.could-not-calculate-is-for.deb111', 'Could not calculate: !! is for integers from −1 only', '計算できませんでした（!! は −1 以上の整数だけです）');
       const unk = M.find((m) => m.unknownFn);
       return unk ? unk.text : localMessage(err.text) || tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
     }
     // ((2.2.0, D-058 ③, as corrected 12-19 22:05) 0⁰ left as it is, with why: no set value (a⁰ = 1 is for a ≠ 0; 1 by agreement in places)
-    if (QalcCore.symbols.hasZeroPow(last)) return tr('t.0-has-no-set-value-the.af2189', '0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
+    if (u.why === 'zeropow') return tr('t.0-has-no-set-value-the.af2189', '0⁰ has no set value. The textbooks’ a⁰ = 1 holds for a ≠ 0; some rules, as in the binomial theorem, agree to take it as 1', '0⁰ は決まった値がありません。教科書の a⁰ = 1 は a ≠ 0 のとき。二項定理などでは 1 とする約束もあります');
     // (G1) ∞ − ∞, 0⁰, ∞/∞, 0 × ∞: not defined
-    if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return UNDEFINED(prettyExpr(last.trim()));
+    if (u.why === 'notdefined') return UNDEFINED(prettyExpr(last.trim()));
     // (F1, G1) a function of numbers left as it is: why, where it can be told
-    const fn = UNEVAL_FN.exec(last);
-    if (fn) {
-      const f = fn[1], num = (x) => (x === 'π' ? Math.PI : Number(String(x).replace('−', '-'))), a = num(fn[2]), b = fn[3] === undefined ? null : num(fn[3]);
-      if ((f === 'mod' || f === 'rem') && b === 0) return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
-      if (!isFinite(a) || Math.abs(a) >= 1e15) return TOO_LARGE();
-      // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
-      const call = sayable(fn[0].replace(/^[^\p{L}]+/u, '')) || typedCall(expr, f);
-      if (/^(gamma|lgamma|digamma)$/.test(f) && Number.isInteger(a) && a <= 0) return POLE(call);
-      if (f === 'factorial' && Number.isInteger(a) && a < 0) return POLE(call);
-      if (f === 'zeta' && a === 1) return POLE(call);
-      if (/^(tan|sec|cot|csc)$/.test(f)) return POLE(call);
-      if (/^(factorial|gamma|lgamma|fibonacci|lucas)$/.test(f)) return TOO_LARGE();
-      return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
-    }
-    if (/\d(?:E[−+-]?\d+)?\)?\s*!(?!=)/.test(all)) return TOO_LARGE();
+    if (u.why === 'zero') return tr('t.could-not-calculate-it.994c04', 'Could not calculate: it divides by zero', '計算できませんでした（ゼロで割っています）');
+    // (the call as worked out, gamma(−1), or as typed when the engine has its decimals: tan(1.5707963267949) → tan(π/2))
+    if (u.why === 'pole') return POLE(sayable(u.call) || typedCall(expr, u.name));
+    if (u.why === 'large') return TOO_LARGE();
+    if (u.why === 'none') return tr('t.could-not-calculate-no.61c6f6', 'Could not calculate: no answer was found', '計算できませんでした（答えを求められませんでした）');
     // (W5) an integral, a sum or a limit left as it is, a power of a matrix the engine leaves (√([1 2; 3 4]))
-    if (/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last)) return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
-    if (/[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:sum|product)\(/u.test(last)) return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
-    if (/(?:^|[^\p{L}\p{N}_])limit\(/u.test(last)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
-    if (/√\(\s*\[|\]\s*\)?\s*\^\s*\(?[−-]?\d*\.\d/.test(last)) return tr('t.could-not-calculate-this.27f816', 'Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
+    if (u.why === 'integral') return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+    if (u.why === 'sum') return tr('t.could-not-calculate-the-sum.a93517', 'Could not calculate: the sum could not be worked out', '計算できませんでした（和を計算できませんでした）');
+    if (u.why === 'limit') return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    if (u.why === 'matpower') return tr('t.could-not-calculate-this.27f816', 'Could not calculate: this power of a matrix cannot be worked out', '計算できませんでした（行列のこの累乗は計算できません）');
     // (G1: fibonacci(10^12)) an overflow left the formula with its decimals
-    if (M.some((m) => /^Floating point (?:overflow|underflow)/.test(String(m.text || ''))) && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
+    if (noted(M, 'overflow') && !/^[−-]?[\d.]+(?:E[−+-]?\d+)?$/.test(last.trim())) return TOO_LARGE();
     // (G4) a limit not found: the answer still has the variable (limit(sin(1/x), x, 0) = sin(1/x))
-    const lim = expr && /^\s*limit\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
-    const lv = lim ? (lim.length >= 3 ? lim[2].trim().replace(/^\\/, '') : 'x') : '';
-    if (lim && /^[\p{L}_][\p{L}\p{N}_]*$/u.test(lv) && (usesName(last, lv) || last.indexOf("'" + lv + "'") >= 0)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
+    const lim = expr ? QalcCore.asks.calls(expr, 'limit').find((c) => c.first) : null, bare = (v) => String(v || 'x').replace(/["'\\]/g, ''), lv = lim ? bare(lim.args[2]) : '';
+    // ((2.2.1, NG-600) not when the variable is outside the limit or the integral too: ∫₀¹ … dx × x is 0.39x)
+    const outside = (text, v) => hasVar(String(expr).split(text).join('1'), v);
+    if (lim && hasVar(last, lv) && !outside(lim.text, lv)) return tr('t.the-limit-does-not-exist-or.185c9c', 'The limit does not exist or could not be found', '極限は存在しないか、求められませんでした');
     // ((2.1.0, fix/definite-integral, found with spike/cas-giac) a definite integral answered with an antiderivative: when the engine
     // cannot work out some integrals to ∞ it gives the indefinite one, integrate(sin(x)/x, 0, ∞) = Si(x) + C (π/2), and it was shown as the
     // answer. Not when the limits use the variable (integrate(x, 0, x) is a question of its own)
-    const itg = expr && /^\s*integrate\(/.test(expr) ? topArgs(expr.slice(expr.indexOf('(') + 1)) : null;
-    if (itg && itg.length >= 3) {
-      const iv = itg.length >= 4 ? itg[3].trim() : 'x';
-      if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(iv) && !usesName(itg[1], iv) && !usesName(itg[2], iv) && (/(^|[^\p{L}\p{N}_])C\s*$|^\s*C\s*[−+-]/u.test(t) || usesName(last, iv))) {
+    // ((NG-601) and with something beside it, x × ∫ sin(x)/x dx from 0 to ∞ = Cx + Si(x) × x: its constant C, that nobody typed, anywhere in the answer)
+    const ints = expr ? QalcCore.asks.calls(expr, 'integrate') : [];
+    if (ints.length && !(how.base > 12) && hasVar(QalcCore.answer.noCoulombs(last), 'C') && !hasVar(expr, 'C') && ints.every((c) => c.args.length > 2 && c.args[1] !== 'undefined')) {
+      return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
+    }
+    const itg = expr ? QalcCore.asks.integral(expr, true) : null;
+    if (itg && itg.definite) {
+      const iv = bare(itg.v);
+      if (iv && !hasVar(itg.from, iv) && !hasVar(itg.to, iv) && (QalcCore.answer.withConstant(t, how.base) || (hasVar(last, iv) && !outside(itg.text, iv)))) {
         return tr('t.could-not-calculate-the.e456bc', 'Could not calculate: the integral could not be found', '計算できませんでした（積分できませんでした）');
       }
     }
     return '';
+  }
+  // the words for a reply without an answer, '' when there is one: none came, it was not sent, it has no value or was left as it is
+  function whyNone(r, expr) {
+    const k = kindOf(r), check = () => tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）');
+    if (k.kind === 'absent') return Bridge.noAnswer(k.why);
+    if (k.kind === 'novalue' && k.why === 'refused') return localMessage(k.message) || check();
+    return undoneMessage(r.result, r.messages, expr, r.asked) || (k.kind === 'novalue' && k.why === 'empty' ? check() : '');
   }
   // the arguments at the top of a call, from just after its "(" to its ")": ['f', 'x', '0'] (null when the parentheses do not close)
   function topArgs(rest) {
@@ -649,87 +448,13 @@
     }
     return null;
   }
-  // (1.16.0, the review of 11-24 (5)) the expression as the engine is given it (the line keeps what was typed): G5 inf as ∞; G2 the
-  // factorial of a decimal as Γ(x + 1) (0.5! = √π/2); G6 sum(f, n, 1, 10) → sum(f, 1, 10, n), as product and integrate (the
-  // variable second, a common way); G9 gcd and lcm of whole numbers worked out here (the engine refused a 0: gcd(0, 5));
-  // G7 the factorial of a number of 10^8 or more: too large at once (until then 20 s and no word)
-  function engineForm(e) {
-    let s = String(e || '');
-    const notes = [];
-    s = s.replace(/(^|[^\p{L}\p{N}_])inf(?![\p{L}\p{N}_])/gu, '$1∞');
-    // (1.16.0, the review of 11-24 (6), W2) a date written as it is (2026-12-31, 2026/11/24) is a date, not a subtraction or a division
-    s = s.replace(/(^|[^\d.,"\p{L}_])(\d{4})([-/])(\d{1,2})\3(\d{1,2})(?![\d.,"\p{L}_])/gu, (all, pre, y, sep, mo, d) =>
-      (Number(mo) >= 1 && Number(mo) <= 12 && Number(d) >= 1 && Number(d) <= 31 ? pre + '"' + y + '-' + mo.padStart(2, '0') + '-' + d.padStart(2, '0') + '"' : all));
-    // (W3) "30% of 200": 30/100 × 200. ((12-15, fix/pilot-price-split-reading) (?<!\d): a match never starts inside a run of digits, which
-    // gives the same matches, in a time that grows with the length, not its square: #n of a value of 200,000 digits took 45 s here)
-    s = s.replace(/(?<!\d)(\d+(?:\.\d+)?)\s*%\s*of\s+/gi, '($1/100) × ');
-    // (W4) solve with a list of equations and a list of variables: multisolve
-    s = s.replace(/(^|[^\p{L}\p{N}_\\])solve\((?=\s*\[)/gu, (all, pre, at, str) => { const a = topArgs(str.slice(at + all.length)); return a && a.length === 2 && /^\s*\[/.test(a[1]) ? pre + 'multisolve(' : all; });
-    const big = (x) => { const m = /^10\s*\^\s*(\d+)$/.exec(x.replace(/[()\s]/g, '').replace('^', ' ^ ').trim()) || /^10\^(\d+)$/.exec(x.replace(/[()\s]/g, '')); const v = m ? Math.pow(10, Number(m[1])) : Number(x.replace(/[()\s]/g, '')); return v >= 1e8; };
-    for (const m of s.matchAll(/(?<!\d)(\d[\d.]*(?:E\d+)?|\(\s*10\s*\^\s*\d+\s*\))\s*!+(?!=)|factorial2?\(\s*(\d[\d.]*(?:E\d+)?|10\s*\^\s*\d+)\s*\)/g)) {
-      const x = m[1] || m[2];
-      if (x && big(x)) return { expr: s, error: TOO_LARGE(), notes };
-    }
-    s = s.replace(/(^|[^\d.])(\d+\.\d+|\(\s*[−-]?\s*\d+\.\d+\s*\))!(?![!=])/g, (all, pre, x) => pre + 'gamma(' + x + ' + 1)');
-    s = s.replace(/(^|[^\p{L}\p{N}_])factorial\(\s*([−-]?\d+\.\d+)\s*\)/gu, (all, pre, x) => pre + 'gamma(' + x + ' + 1)');
-    // (W1, G6) the variable second, as in other calculators and Wolfram Alpha (the engine read it as the lower limit or the value
-    // approached, and gave wrong answers without a word: integrate(x^2, x) = +∞, sum(k, k, 1, 10) = 0, limit(sin(x)/x, x, 0) =
-    // sin(x)/x): when the second argument is a one-letter name used in the expression, it is the variable. integrate(f, x) is the
-    // indefinite integral in x; integrate(f, x, a, b), sum(f, n, a, b), product(…) → (f, a, b, x); limit(f, x, a) → limit(f, a, x);
-    // the variable as an unknown (\t, not the tonne). From the last call to the first, so that the calls inside are done first.
-    // ((2.1.0, fix/var-backslash) the variable written \t (as the letters of the x key put it, varText) is a variable too: integrate(\t^2,
-    // \t, 0, 3) was read with \t as the lower limit and Giac gave −t³, sum(\k, \k, 1, 10) gave 2k − k²; and the variable in its own place
-    // (integrate(t^2, 0, 3, t), limit(f, a, t), diff(t^3, t)) is made an unknown in the expression as well: t was the tonne (∫ = 3 t²,
-    // d/dt an error). e and i are a variable only when written \e, \i.)
-    // ((2.2.0, D-058 ②) a small Greek letter but π too: normalizeExpr gives it as \θ, an unknown, so integrate(θ^2, θ, 0, 3), sum(σ, σ, 1, 4)
-    // and limit(sin(θ)/θ, θ, 0) are read as with t; until then the second argument \θ was the lower limit or an error)
-    const letterOf = (a) => { const m = /^\s*(\\?)([a-zA-Zα-ορ-ωϕϑϵϱ])\s*$/u.exec(a || ''); return m && (m[1] || (m[2] !== 'e' && m[2] !== 'i')) ? { l: m[2], bs: !!m[1] } : null; };
-    const unkOf = (L) => ('xyz'.indexOf(L.l) >= 0 ? L.l : '\\' + L.l);
-    const escIn = (x, L) => ('xyz'.indexOf(L.l) >= 0 || L.l === 'e' || L.l === 'i' ? x : x.replace(new RegExp('(^|[^\\p{L}\\p{N}_\\\\])' + L.l + '(?![\\p{L}\\p{N}_])', 'gu'), '$1\\' + L.l));
-    const calls = Array.from(s.matchAll(/(^|[^\p{L}\p{N}_\\])(integrate|sum|product|limit|diff)\(/gu)).map((m) => ({ f: m[2], at: m.index + m[1].length + m[2].length + 1 })).reverse();
-    for (const { f, at } of calls) {
-      const args = topArgs(s.slice(at));
-      if (!args || args.length < 2) continue;
-      const L = letterOf(args[1]);
-      let rep = null;
-      if (f !== 'diff' && L && usesName(args[0], L.l)) {
-        const u = unkOf(L);
-        if (f === 'integrate' && args.length === 2) rep = u === 'x' ? [args[0]] : [escIn(args[0], L), 'undefined', 'undefined', u];
-        else if (f !== 'limit' && args.length === 4) rep = [escIn(args[0], L), args[2].trim(), args[3].trim(), u];
-        else if (f === 'limit' && args.length === 3) rep = [escIn(args[0], L), args[2].trim(), u];
-        if (rep) {
-          s = s.slice(0, at) + rep.join(', ') + s.slice(at + args.join(',').length);
-          if (f === 'integrate' && args.length === 2) continue; // the indefinite integral: its "+ C" says so
-          notes.push(f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
-            : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
-              : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
-          continue;
-        }
-      }
-      // the variable in its own place (the engine's order): an unknown, in the expression as well
-      const k = f === 'diff' ? 1 : f === 'limit' ? (args.length >= 3 ? 2 : -1) : args.length === 4 ? 3 : -1;
-      const V = k > 0 ? letterOf(args[k]) : null;
-      if (!V || 'xyz'.indexOf(V.l) >= 0 || !(V.bs || usesName(args[0], V.l))) continue;
-      rep = args.slice();
-      rep[0] = escIn(args[0], V);
-      rep[k] = (args[k].match(/^\s*/)[0]) + '\\' + V.l + (args[k].match(/\s*$/)[0]);
-      s = s.slice(0, at) + rep.join(',') + s.slice(at + args.join(',').length);
-    }
-    // (W5) a sum or a product to ∞: not worked out by the engine (it says that the limit must be an integer)
-    for (const m of s.matchAll(/(^|[^\p{L}\p{N}_\\])(sum|product)\(/gu)) {
-      const args = topArgs(s.slice(m.index + m[0].length));
-      // ((2.1.0, feature/cas-giac) with Giac: Giac works it out (D-018), the engine is not asked first)
-      if (args && args.length >= 3 && /^\s*\+?\s*(?:∞|infinity)\s*$/.test(args[2]) && !casOn()) return { expr: s, error: tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）'), notes };
-    }
-    // G9
-    s = s.replace(/(^|[^\p{L}\p{N}_])(gcd|lcm)\(\s*([−-]?\d+(?:\s*,\s*[−-]?\d+)+)\s*\)/gu, (all, pre, f, list) => {
-      const ns = list.split(',').map((x) => { const v = BigInt(x.trim().replace('−', '-')); return v < 0n ? -v : v; });
-      const g2 = (a, b) => { while (b) { [a, b] = [b, a % b]; } return a; };
-      const v = f === 'gcd' ? ns.reduce(g2) : ns.reduce((a, b) => (a === 0n || b === 0n ? 0n : (a / g2(a, b)) * b));
-      return pre + v.toString();
-    });
-    return { expr: s, error: '', notes };
-  }
+  // (1.16.0, the review of 11-24 (5)) the expression as the engine is given it (the line keeps what was typed): G5 inf as ∞; G6 sum(f, n, 1, 10) → sum(f, 1, 10, n), as product and integrate (the variable second, a common way); G7 the factorial of a number of 10^8 or more: too large at once (until
+  // then 20 s and no word). (The factorial of a decimal, G2, and gcd and lcm with a 0, G9, are the engine's since 2.2.2: R16.) ((2.2.1 stage 4, K7) no text in quotes read or rewritten (QalcCore.lex.hideTexts): until then len("inf") was len("∞"))
+  const orderNote = (f) => (f === 'integrate' ? tr('t.read-in-the-order-integrate.cf2caa', 'Read in the order integrate(expression, lower limit, upper limit, variable)', 'integrate(式, 下端, 上端, 変数) の順に読み替えました')
+    : f === 'limit' ? tr('t.read-in-the-order-limit.52aaac', 'Read in the order limit(expression, value approached, variable)', 'limit(式, 近づける値, 変数) の順に読み替えました')
+      : trf('t.read-in-the-order-expression.2fcd2c', 'Read in the order {0}(expression, lower limit, upper limit, variable)', '{0}(式, 下限, 上限, 変数) の順に読み替えました', f));
+  const INFINITE_SUM = () => tr('t.an-infinite-sum-cannot-be.581406', 'An infinite sum cannot be worked out (with a large upper limit you get a close value)', '無限の和は計算できません（上端を大きな数にすると近い値が出ます）');
+  function engineForm(e) { const T = Bridge.treeForm(String(e || '')); return T && T.refused ? { expr: String(e), error: formatProblem(String(e), true), notes: [] } : T ? { expr: T.expr, error: T.said.large ? TOO_LARGE() : T.said.infinite && !casOn() ? INFINITE_SUM() : '', notes: T.said.read.map(orderNote).concat(T.said.variable.map((v) => trf('t.is-read-as-the-variable.52a099', '{0} is read as the variable', '{0} を変数として読みました', v))) } : { expr: String(e), error: '', notes: [] }; }
   // (G3) an indefinite integral with an infinite constant from the engine (∫ e^(x²) dx = (+∞) − i√π erf(ix)/2): the constant left out
   // (an antiderivative is up to a constant), erf(i·z) as i·erfi(z), and worked out again: √π/2 × erfi(x) + C
   // ((2.1.0, fix/variable-exact, the owner's decision of 12-13 15:31) an answer with a variable that the engine gave only with decimals in
@@ -737,16 +462,15 @@
   // diff(e^(2x)·sin(9x), x, 2) = 36 × 7.389…^x × cos(9x) − 77 × 7.389…^x × sin(9x); ∫ x³·e^(−x) dx = C − 0.3678…^x × x³ − …), asked
   // again with "Always exact" and put beside it, "exact ≈ decimal", as for Giac's answers with letters. Only for the symbolic functions,
   // with no decimals typed, and not a form with a number of 13 digits or more (as Giac's answers)
-  const EXACT_AGAIN = /(^|[^\p{L}\p{N}_])(diff|derivative|integrate|taylor|laplace|ilaplace|dsolve|sum|product|limit)\s*\(/u;
   // ((fix/cas-wrong, B-10 A11) opts: the settings the answer was worked out with (a line edited in place keeps its own angle): the exact
   // form is asked again with them, only "approx" changed. Until then with the settings of now: a line of radians edited in degrees had
   // its exact form worked out in degrees (x ≈ −1.976…·x)
   async function exactAgain(r, expr, opts) {
-    const e = String(expr || ''), t = String((r && r.result) || ''), o = opts || engineOpts();
-    if (!r || !r.ok || r.timeout || !t || !r.approx || (o.approx || S.approx) !== 'auto' || !EXACT_AGAIN.test(e) || /\d\.\d/.test(e)) return r;
+    const e = String(expr || ''), t = String((r && r.result) || ''), o = opts || engineOpts.shown();
+    if (!came(r) || !r.approx || (o.approx || S.approx) !== 'auto' || !QalcCore.asks.calls(e, 'diff', 'integrate', 'taylor', 'laplace', 'ilaplace', 'dsolve', 'sum', 'product', 'limit').length || typedDecimal(e)) return r;
     if (/ [=≈] /.test(t) || !/\d\.\d/.test(t) || !/(^|[^\p{L}\p{N}_])'?[a-df-hj-zA-Z]'?(?![\p{L}\p{N}_(])/u.test(t)) return r;
     const ex = await Bridge.send('calc', { expr: e, opts: Object.assign({}, o, { approx: 'exact' }), timeout: 5000, store: false, preview: true, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT });
-    const exact = ex && ex.ok && ex.result && !ex.approx && !ex.timeout && !(ex.messages || []).some((m) => m.type === 'error') ? String(ex.result).split(' = ')[0].trim() : '';
+    const k = kindOf(ex), exact = (k.kind === 'value' || k.kind === 'form') && !k.approx ? k.first : '';
     if (!exact || exact === t || /\d\.\d|\d{13,}/.test(exact) || casUnsolved(ex, e)) return r;
     r.result = exact + ' ≈ ' + t;
     if (ex.input) r.input = ex.input;
@@ -754,31 +478,32 @@
   }
   async function fixIntegral(r, expr, opts) {
     r = await exactAgain(r, expr, opts); // ((fix/variable-exact) here: every answer of the engine comes through here, after plainerForms)
-    if (!r || !r.ok || !r.result || !/^\s*integrate\(/.test(String(expr || ''))) return r;
+    const I = r && r.ok && r.result ? QalcCore.asks.integral(String(expr || ''), true) : null;
+    if (!I) return r;
     // an indefinite integral: its exact form only (≈ −(0.367 879 441 171 442)^x + C for −1/e^x + C says nothing more)
-    const forms = String(r.result).split(/ ≈ /);
+    const forms = String(r.result).split(/ ≈ /); // reply-ok: the forms of an integral with the constant ∞, written again
     if (forms.length > 1 && /\+\s*C$/.test(forms[0].trim())) { r.result = forms[0].trim(); r.approx = false; }
-    if (!/∞|erf\(\s*i/.test(String(r.result) + (r.input || ''))) return r;
+    if (!/∞|erf\(\s*i/.test(String(r.result) + (r.input || ''))) return r; // reply-ok: as above
     // the exact form as shown (the text to insert has −0.5i for −i/2, and would be worked out again as a decimal)
-    let e = r.approx ? String(r.input || '').trim() : String(r.result).split(/ = | ≈ /)[0].trim();
+    let e = r.approx ? String(r.input || '').trim() : firstForm(String(r.result));
     if (!e) {
       // the preview and = do not ask for the text to insert: asked here (only for these integrals)
-      const r1 = await Bridge.send('calc', { expr, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true });
+      const r1 = await Bridge.ask('calc', { expr, opts: opts || engineOpts.shown(), timeout: 3000, input: true });
       e = String((r1 && r1.ok && r1.input) || '').trim();
     }
     if (!/∞/.test(e) && !/erf\(\s*i/.test(e)) return r;
-    const args = topArgs(String(expr).slice(String(expr).indexOf('(') + 1));
-    if (!args || (/∞/.test(e) && args.length > 2 && !/undefined/.test(args[1] || ''))) return r;
+    if (/∞/.test(e) && I.definite) return r;
     const withC = /\+\s*C\s*$/.test(e);
     e = e.replace(/\s*\+\s*C\s*$/, '');
     e = e.replace(/^\(\s*[+−-]?∞\s*\)\s*([+−-])\s*/, (m, sg) => (sg === '+' ? '' : '−')).replace(/\s*[+−-]\s*\(\s*[+−-]?∞\s*\)\s*$/, '');
     if (/∞/.test(e) || !e) return r;
     e = e.replace(/erf\(\s*i\s*(?:×\s*)?('[^']+'|[\p{L}_][\p{L}\p{N}_]*|\([^()]*\))\s*\)/gu, '(i × erfi($1))');
-    const r2 = await Bridge.send('calc', { expr: e, opts: opts || engineOpts(), timeout: 3000, store: false, preview: false, input: true }); // ((A11) the line's settings
-    if (!r2.ok || !r2.result || r2.timeout || /∞/.test(r2.result)) return r;
-    const plus = withC || /∞/.test(r.result) ? ' + C' : '';
+    const r2 = await Bridge.ask('calc', { expr: e, opts: opts || engineOpts.shown(), timeout: 3000, input: true }); // ((A11) the line's settings
+    const k2 = kindOf(r2);
+    if ((k2.kind !== 'value' && k2.kind !== 'form') || k2.text.includes('∞')) return r;
+    const plus = withC || r.result.includes('∞') ? ' + C' : ''; // reply-ok: the constant is written again
     // the exact form only, as above
-    r.result = (r2.approx ? String(r2.result) : String(r2.result).split(/ ≈ /)[0].trim()) + plus;
+    r.result = (r2.approx ? k2.text : k2.text.split(' ≈ ')[0]) + plus;
     if (r2.input) r.input = r2.input + plus;
     r.approx = r2.approx;
     return r;
@@ -861,7 +586,7 @@
     progRefresh(r); // ((1.22.0, 6) the band of the programmer's page)
     // ((1.16.2, E) the same result for the line being edited, in its place)
     livePending = false;
-    liveRes = r && r.ok && !r.deferred && !r.timeout && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
+    liveRes = kindOf(r).kind !== 'absent' && r.ok && previewEl.childNodes.length && !msgEl.classList.contains('error') ? r : null;
     if (histEdit) syncLiveRow();
   }
   // (1.16.2, R1, the review of 11-24 21:43) the result under the field as dark as the answers of the history (it was the
@@ -884,14 +609,14 @@
     parsedEl.classList.toggle('same', sameAsTyped(parsedEl.textContent, exprEl.value));
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (r.deferred) previewEl.textContent = tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）');
-    else if (r.timeout) previewEl.textContent = '…';
-    else if (undoneMessage(r.result, r.messages, r.srcExpr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
+    else if (kindOf(r).kind === 'absent') previewEl.textContent = '…';
+    else if (undoneMessage(r.result, r.messages, r.srcExpr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, r.srcExpr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); }
     else if (err) { previewEl.textContent = ''; msgEl.textContent = localMessage(err.text); msgEl.className = 'msg error'; }
     else {
       showResult(previewEl, resultText(r));
       fitMatrices(previewEl);
       showUnitLine(r.units, r.result, { expr: exprEl.value, result: r.result, base: 10, approx: r.approx, units: r.units }); // (1.18.0, ④)
-      const typing = endsOpen(exprEl.value);
+      const typing = isOpen(exprEl.value);
       previewEl.classList.toggle('pending', typing);
       const ign = typing ? '' : ignoredNote(r.messages, r.parsed);
       const warns = (r.messages || []).filter((m) => m.type === 'warning' && !isMisplaced(m)).slice(0, 2), warn = warns[0];
@@ -920,11 +645,11 @@
   // the bits (approved 12-19 22:1x), a division before a space and brackets (from the left), lb( as the logarithm to base 2. Each rule
   // once; the part it is about in the text. (log without a base and 6÷2(1+2) are said by the engine's messages, 0⁰ by undoneMessage)
   // ((2.2.0) an answer left as 0⁰: its reason is whole (3 lines in German), not cut at 2 lines as the other messages: .has-sym)
-  function zeroPowIn(r) { return QalcCore.symbols.hasZeroPow(String((r && r.result) || '').split(/ [=≈] /).pop()); }
+  function zeroPowIn(r) { return QalcCore.symbols.hasZeroPow(lastForm(String((r && r.result) || ''))); }
   // ((QRF-47 of ChatGPT's review) read as the calculation reads it: in the engine's form (normalizeExpr(…, true): the decimal comma as ".",
   // ";" as ","), so that β(1,5) with the decimal comma is one argument, 1.5, as worked out (it was said as beta(1;5)); shown as typed (toDisplay))
   function symbolNote(expr) {
-    return QalcCore.symbols.readings(normalizeExpr(expr, true)).map((r) => {
+    return QalcCore.asks.readings(normalizeExpr(expr, true)).map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
       // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
@@ -963,30 +688,41 @@
   }
   // ============================================================ commit
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
+  // ((2.2.1, NG-736) an = being worked out is waited for before the engine is given the ans of the history (an edit taken back, a file read): the engine keeps the
+  // answer of that = as ans, and an ans sent after it, that of the line before, took its place
+  Bridge.eqDone = async () => { while (committing) await new Promise((r) => setTimeout(r, 15)); };
   // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
   // the reply of the slower preview, which replaced its message (seen with the engine under qemu; on a phone with an engine slower
   // than the hand)
-  let commitGen = 0;
+  const previewGen = QalcCore.async.latest('preview');
+  const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
   // translation for Giac could not read) left "committing" on, and every = after it said "still working out the calculation before"
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
-  async function commit(given, pasted) {
-    try { return await commitWork(given, pasted); }
+  async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
+    const busy = committing;
+    try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
       if (!committing) throw e;
-      committing = false; stopping = false;
+      committing = false; stopping = false; // await-ok: the busy state of this = let go after its exception
       clearInterval(busyTimer); clearInterval(cancelTimer);
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
     }
   }
-  async function commitWork(given, pasted) {
-    const raw = given !== undefined ? String(given).trim() : exprEl.value.trim();
+  // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
+  // its =, 2^0.5 was used as its decimal, 1.4142135623731, and the answer had 13 digits. The engine says it right after the reply of that =, before
+  // the reply of anything asked later: one short question, and it has come (no time to guess). Nothing is asked when none is waited for
+  async function exactCame(ns) {
+    if (Array.from(sessionEntries.values()).some((h) => ns.includes(h.n))) await Bridge.send('rates_info');
+  }
+  async function commitWork(given, pasted) { // await-ok(15): one = at a time (committing): its writes are its own answer; the field is emptied or kept only when its lane did not move // busy-ok: commit lets the mark go after an exception
+    const raw = given !== undefined ? String(given).trim() : exprEl.value.trim(), fg = exprEl.gen.now(); // ((2.2.1, stage 2) the field as = found it: its lane
     // ((1.17.1) = again on a kept line does nothing (the owner's choice); a field changed by other means is a new calculation)
     if (kept && given === undefined) {
       if (raw === kept.raw && !keptStale()) { toast(trf('t.already-in-the-history-as.7eca6e', 'Already in the history as #{0}', '履歴の #{0} に記録してあります', kept.h.n), 1800); return; }
@@ -1003,8 +739,8 @@
     if (given === undefined && !histEdit && itKindOf(raw)) { await itCommit(itKindOf(raw), raw); return; }
     // ((2.2.0, QRF-68) lines pasted into the history (pasted): sets and logic by their tools too, the field left as it is)
     if (pasted && itKindOf(raw)) { await itCommit(itKindOf(raw), raw, true); return; }
-    if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; }
-    const expr = withoutOpenTo(normalizeExpr(raw));
+    if (!engineReady) { commitWaiting = true; previewEl.textContent = tr('t.starting-the-calculation.6f307d', 'Starting the calculation engine… the result follows', '計算エンジンを準備中です。準備ができたら計算します'); return; } // await-ok: the waits above end this call (return); the line kept for when the engine is ready
+    const expr = asRead(raw);
     if (!expr) { msgEl.textContent = tr('t.nothing-to-calculate-yet.0db0a8', 'Nothing to calculate yet', 'まだ計算する式がありません'); msgEl.className = 'msg error'; return; }
     const fp = formatProblem(raw);
     if (fp) { msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
@@ -1015,7 +751,7 @@
       return;
     }
     committing = true;
-    commitGen++;
+    previewGen.next();
     stopping = false;
     if (given === undefined) hideFromBand(); // (1.16.2, M1)
     clearTimeout(previewTimer);
@@ -1041,6 +777,8 @@
     // (1.16.0, feature/hist-excel: "#12", the answer of line 12, for the engine)
     // ((2.0.0, 0-B) the approximate lines it uses that were worked out with fewer digits than now: worked out again first, when they can be)
     const precAt = curPrecision();
+    if (!editing) await Bridge.heldDone(); // ((NG-736) the lines below an edit being worked out again: their ans and #n are read after it
+    if (!editing && lineRefs(expr).length) await exactCame(lineRefs(expr));
     if (!editing && lineRefs(expr).length) await refineRefs(expr, histNo + 1, precAt, clock.now() + Math.min(limit * 1000, 15000), 0);
     const rx = editing ? null : expandHistRefs(expr, histNo + 1, precAt);
     if (rx && rx.error) { committing = false; clearInterval(busyTimer); previewEl.textContent = ''; msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
@@ -1055,19 +793,20 @@
     const uncs = rx && given !== undefined && commitUnc ? commitUnc.filter((u) => applyUnc(rx.expr, [u.d]) !== rx.expr) : [];
     const unc = uncs.map((u) => u.d);
     if (unc.length) rx.expr = applyUnc(rx.expr, unc);
-    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: u.d, p: u.p, low: !!u.p && u.p < precAt }))) : [];
+    const refs = rx ? rx.approx.concat(uncs.map((u) => ({ label: QalcCore.width.bare(u.d), p: u.p, low: !!u.p && u.p < precAt }))) : [];
     // ((1.18.0, found by the table of states × operations of 11-30) the settings it is worked out with, as = is pressed: a chip
     // changed while it is worked out does not make them the line's (the base, the angle, the settings of the kept line))
-    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle;
+    const optsAt = keptOpts(), baseAt = Number(S.base), angleAt = S.angle; // num-ok: count
     // ((2.1.0, feature/cas-giac) a function only Giac has: Giac at once, not the engine first (it would read the name as units)
     const casK = editing ? null : casKind(rx.expr), casOpts = editing ? null : Object.assign(optsFor(rx.expr), takeNextOpts(raw));
     // ((2.1.0, fix/interval-answer) an answer the engine lost its digits in (settleLoss): worked out again with more digits, within the
     // time limit of this =; the engine's ans set to the value found (it kept the value it lost the digits of), or taken back (ansAgain)
     // when none is found. The line's exact form (its input) comes from the engine's event as before: its exact value
     const t0 = clock.now();
+    const again = rx ? ansPutIn(rx.expr, precAt) : null; // (for what is asked after the first answer, which is the engine's ans then)
     const settleEq = async (r1) => {
-      if (!lossKind(r1, rx.expr, casOpts)) return r1;
-      const s1 = await settleLoss(r1, rx.expr, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
+      if (!lossKind(r1, again, casOpts)) return r1;
+      const s1 = await settleLoss(r1, again, casOpts, limit * 1000 - (clock.now() - t0), () => stopping);
       if (s1.lossP && s1.lossAns) await Bridge.send('set_ans', { expr: s1.lossAns, precision: s1.lossP, keep: true });
       else if (s1.lossFail) ansAgain(r1);
       return s1;
@@ -1075,13 +814,15 @@
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
       const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
-      const ask = (e, keep) => Bridge.send('calc', Object.assign({ expr: e, opts: casOpts, timeout: limit * 1000, store: keep, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep ? {} : { preview: false }));
+      const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
-      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), rx.expr, casOpts), rx.notes));
+      return settleEq(addNotes(await fixIntegral(plainerForms(u, rx.expr), again, casOpts), rx.notes));
     };
-    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr), { editRun: true })
+    const soon = { job: null }; // ((NG-417) the exact form still looked for when the line is recorded
+    if (casK) Bridge.late.end();
+    let r = editing ? Object.assign(await recalcLine(history.indexOf(editing), expr, soon), { editRun: true })
       : casK === 'only' || casK === 'rule' ? null
       : await engineNow();
     const rEngine = editing ? null : r, stopped = () => stopping; // ((B-10 M02) the engine's answer of this =, kept as ans)
@@ -1092,15 +833,18 @@
     // after it as before, and Giac's reason only when the engine has none either
     // ((2.1.0, fix/cas-check-more, M04) the engine's answer as a new phone shows it, for the choices below and the value compared with Giac's
     // (r itself with those settings; the line shows r)
-    const rP = casK && !stopping ? await casPlainReply(r, rx.expr, casOpts, limit * 1000) : r;
+    const rP = casK && !stopping ? await casPlainReply(r, again, casOpts, limit * 1000) : r;
     if (casK && !stopping && (casK !== 'fallback' || casUnsolved(rP, rx.expr))) {
-      const r0 = r, kept0 = !!(r0 && r0.ok && !r0.timeout && r0.result); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
-      const c = await casTry(rx.expr, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
+      const r0 = r, kept0 = came(r0); // ((fix/cas-wrong, H08) the engine kept its answer as ans (as ansAgain)
+      const c = await casTry(again, casK, rP, casOpts, limit * 1000, kept0 ? 'replace' : true, stopped);
       if (c && c.r) r = addNotes(c.r, rx.notes);
       else {
         if (casK === 'rule' && !stopping) r = await engineNow();
         if (c && c.fail && (casK === 'rule' ? r && casUnsolved(r, rx.expr) : c.fail === 'differ' || c.fail === 'check' || casK === 'only' || casUnsolved(r, rx.expr)) && casFailText(c)) r = { ok: true, result: '', messages: [{ type: 'error', text: casFailText(c) }], srcExpr: rx.expr };
-        else if (!r) r = { ok: true, result: '', messages: [{ type: 'error', text: tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        else if (!r) { // (a function of Giac alone with something in it that Giac does not take, eigenvalues([2 1; 1 3 km]): named)
+          const n = (QalcCore.asks.calls(rx.expr, ...GIAC_ONLY)[0] || {}).name;
+          r = { ok: true, result: '', messages: [{ type: 'error', text: n ? trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n) : tr('t.could-not-calculate-check.3f897f', 'Could not calculate: check the expression', '計算できませんでした（式を確認してください）') }], srcExpr: rx.expr };
+        }
       }
       // (no line: the engine's own answer, kept as ans when it had a value, gives way to the newest line's ans again, as ansAgain)
       if (r0 && r !== r0 && !r.cas) { ansAgain(r0); ansBack = true; }
@@ -1109,8 +853,9 @@
       // the two agree, shown "= exact ≈ decimal"; else the engine's answer as before (Giac 8 s at most: it is only the exact form)
       // ((fix/anti-giac) an antiderivative with i or decimals: Giac's, when its check passes (casAntiOdd); ((fix/cas-wrong, H08) the
       // engine kept its own answer as ans already: Giac's takes its place, 'replace')
-      const c = await casTry(rx.expr, casAntiOdd(rP, rx.expr) ? 'anti' : 'exact', rP, casOpts, Math.min(limit * 1000, 8000), 'replace', stopped);
-      if (c && c.r) r = addNotes(c.r, rx.notes);
+      const anti = casAntiOdd(rP, rx.expr), ms = Math.min(limit * 1000, 8000), c = anti ? await casTry(again, 'anti', rP, casOpts, ms, 'replace', stopped) : await Bridge.late.soon((stop) => casTry(again, 'exact', rP, casOpts, ms, 'later', stop), again, casOpts, stopped);
+      if (!anti && Bridge.late.job && !stopping) soon.job = Bridge.late.job; // await-ok: this ='s own
+      if (c && c.r) { if (c.r.setAns && !stopping) await Bridge.send('set_ans', c.r.setAns); r = addNotes(c.r, rx.notes); }
     }
     // ((2.1.0, B-10 M02) stopped while Giac worked it out (the engine's part done, or Giac's answer kept as ans just before the stop):
     // "The calculation was stopped", no line, and ans … ans5 as before this = (ansAgain); until then the answer that came after the stop
@@ -1121,28 +866,30 @@
     }
     if (editing) {
       committing = false; clearInterval(busyTimer); clearInterval(cancelTimer);
-      await applyHistEdit(editing, r, raw, expr); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      await heldHistEdit(editing, r, raw, expr, fg); // ((2.2.0, QRF-63) it checks that the line and the field are still the ones of this =
+      if (soon.job && editing.result === r.result) Bridge.late.follow(editing, soon.job, LATE_PAGE);
       return;
     }
-    if (r.ok && r.result && !r.timeout) await withNotes(r, rx.expr);
+    if (came(r)) await withNotes(r, again, casOpts || undefined, true);
     committing = false;
     clearInterval(busyTimer);
     clearInterval(cancelTimer);
     // (feature/ratings, In-App Review: no error just before)
     const hadCalcErr = REVIEW.calcErr; // ((1.19.0) the card of the themes: not just after an error)
-    REVIEW.calcErr = !r.ok || !!r.timeout || !r.result;
-    if ((!r.ok && r.code !== 'cancelled') || r.timeout) REVIEW.err = true;
+    const got = kindOf(r);
+    REVIEW.calcErr = !came(r);
+    if (got.kind === 'absent' ? got.why !== 'stopped' && got.why !== 'later' : got.kind === 'novalue' && got.why === 'refused') REVIEW.err = true;
     if (!r.ok) {
       previewEl.textContent = '';
       msgEl.textContent = r.code === 'cancelled' ? tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました') : (localMessage(r.error) || tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'));
       msgEl.className = 'msg error';
       return;
     }
-    if (r.timeout) {
+    if (got.kind === 'absent' && got.why === 'late') {
       previewEl.textContent = '';
       msgEl.textContent = trf('t.the-calculation-took-longer.547f0e', 'The calculation took longer than the time limit ({0} s) and was stopped. The time limit can be changed in Settings',
         '制限時間（{0} 秒）を過ぎたため計算を中止しました。制限時間は設定で変えられます', limit)
-        + (/(^|[^\p{L}\p{N}_])taylor\(/u.test(raw) ? ' ' + tr('t.a-taylor-series-of-a-lower.8b59cf', '(A Taylor series of a lower degree is faster)', '（テイラー展開は次数を下げると速くなります）') : '');
+        + (QalcCore.asks.calls(normalizeExpr(raw), 'taylor').length ? ' ' + tr('t.a-taylor-series-of-a-lower.8b59cf', '(A Taylor series of a lower degree is faster)', '（テイラー展開は次数を下げると速くなります）') : '');
       msgEl.className = 'msg error';
       return;
     }
@@ -1153,7 +900,7 @@
       msgEl.className = 'msg error';
       return;
     }
-    if (undoneMessage(r.result, r.messages, rx.expr)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
+    if (undoneMessage(r.result, r.messages, rx.expr, r.asked)) { previewEl.textContent = ''; msgEl.textContent = undoneMessage(r.result, r.messages, rx.expr, r.asked); msgEl.className = 'msg error' + (zeroPowIn(r) ? ' has-sym' : ''); ansAgain(r); return; } // (C5, H8, F1, G)
     const entry = {
       expr, result: r.result, approx: r.approx, cmp: r.comparison, base: baseAt, angle: angleAt, // (angle: 1.16.0, R3; 1.18.0: as = was pressed)
       msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), t: clock.now()
@@ -1169,7 +916,7 @@
       if (typeof r.tail === 'string' && r.tail) entry.tail = r.tail;
       entry.msgs.push({ type: 'warning', text: cutMessage(r) });
     }
-    if (earlyInputs.has(r.id)) { setInput(entry, earlyInputs.get(r.id)); earlyInputs.delete(r.id); }
+    if (earlyInputs.has(r.id)) { setInput(entry, ...earlyInputs.get(r.id)); earlyInputs.delete(r.id); } // await-ok: the record of this request's own early input
     else {
       sessionEntries.set(r.id, entry);
       if (sessionEntries.size > 20) sessionEntries.delete(sessionEntries.keys().next().value);
@@ -1192,7 +939,7 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
-    } else if (exprEl.value.trim() === raw && S.keep_eq !== false) {
+    } else if (exprEl.gen.current(fg) && S.keep_eq !== false) {
       keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
       if (keptStale()) {
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
@@ -1200,7 +947,7 @@
         releaseKept('edit', false);
         toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
-    } else if (exprEl.value.trim() === raw) {
+    } else if (exprEl.gen.current(fg)) {
       exprEl.value = '';
       showPreview(null);
       autosize();
@@ -1234,6 +981,7 @@
     // its own gets no slider in a graph, 1.15.0)
     definitionMade(r, expr);
     startupMark('first');
+    Bridge.late.follow(entry, soon.job, LATE_PAGE);
   }
   // ---- (1.17.1, the owner's requests of 11-29 14:28 and 14:43) the line just worked out kept in the field, as on a calculator. Its
   // expression stays in the field, gray, with its number before it (#84); its answer is big under it, where the preview was (④). The
@@ -1250,7 +998,7 @@
   // change (RAD → DEG, exact → approximate, another base, other digits …), the line goes back into the history as it was and the
   // expression stays in the field as a new calculation, its answer under it with the new settings; "=" makes it a new line. Until
   // then the answer under the field (the new settings) and the line #n (the old ones) differed, and "=" did nothing)
-  const keptOpts = () => { try { return JSON.stringify(engineOpts()); } catch (e) { return ''; } };
+  const keptOpts = () => { try { return JSON.stringify(engineOpts.shown()); } catch (e) { return ''; } };
   function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
   function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
@@ -1267,6 +1015,8 @@
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
     kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
+    // ((2.2.1, NG-613) nothing is typed in the notation now: with it the field was out of sight (nat-same, x + 1), and after = the answer stood alone, with no expression and no #n)
+    entryEl.classList.remove('natural', 'nat-same');
     entryEl.classList.add('kept');
     keptNoEl.textContent = '#' + h.n;
     keptNoEl.hidden = false;
@@ -1285,7 +1035,7 @@
     fitMatrices(previewEl);
     showUnitLine(h.units, h.result, h); // (1.18.0, ④)
     keptCut();
-    // (made to fit again at its new size: the preview grows into it in .16 s, style.css)
+    // (made to fit again at its new size: the preview grows into it in .16 s, style.css; ((2.2.1, fix/ui-last-221, UL-01) and at the end of the growth itself, transitionend below)
     setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
     const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => localMessage(m.text));
     const ign = ignoredNote(h.msgs, h.ign);
@@ -1300,7 +1050,7 @@
     plotBtnEl.hidden = true;
     // ((2.0.0, 12-08) the line is done: no suggestions for its last word (after "100 USD to EUR" and = the row offered "eurocent");
     // they come back as soon as something is typed or the caret is put in the field)
-    ++sugSeq; updateArgHint(); showSuggest([]);
+    sugGen.next(); updateArgHint(); showSuggest([]);
     updateNextBox();
     autosize();
   }
@@ -1360,7 +1110,8 @@
     syncTyping();
     saveDraft();
   }
-  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width)
+  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
+  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size') { fitMatrices(previewEl); keptCut(); } });
   // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
   // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
   // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut
@@ -1388,7 +1139,7 @@
     if (!first) return;
     const n = parseInt(getComputedStyle(entryEl).getPropertyValue('--kept-lines'), 10) || 1;
     const lh = parseFloat(getComputedStyle(first).lineHeight) || 0;
-    if (lh) { previewEl.style.maxHeight = Math.ceil(n * lh) + 'px'; previewEl.style.setProperty('--kept-lh', lh + 'px'); }
+    if (lh) { const em = lh / (parseFloat(getComputedStyle(previewEl).fontSize) || lh); previewEl.style.maxHeight = 'calc(' + n * em + 'em + 1px)'; previewEl.style.setProperty('--kept-lh', em + 'em'); } // num-ok: draw (UL-01: in em, it grows with the letters: in px, read while they grew, it cut them on a slow phone)
     // (too high, or a line that does not break wider than the screen)
     const over = () => previewEl.scrollHeight > previewEl.clientHeight + 2 || Array.from(previewEl.querySelectorAll(':scope > .r-line')).some((l) => l.scrollWidth > l.clientWidth + 2);
     if (!over()) return;
@@ -1411,6 +1162,9 @@
       }
     }
     if (over()) previewEl.classList.add('kept-more');
+    // ((2.2.1, NG-612) the "…" stands over the end of the last line in sight: a line that is whole gets out of its way ("= Si(1)" was "= Si(…" with ≈ 0.946… under it)
+    const shown = previewEl.classList.contains('kept-more') && Array.from(previewEl.querySelectorAll(':scope > .r-line'))[n - 1];
+    if (shown && shown.scrollWidth <= shown.clientWidth + 2) { shown.style.paddingRight = '1.35em'; if (shown.scrollWidth > shown.clientWidth + 2) shown.style.paddingRight = ''; }
   }
   // (from saveHistory) a line kept that is no longer the newest one (another line came by other means) or that is gone
   function keptStillNewest() {
@@ -1421,27 +1175,28 @@
   // "x = 5" and "f(x) := x^2" define a variable or a function. From then on every expression uses
   // it (x is 5 in the forms too), which is easy to do by mistake when an equation was meant: a
   // message says so and offers to take the definition back.
-  const definedVars = new Set(); // the names of the user's variables
+  const definedVars = Object.assign(new Set(), { funcs: new Set(), bodies: new Map(), values: new Map(), made: new Map() }); // the names of the user's variables (funcs: the functions; made: 'variable:k' → what the engine has of it, for the Undo of a new one) // cache-ok: state (the names the engine has)
   // ((2.2.0, D-054 S2) given to the core once: readSymbols and readings keep these letters without the page passing them (FP-D1: normalizeExpr
   // and symbolNote no longer read definedVars, declared here, from earlier parts in a try/catch)
-  QalcCore.symbols.useDefined(() => definedVars);
+  Bridge.refused = (t) => formatProblem(t, true); // ((2.2.1, C9) ln^-1(x) in a graph or a tool)
+  QalcCore.symbols.useDefined(() => definedVars, (n) => definedVars.funcs.has(n) || tempFuncs.has(n), (n) => tempFuncs.get(n) || definedVars.bodies.get(n) || null, (n) => (definedVars.values.has(n) ? definedVars.values.get(n) : null)); if (window.QMath) QMath.useNames((n) => definedVars.has(n)); // ((2.2.1, MV-A) xy defined by the user is one name, not x · y)
   // (1.16.0) the functions made with f(x) := … (temporary: the engine does not list them in user_defs, see userDefs):
   // name → { sig: "f(x)" as typed, expr: its expression as the engine wrote it }. Kept for the page's session (a page
   // opened again keeps the engine, and with it these functions; a new start of the app has neither)
   const tempFuncs = (() => {
-    const m = new Map();
+    const m = new Map(); // cache-ok: state (the functions of the session)
     try { for (const [k, v] of JSON.parse(sessionStorage.getItem('qalc.tempfuncs') || '[]')) if (v && typeof v.sig === 'string' && typeof v.expr === 'string') m.set(String(k), v); } catch (e) { }
-    const keep = () => { try { sessionStorage.setItem('qalc.tempfuncs', JSON.stringify(Array.from(m))); } catch (e) { } };
+    const keep = () => { try { sessionStorage.setItem('qalc.tempfuncs', JSON.stringify(Array.from(m))); } catch (e) { } }; // storage-ok: as long as the engine's session (a new start has neither)
     return { get size() { return m.size; }, has: (k) => m.has(k), get: (k) => m.get(k), entries: () => Array.from(m),
       set: (k, v) => { m.set(k, v); keep(); }, delete: (k) => { m.delete(k); keep(); } };
   })();
   let defCount = 0; // variables and functions of the user (the button "Variables" above the input field)
-  async function refreshDefined() {
+  async function refreshDefined() { // await-ok(1): the engine answers in order: the answer of the newest request comes last
     const r = await Bridge.send('user_defs');
     if (!r.ok) return;
-    definedVars.clear();
-    for (const v of r.variables || []) definedVars.add(v.name);
-    defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size;
+    for (const s of [definedVars, definedVars.funcs, definedVars.bodies, definedVars.values, definedVars.made]) s.clear(); // await-ok: the engine answers in order: the answer of the newest request comes last
+    for (const v of r.variables || []) { definedVars.add(v.name); definedVars.values.set(v.name, v.value); definedVars.made.set('variable:' + v.name, v); } for (const f of r.functions || []) { definedVars.funcs.add(f.name); definedVars.made.set('function:' + f.name, f); definedVars.bodies.set(f.name, { expr: f.expr }); } // await-ok: the engine answers in order: the answer of the newest request comes last
+    defCount = (r.variables || []).length + (r.functions || []).filter((f) => !tempFuncs.has(f.name)).length + tempFuncs.size; // await-ok: the engine answers in order: the answer of the newest request comes last
     updateVarsBtn();
   }
   // the arguments of save(…) as the engine writes it, split at the commas outside brackets and quotes; null for
@@ -1472,28 +1227,28 @@
     const nm = args && args.length >= 2 ? /^(['"])(.+)\1$/.exec(args[1]) : null;
     if (!nm) return;
     const fm = /^\s*([^\s(]+)\s*\(/.exec(nm[2]);
+    const D = QalcCore.vars.definitionTyped(nm[2].trim(), args[0]); // ((2.2.1, NG-32) f(\p) with 'p'² in it, as the engine is given it: f(p), p²)
     const name = fm ? fm[1] : nm[2].trim();
     const kind = fm || new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\(').test(expr) ? 'function' : 'variable';
-    if (kind === 'function') tempFuncs.set(name, { sig: fm ? nm[2].trim() : name + '(x)', expr: args[0] });
+    // ((NG-63) as it was typed: the engine keeps a sum or an integral without its variable)
+    const own = QalcCore.vars.definitionOf(Bridge.typedOf(expr));
+    // ((NG-307) what the name was until now: Undo puts it back. It deleted the name, and the value kept before k := 2 was lost)
+    const temp = kind === 'function' && tempFuncs.get(name), was = temp ? Object.assign({ temporary: true }, temp) : definedVars.made.get(kind + ':' + name) || null;
+    if (kind === 'function') tempFuncs.set(name, own || { sig: fm ? D.sig : name + '(x)', expr: D.expr, body: (/^(["'])(.+)\1$/.exec(String(r.result)) || [])[2] }); // reply-ok: the text of the function made // (body: its expression in \x, \y, \z; in expr an "a" is "are")
     invalidateCatalogs();
     const shown = kind === 'function' ? name + '()' : name;
-    toast(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
+    toast.undo(kind === 'function' ? trf('t.is-defined.99d754', '{0} is defined', '{0} を定義しました', shown)
       : trf('t.is-now-in-every-expression.ec33b3', '{0} is now {1} in every expression', 'これ以降、{0} は {1} として計算します', shown, clip(r.result, 24)), 9000,
-    [tr('t.undo.39fc72', 'Undo', '取り消す'), async () => {
-      const d = await Bridge.send('delete_def', { kind, name });
-      if (!d.ok) { toast(localMessage(d.error)); return; }
-      if (kind === 'function') tempFuncs.delete(name);
-      invalidateCatalogs();
-      await refreshDefined();
-      toast(trf('t.the-definition-of-was-taken.6f83a1', 'The definition of {0} was taken back', '{0} の定義を取り消しました', shown));
-      if (CF.id) formChanged(); else exprChanged();
-    }]);
+    definitionBack(kind, name, shown, was));
   }
-  function setInput(h, input) {
-    if (typeof input !== 'string' || !input) return;
-    input = ansResolved(h, input);
+  function setInput(h, input, value) {
+    if (typeof input !== 'string' || !input || QalcCore.value.widthLost(h.result, input, h.base)) return;
+    const used = [];
+    input = ansResolved(h, input, used);
     if (input === null) return;
-    if (input.length > MAX_INPUT) h.big = true;
-    else h.input = input;
+    const f = QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
+    if (value) widthKnown.add(h);
+    if (f.input.length > MAX_INPUT) h.big = true;
+    else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)
     rpnFill(h); // ((2.0.1, fix/ans-input) ans in it; (2.0.0, 0-A-2) a value of the RPN stack that is this line gets its exact form)
   }

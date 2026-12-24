@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.nt = Q._.nt || {};
   const S = (x, d) => showN(x, d || 6);
   const MAXBITS = 4096;
@@ -81,7 +81,7 @@
   // a whole number typed: digits (groups with spaces allowed) or an expression of + − × ^ ( ) — 2^127 − 1
   function bigIn(t, what, o) {
     o = o || {};
-    let s = String(t == null ? '' : t).trim().replace(/[  _']/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*');
+    let s = Q.h.joinDigits(String(t == null ? '' : t).trim(), what).replace(/[ \u00a0\u2009\u202f_']/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*');
     if (!s) { if (o.empty !== undefined) return o.empty; throw SetErr('t.a-number-is-needed.460f44', '{0}: a number is needed', '{0}：数を入れてください', what); }
     s = A.commaMode() ? s.replace(/(\d)\.(?=\d{3}\b)/g, '$1') : s.replace(/(\d),(?=\d{3}\b)/g, '$1');
     let i = 0;
@@ -103,14 +103,29 @@
     if (o.min !== undefined && v < BigInt(o.min)) throw SetErr('t.at-least.814e2a', '{0}: at least {1}', '{0}：{1} 以上にしてください', what, String(o.min));
     return v;
   }
+  // a line of congruences: 7x ≡ 3 (mod 12), x mod 12 = 3 → [the text of a, b, n]
+  function congruence(l) {
+    const s = Q.h.joinDigits(l, l.trim()).replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[≡＝]/g, '=').replace(/==/g, '=');
+    let m = /^(-?\d*)\*?x=(-?\d+)\(?mod(\d+)\)?$/i.exec(s);
+    if (!m) { const m2 = /^xmod(\d+)=(-?\d+)$/i.exec(s); if (m2) m = [null, '1', m2[2], m2[1]]; }
+    return m;
+  }
+  // the message of RSA: numbers, or a text (each character its number)
+  function messageIn(t) {
+    const mt = String(t || '').trim(), text = !!mt && !/^[\d\s,;]+$/.test(mt);
+    return { text, ms: !mt ? [] : text ? Array.from(mt).map((c) => BigInt(c.codePointAt(0))) : Q.h.numParts(mt, /[\s,;]+/).map((x) => BigInt(x)) };
+  }
+  Object.assign(Q._.nt, { bigIn, congruence, messageIn });
   const opt = (t) => String(t == null ? '' : t).trim() !== '';
   // the engine on whole numbers (results as text, vectors too)
   async function engRaw(expr) {
-    const r = await A.Bridge.send('calc', { expr, opts: Object.assign(A.engineOpts(), { approx: 'exact', fraction: 'decimal', base: 10, grouping: false, notation: 'normal', units: 'none' }), timeout: 3000 });
-    if (!r || !r.ok || r.timeout || !r.result || (r.messages || []).some((m) => m.type === 'error')) return null;
-    return { v: r.result.replace(/−/g, '-').trim(), probably: (r.messages || []).some((m) => /probabl/i.test(m.text || '')) };
+    const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'exact', fraction: 'decimal', base: 10, grouping: false, notation: 'normal', units: 'none' }), timeout: 3000 });
+    const { kindOf, noted } = window.QalcCore.answer, k = kindOf(r);
+    if (k.kind !== 'value') return null; // (a check: left out)
+    return { v: k.text.replace(/−/g, '-'), probably: noted(r, 'probable') };
   }
-  const mono = (text) => el('div', { class: 'it-mono' }, text);
+  // ((2.2.1, fix/random-walk-221, RW-9) numbers in a row, the digits of a hash: on the next line, not past the edge of the box, where nothing said that it scrolls
+  const mono = (text) => el('div', { class: 'it-mono it-wrap' }, text);
 
   // a clock of n hours with the answer lit (n ≤ 24)
   function clock(n, hits) {
@@ -126,7 +141,7 @@
 
   // an expression over whole numbers kept as a tree, to work it out exactly and mod n (each number reduced first)
   function exprTree(t) {
-    const s = String(t || '').replace(/[  _]/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').trim();
+    const s = Q.h.joinDigits(String(t || ''), String(t || '')).replace(/[ \u00a0\u2009\u202f_]/g, '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').trim();
     let i = 0;
     const sp = () => { while (s[i] === ' ') i++; };
     const atom = () => { sp(); if (s[i] === '(') { i++; const v = sum(); sp(); if (s[i] !== ')') throw SetErr('t.is-missing.263273', '“)” is missing', '「)」がありません'); i++; return { op: '()', a: v }; } if (s[i] === '-') { i++; return { op: 'neg', a: atom() }; } const m = /^\d+/.exec(s.slice(i)); if (!m) throw SetErr('t.not-understood-at.6db5f9', 'Not understood at “{0}”', '「{0}」のところが読めません', s.slice(i, i + 8) || '…'); i += m[0].length; return { op: 'n', v: BigInt(m[0]) }; };
@@ -206,9 +221,7 @@
         const L = H.lines(v.x, 12);
         if (!L.length) return null;
         const eqs = L.map((l, i) => {
-          const s = l.replace(/\s+/g, '').replace(/[−–]/g, '-').replace(/[≡＝]/g, '=').replace(/==/g, '=');
-          let m = /^(-?\d*)\*?x=(-?\d+)\(?mod(\d+)\)?$/i.exec(s);
-          if (!m) { const m2 = /^xmod(\d+)=(-?\d+)$/i.exec(s); if (m2) m = [null, '1', m2[2], m2[1]]; }
+          const m = congruence(l);
           if (!m) throw SetErr('t.line-as-7x-3-mod-12.36ab31', 'Line {0}: as 7x ≡ 3 (mod 12)', '{0} 行目：7x ≡ 3 (mod 12) のように書いてください', i + 1);
           const a = m[1] === '' ? 1n : m[1] === '-' ? -1n : BigInt(m[1]), b = BigInt(m[2]), n = BigInt(m[3]);
           if (n < 1n) throw SetErr('t.line-the-modulus-must-be-1.6daee5', 'Line {0}: the modulus must be 1 or more', '{0} 行目：法は 1 以上です', i + 1);
@@ -322,7 +335,7 @@
       input: (v) => '≤ ' + v.n,
       compute: async (v) => {
         if (!opt(v.n)) return null;
-        const n = Number(numIn(v.n, T('t.up-to.69a84c', 'Up to', '上限'), { int: true, min: 2, max: 2e7 }));
+        const n = countIn(v.n, T('t.up-to.69a84c', 'Up to', '上限'), { min: 2, max: 2e7 });
         const by = new Uint32Array(n + 1);
         for (let p = 2; p * p <= n; p++) if (!by[p]) for (let j = p * p; j <= n; j += p) if (!by[j]) by[j] = p;
         const primes = []; for (let i = 2; i <= n; i++) if (!by[i]) primes.push(i);
@@ -380,9 +393,7 @@
         if (g !== 1n) throw SetErr('t.gcd-e-n-e-must-be-coprime.83ee1c', 'gcd(e, φ(n)) = {0}: e must be coprime with φ(n) = {1}', 'gcd(e, φ(n)) = {0}：e は φ(n) = {1} と互いに素にしてください', big(g), big(phi));
         const d = inv(e, phi);
         const steps = [TF('t.n.e987bf', 'n = {0} × {1} = {2}', 'n = {0} × {1} = {2}', big(p), big(q), big(n)), TF('t.n-1-1.70859e', 'φ(n) = ({0} − 1)({1} − 1) = {2}', 'φ(n) = ({0} − 1)({1} − 1) = {2}', big(p), big(q), big(phi)), TF('t.d-mod-check-mod-1.5f7725', 'd = {0}⁻¹ mod {1} = {2} (check: {0} × {2} mod {1} = 1)', 'd = {0}⁻¹ mod {1} = {2}（確かめ：{0} × {2} mod {1} = 1）', big(e), big(phi), big(d))];
-        let ms = [], text = false;
-        const mt = String(v.m || '').trim();
-        if (mt) { if (/^[\d\s,;]+$/.test(mt)) ms = mt.split(/[\s,;]+/).filter(Boolean).map((x) => BigInt(x)); else { text = true; ms = Array.from(mt).map((c) => BigInt(c.codePointAt(0))); } }
+        const { ms, text } = messageIn(v.m);
         if (ms.length > 64) throw SetErr('t.up-to-numbers-or-characters.7abd8e', 'Up to {0} numbers (or characters)', '数（文字）は {0} 個までです', 64);
         if (ms.some((m) => m >= n)) throw SetErr('t.each-number-must-be-below-n.f84118', 'Each number must be below n = {0}', '各数を n = {0} 未満にしてください', big(n));
         const rows = ms.map((m) => { const c = powmod(m, e, n), b = powmod(c, d, n); return [text ? JSON.stringify(String.fromCodePoint(Number(m))) + ' ' + m : big(m), big(c), big(b) + (b === m ? ' ✓' : ' ✗')]; });
@@ -442,7 +453,7 @@
         notes.push(TF('t.sum-of-the-codes-mod-97-and.8495bb', 'Sum of the codes mod 97: {0} and {1}; “{2}” also gives {0} (a collision)', '文字コードの合計 mod 97：{0} と {1}。「{2}」も {0} になる（衝突）', s1, s2, coll || '—'));
         let bd = '';
         if (opt(v.bits) && opt(v.k)) {
-          const nb = Number(numIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { int: true, min: 1, max: 512 })), k = Number(numIn(v.k, T('t.items.44d25b', 'Items', '件数'), { min: 1 }));
+          const nb = countIn(v.bits, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 512 }), k = realIn(v.k, T('t.items.44d25b', 'Items', '件数'), { min: 1 });
           const x = k * (k - 1) / 2 / 2 ** nb, P = x < 1e-12 ? x : -Math.expm1(-x), half = 1.1774 * Math.sqrt(2 ** nb);
           bd = TF('t.birthday-bound-items-in-2-p.793e95', 'Birthday bound: {0} items in 2^{1}: P ≈ {2}; 50 % at about {3} items', '誕生日の上限：2^{1} 通りに {0} 件：P ≈ {2}、約 {3} 件で 50 %', S(k), nb, (P < 1e-4 ? S(P, 3) : S(P * 100, 4) + ' %').replace(/^≈ /, ''), S(half, 4).replace(/^≈ /, ''));
           notes.push(bd);

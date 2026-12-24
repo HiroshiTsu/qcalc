@@ -1,5 +1,5 @@
 // (2.1.0, feature/mathlive, B-4 PoC-1, D-014) The textbook input: MathLive's math-field above the field (the setting "Textbook input",
-// off at first), typed with QCalc's keys; the field under it shows what is worked out (mltex.js reads the math-field).
+// off at first), typed with QCalc's keys; the field under it shows what is worked out (core/src/texread.ts reads the math-field).
 //   ML01 off at first: no math-field, MathLive not read; Settings has the row unticked; "Technologies in use": "Textbook input" available,
 //        turned off in Settings
 //   ML02 ticked in Settings: the math-field above the field (MathLive read once), the natural display hidden; the row "in use"
@@ -9,13 +9,14 @@
 //   ML06 = with a box still empty: "Fill in the empty boxes first", no line
 //   ML07 ⌫ ◀ ▶ in the math-field: 1 2 3 ◀ ⌫ → 13, ▶ 4 → 134
 //   ML08 the keys sin, π, x², xʸ: sin(π) + 2² + 2^3 = 12
+//   ML30 the key ×10ⁿ: 1.5E3 + 2E−1 = 1500.2 (NG-516)
 //   ML09 an answer of the history touched: put in the math-field (and the field)
 //   ML10 a letter of the x key held (t, an unknown \t): drawn t, the field \t; ∫₀³ t² dt typed = 9 (t is not the tonne)
 //   ML11 German (decimal comma): 2,5 + 1 → the field 2,5+1, the answer 3,5
 //   ML12 the words for a screen reader: the field's description (aria-describedby) "the square root of 2 plus 3 over 2"; the math-field
 //        itself hidden from it (the field is read)
-//   ML13 a physical keyboard in the math-field: 1/2 → +1/3 typed → the field (1/2)+(1/3), the preview 5/6
-//   ML14 an expression the textbook form cannot show (100 °F to °C) put in: the field keeps it, = works it out
+//   ML13 a physical keyboard in the math-field: 1/2 → +1/3 typed → the field 1/2+1/3, the preview 5/6
+//   ML14 100 °F to °C put in: drawn (not until 2.2.0), the field keeps it as it is, = works it out
 //   ML15 unticked: the math-field gone, the natural display back
 //   ML16 Japanese: the row of Settings and the message of ML06 in Japanese
 //   ML--  no page errors, no file of MathLive missing
@@ -106,14 +107,14 @@ async function techRow(page) {
   let sb = await settingsBox(P.page);
   let tr = await techRow(P.page);
   check('ML01', 'off at first: no math-field, MathLive not read, the row unticked, the technology turned off', s.latex === null && !loaded0.length && sb && sb.was === false && tr && tr.state === 'ok' && /MathLive 0\.111\.4/.test(tr.ver) && /Turned off in Settings/.test(tr.why), { s, loaded0, sb, tr });
-  // ML02
+  // ML02 (one script since S5 of plan/one-parser-221: mltex.js is not loaded)
   sb = await settingsBox(P.page, true);
   await P.page.waitForFunction(() => document.getElementById('mlfield') && document.getElementById('mlfield').shadowRoot, null, { timeout: 30000 }).catch(() => { });
   await sleep(500);
   tr = await techRow(P.page);
   s = await P.state();
   const mlLoads = loads.filter((u) => /mathlive\.min\.js|mltex\.js/.test(u));
-  check('ML02', 'ticked: the math-field above the field, MathLive read once, the natural display hidden, in use', sb && sb.now && s.mfShown && s.above && /textbook/.test(s.entry) && !s.mv && mlLoads.length === 2 && tr && tr.state === 'use', { sb, s, mlLoads, tr });
+  check('ML02', 'ticked: the math-field above the field, MathLive read once, the natural display hidden, in use', sb && sb.now && s.mfShown && s.above && /textbook/.test(s.entry) && !s.mv && mlLoads.length === 1 && tr && tr.state === 'use', { sb, s, mlLoads, tr });
   // ML03
   await P.keys('2', '×', '3'); await sleep(600);
   s = await P.state();
@@ -148,6 +149,11 @@ async function techRow(page) {
   line = await P.eq();
   check('ML08', 'sin, π, x², xʸ: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), s.expr === 'sin(π)+2^2+2^3' && line && /^\s*=?\s*12\s*$/.test(line.res.replace(/#\d+.*/, '')), { s, line });
   await P.key('AC');
+  // ML30 (NG-516: the key ×10ⁿ was a letter E here: 1.5E3 was 0)
+  await P.keys('1', '.', '5', '×10ⁿ'); await sleep(500); const sE = await P.state();
+  await P.keys('3', '+', '2', '×10ⁿ', '−', '1'); await sleep(500); s = await P.state(); line = await P.eq();
+  check('ML30', 'the key ×10ⁿ: ' + JSON.stringify(s.expr) + ' = ' + (line && line.res), !/\b0\b/.test(sE.pre || '') && line && /1,?500\.2/.test(line.res), { sE, s, line });
+  await P.key('AC');
   // ML09
   await P.page.evaluate(() => { const it = Array.from(document.querySelectorAll('#history .h-item')).find((x) => /2\.914/.test(x.textContent)); const r = it.querySelector('.h-res'); const b = r.getBoundingClientRect(); const ev = (t) => r.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: b.left + 5, clientY: b.top + 5, pointerId: 1 })); ev('pointerdown'); ev('pointerup'); r.click(); });
   await sleep(1200);
@@ -177,14 +183,14 @@ async function techRow(page) {
   // (/ makes a fraction and goes on in its denominator, as in MathLive: → leaves it)
   await P.page.keyboard.type('1/2', { delay: 40 }); await P.page.keyboard.press('ArrowRight'); await P.page.keyboard.type('+1/3', { delay: 40 }); await sleep(700);
   s = await P.state();
-  check('ML13', 'a physical keyboard: ' + JSON.stringify(s.latex) + ' → ' + JSON.stringify(s.expr), /\\frac\{?1\}?\{?2\}?\+\\frac\{?1\}?\{?3\}?/.test(s.latex) && s.expr === '(1/2)+(1/3)' && /5\s*\/\s*6|0\.833/.test(s.pre), s);
+  check('ML13', 'a physical keyboard: ' + JSON.stringify(s.latex) + ' → ' + JSON.stringify(s.expr), /\\frac\{?1\}?\{?2\}?\+\\frac\{?1\}?\{?3\}?/.test(s.latex) && s.expr === '1/2+1/3' && /5\s*\/\s*6|0\.833/.test(s.pre), s);
   await P.key('AC');
   // ML14
   await P.page.evaluate(() => { const x = document.getElementById('expr'); x.value = '100 °F to °C'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });
   await sleep(600);
   const s14 = await P.state();
   line = await P.eq();
-  check('ML14', 'not shown in the textbook form: the field keeps it, = works it out (' + (line && line.res) + ')', s14.expr === '100 °F to °C' && s14.latex === '' && line && /37\.77/.test(line.res), { s14, line });
+  check('ML14', 'a unit put in: the field keeps it, = works it out (' + (line && line.res) + ')', s14.expr === '100 °F to °C' && /°F/.test(s14.latex) && line && /37\.77/.test(line.res), { s14, line });
   await P.key('AC');
   // ML15
   sb = await settingsBox(P.page, false);

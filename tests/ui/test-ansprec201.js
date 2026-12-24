@@ -32,6 +32,7 @@
 // Usage: node tests/ui/test-ansprec201.js http://127.0.0.1:8787/
 //   (the engine under qemu: QCALC_TIME_LIMIT=240 for the time limit of the app in seconds, e^π with 200,000 digits takes longer
 //   than the 20 s it has by default)
+const { bare } = require('../lib/sent.cjs');
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -178,14 +179,16 @@ const digits = (s) => String(s).split(/ ≈ /).pop().replace(/[^0-9.]/g, '');
   await T.ctx.close();
   // AP06: before a restart, in a context of its own: e^π and ln(ans); then e^π, a restart and the first 1 + 1 timed; then e^π, a
   // restart and ln(ans) (each its own context: the line 1 + 1 would be the newest line, ans = 2)
-  const ctx3 = async (prec, pro, f) => { const X = await context(browser, { natural: false, auto_rates: false, precision: prec }); try { return await f(X, pro); } finally { await X.ctx.close(); } };
+  // (the time limit of these is 60 s: e^π with 200,000 digits takes 22 to 24 s on a PC as slow as the runners, over the 20 s of the setting, and AP06 is about the start
+  // and the digits kept, not about the speed; D-139, the reviewer 12-23)
+  const ctx3 = async (prec, pro, f) => { const X = await context(browser, { natural: false, auto_rates: false, precision: prec, time_limit: Math.max(60, TIME_LIMIT || 0) }); try { return await f(X, pro); } finally { await X.ctx.close(); } };
   const lnBefore = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); return X.calc('ln(ans)'); });
   const t6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const st = await X.sent(); return { st, f: await X.timed('1+1') }; });
   const a6 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('e^π'); await X.open(true); const l = await X.calc('ln(ans)'); return { l, sent: await X.sent() }; });
   check('AP06', 'e^π, 200,000 digits, started again: the first 1 + 1 in ' + t6.f.ms + ' ms (set_ans at the start: ' + t6.st.length + '); ln(ans) ' + (digits(a6.l.result).length - 1) + ' digits, the same as before: ' + (digits(a6.l.result) === digits(lnBefore.result)),
     // ((2.1.0, fix/test-waits) ans given by its exact form (e^π) or, when that takes longer than the 15 s of set_ans (the engine under
     // qemu), by the line's decimal (23.140692632779…): either, at 200,000 digits, as long as ln(ans) is the same as before the restart)
-    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.some((x) => (/^\(e\^π\)/.test(x.expr) || /^\(?23\.140692632779/.test(x.expr)) && x.precision === 200000),
+    t6.f.ms >= 0 && t6.f.ms < 1000 && t6.f.result === '2' && t6.st.length === 0 && digits(a6.l.result) === digits(lnBefore.result) && digits(a6.l.result).length > 199990 && a6.sent.some((x) => (/^e\^(?:π|pi)/.test(bare(x.expr)) || /^\(?23\.140692632779/.test(x.expr)) && x.precision === 200000),
     { head: digits(a6.l.result).slice(0, 20), sent: a6.sent });
   // AP07
   const t7 = await ctx3(200000, true, async (X) => { await X.open(true); await X.calc('ln(2)'); await X.open(true); return X.timed('1+1'); });

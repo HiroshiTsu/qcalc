@@ -1,0 +1,5 @@
+[
+  {"id": "NG-86", "form": "^cauchydist\\(-", "who": "the engine (the owner)", "why": "x below 0 is refused: min 0 in functions.xml"},
+  {"id": "NG-87", "form": "^(?:pmt|fv|pv|nper|ipmt|ppmt)\\(0,|^level_coupon\\(.*, 0\\)", "who": "the engine (the owner)", "why": "a rate of 0 is 0/0"},
+  {"id": "NG-89", "form": "^(?:gammadist|weibulldist|fdist|binomdist)\\(0,|^(?:derangements|hyperfactorial)\\(0\\)", "who": "the engine (the owner)", "why": "0⁰ or 0/0 at the end, or refused"}
+]

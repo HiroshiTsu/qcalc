@@ -28,6 +28,17 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-2-1 | Nouveautés de la 2.2.1
+QCalc 2.2.1 démarre en degrés sur un nouvel appareil et utilise la valeur exacte même quand le résultat est affiché arrondi.
+- **Lu comme dans les manuels** : `sin^2 x` est (sin x)², `ln²(x)` est (ln x)², `√5e-2` est √0,05, `50%²` est 1/4 et `√|-16|` est 4. Les versions précédentes pouvaient les lire autrement et donner un résultat faux. `2 gcd(12; 8)`, qui donnait 24, donne maintenant 8. Les résultats des versions précédentes restent tels quels dans l’historique : refaites les calculs importants ([Comment les expressions sont lues](#reading)).
+- **Heures et minutes, kilogrammes et grammes** : `1h30m` est 1 h + 30 min et `3 kg 200 g` est 3,2 kg ; les versions précédentes les multipliaient. ± s’applique après les puissances, comme dans `x^2 ± 1` ([Comment les expressions sont lues](#reading)).
+- **En degrés dès le départ** : sur un appareil où QCalc sert pour la première fois, l’unité d’angle est le degré (DEG). Un appareil qui a déjà des réglages ou un historique garde son unité. En radians, une ligne sous le résultat le signale quand on calcule `sin(30)` ou un angle semblable ([Saisir un calcul](#typing)).
+- **Ouvrir comme calculatrice** : QCalc peut être choisi pour la touche calculatrice d’un clavier externe et pour « ouvrir la calculatrice » dans une autre app ([Widget, vignette et raccourcis](#widget)).
+- **M+ et M−** ajoutent et soustraient la valeur exacte, même quand le résultat est affiché arrondi ([Touches mémoire (M+ M− MR MC)](#memory-keys)).
+- **`#12`, les statistiques et les graphiques** prennent la valeur entière d’une ligne de l’historique, avec tous ses chiffres, pas son résultat arrondi ([Additionner des lignes](#select-sum)).
+- **Modifier une ligne** recalcule aussi les lignes qui l’utilisent sous une forme comme x² ou ans² ([Modifier une ligne de l’historique](#edit-line)).
+- **Calcul symbolique** (Giac) : rien du calcul précédent ne reste pour le suivant, ni valeurs ni réglages ([Dérivées, intégrales, limites, sommes](#calculus)).
+
 ## new-2-2 | Nouveautés de la 2.2
 QCalc 2.2 lit davantage de signes mathématiques tels que les manuels les écrivent, et indique comment il a lu une expression là où les calculatrices diffèrent.
 - **Signes des manuels** : `≦` et `≧`, `₅C₂`, `₅P₂` et `₃H₂`, `log₂ 8`, `∜16`, `‖v‖` et `ℯ` sont calculés. Les lettres grecques minuscules sauf π (α, β, θ, σ…) sont des lettres, comme dans un manuel ; les constantes ont leur nom (`fine_structure`, `golden`) ([Comment les expressions sont lues](#reading)).
@@ -138,7 +149,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 - **Étapes suivantes** : des boutons sous la dernière réponse pour les détails, un graphique, la factorisation, la dérivée et plus ; le calcul devient une nouvelle ligne ([Lire les réponses](#results)).
 - **Détails** : la valeur exacte, le décimal, la fraction, les bases et les facteurs premiers d’une réponse, ou le graphique, les zéros, la dérivée, l’intégrale et la série de Taylor d’une expression, sur une feuille ([Lire les réponses](#results)).
 - **Deux lignes** : un résultat exact avec sa valeur approchée affiche « = exact » sur une ligne et « ≈ valeur approchée » sur la suivante. Les fractions et les racines sont dessinées dans la même écriture que les autres résultats.
-- **Nombres** : pas de zéros finaux dans les valeurs approchées ; les très grands ou très petits nombres s’affichent comme 1,606 938 × 10⁶⁰ (copiés sous la forme 1.606938E60) ; les entiers et les décimaux exacts s’affichent en entier jusqu’à 60 chiffres, même au-delà de la précision (par exemple 30!).
+- **Nombres** : pas de zéros finaux dans les valeurs approchées ; les très grands ou très petits nombres s’affichent comme 1,606 938 × 10⁶⁰ (copiés sous la forme 1,606938E60) ; les entiers et les décimaux exacts s’affichent en entier jusqu’à 60 chiffres, même au-delà de la précision (par exemple 30!).
 - **Résultats longs et unités** : un résultat trop long pour une ligne s’affiche un peu plus petit, et seulement ensuite passe à la ligne entre des groupes de trois chiffres ; un résultat avec des unités reste sur une ligne (m/s).
 - **L’historique** : ses expressions s’écrivent avec ×, √, π et des exposants (2^10 → 2¹⁰).
 - **Modifier une ligne de l’historique** : touchez l’expression d’une ligne pour la modifier sur place ; = y met le nouveau résultat, et les lignes en dessous peuvent être recalculées ([Modifier une ligne de l’historique](#edit-line)).
@@ -204,20 +215,28 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Les unités et les devises s'écrivent par leur nom (`5 km`, `100 USD`). Pour convertir, utilisez « to » (`5 km to mi`).
 :step: Appuyez sur [[!=]] pour calculer.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
+:tip: RAD ou DEG, en haut, est l’unité d’angle : `sin(30)` vaut 1/2 en degrés et ≈ −0,988 en radians. En radians, une ligne sous le résultat le signale pour les angles courants en degrés (15, 30, 45 … 360). Pour passer en degrés, touchez RAD, ou écrivez `sin(30°)`, calculé en degrés dans les deux cas.
 :tip: « in » entre une valeur et une unité est le pouce, comme le lit le moteur : `5 km in m` vaut 5 km × 1 in × 1 m = 127 m³. Une ligne sous la réponse le dit et propose `5 km to m` ; une touche le met dans le champ. Pour convertir, écrivez « to ».
-:tip: Un opérateur en trop, comme dans `2+*3`, est ignoré et signalé sous la réponse (calculé comme 2 + 3) ; la ligne de l’historique garde une marque.
+:tip: Un opérateur auquel il manque une valeur, comme dans `2+*3`, arrête le calcul, et un message dit où elle manque. Celui qui reste à la fin, comme dans `5+`, est ignoré (= 5) et signalé sous la réponse.
 :tip: ÷ × + et autres dans un champ vide continuent à partir du dernier résultat, « ans ».
 :tip: Une colonne ou un tableau copié dans un tableur (Excel, Google Sheets), deux valeurs ou plus sur des lignes ou séparées par des tabulations, collé dans le champ de saisie demande quoi en faire : les additionner avec +, les mettre en lignes dans les notes de calcul, en faire les données des statistiques ou une matrice (à partir de deux colonnes). Les cellules de mots seuls (titres) sont laissées de côté. Une seule ligne se colle comme avant.
 :tip: [[Make them lines of the history (worked out one by one)]] prend une expression de chaque ligne et les calcule depuis le haut comme si chacune était tapée puis [[!=]] appuyé, en les ajoutant à l’historique (depuis [[Copy as a table]] de QCalc, la colonne des expressions). Les lignes qui ne peuvent pas être calculées sont laissées de côté et indiquées ; [[⤶ Undo]] retire toutes les lignes ajoutées.
-:mistake: Des parenthèses qui ne vont pas par paires donnent une erreur. Le message dit quoi corriger.
+:tip: Les parenthèses qui ne vont pas par paires sont complétées : `(2+3` est calculé comme (2+3) = 5. S’il y en a plusieurs, regardez au-dessus du champ comment l’expression a été lue.
 :mistake: Une espace entre des chiffres (`2 3/4`, `1 2`) n’est pas calculée : un message montre comment l’écrire (`2 + 3/4`, `1 × 2`). Les groupes de trois, comme `1 000`, sont lus comme un seul nombre.
 :tip: Un `=` tapé en premier, comme dans un tableur, est laissé de côté : `=2+3` → `= 5`
 
 ## reading | Comment les expressions sont lues
 :what: Là où les calculatrices lisent une expression de façons différentes, QCalc suit les règles ci-dessous. La façon dont elle a été lue s'affiche en petit au-dessus du champ (telle que le moteur de calcul la lit) et sous le résultat.
-- **log** : `log(x)` sans base est le logarithme naturel ln, comme dans les manuels du lycée et de l'université. Le logarithme décimal est la touche log₁₀ de la page des fonctions, `lg(x)` ou `log₁₀(x)` ; le logarithme en base 2 est `lb(x)` ou `log₂ x`. lb après un nombre est la livre : `5 lb to kg`.
+- **log** : `log(x)` sans base est le logarithme naturel ln, comme dans les manuels du lycée et de l'université. Le logarithme décimal est la touche log₁₀ de la page des fonctions, `lg(x)` ou `log₁₀(x)` ; le logarithme en base 2 est `lb(x)` ou `log₂ x`. lb après un nombre est la livre : `5 lb to kg`. Sans parenthèses, ce que log prend s’arrête avant + ou − : `log x + 1` est log(x) + 1.
 - **Une division et une multiplication sans signe** : `6 ÷ 2(1 + 2)` vaut 1, lu comme 6 ÷ (2(1 + 2)) : la multiplication sans signe entre un nombre et une parenthèse passe d'abord, et un avertissement le dit. Seulement quand la division est écrite sans espace et suivie d'une espace, comme dans `6÷2 (1+2)`, le calcul se fait de gauche à droite : (6 ÷ 2) × (1 + 2) = 9 ; avec des espaces autour de ÷, `6 ÷ 2 (1 + 2)` vaut de nouveau 1. De même, `1/2π` vaut 1/(2π), `1/2 π` vaut π/2 et `1 / 2 π` vaut 1/(2π). Les parenthèses lèvent le doute.
+- **Puissances d’une fonction, d’un nombre avec exposant et d’un pourcentage** : `sin^2 x` et `sin²(x)` sont (sin x)², et `ln²(x)` est (ln x)² ; en degrés, `sin^2 30` = 1/4. Seul `sin^-1 x` est la fonction réciproque, arcsin x. Avec la puissance à la fin, `sin x^2` est sin(x²). `√5e-2` est √(5 × 10⁻²) = √0,05, `2e3²` est (2 × 10³)² = 4 × 10⁶ et `50%²` est (50 %)² = 1/4.
+- **|…|, ! et %** : `|…|` est la valeur absolue, même juste après √, une fonction ou un nombre : `√|-16|` = 4, `2|-3|+1` = 7. Entre des nombres entiers seuls, `5|3` est le OU de leurs bits (7). `!` après une fonction prend la valeur de la fonction : `sin(0,5)!` est (sin 0,5)!, et `sin(0,5!)` est le sinus de 0,5!. % juste entre deux nombres est le reste d’une division : `5%3` = 2. Écrivez 5 pour cent de 3 avec × : `5% × 3` = 0,15.
 - **Lettres grecques minuscules** : toutes sauf π (α, β, γ, θ, σ, φ…) sont des lettres (inconnues) : `α + β`, `sin(θ)`. Les constantes s'écrivent par leur nom ou se choisissent dans la liste des constantes : la constante de structure fine `fine_structure`, le nombre d'or `golden`, la constante d'Euler `euler`, la constante de Stefan-Boltzmann `stefan`. Après `α = 0,5`, α vaut 0,5. Les unités restent : Ω, et μ devant une unité (μm, μs). Σ et Π aussi. Devant une parenthèse, une lettre est la lettre fois la parenthèse : `θ(x)` vaut θ × (x), `σ(12)` vaut 12σ ; la fonction de Heaviside, la distribution de Dirac et l'indicatrice d'Euler ont leur nom : `heaviside(x)`, `dirac(x)` et `totient(n)`. Seules `ζ(s)`, `ψ(x)`, `β(a, b)` et `Γ(x)` sont calculées comme des fonctions : `zeta`, `digamma`, `beta` et `gamma`. Sous le résultat, QCalc indique comment chacune a été lue.
+- **±** : s’applique après les puissances et après une puissance de dix : `x^2 ± 1` est (x²) ± 1, et `1,5×10^3 ± 5` est 1500 ± 5. Pour un exposant incertain, écrivez `2^(3±1)`.
+- **Grandeurs côte à côte** : les unités plus grandes et plus petites de même nature s’additionnent : `1h30m` est 1 h + 30 min, `6 ft 2 in` est 6 ft + 2 in, et `3 kg 200 g` est 3,2 kg. `1:30` est 1,5 (heures et minutes). Les autres unités côte à côte se multiplient : `9 m 3 in` est une aire.
+- **Espaces après une fonction, et !** : `sin 2x` est sin(2x), et `sin 2 x` est sin(2) × x. `3²!` est (3²)! = 362880, mais `3^2!` est 3^(2!) = 9.
+- **Base d’un logarithme, quotient et reste** : `log_3(9)` est le logarithme de 9 en base 3 (= 2). `7//2` est le quotient sans ses décimales (= 3 ; `-7//2` = −3), `-7 mod 3` est 2 et `-7 rem 3` est −1.
+- **Deux lectures** : quand les barres peuvent aller par paires de deux façons, comme dans `2|-3|4|-5|`, QCalc ne choisit pas : un message montre les deux écritures avec abs( ).
 - **0⁰** : n'est pas calculé. 0⁰ n'a pas de valeur fixée : le a⁰ = 1 des manuels vaut pour a ≠ 0, et certaines règles, comme dans la formule du binôme, conviennent de le prendre égal à 1.
 - **¬** : devant une parenthèse qui contient une comparaison ou de la logique, c'est le « non » logique : `¬(1 > 2)` = 1 (vrai). Devant un nombre, il inverse les bits : `¬5` = −6. Avec des lettres (`¬p ∨ q`), l'outil de logique le calcule.
 - **Signes pour écrire** : ≈, ≒, ∀, ⊥ et les autres signes qui ne servent pas au calcul arrêtent le calcul, avec la raison. Entre guillemets (une note), on peut les écrire : `1/3 "≈ 0,333"`.
@@ -258,6 +277,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :example: Avec 1 234,5 (le format habituel en France), deux et demi s'écrit `2,5` : `2,5 + 3,75` → `= 6,25`
 :tip: Avec la virgule décimale, séparez les arguments d'une fonction par « ; » : `max(1,5; 2)`.
 :mistake: Taper `1.5` avec la virgule décimale donne une erreur ; le message montre la bonne forme.
+:mistake: Grouper les chiffres dans une liste de nombres d’un outil. Tapez `1000 2000` : une espace y sépare deux nombres (`1 234` est 1 et 234), et pour `1 000 2 000` un message dit quoi taper.
 
 # history | Historique et mémoire
 :what: Les calculs et les résultats restent dans l'historique, jusqu'à 300 lignes. 🕘 en haut à droite recherche, additionne les lignes choisies, exporte et efface.
@@ -285,7 +305,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Modifiez l’expression et appuyez sur [[!=]]. La ligne reçoit la nouvelle expression et le nouveau résultat à la même place. ★ et la note courte restent, et le menu ⋯ affiche l’heure de la modification à côté de l’heure de la ligne.
 :step: Pendant la saisie, la ligne affiche à sa place l’expression et son nouveau résultat, avec en dessous, en petit et en gris, la ligne telle qu’elle était (« Avant : … »). Une ligne se modifie dans la ligne elle-même ou dans le champ du bas : touchez l’expression dans la ligne pour y mettre le curseur ; les touches, ◀ ▶, ⌫, ⌨, le collage et les touchers sur d’autres résultats y agissent. Touchez le champ pour continuer à y taper. Ce qui est tapé dans l’un apparaît aussitôt dans l’autre. L’historique ne change qu’avec [[!=]].
 :step: Pendant quelques secondes, « [[Edited]] » et [[Undo]] s’affichent. [[Undo]] rétablit l’expression et le résultat d’avant.
-:step: Si les lignes en dessous utilisent le résultat de cette ligne (ans ou #12) ou une variable qu’elle définit, l’application demande s’il faut les recalculer (« Aussi les 2 lignes en dessous ») ou [[Only this line]]. Les lignes recalculées s’illuminent un instant, et [[Undo]] les rétablit aussi. Avec [[Only this line]], les lignes en dessous reçoivent une note : leur résultat n’est peut-être plus à jour. [[Cancel]] ne change rien : la nouvelle expression reste dans le champ et vous continuez la modification.
+:step: Si les lignes en dessous utilisent le résultat de cette ligne (ans ou #12) ou une variable qu’elle définit, l’application demande s’il faut les recalculer (« Aussi les 2 lignes en dessous ») ou [[Only this line]]. Les lignes recalculées s’illuminent un instant, et [[Undo]] les rétablit aussi. Avec [[Only this line]], les lignes en dessous reçoivent une note : leur résultat n’est peut-être plus à jour. [[Cancel]] ne change rien : la nouvelle expression reste dans le champ et vous continuez la modification. Une variable ou ans avec une puissance (x², ans²) compte aussi comme utilisée.
 :step: Pour la calculer plutôt comme une nouvelle ligne en dessous, appuyez sur [[As a new line]] dans la bande, puis sur [[!=]]. [[Cancel]] dans la bande, AC, le bouton Retour ou Échap arrête la modification sans rien changer (l’astuce de la première fois le dit aussi).
 :tip: Une ligne garde l’unité d’angle (degrés, radians) avec laquelle elle a été calculée. La modifier, recalculer les lignes en dessous et d’autres chiffres utilisent cette unité, et la bande l’indique. Les lignes calculées avant la 1.16 utilisent l’unité actuelle ; avec une fonction d’angles, la bande l’indique.
 :tip: Les autres réglages (base et autres) sont les réglages actuels. Une ligne calculée dans une autre base le signale dans la bande et prend la base actuelle.
@@ -294,7 +314,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Pendant le recalcul des lignes en dessous, l’état montre l’avancement. [[Stop]] l’arrête : les lignes non atteintes gardent leur résultat, avec la note qu’il est peut-être périmé. [[Undo]] annule tout.
 
 ## hist-refs | Numéros de ligne et #12
-:what: Chaque ligne de l'historique a un numéro (le petit « #12 » sous son ⋯). `#12` dans une expression est le résultat de la ligne 12, comme une référence à une cellule dans un tableur.
+:what: Chaque ligne de l'historique a un numéro (le petit « #12 » sous son ⋯). `#12` dans une expression est le résultat de la ligne 12, comme une référence à une cellule dans un tableur. C’est la valeur avec tous ses chiffres, pas ceux qui sont affichés : si la ligne 12 est 1/7, affichée 0,14, `#12 × 7` est 1. Il en va de même d’une valeur gardée depuis un graphique ou une forme.
 :step: Choisissez « Insérer #12 (cette ligne par son numéro) » dans le ⋯ d'une ligne : `#12` entre dans le champ de saisie. Taper `#` et le numéro marche aussi.
 :step: Pendant la saisie, le résultat avec `#12` s'affiche sous le champ de saisie.
 :step: Un numéro appartient à sa ligne : supprimer d'autres lignes ne le change pas, et aucun numéro n'est donné deux fois.
@@ -307,7 +327,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 ## latex | Copier en LaTeX
 :what: Copie une ligne de l’historique en LaTeX, pour un rapport ou un article : fractions, racines, puissances, intégrales et matrices comme dans l’affichage mathématique, avec = et ≈ comme affichés.
 :step: Touchez ⋯ sur une ligne de l’historique et choisissez [[Copy as LaTeX]].
-:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0.5`
+:example: `1/3 + 1/6` → `\frac{1}{3} + \frac{1}{6} = \frac{1}{2} = 0{,}5`
 :tip: Les unités s’écrivent \mathrm{…} ; avec la virgule décimale, les nombres ont {,}.
 
 ## pins-notes | Épingles, notes et recherche
@@ -324,7 +344,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: La somme et la moyenne s'affichent en bas, avec leur unité si les unités concordent. Des lignes affichées en décimales donnent une somme décimale. [[Copy]] copie les lignes (sans séparateurs de milliers).
 :step: [[Copy as a table]] copie les expressions et les résultats des lignes choisies en deux colonnes séparées par une tabulation : collées dans un tableur, elles forment une colonne d'expressions et une colonne de résultats.
 :step: [[Copy as a table]] propose « Expression et résultat (2 colonnes) » ou « Résultats seulement (1 colonne) » ; le dernier choix vient en premier.
-:step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité (si les unités diffèrent, la raison s'affiche). [[Text size]] pour les lignes choisies s'y trouve aussi.
+:step: Le ⋯ de la barre envoie les réponses des lignes choisies vers [[See them in the statistics (the answers as data)]] (une colonne de données, avec un histogramme), [[Draw them in a graph (the number of each line and its answer)]] (deux lignes ou plus : le numéro de la ligne en abscisse, la réponse en ordonnée) ou [[Send them to the calculation notes]] (ligne par ligne ; une ligne qui utilise ans ou #12 envoie sa réponse). Les statistiques et le graphique prennent les nombres sans leur unité (si les unités diffèrent, la raison s'affiche). [[Text size]] pour les lignes choisies s'y trouve aussi. Chaque ligne envoie sa valeur, pas le résultat arrondi : un nombre décimal avec tous ses chiffres, une fraction ou une racine (1/7, √2) avec 20 chiffres, ou avec la précision réglée si elle est plus grande.
 :tip: [[Copy as a table]] est gratuit. Enregistrer tout l'historique dans un fichier CSV ([Exporter l'historique](#export)) est une fonction de QCalc Pro.
 :mistake: Des lignes d'unités différentes (m et kg) ne s'additionnent pas ; la raison s'affiche.
 :step: Dans le ⋯ de la barre, [[Put the sum into the field as a formula (#3 + #4 + …): it follows the lines when they are edited]] met la somme des lignes choisies dans le champ sous la forme #3 + #4 + …. Après [[!=]], modifier l’une de ces lignes permet de recalculer la somme.
@@ -344,6 +364,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Ouvrez [[More settings]] dans [[Settings]] et activez [[Show the memory keys (M+ M− MR MC)]].
 :step: Avec un résultat affiché, M+ l'ajoute à la mémoire et M− le soustrait.
 :step: MR met la mémoire dans le champ de saisie ; MC l'efface.
+:tip: M+ et M− utilisent la valeur exacte, pas le résultat arrondi : même si 1/7 s’affiche 0,1429, M+ garde 1/7, et MR × 7 donne 1.
 
 # keys | Touches et aides à la saisie
 
@@ -365,6 +386,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :what: La page ≦∈α des touches a les signes des mathématiques par domaine : relations (≤ ≠ ≈), ensembles (∈ ∪ ∩), logique (∧ ∨ ¬), analyse (∫ Σ lim), lettres grecques et plus. Le dictionnaire de [[Learn: the math of each calculation]] dit pour chacun des 183 signes comment il se lit, ce qu'il veut dire et comment QCalc le calcule.
 :step: Touchez l'onglet ≦∈α. ◀ et ▶ passent au domaine précédent et au suivant ; le nom du domaine ouvre la liste de tous les domaines.
 :step: Touchez un signe pour le taper. ∫, Σ, ∏, lim et d/dx ouvrent leurs formulaires, comme sur la page [[Calculus]] ; |x|, ⌊x⌋ et ‖v‖ tapent les deux signes avec le curseur entre eux.
+:tip: Le [[!=]] bleu en bas à droite calcule l'expression, comme sur les autres pages. Un groupe dont les 20 places sont prises (comme les lettres grecques) ne l'a pas ; le = des relations écrit seulement le signe.
 :step: Touchez longuement un signe pour l'épingler à « Mes symboles », le premier domaine (touchez-le longuement à nouveau pour le retirer). Là, les signes utilisés en dernier suivent les épinglés.
 :example: Dans le domaine « Relations », touchez ≤ → `x ≤ 3` est tapé sans le clavier du téléphone
 :tip: Un nom tapé montre le signe parmi les suggestions : `leq` donne ≤, `alpha` donne α, `sum` donne Σ, et aussi des noms en français comme `racine`. Le toucher met le signe à la place du nom.
@@ -404,7 +426,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: [[!=]] calcule. Si une case est encore vide, le message le dit.
 :example: `2/3 + 1/6` saisi comme deux fractions → [[!=]] → `= 5/6`
 :tip: La saisie manuel s’utilise à la place de l’affichage naturel ([Affichage naturel](#natural)). Désactivez-la au même endroit pour saisir de nouveau sur une ligne.
-:tip: Certaines expressions ne peuvent pas être dessinées sous forme de manuel, comme une conversion d’unités avec « to » (`100 °F to °C`), `mod` et `|x|` : le message le dit. Saisissez-les avec la saisie manuel désactivée.
+:tip: Certaines expressions ne peuvent pas être dessinées sous forme de manuel, comme une conversion d’unités avec « to » (`100 °F to °C`) : le message le dit. Saisissez-les avec la saisie manuel désactivée.
 :tip: Un lecteur d’écran lit la formule de la saisie manuel en anglais seulement (la lecture propre à MathLive) ; le champ de saisie en dessous est lu comme avant.
 
 ## programmer | Touches pour programmeurs (bits)
@@ -447,6 +469,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | Tapez | Signifie |
 | `sqrt(x)`, `√x` | Racine carrée |
 | `x^2` | Puissance |
+| `sin^2 x`, `sin²(x)` | (sin x)² |
 | `5 km to mi` | Convertir une unité |
 | `100 USD to EUR` | Convertir une devise (avec les taux de change) |
 | `solve(x^2 − 5x + 6 = 0)` | Résoudre une équation |
@@ -497,6 +520,7 @@ Les constantes physiques sont les valeurs de CODATA 2022 intégrées au moteur d
 :legend: 1 « ? » : ouvre ce manuel à l'outil ; 2 Exemples : un toucher les remplit ; 3 Cases : tapez les nombres (un nombre gris est un exemple) ; 4 Résultats : les boutons sous le principal le gardent dans l'historique ou le copient, et un toucher sur l'un d'eux met le calcul dans le champ, garde le résultat dans l'historique ou le copie ; 5 Une ligne d'avertissement (outils d'argent ou de sécurité) ; 6 Une ligne d'explication
 :step: Ouvrez [[Tools]] depuis ☰.
 :step: Tapez en haut ce que vous voulez faire, comme « prêt », « cuve » ou « moyenne ».
+:step: Ou touchez un groupe dans la rangée sous le champ : la liste va à ce groupe.
 :step: Touchez l'outil.
 :step: Touchez un exemple ou tapez les nombres. Le résultat s'affiche aussitôt.
 :shot: tools | L'écran des outils : la recherche et les groupes
@@ -757,7 +781,7 @@ Les formules :
 :step: Utilisez le nom dans une ligne suivante : `rent × 12`.
 :step: Une ligne avec le mot du total additionne les résultats du dessus.
 :shot: notes | [[Calculation notes]] avec un exemple
-:example: loyer 85000, électricité 6200, eau 3100 (JPY) → la ligne du total affiche ¥94300
+:example: loyer 85000, électricité 6200, eau 3100 (JPY) → la ligne du total affiche ¥94 300
 :pro: La première note est gratuite, de même qu’y lire un fichier ou un partage (dans une note vide ou à la fin). Plus de notes (y compris lire comme nouvelle note) et leur enregistrement en texte ou CSV sont des fonctions de QCalc Pro.
 :tip: Une ligne qui commence par # (mais pas # suivi d’un chiffre) ou par // est un commentaire (non calculée). #3, avec un chiffre juste après #, est le résultat de la ligne 3.
 :step: Pour lire un fichier, appuyez sur [[Open a file]] sous [[More ▾]] et choisissez un fichier .txt ou .csv. Un .txt donne une ligne par ligne ; un .csv enregistré par QCalc donne sa colonne « Calcul », un autre .csv sa première colonne. L’UTF-8 et le Shift_JIS (un CSV japonais fait avec Excel) peuvent être lus.
@@ -770,7 +794,7 @@ Les formules :
 :what: Les lignes des notes ont leur numéro. #3 utilise le résultat de la ligne 3 (une ligne au-dessus). Quand une ligne au-dessus change, les lignes qui l’utilisent sont recalculées aussitôt.
 :step: Touchez le numéro d’une ligne pour [[Insert a line above]], [[Insert a line below]], [[Move up]], [[Move down]] et [[Delete this line]].
 :step: Pendant que vous écrivez une autre ligne, touchez un numéro de ligne pour y écrire #3 (ou son numéro).
-:example: lignes 1 à 3 loyer, électricité et eau, ligne 4 « total », ligne 5 `#4 / 2` → ¥47,150 (94 300 / 2)
+:example: lignes 1 à 3 loyer, électricité et eau, ligne 4 « total », ligne 5 `#4 / 2` → ¥47 150 (94 300 / 2)
 :tip: Quand des lignes sont insérées, supprimées ou déplacées, les numéros écrits dans les lignes suivent et désignent toujours les mêmes lignes. Un renvoi à une ligne supprimée devient #?, et la ligne le dit.
 :note: #3 ne peut désigner qu’une ligne au-dessus de celle où il se trouve.
 :tip: Une ligne déplacée au-dessus d’une ligne qu’elle utilise (son #4) ne peut pas être calculée : l’application le dit (« La ligne 1 utilise #2 : elle ne peut pas être calculée au-dessus de #2 ») avec [[Undo]].
@@ -781,10 +805,11 @@ Les formules :
 :step: Tapez une valeur dans une cellule : les colonnes à formule, les totaux et les moyennes sont recalculés aussitôt.
 :step: Touchez le nom d’une colonne pour [[Rename]], [[Work it out by a formula]] (par exemple Quantité × Prix), et pour insérer, déplacer ou supprimer une colonne ; touchez un numéro de ligne pour insérer, déplacer ou supprimer une ligne.
 :step: [[+ Row]] et [[+ Column]] ajoutent une ligne et une colonne. Une colonne ajoutée comme « Montant = Quantité × Prix » est une colonne à formule.
-:example: 3 pommes à 120 JPY, 2 pains à 250 JPY, 1 lait à 180 JPY → montants ¥360, ¥500, ¥180, total ¥1040, moyenne ≈ ¥346.67
+:example: 3 pommes à 120 JPY, 2 pains à 250 JPY, 1 lait à 180 JPY → montants ¥360, ¥500, ¥180, total ¥1 040, moyenne ≈ ¥346,67
 :tip: Touchez le nom d'une colonne, puis [[See it in the statistics]] : les valeurs de la colonne deviennent une colonne de données. [[Draw it in a graph (the number of each row and its value)]] les trace avec le numéro de la ligne en abscisse et la valeur en ordonnée. Les deux prennent les nombres sans leur unité.
 :tip: Une cellule qui ne contient que des mots (le nom d’un article) ne compte pas dans les totaux. Des valeurs en unités différentes d’une même grandeur (3 kg et 500 g) sont additionnées ensemble.
 :tip: Une cellule avec un chiffre qui ne se lit pas comme une valeur (« pommes 2 pièces ») n’entre pas non plus dans le total ni dans la moyenne.
+:tip: Une cellule qui ne contient qu'une date avec des points (22.12.2026), une version (v2.2.1) ou une remarque (# ou //) ne compte pas non plus dans le total et la moyenne.
 :tip: Un tableau copié dans un tableur et collé dans une cellule se répartit à partir d’elle vers la droite et vers le bas ; les lignes et colonnes manquantes sont ajoutées (jusqu’à 12 colonnes). Collé dans la cellule en haut à gauche avec une première ligne de titres (sans chiffres), le tableau devient celui collé, sa première ligne les noms des colonnes. Une colonne de formule garde sa formule.
 :tip: Des valeurs de natures différentes dans une colonne (3 kg et 2) : le total et la moyenne affichent « Des valeurs d’unités différentes sont mélangées ». La moyenne d’une colonne d’argent a 2 décimales (≈ ¥346,67).
 :step: [[Save as CSV]] sous [[More ▾]] enregistre le tableau en fichier CSV (les numéros de ligne, les noms des colonnes, les valeurs, le total et la moyenne). Un fichier CSV choisi avec [[Open a file]] peut être lu [[As a table (the first row: the names of the columns)]].
@@ -807,6 +832,7 @@ Les formules :
 :tip: Ont un curseur les lettres seules de a à z et de A à Z, sauf e, i, t, x, y et E, I, X, Y. Leurs valeurs ne servent que dans ce graphique : dans la calculatrice, a reste l’are, c la vitesse de la lumière et g le gramme. Une variable ayant votre propre valeur (comme k := 2) garde cette valeur, et une lettre utilisée comme fonction, comme f dans f(x), n’a pas de curseur. Séparez la lettre de x : `a x` ou `a*x` (`ax` est un seul nom).
 :tip: [[Calculus ▾]] donne la dérivée, des tangentes, les zéros et les extremums.
 :tip: Touchez un exemple sous le graphique pour le tracer. Si le graphique n’est plus visible, la page y revient.
+:tip: Quand le téléphone est à l'horizontale, les champs et les boutons sont à gauche et le graphique à droite : vous voyez les deux. C'est pareil pour le graphique 3D et pour l'aire et la longueur.
 
 ## area-length | Aire et longueur
 :what: L'aire entre une courbe et l'axe des x ou entre deux courbes, et la longueur d'une courbe. Les bornes de l'intervalle se glissent au doigt.
@@ -900,10 +926,12 @@ Les formules :
 :step: Le résultat s'affiche en bas ; [[!=]] le garde dans l'historique.
 :shot: form | Le formulaire d'une intégrale
 :example: ∫ x² sin(x) dx de 0 à π → `= π² − 4`, dessous `≈ 5,869 604 401 089 36`
+:note: Les exemples avec sin de cette page sont en radians. En degrés (DEG), x est compté en degrés et π/180 entre dans les résultats : la dérivée de sin(x) est alors π cos(x)/180. Touchez l’unité d’angle en haut jusqu’à ce qu’elle affiche RAD, ou écrivez `sin(x rad)`, en radians quel que soit le réglage.
 :tip: Une limite peut être [[Both sides]], [[From the right (+)]] ou [[From the left (−)]].
 :step: taylor ([[Taylor series]]) sur la page [[Calculus]] prend une fonction f(x), un centre a (0 au départ) et un degré n (5 au départ, jusqu’à 20) et donne le polynôme de Taylor à partir du plus petit degré, comme `x − x³/6 + x⁵/120 + O(x⁶)`. Les coefficients restent exacts si possible (fractions, √, π). Saisir `taylor(sin(x), x, 0, 5)` dans le champ marche aussi.
 :step: [[Compare in a graph]] trace la fonction et son polynôme de Taylor ensemble sur le graphique 2D.
 :tip: Si la fonction ou une dérivée n’a pas de valeur finie au centre (√x ou 1/x en x = 0), l’application le signale ; une valeur donnée par une limite, comme sin(x)/x en x = 0, fonctionne. Si c’est long, essayez un degré plus petit.
+:tip: Le calcul symbolique (Giac) avec sin, cos et les autres, comme `laplace(sin(t), t, s)`, ne marche qu’en radians ; en degrés, l’application le dit. Chaque calcul repart de zéro : aucune valeur, aucun réglage du précédent ne reste. Les commandes propres à Giac qui attendent une saisie, utilisent des fichiers ou travaillent sur sa pile (`input`, `DROP`) ne sont pas utilisables.
 
 ## equations | Équations
 :what: Résout des équations et des systèmes d'équations.
@@ -934,7 +962,7 @@ Les formules :
 
 ## steps | Étapes du calcul
 :what: Les étapes d’un calcul, ligne par ligne, chacune avec sa raison : équations du premier degré (chasser les fractions, développer, transposer et regrouper, diviser, et la vérification), équations du second degré de trois façons ([[Factoring]], [[Quadratic formula]], [[Completing the square]]), dérivées (somme, facteur constant, règles du produit, du quotient et de la chaîne, et dérivées usuelles) et, depuis la 1.22, fractions (dénominateur commun, simplification, division par une fraction), développement et factorisation de polynômes (chaque terme par chaque terme, les identités, le facteur commun, les deux nombres, le théorème du facteur) et intégrales (somme et facteur constant, primitives usuelles, changement de variable u = ax + b, intégration par parties, intégrales définies avec leurs bornes).
-:step: Calculez une équation comme `2(x − 3) = x + 4` ou une dérivée comme `diff(x^2 × sin(x), x)`.
+:step: Calculez une équation comme `2(x − 3) = x + 4` ou une dérivée comme `diff(x^2 × ln(x))`.
 :step: Touchez [[Steps]] dans la rangée sous le résultat, ou [[Steps of the working]] dans le ⋯ de sa ligne de l’historique.
 :step: La première ligne s’affiche. [[Next line]] en montre une de plus ; [[Show all]] les montre toutes. Pour une équation du second degré, choisissez la méthode en haut.
 :step: [[Keep in the history]] garde chaque ligne (calculée par le moteur, avec sa raison en note) ; [[Send to the notes]] les met dans les notes de calcul.
@@ -981,7 +1009,7 @@ Les formules :
 
 ## unit-check | Vérifier avec les unités
 :what: Sous un résultat avec unités, une petite ligne nomme la grandeur et donne le résultat en unités de base SI. Une somme dont les unités ne concordent pas, que le moteur laisse telle quelle, reçoit un avertissement.
-:example: `5 kg × 9.8 m/s^2` → 49 N, et en dessous « force · SI : 49 kg·m/s² »
+:example: `5 kg × 9,8 m/s^2` → 49 N, et en dessous « force · SI : 49 kg·m/s² »
 :example: `1 m + 1 s` → « Des unités qui ne concordent pas sont additionnées (m et s) : le résultat n’est pas une seule grandeur »
 :tip: La ligne s’affiche sous le résultat pendant la saisie et sous le résultat gardé après = ; l’avertissement apparaît aussi dans la ligne de l’historique. Rien pour un angle, de l’argent, une inconnue ou un long résultat.
 :tip: Désactivez-la avec [[Check the units of the answer]] dans [[More settings]].
@@ -994,7 +1022,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: Chaque outil d’informatique a des exemples à toucher, des cases ou des lignes pour vos propres valeurs, la réponse avec le raisonnement et un dessin relié à la réponse.
 :step: Ouvrez [[Tools]] depuis ☰ et choisissez un outil dans [[IT and computing]] (ou cherchez : « sous-réseau », « Huffman », « état »).
 :step: Touchez un exemple pour le voir fonctionner, puis saisissez vos propres valeurs.
-:step: Un outil avec plusieurs calculs a des puces en haut (les modes) : choisissez-en une.
+:step: Un outil avec plusieurs calculs a des puces en haut (les modes) : choisissez-en une. Un outil avec sept calculs ou plus a en haut un seul menu de choix : touchez-le pour voir la liste.
 :step: Sous la réponse, [[Copy]], [[Keep in the history]] et [[To the notes]] la réutilisent ; un tableau a aussi [[Copy as a table]], [[Into the notes as a table]] et [[Save as CSV]] (les deux derniers sont des fonctions de QCalc Pro).
 :tip: Une ligne gardée dans l’historique montre la marque de l’outil, la saisie et la réponse ; la toucher rouvre l’outil avec la même saisie.
 :tip: Toucher une partie de la réponse met en évidence la même chose dans le dessin et les tableaux, et inversement. ▶ déroule une exécution, un pas toutes les demi-secondes.
@@ -1155,7 +1183,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :what: Files M/M/1 et d’Erlang, disponibilité de systèmes en série et en parallèle, MTBF et MTTR, CPI et MIPS, temps d’accès du cache et du disque, RAID, temps de transfert, taux d’utilisation d’une ligne, sous-réseaux IPv4 et taille des images et des vidéos.
 :step: Ouvrez [[Queues, reliability, performance and networks]] et choisissez un mode. Les valeurs peuvent avoir des unités : 6/h, 6 min, 100 Mbps.
 :example: 6 arrivées par heure et 6 minutes de service : Wq = 9 min (ρ = 0,6) ; 192.168.10.77/26 est dans 192.168.10.64/26 avec 62 hôtes.
-:tip: Disponibilité : `0.9 (0.8 | 0.8) 0.95` est un appareil de 0,9, deux de 0,8 en parallèle et un de 0,95 en série : 0,8208.
+:tip: Disponibilité : `0,9 (0,8 | 0,8) 0,95` est un appareil de 0,9, deux de 0,8 en parallèle et un de 0,95 en série : 0,8208.
 
 ## mgmt | RO, projets et comptabilité
 :what: Programmation linéaire, jeux à somme nulle, décisions dans l’incertitude, arbres de décision, quantités de commande, analyse ABC, estimation à trois points, EVM, points de fonction, COCOMO, seuil de rentabilité, amortissement, VAN et TRI, et ratios financiers.
@@ -1222,6 +1250,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 :step: Touchez [[Open a file…]] et choisissez le fichier dans le sélecteur de fichiers d’Android (jusqu’à 64 Mo). Ou touchez un exemple.
 :step: Un plan s’affiche à l’écran ; un modèle s’ouvre dans la vue 3D.
 :tip: Le fichier est lu seulement sur le téléphone, gardé en mémoire tant que l’outil l’affiche, et envoyé nulle part.
+:tip: Ce qui est dans le fichier et n’a pas pu être lu ou dessiné est dit sous le nom du fichier : les types de formes non dessinées, les éléments absents du fichier, les valeurs illisibles et un fichier qui s’arrête trop tôt.
 :mistake: Le DWG ne peut pas être lu : enregistrez-le d’abord en DXF dans votre logiciel de CAO.
 
 ## cad-2d | Plans : calques et unités
@@ -1319,7 +1348,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 ## settings | Réglages
 :what: Les réglages les plus utilisés sont en haut ; ceux que presque personne ne change sont dans [[More settings]]. Un changement s'applique aussitôt.
 | Réglage | Ce qu'il change |
-| [[Angle unit]] | Radians, degrés, grades |
+| [[Angle unit]] | Radians, degrés, grades. Degrés au départ sur un appareil où QCalc sert pour la première fois |
 | [[Exact or approximate]] | Automatique, toujours exact, toujours approché |
 | [[Number format]] | Le séparateur décimal et les groupes de chiffres ([Format des nombres](#number-format)) |
 | [[Fractions]] | Automatique, décimal, fraction, fraction mixte |
@@ -1337,7 +1366,7 @@ QCalc 2.0 a 27 outils pour les mathématiques de l’informatique. Ce sont des c
 | [[Update exchange rates now]] | Télécharge les taux tout de suite |
 | [[Check the units of the answer]] | Activé (par défaut) : sous un résultat avec unités, la grandeur et le résultat en unités de base SI, et un avertissement si les unités ne concordent pas ([Vérifier avec les unités](#unit-check)) |
 :shot: settings | Les réglages
-:tip: [[Reset all settings]] remet tout aux valeurs de départ (la langue est gardée).
+:tip: [[Reset all settings]] remet tout aux valeurs de départ (la langue est gardée). L’unité d’angle redevient celle du premier démarrage de cet appareil (les degrés sur un nouvel appareil).
 :tip: [[Reset everything…]] à la fin de [[More settings]] efface ce que vous choisissez : l’historique (les numéros recommencent à #1), les notes de calcul, vos variables et fonctions, les réglages (comme au premier lancement, la langue de l’appareil) et le suivi d’étude. L’achat de QCalc Pro, l’essai gratuit de la 3D et les marques de ce que vous avez vu restent. [[Undo]] s’affiche environ 10 secondes et remet tout.
 
 ## themes | Thèmes : l'apparence de toute la calculatrice
@@ -1406,6 +1435,7 @@ Si la sauvegarde du téléphone est activée, les données de QCalc (l’histori
 :step: Choisissez le widget ou la vignette et suivez l'écran.
 :step: Maintenez l'icône appuyée pour les raccourcis [[New calculation]], [[Tools]] et [[Convert]].
 :tip: Le widget affiche le dernier résultat et des boutons pour calculer, les outils et convertir.
+:tip: QCalc peut aussi s’ouvrir avec la touche calculatrice d’un clavier externe, ou quand une autre app ouvre « la calculatrice ». Si Android demande quelle application utiliser, choisissez QCalc. (Android n’a pas de réglage pour une calculatrice par défaut.)
 
 ## about | À propos de cette app et confidentialité
 :what: [[About this app]] montre la version, la confidentialité, les licences et des liens vers le code source.
@@ -1476,7 +1506,7 @@ Le prix s'affiche sur l'écran d'achat de Google Play.
 ## errors | Messages d'erreur et comment corriger
 :what: Un message d'erreur dit ce qui ne va pas et comment le corriger. Les plus courants :
 | Message | Comment corriger |
-| Les parenthèses ne vont pas par paires | Mettez autant de ( que de ) |
+| Il manque une valeur à « +* » | Tapez à cet endroit le nombre ou l’expression qui manque, ou effacez l’opérateur en trop |
 | 1.5 ne peut pas être lu (avec la virgule décimale) | Tapez 1,5 ; séparez les arguments par « ; » |
 | Les unités ne concordent pas | Additionnez des grandeurs de même type (m et kg ne s'additionnent pas) |
 | Tracez d'abord une fonction | Appuyez sur [[Draw]] dans le graphique avant d'ouvrir l'aire ou le solide |

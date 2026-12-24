@@ -1,29 +1,31 @@
   // ((2.0.1, fix/ans-input) The engine's exact text of a result worked out from an approximate ans names ans: "ans + 1" after √2. Kept
   // as it was, the line used later (#2, the line tapped, ans after the app started again) was the ans of then, a wrong value: √2,
-  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as withAns() reads it: the text
+  // ans + 1 (2.414…), 10, #2 gave 11. ans (and ans2 …) is the line before this one (two before …), as resolveRefs() reads it: the text
   // of that line in its place when that line has an exact text, or no text (the line's decimals are used, as for an approximate
   // line without an exact form). Lines saved with such a text before 2.0.1: insertText() leaves it.
-  const ANS_WORD = /(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/u;
-  function ansResolved(h, input) {
-    if (!ANS_WORD.test(input)) return input;
+  // ((2.2.1, R2 of the review of 12-22) ans … ans9 as the engine reads them (QalcCore.lex: also ans², outside texts in quotes)
+  const hasAns = (s) => QalcCore.lex.ansIn(String(s == null ? '' : s)).length > 0;
+  function ansResolved(h, input, used) {
+    if (!hasAns(input)) return input;
     let i = history.indexOf(h);
     if (i < 0) i = history.length; // (the line is added after its text came)
     let ok = true;
-    const out = referenceParts(input, (t) => t.replace(new RegExp(ANS_WORD.source, 'gu'), (m, pre, d) => {
-      const a = ansOf(h, i, d ? Number(d) : 1), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
-      const v = p && ((typeof p.input === 'string' && p.input && !ANS_WORD.test(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
+    const out = referenceParts(input, (t) => QalcCore.lex.replaceAns(t, (n, m) => {
+      const pre = '', a = ansOf(h, i, n), p = a && a.k !== undefined ? history[a.k] : null; // ((2.1.0, B-10 A02) as the engine had it)
+      const v = p && ((typeof p.input === 'string' && p.input && !hasAns(p.input)) || (!p.input && !p.approx)) ? insertText(p) : null;
       if (!v) { ok = false; return m; }
+      if (used) used.push(p); // ((2.2.1, NG-119) what is approximate in it stays so: ans + 1 is 0.39… + 1
       return pre + (/^[−-]/.test(v) ? '(' + v + ')' : v); // (insertText() gave one term or one in parentheses; −2 in parentheses too)
     }));
     return ok ? out : null;
   }
   // The engine reports the exact text of each new ans after the result (see qalc-engine.cc).
-  const sessionEntries = new Map(), earlyInputs = new Map();
+  const sessionEntries = new Map(), earlyInputs = new Map(); // cache-ok: state (the session)
   // ((2.1.0, found with LOW-4) the calculations of = whose answer was not kept in the history (1/0, sqrt(, foo(3) …): the engine took it
   // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
-  const unkeptAns = new Set();
+  const unkeptAns = new Set(); // cache-ok: state (the session)
   function ansAgain(r) {
-    if (!r || !r.ok || r.timeout || !r.result) return; // (the engine kept no new ans)
+    if (!came(r)) return; // (the engine kept no new ans)
     unkeptAns.add(r.id);
     if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
     // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records
@@ -44,12 +46,22 @@
       if (a) Bridge.send('set_ans', a);
     }).catch(() => { /* (the next = works out as before) */ });
   }
+  // ((2.2.1, JV-6, refactor/native-calls-221) what the phone was asked for (a method of QalcNative: QalcCore.native.CALLS) and could not do, said; until
+  // then the button did nothing: a link no app opens, a text too long to share, no printing
+  function nativeFailed(name, why) {
+    if (!QalcCore.native.said(name)) return;
+    toast(why === 'long' ? tr('t.this-is-too-long-for-the.ee2b3a', 'This is too long for the phone', '長すぎて、端末に渡せません')
+      : name === 'openUrl' ? tr('t.no-app-on-this-phone-can.8403e9', 'No app on this phone can open this link', 'このリンクを開けるアプリが、この端末にありません')
+        : name === 'saveState' ? tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません')
+          : tr('t.the-phone-could-not-do-this.a62dc0', 'The phone could not do this', '端末でできませんでした'), 3500);
+  }
   Bridge.setEventHandler((ev) => {
     if (ev.event === 'pro') { proChanged(ev); return; }
     // ((2.0.1) the file of a saved value could not be written (StateStore): see store.fileFailed)
     if (ev.event === 'statefail') { store.fileFailed(String(ev.name || ''), Number(ev.gen)); return; }
     if (ev.event === 'saved') { fileSaved(ev); return; }
     if (ev.event === 'shared') { if (!ev.ok) toast(tr('t.could-not-share-the-image.1b1bc8', 'Could not share the image', '画像を共有できませんでした'), 3500); else reviewMoment('share'); return; }
+    if (ev.event === 'nativefail') { nativeFailed(String(ev.name || ''), String(ev.why || '')); return; }
     if (ev.event === 'review') { reviewDone(ev); return; }
     if (ev.event === 'quick') { quickAnswer(ev); return; }
     if (ev.event === 'import') { importArrived(ev); return; } // (1.15.0: calculation notes read in)
@@ -60,10 +72,11 @@
     if (ev.event === 'armeasure') { loadAR().then((Q) => { if (!Q.isOpen()) Q.open(arApi()); Q.result(ev); }).catch((e) => { try { console.error('ar.js', e); } catch (e2) { } }); return; }
     if (ev.event !== 'ans') return;
     if (unkeptAns.delete(ev.id)) return; // ((2.1.0) the ans of an answer that was not kept: the page gives the newest line's (ansAgain))
+    ev.input = String(ev.input);
     setAnsFromPage(false); // (the app keeps this ans for its next start)
     const h = sessionEntries.get(ev.id);
-    if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
-    earlyInputs.set(ev.id, ev.input);
+    if (h) { sessionEntries.delete(ev.id); setInput(h, ev.input, String(ev.value)); saveHistory(); if (h === history[history.length - 1]) refreshSteps(); return; }
+    earlyInputs.set(ev.id, [ev.input, String(ev.value)]);
     if (earlyInputs.size > 20) earlyInputs.delete(earlyInputs.keys().next().value);
   });
   // screen readers hear only the newest result (and only the beginning of a long one)
@@ -98,7 +111,7 @@
   // puts the expression into the input field, where a needed box that is still empty becomes □ to be
   // filled in; "Calculate" (or =) inserts it and calculates it. The result is previewed while typing.
   const cformEl = $('#cform');
-  const CF = { id: null, boxes: {}, order: [], sel: [0, 0], dir: '', seq: 0, timer: null, nodes: null, reveal: false,
+  const CF = { id: null, boxes: {}, order: [], sel: [0, 0], dir: '', gen: QalcCore.async.latest('formCard'), timer: null, nodes: null, reveal: false,
     hist: [], hi: -1, histK: '', histT: 0, histT0: 0, typing: false, restoring: false, navSel: null, base: null };
   function formBoxes() { return CF.id ? CF.order.map((k) => CF.boxes[k]) : []; }
   // the layout: rows, columns, an operator with a box above and below it, symbols and labels
@@ -356,10 +369,12 @@
     // typed, where the form is opened for a second matrix: [1, 2; 3, 4] × …)
     const kept = formDrafts[id] && formDrafts[id].vals && !(formDrafts[id].used && exprEl.value.trim()) ? formDrafts[id] : null;
     const D = !given(init) && !selected.trim() ? kept : null;
+    // ((2.2.1, FD-1) init: in the engine's form (formFromExpr, a line of the history): written in the number format of now. Until then the form of
+    // integrate(1,5x; 0; 2,5) opened from the field had 1.5x and 2.5 in its boxes with the decimal comma
     if (!F.matrix && !F.eqs) {
       for (const [k, ph] of F.boxes) {
         const b = makeFormBox(k, ph, k === 'f' || k === 'r' ? 'wide' : '');
-        b.value = init[k] !== undefined ? String(init[k]) : D ? String(D.vals[k] || '') : '';
+        b.value = init[k] !== undefined ? toDisplay(String(init[k])) : D ? String(D.vals[k] || '') : '';
         CF.boxes[k] = b;
       }
       if (D && !init.dir && D.dir) CF.dir = D.dir;
@@ -370,7 +385,7 @@
       if (D) CF.eq = { n: Math.max(1, Math.min(Number(D.n) || 1, EQ_MAX)), vals: Object.assign({}, D.vals) };
       else {
         // equations: from init.eqs, else an equation (or an expression = 0) selected in the input field
-        const eqs = init.eqs || (selected && selected.trim() ? [selected.trim()] : ['']);
+        const eqs = init.eqs ? init.eqs.map(toDisplay) : (selected && selected.trim() ? [selected.trim()] : ['']);
         CF.eq = { n: Math.min(eqs.length, EQ_MAX), vals: { v: init.vars || '' } };
         eqs.slice(0, EQ_MAX).forEach((e, i) => {
           const m = /^(.*?)\s*=\s*(.*)$/.exec(e);
@@ -391,8 +406,8 @@
       }
     }
     CF.hist = []; CF.hi = -1; CF.typing = false; CF.navSel = null; CF.base = null;
-    const next = tapButton({ class: 'cf-next', text: tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶') }, () => formNext());
-    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
+    const next = tapButton({ class: 'cf-next' }, () => formNext()); const nextT = tr('t.next-box.c1152f', 'Next box ▶', '次の欄 ▶'), nextA = nextT.search(/\S+ ▶$/); next.append(nextT.slice(0, nextA), el('span', { text: nextT.slice(nextA) })); // (▶ stays with the last word)
+    const close = tapButton({ class: 'icon-btn', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), 'data-act': 'close-form', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>' }, () => closeForm());
     // undo and redo of what was done in the form, and a menu (clear; rows and columns of a matrix)
     const arrow = (d) => '<svg viewBox="0 0 24 24" width="20" height="20"' + (d > 0 ? ' style="transform:scaleX(-1)"' : '') + '><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>';
     CF.nodes.undo = tapButton({ class: 'icon-btn cf-ic', 'aria-label': tr('t.undo.39fc72', 'Undo', '元に戻す'), title: tr('t.undo.39fc72', 'Undo', '元に戻す'), html: arrow(-1) }, () => formStep(-1));
@@ -433,7 +448,7 @@
       body, CF.nodes.hint = el('div', { class: 'cf-hint', text: (F.matrix ? MAT_HINT[CF.mat.op] : F.eqs ? eqHint() : F.hint) || '' }), CF.nodes.note, CF.nodes.expr, CF.nodes.res, CF.nodes.msg,
       el('div', { class: 'cf-actions' },
         CF.nodes.graph = tapButton({ class: 'btn cf-graph', text: '📈', title: tr('t.graph.9a7405', 'Graph', 'グラフ'), 'aria-label': tr('t.draw-a-graph.aa4cd0', 'Draw a graph', 'グラフに描く') }, () => formGraph()),
-        tapButton({ class: 'btn', text: tr('t.insert.95802d', 'Insert', '式に入れる') }, () => formInsert(false)),
+        tapButton({ class: 'btn', text: tr('t.insert.95802d', 'Insert', '式に入れる'), 'data-act': 'insert-form' }, () => formInsert(false)),
         tapButton({ class: 'btn primary', text: tr('t.calculate.8e5903', 'Calculate', '計算する') }, () => formCalculate())));
     if (id === 'taylor') { CF.nodes.graph.textContent = '📈 ' + tr('t.compare-in-a-graph.a8ca2a', 'Compare in a graph', 'グラフで比べる'); CF.nodes.graph.setAttribute('aria-label', tr('t.compare-f-and-the-polynomial.e2f677', 'Compare f and the polynomial in a graph', 'f と多項式をグラフで比べる')); }
     cformEl.hidden = false;
@@ -754,7 +769,7 @@
   function closeForm() {
     if (!CF.id) return;
     clearTimeout(CF.timer);
-    CF.seq++;
+    CF.gen.next();
     CF.id = null;
     editTarget = null;
     cformEl.hidden = true;
@@ -819,11 +834,11 @@
     }
     if (F.update) F.update(formValue, CF.nodes);
     const expr = F.build(formValue, CF.dir);
-    CF.nodes.expr.textContent = expr;
+    CF.nodes.expr.textContent = toDisplay(expr); // ((2.2.1, fix/form-preview-221, FP-a) in the number format of now, as the boxes
     if (CF.nodes.graph) CF.nodes.graph.hidden = !formGraphable();
     CF.nodes.msg.textContent = '';
     clearTimeout(CF.timer);
-    const seq = ++CF.seq;
+    const seq = CF.gen.next();
     if (!CF.restoring) formRemember();
     // (a letter the user gave a value stays the unknown of the form: said here, as the result shows it as 'x')
     const dv = formDefinedVar();
@@ -857,16 +872,21 @@
     CF.timer = setTimeout(async () => {
       if (!engineReady) return;
       CF.nodes.res.textContent = '…';
-      const r = await Bridge.send('calc', { expr, opts: engineOpts(), timeout: 1500, max_chars: 20000 });
-      if (seq !== CF.seq || !CF.id) return;
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      if (await previewRefs(expr, CF.nodes, () => CF.gen.current(seq) && !!CF.id)) { revealResult(); return; } // ((2.2.1, FM-2) #n in a box
+      const r = await Bridge.send('calc', { expr, opts: engineOpts.shown(), timeout: 1500, max_chars: 20000 }); // shown-only: only shown (the preview of the form)
+      if (!CF.gen.current(seq) || !CF.id) return;
+      const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late', none = whyNone(r, expr);
       CF.nodes.msg.className = 'cf-msg error';
-      if (!r.ok) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = localMessage(r.error) || ''; }
-      else if (r.timeout && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
-      else if (r.timeout) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
-      else if (err || !r.result) { CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = err ? localMessage(err.text) : tr('t.check-the-boxes.b02edb', 'Check the boxes', '欄を確認してください'); markFaultyBox(seq); }
+      if (late && CF.id === 'taylor') { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.it-takes-long-press.2d97f2', 'It takes long: press "Calculate" (with the time limit of the settings), or try a lower degree', '時間がかかります。「計算する」を押す（設定の制限時間まで計算します）か、次数を下げてみてください'); }
+      else if (late) { CF.nodes.res.textContent = ''; CF.nodes.msg.className = 'cf-msg'; CF.nodes.msg.textContent = tr('t.press-calculate-to-calculate.08bcb2', 'Press "Calculate" to calculate it (it takes longer)', '時間がかかるため「計算する」で計算してください'); }
+      // ((2.2.1, fix/form-preview-221, FM-1) an answer the engine did not work out, as after = and in the notes (undoneMessage): the form of ∫ showed
+      // "= Si(x) + C" for sin(x)/x from 0 to ∞, where "Calculate" says that it could not be found
+      else if (none) {
+        CF.nodes.res.textContent = ''; CF.nodes.msg.textContent = k.kind === 'novalue' && k.why === 'empty' ? tr('t.check-the-boxes.b02edb', 'Check the boxes', '欄を確認してください') : none;
+        if (k.kind === 'novalue' && (k.why === 'empty' || k.why === 'error')) markFaultyBox(seq);
+      }
       else {
-        showResult(CF.nodes.res, resultText(r));
+        showReply(CF.nodes.res, r);
         const warn = (r.messages || []).find((m) => m.type === 'warning');
         if (warn) { CF.nodes.msg.className = 'cf-msg warning'; CF.nodes.msg.textContent = localMessage(warn.text); }
       }
@@ -932,8 +952,16 @@
   // form that was used ("Insert", "Calculate") starts empty the next time; the matrix form keeps
   // its matrix, so that the determinant, the inverse… of the same matrix can follow one another
   // ("Clear all boxes" in the ⋯ menu empties it). Every change is also a step of Undo and Redo.
-  const formDrafts = (() => { const d = store.get('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
-  const saveDrafts = debounce(() => store.set('qalc.forms', formDrafts), 400);
+  const formDrafts = (() => { const d = store.kept('qalc.forms', {}); return d && typeof d === 'object' ? d : {}; })();
+  const saveDrafts = debounce(() => store.persist('qalc.forms', formDrafts), 400);
+  // ((2.2.1, the owner 12-21 18:30) another number format: the drafts written in it, and the boxes of the form that is open
+  store.onFormat('qalc.forms', () => formDrafts, (v) => {
+    if (!v || typeof v !== 'object') return;
+    for (const k of Object.keys(formDrafts)) delete formDrafts[k];
+    Object.assign(formDrafts, v);
+    store.persist('qalc.forms', formDrafts);
+    if (CF.id && formDrafts[CF.id]) { formRestore(formDrafts[CF.id]); CF.hist = [JSON.stringify(formDrafts[CF.id])]; CF.hi = 0; }
+  });
   function formSnapshot() {
     const F = FORMS[CF.id], vals = {};
     const keep = (src) => { for (const k of Object.keys(src)) if (src[k]) vals[k] = src[k]; };
@@ -1075,6 +1103,10 @@
   // is not three digits long (3,5, 12,25, not 1,000), the "," is the decimal sign
   function pastedDecimals(rows) {
     if (commaMode) return rows;
+    // ((2.2.0, fix/review7-stats-input, A8: ChatGPT's review of 12-21) a cell of full-width digits and a comma (３，０) made half-width first,
+    // so that it is looked at with the others: until then it was made half-width later (pasteValue), after this choice, and ３，０ and
+    // １，５０ went in as 3,0 and 1,50 (3.0 and 1.50 half-width). The other cells (the headings) as they are
+    rows = rows.map((r) => r.map((x) => (/^[−+\-＋－]?[0-9０-９]+[,，][0-9０-９]+$/.test(x) ? normalizeJa(x) : x)));
     // ((2.2.0, QRF-74) flat, not [].concat(...rows): 130,000 rows were 130,000 arguments of a call, past what JavaScript takes)
     const cells = rows.flat().filter((x) => /^[−+-]?\d+,\d+$/.test(x));
     if (!cells.length || cells.some((x) => /,\d{3}$/.test(x))) return rows;
@@ -1102,7 +1134,8 @@
   }
   // (P1) text pasted into the input field: its rows and cells (lines and tabs), when it holds two or more values; else null
   function pastedValues(text) {
-    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').replace(/[\s]+$/, '');
+    // ((2.2.0, A12) trimEnd: /\s+$/ looked again from each space of a long run of spaces inside the text (7, 16,000 spaces, 2: 0.09 s)
+    const t = String(text || '').replace(/\r\n?/g, '\n').replace(/^\n+/, '').trimEnd();
     if (!/[\n\t]/.test(t)) return null;
     const rows = pastedDecimals(t.split('\n').filter((l) => l.trim() !== '').map((l) => l.split('\t').map((c) => c.trim())));
     const vals = rows.map((r) => r.map(pasteValue));
@@ -1153,7 +1186,7 @@
     if (k === 'stats') {
       const two = cols.length >= 2;
       const pairs = two ? data.map((r) => [at(r, cols[0]), at(r, cols[1])]).filter((r) => r[0] !== null && r[1] !== null) : flat.map((v) => [v]);
-      const rows = pairs.slice(0, STAT_MAX).map((r) => r.map(toDisplay));
+      const rows = pairs.slice(0, STAT_MAX); // (in the engine's form: statsWith writes them)
       if (two && pairs.length < data.length) toast(trf('t.rows-with-an-empty-cell-were.79e994', 'Rows with an empty cell were left out ({0}): the two values of a row stay together', '空欄のある行は入れていません（{0} 行）。同じ行の 2 つの値を組にします', data.length - pairs.length), 3500);
       else if (pairs.length > STAT_MAX) toast(tr('t.the-part-that-did-not-fit.186a50', 'The part that did not fit was left out', '入りきらない分は入れていません'), 2600);
       if (!rows.length) return;
@@ -1223,7 +1256,7 @@
     if (failed.length) msg += ' ' + trf('t.rows-could-not-be-worked-out.6c6c0c', '{0} rows could not be worked out and were not put in (row {1}{2})', '{0} 行は計算できなかったので入れていません（{1} 行目{2}）', failed.length, failed.slice(0, 6).join(tr('t.x.d3bc9a', ', ', ' 行目、')), failed.length > 6 ? tr('t.x.34942e', ', …', 'など') : '');
     if (left > 0) msg += ' ' + trf('t.stopped-rows-not-worked-out.862b70', 'Stopped: {0} rows not worked out', '中止しました（{0} 行は計算していません）', left);
     if (!added.length) { toast(msg, 6000); return; }
-    toast(msg, 9000, [tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), () => undoPasteToHistory(before, added, defs0)]);
+    toast.undo(msg, 9000, { label: tr('t.undo.4908a5', '⤶ Undo', '⤶ 元に戻す'), before, put: () => undoPasteToHistory(before, added, defs0) });
   }
   async function undoPasteToHistory(before, added, defs0) {
     const set = new Set(added);
@@ -1242,7 +1275,7 @@
         else {
           await Bridge.send('delete_def', { kind: 'variable', name: nm });
           await Bridge.send('delete_def', { kind: 'function', name: nm });
-          tempFuncs.delete(nm);
+          tempFuncs.delete(nm); // await-ok: after the engine's answer to this deletion, in the order sent
         }
       }
     }
@@ -1370,9 +1403,10 @@
   async function markFaultyBox(seq) {
     const ks = CF.order.filter((k) => { const t = boxText(k); return t && !NUM_RE.test(t) && !(k === 'v'); }).slice(0, 12);
     for (const k of ks) {
-      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts(), timeout: 800 });
-      if (seq !== CF.seq || !CF.id) return;
-      if (r.ok && !r.timeout && (r.messages || []).some((m) => m.type === 'error') && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
+      const r = await Bridge.send('calc', { expr: boxText(k), opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether it has an error
+      if (!CF.gen.current(seq) || !CF.id) return;
+      const b = kindOf(r);
+      if (b.kind === 'novalue' && b.why === 'error' && CF.boxes[k]) { CF.boxes[k].classList.add('bad'); return; }
     }
   }
 
@@ -1381,8 +1415,7 @@
   // or of a substitution, the solution of a differential equation, the two sides of an equation
   // with their crossing points, the lines (2D) or planes (3D) of a system with its solution, the
   // characteristic polynomial with the eigenvalues, the rows of a matrix as points.
-  const hasX = (t) => /(^|[^\p{L}_])x(?![\p{L}\p{Nd}_])/u.test(t);
-  const hasVar = (t, v) => new RegExp('(^|[^\\p{L}_\\\\])' + v + '(?![\\p{L}\\p{Nd}_])', 'u').test(t);
+  const hasVar = QalcCore.vars.uses, hasX = (t) => hasVar(t, 'x');
   const r6 = (v) => engineNum(+(+v).toPrecision(6));
   function eqVars() {
     const v = normalizeExpr(CF.boxes.v ? CF.boxes.v.value : '');
@@ -1409,9 +1442,10 @@
   }
   // the numbers in a result ("[4/5; 7/5] = [0.8; 1.4]", "[3  2]", "x = 2"), or null
   async function resultNumbers(expr) {
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false }), timeout: 3000 });
-    if (!r.ok || !r.result || /\bi\b|undefined|solve/.test(r.result)) return null;
-    const t = r.result.split(' ≈ ').pop().split(' = ').pop().trim();
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ approx: 'approx', precision: 12, grouping: false }), timeout: 3000 });
+    const k = kindOf(r);
+    if ((k.kind !== 'value' && k.kind !== 'form') || /\bi\b|undefined/.test(k.text)) return null; // (the points and the range of a graph: without them it is drawn all the same)
+    const t = k.last;
     const m = parseMatrix(t);
     const cells = m ? [].concat(...m.rows) : [t];
     // ((R3) approximate numbers of 12 digits, marked so for the ratchet: to draw with (formGraph: the points and the range of a graph)

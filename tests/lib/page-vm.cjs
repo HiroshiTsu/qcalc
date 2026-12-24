@@ -35,7 +35,8 @@ function pageVm(root, locale, numfmt, lang, history, hook, more) {
     matchMedia: () => ({ matches: false, addEventListener: none, addListener: none }), addEventListener: none, removeEventListener: none, getComputedStyle: () => ({ getPropertyValue: () => '' }),
     innerWidth: 412, innerHeight: 892, devicePixelRatio: 1,
     localStorage: { get length() { return values.size; }, key: (i) => [...values.keys()][i], getItem: (k) => (values.has(k) ? values.get(k) : null), removeItem: (k) => values.delete(k), setItem: (k, v) => values.set(k, v) },
-    document: { body: fake(), head: fake(), documentElement: fake(), createElement: fake, createTextNode: fake, createDocumentFragment: fake, addEventListener: none, querySelector: find, querySelectorAll: () => [], getElementById: (k) => find('#' + k) } };
+    Event: class { constructor(type) { this.type = type; } }, // (an event the page sends to itself: qc-width, 2.2.1 UI-02)
+    document: { body: fake(), head: fake(), documentElement: fake(), createElement: fake, createTextNode: fake, createDocumentFragment: fake, addEventListener: none, dispatchEvent: () => true, querySelector: find, querySelectorAll: () => [], getElementById: (k) => find('#' + k) } };
   s.window = s;
   s.QalcNative = { deviceLocale: () => locale, appInfo: () => JSON.stringify({ version: '2.1.0', fontScale: 1 }), startLang: () => lang, autoRatesAllowed: () => false, giacPresent: () => true,
     send(t) { throw Error('Unexpected native request: ' + String(t).slice(0, 120)); } };

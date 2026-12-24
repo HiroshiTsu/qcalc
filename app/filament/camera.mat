@@ -1,7 +1,7 @@
 // (2.1.0, feature/ar-filament, D-026) The camera's picture behind the AR screen, drawn by Filament: ARCore's external texture (the same GL
 // texture that the OpenGL ES 2.0 version draws) over the whole screen, its corners from Frame.transformCoordinates2d (in the vertex
 // buffer's second attribute, UV0). No light, no depth, no tone mapping (the view has no post-processing): the colours as the camera
-// gives them, as in the OpenGL ES 2.0 version. Compiled with the matc of Filament 1.81.2 (built from its source, tag v1.81.2):
+// gives them, as in the OpenGL ES 2.0 version. Compiled with the matc of Filament 1.82.0 (the release of 1.82.0, the material version 82):
 //   matc -p mobile -a opengl -o app/assets/filament/camera.filamat app/filament/camera.mat
 material {
     name : ArCamera,

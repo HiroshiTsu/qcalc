@@ -45,7 +45,7 @@
     if ((Number(r.opens) || 0) < 3) return;
     if ((r.asked || []).some((t) => new Date(t).toDateString() === today)) return;
     if ($('#sheet').classList.contains('open')) return;
-    store.set('qalc.skintip', clock.date().toISOString().slice(0, 10)); // (once, also when it is not closed)
+    store.persist('qalc.skintip', QalcCore.clock.localDay(clock.date())); // (once, also when it is not closed)
     const card = el('div', { class: 'news-card skin-tip', role: 'region', 'aria-label': tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') });
     card.append(el('div', { class: 'skin-tip-row' }, skinFace('black'),
       el('div', { class: 'skin-tip-t' }, el('div', { class: 'news-t' }, el('span', { text: tr('t.you-can-choose-a-theme.19fcff', 'You can choose a theme', 'テーマを選べます') })),
@@ -143,11 +143,11 @@
     const lastTry = store.get('qalc.rates.try', 0);
     if (now - lastTry < RATES_RETRY) return;
     if (!Bridge.autoRatesAllowed()) return;
-    store.set('qalc.rates.try', now);
+    store.persist('qalc.rates.try', now);
     const before = ratesTime;
     const r = await Bridge.updateRates();
     if (r && r.ok) {
-      if (r.time) ratesTime = r.time;
+      if (r.time) ratesTime = r.time; // await-ok: the time of the rates the engine has now
       invalidateCatalogs();
       if (!before || now - before >= RATES_TELL) toast(tr('t.exchange-rates-updated.75bccd', 'Exchange rates updated', '為替レートを最新に更新しました'), 1800);
       if (exprEl.value.trim()) exprChanged();
@@ -211,7 +211,7 @@
       return;
     }
     if (LANGS.indexOf(lang) < 0) return;
-    store.set('qalc.lang', lang); // the user's own choice (see LANG)
+    store.persist('qalc.lang', lang); // the user's own choice (see LANG)
     // on Android 13 and later it becomes the language set for QCalc in the system settings too (1.11.0)
     try { if (window.QalcNative && window.QalcNative.setLang) window.QalcNative.setLang(lang); } catch (e) { }
     S.lang = lang;
@@ -258,9 +258,9 @@
     step('chips', updateChips);
     step('history', () => renderHistory(true));
     step('draft', () => {
-      const draft = store.get('qalc.draft', '');
+      const draft = store.kept('qalc.draft', '');
       if (draft && typeof draft === 'string' && !exprEl.value) {
-        exprEl.value = toDisplay(draft);
+        exprEl.value = draft;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
       }
     });
@@ -285,7 +285,7 @@
       try { console.info('QCalc startup: ' + Object.keys(startup).map((x) => x + ' ' + startup[x] + ' ms').join(', ')); } catch (e) { }
     }
   }
-  async function startEngine() {
+  async function startEngine() { // await-ok(1): runs once, at the start of the page, before anything else writes the preview
     previewEl.textContent = tr('t.starting-the-calculation.66a302', 'Starting the calculation engine…', '計算エンジンを準備中…');
     const r = await Bridge.send('init');
     previewEl.textContent = '';

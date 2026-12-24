@@ -22,8 +22,15 @@ const roundTo = (v: bigint, p: number, x: number): bigint => {
  * Each "a±b" of a text as the digits of it that are right (those where a − b and a + b round the same), written with a's exponent; a
  * "±0" or one whose two parts are too far apart (more than 4000 places) loses its "±…". (Moved as it was from settlePM of app.js.)
  */
+// (in base 16, 2 and 8, 0x1B.000±0x0.07A, 1010 0011.0001101±0000.0000001, 07.31±00.01: their digits are no decimals, 1010 0011.0001 became 1010 11.0001. The places
+// before the first one of the width are kept; a width of 1 or more stays as it is. NG-727)
+const PM_BASED = /(0x[\dA-F]+(?:\.[\dA-F]+)?|(?<![\d.])(?:[01]{4} )*[01]{4}(?:\.[01]+)?(?=±0)|(?<![\d.])0[0-7]+(?:\.[0-7]+)?(?=±0\d))±(0x[\dA-F]+(?:\.[\dA-F]+)?|0\d+(?:\.\d+)?)(?![\dE])/g;
+const settleBased = (text: string): string => text.replace(PM_BASED, (all: string, a: string, b: string) => {
+  const m = /^(?:0x)?0+(?:\.(0*))?/.exec(b)!, [w, f] = a.split('.');
+  return /^(?:0x)?0+(?:\.|$)/.test(b) ? (f && m[1] ? w + '.' + f.slice(0, m[1].length) : w) : all.replace('±', '\u0001');
+});
 export function settlePM(text: string): string {
-  return String(text).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
+  return (/±0[x\d]/.test(text) ? settleBased(String(text)) : String(text)).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
     try {
       const A = parts(am, ae), B = parts(bm, be);
       if (B.d === 0n || Math.abs(A.x - B.x) > 4000) return all.replace(/±.*$/, '');
@@ -41,7 +48,7 @@ export function settlePM(text: string): string {
       else { const s1 = s0.padStart(-q + 1, '0'); s = s1.slice(0, s1.length + q) + '.' + s1.slice(s1.length + q); }
       return (neg ? '−' : '') + s + (ae ? 'E' + ae : '');
     } catch (e) { return all; }
-  });
+  }).replace(/\u0001/g, '±');
 }
 
 /**
@@ -128,37 +135,6 @@ export async function raiseDigits(o: RaiseInput): Promise<{ found: Found | null;
   return { found, P, timedOut };
 }
 
-// ---- (2.2.0, fix/engine-gate-tools, D-056 【１】 EngineGate for the tools) a question of a tool, as the gate takes its reply
-
-/** A reply of the engine to a question of a tool, as far as the gate reads it. */
-export type ToolReply = {
-  readonly ok?: boolean;
-  readonly timeout?: boolean;
-  readonly result?: string;
-  readonly approx?: boolean;
-  readonly messages?: readonly { readonly type?: string }[];
-};
-/** What the gate gives a tool: the text of the answer, or why there is none. */
-export type ToolAnswer = { ok: true; text: string; approx: boolean } | { ok: false; why: 'failed' | 'timeout' | 'error' | 'empty' | 'interval' };
-
-/**
- * The answer of a tool's question as the gate takes it: none when the reply failed, timed out, said an error or gave nothing; an answer
- * with an interval "a±b" (the engine could not make all the digits asked certain) as the digits of it that are right (settlePM), or none
- * when fewer than want significant digits are right (pmRight), as the answers of the calculator are taken (lossKind of app.js: "settle"
- * or "interval"); else the text as it is. want: the digits asked of the engine. Until then a tool took "1.23±0.05" as an expression or
- * as no number at all, and an answer that came with an error as an answer.
- */
-export function toolAnswer(r: ToolReply | null | undefined, want: number): ToolAnswer {
-  if (!r || !r.ok) return { ok: false, why: 'failed' };
-  if (r.timeout) return { ok: false, why: 'timeout' };
-  if ((r.messages || []).some((m) => !!m && m.type === 'error')) return { ok: false, why: 'error' };
-  const t = String(r.result == null ? '' : r.result).trim();
-  if (!t) return { ok: false, why: 'empty' };
-  if (t.indexOf('±') < 0) return { ok: true, text: t, approx: !!r.approx };
-  if (pmRight(t) < want) return { ok: false, why: 'interval' };
-  return { ok: true, text: settlePM(t), approx: true };
-}
-
 /** ((2.2.0, QRF-41) the longest right side of a definition, in characters: the engine's MAX_DEF_INPUT (bridge/qalc-engine.cc, SAN-01),
  * the same number as the page's MAX_INPUT */
 export const MAX_DEF_INPUT = 20000;
@@ -189,6 +165,28 @@ export function definitionLength(expr: string): number {
   }
   return longest;
 }
+/**
+ * ((2.2.1, the whole review of 12-21, WW-3) whether working out expr would change something in the engine, as the graphs must not: the
+ * engine's plot and plot3d work out what they are given without the check of the calc preview (deferred), so that a line of a graph
+ * with a definition ran it (zv := x^2 drawn: zv was 99.55…; x + save(7, "zq"): zq was 7). True for a definition (definitionLength ≥ 0),
+ * a := anywhere outside quotes, and a call of a function that the engine counts as changing something (changes_something in
+ * bridge/qalc-engine.cc: save, export, command, register, stack, plot), also after a number (2save(1, "a") is 2 × save(…) and defines a).
+ * Text in closed quotes is not read. A line y = f(x) is sent as f(x) and an equation as the difference of its sides: neither is caught
+ */
+export function changesSomething(expr: string): boolean {
+  const t = String(expr).replace(/"[^"]*"|'[^']*'/g, '""');
+  return definitionLength(expr) >= 0 || /:=/.test(t) || /(?<![\p{L}_])(?:save|export|command|register|stack|plot)\s*\(/u.test(t);
+}
+/**
+ * ((2.2.1, stage 1 of the refactoring, K2) whether an expression may be worked out on its own, not after "=": the opposite of
+ * changesSomething. The one test of the page for what it works out by itself (a line worked out again for #n, the values of the notes and
+ * the history, the lines and ranges of the graphs); "=" and the screen of definitions ask with Bridge.commit instead
+ */
+export function isAutoSafe(expr: string): boolean {
+  return !changesSomething(expr);
+}
+// ((2.2.1, the whole review of 12-21, WW-4) defCache and clearDefCaches, the registry of the kept answers emptied on a change of a definition,
+// were replaced by stage 3 (K4) with the page's Bridge.fresh (core/src/fresh.ts: derivedCache, emptied by the version of the definitions)
 // the characters of the first argument of a call, from just after its "(": up to the first comma outside quotes and brackets; -1 when the
 // call ends before one
 function firstArgLength(rest: string): number {

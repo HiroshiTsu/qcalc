@@ -17,12 +17,10 @@
   const signed = (s, v) => (v > 0 ? '+' : '') + s;
   // ((2.2.0, D-060【３】 continued) the same for an exact decimal { m, e }, or a quotient { n, d } of two (fmtDigitsDec), and its sign
   const moneyD = (id, d) => fmtDigitsDec(id, d) + unitWord(), signedD = (s, d) => (d.m > 0n ? '+' : '') + s, HUNDRED = { m: 100n, e: 0 }, ONE = { m: 1n, e: 0 };
-  const shares = (n) => seenExact(fmtNum(n), n) + tr('t.x.da39a3', '', ' 株');
   // ((2.2.0, QRF-35, QRF-43) a count of shares from an exact decimal (a whole number), with every digit: 2^53 + 1 shares were 2^53
   const sharesD = (d) => seenExact(groupedNum(decText(d)), decText(d)) + tr('t.x.da39a3', '', ' 株');
   // a money amount rounded down to the smallest unit of the currency, as an expression
   const floorMoneyE = (e) => (MONEY().dec ? `floor((${e}) × ${Math.pow(10, MONEY().dec)}) / ${Math.pow(10, MONEY().dec)}` : `floor(${e})`);
-  const floorMoney = (x) => Math.floor(x * Math.pow(10, MONEY().dec) + 1e-7) / Math.pow(10, MONEY().dec);
   // an exact decimal { m, e } in an expression: its shortest text in the engine's form ("−1.5")
   /** @param {{ m: bigint, e: number }} d @returns {string} */
   const decExpr = (d) => QalcCore.numbers.exprText(QalcCore.numbers.decText(/** @type {any} */ (d))); // (QC.num's decimals are not branded as the core's Dec)
@@ -36,27 +34,22 @@
   const floorDivDec = (n, d) => ({ m: QalcCore.numbers.roundExact(decFrac(n, d), 'down', '1').r, e: 0 });
   // a sign and a decimal for an expression: " + 5", " − 5", nothing for 0
   const signedDecE = (d) => (d.m ? (d.m > 0n ? ' + ' : ' − ') + decExpr(decAbs(d)) : '');
-  // a fee: an amount (500) or a share of the trade ("0.1%"); { amt, rate } or null when it is not a number
+  // a fee: an amount (500) or a share of the trade ("0.1%"); { amtD, pctD } or null when it is not a number
   function feeOf(t) {
     const s = String(t || '').trim();
-    if (!s) return { amt: 0, rate: 0, amtD: D0, pctD: D0 };
-    const v = boxAmount(s, FP.fee), d = boxDec(s, FP.fee);
-    if (!(v >= 0) || !d) return null;
+    if (!s) return { amtD: D0, pctD: D0 };
+    const d = boxDec(s, FP.fee);
+    if (!decIs(d, '>=', 0)) return null;
     // ((2.1.0, fix/pnl-fee, R5-08) 割 is a share of the trade too (read 1割 as 10): it was the amount 10
     // ((2.2.0, D-060【３】) amtD, pctD: the amount and the % as typed (exact decimals), for the expressions
-    return /[%％]$|割(?:引き?)?$/.test(s) ? { amt: 0, rate: v / 100, amtD: D0, pctD: d } : { amt: v, rate: 0, amtD: d, pctD: D0 };
+    return /[%％]$|割(?:引き?)?$/.test(s) ? { amtD: D0, pctD: d } : { amtD: d, pctD: D0 };
   }
   // ((2.1.0, fix/int-fields, B-10 R5-07) a count (shares, a trading unit): a whole number from 1, exactly as typed. Within 1e-9 of a
   // whole number was taken: "0.0000000001" shares passed (0 shares in the average, 10,000,000,000 a share in the cost of carry), and
-  // "100.00000000000001" is the double of 100. t, when given: the text typed, whose decimals after the decimal sign must all be 0
-  // (1.5万 is the number 15000, checked as a number)
-  const countExact = (t, nf) => {
-    const s = String(t == null ? '' : t).replace(/[\s\u00a0\u202f]/g, '').replace(/[，]/g, ',').replace(/[．]/g, '.').replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
-    if (/[億万千]/.test(s)) return true;
-    const at = s.indexOf(nf ? nf.dec : commaMode ? ',' : '.');
-    return at < 0 || /^0*(?:\D.*)?$/.test(s.slice(at + 1));
-  };
-  const shareCount = (v, t, nf) => Number.isSafeInteger(v) && v >= 1 && (t === undefined || countExact(t, nf));
+  // "100.00000000000001" is the double of 100. (1.5万 is the number 15000)
+  // ((2.2.1, NG-708) of the decimal typed, any number of digits: 9007199254740993 shares were "not a whole number", 0.00001万 is not one)
+  const shareCount = (d) => decIs(d, '>=', 1) && decWhole(d);
+
   // ((2.1.0, fix/int-fields, B-10 J5-05, D-038) a % or 割 in a box of a count (people, shares, a trading unit, days): refused with its
   // own message; a box reads 3割 as 30 and 30% as 30 (readAmount, POLICY.any) for the boxes of rates and discounts (人数「3割」 was 30 people)
   const countRatio = (t) => /[%％]|割/.test(String(t == null ? '' : t));
@@ -82,27 +75,25 @@
       caution: tr('t.the-tax-is-worked-out-on.3cfa5a', 'The tax is worked out on this trade alone (20.315 %: Japan\'s rate for listed stocks, its parts of 15.315 % and 5 % rounded down one by one); losses offset in the year are not taken into account.', '前提：税はこの取引だけで計算します（20.315 % は上場株式の税率で、15.315 % と 5 % を別々に切り捨て）。年間の損益通算は考えません。'),
       run: async (v) => {
         if (!v.buy || !v.sell || !v.n) return { msg: tr('t.enter-the-prices-and-the.dce3ee', 'Enter the prices and the shares', '買値・売値・株数を入れてください') };
-        const b = boxAmount(v.buy, FP.money), s = boxAmount(v.sell, FP.money), n = boxAmount(v.n, FP.shares), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rate = v.account === 'taxed' ? (v.tax === '' ? NaN : boxAmount(v.tax, FP.rate)) : 0;
-        if (!(b > 0)) return { msg: tr('t.the-price-bought-at-must-be.fa8571', 'The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
-        if (!(s >= 0)) return { msg: tr('t.the-price-sold-at-must-be-a.a5fc96', 'The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
+        const bD = boxDec(v.buy, FP.money), sD = boxDec(v.sell, FP.money), nD = boxDec(v.n, FP.shares), fb = feeOf(v.feeBuy), fs = feeOf(v.feeSell), rateD = v.account === 'taxed' ? boxDec(v.tax, FP.rate) : D0;
+        if (!decIs(bD, '>', 0)) return { msg: tr('t.the-price-bought-at-must-be.fa8571', 'The price bought at must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'buy' };
+        if (!decIs(sD, '>=', 0)) return { msg: tr('t.the-price-sold-at-must-be-a.a5fc96', 'The price sold at must be a number', '売値は数にしてください'), bad: 'sell' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '100', 'n');
-        if (!shareCount(n, v.n)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (!shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         if (!fb) return { msg: tr('t.a-fee-is-an-amount-500-or-a.53c657', 'A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeBuy' };
         if (!fs) return { msg: tr('t.a-fee-is-an-amount-500-or-a.53c657', 'A fee is an amount (500) or a % (0.1%)', '手数料は 500 のような額か、0.1% のような割合にしてください'), bad: 'feeSell' };
         // ((2.1.0, fix/pnl-fee, B-10 R5-08) a fee of 100 % of the trade or more: refused (the break-even price divides by 1 − the fee
         // when selling: 100 % gave an empty row, 110 % −1,000); an amount of 100 is another thing and is taken
-        if (fb.rate >= 1) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeBuy' };
-        if (fs.rate >= 1) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeSell' };
-        if (!(rate >= 0 && rate < 100)) return { msg: tr('t.the-tax-rate-must-be-from-0.316e44', 'The tax rate must be from 0 to 100 %', '税率は 0〜100 % にしてください'), bad: 'tax' };
-        const feeB = fb.amt + fb.rate * b * n, feeS = fs.amt + fs.rate * s * n;
-        const pl = (s - b) * n - feeB - feeS;
+        if (decIs(fb.pctD, '>=', 100)) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeBuy' };
+        if (decIs(fs.pctD, '>=', 100)) return { msg: tr('t.a-fee-in-must-be-below-100.7bee26', 'A fee in % must be below 100 %', '割合の手数料は 100 % 未満にしてください'), bad: 'feeSell' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-tax-rate-must-be-from-0.316e44', 'The tax rate must be from 0 to 100 %', '税率は 0〜100 % にしてください'), bad: 'tax' };
         // (1.16.0, the owner's note of 11-24, L2) at 20.315 % the income tax with the special income tax for reconstruction
         // (15.315 %) and the resident tax (5 %) are each rounded down, as a broker withholds them: a profit of 19 yen pays 2, not 3
         // ((2.2.0, QRF-44) the rate of Japan (its two parts, each rounded down) only for 20.315 exactly as typed: 20.315000000000001 was taken
         // for it within 10^-9 (a tax of 2 for 3); the rate shown as typed
-        const rateD = v.account === 'taxed' ? boxDec(v.tax, FP.rate) : D0, jp = decCmp(rateD, { m: 20315n, e: -3 }) === 0;
+        const jp = decCmp(rateD, { m: 20315n, e: -3 }) === 0;
         // ((2.2.0, D-060【３】) the expressions from the boxes as typed; the fees, the profit and the tax worked out as exact decimals
-        const bE = boxExpr(v.buy, FP.money), sE = boxExpr(v.sell, FP.money), nE = boxExpr(v.n, FP.shares), bD = boxDec(v.buy, FP.money), sD = boxDec(v.sell, FP.money), nD = boxDec(v.n, FP.shares);
+        const bE = boxExpr(v.buy, FP.money), sE = boxExpr(v.sell, FP.money), nE = boxExpr(v.n, FP.shares);
         const feeBD = decAdd(fb.amtD, decMul(decPct(fb.pctD), bD, nD)), feeSD = decAdd(fs.amtD, decMul(decPct(fs.pctD), sD, nD));
         const plD = decAdd(decMul(decAdd(sD, decNeg(bD)), nD), decNeg(feeBD), decNeg(feeSD));
         const taxD = v.account !== 'taxed' || decCmp(plD, D0) <= 0 ? D0 : jp ? decAdd(floorMoneyDec(decMul(plD, { m: 15315n, e: -5 })), floorMoneyDec(decMul(plD, { m: 5n, e: -2 }))) : floorMoneyDec(decMul(plD, decPct(rateD)));
@@ -130,10 +121,10 @@
     const s = String(line).replace(/[円株$€£¥]|shares?|Aktien|acciones|actions|주|股/gi, ' ').trim();
     let parts = s.split(/\s*[×xX*@]\s*|\s+|\t/).filter(Boolean);
     if (parts.length === 1 && nf.dec !== ',' && /,/.test(s)) parts = s.split(/\s*,\s*/);
-    const p = parts.length === 2 ? boxAmount(parts[0], FP.money, nf) : NaN, n = parts.length === 2 ? boxAmount(parts[1], FP.shares, nf) : NaN;
+    const pD = parts.length === 2 ? boxDec(parts[0], FP.money, nf) : null, nD = parts.length === 2 ? boxDec(parts[1], FP.shares, nf) : null;
     // ((2.1.0, fix/int-fields, R5-07, J5-05) the shares a whole number exactly as typed, in the format the line is read in; no % or 割)
     // ((2.2.0, D-060【３】) pE, nE: the price and the shares as typed, for the expressions)
-    return p > 0 && parts.length === 2 && !countRatio(parts[1]) && shareCount(n, parts[1], nf) ? { p, n, pE: boxExpr(parts[0], FP.money, nf), nE: boxExpr(parts[1], FP.shares, nf), pD: boxDec(parts[0], FP.money, nf), nD: boxDec(parts[1], FP.shares, nf) } : null;
+    return decIs(pD, '>', 0) && !countRatio(parts[1]) && shareCount(nD) ? { p: decText(pD), n: decText(nD), pE: boxExpr(parts[0], FP.money, nf), nE: boxExpr(parts[1], FP.shares, nf), pD, nD } : null;
   }
   function buyLines(t) {
     const out = [], lines = String(t || '').split(/\r?\n|;/).map((s) => s.trim()).filter(Boolean);
@@ -167,39 +158,34 @@
       run: async (v) => {
         if (v.mode === 'avg') {
           if (!v.buys.trim()) return { msg: tr('t.enter-the-buys-a-price-and.51fd5f', 'Enter the buys: a price and the shares on each line', '買いを、1 行に株価と株数で入れてください') };
-          const L = buyLines(v.buys), fees = v.fees === '' ? 0 : boxAmount(v.fees, FP.money);
+          const L = buyLines(v.buys), feesD = v.fees === '' ? D0 : boxDec(v.fees, FP.money);
           if (L.bad) return { msg: trf('t.line-write-a-price-and-the.4ca804', 'Line {0}: write a price and the shares, such as 1000 100', '{0} 行目：1000 100 のように、株価と株数を書いてください', L.bad), bad: 'buys' };
-          if (!(fees >= 0)) return { msg: tr('t.the-fees-must-be-a-number.0ba671', 'The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
-          let sum = 0, cnt = 0;
-          for (const q of L.buys) { sum += q.p * q.n; cnt += q.n; }
-          const avg = (sum + fees) / cnt;
-          const feesE = v.fees === '' ? '' : boxExpr(v.fees, FP.money), feesOn = !!feesE && decCmp(boxDec(v.fees, FP.money), D0) !== 0;
+          if (!decIs(feesD, '>=', 0)) return { msg: tr('t.the-fees-must-be-a-number.0ba671', 'The fees must be a number', '手数料は数にしてください'), bad: 'fees' };
+          const feesE = v.fees === '' ? '' : boxExpr(v.fees, FP.money), feesOn = feesD.m !== 0n;
           const e = `(${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}) / (${L.buys.map((q) => q.nE).join(' + ')})`;
-          // ((2.1.0, fix/unit-history, R5-12) the average before rounding, for the history: #n × 300 is 280000, not 279999)
-          const ex = { input: `(${L.buys.map((q) => q.pE + '×' + q.nE).join('+')}${feesOn ? '+' + feesE : ''})/(${L.buys.map((q) => q.nE).join('+')})`, value: avg };
           // ((2.2.0, D-060【３】 continued) the average and the sum shown from the decimals of the lines (buyLine) and of the fees
-          const paidD = decAdd(...L.buys.map((q) => decMul(q.pD, q.nD)), v.fees === '' ? D0 : boxDec(v.fees, FP.money)), cntD = decAdd(...L.buys.map((q) => q.nD));
+          const paidD = decAdd(...L.buys.map((q) => decMul(q.pD, q.nD)), feesD), cntD = decAdd(...L.buys.map((q) => q.nD));
+          // ((2.1.0, fix/unit-history, R5-12) the average before rounding, for the history: #n × 300 is 280000, not 279999)
+          const ex = { input: `(${L.buys.map((q) => q.pE + '×' + q.nE).join('+')}${feesOn ? '+' + feesE : ''})/(${L.buys.map((q) => q.nE).join('+')})`, value: quotNum({ n: paidD, d: cntD }) };
           return { rows: [{ name: tr('t.average-cost.8b719d', 'Average cost', '平均取得単価'), small: trf('t.buys.a2880a', '{0} buys', '{0} 回の買い', L.buys.length), value: fmtDigitsDec('avgcost', { n: paidD, d: cntD }, priceAuto()), expr: e, exact: ex },
-            { name: tr('t.shares-in-all.b568da', 'Shares in all', '株数の合計'), value: shares(cnt), expr: L.buys.map((q) => q.nE).join(' + ') },
-            { name: tr('t.paid-in-all.8246a8', 'Paid in all', '取得額の合計'), small: fees ? tr('t.with-the-fees.23fafc', 'with the fees', '手数料を含む') : '', value: moneyD('avgcost', paidD), expr: `${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}` }] };
+            { name: tr('t.shares-in-all.b568da', 'Shares in all', '株数の合計'), value: sharesD(cntD), expr: L.buys.map((q) => q.nE).join(' + ') },
+            { name: tr('t.paid-in-all.8246a8', 'Paid in all', '取得額の合計'), small: feesOn ? tr('t.with-the-fees.23fafc', 'with the fees', '手数料を含む') : '', value: moneyD('avgcost', paidD), expr: `${L.buys.map((q) => q.pE + ' × ' + q.nE).join(' + ')}${feesOn ? ' + ' + feesE : ''}` }] };
         }
         if (!v.n0 || !v.a0 || !v.goal) return { msg: tr('t.enter-the-shares-held-their.857199', 'Enter the shares held, their average and the target', '持っている株数、今の平均、目標の平均を入れてください') };
-        const N = boxAmount(v.n0, FP.shares), A = boxAmount(v.a0, FP.money), Tg = boxAmount(v.goal, FP.money);
+        const ND = boxDec(v.n0, FP.shares), AD = boxDec(v.a0, FP.money), TD = boxDec(v.goal, FP.money);
         if (countRatio(v.n0)) return countMsg(tr('t.shares-held.d88627', 'Shares held', '持っている株数'), '100', 'n0');
-        if (!shareCount(N, v.n0)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
-        if (!(A > 0)) return { msg: tr('t.the-average-must-be-a-number.a8ea3f', 'The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
+        if (!shareCount(ND)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n0' };
+        if (!decIs(AD, '>', 0)) return { msg: tr('t.the-average-must-be-a-number.a8ea3f', 'The average must be a number above 0', '平均は 0 より大きい数にしてください'), bad: 'a0' };
         // ((2.2.0, QRF-35) the average, the target and the price compared, and the shares and the bound worked out, from the decimals typed
         // (boxDec): an average of 1200.00000000000001 was 1,200 in JavaScript, and 200 shares were said to reach 1,000 (300 do)
-        const ND = boxDec(v.n0, FP.shares), AD = boxDec(v.a0, FP.money), TD = boxDec(v.goal, FP.money);
-        if (!(Tg > 0) || decCmp(TD, AD) === 0) return { msg: tr('t.the-target-must-be-a-number.84aed2', 'The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
+        if (!decIs(TD, '>', 0) || decCmp(TD, AD) === 0) return { msg: tr('t.the-target-must-be-a-number.84aed2', 'The target must be a number above 0, other than the average now', '目標は 0 より大きく、今の平均と違う数にしてください'), bad: 'goal' };
         const down = decCmp(TD, AD) < 0;
         if (v.find === 'n') {
           if (!v.p) return { msg: tr('t.enter-the-price-to-buy-at.1247f0', 'Enter the price to buy at', '買値を入れてください') };
-          const P = boxAmount(v.p, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
-          if (!(P > 0)) return { msg: tr('t.the-price-must-be-a-number.890cc4', 'The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
-          if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
-          if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
           const PD = boxDec(v.p, FP.money), lotD = v.lot === '' ? ONE : boxDec(v.lot, FP.shares);
+          if (!decIs(PD, '>', 0)) return { msg: tr('t.the-price-must-be-a-number.890cc4', 'The price must be a number above 0', '買値は 0 より大きい数にしてください'), bad: 'p' };
+          if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
+          if (!shareCount(lotD)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
           if (down ? decCmp(PD, TD) >= 0 : decCmp(PD, TD) <= 0) return { msg: down ? tr('t.to-bring-the-average-down-to.549e18', 'To bring the average down to the target, buy below the target', '平均を目標まで下げるには、目標より安い買値にしてください') : tr('t.to-bring-the-average-up-to.9658d0', 'To bring the average up to the target, buy above the target', '平均を目標まで上げるには、目標より高い買値にしてください'), bad: 'p' };
           // ((2.1.0, fix/avg-target, R5-02) whole units that reach the target, with the decimals as typed: ⌈N(A − T) / ((T − P) × unit)⌉
           // (a margin of 10⁻⁹ took 1.000000000003 as 1: 3 at 100 to 90 buying at 60.0000000001 said 1 share, whose average is 90.000000000025)
@@ -210,17 +196,17 @@
           const NE = boxExpr(v.n0, FP.shares), AE = boxExpr(v.a0, FP.money), TE = boxExpr(v.goal, FP.money), PE = boxExpr(v.p, FP.money), lotE = v.lot === '' ? '1' : boxExpr(v.lot, FP.shares);
           const xrD = decMul({ m: units, e: 0 }, lotD), xrE = decExpr(xrD), costD = decMul(xrD, PD);
           // ((2.2.0, D-060【３】 continued) the cost and the average after it from the decimals typed
-          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: lot > 1 ? trf('t.rounded-up-to-shares.223282', 'rounded up to {0} shares', '{0} 株単位で切り上げ', fmtNum(lot)) : '', value: sharesD(xrD), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
+          return { rows: [{ name: tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), small: decIs(lotD, '>', 1) ? trf('t.rounded-up-to-shares.223282', 'rounded up to {0} shares', '{0} 株単位で切り上げ', groupedNum(decText(lotD))) : '', value: sharesD(xrD), expr: `ceil(${NE} × (${AE} − ${TE}) / (${TE} − ${PE}) / ${lotE}) × ${lotE}` },
             { name: tr('t.cost-of-the-buy.c1cbf3', 'Cost of the buy', '買う額'), value: moneyD('avgcost', costD), expr: `${xrE} × ${PE}` },
             { name: tr('t.average-after-it.a043c4', 'Average after it', '買ったあとの平均'), value: fmtDigitsDec('avgcost', { n: decAdd(decMul(ND, AD), costD), d: decAdd(ND, xrD) }, priceAuto()), expr: `(${NE} × ${AE} + ${xrE} × ${PE}) / (${NE} + ${xrE})` },
             { name: tr('t.shares-after-it.a9c5b7', 'Shares after it', '買ったあとの株数'), value: sharesD(decAdd(ND, xrD)), expr: '' }] };
         }
         if (!v.x) return { msg: tr('t.enter-the-shares-to-buy.9ac86a', 'Enter the shares to buy', '買う株数を入れてください') };
-        const X = boxAmount(v.x, FP.shares);
+        const XD = boxDec(v.x, FP.shares);
         if (countRatio(v.x)) return countMsg(tr('t.shares-to-buy.5d600c', 'Shares to buy', '買う株数'), '100', 'x');
-        if (!shareCount(X, v.x)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
+        if (!shareCount(XD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'x' };
         // ((2.2.0, QRF-35) the bound of the price from the decimals: T × (N + X) − N × A, over X)
-        const XD = boxDec(v.x, FP.shares), bound = decAdd(decMul(TD, decAdd(ND, XD)), decNeg(decMul(ND, AD)));
+        const bound = decAdd(decMul(TD, decAdd(ND, XD)), decNeg(decMul(ND, AD)));
         const noPrice = { msg: tr('t.with-these-shares-no-price.afe931', 'With these shares no price above 0 reaches the target: buy more shares', 'この株数では、0 より大きい買値で目標に届きません。株数を増やしてください'), bad: 'x' };
         if (bound.m <= 0n) return noPrice;
         // ((2.1.0, fix/avg-target, R5-02) the price shown reaches the target when it is put back: the boundary (T(N + X) − N·A) / X with the
@@ -230,8 +216,8 @@
         const X_ = decOf, rule = digitsRule('avgcost', priceAuto(), null, 'js');
         const CN = QalcCore.numbers, exactT = CN.decQuotText(CN.dec(bound.m, bound.e), CN.dec(XD.m, XD.e), 40), shownE = roundDigits(exactT, rule.m, rule.n, rule.zeros, rule.minDec, false, down ? 'down' : 'up');
         if (!/[1-9]/.test(shownE) || shownE[0] === '-') return noPrice;
-        const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), X_(X)), bound) === 0;
-        const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), X_(X)), bound) === 0 ? '' : '…');
+        const shownD = shownE.indexOf('.') < 0 ? 0 : shownE.length - shownE.indexOf('.') - 1, onIt = decCmp(decMul(X_(shownE), XD), bound) === 0;
+        const more = roundDigits(exactT, 'dec', shownD + 4, false, 0, true, 'down'), moreText = groupedNum(more) + (decCmp(decMul(X_(more), XD), bound) === 0 ? '' : '…');
         const NE = boxExpr(v.n0, FP.shares), AE = boxExpr(v.a0, FP.money), XE = boxExpr(v.x, FP.shares); // ((2.2.0, D-060【３】) as typed
         // ((2.2.0, D-060【３】 continued) the cost and the average after it from the decimals typed and the price shown
         const costD = decMul(XD, X_(shownE));
@@ -270,29 +256,27 @@
       caution: tr('t.the-way-a-broker-counts.b7ae2c', 'The way a broker counts gains, the haircut and the costs, and the time of the check (the close), differ; check with your broker.', '前提：評価益や掛目、諸経費の扱いと判定の時刻（大引け）は証券会社で違います。証券会社の画面で確かめてください。'),
       run: async (v) => {
         if (!v.cash || !v.entry || !v.n || !v.now) return { msg: tr('t.enter-the-cash-the-entry.636160', 'Enter the cash, the entry price, the shares and the price now', '保証金、建値、株数、現在値を入れてください') };
-        const num0 = (t) => (t === '' ? 0 : boxAmount(t, FP.money));
-        const cash = boxAmount(v.cash, FP.money), coll = num0(v.coll), e = boxAmount(v.entry, FP.money), n = boxAmount(v.n, FP.shares), now = boxAmount(v.now, FP.money), cost = num0(v.cost), th = v.th === '' ? 20 : boxAmount(v.th, FP.rate), oPl = num0(v.oPl), oAmt = num0(v.oAmt);
-        if (!(cash >= 0)) return { msg: tr('t.the-cash-must-be-a-number.c2e77d', 'The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
-        if (!(coll >= 0)) return { msg: tr('t.the-stocks-as-margin-must-be.4a1eab', 'The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
-        if (!(e > 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
+        const D_ = (t) => (t === '' ? D0 : boxDec(t, FP.money));
+        const cashD = boxDec(v.cash, FP.money), collD = D_(v.coll), eD = boxDec(v.entry, FP.money), nD = boxDec(v.n, FP.shares), nowD = boxDec(v.now, FP.money), costD = D_(v.cost), thD = v.th === '' ? { m: 20n, e: 0 } : boxDec(v.th, FP.rate), oPlD = D_(v.oPl), oAmtD = D_(v.oAmt);
+        if (!decIs(cashD, '>=', 0)) return { msg: tr('t.the-cash-must-be-a-number.c2e77d', 'The cash must be a number', '保証金は数にしてください'), bad: 'cash' };
+        if (!decIs(collD, '>=', 0)) return { msg: tr('t.the-stocks-as-margin-must-be.4a1eab', 'The stocks as margin must be a number', '代用有価証券は数にしてください'), bad: 'coll' };
+        if (!decIs(eD, '>', 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', '建値は 0 より大きい数にしてください'), bad: 'entry' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '100', 'n');
-        if (!shareCount(n, v.n)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
-        if (!(now >= 0)) return { msg: tr('t.the-price-now-must-be-a.495f96', 'The price now must be a number', '現在値は数にしてください'), bad: 'now' };
-        if (!(cost >= 0)) return { msg: tr('t.the-costs-must-be-a-number.1de0f1', 'The costs must be a number', '諸経費は数にしてください'), bad: 'cost' };
-        if (!(th > 0 && th < 100)) return { msg: tr('t.the-line-of-the-margin-call.833287', 'The line of the margin call must be from 0 to 100 %', '追証のラインは 0〜100 % にしてください'), bad: 'th' };
-        if (!isFinite(oPl)) return { msg: tr('t.the-profit-or-loss-must-be-a.3711d7', 'The profit or loss must be a number', '評価損益は数にしてください'), bad: 'oPl' };
-        if (!(oAmt >= 0)) return { msg: tr('t.the-value-must-be-a-number.442176', 'The value must be a number', '建玉金額は数にしてください'), bad: 'oAmt' };
+        if (!shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
+        if (!decIs(nowD, '>=', 0)) return { msg: tr('t.the-price-now-must-be-a.495f96', 'The price now must be a number', '現在値は数にしてください'), bad: 'now' };
+        if (!decIs(costD, '>=', 0)) return { msg: tr('t.the-costs-must-be-a-number.1de0f1', 'The costs must be a number', '諸経費は数にしてください'), bad: 'cost' };
+        if (!decIs(thD, '>', 0) || !decIs(thD, '<', 100)) return { msg: tr('t.the-line-of-the-margin-call.833287', 'The line of the margin call must be from 0 to 100 %', '追証のラインは 0〜100 % にしてください'), bad: 'th' };
+        if (!oPlD) return { msg: tr('t.the-profit-or-loss-must-be-a.3711d7', 'The profit or loss must be a number', '評価損益は数にしてください'), bad: 'oPl' };
+        if (!decIs(oAmtD, '>=', 0)) return { msg: tr('t.the-value-must-be-a-number.442176', 'The value must be a number', '建玉金額は数にしてください'), bad: 'oAmt' };
         const sg = v.side === 'short' ? -1 : 1, gains = v.gains === 'yes';
         // ((2.2.0, D-060【３】) the expressions from the boxes as typed; the profit or loss of the position as an exact decimal
-        const E0 = (t, p) => (t === '' ? '' : boxExpr(t, p)), D_ = (t, p) => (t === '' ? D0 : boxDec(t, p));
+        const E0 = (t, p) => (t === '' ? '' : boxExpr(t, p));
         const cashE = boxExpr(v.cash, FP.money), eE = boxExpr(v.entry, FP.money), nE = boxExpr(v.n, FP.shares), nowE = boxExpr(v.now, FP.money), thE = v.th === '' ? '20' : boxExpr(v.th, FP.rate);
-        const collD = D_(v.coll, FP.money), costD = D_(v.cost, FP.money), oPlD = D_(v.oPl, FP.money), oAmtD = D_(v.oAmt, FP.money);
         const collE = collD.m ? E0(v.coll, FP.money) : '', costE = costD.m ? E0(v.cost, FP.money) : '', oAmtE = oAmtD.m ? E0(v.oAmt, FP.money) : '';
         const countedD = (d) => (gains || d.m < 0n ? d : D0);
-        const plD = decMul({ m: BigInt(sg), e: 0 }, decAdd(boxDec(v.now, FP.money), decNeg(boxDec(v.entry, FP.money))), boxDec(v.n, FP.shares));
+        const plD = decMul({ m: BigInt(sg), e: 0 }, decAdd(nowD, decNeg(eD)), nD);
         // ((2.2.0, D-060【３】 continued) the values shown from the decimals typed (the comparisons with the line stay those of R5-01)
-        const eD = boxDec(v.entry, FP.money), nD = boxDec(v.n, FP.shares), nowD = boxDec(v.now, FP.money), thD = v.th === '' ? { m: 20n, e: 0 } : boxDec(v.th, FP.rate);
-        const cD = decAdd(decMul(eD, nD), oAmtD), baseD = decAdd(boxDec(v.cash, FP.money), collD, decNeg(costD), countedD(oPlD)), mD = decAdd(baseD, countedD(plD));
+        const cD = decAdd(decMul(eD, nD), oAmtD), baseD = decAdd(cashD, collD, decNeg(costD), countedD(oPlD)), mD = decAdd(baseD, countedD(plD));
         const lineD = decMul(decPct(thD), cD), roomD = decAdd(baseD, decNeg(lineD));
         // ((2.1.0, fix/margin-line, R5-01) the ratio against the line, and the room to the line, with the decimals: exactly on the line is
         // "on the line", not below it, in the first row and in the margin-call price alike. ((2.2.0, QRF-34) from the same decimals as the
@@ -301,7 +285,8 @@
         const vsLine = decCmp(mD, lineD); // (−1 below, 0 on the line, 1 above)
         const roomSign = decCmp(baseD, lineD); // (the room to the line at the price of no loss)
         const ratioE = `(${cashE}${collE ? ' + ' + collE : ''}${signedDecE(countedD(plD))}${costE ? ' − ' + costE : ''}${signedDecE(countedD(oPlD))}) / (${eE} × ${nE}${oAmtE ? ' + ' + oAmtE : ''}) to %`;
-        const rows = [{ name: tr('t.maintenance-ratio.8df313', 'Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('t.below-the-line-a-margin-call.66702e', 'below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('t.on-the-line-any-loss-means-a.43bd9f', 'on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', fmtNum(th, 3)) : trf('t.the-line.bc584d', 'the line: {0} %', 'ライン {0} %', fmtNum(th, 3)), value: fmtDigitsDec('margin', { n: decMul(mD, HUNDRED), d: cD }, pctAuto) + ' %', expr: ratioE },
+        const lineT = groupedNum(roundDigits(decText(thD), 'dec', 3, false));
+        const rows = [{ name: tr('t.maintenance-ratio.8df313', 'Maintenance ratio', '委託保証金維持率'), small: vsLine < 0 ? tr('t.below-the-line-a-margin-call.66702e', 'below the line: a margin call', 'ラインを下回っています（追証）') : vsLine === 0 ? trf('t.on-the-line-any-loss-means-a.43bd9f', 'on the line ({0} %): any loss means a margin call', 'ライン上（{0} %）：損失が出ると追証', lineT) : trf('t.the-line.bc584d', 'the line: {0} %', 'ライン {0} %', lineT), value: fmtDigitsDec('margin', { n: decMul(mD, HUNDRED), d: cD }, pctAuto) + ' %', expr: ratioE },
           { name: tr('t.profit-or-loss-of-the.ac8cef', 'Profit or loss of the position', '建玉の評価損益'), small: !gains && plD.m > 0n ? tr('t.the-gain-is-not-counted.3c08e3', 'the gain is not counted', '評価益は維持率に含めない') : '', value: signedD(moneyD('margin', plD), plD), expr: `${sg > 0 ? `(${nowE} − ${eE})` : `(${eE} − ${nowE})`} × ${nE}` }];
         // the price of the margin call: on the side of a loss (with gains counted, a gain may also hold the ratio up)
         if (roomSign < 0 && !gains) rows.push({ name: tr('t.margin-call-price.a97b58', 'Margin-call price', '追証の株価'), small: tr('t.below-the-line-whatever-the.874573', 'below the line whatever the price (the costs and losses are larger than the margin allows)', '株価によらずラインを下回ります（諸経費と損失が保証金を超えています）'), value: '—', expr: '' });
@@ -340,18 +325,17 @@
       caution: tr('t.without-the-fees-and-with.cf8d7b', 'Without the fees, and with the stop filled at its price (a gap can make the loss larger).', '前提：手数料は考えず、損切りはその株価で約定するとします（窓をあけると損失は大きくなります）。'),
       run: async (v) => {
         if (!v.capital || !v.entry || !v.stop) return { msg: tr('t.enter-the-capital-the-entry.dc414c', 'Enter the capital, the entry and the stop', '資金、エントリー、損切りを入れてください') };
-        const cap = boxAmount(v.capital, FP.money), r = v.risk === '' ? NaN : boxAmount(v.risk, FP.rate), e = boxAmount(v.entry, FP.money), st = boxAmount(v.stop, FP.money), tp = v.tp === '' ? NaN : boxAmount(v.tp, FP.money), lot = v.lot === '' ? 1 : boxAmount(v.lot, FP.shares);
-        if (!(cap > 0)) return { msg: tr('t.the-capital-must-be-a-number.eae403', 'The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
-        if (!(r > 0 && r <= 100)) return { msg: tr('t.the-risk-must-be-from-0-to.f4af5f', 'The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
-        if (!(e > 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
-        if (!(st >= 0) || st === e) return { msg: tr('t.the-stop-must-be-a-price.f827e6', 'The stop must be a price other than the entry', '損切りは、エントリーと違う株価にしてください'), bad: 'stop' };
+        const capD = boxDec(v.capital, FP.money), rD = boxDec(v.risk, FP.rate), eD = boxDec(v.entry, FP.money), stD = boxDec(v.stop, FP.money), tpD = boxDec(v.tp, FP.money), lotD = v.lot === '' ? ONE : boxDec(v.lot, FP.shares);
+        if (!decIs(capD, '>', 0)) return { msg: tr('t.the-capital-must-be-a-number.eae403', 'The capital must be a number above 0', '資金は 0 より大きい数にしてください'), bad: 'capital' };
+        if (!decIs(rD, '>', 0) || !decIs(rD, '<=', 100)) return { msg: tr('t.the-risk-must-be-from-0-to.f4af5f', 'The risk must be from 0 to 100 %', '許す損失は 0〜100 % にしてください'), bad: 'risk' };
+        if (!decIs(eD, '>', 0)) return { msg: tr('t.the-entry-price-must-be-a.277a57', 'The entry price must be a number above 0', 'エントリーの株価は 0 より大きい数にしてください'), bad: 'entry' };
+        if (!decIs(stD, '>=', 0) || decIs(stD, '=', eD)) return { msg: tr('t.the-stop-must-be-a-price.f827e6', 'The stop must be a price other than the entry', '損切りは、エントリーと違う株価にしてください'), bad: 'stop' };
         if (countRatio(v.lot)) return countMsg(tr('t.trading-unit-shares.9e8bcf', 'Trading unit (shares)', '単元（株）'), '100', 'lot');
-        if (!shareCount(lot, v.lot === '' ? undefined : v.lot)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
-        const long = st < e, per = Math.abs(e - st), riskAmt = cap * r / 100;
-        if (v.tp !== '' && (!(tp > 0) || (long ? tp <= e : tp >= e))) return { msg: long ? tr('t.for-a-buy-the-take-profit.e38de8', 'For a buy the take-profit price must be above the entry', '買いの利確の株価は、エントリーより上にしてください') : tr('t.for-a-short-the-take-profit.540d0b', 'For a short the take-profit price must be below the entry', '売りの利確の株価は、エントリーより下にしてください'), bad: 'tp' };
+        if (!shareCount(lotD)) return { msg: tr('t.the-trading-unit-must-be-a.6dc787', 'The trading unit must be a whole number, such as 100', '単元は 100 のような整数にしてください'), bad: 'lot' };
+        const long = decIs(stD, '<', eD);
+        if (v.tp !== '' && (!decIs(tpD, '>', 0) || decIs(tpD, long ? '<=' : '>=', eD))) return { msg: long ? tr('t.for-a-buy-the-take-profit.e38de8', 'For a buy the take-profit price must be above the entry', '買いの利確の株価は、エントリーより上にしてください') : tr('t.for-a-short-the-take-profit.540d0b', 'For a short the take-profit price must be below the entry', '売りの利確の株価は、エントリーより下にしてください'), bad: 'tp' };
         // ((2.2.0, D-060【３】) the shares exactly: ⌊capital × risk % / (|entry − stop| × unit)⌋ units, with the decimals as typed (a margin of
         // 10⁻⁹ took a quotient of 2.9999999999 units as 3, a loss at the stop above the one allowed); the expressions from the boxes as typed
-        const capD = boxDec(v.capital, FP.money), rD = boxDec(v.risk, FP.rate), eD = boxDec(v.entry, FP.money), stD = boxDec(v.stop, FP.money), lotD = v.lot === '' ? { m: 1n, e: 0 } : boxDec(v.lot, FP.shares);
         const perD = decAbs(decAdd(eD, decNeg(stD))), unitsD = floorDivDec(decMul(capD, decPct(rD)), decMul(perD, lotD)), shD = decMul(unitsD, lotD);
         // ((2.2.0, QRF-43) the shares as the exact whole number (shD), shown with every digit (sharesD), and the checks of none and of more
         // than the capital from the decimals: 2^53 + 1 shares were shown 2^53 beside a loss of 2^53 + 1)
@@ -363,7 +347,7 @@
           { name: tr('t.loss-at-the-stop.c668b9', 'Loss at the stop', '損切りでの損失'), small: trf('t.allowed.e62880', 'allowed: {0}', '許す損失 {0}', moneyD('possize', decMul(capD, decPct(rD)))), value: moneyD('possize', decMul(shD, perD)), expr: `${shE} × ${perE}` },
           { name: tr('t.value-of-the-position.d929f5', 'Value of the position', '建てる額'), small: overCap ? trf('t.times-the-capital-margin.149194', '{0} times the capital (margin)', '資金の {0} 倍（信用取引）', fmtDigitsDec('possize', { n: posD, d: capD }, pctAuto, null, true)) : trf('t.of-the-capital.444bca', '{0} % of the capital', '資金の {0} %', fmtDigitsDec('possize', { n: decMul(posD, HUNDRED), d: capD }, { m: 'dec', n: 1, zeros: true }, null, true)), value: moneyD('possize', posD), expr: `${shE} × ${boxExpr(v.entry, FP.money)}` }];
         if (v.tp !== '') {
-          const rewD = decAbs(decAdd(boxDec(v.tp, FP.money), decNeg(eD))), rewE = decExpr(rewD);
+          const rewD = decAbs(decAdd(tpD, decNeg(eD))), rewE = decExpr(rewD);
           rows.push({ name: tr('t.risk-reward.49da03', 'Risk : reward', 'リスクリワード'), value: '1 : ' + fmtDigitsDec('possize', { n: rewD, d: perD }, pctAuto, null, true), expr: `${rewE} / ${perE}` },
             { name: tr('t.profit-at-the-take-profit.0333fc', 'Profit at the take profit', '利確での利益'), value: '+' + moneyD('possize', decMul(shD, rewD)), expr: `${shE} × ${rewE}` });
         }
@@ -398,48 +382,49 @@
       run: async (v) => {
         if (v.mode === 'value') {
           if (!v.price) return { msg: tr('t.enter-the-price-and-the.7152ff', 'Enter the price, and the dividend, EPS or BPS', '株価と、配当・EPS・BPS のどれかを入れてください') };
-          const P = boxAmount(v.price, FP.money);
-          if (!(P > 0)) return { msg: tr('t.the-price-must-be-a-number.890cc4', 'The price must be a number above 0', '株価は 0 より大きい数にしてください'), bad: 'price' };
-          const rows = [], get = (k) => (v[k] === '' ? null : boxAmount(v[k], FP.money));
-          const dv = get('div'), eps = get('eps'), bps = get('bps');
+          const PD = boxDec(v.price, FP.money);
+          if (!decIs(PD, '>', 0)) return { msg: tr('t.the-price-must-be-a-number.890cc4', 'The price must be a number above 0', '株価は 0 より大きい数にしてください'), bad: 'price' };
+          const rows = [], dv = v.div !== '', eps = v.eps !== '', bps = v.bps !== '';
           const PE = boxExpr(v.price, FP.money), dvE = boxExpr(v.div, FP.money), epsE = boxExpr(v.eps, FP.money), bpsE = boxExpr(v.bps, FP.money); // ((2.2.0, D-060【３】) as typed
           // ((2.2.0, D-060【３】 continued) the yields and the ratios from the decimals typed
-          const PD = boxDec(v.price, FP.money), dvD = boxDec(v.div, FP.money), epsD = boxDec(v.eps, FP.money), bpsD = boxDec(v.bps, FP.money);
-          if (dv !== null && !(dv >= 0)) return { msg: tr('t.the-dividend-must-be-a.89dc3a', 'The dividend must be a number', '配当は数にしてください'), bad: 'div' };
-          if (eps !== null && !isFinite(eps)) return { msg: tr('t.eps-must-be-a-number.f9edf5', 'EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
-          if (bps !== null && !isFinite(bps)) return { msg: tr('t.bps-must-be-a-number.52273e', 'BPS must be a number', 'BPS は数にしてください'), bad: 'bps' };
-          if (dv !== null) rows.push({ name: tr('t.dividend-yield.628862', 'Dividend yield', '配当利回り'), value: fmtDigitsDec('yield', { n: decMul(dvD, HUNDRED), d: PD }, pctAuto, null, true) + ' %', expr: `${dvE} / ${PE} to %` });
-          if (eps !== null) rows.push({ name: 'PER', small: eps <= 0 ? tr('t.no-meaning-with-a-loss.c95ffa', 'no meaning with a loss', '赤字のため意味がありません') : tr('t.times-the-earnings.3fc4e9', 'times the earnings', '利益の何倍か'), value: eps > 0 ? fmtDigitsDec('yield', { n: PD, d: epsD }, pctAuto, null, true) + tr('t.x.b2cdf6', ' ×', ' 倍') : '—', expr: eps > 0 ? `${PE} / ${epsE}` : '' });
-          if (bps !== null) rows.push({ name: 'PBR', small: tr('t.times-the-book-value.ae9316', 'times the book value', '純資産の何倍か'), value: bps > 0 ? fmtDigitsDec('yield', { n: PD, d: bpsD }, pctAuto, null, true) + tr('t.x.b2cdf6', ' ×', ' 倍') : '—', expr: bps > 0 ? `${PE} / ${bpsE}` : '' });
-          if (eps !== null && bps !== null && bps > 0) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigitsDec('yield', { n: decMul(epsD, HUNDRED), d: bpsD }, pctAuto, null, true) + ' %', expr: `${epsE} / ${bpsE} to %` });
+          const dvD = boxDec(v.div, FP.money), epsD = boxDec(v.eps, FP.money), bpsD = boxDec(v.bps, FP.money);
+          if (dv && !decIs(dvD, '>=', 0)) return { msg: tr('t.the-dividend-must-be-a.89dc3a', 'The dividend must be a number', '配当は数にしてください'), bad: 'div' };
+          if (eps && !epsD) return { msg: tr('t.eps-must-be-a-number.f9edf5', 'EPS must be a number', 'EPS は数にしてください'), bad: 'eps' };
+          if (bps && !bpsD) return { msg: tr('t.bps-must-be-a-number.52273e', 'BPS must be a number', 'BPS は数にしてください'), bad: 'bps' };
+          if (dv) rows.push({ name: tr('t.dividend-yield.628862', 'Dividend yield', '配当利回り'), value: fmtDigitsDec('yield', { n: decMul(dvD, HUNDRED), d: PD }, pctAuto, null, true) + ' %', expr: `${dvE} / ${PE} to %` });
+          if (eps) rows.push({ name: 'PER', small: decIs(epsD, '<=', 0) ? tr('t.no-meaning-with-a-loss.c95ffa', 'no meaning with a loss', '赤字のため意味がありません') : tr('t.times-the-earnings.3fc4e9', 'times the earnings', '利益の何倍か'), value: decIs(epsD, '>', 0) ? fmtDigitsDec('yield', { n: PD, d: epsD }, pctAuto, null, true) + tr('t.x.b2cdf6', ' ×', ' 倍') : '—', expr: decIs(epsD, '>', 0) ? `${PE} / ${epsE}` : '' });
+          if (bps) rows.push({ name: 'PBR', small: tr('t.times-the-book-value.ae9316', 'times the book value', '純資産の何倍か'), value: decIs(bpsD, '>', 0) ? fmtDigitsDec('yield', { n: PD, d: bpsD }, pctAuto, null, true) + tr('t.x.b2cdf6', ' ×', ' 倍') : '—', expr: decIs(bpsD, '>', 0) ? `${PE} / ${bpsE}` : '' });
+          if (eps && decIs(bpsD, '>', 0)) rows.push({ name: 'ROE', small: 'EPS / BPS', value: fmtDigitsDec('yield', { n: decMul(epsD, HUNDRED), d: bpsD }, pctAuto, null, true) + ' %', expr: `${epsE} / ${bpsE} to %` });
           if (!rows.length) return { msg: tr('t.enter-the-dividend-eps-or.d54276', 'Enter the dividend, EPS or BPS too', '配当・EPS・BPS のどれかも入れてください') };
           return { rows };
         }
         if (v.mode === 'cagr') {
           if (!v.from || !v.to || !v.years) return { msg: tr('t.enter-the-two-values-and-the.a6eb8d', 'Enter the two values and the years', '最初の値、最後の値、年数を入れてください') };
-          const a = boxAmount(v.from, FP.money), b = boxAmount(v.to, FP.money), y = boxAmount(v.years, FP.count);
-          if (!(a > 0)) return { msg: tr('t.the-value-at-the-start-must.f20dbe', 'The value at the start must be above 0', '最初の値は 0 より大きくしてください'), bad: 'from' };
-          if (!(b >= 0)) return { msg: tr('t.the-value-at-the-end-must-be.f5f1a3', 'The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
-          if (!(y > 0)) return { msg: tr('t.the-years-must-be-above-0.5266d6', 'The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
-          const g = (Math.pow(b / a, 1 / y) - 1) * 100, aE = boxExpr(v.from, FP.money), bE = boxExpr(v.to, FP.money), yE = boxExpr(v.years, FP.count);
+          const aD = boxDec(v.from, FP.money), bD = boxDec(v.to, FP.money), yD = boxDec(v.years, FP.count);
+          if (!decIs(aD, '>', 0)) return { msg: tr('t.the-value-at-the-start-must.f20dbe', 'The value at the start must be above 0', '最初の値は 0 より大きくしてください'), bad: 'from' };
+          if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-value-at-the-end-must-be.f5f1a3', 'The value at the end must be a number', '最後の値は数にしてください'), bad: 'to' };
+          if (!decIs(yD, '>', 0)) return { msg: tr('t.the-years-must-be-above-0.5266d6', 'The years must be above 0', '年数は 0 より大きくしてください'), bad: 'years' };
+          const g = (Math.pow(quotNum({ n: bD, d: aD }), 1 / boxAmount(v.years, FP.count)) - 1) * 100, aE = boxExpr(v.from, FP.money), bE = boxExpr(v.to, FP.money), yE = boxExpr(v.years, FP.count);
           return { rows: [{ name: tr('t.growth-a-year.4395be', 'Growth a year', '年平均の伸び率'), small: 'CAGR', value: signed(fmtDigits('yield', g, pctAuto, null, true) + ' %', g), expr: `((${bE} / ${aE})^(1 / ${yE}) − 1) to %` },
-            { name: tr('t.growth-in-all.93a6ba', 'Growth in all', '全体の伸び'), value: signedD(fmtDigitsDec('yield', { n: decMul(decAdd(boxDec(v.to, FP.money), decNeg(boxDec(v.from, FP.money))), HUNDRED), d: boxDec(v.from, FP.money) }, pctAuto, null, true) + ' %', decAdd(boxDec(v.to, FP.money), decNeg(boxDec(v.from, FP.money)))), expr: `(${bE} / ${aE} − 1) to %` }] };
+            { name: tr('t.growth-in-all.93a6ba', 'Growth in all', '全体の伸び'), value: signedD(fmtDigitsDec('yield', { n: decMul(decAdd(bD, decNeg(aD)), HUNDRED), d: aD }, pctAuto, null, true) + ' %', decAdd(bD, decNeg(aD))), expr: `(${bE} / ${aE} − 1) to %` }] };
         }
-        const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = v.rate === '' ? NaN : boxAmount(v.rate, FP.rate), y = boxAmount(v.years, FP.count);
+        const s0D = v.start === '' ? D0 : boxDec(v.start, FP.money), mD = v.monthly === '' ? D0 : boxDec(v.monthly, FP.money), rateD = boxDec(v.rate, FP.rate), n = monthsOf(boxDec(v.years, FP.count));
         if (v.rate === '' || !v.years || (v.start === '' && v.monthly === '')) return { msg: tr('t.enter-the-amount-at-the.1fce5a', 'Enter the amount at the start or each month, the return and the years', '最初の額か毎月の積立、年利回り、年数を入れてください') };
-        if (!(s0 >= 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The amount at the start must be a number', '最初の額は数にしてください'), bad: 'start' };
-        if (!(m >= 0)) return { msg: tr('t.the-amount-each-month-must.eedaae', 'The amount each month must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
-        if (!(R > -100 && R < 100)) return { msg: tr('t.the-return-must-be-from-100.815cec', 'The return must be from −100 to 100 %', '年利回りは −100〜100 % にしてください'), bad: 'rate' };
-        if (!(y > 0 && y <= 100) || Math.round(y * 12) !== y * 12) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
-        const n = Math.round(y * 12), i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
+        if (!decIs(s0D, '>=', 0)) return { msg: tr('t.the-amount-at-the-start-must.c9dc9e', 'The amount at the start must be a number', '最初の額は数にしてください'), bad: 'start' };
+        if (!decIs(mD, '>=', 0)) return { msg: tr('t.the-amount-each-month-must.eedaae', 'The amount each month must be a number', '毎月の積立は数にしてください'), bad: 'monthly' };
+        if (!decIs(rateD, '>', -100) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-return-must-be-from-100.815cec', 'The return must be from −100 to 100 %', '年利回りは −100〜100 % にしてください'), bad: 'rate' };
+        if (!n) return { msg: tr('t.the-years-must-be-a-number.09bff3', 'The years must be a number of months: 20, or 2.5', '年数は 20 や 2.5 のように、月の数になる値にしてください'), bad: 'years' };
+        // ((NG-709) what was put in exactly; the growth with the computer's numbers, about 15 digits)
+        const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = boxAmount(v.rate, FP.rate), paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
+        const i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
         let bal = s0, paid = s0;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigits('yield', paid), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('yield', paidD(k)), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const RE = boxExpr(v.rate, FP.rate), s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money); // ((2.2.0, D-060【３】) as typed
         const iE = v.comp === 'month' ? `${RE}% / 12` : `(1 + ${RE}%)^(1/12) − 1`;
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
         return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: money('yield', bal), expr },
-          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: money('yield', paid), expr: m ? `${s0E} + ${mE} × ${n}` : '' },
+          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: moneyD('yield', paidD(n)), expr: m ? `${s0E} + ${mE} × ${n}` : '' },
           { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(money('yield', bal - paid), bal - paid), expr: '' }],
           table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.gain.96dd91', 'Gain', '増えた額'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
@@ -463,21 +448,20 @@
       caution: tr('t.rates-and-the-way-days-are.189dd4', 'Rates and the way days are counted differ by broker and change.', '前提：金利・貸株料の率と日数の数え方は、証券会社や時期で違います。'),
       run: async (v) => {
         if (!v.amount || v.rate === '' || !v.days) return { msg: tr('t.enter-the-value-the-rate-and.740766', 'Enter the value, the rate and the days', '建玉金額、年率、日数を入れてください') };
-        const A = boxAmount(v.amount, FP.money), R = boxAmount(v.rate, FP.rate), d = boxAmount(v.days, FP.count), B = Number(v.basis) || 365, n = v.n === '' ? 0 : boxAmount(v.n, FP.shares);
-        if (!(A > 0)) return { msg: tr('t.the-value-must-be-a-number.34bafa', 'The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
-        if (!(R >= 0 && R < 100)) return { msg: tr('t.the-rate-must-be-from-0-to.ebcacc', 'The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
+        const aD = boxDec(v.amount, FP.money), rateD = boxDec(v.rate, FP.rate), dD = boxDec(v.days, FP.count), B = v.basis === '360' ? 360 : 365, nD = v.n === '' ? null : boxDec(v.n, FP.shares);
+        if (!decIs(aD, '>', 0)) return { msg: tr('t.the-value-must-be-a-number.34bafa', 'The value must be a number above 0', '建玉金額は 0 より大きい数にしてください'), bad: 'amount' };
+        if (!decIs(rateD, '>=', 0) || !decIs(rateD, '<', 100)) return { msg: tr('t.the-rate-must-be-from-0-to.ebcacc', 'The rate must be from 0 to 100 %', '年率は 0〜100 % にしてください'), bad: 'rate' };
         if (countRatio(v.days)) return countMsg(tr('t.days.f6bb0f', 'Days', '日数'), '30', 'days');
-        if (!(d > 0) || d !== Math.floor(d) || !countExact(v.days)) return { msg: tr('t.the-days-must-be-a-whole.902509', 'The days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
+        if (!shareCount(dD)) return { msg: tr('t.the-days-must-be-a-whole.902509', 'The days must be a whole number above 0', '日数は 1 以上の整数にしてください'), bad: 'days' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '100', 'n');
-        if (v.n !== '' && !shareCount(n, v.n)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
-        const raw = A * R / 100 * d / B, cost = floorMoney(raw);
+        if (v.n !== '' && !shareCount(nD)) return { msg: tr('t.the-shares-must-be-a-whole.c886d8', 'The shares must be a whole number above 0', '株数は 1 以上の整数にしてください'), bad: 'n' };
         // ((2.2.0, D-060【３】) the expressions from the boxes as typed; the cost (rounded down) as an exact decimal for the row of a share
         const AE = boxExpr(v.amount, FP.money), RE = boxExpr(v.rate, FP.rate), dE = boxExpr(v.days, FP.count);
-        const costD = floorMoneyDec(decMul(boxDec(v.amount, FP.money), decPct(boxDec(v.rate, FP.rate)), boxDec(v.days, FP.count)), { m: BigInt(B), e: 0 });
+        const costD = floorMoneyDec(decMul(aD, decPct(rateD), dD), { m: BigInt(B), e: 0 });
         const e = `${AE} × ${RE}% × ${dE} / ${B}`;
-        const rows = [{ name: v.kind === 'lend' ? tr('t.lending-fee.3492be', 'Lending fee', '貸株料') : tr('t.interest.3a1201', 'Interest', '金利'), small: trf('t.days-rounded-down.b35c95', '{0} days, rounded down', '{0} 日分（切り捨て）', fmtNum(d)), value: moneyD('carry', costD), expr: floorMoneyE(e) },
-          { name: tr('t.a-day.4286c1', 'A day', '1 日あたり'), value: fmtDigitsDec('carry', { n: decMul(boxDec(v.amount, FP.money), decPct(boxDec(v.rate, FP.rate))), d: { m: BigInt(B), e: 0 } }, priceAuto()) + unitWord(), expr: `${AE} × ${RE}% / ${B}` }];
-        if (n) rows.push({ name: tr('t.a-share.7275eb', 'A share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'the price must fall this much more to break even', '損益ゼロにはこの分さらに下がる必要') : tr('t.the-price-must-rise-this.0cfc8d', 'the price must rise this much more to break even', '損益ゼロにはこの分さらに上がる必要'), value: fmtDigitsDec('carry', { n: costD, d: boxDec(v.n, FP.shares) }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
+        const rows = [{ name: v.kind === 'lend' ? tr('t.lending-fee.3492be', 'Lending fee', '貸株料') : tr('t.interest.3a1201', 'Interest', '金利'), small: trf('t.days-rounded-down.b35c95', '{0} days, rounded down', '{0} 日分（切り捨て）', groupedNum(decText(dD))), value: moneyD('carry', costD), expr: floorMoneyE(e) },
+          { name: tr('t.a-day.4286c1', 'A day', '1 日あたり'), value: fmtDigitsDec('carry', { n: decMul(aD, decPct(rateD)), d: { m: BigInt(B), e: 0 } }, priceAuto()) + unitWord(), expr: `${AE} × ${RE}% / ${B}` }];
+        if (nD) rows.push({ name: tr('t.a-share.7275eb', 'A share', '1 株あたり'), small: v.kind === 'lend' ? tr('t.the-price-must-fall-this.ec8cd0', 'the price must fall this much more to break even', '損益ゼロにはこの分さらに下がる必要') : tr('t.the-price-must-rise-this.0cfc8d', 'the price must rise this much more to break even', '損益ゼロにはこの分さらに上がる必要'), value: fmtDigitsDec('carry', { n: costD, d: nD }, priceAuto()) + unitWord(), expr: `${decExpr(costD)} / ${boxExpr(v.n, FP.shares)}` });
         return { rows };
       }
     });
@@ -486,16 +470,12 @@
   // in the settings) or a rate typed: its value now, and with the price and the rate when it was bought, the profit or
   // loss split into the part of the price and the part of the exchange rate
   const FX_CURS = ['USD', 'EUR', 'GBP', 'CNY', 'HKD', 'KRW', 'TWD', 'AUD', 'CAD', 'CHF', 'SGD', 'INR', 'JPY'];
-  async function fxRate(cur, home) {
-    const t = await fxRateText(cur, home);
-    return t ? Number(t) : NaN;
-  }
   // ((2.2.0, D-060【３】) the rate as the engine gave it (a decimal text above 0, for the expressions), or ''
   async function fxRateText(cur, home) {
     // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine), as the unit price's amounts
-    const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 16 }), 3000);
-    const t = r.ok ? r.text.split(' ≈ ').pop().replace(/^[≈=]\s*/, '').replace(/−/g, '-') : '';
-    return /^-?[\d.]+(E[-+]?\d+)?$/.test(t) && Number(t) > 0 ? t : '';
+    const r = await askEngine(`(1 (${cur})) / (1 (${home}))`, engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', units: 'none', precision: 16 }), 3000);
+    const t = r.kind === 'value' ? r.last.replace(/−/g, '-') : '';
+    return /^[\d.]+(E[-+]?\d+)?$/.test(t) && decIs(QalcCore.numbers.parseDec(t), '>', 0) ? t : '';
   }
   function openFxStockTool() {
     // (the money of the region by its code, the yen as 円 in Japanese)
@@ -522,26 +502,26 @@
         if (!/^[A-Z]{3}$/.test(cur)) return { msg: tr('t.write-the-currency-as-its.89cc57', 'Write the currency as its code, such as USD', '通貨は USD のようなコードで書いてください'), bad: 'cur' };
         if (cur === home) return { msg: tr('t.choose-a-currency-other-than.cd2a8c', 'Choose a currency other than your own', '自国通貨と違う通貨を選んでください'), bad: 'cur' };
         if (!v.price || !v.n) return { msg: tr('t.enter-the-price-and-the.4d4876', 'Enter the price and the shares', '株価と株数を入れてください') };
-        const p = boxAmount(v.price, FP.money), n = boxAmount(v.n, FP.shares);
-        if (!(p >= 0)) return { msg: tr('t.the-price-must-be-a-number.23c622', 'The price must be a number', '株価は数にしてください'), bad: 'price' };
+        const pD = boxDec(v.price, FP.money), nD = boxDec(v.n, FP.shares);
+        if (!decIs(pD, '>=', 0)) return { msg: tr('t.the-price-must-be-a-number.23c622', 'The price must be a number', '株価は数にしてください'), bad: 'price' };
         if (countRatio(v.n)) return countMsg(tr('t.shares.d15dcb', 'Shares', '株数'), '10', 'n');
-        if (!(n > 0)) return { msg: tr('t.the-shares-must-be-a-number.10964f', 'The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
-        let r = v.rate === '' ? NaN : boxAmount(v.rate, FP.money);
+        if (!decIs(nD, '>', 0)) return { msg: tr('t.the-shares-must-be-a-number.10964f', 'The shares must be a number above 0', '株数は 0 より大きい数にしてください'), bad: 'n' };
         const typed = v.rate !== '';
-        if (typed && !(r > 0)) return { msg: tr('t.the-rate-must-be-a-number.efa4bd', 'The rate must be a number above 0', 'レートは 0 より大きい数にしてください'), bad: 'rate' };
+        if (typed && !decIs(boxDec(v.rate, FP.money), '>', 0)) return { msg: tr('t.the-rate-must-be-a-number.efa4bd', 'The rate must be a number above 0', 'レートは 0 より大きい数にしてください'), bad: 'rate' };
         let rE = typed ? boxExpr(v.rate, FP.money) : '';
-        if (!typed) { rE = await fxRateText(cur, home); r = rE ? Number(rE) : NaN; if (!(r > 0)) return { msg: trf('t.no-exchange-rate-for-type.b5ec4c', 'No exchange rate for {0}: type the rate', '{0} の為替レートがありません。レートを入れてください', cur), bad: 'cur' }; }
+        if (!typed) { rE = await fxRateText(cur, home); if (!rE) return { msg: trf('t.no-exchange-rate-for-type.b5ec4c', 'No exchange rate for {0}: type the rate', '{0} の為替レートがありません。レートを入れてください', cur), bad: 'cur' }; }
         const homeDec = { m: 'dec', n: MONEY().dec, zeros: true }, pE = boxExpr(v.price, FP.money), nE = boxExpr(v.n, FP.shares);
         // ((2.2.0, D-060【３】 continued) the values from the decimals: the price and the shares typed, the rate typed or the engine's text
-        const pD = boxDec(v.price, FP.money), nD = boxDec(v.n, FP.shares), rD = QalcCore.numbers.parseDec(rE.replace('−', '-'));
-        const rows = [{ name: tr('t.value-now.ed14dc', 'Value now', '評価額'), small: typed ? trf('t.at-the-rate-typed-1.5b4931', 'at the rate typed: 1 {0} = {1} {2}', '入れたレート：1 {0} = {1} {2}', cur, fmtNum(r, 4), homeName) : trf('t.1-the-app-s-rate.5f8a74', '1 {0} = {1} {2} (the app\'s rate, {3})', '1 {0} = {1} {2}（アプリのレート、{3}）', cur, fmtNum(r, 4), homeName, fmtTime(ratesTime)),
+        const rD = QalcCore.numbers.parseDec(rE.replace('−', '-'));
+        const rateT = groupedNum(roundDigits(decText(rD), 'dec', 4, false));
+        const rows = [{ name: tr('t.value-now.ed14dc', 'Value now', '評価額'), small: typed ? trf('t.at-the-rate-typed-1.5b4931', 'at the rate typed: 1 {0} = {1} {2}', '入れたレート：1 {0} = {1} {2}', cur, rateT, homeName) : trf('t.1-the-app-s-rate.5f8a74', '1 {0} = {1} {2} (the app\'s rate, {3})', '1 {0} = {1} {2}（アプリのレート、{3}）', cur, rateT, homeName, fmtTime(ratesTime)),
           value: fmtDigitsDec('fxstock', decMul(pD, nD, rD), homeDec) + unitWord(), expr: typed ? `${pE} × ${nE} × ${rE}` : `${pE} ${cur} × ${nE} to ${home}` },
           { name: trf('t.in.ebba36', 'In {0}', '{0} で', cur), value: seenExact(groupedNum(roundDigits(decText(decMul(pD, nD)), 'dec', 4, false)), decText(decMul(pD, nD))) + ' ' + cur, expr: `${pE} × ${nE}` }];
         if (v.bought !== '' || v.boughtRate !== '') {
-          const b = boxAmount(v.bought, FP.money), rb = boxAmount(v.boughtRate, FP.money);
-          if (!(b >= 0)) return { msg: tr('t.the-price-bought-at-must-be.953c30', 'The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
-          if (!(rb > 0)) return { msg: tr('t.enter-the-rate-when-bought.c2f15f', 'Enter the rate when bought too', '買ったときのレートも入れてください'), bad: 'boughtRate' };
-          const bE = boxExpr(v.bought, FP.money), rbE = boxExpr(v.boughtRate, FP.money), bD = boxDec(v.bought, FP.money), rbD = boxDec(v.boughtRate, FP.money);
+          const bD = boxDec(v.bought, FP.money), rbD = boxDec(v.boughtRate, FP.money);
+          if (!decIs(bD, '>=', 0)) return { msg: tr('t.the-price-bought-at-must-be.953c30', 'The price bought at must be a number', '買値は数にしてください'), bad: 'bought' };
+          if (!decIs(rbD, '>', 0)) return { msg: tr('t.enter-the-rate-when-bought.c2f15f', 'Enter the rate when bought too', '買ったときのレートも入れてください'), bad: 'boughtRate' };
+          const bE = boxExpr(v.bought, FP.money), rbE = boxExpr(v.boughtRate, FP.money);
           const pl = decMul(nD, decAdd(decMul(pD, rD), decNeg(decMul(bD, rbD)))), byPrice = decMul(nD, decAdd(pD, decNeg(bD)), rbD), byRate = decMul(nD, pD, decAdd(rD, decNeg(rbD)));
           rows.push({ name: trf('t.profit-or-loss-in.02968d', 'Profit or loss in {0}', '損益（{0}）', homeName), value: signedD(fmtDigitsDec('fxstock', pl, homeDec) + unitWord(), pl), expr: `${nE} × (${pE} × ${rE} − ${bE} × ${rbE})` },
             { name: tr('t.from-the-price.2d0b9b', 'From the price', 'うち株価の分'), value: signedD(fmtDigitsDec('fxstock', byPrice, homeDec) + unitWord(), byPrice), expr: `${nE} × (${pE} − ${bE}) × ${rbE}` },
@@ -581,19 +561,19 @@
       if (!era || era.name !== (JA ? ERAS[k][0] : ERAS[k][1])) return { bad: 'era' };
     }
     const dt = new Date(Date.UTC(y, mo - 1, d));
-    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
     return { y, m: mo, d };
   }
   const dayNum = (o) => Math.round(Date.UTC(o.y, o.m - 1, o.d) / 86400000);
-  const fromDay = (n) => { const d = new Date(n * 86400000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; };
+  const fromDay = (n) => { const d = new Date(n * 86400000); return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate() }; }; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
   const WEEK = () => [tr('t.sun.48c98c', 'Sun', '日'), tr('t.mon.24b2a0', 'Mon', '月'), tr('t.tue.529541', 'Tue', '火'), tr('t.wed.23408b', 'Wed', '水'), tr('t.thu.3593cc', 'Thu', '木'), tr('t.fri.bbd6e3', 'Fri', '金'), tr('t.sat.6b782d', 'Sat', '土')];
   // ((2.1.0, A09) the year with four digits (0500-06-15), as a date box reads it again)
-  const dateText = (o) => { const w = WEEK()[new Date(Date.UTC(o.y, o.m - 1, o.d)).getUTCDay()]; const z = (n) => String(n).padStart(2, '0'); return JA ? `${o.y}年${o.m}月${o.d}日（${w}）` : `${String(o.y).padStart(4, '0')}-${z(o.m)}-${z(o.d)} (${w})`; };
+  const dateText = (o) => { const w = WEEK()[new Date(Date.UTC(o.y, o.m - 1, o.d)).getUTCDay()]; const z = (n) => String(n).padStart(2, '0'); return JA ? `${o.y}年${o.m}月${o.d}日（${w}）` : `${String(o.y).padStart(4, '0')}-${z(o.m)}-${z(o.d)} (${w})`; }; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
   // ((2.1.0, A09) the dates a date box reads (the years 100 to 9999: four digits; Date.UTC takes 0–99 as 1900–1999): a date worked out
   // outside them is said, not shown as "NaN-NaN-NaN (undefined)" (2026-12-13 + 100,000,000 days, past what a Date holds) or as "0-11-24")
   const dateIn = (o) => !!o && Number.isInteger(o.y) && o.y >= 100 && o.y <= 9999;
   function openDateTool() {
-    const today = () => { const d = clock.date(), z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); };
+    const today = () => QalcCore.clock.localDay(clock.date()); // ((2.2.1, K10) the day of the phone's own zone, as the core writes it
     const modes = [['after', tr('t.n-days-after.f6b1b5', 'n days after', '○日後')], ['between', tr('t.days-between.866a32', 'Days between', '日数の差')], ['age', tr('t.age.ff9f1f', 'Age', '年齢')]].concat(JA ? [['era', '和暦・干支']] : []);
     return simpleTool('date', tr('t.dates.842b7b', 'Dates', '日付'), {
       chips: [[tr('t.100-days-from-today.db4141', '100 days from today', '今日から 100 日後'), { mode: 'after', d1: today(), n: '100' }], [tr('t.days-to-2027-01-01.2f0e79', 'Days to 2027-01-01', '2027 年 1 月 1 日までの日数'), { mode: 'between', d1: today(), d2: '2027-01-01' }]].concat(JA ? [['昭和64年1月7日', { mode: 'era', d1: '1989-01-07' }]] : []),
@@ -609,16 +589,16 @@
         if (!v.d1) return { msg: tr('t.enter-a-date.64ceee', 'Enter a date', '日付を入れてください') };
         if (!a || a.bad) return { msg: a && a.bad ? tr('t.that-date-is-not-in-that-era.09579e', 'That date is not in that era', 'その日付は、その元号の期間にありません（例：昭和64年は1月7日まで）') : tr('t.write-the-date-as-2026-11-19.8fe7f0', 'Write the date as 2026-11-19', '日付は 2026-11-19 のように書いてください'), bad: 'd1' };
         if (v.mode === 'after') {
-          const n = boxAmount(v.n, FP.count);
+          const afterD = boxDec(v.n, FP.count), n = decWhole(afterD) && decIs(decAbs(afterD), '<=', 1e7) ? Number(decText(afterD)) : 1e8; // num-ok: count (more than any date here)
           if (countRatio(v.n)) return countMsg(tr('t.days.f6bb0f', 'Days', '日数'), '100', 'n');
-          if (!isFinite(n) || n !== Math.floor(n) || !countExact(v.n)) return { msg: tr('t.the-days-must-be-a-whole.177436', 'The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
+          if (!decWhole(afterD)) return { msg: tr('t.the-days-must-be-a-whole.177436', 'The days must be a whole number, such as 100 or −30', '日数は 100 や −30 のような整数にしてください'), bad: 'n' };
           const r = fromDay(dayNum(a) + n);
           if (!dateIn(r)) return { msg: tr('t.that-date-would-be-outside.d7e9cf', 'That date would be outside the years 100 to 9999', 'その日付は 100〜9999 年の範囲の外になります'), bad: 'n' };
           return { rows: [{ name: n >= 0 ? trf('t.days-after.13dc64', '{0} days after', '{0} 日後', fmtNum(n)) : trf('t.days-before.f88725', '{0} days before', '{0} 日前', fmtNum(-n)), value: dateText(r) + (JA && eraOf(r.y, r.m, r.d) ? '　' + eraOf(r.y, r.m, r.d).text : ''), expr: '' }] };
         }
         if (v.mode === 'era') {
           const e = eraOf(a.y, a.m, a.d), k = ((a.y - 4) % 12 + 12) % 12, k10 = ((a.y - 4) % 10 + 10) % 10;
-          return { rows: [{ name: '和暦', value: e ? e.text + a.m + '月' + a.d + '日' : '明治より前', expr: '' }, { name: '干支（その年）', small: '1 月 1 日で替わるものとします', value: ETO10[k10] + ETO[k] + '（' + ETO[k] + '年）', expr: '' }, { name: '曜日', value: WEEK()[new Date(Date.UTC(a.y, a.m - 1, a.d)).getUTCDay()] + '曜日', expr: '' }] };
+          return { rows: [{ name: '和暦', value: e ? e.text + a.m + '月' + a.d + '日' : '明治より前', expr: '' }, { name: '干支（その年）', small: '1 月 1 日で替わるものとします', value: ETO10[k10] + ETO[k] + '（' + ETO[k] + '年）', expr: '' }, { name: '曜日', value: WEEK()[new Date(Date.UTC(a.y, a.m - 1, a.d)).getUTCDay()] + '曜日', expr: '' }] }; // clock-ok: calendar (whole days counted from 1970 in UTC, not the time now)
         }
         const b = v.d2 ? parseDate(v.d2) : v.mode === 'age' ? parseDate('today') : null;
         if (!v.d2 && v.mode === 'between') return { msg: tr('t.enter-the-second-date.3beeee', 'Enter the second date', 'もう 1 つの日付を入れてください') };
@@ -699,9 +679,9 @@
         if (w < 0) return { msg: tr('t.the-break-is-longer-than-the.101a43', 'The break is longer than the time worked', '休憩が勤務時間より長くなっています'), bad: 'brk' };
         const rows = [{ name: tr('t.hours-worked.dfa740', 'Hours worked', '勤務時間'), small: trf('t.hours.6c204c', '{0} hours', '{0} 時間', fmtNum(w / 60, 4)), value: hmText(w), expr: '' }];
         if (v.wage) {
-          const pay = boxAmount(v.wage, FP.money);
-          if (!(pay >= 0)) return { msg: tr('t.the-pay-must-be-a-number.6e092f', 'The pay must be a number', '時給は数にしてください'), bad: 'wage' };
-          rows.push({ name: tr('t.pay.80c375', 'Pay', '給料'), value: fmtMoney({ n: decMul(boxDec(v.wage, FP.money), decOf(w)), d: { m: 60n, e: 0 } }) + unitWord(), expr: `${boxExpr(v.wage, FP.money)} × ${w} / 60` });
+          const wageD = boxDec(v.wage, FP.money);
+          if (!decIs(wageD, '>=', 0)) return { msg: tr('t.the-pay-must-be-a-number.6e092f', 'The pay must be a number', '時給は数にしてください'), bad: 'wage' };
+          rows.push({ name: tr('t.pay.80c375', 'Pay', '給料'), value: fmtMoney({ n: decMul(wageD, decOf(w)), d: { m: 60n, e: 0 } }) + unitWord(), expr: `${boxExpr(v.wage, FP.money)} × ${w} / 60` });
         }
         return { rows };
       }

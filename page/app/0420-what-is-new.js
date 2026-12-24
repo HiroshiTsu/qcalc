@@ -25,7 +25,10 @@
   // ((2.2.0, D-054 S1, D-058) the card of 2.2, for those who used 2.1 or earlier: the signs of the textbooks (≦, ₅C₂, log₂, Greek letters
   // as letters) and the readings shown where calculators differ (log, 6 ÷ 2 (1 + 2), 0⁰, ≈). The other new things of 2.2 join it as
   // they come into integration/2.2.0 (handoff/integration/feature-symbols-d054.md)
-  const NEWS_VERSION = '2.2';
+  // ((2.2.1, NG-322, the reviewer's decision of 12-23 22:41) the card of 2.2.1, for those who used 2.2.0 or earlier: one row, the readings that were
+  // corrected. The notes, the tables and the graphs keep only their text, so their values change when they are opened, and nothing said why. For one who
+  // did not see the card of 2.2 its rows are under it, as they were
+  const NEWS_VERSION = '2.2.1';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
   // (1.16.0) the card of what is new: the list of variables, the hints of the arguments, and more statistics (each row
   // with Try it: the list (k := 2 first when there is nothing in it), a function typed with its hint, the statistics
@@ -35,6 +38,11 @@
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   const NEWS = () => [
+    ['✓', tr('t.the-way-expressions-are-read.a1b6c0', 'The way expressions are read, and their answers, were corrected: sin^2 x is (sin x)², 50%² is 0.25, 3²! is 9!. The answers in the history stay as they are. Calculation notes, tables and graphs are worked out with the new reading, so their values may change. Please work out important answers again to check them',
+      '式の読み方と答えを直しました：sin^2 x は (sin x)²、50%² は 0.25、3²! は 9!。履歴の答えはそのままです。計算メモ・表・グラフは新しい読み方で計算するので、値が変わることがあります。大事な答えは、もう一度計算してお確かめください'),
+      () => { if (kept) releaseKept('clear'); setExpr('sin^2 30°'); focusExpr(); }]
+  ];
+  const NEWS_22 = () => [
     // ((2.2.0, D-054 S1) Try it: the signs typed in the field, not yet worked out: the answer and how each was read under it)
     ['α', tr('t.signs-of-mathematics-as.7aef04', 'Signs as textbooks write them are worked out: ≦ ≧, ₅C₂, log₂ 8, ∜16',
       '教科書の書き方の記号を計算：≦ ≧、₅C₂、log₂ 8、∜16'),
@@ -46,7 +54,7 @@
     ['≦∈α', tr('t.symbol-keys-and-a-dictionary.652677', 'Symbol keys by field (≦∈α), and 📖 Learn › Symbols explains 183 signs',
       '分野ごとの記号のキー（≦∈α）と、📖 学ぶの「記号」で 183 個の記号の説明'),
       () => { const t = document.getElementById('tab-sym'); if (t) t.click(); }]
-  ].filter(Boolean);
+  ];
   // ((2.2.0, D-061 ②, the owner's decision of 12-20 05:3x) the rows of the card of 2.1, as they were (c0b1698c), under the rows of 2.2 for
   // one who did not see that card (2.0 or earlier, or a phone from before the cards: qalc.news older than 2.1), with its link. Try it of ∫
   // works the integral out (=), as on the card of 2.1: Giac's exact form 1/1260 comes with = only. (commit, a name of another part, is paid
@@ -60,10 +68,10 @@
     ['📊', tr('t.statistics-an-example-is.fe6a73', 'Statistics: an example is tried without replacing your table, a CSV file or pasted values are checked before they are read, and the smallest or the largest value can be used alone',
       '統計：例を試しても自分の表はそのまま。CSV や貼り付けは読み込む前に確かめます。最小値・最大値をそれぞれ使えます'), () => openStatsTool()]
   ];
-  // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1"), by its numbers
+  // whether the card last seen (qalc.news: "2.0", "1.22", or "" from before the cards) is older than version w ("2.1", "2.2.1"), by its numbers
   const newsOlder = (v, w) => {
     const a = String(v || '').split('.').map(Number), b = w.split('.').map(Number);
-    for (let i = 0; i < 2; i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x < y; }
+    for (let i = 0; i < 3; i++) { const x = a[i] || 0, y = b[i] || 0; if (x !== y) return x < y; }
     return false;
   };
   // ((2.1.0, D-030) the textbook input turned on from the card (as the Bits page from the card of 1.22)
@@ -78,21 +86,27 @@
   function showNews() {
     // not on an empty history (the first screen with its examples stays whole): shown when there is one
     const seen = store.get('qalc.news', '');
-    if (!usedBefore || !history.length || seen === NEWS_VERSION) return;
-    store.set('qalc.news', NEWS_VERSION); // once: also when it is not closed
+    // (a new phone: nothing of an earlier version was seen on it, so the card does not come at its second start either, when it has a history)
+    if (!usedBefore && !seen && store.kept('qalc.notes', null) === null) { store.persist('qalc.news', NEWS_VERSION); return; }
+    if (!usedBefore || !history.length || !newsOlder(seen, NEWS_VERSION)) return;
+    store.persist('qalc.news', NEWS_VERSION); // once: also when it is not closed
     newsShown = true;
     const card = el('div', { class: 'news-card', role: 'region', 'aria-label': tr('t.what-is-new.d5afe7', 'What is new', '新しい機能') });
     card.append(el('div', { class: 'news-t' }, el('span', { text: tr('t.new-in-this-version.7c260d', 'New in this version', 'この版の新しい機能') }),
       el('button', { class: 'icon-btn news-x', type: 'button', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる'), text: '×', onclick: () => closeNews() })));
-    const rows = (list) => {
+    const rows = (list, long) => { // (long: the button under the text, which has the whole width: all of it is seen on a phone 360 px wide)
       for (const [ico, text, run, btn] of list) {
-        card.append(el('div', { class: 'news-row' }, el('span', { class: 'ico', text: ico, 'aria-hidden': 'true' }), el('span', { class: 'news-x-t', text }),
+        card.append(el('div', { class: 'news-row' + (long ? ' news-long' : '') }, el('span', { class: 'ico', text: ico, 'aria-hidden': 'true' }), el('span', { class: 'news-x-t', text }),
           el('button', { class: 'btn news-try', type: 'button', text: btn || tr('t.try-it.7ddd66', 'Try it', '試す'), 'aria-label': (btn || tr('t.try-it.7ddd66', 'Try it', '試す')) + ': ' + text, onclick: () => { closeNews(); run(); } })));
       }
     };
-    rows(NEWS());
-    // (1.12.0, H) everything new, step by step: the section of the user manual
-    card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›') }, () => openManual('new-2-2'))));
+    rows(NEWS(), true);
+    if (newsOlder(seen, '2.2')) {
+      card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-2.b33a49', 'Also new in 2.2', '2.2 の新しい機能も') }));
+      rows(NEWS_22());
+      // (1.12.0, H) everything new, step by step: the section of the user manual
+      card.append(el('div', { class: 'news-more' }, tapButton({ class: 'linkish', text: tr('t.what-is-new-in-2-2-user.d21376', 'What is new in 2.2 (user manual) ›', '2.2 の新しい機能（説明書）›') }, () => openManual('new-2-2'))));
+    }
     // ((2.2.0, D-061 ②) the card of 2.1 not seen: its rows and its link too, under a line of their own
     if (newsOlder(seen, '2.1')) {
       card.append(el('div', { class: 'news-sub', text: tr('t.also-new-in-2-1.a2113d', 'Also new in 2.1', '2.1 の新しい機能も') }));

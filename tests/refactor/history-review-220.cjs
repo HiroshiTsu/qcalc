@@ -4,6 +4,7 @@
 // Run from the QCalc repository root with Node 24:
 // node --test tests/refactor/history-review-220.cjs
 // Page contracts only. No native arithmetic, browser layout or real user data.
+// (S2 of plan/one-parser-221, 2026-12-23: what is sent is written from the tree, with every bracket and ×; the text is another, what it means is not)
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -27,7 +28,7 @@ const hook = `
 engineReady = true; editBand.querySelector = () => document.createElement('span');
 const data = {};
 renderHistory = () => numberLines();
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, { undo: toast.undo }); // (its undo calls toast: the button is args[2])
 sheet = async () => data.choice;
 exprChanged = () => noteField();
 showPreview = () => {};
@@ -41,14 +42,14 @@ itWork = async (kind,raw) => ({ok:true,r:{tool:kind,input:raw,answer:'1'}});
 window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {
-  data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns, ansGone,
-  applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, liveCell, pastedExpr,
+  data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns: (e, i) => history[i] ? resolveRefs(e, { h: history[i] }).expr : ansPutIn(expandHistRefs(e).expr), ansGone,
+  applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, engineForm, liveCell, pastedExpr,
   pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
   keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,
   showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
-  rpnShown, progParts, progInt, PROG, mlTidy, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
+  rpnShown, progParts, progInt, PROG, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
   get: () => history, edit: h => histEdit = {h,keep:''}, select: () => histSel = new Set(history),
-  choose: c => data.choice = c, undoClear: () => clearUndo.undo(),
+  choose: c => data.choice = c, undoClear: () => clearUndo.button[1](),
   pending: () => { sheet = () => new Promise(r => data.resolve = r); },
   input: (t,a=t.length,b=a) => { exprEl.value=t; exprEl.setSelectionRange(a,b); },
   search: (h,t) => { const it = {_h:h}; histEl.querySelectorAll = () => [it]; histQuery=t; filterHistory(); return !it.hidden; },
@@ -80,14 +81,14 @@ test('53 more digits after deletion cannot use current ans',async()=>{
 });
 test('64 do not resolve quoted references',()=>{
   const q=setup([row(1,'23'),row(2,'1')]);
-  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans" + "#1" + (23)');
+  assert.equal(q.withAns('"ans" + "#1" + #1',1),'"ans"+"#1"+(23)');
   assert.ok(!q.expandHistRefs('"#99"',3).error);
 });
 // Controls independent of the proposed changes.
 test('control: repeat = with keep_eq and undo of clear',async()=>{
   const q=setup([row(1,'2'),row(2,'3')]);q.input('3');q.kept(q.get()[1]);await q.commitWork();
   same(q.calls,[]);assert.equal(q.get().length,2);
-  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult('9','9');p.keepResult('#1+1','10');p.undoClear();
+  const p=setup([row(1,'2'),row(2,'3')]);p.clearAllHistory();p.keepResult({expr:'9',engine:'9',value:undefined});p.keepResult({expr:'#1+1',engine:'10',value:undefined});await p.undoClear();
   same(p.get().map(h=>[h.n,h.expr]),[[1,'2'],[2,'3'],[3,'9'],[4,'#3+1']]);
 });
 test('control: range excludes the pin between two unpinned numbers',()=>{
@@ -105,10 +106,10 @@ test('control: units and money',async()=>{
 test('control: 64-bit programmer, symbols and textbook conversion',()=>{
   const q=setup();q.PROG.w=64;q.PROG.signed=false;
   assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
-  assert.equal(q.normalizeExpr('２≦３'),'2≤3');assert.equal(q.normalizeExpr('ε_0'),'ε_0');
-  assert.equal(q.normalizeExpr('θ(x)'),'\\θ(x)');assert.equal(q.normalizeExpr('π'),'π');
-  const ctx={window:{}};vm.runInNewContext(read('app/assets/mltex.js'),ctx);
-  assert.equal(q.mlTidy(ctx.window.QalcLatex.toExpr('\\frac{1}{2}').expr),'(1/2)');
+  assert.equal(q.engineForm(q.normalizeExpr('２≦３')).expr,'2 <= 3');/* ((2.2.1, S5) the field keeps ≦ as typed; the engine is sent <=) */assert.equal(q.normalizeExpr('ε_0'),'ε_0');
+  assert.equal(q.engineForm(q.normalizeExpr('θ(x)')).expr,'\\θ*(x)');assert.equal(q.normalizeExpr('π'),'π');
+  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);const C=ctx.window.QalcCore;
+  assert.equal(C.typed.typedText(C.texread.readTeX('\\frac{1}{2}')),'1/2');
 });
 test('control: 200,000 decimal digits and fitHistory',()=>{
   const v='7'.repeat(200000);
@@ -162,7 +163,7 @@ test('control: currency mismatch in stats and 20-digit decimal kept as text',asy
 test('52 Ctrl-Z after clear',()=>{
   const q=setup([row(1,'2')]);
   q.input('#1+1');q.noteField();q.fieldSteps.t=0;q.input('');q.noteField();
-  q.clearAllHistory();q.keepResult('9','9');q.stepField(true);
+  q.clearAllHistory();q.keepResult({expr:'9',engine:'9',value:undefined});q.stepField(true);
   assert.equal(q.exprEl.value,'#?+1');assert.ok(q.expandHistRefs(q.exprEl.value,2).error);
 });
 test('54 CSV deleted ans, live ans2 and angle',async()=>{
@@ -209,7 +210,7 @@ test('57 a rounded tool line becomes an approximate edit',()=>{
 });
 test('58 selection and #n carry the same uncertainty',async()=>{
   const q=setup(approx());q.select();await q.updateSelected();
-  assert.equal(q.calls[0],q.expandHistRefs('#1 + #2',3).expr);
+  assert.equal(q.calls[0].replace(/ /g,''),q.expandHistRefs('#1 + #2',3).expr); // (the selection's is taken before the tree writes it)
 });
 test('58 lost digits stop before averaging',async()=>{
   const q=setup(approx());q.select();
@@ -250,10 +251,10 @@ test('63 typed while an edit is pending',async()=>{
 });
 test('69 no false success with 300 pins',()=>{
   const q=setup(Array.from({length:300},(_,i)=>row(i+1,'1','1',{star:true})));
-  q.keepResult('3','3');assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
+  q.keepResult({expr:'3',engine:'3',value:undefined});assert.equal(q.get().length,300);assert.match(q.data.toast[0],/300/);
 });
 test('70 never allocate a previously deleted or ten-digit number',async()=>{
-  const q=setup([row(999999999,'#1+1','3')]);q.keepResult('9','9');q.choose('add');
+  const q=setup([row(999999999,'#1+1','3')]);q.keepResult({expr:'9',engine:'9',value:undefined});q.choose('add');
   await q.readHistoryFile(setup([row(3,'4')]).historyFileText().text);
   same(q.get().map(h=>h.n),[999999999]);assert.ok(q.expandHistRefs('#1',999999999).error);
 });

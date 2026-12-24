@@ -59,10 +59,26 @@
     m.style.top = Math.max(4, br.top - wr.top) + 'px';
     m.style.right = Math.max(4, wr.right - br.left + 6) + 'px';
     wrap.appendChild(m);
+    m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
     Q3.viewMenu = m;
     b.setAttribute('aria-expanded', 'true');
   }
-  const Q3 = Object.assign({ exprs: [], range: [], res: 41, data: null, mark: null, raf: 0, started: false, rot: rotAzEl(VIEW3D.az, VIEW3D.el), pan: [0, 0] }, VIEW3D);
+  const Q3 = Object.assign({ exprs: [], range: [], res: 41, data: null, mark: null, raf: 0, started: false, rot: rotAzEl(VIEW3D.az, VIEW3D.el), pan: [0, 0], gen: QalcCore.async.latest('plot3d') }, VIEW3D);
+  // ((2.2.1, the whole review of 12-21, WW-5) the 3D graph drawn again (Q3.drawAgain) when its samples were made with other settings, one
+  // drawing at a time: as P.fresh (0180)
+  Q3.fresh = () => {
+    if (!Q3.sampleKey || Q3.sampleKey === Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES) || !Q3.drawAgain || !Q3.data) return null;
+    if (!Q3.freshJob) Q3.freshJob = Promise.resolve(Q3.drawAgain()).finally(() => { Q3.freshJob = null; });
+    return Q3.freshJob;
+  };
+  // ((2.2.1, WW-3) the lines of the 3D box that define or change something left out: .refused (.more as given)
+  /** @param {string[] & { more?: number }} list @returns {string[] & { refused: string[], more?: number }} */
+  function keptLines(list) {
+    const out = /** @type {string[] & { refused: string[], more?: number }} */ (list.filter((e) => QalcCore.engine.isAutoSafe(e)));
+    out.refused = list.filter((e) => !QalcCore.engine.isAutoSafe(e));
+    out.more = list.more;
+    return out;
+  }
   const VIRIDIS = [[68, 1, 84], [65, 68, 135], [42, 120, 142], [34, 168, 132], [122, 209, 81], [253, 231, 37]];
   function viridis(t) {
     t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1);
@@ -72,14 +88,21 @@
   const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   function build3d() {
     const ta = el('textarea', { rows: 2, placeholder: tr('t.functions-one-per-line-up-to.9dabf7', 'Functions (one per line, up to 4, variables x and y)', '関数（1行に1つ、最大4つ。変数は x と y）'), spellcheck: 'false', autocapitalize: 'off' });
-    ta.value = store.get('qalc.plot3d.exprs', 'sin(x) cos(y)');
-    const input = (key, def) => el('input', { value: store.get(key, def), inputmode: 'text', autocapitalize: 'off' });
+    ta.value = store.kept('qalc.plot3d.exprs', 'sin(x) cos(y)');
+    const input = (key, def) => el('input', { value: store.kept(key, def), inputmode: 'text', autocapitalize: 'off' });
     const xmin = input('qalc.plot3d.xmin', '-5'), xmax = input('qalc.plot3d.xmax', '5');
     const ymin = input('qalc.plot3d.ymin', '-5'), ymax = input('qalc.plot3d.ymax', '5');
+    // ((2.2.1, UI-07) read aloud as the boxes of the 2D graph are, y in the place of x; until then "-5, edit box")
+    const boxFrom = tr('t.graph-x-from.4460db', 'Graph: x from', 'グラフの x の始め'), boxTo = tr('t.graph-x-to.916310', 'Graph: x to', 'グラフの x の終わり');
+    for (const [x, name] of [[xmin, boxFrom], [xmax, boxTo], [ymin, boxFrom.replace(/\bx\b/, 'y')], [ymax, boxTo.replace(/\bx\b/, 'y')]]) x.setAttribute('aria-label', name);
+    // ((2.2.1, stage 3, K4) another number format: the box and the ranges written in it (as they are kept)
+    store.onFormat('qalc.plot3d.exprs', () => ta.value, (v) => { ta.value = v; });
+    for (const [k, i] of [['xmin', xmin], ['xmax', xmax], ['ymin', ymin], ['ymax', ymax]]) store.onFormat('qalc.plot3d.' + k, () => i.value, (v) => { i.value = v; });
     const res = el('select', { 'aria-label': tr('t.grid.701c48', 'Grid', '細かさ') },
       el('option', { value: '25', text: tr('t.coarse-25-25.036f22', 'Coarse (25×25)', '粗い（25×25）') }), el('option', { value: '41', text: tr('t.normal-41-41.9cb61b', 'Normal (41×41)', '標準（41×41）') }), el('option', { value: '61', text: tr('t.fine-61-61.ab94f5', 'Fine (61×61)', '細かい（61×61）') }));
     res.value = String(store.get('qalc.plot3d.res', '41'));
     if (!res.value) res.value = '41';
+    QC.ui.wholeChoice(res);
     const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
     const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.3d-graph.ed15f4', '3D graph', '3D グラフ') });
     const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
@@ -94,7 +117,7 @@
       el('button', { class: 'share-g', text: '↗', 'aria-label': tr('t.share-the-graph.13c8af', 'Share the graph', 'グラフを共有'), onclick: () => shareGraph3d() }));
     // (the choice made with 1:1 for the functions it was made for; a value saved before 1.9.3 for all
     // graphs, true or false, counts as no choice)
-    const eq = store.get('qalc.plot3d.equal', 'auto');
+    const eq = store.kept('qalc.plot3d.equal', 'auto');
     Q3.equal = eq && typeof eq === 'object' && typeof eq.on === 'boolean' && typeof eq.exprs === 'string' ? eq : 'auto';
     // ((1.16.2, B2) the edges of the sample drawn last, for its formulas drawn again after the page was opened again)
     if (!Q3.sampleRims) Q3.sampleRims = rimsKept();
@@ -155,7 +178,7 @@
     // axes; kept on this phone. Without WebGL 2 the see-through cannot be chosen, and says so
     const sv = store.get('qalc.plot3d.see', null);
     Q3.see = { on: !!(sv && sv.on === true), a: sv && sv.a >= 0.1 && sv.a <= 0.9 ? sv.a : 0.35, box: !(sv && sv.box === false), off: sv && sv.off && typeof sv.off === 'object' ? sv.off : {} };
-    const saveSee = () => store.set('qalc.plot3d.see', Q3.see);
+    const saveSee = () => store.persist('qalc.plot3d.see', Q3.see);
     const seeBtn = tapButton({ class: 'btn see-btn', 'aria-pressed': 'false', text: tr('t.see-through.a09334', 'See-through', '透明') }, () => { if (!gl3dReady()) return; Q3.see.on = !Q3.see.on; if (Q3.see.on) seeSomething(); saveSee(); syncSeeRow(); draw3d(); });
     const seeRange = el('input', { type: 'range', min: '10', max: '90', step: '5', 'aria-label': tr('t.how-opaque.e71c63', 'How opaque (%)', '濃さ（%）') });
     const seeVal = el('span', { class: 'rev-angle-v' });
@@ -195,7 +218,8 @@
     const realRow = el('div', { class: 'plot-range rev-angle real-row', hidden: true }, realBtn, realOut);
     Object.assign(Q3, { realRow, realBtn, realOut });
     const read = () => {
-      Q3.exprs = plotExprs(ta.value, 4);
+      const kept = keptLines(plotExprs(ta.value, 4)); // ((2.2.1, WW-3) a line that defines or changes something is not drawn: noted
+      Q3.exprs = kept; Q3.refused = kept.refused.map(toDisplay);
       Q3.range = [xmin, xmax, ymin, ymax].map((e) => normalizeExpr(e.value));
       Q3.res = Number(res.value) || 41;
       // (1.12.0, BG21: the formulas of a solid made elsewhere, as read the first time; others drawn later end it)
@@ -204,6 +228,7 @@
       if (Q3.revPending) { Q3.revPending = false; Q3.revExprs = Q3.exprs.join('\n'); }
     };
     Q3.read = read;
+    Q3.drawAgain = () => compute3d(); // ((2.2.1, WW-5) the surfaces drawn, drawn again for other settings (Q3.fresh)
     go.addEventListener('click', () => {
       endModel3d(false); // (a solid of "Shapes", D6: other formulas are drawn now)
       if (!Q3.keep) {
@@ -218,9 +243,9 @@
       // graph. (Until 1.15.0 Q3.keep kept the solid too: its volume stayed above a donut.)
       if (!Q3.revPending && plotExprs(ta.value, 4).join('\n') !== Q3.revExprs) endRev3d();
       Q3.keep = false;
-      store.set('qalc.plot3d.exprs', ta.value); store.set('qalc.plot3d.res', res.value);
-      store.set('qalc.plot3d.xmin', xmin.value); store.set('qalc.plot3d.xmax', xmax.value);
-      store.set('qalc.plot3d.ymin', ymin.value); store.set('qalc.plot3d.ymax', ymax.value);
+      store.persist('qalc.plot3d.exprs', ta.value); store.persist('qalc.plot3d.res', res.value);
+      store.persist('qalc.plot3d.xmin', xmin.value); store.persist('qalc.plot3d.xmax', xmax.value);
+      store.persist('qalc.plot3d.ymin', ymin.value); store.persist('qalc.plot3d.ymax', ymax.value);
       document.activeElement && document.activeElement.blur();
       read();
       compute3d();
@@ -264,10 +289,10 @@
     endModel3d(false); // (D6)
     if (Q3.samples) Q3.samples.clearChoice(); // (another graph than a sample, 1.8.2)
     const list = exprs.filter(Boolean).slice(0, 4);
-    store.set('qalc.plot3d.exprs', toDisplay(list.join('\n')));
-    if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.set('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
-    store.set('qalc.plot.mode', '3d');
-    store.set('qalc.plot3d.ok', true);
+    store.persist('qalc.plot3d.exprs', toDisplay(list.join('\n')));
+    if (opts.range) ['xmin', 'xmax', 'ymin', 'ymax'].forEach((k, i) => store.persist('qalc.plot3d.' + k, toDisplay(String(opts.range[i]))));
+    store.persist('qalc.plot.mode', '3d');
+    store.persist('qalc.plot3d.ok', true);
     Q3.points = opts.points || null;
     Q3.equalOnce = !!opts.equal;
     // ((1.16.2, B1, B2) the 1:1 and the edges kept with the formulas, for the page opened again)
@@ -288,7 +313,7 @@
     if (opts.solid) closeVolumeBox();
     Q3.pending = null;
     // (1.11.0: a finer grid when asked for, as for a solid of revolution with its round rims)
-    if (opts.res && (Number(store.get('qalc.plot3d.res', '41')) || 41) < opts.res) store.set('qalc.plot3d.res', String(opts.res));
+    if (opts.res && (Number(store.get('qalc.plot3d.res', '41')) || 41) < opts.res) store.persist('qalc.plot3d.res', String(opts.res));
     if (opts.res && Q3.resEl && Number(Q3.resEl.value) < opts.res) Q3.resEl.value = String(opts.res);
     const built = !!panels.plot;
     openPlot();
@@ -356,7 +381,7 @@
     resetView3d();
     clearMark3d();
     Q3.data = null;
-    store.set('qalc.plot.mode', '3d');
+    store.persist('qalc.plot.mode', '3d');
     const built = !!panels.plot;
     Q3.opening3d = true;
     try { openPlot(); } finally { Q3.opening3d = false; }
@@ -432,7 +457,7 @@
   // those sent (Filament's box against the box sent), it could not open, or the setting asks for the frames per second
   function realArrived(ev) {
     if (ev.backend === 'vulkan' || ev.backend === 'opengl') realLast = { backend: ev.backend, vulkanWhy: String(ev.vulkanWhy || '') };
-    loadReal().then((Q) => {
+    loadReal().then((Q) => { // await-ok: the 3D view's own box, written when its script has come
       const r = Q.result(ev), out = Q3.realOut;
       if (!out) return;
       if (ev.error) { out.hidden = false; out.textContent = tr('t.could-not-open-the-realistic.3cc0d9', 'Could not open the realistic view', 'リアル表示を開けませんでした'); return; }
@@ -456,7 +481,7 @@
     if (!C) return;
     C.onChange = () => { if (Q3.model && Q3.model.cut === C) syncSecRow(); };
     Q3.secBtn.setAttribute('aria-pressed', String(C.on)); Q3.secBtn.classList.toggle('on', C.on);
-    for (const b of Q3.secAxes.querySelectorAll('.cut-ax')) { const on = C.on && Number(b.dataset.ax) === C.axis; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
+    for (const b of Q3.secAxes.querySelectorAll('.cut-ax')) { const on = C.on && Number(b.dataset.ax) === C.axis; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); } // num-ok: index
     Q3.secRange.value = String(Math.round(C.f * 1000));
     const lab = C.label();
     Q3.secRange.setAttribute('aria-valuetext', lab);
@@ -702,7 +727,7 @@
   const csvNum = (x) => (isFinite(x) ? String(+x.toPrecision(15)).replace('.', commaMode ? ',' : '.') : '');
   // what to work out again when the shared digits change: the tools that are open (their run), the graph's
   // values, the 3D picture, and the list in the settings
-  const digRuns = new Set();
+  const digRuns = new Set(); // cache-ok: state (the runs of digits)
   function digitsChanged() {
     saveSettings();
     for (const c of digUIs) c.sync();
@@ -714,7 +739,7 @@
   // The rows of the shared digits under "More ▾" of their sheet: each kind of quantity on its own, the 3D
   // picture, the rounding and the tables saved as CSV (the digits themselves and the trailing zeros are at
   // the top of the sheet, as for every tool). { body, sync }
-  const digUIs = new Set();
+  const digUIs = new Set(); // cache-ok: state (the runs of digits)
   function digitsGroupRows() {
     const set = (f) => { const d = digits(); f(d); S.digits = d; digitsChanged(); };
     // a number of digits typed: only digits (no minus sign), at most max (at least 1 for significant digits)
@@ -815,7 +840,7 @@
           Q3.slDraws = (Q3.slDraws || 0) + 1;
           await compute3d(!fin);
         } while (Q3.slAgain);
-      } finally { Q3.slJob = null; }
+      } finally { Q3.slJob = null; } // await-ok: the mark of this redraw, let go when it ends
     })();
     return Q3.slJob;
   }
@@ -857,6 +882,7 @@
       draw3d();
       return;
     }
+    if (!Q3.exprs.length && Q3.refused && Q3.refused.length) { Q3.sl.set([]); Q3.data = null; Q3.msg.textContent = Bridge.refusedNote(Q3.refused); draw3d(); return; }
     if (!Q3.exprs.length) { Q3.sl.set([]); Q3.msg.textContent = tr('t.enter-a-function-for-example.5deb83', 'Enter a function (for example sin(x) cos(y)), or tap a sample', '関数を入れてください（例：sin(x) cos(y)）。下のサンプルもタップで描けます'); return; }
     // (1.15.0) the letters with a slider: their values put in for the engine (the formulas as written stay in Q3.exprs)
     const slLetters = sliderLetters(Q3.exprs, true);
@@ -867,28 +893,36 @@
     if (Q3.slDraws) Q3.canvas.dataset.slDraws = String(Q3.slDraws);
     if (!quick) Q3.msg.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     // (the 1:1 chosen for other functions is dropped: these are automatic until 1:1 is pressed, 1.9.3)
-    if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.set('qalc.plot3d.equal', 'auto'); }
+    if (Q3.equal && Q3.equal.exprs !== undefined && Q3.equal.exprs !== Q3.exprs.join('\n')) { Q3.equal = 'auto'; store.persist('qalc.plot3d.equal', 'auto'); }
     clearVolume();
-    const seq = Q3.seq = (Q3.seq || 0) + 1;
+    const seq = Q3.gen.next();
     const [x0, x1, y0, y1] = Q3.range;
-    const r = await Bridge.send('plot3d', { exprs, xmin: x0 || '-5', xmax: x1 || '5', ymin: y0 || '-5', ymax: y1 || '5', nx: Q3.res, ny: Q3.res, opts: engineOpts(), timeout: 15000 });
+    const key = Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // ((2.2.1, WW-5, K4) the definitions and settings these samples are made with
+    const r = await Bridge.send('plot3d', { exprs, xmin: x0 === undefined ? '-5' : x0, xmax: x1 === undefined ? '5' : x1, ymin: y0 === undefined ? '-5' : y0, ymax: y1 === undefined ? '5' : y1, nx: Q3.res, ny: Q3.res, opts: engineOpts.shown(), timeout: 15000 });
+    if (!Q3.gen.current(seq)) return; // ((2.2.1, stage 2) a newer 3D graph meanwhile: nothing of this one (its error, its swapped range)
     if (!r.ok && /^invalid [xy] range$/.test(r.error || '') && !Q3.swapped) {
       const k = r.error === 'invalid x range' ? 0 : 2;
-      const a = await numValue(Q3.range[k] || '-5'), b = await numValue(Q3.range[k + 1] || '5');
-      if (seq === Q3.seq && isFinite(a) && isFinite(b) && a > b) {
+      const a = numberOr(await askNumber(Q3.range[k]), NaN, () => NaN), b = numberOr(await askNumber(Q3.range[k + 1]), NaN, () => NaN);
+      if (Q3.gen.current(seq) && isFinite(a) && isFinite(b) && a > b) {
         const t = Q3.inputs[k].value; Q3.inputs[k].value = Q3.inputs[k + 1].value; Q3.inputs[k + 1].value = t;
         const q = Q3.range[k]; Q3.range[k] = Q3.range[k + 1]; Q3.range[k + 1] = q;
-        ['xmin', 'xmax', 'ymin', 'ymax'].forEach((n, i) => store.set('qalc.plot3d.' + n, Q3.inputs[i].value));
+        ['xmin', 'xmax', 'ymin', 'ymax'].forEach((n, i) => store.persist('qalc.plot3d.' + n, Q3.inputs[i].value));
         Q3.swapped = true;
-        try { await compute3d(); } finally { Q3.swapped = false; }
+        try { await compute3d(); } finally { Q3.swapped = false; } // await-ok: the mark of this swap, let go when the drawing it asked for ends
         return;
       }
+      if (!Q3.gen.current(seq)) return; // (the guard reads the wait of the swapped drawing above, which returns)
     }
     if (!r.ok) {
       Q3.msg.textContent = r.error === 'invalid x range' ? tr('t.check-the-range-of-x.2c4676', 'Check the range of x', 'x の範囲を確認してください') : r.error === 'invalid y range' ? tr('t.check-the-range-of-y.15403d', 'Check the range of y', 'y の範囲を確認してください') : (localMessage(r.error) || tr('t.could-not-calculate-the.b1e144', 'Could not calculate the graph', 'グラフを計算できませんでした'));
       return;
     }
     if (!Array.isArray(r.series) || !Array.isArray(r.x) || !Array.isArray(r.y)) { Q3.msg.textContent = tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'); return; }
+    if (!quick) Q3.letterNotes = await Bridge.letterNotes(exprs);
+    if (!Q3.gen.current(seq)) return;
+    const own = quick ? exprs : await withoutC(exprs, r.series.map((s) => s.z));
+    if (!Q3.gen.current(seq)) return;
+    Q3.sampleKey = key;
     const nx = r.x.length, ny = r.y.length, vals = [];
     const series = r.series.map((s, i) => {
       const z = new Float64Array(nx * ny);
@@ -898,7 +932,7 @@
         if (z[k] === z[k]) vals.push(z[k]);
       }
       const color = COLORS[i % COLORS.length];
-      return { expr: exprs[i], label: Q3.exprs[i], z, complete: s.complete !== false, color, rgb: hexRgb(color) };
+      return { expr: own[i], label: Q3.exprs[i], z, complete: s.complete !== false, color, rgb: hexRgb(color) };
     });
     for (const p of Q3.points || []) vals.push(p.z);
     let [z0, z1] = zRange3d(vals);
@@ -910,13 +944,13 @@
     { const tz = (z1 - z0) * 1e-9 || 1e-12; let most = 0; for (let a = 0; a < series.length; a++) for (let b = a + 1; b < series.length; b++) { let n = 0; const za = series[a].z, zb = series[b].z; for (let k = 0; k < za.length; k++) if (za[k] === za[k] && Math.abs(za[k] - zb[k]) <= tz) n++; most = Math.max(most, n); } data.same = most; }
     solidColors(data);
     const err = (r.messages || []).find((m) => m.type === 'error');
-    const note = err ? localMessage(err.text)
+    const note = (Q3.refused && Q3.refused.length ? Bridge.refusedNote(Q3.refused) + ' ' : '') + (err ? localMessage(err.text)
       : series.some((s) => !s.complete) ? tr('t.the-calculation-took-too.f10935', 'The calculation took too long: only part of the graph was calculated', '時間がかかりすぎたため、途中までしか計算できませんでした')
       : !vals.length ? tr('t.there-are-no-real-values.f1f144', 'There are no real values (check the expression and the ranges of x and y)', '実数の値がありません（式と、x と y の範囲を確認してください）')
-      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true);
+      : plotNote(null, Q3.exprs, series.filter((q) => !q.z.some((v) => v === v)).map((q) => q.label), 4, true)) + (Q3.letterNotes || []).map((t) => ' ' + t).join('');
     let shown = false;
     const show = () => {
-      if (shown || seq !== Q3.seq) return;
+      if (shown || !Q3.gen.current(seq)) return;
       shown = true;
       Q3.data = data;
       syncSeeRow();
@@ -928,9 +962,9 @@
       legend3d(data, vals.length > 0);
       if (!quick && Q3.volUI && !Q3.volUI.box.hidden) volumeSurfacesChanged();
       if (!quick && Q3.partUI && !Q3.partUI.box.hidden) partialSurfacesChanged();
-      store.set('qalc.plot3d.ok', false);
+      store.persist('qalc.plot3d.ok', false);
       draw3d();
-      store.set('qalc.plot3d.ok', true);
+      store.persist('qalc.plot3d.ok', true);
     };
     // The edges of the surfaces (1.12.0, BG09): known at once from the shape of a solid of revolution
     // (specRims, nothing left to the engine), or first guessed for other surfaces (guessRims) and then
@@ -968,20 +1002,20 @@
     const late = setTimeout(show, 2500);
     const tR = clock.now();
     if (!refined && !devFlag('norefine')) refined = await refineRims(series, r.x, r.y, seq, guessed);
-    if (seq !== Q3.seq) { clearTimeout(late); return; }
+    if (!Q3.gen.current(seq)) { clearTimeout(late); return; }
     // ((1.16.2, B4) f and −f on a coarse grid: more halvings where their edges are still apart near the middle)
-    if (refined && !spec && guessed && mirrors.length) { await refineMirrored(series, mirrors, guessed, seq, data.z0, data.z1); if (seq !== Q3.seq) { clearTimeout(late); return; } }
+    if (refined && !spec && guessed && mirrors.length) { await refineMirrored(series, mirrors, guessed, seq, data.z0, data.z1); if (!Q3.gen.current(seq)) { clearTimeout(late); return; } }
     if (!spec) settle(true);
     // where the surfaces leave the box at its top or bottom (1.9.5)
     const tC = clock.now();
     const clipped = devFlag('norefine') ? false : await refineClips(series, r.x, r.y, data.z0, data.z1, seq);
     // (1.15.0: from now on the edges are as exact as they can be: the cells there are drawn, cut where the engine found
     // the edges, or on the straight line where it could not)
-    if (seq === Q3.seq && !devFlag('norefine')) data.edgesExact = true;
+    if (Q3.gen.current(seq) && !devFlag('norefine')) data.edgesExact = true;
     // (for the tests: how long the edges took, and the surfaces that rise toward an edge)
     if (Q3.canvas) Q3.canvas.dataset.edges = JSON.stringify({ rims: !!refined, rimMs: tC - tR, clips: clipped, clipMs: clock.now() - tC, clipJobs: Q3.clipJobs, shownBefore: shown, n: series.length, rising: series.map((q) => !!q.rising) });
     clearTimeout(late);
-    if (seq !== Q3.seq) return;
+    if (!Q3.gen.current(seq)) return;
     if (shown) {
       if (Q3.growNext && rimsReady()) { const ax = Q3.growNext; Q3.growNext = null; Q3.msg.textContent = note; startGrow(ax); }
       if (refined || clipped || data.edgesExact) { if (!Q3.growNext) Q3.msg.textContent = note; legend3d(data, vals.length > 0); draw3d(); }
@@ -1134,7 +1168,7 @@
     });
     Q3.clipJobs = jobs.length;
     if (!jobs.length || jobs.length > 2400) return false;
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr));
     for (let step = 0; step < 12; step++) {
       for (let b0 = 0; b0 < jobs.length; b0 += B) {
@@ -1142,11 +1176,9 @@
         const mids = part.map((jb) => [(jb.px + jb.qx) / 2, (jb.py + jb.qy) / 2]);
         const expr = '[' + part.map((jb, n) => '(' + subXY(series[jb.si].expr, engineNum(mids[n][0]), engineNum(mids[n][1])) + ')').join(', ') + ']';
         const r = await Bridge.send('calc', { expr, opts, timeout: 5000, max_chars: 200000 });
-        if (seq !== Q3.seq || !r.ok || !r.result || r.timeout) return false;
-        const t = r.result.split(' ≈ ').pop().split(' = ').pop().trim();
-        if (t[0] !== '[' || t[t.length - 1] !== ']') return false;
-        const cells = t.slice(1, -1).trim().split(/\s{2,}/);
-        if (cells.length !== part.length) return false;
+        const C = cellsOf(r);
+        if (!Q3.gen.current(seq) || C.kind === 'absent' || C.cells.length !== part.length) return false;
+        const cells = C.cells;
         part.forEach((jb, n) => {
           const v = Number(cells[n].replace(/−/g, '-'));
           if (inR(v)) { jb.px = mids[n][0]; jb.py = mids[n][1]; jb.zp = v; } else { jb.qx = mids[n][0]; jb.qy = mids[n][1]; jb.zq = isFinite(v) ? v : NaN; }
@@ -1315,7 +1347,7 @@
       jb.z = series[jb.si].z[jb.p];
     }
     // (plain decimal numbers whatever the settings of the results are: base 16 or 2 decimals, 1.8.3)
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr));
     const keep = () => { series.forEach((s) => { s.rim = {}; }); for (const jb of jobs) series[jb.si].rim[jb.key] = { x: jb.px, y: jb.py, z: jb.z }; };
     // (with guesses: first the guess itself, then 8 halvings of what is left)
@@ -1327,9 +1359,8 @@
         const mids = part.map((jb) => { const f = guessed && step === 0 && jb.g > 0.02 && jb.g < 0.98 ? jb.g : 0.5; return [jb.px + (jb.qx - jb.px) * f, jb.py + (jb.qy - jb.py) * f]; });
         const expr = '[' + part.map((jb, n) => '(' + subXY(series[jb.si].expr, engineNum(mids[n][0]), engineNum(mids[n][1])) + ')').join(', ') + ']';
         const r = await Bridge.send('calc', { expr, opts, timeout: 5000, max_chars: 200000 });
-        if (seq !== Q3.seq) return false;
-        const t = r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop().split(' = ').pop().trim() : '';
-        const cells = t[0] === '[' && t[t.length - 1] === ']' ? t.slice(1, -1).trim().split(/\s{2,}/) : [];
+        if (!Q3.gen.current(seq)) return false;
+        const C = cellsOf(r), cells = C.kind === 'cells' ? C.cells : []; // (no answer in time: what was found so far)
         // (the engine failed or was too slow: what was found so far, after a few halvings, is kept)
         if (cells.length !== part.length) { if (done >= 4) { keep(); return true; } return false; }
         part.forEach((jb, n) => {
@@ -1361,7 +1392,7 @@
       }
     }
     if (!todo.length || todo.length > 1200) return false;
-    const opts = Object.assign(engineOpts(), { approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto', max_decimals: -1 });
+    const opts = engineOpts.tool({ approx: 'approx', precision: 12, grouping: false, complex: 'rect', base: 10, notation: 'auto' });
     const B = batchOf(series.map((s) => s.expr)), t0 = clock.now();
     let left = todo;
     for (let step = 0; step < 10 && left.length && clock.now() - t0 < 4000; step++) {
@@ -1370,9 +1401,8 @@
         const mids = part.map(({ jb }) => [(jb.px + jb.qx) / 2, (jb.py + jb.qy) / 2]);
         const expr = '[' + part.map(({ jb }, n) => '(' + subXY(series[jb.si].expr, engineNum(mids[n][0]), engineNum(mids[n][1])) + ')').join(', ') + ']';
         const r = await Bridge.send('calc', { expr, opts, timeout: 5000, max_chars: 200000 });
-        if (seq !== Q3.seq) return false;
-        const t = r.ok && r.result && !r.timeout ? r.result.split(' ≈ ').pop().split(' = ').pop().trim() : '';
-        const cells = t[0] === '[' && t[t.length - 1] === ']' ? t.slice(1, -1).trim().split(/\s{2,}/) : [];
+        if (!Q3.gen.current(seq)) return false;
+        const C = cellsOf(r), cells = C.kind === 'cells' ? C.cells : []; // (no answer in time: what was found so far)
         if (cells.length !== part.length) { left = []; break; }
         part.forEach(({ jb }, n) => {
           const v = Number(cells[n].replace(/−/g, '-'));
@@ -1397,7 +1427,7 @@
   // automatic again, as before.
   function keepEqual3d(text) {
     Q3.equal = { exprs: plotExprs(text, 4).join('\n'), on: true };
-    store.set('qalc.plot3d.equal', Q3.equal);
+    store.persist('qalc.plot3d.equal', Q3.equal);
   }
   // (1.16.2, B2) the exact edges of a sample (a sphere, a doughnut) or of a solid of revolution, kept with their formulas
   // (qalc.plot3d.rims), and given back when the page is opened again (rimsKept): one solid in one color, without saw
@@ -1405,8 +1435,8 @@
   function keepRims3d(spec, clear) {
     let s = '';
     try { s = spec ? JSON.stringify(spec) : ''; } catch (e) { s = ''; }
-    if (s && s.length <= 60000) store.set('qalc.plot3d.rims', JSON.parse(s));
-    else if (clear || s) store.set('qalc.plot3d.rims', null);
+    if (s && s.length <= 60000) store.persist('qalc.plot3d.rims', JSON.parse(s));
+    else if (clear || s) store.persist('qalc.plot3d.rims', null);
   }
   function rimsKept() {
     const k = store.get('qalc.plot3d.rims', null);
@@ -1420,7 +1450,7 @@
   function setEqual3d(on) {
     Q3.equal = { exprs: Q3.exprs.join('\n'), on: !!on };
     Q3.equalOnce = false;
-    store.set('qalc.plot3d.equal', Q3.equal);
+    store.persist('qalc.plot3d.equal', Q3.equal);
   }
   function equal3dNow(rx, ry, rz) {
     if (Q3.equalOnce) return true; // a sphere drawn from the examples

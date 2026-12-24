@@ -1,20 +1,43 @@
 // The names the page's script app/assets/app.js takes from the other scripts of index.html and from the Android app (2.2.0, D-056
 // 【２】: app.js checked by TypeScript with checkJs, core/tools/types.mjs). The core's modules are typed from their sources.
 declare const QalcCore: {
+  angles: typeof import('../../core/src/angles.ts');
+  undo: typeof import('../../core/src/undo.ts');
+  answer: typeof import('../../core/src/answer.ts');
+  box: typeof import('../../core/src/box.ts');
   numbers: typeof import('../../core/src/numbers.ts');
   shop: typeof import('../../core/src/shop.ts');
+  vars: typeof import('../../core/src/vars.ts');
+  words: typeof import('../../core/src/words.ts');
+  tree: typeof import('../../core/src/tree.ts');
+  write: typeof import('../../core/src/write.ts');
+  texread: typeof import('../../core/src/texread.ts');
+  typed: typeof import('../../core/src/typed.ts');
+  fx: typeof import('../../core/src/fx.ts');
+  asks: typeof import('../../core/src/asks.ts');
   settings: typeof import('../../core/src/settings.ts');
   history: typeof import('../../core/src/history.ts');
   codec: typeof import('../../core/src/codec.ts');
   result: typeof import('../../core/src/result.ts');
   engine: typeof import('../../core/src/engine.ts');
+  width: typeof import('../../core/src/width.ts');
+  value: typeof import('../../core/src/value.ts');
+  arith: typeof import('../../core/src/arith.ts');
   async: typeof import('../../core/src/async.ts');
   clock: typeof import('../../core/src/clock.ts');
+  native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
+  functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
+  forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
+  lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
+  fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
+  persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)
 };
 // (2.2.0, refactor/parts-qc) the page's own scripts under the namespace QC (app/assets/qc-num.js)
 type QcDec = { m: bigint; e: number };
 declare const QC: {
+  text: { clip(t: unknown, n: number): string };
+  ui: { wholeChoice(sel: HTMLSelectElement): void };
   num: {
     decAlign(a: QcDec, b: QcDec): [bigint, bigint, number];
     decAdd(...xs: QcDec[]): QcDec;

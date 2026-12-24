@@ -1092,39 +1092,20 @@
     return { command, build, lineText, lineHist, ev, show, qtext, dv: (L, xv) => dval(L.n, xv, L.g) };
   })();
   // the expression typed, cut where the engine reads it: { L, R } (the two sides of the equation) or { F } (the function)
-  function stepSplit(s, ch) {
-    const out = [];
-    let d = 0, from = 0;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (c === '(' || c === '[' || c === '{') d++;
-      else if (c === ')' || c === ']' || c === '}') d--;
-      else if (d === 0 && c === ch && !(ch === '=' && (s[i + 1] === '=' || /[<>!≤≥=]/.test(s[i - 1] || '')))) { out.push(s.slice(from, i)); from = i + 1; }
-    }
-    out.push(s.slice(from));
-    return out.map((t) => t.trim());
-  }
+  // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors". (2.2.1, S5) the parts as typed, cut
+  // where the tree of the expression says)
   function stepRaw(expr) {
-    let s = String(expr || '').trim(), kind = 'eq';
-    // ((1.22.0, 8) integrate(f[, a, b]) and factor(p); an expression without "=": fractions, expanding, factoring; "… to factors")
-    const tf = /\s+(?:to|→)\s+factors?\s*$/i;
-    if (tf.test(s)) { s = s.replace(tf, '').trim(); if (s[0] === '(') { let d = 0, end = -1; for (let i = 0; i < s.length; i++) { if (s[i] === '(') d++; else if (s[i] === ')' && --d === 0) { end = i; break; } } if (end === s.length - 1) s = s.slice(1, -1); } return s ? { kind: 'factor', F: s } : null; }
-    const mi = /^(integrate|factor)\s*\(/.exec(s);
-    if (mi && s[s.length - 1] === ')') {
-      const a = stepSplit(s.slice(mi[0].length, -1), ',');
-      if (mi[1] === 'factor') return a.length === 1 && a[0] ? { kind: 'factor', F: a[0] } : null;
-      return a[0] && (a.length === 1 || a.length >= 3) ? Object.assign({ kind: 'int', F: a[0] }, a.length >= 3 ? { a: a[1], b: a[2] } : {}) : null;
-    }
-    if (!/^(solve|diff)\s*\(/.test(s) && stepSplit(s, '=').length === 1) return s ? { kind: 'expr', F: s } : null;
-    const m = /^(solve|diff)\s*\(/.exec(s);
-    if (m && s[s.length - 1] === ')') {
-      let d = 0, end = -1;
-      for (let i = m[0].length - 1; i < s.length; i++) { const c = s[i]; if (c === '(' || c === '[' || c === '{') d++; else if ((c === ')' || c === ']' || c === '}') && --d === 0) { end = i; break; } }
-      if (end === s.length - 1) { kind = m[1] === 'diff' ? 'diff' : 'eq'; s = stepSplit(s.slice(m[0].length, -1), ',')[0]; }
-    }
-    if (kind === 'diff') return s ? { kind: 'diff', F: s } : null;
-    const p = stepSplit(s, '=');
-    return p.length === 2 && p[0] && p[1] ? { kind: 'eq', L: p[0], R: p[1] } : null;
+    const s = String(expr || '').trim(), A = QalcCore.asks.asked(s);
+    if (!A) return null;
+    const text = (n) => s.slice(n.a, n.b), eq = (n) => (n.k === 'rel' && n.op === '=' ? { kind: 'eq', L: text(n.l), R: text(n.r) } : null), n = A.tree;
+    if (n.k === 'to') return /^factors?$/i.test(n.to) ? { kind: 'factor', F: text(n.x.k === 'group' ? n.x.x : n.x) } : { kind: 'expr', F: s };
+    const c = A.calls.find((q) => q.whole && /^(?:integrate|factor|solve|diff)$/.test(q.name));
+    if (!c) return n.k === 'rel' ? eq(n) : { kind: 'expr', F: s };
+    if (c.name === 'factor') return c.typed === 1 ? { kind: 'factor', F: c.args[0] } : null;
+    if (c.name === 'diff') return { kind: 'diff', F: c.args[0] };
+    if (c.name === 'solve') return eq(c.trees[0]);
+    const I = QalcCore.asks.integral(s);
+    return I.definite ? { kind: 'int', F: I.f, a: I.from, b: I.to } : { kind: 'int', F: I.f };
   }
   // ((1.22.0, 8) the kind of the steps and the kind of the expression typed go together)
   const stepFits = (cmd, raw) => !!raw && (cmd.kind === 'eq' ? raw.kind === 'eq' : cmd.kind === 'diff' || cmd.kind === 'int' ? raw.kind === cmd.kind
@@ -1134,15 +1115,18 @@
   // a line of the history the steps can be written for: { kind, raw } (from the expression as typed; the sheet reads the
   // expression again as the engine reads it)
   const stepJobs = new WeakMap();
+  // ((2.2.1, S4 of handoff/plan/one-parser-221.md) what is typed is given to the steps as the tree writes it for the engine: read by the steps themselves, √2x was √2 · x
+  // and sin²x not read at all)
+  const stepCommand = (e, want) => STEPS.command((Bridge.treeForm(e) || { expr: e }).expr, want);
   function stepJob(h) {
     if (!h || typeof h !== 'object') return null;
     if (stepJobs.has(h) && stepJobs.get(h).expr === h.expr) return stepJobs.get(h).job;
     let job = null;
-    if (!h.cut && !h.big && typeof h.result === 'string' && h.result && Number(h.base) === 10 && h.expr && String(h.expr).length <= 200 && !(h.msgs || []).some((m) => m && m.type === 'error')) {
+    if (!h.cut && !h.big && typeof h.result === 'string' && h.result && Number(h.base) === 10 && h.expr && String(h.expr).length <= 200 && !(h.msgs || []).some((m) => m && m.type === 'error')) { // num-ok: count
       // ((2.0.0, 0-A-1) any error here is "no steps", noted in the console)
       try {
         const want = factoredAnswer(h.result) && !/^\s*factor\s*\(/.test(h.expr) ? 'factor' : undefined;
-        const cmd = STEPS.command(h.expr, want), raw = cmd && stepRaw(h.expr);
+        const cmd = stepCommand(h.expr, want), raw = cmd && stepRaw(h.expr);
         const b = raw && stepFits(cmd, raw) ? STEPS.build(cmd) : null;
         if (b) job = { kind: b.kind, raw, want };
       } catch (e) { job = null; try { console.warn('steps: no steps for this line', e && e.message); } catch (e2) { } }
@@ -1151,7 +1135,11 @@
     return job;
   }
   // the engine's values of several expressions (worked out as one vector): [{ re, im } or null]
-  const STEP_OPTS = () => Object.assign(engineOpts(), { approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10, angle: 'rad', complex: 'rect', max_decimals: -1 });
+  const STEP_OPTS = () => engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad', complex: 'rect' });
+  // ((2.2.1, fix/steps-angle-221, ST-1) the settings the lines of the steps are kept in the history with: those of a derivative and of an integral
+  // are written, and checked, in radians. Until then an integral's were worked out in degrees when degrees are set: ∫ sin(x) dx from 0 to π, whose
+  // step says 2, was kept as −cos(π) − (−cos(0)) ≈ 0.0015
+  const stepKeepOpts = (job) => engineOpts.shown(job.kind === 'diff' || job.kind === 'int' ? { angle: 'rad' } : {});
   function stepNum(s) {
     s = String(s || '').replace(/[−–]/g, '-').replace(/\s+/g, '');
     if (/^\(.*\)$/.test(s)) s = s.slice(1, -1);
@@ -1167,10 +1155,9 @@
   async function stepValues(exprs) {
     const none = exprs.map(() => null);
     const r = await Bridge.send('calc', { expr: '[' + exprs.join(', ') + ']', opts: STEP_OPTS(), timeout: 5000 });
-    if (!r || !r.ok || !r.result || r.timeout) return none;
-    const t = String(r.result).trim();
-    if (t[0] !== '[' || t[t.length - 1] !== ']') return exprs.length === 1 ? [stepNum(t)] : none;
-    const parts = t.slice(1, -1).trim().split(/\s{2,}/);
+    const C = cellsOf(r);
+    if (C.kind === 'absent') return none; // (not checked: the line is not shown)
+    const parts = C.cells;
     return parts.length === exprs.length ? parts.map((p) => { const v = stepNum(p); return v && isFinite(v.re) && isFinite(v.im) ? v : null; }) : none;
   }
   // which lines agree with the expression typed (see STEPS): [true/false, …], or null when it cannot be checked
@@ -1225,8 +1212,8 @@
           // (the two sides with the solution put in, exactly as the engine works them out)
           const ex = [`replace(${raw.L}, x, ${c.x})`, `replace(${raw.R}, x, ${c.x})`];
           const [a, b] = await stepValues(ex);
-          const r = await Bridge.send('calc', { expr: '[' + ex.join(', ') + ']', opts: Object.assign(engineOpts(), { approx: 'exact', fraction: 'fraction', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
-          const parts = r && r.ok && r.result && /^\[.*\]$/.test(r.result.trim()) ? r.result.trim().slice(1, -1).trim().split(/\s{2,}/).map((p) => p.replace(/^\((.*)\)$/, '$1')) : null;
+          const r = await Bridge.send('calc', { expr: '[' + ex.join(', ') + ']', opts: engineOpts.value({ approx: 'exact', fraction: 'fraction', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
+          const C = cellsOf(r), parts = C.kind === 'cells' ? C.cells.map((p) => p.replace(/^\((.*)\)$/, '$1')) : null;
           good = !!(a && b && parts && parts.length === 2 && Math.abs(a.re - b.re) + Math.abs(a.im - b.im) <= 1e-9 * Math.max(1, Math.abs(a.re)));
           if (good) L.text = trf('t.left-side-right-side.9ff0cc', 'left side = {0}, right side = {1}', '左辺 = {0}、右辺 = {1}', parts[0], parts[1]);
         }
@@ -1265,9 +1252,10 @@
         else if (c.k === 'dep') good = j > 0 && ok[j - 1];
         else if (c.k === 'vexact') {
           const [v] = await stepValues([c.e]);
-          const r = await Bridge.send('calc', { expr: c.e, opts: Object.assign(engineOpts(), { approx: 'auto', fraction: 'auto', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
-          good = close(v, refV) && !!(r && r.ok && r.result && !r.timeout);
-          if (good) L.text = String(r.result).replace(/ \+ C$/, '');
+          const r = await Bridge.send('calc', { expr: c.e, opts: engineOpts.value({ approx: 'auto', fraction: 'auto', grouping: false, base: 10, angle: 'rad', notation: 'auto' }), timeout: 4000 });
+          const k = kindOf(r), text = k.kind === 'value' || k.kind === 'form' ? k.text : '';
+          good = close(v, refV) && !!text;
+          if (good) L.text = text.replace(/ \+ C$/, '');
         }
       } catch (e) { good = false; }
       ok.push(good);
@@ -1275,13 +1263,13 @@
     return ok;
   }
   // ---- the sheet of the steps: the lines one at a time; for a quadratic equation, its three ways
-  let stepSeq = 0;
+  const stepGen = QalcCore.async.latest('steps');
   async function openSteps(h) {
     const job = stepJob(h);
     if (!job) { toast(tr('t.no-steps-for-this-line.f864f7', 'No steps for this line', 'この行の途中式はありません'), 2000); return; }
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear');
-    const seq = ++stepSeq, live = () => seq === stepSeq;
+    const seq = stepGen.next(), live = () => stepGen.current(seq);
     const sh = $('#sheet');
     sh.textContent = '';
     const tabs = el('div', { class: 'st-tabs', role: 'group', 'aria-label': tr('t.way-of-solving.66dd83', 'Way of solving', '解き方'), hidden: true });
@@ -1297,11 +1285,12 @@
     const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0;
     if (kt > 0) sh.style.minHeight = Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px';
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    done.then(() => { if (stepSeq === seq) stepSeq++; sh.style.minHeight = ''; });
+    done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
-    const r0 = await Bridge.send('calc', { expr: h.expr, opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 4000 });
+    const inUnit = (angle) => Bridge.send('calc', { expr: h.expr, opts: engineOpts.value({ angle, approx: 'approx', precision: 20 }), timeout: 4000 });
+    const r0 = await inUnit('rad');
     if (!live()) return;
-    const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || STEPS.command(h.expr, job.want);
+    const cmd = (r0 && r0.ok && r0.parsed && STEPS.command(r0.parsed, job.want)) || stepCommand(h.expr, job.want);
     const built = cmd && STEPS.build(cmd);
     if (!built) { msg.textContent = tr('t.the-steps-could-not-be.7d9971', 'The steps could not be written for this expression', 'この式の途中式は出せませんでした'); return; }
     // ((1.18.0, 11-30 06:43) the same calculation at once: solve(…) or diff(…), its key and the card of its math)
@@ -1310,9 +1299,14 @@
       : R.kind === 'int' ? [R.a !== undefined ? 'integrate(' + R.F + ', ' + R.a + ', ' + R.b + ')' : 'integrate(' + R.F + ')', R.a !== undefined ? '∫ₐᵇ' : '∫'] : [R.F, built.kind === 'frac' ? 'a/b' : ''];
     sh.insertBefore(howRow(how[0], how[1] ? keyWhere(how[1]) : '', ({ lin: 'eqlin', quad: 'quad', diff: 'diff', int: 'int', frac: 'frac', expand: 'expand', factor: 'expand' })[built.kind]), row1);
     const NAMES = { factor: tr('t.factoring.9642a1', 'Factoring', '因数分解'), formula: tr('t.quadratic-formula.f4977e', 'Quadratic formula', '解の公式'), complete: tr('t.completing-the-square.76a371', 'Completing the square', '平方完成') };
-    const cache = {};
+    const cache = {}; // cache-ok: work (the steps of each way, while the sheet of this expression is open)
     let way = built.order[0], vis = [], shown = 0;
     const deg = (job.kind === 'diff' || job.kind === 'int') && h.angle && h.angle !== 'rad' && /\b(?:sin|cos|tan)\b/.test(h.expr);
+    // whether the line in its own unit has another value than in radians (not known: yes)
+    const turned = QalcCore.async.once(async () => {
+      const v = (r) => (came(r) ? String(r.result) : ''), a = v(r0), b = a && v(await inUnit(h.angle));
+      return !a || !b || a !== b;
+    });
     function render() {
       list.textContent = '';
       for (let j = 0; j < shown; j++) list.append(item(vis[j]));
@@ -1328,22 +1322,30 @@
       row1.hidden = shown >= vis.length;
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
-    async function show(w) {
+    async function show(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
       list.textContent = '';
       for (const b of [bNext, bAll, bKeep, bNotes]) b.disabled = true;
       msg.textContent = tr('t.checking-each-line-with-the.e304bf', 'Checking each line with the engine…', '1 行ずつエンジンで確かめています…');
       const lines = built.head.concat(built.methods[w]);
-      if (!cache[w]) cache[w] = { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      // ((2.2.1, fix/failed-not-kept-221, PG-2) kept only when every line was gone through: stopped on the way (another way chosen) or without an
+      // answer, it is checked again when this way is chosen again; until then "could not be checked" stayed while the sheet was open
+      const got = cache[w] || { lines, ok: await stepCheck(job, lines, () => live() && way === w) };
+      if (got.ok) cache[w] = got; // await-ok: under the name of the way they were checked for
       if (!live() || way !== w) return;
-      const { ok } = cache[w], ans = lines.findIndex((L) => L.ans);
+      const { ok } = got, ans = lines.findIndex((L) => L.ans);
       if (!ok || !ok[ans]) { vis = []; shown = 0; render(); msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); return; }
       vis = lines.filter((L, j) => ok[j]);
       const left = lines.length - vis.length;
       shown = 1;
       render();
-      msg.textContent = (deg ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
+      // ((2.2.1, ST-2, the owner's decision of 12-22) an integral has words of its own; until then those of the derivative, and nothing said why its
+      // steps give 2 and the line 0.0861)
+      // ((2.2.1, ST-3) said only when the two differ: ∫ sin(x) dx from −1 to 1 is 0 in both
+      const differs = deg && job.kind === 'int' ? await turned() : false; // await-ok: the way is looked at again below
+      if (!live() || way !== w) return;
+      msg.textContent = (differs ? trf('t.integrals-are-worked-out.4e7887', 'Integrals are worked out in radians, so the answer of these steps is not the answer worked out with the angle set to {0}. ', '積分は角度をラジアンで考えます。そのため、この途中式の答えは、{0}の設定で計算した答えと違います。', h.angle === 'gra' ? tr('t.gradians.252ace', 'gradians', 'グラード') : tr('t.degrees.a63788', 'degrees', '度')) : deg && job.kind !== 'int' ? tr('t.derivatives-are-worked-out.d654d2', 'Derivatives are worked out in radians (in degrees each derivative of sin, cos and tan has a factor π/180). ', '微分は角度をラジアンで考えます（度のままだと sin・cos・tan の微分に π/180 が付きます）。') : '')
         + (job.kind === 'frac' ? tr('t.each-line-was-checked-with.da1b58', 'Each line was checked with the engine: it has the value of the expression typed', '各行は、元の式と同じ値になることをエンジンで確かめてあります')
           : job.kind === 'int' ? tr('t.each-line-was-checked-with.235abc', 'Each line was checked with the engine: its derivative, with values put in for x, is the function under ∫', '各行は、x に値を入れて、その導関数が ∫ の中の関数になることをエンジンで確かめてあります')
             : tr('t.each-line-was-checked-with.668f23', 'Each line was checked with the engine, with values put in for x', '各行は、x に値を入れてエンジンで確かめてあります'))
@@ -1356,14 +1358,14 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
-      const lines = vis.slice(), opts = Object.assign(engineOpts(), job.kind === 'diff' ? { angle: 'rad' } : {});
+      const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {
         const e = STEPS.lineHist(lines[j]);
         if (!e) continue;
         const r = await Bridge.send('calc', { expr: e, opts, timeout: timeLimit() * 1000 });
-        const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-        if (!r || !r.ok || !r.result || r.timeout || err || r.truncated) continue;
+        const k = kindOf(r);
+        if (!came(r) || (k.kind === 'novalue' && k.why === 'error') || r.truncated) continue;
         add.push({ expr: e, result: r.result, approx: r.approx, cmp: r.comparison, base: 10, angle: opts.angle, msgs: [], t: clock.now(), noans: true, // (B-10 A02)
           note: clip(j === 0 ? trf('t.steps.d9fdb0', 'Steps: {0}', '途中式：{0}', NAMES[way] || lines[j].why) : lines[j].why, 120) });
       }

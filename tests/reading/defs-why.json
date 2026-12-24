@@ -1,0 +1,10 @@
+[
+  {"steps": "^(?:C\\(r\\)|f\\(k\\)|f\\(n\\) := n!/2|γ\\(v\\)|φ\\(z\\)|T\\(L\\)|S\\(r\\))[^|]*\\|  ", "d": "value names refused", "why": "2.2.0 read the body wrong with x in it (2πr was 2π, k^2 + k was k^2) or took γ( and φ( for the letter times the bracket: worked out by hand"},
+  {"steps": "^(?:Vmax = 3  \\|  (?:delete Vmax|QCalc opened again)|(?:mean = 50|total = 100)  \\|  (?:delete|QCalc opened again)|f\\(x\\) := diff\\(x\\^3, x\\)|a = 3[;,] b = 4  \\|)", "d": "value refused names next memory", "why": "a name that is gone, or no definition: 2.2.0 left a sign out of the expression (0); read now, or said"},
+  {"steps": "'\\(2\\)$", "d": "value refused names", "why": "NG-832: f'(2) is no derivative in the field: 2.2.0 gave f · 1 ft · 2; said now"},
+  {"steps": "^(?:g = 9\\.8  \\|  5 kg|m = 3  \\|  5 km)$", "d": "refused value", "why": "the letter of the unit is the user's: 2.2.0 gave 5 · k · m (15000), now the engine says that it does not know k (NG-835, 2.3.0)"},
+  {"steps": "^(?:a = b  \\|  b = 3  \\|  a|5 = a  \\|  a|a = b = 3  \\|  a|m = 5 kg  \\|  a = 2 m/s\\^2  \\|  m × a)$", "d": "next memory value", "why": "D-137: an answer in names is written with its units, or a is the are; the value shown is the same"},
+  {"steps": "^notes: (?:x = 3 ⏎ y = 4 ⏎ xy|θ = 0\\.5 ⏎ 2sinθ|a = 2 ⏎ x = 3 ⏎ ax \\+ 1)$", "d": "WRONG", "why": "NG-836 (2.3.0): in the notes a name run into another word is not taken, as in 2.2.0; the letters are in the answer, seen"},
+  {"steps": "^r = 5 cm  \\|  πr² to m²$", "d": "memory", "why": "how far an approximate value is known goes with it in the memory; the same value"},
+  { "steps": "^(?:F\\(m, a\\) := ma|f\\(a, b\\) := ab)  ", "d": "value", "why": "NG-548: the letters of a word that all are arguments are their product, 6; 2.2.0 had a unit" }
+]

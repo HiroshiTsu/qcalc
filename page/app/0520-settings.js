@@ -163,7 +163,7 @@
           } else if (type === 'store') { // ((2.2.0, S2) a switch kept in its own storage key (the row's key), on at first
             input = el('input', { type: 'checkbox' });
             input.checked = store.get(key, true) !== false;
-            input.addEventListener('change', () => store.set(key, input.checked));
+            input.addEventListener('change', () => store.persist(key, input.checked));
           } else if (type === 'bool') {
             input = el('input', { type: 'checkbox' });
             input.checked = !!S[key];
@@ -247,7 +247,7 @@
               S.precision = DEFAULTS.precision; input.value = String(S.precision); settingsChanged();
               p.precisionBack();
             });
-            p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); };
+            p.precisionBack = () => { back.hidden = Number(S.precision) === DEFAULTS.precision; if (p.digitsList) p.digitsList(); }; // num-ok: count
             p.precisionBack();
           }
           part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
@@ -281,7 +281,7 @@
       p.digitsList = () => {
         digitsList.textContent = '';
         digitsList.append(el('div', { class: 'setting digits-main' }, el('div', { class: 'lbl' }, tr('t.calculator-forms-and-notes.028b3d', 'Calculator, forms and notes', '計算の画面・式の画面・計算メモ'),
-          el('div', { class: 's', text: trf('t.precision-significant-digits.86117a', '"Precision (significant digits)" above: {0}', '上の「有効桁数」：{0} 桁', Math.min(Number(S.precision) || 10, maxPrecision())) }))));
+          el('div', { class: 's', text: trf('t.precision-significant-digits.86117a', '"Precision (significant digits)" above: {0}', '上の「有効桁数」：{0} 桁', Math.min(Number(S.precision) || 10, maxPrecision())) })))); // num-ok: count
         for (const [key, name] of DIGIT_SCREENS()) {
           // (a small mark when the screen does not use its default: "changed")
           const nm = el('div', { text: name });
@@ -292,7 +292,7 @@
       };
       p.digitsList();
       p.body.append(el('div', { class: 'section-title', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
-        el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => {
+        el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           // every tool, and the calculator's "Precision" (10) and "Maximum decimal places" (no limit)
           if (!(await confirmSheet(tr('t.put-the-digits-of-every-tool.f1f566', 'Put the digits of every tool, the precision and the maximum decimal places back to their defaults?', 'すべての画面の表示桁数と、有効桁数・小数点以下の最大桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
           digitsClearAll();
@@ -308,11 +308,14 @@
           el('div', { class: 's', text: tr('t.the-calculation-engine-the.6df8ed', 'The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not', '計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか') }))).parentNode
           .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
       p.body.append(el('div', { class: 'section-title', text: '' }),
-        el('button', { class: 'btn', text: tr('t.reset-all-settings.7262c7', 'Reset all settings', '設定を初期値に戻す'), onclick: async () => {
+        el('button', { class: 'btn', text: tr('t.reset-all-settings.7262c7', 'Reset all settings', '設定を初期値に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           if (!(await confirmSheet(tr('t.reset-the-settings-and-the.39f53b', 'Reset the settings and the digits shown by each tool to their defaults?', '設定と画面ごとの表示桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
           S = Object.assign({}, DEFAULTS, { lang: LANG_AUTO ? 'auto' : LANG }); touched.clear(); store.del('qalc.touched'); lastSaved = Object.assign({}, S); settingsChanged(); // the language stays (1.15.0: and nothing counts as changed)
           digitsClearAll(); // (feature/screen-digits: the digits of each tool too, and the shared digits of D7)
           for (const k of Object.keys(p.inputs)) { const i = p.inputs[k]; if (i.type === 'checkbox') i.checked = !!S[k]; else i.value = String(S[k]); }
+          // ((2.2.1, fix/reset-replace-221, RS-2) a setting with a key of its own (type 'store': qalc.symreplace) goes back too, and its box says so;
+          // until then its box went off while the setting stayed as it was)
+          for (const [, rows] of SETTINGS) for (const r of rows) if (r[2] === 'store') { store.del(r[0]); p.inputs[r[0]].checked = true; }
           for (const f of p.textShows || []) f(); // ((1.16.3) the sliders of the text sizes and the wrapping as they are now)
           if (p.precisionBack) p.precisionBack();
           if (p.digitsList) p.digitsList();
@@ -326,7 +329,7 @@
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the
     // history follow (what is saved is in the engine's form and does not change)
-    const field = toInternal(exprEl.value), wasNF = NF;
+    const field = toInternal(exprEl.value), wasNF = NF, typed = store.formBefore(), undoAgain = exprEl.undoTexts(toInternal, toDisplay);
     applyNumFmt();
     if (!!$('#memrow') && $('#memrow').hidden === !!S.memkeys) buildKeypad(); // the memory keys shown or hidden
     else if (rpnKeys !== !!S.rpn) buildKeypad(); // ((1.22.0, 7) = or ENTER
@@ -338,7 +341,9 @@
     if (NF !== wasNF) {
       numFmtTools(wasNF); // ((2.1.0, B-10 A03) the boxes of the tools too
       if (statsFmtTo) statsFmtTo(wasNF); // ((2.1.0, B-10 R6-01) and the table of the statistics
+      store.formAfter(typed); // ((2.2.1, stage 3, K4) and the notes, the forms, the graphs' boxes and ranges, the converter, the solid's k
       exprEl.value = toDisplay(field);
+      undoAgain();
       buildKeypad();
       renderHistory(false);
       draw();
@@ -351,13 +356,16 @@
     if (CF.id) formChanged();
     if (mathShown !== S.math_view || groupShown !== S.grouping || wrapShown !== wrapMode() + wrapChars()) { mathShown = S.math_view; groupShown = S.grouping; wrapShown = wrapMode() + wrapChars(); renderHistory(false); }
     refreshSteps(); // (1.15.0: "Suggest the next steps")
+    // ((2.2.1, WW-5) a graph made with other settings (the angle unit, complex numbers, units) is drawn again now, open or not
+    P.fresh(); Q3.fresh();
   }
   let mathShown = S.math_view, groupShown = S.grouping; // (1.15.0: the groups of digits are made when shown, groupText)
   let wrapShown = wrapMode() + wrapChars(); // (1.16.3, F1: the history drawn again when the wrapping changes)
   function updateChips() {
     $('#chip-angle').textContent = ANGLE_LABEL[S.angle] || 'RAD';
     $('#chip-approx').textContent = APPROX_LABEL[S.approx] || APPROX_LABEL.auto;
-    $('#chip-base').textContent = BASE_LABEL[String(S.base)] || String(S.base);
+    const base = String(S.base);
+    $('#chip-base').textContent = BASE_LABEL[base] || base;
     // (1.15.0) the precision at once: "15 dig" (short in every language), said "Precision: 15 significant digits"
     const pc = $('#chip-prec');
     pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', S.precision);
@@ -367,7 +375,9 @@
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips
   // get narrower in steps (less space inside and between them, then a smaller letter); the words of the chips are never cut
   // ((1.20.0) snug: narrower gaps first, so that the chips and ☰ keep their 48 dp to touch)
-  const BAR_STEPS = ['notitle', 'snug', 'tight', 'tighter', 'tightest'];
+  // ((2.2.1, CA06) and last, when even the smallest chips do not fit (320 px, German, text 200 %): the chips scroll sideways between ☰ and
+  // 🕘, which keep their places (🕘 was cut by the edge of the screen)
+  const BAR_STEPS = ['notitle', 'snug', 'tight', 'tighter', 'tightest', 'chipscroll'];
   function fitBar() {
     const bar = $('.bar');
     if (!bar) return;
@@ -377,6 +387,40 @@
     for (const c of BAR_STEPS) { if (bar.scrollWidth <= bar.clientWidth) break; bar.classList.add(c); }
   }
   window.addEventListener('resize', () => fitBar());
+  // ((2.2.1, CA06) and when the chips change size by themselves (the text made larger after the start, a font that came late): 🕘 was
+  // pushed off a screen of 360 px with the text at 200 %, the bar fitted before the text grew. Once a frame at most
+  const barFit = { frame: 0 }, barChips = $('.bar .chips');
+  if (barChips && typeof ResizeObserver === 'function') new ResizeObserver(() => { if (!barFit.frame) barFit.frame = requestAnimationFrame(() => { barFit.frame = 0; fitBar(); }); }).observe(barChips);
+  // ((2.2.1, CA06, found by QCalc実装 in stage 2) the field, the notation, the preview and the note under them as high as the screen leaves
+  // above the keys: when the history has no room left (320 × 640, text 200 %, a long expression) they pushed the keys down, and the
+  // bottom row (0, =) went off the screen. Then the field's area is as high as there is room for, and scrolls; else nothing is set (its
+  // height is its content's, and what shows above it, the names to choose, is not cut). Only when the keys are under it (one column)
+  const entryBox = $('.entry'), keysEl = $('#keypad');
+  // ((2.2.1, NG-150, the owner's phone 12-24 09:58) worked out from the screen as it is with nothing set, each time: until then the room was read off
+  // the field as already cut, so that a cut once made (the phone's keyboard open: a low screen) was never let go, and each opening cut more, down to
+  // a strip of 13 px with no field in it. Never lower than a line of the expression (ENTRY_LEAST): what is typed stays in sight
+  const ENTRY_LEAST = 64;
+  function fitEntry() {
+    if (!entryBox || !keysEl || !keysEl.offsetParent) return;
+    const was = entryBox.style.maxHeight, at = entryBox.scrollTop;
+    entryBox.style.maxHeight = '';
+    const e = entryBox.getBoundingClientRect(), k = keysEl.getBoundingClientRect();
+    const over = k.top < e.bottom - 1 ? 0 : k.bottom - window.innerHeight; // (two columns: the keys are beside it)
+    const cut = over > 0.5 && e.height > ENTRY_LEAST;
+    if (cut) entryBox.style.maxHeight = Math.max(ENTRY_LEAST, Math.floor(e.height - over)) + 'px';
+    entryBox.classList.toggle('capped', cut);
+    if (cut) entryBox.scrollTop = at;
+    if (cut && entryBox.style.maxHeight !== was) fieldInSight();
+  }
+  // (the part of the cut area that is shown: the field, or the notation that stands for it)
+  function fieldInSight() {
+    const f = ['#mlfield', entryBox.classList.contains('nat-same') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
+    if (!f) return;
+    const b = entryBox.getBoundingClientRect(), r = f.getBoundingClientRect();
+    if (r.bottom > b.bottom) entryBox.scrollTop += Math.min(r.bottom - b.bottom, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
+  }
+  if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); }
+  window.addEventListener('resize', () => fitEntry());
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings
   async function setPrecisionNow(n) {
@@ -391,7 +435,7 @@
   }
   const PREC_CHOICES = [10, 15, 20, 30, 50, 100];
   async function precisionSheet() {
-    const cur = Number(S.precision);
+    const cur = Number(S.precision); // num-ok: count
     const k = await sheet(tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数'), PREC_CHOICES.map((n) => [String(n), (n === cur ? '✓ ' : '') + trf('t.digits.bce715', '{0} digits', '{0} 桁', n)])
       .concat([['other', (PREC_CHOICES.indexOf(cur) < 0 ? '✓ ' + trf('t.digits.bce715', '{0} digits', '{0} 桁', cur) + ' · ' : '') + tr('t.other.10cf91', 'Other…', 'その他…')]]));
     if (!k) return;

@@ -1,0 +1,2 @@
+# (the lists of tests, one row for each: two branches that each add a row keep both)
+tests/ui/README.md merge=union

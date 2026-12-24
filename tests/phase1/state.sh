@@ -68,6 +68,6 @@ public class StateTest {
     }
 }
 JAVA
-javac -d "$dir" app/src/io/github/hiroshitsu/qcalc/StateStore.java "$dir"/*.java
+javac -d "$dir" app/src/io/github/hiroshitsu/qcalc/StateStore.java app/src/io/github/hiroshitsu/qcalc/SafeFile.java "$dir"/*.java
 cd "$dir"
 java io.github.hiroshitsu.qcalc.StateTest "$@"

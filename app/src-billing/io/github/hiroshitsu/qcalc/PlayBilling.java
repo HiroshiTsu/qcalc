@@ -38,7 +38,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
     private final Pro.Owner owner;
     private final BillingClient client;
     private ProductDetails details;
-    private boolean connecting, userAsked, reportNone;
+    private boolean connecting, userAsked;
     private final List<Runnable> waiting = new ArrayList<Runnable>();
 
     PlayBilling(Context context, Pro.Owner owner) {
@@ -61,20 +61,19 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
             @Override
             public void run() {
                 if (details == null) queryDetails(null);
-                queryPurchases();
+                queryPurchases(false);
             }
         }, false);
     }
 
     @Override
     public void restore() {
-        synchronized (this) {
-            reportNone = true;
-        }
+        // ((2.2.1, fix/java-stop-221) that the user asked goes with the question itself. It was kept in a field until the answer: when
+        // Google Play could not be reached, the next question (the app shown again) said "No purchase of QCalc Pro was found")
         whenReady(new Runnable() {
             @Override
             public void run() {
-                queryPurchases();
+                queryPurchases(true);
             }
         }, true);
     }
@@ -99,6 +98,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         try {
             client.endConnection();
         } catch (RuntimeException ignored) {
+            // (not connected)
         }
     }
 
@@ -120,29 +120,35 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         client.startConnection(new BillingClientStateListener() {
             @Override
             public void onBillingSetupFinished(BillingResult result) {
-                List<Runnable> tasks;
-                boolean report;
-                synchronized (PlayBilling.this) {
-                    connecting = false;
-                    tasks = new ArrayList<Runnable>(waiting);
-                    waiting.clear();
-                    report = userAsked;
-                    userAsked = false;
-                }
-                if (result.getResponseCode() == BillingClient.BillingResponseCode.OK) {
-                    for (Runnable t : tasks) t.run();
-                } else if (report) {
-                    owner.message(problem(result));
-                }
+                boolean ok = result.getResponseCode() == BillingClient.BillingResponseCode.OK;
+                ended(ok, ok ? null : problem(result));
             }
 
             @Override
             public void onBillingServiceDisconnected() {
-                synchronized (PlayBilling.this) {
-                    connecting = false;
-                }
+                // (2.2.1, NG-231) before it was connected: what was asked for has failed, as any other failure. It waited for the next
+                // connection until then: the purchase screen opened by itself when the app was shown again, minutes after the tap
+                ended(false, CANNOT_CONNECT);
             }
         });
+    }
+
+    private static final String CANNOT_CONNECT = "Could not connect to Google Play. Try again later.";
+
+    /** The connection is ready (what waited for it is done), or it failed: what waited is dropped, and said when the user asked for it. */
+    private void ended(boolean ok, String problem) {
+        List<Runnable> tasks;
+        boolean report;
+        synchronized (this) {
+            if (!connecting) return; // (a connection lost later: the library connects again by itself)
+            connecting = false;
+            tasks = new ArrayList<Runnable>(waiting);
+            waiting.clear();
+            report = userAsked;
+            userAsked = false;
+        }
+        if (ok) for (Runnable t : tasks) t.run();
+        else if (report) owner.message(problem);
     }
 
     /** The price, and with an activity the purchase screen after it. */
@@ -181,7 +187,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         activity.runOnUiThread(new Runnable() {
             @Override
             public void run() {
-                if (activity.isFinishing()) return;
+                if (Review.gone(activity)) return;
                 BillingFlowParams.ProductDetailsParams.Builder product =
                         BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d);
                 // the offer the user can buy (Library 8: one-time products have purchase options)
@@ -192,7 +198,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
                         .build();
                 BillingResult r = client.launchBillingFlow(activity, params);
                 int code = r.getResponseCode();
-                if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryPurchases();
+                if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) queryPurchases(false);
                 else if (code != BillingClient.BillingResponseCode.OK
                         && code != BillingClient.BillingResponseCode.USER_CANCELED) owner.message(problem(r));
             }
@@ -206,22 +212,18 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         if (code == BillingClient.BillingResponseCode.OK && purchases != null) {
             handle(purchases, false);
         } else if (code == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
-            queryPurchases();
+            queryPurchases(false);
         } else if (code != BillingClient.BillingResponseCode.USER_CANCELED) {
             owner.message(problem(result));
         }
     }
 
-    private void queryPurchases() {
+    /** The purchases asked for; report: the user asked (Restore), so that none, or a failure, is said. */
+    private void queryPurchases(final boolean report) {
         client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build(),
                 new PurchasesResponseListener() {
                     @Override
                     public void onQueryPurchasesResponse(BillingResult result, List<Purchase> purchases) {
-                        boolean report;
-                        synchronized (PlayBilling.this) {
-                            report = reportNone;
-                            reportNone = false;
-                        }
                         if (result.getResponseCode() != BillingClient.BillingResponseCode.OK) {
                             // keep what is known (no network, for example)
                             if (report) owner.message(problem(result));
@@ -237,7 +239,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         boolean owned = false, pending = false;
         if (purchases != null) {
             for (Purchase p : purchases) {
-                if (!p.getProducts().contains(Pro.PRODUCT_ID)) continue;
+                if (!isPro(p)) continue;
                 int state = p.getPurchaseState();
                 if (state == Purchase.PurchaseState.PURCHASED) {
                     owned = true;
@@ -250,6 +252,12 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
         owner.owned(owned, pending);
         if (!owned && pending) owner.message("The payment is pending. QCalc Pro will be unlocked when it is complete.");
         else if (!owned && reportNone) owner.message("No purchase of QCalc Pro was found");
+    }
+
+    // (2.2.1: getProducts() is deprecated since Billing 9.2.1; getProductsList() reads the same purchase, also of an older Google Play)
+    private static boolean isPro(Purchase p) {
+        for (Purchase.Product x : p.getProductsList()) if (Pro.PRODUCT_ID.equals(x.getProductId())) return true;
+        return false;
     }
 
     private void acknowledge(Purchase p) {
@@ -286,7 +294,7 @@ final class PlayBilling implements Pro.Store, PurchasesUpdatedListener {
             case BillingClient.BillingResponseCode.SERVICE_UNAVAILABLE:
             case BillingClient.BillingResponseCode.SERVICE_DISCONNECTED:
             case BillingClient.BillingResponseCode.NETWORK_ERROR:
-                return "Could not connect to Google Play. Try again later.";
+                return CANNOT_CONNECT;
             case BillingClient.BillingResponseCode.ITEM_UNAVAILABLE:
                 return "QCalc Pro cannot be bought right now";
             default:

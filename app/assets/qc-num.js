@@ -2,7 +2,8 @@
 /* QCalc: QC.num, the decimals of the page's tools as { m, e } (m × 10^e, BigInt), the first part of app.js made a script of its own
  * (2.2.0, refactor/parts-qc, D-056 【３】; design-review-20261214 #1: plain scripts and one namespace QC, as math3d.js). Moved as they
  * were from app.js (page/app/0440-everyday-calculations.js): they use nothing of the page's function, only BigInt. The page's function
- * takes them back under the same names (page/app/0020-helpers.js, the top of start()). No JavaScript Number for a value here. */
+ * takes them back under the same names (page/app/0020-helpers.js, the top of start()). No JavaScript Number for a value here.
+ * QC.text (2.2.1): a function of texts that most parts use, moved in the same way. */
 (function () {
   const QC = window.QC = window.QC || {};
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: sums, products and comparisons of { m, e } with
@@ -29,5 +30,45 @@
     const k = -a.e, t = d.padStart(k + 1, '0');
     return (neg ? '-' : '') + t.slice(0, t.length - k) + '.' + t.slice(t.length - k);
   }
+  // ((2.2.1, the parts' "cross" of core/tools/parts.mjs) moved as it was from page/app/0070-history.js: the beginning of a long text, for titles and
+  // announcements
+  function clip(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; }
+  QC.text = Object.freeze({ clip });
+  // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
+  // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
+  // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of
+  // the solid from a profile were cut at 360 px
+  function wholeChoice(sel) {
+    const whole = Array.from(sel.options, (o) => o.textContent), probe = sel.cloneNode(false);
+    probe.removeAttribute('id'); probe.removeAttribute('aria-label');
+    probe.classList.add('whole-probe'); probe.setAttribute('aria-hidden', 'true'); probe.tabIndex = -1;
+    const back = () => { whole.forEach((t, i) => { if (sel.options[i] && sel.options[i].textContent !== t) sel.options[i].textContent = t; }); };
+    const fit = () => {
+      if (!sel.clientWidth) return;
+      back();
+      sel.style.fontSize = '';
+      const o = sel.selectedOptions[0];
+      sel.title = o ? whole[o.index] : '';
+      if (!o) return;
+      if (probe.parentNode !== sel.parentNode) sel.after(probe);
+      const fits = (t, k) => {
+        const one = document.createElement('option');
+        one.textContent = t; probe.replaceChildren(one);
+        probe.style.fontSize = k === 1 ? '' : size * k + 'px';
+        return probe.offsetWidth <= sel.offsetWidth;
+      };
+      const size = parseFloat(getComputedStyle(sel).fontSize); // num-ok: draw
+      const t0 = whole[o.index], t1 = t0.replace(/\s*[（(][^()（）]*[)）]$/, ''), t2 = t1.replace(/\s*[（(][^()（）]*[)）]/g, '');
+      const t = [t0, t1, t2].find((x) => fits(x, 1)) || t2;
+      let k = 1;
+      while (k > 0.8 && !fits(t, k)) k = Math.max(0.8, k - 0.05);
+      probe.replaceChildren();
+      if (k < 1) sel.style.fontSize = size * k + 'px';
+      if (t !== t0) o.textContent = t;
+    };
+    sel.addEventListener('change', fit);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(sel);
+  }
+  QC.ui = Object.freeze({ wholeChoice });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
 })();

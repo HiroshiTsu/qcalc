@@ -29,8 +29,8 @@
       const saved = store.get('qalc.settings', null);
       const earlier = saved !== null || store.get('qalc.history', null) !== null;
       const off = earlier && hasPro() && !(saved && own(saved, 'share_mark'));
-      if (off) { S.share_mark = false; lastSaved.share_mark = false; store.set('qalc.settings', S); }
-      store.set('qalc.mark122', off ? 'off' : 'on');
+      if (off) { S.share_mark = false; lastSaved.share_mark = false; store.persist('qalc.settings', S); }
+      store.persist('qalc.mark122', off ? 'off' : 'on');
     }
   }
   // Which features need QCalc Pro: 'free' or 'pro' (proGate asks for Pro where a 'pro' key is used,
@@ -122,7 +122,7 @@
   }
   function startTry3d() {
     TRY3D.on = true; TRY3D.used = true;
-    store.set('qalc.try3d', clock.date().toISOString().slice(0, 10));
+    store.persist('qalc.try3d', QalcCore.clock.localDay(clock.date()));
     showTry3d();
     setTimeout(() => toast(tr('t.a-free-trial-of-3d-once-only.b81074', 'A free trial of 3D, once only. It ends when you close the 3D view.', '1 回だけの無料のお試しです。3D を閉じると終わります'), 6000), 300);
   }
@@ -143,13 +143,13 @@
   // ((2.0.0, the review of 12-07 14:38, 2) the trial going on, kept with the time (qalc.trycadon): the page may be loaded again while the
   // phone's file picker is open (the activity made again); the file that comes then within 30 minutes reopens the tool, and the trial goes
   // on until the tool is closed. Nothing else starts it again)
-  const trycadMark = () => store.set('qalc.trycadon', clock.now());
+  const trycadMark = () => store.persist('qalc.trycadon', clock.now());
   function trycadWasOn() { const t = Number(store.get('qalc.trycadon', 0)) || 0; return t > 0 && clock.now() - t < 1800000; }
   function cadOk() {
     if (hasPro() || TRYCAD.on) return true;
     if (trycadLeft()) {
       TRYCAD.on = true;
-      store.set('qalc.trycad', clock.date().toISOString().slice(0, 10));
+      store.persist('qalc.trycad', QalcCore.clock.localDay(clock.date()));
       trycadMark();
       setTimeout(() => toast(tr('t.a-free-trial-of-the-cad-tool.472749', 'A free trial of the CAD tool, once only. It ends when you close the tool.', 'CAD の道具の 1 回だけの無料のお試しです。道具を閉じると終わります'), 6000), 300);
       return true;
@@ -160,7 +160,7 @@
   function endTrycad() {
     if (!TRYCAD.on) return;
     TRYCAD.on = false;
-    store.set('qalc.trycadon', 0);
+    store.persist('qalc.trycadon', 0);
     setTimeout(() => proPrompt(tr('t.the-free-trial-of-the-cad.b3ec18', 'The free trial of the CAD tool is over. Opening and measuring CAD files is a QCalc Pro feature', 'CAD の道具のお試しは終わりました。CAD ファイルを開いて測るのは QCalc Pro の機能です'), 'cad'), 400);
   }
   // the 3D view was left (back to 2D, the graph closed): the end of a trial; with Pro, after a look of 10 s or more, a
@@ -204,7 +204,7 @@
     const r = reviewRec(), now = clock.now();
     if (!r.first) r.first = now;
     if (!r.last || now - r.last >= 30 * 60000 || now < r.last) { r.opens = (Number(r.opens) || 0) + 1; r.last = now; }
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
   })();
   window.addEventListener('error', () => { REVIEW.err = true; });
   function installTime() {
@@ -217,8 +217,13 @@
   function reviewWhy(now) {
     now = now || clock.now();
     const r = reviewRec(), since = installTime() || r.first || now;
-    if (now - since < 2 * DAY_MS) return 'days';
-    if ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || (Number(r.good) || 0) < 3) return 'use';
+    // ((2.2.1, G1 of handoff/growth-1221, D-088) 1 day since the install, not 2, with 2 days of use and 3 successes; or 10 successes,
+    // also on the first day (one long first use). In 28 days of Play Console (12-21) 4 of 48 phones still used QCalc 7 days later, and
+    // 2 days kept almost everyone from being asked; QCalc had 1 rating. Google Play's rules stay: after the app has worked, never
+    // before the first use, Google Play keeps its own limit, no question before the sheet)
+    const good = Number(r.good) || 0, many = good >= 10;
+    if (now - since < DAY_MS && !many) return 'days';
+    if (!many && ((Array.isArray(r.useDays) ? r.useDays.length : 0) < 2 || good < 3)) return 'use';
     if (REVIEW.err || REVIEW.calcErr) return 'error';
     if (r.report && now - r.report < 7 * DAY_MS) return 'report';
     const asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS);
@@ -234,17 +239,17 @@
   // something has just worked: ask for the sheet, a moment later, if everything above holds
   function reviewMoment(kind) {
     // (a moment that worked is a success of its day: a tool's result kept, copied…; the 5th answer was counted by countGoodAnswer)
-    if (kind !== 'fifth') { const r = reviewRec(); noteUse(r); store.set('qalc.review', r); }
+    if (kind !== 'fifth' && kind !== 'tenth') { const r = reviewRec(); noteUse(r); store.persist('qalc.review', r); }
     if (!reviewApi() || (window.QalcNative && PRO.billing === 'debug')) return;
     setTimeout(() => { const api = reviewApi(); if (api && !reviewWhy()) askReview(api, kind); }, 1500);
   }
   function askReview(api, kind) {
     const r = reviewRec(), now = clock.now();
     r.asked = (r.asked || []).filter((t) => now - t < 365 * DAY_MS).concat([now]);
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
     try { api.requestReview(kind || ''); } catch (e) { }
   }
-  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.set('qalc.review', r); }
+  function reviewNote(k) { const r = reviewRec(); r[k] = clock.now(); store.persist('qalc.review', r); }
   // ((1.17.0, item 2 of the list, the owner's choice of 11-29 00:30) the answers of a day without an error: the 10th is a moment
   // that worked, for the review (until then only the 3D view and the results of the tools were: who uses the calculator alone
   // was never asked). Kept with the rest (qalc.review: day, eqs)
@@ -260,8 +265,9 @@
     if (r.day !== day) { r.day = day; r.eqs = 0; }
     r.eqs = (Number(r.eqs) || 0) + 1;
     noteUse(r);
-    store.set('qalc.review', r);
+    store.persist('qalc.review', r);
     if (r.eqs === 5) reviewMoment('fifth');
+    else if (r.eqs === 10) reviewMoment('tenth'); // ((2.2.1, G1) the 10 successes of one long first day reach the sheet
   }
   // the app reports the end of a request (only the test button says anything about it)
   function reviewDone(ev) {
@@ -273,14 +279,14 @@
   }
   // (1.16.0, the review of 11-24, C3) "… to mi" with one unit: the result in that unit as a decimal (≈ 3.106 86 mi), not split into
   // mixed units (3 mi + 188 yd + 2.39 in), as the converter gives it
-  const TO_ONE = /(?:\bto|→|->)\s*[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*\s*$/u;
+  const TO_ONE = { test: (e) => { const a = /to|→|->/i.test(e) ? QalcCore.asks.asked(e) : null; return !!a && a.tree.k === 'to' && /^[\p{L}°µΩ'"][\p{L}\p{N}°µΩ²³⁴/·⋅^_'"]*$/u.test(a.tree.to.trim()); } }; // regex-ok: the name of a unit, not an expression
   // (1.16.0, fix/result-forms, the review of 11-24 (4), V1) an expression of decimal numbers only (123456.789, 2.5, 0.1 + 0.2,
   // 1.5 × 2.25): decimals, not fractions, when the setting is automatic (until then 123456.789 = 123,456 + 789/1000 and
   // 0.5 = 1/2); a fraction is the next step "As a fraction"
   const DEC_ONLY = /^[\s\d.+\-−×*^()]+$/;
   const decimalsOnly = (expr) => S.fraction === 'auto' && DEC_ONLY.test(String(expr || '')) && /\d\.\d/.test(String(expr || ''));
   const optsFor = (expr, base) => {
-    const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts(), { mixed_units: false }) : base || engineOpts();
+    const o = TO_ONE.test(String(expr || '')) ? Object.assign(base || engineOpts.shown(), { mixed_units: false }) : base || engineOpts.shown();
     return decimalsOnly(expr) ? Object.assign(o, { fraction: 'decimal' }) : o;
   };
   // (V2, V3) the forms of an answer: a fraction with a denominator of 5 digits or more is not the first form, its decimal is
@@ -295,14 +301,15 @@
   // (2/9)·ln 2 − 1879/22680 ≈ …); a form with a number of 13 digits or more stays only a decimal, as Giac's (Σ 1/n², 1 … 30)
   const exactBeside = (expr, form) => {
     const e = String(expr || '');
-    return /(^|[^\p{L}\p{N}_])(integrate|sum)\s*\(/u.test(e) && !/\d\.\d/.test(e) && !/\d{13,}/.test(form);
+    return QalcCore.asks.calls(e, 'integrate', 'sum').length > 0 && !QalcCore.asks.asked(e).decimal && !/\d{13,}/.test(form);
   };
   function plainerForms(r, expr) {
     // (W6) "limit() is incomplete and unreliable" with every limit, also a right one (limit(sin(x)/x, 0) = 1): not said when the
     // answer is a number (a limit not found is said as such: undoneMessage)
-    if (r && r.result && (r.messages || []).some((m) => /^limit\(\) is incomplete/.test(String(m.text || ''))) && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(String(r.result).split(/ [=≈] /).pop().trim())) r.messages = r.messages.filter((m) => !/^limit\(\) is incomplete/.test(String(m.text || '')));
-    if (!r || !r.result || r.comparison || S.fraction !== 'auto' || /[\[\]]/.test(r.result)) return r;
-    const parts = String(r.result).split(/( = | ≈ )/);
+    const all = String((r && r.result) || '');
+    if (all && noted(r, 'limit') && /^[−+-]?(?:[\d.]+(?:E[−+-]?\d+)?|∞|\(\+∞\)|e|π)$/.test(lastForm(all).trim())) r.messages = r.messages.filter((m) => !isNote(m, 'limit'));
+    if (!all || r.comparison || S.fraction !== 'auto' || /[\[\]]/.test(all)) return r;
+    const parts = all.split(/( = | ≈ )/);
     if (parts.length < 3) return r;
     const forms = parts.filter((x, i) => i % 2 === 0), seps = parts.filter((x, i) => i % 2 === 1);
     const last = forms[forms.length - 1], lastSep = seps[seps.length - 1];
@@ -315,11 +322,31 @@
   }
   function engineOpts() {
     return {
-      angle: S.angle, approx: S.approx, fraction: S.fraction, precision: Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision()),
+      angle: S.angle, approx: S.approx, fraction: S.fraction, precision: Math.min(Number(S.precision) || DEFAULTS.precision, maxPrecision()), // num-ok: count
       max_decimals: Number(S.max_decimals), base: Number(S.base), notation: S.notation, units: S.units,
       mixed_units: !!S.mixed_units, complex: S.complex, grouping: false, structuring: S.structuring // (1.15.0: the groups of digits are made when shown, groupText)
     };
   }
+  // ((2.2.1, M4-6) the settings of a value the page takes further (statistics, crossing points, the pieces of an area, a rate, a size
+  // checked …): every decimal place, whatever "Maximum decimal places" shows. Until then, with 2 places, 1/300 was 0 in the statistics and
+  // the rate of the won 0. (core/tools/ratchet.mjs, looseOpts)
+  // ((2.2.1, GR-9) and in a form the page can read, whatever the calculator shows: base 10, plain numbers, decimals where an approximate
+  // value is asked. With "As a fraction" the range 0.5 … 2.5 came as [1/2 5/2], in base 16 as [0x0.8 0x2.8]: no number was read, and the
+  // area of x − 1 was 1 instead of 1.25, not cut at 1. What is asked by name in "more" stays)
+  engineOpts.value = (...more) => {
+    const own = engineOpts(), o = Object.assign({}, own, { max_decimals: -1, base: 10, notation: 'auto', fraction: '' }, ...more);
+    if (!o.fraction) o.fraction = o.approx === 'approx' || own.fraction === 'decimal' ? 'decimal' : 'auto';
+    return o;
+  };
+  // ((2.2.1, refactor/engine-opts-221, D-126) what a request is for is said by its name; engineOpts() itself is only used here (core/tools/ratchet.mjs,
+  // bareOpts: 0):
+  //   engineOpts.value({ … })   a value taken further: every decimal place, base 10, plain numbers
+  //   engineOpts.tool({ … })    the answer of a tool with digits of its own (digitsText): every decimal place, the rest as the calculator shows it
+  //   engineOpts.shown({ … })   as the calculator shows it, with its decimal places: a line, or an answer that is only read on the screen; in a
+  //                             request that is not a line, with "// shown-only: <why>" on the line
+  // Until then a tool that forgot max_decimals: -1 gave 0 m² for a circle of the radius 0.3 m with 0 decimal places (SH-1; OF-1, CV-4, HL-2)
+  engineOpts.shown = (...more) => Object.assign(engineOpts(), ...more);
+  engineOpts.tool = (...more) => Object.assign(engineOpts(), { max_decimals: -1 }, ...more);
   // The time limit of a calculation with "=" in seconds (setting "Time limit"). The engine accepts up
   // to one hour (MAX_CALC_TIMEOUT in qalc-engine.cc); the preview always stops after 1.5 s.
   const MIN_TIME_LIMIT = 1, MAX_TIME_LIMIT = 3600, DEFAULT_TIME_LIMIT = 20;

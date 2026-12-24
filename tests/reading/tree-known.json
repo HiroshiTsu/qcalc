@@ -1,0 +1,5 @@
+[
+  {"id": "NG-31", "form": "(?:psi|phi|li|lb|Ci|min)(?:[²³]|\\^\\d) ?\\(", "who": "the owner is asked", "why": "the power of a name that is a unit too, with one value: psi²(6) is 6 square psi, as min²(3) is 3 square minutes and km²(3) 3 km²; psi(6)² is the function"},
+  {"id": "NG-23", "door": "table", "form": "!|factorial", "who": "QCalc実装", "why": "the factorial of a number that is not whole, in the table of values and in a graph: 0.5! × x is left as it is (no value, an empty graph); the calculation has it (forms.ts, gammas, is only in engineForm)"},
+  {"id": "NG-115", "form": "(?:integra|∫).*[\\p{L}₀-₉] ?(?:/ ?[\\d.π]+)?\\)?(?:\\^|\\*\\*) ?\\(?\\d*(?![eiπ](?!\\p{L}))\\p{L}", "who": "the engine", "why": "integrate((2x)^x, x): a closed form (igamma) that is not right"}
+]

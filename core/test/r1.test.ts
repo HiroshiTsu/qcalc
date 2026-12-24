@@ -136,3 +136,4 @@ test('QRF-38 touchedNames: names of settings only, once each; null when not a li
   assert.deepEqual(touchedNames(['angle', 'grouping'], known), ['angle', 'grouping']);
 });
 
+// ((2.2.1, the whole review of 12-21, WW-5) the test of sampleKey went with it to core/test/k4.test.ts (SAMPLES, by settingsKey)

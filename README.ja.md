@@ -75,7 +75,7 @@ QCalc Pro は Google Play での買い切りの購入（1 回限りのアイテ�
 | `app/assets/` | 画面（HTML / CSS / JavaScript）。`mathview.js` は式を数式の形に直し、KaTeX（`katex/`）で表示します。`licenses.js` はアプリに組み込んだソフトウェアのライセンス文 |
 | `app/jniLibs/arm64-v8a/libqalcengine.so` | ビルド済みの計算エンジン（arm64 の実行ファイル。`build-engine.sh` で作り直せます） |
 | `third_party/` | エンジンに組み込んだ libqalculate・GMP・MPFR・FLINT・libxml2 のソース（[説明](third_party/README.md)） |
-| `patches/` | QCalc が libqalculate に加えた変更：高い精度の特殊関数を FLINT の Arb で計算する、（1.19.0）単位の値 2 つを libqalculate の main と同じにする（[説明](patches/README.md)） |
+| `patches/` | QCalc が libqalculate に加えた変更：高い精度の特殊関数を FLINT の Arb で計算する、（1.19.0）単位の値 2 つを libqalculate の main と同じにする、（2.2.1）違う答えになる誤りを直す（度のときの積分・微分・大小、x! の微分、引数の %、一部の不定積分、分布・ローン・日付の端の値など）、（2.2.2）−x のべきと根の整理を直す（[説明](patches/README.md)） |
 | `fetch-sources.sh` | `third_party/` のソースを `src/` に展開 |
 | `build-engine.sh` | エンジンを arm64 向けに静的ビルド（zig を使用。Android NDK は不要） |
 | `engine-symbols.sh` | Google Play に上げる `native-debug-symbols.zip` を作る（記号つきの同じエンジン。`app/jniLibs` と同じコードであることを確かめる） |
@@ -97,11 +97,11 @@ QCalc Pro は Google Play での買い切りの購入（1 回限りのアイテ�
 
 ```
 sudo apt install build-essential autoconf automake libtool intltool autopoint gettext pkg-config \
-  aapt zipalign apksigner openjdk-25-jdk-headless git curl xz-utils qemu-user-static
+  aapt zipalign apksigner git curl xz-utils qemu-user-static
 pip install ziglang==0.17.1
 ```
 
-JDK は 27（最新。21 以降なら動きます。Ubuntu 24.04 には 27 のパッケージがないので、上の `openjdk-25-jdk-headless` でもかまいません）、Java のコードは Java 21 です（1.18.3。アプリは今までどおり Android 7.0（API 24）から動きます。d8 と R8 がそのためのコードにします）。Android SDK の platform ファイルと d8 も必要です（このリポジトリには入っていません）。Android Studio の SDK Manager か `sdkmanager "platforms;android-36" "platforms;android-34" "build-tools;35.0.0"` で入れてください。d8（Build-Tools 35.0.0 に入っている D8 8.6.2）が Java のクラスを `classes.dex` にします（dalvik-exchange（dx）は Java 8 までしか読めないので、使わなくなりました）。スクリプトは `$ANDROID_HOME`（なければ `~/Android/Sdk`）の下を探します。別の場所にあるときは `ANDROID_JAR`（API 36 の android.jar、Java のコンパイル用）、`CORE_JAR`（API 36 の core-for-system-modules.jar、javac がコンパイルのときに使う Android の Java のクラス）、`AAPT2_JAR`（API 34 の android.jar、Ubuntu の aapt2 は API 35 以降を読めないため）、`D8`（Build-Tools の d8）で指定します。
+JDK は 27（最新。Ubuntu 26.10 の `openjdk-27-jdk-headless`、それより古い環境ではほかの配布元の JDK 27）、Java のコードは Java 27 です（2.2.1。アプリは今までどおり Android 7.0（API 24）から動きます。D8 と R8 がそのためのコードにします）。Android SDK の platform ファイルも必要です（このリポジトリには入っていません）。Android Studio の SDK Manager か `sdkmanager "platforms;android-36" "platforms;android-34"` で入れてください。Java のクラスを `classes.dex` にする D8 は、Google の Maven の `r8-9.6.3.jar` です（`R8_JAR` で場所を指定します。入手先と sha256 は `build-common.sh`。SDK の Build-Tools の d8 は Java 27 より古いことがあります）。スクリプトは `$ANDROID_HOME`（なければ `~/Android/Sdk`）の下を探します。別の場所にあるときは `ANDROID_JAR`（API 36 の android.jar、Java のコンパイル用）、`CORE_JAR`（API 36 の core-for-system-modules.jar、javac がコンパイルのときに使う Android の Java のクラス）、`AAPT2_JAR`（API 34 の android.jar、Ubuntu の aapt2 は API 35 以降を読めないため）、`D8`（Build-Tools の d8）で指定します。
 
 アイコンを作り直すとき（`icon/make-icons.sh`）だけ、`librsvg2-bin` と `imagemagick` も必要です。絵そのものを変えるとき（`icon/draw-icon.py`）は、Python の `fonttools` とフォント Inter も使います。
 
@@ -128,7 +128,7 @@ echo '{"id":2,"cmd":"plot3d","exprs":["sin(x) cos(y)"],"nx":5,"ny":5}' | QALCULA
 
 ## libqalculate との違い
 
-QCalc 1.5.0 からは、`fetch-sources.sh` が libqalculate にパッチ `patches/libqalculate-5.13.2-arb.patch` を 1 つ当てます（[詳しく](patches/README.md)）。高い精度のとき、特殊関数（zeta、gamma、digamma、erf、erfc、erfinv、Ei、li、Si、Ci、Shi、Chi、polylog、airy、ベッセル関数）を、libqalculate 自身の級数ではなく、誤差の範囲を厳密に保証する FLINT の Arb で計算します。結果は公式の `qalc` と一致し、桁数が多いときにずっと早く出ます。1.19.0 からは 2 つ目のパッチ `patches/libqalculate-5.13.2-units.patch` で、単位の値を 2 つ（馬力と水銀柱ミリメートル）、5.13.2 のあとの libqalculate の main と同じにしています（libqalculate の次のリリースで外します）。これらのパッチのほかは、`third_party/` のものをそのままビルドします。次の 3 点だけ、`bridge/qalc-engine.cc` が実行中の計算エンジンに足しています。
+QCalc 1.5.0 からは、`fetch-sources.sh` が libqalculate にパッチ `patches/libqalculate-5.13.2-arb.patch` を 1 つ当てます（[詳しく](patches/README.md)）。高い精度のとき、特殊関数（zeta、gamma、digamma、erf、erfc、erfinv、Ei、li、Si、Ci、Shi、Chi、polylog、airy、ベッセル関数）を、libqalculate 自身の級数ではなく、誤差の範囲を厳密に保証する FLINT の Arb で計算します。結果は公式の `qalc` と一致し、桁数が多いときにずっと早く出ます。1.19.0 からは 2 つ目のパッチ `patches/libqalculate-5.13.2-units.patch` で、単位の値を 2 つ（馬力と水銀柱ミリメートル）、5.13.2 のあとの libqalculate の main と同じにしています（libqalculate の次のリリースで外します）。これらのパッチのほかは、`third_party/` のものをそのままビルドします。次の 3 点だけ、`bridge/qalc-engine.cc` が実行中の計算エンジンに足しています。2.2.1 からは、libqalculate 5.13.2 で違う答えになる所を直すパッチを 9 つ当てます。次の所は、公式の `qalc` と答えが違います：角度が度・グラードのときの積分・極限・微分・大小・誤差、x! の微分、関数の引数に書いた %、グラフの 0 より下の `rem`・`frac`、x のある `subtract()`、`betainc()` の桁、分布の端の値、利率 0 と期首払いのローン、`coupnum()`、単位なしの `bmi()`、1 月 31 日の 1 か月後（2 月 28 日）、`ymd()`、割り切れる `rem()`・`mod()`（`rem(pi, pi)` は 0）。大きい引数の特殊関数（`fresnels(7)`、`zeta(2, 0.3)`、`igamma(2.5, 5000)`）も値が出ます。
 
 - 日本の単位（坪・反・寸・尺・間・里・合・升・匁・貫）
 - 行列のトレース `trace()`（libqalculate には `det()` や `rk()` はありますが、トレースがありません）
@@ -144,14 +144,14 @@ QCalc は Google Play アプリ署名を使います。アプリに署名する�
 
 ## Android Studio で開く
 
-1. Android Studio で「Open」を選び、このフォルダ（`settings.gradle` があるフォルダ）を開きます。Android Gradle Plugin 9.5.3、Gradle 9.9.3、JDK 27（21 以降）、compileSdk 37 を使います。
+1. Android Studio で「Open」を選び、このフォルダ（`settings.gradle` があるフォルダ）を開きます。Android Gradle Plugin 9.5.3、Gradle 9.9.4、JDK 27、compileSdk 37 を使います。
 2. スマホを USB デバッグでつないで実行（▶）すると、デバッグ版（`io.github.hiroshitsu.qcalc.debug`）が入ります。
 3. Google Play 用には、Build メニューの「Generate Signed App Bundle or APK…」で Android App Bundle を選び、アップロード鍵を指定して release を作ります。`keystore.properties.example` を `keystore.properties` にコピーして書き込んでおくと、release に自動で署名されます（このファイルも公開しないでください）。
 
 注意：
 
 - Android Studio は計算エンジンを作りません。`app/jniLibs/arm64-v8a/libqalcengine.so` をそのまま入れます。`bridge/qalc-engine.cc` や libqalculate を変えたときは、Linux（Windows では WSL）で `./build-engine.sh` を実行してください。
-- Gradle でのビルドは `gradle` コマンド（9.9.3、JDK 27）で確かめています。`gradle bundleRelease -Pqcalc.billing=true` で、Google Play にアップロードする課金ありの署名済み App Bundle ができます。これは R8 で小さくします（`app/proguard-rules.pro`）。R8 のあとの形で購入を電話で試すときは、課金ありのデバッグ版も R8 を通して作ります：`gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`。Android Studio そのものではまだ試していません。Gradle で作った `.aab` を使うときは、`bundletool dump config --bundle=app-release.aab` で `uncompressNativeLibraries` が有効になっていない（`"enabled": true` がない）ことを確かめてください。
+- Gradle でのビルドは `gradle` コマンド（9.9.4、JDK 27）で確かめています。`gradle bundleRelease -Pqcalc.billing=true` で、Google Play にアップロードする課金ありの署名済み App Bundle ができます。これは R8 で小さくします（`app/proguard-rules.pro`）。R8 のあとの形で購入を電話で試すときは、課金ありのデバッグ版も R8 を通して作ります：`gradle assembleDebug -Pqcalc.billing=true -Pqcalc.minifyDebug=true`。Android Studio そのものではまだ試していません。Gradle で作った `.aab` を使うときは、`bundletool dump config --bundle=app-release.aab` で `uncompressNativeLibraries` が有効になっていない（`"enabled": true` がない）ことを確かめてください。
 - `gradlew` は入っていません（Android Studio では不要です）。
 
 ## ライセンス

@@ -21,15 +21,15 @@ for (let i = 0; i < 20000; i++) {
   const ma = JSON.stringify([...t.matchAll(OLD.fact)].map((m) => [m.index, m[0], m[1], m[2]])), mb = JSON.stringify([...t.matchAll(NEW.fact)].map((m) => [m.index, m[0], m[1], m[2]]));
   if (a !== b || ma !== mb) { fails++; if (fails < 5) console.log('DIFF ' + JSON.stringify(t)); }
 }
-// the patterns in app.js are the new ones
+// ((2.2.1, S5) the page has no such pattern now, the tree reads the run of digits once: neither the old nor the new is in app.js)
 const fs = require('node:fs'), app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-const inApp = app.includes(String(NEW.of)) && app.includes(String(NEW.fact));
+const inApp = app.includes(String(OLD.of)) || app.includes(String(OLD.fact));
 const q = pageVm(root, 'en-US', 'dot', 'en', [], "window.qa={engineForm};");
 const times = [];
 for (const e of ['(' + '9'.repeat(200000) + ')+1', '9'.repeat(200000) + '% of 5', '(1' + '0'.repeat(199999) + '.' + '5'.repeat(1000) + ')×2', '1'.repeat(200000) + '!']) {
   const t0 = Date.now(); const r = q.engineForm(e); times.push(Date.now() - t0);
   if (!r || typeof r.expr !== 'string') fails++;
 }
-const ok = fails === 0 && inApp && times.every((t) => t < 1000);
-console.log(JSON.stringify({ compared: n, different: fails, newPatternsInApp: inApp, engineFormMs: times, ok }));
+const ok = fails === 0 && !inApp && times.every((t) => t < 1000);
+console.log(JSON.stringify({ compared: n, different: fails, oldPatternsInApp: inApp, engineFormMs: times, ok }));
 process.exitCode = ok ? 0 : 1;

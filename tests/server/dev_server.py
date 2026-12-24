@@ -11,7 +11,7 @@ is loaded again). The page talks to it through window.QalcDev (tests/server/dev.
                              next start)
   engine's lines          -> GET  __dev/events?sid=      (Server-Sent Events; QalcBridge.receiveText or receiveEvent)
   QalcDev.proInfo()       -> ?pro=all: QCalc Pro bought; ?pro=play: Google Play, bought when localStorage qalc.dev.pro is
-                             'true'; without: a build without billing (nothing locked)
+                             'true' (?pro=play-noprice: before the price comes); without: a build without billing (nothing locked)
   POST engine             -> one request line (JSON with an id) to an engine of its own, its reply line: for the tests that
                              check an answer with the engine themselves (tests/ui/test-itmath200.js, as the server up to 2.0.0)
   QalcDev.giacSend(line)  -> POST __dev/giac?sid=   ((2.1.0, feature/cas-giac) a request to Giac, its reply line in the response,
@@ -494,6 +494,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             g = giac_of(q.get('sid', [''])[0])
             if g.proc and g.proc.poll() is None:
                 g.proc.kill()
+            return self.send_body(204, b'', 'text/plain')
+        if u.path == '/__dev/engine-end':  # (2.2.1, tests/ui/test-namewalk221.js) the app closed: the engine of the tab ends, its folder (what was saved) stays
+            e = session(q.get('sid', [''])[0]).proc
+            if e and e.poll() is None:
+                e.kill()
+                e.wait()
             return self.send_body(204, b'', 'text/plain')
         if u.path == '/engine':
             r = direct.ask(body)

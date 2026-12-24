@@ -1,0 +1,331 @@
+# 案 F：相手の呼び方を言語ごとに 1 つに（feature/ui-221、D-111、QCalc実装5）
+
+ドイツ語は du、スペイン語は tú、フランス語は vous。変えた文の ID の一覧（説明書を合わせる QCalc実装4 のため）。英語・日本語、ID、{0} などの差し込みは変えていない。見張り：tests/refactor/address-forms.cjs（前 281 行、後 0 行。CI の check）。
+
+
+## de（113 行）
+
+- t.not-drawn-a-graph-does-not.394bf7：Nicht gezeichnet: {0}. Ein Graph definiert keine Namen und ändert nichts: Definiere sie im
+- t.ar-measuring-only-when-you.c896f8：Die AR-Messung (nur wenn du sie verwendest) läuft mit Google Play Services for AR (ARCore)
+- t.a-free-trial-of-the-cad-tool.472749：Kostenloser Test des CAD-Werkzeugs, nur einmal. Er endet, wenn du das Werkzeug schließt.
+- t.open-the-drawings-and-3d.a3a789：Öffne die Zeichnungen und 3D-Modelle deiner Arbeit und miss sie
+- t.equations-derivatives-and-it.2f49fe：Gleichungen, Ableitungen und IT-Mathematik (Zahlensysteme, Zweierkomplement, Wahrscheinlic
+- t.write-it-in-decimal.b037b5：Schreibe es im Dezimalsystem
+- t.write-it-in-binary.2b8d6b：Schreibe es im Binärsystem
+- t.write-it-in-hexadecimal.c308d3：Schreibe es hexadezimal
+- t.write-it-in-bit-two-s.33459a：Schreibe es im {0}-Bit-Zweierkomplement
+- t.a-signed-number-in-bit-two-s.1f7113：Eine Zahl mit Vorzeichen im {0}-Bit-Zweierkomplement: schreibe sie dezimal
+- t.two-dice-are-rolled-and-x-is.f2c95d：Zwei Würfel werden geworfen, X ist die Augensumme. Bestimme die Wahrscheinlichkeit
+- t.items-of-them-faulty-2-are.bdf333：{0} Teile, {1} davon defekt; 2 werden zufällig gezogen. Bestimme die Wahrscheinlichkeit, d
+- t.a-die-is-rolled-times-find.c2beff：Ein Würfel wird {0}-mal geworfen. Bestimme die Wahrscheinlichkeit für mindestens eine 6
+- t.have-an-illness-a-test-is.f789e8：{0} % haben eine Krankheit. Ein Test ist bei {1} % von ihnen und bei {2} % der anderen pos
+- t.find-the-availability-of-the.93917d：Bestimme die Verfügbarkeit des Systems (wie im Werkzeug geschrieben: Leerzeichen = in Reih
+- t.mtbf-hours-mttr-hours-find.f6394c：MTBF {0} Stunden, MTTR {1} Stunden. Bestimme die Verfügbarkeit
+- t.three-devices-of.172d2a：Drei Geräte mit Verfügbarkeit {0}; das System läuft, wenn 2 der 3 laufen. Bestimme seine V
+- t.find-the-last-number-of-the.878163：Bestimme die letzte Zahl der Broadcast-Adresse
+- t.find-the-last-number-of-the.fdf19a：Bestimme die letzte Zahl der Netzadresse
+- t.arrive-an-hour-and-each-is.da5f93：{0} kommen pro Stunde an, jede Bedienung dauert im Mittel {1} Minuten (M/M/1). Bestimme di
+- t.arrive-an-hour-and-each-is.e6273e：{0} kommen pro Stunde an, jede Bedienung dauert im Mittel {1} Minuten (M/M/1). Bestimme di
+- t.arrive-an-hour-and-each-is.cdaf5d：{0} kommen pro Stunde an, jede Bedienung dauert im Mittel {1} Minuten (M/M/1). Bestimme di
+- t.write-the-answer-in-binary.e249bb：Schreibe die Antwort in Binärziffern (0 und 1)
+- t.write-the-answer-in.33dc2b：Schreibe die Antwort in Hexadezimalziffern (0 bis 9 und A bis F)
+- t.write-the-answer-as-a-number.464a3f：Schreibe die Antwort als Zahl (0,72, 5/36)
+- t.add-up-each-digit-times-the.5722b6：Summiere jede Ziffer mal dem Gewicht ihrer Stelle
+- t.count-the-pairs-out-of-6-6.73ddfe：Zähle die Paare unter 6 × 6 = 36
+- t.no-value-in-this-row-yet.0f38de：In dieser Zeile gibt es noch keinen Wert: fülle die Spalten aus, die die Formel verwendet
+- t.these-tools-are-for-lines-y.8e3efb：Diese Werkzeuge sind für Linien y = f(x): zeichne zuerst eine (nicht für Parameter-, Polar
+- t.type-the-x-of-the-tangent.4e3d5a：Gib zuerst das x der Tangente ein
+- t.select-two-lines-or-more-to.7195ae：Wähle zum Zeichnen zwei Zeilen oder mehr
+- t.fill-in-the-boxes.d376fb：Fülle die Felder □ aus
+- t.an-infinite-sum-cannot-be.581406：Eine unendliche Summe lässt sich nicht berechnen (mit einer großen oberen Grenze erhältst 
+- t.a-cell-can-have-a-unit-or-a.769711：Eine Zelle kann eine Einheit oder Währung haben (3 kg, 120 JPY). Tippe auf den Namen einer
+- t.one-calculation-on-each-line.408eab：Eine Rechnung pro Zeile. „Name = …“ gibt einen Namen für die Zeilen darunter (in dieser No
+- t.foreign-stocks-in-your-money.633222：Ausländische Aktien in deiner Währung
+- t.enter-the-prices-and-the.dce3ee：Gib die Kurse und die Aktien ein
+- t.enter-the-buys-a-price-and.51fd5f：Gib die Käufe ein: Kurs und Aktien je Zeile
+- t.enter-the-shares-held-their.857199：Gib die gehaltenen Aktien, ihren Durchschnitt und das Ziel ein
+- t.enter-the-price-to-buy-at.1247f0：Gib den Kaufkurs ein
+- t.enter-the-shares-to-buy.9ac86a：Gib die zu kaufenden Aktien ein
+- t.the-way-a-broker-counts.b7ae2c：Wie ein Broker Gewinne, Abschläge und Kosten zählt und wann geprüft wird (Schluss), ist un
+- t.enter-the-cash-the-entry.636160：Gib Bareinlage, Einstiegskurs, Aktien und aktuellen Kurs ein
+- t.enter-the-capital-the-entry.dc414c：Gib Kapital, Einstieg und Stop ein
+- t.enter-the-price-and-the.7152ff：Gib den Kurs und Dividende, EPS oder BPS ein
+- t.enter-the-dividend-eps-or.d54276：Gib auch Dividende, EPS oder BPS ein
+- t.enter-the-two-values-and-the.a6eb8d：Gib die zwei Werte und die Jahre ein
+- t.enter-the-amount-at-the.1fce5a：Gib den Anfangs- oder Monatsbetrag, die Rendite und die Jahre ein
+- t.cost-value-rate-a-year-days.d94d3d：Kosten = Wert × Jahressatz × Tage / Tage im Jahr, abgerundet. Die Tage sind die, die dein 
+- t.enter-the-value-the-rate-and.740766：Gib Wert, Satz und Tage ein
+- t.write-the-currency-as-its.89cc57：Schreibe die Währung als Code, z. B. USD
+- t.choose-a-currency-other-than.cd2a8c：Wähle eine andere als deine eigene Währung
+- t.enter-the-price-and-the.4d4876：Gib Kurs und Aktien ein
+- t.enter-the-rate-when-bought.c2f15f：Gib auch den Kurs beim Kauf ein
+- t.no-variables-or-functions.97a3a8：Noch keine Variablen oder Funktionen. Rechne k := 2 (oder f(x) := x^2 + 1), dann stehen si
+- t.is-already-a-name-in-qcalc-a.c8a8a2：„{0}“ ist in QCalc schon ein Name (eine Einheit, eine Konstante oder eine Funktion): Wähle
+- t.enter-the-mean.c3761e：Gib den Mittelwert μ ein
+- t.the-line-is-found-by-least.1ff325：Die Gerade wird mit der Methode der kleinsten Quadrate bestimmt; r nahe ±1 heißt, dass die
+- t.this-file-has-only-one.aca563：Diese Datei hat nur eine Spalte mit Zahlen: Wähle „1 Spalte“, um sie zu lesen
+- t.in-the-input-field-too.6a8abe：Auch im Eingabefeld: normdist(x, μ, σ, 1) ist P(X ≤ x), normdistinv(P, μ, σ) sein Quantil;
+- t.fit-a-curve-of-degree-2-to-4.4a09cd：Eine Kurve vom Grad 2 bis 4, exponentiell, Potenz oder logarithmisch an deine Daten anpass
+- t.how-to-use-the-pro-features.eda99e：So nutzt du die Pro-Funktionen ›
+- t.how-to-use-the-pro-features.021889：So nutzt du die Pro-Funktionen
+- t.how-to-use-this-form.508e8d：So nutzt du dieses Formular ›
+- t.the-detailed-version-opens.f1e6c5：Die ausführliche Fassung öffnet sich, wenn du mit dem Internet verbunden bist.
+- t.nothing-found-try-another.86b0c2：Nichts gefunden. Versuche ein anderes Wort.
+- t.a-free-trial-of-3d-once-only.b81074：Kostenloser 3D-Test, nur einmal. Er endet, wenn du die 3D-Ansicht schließt.
+- t.a-free-trial-of-3d-once-only.d4d198：Kostenloser 3D-Test, nur einmal. Er endet, wenn du die 3D-Ansicht schließt (GIF und STL bl
+- t.choose-a-smaller-radius-r.a8af28：Wähle einen kleineren Radius R.
+- t.choose-a-rectangle-inside.5e9ddb：Wähle ein Rechteck innerhalb der Flächen.
+- t.stopped-after-seconds-this.fdcd69：Nach {0} Sekunden angehalten: dieser Ausdruck braucht bei diesen Zeichenfolgen zu lange. E
+- t.these-values-give-no-number.92bc43：Diese Werte ergeben keine Zahl als Antwort (sie wäre unendlich oder keine Zahl: eine Divis
+- t.could-not-check-ar-on-this.ddc24f：AR konnte auf diesem Telefon nicht geprüft werden. Du kannst den Start trotzdem versuchen.
+- t.the-camera-is-used-only.7c6a4d：Die Kamera wird nur während der Messung verwendet, nachdem du sie erlaubt hast. QCalc spei
+- t.tap-a-face-its-area-a-hole.282c70：Tippe auf eine Fläche: ihr Flächeninhalt; bei einem Loch oder einer runden Fläche der Durc
+- t.no-face-there-tap-on-the.4cb085：Dort ist keine Fläche: tippe auf das Modell
+- t.a-free-trial-of-the-cad-tool.e05dc2：Kostenloser Test des CAD-Werkzeugs, nur einmal. Er endet, wenn du das Werkzeug schließt (C
+- t.choose-what-to-measure-then.1954a1：Wähle, was gemessen werden soll, und tippe dann auf die Zeichnung
+- t.tap-two-points-they-snap-to.587429：Tippe auf zwei Punkte (sie rasten an Enden, Mitten und Mittelpunkten der Formen ein)
+- t.tap-three-points-one-end-the.ecce3e：Tippe auf drei Punkte: ein Ende, die Ecke, das andere Ende
+- t.tap-a-circle-or-an-arc-its.31e774：Tippe auf einen Kreis oder Bogen: Durchmesser, Radius und Länge
+- t.tap-inside-a-closed-shape-or.8ee9a1：Tippe in eine geschlossene Form, oder tippe die Ecken eines Umrisses und zum Schließen noc
+- t.tap-a-point-its-coordinates.e940b1：Tippe auf einen Punkt: seine Koordinaten
+- t.no-circle-or-arc-there-tap.51e054：Dort ist kein Kreis oder Bogen: tippe auf seine Linie
+- t.corners-tap-the-first-one.797261：{0} Ecken: tippe noch einmal auf die erste, um den Umriss zu schließen
+- t.not-inside-a-closed-shape-an.932de4：Nicht in einer geschlossenen Form: ein Umriss wird begonnen; tippe auf seine nächsten Ecke
+- t.type-the-density-g-cm.f7b54a：Gib die Dichte ein (g/cm³)
+- t.tap-two-vertices-of-the.2d6431：Tippe auf zwei Eckpunkte des Modells
+- t.tap-an-edge-its-length-a.690094：Tippe auf eine Kante: ihre Länge (gerade Kante) oder ihren Durchmesser (runde Kante, etwa 
+- t.tap-three-vertices-one-end.b8612f：Tippe auf drei Eckpunkte: ein Ende, die Ecke, das andere Ende
+- t.tap-a-vertex-its-coordinates.026b73：Tippe auf einen Eckpunkt: seine Koordinaten
+- t.no-edge-there-tap-on-an-edge.39bf5f：Dort ist keine Kante: tippe auf eine Kante des Modells
+- t.no-vertex-there-tap-nearer-a.829ab7：Dort ist kein Eckpunkt: tippe näher an eine Ecke des Modells (gemessen wird an den Eckpunk
+- t.this-dxf-is-binary-save-it.0d2518：Diese DXF ist binär: speichere sie als ASCII-DXF neu
+- t.dwg-files-cannot-be-read.553dec：DWG-Dateien können nicht gelesen werden: speichere die Zeichnung in deinem CAD-Programm al
+- t.dxf-lines-circles-arcs.db8b52：DXF- (Linien, Kreise, Bögen, Polylinien, Splines, Texte, Bemaßungen, Blöcke, Ebenen) und S
+- t.your-tests.b63ef1：Deine Tests
+- t.your-tests-meet.48d99c：Deine Tests erfüllen: {0}
+- t.your-tests-meet-none-of-the.8c7e46：Deine Tests erfüllen keines der Kriterien
+- t.lay-the-coin-in-the-circle.b71235：Lege die Münze in den Kreis auf dem Bildschirm und bewege den Regler, bis der Kreis genau 
+- t.lay-the-thing-along-the-line.fbec6a：Lege den Gegenstand an die Linie und schiebe A und B an seine Enden (auch schräg). Bei län
+- t.put-the-centre-on-the-corner.a5a5eb：Setze die Mitte auf die Ecke und die zwei Schenkel an die Seiten.
+- t.write-two-vertices-or-more-a.085842：Schreibe zwei oder mehr Knoten: A B C
+- t.write-a-number-5-or-a-size-3.bbdd0d：Schreibe eine Zahl (5) oder eine Größe (3×4)
+- t.write-a-task-its-days-and.e16b04：Schreibe Aufgabe, Tage und Vorgänger: B 2 A
+- t.write-a-rule-as-q0-a-z-q1-az.b4d893：Schreibe eine Regel wie q0, a, Z → q1, AZ
+- t.write-the-rules-of-the.8fcb31：Schreibe die Regeln des Automaten
+- t.write-a-rule-as-q0-1-q1-0-r.f1c136：Schreibe eine Regel wie q0, 1 → q1, 0, R
+- t.write-the-rules-of-the.d2112c：Schreibe die Regeln der Maschine
+- t.m-the-adjacency-matrix-the.7bf2e1：M: die Adjazenzmatrix (Zahl der Kanten von i nach j). Die Zelle (i, j) von Mᵏ ist die Zahl
+- t.tap-an-element-a-region-or-a.af220e：Tippe auf ein Element, einen Bereich oder einen Teil der Antwort: Was zusammengehört, leuc
+- t.tap-a-row-of-the-table-or-a.66948f：Tippe auf eine Zeile der Tabelle oder einen Bereich: Beide leuchten gemeinsam auf.
+- t.tap-a-term-of-the-answer-or.351c25：Tippe auf einen Term der Antwort oder eine Zelle: Rahmen, Term und Minterme leuchten gemei
+
+## es（187 行）
+
+- t.not-drawn-a-graph-does-not.394bf7：No se dibuja: {0}. Un gráfico no define nombres ni cambia nada: defínelos en el campo de e
+- t.could-not-calculate-the.882729：No se pudo calcular: los cálculos simbólicos (Giac) se hacen en radianes; pon el ángulo en
+- t.ar-measuring-only-when-you.c896f8：La medición AR (solo cuando la usas) funciona con Google Play Services for AR (ARCore), qu
+- t.open-the-drawings-and-3d.a3a789：Abre los planos y modelos 3D de tu trabajo y mídelos
+- t.write-it-in-decimal.b037b5：Escríbelo en decimal
+- t.write-it-in-binary.2b8d6b：Escríbelo en binario
+- t.write-it-in-hexadecimal.c308d3：Escríbelo en hexadecimal
+- t.write-it-in-bit-two-s.33459a：Escríbelo en complemento a dos de {0} bits
+- t.a-signed-number-in-bit-two-s.1f7113：Un número con signo en complemento a dos de {0} bits: escríbelo en decimal
+- t.two-dice-are-rolled-and-x-is.f2c95d：Se lanzan dos dados y X es la suma. Halla la probabilidad
+- t.items-of-them-faulty-2-are.bdf333：{0} piezas, {1} defectuosas; se toman 2 al azar. Halla la probabilidad de que ambas sean b
+- t.a-die-is-rolled-times-find.c2beff：Se lanza un dado {0} veces. Halla la probabilidad de al menos un 6
+- t.have-an-illness-a-test-is.f789e8：El {0} % tiene una enfermedad. Una prueba da positivo en el {1} % de ellos y en el {2} % d
+- t.find-the-availability-of-the.93917d：Halla la disponibilidad del sistema (escrito como en la herramienta: un espacio es en seri
+- t.mtbf-hours-mttr-hours-find.f6394c：MTBF {0} horas, MTTR {1} horas. Halla la disponibilidad
+- t.three-devices-of.172d2a：Tres equipos de disponibilidad {0}; el sistema funciona si funcionan 2 de los 3. Halla su 
+- t.find-the-last-number-of-the.878163：Halla el último número de la dirección de difusión
+- t.find-the-last-number-of-the.fdf19a：Halla el último número de la dirección de red
+- t.arrive-an-hour-and-each-is.da5f93：Llegan {0} por hora y cada uno se atiende en {1} minutos de media (M/M/1). Halla la utiliz
+- t.arrive-an-hour-and-each-is.e6273e：Llegan {0} por hora y cada uno se atiende en {1} minutos de media (M/M/1). Halla la espera
+- t.arrive-an-hour-and-each-is.cdaf5d：Llegan {0} por hora y cada uno se atiende en {1} minutos de media (M/M/1). Halla el tiempo
+- t.write-the-answer-in-binary.e249bb：Escribe la respuesta en dígitos binarios (0 y 1)
+- t.write-the-answer-in.33dc2b：Escribe la respuesta en dígitos hexadecimales (0 a 9 y A a F)
+- t.write-the-answer-as-a-number.464a3f：Escribe la respuesta como número (0,72, 5/36)
+- t.add-up-each-digit-times-the.5722b6：Suma cada dígito por el peso de su posición
+- t.divide-by-2-again-and-again.45ad92：Divide por 2 una y otra vez y lee los restos de abajo arriba (tras la coma: multiplica por
+- t.group-the-bits-by-4-from-the.2f898d：Agrupa los bits de 4 en 4 desde la derecha, o divide por 16 una y otra vez
+- t.turn-every-bit-over-and-add.c868fc：Invierte todos los bits y suma 1 (es decir 2ⁿ − x)
+- t.count-the-pairs-out-of-6-6.73ddfe：Cuenta los pares de entre 6 × 6 = 36
+- t.tap-point-a-on-the-graph-a.0f2309：Toca el punto A en el gráfico (en una línea o en cualquier sitio)
+- t.now-tap-point-b.f42643：Ahora toca el punto B
+- t.tap-point-a-on-a-surface.91e12b：Toca el punto A en una superficie
+- t.set-once-with-a-coin-measure.674ad9：Se ajusta una vez con una moneda; mide una longitud o un ángulo y úsalo en Figuras, depósi
+- t.these-tools-are-for-lines-y.8e3efb：Estas herramientas son para líneas y = f(x): dibuja una primero (no para curvas paramétric
+- t.type-the-x-of-the-tangent.4e3d5a：Escribe primero la x de la tangente
+- t.select-two-lines-or-more-to.7195ae：Elige dos líneas o más para dibujarlas
+- t.fill-in-the-boxes.d376fb：Rellena las casillas □
+- t.foreign-stocks-in-your-money.633222：Acciones extranjeras en tu moneda
+- t.enter-the-prices-and-the.dce3ee：Introduce los precios y las acciones
+- t.enter-the-buys-a-price-and.51fd5f：Introduce las compras: precio y acciones en cada línea
+- t.line-write-a-price-and-the.4ca804：Línea {0}: escribe un precio y las acciones, como 1000 100
+- t.line-was-written-in-the.90f3fa：La línea {0} está escrita en el formato de números anterior ({1}): compruébala y escríbela
+- t.written-in-the-number-format.7f7677：{0}: escrito en el formato de números anterior ({1}); compruébalo y escríbelo de nuevo
+- t.enter-the-shares-held-their.857199：Introduce las acciones en cartera, su promedio y el objetivo
+- t.enter-the-price-to-buy-at.1247f0：Introduce el precio de compra
+- t.to-bring-the-average-down-to.549e18：Para bajar el promedio al objetivo, compra por debajo del objetivo
+- t.to-bring-the-average-up-to.9658d0：Para subir el promedio al objetivo, compra por encima del objetivo
+- t.enter-the-shares-to-buy.9ac86a：Introduce las acciones a comprar
+- t.with-these-shares-no-price.afe931：Con estas acciones ningún precio mayor que 0 llega al objetivo: compra más acciones
+- t.the-way-a-broker-counts.b7ae2c：La forma en que un bróker cuenta las ganancias, el descuento y los costes, y la hora de la
+- t.enter-the-cash-the-entry.636160：Introduce el efectivo, el precio de entrada, las acciones y el precio actual
+- t.enter-the-capital-the-entry.dc414c：Introduce el capital, la entrada y el stop
+- t.enter-the-price-and-the.7152ff：Introduce el precio y el dividendo, BPA o VC
+- t.enter-the-dividend-eps-or.d54276：Introduce también el dividendo, BPA o VC
+- t.enter-the-two-values-and-the.a6eb8d：Introduce los dos valores y los años
+- t.enter-the-amount-at-the.1fce5a：Introduce el importe inicial o mensual, la rentabilidad y los años
+- t.cost-value-rate-a-year-days.d94d3d：Coste = valor × tipo anual × días / días del año, redondeado hacia abajo. Los días son los
+- t.enter-the-value-the-rate-and.740766：Introduce el valor, el tipo y los días
+- t.write-the-currency-as-its.89cc57：Escribe la moneda con su código, como USD
+- t.choose-a-currency-other-than.cd2a8c：Elige una moneda distinta de la tuya
+- t.enter-the-price-and-the.4d4876：Introduce el precio y las acciones
+- t.no-exchange-rate-for-type.b5ec4c：No hay tipo de cambio para {0}: escribe el cambio
+- t.enter-the-rate-when-bought.c2f15f：Introduce también el cambio al comprar
+- t.see-the-price-of-a-margin.e32b64：Conoce el precio de la llamada de margen antes de que llegue y ajusta la operación a la pé
+- t.choose-a-smaller-radius-r.a8af28：Elige un radio R menor.
+- t.choose-a-rectangle-inside.5e9ddb：Elige un rectángulo dentro de las superficies.
+- t.say-where-runs-u.1da56e：Indica dónde varía {0}: {{0} ∈ U | …}
+- t.the-blocks-of-unicode-in-are.7b7856：{0}: los bloques de Unicode (In…) no se admiten; escribe una escritura, como \\p{Script=Gr
+- t.stopped-after-seconds-this.fdcd69：Detenido tras {0} segundos: esta expresión tarda demasiado con estas cadenas. Una expresió
+- t.these-values-give-no-number.92bc43：Estos valores no dan un número como respuesta (sería infinito o no un número: una división
+- t.line-outside-a-procedure.cf5b61：Línea {0}: fuera de un procedimiento (empieza uno con ○)
+- t.no-procedure-start-one-with.611af7：No hay procedimiento: empieza uno con ○ (○整数型: f(整数型: n))
+- t.type-the-call-to-run-as.5445e9：Escribe la llamada que se ejecutará, como {0}
+- t.slerp-give-the-second-axis.7c1fc7：Slerp: indica también el segundo eje y ángulo (q₂)
+- t.units-of-the-file-read-with.ea2fca：Unidades del archivo: {0}, leído con Open CASCADE (GNU LGPL 2.1: consulta Licencias de cód
+- t.move-the-phone-slowly-to.b6f430：Mueve el teléfono despacio para encontrar el suelo y las superficies
+- t.too-dark-add-more-light.4baff0：Demasiado oscuro: añade más luz
+- t.moving-too-fast-move-the.b3d305：Demasiado rápido: mueve el teléfono despacio
+- t.aim-at-a-part-with-more.c19d1a：Apunta a una zona con más textura (las superficies lisas, brillantes u oscuras son difícil
+- t.no-surface-found-here-aim-at.112aa9：No se encontró ninguna superficie aquí: apunta al suelo o a una zona con textura
+- t.aim-at-the-top-the-line-goes.8e6532：Apunta a la parte superior: la línea sube desde el punto de abajo
+- t.aim-at-the-first-point-and.46a48a：Apunta al primer punto y toca +
+- t.aim-at-the-second-point-and.7452d5：Apunta al segundo punto y toca +
+- t.aim-at-the-bottom-where-it.cd9920：Apunta a la base, donde se apoya en el suelo, y toca +
+- t.raise-the-phone-to-aim-at.421aad：Levanta el teléfono para apuntar a la parte superior y toca +
+- t.aim-at-a-corner-of-the-floor.fc0afd：Apunta a una esquina del suelo y toca +
+- t.aim-at-the-next-corner-and.4cb561：Apunta a la siguiente esquina y toca +
+- t.aim-at-a-bottom-corner-of.027523：Apunta a una esquina inferior de la caja y toca +
+- t.aim-at-the-next-bottom.a0d687：Apunta a la siguiente esquina inferior (el ancho) y toca +
+- t.aim-at-the-far-side-of-the.ed22a2：Apunta al lado opuesto de la base (la profundidad) y toca +
+- t.raise-the-phone-to-aim-at.71cf96：Levanta el teléfono para apuntar a la parte superior de la caja y toca +
+- t.tap-to-use-the-values-or-to.383a1e：Toca ✓ para usar los valores, o ↶ para deshacer
+- t.the-sides-cross-set-the.c90ea1：Los lados se cruzan: pon las esquinas en orden alrededor del suelo (↶ deshace)
+- t.the-camera-is-not-allowed.bac5b7：QCalc no tiene permiso para la cámara. Para medir con AR, permite la cámara en los ajustes
+- t.the-camera-is-used-by.341c38：Otra app está usando la cámara. Ciérrala y empieza otra vez.
+- t.google-play-services-for-ar.d01dee：Google Play Services for AR está desactualizado: actualízalo en Google Play y empieza otra
+- t.google-play-services-for-ar.f98c1a：Google Play Services for AR no está instalado: instálalo desde Google Play y empieza otra 
+- t.aim-the-ring-at-the-first.7ca8da：Apunta el anillo al primer punto y toca +.
+- t.aim-at-the-second-point-and.6a4214：Apunta al segundo punto y toca +.
+- t.tap-the-distance-the.a7e13f：Toca ✓: la distancia, la distancia horizontal y la diferencia de altura aparecen aquí.
+- t.aim-at-the-bottom-where-it.46cfeb：Apunta a la base, donde se apoya en el suelo, y toca +.
+- t.raise-the-phone-a-line-goes.4934f8：Levanta el teléfono: una línea sube desde ese punto. Apunta a la parte superior y toca +.
+- t.tap-to-use-the-height.3dc070：Toca ✓ para usar la altura.
+- t.tap-at-each-corner-of-the.2867c7：Toca + en cada esquina del suelo, en orden alrededor.
+- t.tap-when-all-the-corners-are.e65849：Toca ✓ cuando estén todas las esquinas (3 o más). La superficie es la del suelo visto desd
+- t.tap-at-a-bottom-corner-then.f3e130：Toca + en una esquina inferior y luego en la siguiente esquina inferior (el ancho).
+- t.tap-on-the-far-side-of-the.f191dc：Toca + en el lado opuesto de la base (la profundidad).
+- t.raise-the-phone-and-tap-at.c4c3cb：Levanta el teléfono y toca + en la parte superior (la altura). El volumen y el peso se cal
+- t.the-camera-is-used-only.7c6a4d：La cámara solo se usa mientras mides, después de que la permitas. QCalc no guarda ni envía
+- t.measure-with-the-camera-aim.290f06：Mide con la cámara: apunta el anillo del centro de la pantalla a un punto y toca +.
+- t.ar-values-are-approximate.c33f50：Los valores AR son aproximados (≈): son habituales errores de unos cm, y mayores en superf
+- t.tips-move-the-phone-slowly.329ebb：Consejos: al principio mueve el teléfono despacio para que encuentre el suelo; ayudan la b
+- t.tap-a-face-its-area-a-hole.282c70：Toca una cara: su área; si es un agujero o una cara redonda, su diámetro
+- t.no-face-there-tap-on-the.4cb085：No hay ninguna cara ahí: toca el modelo
+- t.choose-what-to-measure-then.1954a1：Elige qué medir y toca el dibujo
+- t.tap-two-points-they-snap-to.587429：Toca dos puntos (se ajustan a los extremos, puntos medios y centros de las formas)
+- t.tap-three-points-one-end-the.ecce3e：Toca tres puntos: un extremo, la esquina, el otro extremo
+- t.tap-a-circle-or-an-arc-its.31e774：Toca un círculo o un arco: su diámetro, radio y longitud
+- t.tap-inside-a-closed-shape-or.8ee9a1：Toca dentro de una forma cerrada, o toca las esquinas de un contorno y otra vez la primera
+- t.tap-a-point-its-coordinates.e940b1：Toca un punto: sus coordenadas
+- t.no-circle-or-arc-there-tap.51e054：No hay ningún círculo ni arco ahí: toca su línea
+- t.corners-tap-the-first-one.797261：{0} esquinas: toca otra vez la primera para cerrar el contorno
+- t.not-inside-a-closed-shape-an.932de4：No está dentro de una forma cerrada: se empieza un contorno; toca sus siguientes esquinas
+- t.type-the-density-g-cm.f7b54a：Escribe la densidad (g/cm³)
+- t.tap-two-vertices-of-the.2d6431：Toca dos vértices del modelo
+- t.tap-an-edge-its-length-a.690094：Toca una arista: su longitud (arista recta) o su diámetro (redonda, como un agujero)
+- t.tap-three-vertices-one-end.b8612f：Toca tres vértices: un extremo, la esquina, el otro extremo
+- t.tap-a-vertex-its-coordinates.026b73：Toca un vértice: sus coordenadas
+- t.no-edge-there-tap-on-an-edge.39bf5f：No hay ninguna arista ahí: toca una arista del modelo
+- t.no-vertex-there-tap-nearer-a.829ab7：No hay ningún vértice ahí: toca más cerca de una esquina del modelo (se mide en sus vértic
+- t.stl-obj-and-ply-models-open.aa7172：Los modelos STL, OBJ y PLY se abren en la vista 3D: gíralos y amplíalos con los dedos, y c
+- t.the-values-of-the-file-cut.d7ddb9：Los valores del archivo. Córtalo con «Corte» debajo de la vista.
+- t.this-dxf-is-binary-save-it.0d2518：Este DXF es binario: guárdalo de nuevo como DXF ASCII
+- t.dwg-files-cannot-be-read.553dec：Los archivos DWG no se pueden leer: guarda el plano como DXF en tu programa CAD («Guardar 
+- t.dxf-lines-circles-arcs.db8b52：Planos DXF (líneas, círculos, arcos, polilíneas, splines, textos, cotas, bloques, capas) y
+- t.the-file-says-no-units-mm-is.69c63b：El archivo no indica unidades: se supone mm (elige abajo)
+- t.drag-the-points.fa1602：Arrastra los puntos
+- t.b-t-c-n-i-1-t-n-i-t-p-for-t.355fc2：B(t) = Σ C(n, i) (1 − t)^(n − i) tⁱ Pᵢ para t de 0 a 1: empieza en P0, termina en Pn y sal
+- t.equivalence-partitioning.19b7e5：Partición de equivalencia: los valores que el programa trata igual forman una clase; basta
+- t.your-tests.b63ef1：Tus pruebas
+- t.your-tests-meet.48d99c：Tus pruebas cumplen: {0}
+- t.your-tests-meet-none-of-the.8c7e46：Tus pruebas no cumplen ningún criterio
+- t.equal-subnets-borrow-k-host.8d41a5：Subredes iguales: toma k bits de host de modo que 2^k ≥ el número; el nuevo prefijo es el 
+- t.crc-32-as-in-zip-png-and.c2ab1b：CRC-32 (como en zip, PNG y Ethernet) detecta cambios accidentales; SHA-256 y las demás fun
+- t.unix-time-counts-the-seconds.811063：El tiempo UNIX cuenta los segundos desde 1970-01-01T00:00:00Z sin segundos intercalares; l
+- t.drag-to-set-the-due-time.017574：Arrastra para fijar el plazo
+- t.two-classes-tp-positive.5c7c0a：Dos clases: VP (positivo, predicho positivo), FN, FP, VN. Exactitud = (VP + VN) ÷ total; p
+- t.lower-the-threshold-step-by.4c8710：Baja el umbral paso a paso: cada paso da un punto (tasa de falsos positivos, tasa de verda
+- t.standardization-z-x-mean.edcc50：Estandarización z = (x − media) ÷ σ: media 0, desviación típica 1 (compara unidades distin
+- t.under-give-every-branch-a.0dddc4：Bajo «{0}»: da una probabilidad a cada rama, o a ninguna
+- t.no-value-for-add-0-9-to-the.3e20e4：No hay valor para «{0}» (añade {0}=0,9 a la lista)
+- t.values-write-them-as-a-0-9.c6d13e：Escribe los valores así: A=0,9
+- t.add-the-prefix-26-or-the.831892：Añade el prefijo (/26) o la máscara (255.255.255.192)
+- t.one-server-random-arrivals.88c780：Un servidor, llegadas y servicio aleatorios (exponenciales). ρ = λ × Ts (utilización, meno
+- t.the-frequency-was-taken-in.cfd50f：La frecuencia se leyó en Hz (escribe la unidad: 2 GHz)
+- t.binary-search-needs-the.5c0e6b：La búsqueda binaria necesita los números ordenados (ordénalos antes)
+- t.write-a-symbol-and-its.a4a882：Escribe un símbolo y su probabilidad o recuento: {0}
+- t.write-each-letter-and-its.b6f11c：Escribe cada letra y su recuento: A4B3
+- t.too-many-cases-over-or-s.4139d7：Demasiados casos (más de {0} o {1} s): reduce los rangos
+- t.not-known-write-a-comparison.824d69：No se conoce: {0} (escribe una comparación, o even(x), odd(x), prime(x))
+- t.inputs-tap-the-switches-too.2bd069：Entradas (o toca los interruptores)
+- t.the-gates-are-drawn-from-the.e8074d：Las puertas se dibujan a partir de la expresión (entradas a la izquierda, salida a la dere
+- t.to-check-make-sure-the.c9881f：Para comprobarlo: asegúrate de que el divisor no pueda ser 0; cerca de 0, mira los valores
+- t.to-check-change-the.24048d：Para comprobarlo: transforma la expresión (simplifica el factor común) o calcula el límite
+- t.to-check-in-the-complex.8f457a：Para comprobarlo: en los números complejos tiene un valor (√(−1) = i, el valor principal):
+- t.to-check-make-sure-the.5ba687：Para comprobarlo: asegúrate de que el número dentro de ln( ) no pueda ser 0 (ln x → −∞ cua
+- t.to-check-add-the-small.d2775a：Para comprobarlo: suma primero los números pequeños entre sí (o cambia el orden) y compara
+- t.to-check-write-it-so-that.7eb467：Para comprobarlo: reescribe la expresión para no restar números cercanos (√a − √b = (a − b
+- t.to-check-the-largest-double.5c5067：Para comprobarlo: el mayor número de doble precisión es unos 1,8 × 10^308 (simple: 3,4 × 1
+- t.to-check-the-smallest.caef01：Para comprobarlo: el menor número positivo de doble precisión es unos 4,9 × 10^−324 (norma
+- t.to-check-add-more-terms-what.5aa5af：Para comprobarlo: suma más términos: el resto se hace más pequeño (la fila Error de trunca
+- t.not-set-yet-the-lengths-are.5ada5f：Aún sin ajustar: las longitudes son aproximadas (ajústalo primero con una moneda)
+- t.lay-the-coin-in-the-circle.b71235：Pon la moneda en el círculo de la pantalla y mueve el control hasta que el círculo sea tan
+- t.lay-the-thing-along-the-line.fbec6a：Pon el objeto junto a la línea y lleva A y B a sus extremos (también en diagonal). Para al
+- t.put-the-centre-on-the-corner.a5a5eb：Pon el centro en la esquina y los dos brazos a lo largo de los lados.
+- t.the-weights-have-too-many.13493b：Los pesos tienen demasiadas cifras para sumarse con exactitud: usa menos cifras
+- t.write-two-vertices-or-more-a.085842：Escribe dos vértices o más: A B C
+- t.write-a-number-5-or-a-size-3.bbdd0d：Escribe un número (5) o un tamaño (3×4)
+- t.write-a-task-its-days-and.e16b04：Escribe la tarea, sus días y lo que espera: B 2 A
+- t.write-a-rule-as-q0-a-z-q1-az.b4d893：Escribe una regla como q0, a, Z → q1, AZ
+- t.write-the-rules-of-the.8fcb31：Escribe las reglas del autómata
+- t.write-a-rule-as-q0-1-q1-0-r.f1c136：Escribe una regla como q0, 1 → q1, 0, R
+- t.write-the-rules-of-the.d2112c：Escribe las reglas de la máquina
+- t.m-the-adjacency-matrix-the.7bf2e1：M: la matriz de adyacencia (número de aristas de i a j). La celda (i, j) de Mᵏ es el númer
+- t.tap-an-element-a-region-or-a.af220e：Toca un elemento, una región o una parte de la respuesta: se iluminan juntos.
+- t.tap-a-row-of-the-table-or-a.66948f：Toca una fila de la tabla o una región: se iluminan juntas.
+- t.tap-a-term-of-the-answer-or.351c25：Toca un término de la respuesta o una celda: el marco, el término y los minitérminos se il
+
+## fr（18 行）
+
+- t.enter-a-function-of-x.162854：Saisissez une fonction de x
+- t.try-it-worked-out-by-the.8cbaad：Essayez (calculé par le moteur ; un appui le met dans le champ de saisie)
+- t.a-pizza-in-8-slices-you-eat.b442a0：Une pizza en 8 parts, vous en mangez 3 : 3/8.
+- t.degrees-and-radians-sin-30.89d35b：Degrés et radians : sin(30) en radians vaut −0,988, pas 0,5 ; écrivez 30°.
+- t.you-stand-20-m-from-a-tree.1424b3：À 20 m d’un arbre, vous levez les yeux de 35° : il fait 20 × tan 35° ≈ 14 m.
+- t.your-money-deposit-plus-the.c406d0：Votre argent (dépôt plus le gain ou la perte) divisé par la taille de la position.
+- t.leverage-works-both-ways-a.aad17f：L’effet de levier joue dans les deux sens : une baisse de 10 % avec ×3, c’est −30 % de vot
+- t.your-return-combines-the.fa1384：Votre rendement combine l’action et la devise : (1 + a)(1 + b) − 1.
+- t.solve-the-equation.a1768b：Résolvez l’équation
+- t.find-the-derivative-f-x.0eeee4：Calculez la dérivée f′(x)
+- t.find-f.84e3e8：Calculez f′({0})
+- t.write-the-answer-itself.a153a5：Écrivez la réponse elle-même, sans diff() ni solve()
+- t.check-the-expression-write.763f0e：Vérifiez l’expression (écrivez-la avec x)
+- t.write-the-answer-as-numbers.bc0234：Écrivez la réponse en nombres (2, ou 2 ; 3 pour deux solutions)
+- t.check-the-answer-it-could.745fdf：Vérifiez la réponse : elle n’a pas pu être lue comme un nombre
+- t.your-answer.3ae5ff：Votre réponse
+- t.type-your-answer-first.a68172：Tapez d’abord votre réponse
+- t.the-answers-are-whole.5fd89b：Les réponses sont des entiers ou des fractions (1/2) ; deux solutions sous la forme 2 ; 3.

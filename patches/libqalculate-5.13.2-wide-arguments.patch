@@ -1,0 +1,384 @@
+QCalc 2.2.1 (NG-100): special functions of arguments that libqalculate had no answer for, or never ended with: the Fresnel integrals above 6, zeta(x, a),
+igamma() above 1 000, airy() above 500, erfi(), Shi() and Chi() above 1 000, betainc() with p or q above 500, and the cumulative poisson() and binomdist() of
+more than 1 000: with Arb (FLINT), as at 100 digits and more. And no request to Arb for a value of e^(10^8) and more: the program ended for lack of memory
+(Ei(1e12) with 100 digits). Applied after values, by its name.
+NG-429: igamma() of an interval (pi, e^12) went to MPFR, which does not end above some 10 000 and cannot be stopped (gammainc(7, e^12)): Arb at its two ends.
+igamma() and betainc() with 300 digits and more, where Arb integrated numerically for seconds: enough digits to begin with, and a series of our own that can be stopped (the phone's FLINT took 20 s for betainc(0.5, 1.4, 2479) with 15 digits).
+
+--- a/data/functions.xml.in
++++ b/data/functions.xml.in
+@@ -2630,7 +2630,7 @@
+         <title>Binomial Distribution</title>
+         <names>r:binomdist</names>
+         <description>Returns the probability mass or cumulative distribution function of the binomial distribution.</description>
+-        <expression>if(\A{0},if((\x&gt;=\y,\z=0,\z=1),(1,1,0),sum(binomial(\y,"i")*\z^"i"*(1-\z)^(\y-"i"),0,\x,"i"),1),if((\x&gt;\y,\z=0,\z=1),(0,if(\x=0,1,0),if(\x=\y,1,0)),binomial(\y,\x)*\z^\x*(1-\z)^(\y-\x),1))</expression>
++        <expression>if(\A{0},if((\x&gt;=\y,\z=0,\z=1),(1,1,0),if(\y&gt;1000,betainc(1-\z,\y-\x,\x+1),sum(binomial(\y,"i")*\z^"i"*(1-\z)^(\y-"i"),0,\x,"i"),1),1),if((\x&gt;\y,\z=0,\z=1),(0,if(\x=0,1,0),if(\x=\y,1,0)),binomial(\y,\x)*\z^\x*(1-\z)^(\y-\x),1))</expression>
+         <argument type="integer" index="1">
+           <title>Number of successes (k)</title>
+           <min>0</min>
+@@ -2759,7 +2759,7 @@
+         <title>Poisson Distribution</title>
+         <names>r:poisson</names>
+         <description>Returns the probability density or cumulative distribution function of the Poisson distribution.</description>
+-        <expression>if(\y=0,if(\Z{0},1,if(\x=0,1,0)),if(\Z,e^(-\y)*sum((\y^"i")/("i"!),0,floor(\x),"i"),(\y^\x*e^(-\y))/(\x!)),1)</expression>
++        <expression>if(\y=0,if(\Z{0},1,if(\x=0,1,0)),if(\Z,if(\x&gt;1000&amp;&amp;\x&lt;1e7,igamma(floor(\x)+1,\y)/gamma(floor(\x)+1),e^(-\y)*sum((\y^"i")/("i"!),0,floor(\x),"i"),1),(\y^\x*e^(-\y))/(\x!)),1)</expression>
+         <argument type="integer" index="1">
+           <title>X</title>
+           <min>0</min>
+--- a/libqalculate/BuiltinFunctions-calculus.cc
++++ b/libqalculate/BuiltinFunctions-calculus.cc
+@@ -65,10 +65,6 @@
+ FresnelSFunction::FresnelSFunction() : MathFunction("fresnels", 1) {
+ 	NumberArgument *arg = new NumberArgument("", ARGUMENT_MIN_MAX_NONE, false, false);
+ 	arg->setHandleVector(true);
+-	Number fr(-6, 1);
+-	arg->setMin(&fr);
+-	fr = 6;
+-	arg->setMax(&fr);
+ 	setArgumentDefinition(1, arg);
+ }
+ bool FresnelSFunction::representsPositive(const MathStructure &vargs, bool) const {return vargs.size() == 1 && vargs[0].representsPositive();}
+@@ -126,10 +122,6 @@
+ FresnelCFunction::FresnelCFunction() : MathFunction("fresnelc", 1) {
+ 	NumberArgument *arg = new NumberArgument("", ARGUMENT_MIN_MAX_NONE, false, false);
+ 	arg->setHandleVector(true);
+-	Number fr(-6, 1);
+-	arg->setMin(&fr);
+-	fr = 6;
+-	arg->setMax(&fr);
+ 	setArgumentDefinition(1, arg);
+ }
+ bool FresnelCFunction::representsPositive(const MathStructure &vargs, bool) const {return vargs.size() == 1 && vargs[0].representsPositive();}
+@@ -324,14 +316,10 @@
+ 
+ IGammaFunction::IGammaFunction() : MathFunction("igamma", 2) {
+ 	NumberArgument *arg = new NumberArgument("", ARGUMENT_MIN_MAX_NONE, true, false);
+-	Number nmax(1, 1, 6);
+-	arg->setMax(&nmax);
+-	nmax.set(-1, 1, 5);
++	Number nmax(-1, 1, 5);
+ 	arg->setMin(&nmax);
+ 	setArgumentDefinition(1, arg);
+-	nmax.set(1, 1, 3);
+ 	arg = new NumberArgument("", ARGUMENT_MIN_MAX_NONE, true, false);
+-	arg->setMax(&nmax);
+ 	setArgumentDefinition(2, arg);
+ }
+ bool IGammaFunction::representsReal(const MathStructure &vargs, bool) const {return vargs.size() == 2 && (vargs[1].representsPositive() || (vargs[0].representsInteger() && vargs[0].representsPositive()));}
+--- a/libqalculate/BuiltinFunctions-special.cc
++++ b/libqalculate/BuiltinFunctions-special.cc
+@@ -253,10 +253,6 @@
+ }
+ AiryFunction::AiryFunction() : MathFunction("airy", 1) {
+ 	NumberArgument *arg = new NumberArgument();
+-	Number fr(-500, 1, 0);
+-	arg->setMin(&fr);
+-	fr.set(500, 1, 0);
+-	arg->setMax(&fr);
+ 	setArgumentDefinition(1, arg);
+ }
+ int AiryFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+--- a/libqalculate/Number.cc
++++ b/libqalculate/Number.cc
+@@ -68,7 +68,8 @@
+ #endif
+ enum {
+ 	ARB_ZETA, ARB_GAMMA, ARB_DIGAMMA, ARB_ERF, ARB_ERFC, ARB_ERFINV, ARB_AIRY, ARB_BESSELJ, ARB_BESSELY,
+-	ARB_POLYLOG, ARB_EI, ARB_LI, ARB_SI, ARB_CI, ARB_SHI, ARB_CHI
++	ARB_POLYLOG, ARB_EI, ARB_LI, ARB_SI, ARB_CI, ARB_SHI, ARB_CHI,
++	ARB_FRESNELS, ARB_FRESNELC, ARB_ERFI, ARB_HURWITZ, ARB_IGAMMA, ARB_BETAINC
+ };
+ #ifdef QALC_USE_ARB
+ // a real number as a ball; point is set to false for an interval
+@@ -88,18 +89,132 @@
+ 	if(!mpfr_equal_p(n.internalLowerFloat(), n.internalUpperFloat())) point = false;
+ 	return true;
+ }
+-bool Number::arbFunction(int fn, const Number *o) {
+-	if(PRECISION < ARB_MIN_PRECISION || !CALCULATOR || CALCULATOR->aborted()) return false;
+-	if(hasImaginaryPart() || (o && o->hasImaginaryPart())) return false;
++// NG-429: the regularized incomplete beta function by its series with terms of one sign, from the end below the mean: x^p (1-x)^q / (p B(p, q)) * sum of (p+q)_n / (p+1)_n x^n.
++// With p or q in the thousands Arb integrated numerically (seconds with 300 digits or more, 20 s for betainc(0.5, 1.4, 2479), and it cannot be stopped). false: too many terms, or stopped
++static bool arb_beta_series(arb_t y, const arb_t x0, const arb_t p0, const arb_t q0, slong prec) {
++	double dp = arf_get_d(arb_midref(p0), ARF_RND_NEAR), dq = arf_get_d(arb_midref(q0), ARF_RND_NEAR), dx = arf_get_d(arb_midref(x0), ARF_RND_NEAR);
++	if(dp + dq < 100) return false;
++	bool above = dx * (dp + dq) > dp;
++	// (with p and q of few bits Arb is quicker, where its precision is more than what it loses)
++	if(prec > 2.5 * (dp + dq) && arb_bits(p0) <= 64 && arb_bits(q0) <= 64) {
++		if(!above) return false;
++		arb_t x;
++		arb_init(x);
++		arb_sub_ui(x, x0, 1, prec);
++		arb_neg(x, x);
++		arb_hypgeom_beta_lower(y, q0, p0, x, 1, prec);
++		arb_sub_ui(y, y, 1, prec);
++		arb_neg(y, y);
++		arb_clear(x);
++		return arb_is_finite(y);
++	}
++	if(above) {double d = dp; dp = dq; dq = d; dx = 1.0 - dx;}
++	// how many terms
++	long int terms = 0, most = 1000000000L / prec;
++	// (where Arb is quicker: p or q with all of the bits, and x near 1)
++	if(arb_bits(p0) > 64 || arb_bits(q0) > 64) most = std::min(400000000L / prec, 50 * (long int) prec);
++	if(dx > 0.95 && most > 2000 + 8 * (long int) prec) most = 2000 + 8 * (long int) prec;
++	double size = 0.0;
++	while(size > -(double) prec) {
++		size += std::log2(dx * (dp + dq + terms) / (dp + 1 + terms));
++		terms++;
++		if(terms > most) return false;
++	}
++	arb_t x, p, q, u, v, term, sum;
++	arb_init(x); arb_init(p); arb_init(q); arb_init(u); arb_init(v); arb_init(term); arb_init(sum);
++	arb_set(x, x0);
++	arb_set(p, above ? q0 : p0);
++	arb_set(q, above ? p0 : q0);
++	if(above) {arb_sub_ui(x, x, 1, prec); arb_neg(x, x);}
++	arb_one(term);
++	arb_one(sum);
++	bool done = true;
++	for(long int n = 0; n < terms; n++) {
++		if(n % 256 == 0 && CALCULATOR->aborted()) {done = false; break;}
++		arb_add(u, p, q, prec);
++		arb_add_ui(u, u, n, prec);
++		arb_mul(term, term, u, prec);
++		arb_mul(term, term, x, prec);
++		arb_add_ui(u, p, n + 1, prec);
++		arb_div(term, term, u, prec);
++		arb_add(sum, sum, term, prec);
++	}
++	if(done) {
++		// what is left out: less than the terms with the larger one of the ratio now and the ratio at last, x
++		arb_add(u, p, q, prec);
++		arb_add_ui(u, u, terms, prec);
++		arb_mul(u, u, x, prec);
++		arb_add_ui(v, p, terms + 1, prec);
++		arb_div(u, u, v, prec);
++		arb_max(u, u, x, prec);
++		arb_sub_ui(v, u, 1, prec);
++		arb_neg(v, v);
++		arb_div(u, u, v, prec);
++		arb_mul(u, u, term, prec);
++		if(!arb_is_positive(v) || !arb_is_finite(u)) done = false;
++		else arb_add_error(sum, u);
++	}
++	if(done) {
++		arb_log(term, x, prec);
++		arb_mul(term, term, p, prec);
++		arb_sub_ui(u, x, 1, prec);
++		arb_neg(u, u);
++		arb_log(u, u, prec);
++		arb_addmul(term, u, q, prec);
++		arb_add(u, p, q, prec);
++		arb_lgamma(u, u, prec);
++		arb_add(term, term, u, prec);
++		arb_add_ui(u, p, 1, prec);
++		arb_lgamma(u, u, prec);
++		arb_sub(term, term, u, prec);
++		arb_lgamma(u, q, prec);
++		arb_sub(term, term, u, prec);
++		arb_exp(term, term, prec);
++		arb_mul(y, term, sum, prec);
++		if(above) {arb_sub_ui(y, y, 1, prec); arb_neg(y, y);}
++	}
++	arb_clear(x); arb_clear(p); arb_clear(q); arb_clear(u); arb_clear(v); arb_clear(term); arb_clear(sum);
++	return done && arb_is_finite(y);
++}
++bool Number::arbFunction(int fn, const Number *o, bool any_precision, const Number *o2) {
++	if((PRECISION < ARB_MIN_PRECISION && !any_precision) || !CALCULATOR || CALCULATOR->aborted()) return false;
++	if(hasImaginaryPart() || (o && o->hasImaginaryPart()) || (o2 && o2->hasImaginaryPart())) return false;
++	// arguments with a value as large as e^(10^8) and more: Arb asks for the memory of all of its digits, and the program ended
++	switch(fn) {
++		case ARB_GAMMA: case ARB_EI: case ARB_SHI: case ARB_CHI: {
++			if(!isLessThan(100000000L) || !isGreaterThan(-100000000L)) return false;
++			break;
++		}
++		case ARB_ZETA: {
++			if(!isLessThan(10000000L) || !isGreaterThan(-10000000L)) return false;
++			break;
++		}
++		case ARB_POLYLOG: {
++			if(!o->isLessThan(100000L) || !o->isGreaterThan(-100000L)) return false;
++			break;
++		}
++		default: {}
++	}
+ 	long int bits = BIT_PRECISION;
++	slong prec = bits + 64;
++	// NG-429: the series of igamma() loses digits, about as many as its arguments are large. Where fewer than half are left Arb integrates numerically, which takes seconds from 1 000 digits
++	if(fn == ARB_IGAMMA) {
++		double size = std::abs(o->floatValue()) + std::abs(floatValue());
++		if(isNegative()) {
++			if(size < 2.0 * bits) prec += (slong) (4.0 * size);
++		} else if(size < 1.5 * bits && (o->floatValue() < 0.7 * prec + 10 || floatValue() > o->floatValue() / 8)) { // (above that Arb has every digit from the asymptotic series)
++			prec += (slong) (1.5 * size);
++			if(prec < 3.1 * size + 200) prec = (slong) (3.1 * size) + 200;
++		}
++	}
+ 	bool point = true, ok = false;
+-	arb_t x, s, y;
++	arb_t x, s, t, y;
+ 	arb_init(x);
+ 	arb_init(s);
++	arb_init(t);
+ 	arb_init(y);
+-	slong prec = bits + 64;
+ 	for(int i = 0; i < 3; i++) {
+-		if(!arb_set_number(x, *this, prec, point) || (o && !arb_set_number(s, *o, prec, point))) break;
++		if(!arb_set_number(x, *this, prec, point) || (o && !arb_set_number(s, *o, prec, point)) || (o2 && !arb_set_number(t, *o2, prec, point))) break;
+ 		switch(fn) {
+ 			case ARB_ZETA: {arb_zeta(y, x, prec); break;}
+ 			case ARB_GAMMA: {
+@@ -129,9 +244,18 @@
+ 			case ARB_CI: {arb_hypgeom_ci(y, x, prec); break;}
+ 			case ARB_SHI: {arb_hypgeom_shi(y, x, prec); break;}
+ 			case ARB_CHI: {arb_hypgeom_chi(y, x, prec); break;}
++			case ARB_FRESNELS: {arb_hypgeom_fresnel(y, NULL, x, 1, prec); break;}
++			case ARB_FRESNELC: {arb_hypgeom_fresnel(NULL, y, x, 1, prec); break;}
++			case ARB_ERFI: {arb_hypgeom_erfi(y, x, prec); break;}
++			case ARB_HURWITZ: {arb_hurwitz_zeta(y, x, s, prec); break;}
++			case ARB_IGAMMA: {arb_hypgeom_gamma_upper(y, x, s, 0, prec); break;}
++			case ARB_BETAINC: {if(!arb_beta_series(y, x, s, t, prec)) arb_hypgeom_beta_lower(y, s, t, x, 1, prec); break;} // (regularized)
+ 			default: {arb_indeterminate(y);}
+ 		}
+ 		if(!arb_is_finite(y)) break;
++		// (as large as the numbers that the engine writes out: e^10^8)
++		if(any_precision && !arb_is_zero(y) && arf_cmpabs_2exp_si(arb_midref(y), 200000000L) > 0) break;
++		if(any_precision && !arb_is_zero(y) && arf_cmpabs_2exp_si(arb_midref(y), -200000000L) < 0) break;
+ 		// a point: all digits of the precision; an interval: at least a few digits
+ 		slong acc = arb_rel_accuracy_bits(y);
+ 		if(point ? acc >= bits : acc >= 8) {ok = true; break;}
+@@ -164,11 +288,12 @@
+ 	}
+ 	arb_clear(x);
+ 	arb_clear(s);
++	arb_clear(t);
+ 	arb_clear(y);
+ 	return ok;
+ }
+ #else
+-bool Number::arbFunction(int, const Number*) {return false;}
++bool Number::arbFunction(int, const Number*, bool, const Number*) {return false;}
+ #endif
+ 
+ RoundingMode get_rounding_mode(const PrintOptions &po) {
+@@ -5765,9 +5890,17 @@
+ }
+ bool Number::zeta(const Number &o) {
+ 	if(o.isOne()) return zeta();
+-	if(o.includesInfinity() || !isGreaterThan(1) || !o.isPositive()) return false;
+-	if(isPlusInfinity()) {set(1, 1, 0, true); return true;}
++	if(o.includesInfinity() || !o.isPositive() || hasImaginaryPart()) return false;
++	if(isPlusInfinity()) {
++		if(!o.isGreaterThan(1)) return false;
++		clear(true);
++		return true;
++	}
+ 	if(isMinusInfinity()) return false;
++	// (the sum below needs 10^15 terms and more for zeta(2, 0.3), and is not one for x < 1)
++	if(!isLessThan(1000000L) || !isGreaterThan(-1000000L)) return false;
++	if(!isOne() && !isInterval() && !o.isInterval() && arbFunction(ARB_HURWITZ, &o, true)) return true;
++	if(!isGreaterThan(1)) return false;
+ 	if(isInterval()) {
+ 		Number nr_l, nr_u;
+ 		nr_l.setInternal(fl_value);
+@@ -6192,6 +6325,7 @@
+ 		setInterval(nr_l, nr_u);
+ 		return true;
+ 	}
++	if(isLessThan(10000) && isGreaterThan(-10000) && arbFunction(ARB_ERFI, NULL, isGreaterThan(30) || isLessThan(-30))) return true;
+ 	if(isGreaterThan(1000) || isLessThan(-1000)) return false;
+ 	Number nr_bak(*this);
+ 	// erfi(x)=2/sqrt(pi)*sum(x^(1+2k)/(k!+2k*k!),0,infinity,k)
+@@ -6387,7 +6521,7 @@
+ 
+ bool Number::airy() {
+ 	if(!isReal()) return false;
+-	if(!isLessThanOrEqualTo(500) || !isGreaterThanOrEqualTo(-500)) return false;
++	if(!isLessThanOrEqualTo(500) || !isGreaterThanOrEqualTo(-500)) return isLessThan(200000L) && isGreaterThan(-1000000000000L) && arbFunction(ARB_AIRY, NULL, true);
+ 	if(arbFunction(ARB_AIRY)) return true;
+ 	Number nr_bak(*this);
+ 	if(!setToFloatingPoint()) return false;
+@@ -8485,7 +8619,20 @@
+ #if MPFR_VERSION_MAJOR < 4
+ 	return false;
+ #else
+-	if(!o.isReal() || !isReal() || (!o.isNonZero() && !isNonZero()) || !isLessThan(1000000L)) return false;
++	if(!o.isReal() || !isReal() || (!o.isNonZero() && !isNonZero())) return false;
++	// (MPFR has no value for x above some 20 000, never ends with an x much larger (NG-429), and is slow with many digits)
++	if(o.isPositive() && isLessThan(10000000L) && isGreaterThan(-1000000L) && o.isLessThan(100000000L)) {
++		bool beyond = !o.isLessThanOrEqualTo(1000) || !isLessThan(1000000L);
++		if((!isInterval() && !o.isInterval()) || (!beyond && !o.isGreaterThanOrEqualTo(1))) {
++			if(arbFunction(ARB_IGAMMA, &o, beyond)) return true;
++		} else if((beyond || PRECISION >= ARB_MIN_PRECISION) && (!beyond || PRECISION <= (isLessThan(1000000L) ? 3000 : 500) || (isInteger() && isLessThan(1000)))) {
++			// pi and e^12 are intervals: the function decreases with x, and increases with the other for x >= 1
++			Number nr_low(lowerEndPoint()), nr_high(upperEndPoint());
++			Number o_low(o.lowerEndPoint()), o_high(o.upperEndPoint());
++			if(nr_low.arbFunction(ARB_IGAMMA, &o_high, true) && nr_high.arbFunction(ARB_IGAMMA, &o_low, true)) return setInterval(nr_low, nr_high);
++		}
++	}
++	if(!isLessThan(1000000L) || (o.isPositive() && !o.isLessThanOrEqualTo(1000))) return false;
+ 	Number nr_bak(*this);
+ 	if(!setToFloatingPoint()) return false;
+ 	Number o_float(o);
+@@ -8521,6 +8668,8 @@
+ 	if(p.isNonPositive() && p.isInteger() && (q.isNonPositive() || q.isNonInteger() || q > -p)) {set(1, 1, 0, true); return true;}
+ 	if(q.isNonPositive() && q.isInteger()) {clear(true); return true;}
+ 	if(!isReal() || !p.isReal() || !q.isReal()) return false;
++	// (the series below need as many terms as p or q, or never have the digits)
++	if(regularized && isPositive() && isLessThan(1) && !isInterval() && !p.isInterval() && !q.isInterval() && p.isPositive() && q.isPositive() && p.isLessThan(1000000000L) && q.isLessThan(1000000000L) && (p.isGreaterThan(500) || q.isGreaterThan(500) || !p.isInteger() || !q.isInteger()) && arbFunction(ARB_BETAINC, &p, p.isGreaterThan(500) || q.isGreaterThan(500), &q)) return true;
+ 	if(p.isInteger() && q.isInteger() && p.isPositive() && q.isPositive()) {
+ 		if(isInterval() && isLessThan(1) && isGreaterThan(-1)) {
+ 			Number nr_low(lowerEndPoint()), nr_high(upperEndPoint());
+@@ -8693,8 +8842,9 @@
+ 	if(isZero()) return true;
+ 	if(isPlusInfinity()) {set(1, 2, 0, true); return true;}
+ 	if(isMinusInfinity()) {set(-1, 2, 0, true); return true;}
++	if(!isInterval() && arbFunction(ARB_FRESNELS)) return true;
+ 	// precision failure occurs when x>6 or x<-6
+-	if(!isLessThanOrEqualTo(6) || !isGreaterThanOrEqualTo(-6)) return false;
++	if(!isLessThanOrEqualTo(6) || !isGreaterThanOrEqualTo(-6)) return arbFunction(ARB_FRESNELS, NULL, true);
+ 	if(isInterval()) {
+ 		Number nr_l, nr_u;
+ 		nr_l.setInternal(fl_value);
+@@ -8831,8 +8981,9 @@
+ 	if(isZero()) return true;
+ 	if(isPlusInfinity()) {set(1, 2, 0, true); return true;}
+ 	if(isMinusInfinity()) {set(-1, 2, 0, true); return true;}
++	if(!isInterval() && arbFunction(ARB_FRESNELC)) return true;
+ 	// precision failure occurs when x>6 or x<-6
+-	if(!isLessThanOrEqualTo(6) || !isGreaterThanOrEqualTo(-6)) return false;
++	if(!isLessThanOrEqualTo(6) || !isGreaterThanOrEqualTo(-6)) return arbFunction(ARB_FRESNELC, NULL, true);
+ 	if(isInterval()) {
+ 		Number nr_l, nr_u;
+ 		nr_l.setInternal(fl_value);
+@@ -9484,7 +9635,7 @@
+ 	if(isPlusInfinity()) {return true;}
+ 	if(isMinusInfinity()) {return true;}
+ 	if(isZero()) return true;
+-	if(isReal() && arbFunction(ARB_SHI)) return true;
++	if(isReal() && isLessThan(100000000L) && isGreaterThan(-100000000L) && arbFunction(ARB_SHI, NULL, isGreaterThan(1000) || isLessThan(-1000))) return true;
+ 	if(hasImaginaryPart()) {
+ 		if(hasRealPart()) {
+ 			Number nr_bak(*this);
+@@ -9951,7 +10102,7 @@
+ bool Number::coshint() {
+ 	if(isPlusInfinity()) {return true;}
+ 	if(isZero()) {setMinusInfinity(true); return true;}
+-	if(isReal() && isPositive() && arbFunction(ARB_CHI)) return true;
++	if(isReal() && isPositive() && isLessThan(100000000L) && arbFunction(ARB_CHI, NULL, isGreaterThan(1000))) return true;
+ 	if(hasImaginaryPart()) {
+ 		if(hasRealPart()) {
+ 			if(includesInfinity()) return false;
+--- a/libqalculate/Number.h
++++ b/libqalculate/Number.h
+@@ -57,7 +57,8 @@
+ 		bool testErrors(int error_level = 1) const;
+ 		bool testFloatResult(bool allow_infinite_result = true, int error_level = 1, bool test_integer = true);
+ 		// QCalc: a special function calculated with Arb at a high precision (see Number.cc)
+-		bool arbFunction(int fn, const Number *o = NULL);
++		// (any_precision: also below 100 digits, for the values that the functions of libqalculate have no answer for)
++		bool arbFunction(int fn, const Number *o = NULL, bool any_precision = false, const Number *o2 = NULL);
+ 
+ 		mpq_t r_value;
+ 		mpfr_t fu_value;

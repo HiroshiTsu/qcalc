@@ -1,0 +1,174 @@
+// QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
+// with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
+import { parse, parts, type Tree } from './tree.ts';
+import { variables, bare } from './write.ts';
+import { CIRCULAR } from './functions.ts';
+
+/** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
+ * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
+export type Call = { readonly name: string; readonly args: readonly string[]; readonly trees: readonly Tree[]; readonly typed: number; readonly whole: boolean; readonly first: boolean; readonly text: string; readonly inverse: boolean; readonly bare: boolean; readonly named: string };
+type Asked = { readonly tree: Tree; readonly calls: readonly Call[]; readonly names: ReadonlySet<string>; readonly decimal: boolean };
+
+const lead = (n: Tree): Tree => { const x = bare(n); return x.k === 'prod' ? lead(x.x[0].v) : x.k === 'sum' && x.x[0].sign === '+' ? lead(x.x[0].v) : x.k === 'pow' ? lead(x.base) : x.k === 'post' || x.k === 'to' || x.k === 'where' ? lead(x.x) : x.k === 'rel' ? lead(x.l) : x; };
+let of: ReturnType<typeof parse> | null = null, kept: Asked | null = null;
+/** What is in the expression; null: it is not read. */
+export function asked(t: string): Asked | null {
+  // (read again when a name or a function of the user that it was read with is another now: parse gives the same tree only when none is)
+  const tree = parse(t);
+  if (tree === of) return kept;
+  const calls: Call[] = [], names = new Set<string>();
+  of = tree; kept = null;
+  if (tree.k === 'other' || tree.k === 'refused') return null;
+  let decimal = false;
+  const all = bare(tree), first = lead(tree);
+  (function look(n: Tree): void {
+    if (n.k === 'num') decimal = decimal || /\./.test(n.text);
+    if (n.k === 'name') names.add(n.name);
+    if (n.k === 'call') {
+      const trees = variables(n.name, n.args, undefined, n.sure);
+      calls.push({ name: n.name, trees, args: trees.map((x) => (x.b > x.a ? t.slice(x.a, x.b) : x.k === 'name' ? x.name : '')), typed: n.args.length, whole: n === all, first: n === first, text: t.slice(n.a, n.b), inverse: !!n.inverse, bare: n.bare, named: (/^[\p{L}\p{Nd}_₀-₉]+/u.exec(t.slice(n.a, n.b)) || [''])[0] });
+    }
+    parts(n).forEach(look);
+  })(tree);
+  kept = { tree, calls, names, decimal };
+  return kept;
+}
+const INFINITE = new Set(['∞', 'inf', 'infinity']);
+const within = (n: Tree, is: (x: Tree) => boolean): boolean => is(n) || parts(n).some((x) => within(x, is));
+const infinite = (n: Tree | undefined): boolean => !!n && within(n, (x) => x.k === 'name' && INFINITE.has(x.name));
+const letters = (n: Tree): boolean => within(n, (x) => (x.k === 'name' && !/^(?:∞|inf|infinity|π|pi|e)$/.test(x.name)) || x.k === 'call');
+/** Is one of these called in it? */
+export const calls = (t: string, ...names: readonly string[]): readonly Call[] => { const a = asked(t); return a ? a.calls.filter((c) => names.includes(c.name)) : []; };
+/** Is a value with its uncertainty in it: a ± b, or as it is written to the engine for 9 ± 1% (uncertainty(9, 1/100))? Its ± is what was asked, no digits lost (NG-509). */
+export const unsure = (t: string): boolean => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
+const PARTS: Readonly<Record<string, string>> = Object.freeze({ percent: '(1/100)', permille: '(1/1000)', permyriad: '(1/10000)' });
+/**
+ * An expression of the engine with what is done to all of it apart: ['', '3*km', ' to m'], ['expand ', '(x+1)^2', '']. What is put around it goes inside: "to" is read only at
+ * the end and "expand" only at the beginning. (0) + (3 km to m) was refused, so that M+ added nothing, and in (0) + (expand (x+1)^2) the word was letters (NG-327).
+ */
+export function converted(t: string): readonly [string, string, string] {
+  // (3 percent added to 5 is 5.03, as 3% is; the engine took it as 3 % of the 5, and of nothing, 0. 100 − 20 percent stays: there it is 20 % of the 100, 80, and M+ kept 99.8, NG-341)
+  const n = parse(t), at: [number, number][] = [];
+  const look = (x: Tree, after: boolean): void => {
+    if (x.k === 'name' && Object.prototype.hasOwnProperty.call(PARTS, x.name)) { if (!after) at.push([x.a, x.b]); } else if (x.k === 'sum') x.x.forEach((q, i) => look(q.v, i > 0));
+    else for (const p of parts(x)) look(p, after && (x.k === 'prod' || x.k === 'group' || x.k === 'neg'));
+  };
+  if (n.k !== 'other' && n.k !== 'refused') look(n, false);
+  const number = (e: string, from = 0): string => at.filter(([a, b]) => a >= from && b <= from + e.length).sort((p, q) => q[0] - p[0]).reduce((s, [a, b]) => s.slice(0, a - from) + PARTS[s.slice(a - from, b - from)] + s.slice(b - from), e);
+  if (n.k !== 'to') return ['', number(t), ''];
+  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
+  return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
+}
+/** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
+export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
+  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
+  return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
+}
+// ln(sin …), ln(cos …), ln(1 ± …)/v in a definite integral: the forms the rules of cas.js work out
+function ruled(c: Call): boolean {
+  if (c.name !== 'integrate' || c.trees.length < 3 || c.args[1] === 'undefined') return false;
+  const v = c.trees[3] && c.trees[3].k === 'name' ? c.trees[3].name : 'x', isV = (x: Tree): boolean => { const y = bare(x); return y.k === 'name' && y.name === v; };
+  const ln1 = (x: Tree): boolean => { const y = bare(x), a = y.k === 'prod' ? ln1(y.x[y.x.length - 1].v) : y.k === 'call' && y.name === 'ln' && bare(y.args[0]); return typeof a === 'boolean' ? a : a.k === 'sum' && a.x[0].v.k === 'num' && a.x[0].v.text === '1' && a.x[0].sign === '+' && within(a, isV); };
+  return within(c.trees[0], (x) => {
+    if (x.k === 'call' && x.name === 'ln') { const s = lead(x.args[0]); if (s.k === 'call' && (s.name === 'sin' || s.name === 'cos') && !s.inverse) return true; }
+    return x.k === 'prod' && x.x.some((q, i) => q.op === '/' && isV(q.v) && ln1(x.x[i - 1].v));
+  });
+}
+/** Who works it out: only Giac (one of the names only), Giac first (a limit that is ∞, a sum up to a letter), its rules, Giac when the engine leaves it; null: the engine alone. */
+export function giacKind(t: string, only: readonly string[]): 'only' | 'first' | 'rule' | 'fallback' | null {
+  const c = (asked(t) || { calls: [] as readonly Call[] }).calls;
+  if (c.some((x) => only.includes(x.name))) return 'only';
+  if (c.some((x) => x.trees.length > 2 && ((x.name === 'integrate' && (infinite(x.trees[1]) || infinite(x.trees[2]))) || (x.name === 'sum' && (infinite(x.trees[2]) || letters(x.trees[2])))))) return 'first';
+  if (c.some(ruled)) return 'rule';
+  return c.some((x) => /^(?:integrate|limit|sum|product|solve|dsolve)$/.test(x.name)) ? 'fallback' : null;
+}
+/** Is the name v in it (i, a letter)? */
+export const uses = (t: string, v: string): boolean => { const a = asked(t); return !!a && a.names.has(v); };
+/** Does it work on the bits: & | xor ~ << >> shift()? */
+export const bitwise = (t: string): boolean => { const a = asked(t); return !!a && within(a.tree, (x) => x.k === 'bits' || (x.k === 'logic' && /^(?:[&|]|xor)$/.test(x.op)) || (x.k === 'not' && x.op === '~') || (x.k === 'call' && /^(?:shift|xor|bit)/.test(x.name))); };
+/** The letters alone that stand in it as they are, not the variable of a sum or an integral, not a function's (a before a bracket), with their places: for the sliders. */
+export function lettersAt(t: string): { readonly name: string; readonly a: number; readonly b: number }[] {
+  const s = asked(t), out: { name: string; a: number; b: number }[] = [], seen = new Set<number>();
+  if (s) (function look(n: Tree): void {
+    // (kθ, aπ: k and a, as θ and π end a name; 2kx is 2000 x, ax a word)
+    if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a)) for (const m of n.name.matchAll(/[^θπ]+/gu)) {
+      const at = n.a + m.index, to = at + m[0].length;
+      if (/^[a-zA-Z]$/.test(m[0]) && !/^(?:(?![θπ])\p{L}|\s*\()/u.test(t.slice(to)) && !/(?![θπ])\p{L}/u.test(t.charAt(at - 1))) { seen.add(n.a); out.push({ name: m[0], a: at, b: to }); }
+    }
+    (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
+  })(s.tree);
+  return out.sort((x, y) => x.a - y.a);
+}
+/** Is a function of an angle in it: sin, arctan (not sinh), atan2 … */
+export const angled = (t: string): boolean => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
+const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));
+/** What is worth a line under the answer. list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
+ * right after it, not xy²(3)); angle: sin(30); root: (−8)^(1/3); many: 5!!, (n)!!! */
+export type Notice = { readonly list: boolean; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null };
+export function notices(t: string): Notice | null {
+  const a = asked(t);
+  if (!a) return null;
+  // (1,234.5 USD to JPY, x := 20,000, 2,5 x where x = 3: the values are inside of these; total 1,000 is of 1 and 000. 2.2.0 said it, NG-723)
+  const within = (n: Tree): Tree => (n.k === 'to' || n.k === 'where' || n.k === 'define' ? within(n.x) : n);
+  const top = a.tree, of = within(top), m = t.includes(',') && /(?<![\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(t), list = t.includes(',') && ((of.k === 'list' && !!of.open) || (!!m && of.k === 'call' && of.bare)), called = new Map<string, boolean>();
+  let angle: readonly [string, string] | null = null, root: readonly [string, string] | null = null, many: { n: string; op: string } | null = null;
+  const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
+  const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };
+  for (const c of a.calls) {
+    if (!c.bare && /^[\p{L}_]/u.test(c.named)) name(c.named, /* (₅C₂ has no name of a function to look for) */ c.text.slice(c.named.length).trimStart()[0] === '(');
+    const s: readonly [string, string] | null = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
+    if (s && ANGLES.has(s[1])) angle = [c.name + '(' + s[0] + s[1] + ')', s[0] + s[1]];
+  }
+  (function look(n: Tree): void {
+    if (n.k === 'prod' && n.side) n.x.forEach((q, i) => { const p = i ? n.x[i - 1].v : q.v, b = p.k === 'pow' ? p.base : p; if (i && b.k === 'name' && (q.v.k === 'group' || q.v.k === 'list')) name(b.name, b === p && b.b === q.v.a); });
+    if (n.k === 'pow' && !root) { const s = n.base.k === 'group' && sign(n.base), e = bare(n.exp); if (s && s[0] && e.k === 'prod' && e.x.length === 2 && e.x[1].op === '/') { const o = bare(e.x[0].v), d = bare(e.x[1].v); if (o.k === 'num' && o.text === '1' && d.k === 'num' && /^\d*[13579]$/.test(d.text)) root = [s[1], d.text]; } }
+    if (n.k === 'post' && !many && /^!!/.test(n.op)) many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
+    parts(n).forEach(look);
+  })(top);
+  return { list, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
+}
+
+/** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was
+ * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2)). */
+export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr'; readonly part: string; readonly name?: string };
+// the letters that look like a function of the books before brackets (Heaviside's step, Dirac's delta, Euler's totient; for the others the engine has none), D-061 ①
+const LOOKS: Readonly<Record<string, string>> = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
+/** How it was read where it may look otherwise (D-058, D-061), by kind: small Greek letters as unknowns, or as functions before brackets; ¬ as "not" or of the bits; lb( as the
+ * logarithm to base 2; a division before a space and brackets, from the left; 5 nCr 2. (6 ÷ 2(1 + 2) and log are said by the engine's own messages.) */
+export function readings(t: string): readonly Reading[] {
+  const tree = asked(t), letters: string[] = [], said = new Set<string>(), out: Reading[] = [], of = (n: Tree): string => t.slice(n.a, n.b);
+  // (a letter with its bracket, one longer than 24 characters as (…); once for each letter)
+  const called = (kind: 'greek-fn' | 'greek-times', c: string, a: number, b: number, name: string): void => {
+    if (said.has(c)) return;
+    said.add(c);
+    const open = t.indexOf('(', a) + 1, inside = t.slice(open, t[b - 1] === ')' ? b - 1 : b);
+    out.push({ kind, part: t.slice(a, open) + (inside.length > 24 ? '…' : inside) + ')', name });
+  };
+  // (is a name or a call in it?)
+  function look(n: Tree): boolean {
+    let skip: Tree | null = null;
+    if (n.k === 'name' && /^[α-ορ-ωϕϑϵϱ]$/u.test(of(n)) && n.as === 'unknown' && !letters.includes(n.name)) letters.push(n.name);
+    if (n.k === 'call') {
+      const w = of(n), m = /^\s*(n[CP]r)/.exec(t.slice(n.args[0] ? n.args[0].b : n.a));
+      if (/^[ζψβ]/.test(w)) called('greek-fn', w[0], n.a, n.b, n.name);
+      if (/^lb\s*\(/.test(w)) out.push({ kind: 'lb-log', part: w });
+      if (m && n.args.length === 2 && n.args[0].a === n.a) out.push({ kind: 'ncr', part: w, name: n.name + '(' + of(n.args[0]) + ', ' + of(n.args[1]) + ')' });
+    }
+    if (n.k === 'prod' && n.side) n.x.forEach(({ v }, i) => {
+      if (!i) return;
+      const l = n.x[i - 1].v, p = v.k === 'pow' ? v.base : v, q = l.k === 'prod' ? l.x[l.x.length - 1] : null, d = q && q.v;
+      if (l.k === 'name' && l.as === 'unknown' && of(l) in LOOKS && /^\(/.test(of(p)) && !/[\p{L}_]/u.test(t.charAt(l.a - 1))) { skip = l; called('greek-times', l.name, l.a, p.b, LOOKS[l.name]); }
+      // (written tight: with spaces around ÷ the engine reads a ÷ (b c), and says so)
+      if (l.k === 'prod' && q && d && q.op === '/' && (d.k === 'num' || of(d) === 'π') && /\d[÷/]$/.test(t.slice(0, d.a)) && /^\s+[(π√]/u.test(t.slice(d.b, v.a + 1))) out.push({ kind: 'spaced-div', part: t.slice(l.x[l.x.length - 2].v.a, v.b) });
+    });
+    let named = n.k === 'name' || n.k === 'call';
+    for (const x of parts(n)) if (x !== skip) named = look(x) || named;
+    if (n.k === 'not' && t[n.a] === '¬' && (n.op === '!' || !named)) out.push({ kind: n.op === '!' ? 'not-logic' : 'not-bits', part: of(n.x) });
+    return named;
+  }
+  // (β = 5 defines β)
+  if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
+  const ORDER = ['greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
+  return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
+}

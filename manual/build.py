@@ -24,7 +24,7 @@ ASSETS = os.path.join(R, 'app', 'assets')
 DOCS = os.path.join(R, 'docs', 'manual')
 LANGS = ['ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']  # ((2.0.0, group 6) Italian, Portuguese of Brazil, Indonesian)
 NAMES = {'en': 'English', 'ja': '日本語', 'es': 'Español', 'de': 'Deutsch', 'fr': 'Français', 'ko': '한국어', 'zh-TW': '繁體中文', 'it': 'Italiano', 'pt-BR': 'Português (Brasil)', 'id': 'Bahasa Indonesia'}
-VERSION, DATE = '2.0.0', '2026-12-07'
+VERSION, DATE = '2.2.1', '2026-12-22'
 BASE = 'https://hiroshitsu.github.io/qcalc/manual/'
 
 # the words of the page in each language (labels of the blocks, the contents, the search)
@@ -38,7 +38,7 @@ W = {
             index='Index', top='Back to the top', version='Version', web='Detailed version with photos (web)', photo='Screen photo', note='Note',
             lang='Language', app='The same text as the manual inside the app.'),
  'de': dict(what='Was es kann', steps='Schritte', example='Beispiel', tip='Tipp', mistakes='Häufige Fehler', pro='Dies ist eine Funktion von QCalc Pro.',
-            toc='Inhalt', search='In der Anleitung suchen', none='Nichts gefunden. Versuchen Sie ein anderes Wort.', pdf='Als PDF speichern',
+            toc='Inhalt', search='In der Anleitung suchen', none='Nichts gefunden. Versuche ein anderes Wort.', pdf='Als PDF speichern',
             index='Stichwortverzeichnis', top='Nach oben', version='Version', web='Ausführliche Fassung mit Fotos (Web)', photo='Foto des Bildschirms', note='Hinweis',
             lang='Sprache', app='Derselbe Text wie die Anleitung in der App.'),
  'es': dict(what='Qué hace', steps='Pasos', example='Ejemplo', tip='Consejo', mistakes='Errores frecuentes', pro='Es una función de QCalc Pro.',

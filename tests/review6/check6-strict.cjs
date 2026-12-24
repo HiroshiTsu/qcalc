@@ -103,7 +103,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
    return js.slice(i,j);
  }
  const hook=[
- "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};sheet=async()=>'keep';",
+ "simpleTool=(id,title,spec)=>spec;renderHistory=()=>numberLines();toast=()=>{};toast.undo=()=>{};sheet=async()=>'keep';",
  "window.qa={price:openPriceTool(),unit:openUnitPriceTool(),split:openSplitTool(),loan:openLoanTool(),pct:openPercentTool(),avg:openAvgCostTool(),pos:openPosSizeTool(),time:openTimeTool(),day:openDateTool(),",
  "statVal,statNumAll,statSum,boxAmount,store,statOne,applyNumFmt,insertText,shownBefore,digitsMark,S,saveSettings,ansSkip,ansOf,renumberRead,historyCsv,parseHistoryFile,histFileSame,displayResult,ansBack,backupValue,backupCheck,digits,toolSaved,expandHistRefs,",
  "setFmt:k=>{const old=NF;S.numfmt=k;applyNumFmt();numFmtTools(old);saveSettings()},",
@@ -120,7 +120,7 @@ function setup(locale='ja-JP',numfmt='dot',lang='ja',history=[]){
  "dist:(k,P,fields)=>{const disc=k==='binom'||k==='pois',aIn={setAttribute(){}},bIn=aIn,qIn=aIn,distMsg={},dAt=()=>fields,PT=Object.fromEntries(Object.keys(P).map((n)=>[n,String(P[n])]));", // ((2.2.0, D-060【３】) PT: the parameters as typed (runDist writes them as typed); the fixtures' numbers as their text
  cut("        const at = dAt(), num =","        const [mean, vr] = distMoments", "const runDist = async () =>"),
  "return {rows,msg:distMsg.textContent}},",
- "keep:async r=>{await resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact);return history.at(-1)},",
+ "keep:async r=>{await(resultSheet.length>1?resultSheet(r.name,r.expr,'= '+r.value,r.value,undefined,undefined,undefined,undefined,r.exact):resultSheet({title:r.name,expr:r.expr,shown:'= '+r.value,copy:r.value,value:r.exact}));return history.at(-1)},",
  "backup:async()=>{engineReady=true;userDefs=async()=>({ok:true,variables:[],functions:[]});saveSettings();const b=await backupData(),d=backupCheck(JSON.stringify(b));return [b.keys['qalc.settings'],d.keys.settings['qalc.settings'],d.keys.history['qalc.history']]},",
  "stats:(input)=>{",
  cut("      const saved = store.get('qalc.stats'", "      const snap = ", "function openStatsTool("),
@@ -183,7 +183,7 @@ process.exitCode=1; // Fail closed on early exit.
  assert.equal(new Set(target.hist().map(x=>x.n)).size,target.hist().length);
  check('04',refs==='(9)*2',{duplicates:same.size,secondAdded:target.hist().length-sizeFirst,sequence:target.hist().map(x=>[x.n,x.expr,x.result]),refs});
  const fit=await a.keepFit([1,2,3],[2,4,6]),reuse=a.expandHistRefs('#'+fit.n+'+1').expr;
- check('05',reuse==='(2x)+1',{formula:fit.expr,shown:fit.result,reuse});
+ check('05',reuse==='(2*x)+1',{formula:fit.expr,shown:fit.result,reuse});
  a.store.set('qalc.digits.price',{m:'sig',n:2,zeros:true});
  const mark=a.digitsMark(),r=(await run(a.price,{price:'1499',tax:'10',round:'down'})).rows[0];
  const kept=await a.keep(r);

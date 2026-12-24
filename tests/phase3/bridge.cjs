@@ -14,11 +14,14 @@ vm.runInContext(fs.readFileSync(process.argv[2], 'utf8'), context);
 const bridge = window.QalcEngineBridge(en => en);
 const guard = setTimeout(() => { throw Error('unresolved promise'); }, 3000);
 (async () => {
-  // Synchronous failures must reject as before without retaining the timeout.
+  // A synchronous failure is an answer of failure without retaining the timeout. ((2.2.1, EB-1 of handoff/integration/fix-giac-text-221.md) it
+  // was a rejection until then; no caller of send caught one)
   const fail = () => { throw Error('native exception'); };
   window.QalcNative = {send: fail, updateRates: fail};
-  await assert.rejects(bridge.send('calc'), /native exception/);
-  await assert.rejects(bridge.updateRates(), /native exception/);
+  for (const r of [await bridge.send('calc'), await bridge.updateRates()]) {
+    assert.equal(r.ok, false);
+    assert.equal(r.code, 'engine');
+  }
   assert.equal(timers.size, 0);
   let sent;
   window.QalcNative = {send: s => { sent = JSON.parse(s); }};

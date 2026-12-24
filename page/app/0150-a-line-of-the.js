@@ -53,13 +53,13 @@
   // out again (the lines below, other digits) and making its definitions again use it, not the setting of now (until then
   // sin(30) worked out in degrees gave −0.988… after the setting went back to radians, without a word). A line of an earlier
   // version has none: the setting of now, and the band says so when its expression has a function of angles.
-  const ANGLE_FN = /(^|[^\p{L}\p{N}_])(?:a|arc)?(?:sin|cos|tan|sec|csc|cot)(?!h)\s*\(|atan2\s*\(|arg\s*\(|cis\b|°/u;
+  const angleIn = (e) => QalcCore.asks.angled(e) || QalcCore.asks.calls(e, 'arg').length > 0 || e.indexOf('°') >= 0;
   const ANGLE_NAME = () => ({ rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') });
-  const lineOpts = (h) => Object.assign(engineOpts(), h && h.angle ? { angle: h.angle } : {});
+  const lineOpts = (h) => engineOpts.shown(h && h.angle ? { angle: h.angle } : {});
   function angleNote(h) {
     const N = ANGLE_NAME();
     if (h.angle && h.angle !== S.angle) return trf('t.this-line-was-worked-out-in.678091', 'This line was worked out in {0}: it is worked out in {0} again', 'この行は{0}で計算しました。{0}のまま計算します', N[h.angle] || h.angle);
-    if (!h.angle && ANGLE_FN.test(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
+    if (!h.angle && angleIn(String(h.expr || ''))) return trf('t.the-angle-unit-of-this-line.c5faa5', 'The angle unit of this line was not kept: it is worked out in {0}, as set now', 'この行の角度の単位は残っていないので、今の設定（{0}）で計算します', N[S.angle] || S.angle);
     return '';
   }
   function startHistEdit(h) {
@@ -76,7 +76,7 @@
     editBand.querySelector('.hedit-t').textContent = trf('t.editing.18f139', 'Editing #{0}', '#{0} 直しています', h.n);
     // (1.16.0, R9) the first time: what touching an expression does
     const tip = editBand.querySelector('.hedit-tip');
-    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.set('qalc.hedittip', true); }
+    if (tip) { tip.hidden = store.get('qalc.hedittip', false) === true; store.persist('qalc.hedittip', true); }
     editBand.hidden = false;
     exprEl.value = toDisplay(h.expr);
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
@@ -271,7 +271,7 @@
     requestAnimationFrame(run);
     setTimeout(run, 250);
   }
-  const queueLive = () => { if (liveQ) return; liveQ = true; Promise.resolve().then(() => { liveQ = false; if (histEdit) syncLiveRow(); }); };
+  const queueLive = () => { if (liveQ) return; liveQ = true; Promise.resolve().then(() => { liveQ = false; if (histEdit) syncLiveRow(); }); }; // await-ok: the mark of this queued run, let go when it runs
   // (the errors the preview writes itself: a wrong decimal sign, □ to fill, a #12 that is not there)
   new MutationObserver(() => { if (histEdit && !livePending) queueLive(); }).observe(msgEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   // asNew: "As a new line" (the expression stays in the field, = adds a line); otherwise ✕ or back: nothing changes, the
@@ -288,18 +288,61 @@
     return true;
   }
   // the names an expression defines ("x = 5", "x := 5", "f(x) := x^2") and whether it uses a name or ans
-  const defName = (e) => { const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(e || ''); return m && !/^ans\d?$/.test(m[1]) ? m[1] : null; };
+  const defName = (e) => QalcCore.lex.defName(e); // ((2.2.1, T2b) moved as it was to the core (lex.defName): lex.usesText reads it too
   const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const usesName = (e, name) => new RegExp('(^|[^\\p{L}\\p{N}_])' + escRe(name) + '(?![\\p{L}\\p{N}_])', 'u').test(e || '');
-  const ansUses = (e) => Array.from(referenceText(e).matchAll(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu)).map((m) => (m[2] ? Number(m[2]) : 1));
-  // the expression of line i with ans (ans2 …) as the results of the lines above it then (not the newest ans)
-  // (1.16.0, feature/hist-excel) "#12" in the expression of line i: the answer of line 12 as the history has it now, or the
-  // error (a line that is gone, or not above line i)
-  const refsAt = (expr, i, prec) => expandHistRefs(expr, history[i] ? history[i].n : histNo + 1, prec);
+  // ((2.2.1 stage 4, K7) ans, ans2 … of an expression as the core reads them (QalcCore.lex: not in a text)
+  const ansUses = (e) => QalcCore.lex.ansIn(e);
+  // ((2.2.1, T2b, the owner's decision of 12-22) what line i uses: the core's reading of its text and the engine's, asked when the line was
+  // kept (askUses, 0070; when e is still its text): zqπ uses zq and ansα ans, which the core reads as one word each
+  const keptUses = (e, i) => QalcCore.lex.lineUses(e, history[i] && history[i].expr === e ? history[i].uses : null);
+  // ((2.2.1, T2b-4 and T2b-5 of QCalc実装2's review handoff/reviews/qcalc-impl2-221b.md) one question about the text e of line h, with the
+  // line's settings (opts), as its calculation (until then the engine's defaults). The answer; false when the engine answered that it
+  // cannot read the text; undefined when it gave none (no reply, stopped, started again): asked again later, 3 times at most for one text
+  // (until then such a line had uses: false for good, and was read by the core alone)
+  const usesTries = new WeakMap();
+  async function askUsesOf(e, h) {
+    if (!/\p{L}/u.test(e)) return { names: [], ans: [] }; // ((NG-423) no letter, #1 × 2: no name to ask of; until then one question a line after an edit) // regex-ok: whether there is a letter at all
+    const t = usesTries.get(h), n = t && t.e === e ? t.n + 1 : 1; // (the questions about this text, counted before it is sent)
+    usesTries.set(h, { e, n });
+    let r = null;
+    try { r = await Bridge.send('uses', { expr: QalcCore.lex.usesText(e), opts: optsFor(e, lineOpts(h)), timeout: 5000 }); } catch (x) { r = null; }
+    if (r && r.ok && Array.isArray(r.names)) return { names: r.names.filter((n) => typeof n === 'string').slice(0, 200), ans: (Array.isArray(r.ans) ? r.ans : []).filter((a) => [1, 2, 3, 4, 5].indexOf(a) >= 0) };
+    return kindOf(r).kind !== 'absent' || n >= 3 ? false : undefined;
+  }
+  // ((2.2.1, T2b-2 and T2b-3 of QCalc実装2's review 221b) a word of the core's reading in which the engine may read more: a name of names
+  // inside it (zqπ, bqub), or ans inside it (ansπ). A line with such a word and no answer of the engine yet (a line of a history read
+  // back, of before 2.2.1, or not answered yet) is asked when it matters: a line above it edited, or the line worked out. Until then it was
+  // read by the core alone: bqub + 0 stayed 30 after bq was edited, with no question about the lines below
+  const mayHide = (e, names) => QalcCore.lex.namesIn(e).some((w) => (w.indexOf('ans') >= 0 && !/^ans[1-9]?$/.test(w)) || Array.from(names).some((nm) => nm !== w && w.indexOf(nm) >= 0));
+  async function fillUses(h) { const e = h.expr, got = await askUsesOf(e, h); if (got !== undefined && h.expr === e && h.uses === undefined) h.uses = got; }
+  // what line h uses when its text is e (e: also a text it is edited into): what it keeps, else the engine asked now when a word may hide
+  async function usesNow(h, e) {
+    if (h && h.expr === e && h.uses !== undefined) return h.uses;
+    if (!h || !mayHide(e, [])) return null;
+    if (h.expr === e) { await fillUses(h); return h.uses || null; }
+    return (await askUsesOf(e, h)) || null;
+  }
+  // the message for an ans (ans2 …) of a new expression that no answer is before, or ''
+  function noAnsYet(t) {
+    const d = QalcCore.lex.ansIn(t).find((n) => n <= 5 && !ansOf(null, history.length, n));
+    return d ? trf('t.there-is-no-answer-for-yet.827f32', 'There is no answer for “{0}” yet', '「{0}」に入る前の答えがまだありません', d > 1 ? 'ans' + d : 'ans') : '';
+  }
+  // ((2.2.1, fix/random-walk-221, RW-1) ans (ans2 …) in any request with no answer before it: said, and nothing is sent, as for #n of no line. The
+  // engine has the word "undefined" for it: ans × 2 in an empty history was "= 2 × undefined", also after = and in what used that line
+  {
+    const send = Bridge.send;
+    Bridge.send = (cmd, p) => {
+      if (p && typeof p === 'object') for (const k of Object.keys(p)) if (k !== 'name') for (const t of [].concat(p[k])) {
+        const error = typeof t === 'string' ? noAnsYet(t) : '';
+        if (error) return Promise.resolve({ ok: false, code: 'ref', error, messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) the error when ans (ans2 …) of line i is a line no longer in the history (deleted, cleared or
   // gone past 300 lines): it is not worked out again with the ans of now, as "#12" of a line deleted; or null
-  function ansGone(expr, i) {
-    for (const d of ansUses(expr)) {
+  function ansGone(expr, i, u) {
+    for (const d of (u || keptUses(expr, i)).ans) { // ((T2b) also an ans the engine reads in a word: ansα
       const a = ansOf(history[i], i, d);
       if (!a || a.gone !== undefined) return trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', a ? a.gone : '?');
       const p = history[a.k];
@@ -310,62 +353,138 @@
   }
   // the index of the line that is ans (d = 1), ans2 … of line j, or −1
   const ansIdx = (j, d) => { const a = ansOf(history[j], j, d); return a && a.k !== undefined ? a.k : -1; };
-  function withAns(expr, i, prec) {
-    const rx = refsAt(expr, i, prec);
-    if (!rx.error) expr = rx.expr;
-    return referenceParts(expr, (t) => t.replace(/(^|[^\p{L}\p{N}_])ans(\d?)(?![\p{L}\p{N}_])/gu, (m, pre, d) => {
-      const at = ansIdx(i, d ? Number(d) : 1), p = at >= 0 ? history[at] : null, v = p ? insertText(p) : null; // ((2.1.0, B-10 A02) as the engine had it)
-      // ((2.2.0, ChatGPT's 2nd review, QRF-55) ans of a long exact line: its exact form kept for this session (bigExact), as #n of it
-      if (p && bigGet(p)) return pre + '(' + bigGet(p) + ')';
-      const a = p ? refApprox(p, v, prec || curPrecision()) : null; // ((2.0.0, 0-B) an approximate line: with its uncertainty, as #n)
-      return a ? pre + '(' + a.text + ')' : v ? pre + '(' + v + ')' : m;
-    }));
-  }
   // ((2.2.0, ChatGPT's 2nd review, QRF-53) the references (#n, ans … ans5) of an expression worked out as line h, or as a new line (h null):
   // the preview of a line being edited, its = , "Work it out with other digits" and the decimal of the programmer's view all read them as the
   // line's own (ansAt, its approximate decimals: unc), and an ans whose line is gone stops them ("#5: that line is no longer in the
   // history") before anything is sent. Until then the preview and the digits sent "ans" itself, the engine's ans of now (102, not 4)
   function editRefs(expr, h, prec) {
-    if (!h) return expandHistRefs(expr, histNo + 1, prec);
+    const rx = resolveRefs(expr, { h }, prec);
+    if (!h) return rx;
     const i = history.indexOf(h);
-    const rx = expandHistRefs(expr, h.n, prec);
-    rx.error = rx.error || ansGone(expr, i);
-    if (!rx.error) rx.expr = applyUnc(ansUses(expr).length ? withAns(expr, i, prec) : rx.expr, h.unc);
+    // ((2.2.1, fix/details-line-221, DL-a) hidden: an ans the engine reads inside a word of the line (ansπ), or may read and was not asked about:
+    // it is still in rx.expr, and would be the ans of now
+    rx.hidden = keptUses(expr, i).hidden.length > 0 || (!(h.uses && h.expr === expr) && mayHide(expr, []));
+    rx.own = () => (rx.hidden ? ownAns(expr, h, prec) : Promise.resolve(null)); // (DL-b)
     return rx;
+  }
+  // ((2.2.1, fix/undo-words-221, DL-b, the owner's decision of 12-22) the line h (its text e) worked out with the ans the engine reads inside a word
+  // of it (ansπ), which no value can be put in for: null when there is none (the engine is asked when it is not known), false when it is not known or
+  // that ans has no exact value, else run(f): f with the engine's ans that of the line, given back after it. Until then "Work it out with other
+  // digits" and the preview of the line being edited took the ans of now: 5, ansπ, 100, then ansπ with 30 digits was 100π
+  async function ownAns(e, h, prec) {
+    const got = await usesNow(h, e), hidden = QalcCore.lex.lineUses(e, got).hidden, i = history.indexOf(h);
+    if (!hidden.length) return got ? null : false;
+    const p = i >= 0 && hidden.every((d) => d === 1) ? history[ansIdx(i, 1)] : null, t = p && !p.approx ? insertText(p) : null;
+    if (!t) return false;
+    return async (f) => {
+      await Bridge.eqDone(); // ((NG-736)
+      let done = () => { };
+      Bridge.holdAns(new Promise((r) => { done = () => r(null); }));
+      try { await Bridge.send('set_ans', { expr: t, precision: prec || curPrecision(), keep: false }); return await f(); } finally { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); done(); }
+    };
+  }
+  // ((2.2.1, fix/mem-refs-221, MM-1, MM-2) what M+ and M− add, read when the key is pressed: { v: the expression (none: ''), ex: the same for the
+  // engine, error }. The line just worked out and kept in the field is its answer (#n), not its expression worked out again: after 7 and
+  // ans × 3 (21), M+ added 63, ans being 21 then. #n and ans are read as by = and the preview: until then "#1" went to the engine as it
+  // stands, where # starts a comment, and M+ added 0 without a word
+  function memValue() {
+    const raw = exprEl.value.trim(), own = !raw ? history[history.length - 1] : kept && raw === kept.raw ? kept.h : null;
+    if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
+    const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : asRead(raw);
+    const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
+    return { v, ex: rx.expr, error: rx.error || '' };
   }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
   // into an expression kept them, and #n of its new approximate answer had no ± ((1.414), not (1.414±5E-4)); putEntry forgets what was
   // worked out again from the old answer (bigCache, hpCache)
-  const ENTRY_KEYS = ['expr', 'result', 'approx', 'cmp', 'base', 'angle', 'msgs', 'cut', 'tail', 'input', 'big', 'edited', 'prec', 'cas', 'ign', 'units', 'shownRound', 'shownHow', 'round', 'formula'];
+  // ((2.2.1, stage 4, K8) the list from the one table of the parts of a line (core/src/history.ts ROW_FIELDS: edit 'new')
+  const ENTRY_KEYS = QalcCore.history.EDIT_KEYS;
   const snapEntry = (h) => { const s = {}; for (const k of ENTRY_KEYS) if (k in h) s[k] = h[k]; return s; };
   function putEntry(h, s) { forgetWorked(h); for (const k of ENTRY_KEYS) delete h[k]; Object.assign(h, s); rpnFill(h); } // ((2.0.0, 0-A-2) the RPN stack follows)
   // a line worked out again in place (the settings of now): its new fields, or { error }
-  async function recalcLine(i, expr) {
+  // ((2.2.1, NG-417, the owner's decision of 12-23) an answer the engine has as a decimal is not held back while Giac looks for its exact form (up to 8 s
+  // since Giac e6a23b06, which searches where the one before gave up at once: 1 s became 9 s): after LATE_MS the decimal is recorded, and the exact form is
+  // put beside it when it is found (follow). One search at a time (job): the next thing Giac is asked ends it (end)
+  const LATE_MS = 1000;
+  const late = Bridge.late = { job: null, end() {
+    const j = late.job;
+    if (!j) return;
+    late.job = null; j.stop = true;
+    if (Bridge.giacBusy()) Bridge.giacCancel();
+  },
+  // work(stop): the search (casTry, 'later'), given up when stop() says so. What it gives when it comes within LATE_MS; else null, and it goes on as job
+  async soon(work, expr, opts, stopped) {
+    const j = { stop: false, on: false, expr, opts, work: null, follows: false };
+    j.work = work(() => j.stop || (!j.on && stopped()));
+    j.work.catch(() => { /* (no exact form) */ });
+    const c = await Promise.race([j.work, new Promise((done) => setTimeout(() => done(null), LATE_MS))]);
+    if (c || stopped()) return c || j.work;
+    j.on = true; late.job = j; // await-ok: one = at a time (committing), and end was called before it
+    return null;
+  },
+  // The exact form that comes after the line h was recorded with its decimal: "exact ≈ decimal", the same decimal. Only when nothing has gone on from the
+  // decimal: the line still has the answer that was asked about, is not being edited, and no line uses it (what was worked out from a value keeps it;
+  // not when #n was its exact value already, only not shown: r.input 1/1260).
+  // The engine's ans only when h is ans now, and not while an = is worked out (it would become the ans of that one). The field is not touched.
+  // page: { busy: whether an = is worked out, again: the line kept in the field shown again }
+  async follow(h, j, page) {
+    if (!j) return;
+    j.follows = true;
+    const was = h.result, from = h.expr;
+    let c = null;
+    try { c = await j.work; if (c && c.r && !j.stop) await withNotes(c.r, j.expr, j.opts, true); } catch (e) { c = null; }
+    while (page.busy() && !j.stop) await new Promise((r) => setTimeout(r, 100));
+    if (j.stop) return;
+    if (late.job === j) late.job = null; // await-ok: its own search
+    if (!c || !c.r || !history.includes(h) || h.result !== was || h.expr !== from || h.cas || (histEdit && histEdit.h === h) || (usedBelow(h) && !(QalcCore.value.ofRow(h) || { exact: false }).exact)) return;
+    const r = c.r, s = { expr: h.expr, base: h.base, angle: h.angle, prec: h.prec, result: r.result, approx: r.approx, cmp: r.comparison, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), cas: r.cas };
+    if (lastForm(r.result) !== lastForm(' ' + was).trim()) return; // (the decimal shown stays the same)
+    if (h.edited) s.edited = h.edited;
+    if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx };
+    putEntry(h, s);
+    saveHistory();
+    if (isAnsNow(h)) Bridge.send('set_ans', r.setAns);
+    redrawEntries(new Set([h]));
+    page.again(h);
+    if (h === history[history.length - 1]) refreshSteps();
+  } };
+  // whether another line goes on from h (its #n, its ans)
+  const usedBelow = (h) => history.some((x, k) => x !== h && !x.tool && (lineRefs(String(x.expr || '')).includes(h.n) || QalcCore.lex.lineUses(String(x.expr || ''), x.uses).ans.some((d) => history[ansIdx(k, d)] === h)));
+  // soon: see withGiac
+  async function recalcLine(i, expr, soon) {
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
     if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
     if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
-    const rx = refsAt(expr, i, prec);
+    const rx = resolveRefs(expr, { h: target, uses: u }, prec), ex = rx.expr; // (its #n, its ans, its approximate decimals)
     if (rx.error) return { error: rx.error };
-    const gone = ansGone(expr, i); // ((2.1.0, B-10 A02))
-    if (gone) return { error: gone };
-    const ex = applyUnc(withAns(expr, i, prec), history[i] && history[i].unc); // ((2.0.0, 0-A-2) its approximate decimals, as when it was made)
-    const opts = optsFor(expr, lineOpts(history[i]));
-    const r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, store: false, preview: false, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts)), rx.notes); // ((2.1.0, LOW-5) and Giac
-    if (r.ok && r.result && !r.timeout) await withNotes(r, expr);
-    if (!r.ok || r.timeout || !r.result) {
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      return { error: r.timeout ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : localMessage(err ? err.text : r.error) || tr('t.check-the-expression.aaff70', 'Check the expression', '式を確認してください') };
+    // ((2.2.1, T2b) an ans the engine reads in a word of the line (ansα: ans × α), which its text cannot show: no value can be put in
+    // the text for it, so the engine's ans is made that of the line's own first (ans only: set_ans); until then it took the ans of now
+    // ((T2b-1 of QCalc実装2's review 221b) and given back after it, whatever way it ended: the engine's ans is the newest line's again (until
+    // then the ans given was left: 5, ansπ, 100, line 1 edited to 6, and ans + 0 was 6, not 100)
+    let moved = false;
+    if (u.hidden.indexOf(1) >= 0) { const k = ansIdx(i, 1), a = k >= 0 ? ansBack(history[k]) : null; if (a) { await Bridge.send('set_ans', a); moved = true; } }
+    const opts = optsFor(expr, lineOpts(target));
+    let r;
+    try {
+      r = addNotes(await withGiac(ex, opts, timeLimit() * 1000, async () => fixIntegral(plainerForms(settleUnc(await Bridge.commit('calc', { expr: ex, opts, timeout: timeLimit() * 1000, input: true, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), ex, expr, rx.approx), ex), ex, opts), moved ? undefined : soon), rx.notes); // ((2.1.0, LOW-5) and Giac
+    } finally {
+      if (moved) { const k = ansNowIndex(), a = k >= 0 ? ansBack(history[k]) : null; if (a) await Bridge.send('set_ans', a); }
     }
-    const und = undoneMessage(r.result, r.messages, ex);
+    if (came(r)) await withNotes(r, expr, opts, true);
+    const k = kindOf(r);
+    if (k.kind === 'absent' && k.why === 'late') return { error: tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') };
+    const und = whyNone(r, ex);
     if (und) return { error: und }; // (1.16.0, H8, F1, G)
-    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec };
+    const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec }; // num-ok: count
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
-    const inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
+    let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
+    if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
     if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
@@ -393,13 +512,29 @@
   }
   // the lines below line i that go on from it (or from a line that does): ans of a changed line above, or a name that a
   // changed line defines (until a line defines it again)
-  function editDependents(i, names) {
+  // ((T2b-2, T2b-3) the lines below with a word in which the engine may read more and no answer of the engine yet (ask): asked first, then
+  // read again with their answers (each line asked once for one edit)
+  async function editDependents(i, names) {
+    const tried = new Set(); // cache-ok: work (one edit)
+    for (;;) {
+      const ask = [], list = dependentsOf(i, new Set(names), ask, tried);
+      if (!ask.length) return list;
+      for (const h of ask) { tried.add(h); await fillUses(h); }
+    }
+  }
+  function dependentsOf(i, names, ask, tried) {
     const changed = new Set([i]), list = [];
     // (1.16.0, feature/hist-excel: and "#12" of a changed line, by its number)
     const changedNo = new Set([history[i] && history[i].n]);
     for (let j = i + 1; j < history.length; j++) {
-      const e = history[j].expr, dn = defName(e), body = dn ? String(e).replace(/^[^=]*=/, '') : e;
-      const dep = ansUses(e).some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => usesName(body, nm)) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
+      // ((2.2.0, fix/review7-stats-input, A14: ChatGPT's review of 12-21) a name inside "" is a text, not the variable: len("budget") is not
+      // worked out again when budget changes, nor the lines that go on from it. ((2.2.1 stage 4, K7) the names as the core reads them
+      // (QalcCore.lex.namesIn), as the engine: inside '' a text too ('budget' is the text "budget"), a quote right after a value a unit
+      // (5'3": what follows is not hidden), and 2budget uses budget (until then the name had to follow a character that is no digit)
+      // ((2.2.1, T2b) and the engine's reading of the line when it was kept: zqπ uses zq, ansα ans (QalcCore.lex.lineUses)
+      const e = history[j].expr, dn = defName(e), u = QalcCore.lex.lineUses(dn ? String(e).replace(/^[^=]*=/, '') : e, history[j].uses), used = u.names;
+      if (history[j].uses === undefined && !history[j].tool && !tried.has(history[j]) && mayHide(e, names)) ask.push(history[j]);
+      const dep = u.ans.some((n) => changed.has(ansIdx(j, n))) || Array.from(names).some((nm) => used.indexOf(nm) >= 0) || lineRefs(e).some((n) => changedNo.has(n)); // ((2.1.0, B-10 A02) ans as the engine had it
       if (dep) changedNo.add(history[j].n);
       if (dep) { changed.add(j); list.push(j); if (dn) names.add(dn); } else if (dn) names.delete(dn);
     }
@@ -409,23 +544,28 @@
   // ((2.1.0, fix/ans-tool-lines, B-10 A02) ansChanged: the line that is the engine's ans was changed (isAnsNow), or true: ans that line
   // again (until then the newest line, which may be a line of a tool)
   const isAnsNow = (x) => { const k = ansNowIndex(); return k >= 0 && history[k] === x; };
-  async function engineAsHistory(ansChanged, names) {
+  async function engineAsHistory(ansChanged, names, held) {
+    if (ansChanged === true && !held) { const x = history[ansNowIndex()]; await Bridge.eqDone(); ansChanged = isAnsNow(x); } // ((NG-736) held: the caller holds every = itself
     const k = ansChanged ? ansNowIndex() : -1;
     if (k >= 0) { setAnsFromPage(true); setAnsNos([history[k].n].concat(ansNos.slice(1))); const a = ansBack(history[k]); if (a) await Bridge.send('set_ans', a); } // ((2.1.0, fix/ans-restore))
     for (const nm of names) {
       let k = -1;
       for (let j = history.length - 1; j >= 0; j--) if (defName(history[j].expr) === nm) { k = j; break; }
       // ((QRF-53) a definition whose ans or #n is gone is not given to the engine again: it would read the engine's ans of now)
-      if (k >= 0 && !ansGone(history[k].expr, k) && !refsAt(history[k].expr, k).error) await Bridge.send('calc', { expr: withAns(history[k].expr, k), opts: lineOpts(history[k]), timeout: timeLimit() * 1000, store: false, preview: false });
+      const rx = k >= 0 ? resolveRefs(history[k].expr, { h: history[k] }) : null;
+      if (rx && !rx.error) await Bridge.commit('calc', { expr: rx.expr, opts: lineOpts(history[k]), timeout: timeLimit() * 1000 });
     }
     if (names.size) { invalidateCatalogs(); await refreshDefined(); }
   }
   function redrawEntries(set) {
+    // ((NG-423) all put in, then fitted: one by one, the browser laid out the whole list again for each (300 lines: 0.9 s))
+    const put = [];
     for (const it of Array.from(histEl.querySelectorAll('.h-item'))) {
       if (!set.has(it._h)) continue;
       const n = historyItem(it._h);
-      it.replaceWith(n); fitMatrices(n);
+      it.replaceWith(n); put.push(n);
     }
+    if (put.length > 8) fitMatrices(histEl); else put.forEach((n) => fitMatrices(n));
     markEditing();
     if (histFiltered()) filterHistory();
   }
@@ -479,27 +619,46 @@
     }, 3050);
   }
   // "=" while a line is edited: that line gets the new expression and result (s: the fields of recalcLine)
-  // (raw, typed: the field and its expression when = was pressed, from commit)
-  async function applyHistEdit(h, s, raw, typed) {
+  // (raw, typed: the field and its expression when = was pressed, from commit; fg: the generation of the field's lane then, 2.2.1 stage 2:
+  // the field typed in after = is told by it, also when the same text is typed again)
+  // ((2.2.1, fix/ans-race-221, NG-736) until the lines below are worked out again and the engine has the ans of now, an = and what uses ans wait (hold): 100 + 1
+  // pressed meanwhile was right, and the ans of the line edited was given to the engine after it: ans × 1 was then 19 with no word
+  async function heldHistEdit(h, s, raw, typed, fg) {
+    let done = null;
+    const hold = { on: () => { if (!done) Bridge.holdAns(new Promise((r) => { done = () => r(null); })); }, off: () => { if (done) done(); } };
+    try { await applyHistEdit(h, s, raw, typed, fg, hold); } finally { hold.off(); }
+  }
+  async function applyHistEdit(h, s, raw, typed, fg, hold = { on() { }, off() { } }) { // await-ok(9): part of = (committing): after its wait it checks the line edited and the field's lane
     // ((2.2.0, ChatGPT's 2nd review, QRF-63) the answer comes back after the field was typed in again, the line deleted or another one
     // edited: the history and what was typed stay, and the names it touched are as the history has them (until then the field was emptied,
     // and 99 typed meanwhile was lost)
-    if (raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || exprEl.value.trim() !== raw)) {
+    const left = () => raw !== undefined && (!histEdit || histEdit.h !== h || !history.includes(h) || !exprEl.gen.current(fg));
+    if (left()) {
       await engineAsHistory(false, new Set([defName(h.expr), defName(typed)].filter(Boolean)));
       return;
     }
-    if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; }
+    if (s.error) { previewEl.textContent = ''; msgEl.textContent = s.error; msgEl.className = 'msg error'; return; } // await-ok: the wait above ends this call (return)
     const i = history.indexOf(h);
     if (i < 0) return;
-    const before = new Map([[h, snapEntry(h)]]);
+    const before = new Map([[h, snapEntry(h)]]); // cache-ok: work (one edit and its Undo)
     const names = new Set([defName(h.expr), defName(s.expr)].filter(Boolean));
-    const touched = new Set(names);
+    const touched = new Set(names); // cache-ok: work (one edit)
     // the lines below that went on from it
     // ((2.2.0, ChatGPT's 2nd review, QRF-60) the question about the lines below first, then the line and its answer kept: until then the new answer and the old
     // lines below were saved while the question was open (closed then: 4 and 3, with no note). Cancel: nothing changes, the line is still
     // edited with the new expression in the field; the history changed meanwhile: the same. The lines below get the note first, and lose it
     // as they are worked out again
-    const deps = editDependents(i, new Set(names));
+    const below = history.slice(i);
+    const deps = await editDependents(i, new Set(names));
+    // ((2.2.1, T2b-6, the reviewer 12-22 09:14) the same check again after this wait (the engine asked about the lines below): the field
+    // typed in, Cancel, or the lines moved (one above deleted): nothing changes, and the engine is as the history has it. Until then the
+    // text typed was emptied, the question came after Cancel, and with a line above deleted the lines below kept old answers with no word
+    const gone = left();
+    if (gone || history.indexOf(h) !== i || below.some((x, k) => history[i + k] !== x)) {
+      await engineAsHistory(isAnsNow(h), touched);
+      if (!gone) toast(tr('t.nothing-changed-still.47ff6e', 'Nothing changed: still editing the line', '何も変えていません（直している途中に戻しました）'), 2500);
+      return;
+    }
     const depLines = deps.map((j) => history[j]);
     let done = 0, stopped = 0, a = null, loopToast = false;
     if (deps.length) {
@@ -518,6 +677,7 @@
         d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]);
       }
     }
+    hold.on();
     putEntry(h, Object.assign(s, { edited: clock.now() }));
     histEdit = null; editBand.hidden = true;
     exprEl.value = ''; showPreview(null); autosize(); updateSuggest(false); saveDraft(); pruneTapMarks();
@@ -561,10 +721,10 @@
           $('#status').textContent = trf('t.working-out-again-of.0f4317', 'Working out again: {0} of {1}', '計算し直しています：{0} / {1} 行', k, depLines.length);
           if (depLines.length > 1 && !$('#toast').classList.contains('show')) working(); // ((HV-4))
           if (!before.has(d)) before.set(d, snapEntry(d));
-          const dn0 = defName(d.expr), body = dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr;
-          const viaA = ansUses(d.expr).map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
+          const dn0 = defName(d.expr), u0 = QalcCore.lex.lineUses(dn0 ? String(d.expr).replace(/^[^=]*=/, '') : d.expr, d.uses), used = u0.names; // ((A14, K7, T2b) as editDependents
+          const viaA = u0.ans.map((k) => ansIdx(j, k)).find((x) => failedRows.has(history[x])), via = viaA === undefined ? -1 : viaA; // ((2.1.0, B-10 A02))
           const viaNo = lineRefs(d.expr).find((k) => failNo.has(k));
-          const viaName = Array.from(failNames.keys()).find((nm) => usesName(body, nm));
+          const viaName = Array.from(failNames.keys()).find((nm) => used.indexOf(nm) >= 0);
           const from = viaNo !== undefined ? viaNo : via >= 0 ? history[via].n : viaName !== undefined ? failNames.get(viaName) : null;
           if (from !== null && from !== undefined) {
             // (the line that could not be worked out first is named, also through a line in between: #5 = ans of #4 = #3 × 2)
@@ -573,8 +733,11 @@
             failedRows.add(d); failNo.set(d.n, root); if (dn0) failNames.set(dn0, d.n);
             continue;
           }
-          const n = await recalcLine(j, d.expr);
+          const e0 = d.expr, n = await recalcLine(j, e0);
           if (!history.includes(d)) continue;
+          // ((2.2.1, OV-1) the line edited by the user while it was worked out again (a slow one: Giac): it stays as edited, and Undo of
+          // this edit leaves it. Until then the answer of its old expression took its place: 100 + 1 went back to bq + 2
+          if (d.expr !== e0) { before.delete(d); continue; }
           if (stop && n.error) { d.msgs = (d.msgs || []).filter((m) => !m.stale).concat([{ type: 'warning', text: tr('t.a-line-above-was-edited-this.48c949', 'A line above was edited: this answer may be out of date', '上の行が直されたので、この答えは古いかもしれません'), stale: true }]); stopped++; continue; } // ((HV-5) stopped on it)
           if (n.error) { d.msgs = [{ type: 'error', text: trf('t.not-worked-out-again.638fc4', 'Not worked out again: {0}', '計算し直せませんでした：{0}', n.error), notAgain: true }]; failedRows.add(d); failNo.set(d.n, d.n); if (dn0) failNames.set(dn0, d.n); continue; }
           const dn = defName(d.expr); if (dn) touched.add(dn);
@@ -590,7 +753,8 @@
         revealHistLine(h);
       }
     }
-    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
+    await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched, true);
+    hold.off();
     // ((feature/hist-table-k, L-1, D-068 ②) a name the line defined before and no line defines now (y = 3 edited to 8): the engine still has it
     // (a definition stays in Lists › Your definitions), with its value from before; said, so that y + 1 below is not taken for a mistake
     let still = '';
@@ -610,14 +774,13 @@
     // shown before the edit, or after it, is not waited for
     const tEl = $('#toast'), other = loopToast && tEl.classList.contains('show') && tEl.classList.contains('with-action') ? tEl.textContent : null;
     for (let w = 0; other !== null && w < 40 && tEl.classList.contains('show') && tEl.textContent === other; w++) await new Promise((r) => setTimeout(r, 250));
-    toast(said + still, still ? 9000 : 7000,
-      [tr('t.undo.39fc72', 'Undo', '元に戻す'), async () => {
+    toast.undo(said + still, still ? 9000 : 7000,
+      { before, undone: tr('t.back-as-it-was.ffdeb5', 'Back as it was', '元に戻しました'), put: async () => {
         for (const [x, snap] of before) if (history.indexOf(x) >= 0) putEntry(x, snap);
         saveHistory();
         redrawEntries(new Set(before.keys()));
         await engineAsHistory(Array.from(before.keys()).some(isAnsNow), touched);
-        toast(tr('t.back-as-it-was.ffdeb5', 'Back as it was', '元に戻しました'), 1800);
-      }]);
+      } });
   }
   // a button that does not take the focus (and with it the caret) away from the expression field
   function tapButton(attrs, run) {
@@ -637,9 +800,10 @@
       sh.textContent = '';
       if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
       for (const [key, label, cls] of actions) {
-        sh.append(el('button', { class: cls || '', text: label, onclick: () => closeSheet(key) }));
+        // ((2.2.1, K10) its key on the button too: the tests find it in any language)
+        sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
       }
-      sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
+      sh.append(el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), 'data-key': 'cancel', onclick: () => closeSheet(null) }));
       sheetResolve = resolve;
       $('#scrim').classList.add('show', 'over-panels');
       sh.classList.add('open');
@@ -690,7 +854,7 @@
       const note = el('div', { class: 'moved-note', role: 'note' },
         el('div', { class: 'moved-t', text: tr('t.the-menu-is-shorter-now.628cbd', 'The menu is shorter now. Moved:', 'メニューを整理しました。移った項目：') }),
         el('ul', {}, ...MOVED().map((t) => el('li', { text: t }))),
-        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.set('qalc.moved112', true); } }));
+        el('button', { class: 'btn moved-ok', text: tr('t.ok.9ce3bd', 'OK', 'わかった'), onclick: () => { note.remove(); store.persist('qalc.moved112', true); } }));
       d.append(note);
     }
     for (const m of MENU) {
@@ -699,7 +863,7 @@
       if (o.when && !o.when()) continue;
       const label = el('span', { text: m[2] });
       if (o.pro) label.dataset.pro = '';
-      d.append(el('button', { onclick: () => { closeDrawer(); menuAction(m[0]); } },
+      d.append(el('button', { 'data-menu': m[0], onclick: () => { closeDrawer(); menuAction(m[0]); } },
         el('span', { class: 'ico', text: m[1] }), label));
     }
   }
@@ -707,7 +871,7 @@
     if (kept) releaseKept('clear');
     $('#drawer').classList.add('open'); $('#drawer').inert = false; $('#scrim').classList.add('show');
     // the note on the moved items is shown once: seen when the menu is opened with it
-    if ($('#drawer .moved-note')) store.set('qalc.moved112', true);
+    if ($('#drawer .moved-note')) store.persist('qalc.moved112', true);
   }
   function closeDrawer() {
     const d = $('#drawer');
@@ -763,29 +927,30 @@
   // numbers, and the lines worked out in the meantime get the numbers after them, with the "#2" in their expressions changed to match
   // (as for a history file read back, renumberRead). A "#12" from before kept outside the history (the input field, its Undo, the
   // boxes a form keeps) becomes "#?", so that it never points at a new line without a word ("#?: that line is no longer in the history").
-  // ((1.18.0) the Undo of the last clear while it is offered: { until, undo })
+  // ((1.18.0) the Undo of the last clear while it is offered (undoToast))
   let clearUndo = null;
   // "The history is empty" (clear again, export): while the Undo of a clear is offered, it stays offered for the rest of its time
   function emptyHistoryToast() {
-    const left = clearUndo ? clearUndo.until - clock.now() : 0;
-    if (left > 300) toast(tr('t.the-history-is-empty-undo.f740a7', 'The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, [tr('t.undo.39fc72', 'Undo', '元に戻す'), clearUndo.undo]);
+    const left = clearUndo ? clearUndo.left() : 0;
+    if (left > 300) toast(tr('t.the-history-is-empty-undo.f740a7', 'The history is empty (Undo brings back the lines just cleared)', '履歴はありません（「元に戻す」で消去した行を戻せます）'), left, clearUndo.button);
     else toast(tr('t.the-history-is-empty.367eb8', 'The history is empty', '履歴はありません'), 1400);
   }
   function clearAllHistory() {
     const old = history, oldNo = histNo;
     histStore.set([]);
     histNo = 0;
-    store.set('qalc.histno', 0);
+    store.persist('qalc.histno', 0);
     // ((2.1.0, B-10 A02) the lines the engine has as ans are gone (−n: line n, brought back by Undo; the numbers start again at 1)
     setAnsNos(ansNos.map((n) => (n > 0 ? -n : n)));
     remapRefsOutside(new Map());
     historyChanged();
+    const lastNo = () => Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0)); // num-ok: line number
+    // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
+    const able = () => histStore.room(history.filter((h) => old.indexOf(h) < 0).length, true, lastNo());
     const undo = () => {
       clearUndo = null;
-      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map();
-      let no = Math.max(oldNo, ...old.map((h) => (h && Number(h.n)) || 0));
-      // ((2.2.0, ChatGPT's 2nd review, QRF-70) the lines made since the clear get new numbers: not past MAX_LINE_NO (the Undo stays for 5 s more)
-      if (!histStore.room(added.length, true, no)) { clearUndo = { undo, until: clock.now() + 5000 }; return; }
+      const added = history.filter((h) => old.indexOf(h) < 0), map = new Map(); // cache-ok: work (one Undo)
+      let no = lastNo();
       for (const h of added) if (h && h.n) map.set(h.n, ++no);
       const moves = added.filter((h) => h && h.n).map((h) => ({ from: h.n, t: Number(h.t) || 0, to: map.get(h.n) })); // ((2.0.0, 0-A-2) for the RPN stack)
       // ((2.1.0, B-10 A02) ans … ans5: the lines cleared are back (−n to n), those made since have their new numbers
@@ -793,12 +958,12 @@
       for (const h of added) {
         if (!h || !h.n) continue;
         h.n = map.get(h.n);
-        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+        if (lineRefs(h.expr).length) h.expr = replaceRefs(h.expr, (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
         if (Array.isArray(h.ansAt)) h.ansAt = h.ansAt.map(backNo);
       }
       setAnsNos(ansNos.map(backNo));
       histNo = no;
-      store.set('qalc.histno', histNo);
+      store.persist('qalc.histno', histNo);
       remapRefsOutside(map);
       histStore.keep(old.concat(added)); // with anything calculated in the meantime
       if (kept) keptNoEl.textContent = '#' + kept.h.n;
@@ -806,12 +971,11 @@
       rpnRenumber(moves); // ((2.0.0, 0-A-2) the values of the RPN stack are their lines again, with their new numbers)
       histEl.scrollTop = histEl.scrollHeight;
     };
-    clearUndo = { until: clock.now() + 6000, undo };
-    toast(tr('t.history-cleared.5a2d82', 'History cleared', '履歴を消去しました'), 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), undo]);
+    clearUndo = toast.undo(tr('t.history-cleared.5a2d82', 'History cleared', '履歴を消去しました'), 6000, { before: old, able, put: undo });
   }
   // "#12" outside the history (the field, its Undo, the drafts of the forms): to the new number of that line, or "#?"
   function remapRefsOutside(map) {
-    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?'));
+    const f = (t) => replaceRefs(String(t), (all, k) => (k === '?' ? all : map.has(Number(k)) ? '#' + map.get(Number(k)) : '#?')); // num-ok: index
     // ((2.2.0, ChatGPT's 2nd review, QRF-52) and the steps of Undo and Redo of the field (Ctrl+Z, Ctrl+Y), (a tap waiting to take its place has its text
     // remapped with the field, so it no longer matches): "#1+1" typed
     // before a clear came back with Ctrl+Z as #1 of the new history (9 for 2)
@@ -825,9 +989,38 @@
     walk(formDrafts);
     if (changed) saveDrafts();
   }
+  // ((2.2.1, fix/undo-format-221, UF-1) the texts kept for taking back (Undo after AC, Ctrl+Z, Ctrl+Y), when the number format changes: read in
+  // the format of now; the function given back writes them in the new one. Until then 2,5 × 2 came back as it was, and "." reads it as [2  10]
+  // (UF-a) and what the field held before a line is edited in place (Cancel)
+  exprEl.undoTexts = (read, write) => {
+    const undo = undoText === null ? null : read(undoText), held = histEdit ? read(histEdit.keep) : null, F = fieldSteps, [past, future, last] = [F.past.map(read), F.future.map(read), read(F.last)];
+    return () => { if (undo !== null) undoText = write(undo); if (histEdit && held !== null) histEdit.keep = write(held); F.past = past.map(write); F.future = future.map(write); F.last = write(last); };
+  };
 
   // ============================================================ panels
   const panelStack = [];
+  // ((2.2.1, UI-13) only what is on top is read aloud and takes the keys of a keyboard: the calculator and the panels under it are inert
+  // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
+  // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
+  const layer = { on: null, from: new WeakMap() }; // cache-ok: state (what is on top; where the focus was)
+  function layers() {
+    const sh = $('#sheet'), dr = $('#drawer'), pn = panelStack.length ? panelStack[panelStack.length - 1].node : null;
+    const top = sh.classList.contains('open') ? sh : dr.classList.contains('open') ? dr : pn, had = document.activeElement;
+    if (top === sh) sh.setAttribute('aria-label', ((sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh).textContent || '').trim().slice(0, 200));
+    if (top === layer.on) return;
+    if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
+    const was = layer.on, back = was && layer.from.get(was);
+    if (layer.on && layer.on !== pn && layer.on !== top) layer.from.delete(layer.on);
+    layer.on = top;
+    $('#app').inert = !!top;
+    for (const p of Object.values(panels)) p.node.inert = p.node !== top;
+    if (top && !top.contains(document.activeElement)) top.focus({ preventScroll: true });
+    const lost = !document.activeElement || document.activeElement === document.body || document.activeElement === top || (was && was.contains(document.activeElement));
+    // (a box that brings up the phone's keyboard is not given the focus again: closing a sheet would open the keyboard by itself)
+    const keys = (x) => x.matches('input:not([type="checkbox"], [type="radio"], [type="range"]), textarea') && x.inputMode !== 'none';
+    if (!top) { if (lost && !keys(exprEl)) focusExpr(); } else if (lost && back && back.isConnected && top.contains(back) && !keys(back)) back.focus({ preventScroll: true });
+  }
+  for (const x of [$('#sheet'), $('#drawer')]) { x.tabIndex = -1; new MutationObserver(layers).observe(x, { attributes: true, attributeFilter: ['class'] }); }
   const panels = {};
   function panel(id, title, build) {
     if (kept && id !== 'whole') releaseKept('clear'); // ((1.17.1) another screen; ⤢ of the kept line keeps it)
@@ -836,8 +1029,8 @@
       const body = el('div', { class: 'panel-body' });
       const bar = el('div', { class: 'panel-bar' },
         el('button', { class: 'icon-btn', 'aria-label': tr('t.back.b52b36', 'Back', '戻る'), onclick: () => closePanel(), html: '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>' }),
-        el('div', { class: 'ptitle', text: title }));
-      p = { node: el('section', { class: 'panel' }, bar, body), body, bar };
+        el('div', { class: 'ptitle', role: 'heading', 'aria-level': '1', text: title }));
+      p = { node: el('section', { class: 'panel', 'data-panel': id, role: 'dialog', 'aria-label': title, tabindex: '-1' }, bar, body), body, bar };
       document.body.append(p.node);
       panels[id] = p;
       build(p);
@@ -863,8 +1056,9 @@
       document.body.append(p.node);
       p.body.scrollTop = y;
     }
-    requestAnimationFrame(() => { p.node.classList.add('open'); fitTitle(p); if (p.pinLater) p.pinLater(); });
+    requestAnimationFrame(() => { p.node.classList.add('open'); if (layer.on === p.node && !p.node.contains(document.activeElement)) p.node.focus({ preventScroll: true }); fitTitle(p); if (p.pinLater) p.pinLater(); });
     panelStack.push(p);
+    layers();
     return p;
   }
   // ((1.17.1, the owner's request of 11-29 16:03 (C②)) In a tool with a card of results (the shapes, the tank, the conversions, the
@@ -907,14 +1101,19 @@
         }
         target = row;
       }
-      if (pin.hidden === !row) return;
-      pin.hidden = !row;
-      p.node.classList.toggle('has-pin', !!row);
+      if (pin.hidden === !!row) { pin.hidden = !row; p.node.classList.toggle('has-pin', !!row); }
+      // ((2.2.1, NG-616) a name of one long word ("Dividendenrendite" at 320 px, larger letters) takes the room that the value leaves: at 45 % of the bar its end was cut off
+      if (row && pin._fit !== pin._t + pin.clientWidth) {
+        pin._fit = pin._t + pin.clientWidth;
+        const [n, v, d] = Array.from(pin.children); n.style.maxWidth = '';
+        if (n.scrollWidth > n.clientWidth + 1) { const r = document.createRange(); r.selectNodeContents(v); const room = d.getBoundingClientRect().left - n.getBoundingClientRect().left - r.getBoundingClientRect().width - 22; if (room > n.clientWidth) n.style.maxWidth = Math.floor(room) + 'px'; }
+      }
     };
     // (the value as shown, in plain text: an exact value in math notation and its approximation → the approximation)
     const pinValue = (row) => {
       const v = row.querySelector('.geo-val');
-      let t = v.querySelector('.katex') ? row.dataset.value || '' : v.textContent;
+      let t = v.querySelector('.katex') ? row.dataset.value || '' : '';
+      // (without the words for screen readers: ((2.2.1, fix/random-walk-221, RW-15) "× 10⁻⁵⁹ times 10 to the power of −59" was shown)
       if (!t) { const c = v.cloneNode(true); c.querySelectorAll('.katex-mathml, .sr-only, annotation').forEach((x) => x.remove()); t = c.textContent; }
       t = t.replace(/\s+/g, ' ').trim();
       const i = t.lastIndexOf('≈');
@@ -924,6 +1123,7 @@
     const later = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
     p.pinLater = later;
     p.body.addEventListener('scroll', later, { passive: true });
+    if (typeof ResizeObserver === 'function') new ResizeObserver(later).observe(p.body); // ((2.2.1, fix/random-walk-221, RW-15) the phone turned, the keyboard opened: the answer may be out of sight now
     new MutationObserver(later).observe(p.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden'] });
     window.addEventListener('resize', later);
     if (window.visualViewport) {
@@ -956,6 +1156,7 @@
     const a = document.activeElement;
     if (a && a.blur) a.blur();
     p.node.classList.remove('open');
+    layers();
     if (p.onClose) p.onClose();
     if (!panelStack.length) setTimeout(focusExpr, 220);
     return true;

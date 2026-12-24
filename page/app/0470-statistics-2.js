@@ -1,8 +1,11 @@
+  // ((2.2.1, stage 3, K4) the settings of now for Bridge.fresh (the samples of the graphs and the kept answers that depend on settings):
+  // settingsNow of 0440, given here where the part knows both
+  Bridge.fresh.useSettings(settingsNow);
   // ((2.2.0, refactor/parts-cross-220) moved as it was from 0170: only this part uses it)
   // (1.16.0, the review of 11-24, T6) units left out of the lists of the converter, in every language: units of physics in natural or
   // atomic units, of astronomy and old French measures, and the quantities of another kind in a list (flows among the volumes,
   // accelerations among the speeds, densities among the masses); they can still be typed in an expression
-  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' +
+  const CONV_HIDE = new Set(('pied_du_roi pouce ligne toise planck_length bohr_unit rack_unit planck_c_p_eV l_N solar_radius US_rd ' + // cache-ok: constant
     'pfund zentner planck_mass electron_unit eV_p_sqc kg_p_kg solar_mass kg_p_cum g_p_cudm g_p_cucm g_p_mol ' +
     'imperial_minim imperial_fluid_scruple UK_fl_dr minim fl_dr sverdrup cum_p_kg l_p_km l_p_s l_p_min l_p_h cum_p_s cucm_p_min cuf_p_min cfm cuf_p_s cfs gpm gph gal_p_s acre_ft_p_d mpg US_dessertspoon dessertspoon ' +
     'cmil kcmil b section township darcy millidarcy planck_temperature eV_p_kB ' +
@@ -191,12 +194,64 @@
   // the statistics tool opened with a table of values (the next steps, the selected lines of the history; until 2.2.0 in 0420, the card
   // of what is new, where it was first used: moved here beside openStatsTool, as it was)
   // ((2.1.0, feature/stats-input-guard) the table there before kept as the table of before ("↶ Previous table" in the statistics)
+  // ((2.2.0, fix/review7-stats-input, A15: ChatGPT's review of 12-21) a kept state of the statistics written in the number format of now,
+  // once, its fmt with it (openStatsTool, and statsWith before new rows go in)
+  const statsNow = (s) => { const now = nfKey(NF); if (typeof s.fmt === 'string' && s.fmt !== now) { const was = nfOf(s.fmt); if (was) statsTextsTo(s, was, NF); s.fmt = now; } return s; };
+  // ((A15) the table kept in another number format first written in this one, then the rows sent, which are in this one (numbersTo of the
+  // history, pasteChoice). Until then the rows went in beside the fmt of the table kept, and openStatsTool wrote them again from that
+  // format too: 1.234 and 2.345 sent after the format became 1,5 were 1234 and 2345)
+  // ((2.2.1 stage 4a, §2.2 of ChatGPT's plan of 12-21) the one way into the statistics from another place (the lines selected, a paste,
+  // the table of values): o.rows are values in the engine's form ("1.234", "-5", "1.5E8"), written here, once, as cells of the table in
+  // the number format of now (until then each of the three places wrote them, two with toDisplay and one with the text it copies)
   const statsWith = (o) => {
-    const s = store.get('qalc.stats', null) || {}, was = { cols: s.cols, rows: s.rows };
+    if (o.rows) o = Object.assign({}, o, { rows: o.rows.map((r) => r.map(toDisplay)) });
+    const s = statsNow(store.get('qalc.stats', null) || {}), was = { cols: s.cols, rows: s.rows };
     if (o.rows && statTableOk(was) && was.rows.some((r) => r.some((c) => c.trim()))) s.prev = was;
-    store.set('qalc.stats', Object.assign(s, o));
+    store.persist('qalc.stats', Object.assign(s, o));
     openStatsTool();
   };
+  // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) the values of one column worked out in decimals from the texts
+  // typed (QalcCore.numbers: every digit), for when a number of JavaScript does not give a typed value back: what statOne gives, the sum,
+  // the median, the quartiles and the extremes exact, the mean and the variances as quotients (n, d: rounded where they are shown, as
+  // fmtDigitsDec rounds them), the standard deviations to 25 digits past their size (statSqrt), the modes counted on the decimals (two
+  // values one number of JavaScript are two values). null when a text is not a decimal (past LIMITS)
+  function statOneDec(ts) {
+    const Q = QalcCore.numbers, ds = ts.map((t) => Q.parseDec(String(t).replace(/^(-?)\./, '$10.')));
+    if (!ds.length || ds.some((d) => !d)) return null;
+    const n = ds.length, N = Q.dec(BigInt(n), 0), add = Q.decAdd, mul = Q.decMul, cmp = Q.decCmp;
+    const minus = (a, b) => add(a, mul(b, Q.dec(-1n, 0))), half = (a, b) => mul(add(a, b), Q.dec(5n, -1));
+    const o = ds.map((d, i) => [d, i]).sort((a, b) => cmp(a[0], b[0]) || a[1] - b[1]).map((e) => e[0]);
+    const med = (v) => (v.length % 2 ? v[(v.length - 1) / 2] : half(v[v.length / 2 - 1], v[v.length / 2]));
+    let sum = Q.dec(0n, 0), sq = Q.dec(0n, 0);
+    for (const d of ds) { sum = add(sum, d); sq = add(sq, mul(d, d)); }
+    const m2n = minus(mul(N, sq), mul(sum, sum)); // (n times the sum of the squares of the differences from the mean)
+    const h = Math.floor(n / 2), lower = o.slice(0, h), upper = o.slice(n - h), runs = [];
+    let top = 0;
+    for (let i = 0; i < n;) { let j = i; while (j < n && cmp(o[j], o[i]) === 0) j++; runs.push([o[i], j - i]); top = Math.max(top, j - i); i = j; }
+    // (QUARTILE.INC: the place (n − 1) p, p a quarter, between two values: its part is 0, 1/4, 1/2 or 3/4)
+    const inc = (p4) => { const at = (n - 1) * p4, lo = Math.floor(at / 4); return add(o[lo], mul(Q.dec(BigInt((at % 4) * 25), -2), minus(o[Math.min(lo + 1, n - 1)], o[lo]))); };
+    const vp = { n: m2n, d: mul(N, N) }, vs = n > 1 ? { n: m2n, d: mul(N, Q.dec(BigInt(n - 1), 0)) } : null;
+    return { n, sum, mean: { n: sum, d: N }, median: med(o), modes: top > 1 ? runs.filter((r) => r[1] === top).map((r) => r[0]) : [], top, vs, vp,
+      sds: vs && statSqrt(vs), sdp: statSqrt(vp), q1: n > 1 ? med(lower) : null, q3: n > 1 ? med(upper) : null, min: o[0], max: o[n - 1],
+      range: minus(o[n - 1], o[0]), iqr: n > 1 ? minus(med(upper), med(lower)) : null, inc1: inc(1), inc3: inc(3) };
+  }
+  // the square root of a quotient { n, d } of decimals (not below 0) as a decimal, cut 25 digits past its size (null past LIMITS): the whole
+  // number √(n · 10^(2k) / d) by Newton's method on BigInt, from a power of two above it
+  /** @param {{ n: { m: bigint, e: number }, d: { m: bigint, e: number } }} x */
+  function statSqrt(x) {
+    const size = (d) => (d.m < 0n ? -d.m : d.m).toString().length + d.e;
+    if (x.n.m === 0n) return QalcCore.numbers.parseDec('0');
+    const k = 25 + Math.max(0, Math.ceil((size(x.d) - size(x.n)) / 2) + 1), sh = x.n.e - x.d.e + 2 * k;
+    let a = x.n.m, b = x.d.m;
+    if (sh >= 0) a *= 10n ** BigInt(sh); else b *= 10n ** BigInt(-sh);
+    if (b < 0n) { a = -a; b = -b; }
+    const v = a / b;
+    if (v <= 0n) return QalcCore.numbers.parseDec('0');
+    let r = 1n << BigInt(Math.ceil(v.toString(2).length / 2));
+    for (;;) { const y = (r + v / r) >> 1n; if (y >= r) break; r = y; }
+    const t = r.toString().padStart(k + 1, '0');
+    return QalcCore.numbers.parseDec(t.slice(0, t.length - k) + '.' + t.slice(t.length - k));
+  }
   function openStatsTool() {
     const p = panel('stats', tr('t.statistics.2086b2', 'Statistics', '統計'), (p) => {
       const saved = store.get('qalc.stats', null) || {};
@@ -204,7 +259,7 @@
       // in (fmt): kept in another one, its texts are written again in this one first, read as the same values (statsTextsTo). Until then
       // they were read again: 1,234 and 2,345 (sum 3,579) were 1.234 and 2.345 (3.579) once a decimal comma was set. fmtAsk: a table kept
       // before its format was, with a cell read as two numbers in two formats (1,234): asked once (askBar)
-      if (typeof saved.fmt === 'string' && saved.fmt !== nfKey(NF) && nfOf(saved.fmt)) statsTextsTo(saved, nfOf(saved.fmt), NF);
+      statsNow(saved);
       const ex0 = STAT_EX()[0];
       const D = { cols: saved.cols === 2 ? 2 : 1, rows: Array.isArray(saved.rows) && saved.rows.length ? saved.rows.slice(0, STAT_MAX) : ex0[2].map((r) => r.slice()), px: typeof saved.px === 'string' ? saved.px : '',
         // (1.16.0) the part shown (data or distributions), the curve chosen for two columns, the chart of one column and
@@ -217,7 +272,7 @@
         prev: statTableOk(saved.prev) ? { cols: saved.prev.cols, rows: saved.prev.rows.slice(0, STAT_MAX) } : null, trying: null, fmtAsk: !!saved.fmtAsk };
       const save = () => {
         const t = D.trying ? D.trying.mine : D; // (an example tried is not saved: your table, its columns, x to predict and curve stay)
-        store.set('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
+        store.persist('qalc.stats', { cols: t.cols, rows: t.rows, px: t.px, mode: D.mode, model: t.model, chart: t.chart, bw: t.bw, dist: D.dist, prev: D.prev || undefined, fmt: nfKey(NF), fmtAsk: D.fmtAsk || undefined });
       };
       const snap = () => ({ cols: D.cols, rows: D.rows.map((r) => r.slice()) });
       // the table put in whole: the table of before kept first, and held in the storage (else nothing changes, said); Undo for a while,
@@ -233,7 +288,7 @@
           return false;
         }
         setCols(cols);
-        toast(said, 6000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => backToPrev()]);
+        toast.undo(said, 6000, { before, put: () => { if (D.prev === before) backToPrev(); } });
         return true;
       };
       const backToPrev = () => {
@@ -262,8 +317,9 @@
         if (D.fmtAsk && !D.trying && !amb) { D.fmtAsk = false; save(); }
         askBar.hidden = !amb;
         if (!amb) return;
-        const plain = (v) => statNumAll(v).split(NF.group).join(''), vals = new Set();
-        const opts = amb.other.filter(([, v]) => !vals.has(v) && vals.add(v));
+        // ((2.2.1 stage 4a, K5) the values are decimals (statsAmbiguous): written with the decimal sign, two the same decimal shown once
+        const Q = QalcCore.numbers, plain = (v) => Q.decText(Q.parseDec(v)).replace('-', '−').replace('.', NF.dec), vals = new Set();
+        const opts = amb.other.filter(([, v]) => !vals.has(plain(v)) && vals.add(plain(v)));
         askBar.append(el('div', { class: 'stat-try-t', text: trf('t.this-table-was-kept-before.b20b6b', 'This table was kept before its number format was kept with it. “{0}” is read as {1}: is that right?', 'この表は、数の書き方を一緒に保存する前のものです。「{0}」を {1} と読んでいます。これで正しいですか？', amb.cell, plain(amb.as)) }),
           el('div', { class: 'stat-try-b' },
             tapButton({ class: 'btn stat-ask-yes', text: tr('t.yes-it-is-right.11ca08', 'Yes, it is right', 'はい、正しい') }, () => { D.fmtAsk = false; save(); showAsk(); }),
@@ -341,9 +397,9 @@
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
       const cell = (r, c) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
-          placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1) });
+          placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
-        inp.addEventListener('paste', async (e) => {
+        inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
           const t = (e.clipboardData || window.clipboardData).getData('text');
           if (!/[\t\n;]/.test(t.trim()) && !(!commaMode && /,/.test(t.trim()))) return;
           e.preventDefault();
@@ -398,8 +454,8 @@
       // the answer "y = 2x", and #n gave the engine y (another value once a variable y is made)
       const row = (box, name, small, shown, expr, main) => {
         const how = {}, val = el('span', { class: 'geo-val', text: shown }), full = shownBefore(shown, seen, how);
-        const exact = main === 'formula' && expr ? { input: expr, formula: true } : undefined;
-        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet(name, expr, shown.replace(/^(?![=≈])/, '= '), undefined, undefined, undefined, undefined, undefined, exact, { full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
+        const value = main === 'formula' && expr ? { input: expr, formula: true } : { ask: expr, near: true };
+        const node = tapButton({ class: 'geo-row' + (main ? ' tool-main' : '') }, () => { if (expr) resultSheet({ title: name, expr, shown: shown.replace(/^(?![=≈])/, '= '), value, full, js: how.js }); else if (shown) valueSheet(name, shown, undefined, { full, js: how.js }); }); // ((1.18.1) without an expression: its value to copy)
         node.append(el('span', { class: 'geo-name' }, name, small ? el('small', { text: small }) : ''), val);
         box.append(node);
         if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name, value: shown, expr }); // ((2.2.0) the test server only: tests/ui/test-exprrows220.js
@@ -414,7 +470,7 @@
         const both = a[1] + ' / ' + b[1];
         const part = (p) => {
           const how = {}, full = shownBefore(p[1], seen, how);
-          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet(name + ' — ' + p[0], p[2], '= ' + p[1], undefined, undefined, undefined, undefined, both, undefined, { full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
+          const btn = tapButton({ class: 'stat-v2', 'aria-label': name + ', ' + p[0] + ': ' + p[1] }, () => { if (p[2]) resultSheet({ title: name + ' — ' + p[0], expr: p[2], shown: '= ' + p[1], both, value: { ask: p[2], near: true }, full, js: how.js }); else valueSheet(name, p[1], undefined, { full, js: how.js }); });
           btn.append(el('small', { text: p[0] }), el('span', { text: p[1] }));
           if (window.QalcDev && window.QalcDev.rows) window.QalcDev.rows.push({ tool: 'stats', name: name + ' ' + p[0], value: p[1], expr: p[2] }); // ((2.2.0) the test server only
           return btn;
@@ -428,14 +484,26 @@
       const fail = (inp, text) => { if (inp) inp.setAttribute('aria-invalid', 'true'); msg.textContent = text; outs.textContent = ''; moreOut.textContent = ''; more.hidden = true; D.fit = null; };
       // ((2.1.0, fix/stats-review6, B-10 R6-07) a list of the values for the engine's expressions (the history, the field, the copy) with
       // every digit typed (statPlain: 1000000000001 and −1000000000000), not 12 significant digits (exprNum): total([1000000000000,
-      // −1000000000000]) was 0 while the sum shown was 1. plainOf: a value's text as typed (the first cell with it), for the halves of the
-      // sorted values too; a value with none (not from a cell) every digit of its number (exprIn)
+      // −1000000000000]) was 0 while the sum shown was 1. (plainOf, a value's text found by its number, until A16 below)
       const list = (vs) => '[' + vs.map(plainNum).join(', ') + ']';
-      let plainOf = new Map();
-      // ((2.2.0, D-060【３】) a value that is not in a cell: the numbers of the rows left out, whole numbers)
-      const plainNum = (v) => { const t = plainOf.get(v); return t ? t.replace(/^-/, '−') : String(v); };
+      // ((2.2.0, fix/review7-stats-input, A16: ChatGPT's review of 12-21, the owner's decision) the texts of the cells as typed (statPlain:
+      // every digit), in the order of the table (tx, ty): the engine's expressions are made of them, and the halves of the quartiles are
+      // sorted by those decimals (decOrder), the same values in the order typed. Until then each number found a text again by its number
+      // of JavaScript (plainOf, the first cell with it): 9007199254740993 and 9007199254740992 are one number there, and the sum kept in the
+      // history was total([9007199254740993, 9007199254740993]). near: a value typed that a number of JavaScript does not give back (the
+      // results on the screen, worked out with those numbers, are then shown with ≈). A value given as a number (not from a cell): its digits
+      let tx = [], ty = [], near = false;
+      const plainNum = (v) => String(v).replace(/^-/, '−');
+      const decOf = (t) => QalcCore.numbers.parseDec(String(t).replace(/^(-?)\./, '$10.'));
+      // (vs: the numbers of the same values, for a text past what a decimal can hold, 1e-2000000)
+      const decOrder = (ts, vs) => ts.map((t, i) => [t, i, decOf(t), vs[i]]).sort((a, b) => (a[2] && b[2] ? QalcCore.numbers.decCmp(a[2], b[2]) : a[3] - b[3]) || a[1] - b[1]).map((e) => e[0]);
+      const halves = (ts, vs) => { const o = decOrder(ts, vs), h = Math.floor(o.length / 2); return { lower: o.slice(0, h), upper: o.slice(o.length - h) }; };
+      const lost = (t, v) => { const d = decOf(t), e = decOf(String(v)); return !d || !e || QalcCore.numbers.decCmp(d, e) !== 0; };
+      const nearly = (t) => (near && /\d/.test(t) ? '≈ ' + t : t);
+      // ((A16, 12-21 12:27) two different values typed in a column that are one number of JavaScript (9007199254740993 and …992)
+      const clashed = (ts, vs) => { const m = new Map(); return ts.some((t, i) => { const d = decOf(t), e = m.get(vs[i]); if (e === undefined) { m.set(vs[i], d); return false; } return !d || !e || QalcCore.numbers.decCmp(d, e) !== 0; }); };
       const run = () => {
-        plainOf = new Map();
+        tx = []; ty = []; near = false;
         seen = digitsMark();
         msg.textContent = ''; outs.textContent = ''; moreOut.textContent = ''; more.hidden = false; D.fit = null;
         chartBox.hidden = true; modelRow.hidden = true; modelRow.textContent = '';
@@ -449,13 +517,11 @@
           if (!isFinite(va)) return fail(inputAt(r, 0), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
           // ((B-10 R6-01) the decimals of a value as it is read (statPlain): 1.234 with a decimal comma is 1234, no decimals (it was 3: the
           // sum of 1.234 and 2.345 shown 3.579,000)
-          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a));
-          if (!plainOf.has(va)) plainOf.set(va, statPlain(a) || '');
+          xs.push(va); dx = Math.max(dx, decimalsOf(statPlain(a) || a)); tx.push(statPlain(a) || String(va)); near = near || lost(tx[tx.length - 1], va);
           if (D.cols === 2) {
             const vb = statVal(b);
             if (!isFinite(vb)) return fail(inputAt(r, 1), trf('t.row-enter-a-number-such-as.43bd77', 'Row {0}: enter a number, such as 12.5', '{0} 行目：数を入れてください（例：12.5）', r + 1).replace('12.5', toDisplay('12.5')));
-            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b));
-            if (!plainOf.has(vb)) plainOf.set(vb, statPlain(b) || '');
+            ys.push(vb); dy = Math.max(dy, decimalsOf(statPlain(b) || b)); ty.push(statPlain(b) || String(vb)); near = near || lost(ty[ty.length - 1], vb);
           }
         }
         if (!xs.length) return fail(null, tr('t.enter-the-values-in-the.6ae8d2', 'Enter the values in the table, one in each row (or paste them)', '表に値を 1 行に 1 つずつ入れてください（貼り付けもできます）'));
@@ -465,33 +531,57 @@
         // ((2.1.0, fix/stats-numbers, B-10 R4-03) with the recommended digits, a value that is not 0 is never shown as 0: with its
         // significant digits and × 10^ (as statNum), not rounded away silently; digits chosen in ⋯ as they are)
         const chosenD = !!digitsRule('stats', { m: 'dec', n: 2 }).chosen;
-        const nz = (v, t) => (!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
+        const nz = (v, t) => nearly(!chosenD && isFinite(v) && v !== 0 && !/[1-9]/.test(t) ? statNum(v) : t);
         const A = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: (d === undefined ? dx : d) + 2, zeros: true }));
         const Bd = (v, d) => nz(v, fmtDigits('stats', v, { m: 'dec', n: d === undefined ? dx : d, zeros: true }));
-        const R4 = (v) => fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true });
+        const R4 = (v) => nearly(fmtDigits('stats', v, { m: 'dec', n: 4, zeros: true }));
         if (D.cols === 1) {
-          const s = statOne(xs), L = list(xs), dash = '—';
-          row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', A(s.mean), 'mean(' + L + ')', true);
-          row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(s.n), String(s.n));
-          row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', Bd(s.sum), 'total(' + L + ')');
-          row(outs, tr('t.median.b887ba', 'Median', '中央値'), '', A(s.median), 'median(' + L + ')');
-          const mo = row(outs, tr('t.mode.a7b93d', 'Mode', '最頻値'), s.modes.length ? trf('t.times.72f0ed', '{0} times', '{0} 回', s.top) : '', s.modes.length ? s.modes.map((x) => Bd(x)).join(', ') : tr('t.none-every-value-once.7daee8', 'none (every value once)', 'なし（どの値も 1 回）'), s.modes.length === 1 ? 'mode(' + L + ')' : '');
-          if (!s.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
-          row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), s.n > 1 ? A(Math.sqrt(s.vs)) : dash, s.n > 1 ? 'stdev(' + L + ')' : '');
-          row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), A(Math.sqrt(s.vp)), 'stdevp(' + L + ')');
-          if (s.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', A(s.q1), 'median(' + list(s.lower) + ')'], ['Q3', A(s.q3), 'median(' + list(s.upper) + ')']);
+          // (tx: as many as xs, or none when only the numbers are given)
+          const T = tx.length === xs.length ? tx : xs, s = statOne(xs), H = halves(T, xs), L = list(T), dash = '—';
+          // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) a value typed that a number of JavaScript does not give
+          // back (near): every result worked out in decimals from the texts (statOneDec, shown by fmtDigits as decimals), the modes counted on them;
+          // else with the numbers, as before. Until then the screen showed the numbers' results, marked ≈: 9007199254740993 and …992 had a
+          // mode "2 times" and a standard deviation of 0.00 (it is 0.71)
+          const x = near && tx.length === xs.length ? statOneDec(tx) : null;
+          const Ax = (q) => (q ? fmtDigits('stats', q, { m: 'dec', n: dx + 2, zeros: true }, undefined, true) : dash), Bx = (q) => (q ? fmtDigits('stats', q, { m: 'dec', n: dx, zeros: true }, undefined, true) : dash);
+          const v = x ? { n: x.n, mean: Ax(x.mean), sum: Bx(x.sum), median: Ax(x.median), modes: x.modes.map(Bx), top: x.top, sds: x.vs ? Ax(x.sds) : dash, sdp: Ax(x.sdp),
+            q1: x.n > 1 ? Ax(x.q1) : dash, q3: x.n > 1 ? Ax(x.q3) : dash, min: Bx(x.min), max: Bx(x.max), range: Bx(x.range), iqr: x.n > 1 ? Ax(x.iqr) : dash, vs: x.vs ? Ax(x.vs) : dash, vp: Ax(x.vp), inc1: Ax(x.inc1), inc3: Ax(x.inc3) }
+            : { n: s.n, mean: A(s.mean), sum: Bd(s.sum), median: A(s.median), modes: s.modes.map((m) => Bd(m)), top: s.top, sds: s.n > 1 ? A(Math.sqrt(s.vs)) : dash, sdp: A(Math.sqrt(s.vp)),
+              q1: s.n > 1 ? A(s.q1) : dash, q3: s.n > 1 ? A(s.q3) : dash, min: Bd(s.min), max: Bd(s.max), range: Bd(s.max - s.min), iqr: s.n > 1 ? A(s.q3 - s.q1) : dash, vs: s.n > 1 ? A(s.vs) : dash, vp: A(s.vp), inc1: A(s.inc1), inc3: A(s.inc3) };
+          row(outs, tr('t.mean.51cda5', 'Mean', '平均'), 'x̄', v.mean, 'mean(' + L + ')', true);
+          row(outs, tr('t.count.66e129', 'Count', '個数'), 'n', String(v.n), String(v.n));
+          row(outs, tr('t.sum.fc9ce1', 'Sum', '合計'), 'Σx', v.sum, 'total(' + L + ')');
+          row(outs, tr('t.median.b887ba', 'Median', '中央値'), '', v.median, 'median(' + L + ')');
+          const mo = row(outs, tr('t.mode.a7b93d', 'Mode', '最頻値'), v.modes.length ? trf('t.times.72f0ed', '{0} times', '{0} 回', v.top) : '', v.modes.length ? v.modes.join(', ') : tr('t.none-every-value-once.7daee8', 'none (every value once)', 'なし（どの値も 1 回）'), v.modes.length === 1 ? 'mode(' + L + ')' : '');
+          if (!v.modes.length) mo.querySelector('.geo-val').classList.add('geo-val-text'); // (words, not a number)
+          row(outs, tr('t.standard-deviation-sample.bcd0c3', 'Standard deviation (sample)', '標準偏差（標本）'), tr('t.s-divided-by-n-1.6a0ff3', 's, divided by n − 1', 's、n − 1 で割る'), v.sds, v.n > 1 ? 'stdev(' + L + ')' : '');
+          row(outs, tr('t.standard-deviation.0f6b78', 'Standard deviation (population)', '標準偏差（母集団）'), tr('t.divided-by-n.a37545', 'σ, divided by n', 'σ、n で割る'), v.sdp, 'stdevp(' + L + ')');
+          if (v.n > 1) row2(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), '', ['Q1', v.q1, 'median(' + list(H.lower) + ')'], ['Q3', v.q3, 'median(' + list(H.upper) + ')']);
           else row(outs, tr('t.quartiles.a666c9', 'Quartiles', '四分位数'), 'Q1 / Q3', dash, '');
-          row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', Bd(s.min), 'min(' + L + ')'], ['max', Bd(s.max), 'max(' + L + ')']);
-          row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), Bd(s.max - s.min), 'max(' + L + ') − min(' + L + ')');
-          if (s.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', A(s.q3 - s.q1), 'median(' + list(s.upper) + ') − median(' + list(s.lower) + ')');
-          if (s.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', A(s.vs), 'var(' + L + ')'], ['σ²', A(s.vp), 'stdevp(' + L + ')^2']);
-          row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', A(s.inc1), 'quartile(' + L + ', 1)'], ['Q3', A(s.inc3), 'quartile(' + L + ', 3)']);
+          row2(moreOut, tr('t.smallest-largest.36fd8d', 'Smallest / largest', '最小値 / 最大値'), '', ['min', v.min, 'min(' + L + ')'], ['max', v.max, 'max(' + L + ')']);
+          row(moreOut, tr('t.range.a16c5b', 'Range', '範囲'), tr('t.largest-smallest.7717d2', 'largest − smallest', '最大 − 最小'), v.range, 'max(' + L + ') − min(' + L + ')');
+          if (v.n > 1) row(moreOut, tr('t.interquartile-range.e032ad', 'Interquartile range', '四分位範囲'), 'Q3 − Q1', v.iqr, 'median(' + list(H.upper) + ') − median(' + list(H.lower) + ')');
+          if (v.n > 1) row2(moreOut, tr('t.variance-sample-population.dadc77', 'Variance (sample / population)', '分散（標本 / 母集団）'), '', ['s²', v.vs, 'var(' + L + ')'], ['σ²', v.vp, 'stdevp(' + L + ')^2']);
+          row2(moreOut, tr('t.quartiles-as-in-spreadsheets.f55dcd', 'Quartiles as in spreadsheets', '表計算ソフトの四分位数'), 'QUARTILE.INC', ['Q1', v.inc1, 'quartile(' + L + ', 1)'], ['Q3', v.inc3, 'quartile(' + L + ', 3)']);
           drawChart(xs, s, dx);
           hint.textContent = tr('t.the-sample-standard.a02537', 'The sample standard deviation divides by n − 1 (for a part of all the data), the population one by n (for all of it). The quartiles are the medians of the lower and the upper half (without the median when n is odd), as in school books.',
             '標本の標準偏差は n − 1 で割ります（全体の一部のデータから全体を推し量るとき）。母集団の標準偏差は n で割ります（データが全体のとき）。四分位数は、下半分と上半分のそれぞれの中央値です（n が奇数のときは中央値を除く。教科書の方法）。');
           return;
         }
         if (xs.length < 2) return fail(null, tr('t.enter-at-least-two-rows-of-x.abf745', 'Enter at least two rows of x and y', 'x と y を 2 行以上入れてください'));
+        // ((2.2.0, fix/review7-stats-input, A16, the owner's decision of 12-21 12:27) two different values of a column that are one number of
+        // JavaScript: the line, the curves, r and R² worked out with those numbers would be wrong ("every x is the same" for 9007199254740993
+        // and …992), so "—" and why; the means worked out in decimals (statOneDec)
+        if (tx.length === xs.length && ty.length === ys.length && (clashed(tx, xs) || clashed(ty, ys))) {
+          msg.textContent = tr('t.some-values-differ-only-past.01bcb0', 'Some values differ only past the 15 to 17 digits this calculation works with, so it cannot tell them apart: the line, r and R² are not shown (—)', '一部の値は、この計算が使う 15〜17 桁より後でしか違わないため、区別できません。直線・r・R² は出しません（—）');
+          row(outs, tr('t.regression-line.85336d', 'Regression line', '回帰直線'), '', '—', '');
+          row(outs, tr('t.correlation-coefficient.1b288f', 'Correlation coefficient', '相関係数'), 'r', '—', '');
+          row(outs, tr('t.coefficient-of-determination.b68c55', 'Coefficient of determination', '決定係数'), 'R²', '—', '');
+          row(outs, tr('t.rows.52d0b3', 'Rows', '行の数'), 'n', String(xs.length), String(xs.length));
+          const mx = statOneDec(tx), my = statOneDec(ty), M = (q, d) => (q ? fmtDigits('stats', q.mean, { m: 'dec', n: d + 2, zeros: true }, undefined, true) : '—');
+          row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', M(mx, dx), 'mean(' + list(tx) + ')'], ['ȳ', M(my, dy), 'mean(' + list(ty) + ')']);
+          return;
+        }
         const models = statModels(xs, ys), lin = models.find((m) => m[0] === 'linear');
         if (!lin) return fail(null, tr('t.every-x-is-the-same-so-no.37002b', 'Every x is the same, so no line can be drawn: enter different x', 'x がすべて同じなので、直線を引けません。違う x を入れてください'));
         // (1.16.0) the curve chosen above the results: the line (free) or another (QCalc Pro); one that cannot be worked
@@ -544,7 +634,7 @@
           row(moreOut, m[1], 'R² = ' + (isFinite(m[5]) ? R4(m[5]) : '—') + at, m[2], m[3]);
         }
         const xm = statSum(xs) / xs.length, ym = statSum(ys) / ys.length; // (B-10 R4-08)
-        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ys) + ')']);
+        row2(moreOut, tr('t.means-of-x-and-y.53080c', 'Means of x and y', 'x と y の平均'), '', ['x̄', A(xm, dx), 'mean(' + list(tx.length === xs.length ? tx : xs) + ')'], ['ȳ', A(ym, dy), 'mean(' + list(ty.length === ys.length ? ty : ys) + ')']);
         // ((2.2.0, J6-05 of ChatGPT's sixth review) each point with the y of the line or curve chosen (ŷ) and the difference y − ŷ (the
         // residual): how far each observed y is from what the fit predicts there, as a table (Copy, CSV, picture: showTable), under "More".
         // x and y with the decimals of the data, ŷ and y − ŷ with two more (as the means). Worked out with the numbers of the fit
@@ -744,12 +834,14 @@
       const distHint = el('div', { class: 'form-hint', text: tr('t.in-the-input-field-too.6a8abe', 'In the input field too: normdist(x, μ, σ, 1) is P(X ≤ x), normdistinv(P, μ, σ) its quantile; binomdist(k, n, p, 1), poisson(k, λ, 1), tdist(x, ν, 1), tdistinv(P, ν), chisqdist(x, k, 1), chisqdistinv(P, k). Without the last 1: the density (P(X = k) for the binomial and Poisson). Tap a result for its expression.',
         '入力欄でも使えます：normdist(x, μ, σ, 1) が P(X ≤ x)、normdistinv(P, μ, σ) がその分位点。binomdist(k, n, p, 1)・poisson(k, λ, 1)・tdist(x, ν, 1)・tdistinv(P, ν)・chisqdist(x, k, 1)・chisqdistinv(P, k)。最後の 1 を省くと密度（二項・ポアソンは P(X = k)）。結果をタップすると式を使えます。') });
       const distBox = el('div', { class: 'stat-dist' }, distSeg, distPars, rangeRow, rangeInfo, qRow, distMsg, distChart, distOut, distShare, distHint);
-      let distSeq = 0;
+      const distGen = QalcCore.async.latest('distribution');
       // ((B-10 R6-01) the values of before (−1.96, 0.975 …) in the number format: 0.975 kept as it was with a decimal comma was read 975; a
       // value kept that is still that of before in the engine's form and read otherwise now is put right)
       const dAt = () => {
         const k = D.dist.k, def = DIST_DEF[k], at = Object.assign({}, D.dist.at[k] || {});
-        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && statVal(def[f]) !== Number(def[f]))) at[f] = decSign(def[f]);
+        // ((2.2.1 stage 4a, K5) a default kept as it was written that is not read as the same decimal in the number format of now)
+        const sameDec = (t) => { const p = statPlain(t); return !!p && QalcCore.numbers.decEq(p, t); };
+        for (const f of Object.keys(def)) if (at[f] === undefined || (at[f] === def[f] && !sameDec(def[f]))) at[f] = decSign(def[f]);
         D.dist.at[k] = at;
         return at;
       };
@@ -768,7 +860,7 @@
         aIn.value = at.a; bIn.value = at.b; qIn.value = at.q;
       };
       const runDist = async () => {
-        const seq = ++distSeq, k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
+        const seq = distGen.next(), k = D.dist.k, def = DISTS().find((d) => d[0] === k), disc = def[3];
         distMsg.textContent = ''; distOut.textContent = '';
         const P = {}, PIn = D.dist.P[k] || {}, PT = {};
         for (const [pk, , d0] of def[2]) { P[pk] = statVal(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); PT[pk] = statPlain(PIn[pk] !== undefined ? PIn[pk] : decSign(d0)); }
@@ -831,7 +923,7 @@
         // the numbers from the engine, one after the other (a newer change wins)
         for (const [name, small, e, main, kind] of rows) {
           const v = kind === 'k' ? [qx] : e === '1' ? [1] : e === '0' ? [0] : await resultNumbers(e);
-          if (seq !== distSeq) return;
+          if (!distGen.current(seq)) return;
           const shown = v ? (kind === 'k' ? String(v[0]) : F6(Math.abs(v[0]) < 1e-300 ? 0 : v[0])) : '—';
           if (kind === 'q' && v) qx = v[0];
           row(distOut, name, small, shown, v ? e : '', !!main);
@@ -897,12 +989,15 @@
     });
     return p;
   }
-  function openConverter() {
+  // given: a value was put into qalc.conv for it (convertWith)
+  function openConverter(given) {
     const p = panel('convert', tr('t.convert-units-and-currencies.7e4c55', 'Convert units and currencies', '単位・通貨の換算'), (p) => {
-      const saved = store.get('qalc.conv', null) || {};
-      const C = { kind: saved.kind || 'Length', a: saved.a || '', b: saved.b || '', from: 'a', seq: 0, units: [] };
-      const save = () => store.set('qalc.conv', { kind: C.kind, a: uA.value, b: uB.value, va: vA.value });
-      const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: typeof saved.va === 'string' ? saved.va : '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
+      const C = { kind: 'Length', from: 'a', gen: QalcCore.async.latest('convert'), units: [] };
+      // (vb: the value typed in the second box, when the first follows it; ((2.2.1, fix/convert-answer-221, CV-2) until then not kept)
+      const save = () => store.persist('qalc.conv', Object.assign({ kind: C.kind, a: uA.value, b: uB.value, va: vA.value }, C.from === 'b' ? { vb: vB.value } : {}));
+      // ((2.2.1, stage 3, K4) another number format: the value written in it, and converted again
+      store.onFormat('qalc.conv', () => (C.from === 'b' ? { va: vA.value, vb: vB.value } : { va: vA.value }), (v) => { const b = C.from === 'b'; vA.value = v.va; if (b) vB.value = v.vb; (b ? vB : vA).dispatchEvent(new Event('input', { bubbles: true })); });
+      const vA = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', value: '1', 'aria-label': tr('t.value-to-convert.99202d', 'Value to convert', '換算する値') });
       const vB = el('input', { type: 'text', inputmode: 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': tr('t.converted-value.448b80', 'Converted value', '換算した値') });
       const uA = el('select', { 'aria-label': tr('t.unit-of-the-first-value.8fa59c', 'Unit of the first value', '1 つめの単位') }), uB = el('select', { 'aria-label': tr('t.unit-of-the-second-value.a15dbc', 'Unit of the second value', '2 つめの単位') });
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
@@ -937,34 +1032,42 @@
       const findUnit = (list, wants) => list.find((it) => wants.some((w) => it.name === w || it.abbr === w)) || null;
       const setKind = (kind, keepUnits) => {
         C.kind = kind;
-        const list = unitsOf(kind);
+        const list = unitsOf(kind), own = keepUnits && keepUnits[0];
+        // (the unit of an answer that the list leaves out: at its end, never another unit in its place)
+        if (own && !list.some((u) => u.name === own)) { const u = (catalogs.units || []).find((x) => x.name === own); if (u) list.push(u); }
         C.units = list;
         for (const sel of [uA, uB]) { sel.textContent = ''; for (const it of list) sel.append(el('option', { value: it.name, text: label(it) })); }
         const def = CONV_KINDS().find((k) => k[0] === kind);
         const a0 = keepUnits && list.some((u) => u.name === keepUnits[0]) ? keepUnits[0] : (def && findUnit(list, def[2]) || list[0] || {}).name;
         const b0 = keepUnits && list.some((u) => u.name === keepUnits[1]) ? keepUnits[1] : (def && findUnit(list, def[3]) || list[1] || list[0] || {}).name;
-        if (a0) uA.value = a0; if (b0) uB.value = b0;
+        if (a0) uA.value = a0; if (b0) uB.value = b0 === a0 && !(keepUnits && keepUnits[1]) ? ((def && [findUnit(list, def[2])].concat(list) || list).find((u) => u && u.name !== a0) || { name: b0 }).name : b0;
         kinds.querySelectorAll('button').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
         other.value = CONV_KINDS().some((k) => k[0] === kind) ? '' : kind;
         rates.textContent = '';
         if (kind === 'Currency') { rates.append(tr('t.exchange-rates-updated.1734aa', 'Exchange rates updated: ', '為替レートの更新：') + fmtTime(ratesTime) + ' ', el('a', { href: '#', text: tr('t.update-now.c4cbac', 'Update now', '今すぐ更新'), onclick: (e) => { e.preventDefault(); openRates(); } })); }
         save();
       };
+      // ((2.2.1, fix/convert-ignored-221, UL-14) what the engine left out of the value is said, as the calculator does: 1.2.3 was converted as
+      // 1.23 with no word
+      const leftOut = (r) => { const left = (r.messages || []).find((x) => x && isNote(x, 'left')); if (left) msg.textContent = '⚠ ' + localMessage(left.text); };
       const convert = debounce(async () => {
-        const seq = ++C.seq, src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
+        const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; return; }
+        if (QalcCore.box.unread(normalizeExpr(raw))) { dst.value = ''; msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(raw, 30)); return; } // ((2.2.1, RW-10) "(" km was 0 mi)
         if (C.kind === 'fuel') {
           let x = boxAmount(raw);
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
           if (!Number.isFinite(x)) {
-            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
-            if (seq !== C.seq) return;
-            const res = r.ok && !r.timeout && r.result && !(r.messages || []).some((e) => e.type === 'error') ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : '';
+            const r = await Bridge.send('calc', { expr: normalizeExpr(raw), opts: engineOpts.value({ approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: 20 }), timeout: 3000 });
+            if (!C.gen.current(seq)) return;
+            const k = kindOf(r), res = k.kind === 'value' ? k.last : '';
+            if (k.kind === 'absent') { dst.value = ''; msg.textContent = Bridge.noAnswer(k.why); return; } // (NG-303)
             const m = /^([−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?)$/.exec(res);
             x = m ? Number(m[1].replace('−', '-')) : NaN;
+            leftOut(r); // (UL-14)
           }
           if (!(x > 0) || !Number.isFinite(x)) { msg.textContent = tr('t.enter-a-number-above-0-such.efb87c', 'Enter a number above 0, such as 15', '15 のように、0 より大きい数を入れてください'); dst.value = ''; return; }
           const y = fuelFrom(fuelTo(x, su), du);
@@ -972,12 +1075,12 @@
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
           const t = roundDigits(jsDigits(y), fr.m, fr.n, fr.zeros);
           dst.value = fmtOut(t);
-          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], '');
+          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], t + ' ' + FUEL.find((f) => f[0] === du)[1], false); // (CV-5: the engine's form; with "," set 6,45 L was two values)
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
         // shown 300 + 200 m⁻¹ as a ratio: the unit on the 3 only); a plain number as it is (5 m to cm in the history)
-        const v0 = withoutOpenTo(normalizeExpr(raw));
+        const v0 = asRead(raw);
         const whole = (t) => { if (t[0] !== '(') return false; let d = 0; for (let i = 0; i < t.length; i++) { if (t[i] === '(') d++; else if (t[i] === ')' && --d === 0) return i === t.length - 1; } return false; };
         const v = /^[−-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[−+-]?\d+)?$/.test(v0) || whole(v0) ? v0 : '(' + v0 + ')';
         const A = C.units.find((u) => u.name === su) || { abbr: su, name: su }, B = C.units.find((u) => u.name === du) || { abbr: du, name: du };
@@ -993,33 +1096,36 @@
         // decimals: also as many as the size of the answer, found the first time)
         const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
-        const ask = (prec) => Bridge.send('calc', { expr: q, opts: Object.assign(engineOpts(), { approx: 'approx', grouping: false, base: 10, notation: 'auto', fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 });
-        const answer = (r) => { const res = r.ok && r.result ? r.result.split(' ≈ ').pop().replace(/^[≈=]\s*/, '') : ''; return res.match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
+        const ask = (prec) => Bridge.send('calc', { expr: q, opts: engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
+        const answer = (r) => { const k = kindOf(r); return (k.kind === 'value' ? k.last : '').match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
         let r = await ask(p1);
-        if (seq !== C.seq) return;
+        if (!C.gen.current(seq)) return;
         let m = answer(r);
         if (m) {
           const p2 = digitsPrecision('convert', auto, Math.abs(Number(m[1].replace('−', '-'))));
-          if (p2 > p1) { r = await ask(p2); if (seq !== C.seq) return; m = answer(r); }
+          if (p2 > p1) { r = await ask(p2); if (!C.gen.current(seq)) return; m = answer(r); }
         }
-        if (!r.ok || r.timeout || !m || (!temp && m[2]) || (r.messages || []).some((x) => x.type === 'error')) { msg.textContent = localMessage(r.error) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
+        const none = kindOf(r);
+        if (!m || (!temp && m[2])) { msg.textContent = (none.kind === 'absent' ? Bridge.noAnswer(none.why) : localMessage(r.error)) || tr('t.this-cannot-be-converted.5ff110', 'This cannot be converted: check the value', '換算できません。値を確かめてください'); dst.value = ''; return; }
+        leftOut(r);
         const rule = digitsRule('convert', auto);
         // (an exact answer is shown in full when the digits are the recommended ones: 1 acre = 4046.8564224 m²)
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
         if (cur && !rule.chosen) { const k = currencyDecimals(B.abbr), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
-        showRow(toDisplay(v) + ' ' + A.abbr, fmtOut(num) + ' ' + B.abbr, expr);
+        showRow(toDisplay(v) + ' ' + A.abbr, fmtOut(num) + ' ' + B.abbr, expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
       }, 150);
-      const showRow = (from, to, expr) => {
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet(from, expr || to, '= ' + to, to); });
+      // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
+      const showRow = (from, to, expr, rounded) => {
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: '= ' + to, copy: to, value: C.kind === 'fuel' ? { asShown: 'worked out on the page, 2 decimals' } : { ask: expr, base: 10, rounded } }); });
         node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
         outs.append(node);
         // the pair, remembered (the four last)
         const pair = { kind: C.kind, a: uA.value, b: uB.value };
         const list = (store.get('qalc.conv.recent', []) || []).filter((q) => !(q.kind === pair.kind && q.a === pair.a && q.b === pair.b));
         list.unshift(pair);
-        store.set('qalc.conv.recent', list.slice(0, 4));
+        store.persist('qalc.conv.recent', list.slice(0, 4));
         showRecent();
       };
       const showRecent = () => {
@@ -1030,28 +1136,39 @@
         recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
-          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { setKind(q.kind, [q.a, q.b]); C.from = 'a'; convert(); }); }));
+          ...list.map((q) => { const on = q.kind === C.kind && q.a === uA.value && q.b === uB.value; return tapButton({ class: 'area-chip' + (on ? ' on' : ''), 'aria-pressed': String(on), text: abbr(q.kind, q.a) + ' → ' + abbr(q.kind, q.b) }, () => { C.from = 'a'; setKind(q.kind, [q.a, q.b]); convert(); }); }));
       };
       vA.addEventListener('input', () => { C.from = 'a'; save(); convert(); });
-      vB.addEventListener('input', () => { C.from = 'b'; convert(); });
+      vB.addEventListener('input', () => { C.from = 'b'; save(); convert(); });
       uA.addEventListener('change', () => { save(); convert(); });
       uB.addEventListener('change', () => { save(); convert(); });
-      other.addEventListener('change', () => { if (other.value) { setKind(other.value); C.from = 'a'; convert(); } });
+      // ((2.2.1, fix/random-walk-221, RW-3) the first box is the one converted from before the kind is kept (setKind): it was kept with the second box
+      // typed in before, and the app started again showed that box, not the values seen
+      other.addEventListener('change', () => { if (other.value) { C.from = 'a'; setKind(other.value); convert(); } });
+      // what is kept, shown: when the converter is made, and when an answer is given to it (convertWith: ((2.2.1, CV-3) until then only when it
+      // was made, and a unit without a second one was not taken: 5 g came as 5 kg = 11.02 lb)
+      const load = () => {
+        const saved = store.kept('qalc.conv', null) || {}, b = typeof saved.vb === 'string';
+        vA.value = typeof saved.va === 'string' ? saved.va : '1'; vB.value = b ? saved.vb : ''; C.from = b ? 'b' : 'a';
+        setKind(saved.kind || 'Length', saved.a ? [saved.a, saved.b] : null);
+        convert();
+      };
       msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
       loadCatalog('units').then(() => {
-        msg.textContent = '';
+        msg.textContent = ''; // await-ok: the converter's own message, when the units have come
         for (const [k, name] of CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
-          kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { setKind(k); C.from = 'a'; convert(); }));
+          kinds.append(tapButton({ class: 'geo-chip', 'data-kind': k, 'aria-pressed': 'false', text: name }, () => { C.from = 'a'; setKind(k); convert(); }));
         }
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
-        setKind(C.kind, saved.a && saved.b ? [saved.a, saved.b] : null);
         showRecent();
-        convert();
+        p.conv.ready = true; // await-ok: the converter's own mark, once, when the units have come
+        load();
       }).catch(() => { msg.textContent = tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'); });
-      p.conv = { vA, vB, uA, uB, setKind };
+      p.conv = { vA, vB, uA, uB, setKind, load, ready: false };
     });
+    if (given && p.conv.ready) p.conv.load(); // (else it is read when the units have come)
     return p;
   }
 

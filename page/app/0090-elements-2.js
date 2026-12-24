@@ -1,7 +1,9 @@
   // Japanese keyboards produce full-width characters (１＋２, ｘ, （）), 円 or ￥ for yen, and
-  // "ー" for minus. Each replacement is one character for one, so the caret position stays valid.
+  // "ー" for minus. Each replacement is one character for one, but for the letters of the notation (𝑥).
   // "ー" is only replaced next to numbers, so names such as コーヒー stay as they are.
   function normalizeJa(s) {
+    // ((2.2.1, NG-338) 𝑥, 𝟐, 𝜋 of a page or a PDF, the letters and digits of the notation, as x, 2, π: 2.2.0 read them, the tree does not)
+    if (/\uD835/.test(s)) s = s.replace(/(?<=[\u{1D400}-\u{1D7FF}])\u210E|\u210E(?=[\u{1D400}-\u{1D7FF}])/gu, 'h').replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC')); // (ℎ alone is Planck's constant)
     return s.replace(/[\uFF01-\uFF5E]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/\u3000/g, ' ')
       .replace(/[\uFFE5円]/g, '¥')
@@ -18,25 +20,35 @@
   // ((2.2.0, M1 of the review of 12-20) name: the name field of "Your variables and functions", as in 2.1.1: not read as symbols, so
   // that α can be a name (it was saved as \α))
   function normalizeExpr(s, name) {
+    const tex = name ? '' : dollarTeX(s);
+    if (tex) return tex;
     const plain = toInternal(normalizeJa(s)).trim().replace(/(^|[^\p{L}\p{N}_])n([PC])r\s*\(/gu, (m, p, k) => p + (k === 'P' ? 'perm(' : 'comb('));
     if (name) return plain;
     // ((fix/input-hist-220, N-3, D-072) a "=" first, as a formula is begun in a spreadsheet, is left out: "=2+3" is 2+3 (it was read 0 = 2 + 3,
     // "false"). "==" and a "=" alone are left as they are
-    return QalcCore.symbols.readSymbols(plain.replace(/^=\s*(?=[^=\s])/, '')); // ((2.2.0, S2) the user's variables: given to the core once by 0100 (useDefined))
+    return plain.replace(/^=\s*(?=[^=\s])/, ''); // ((2.2.1, S5) the symbols, log₂ 8!, ≦, ∑, are read by the tree: until then they were written another way here first)
+  }
+  // ((2.2.1, NG-337) a formula copied with its dollars, $\frac{1}{2}+\frac{1}{3}$ or $$…$$ (and "where r = 2" after it): 1/2+1/3. The engine reads what is between two $ as
+  // LaTeX when there is a \word in it ($2+3$ is money), and so did 2.2.0; the tree does not read a \word (NG-328). '' for anything else
+  function dollarTeX(s) {
+    const m = String(s).length < 5000 ? /^\s*(\$\$?)((?:[^$\\]|\\[^])+)\1(\s*where\s[^$\\]*)?\s*$/.exec(s) : null;
+    if (!m || !/\\[A-Za-z%({[|$]/.test(m[2])) return '';
+    if (m[2].includes('\\$')) return toInternal(m[2].replace(/\\\$/g, '$')).trim(); // ($5 \$$ is 5 $; "\" alone is a division, trunc(5/$). A \word beside it is refused)
+    try { return Bridge.readTeX(m[2].trim()) + (m[3] ? toInternal(normalizeJa(m[3])).trimEnd() : ''); } catch (e) { return ''; }
   }
   function normalizeField() {
     const v = exprEl.value, n = normalizeJa(v);
     if (n === v) return;
     const a = exprEl.selectionStart, b = exprEl.selectionEnd;
     exprEl.value = n;
-    exprEl.setSelectionRange(a, b);
+    exprEl.setSelectionRange(normalizeJa(v.slice(0, a)).length, normalizeJa(v.slice(0, b)).length); // (𝑥 is two characters, x one)
   }
   exprEl.addEventListener('compositionend', () => { normalizeField(); exprChanged(true); });
 
   // ======================================================= live preview
   let previewBusy = false, previewAgain = false, previewTimer = null, engineReady = false;
   // the expression being typed survives closing the app or the page being reloaded
-  const saveDraft = debounce(() => store.set('qalc.draft', kept ? '' : toInternal(exprEl.value)), 500); // (in the engine's form, 1.12.0; (1.17.1) not a kept line)
+  const saveDraft = debounce(() => store.persist('qalc.draft', kept ? '' : exprEl.value), 500); // ((1.17.1) not a kept line; (2.2.1, RW-21) as typed, with its number format: 1.000 typed with "," as the decimal sign came back as 1,000)
   // typed: the change was typed with the phone's keyboard (names are then offered, see updateSuggest)
   // The steps of the input field, for Ctrl+Z and Ctrl+Y of a hardware keyboard (1.12.0): every
   // change, typing in a row (within 0.7 s) as one step
@@ -88,6 +100,26 @@
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
   function withoutOpenTo(expr) { return expr.replace(/\s+(?:to|→|->)$/i, ''); }
+  function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
+  // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
+  function treeProblem(raw, sent) { // (sent: already in the engine's form)
+    const t = sent ? raw : asRead(raw);
+    if (t.indexOf('□') >= 0) return ''; // (the boxes still to fill in are said by the field)
+    const n = QalcCore.tree.parse(t);
+    if (n.k !== 'refused') return '';
+    const [a, b, c] = [n.text, n.first, n.second].map((s) => toDisplay(s));
+    if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
+    if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
+    // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
+    if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
+    if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
+    if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
+    if (n.why === 'inverse') return trf('t.can-be-read-in-two-ways-for.adfc34', '{0} can be read in two ways: for the reciprocal, type {1}', '{0} は読み方が 2 つあります。逆数なら {1} と入れてください', a, b);
+    if (n.why === 'target') return trf('t.is-nothing-to-convert-to.28999d', '“{0}” is nothing to convert to: after “to”, type a unit, or a form such as hex, fraction or factors', '「{0}」には変換できません。to の後ろには、単位か、hex・fraction・factors などの形を入れてください', a);
+    return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
+  }
+  // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
+  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -158,7 +190,7 @@
     if (mathEl.scrollWidth <= mathEl.clientWidth + 2) return;
     const i = normalizeExpr(t) === t ? a : Math.round(a * normalizeExpr(t).length / Math.max(1, n));
     let best = null, bd = Infinity;
-    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } }
+    for (const e of mathEl.querySelectorAll('[data-qi]')) { const qi = Number(e.dataset.qi), qj = Number(e.dataset.qj); const d = i < qi ? qi - i : i > qj ? i - qj : 0; if (d < bd) { bd = d; best = e; } } // num-ok: index
     if (best) revealIn(mathEl, best);
     else mathEl.scrollLeft = Math.max(0, (mathEl.scrollWidth - mathEl.clientWidth) * a / n);
   }
@@ -184,7 +216,7 @@
       if (d < bd) { bd = d; best = { el, r }; }
     }
     if (!best) return;
-    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value;
+    const i = Number(best.el.dataset.qi), j = Number(best.el.dataset.qj), v = exprEl.value; // num-ok: index
     if (!(i >= 0 && j <= v.length && i < j)) return;
     vibrate();
     if (v.slice(i, j) === '□') exprEl.setSelectionRange(i, j);
@@ -196,31 +228,39 @@
   // engine gives no message of its own in these cases:
   //   1,000 + 500      a "," outside parentheses separates values (the result is [1  500])
   //   sni(30)          a name before "(" that is not a function is letters multiplied (s × n × i × 30)
-  const callKind = new Map(); // a name before "(": true when it is a function
-  async function inputNotes(expr) {
-    const notes = [];
-    let d = 0, top = false;
-    for (const c of expr) { if ('([{'.indexOf(c) >= 0) d++; else if (')]}'.indexOf(c) >= 0) d--; else if (c === ',' && d <= 0) top = true; }
-    if (top && !commaMode) {
-      const m = /(?:^|[^\d.,])(\d{1,3}(?:,\d{3})+)(?![\d,])/.exec(expr);
-      notes.push(m ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
-        m[1], m[1].replace(/,/g, ''))
+  // a name before "(": true when it is a function (a function defined by the user is one: emptied when a definition changes)
+  const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
+  // ((2.2.1, S5) what is noted is said by the tree of the expression (QalcCore.asks.notices): sin 30 as sin(30), 5‼ as 5!!; not a text in quotes)
+  // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
+  async function inputNotes(expr0, opts) {
+    const notes = [], N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
+    if (!N) return notes;
+    if (N.list && !commaMode) {
+      notes.push(N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
+        N.thousands, N.thousands.replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
-    const names = new Set();
-    for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_\\])([\p{L}_][\p{L}\p{N}_]+)\(/gu)) names.add(m[2]);
-    for (const n of names) {
-      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) continue; // ((2.1.0, feature/cas-giac) a function of Giac
+    // ((2.2.1, UF-b) a power after the name is not of it: foo²(3) and foo^2(3) are of foo; and x²(3) is x² · 3, it was refused as the function "x²")
+    for (const [n, called] of N.calls) {
+      if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
+        // ((2.2.1) not asked of Giac (giacRefused): the engine took its name for letters, and only "v" of eigenvalues was named)
+        if (QalcCore.lex.giacRefused(expr0)) notes.push(Object.assign(new String(trf('t.could-not-calculate-check.6d054c', 'Could not calculate {0}: check what is in the brackets', '「{0}」を計算できませんでした。かっこの中を確認してください', n)), { unknownFn: n, split: true }));
+        continue;
+      }
       if (!callKind.has(n)) {
-        let fn = false;
-        try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { fn = true; }
-        if (!fn) {
+        let fn = false, known = true;
+        try { fn = (await loadCatalog('functions')).some((it) => it.name === n); } catch (e) { known = false; }
+        if (!fn && known) {
           // (other names of a function, such as asin for arcsin, are not in the list: the engine is
           // asked. Only a name that is not a function leaves the parentheses of "name()" empty.)
-          const r = await Bridge.send('calc', { expr: n + '()', opts: engineOpts(), timeout: 800 });
-          fn = !r.ok || !!r.timeout || !(r.messages || []).some((x) => /Empty expression in parentheses/.test(x.text));
+          const r = await Bridge.send('calc', { expr: Bridge.asIs(n + '()'), opts: engineOpts.shown(), timeout: 800 }); // shown-only: only whether there is a function of the name
+          known = kindOf(r).kind !== 'absent';
+          fn = known && !noted(r, 'unnamed');
         }
-        callKind.set(n, fn);
+        // ((2.2.1, T6) only an answer is kept: the engine stopped or started again gives none, and nothing is said of the name this time.
+        // Until then it was kept as a function until a definition was made, and foo(3) was worked out as letters multiplied without a word)
+        if (!known) continue;
+        callKind.set(n, fn); // await-ok: the engine answers in order: a definition made after this request empties callKind after this answer
       }
       // (1.16.0, G8: marked, so that = does not make a line of the letters multiplied: prime(10^15) = 0)
       // ((2.1.0, M03) "split": the name is not one unit or variable either (kg(3), pi(2) are), so the engine reads it as units and
@@ -232,48 +272,46 @@
           try { if (!sugData) await loadSugData(); } catch (e) { }
           one = !sugData || sugData.byText.has(n) || sugData.names.has(n);
         }
-        notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one }));
+        if (!called && (one || /^[xyzeiπ]+$/.test(n))) continue; // (km²(3) is km² · 3, xy²(3) is x · y² · 3)
+        // ((2.2.1, SL-8, the owner's decision D-130) and tr(…): written for the trace of a matrix, it is a turn for the engine, [1 tr 2 tr …]: no answer)
+        notes.push(Object.assign(new String(trf('t.is-not-a-function-check-the.abf508', '"{0}" is not a function: check the spelling', '「{0}」という関数はありません。つづりを確認してください', n)), { unknownFn: n, split: !one || n === 'tr' }));
       }
+    }
+    // ((2.2.1, G2 of handoff/growth-1221) a sine, cosine or tangent of an angle written as in degrees (30, 45, 90 …) with radians set:
+    // one line that says so and how to have degrees. The engine answers it in radians without a word (sin(30) ≈ −0.988); an angle with a
+    // unit (30°, 45 deg) or any other number is not noted
+    if ((opts || engineOpts.shown()).angle === 'rad') { // ((2.2.1, fix/note-angle-221, NA-1) until then the unit of now: under a line in degrees too)
+      // ((NA-a, the owner's decision of 12-22) a line with radians of its own while degrees are set: not "tap RAD", which is not at the top then)
+      const da = N.angle;
+      if (da) notes.push(engineOpts.shown().angle === 'rad' ? trf('t.angle-in-radians-is-not-for.376e9f', 'Angle in radians: {0} is not {1}°. For degrees, tap RAD at the top or type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、上の RAD をタップするか {1}° と書いてください', ...da)
+        : trf('t.angle-in-radians-is-not-for.b72cc4', 'Angle in radians: {0} is not {1}°. For degrees, type {1}°', '角度はラジアンです。{0} は {1}° ではありません。度にするには、{1}° と書いてください', ...da));
     }
     // (1.16.0, the review of 11-24, C2) a negative number to the power 1/odd: its principal value is complex ((−8)^(1/3) = 1 + 1.73…i);
     // the real root is cbrt or root
-    const neg = /\(\s*[−-]\s*(\d+(?:\.\d+)?)\s*\)\s*\^\s*\(\s*1\s*\/\s*(\d*[13579])\s*\)/.exec(expr);
-    if (neg) notes.push(neg[2] === '3' ? trf('t.this-is-the-principal-value.f7f522', 'This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)', 'これは主値（複素数）です。実数の立方根は cbrt(−{0})（∛）で求められます', neg[1])
-      : trf('t.this-is-the-principal-value.c936c2', 'This is the principal value (a complex number). The real root is root(−{0}, {1})', 'これは主値（複素数）です。実数の {1} 乗根は root(−{0}, {1}) で求められます', neg[1], neg[2]));
+    const neg = N.root;
+    if (neg) notes.push(neg[1] === '3' ? trf('t.this-is-the-principal-value.f7f522', 'This is the principal value (a complex number). The real cube root is cbrt(−{0}) (∛)', 'これは主値（複素数）です。実数の立方根は cbrt(−{0})（∛）で求められます', neg[0])
+      : trf('t.this-is-the-principal-value.c936c2', 'This is the principal value (a complex number). The real root is root(−{0}, {1})', 'これは主値（複素数）です。実数の {1} 乗根は root(−{0}, {1}) で求められます', neg[0], neg[1]));
     // (1.16.0, the owner's note F2 of 11-24) "!!" is the double factorial and "!!!…" a multifactorial, not a factorial taken twice:
     // said, with how a factorial of a factorial is written
-    // ((2.2.0, fix/hp200k-freeze) (?<!\d) before the number: a number is never taken from inside a run of digits (the ")" before "!!"
-    // may follow a digit, as in "1)!!"). Without it, a number of 200,000 digits (#n of a 200,000-digit answer) was tried from every
-    // digit, each try running to the end of the run: about 32 s on a PC, minutes on a phone)
-    const mf = /((?:(?<!\d)\d+(?:\.\d+)?)|\))(!{2,})(?!!)/.exec(expr);
+    const mf = N.many;
     if (mf) {
-      const k = mf[2].length, n = /^\d+$/.test(mf[1]) ? Number(mf[1]) : null;
+      const k = mf.op.length, n = /^\d+$/.test(mf.n) ? Number(mf.n) : null; // num-ok: count (said in the notice)
       if (k === 2) notes.push(n !== null ? trf('t.is-the-double-factorial-a.85c1cb', '{0}!! is the double factorial ({0} × {1} × … × {2}); a factorial of a factorial is written ({0}!)!', '{0}!! は二重階乗（{0} × {1} × … × {2}）です。階乗の階乗は ({0}!)! と書きます', n, Math.max(n - 2, 0), n % 2 ? 1 : 2)
         : tr('t.is-the-double-factorial.0dfdad', '!! is the double factorial (every second number); a factorial of a factorial is written (n!)!', '!! は二重階乗（1 つおきに掛けます）です。階乗の階乗は (n!)! と書きます'));
-      else notes.push(n !== null ? trf('t.is-a-multifactorial-every-th.6fcc37', '{0}{1} is a multifactorial: every {2}th number multiplied ({0} × {3} × …)', '{0}{1} は {2} つおきに掛ける多重階乗（{0} × {3} × …）です', n, mf[2], k, Math.max(n - k, 0))
-        : trf('t.is-a-multifactorial-every-th.35ac8f', '{0} is a multifactorial: every {1}th number multiplied', '{0} は {1} つおきに掛ける多重階乗です', mf[2], k));
+      else notes.push(n !== null ? trf('t.is-a-multifactorial-every-th.6fcc37', '{0}{1} is a multifactorial: every {2}th number multiplied ({0} × {3} × …)', '{0}{1} は {2} つおきに掛ける多重階乗（{0} × {3} × …）です', n, mf.op, k, Math.max(n - k, 0))
+        : trf('t.is-a-multifactorial-every-th.35ac8f', '{0} is a multifactorial: every {1}th number multiplied', '{0} は {1} つおきに掛ける多重階乗です', mf.op, k));
     }
-    // (C4) in solve, diff, integrate …, a single letter that the engine reads as a unit (a: are, m: metre, g: gram, s: second, h: hour,
-    // t: tonne …), probably meant as a variable: said, with the unit it was taken for
-    if (/(^|[^\p{L}])(solve|diff|integrate|dsolve|limit|taylor|newtonsolve|secantsolve|multisolve)\s*\(/u.test(expr)) {
-      const seen = new Set();
-      for (const m of expr.matchAll(/(^|[^\p{L}\p{N}_°\\'])([a-wA-WΩ])(?![\p{L}\p{N}_('])/gu)) {
-        const c = m[2];
-        if (seen.has(c) || 'ei'.indexOf(c) >= 0) continue;
-        seen.add(c);
-        try { if (!sugData) await loadSugData(); } catch (e) { }
-        const u = sugData && sugData.byText.get(c);
-        if (u && !definedVars.has(c)) notes.push(trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, (JA && u._ja ? u._ja.split(' ')[0] : '') || u.title || u.name));
-        if (notes.length > 4) break;
-      }
-    }
+    // (C4) in the functions that take a variable, a single letter that the engine reads as a unit (a: are, m: metre …), a constant or a prefix, probably meant as
+    // a letter: said, with what it was taken for ((2.2.1, fix/letter-notice-221) also in 2a x, ax, a(x + 1) and a²x, and in all those functions)
+    for (const n of await Bridge.letterNotes([Bridge.typedOf(expr0)], '', true)) if (notes.length < 5) notes.push(n);
     return notes;
   }
   // the notes go with the messages of the engine, in front of them
-  async function withNotes(r, expr) {
+  // done: after = (not while typing)
+  async function withNotes(r, expr, opts, done) {
     if (!r || !r.ok || r.deferred) return r;
     let notes = [];
-    try { notes = await inputNotes(expr); } catch (e) { notes = []; }
+    try { notes = await inputNotes(expr, opts); if (done) notes = notes.concat(await Bridge.wordNotes(expr)); } catch (e) { notes = []; } // (NG-104)
     if (notes.length) r.messages = notes.map((text) => Object.assign({ type: 'warning', text: String(text) }, text.unknownFn ? { unknownFn: text.unknownFn, split: !!text.split } : {})).concat(r.messages || []);
     // ((1.18.0, ④ Check with units) the engine leaves a sum of quantities that do not match as it is (1 m + 1 s): said, in front)
     if (r.mismatch && typeof r.mismatch === 'object') r.messages = [{ type: 'warning', text: mismatchNote(r.mismatch) }].concat(r.messages || []);
@@ -286,7 +324,7 @@
     raw = String(raw || '').trim();
     if (!raw) return {};
     if (!engineReady) return { note: tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です') };
-    const expr = withoutOpenTo(normalizeExpr(raw));
+    const expr = asRead(raw);
     if (!expr) return {};
     const fp = formatProblem(raw);
     if (fp) return { note: fp, error: true };
@@ -294,18 +332,39 @@
     const edH = h && history.indexOf(h) >= 0 ? h : null;
     const rx = editRefs(expr, edH);
     if (rx.error) return { note: rx.error, error: true };
+    if (rx.own && (await rx.own()) !== null) return {}; // ((2.2.1, DL-b) an ans inside a word of the line edited: = works it out with that of the line
     const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
+    const r = lossPreview(addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes), rx.expr, po); // ((fix/interval-answer) as the preview under the field
     if (!edH) { const hint = casHint(rx.expr, r); if (hint) return { note: hint }; } // ((2.1.0, feature/cas-giac)
-    if (!r || !r.ok) return { note: localMessage(r && r.error) || '', error: true };
-    const err = (r.messages || []).find((m) => m.type === 'error');
-    if (r.deferred) return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
-    if (r.timeout) return { note: '…' };
-    const undone = undoneMessage(r.result, r.messages, r.srcExpr);
-    if (undone) return { note: undone, error: true };
-    if (err) return { note: localMessage(err.text), error: true };
+    const k = kindOf(r);
+    if (k.kind === 'absent' && k.why === 'later') return { note: tr('t.press-to-run-it-definitions.b7ca43', 'Press = to run it (definitions are not previewed)', '＝ を押すと実行します（定義など）') };
+    if (k.kind === 'absent' && k.why === 'late') return { note: '…' };
+    const none = whyNone(r, r.srcExpr);
+    if (none) return { note: none, error: true };
     const warns = (r.messages || []).filter((m) => m.type === 'warning').slice(0, 2).map((m) => localMessage(m.text));
     return { result: resultText(r), note: warns.join(' ') };
+  }
+  // the answer of the engine for a preview (rx: the expression with its lines put in; expr: as typed; edH: the line being edited)
+  async function previewAnswer(rx, expr, edH) {
+    // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
+    // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
+    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
+    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr, po), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes); // (po: the notes in the line's own angle unit, NA)
+    r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
+    if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
+    return r;
+  }
+  // ((2.2.1, fix/form-preview-221, FM-2) a form with #n in a box: read as the preview of the field reads it (the answer of that line put in),
+  // into the form's nodes (res, msg). false: no #n in it (nothing is asked). Until then "#1 × x" went to the engine as it stands, where # starts
+  // a comment, and the form said that integrate() has too few arguments, where "Calculate" gives the answer
+  async function previewRefs(expr, nodes, live) {
+    if (!QalcCore.lex.refsIn(expr).length) return false;
+    const q = await previewFor(toDisplay(expr));
+    if (!live()) return true;
+    if (q.result) showResult(nodes.res, q.result); else nodes.res.textContent = '';
+    nodes.msg.className = 'cf-msg' + (q.error ? ' error' : q.result ? ' warning' : '');
+    nodes.msg.textContent = q.note || '';
+    return true;
   }
   async function runPreview() {
     if (!engineReady) return;
@@ -313,9 +372,10 @@
     const raw = exprEl.value.trim();
     // ((2.0.0, the review of 12-06, 4) sets and logic: by the tools of IT)
     if (raw && !histEdit && itKindOf(raw)) { itPreview(itKindOf(raw), raw); return; }
-    const expr = raw && withoutOpenTo(normalizeExpr(raw));
-    if (!expr) { showPreview(null); return; }
+    const expr = raw && asRead(raw);
+    if (!expr || /^[()[\]{}|\s]*$/.test(raw)) { showPreview(null); return; } // (a bracket alone: more is coming; = says that it is no value)
     const fp = formatProblem(raw);
+    if (fp && isOpen(raw)) { showPreview(null); return; } // (more is coming)
     if (fp) { showPreview(null); msgEl.textContent = fp; msgEl.className = 'msg error' + (QalcCore.symbols.stopSymbol(raw) ? ' has-sym' : ''); return; } // ((2.2.0) a reason of a symbol: whole)
     if (expr.indexOf('□') >= 0) { // a template with boxes still to fill in
       showPreview(null);
@@ -327,15 +387,14 @@
     const rx = editRefs(expr, edH);
     if (rx.error) { showPreview(null); msgEl.textContent = rx.error; msgEl.className = 'msg error'; return; }
     previewBusy = true;
-    // (1.16.0, R3: the line being edited is previewed with the angle unit it keeps, as = works it out; until then the preview of
-    // sin(30) worked out in degrees said ≈ −0.988 while the band said degrees)
-    const po = optsFor(rx.expr, edH ? lineOpts(edH) : undefined); // ((fix/cas-wrong, A11) the same settings for the exact form asked again
-    const cg = commitGen; // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown
-    let r = addNotes(await fixIntegral(plainerForms(settleUnc(await withNotes(await Bridge.send('calc', { expr: rx.expr, opts: po, timeout: 1500, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }), rx.expr), rx.expr, expr, rx.approx), rx.expr), rx.expr, po), rx.notes);
-    r = lossPreview(r, rx.expr, po); // ((2.1.0, fix/interval-answer) an answer whose digits are lost: not shown ("…"), = works it out again
-    if (!edH) { const h = casHint(rx.expr, r); if (h) r = { ok: true, casHint: h }; } // ((2.1.0, feature/cas-giac)
-    previewBusy = false;
-    if (exprEl.value.trim() === raw && !committing && cg === commitGen && edH === (histEdit ? histEdit.h : null)) showPreview(r);
+    const cg = previewGen.next(), fg = exprEl.gen.now(); // ((fix/preview-after-eq) = pressed while this preview is worked out: its answer is not shown; (2.2.1, stage 2) the lanes of the preview and of the field
+    // ((2.2.1, fix/busy-let-go-221, BL-01) an exception on the way (a request that could not be sent): no preview for this expression, and the mark
+    // let go as after an answer. Until then it stayed, and no preview came until the app was started again
+    let r = null;
+    // (DL-b: an ans inside a word of the line edited: no preview, = works it out with that of the line)
+    try { r = rx.own && (await rx.own()) !== null ? null : await previewAnswer(rx, expr, edH); } catch (e) { try { console.error('preview', e); } catch (e2) { /* (no console) */ } }
+    finally { previewBusy = false; } // await-ok: the busy mark of this preview, let go when its answer is back (what is shown is checked on the next line)
+    if (exprEl.gen.current(fg) && !committing && previewGen.current(cg) && edH === (histEdit ? histEdit.h : null)) showPreview(r);
     if (previewAgain) { previewAgain = false; runPreview(); }
   }
   // Result text as shown: dates without the quotes the engine puts around them, and digit groups.
@@ -347,7 +406,7 @@
   function displayText(t, inDecimals) {
     if (!t) return '';
     // (1.12.0) the number format: the decimal sign and the separators first, then the digit groups
-    t = toDisplay(t);
+    t = answerDisplay(t);
     if (t.indexOf('\u202f') >= 0 || t.indexOf('\u2009') >= 0) {
       t = t.replace(commaMode ? /[\d\u202f\u2009,]+/g : /[\d\u202f\u2009.]+/g, (tok, at) => {
         if (inDecimals && at === 0) return tok;
@@ -407,7 +466,7 @@
       const parts = splitMatrices(body), mat = parts.length === 1 && typeof parts[0] !== 'string' ? parts[0] : null;
       // ((2.0.0, 0-C) an answer with functions ((√(π) × erf(1)) / 2): the TeX of the notation (\operatorname{erf}), not a text)
       const fnBody = /[\p{L}_][\p{L}\p{N}_]*\s*\(/u.test(body) && !/["\[\]…|]/.test(body) && !hasUnits(body) && body.length <= 400
-        && (body.match(/[\p{L}_][\p{L}\p{N}_]*(?!\s*\()(?![\p{L}\p{N}_])/gu) || []).every((w) => Array.from(w).length === 1 || MATH_WORDS.test(w) || w === 'pi');
+        && (body.match(/[\p{L}_][\p{L}\p{N}_]*(?!\s*\()(?![\p{L}\p{N}_])/gu) || []).every((w) => Array.from(w).length === 1 || isMathWord(w) || w === 'pi');
       const t = mat ? '\\begin{bmatrix}' + mat.rows.map((r) => r.map((x) => one(mathSource(groupText(x))) || txt(x)).join(' & ')).join(' \\\\ ') + '\\end{bmatrix}'
         : mathResult(body) || fnBody || /^[−-]?\d[\d\u202f\u2009.]*(?:E[−-]?\d+)?$/.test(src) ? one(src) : hasUnits(body) ? unitsTeX(src, one) : null;
       return lead + (t || txt(body));
@@ -539,7 +598,8 @@
   // a result that has units: a number, a space and a letter (17 636 684 142.857 m/s, 5 km)
   const hasUnits = (t) => /\d[   ]+[\p{L}µΩ°℃℉$€£¥₩]/u.test(t);
   // the numbers of a line of plain text: digits with their groups and decimals, and an exponent
-  const RES_NUM_RE = /\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
+  // ((2.2.1, HX-1) a hexadecimal number first, whole: the E of 0x1E6 is a digit; it was written 0x1 × 10⁶)
+  const RES_NUM_RE = /0x[\dA-F]+(?:[.,][\dA-F]+)?|\d(?:[\d  ,.]*\d)?(?:E[−-]?\d+)?/g;
   // a number without its ending zeros (an approximation): 1.414 213 562 373 10 → 1.414 213 562 373 1, 2.50 → 2.5, 3.0 → 3
   // (the exponent kept as it is: 1.606 938 044 258 99E60 stays …E60, not …E6)
   function noEndZeros(num) {
@@ -601,6 +661,7 @@
       if (mm.index > at) line.append(t.slice(at, mm.index));
       // (not a part of a name or of a date such as 2026-11-23: only numbers that stand alone are changed)
       const before = t[mm.index - 1] || '';
+      if (mm[0][1] === 'x') { line.append(mm[0]); at = mm.index + mm[0].length; continue; }
       const num = /[\p{L}_]/u.test(before) ? mm[0] : (approx ? noEndZeros(mm[0]) : mm[0]);
       line.append(...numberNodes(num));
       at = mm.index + mm[0].length;
@@ -614,7 +675,7 @@
   // power after E, nor digits that belong to a name; only in base 10
   // (expr: an expression shown, 1.16.2 R3: "#12345" is a line, not a number)
   function groupText(t, expr) {
-    if (!S.grouping || Number(S.base) !== 10 || !t || t.length > 20000) return t;
+    if (!S.grouping || Number(S.base) !== 10 || !t || t.length > 20000) return t; // num-ok: count
     const re = new RegExp('\\d+(?:' + (NF.dec === '.' ? '\\.' : ',') + '\\d+)?', 'g');
     // (1.16.0, the review of 11-24, N1: an amount of money from 4 digits, ¥6,200 as ¥85,000 beside it in the notes)
     const minG = /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(t) ? 4 : 5;
@@ -647,7 +708,7 @@
       ln: tr('t.natural-logarithm.040c26', 'natural logarithm', '自然対数'), log: tr('t.logarithm.138526', 'logarithm', '対数'), det: tr('t.determinant.b9e2cb', 'determinant', '行列式'), gcd: tr('t.greatest-common-divisor.63e051', 'greatest common divisor', '最大公約数'),
       lcm: tr('t.least-common-multiple.d6c841', 'least common multiple', '最小公倍数'), max: tr('t.maximum.e77a31', 'maximum', '最大値'), min: tr('t.minimum.bd164f', 'minimum', '最小値') };
     FN.arcsin = FN.asin; FN.arccos = FN.acos; FN.arctan = FN.atan;
-    const sep = JA ? '、' : commaMode ? '; ' : ', ';
+    const sep = () => (JA ? '、' : commaMode ? '; ' : ', '); // ((2.2.1, MW-1) the number format of now; until then that of the first formula)
     const W = {
       // (a number as the page shows it: its decimal sign, no spaces between groups of digits, which a reader would say as numbers apart)
       num: (v) => { const t = String(v).replace(/[  \s]/g, ''), m = /^[−-](.*)$/.exec(t); return m ? W.neg(W.num(m[1])) : commaMode ? t.replace('.', ',') : t; },
@@ -685,10 +746,10 @@
       sum: (kind, g, v, lo, hi) => (kind === 'product' ? trW('t.the-product-of-for-from-to.9c6e19', 'the product of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の積')(g, v, lo, hi)
         : trW('t.the-sum-of-for-from-to.f89b07', 'the sum of {0} for {1} from {2} to {3}', '{1} が {2} から {3} までの {0} の和')(g, v, lo, hi)),
       mat: (rows) => [trW('t.the-by-matrix.1c43cf', 'the {0} by {1} matrix', '{0} 行 {1} 列の行列')(rows.length, rows.reduce((m, r) => Math.max(m, r.length), 0))]
-        .concat(rows.map((r, i) => trW('t.row.f3d69d', 'row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep)))).join(JA ? '。' : '; '),
-      dsolve: (eq, y0) => (y0 === null ? trW('t.the-solution-of-the.4ef068', 'the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
+        .concat(rows.map((r, i) => trW('t.row.f3d69d', 'row {0}: {1}', '{0} 行目 {1}')(i + 1, r.join(sep())))).join(JA ? '。' : '; '),
+      dsolve: (eq, y0, x0) => (x0 ? trW('t.the-solution-of-the.a59959', 'the solution of the differential equation {0} with y of {2} equal to {1}', 'y({2}) が {1} の時の微分方程式 {0} の解')(eq, y0, x0) : y0 === null ? trW('t.the-solution-of-the.4ef068', 'the solution of the differential equation {0}', '微分方程式 {0} の解')(eq)
         : trW('t.the-solution-of-the.98c96d', 'the solution of the differential equation {0} with y of 0 equal to {1}', 'y(0) が {1} の時の微分方程式 {0} の解')(eq, y0)),
-      fn: (name, args) => trW('t.of.7388d6', '{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep))
+      fn: (name, args) => trW('t.of.7388d6', '{0} of {1}', '{0} {1}')(FN[name] || name, args.join(sep()))
     };
     mathWordsMade = W;
     return W;
@@ -708,11 +769,10 @@
   // digits). Only the parts for TeX and the HTML output, with the font New Computer Modern (app/assets/mathjax, unchanged), loaded the
   // first time such a formula is drawn: the others are drawn by KaTeX as before, as fast. With the setting of long lines "at the edge
   // of the screen" (the others scroll sideways on purpose)
-  const MJ = { p: null, used: 0, error: '' };
-  function mjLoad() {
-    if (MJ.error) return Promise.reject(new Error(MJ.error));
-    if (!MJ.p) {
-      MJ.p = new Promise((res, rej) => {
+  const MJ = { used: 0, error: '' };
+  const mjLoad = QalcCore.async.once(() => { // ((2.2.1, LD-1) as mlLoad)
+      MJ.error = '';
+      return new Promise((res, rej) => {
         window.MathJax = {
           loader: { load: ['input/tex', 'output/chtml'], paths: { mathjax: 'mathjax', 'mathjax-newcm': 'mathjax/newcm' } },
           output: { font: 'mathjax-newcm', displayOverflow: 'linebreak', linebreaks: { inline: true, width: '100%' }, displayAlign: 'right', displayIndent: '0' },
@@ -724,18 +784,16 @@
         sc.onerror = () => rej(new Error('mathjax/startup.js could not be read'));
         document.head.append(sc);
       }).catch((e) => { MJ.error = String((e && e.message) || e); throw e; });
-    }
-    return MJ.p;
-  }
+  }, { tries: 3, wait: 10000, now: clock.now });
   // (one at a time, in order; the line's KaTeX drawing stays until MathJax's is ready)
   let mjChain = Promise.resolve();
   function mjRedraw(l) {
     const w = l.clientWidth, src = l._mathSrc;
-    if (!src || !w || l._mjw === w || MJ.error) return;
+    if (!src || !w || l._mjw === w) return;
     l._mjw = w;
-    mjChain = mjChain.then(async () => {
+    mjChain = mjChain.then(async () => { // await-ok(2): checked after its wait: the element is still there with the same source and width
       let J;
-      try { J = await mjLoad(); } catch (e) { return; }
+      try { J = await mjLoad(); } catch (e) { l._mjw = 0; return; } // (its KaTeX drawing stays; asked again the next time it is drawn)
       if (!l.isConnected || l._mathSrc !== src || l._mjw !== w) return;
       const r = QMath.toTeX(src, { nf: NF });
       if (!r) return;
@@ -793,10 +851,11 @@
       node.append(grid);
     }
   }
+  const showReply = (node, r) => showResult(node, resultText(r)); // (a reply of the engine, as a result)
   // the lines of results under root made to fit (after they are on the page): smaller letters down to 80 %, then a
   // plain line may break (where numberNodes allows it); a line in math notation scrolls sideways instead
   function fitLines(root) {
-    const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line');
+    const lines = root.classList && root.classList.contains('r-line') ? [root] : root.querySelectorAll('.r-line'), fit = [], slackOf = (l) => (l.classList.contains('math') ? 3 : 1);
     for (const l of lines) {
       const base = l.classList.contains('r-ap') ? 0.86 : 1;
       // ((2.1.0, feature/math-display) a line MathJax drew breaks by itself: drawn again when its width changed (the phone turned)
@@ -808,9 +867,15 @@
       if (l.textContent.length > 3000) { l.style.fontSize = (base * 0.8).toFixed(3) + 'em'; l.classList.toggle('nw', wrapMode() === 'none'); continue; }
       l.style.fontSize = base === 1 ? '' : base + 'em';
       l.classList.add('nw');
+      if (lines.length > 1) { fit.push(l); continue; }
+      one(l, base);
+    }
+    // ((NG-423) all written, then all measured, and only those too wide fitted: written and measured one by one, the browser laid out the whole list for each line)
+    for (const l of fit.filter((x) => x.clientWidth > 0 && x.scrollWidth > x.clientWidth + slackOf(x))) one(l, l.classList.contains('r-ap') ? 0.86 : 1);
+    function one(l, base) {
       // ((2.1.0, feature/math-display) KaTeX's drawing of a root or a power ends with a strut 2 px wide (.vlist-s) past what is drawn: a
       // formula that ends with √2 was taken as too wide by 2 px, made smaller (and drawn again by MathJax)
-      const slack = l.classList.contains('math') ? 3 : 1;
+      const slack = slackOf(l);
       let k = 1;
       for (let i = 0; i < 4 && k > 0.8 && l.clientWidth > 0 && l.scrollWidth > l.clientWidth + slack; i++) {
         k = Math.max(0.8, k * (l.clientWidth - 1) / l.scrollWidth - 0.005);
@@ -825,13 +890,13 @@
   // A result that reads well in math notation: numbers, x, π, √, fractions and powers, functions
   // such as sin; not units (km, mph, m/s: 1.15.0), dates, texts, matrices or very long numbers. A number with an
   // exponent alone (1.2E32) is plain text since 1.15.0 (× 10³² in the same letters as the other results).
-  const MATH_WORDS = /^(?:sin|cos|tan|sec|csc|cot|sinh|cosh|tanh|asin|acos|atan|arcsin|arccos|arctan|ln|log|log10|log2|sqrt|cbrt|abs|exp|or|and|where)$/;
+  const isMathWord = (w) => QalcCore.functions.isBare(w) || ['or', 'and', 'where'].includes(w);
   // ((2.0.0, found by the monkey of the full suite f200d) not digits with a space between them: the groups of a number in binary or
   // octal as the engine writes them (0^x in base 2 is 0000 0000^x), which were drawn as the product 0000 · 0000^x)
   function mathResult(t) {
     if (!t || t.length > 400 || /[[\]"…|]/.test(t) || !/[/^√∛⁰¹²³⁴⁵⁶⁷⁸⁹]/.test(t) || hasUnits(t) || /\d \d/.test(t)) return false;
     const words = t.match(/[\p{L}_][\p{L}\p{Nd}_]+/gu) || [];
-    return words.every((w) => MATH_WORDS.test(w));
+    return words.every((w) => isMathWord(w));
   }
   // The engine's messages are in English (the engine is built without the translations of
   // libqalculate). In the other languages, the common ones are translated, and so are the messages
@@ -910,6 +975,7 @@
     [/^The function name contains characters that cannot be used$/, () => '関数名に使えない文字が含まれています', 'function-name-characters'],
     [/^The variable name contains characters that cannot be used$/, () => '変数名に使えない文字が含まれています', 'variable-name-characters'],
     [/^"(.+)" is a built-in name and cannot be used$/, (m, n) => '「' + n + '」は組み込みの名前なので使えません', 'built-in-name'],
+    [/^The definition of "(.+)" uses itself$/, (m, n) => '「' + n + '」の定義が、めぐって自分自身を使っています。ユーザー定義で直してください', 'definition-uses-itself'], // ((2.2.1, BR-2)
     [/^"to" cannot be used in the expression of a function$/, () => '関数の式に「to」は使えません', 'to-in-function'],
     [/^There is no user definition "(.+)"$/, (m, n) => 'ユーザー定義の「' + n + '」が見つかりません', 'no-user-definition'],
     [/^Google Play is not available on this device$/, () => 'この端末では Google Play を利用できません', 'no-google-play'],
@@ -967,16 +1033,13 @@
   // ((2.0.0, the review of 12-07 15:52, 14 and 15) an operator the engine left out ("2+*3" worked out as 2 + 3): said plainly under the
   // answer, with what was worked out; while the expression still ends with an operator (being typed: "1,5+2,25/") it is not said, and
   // the answer under the field is pale
-  const MISPLACED = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/;
-  const isMisplaced = (m) => !!m && typeof m.text === 'string' && MISPLACED.test(m.text);
+  const isMisplaced = (m) => QalcCore.answer.leftOut(m) !== null;
   function ignoredNote(msgs, parsed) {
     const m = (msgs || []).find(isMisplaced);
     if (!m) return '';
-    const x = MISPLACED.exec(m.text), op = toDisplay(x[1] || x[2] || '');
+    const op = toDisplay(QalcCore.answer.leftOut(m) || '');
     return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
-  // (an expression that ends with an operator or an opening bracket: still being typed)
-  const endsOpen = (t) => /(?:[+\-−×*÷/^·⋅,;(]|\bmod|\band|\bor|\bxor)\s*$/i.test(String(t || '').trim());
   function localMessage(text) {
     if (typeof text !== 'string') return text;
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
@@ -1003,15 +1066,7 @@
   const UNDEFINED = (x) => (sayable(x) ? trf('t.could-not-calculate-is-not.f344da', 'Could not calculate: {0} is not defined', '計算できませんでした（{0} は定まりません）', sayable(x)) : tr('t.could-not-calculate-it-is.feedb3', 'Could not calculate: it is not defined', '計算できませんでした（定まりません）'));
   // the call of the function f in an expression as typed (tan(pi/2) + 1 → tan(π/2)), as shown above the input field
   function typedCall(expr, f) {
-    const s = String(expr || ''), m = new RegExp('(?:^|[^\\p{L}\\p{N}_])' + f + '\\(', 'u').exec(s);
-    if (!m) return '';
-    const at = m.index + m[0].length - f.length - 1;
-    let d = 0;
-    for (let i = at + f.length; i < s.length; i++) {
-      if (s[i] === '(') d++;
-      else if (s[i] === ')' && --d === 0) return prettyExpr(toDisplay(s.slice(at, i + 1))).replace(/(^|[(,\s])-(?=[\d(πp])/g, '$1−');
-    }
-    return '';
+    const c = QalcCore.asks.calls(String(expr || ''), f)[0];
+    return c ? prettyExpr(toDisplay(c.text)).replace(/(^|[(,\s])-(?=[\d(πp])/g, '$1−') : '';
   }
   const TOO_LARGE = () => tr('t.could-not-calculate-the.afbc36', 'Could not calculate: the number is too large', '計算できませんでした（大きすぎます）');
-  const UNEVAL_FN = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*(?:,\\s*([−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?|π))\\s*)?\\)', 'u');

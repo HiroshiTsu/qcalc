@@ -16,11 +16,75 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ts = createRequire(join(repo, 'package.json'))('typescript');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? Number(args[i + 1]) : d; };
 const MAX = opt('--max', 100000), JOBS = opt('--jobs', 4), LIST = args.includes('--list');
-const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts', 'symbols.ts'];
-// the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts)
-const TESTS = { 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/r3.test.ts', 'core/test/gate.test.ts', 'core/test/histtable.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/symbols.test.ts'] };
+// ((2.2.1 stage 4) --file x.ts: only the mutants of that file (to try the tests of one file here; CI runs them all)
+const ONLY = args.indexOf('--file') >= 0 ? args[args.indexOf('--file') + 1] : '';
+const FILES = ['numbers.ts', 'shop.ts', 'history.ts', 'settings.ts', 'codec.ts', 'result.ts', 'async.ts', 'engine.ts', 'clock.ts', 'symbols.ts', 'fresh.ts', 'persist.ts', 'lex.ts', 'forms.ts', 'functions.ts', 'vars.ts', 'real.ts', 'angles.ts', 'asks.ts', 'undo.ts'].filter((f) => !ONLY || f === ONLY);
+// the unit tests run on a mutant of each file ((R1) history.ts and settings.ts: core/test/r1.test.ts; (2.2.1, stage 4) history.ts also
+// core/test/rows.test.ts: the table of the parts of a line, lossOf, sameRow)
+const TESTS = { 'undo.ts': ['core/test/undo.test.ts'], 'asks.ts': ['core/test/converted.test.ts', 'core/test/symbols.test.ts', 'core/test/asks.test.ts'], 'angles.ts': ['core/test/angles.test.ts'], 'real.ts': ['core/test/real.test.ts'], 'vars.ts': ['core/test/vars.test.ts', 'core/test/units-of-values.test.ts'], 'functions.ts': ['core/test/forms.test.ts', 'core/test/bars.test.ts', 'core/test/functions.test.ts'], 'numbers.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts', 'core/test/rounding.test.ts', 'core/test/cells.test.ts', 'core/test/written.test.ts'], 'shop.ts': ['core/test/numbers.test.ts', 'core/test/shop.test.ts'], 'history.ts': ['core/test/r1.test.ts', 'core/test/rows.test.ts'], 'settings.ts': ['core/test/r1.test.ts'], 'codec.ts': ['core/test/r2.test.ts'], 'result.ts': ['core/test/r2.test.ts', 'core/test/rounding.test.ts', 'core/test/operand.test.ts'], 'async.ts': ['core/test/r3.test.ts'], 'engine.ts': ['core/test/converted.test.ts', 'core/test/r3.test.ts', 'core/test/gate.test.ts', 'core/test/histtable.test.ts'], 'clock.ts': ['core/test/clock.test.ts'], 'symbols.ts': ['core/test/converted.test.ts', 'core/test/bars.test.ts', 'core/test/forms.test.ts', 'core/test/symbols.test.ts', 'core/test/nested-log.test.ts'] , 'fresh.ts': ['core/test/k4.test.ts'], 'persist.ts': ['core/test/k4.test.ts'], 'lex.ts': ['core/test/lex.test.ts'], 'forms.ts': ['core/test/forms.test.ts', 'core/test/bars.test.ts'] };
 // mutants that cannot change an answer (equivalent), by file, the text of the line and the mutation: each with why
 const EQUIVALENT = [
+  ['asks.ts', "return k > 0 ? [first, number(s.slice(0, k)), s.slice(k)] : ['', t, ''];", '>→>=', '(converted) " to " at the very beginning: what the engine is sent begins with a value'],
+  // ((2.2.1, R20) sigText and decWhole at the ends)
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '<→<=', '(sigText) at m = 0, −0 is 0'],
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '0n→1n', '(sigText) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', 'if (cut <= 0) return decText(d);', '<=→<', '(sigText) at cut = 0, p = 1 and (2a + 1)/2 is a: the same number'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '<→<=', '(sigText) m = 0 went back before (one digit)'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '0n→1n', '(sigText) as <→<='],
+  ['numbers.ts', '!!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n)', '>=→>', '(decWhole) at e = 0, m % 1 is 0'],
+  ['symbols.ts', 'if (rest.length < n && pairings(s, rest, rest.map(() => false), least[0])) return null;', '<→<=', '(pairings) only quicker: with no row taken out the bars are the same ones, and no way has fewer than the fewest: null'],
+  // ((2.2.1, fix/tool-mutants-221) decWhole, readField, sigText (R20))
+  ['numbers.ts', 'return !!d && (d.e >= 0 || d.m % 10n ** BigInt(-d.e) === 0n); }', '>=→>', '(decWhole) at e = 0 the other side is m % 1 = 0: true too'],
+  ['numbers.ts', "if (rule.int && decText(v).indexOf('.') >= 0) return", '>=→>', '(readField) decText writes a digit before the point (0.5): never at 0'],
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '<→<=', '(sigText) at m = 0, −0 is 0'],
+  ['numbers.ts', 'const a = d.m < 0n ? -d.m : d.m, cut = a.toString().length - n;', '0n→1n', '(sigText) for a BigInt m < 1 is m ≤ 0: as the line above'],
+  ['numbers.ts', 'if (cut <= 0) return decText(d);', '<=→<', '(sigText) at cut = 0, p = 1 and r = (2a + 1) / 2 = a: the same number'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '<→<=', '(sigText) at m = 0, r = 0 and −0 is 0'],
+  ['numbers.ts', 'return decText(mk(d.m < 0n ? -r : r, d.e + cut));', '0n→1n', '(sigText) for a BigInt m < 1 is m ≤ 0: as the line above'],
+  // ((2.2.1, fix/percent-args-221) writtenOut
+  ['forms.ts', 'for (let deep = 0; deep !== 8 && t.length < 20000; deep++) {', '<→<=', '(writtenOut) a stop for a text that grows without end: 20,000 or 20,001 characters'],
+  ['forms.ts', 'm.index > last && close[k] !== -1', '>→>=', '(writtenOut) last is a ")" (or the start): no name begins there'],
+  // ((2.2.1, refactor/calculus-sweep-221) vars.ts)
+  ['vars.ts', "for (let i = w.length - 1; i > 1; i--) if (/[\\d₀-₉]/.test(w.charAt(i - 1))", '-→+', "(inWord, NG-831) from two places further on: at the end of the word charAt(i - 1) is a digit only when all of it is the name, and then it has gone back already (given(w))"],
+  ['vars.ts', "for (let i = w.length - 1; i > 1; i--) if (/[\\d₀-₉]/.test(w.charAt(i - 1))", '>→>=', '(inWord, NG-831) at 1 the name would be one digit: a word of letters does not begin with one'],
+  ['asks.ts', "if (n.k !== 'other' && n.k !== 'refused') look(n, false);", '&&→||', "(converted) what is not read has no parts and is no name: look finds nothing in it"],
+  ['asks.ts', "const number = (e: string, from = 0): string => at.filter(", '&&→||', "(converted) every place that look finds is in the part it is asked for: the tree has what stands before the to and after the expand only"],
+  ['asks.ts', "const number = (e: string, from = 0): string => at.filter(", '-→+', "(converted) the order of the places: each word is as long as what is put for it (percent and (1/100): 7, permille 8, permyriad 9), so the other places stay"],
+  ['asks.ts', "return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];", '>→>=', "(converted) a to at the very beginning: what the engine is sent begins with a value"],
+  ['vars.ts', "for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++)", '-→+', "(runOn) a name to the very end of the word: lettersBefore finds the same letters below. 438,666 words and letters compared, none differs"],
+  ['vars.ts', "for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++)", '>→>=', "(runOn) a name of one letter: none is in BARE_NAMES"],
+  ['vars.ts', "for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++)", '+→-', "(runOn) a name of one letter or of none: none is in BARE_NAMES"],
+  ['vars.ts', "const f = NAMES.find((n) => n.length < w.length && w.endsWith(n)", '<→<=', 'a word that is a whole name has gone back already (isFunction)'],
+  ['vars.ts', '(w.length < 28 && (longName(w)', '<→<=', 'only quicker: no name of a unit is longer than 27 (units.ts)'],
+  ['vars.ts', 'm.index - b !== 60) b--;', '-→+', 'only quicker: the 60 characters at most before a name'],
+  ['vars.ts', '(p.length > 1 && isUnit(p))) continue;', '>→>=', 'one letter is in neither list of units (isUnit)'],
+  ['vars.ts', 'to = close < 0 ? t.length : close;', '<→<=', 'the end of a call is never at 0'],
+  ['vars.ts', 'c.inside[n.i].at < b; n.i++)', '<→<=', 'at b is a comma or a closing bracket, never a call'],
+  ['vars.ts', 'if (!v || !t.includes(v)) return out;', '||→&&', 'only quicker: with no v, or none in s, nothing is found below'],
+  ['vars.ts', '} else if (n && args.length >= n + 2 &&', '+→-', 'with fewer arguments there is none in the place of the variable (AT): null'],
+  ['vars.ts', 'r = args.length > 1 ? readCall(c.name, args)', '>→>=', 'readCall of one argument finds no variable: null'],
+  // ((2.2.1, fix/factorial-221) the kept run of runsOf, and the word that ends at i in the forms
+  ['symbols.ts', 'if (of === s && i >= run[0] && i <= run[1]) return run;', '>=→>', '(runsOf) at the first place of the run it is walked again: the same run'],
+  ['symbols.ts', 'if (of === s && i >= run[0] && i <= run[1]) return run;', '<=→<', '(runsOf) at the end of the run it is walked again: the same run'],
+  ['forms.ts', 'while (a > i - 40 && WORD_CHAR.test(s.charAt(a - 1))) a--;', '>→>=', '(wordAt) of a word longer than 40 characters, 41 are looked at: no function has such a name'],
+  // ((2.2.1 stage 4, K7) lex.ts: a loop that reads one character more reads charAt(length), '', which no class matches
+  ['lex.ts', "for (let i = 0; i < u.length; i++) { if (u[i] === '(') d++; else if (u[i] === ')'", '<→<=', '(inBrackets) one place after the end there is neither bracket'],
+  ['lex.ts', 'while (j < s.length && digits.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],
+  ['lex.ts', 'while (j < s.length && DIGIT.test(s.charAt(j))) j++;', '<→<=', '(numberEnd) the step j = length reads "", no digit: the loop ends where it did'],
+  ['lex.ts', "if (SPACE.test(c)) { let j = i + 1; while (j < t.length && SPACE.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no space: the loop ends where it did'],
+  ['lex.ts', "else while (j < t.length && /[0-9]/.test(t.charAt(j))) j++;", '<→<=', '(scan) "" is no digit: the reference ends where it did'],
+  ['lex.ts', 'while (j < t.length && NAME_PART.test(t.charAt(j)) && !SUPERSCRIPT.test(t.charAt(j))) j++;', '<→<=', '(scan) "" is no letter: the name ends where it did (R2: the line with the superscript check)'],
+  // (numberEnd is called at a digit, or at "." before a digit: j > i is true whenever it is asked with j = i (the "." before a digit), and
+  // an exponent follows only digits read, j > i)
+  ['lex.ts', "if (s[j] === '.' && (DIGIT.test(s.charAt(j + 1)) || j > i))", '>→>=', '(numberEnd) j = i only at "." before a digit, where the first test is true already'],
+  ['lex.ts', 'if (e && j > i) { j += e[0].length;', '>→>=', '(numberEnd) at the exponent j > i always: a number starts with a digit or ".digit", which is read before'],
+  // (a quote right after a value: close is −1 or after i + 1; close = i + 1 is the quote itself next, which is no letter)
+  ['lex.ts', 'if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))', '>→>=', "(scan) close = i + 1: the next character is the closing quote, no letter: an op either way"],
+  ['lex.ts', 'if (!adj || (close > i + 1 && NAME_START.test(t.charAt(i + 1))))', '+→-', "(scan) close is −1 (false either way, i > 0 after a value) or at least i + 1 (as for >=)"],
+  ['lex.ts', "push('text', close < 0 ? t.length : close + 1)", '<→<=', '(scan) close is never 0: it is searched from i + 1'],
+  // ((2.2.1 stage 4a) readCell: the decimal sign first (".5"): ip "" or the whole text gives no typed decimal that decEq takes either way)
+  ['numbers.ts', "at = x.indexOf(sign), ip = at < 0 ? x : x.slice(0, at);", '<→<=', '(readCell) at = 0 (".5"): typed is ".5" (not a decimal for decEq: no digit before the point) or ".5.5" (not one at all): r.dec either way'],
+  ['numbers.ts', "(at < 0 ? '' : '.' + x.slice(at + 1))", '<→<=', '(readCell) at = 0: typed ".5" or "" (neither one decEq takes): r.dec either way'],
   // ((2.2.0, QRF-41) definitionLength: one step more reads rest[rest.length], undefined, which is none of the characters looked at)
   ['engine.ts', 'for (let i = 0; i < rest.length; i++) {', '<→<=', '(definitionLength) the step i = rest.length reads undefined: no quote, bracket or comma, the loop ends with -1 as before'],
   ['engine.ts', 'if (n > longest) longest = n;', '>→>=', '(definitionLength) an equal length put in its own place: the same number'],
@@ -55,7 +119,7 @@ const EQUIVALENT = [
   ['shop.ts', "if (!c) throw new RangeError('money: decimals 0 to 4, not ' + JSON.stringify(m));", '+→-', 'the words of the error only (the test checks that it is a RangeError)'],
   ['numbers.ts', "if (/[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '||→&&', 'a space, a second decimal sign or a separator of groups after the decimal sign is refused again by the last pattern of plainDec (digits only)'],
   ['numbers.ts', "if (/[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]/.test(fp) || fp.indexOf(dec) >= 0 || fp.indexOf(grp) >= 0) return null;", '>=→>', 'a sign at the very start of the decimals (position 0) is refused again by the last pattern of plainDec'],
-  ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?\\d{1,3}(?:[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
+  ['numbers.ts', "if (ip.indexOf(grp) >= 0 || !/^-?[1-9]\\d{0,2}(?:[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]\\d{3})+$/.test(ip)) return null;", '>=→>', 'a separator at the start of the whole part does not match the pattern of groups that follows'],
   ['numbers.ts', '} else if (ip.indexOf(grp) >= 0) {', '>=→>', 'a separator at the start of the whole part is left in it and refused by the last pattern of plainDec'],
   ['shop.ts', 'if (k < 0 && d.m % (10n ** BigInt(-k)) !== 0n) return null;', '<→<=', 'at k = 0, d.m % 10^0 = 0: no difference'],
   ['shop.ts', 'const big = k >= 0 ? d.m * 10n ** BigInt(k) : d.m / 10n ** BigInt(-k);', '>=→>', 'at k = 0 both multiply or divide by 10^0 = 1'],
@@ -79,6 +143,14 @@ const EQUIVALENT = [
   ['numbers.ts', 'if (r.m !== 0n && (v.m < 0n) !== (r.m < 0n)) return false;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
   ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '<→<=', '(QRF-30) at m = 0, −0 is 0: the same size'],
   ['numbers.ts', 'const av = v.m < 0n ? mk(-v.m, v.e) : v, ar = r.m < 0n ? mk(-r.m, r.e) : r;', '0n→1n', '(QRF-30) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  // ((2.2.1, GR-5) the value of a slider)
+  ['numbers.ts', 'const placesOf = (x: number): number =>', '<→<=', '(GR-5) at e = 0, −0: compared and subtracted as 0'],
+  ['numbers.ts', 'if (d.e >= -k) return d;', '>=→>', '(GR-5) at e = −k, p = 1 and (2a + 1)/2 is a: the same number'],
+  ['numbers.ts', 'const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);', '<→<=', '(GR-5) at m = 0, −0 is 0: the same size'],
+  ['numbers.ts', 'const p = 10n ** BigInt(-k - d.e), a = d.m < 0n ? -d.m : d.m, r = (2n * a + p) / (2n * p);', '0n→1n', '(GR-5) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', 'return mk(d.m < 0n ? -r : r, -k);', '<→<=', '(GR-5) at m = 0, r is 0, and −0 is 0'],
+  ['numbers.ts', 'return mk(d.m < 0n ? -r : r, -k);', '0n→1n', '(GR-5) m < 1 is m ≤ 0 for a BigInt: as <→<='],
+  ['numbers.ts', "r = n > 8 ? toPlaces(d, -(d.e + n - 8)) : d, s = decText(r);", '>→>=', '(GR-5) at n = 8 the places asked for are those it has: toPlaces gives d'],
   ['result.ts', 'if (s === null || !parseDec(value)) return null;', '||→&&', '(QRF-30) with the number shown not a decimal, or the value not one, every fitsShown after it is false: null all the same'],
   ['history.ts', 'if (Number.isSafeInteger(last) && last >= 0 && last < MAX_LINE_NO && !used.has(last + 1)) return last + 1;', '>=→>', '(2.2.0, QRF-39) last = 0: last + 1 is 1, and when no line has 1 the smallest number no line has is 1 too (the same); when a line has it, both go on to the smallest'],
   ['settings.ts', "if (!src || !src.nf || typeof src.nf.dec !== 'string' || typeof src.nf.group !== 'string') throw new TypeError('snapshot", '||→&&', '(R1) the first two: with src null or src.nf missing, the && reads a property of null or undefined, a TypeError all the same (the test checks a TypeError); the third is killed by a number format whose dec is not a text']
@@ -116,7 +188,12 @@ function mutants(file) {
   return out;
 }
 
-const all = FILES.flatMap(mutants).slice(0, MAX);
+// ((2.2.1, T3 of appendix C) --shard i/n: every n-th mutant from the i-th, so that CI runs the mutants in n jobs side by side (the one job
+// took 12 min 45 s of its 15). Without it, all of them as before
+const SHARD = (() => { const k = args.indexOf('--shard'); if (k < 0) return null; const m = /^(\d+)\/(\d+)$/.exec(args[k + 1] || ''); if (!m || +m[1] < 1 || +m[1] > +m[2]) { console.error('--shard i/n'); process.exit(2); } return [+m[1] - 1, +m[2]]; })();
+// (--file x.ts --lines 500-560: those of some lines, for a change in a large file)
+const LINES = (() => { const m = /^(\d+)-(\d+)$/.exec(args[args.indexOf('--lines') + 1] || ''); if (args.indexOf('--lines') < 0 || !m || !ONLY) return null; const at = readFileSync(join(repo, 'core', 'src', ONLY), 'utf8').split('\n').map((l) => l.length + 1); const sum = (n) => at.slice(0, n).reduce((a, b) => a + b, 0); return [sum(+m[1] - 1), sum(+m[2])]; })();
+const all = FILES.flatMap(mutants).slice(0, MAX).filter((m, i) => !SHARD || i % SHARD[1] === SHARD[0]).filter((m) => !LINES || (m.at >= LINES[0] && m.at <= LINES[1]));
 if (LIST) { for (const m of all) console.log(m.file, m.from + '→' + m.to, m.line.slice(0, 100)); console.log(all.length + ' mutants'); process.exit(0); }
 const root = mkdtempSync(join(tmpdir(), 'qcalc-mutants-'));
 const runOne = (m, i) => new Promise((done) => {

@@ -1,7 +1,10 @@
 'use strict';
 
 window.QalcEngineBridge = function createEngineBridge(tr) {
-  let seq = 1;
+  // ((2.2.1, NG-226) the numbers of a page begin at a place of its own. They began at 1 in every page: the page loaded again while the engine was at work (another
+  // language) had requests with the numbers of the page before it, and took the answers of those, which came later, for its own
+  const FIRST = 1 + 1000 * Math.floor(Math.random() * 2000000); // num-ok: a number of a request
+  let seq = FIRST;
   const pending = new Map();
   function post(id, msg) {
     if (window.QalcNative) window.QalcNative.send(msg);
@@ -24,8 +27,9 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
       try {
         dispatch(id);
       } catch (error) {
-        release(id);
-        throw error;
+        // ((2.2.1, EB-1) the app's side threw: a failed answer, as giac() gives one. Until then the promise was rejected, and only a
+        // caller with a catch of its own said something
+        receive({ id, ok: false, code: 'engine', error: tr('t.cannot-connect-to-the.676f0d', 'Cannot connect to the calculation engine', '計算エンジンに接続できません') });
       }
     });
   }
@@ -58,7 +62,13 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   function receiveText(t) {
     let r = null;
     try { r = JSON.parse(t); } catch (e) { r = null; }
-    if (r && typeof r === 'object') { receive(r); return; }
+    // ((2.2.1, NC-4) an answer that says of no request (the app's side failed before it read one): as one that cannot be read. Until then the
+    // request waited for its last resort, 2 minutes or more
+    if (r && typeof r === 'object' && r.id !== null && r.id !== undefined) {
+      // ((2.2.1, NG-6) refused by the app's side, which has no words for it)
+      if (r.ok === false && r.code === 'engine' && !r.error) r.error = tr('t.cannot-connect-to-the.676f0d', 'Cannot connect to the calculation engine', '計算エンジンに接続できません');
+      receive(r); return;
+    }
     // unreadable response: fail the oldest waiting request so the screen does not hang
     const first = pending.keys().next();
     if (!first.done) receive({ id: first.value, ok: false, error: tr('t.could-not-read-the-reply-of.7db00b', 'Could not read the reply of the calculation engine', '計算エンジンの応答を読み取れませんでした') });
@@ -72,7 +82,7 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   }
   // ((2.1.0, feature/cas-giac) Giac, the symbolic calculations: a program of its own (GiacEngine.java; giac-engine on the test server),
   // with requests of its own ids ("g1", "g2" …). Without it (a browser, a build without it): { ok: false, code: "absent" } at once)
-  let gseq = 1;
+  let gseq = FIRST;
   const gpending = new Map();
   const giacNative = () => (window.QalcNative && window.QalcNative.giacSend ? window.QalcNative : window.QalcDev && window.QalcDev.giacSend ? window.QalcDev : null);
   function giac(cmd, params) {
@@ -88,7 +98,11 @@ window.QalcEngineBridge = function createEngineBridge(tr) {
   function receiveGiac(t) {
     let r = null;
     try { r = JSON.parse(t); } catch (e) { r = null; }
-    if (!r || typeof r !== 'object') return;
+    if (!r || typeof r !== 'object' || r.id === null || r.id === undefined) { // (NC-4)
+      const first = gpending.keys().next();
+      if (first.done) return;
+      r = Object.assign({ code: 'engine', error: 'giac' }, r && typeof r === 'object' ? r : {}, { id: first.value, ok: false });
+    }
     const p = gpending.get(r.id);
     if (!p) return;
     gpending.delete(r.id);

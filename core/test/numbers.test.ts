@@ -1,7 +1,8 @@
 // Unit tests of core/src/numbers.ts (node --test, the .ts run as it is). The answers are those of 2.1.0 (the code moved as it was).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { exactDec, roundExact, decOf, frac, dec } from '../src/numbers.ts';
+import { linear } from './linear.ts';
+import { exactDec, roundExact, decOf, frac, dec , sliderText, sliderShort } from '../src/numbers.ts';
 import { readAmount } from '../src/numbers.ts';
 
 const DOT = { dec: '.', group: ',' }, COMMA = { dec: ',', group: '.' }, SPACE = { dec: ',', group: ' ' };
@@ -134,9 +135,9 @@ test('groupThree: the same groups as the regular expression, in linear time', ()
     const d = '1234567890'.repeat(4).slice(0, n);
     assert.equal(groupThree(d, ','), d.replace(/\B(?=(\d{3})+(?!\d))/g, ','), d);
   }
-  const big = '9'.repeat(200000), t0 = Date.now(), g = groupThree(big, ' ');
+  const big = '9'.repeat(200000), g = groupThree(big, ' ');
   assert.equal(g.length, 200000 + 66666);
-  assert.ok(Date.now() - t0 < 500, 'linear');
+  linear('groupThree', 50000, (n) => { groupThree('9'.repeat(n), ' '); });
 });
 
 // ---- (QRF-05) the limits: 200,000 significant digits are read, more are not, and a huge exponent is refused at once
@@ -401,4 +402,69 @@ test('property: decQuotText rounded is the exact rounding (2,000 random quotient
     assert.equal(BigInt(digits), num / den, t);
     assert.equal(extra, num % den !== 0n, t);
   }
+});
+
+test('sliderText, sliderShort: typed as typed, by the finger with the places of the step (GR-5)', () => {
+  const D = { min: -5, step: 0.1 };
+  assert.equal(sliderText({ ...D, v: 3.14159, typed: true }), '3.14159'); assert.equal(sliderText({ ...D, v: 3.14159 }), '3.1'); assert.equal(sliderText({ ...D, v: -0.04 }), '0');
+  assert.equal(sliderText({ min: 0.5, step: 1, v: 1.5 }), '1.5'); assert.equal(sliderText({ min: Math.PI, step: 0.1, v: Math.PI + 0.1 }), '3.2');
+  assert.equal(sliderShort({ ...D, v: 1 / 3, typed: true }), '≈ 0.33333333'); assert.equal(sliderShort({ ...D, v: 3.14159, typed: true }), '3.14159'); assert.equal(sliderShort({ ...D, v: 1e-7, typed: true }), '0.0000001');
+  assert.equal(sliderText({ min: 0, step: 0.25, v: 0.75 }), '0.75'); assert.equal(sliderText({ min: 0, step: 0.1, v: 0.30000000000000004 }), '0.3'); assert.equal(sliderText({ min: 0, step: 100, v: 1500 }), '1500');
+  assert.equal(sliderShort({ min: 0, step: 1, v: 1234567891, typed: true }), '≈ 1234567900');
+  // (a value below 0 keeps its sign; a step of 10 does not round the units away; a start with 4 places keeps them, one with 5 does not)
+  assert.equal(sliderText({ ...D, v: -3.14159 }), '-3.1'); assert.equal(sliderText({ ...D, v: -0.05 }), '-0.1'); assert.equal(sliderText({ min: 10, step: 10, v: 15 }), '15');
+  assert.equal(sliderText({ min: 0.0625, step: 1, v: 1.0625 }), '1.0625'); assert.equal(sliderText({ min: 0.03125, step: 1, v: 1.03125 }), '1');
+  assert.equal(sliderText({ min: 0, step: NaN, v: 1.4 }), '1'); // (a step that is no number has no places)
+});
+
+// ---- (2.2.1, R20) one number in a box of a tool
+import { readField, withoutGroups, sigText } from '../src/numbers.ts';
+const got = (t: unknown, nf = DOT, rule = {}): string => { const r = readField(t, nf, rule); return r.kind === 'num' ? r.dec : r.kind === 'empty' ? '' : '!' + r.why; };
+test('readField: as it was read before (the decimal point; a space between groups of three; + _ and powers of ten)', () => {
+  for (const [t, want] of [['12 000', '12000'], ['1 234 567.25', '1234567.25'], ['0.333 333 3', '0.3333333'], ['.333 333 3', '0.3333333'], ['- 5', '-5'], ['1_000', '1000'], [' 7 ', '7'], ['+3', '3'], ['5.', '5'], ['.5', '0.5'],
+    ['1.50', '1.50'], ['1e3', '1e3'], ['1.5E-3', '1.5e-3'], ['−2.5', '-2.5'], ['007', '007'], ['', ''], [null, ''], ['  ', '']] as [unknown, string][]) assert.equal(got(t), want, String(t));
+  for (const t of ['1 2', '1 2.5', '12 34 567', '1 0000', '3 .5', 'abc', '1.2.3', '--5', '1e', 'e5', '.', '-', '1,5', '1,50', '5 %', '100円', '1万', '100株', '100 shares', '0x10', 'Infinity', 'NaN']) assert.equal(got(t), '!chars', t);
+});
+test('readField: the separators of the groups in both formats (NG-700), never a decimal cut to a thousandth', () => {
+  for (const [t, want] of [['1,000', '1000'], ['1,234,567.5', '1234567.5'], ['１２', '12']]) assert.equal(got(t), want, t);
+  for (const [t, want] of [['1.000', '1000'], ['12.500', '12500'], ['1.000.000', '1000000'], ['1.500,5', '1500.5'], ['1,5', '1.5'], ['1,000', '1.000'], ['3.14', '3.14'], ['0.125', '0.125'], ['-1.000', '-1000'],
+    ['1.0000', '1.0000'], ['0,5', '0.5'], ['1,5e3', '1.5e3'], [',5', '0.5']]) { assert.equal(got(t, COMMA), want, t); assert.equal(got(t, SPACE), want, t); }
+  for (const t of ['1,000,000', '1.5,5', '1,5.000']) assert.equal(got(t, COMMA), '!chars', t);
+});
+test('readField: the rule of the box, by decimals (NG-701): what is a hair over a bound or beside a whole number is not on it', () => {
+  assert.equal(got('1.00000000000000000001', DOT, { int: true }), '!whole');
+  assert.equal(got('2.0', DOT, { int: true }), '2.0'); assert.equal(got('1.5e1', DOT, { int: true }), '1.5e1'); assert.equal(got('1.5', DOT, { int: true }), '!whole');
+  assert.equal(got('100.00000000000000001', DOT, { max: 100 }), '!high'); assert.equal(got('100', DOT, { max: 100 }), '100');
+  assert.equal(got('0.99999999999999999999', DOT, { min: 1 }), '!low'); assert.equal(got('1', DOT, { min: 1 }), '1');
+  assert.equal(got('1e-12', DOT, { min: 1e-12 }), '1e-12'); assert.equal(got('0.0000000000009', DOT, { min: 1e-12 }), '!low');
+  assert.equal(got('-1e-400', DOT, { min: 0 }), '!low');
+  assert.equal(got('1e309'), '!size'); assert.equal(got('-1e309'), '!size'); assert.equal(got('1e999999999'), '!size'); assert.equal(got('1.7e308'), '1.7e308'); assert.equal(got('-1.7e308'), '-1.7e308');
+  assert.equal(got('9'.repeat(200001)), '!size');
+});
+test('withoutGroups: the groups of a text with the decimal comma only', () => {
+  for (const [t, want] of [['1.000 Hz', '1000 Hz'], ['44.1 kHz', '44.1 kHz'], ['1.500,5 + 2.000', '1500,5 + 2000'], ['192.168.10.77', '192.168.10.77'], ['10.100.200.1/24', '10.100.200.1/24'], ['x1.000', 'x1.000'], ['0.125', '0.125'],
+    ['1.000.000 B', '1000000 B'], ['v1.234', 'v1.234'], ['1.0000', '1.0000'], ['(1.000;2.000)', '(1000;2000)']]) assert.equal(withoutGroups(t, COMMA), want, t);
+  assert.equal(withoutGroups('1.000', DOT), '1.000');
+});
+test('sigText: significant digits of a decimal, half away from 0', () => {
+  for (const [t, n, want] of [['0.99840064995', 10, '0.99840065'], ['0.998400649949', 10, '0.9984006499'], ['-2.5', 1, '-3'], ['2.4', 1, '2'], ['9.995', 3, '10'], ['12345', 3, '12300'], ['1.5E-7', 1, '0.0000002'], ['1.50', 3, '1.5'], ['0', 3, '0'], ['x', 3, 'x'], ['-0.05', 2, '-0.05']] as [string, number, string][]) assert.equal(sigText(t, n), want, t);
+});
+import { decIs, decWhole } from '../src/numbers.ts';
+test('decIs, decWhole: the checks of a box on the decimal typed', () => {
+  const D = (t: string) => decOf(t);
+  for (const [t, op, x, want] of [['0.0000000000000000000001', '>', 0, true], ['0', '>', 0, false], ['0', '>=', 0, true], ['-1', '>=', 0, false], ['99.99999999999999999999', '<', 100, true], ['100', '<', 100, false], ['100', '<=', 100, true],
+    ['100.00000000000000000001', '<=', 100, false], ['1.0', '=', 1, true], ['1.00000000000000000001', '=', 1, false], ['-100', '>', -100, false]] as [string, '>', number, boolean][]) assert.equal(decIs(D(t), op, x), want, t + op + x);
+  assert.equal(decIs(D('2'), '>', D('1.5')!), true); for (const op of ['>', '>=', '<', '<=', '='] as const) assert.equal(decIs(null, op, 0), false);
+  for (const [t, want] of [['3', true], ['3.0', true], ['3.5', false], ['-2', true], ['9007199254740993', true], ['1.00000000000000000001', false], ['0', true]] as [string, boolean][]) assert.equal(decWhole(D(t)), want, t);
+  assert.equal(decWhole(dec(5n, 3)), true); assert.equal(decWhole(null), false);
+});
+test('readAmount: a number does not begin with a group of 0 (NG-711): 0.125 with the decimal comma was 125, 0,125 with the point too', () => {
+  for (const [t, nf] of [['0.125', COMMA], ['0.125', SPACE], ['0,125', DOT], ['-0.500', COMMA], ['00.125', COMMA], ['0 125', DOT], ['012,500', DOT]] as [string, typeof DOT][]) assert.equal(readAmount(t, nf).kind, 'bad', t);
+  assert.deepEqual(readAmount('0,125', COMMA), num('0.125')); assert.deepEqual(readAmount('100.125', COMMA), num('100125')); assert.deepEqual(readAmount('0.125', DOT), num('0.125')); assert.deepEqual(readAmount('1 000', DOT), num('1000'));
+});
+test('a box of a tool: no counting words or signs of money in it, the decimals in groups also with nothing before the point', () => {
+  const dot = { dec: '.', group: ',' }, comma = { dec: ',', group: '.' };
+  for (const t of ['5株', '5万', '5円', '5%']) assert.deepEqual(readField(t, dot), { kind: 'bad', why: 'chars' }, t);
+  assert.deepEqual(readField(',333 3', comma), { kind: 'num', dec: '0.3333' }); assert.deepEqual(readField('.333 333 3', dot), { kind: 'num', dec: '0.3333333' });
+  for (const [t, want] of [['5.0', 'num'], ['5.5', 'bad'], ['1.5e1', 'num'], ['.5', 'bad'], ['0', 'num']] as const) assert.equal(readField(t, dot, { int: true }).kind, want, t);
 });

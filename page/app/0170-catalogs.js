@@ -26,7 +26,7 @@
       it._q = [it.name, it.abbr, it.display, it.title, it.description, it._cat, ja].join(' ').toLowerCase();
     }
     items.sort((a, b) => (a.title || a.name).localeCompare(b.title || b.name));
-    catalogs[kind] = items;
+    catalogs[kind] = items; // await-ok: the engine answers in order: a definition made after this request empties the catalogs after this answer
     return items;
   }
   // (1.16.2) The money of the region in the list of units, also when the engine keeps it out: the engine hides the
@@ -38,7 +38,7 @@
   async function addRegionCurrency(items) {
     const c = regionCurrency();
     if (!/^[A-Z]{3}$/.test(c) || items.some((it) => it.name === c || it.abbr === c)) return;
-    if (!(await fxRate(c, c === 'USD' ? 'EUR' : 'USD') > 0)) return;
+    if (!(await fxRateText(c, c === 'USD' ? 'EUR' : 'USD'))) return;
     items.push({ name: c, abbr: c, display: c, title: own(CURRENCY_TITLES, c) || '', category: 'Currency', description: '', currency: true, local: false,
       composite: false, insert: true, _i: -1 });
   }
@@ -274,7 +274,8 @@
   function catalogRow(kind, it) {
     const acts = el('div', { class: 'acts' });
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
-      el('div', { class: 't' }, it.title || it.name, it._ja ? el('span', { class: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
+      // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none)
+      el('div', { class: 't', lang: 'en' }, it.title || it.name, it._ja ? el('span', { class: 'ja', lang: 'ja', text: it._ja.split(' ')[0] }) : null), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
     acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
       e.stopPropagation();
@@ -331,7 +332,7 @@
   //    to write a number (fraction, hex, factors).
   // Tapping a chip writes the name; a function gets its parentheses with the caret between them.
   const sugEl = $('#suggest');
-  let sugData = null, sugLoading = null, sugSeq = 0;
+  let sugData = null, sugLoading = null; const sugGen = QalcCore.async.latest('suggest');
   // the units of a category that are used most come first; the rest follow in the engine's order
   const COMMON_UNITS = {
     'Length': ['m', 'km', 'cm', 'mm', 'mi', 'ft', 'in', 'yd', 'nmi'],
@@ -402,7 +403,12 @@
     if (s === undefined || s === null || s !== exprEl.selectionEnd) return null;
     if (/^[\p{L}\p{N}_]/u.test(v.slice(s))) return null; // in the middle of a name or a number
     const before = v.slice(0, s);
-    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before);
+    // ((2.2.0, fix/review7-stats-input, A12: ChatGPT's review of 12-21) the letters, digits and _ before the caret found once from the end, and
+    // the name in them (from its first letter): the regular expression on the whole text tried again from each letter of a long run that
+    // ends in an operator (a1a1…+ of 16,000 characters: 0.06 s at each change of the field)
+    let w = before.length;
+    while (w > 0) { const c = /[\uDC00-\uDFFF]/.test(before[w - 1]) && w > 1 ? before.slice(w - 2, w) : before[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
+    const m = /[\p{L}_][\p{L}\p{N}_]*$/u.exec(before.slice(w));
     const word = m ? m[0] : '';
     const head = before.slice(0, before.length - word.length);
     const to = /(?:^|\s)(?:to|→|->)\s+$/i.exec(head);
@@ -423,7 +429,7 @@
     }
     return null;
   }
-  const prefixed = new Set(); // units found with a prefix in the expression being looked at (kPa: Pa)
+  const prefixed = new Set(); // units found with a prefix in the expression being looked at (kPa: Pa) // cache-ok: work (the expression being read)
   // the units written in an expression (a name followed by "(" is a function)
   function unitsIn(src) {
     const found = [];
@@ -440,6 +446,39 @@
     return found;
   }
   function unitNote(it) { return (JA && it._ja ? it._ja.split(' ')[0] : it.title) || ''; }
+  // ((2.2.1, fix/letter-notice-221) the letters of the expressions of a function, a graph or a table of values that are read as units, constants or prefixes
+  // (QalcCore.write.letters, from the tree, S4): a sentence for each. vars: the letters that are variables there; calls: only in the functions that take a variable
+  Bridge.letterNotes = async (exprs, vars, calls) => {
+    const seen = new Map();
+    for (const e of exprs) { const n = QalcCore.tree.parse(String(e || '')); if (n.k !== 'other' && n.k !== 'refused') for (const r of QalcCore.write.letters(n, vars, calls)) seen.set(r.c, r.as); }
+    if (!seen.size) return [];
+    try { if (!sugData) await loadSugData(); } catch (e) { }
+    return Array.from(seen).slice(0, 5).map(([c, as]) => {
+      if (as === 'prefix') return trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, c === 'k' ? '1000' : '1000000');
+      const it = as === 'unit' ? sugData && sugData.byText.get(own({ l: 'L', o: 'B' }, c) || c) : (catalogs.variables || []).find((x) => x.name === c || x.abbr === c || x.name === own({ G: 'newtonian_constant' }, c)), name = it ? unitNote(it) || it.name : c;
+      return as === 'unit' ? trf('t.was-taken-as-the-unit-for-an.702cc2', '"{0}" was taken as the unit {1}; for an unknown, use x, y or z', '「{0}」は単位の「{1}」として計算しました。未知数には x、y、z を使ってください', c, name)
+        : trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', c, name);
+    });
+  };
+  // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
+  // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
+  Bridge.wordNotes = async (expr) => {
+    const e = Bridge.typedOf(String(expr || '')), out = [];
+    if (!/[A-Za-z]{4}|K[A-Za-zΩ]/.test(e)) return out;
+    const n = QalcCore.tree.parse(e);
+    if (n.k === 'other' || n.k === 'refused') return out;
+    for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
+      let read = w.read;
+      if (!read) {
+        try { if (!sugData) await loadSugData(); } catch (er) { }
+        if (sugData && (sugData.byText.has(w.word) || sugData.names.has(w.word))) continue;
+        const r = await askEngine(w.word, engineOpts.value(), 800);
+        if (r.kind === 'value' || r.kind === 'form') read = QalcCore.words.readingOf(w.word, r.parsed);
+      }
+      if (read) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', w.word, read));
+    }
+    return out;
+  };
   // after "to", before anything is typed
   function conversionChips(src) {
     const found = unitsIn(src);
@@ -574,14 +613,16 @@
     sidea: tr('t.side-a.3f8dcd', 'side a', '辺 a'),
     sideb: tr('t.side-b.bf75bb', 'side b', '辺 b'),
   });
-  const ARG_FUNCS = () => ({
-    sin: ['angle', tr('t.sine-of-an-angle-radians-or.482eab', 'Sine of an angle (radians or degrees: the chip at the top)', '角度の正弦（ラジアンか度かは上のボタンのとおり）'), 'sin(π/6) = 1/2'],
-    cos: ['angle', tr('t.cosine-of-an-angle.07e822', 'Cosine of an angle', '角度の余弦'), 'cos(π/3) = 1/2'],
-    tan: ['angle', tr('t.tangent-of-an-angle.1ff5ab', 'Tangent of an angle', '角度の正接'), 'tan(π/4) = 1'],
-    asin: ['value', tr('t.the-angle-whose-sine-is-the.97e3e2', 'The angle whose sine is the value', '正弦がその値になる角度'), 'asin(1/2) = π/6'],
-    acos: ['value', tr('t.the-angle-whose-cosine-is.f6909a', 'The angle whose cosine is the value', '余弦がその値になる角度'), 'acos(1/2) = π/3'],
-    atan: ['value', tr('t.the-angle-whose-tangent-is.91d096', 'The angle whose tangent is the value', '正接がその値になる角度'), 'atan(1) = π/4'],
-    atan2: ['y x', tr('t.the-angle-of-the-point-x-y.53d013', 'The angle of the point (x, y) from the x axis', '点 (x, y) の x 軸からの角度'), 'atan2(1, 1) = π/4'],
+  // ((2.2.1, M4-1, the owner's decision of 12-22) the example of a function of angles is written for the unit set (a: 'rad', 'deg' or
+  // 'gra'), as = gives it: "atan(1) = π/4" in radians, 45 in degrees; in a limit or a series the angle has its unit, rad
+  const ARG_FUNCS = (a, by = (rad, deg, gra) => (a === 'deg' ? deg : a === 'gra' ? gra : rad), R = (t) => QalcCore.angles.radians(t, a)) => ({
+    sin: ['angle', tr('t.sine-of-an-angle-radians-or.482eab', 'Sine of an angle (radians or degrees: the chip at the top)', '角度の正弦（ラジアンか度かは上のボタンのとおり）'), by('sin(π/6) = 1/2', 'sin(30) = 1/2', 'sin(100/3) = 1/2')],
+    cos: ['angle', tr('t.cosine-of-an-angle.07e822', 'Cosine of an angle', '角度の余弦'), by('cos(π/3) = 1/2', 'cos(60) = 1/2', 'cos(200/3) = 1/2')],
+    tan: ['angle', tr('t.tangent-of-an-angle.1ff5ab', 'Tangent of an angle', '角度の正接'), by('tan(π/4) = 1', 'tan(45) = 1', 'tan(50) = 1')],
+    asin: ['value', tr('t.the-angle-whose-sine-is-the.97e3e2', 'The angle whose sine is the value', '正弦がその値になる角度'), 'asin(1/2) = ' + by('π/6', '30', '100/3')],
+    acos: ['value', tr('t.the-angle-whose-cosine-is.f6909a', 'The angle whose cosine is the value', '余弦がその値になる角度'), 'acos(1/2) = ' + by('π/3', '60', '200/3')],
+    atan: ['value', tr('t.the-angle-whose-tangent-is.91d096', 'The angle whose tangent is the value', '正接がその値になる角度'), 'atan(1) = ' + by('π/4', '45', '50')],
+    atan2: ['y x', tr('t.the-angle-of-the-point-x-y.53d013', 'The angle of the point (x, y) from the x axis', '点 (x, y) の x 軸からの角度'), 'atan2(1, 1) = ' + by('π/4', '45', '50')],
     sinh: ['value', tr('t.hyperbolic-sine.6cd3a7', 'Hyperbolic sine', '双曲線正弦'), 'sinh(0) = 0'],
     cosh: ['value', tr('t.hyperbolic-cosine.1f8503', 'Hyperbolic cosine', '双曲線余弦'), 'cosh(0) = 1'],
     tanh: ['value', tr('t.hyperbolic-tangent.919737', 'Hyperbolic tangent', '双曲線正接'), 'tanh(0) = 0'],
@@ -610,11 +651,11 @@
     product: ['factorx from to variable?', tr('t.product-of-the-factor-with.c3fe27', 'Product of the factor with the variable from … to …', '変数を始めから終わりまで変えた因数の積'), 'product(x, 1, 5) = 120'],
     diff: ['expr variable? order?', tr('t.derivative-the-order-2-for.0893a2', 'Derivative (the order: 2 for the second derivative)', '導関数（階数を 2 にすると 2 階微分）'), 'diff(x^3, x) = 3x²'],
     integrate: ['expr lower? upper? variable?', tr('t.integral-with-the-limits-a.edc4d3', 'Integral: with the limits a number, without them a function + C', '積分：上下端があれば定積分、なければ不定積分（+ C）'), 'integrate(x^2, 0, 1) = 1/3'],
-    limit: ['expr approach variable? direction?', tr('t.limit-as-the-variable.275fbf', 'Limit as the variable approaches the value (direction 1: from above, −1: from below)', '変数を値に近づけたときの極限（向き 1 は上から、−1 は下から）'), 'limit(sin(x)/x, 0) = 1'],
+    limit: ['expr approach variable? direction?', tr('t.limit-as-the-variable.275fbf', 'Limit as the variable approaches the value (direction 1: from above, −1: from below)', '変数を値に近づけたときの極限（向き 1 は上から、−1 は下から）'), R('limit(sin(x)/x, 0)') + ' = 1'],
     solve: ['equation variable?', tr('t.solves-an-equation-for-x.101e6a', 'Solves an equation (for x when the variable is left out)', '方程式を解く（変数を省くと x について）'), 'solve(2x + 1 = 7) = 3'],
     dsolve: ['equation', tr('t.solves-a-differential.288bb4', 'Solves a differential equation in y and x', 'y と x の微分方程式を解く'), 'dsolve(diff(y, x) = 2y) = C e^(2x)'],
     factor: ['value', tr('t.factors-a-number-into-primes.a73499', 'Factors a number into primes, or a polynomial', '数を素因数に、多項式を因数に分解'), 'factor(x^2 − 1) = (x + 1)(x − 1)'],
-    taylor: ['expr variable? center? degree?', tr('t.taylor-polynomial-x-0-and-5.6eb618', 'Taylor polynomial (x, 0 and 5 when left out)', 'テイラー多項式（省くと x、中心 0、次数 5）'), 'taylor(sin(x), x, 0, 5) = x − x³/6 + x⁵/120'],
+    taylor: ['expr variable? center? degree?', tr('t.taylor-polynomial-x-0-and-5.6eb618', 'Taylor polynomial (x, 0 and 5 when left out)', 'テイラー多項式（省くと x、中心 0、次数 5）'), R('taylor(sin(x), x, 0, 5)') + ' = x − x³/6 + x⁵/120'],
     det: ['matrix', tr('t.determinant-of-a-square.c1e486', 'Determinant of a square matrix', '正方行列の行列式'), 'det([1, 2; 3, 4]) = −2'],
     inverse: ['matrix', tr('t.inverse-of-a-square-matrix.08604d', 'Inverse of a square matrix', '正方行列の逆行列'), 'inverse([1, 2; 3, 4]) = [−2, 1; 3/2, −1/2]'],
     transpose: ['matrix', tr('t.rows-and-columns-swapped.7d4d77', 'Rows and columns swapped', '行と列を入れ替えた行列'), 'transpose([1, 2; 3, 4]) = [1, 3; 2, 4]'],
@@ -661,8 +702,9 @@
   }
   function updateArgHint() {
     if (!ahEl) return;
-    const cx = S.arg_hints === false || CF.id || histSel ? null : argContext();
-    const F = cx ? ARG_FUNCS() : null;
+    const { arg_hints: hints, angle } = S;
+    const cx = hints === false || CF.id || histSel ? null : argContext();
+    const F = cx ? ARG_FUNCS(angle) : null;
     const key = cx ? (own(F, cx.name) ? cx.name : own(ARG_ALIAS, cx.name) ? ARG_ALIAS[cx.name] : '') : '';
     const id = cx ? cx.name + '@' + cx.open : '';
     if (ahHidden && id !== ahHidden) ahHidden = ''; // (closed for that call only: once the caret leaves it, it shows again)
@@ -695,13 +737,13 @@
   // typed: the last change was typed with the phone's keyboard. The on-screen keys write whole
   // names, so for them only the conversions after "to" are offered.
   function updateSuggest(typed) {
-    const seq = ++sugSeq;
+    const seq = sugGen.next();
     updateArgHint(); // (1.16.0: the arguments of the function the caret is in)
     const cx = sugContext();
     if (!cx || /^to$/i.test(cx.word) || (!cx.conv && (!typed || cx.word.length < 2))) { showSuggest([]); return; }
     if (!sugData) {
       showSuggest([]);
-      if (engineReady) loadSugData().then(() => { if (seq === sugSeq && sugData) updateSuggest(typed); });
+      if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
     showSuggest(cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src), cx);

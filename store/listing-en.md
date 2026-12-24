@@ -69,6 +69,13 @@ de-DE, fr-FR, ko-KR and zh-TW, after those translations have been added; listing
 The notes in German, French, Korean and Traditional Chinese were translated by machine (Claude) and
 have not been checked by native speakers.
 
+2.2.1 (versionCode 58, when 2.2.0 was the last release): paste store/release-notes-2.2.1.txt, the notes for the same 15 locales, each
+under 500 characters (188 to 483, counted by script). The same pairs have the same notes as for 2.2.0. The users' gains first: the
+statistics exact for values beyond 15 to 17 digits, values kept through a change of the number format, the history's table pasted back
+with its signs, "Sum as a formula" like the sum bar, typing kept while a calculation or a tool loads, safer history files. The memory
+keys (CW-1, CW-2) and #n of an approximate line (CW-4) are not in the notes yet: a line is added when they are in integration/2.2.1. The
+notes in languages other than English and Japanese were translated by machine (Claude) and have not been checked by native speakers.
+
 2.2.0 (versionCode 56, when 2.1.1 was the last release; D-056): paste store/release-notes-2.2.0.txt, the notes for the 15 locales of
 the Play listing (en-US, en-GB, en-AU, ja-JP, de-DE, es-ES, es-419, fr-FR, fr-CA, ko-KR, zh-TW, zh-HK, it-IT, pt-BR, id), each
 under 500 characters (205 to 495, counted by script). en-GB and en-AU, es-ES and es-419, fr-FR and fr-CA, zh-TW and zh-HK have the same

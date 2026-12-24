@@ -5,7 +5,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -18,6 +17,11 @@ import java.net.URL;
 final class RatesUpdater {
 
     private static final int MAX_BYTES = 1000000;
+    /**
+     * (2.2.1, NG-230) The most one file may take, from the connection to its last byte: the limits of HttpURLConnection are for each read
+     * alone, and a server that gave a few bytes now and then held the update, and "Update now" after it, for hours. The page waits 5 minutes.
+     */
+    private static final long FILE_MS = 45000;
     private static final String FALLBACK_RATES_URL = "https://latest.currency-api.pages.dev/v1/currencies/eur.json";
 
     private RatesUpdater() {
@@ -51,6 +55,7 @@ final class RatesUpdater {
                             break;
                         }
                     } catch (IOException ignored) {
+                        // (the next address, or counted in "failed" below)
                     }
                 }
                 if (ok) updated++;
@@ -71,6 +76,7 @@ final class RatesUpdater {
                 result.put("ok", false);
                 result.put("error", "Could not update the exchange rates (" + (e.getMessage() != null ? e.getMessage() : e.toString()) + ")");
             } catch (Exception ignored) {
+                // (cannot happen: plain values)
             }
         }
         return result.toString();
@@ -100,7 +106,7 @@ final class RatesUpdater {
         try {
             new JSONObject(s);
             return true;
-        } catch (Exception e) {
+        } catch (Exception | StackOverflowError e) { // (brackets in brackets, thousands deep)
             return false;
         }
     }
@@ -118,6 +124,7 @@ final class RatesUpdater {
     }
 
     private static byte[] download(String address, String userAgent) throws IOException {
+        long start = System.nanoTime();
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);
@@ -132,6 +139,7 @@ final class RatesUpdater {
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
                 if (out.size() > MAX_BYTES) throw new IOException("too large");
+                if (System.nanoTime() - start > FILE_MS * 1000000) throw new IOException("too slow");
             }
             in.close();
             return out.toByteArray();
@@ -143,15 +151,7 @@ final class RatesUpdater {
     private static void writeAtomically(File target, byte[] data) throws IOException {
         File dir = target.getParentFile();
         if (dir != null && !dir.isDirectory()) dir.mkdirs();
-        File tmp = new File(target.getPath() + ".tmp");
-        FileOutputStream out = new FileOutputStream(tmp);
-        try {
-            out.write(data);
-            out.getFD().sync();
-        } finally {
-            out.close();
-        }
-        if (!tmp.renameTo(target)) throw new IOException("rename failed");
+        SafeFile.replace(target, data);
     }
 
     private static String hostOf(String url) {

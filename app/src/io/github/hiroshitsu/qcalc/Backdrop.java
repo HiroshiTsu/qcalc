@@ -42,6 +42,6 @@ interface Backdrop {
 
     void destroy();
 
-    /** What draws, for the corner of the screen and the list "Technologies in use": "Filament 1.81.2 · OpenGL ES". */
+    /** What draws, for the corner of the screen and the list "Technologies in use": "Filament 1.82.0 · OpenGL ES". */
     String label();
 }

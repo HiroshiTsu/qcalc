@@ -8,6 +8,7 @@
   let sid = '';
   try { sid = sessionStorage.getItem('__devsid') || ''; } catch (e) { }
   if (!sid) {
+    // random-ok: the name of this tab on the server, another one each time; no test reads it
     sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
     try { sessionStorage.setItem('__devsid', sid); } catch (e) { }
   }
@@ -16,7 +17,7 @@
   // short line: the browser refuses a keepalive body over 64 KB, as a line with 200,000 digits, and the lines after it then waited)
   let seq = 0, open = false;
   const held = [];
-  const pt = Date.now(), pid = Math.random().toString(36).slice(2);
+  const pt = Date.now(), pid = Math.random().toString(36).slice(2); // random-ok: the name of this page, as sid
   // ((2.1.0, fix/ans-restore) the app's id, for the "ans" the app keeps for its next start (Engine.java's SharedPreferences): only a
   // test that starts the app again with its data sets it (localStorage qalc.dev.app, copied with the rest); without it nothing is kept)
   let app = '';
@@ -37,7 +38,7 @@
   const event = (o) => setTimeout(() => { const B = window.QalcBridge; if (B && B.receiveEvent) B.receiveEvent(JSON.stringify(o)); }, 0);
   const devPro = () => { try { return localStorage.getItem('qalc.dev.pro') === 'true'; } catch (e) { return false; } };
   const setDevPro = (on) => { try { localStorage.setItem('qalc.dev.pro', on ? 'true' : 'false'); } catch (e) { } };
-  const info = () => (mode === 'all' ? { billing: 'debug', pro: true } : mode === 'play' ? { billing: 'play', pro: devPro(), price: '¥600' } : { billing: 'none' });
+  const info = () => (mode === 'all' ? { billing: 'debug', pro: true } : mode === 'play' ? { billing: 'play', pro: devPro(), price: '¥600' } : mode === 'play-noprice' ? { billing: 'play', pro: devPro(), price: '' } : { billing: 'none' }); // (play-noprice: before Google Play sends the price; the photos of the manual)
   window.__shared = window.__shared || [];
   let giacThere = null;
   window.QalcDev = {

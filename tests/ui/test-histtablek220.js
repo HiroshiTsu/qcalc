@@ -127,12 +127,22 @@ const field = (P) => P.page.evaluate(() => document.getElementById('expr').value
   const ex = (await P.page.evaluateHandle(() => { const it = Array.from(document.querySelectorAll('.h-item')).find((x) => x._h && x._h.n === 1); return it && it.querySelector('.h-expr'); })).asElement();
   await ex.scrollIntoViewIfNeeded(); await ex.click(); await sleep(600);
   await P.setExpr('1001'); await sleep(400); await P.key('=');
-  await P.waitSheet(); await P.clickSheet(/Also the/);
+  await P.waitSheet();
+  // ((2.2.1) each request to the engine 20 ms later, and Stop pressed when it is there and some lines are done: after 0.9 s, as until then, an
+  // arm64 computer had worked out all the 300 lines, and there was no Stop to press (the full test on GitHub, 12-22))
+  await P.page.route((u) => /__dev\/send/.test(u.pathname), async (r) => { await sleep(20); await r.continue().catch(() => {}); });
+  await P.clickSheet(/Also the/);
+  const press = () => P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast button')).find((x) => /^Stop$/.test(x.textContent.trim())); if (b) b.click(); return !!b; });
   await sleep(900);
-  const stopped = await P.page.evaluate(() => { const b = Array.from(document.querySelectorAll('#toast button')).find((x) => /^Stop$/.test(x.textContent.trim())); if (b) b.click(); return !!b; });
+  let stopped = await press();
+  for (let i = 0; i < 40 && !stopped; i++) { await sleep(50); stopped = await press(); }
   for (let i = 0; i < 300 && !/Stopped|Edited/.test(await P.toastText()); i++) await sleep(200);
   const t3 = await P.toastText();
-  h = await P.hist();
+  // ((2.2.1) the history is written 0.3 s after its last change (saveHistory): read when it holds the lines worked out. Until then the test read it
+  // as it was at the start of the edit now and then, every line with the note (the full test on GitHub, 12-23))
+  // (and until it holds the last of them: read between two writings it had one line less than the toast says, 26 of 27; the full test on GitHub, 12-24)
+  const said = Number((/Stopped: (\d+)/.exec(t3) || [])[1]), noted = (l) => l.filter((x) => x.n > 1 && (x.msgs || []).some((m) => m.stale)).length;
+  for (let i = 0; i < 30; i++) { h = await P.hist(); if (h.some((x) => x.n > 1 && x.result === String(1000 + x.n)) && noted(h) === said) break; await sleep(100); }
   const done = h.filter((x) => x.n > 1 && x.result === String(1000 + x.n)).length;
   const stale = h.filter((x) => x.n > 1 && x.result === String(x.n) && (x.msgs || []).some((m) => m.stale)).length;
   const other = h.length - 1 - done - stale;

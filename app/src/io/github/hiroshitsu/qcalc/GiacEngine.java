@@ -48,6 +48,8 @@ final class GiacEngine {
     private LinkedBlockingQueue<String> lines;
     private volatile Process currentProcess;
     private volatile boolean cancelled;
+    /** A request is being worked on (call): a stop counts also while Giac is started ((2.2.1) as in Engine). */
+    private volatile boolean busy;
 
     private GiacEngine(Context context) {
         ctx = context;
@@ -65,7 +67,7 @@ final class GiacEngine {
                 String response;
                 try {
                     response = call(request);
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | OutOfMemoryError e) {
                     response = error(null, "Communication with Giac failed (" + e + ")", "engine");
                 }
                 callback.done(response);
@@ -75,6 +77,7 @@ final class GiacEngine {
 
     /** Stops the calculation in progress (the process is ended; the request returns "cancelled"). Not synchronized: call() waits. */
     void cancel() {
+        if (busy) cancelled = true;
         Process p = currentProcess;
         if (p != null) {
             cancelled = true;
@@ -97,12 +100,22 @@ final class GiacEngine {
             return error(null, "The request is not valid", "bad_request");
         }
         if (!present()) return error(id, "Giac is not in this version of the app", "absent");
-        String lastError = "";
         cancelled = false;
+        busy = true;
+        try {
+            return run(request, id, budget);
+        } finally {
+            busy = false;
+        }
+    }
+
+    private String run(String request, Object id, long budget) {
+        String lastError = "";
         for (int attempt = 0; attempt < 2; attempt++) {
             boolean sent = false;
             try {
                 ensureRunning();
+                if (cancelled) return error(id, "The calculation was stopped", "cancelled");
                 write(request);
                 sent = true;
                 String line = await(id, budget);
@@ -132,10 +145,11 @@ final class GiacEngine {
 
     private String await(Object id, long timeoutMs) {
         String prefix = "{\"id\":" + jsonId(id) + ",";
-        long deadline = System.currentTimeMillis() + timeoutMs;
+        // (how long, not the time of day, which jumps when the clock is set)
+        long deadline = System.nanoTime() / 1000000 + timeoutMs;
         try {
             while (true) {
-                long left = deadline - System.currentTimeMillis();
+                long left = deadline - System.nanoTime() / 1000000;
                 if (left <= 0) return null;
                 String line = lines.poll(left, TimeUnit.MILLISECONDS);
                 if (line == null || EOF.equals(line)) return line;
@@ -187,9 +201,11 @@ final class GiacEngine {
                 try {
                     String line;
                     while ((line = reader.readLine()) != null) queue.add(line);
-                } catch (IOException ignored) {
+                } catch (IOException | OutOfMemoryError ignored) {
+                    // (the process ended: EOF below)
+                } finally {
+                    queue.add(EOF); // (whatever stopped the reading: the request must not wait for its whole time)
                 }
-                queue.add(EOF);
             }
         }, "giac-stdout");
         readerThread.setDaemon(true);
@@ -204,6 +220,7 @@ final class GiacEngine {
                         // discard what Giac prints
                     }
                 } catch (IOException ignored) {
+                    // (the process ended)
                 }
             }
         }, "giac-stderr");
@@ -220,6 +237,7 @@ final class GiacEngine {
             try {
                 toEngine.close();
             } catch (IOException ignored) {
+                // (the process is gone already)
             }
             toEngine = null;
         }

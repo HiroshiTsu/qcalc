@@ -5,12 +5,16 @@ repository, was lost with its work area). What it runs, each a "job" with its lo
   ui      every tests/ui/test-*.js against the test server (tests/server/dev_server.py); those that take a language run in ja and en
   phase   tests/phase1–4 (the engine, the bridge, the state files, 200,000 digits, the 3D rotation, the timers), tests/ar,
           tests/state-gen, handoff/integration/audit.cjs (on the trees given by --audit), tests/refcheck (the engine alone)
+  engine  ((2.2.1, fix/full-test-ci-221) run by hand until then) tests/phase1/engine-defs.py, tests/engine/engine-fixes.cjs (2.2.1: the patches), tests/engine/integrals.py (the antiderivatives), giac-store.py (every function of Giac),
+          giac-order.py (the same in the other order, and the two compared), and the 800 problems for development (tests/eval800)
+  sanitize  the calculation engine built with the sanitizers of GCC, from its sources, and run (tests/sanitize/ci.sh): on a PC, about an
+          hour; only with --only sanitize
 
 A job's count is the sum of its "N passed, M failed" line (the form of the tests of the page), or of its PASS/FAIL lines, or 1 by its
 exit status; a job that ends without either is "STOPPED?". Nothing is counted as passed that did not run.
 
 Usage, from the root of the repository, with the test server running:
-  python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase] [--qemu PATH]
+  python3 tests/server/run_all.py --url http://127.0.0.1:8787/ --out /tmp/run [--jobs 2] [--only ui|phase|engine|sanitize] [--qemu PATH]
       [--list FILE]   (ci/full-test: only write the jobs that would run, in order, as JSON [{"name", "kind"}]; nothing is run)
       [--names FILE]  (ci/full-test: run only the jobs named in FILE, one a line; a name that is not a job stops the run)
 The exit status is 0 only when every job ran and all its items passed (ci/full-test; it was always 0).
@@ -32,7 +36,10 @@ LANG_TESTS = None  # found from the files: those that take a language (or a list
 # URLs of two simulation servers there (tests/server/lossy_engine.py), and was given "ja", opened as a page, and waited until the time
 # limit (3,246 s); it is given --sim and --simg when they are set, else its URL alone (its simulation parts are then left out by it)
 LANG_ARG = re.compile(r'\b(?:LANG|LANGS|ONLY)\s*=\s*\(?\s*process\.argv\[3\]')
-EXTRA = {'test-intervalanswer210': ('sim', 'simg')}
+EXTRA = {'test-intervalanswer210': ('sim', 'simg'), 'test-names220': ('before',)}  # (names220: the page and the engine of release/2.1.1)
+# ((2.2.1, the full test of d545fd6f) the tests that read their server from BASE (those of lib-invariants.js, review8graph …) get it: until
+# then they went to their own default (8877) and stopped at once (I1, I2-display, I4, K8, review8graph). I3 wants the engine made slow
+# (tests/server/slow_engine.py, as tests/ci/invariants.sh starts it): --slow, or it is left out
 COUNT = [re.compile(r'(\d+) passed, (\d+) failed'), re.compile(r'passed (\d+), failed (\d+)'), re.compile(r'(\d+) pass(?:es)?, (\d+) fail')]
 
 
@@ -82,18 +89,21 @@ def main():
     a.add_argument('--part', default='', help='k/n: only the k-th of n parts of the tests of the page (to run them in several sittings)')
     a.add_argument('--sim', default='', help='the test server with tests/server/lossy_engine.py as DEV_QEMU, no Giac (test-intervalanswer210)')
     a.add_argument('--simg', default='', help='the same with Giac (test-intervalanswer210)')
+    a.add_argument('--giac', default='', help='the test server with Giac, for the tests that read GIAC_BASE (may be the same as --url)')
+    a.add_argument('--before', default='', help='the test server with the page and the engine of release/2.1.1 (test-names220; its own default is port 8788)')
+    a.add_argument('--slow', default='', help='the test server with tests/server/slow_engine.py as DEV_QEMU (test-i3-lastwins; without it left out)')
     a.add_argument('--list', default='', help='write the jobs as JSON to this file and run nothing (ci/full-test)')
     a.add_argument('--names', default='', help='a file with the names of the jobs to run, one a line (ci/full-test)')
     o = a.parse_args()
     root = os.getcwd()
     os.makedirs(os.path.join(o.out, 'logs'), exist_ok=True)
     jobs = []
+    # (Codex's tests load playwright-core: where the playwright of the computer is, NODE_PATH)
+    npath = {'NODE_PATH': os.pathsep.join(x for x in [os.environ.get('QCALC_NODE_PATH', '/opt/npm-tools/node_modules'), os.environ.get('NODE_PATH', '')] if x)}
+    if o.chrome:
+        npath['CHROME'] = o.chrome
     if o.only in ('', 'phase'):
         q = o.qemu
-        # (Codex's tests load playwright-core: where the playwright of the computer is, NODE_PATH)
-        npath = {'NODE_PATH': os.pathsep.join(x for x in [os.environ.get('QCALC_NODE_PATH', '/opt/npm-tools/node_modules'), os.environ.get('NODE_PATH', '')] if x)}
-        if o.chrome:
-            npath['CHROME'] = o.chrome
         jav = {'JAVA_TOOL_OPTIONS': '', '_JAVA_OPTIONS': ''}
         jobs += [
             ('P1-engine', 'python3 tests/phase1/engine.py ' + q, {}, root, 1800),
@@ -117,21 +127,56 @@ def main():
         ]
         if o.audit:
             jobs.append(('AU-audit', 'node %s/handoff/integration/audit.cjs a4a20f2 442dc9a fixed' % root, {}, o.audit, 600))
+    if o.only in ('', 'engine') or o.list:
+        g = 'app/jniLibs/arm64-v8a/libgiacengine.so ' + o.qemu
+        store = 'GIAC_STORE_OUT="%s/giac-%%s.json" python3 -I tests/phase1/giac-store.py %s' % (os.path.abspath(o.out), g)
+        jobs += [
+            ('EN-engine-defs', 'python3 -I tests/phase1/engine-defs.py', {}, root, 1800),
+            ('EN-engine-fixes', 'node tests/engine/engine-fixes.cjs', {}, root, 600), # (2.2.1: the patches to libqalculate)
+            ('EN-integrals', 'python3 -I tests/engine/integrals.py --n 1500 --seed 1', {}, root, 3600), # (2.2.1, NG-115: differentiated, back to the expression)
+            ('EN-complex-forms', 'python3 -I tests/engine/complex-forms.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, NG-203: five forms, three angle units)
+            ('EN-factorial-gcd', 'python3 -I tests/engine/factorial-gcd.py --n 300 --seed 2', {}, root, 3600), # (2.2.2, R16: x! of any number, gcd and lcm with a 0, limits)
+            ('EN-cancel', 'python3 -I tests/engine/cancel.py --n 1000 --seed 2', {}, root, 3600), # (2.2.2, NG-402: terms of π² that cancel only as numbers)
+            ('EN-powers', 'python3 -I tests/engine/powers.py --n 5000 --seed 2', {}, root, 3600), # (2.2.2, NG-506: powers and roots below 0)
+            ('EN-against-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/against-old.cjs /tmp/qcalc-old220 --n 1000 --jobs 4 --report --show 400', {}, root, 3600), # (2.2.1, NG-326: every value that is another one than in 2.2.0 and has no proof yet is listed; no failure)
+            ('EN-against-defs', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/against-old.cjs /tmp/qcalc-old220 --texts defs --jobs 4', {}, root, 3600), # (2.2.1, NG-826: names given by the user and used after it, in 2.2.0 and today; the right value where it is known)
+            ('EN-against-old-settings', 'sh tests/reading/old220.sh /tmp/qcalc-old220s && node tests/reading/against-old.cjs /tmp/qcalc-old220s --texts table --jobs 4 --set comma,deg,gra,base2,base8,base16 && node tests/reading/against-old.cjs /tmp/qcalc-old220s --texts table --part 1/4 --jobs 4 --set decimal,exact,fraction,combined,sci,eng,digits,digits40,places,alwaysexact,approx', {}, root, 5400), # (2.2.1, NG-725: the same with other settings)
+            ('EN-screen-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220w && node tests/reading/screen-old.cjs /tmp/qcalc-old220w --part 1/5 --jobs 4 --minutes 9 --show 200', {}, root, 1200), # (2.2.1, the reviewer 12-24 04:37: the field, "=", ans, #n, M+ and a line edited on the screen itself, beside 2.2.0 and beside the functions in Node)
+            ('EN-against-saved', 'sh tests/reading/old220.sh /tmp/qcalc-old220k && node tests/reading/against-old.cjs /tmp/qcalc-old220k --texts table --saved --jobs 4', {}, root, 3600), # (2.2.1, NG-725: the lines, functions and values that 2.2.0 kept)
+            ('EN-doors-old', 'sh tests/reading/old220.sh /tmp/qcalc-old220 && node tests/reading/doors-old.cjs /tmp/qcalc-old220', npath, root, 3600), # (2.2.1, NG-337: pasted, shared, typed by the keys, edited, spoken, in the page of both versions)
+            ('EN-unit-prefixes', 'node tests/reading/unit-prefixes.cjs', {}, root, 3600), # (2.2.1, NG-403: every unit with every prefix, the engine and the page)
+            ('EN-function-forms', 'node tests/reading/function-forms.cjs --every 1 && node tests/reading/function-forms.cjs --every 1 --deg', {}, root, 14400), # (2.2.1, NG-412 to NG-415: every function in every form)
+            ('EN-accepted', 'node tests/reading/accepted.cjs', {}, root, 1800), # (2.2.1, D-155: 11,000 answers read by eye; any that changes)
+            ('EN-manual', 'node tests/reading/manual-answers.cjs', {}, root, 900), # (2.2.1, docs/manual-221: the manual in ten languages, Learn, the examples, the dictionary of signs)
+            ('EN-giac-store', store % 'forward', {}, root, 7200),
+            # (the answers of the job before it, made here when it did not run)
+            ('EN-giac-order', '{ [ -s "{0}/giac-forward.json" ] || {1}; } && {2} --reverse && python3 -I tests/phase1/giac-order.py app/jniLibs/arm64-v8a/libgiacengine.so "{0}/giac-forward.json" "{0}/giac-reverse.json" {3}'
+             .replace('{0}', os.path.abspath(o.out)).replace('{1}', store % 'forward').replace('{2}', store % 'reverse').replace('{3}', o.qemu), {}, root, 10800),
+            ('EN-eval800', 'bash tests/eval800/run.sh %s "%s/eval800"' % (o.url, os.path.abspath(o.out)), {}, root, 10800),
+        ]
+    if o.only == 'sanitize' or o.list:
+        jobs.append(('SA-qalc-engine', 'bash tests/sanitize/ci.sh "%s/sanitize"' % os.path.abspath(o.out), {}, root, 14400))
     if o.only in ('', 'ui'):
+        # ((2.2.1) the server with Giac, for the tests that leave a part out without it (i1-noeffects, giacrefused221, giactext221): --giac)
+        giac = {'GIAC_BASE': o.giac} if o.giac else {}
         for f in sorted(glob.glob('tests/ui/test-*.js')):
             src = open(f, encoding='utf-8').read()
             name = os.path.basename(f)[:-3]
+            if name == 'test-i3-lastwins':
+                if o.slow or o.list: jobs.append(('UI-' + name, 'node %s' % f, {'BASE': o.slow}, root, o.limit))
+                continue
             if name in EXTRA:
                 more = ' '.join(getattr(o, k) for k in EXTRA[name] if getattr(o, k))
                 jobs.append(('UI-' + name, 'node %s %s %s' % (f, o.url, more), {}, root, o.limit))
                 continue
             langs = ['ja', 'en'] if LANG_ARG.search(src) else ['']
             for l in langs:
-                jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), {}, root, o.limit))
+                jobs.append(('UI-' + name + ('-' + l if l else ''), 'node %s %s %s' % (f, o.url, l), dict({'BASE': o.url}, **giac), root, o.limit))
     # ((ci/full-test, D-050) the list of the jobs for the plan of GitHub Actions, and a run of some of them in one runner)
     if o.list:
         with open(o.list, 'w', encoding='utf-8') as f:
-            json.dump([{'name': j[0], 'kind': 'ui' if j[0].startswith('UI-') else 'phase'} for j in jobs], f, ensure_ascii=False, indent=1)
+            # (test-uiaudit221 alone and without Giac, as the job "ui" of check.yml: Giac's answers are four screens more, with limits of their own)
+            json.dump([{'name': j[0], 'kind': 'screens' if j[0] == 'UI-test-uiaudit221' else {'UI-': 'ui', 'EN-': 'engine', 'SA-': 'sanitize'}.get(j[0][:3], 'phase')} for j in jobs], f, ensure_ascii=False, indent=1)
         print('%d jobs listed in %s' % (len(jobs), o.list), flush=True)
         return 0
     if o.names:
@@ -173,6 +218,11 @@ def main():
             for l in r[5]:
                 m.write('  - %s\n' % l)
     print('TOTAL %d jobs: %d passed, %d failed; %d jobs not all passed' % (len(results), P, F, len(bad)), flush=True)
+    # ((2.2.1) the lines that failed in the log of the runner too: the results cannot be downloaded from everywhere)
+    for r in bad:
+        print('not all passed: %s: %d passed, %d failed, %s' % r[:4], flush=True)
+        for l in r[5]:
+            print('    ' + l, flush=True)
     return 1 if bad else 0
 
 

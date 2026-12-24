@@ -78,6 +78,8 @@ final class Engine {
     /** The saved "ans" has been read (savedAnswer); only the worker thread reads or sets it. */
     private boolean answerRead;
     private volatile boolean cancelled;
+    /** A request is being worked on (call): a stop counts also while its engine is started. */
+    private volatile boolean busy;
     private volatile EventListener listener;
 
     private Engine(Context context) {
@@ -116,9 +118,15 @@ final class Engine {
             @Override
             public void run() {
                 synchronized (Engine.this) {
+                    // ((2.2.1, JV-a) busy, as for a request: a stop while ans is given back does not lose ans)
+                    cancelled = false;
+                    busy = true;
                     try {
                         ensureRunning();
                     } catch (IOException ignored) {
+                        // (the first request starts it again, and says why it cannot)
+                    } finally {
+                        busy = false;
                     }
                 }
             }
@@ -132,7 +140,7 @@ final class Engine {
                 String response;
                 try {
                     response = call(request);
-                } catch (RuntimeException e) {
+                } catch (RuntimeException | OutOfMemoryError e) {
                     response = error(null, "Communication with the calculation engine failed (" + e + ")", "engine");
                 }
                 callback.done(response);
@@ -146,6 +154,7 @@ final class Engine {
      * Not synchronized on purpose: call() holds the lock while it waits.
      */
     void cancel() {
+        if (busy) cancelled = true;
         Process p = currentProcess;
         if (p != null) {
             cancelled = true;
@@ -171,13 +180,24 @@ final class Engine {
             return error(null, "The request is not valid", "bad_request");
         }
 
-        String lastError = "";
         cancelled = false;
+        busy = true;
+        try {
+            return run(request, id, budget);
+        } finally {
+            busy = false;
+        }
+    }
+
+    private String run(String request, Object id, long budget) {
+        String lastError = "";
         for (int attempt = 0; attempt < 2; attempt++) {
             boolean sent = false;
             try {
                 ensureRunning();
                 syncTimeZone();
+                // ((2.2.1, fix/java-stop-221) stopped while the engine was started: the request is not sent
+                if (cancelled) return error(id, "The calculation was stopped", "cancelled");
                 write(request);
                 sent = true;
                 String line = await(id, budget);
@@ -233,10 +253,11 @@ final class Engine {
      */
     private String await(Object id, long timeoutMs) {
         String prefix = "{\"id\":" + jsonId(id) + ",";
-        long deadline = System.currentTimeMillis() + timeoutMs;
+        // (how long, not the time of day, which jumps when the clock is set)
+        long deadline = System.nanoTime() / 1000000 + timeoutMs;
         try {
             while (true) {
-                long left = deadline - System.currentTimeMillis();
+                long left = deadline - System.nanoTime() / 1000000;
                 if (left <= 0) return null;
                 String line = lines.poll(left, TimeUnit.MILLISECONDS);
                 if (line == null || EOF.equals(line)) return line;
@@ -275,6 +296,7 @@ final class Engine {
             lastAnswer = value;
             prefs.edit().putString("ans", value).apply();
         } catch (Exception ignored) {
+            // (not an event that can be read: "ans" stays as it was)
         }
     }
 
@@ -313,9 +335,11 @@ final class Engine {
                             queue.add(line);
                         }
                     }
-                } catch (IOException ignored) {
+                } catch (IOException | OutOfMemoryError ignored) {
+                    // (the process ended: EOF below)
+                } finally {
+                    queue.add(EOF); // (whatever stopped the reading: the request must not wait for its whole time)
                 }
-                queue.add(EOF);
             }
         }, "qalc-stdout");
         readerThread.setDaemon(true);
@@ -330,6 +354,7 @@ final class Engine {
                         // discard diagnostics
                     }
                 } catch (IOException ignored) {
+                    // (the process ended)
                 }
             }
         }, "qalc-stderr");
@@ -347,11 +372,18 @@ final class Engine {
                 write(r.toString());
                 reply = await(-1, 20000); // the engine allows set_ans 15 s (a long value is slow to read), and answers by itself 3 s later
             } catch (Exception ignored) {
+                // (no answer: handled below, as an engine that ended)
             }
             // (1.17.0, the ECC review of 1.16.5, HIGH) a saved "ans" that the engine did not take is forgotten: one that stopped
             // every new engine (a number with a huge exponent took 36 s to read) left no calculation working until the app's
             // data was cleared. An engine that did not answer, or that ended, is replaced by one without it.
             if (reply == null || EOF.equals(reply) || !reply.contains("\"set\":true")) {
+                // ((2.2.1, fix/java-stop-221) but when the user stopped it here, the engine did not refuse it: "ans" is kept for the
+                // next engine. Until then a stop here lost "ans" and the calculation ran in the engine started again without it)
+                if (busy && cancelled) {
+                    stop();
+                    throw new IOException("stopped");
+                }
                 lastAnswer = null;
                 prefs.edit().putString("ans", null).apply();
                 if (reply == null || EOF.equals(reply) || reply.contains("\"restart\":true")) {
@@ -371,6 +403,7 @@ final class Engine {
             try {
                 toEngine.close();
             } catch (IOException ignored) {
+                // (the process is gone already)
             }
             toEngine = null;
         }
@@ -409,7 +442,7 @@ final class Engine {
 
     /** The engine is a static Linux binary; give it the current UTC offset as a POSIX TZ string. */
     private static String posixTimeZone() {
-        int minutes = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000;
+        int minutes = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60000; // clock-ok: the offset of the day
         int a = Math.abs(minutes);
         return String.format(Locale.US, "LOC%s%d:%02d", minutes >= 0 ? "-" : "+", a / 60, a % 60);
     }

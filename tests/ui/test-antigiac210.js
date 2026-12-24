@@ -94,7 +94,7 @@ async function open(browser, o) {
   check('AG03', 'decimals typed: ' + c1.line + ' | i typed: ' + c2.line, !!c1.line && !c1.giac && c1.asked === 0 && !!c2.line && !c2.giac && c2.asked === 0, [c1, c2]);
   await P.ctx.close();
   // AG04
-  P = await open(browser, { fake: [/^integrate\(sqrt\(1-x\^2\),x\)$/, 'asin(x)/2'] });
+  P = await open(browser, { fake: [/^integrate\(sqrt\(1-\(?x\^2\)?\),x\)$/, 'asin(x)/2'] }); // ((2.2.1, CA-1) or 1-(x^2): the text for Giac has every parenthesis)
   const d = await P.calc(SQ);
   await P.ctx.close();
   check('AG04', 'Giac\'s contradicted: ' + d.line + ' (Giac ' + d.giac + ', asked ' + d.asked + ')', /0\.5i × ln/.test(d.line || '') && !d.giac && d.asked >= 1, d);

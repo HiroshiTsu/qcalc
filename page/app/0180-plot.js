@@ -1,6 +1,6 @@
   // -------------------------------------------------------------- plot
   const COLORS = ['#2563eb', '#e11d48', '#059669', '#d97706', '#7c3aed', '#0891b2'];
-  const P = { series: [], view: null, dataX: null, exprs: [], curves: [] };
+  const P = { series: [], view: null, dataX: null, exprs: [], curves: [], drawGen: QalcCore.async.latest('plot'), implicitGen: QalcCore.async.latest('implicit'), zerosGen: QalcCore.async.latest('graphZeros'), tangentGen: QalcCore.async.latest('graphTangent') };
   // ---- (1.15.0, feature/graph-kinds) four kinds of lines in the 2D graph, each line of the box told from its form:
   //   y = f(x)              sin(x), y = x^2 (as before: the engine's plot over the range of x)
   //   parametric            x = cos(t), y = sin(2t)  (or (cos(t), sin(2t))): t over its range, 0 to 2π at first
@@ -37,8 +37,8 @@
     }
     return at;
   }
-  // (put in as " t ": kθ is k times t, not kt, the kilotonne; (2.2.0, D-058 ②) with its backslash: normalizeExpr gives θ as \θ, the unknown)
-  const POLAR_VAR = /\\?(?:θ|theta)/g;
+  // (θ as the unknown t: QalcCore.vars.angleAsT)
+  const polarText = (t) => QalcCore.vars.angleAsT(t);
   // one line of the box: [{ kind, text (as typed), f (y = f(x)) | x, y (in t) | r (in t) | F (in x and y) }]
   function lineItems(raw) {
     const line = raw.trim();
@@ -56,10 +56,10 @@
     if (parts.length > 1) return parts.flatMap((p) => lineItems(p));
     const s = parts[0];
     const mr = /^r\s*=\s*([\s\S]+)$/.exec(s);
-    if (mr) return [{ kind: 'polar', text: line, r: N(mr[1]).replace(POLAR_VAR, ' t ') }];
+    if (mr) return [{ kind: 'polar', text: line, r: polarText(N(mr[1])) }];
     const q = topEquals(s);
     if (q < 0) {
-      if (/θ|theta/.test(s) && !hasVar(s, 'x') && !hasVar(s, 'y')) return [{ kind: 'polar', text: 'r = ' + line, r: N(s).replace(POLAR_VAR, ' t ') }];
+      if (/θ|theta/.test(s) && !hasVar(s, 'x') && !hasVar(s, 'y')) return [{ kind: 'polar', text: 'r = ' + line, r: polarText(N(s)) }];
       return [{ kind: 'fx', text: line, f: N(s) }];
     }
     const L = s.slice(0, q).trim(), R = s.slice(q + 1).trim();
@@ -75,7 +75,7 @@
   const equal2dKey = (text) => plotItems(text, 6).map((q) => q.text).join('\n');
   function equal2dFor(text) {
     if (store.get('qalc.plot.equal', false) === true) return true;
-    const kf = store.get('qalc.plot.equalFor', null);
+    const kf = store.kept('qalc.plot.equalFor', null);
     if (kf && typeof kf === 'object' && typeof kf.exprs === 'string' && kf.exprs === equal2dKey(text)) return kf.on === true;
     // ((1.18.1, the review of 11-30) parametric, polar and implicit lines alone: the same scale unless 1:1 was turned off for them, as
     // they were always drawn; until 1.18.0 autoView made them 1:1 whatever the button said, so that 1:1 did nothing for them)
@@ -89,15 +89,32 @@
     out.more = all.length - out.length;
     return out;
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) a line of the box that defines or changes something (not QalcCore.engine.isAutoSafe), in
+  // the expressions it is sent as (y = x^2 as x^2, an equation as the difference of its sides): not drawn (P.refused, noted). Bridge.send
+  // refuses it too (0030), as everything the graphs and their tools send
+  const itemDefines = (q) => [q.f, q.x, q.y, q.r, q.F].some((e) => !!e && !QalcCore.engine.isAutoSafe(e));
+  // ((2.2.1, the whole review of 12-21, WW-5; stage 3, K4) the version of the definitions and the settings the samples of a graph were made
+  // with (Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES): the angle unit, complex numbers, units), kept with them (P.sampleKey, Q3.sampleKey).
+  // (I4-01: after ff(x) := 2x a graph of ff drawn before stayed that of the old ff.) A graph made with others is drawn again before anything is
+  // worked out on it: with the angle changed to degrees, sin(x) stayed drawn in radians and "Zeros and extrema" worked out in degrees gave
+  // "zero x = 0" 7 times and min (−5π/2, −0.13665) off the curve. P.fresh() draws the 2D graph again (P.drawAgain) when its samples were
+  // made with other settings, one drawing at a time (the one going on is the answer); null when they were not (or none is drawn).
+  // Q3.fresh() the same for the 3D graph (0290)
+  P.fresh = () => {
+    if (!P.fresh.stale() || !P.drawAgain) return null;
+    if (!P.freshJob) P.freshJob = Promise.resolve(P.drawAgain()).finally(() => { P.freshJob = null; });
+    return P.freshJob;
+  };
+  P.fresh.stale = () => !!P.sampleKey && P.sampleKey !== Bridge.fresh.freshKey(QalcCore.fresh.SAMPLES); // (its samples are those of other settings)
   // the kind of the box: that of its first line (y = f(x) when empty)
   const boxKind = (text) => { const it = plotItems(text, 1); return it.length ? it[0].kind : 'fx'; };
   // the range of t (parametric) and θ (polar), kept apart from the range of x
-  const tRange = (kind) => [store.get('qalc.plot.' + kind + '.min', '0'), store.get('qalc.plot.' + kind + '.max', '2π')];
+  const tRange = (kind) => [store.kept('qalc.plot.' + kind + '.min', '0'), store.kept('qalc.plot.' + kind + '.max', '2π')];
   // sampled lines: parametric and polar, as polylines (null between pieces)
   async function sampleCurve(C) {
     const [a, b] = tRange(C.kind);
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
-    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 6000 });
+    const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
     C.xs = []; C.ys = []; C.ts = [];
     if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];
@@ -175,10 +192,14 @@
   // the implicit lines over a window: a grid over it, then a finer grid in the blocks the curves cross (busy ones first)
   async function computeImplicit(items, win, quick) {
     if (!items.length) return;
+    // ((2.2.1, stage 2, K3) the lane implicit: a newer call (another view, other lines) makes this one stop after its waits; until then an
+    // older one that ended later put the lines of the view before back, or mixed them with the newer ones)
+    const g = P.implicitGen.next(), live = () => P.implicitGen.current(g);
     const t0 = clock.now();
     const W = Math.max(1, (P.canvas && P.canvas.clientWidth) || 360), H = Math.max(1, (P.canvas && P.canvas.clientHeight) || 300);
     const nx = 97, ny = Math.max(41, Math.min(121, Math.round(97 * H / W)));
-    const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts(), timeout: 6000 });
+    const r = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(win.x0), xmax: engineNum(win.x1), ymin: engineNum(win.y0), ymax: engineNum(win.y1), nx, ny, opts: engineOpts.shown(), timeout: 6000 });
+    if (!live()) return;
     for (const C of items) { C.segs = []; C.win = Object.assign({}, win); }
     if (!r.ok || !Array.isArray(r.series)) { for (const C of items) C.error = r.ok ? '' : localMessage(r.error); return; }
     const xs = r.x, ys = r.y;
@@ -199,7 +220,8 @@
       if (quick || clock.now() - t0 > 650 || fine.length >= 40) break; // (not while a slider moves)
       const i0 = o.bi * B, j0 = o.bj * B, i1 = Math.min(nx - 1, i0 + B), j1 = Math.min(ny - 1, j0 + B);
       const m = (i1 - i0) * 4 + 1, n2 = (j1 - j0) * 4 + 1;
-      const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts(), timeout: 1500 });
+      const rr = await Bridge.send('plot3d', { exprs: items.map((C) => C.F), xmin: engineNum(xs[i0]), xmax: engineNum(xs[i1]), ymin: engineNum(ys[j0]), ymax: engineNum(ys[j1]), nx: m, ny: n2, opts: engineOpts.shown(), timeout: 1500 });
+      if (!live()) return;
       if (!rr.ok || !Array.isArray(rr.series)) break;
       fine.push({ x0: xs[i0], x1: xs[i1], y0: ys[j0], y1: ys[j1], segs: items.map((C, k) => marchCells(rr.series[k].z, rr.x, rr.y, m, n2, null)) });
     }
@@ -233,18 +255,22 @@
   const shownExpr = (e) => (P.slLabels && P.slLabels.get(e)) || e;
   function setItems(text) {
     P.itemsText = text;
-    const items = plotItems(text, 6);
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
     items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
     // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
     // written stay for what is shown (P.slLabels: the formula with the values → as written)
     const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
     const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
-    P.slLabels = new Map();
+    P.slLabels = new Map(); // cache-ok: elements on screen
     if (vals) {
       for (const q of items) {
         const raw = q.f;
         for (const k of ['f', 'x', 'y', 'r', 'F']) if (q[k]) q[k] = withSliders(q[k], vals);
-        if (q.kind === 'fx') P.slLabels.set(q.f, raw);
+        // ((2.2.1, GR-4) a x^2 and b x^2 with a = b are the same formula: a space more keeps each line its own name)
+        if (q.kind === 'fx') { while (P.slLabels.has(q.f)) q.f += ' '; P.slLabels.set(q.f, raw); }
       }
     }
     P.slVals = vals;

@@ -38,11 +38,11 @@
     if (!r.ok || !Array.isArray(r.series) || r.series.length !== es.length) return null;
     return r.series.map((s) => s.x.map((x, i) => [x, s.y[i] !== null && s.y[i] !== undefined]));
   }
-  // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0)
+  // true when e (in x) has a value with an imaginary part at x = t; false at a pole (1/x at 0, ln(x) at 0); ((2.2.1, GR-1) undefined: no answer
   async function nonRealAt(e, t) {
     const r = await Bridge.send('calc', { expr: `im(${subXY(e, '(' + t + ')', 'y')})`, opts: iOpts({ approx: 'approx', precision: 12, complex: 'rect' }), timeout: 1500 });
-    const v = r.ok && r.result && !(r.messages || []).some((m) => m.type === 'error') ? Number(numberPart(r.result)) : NaN;
-    return isFinite(v) && Math.abs(v) > 1e-9;
+    const v = numberOr(numberOf(kindOf(r)), 0, () => undefined);
+    return v === undefined ? undefined : Math.abs(v) > 1e-9;
   }
   // where e stops having real values, between xn (not real) and xr (real): { v, text } (the text
   // is exact when a simple number lies there, else the number on the real side)
@@ -74,10 +74,15 @@
       runs.push([i, j]);
       i = j;
     }
-    if (!runs.length) return [{ lo, hi, a, b }];
+    if (!runs.length) return Object.assign([{ lo, hi, a, b }], { unsure: false });
     const cuts = [];
+    let unsure = false;
     for (const [i, j] of runs.slice(0, 16)) {
-      if (exact ? await nonRealAt(e, engineNum(pts[(i + j) >> 1][0])) : j > i || i === 0 || j === pts.length - 1) cuts.push([i, j]);
+      // ((GR-1) the engine gave no answer about this run: told by the samples, and the parts are not kept (out.unsure). Until then the run
+      // counted as a pole: the area of √(4 − x²) from −2.6 to 2.6 was that of complex numbers, and stayed so for these functions and range)
+      const no = exact ? await nonRealAt(e, engineNum(pts[(i + j) >> 1][0])) : undefined;
+      if (exact && no === undefined) unsure = true;
+      if (no === undefined ? j > i || i === 0 || j === pts.length - 1 : no) cuts.push([i, j]);
     }
     for (const r of runs.slice(16)) cuts.push(r);
     const edge = async (n, k) => (exact ? realEdge(e, pts[n][0], pts[k][0]) : { v: pts[k][0], text: engineNum(pts[k][0]) });
@@ -88,7 +93,7 @@
       start = j + 1 < pts.length ? await edge(j, j + 1) : null;
     }
     if (start) out.push({ lo: start.v, hi, a: start.text, b });
-    return out.filter((p) => p.hi > p.lo);
+    return Object.assign(out.filter((p) => p.hi > p.lo), { unsure });
   }
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
@@ -102,23 +107,29 @@
   // the parts of the range a..b (lo < hi as numbers) where all the functions es are real:
   // { parts, clipped } (no parts: no real value at all), or null when it cannot be told
   // (kept for the same functions and range: the area, the length and the range to start with ask alike)
-  const realPartsCache = new Map();
+  const realPartsCache = Bridge.fresh.derivedCache('realParts', { defs: true });
   async function realParts(es, a, b, lo, hi) {
     const key = JSON.stringify([es, a, b, iOpts()]);
     if (realPartsCache.has(key)) return realPartsCache.get(key);
     const s = await realSamples(es, a, b, 400);
     if (!s) return null;
-    let parts = [{ lo, hi, a, b }];
-    for (let i = 0; i < es.length; i++) parts = intersectParts(parts, await realIntervals(es[i], s[i], lo, hi, a, b, true));
+    let parts = [{ lo, hi, a, b }], unsure = false;
+    for (let i = 0; i < es.length; i++) { const q = await realIntervals(es[i], s[i], lo, hi, a, b, true); if (q.unsure) unsure = true; parts = intersectParts(parts, q); }
     const res = { parts, clipped: !(parts.length === 1 && parts[0].lo === lo && parts[0].hi === hi) };
+    if (unsure) return res;
     realPartsCache.set(key, res);
     if (realPartsCache.size > 50) realPartsCache.delete(realPartsCache.keys().next().value);
     return res;
   }
+  const numberPartVec = (t) => String(t).split(' ≈ ').pop().split(' = ').pop().trim();
+  // a and b as numbers (as they are: NaN for what is not a number), or []
+  async function limitNums(a, b) {
+    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: engineOpts.value({ approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
+    return lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+  }
   // the range a..b as numbers, smaller first, with the texts in the same order: { lo, hi, a, b }, or null
   async function rangeNums(a, b) {
-    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
-    const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+    const nums = await limitNums(a, b);
     if (nums.length !== 2 || !nums.every(isFinite) || nums[0] === nums[1]) return null;
     return nums[0] < nums[1] ? { lo: nums[0], hi: nums[1], a, b } : { lo: nums[1], hi: nums[0], a: b, b: a };
   }
@@ -133,19 +144,14 @@
   // it divides by zero: the ends of a circle, the corner of the heart at 0): { text, points }, or null
   // (worked out exactly: with the setting "auto" the derivative of the heart's lower half came with
   // 10-digit decimals, 1 − 0.7071067812 × √(|x|), which is not real a little before x = 2)
+  // (null: no such text; ((2.2.1, PG-4) undefined: the engine gave no answer in time or at all, which revArc does not keep)
   async function symInfo(expr) {
     let r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 4000 });
-    const bad = (q) => !q.ok || !q.result || q.timeout || (q.messages || []).some((m) => m.type === 'error');
-    if (bad(r)) r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 });
-    if (bad(r)) return null;
-    const text = r.result.split(' ≈ ')[0].trim();
-    if (/integrate|∫|diff\(|=/.test(text)) return null;
-    const points = [];
-    for (const m of r.messages || []) {
-      const k = /must be true:\s*(.*?)\.?\s*$/.exec(m.text || '');
-      if (k) for (const c of k[1].split(' and ')) { const q = /^x\s*(?:!=|≠)\s*(.+)$/.exec(c.trim()); if (q) points.push(q[1].trim()); }
-    }
-    return { text, points };
+    let k = kindOf(r);
+    if (k.kind === 'absent' || k.kind === 'novalue') { r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 }); k = kindOf(r); }
+    if (k.kind === 'absent') return undefined;
+    if ((k.kind !== 'value' && k.kind !== 'form') || k.text.split(' ≈ ')[0].includes('=')) return null;
+    return { text: k.first, points: k.notAt.slice() };
   }
   // the length of the curve of f from a to b: ∫ √(1 + f′²) dx. 1.9.3: cut at the points inside the
   // range where √(1 + f′²) is infinite (the rule needs a smooth integrand inside: the heart has a
@@ -157,7 +163,8 @@
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       for (const p of new Set(s.points)) {
-        const v = await numValue(p);
+        const v = numberOr(await askNumber(p), NaN, () => null);
+        if (v === null) return null; // ((NG-301) whether the curve goes to infinity there is not known: no length, not one over the gap)
         if (!(v > lo + (hi - lo) * 1e-12 && v < hi - (hi - lo) * 1e-12) || cuts.some((c) => Math.abs(c.v - v) < 1e-12 * Math.max(1, Math.abs(v)))) continue;
         cuts.push({ v, text: /^[−-]?\d+(\.\d+)?$/.test(p) ? (niceNumber(v) || p) : p });
       }
@@ -178,6 +185,7 @@
   // and the vertical sides at a and b, which are 0 when the curves meet there, as for a circle).
   // 1.9.3: only where the functions have real values (on each such part of the range)
   async function computeLength() {
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     const U = P.areaUI, f = P.series[Number(U.f1.value)];
     if (!f) return;
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
@@ -185,7 +193,7 @@
     const g = areaG(), key = areaKey();
     // (1.12.0: the length follows the range by itself, so an older run that ends later must not
     // write over the newer one; until 1.11.0 it was calculated only with the button)
-    const gen = U.lenGen = (U.lenGen || 0) + 1, live = () => gen === U.lenGen && areaKey() === key;
+    const gen = U.lenGen.next(), live = () => U.lenGen.current(gen) && areaKey() === key;
     U.len.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…');
     U.lenKey = ''; P.lenExpr = ''; showAreaMode();
     const fail = (text) => { if (!live()) return; U.len.textContent = text || tr('t.could-not-calculate-the.5d33d6', 'Could not calculate the length', '長さを計算できませんでした'); U.lenKey = key; };
@@ -211,11 +219,11 @@
       lgs.push(lg);
       for (const x of [p.a, p.b]) {
         const e = subXY(`abs((${f.expr}) − (${g.expr}))`, '(' + x + ')', 'y');
-        const n = await numValue(e);
+        const n = numberOr(await askNumber(e), NaN, () => NaN);
         if (!isFinite(n)) {
           const t = await Bridge.send('calc', { expr: e, opts: iOpts({ approx: 'approx', precision: 12 }), timeout: 1500 });
-          if (t.ok && /∞/.test(t.result || '')) return fail(infiniteText());
-          return fail();
+          const k = kindOf(t);
+          return fail(k.kind === 'absent' ? Bridge.noAnswer(k.why) : k.kind === 'value' && k.text.includes('∞') ? infiniteText() : '');
         }
         const side = bestValue(await exactIntegral(e, 3000), n);
         if (side && Math.abs(side.v) > 1e-12) sides.push(side);

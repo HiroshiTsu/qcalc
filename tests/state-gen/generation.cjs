@@ -5,6 +5,9 @@
 // Run from the root of the repository: node tests/state-gen/generation.cjs
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
 // ((2.2.0, R5) the store reads the time through the clock of the page (clock.now()): the slice run here is given one, over the same Date)
+// ((2.2.1, the full test of d545fd6f) the page's store and Bridge use the core since stage 3 (QalcCore.persist, QalcCore.fresh): the core
+// script is run first, as the page loads qalc-core.js before app.js
+const coreOf = () => { const w = {}; vm.runInNewContext(fs.readFileSync(process.env.STATE_CORE_JS || 'app/assets/qalc-core.js', 'utf8'), { window: w }); return w.QalcCore; };
 const source = fs.readFileSync(process.env.STATE_APP_JS || 'app/assets/app.js', 'utf8'); // (STATE_APP_JS: another app.js, e.g. to see the cases fail before the fix)
 const A = source.indexOf('  const nativeState ='), B = source.indexOf('  // The language of the user interface', A);
 assert(A >= 0 && B > A);
@@ -37,7 +40,7 @@ function phone() {
   P.flushLocal = () => { P.disk = new Map(P.mem); };
   // the page started (again): its store, and how many times it said "not saved"
   P.start = () => {
-    const ctx = { window: { QalcNative: P.native }, localStorage: P.local, Date, Number, Map, Math, JSON, String, clock: { now: () => Date.now(), date: () => new Date() } };
+    const ctx = { QalcCore: coreOf(), window: { QalcNative: P.native }, localStorage: P.local, Date, Number, Map, Math, JSON, String, clock: { now: () => Date.now(), date: () => new Date() } };
     const s = vm.runInNewContext(source.slice(A, B) + '\nstore', ctx);
     s.unsaved = 0;
     s.onUnsaved = () => { s.unsaved++; };
@@ -198,7 +201,7 @@ test('G17', '"statefail" of a generation localStorage has, or of a name never sa
 });
 test('G18', 'a browser without the app (no file): localStorage full is said at once', () => {
   const P = phone(); P.native = null;
-  const ctx = { window: {}, localStorage: P.local, Date, Number, Map, Math, JSON, String, clock: { now: () => Date.now(), date: () => new Date() } };
+  const ctx = { QalcCore: coreOf(), window: {}, localStorage: P.local, Date, Number, Map, Math, JSON, String, clock: { now: () => Date.now(), date: () => new Date() } };
   const s = vm.runInNewContext(source.slice(A, B) + '\nstore', ctx); s.unsaved = 0; s.onUnsaved = () => { s.unsaved++; };
   s.set(K, 1); assert.equal(s.get(K, 0), 1);
   P.localFull = true; s.set(K, 2); assert.equal(s.unsaved, 1); assert.equal(s.get(K, 0), 1);

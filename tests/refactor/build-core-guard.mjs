@@ -23,7 +23,7 @@ const CASES = [
   ['import of itself', 'import { f as h } from "./zz.ts";\nexport function g(): string { return h(); }\nexport function f(): string { return "a"; }\n', 'not another module of core/src'],
   ['export const with a pattern', 'export const { a } = { a: "a" };\n', 'export const with a pattern'],
   ['a circle', 'import { g } from "./zy.ts";\nexport function f(): string { return g(); }\n', 'imports in a circle', 'import { f } from "./zz.ts";\nexport function g(): string { return "g" + typeof f; }\n'],
-  ['allowed: named import with "as", export const and function, import used only as a type', 'import { decAdd as add, decOf, decText } from "./numbers.ts";\nimport type { Dec } from "./numbers.ts";\n/** a comment kept */\nexport const ZZ = Object.freeze({ n: "1" });\nexport function f(): string { const a: Dec | null = decOf("1.5"), b: Dec | null = decOf("2.25"); return a && b ? decText(add(a, b)) : "x"; }\n', 'ok'],
+  ['allowed: named import with "as", export const and function, import used only as a type', 'import { decAdd as add, decOf, decText } from "./numbers.ts";\nimport type { Dec } from "./numbers.ts";\n/** a comment kept in core/src only */\nexport const ZZ = Object.freeze({ n: "1" });\nexport function f(): string { const a: Dec | null = decOf("1.5"), b: Dec | null = decOf("2.25"); return a && b ? decText(add(a, b)) : "x"; }\n', 'ok'],
 ];
 
 const results = [];
@@ -48,7 +48,7 @@ for (const [name, body, want, other] of CASES) {
         vm.createContext(ctx);
         vm.runInContext(readFileSync(out, 'utf8'), ctx);
         const zz = ctx.window.QalcCore.zz, text = readFileSync(out, 'utf8');
-        ok = zz.f() === '3.75' && zz.ZZ.n === '1' && Object.isFrozen(zz.ZZ) && /var add = core\.numbers\.decAdd, decOf = core\.numbers\.decOf, decText = core\.numbers\.decText;/.test(text) && text.includes('/** a comment kept */');
+        ok = zz.f() === '3.75' && zz.ZZ.n === '1' && Object.isFrozen(zz.ZZ) && /var add = core\.numbers\.decAdd, decOf = core\.numbers\.decOf, decText = core\.numbers\.decText;/.test(text) && !text.includes('a comment kept');
       }
     } else {
       ok = r.status === 1 && r.stderr.includes(want) && !existsSync(out);

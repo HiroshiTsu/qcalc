@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, clipT, showN, countIn, realIn } = H;
   Q._.algo = Q._.algo || {};
   const fmtN = (x) => String(x).replace('-', '−');
 
@@ -121,7 +121,7 @@
 
   // ------------------------------------------------------------ hashing
   function hashKey(k, m) {
-    if (/^-?\d+$/.test(k)) return ((Number(k) % m) + m) % m;
+    if (/^-?\d+$/.test(k)) { const M = BigInt(m); return Number(((BigInt(k) % M) + M) % M); } // ((2.2.1, HK-1) exact: a key of 17 digits or more was rounded)
     let s = 0; for (const c of Array.from(k)) s += c.codePointAt(0); return s % m;
   }
   function hashRun(keys, m, way) {
@@ -294,9 +294,20 @@
   Object.assign(Q._.algo, { kruskal, prim, bellman });
 
   // ------------------------------------------------------------ the modes
-  const nums = (t, what, max) => { const a = H.numList(t, what, max); return a; };
-  const keysIn = (t, max) => { const a = String(t || '').trim().split(A.commaMode() ? /[;\s]+/ : /[,;\s]+/).filter(Boolean); if (a.length > max) throw SetErr('t.up-to-keys.a8e3e3', 'Up to {0} keys', 'キーは {0} 個までです', max); return a; };
-  const intKeys = (t, max) => keysIn(t, max).map((x) => { const s = A.toInternal(x).replace(/[−–]/g, '-'); if (!/^-?\d{1,9}$/.test(s)) throw SetErr('t.keys-whole-numbers.12f187', 'Keys: whole numbers ({0})', 'キーは整数です（{0}）', clipT(x, 10)); return Number(s); });
+  // the keys to sort or to search, each a key of its own ((2.2.1, NG-706) 9007199254740993 and 9007199254740992 were the same key)
+  const keyIn = (t, what) => { const x = realIn(t, what); if (!H.NUMS.decEq(String(x), H.numIn(t, what))) throw SetErr('t.too-many-digits.1dca93', 'Too many digits: {0}', '桁が多すぎます：{0}', clipT(String(t), 24)); return x; };
+  const nums = (t, what, max) => H.numList(t, what, max, keyIn), keyNums = (t, max) => nums(t, 'x', max);
+  const keysIn = (t, max) => { const a = H.numParts(String(t || '').trim(), A.commaMode() ? /[;\s]+/ : /[,;\s]+/); if (a.length > max) throw SetErr('t.up-to-keys.a8e3e3', 'Up to {0} keys', 'キーは {0} 個までです', max); return a; };
+  const intKeys = (t, max) => keysIn(t, max).map((x) => { const s = H.toEng(x).replace(/[−–]/g, '-'); if (!/^-?\d{1,9}$/.test(s)) throw SetErr('t.keys-whole-numbers.12f187', 'Keys: whole numbers ({0})', 'キーは整数です（{0}）', clipT(x, 10)); return Number(s); });
+  // the items of a knapsack: a weight, a value and a name (one a line). ((2.2.1, KN-1) 3 1,000 was a value of 1 named 000)
+  const knapItems = (t) => H.lines(t, 40).map((l, i) => {
+    const p = H.numParts(l, A.commaMode() ? /[;\s]+|,(?=\s)/ : /[,;\s]+/);
+    if (p.length < 2) throw SetErr('t.line-a-weight-and-a-value.24736d', 'Line {0}: a weight and a value', '{0} 行目：重さと価値を書いてください', i + 1);
+    return { w: countIn(p[0], T('t.weight.69c0b8', 'Weight', '重さ'), { min: 1, max: 10000 }), v: realIn(p[1], T('t.value.8dce17', 'Value', '価値'), { min: 0 }), name: p[2] || String(i + 1) };
+  });
+  // the values after the word of an operation, n of them. ((2.2.1, ST-1) push 3 5 dropped the 5, and append alone put "undefined")
+  const opWords = (line, n) => { const a = line.split(/\s+/).slice(1); if (a.length !== n) throw SetErr('t.one-operation-on-each-line.ddac2e', 'One operation on each line, with its value: {0}', '1 行に 1 つの操作と、その値を書いてください：{0}', clipT(line, 24)); return a; };
+  Object.assign(Q._.algo, { knapItems, opWords, keysIn, intKeys, keyNums });
   const DATA0 = '5 3 8 1 9 2 7 4 6';
   const MODES = () => [
     { k: 'sort', label: T('t.sorting.378e9e', 'Sorting', '整列（ソート）'),
@@ -326,7 +337,7 @@
         const raw = v.a === '__1000' ? Array.from({ length: 1000 }, (x, i) => String(i * 3 + 1)).join(' ') : v.a;
         const a = nums(raw, T('t.numbers.7e5382', 'Numbers', '数'), 100000);
         if (!a.length || !String(v.x).trim()) return null;
-        const x = Number(numIn(v.x, T('t.key-to-find.da3ac1', 'Key to find', '探す値')));
+        const x = keyIn(v.x, T('t.key-to-find.da3ac1', 'Key to find', '探す値'));
         const rows = [];
         let at = -1, looks = 0;
         if (v.m === 'lin') { for (let i = 0; i < a.length; i++) { looks++; if (rows.length < 40) rows.push([String(looks), String(i + 1), fmtN(a[i]), a[i] === x ? '=' : '≠']); if (a[i] === x) { at = i; break; } } }
@@ -348,7 +359,7 @@
       compute: async (v) => {
         const keys = keysIn(v.k, 500);
         if (!keys.length) return null;
-        const m = Number(numIn(v.m, T('t.table-size-m.a8e45f', 'Table size m', '表の大きさ m'), { int: true, min: 1, max: 1000 }));
+        const m = countIn(v.m, T('t.table-size-m.a8e45f', 'Table size m', '表の大きさ m'), { min: 1, max: 1000 });
         if (v.w === 'open' && keys.length > m) throw SetErr('t.open-addressing-up-to-keys.5fa2cf', 'Open addressing: up to {0} keys for {0} places', 'オープンアドレス法：場所 {0} 個にキーは {0} 個まで', m);
         const r = hashRun(keys, m, v.w);
         const steps = r.rows.slice(0, 60).map((x) => TF('t.h.6154e3', '{0}: h = {1}{2}', '{0}：h = {1}{2}', x.k, x.h, v.w === 'open' ? (x.coll ? TF('t.collision-place-tries.e81141', ', collision → place {0} ({1} tries)', '、衝突 → {0} 番地（{1} 回目）', x.at, x.tries) : '') : (x.coll ? T('t.added-to-the-list.37930f', ', added to the list', '、リストに追加') : '')));
@@ -371,19 +382,19 @@
           const [cmd0, ...args] = line.split(/\s+/), cmd = cmd0.toLowerCase();
           let res = '';
           if (v.kind === 'stack') {
-            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が要ります'); a.push(args[0]); }
-            else if (cmd === 'pop') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); res = a.pop(); outs.push(res); }
-            else if (cmd === 'peek' || cmd === 'top') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); res = a[a.length - 1]; }
+            if (cmd === 'push') { if (!args[0]) throw SetErr('t.push-needs-a-value.7980c4', 'push needs a value', 'push には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            else if (cmd === 'pop') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a.pop(); outs.push(res); }
+            else if (cmd === 'peek' || cmd === 'top') { if (!a.length) throw SetErr('t.the-stack-is-empty.65c4f6', '“{0}”: the stack is empty', '「{0}」：スタックが空です', line); opWords(line, 0); res = a[a.length - 1]; }
             else throw SetErr('t.not-an-operation-of-a-stack.3637bd', 'Not an operation of a stack: {0} (push, pop, peek)', 'スタックの操作ではありません：{0}（push・pop・peek）', cmd0);
           } else if (v.kind === 'queue') {
-            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が要ります'); a.push(args[0]); }
-            else if (cmd === 'dequeue' || cmd === 'deq' || cmd === 'pop') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); res = a.shift(); outs.push(res); }
-            else if (cmd === 'front' || cmd === 'peek') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); res = a[0]; }
+            if (cmd === 'enqueue' || cmd === 'enq' || cmd === 'push') { if (!args[0]) throw SetErr('t.enqueue-needs-a-value.8788c8', 'enqueue needs a value', 'enqueue には値が要ります'); opWords(line, 1); a.push(args[0]); }
+            else if (cmd === 'dequeue' || cmd === 'deq' || cmd === 'pop') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a.shift(); outs.push(res); }
+            else if (cmd === 'front' || cmd === 'peek') { if (!a.length) throw SetErr('t.the-queue-is-empty.1a4429', '“{0}”: the queue is empty', '「{0}」：キューが空です', line); opWords(line, 0); res = a[0]; }
             else throw SetErr('t.not-an-operation-of-a-queue.0f6f9a', 'Not an operation of a queue: {0} (enqueue, dequeue, front)', 'キューの操作ではありません：{0}（enqueue・dequeue・front）', cmd0);
           } else {
-            if (cmd === 'append' || cmd === 'add') a.push(args[0]);
-            else if (cmd === 'insert') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length + 1 || args[1] === undefined) throw SetErr('t.insert-i-x-with-i-from-1-to.32a5a5', '“{0}”: insert i x with i from 1 to {1}', '「{0}」：insert i x（i は 1〜{1}）', line, a.length + 1); a.splice(i - 1, 0, args[1]); }
-            else if (cmd === 'delete' || cmd === 'remove') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length) throw SetErr('t.delete-i-with-i-from-1-to.8f9ad4', '“{0}”: delete i with i from 1 to {1}', '「{0}」：delete i（i は 1〜{1}）', line, a.length); res = a.splice(i - 1, 1)[0]; }
+            if (cmd === 'append' || cmd === 'add') a.push(opWords(line, 1)[0]);
+            else if (cmd === 'insert') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length + 1 || args[1] === undefined) throw SetErr('t.insert-i-x-with-i-from-1-to.32a5a5', '“{0}”: insert i x with i from 1 to {1}', '「{0}」：insert i x（i は 1〜{1}）', line, a.length + 1); a.splice(i - 1, 0, opWords(line, 2)[1]); }
+            else if (cmd === 'delete' || cmd === 'remove') { const i = Number(args[0]); if (!Number.isInteger(i) || i < 1 || i > a.length) throw SetErr('t.delete-i-with-i-from-1-to.8f9ad4', '“{0}”: delete i with i from 1 to {1}', '「{0}」：delete i（i は 1〜{1}）', line, a.length); opWords(line, 1); res = a.splice(i - 1, 1)[0]; }
             else throw SetErr('t.not-an-operation-of-a-list.9a7ffb', 'Not an operation of a list: {0} (append, insert, delete)', 'リストの操作ではありません：{0}（append・insert・delete）', cmd0);
           }
           rows.push([line, res, a.length ? (v.kind === 'stack' ? '[' + a.join(' ') + ' ←' : v.kind === 'queue' ? '← ' + a.join(' ') + ' ←' : a.join(' → ')) : T('t.empty.48b2f0', '(empty)', '（空）')]);
@@ -401,10 +412,10 @@
         if (!keys.length) return null;
         let root = null;
         for (const k of keys) root = bstInsert(root, k);
-        if (String(v.d).trim()) root = bstDelete(root, Number(numIn(v.d, T('t.delete.f6fdbe', 'Delete', '削除'), { int: true })));
+        if (String(v.d).trim()) root = bstDelete(root, countIn(v.d, T('t.delete.f6fdbe', 'Delete', '削除')));
         let path = null, found = false;
         if (String(v.f).trim()) {
-          const x = Number(numIn(v.f, T('t.find.df251b', 'Find', '探す'), { int: true }));
+          const x = countIn(v.f, T('t.find.df251b', 'Find', '探す'));
           path = []; let n = root; while (n) { path.push(n.v); if (x === n.v) { found = true; break; } n = x < n.v ? n.l : n.r; }
         }
         const rows = [['inorder', bstOrder(root, 'in', []).map(fmtN).join(' ')], ['preorder', bstOrder(root, 'pre', []).map(fmtN).join(' ')], ['postorder', bstOrder(root, 'post', []).map(fmtN).join(' ')]].map(([k, x]) => [{ inorder: T('t.inorder.fa5c71', 'Inorder', '間順'), preorder: T('t.preorder.d41018', 'Preorder', '前順'), postorder: T('t.postorder.bccab8', 'Postorder', '後順') }[k], x]);
@@ -443,7 +454,7 @@
       hint: T('t.hanoi-move-n-1-discs-out-of.59abcc', 'Hanoi: move n − 1 discs out of the way, the largest, then the n − 1 again: 2ⁿ − 1 moves. fib(n) = fib(n − 1) + fib(n − 2) calls itself again and again (the tree of calls grows like 1.6ⁿ; with a table it is n steps). n! = n × (n − 1)!.', 'ハノイ：n − 1 枚をよけて、一番大きい 1 枚を動かし、また n − 1 枚を動かす：2ⁿ − 1 回。fib(n) = fib(n − 1) + fib(n − 2) は同じ呼び出しを何度も繰り返します（呼び出しの木は約 1.6ⁿ で増え、表を使えば n 回）。n! = n × (n − 1)!。'),
       input: (v) => v.f + ' ' + v.n,
       compute: async (v) => {
-        const n = Number(numIn(v.n, 'n', { int: true, min: 0, max: v.f === 'hanoi' ? 20 : v.f === 'fib' ? 30 : 170 }));
+        const n = countIn(v.n, 'n', { min: 0, max: v.f === 'hanoi' ? 20 : v.f === 'fib' ? 30 : 170 });
         if (v.f === 'hanoi') {
           const moves = [];
           const h = (k, a, b, c) => { if (!k) return; h(k - 1, a, c, b); if (moves.length < 1100) moves.push([k, a, c]); h(k - 1, b, a, c); };
@@ -471,7 +482,7 @@
       hint: T('t.the-steps-of-each-order-for.803f5d', 'The steps of each order for n, and the time at the given speed (10⁹ steps a second: about a computer of today). 2ⁿ and n! grow so fast that n = 50 is already beyond the age of the universe.', '各オーダーの n での処理回数と、その速さでの時間（1 秒に 10⁹ 回：今のコンピュータ程度）。2ⁿ と n! は増え方がとても速く、n = 50 で宇宙の年齢を超えます。'),
       input: (v) => 'n = ' + v.n,
       compute: async (v) => {
-        const n = Number(numIn(v.n, 'n', { min: 1, max: 1e18 })), sp = Number(numIn(v.s, T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), { min: 1 }));
+        const n = realIn(v.n, 'n', { min: 1, max: 1e18 }), sp = realIn(v.s, T('t.steps-a-second.b20cb2', 'Steps a second', '1 秒の処理回数'), { min: 1 });
         const lg = Math.log2(n);
         const lf = (x) => { let s = 0; for (let i = 2; i <= Math.min(x, 1e6); i++) s += Math.log10(i); if (x > 1e6) s = x * Math.log10(x) - x / Math.LN10 + 0.5 * Math.log10(2 * Math.PI * x); return s; };
         const orders = [['O(1)', 0], ['O(log n)', Math.log10(Math.max(1, lg))], ['O(n)', Math.log10(n)], ['O(n log n)', Math.log10(n * Math.max(1, lg))], ['O(n²)', 2 * Math.log10(n)], ['O(n³)', 3 * Math.log10(n)], ['O(2ⁿ)', n * Math.log10(2)], ['O(n!)', lf(n)]];
@@ -503,9 +514,9 @@
       hint: T('t.dp-i-c-the-best-value-with.88135d', 'dp[i][c]: the best value with the first i items and capacity c = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ). The table is filled row by row; the items taken are found by going back. (Each item at most once: 0-1 knapsack.)', 'dp[i][c]：最初の i 個の品物・容量 c での最大の価値 = max(dp[i−1][c], dp[i−1][c − wᵢ] + vᵢ)。表を 1 行ずつ埋め、逆にたどって選んだ品物を求めます（各品物は 1 回まで：0-1 ナップサック）。'),
       input: (v) => H.oneLine(v.it) + ' / ' + v.c,
       compute: async (v) => {
-        const items = H.lines(v.it, 40).map((l, i) => { const p = l.split(/[\s,;]+/); if (p.length < 2) throw SetErr('t.line-a-weight-and-a-value.24736d', 'Line {0}: a weight and a value', '{0} 行目：重さと価値を書いてください', i + 1); return { w: Number(numIn(p[0], T('t.weight.69c0b8', 'Weight', '重さ'), { int: true, min: 1, max: 10000 })), v: Number(numIn(p[1], T('t.value.8dce17', 'Value', '価値'), { min: 0 })), name: p[2] || String(i + 1) }; });
+        const items = knapItems(v.it);
         if (!items.length) return null;
-        const cap = Number(numIn(v.c, T('t.capacity.45bd90', 'Capacity', '容量'), { int: true, min: 0, max: 2000 }));
+        const cap = countIn(v.c, T('t.capacity.45bd90', 'Capacity', '容量'), { min: 0, max: 2000 });
         const r = knapsack(items, cap);
         const showCols = cap <= 30;
         const head = [T('t.item.ecdda5', 'Item', '品物')].concat(showCols ? Array.from({ length: cap + 1 }, (x, c) => String(c)) : [String(cap)]);
@@ -535,7 +546,7 @@
       compute: async (v) => {
         const coins = H.numList(v.c, T('t.coins.2bef47', 'Coins', '硬貨'), 30).map((x) => { if (!Number.isInteger(x) || x < 1) throw SetErr('t.coins-whole-numbers-from-1.421bee', 'Coins: whole numbers from 1', '硬貨は 1 以上の整数です'); return x; }).sort((a, b) => b - a);
         if (!coins.length || !String(v.x).trim()) return null;
-        const amt = Number(numIn(v.x, T('t.amount.43dc85', 'Amount', '金額'), { int: true, min: 0, max: 100000 }));
+        const amt = countIn(v.x, T('t.amount.43dc85', 'Amount', '金額'), { min: 0, max: 100000 });
         const g = []; let rest = amt; for (const c of coins) while (rest >= c) { g.push(c); rest -= c; }
         const best = coinDP(coins.slice().sort((a, b) => a - b), amt);
         const cnt = (a) => { const m = new Map(); for (const x of a) m.set(x, (m.get(x) || 0) + 1); return Array.from(m.entries()).map(([c, k]) => c + ' × ' + k).join(', '); };

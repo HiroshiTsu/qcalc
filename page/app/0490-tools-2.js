@@ -188,12 +188,12 @@
   function openPracticeTool(unit) {
     // (2.0.0, item 27: a unit of IT math chosen from the index)
     const existed = !!panels.practice;
-    if (unit && prIsIT(unit)) store.set('qalc.tool.practice', Object.assign({}, store.get('qalc.tool.practice', null) || {}, { u: unit }));
+    if (unit && prIsIT(unit)) store.persist('qalc.tool.practice', Object.assign({}, store.get('qalc.tool.practice', null) || {}, { u: unit }));
     const p = panel('practice', tr('t.practice-problems.deb54a', 'Practice problems', '練習問題'), (p) => {
       const saved = store.get('qalc.tool.practice', null) || {};
       const st = { u: ['lin', 'quad', 'diff'].indexOf(saved.u) >= 0 || prIsIT(saved.u) ? saved.u : 'lin', lv: [1, 2, 3].indexOf(saved.lv) >= 0 ? saved.lv : 1 };
-      const save = () => store.set('qalc.tool.practice', st);
-      let P = null, served = 0, tried = false, right = 0, done = 0, seq = 0;
+      const save = () => store.persist('qalc.tool.practice', st);
+      let P = null, served = 0, tried = false, right = 0, done = 0; const prGen = QalcCore.async.latest('practice');
       const seg = (items, get, set, label) => {
         const box = el('span', { class: 'seg mini', role: 'group', 'aria-label': label });
         const draw = () => { for (const b of box.children) { const on = String(get()) === b.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); } };
@@ -229,7 +229,7 @@
         bRedo.textContent = trf('t.try-the-ones-i-got-wrong.8c0547', 'Try the ones I got wrong ({0})', 'まちがえた問題を解く（{0}）', n);
       }
       function next(redo) {
-        const my = ++seq;
+        const my = prGen.next();
         const l = prRedo(), mine = l.filter((x) => x.u === st.u && x.lv === st.lv);
         served++;
         if (redo && l.length) { P = mine[0] || l[0]; st.u = P.u; st.lv = P.lv; save(); }
@@ -249,11 +249,11 @@
       }
       async function check() {
         if (!P) return;
-        const my = seq, Pn = P;
+        const my = prGen.now(), Pn = P;
         res.textContent = tr('t.checking.820d60', 'Checking…', '確かめています…');
         let r;
         try { r = await prJudge(Pn, inp.value); } catch (e) { r = { msg: tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした') }; }
-        if (my !== seq) return;
+        if (!prGen.current(my)) return;
         res.textContent = '';
         if (r.empty) { res.append(el('div', { class: 'pr-msg', text: tr('t.type-your-answer-first.a68172', 'Type your answer first', '先に答えを入れてください') })); inp.focus(); return; }
         if (r.msg) { inp.setAttribute('aria-invalid', 'true'); res.append(el('div', { class: 'pr-msg', text: r.msg })); return; }
@@ -272,7 +272,7 @@
         bSteps.hidden = prIsIT(Pn.u) && !Pn.tool; bShow.hidden = false;
         drawScore();
         const h = await prHint(Pn);
-        if (my !== seq || !h) return;
+        if (!prGen.current(my) || !h) return;
         hint.textContent = '';
         hint.append(el('div', { class: 'pr-hint-h', text: prIsIT(Pn.u) ? tr('t.hint.2284d0', 'Hint', 'ヒント') : tr('t.hint-the-first-line-of-the.1789a4', 'Hint: the first line of the steps', 'ヒント：途中式の最初の 1 行') }), el('div', { class: 'st-why', text: h.why }), el('div', { class: 'pr-hint-m', text: toDisplay(h.text) }));
         hint.hidden = false;
@@ -413,7 +413,7 @@
           list.append(b);
         }
       };
-      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.set('qalc.learn', { lv }); draw(); }));
+      for (const [k, name] of LEARN_LEVELS()) seg.append(tapButton({ 'data-lv': k, text: name }, () => { lv = k; search.value = ''; store.persist('qalc.learn', { lv }); draw(); }));
       search.addEventListener('input', debounce(draw, 120));
       p.body.append(search, seg, count, list, el('div', { class: 'form-hint learn-hint', text: tr('t.a-card-also-opens-when-you.78941a', 'A card also opens when you touch and hold a key (sin, √, ∫ …), from 📖 in the lists, and from "?" in a tool.', 'キー（sin・√・∫ など）の長押し、一覧の 📖、道具の「？」からもカードが開きます。') }));
       draw();
@@ -422,7 +422,7 @@
   }
   // a small graph of f(x) from a to b (the engine's values, in radians); false when there is not enough to draw
   async function cardGraph(box, fx, a, b) {
-    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: Object.assign(engineOpts(), { angle: 'rad' }), timeout: 3000 });
+    const r = await Bridge.send('plot', { exprs: [fx], min: String(a), max: String(b), steps: 160, var: 'x', opts: engineOpts.shown({ angle: 'rad' }), timeout: 3000 });
     if (!r.ok || !Array.isArray(r.series) || !r.series[0]) return false;
     const s = r.series[0], ys = s.y.filter((y) => y !== null && isFinite(y)).sort((p, q) => p - q);
     if (ys.length < 10) return false;
@@ -430,7 +430,7 @@
     if (!(y1 > y0)) { y0 -= 1; y1 += 1; }
     const pad = (y1 - y0) * 0.1; y0 -= pad; y1 += pad;
     const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
-    box.textContent = '';
+    box.textContent = ''; // await-ok: the engine answers in order: the newest graph's answer comes last
     box.append(c);
     const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
@@ -458,17 +458,18 @@
   // an example row: the expression and the engine's answer (as the calculator works it out); a tap puts it into the input field
   // ((2.2.0, QRF-49 of ChatGPT's review) sent: the expression for the engine when it is not the one shown and put into the field (the
   // slider of Σ: sum(k^2, k, 1, n) in the field, which engineForm sends as sum(\k^2, 1, n, \k))
-  function cardExample(list, expr, live, sent) {
+  // ((2.2.1, fix/symdict-angle-221, SD-1) o.rad: worked out in radians whatever the settings, and said (o.note); o.put: what the field gets)
+  function cardExample(list, expr, live, sent, o = {}) {
     const val = el('span', { class: 'lc-ex-v', text: tr('t.calculating.c57377', 'Calculating…', '計算中…') });
-    const row = tapButton({ class: 'lc-ex', 'data-ex': expr }, () => useExample(toDisplay(expr)));
+    const row = tapButton({ class: 'lc-ex', 'data-ex': expr }, () => useExample(toDisplay(o.put ? o.put() : expr)));
     // shown with the real minus sign (−); the input field gets the expression as it is
-    const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−');
+    const shown = prettyExpr(toDisplay(expr)).replace(/(^|[\s(])-(?=[\s\d(\p{L}])/gu, '$1−') + (o.note || '');
     row.append(el('span', { class: 'lc-ex-e', text: shown }), val);
     list.append(row);
-    return Bridge.send('calc', { expr: sent || expr, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 4000 }).then((r) => {
+    return Bridge.send('calc', { expr: sent || expr, opts: engineOpts.shown({ mixed_units: false }, o.rad ? { angle: 'rad' } : {}), timeout: 4000 }).then((r) => { // shown-only: an example on a card
       if (!live()) return false;
-      const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      if (!r || !r.ok || !r.result || r.timeout || err) { row.remove(); return false; }
+      const k = kindOf(r);
+      if (!came(r) || (k.kind === 'novalue' && k.why === 'error')) { row.remove(); return false; }
       val.textContent = '';
       showResult(val, resultText(r));
       row.dataset.res = r.result;
@@ -501,7 +502,7 @@
     list.append(wait);
     symDictLoad().then((D) => {
       if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = '';
+      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -518,26 +519,30 @@
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
         list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); });
+    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
   }
-  // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, with the angle of the settings as in the field,
-  // shown as typed in the dictionary ("(in radians)" for the examples of angles); a tap puts it into the field (as the engine reads it)
+  // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, shown as typed in the dictionary; a tap puts it into
+  // the field (as the engine reads it). One of an angle says "(in radians)" and is worked out in them ((2.2.1, SD-1, the owner's decision of
+  // 12-22) until then in the unit of the settings: sin(π/6) (in radians) ≈ 0.0091 in degrees); in another unit the field gets the form with the
+  // same answer: sin(π/6 rad), arcsin(1) to rad
   function symExample(list, input, angle) {
-    cardExample(list, QalcCore.symbols.readSymbols(input), () => list.isConnected);
+    const expr = input, note = angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '';
+    const inRad = () => QalcCore.angles.radians(expr, engineOpts.shown().angle, true);
+    cardExample(list, expr, () => list.isConnected, undefined, angle ? { rad: true, note, put: inRad } : {});
     const e = list.lastElementChild && list.lastElementChild.querySelector('.lc-ex-e');
-    if (e) e.textContent = prettyExpr(toDisplay(input)) + (angle ? tr('t.in-radians.49f82a', ' (in radians)', '（ラジアンで）') : '');
+    if (e) e.textContent = prettyExpr(toDisplay(input)) + note;
   }
   // (§7) the slider of ∫ and Σ: the upper bound moved, the answer worked out again (cardExample, the newest only) and the area or the bars drawn
   function symSlider(id) {
     const isInt = id === 'integral', c = el('canvas', { class: 'sd-canvas', 'aria-hidden': 'true' }), out = el('div', { class: 'sd-slide-v' });
     const range = el('input', { type: 'range', min: '1', max: '10', step: '1', value: '3', 'aria-label': isInt ? tr('t.the-upper-bound-b.d0b8ee', 'The upper bound b', '上端 b') : tr('t.the-last-n.15c560', 'The last n', '最後の n') });
-    let gen = 0;
+    const cardGen = QalcCore.async.latest('cardExample');
     const draw = () => {
       // ((QRF-49) Σ: QCalc's form sum(k^2, k, 1, n) shown and put into the field, the engine's order sum(\k^2, 1, n, \k) sent, as engineForm
       // sends what is typed in the field (the engine had said "k is not a valid variable", and the row was not shown))
-      const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = ++gen;
+      const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = cardGen.next();
       out.textContent = '';
-      cardExample(out, expr, () => g0 === gen, isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
+      cardExample(out, expr, () => cardGen.current(g0), isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
       const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
       const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw
@@ -573,7 +578,7 @@
         // pinned to "My symbols" of the page of symbols (only a symbol with a key)
         if (sy.used([], id).length) {
           const label = () => (sy.pinned(store.get('qalc.sympins', []), id).includes(id) ? tr('t.pin-to-my-symbols.15d2c9', 'Pin to My symbols', '「よく使う記号」に留める') : tr('t.unpin-from-my-symbols.1cf7bc', 'Unpin from My symbols', '「よく使う記号」から外す'));
-          const pin = tapButton({ class: 'btn', text: label() }, () => { store.set('qalc.sympins', sy.pinned(store.get('qalc.sympins', []), id)); pin.textContent = label(); });
+          const pin = tapButton({ class: 'btn', text: label() }, () => { store.persist('qalc.sympins', sy.pinned(store.get('qalc.sympins', []), id)); pin.textContent = label(); });
           p.body.append(pin);
         }
       });
@@ -593,8 +598,8 @@
           card.textContent = '';
           if (!left.length && !again) {
             const over = () => {
-              store.set('qalc.symlearned', []); next();
-              toast(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, [tr('t.undo.39fc72', 'Undo', '元に戻す'), () => { store.set('qalc.symlearned', done); next(); }]);
+              store.persist('qalc.symlearned', []); next();
+              toast.undo(tr('t.the-record-of-the-symbols.d662d8', 'The record of the symbols learned was cleared', '覚えた記号の記録を消しました'), 8000, { before: done, put: () => { store.persist('qalc.symlearned', Array.from(new Set(done.concat(symLearned())))); next(); } }); // (those learned since stay)
             };
             card.append(el('p', { class: 'sd-all', text: trf('t.you-know-all-symbols.73c87e', 'You know all {0} symbols', '{0} 個の記号を全部覚えました', sy.SYMBOLS.length) }),
               el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.start-over.51dd91', 'Start over', '最初から') }, over),
@@ -604,7 +609,7 @@
           const s = from[Math.floor(Math.random() * from.length)]; // num-ok: index
           const back = el('div', { class: 'sd-back' }, el('div', { class: 'sd-read', text: sy.textIn(s.name, lang) + ' — ' + sy.textIn(s.reading, lang) }), el('p', { text: (D.s[s.id] || [''])[0] }));
           const marks = el('div', { class: 'sd-marks' }, tapButton({ class: 'btn', text: tr('t.again.fcd761', 'Again', 'もう一度') }, next),
-            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { const d = symLearned(); store.set('qalc.symlearned', d.includes(s.id) ? d : d.concat([s.id])); next(); }));
+            tapButton({ class: 'btn primary', text: tr('t.i-knew-it.fcc281', 'I knew it', 'わかった') }, () => { const d = symLearned(); store.persist('qalc.symlearned', d.includes(s.id) ? d : d.concat([s.id])); next(); }));
           const show = tapButton({ class: 'btn primary', text: tr('t.show.d97d1e', 'Show', '答えを見る') }, () => { back.hidden = false; marks.hidden = false; show.hidden = true; });
           back.hidden = true; marks.hidden = true;
           card.append(el('div', { class: 'sd-big sd-front', text: s.chars[0] }), back, show, marks);
@@ -677,9 +682,9 @@
         for (const s of sets) {
           if (!live()) return;
           const e = it.name + '(' + s.join(', ') + ')';
-          const r = await Bridge.send('calc', { expr: e, opts: Object.assign(engineOpts(), { mixed_units: false }), timeout: 2500 });
-          const err = r && r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-          if (r && r.ok && r.result && !r.timeout && !err && !/\b[a-z]{2,}\(/.test(r.result.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
+          const r = await Bridge.send('calc', { expr: e, opts: engineOpts.shown({ mixed_units: false }), timeout: 2500 }); // shown-only: only whether the example works
+          const k = kindOf(r);
+          if (k.kind === 'value' && !/\b[a-z]{2,}\(/.test(k.text.replace(/[√∛]/g, ''))) { await cardExample(exList, e, live); break; }
         }
         if (!exList.children.length) exList.append(el('div', { class: 'lc-text muted', text: tr('t.no-example-could-be-worked.16b5d9', 'No example could be worked out with plain numbers', '数だけの例は計算できませんでした') }));
         if (n === 1 && exList.querySelector('.lc-ex')) { if (!(await cardGraph(graphBox, it.name + '(x)', -5, 5))) graphBox.remove(); } else graphBox.remove();
@@ -751,12 +756,14 @@
   // ③: the line of each lesson, from the values of its sliders, the key and the card
   const lsE = (v) => engineNum(Number(Number(v).toFixed(6)));
   const lsS = (v) => (Number(v) < 0 ? ' − ' + lsE(-v) : ' + ' + lsE(v));
+  // (an expression of a lesson or of practice, written in radians, for the angle setting as it is now)
+  const ownText = (t) => QalcCore.angles.radians(t, S.angle);
   const LESSON_HOW = {
     quad: { card: 'quad', key: 'solve', how: (v) => 'solve(' + lsE(v.a) + ' × (x' + lsS(-v.p) + ')^2' + lsS(v.q) + ' = 0)' },
     sine: { card: 'sin', key: 'π', how: (v) => '2π / ' + lsE(v.w) },
     tangent: { card: 'diff', key: 'd/dx', how: (v) => 'diff(x^3 − 3x, x, 1, ' + lsE(v.a) + ')' },
     riemann: { card: 'int', key: '∫ₐᵇ', how: () => 'integrate(x^2, 0, 2)' },
-    taylor: { card: 'taylor', key: 'taylor', how: (v) => 'taylor(sin(x' + (S.angle === 'rad' ? '' : ' rad') + '), x, 0, ' + (2 * Math.max(0, Math.round(v.n)) + 1) + ')' },
+    taylor: { card: 'taylor', key: 'taylor', how: (v) => ownText('taylor(sin(x), x, 0, ' + (2 * Math.max(0, Math.round(v.n)) + 1) + ')') },
     throw: { card: 'physics', key: 'sin', how: (v) => '(' + lsE(v.v) + ' m/s)^2 × sin(2 × ' + lsE(v.q) + '°) / (9.8 m/s^2)' },
     osc: { card: 'sin', key: 'π', how: (v) => '2π / ' + lsE(v.w) }
   };
@@ -772,7 +779,8 @@
     }).replace(/\+ \(−([\d.E]+)\)(?!\s*\^)/g, '− $1').replace(/− \(−([\d.E]+)\)(?!\s*\^)/g, '+ $1'));
   }
   // ⑤: the same problem done at once
-  const prHow = (P) => (prIsIT(P.u) ? P.how : P.ask === 'x' ? 'solve(' + P.expr + ')' : P.ask === 'fx' ? 'diff(' + P.expr + ')' : 'diff(' + P.expr + ', x, 1, ' + P.a + ')');
+  // (its expressions are written in radians, as their answers are: sin(3x) ′ = 3 cos(3x) with every angle setting)
+  const prHow = (P) => (prIsIT(P.u) ? P.how : ownText(P.ask === 'x' ? 'solve(' + P.expr + ')' : P.ask === 'fx' ? 'diff(' + P.expr + ')' : 'diff(' + P.expr + ', x, 1, ' + P.a + ')'));
   const PR_CARD = { lin: 'eqlin', quad: 'quad', diff: 'diff' };
   // ④: the line of the units, tapped: the card of converting units, the conversion with the value, or "to" typed after it
   async function unitSheet() {
@@ -793,7 +801,7 @@
   function open3dTry() {
     if (!open3dOk(tr('t.3d-graphs-are-a-qcalc-pro.ee2039', '3D graphs are a QCalc Pro feature', '3D グラフは QCalc Pro の機能です'))) return;
     const built = !!panels.plot;
-    store.set('qalc.plot.mode', '3d');
+    store.persist('qalc.plot.mode', '3d');
     openPlot();
     if (built && P.setMode) P.setMode('3d');
   }
@@ -846,7 +854,7 @@
   if (window.QalcDev && !window.QalcNative) window.QalcLearn = { it: (id, arg) => openIT(id, arg), plotPx: (x, y) => { if (!P.view || !P.canvas) return null; const r = P.canvas.getBoundingClientRect(), v = P.view; return [r.left + (x - v.x0) / (v.x1 - v.x0) * r.width, r.top + (v.y1 - y) / (v.y1 - v.y0) * r.height]; }, cards: () => LEARN_CARDS(), app: () => APP_CARDS(), keyCard: KEY_CARD, fnCard: FN_CARD, sectionCard: SECTION_CARD, cardSection: CARD_SECTION, open: (id, sec) => openCard(id, sec),
     // ((1.18.0, 11-30 06:43) the lines "In QCalc, type it like this" and the links, for the test link118)
     lessonHow: LESSON_HOW, lessonFill: (id, v) => lessonFill(LESSONS2D.find((d) => d.id === id), v), lessons: () => LESSONS2D.map((d) => ({ id: d.id, sl: d.sl, f: d.f.length })), cardForLine: (h) => cardForLine(h), cardHow: (id) => { const c = cardOf(id); const b = c && c.ex ? cardHow(c) : null; return b ? b.querySelector('.how-ex').dataset.how : null; }, prHow: (P) => prHow(P), keyWhere: (k) => keyWhere(k),
-    calc: (expr, o) => Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), o || {}), timeout: 8000 }) };
+    calc: (expr, o) => Bridge.send('calc', { expr, opts: engineOpts.shown(o || {}), timeout: 8000 }) }; // shown-only: the test page only
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
@@ -854,7 +862,7 @@
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {
-    const l = store.get('qalc.physics.own', []);
+    const l = store.kept('qalc.physics.own', []);
     return Array.isArray(l) ? l.filter((o) => o && typeof o.eq === 'string' && typeof o.name === 'string') : [];
   }
   // the area and the solid of revolution of a 2D graph, opened from "Tools"

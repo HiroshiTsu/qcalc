@@ -3,7 +3,7 @@
 // finds the digits at the 2nd try, one that is slow, one stopped, one that gives ≈ 0, one that loses the digits every time).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { latest, once } from '../src/async.ts';
+import { latest, once, LANES, countValue } from '../src/async.ts';
 import { settlePM, pmRight, raiseDigits } from '../src/engine.ts';
 import * as engineMod from '../src/engine.ts';
 import type { Found, Reply } from '../src/engine.ts';
@@ -151,7 +151,7 @@ test('raiseDigits: ≈ 0 twice is 0 only when zeroSettles; else it goes on', asy
 });
 
 test('latest: only the newest generation is current; end makes it old; now is the newest', () => {
-  const L = latest();
+  const L = latest('memory');
   assert.equal(L.now(), 0);
   const a = L.next(), b = L.next();
   assert.equal(L.current(a), false); assert.equal(L.current(b), true); assert.equal(L.now(), b);
@@ -159,6 +159,52 @@ test('latest: only the newest generation is current; end makes it old; now is th
   L.end(b); assert.equal(L.current(b), false);
   assert.equal(L.now(), b + 1);
   assert.ok(Object.isFrozen(L));
+});
+
+// ((2.2.1, refactor-prevention-221 stage 2, K3) the table of the lanes: a name that is not in it is refused; each latest(lane) is a
+// counter of its own (a lane is a name, not one counter)
+test('latest(lane): a lane of LANES only; each call a counter of its own; LANES frozen, with what each lane is', () => {
+  assert.ok(Object.isFrozen(LANES));
+  assert.ok(Object.keys(LANES).length >= 20);
+  for (const [k, v] of Object.entries(LANES)) { assert.match(k, /^[a-z][A-Za-z0-9]+$/); assert.equal(typeof v, 'string'); assert.ok(v.length > 10, k); }
+  for (const k of Object.keys(LANES)) assert.doesNotThrow(() => latest(k as keyof typeof LANES));
+  assert.throws(() => latest('memroy' as keyof typeof LANES), /"memroy" is not a lane of LANES/);
+  assert.throws(() => latest(undefined as unknown as keyof typeof LANES), TypeError);
+  assert.throws(() => latest('toString' as keyof typeof LANES), TypeError); // (not a lane, though every object has it)
+  assert.throws(() => latest('__proto__' as keyof typeof LANES), TypeError);
+  const a = latest('selection'), b = latest('selection');
+  const ga = a.next(); b.next(); b.next();
+  assert.equal(a.current(ga), true); assert.equal(b.current(ga), false); assert.equal(a.now(), 1); assert.equal(b.now(), 2);
+});
+
+// ((2.2.1, stage 2, K3) countValue: every change of the text made through the property value is a new generation; the same text again is
+// none; the text is read and written through the accessor the element had (a textarea's), or kept here for a plain property
+test('countValue: the accessor of the prototype wrapped; a change is a generation, the same text none; 1+2 -> 789 -> 1+2 two', () => {
+  class Box { #t = ''; get value(): string { return this.#t; } set value(v: string) { this.#t = String(v).replace(/\r/g, ''); } }
+  const el = new Box(), g = latest('field');
+  el.value = 'x';
+  countValue(el, g);
+  assert.equal(el.value, 'x'); assert.equal(g.now(), 0);
+  el.value = 'x'; assert.equal(g.now(), 0);
+  const at = g.now();
+  el.value = '1+2'; el.value = '789'; el.value = '1+2';
+  assert.equal(el.value, '1+2'); assert.equal(g.now(), 3); assert.equal(g.current(at), false);
+  el.value = '1+2\r'; assert.equal(el.value, '1+2'); assert.equal(g.now(), 3); // (the accessor's own reading: no change of the text)
+  const own = Object.getOwnPropertyDescriptor(el, 'value')!;
+  assert.ok(own.get); assert.equal(own.configurable, true); assert.equal(own.enumerable, true); // (it can be made again; it is listed as the text was)
+  assert.equal(Object.getOwnPropertyDescriptor(Box.prototype, 'value')!.get!.call(el), '1+2');
+});
+test('countValue: a plain property of its own (the tests\' stand-in) kept here; numbers as text', () => {
+  const el: { value: string } = { value: 'a' }, g = latest('field');
+  countValue(el, g);
+  assert.equal(el.value, 'a');
+  el.value = 'a'; assert.equal(g.now(), 0);
+  el.value = 'b'; assert.equal(g.now(), 1);
+  (el as unknown as { value: unknown }).value = 7; assert.equal(el.value, '7'); assert.equal(g.now(), 2);
+  el.value = ''; assert.equal(el.value, ''); assert.equal(g.now(), 3);
+  assert.deepEqual(Object.keys(el), ['value']); // (the stand-in's text still among its own keys)
+  countValue(el, latest('field')); // (made again over itself: configurable)
+  assert.equal(el.value, '');
 });
 
 test('once: one load for all who ask; a failure goes to them and the next ask loads again; a throw at the start is a failure', async () => {
@@ -219,4 +265,44 @@ test('QRF-41 definitionLength: the right side of name := …, f(x) := …, name 
     assert.equal(f(e), -1, e);
   for (const e of ['save(1) + f(2, 3)', 'save(1)', 'x^2 = 4', 'a == b', 'a <= b', '2 x = 4', '', 'ans = 5', 'ans2 := 3', 'save(1', '5 + 3', '#1 := 2'])
     assert.equal(f(e), -1, e);
+});
+// ((2.2.1, the whole review of 12-21, WW-3) what the graphs must not send to the engine: plot and plot3d work out what they are given
+// without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn: zv was 99.55…,
+// x + save(7, "zq"): zq was 7). True for a definition (definitionLength ≥ 0), a := anywhere outside quotes, and a call of a function
+// that the engine counts as changing something (changes_something in bridge/qalc-engine.cc: save, export, command, register, stack, plot)
+test('WW-3 changesSomething: definitions, := and the functions that change something; not y = f(x), equations or quotes', () => {
+  const C = (engineMod as Record<string, unknown>).changesSomething as ((e: string) => boolean) | undefined;
+  assert.equal(typeof C, 'function');
+  const f = C as (e: string) => boolean;
+  for (const e of ['zv := x^2', 'f(x) := x', 'k:=2', 'x + (a := 2)', '1 + (b:=3) x', 'x + save(7, "zq")', 'save(x, "s")', 'x^2 + SAVE(1, "s")'.toLowerCase(),
+    'export([1, 2], "f.csv")', 'command("ls")', 'register(1)', 'stack(1)', 'plot(x^2)', 'sin(x) + plot (x)', 'x+save(1,"a")', '2save(1, "a")',
+    'r = 5', 'a =', 'k = 1 + x', '"q" + (c := 1)', "x + 'a' + save(1, \"b\")", 'x + "unclosed save(1, 2)'])
+    assert.equal(f(e), true, e);
+  for (const e of ['x^2', 'sin(x) cos(y)', '(x^2 + y^2) − (1)', '(y) − (x^2)', 'x^2 = 4', 'a == b', 'x <= 2', 'x >= 2', 'x ≠ 2', 'mysave(1, "s")',
+    'saved + 1', 'save2(1)', 'replot(x)', 'plotter + 1', 'x_save(1)', '"save(1, 2)"', "'a := 2'", '"x := 1" + 1', '', 'ans = 5', 'derivative(x^2)', 'commander'])
+    assert.equal(f(e), false, e);
+});
+// ((2.2.1, the whole review of 12-21, WW-4) defCache and clearDefCaches went with stage 3 (K4): their test is that of derivedCache and
+// defsChanged in core/test/k4.test.ts, and WW-4 of tests/refactor/graph-review8.cjs on the page
+// ((2.2.1, stage 1 of the refactoring, K2) isAutoSafe: whether an expression may be worked out on its own, not after "=" (the opposite
+// of changesSomething): the one test of the page for refineRefs, the values of the notes and the history, the graphs and their boxes
+test('K2 isAutoSafe: true where changesSomething is false', () => {
+  const m = engineMod as Record<string, unknown>;
+  assert.equal(typeof m.isAutoSafe, 'function');
+  const I = m.isAutoSafe as (e: string) => boolean, C = m.changesSomething as (e: string) => boolean;
+  for (const e of ['x^2', 'sqrt(2)', '(y) − (x^2)', 'a == b', '"save(1)"', 'a := 2', 'x + (b := 2)', '2save(1, "c")', 'save(1, "d")', 'k = 5', ''])
+    assert.equal(I(e), !C(e), e);
+  assert.equal(I('x^2'), true);
+  assert.equal(I('a := 2'), false);
+});
+
+test('once with a rest (LD-1): the same failure for the time given, then asked again, a few times at most; one that worked is kept', async () => {
+  let now = 0, asks = 0, good = false;
+  const f = once(() => { asks++; return good ? Promise.resolve('ok') : Promise.reject(new Error('no ' + asks)); }, { tries: 3, wait: 100, now: () => now });
+  const why = async () => { try { return await f(); } catch (e) { return (e as Error).message; } };
+  assert.equal(await why(), 'no 1'); now = 99; assert.equal(await why(), 'no 1'); assert.equal(asks, 1);
+  now = 100; assert.equal(await why(), 'no 2'); now = 199; assert.equal(await why(), 'no 2'); assert.equal(asks, 2); now = 200; assert.equal(await why(), 'no 3'); now = 1e6; assert.equal(await why(), 'no 3'); assert.equal(asks, 3);
+  asks = 0; now = 0; good = false;
+  const g = once(() => { asks++; return good ? Promise.resolve('ok') : Promise.reject(new Error('no')); }, { tries: 3, wait: 100, now: () => now });
+  await assert.rejects(g()); good = true; now = 100; assert.equal(await g(), 'ok'); assert.equal(await g(), 'ok'); assert.equal(asks, 2);
 });

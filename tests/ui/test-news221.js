@@ -1,0 +1,98 @@
+// (2.2.1, NG-322) The card of what is new in 2.2.1, for those who used 2.2.0 or earlier: one row, the readings of expressions that were corrected (the
+// notes, the tables and the graphs keep only their text, so their values change when they are opened, and nothing said why).
+//   NX01 the storage that 2.2.0 itself wrote (tests/compat/upgrade-2.2.0, "." Japanese and "," German): the card with the one row, no row nor link of 2.2;
+//        opened again: no card, qalc.news 2.2.1; the history as it was
+//   NX02 Try it: sin^2 30° in the field, 1/4 before "=", the card gone
+//   NX03 one who saw the card of 2.1 (2.1), or an older one (2.0, 1.22, none): the rows of 2.2, and those of 2.1, under it, each under its title
+//   NX04 a new phone: no card at the first start, nor at the second one when it has a history (until then the card came there); a phone with only
+//        settings of before keeps its card until it has a history
+//   NX05 the ten languages, 360 px wide, the text of the phone at 100 % and 200 %: the card, its row and its buttons inside the screen, nothing cut, 48 dp, all of the text in sight without a scroll,
+//        in the language (its words, not the English ones), the three examples in it; the longest card (all the rows) too
+//   NX-- no page errors
+// Usage: node tests/ui/test-news221.js [base url] [folder for the pictures]
+const fs = require('fs'), path = require('path'), { chromium } = require('playwright');
+const L = require('../compat/upgrade-2.2.0/lib.cjs');
+const BASE = process.argv[2] || 'http://127.0.0.1:8787/', SHOTS = process.argv[3] || '';
+let passed = 0, failed = 0;
+const check = (id, name, ok, detail) => { if (ok) passed++; else failed++; console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (ok || detail === undefined ? '' : '  | ' + JSON.stringify(detail).slice(0, 1200))); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), errors = [];
+const LOCALE = { en: 'en-US', ja: 'ja-JP', es: 'es-ES', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
+const J = (t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t);
+const HIST = [['12 * 3', '36'], ['1/4', '0.25']].map(([expr, result], i) => ({ expr, result, base: 10, n: i + 1, t: 1764300000000 + i * 60000 }));
+// seen: the card last seen ('' none, null: no storage at all, a new phone); raw: a whole storage
+async function open(browser, o) {
+  const ctx = await browser.newContext({ viewport: { width: o.w || 360, height: 800 }, hasTouch: true, isMobile: true, locale: LOCALE[o.lang || 'en'] });
+  const old = { 'qalc.lang': JSON.stringify(o.lang || 'en'), 'qalc.moved112': 'true', 'qalc.defaults115': 'true', 'qalc.try3d': '"2026-01-01"', 'qalc.skintip': '"2026-12-01"', 'qalc.backuptip': '"2026-12-01"',
+    'qalc.history': JSON.stringify(HIST), 'qalc.histno': '2', 'qalc.settings': JSON.stringify({ natural: false, auto_rates: false, angle: 'rad' }) };
+  if (o.seen) old['qalc.news'] = JSON.stringify(o.seen);
+  const raw = Object.assign({}, o.raw || (o.seen === null ? { 'qalc.lang': old['qalc.lang'] } : old), o.more || {});
+  for (const k of o.without || []) delete raw[k];
+  if (o.fs) raw['qalc.dev.fontscale'] = '2';
+  await ctx.addInitScript((raw) => { if (sessionStorage.getItem('nx')) return; sessionStorage.setItem('nx', '1'); localStorage.clear(); for (const [k, v] of Object.entries(raw)) localStorage.setItem(k, v); }, raw);
+  const page = await ctx.newPage(), P = { ctx, page };
+  page.on('pageerror', (e) => errors.push(e.message));
+  P.ready = async () => { await page.waitForFunction(() => /\d+[.,]\d+/.test((document.getElementById('drawer-sub') || {}).textContent || ''), null, { timeout: 120000 }); await sleep(1300); };
+  await page.goto(BASE + '?pro=play'); await P.ready();
+  P.again = async () => { await page.evaluate(() => window.qalcPause && window.qalcPause()); await page.reload(); await P.ready(); };
+  P.get = async (k) => { const t = J(await page.evaluate((k) => localStorage.getItem(k), k)); return t ? JSON.parse(t) : null; };
+  P.card = () => page.evaluate(() => { const c = document.querySelector('#history .news-card:not(.skin-tip):not(.backup-tip)'); if (!c) return null; const t = (s) => Array.from(c.querySelectorAll(s)).map((x) => x.textContent); return { icons: t('.news-row .ico').join(' '), rows: t('.news-x-t'), subs: t('.news-sub'), links: t('.news-more') }; });
+  // what of the card is outside the screen, cut, or too low for a finger
+  P.fits = () => page.evaluate(() => {
+    const c = document.querySelector('#history .news-card'), W = document.documentElement.clientWidth, bad = [];
+    if (!c) return ['no card'];
+    if (document.documentElement.scrollWidth > W) bad.push('the page is ' + document.documentElement.scrollWidth + ' wide');
+    for (const x of [c].concat(Array.from(c.querySelectorAll('*')))) {
+      const r = x.getBoundingClientRect(), k = x.className || x.tagName;
+      if (r.left < -0.5 || r.right > W + 0.5) bad.push(k + ' sticks out: ' + Math.round(r.left) + ' to ' + Math.round(r.right));
+      if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') bad.push(k + ' is cut: ' + x.scrollWidth + ' in ' + x.clientWidth);
+      if (x.scrollHeight > x.clientHeight + 1 && /hidden|clip/.test(getComputedStyle(x).overflowY)) bad.push(k + ' is cut below');
+      if (x.tagName === 'BUTTON' && r.height < 47.5) bad.push(k + ' is ' + r.height + ' high');
+    }
+    for (const t of c.querySelectorAll('.news-row')) { const a = t.querySelector('.news-x-t').getBoundingClientRect(), b = t.querySelector('.news-try').getBoundingClientRect(); if (a.right > b.left + 0.5 && a.bottom > b.top + 0.5) bad.push('the text runs under its button'); if (a.width < 100) bad.push('the text is only ' + Math.round(a.width) + ' wide'); }
+    const h = document.getElementById('history').getBoundingClientRect(), one = c.querySelector('.news-x-t').getBoundingClientRect();
+    if (one.top < h.top || one.bottom > h.bottom + 0.5) bad.push('the text of the row is not all in sight: ' + Math.round(one.bottom - h.bottom));
+    return bad;
+  });
+  return P;
+}
+(async () => {
+  const browser = await chromium.launch(), EN = {};
+  // NX01
+  for (const [fm, lang] of [['dot', 'ja'], ['comma', 'de']]) {
+    const raw = L.inflate(JSON.parse(fs.readFileSync(path.join(__dirname, '../compat/upgrade-2.2.0', fm + '.json'), 'utf8'))), P = await open(browser, { raw, lang }), c = await P.card(), was = JSON.parse(J(raw['qalc.history']));
+    const same = JSON.stringify((await P.get('qalc.history')).map((h) => [h.n, h.expr, h.result])) === JSON.stringify(was.map((h) => [h.n, h.expr, h.result]));
+    await P.again(); const c2 = await P.card(), seen = await P.get('qalc.news'); await P.again();
+    check('NX01', 'the storage of 2.2.0 (' + fm + ', ' + lang + '): the one row, once; the history as it was', J(raw['qalc.news']) === '"2.2"' && !!c && c.icons === '✓' && c.rows.length === 1 && !c.subs.length && !c.links.length && same && c2 === null && (await P.card()) === null && seen === '2.2.1', { c, same, c2, seen });
+    await P.ctx.close();
+  }
+  // NX02
+  { const P = await open(browser, { seen: '2.2' }); await P.page.evaluate(() => document.querySelector('.news-card .news-try').click()); let s = {};
+    for (let i = 0; i < 40; i++) { await sleep(200); s = await P.page.evaluate(() => ({ expr: document.getElementById('expr').value, pv: document.getElementById('preview').textContent.replace(/\s+/g, ' ').trim(), card: !!document.querySelector('.news-card') })); if (/1\/4|0\.25/.test(s.pv)) break; }
+    check('NX02', 'Try it: sin^2 30° in the field, 1/4 before "="', s.expr === 'sin^2 30°' && /1\/4|0\.25/.test(s.pv) && !s.card, s); await P.ctx.close(); }
+  // NX03
+  { const got = {}; for (const seen of ['2.2', '2.1', '2.0', '1.22', '']) { const P = await open(browser, { seen }); const c = await P.card(); got[seen] = c && [c.icons, c.subs.join(' | '), c.links.length].join(' / '); await P.ctx.close(); }
+    const all = '✓ α ÷ ≦∈α ✏️ ∫ 📊 / Also new in 2.2 | Also new in 2.1 / 2';
+    check('NX03', 'the rows of 2.2 and of 2.1 for who did not see them', got['2.2'] === '✓ /  / 0' && got['2.1'] === '✓ α ÷ ≦∈α / Also new in 2.2 / 1' && got['2.0'] === all && got['1.22'] === all && got[''] === all, got); }
+  // NX04
+  { const P = await open(browser, { seen: null }), first = await P.card();
+    await P.page.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '1+2'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click(); });
+    for (let i = 0; i < 60 && !((await P.get('qalc.history')) || []).length; i++) await sleep(200);
+    const n = ((await P.get('qalc.history')) || []).length; await P.again(); const second = await P.card(); await P.ctx.close();
+    const Q = await open(browser, { seen: '2.2', without: ['qalc.history', 'qalc.histno'] }), empty = await Q.card(), kept = await Q.get('qalc.news'); await Q.ctx.close();
+    check('NX04', 'a new phone: no card at its first start, nor at the second with a history; one of 2.2.0 with an empty history: not yet, and not lost', first === null && n === 1 && second === null && empty === null && kept === '2.2', { first, n, second, empty, kept }); }
+  // NX05
+  const bad = [], says = [];
+  for (const lang of Object.keys(LOCALE)) for (const big of [false, true]) for (const seen of ['2.2', '2.0']) {
+    const P = await open(browser, { lang, fs: big, seen }), f = await P.fits(), c = await P.card(), t = c ? c.rows[0] : '';
+    if (f.length) bad.push([lang, big ? '200 %' : '100 %', seen, f]);
+    if (seen === '2.2' && !big) { if (lang === 'en') EN.row = t; if (!/sin\^2 x/.test(t) || !/50%²/.test(t) || !/0[.,]25/.test(t) || !/3²!/.test(t) || !/9!/.test(t) || (lang !== 'en' && t === EN.row)) says.push([lang, t]); }
+    if (seen === '2.0' && lang !== 'en' && c && /Also new|worked out/.test(c.subs.concat(c.rows).join(' '))) says.push([lang, c.subs]);
+    if (SHOTS) { await P.page.evaluate(() => { const h = document.getElementById('history'), c = document.querySelector('.news-card'); if (c) h.scrollTop = c.offsetTop - h.offsetTop - 4; }); await sleep(200); await P.page.screenshot({ path: path.join(SHOTS, 'after-360-' + lang + (big ? '-200' : '') + (seen === '2.0' ? '-from20' : '') + '.png') }); }
+    await P.ctx.close();
+  }
+  check('NX05', 'ten languages at 360 px, 100 % and 200 %: nothing cut or outside, 48 dp, in the language with the three examples', !bad.length && !says.length, { bad, says });
+  check('NX--', 'no page errors', !errors.length, errors.slice(0, 5));
+  await browser.close();
+  console.log(passed + ' passed, ' + failed + ' failed');
+  process.exit(failed ? 1 : 0);
+})();

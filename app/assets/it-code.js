@@ -5,11 +5,14 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, numIn } = H;
+  const { T, TF, el, svg, block, table, SetErr, clipT, eng, show, showN, countIn, realIn } = H;
   Q._.code = Q._.code || {};
 
   // ------------------------------------------------------------ the symbols and their weights (probabilities, counts, or a text counted)
   const SYM_MAX = 64, TEXT_MAX = 20000;
+  // a space and a new line, as the tables show them and the codes are kept. ((2.2.1, HF-1) the message is looked up so too: TOMATO POTATO, an
+  // example of the tool, had "no code" for its space)
+  const seen = (c) => (c === ' ' ? '␣' : c === '\n' ? '↵' : c);
   // "A 0.5, B 0.25, C 0.25" or "A:5 B:3" or lines "A 0.5"; plain text (when no number is in it) is counted letter by letter
   function weights(t, mode) {
     const s = String(t || '').trim();
@@ -19,7 +22,7 @@
       const m = new Map();
       for (const c of Array.from(s)) m.set(c, (m.get(c) || 0) + 1);
       if (m.size > SYM_MAX) throw SetErr('t.up-to-kinds-of-symbols.63d534', 'Up to {0} kinds of symbols', '記号は {0} 種類までです', SYM_MAX);
-      const list = Array.from(m.entries()).map(([k, w]) => ({ k: k === ' ' ? '␣' : k === '\n' ? '↵' : k, w }));
+      const list = Array.from(m.entries()).map(([k, w]) => ({ k: seen(k), w }));
       return { list, total: Array.from(s).length, counts: true };
     }
     const parts = s.split(/\n|;|,(?=\s*[^\d\s])/).map((x) => x.trim()).filter(Boolean);
@@ -28,7 +31,7 @@
       const m = /^(\S+?)\s*[:=\s]\s*(\S+)$/.exec(p) || /^(\S+)$/.exec(p);
       if (!m || m[2] === undefined) throw SetErr('t.write-a-symbol-and-its.a4a882', 'Write a symbol and its probability or count: {0}', '記号と確率（または回数）を書いてください：{0}', clipT(p, 16));
       const fr = /^(\d+)\/(\d+)$/.exec(m[2]);
-      const w = fr ? Number(fr[1]) / Number(fr[2]) : Number(numIn(m[2].replace(/%$/, ''), m[1], { min: 0 })) / (/%$/.test(m[2]) ? 100 : 1);
+      const w = fr ? Number(fr[1]) / Number(fr[2]) : realIn(m[2].replace(/%$/, ''), m[1], { min: 0 }) / (/%$/.test(m[2]) ? 100 : 1);
       if (fr && Number(fr[2]) === 0) throw SetErr('t.divided-by-0.c8ae1d', 'Divided by 0', '0 で割っています');
       if (list.some((x) => x.k === m[1])) throw SetErr('t.is-written-twice.488afd', '{0} is written twice', '{0} が 2 回あります', m[1]);
       list.push({ k: m[1], w });
@@ -61,7 +64,7 @@
     walk(root, '');
     return { root, steps, codes };
   }
-  Object.assign(Q._.code, { weights, entropy, huffman });
+  Object.assign(Q._.code, { weights, entropy, huffman, seen });
   // the tree drawn (leaves at the bottom; the weights in the nodes)
   function huffTree(root, total, counts) {
     const leaves = [];
@@ -96,9 +99,11 @@
     return runs;
   }
   function unrle(t) {
-    const out = [];
+    const out = [], PAIR = /(\D)(\d+)/g, left = String(t).replace(PAIR, ' ').replace(/[\s,;]+/g, ' ').trim();
+    // ((2.2.1, RL-1) a letter without its count was dropped: A4BC3)
+    if (left) throw SetErr('t.write-each-letter-and-its.b6f11c', 'Write each letter and its count: A4B3', '文字と回数を続けて書いてください：A4B3');
     let n = 0;
-    for (const m of String(t).matchAll(/(\D)(\d+)/g)) { const k = Number(m[2]); n += k; if (n > RL_MAX) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', RL_MAX); out.push(m[1].repeat(k)); }
+    for (const m of String(t).matchAll(PAIR)) { const k = Number(m[2]); n += k; if (n > RL_MAX) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', RL_MAX); out.push(m[1].repeat(k)); }
     if (!out.length) throw SetErr('t.write-each-letter-and-its.b6f11c', 'Write each letter and its count: A4B3', '文字と回数を続けて書いてください：A4B3');
     return out.join('');
   }
@@ -117,8 +122,11 @@
   // a received block (the parity bits included): which row and column fail
   function parityCheck(rows, odd) {
     const want = odd ? 1 : 0;
-    const badR = rows.map((r, i) => (ones(r) % 2 !== want ? i : -1)).filter((i) => i >= 0);
     const w = rows[0].length, badC = [];
+    // ((2.2.1, PB-1) the corner is the parity of its column (parityBlock). With odd parity the last row is then odd only when the block has as many
+    // rows as columns, or differs by an even number: until then the tool's own block of 3 × 4 bits was "more than one bit is wrong")
+    const last = odd ? (w + rows.length - 1) % 2 : 0;
+    const badR = rows.map((r, i) => (ones(r) % 2 !== (i === rows.length - 1 ? last : want) ? i : -1)).filter((i) => i >= 0);
     for (let j = 0; j < w; j++) if (ones(rows.map((r) => r[j]).join('')) % 2 !== want) badC.push(j);
     return { badR, badC };
   }
@@ -237,7 +245,7 @@
         const steps = h.steps.map((s) => TF('t.join-and.4ec906', 'Join {0} ({1}) and {2} ({3}) → {4}', '{0}（{1}）と {2}（{3}）をつなぐ → {4}', clipT(s.a.k, 10), wt(s.a), clipT(s.b.k, 10), wt(s.b), wt(s.n)));
         let enc = null;
         if (String(v.msg || '').trim()) {
-          const a = Array.from(String(v.msg).trim());
+          const a = Array.from(String(v.msg).trim()).map((c) => (h.codes[c] === undefined ? seen(c) : c));
           if (a.length > 2000) throw SetErr('t.up-to-letters.c4379a', 'Up to {0} letters', '{0} 文字までです', 2000);
           const miss = a.find((c) => !h.codes[c]);
           if (miss) throw SetErr('t.has-no-code.73c261', '“{0}” has no code', '「{0}」には符号がありません', miss);
@@ -400,10 +408,10 @@
         else if (v.w === 'isbn') { if (x.length !== 9) throw SetErr('t.isbn-10-9-digits-before-the.7ed39e', 'ISBN-10: 9 digits before the check digit', 'ISBN-10 はチェックディジットの前に 9 桁です'); o = { w: [10, 9, 8, 7, 6, 5, 4, 3, 2], m: 11, minus: true }; }
         else if (v.w === 'luhn') o = { luhn: true };
         else {
-          const [ws, ms] = String(v.ww || '').split('/');
-          const w = (ws || '').trim().split(/[\s,]+/).filter(Boolean).map((t) => Number(numIn(t, T('t.weight.69c0b8', 'Weight', '重み'), { int: true, min: 0, max: 99 })));
+          const [ws, ...rest] = String(v.ww || '').split('/'), ms = rest.join('/');
+          const w = (ws || '').trim().split(/[\s,]+/).filter(Boolean).map((t) => countIn(t, T('t.weight.69c0b8', 'Weight', '重み'), { min: 0, max: 99 }));
           if (!w.length) throw SetErr('t.weights-are-needed-3-2-7-11.72ac39', 'Weights are needed: 3 2 7 … / 11', '重みを入れてください：3 2 7 … / 11');
-          o = { w, m: Number(numIn((ms || '10').trim(), T('t.modulus.58a0f2', 'Modulus', '法'), { int: true, min: 2, max: 97 })), minus: true };
+          o = { w, m: countIn((ms || '10').trim(), T('t.modulus.58a0f2', 'Modulus', '法'), { min: 2, max: 97 }), minus: true };
         }
         const r = checkDigit(x, o);
         const rows = r.rows.map((q) => [String(q.dg), '×' + q.w, String(q.x) + (q.y !== q.x ? ' → ' + q.y : '')]);

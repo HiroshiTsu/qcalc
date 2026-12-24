@@ -3,17 +3,22 @@
 // app/jniLibs/arm64-v8a/libgiacengine.so, made by build-giac.sh, run by GiacEngine.java).
 //
 // One JSON object per line on stdin, one reply per line on stdout (nothing else is written there: what Giac prints goes to stderr).
-//   {"id":1,"cmd":"init"}                       -> {"id":1,"ok":true,"engine":"Giac (geogebra/giac 0e1782df)"}
+//   {"id":1,"cmd":"init"}                       -> {"id":1,"ok":true,"engine":"Giac (geogebra/giac e6a23b06)"}
 //   {"id":2,"cmd":"eval","expr":"integrate(x^2*sin(x),x)","timeout":5000,"tex":true}
 //        -> {"id":2,"ok":true,"result":"...","tex":"...","ms":12,"messages":"..."}
 //   {"id":3,"cmd":"approx","expr":"exp(pi*sqrt(163))","digits":1000,"timeout":5000}
 //        -> evalf with that many decimal digits (MPFR): {"id":3,"ok":true,"result":"2.6253741264...e17","ms":3}
 //   {"id":4,"cmd":"reset"}                      -> a new Giac context (the variables and functions defined are gone)
+//   {"id":5,"cmd":"state"}                      -> (the tests, 2.2.1 T1) the settings, the variables and the mark of what the process keeps
+//   {"id":6,"cmd":"functions"}                  -> (the tests, 2.2.1 T1) the names of Giac's built-in functions
+// A request keeps nothing but the rules of the page (2.2.1, K9, R1, T1: below): a store is refused, the settings and the variables are
+// put back after it, and one that changed what the whole process keeps is answered with "restart":true (the engine then exits).
 // An error: {"id":2,"ok":false,"error":"..."}. A request that has not ended in its time (default 10 s, at most 600 s): Giac is
 // asked to stop (ctrl_c, as Xcas does) and the reply has "timeout":true; one that has not stopped 2 s later: the reply also has
 // "restart":true and the engine exits at once (its state may not be safe: the app starts a new one, as for qalc-engine).
 // The numbers stay text both ways: nothing is turned into a double here.
 #include "giac.h"
+#include "input_lexer.h"
 #include <pthread.h>
 #include <unistd.h>
 #include <cstdio>
@@ -22,12 +27,15 @@
 #include <sstream>
 #include <string>
 #include <map>
+#include <set>
 #include <chrono>
 #include <mutex>
 #include <condition_variable>
+#include <algorithm>
+#include <vector>
 
 #ifndef GIAC_ENGINE_SOURCE
-#define GIAC_ENGINE_SOURCE "geogebra/giac 0e1782df"
+#define GIAC_ENGINE_SOURCE "geogebra/giac e6a23b06"
 #endif
 
 using std::string;
@@ -127,16 +135,33 @@ static Req parse(const string &t) {
 	return r;
 }
 
+// the length of the UTF-8 sequence at s[i], or 0 when the bytes there are not one (overlong, a surrogate, past U+10FFFF, cut)
+static size_t utf8_at(const string &s, size_t i) {
+	const unsigned char c = (unsigned char) s[i];
+	size_t n = c < 0x80 ? 1 : c >= 0xc2 && c < 0xe0 ? 2 : c >= 0xe0 && c < 0xf0 ? 3 : c >= 0xf0 && c < 0xf5 ? 4 : 0;
+	if(n <= 1 || i + n > s.size()) return i + n > s.size() ? 0 : n;
+	for(size_t k = 1; k < n; k++) if(((unsigned char) s[i + k] & 0xc0) != 0x80) return 0;
+	const unsigned char d = (unsigned char) s[i + 1];
+	if((c == 0xe0 && d < 0xa0) || (c == 0xed && d >= 0xa0) || (c == 0xf0 && d < 0x90) || (c == 0xf4 && d >= 0x90)) return 0;
+	return n;
+}
+// ((R1-a forms, 12-22) a JSON string. A byte that is not UTF-8 (read(…), a binary file Giac read) is written U+FFFD: the reply was
+// not UTF-8 then, and a reader of it (Java, Python) took it apart or stopped)
 static string jstr(const string &s) {
 	string o = "\"";
-	for(unsigned char c : s) {
+	for(size_t i = 0; i < s.size();) {
+		const unsigned char c = (unsigned char) s[i];
+		const size_t n = utf8_at(s, i);
+		if(!n) { o += "\\ufffd"; i++; continue; }
+		if(n > 1) { o.append(s, i, n); i += n; continue; }
 		if(c == '"') o += "\\\"";
 		else if(c == '\\') o += "\\\\";
 		else if(c == '\n') o += "\\n";
 		else if(c == '\r') o += "\\r";
 		else if(c == '\t') o += "\\t";
-		else if(c < 0x20) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); o += b; }
+		else if(c < 0x20 || c == 0x7f) { char b[8]; snprintf(b, sizeof b, "\\u%04x", c); o += b; }
 		else o += (char) c;
+		i++;
 	}
 	return o + "\"";
 }
@@ -161,6 +186,8 @@ struct Job {
 	bool ok = false;
 	string result, texout, error, messages;
 	long ms = 0;
+	bool renew = false;  // the request changed what the process keeps (below): answered, then the engine ends
+	string code, name;   // (refused: a function that is not in GIAC_ALLOWED, its name)
 };
 
 static std::mutex mu;
@@ -172,7 +199,296 @@ static long now_ms() {
 	return (long) std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
+// ((2.2.1, K9 of refactor-prevention-221, the owner's decision) Giac keeps nothing but the rules of the page: the functions of
+// app/assets/cas.js RULES, named qr_… and qcalc_…, sent before a call that needs them. Any other store in a request (:=, =>, a
+// function defined, =<, purge, assume, additionally), also inside an expression, is refused before Giac works it out, and the
+// session stays as it was (tests/phase1/giac-store.py). Until then a request could leave a value behind (RF-1: 3 => k, then k*t was 3 t;
+// the page refuses such text since fix/giac-store-221). A rule's own body (its local variables) is not looked into.
+static const char *const GIAC_KEEPS = "A calculation in Giac cannot define or save anything";
+namespace giac { extern const unary_function_ptr *const at_RandSeed; }  // (ti89.cc defines it; no header of giac.h names it)
+// ((R1-a, 12-22) values of the whole process no header of giac.h names, found by tests/phase1/giac-order.py: the folder of SetFold, the
+// ranges of ZoomSto, the last field of plotfield, the block sizes and the mode of gbasis; and the pixels of pixon … (misc.cc))
+namespace giac {
+	extern vecteur zoom_save;
+	extern gen lastplotode0, lastplotode1;
+	extern int invd_blocksize;
+	extern bool gbasis_grobx_default;
+	void pixel_v_clear();
+	void pixel_v_push_back(const gen &b);
+	void clear_pixel_buffer();
+}
+static bool rule_name(const char *s);
+static bool rule_name(const giac::gen &n) { return n.type == giac::_IDNT && rule_name(n._IDNTptr->id_name); }
+// ((2.2.1, R18, D-154) the functions of Giac that QCalc uses: those that app/assets/cas.js and the page write, those of the rules (RULES), and those
+// that an answer of Giac may have, which is asked about again (its derivative, its limits). Any other function in a request, whatever its form or
+// place (known by the function itself, so also under another of its names), is refused before Giac works it out. Until then there was a table of
+// the functions refused, 58 of about 1,630, each found by asking them all: those that end the engine (DROP, conic(1, 2) …), never end (input,
+// getKey …), keep a value the engine cannot put back (RANDSEED, polygone_rempli), or touch files (rm, ls); a form nobody asked could still do so.
+// tests/phase1/giac-store.py GS11: every other name is refused; tests/cas-text/allowed.cjs: all that cas.js and the page write is here, and no more
+static const char *const GIAC_ALLOWED[] = {
+	// cas.js, one by one as FN has them
+	"sin", "cos", "tan", "sec", "csc", "cot", "asin", "acos", "atan", "asec", "acsc", "acot", "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",
+	"exp", "ln", "sqrt", "surd", "abs", "sign", "floor", "ceil", "erf", "erfc", "Si", "Ci", "Ei", "Gamma", "Zeta", "Psi", "Beta",
+	"re", "im", "arg", "conj", "factorial", "comb", "gcd", "lcm", "max", "min", "det", "transpose", "inv", "eigenvals", "eigenvects",
+	"diff", "integrate", "limit", "sum", "product", "solve", "desolve", "laplace", "invlaplace", "partfrac",
+	// the checks of the page and of cas.js (transforms)
+	"evalf", "simplify", "singular", "subst", "seq", "romberg",
+	// the rules (polylog is no function of this Giac: a name before brackets, as f in f(x))
+	"append", "has", "irem", "lname", "lvar", "normal", "op", "size", "sommet", "type", "when",
+	// in the answers
+	"Heaviside", "Dirac", "rootof", "piecewise", "igamma", "LambertW",
+	// put into a rule by Giac itself as it reads it (a := b)
+	"copy"
+};
+// the signs, by the functions Giac reads in them
+static const char *const GIAC_SIGNS[] = {
+	"x+y-z", "x*y/z", "-x^2", "x!", "x=y", "x<y", "x<=y", "x>y", "x>=y", "[x,y]", "x,y", "y(x)",
+	"qr_x(qrE):={ local qrJ; if (qrE!=1 && qrE==2 || !qrE) return qrE[0]; for (qrJ:=0;qrJ<=2;qrJ++) { if (qrJ>1) { qrJ:=qrJ+1; qrJ:=1; } qrJ:=qrJ+1; } return -qrJ^2/3; }"
+};
+static std::set<const void *> allowed_fn;       // Giac's functions (each its unary_function_abstract); made once at the start
+static std::vector<string> allowed_unknown;     // (a name of the table that is no function of this Giac: "functions" says it)
+// (QCALC_GIAC_ANY=1, for tests/phase1/giac-store.py only: any function, so that what puts the settings back is still tested by itself)
+static const bool any_function = getenv("QCALC_GIAC_ANY") != nullptr;
+static const giac::unary_function_abstract *function_of(const giac::gen &g) {
+	return g.type == giac::_FUNC ? g._FUNCptr->ptr() : g.type == giac::_SYMB ? g._SYMBptr->sommet.ptr() : nullptr;
+}
+static void allow_all_of(const giac::gen &g, int depth = 0) {
+	if(depth > 300) return;
+	if(g.type == giac::_VECT) { for(const giac::gen &e : *g._VECTptr) allow_all_of(e, depth + 1); return; }
+	if(const void *p = function_of(g)) allowed_fn.insert(p);
+	if(g.type == giac::_SYMB) allow_all_of(g._SYMBptr->feuille, depth + 1);
+}
+// the function that Giac has by this name (or one of its other names), or null (each name is one of Giac's functions: name(0) only for one that is not)
+static const void *named(const string &n, giac::context *c) {
+	giac::gen f(n, c);
+	if(f.type != giac::_FUNC) f = giac::gen(n + "(0)", c);
+	return f.is_symb_of_sommet(giac::at_of) ? nullptr : function_of(f);
+}
+static void make_allowed(giac::context *c) {
+	for(const char *e : GIAC_SIGNS) allow_all_of(giac::gen(string(e), c));
+	for(const char *n : GIAC_ALLOWED) if(const void *p = named(n, c)) allowed_fn.insert(p); else allowed_unknown.push_back(n);
+}
+// the first function in g that is not allowed, or null
+static const giac::unary_function_abstract *not_allowed(const giac::gen &g, int depth = 0) {
+	if(any_function || depth > 300) return nullptr;  // (keeps_something refuses what is nested so deep)
+	if(g.type == giac::_VECT) { for(const giac::gen &e : *g._VECTptr) if(const giac::unary_function_abstract *p = not_allowed(e, depth + 1)) return p; return nullptr; }
+	const giac::unary_function_abstract *f = function_of(g);
+	if(f && !allowed_fn.count(f)) return f;
+	return g.type == giac::_SYMB ? not_allowed(g._SYMBptr->feuille, depth + 1) : nullptr;
+}
+
+static bool keeps_something(const giac::gen &g, int depth = 0) {
+	if(depth > 300) return true;  // (nested past what the page sends: refused rather than walked)
+	if(g.type == giac::_VECT) {
+		for(const giac::gen &e : *g._VECTptr) if(keeps_something(e, depth + 1)) return true;
+		return false;
+	}
+	if(g.type != giac::_SYMB) return false;
+	if(g.is_symb_of_sommet(giac::at_sto)) {
+		const giac::gen &f = g._SYMBptr->feuille;
+		return !(f.type == giac::_VECT && f._VECTptr->size() == 2 && rule_name((*f._VECTptr)[1]));
+	}
+	if(g.is_symb_of_sommet(giac::at_array_sto) || g.is_symb_of_sommet(giac::at_purge) || g.is_symb_of_sommet(giac::at_assume)
+	   || g.is_symb_of_sommet(giac::at_additionally) || g.is_symb_of_sommet(giac::at_srand) || g.is_symb_of_sommet(giac::at_RandSeed)) return true;
+	return keeps_something(g._SYMBptr->feuille, depth + 1);
+}
+
+// ((2.2.1, R1 of handoff/reviews/qcalc-impl2-221.md and T1 of refactor-prevention-221 appendix C, the owner's decisions) nor its
+// settings, nor a variable: what a request leaves is put back, not only the forms above refused. Before each request the settings and the
+// variables of the session are kept, and when it ends (also after an error or a stop) they are put back as they were, but for the rules
+// (qr_…, qcalc_…: a rule defined or defined again stays). A function of the settings inside a request (DIGITS and Digits:=, angle_radian,
+// complex_mode, approx_mode, cas_setup, maple_mode, python_compat, epsilon, …) works in that request only; until then evalf(pi) after
+// laplace(t,t,s)+DIGITS(25)*0 had 25 digits, sin(90) after angle_radian(0) was 1 (tests/phase1/giac-store.py GS05 to GS10; GS07 asks
+// every built-in function of Giac, "functions", and compares the "state" before and after). The settings: the values of the context's
+// giac::global (all but its pointers, the parser's state, the time and the random generator), those Giac keeps for the whole process
+// (GIAC_PROCESS: the threads, the recursion, max_alg_ext_order_size …), and how a power prints (printpow, for the whole process). What Giac keeps for the whole process and that cannot be put back from here (the languages of its keywords, add_language: then
+// "vector" was printed "vecteur"; the functions the lexer knows, the translations) is compared before and after: when it changed, the
+// reply has "restart":true and the engine ends after it, and the next request has a new one (GiacEngine.java, dev_server.py). A new
+// random seed (srand, randseed, RandSeed: the C one too) is refused above, as a store: the generator itself is not put back, or each
+// request would draw the same numbers.
+#define GIAC_SETTINGS(X) X(_xcas_mode_) X(_calc_mode_) X(_decimal_digits_) X(_minchar_for_quote_as_string_) X(_scientific_format_) \
+	X(_integer_format_) X(_latex_format_) X(_expand_re_im_) X(_do_lnabs_) X(_eval_abs_) X(_eval_equaltosto_) X(_integer_mode_) \
+	X(_complex_mode_) X(_escape_real_) X(_complex_variables_) X(_increasing_power_) X(_approx_mode_) X(_variables_are_files_) \
+	X(_local_eval_) X(_withsqrt_) X(_show_point_) X(_io_graph_) X(_all_trig_sol_) X(_ntl_on_) X(_lexer_close_parenthesis_) X(_rpn_mode_) \
+	X(_try_parse_i_) X(_specialtexprint_double_) X(_atan_tan_no_floor_) X(_keep_acosh_asinh_) X(_keep_algext_) X(_auto_assume_) \
+	X(_parse_e_) X(_convert_rootof_) X(_python_compat_) X(_angle_mode_) X(_bounded_function_no_) X(_series_flags_) X(_step_infolevel_) \
+	X(_default_color_) X(_epsilon_) X(_proba_epsilon_) X(_show_axes_) X(_spread_Row_) X(_spread_Col_) X(_printcell_current_row_) \
+	X(_printcell_current_col_) X(_prog_eval_level_val) X(_eval_level) X(_language_) X(_max_sum_sqrt_) X(_max_sum_add_) X(_turtle_) \
+	X(_turtle_stack_) X(_autoname_) X(_format_double_) X(_autosimplify_) X(_series_variable_name_) X(_series_default_order_)
+// ((2.2.1, the owner's decision of 12-22 08:2x: found when the functions that ended the engine were refused) and the settings Giac keeps
+// for the whole process (global.h): max_alg_ext_order_size(1) made normald(0) 1/(2*pi)^(1/2) for every later request (until then the
+// engine ended soon after, on moyal, which hid it). All of them, kept and put back as those of the context
+#define GIAC_PROCESS(X) X(printprog) X(threads) X(GIAC_PADIC) X(CAN_USE_LAPACK) X(simplify_sincosexp_pi) X(CALL_LAPACK) X(FACTORIAL_SIZE_LIMIT) \
+	X(GAMMA_LIMIT) X(LIST_SIZE_LIMIT) X(ABERTH_NMAX) X(ABERTH_NBITSMAX) X(NEWTON_DEFAULT_ITERATION) X(NEWTON_MAX_RANDOM_RESTART) \
+	X(DEFAULT_EVAL_LEVEL) X(PARENTHESIS_NWAIT) X(MAX_PROD_EXPAND_SIZE) X(MAX_SIMPLIFIER_VECTSIZE) X(TEST_PROBAB_PRIME) X(GCDHEU_MAXTRY) \
+	X(GCDHEU_DEGREE) X(MODFACTOR_PRIMES) X(NTL_MODGCD) X(NTL_RESULTANT) X(NTL_XGCD) X(MODRESULTANT) X(HGCD) X(HENSEL_QUADRATIC_POWER) \
+	X(KARAMUL_SIZE) X(INT_KARAMUL_SIZE) X(FFTMUL_SIZE) X(FFTMUL_INT_MAXBITS) X(MAX_ALG_EXT_ORDER_SIZE) X(MAX_COMMON_ALG_EXT_ORDER_SIZE) \
+	X(LAZY_ALG_EXT) X(ALG_EXT_DIGITS) X(TRY_FU_UPRIME) X(TRY_FU_UPRIME_MAXLEAFSIZE) X(SOLVER_MAX_ITERATE) X(MAX_PRINTABLE_ZINT) \
+	X(MAX_RECURSION_LEVEL) X(GBASIS_DETERMINISTIC) X(GBASIS_DETERMINISTIC_TERMS) X(GBASISF4_MAX_TOTALDEG) X(GBASISF4_MAXITER) \
+	X(GBASIS_COEFF_STRATEGY) X(GBASIS_COEFF_MAXLOGRATIO) X(RUR_PARAM_MAX_DEG) X(max_pairs_by_iteration) X(simult_primes) X(simult_primes2) \
+	X(simult_primes_seuil2) X(simult_primes3) X(simult_primes_seuil3) X(gbasis_reinject_ratio) X(gbasis_reinject_speed_ratio) \
+	X(gbasis_logz_age_sort) X(gbasis_stop) X(rur_do_gbasis) X(rur_do_certify) X(rur_certify_maxthreads) X(rur_error_ifnot0dimensional) \
+	X(PROOT_FACTOR_MAXDEG) X(ABS_NBITS_EVALF) X(debug_infolevel) X(threads_allowed) X(mpzclass_allowed) X(secure_run) \
+	X(gnuplot_xmin) X(gnuplot_xmax) X(gnuplot_ymin) X(gnuplot_ymax) X(gnuplot_zmin) X(gnuplot_zmax) X(gnuplot_tmin) X(gnuplot_tmax) \
+	X(gnuplot_tstep) X(global_window_xmin) X(global_window_xmax) X(global_window_ymin) X(global_window_ymax) X(x_tick) X(y_tick) \
+	X(class_minimum) X(class_size) X(autoscale) X(gnuplot_pixels_per_eval) \
+	X(modgcd_cachesize) X(heap_mult) \
+	X(current_folder_name) X(zoom_save) X(lastplotode0) X(lastplotode1) X(strassen_limit) X(invd_blocksize) X(gbasis_grobx_default) \
+	X(pixon_size)
+// ((R1-a of QCalc実装2's review b, 12-22) and the state of Giac's debugger in the context (debug(1), breakpoint, watch …: its notes came
+// with the next requests)
+#define GIAC_DEBUG(X) X(indent_spaces) X(args_stack) X(debug_breakpoint) X(debug_watch) X(debug_mode) X(sst_mode) X(sst_in_mode) \
+	X(debug_allowed) X(current_instruction_stack) X(current_instruction) X(sst_at_stack) X(sst_at)
+struct Settings {
+#define FIELD(f) decltype(giac::global::f) f;
+	GIAC_SETTINGS(FIELD)
+#undef FIELD
+#define PFIELD(f) decltype(giac::f) p_##f;
+	GIAC_PROCESS(PFIELD)
+#undef PFIELD
+#define DFIELD(f) decltype(giac::debug_struct::f) d_##f;
+	GIAC_DEBUG(DFIELD)
+#undef DFIELD
+	giac::vecteur pixels, plots;  // ((R1-a) the pixels the process keeps (pixon, show), the plots the context keeps (show after plotfield))
+	giac::global *g;
+	giac::unary_function_abstract *pw;  // (how a power prints: printpow(0) made the rules print pow(x,2) for the whole process)
+	decltype(pw->printsommet) pw_print;
+	const char *pw_s;
+	explicit Settings(giac::context *c) : g(c->globalptr), pw(const_cast<giac::unary_function_abstract *>(giac::at_pow->ptr())) {
+#define SAVE(f) f = g->f;
+		GIAC_SETTINGS(SAVE)
+#undef SAVE
+#define PSAVE(f) p_##f = giac::f;
+		GIAC_PROCESS(PSAVE)
+#undef PSAVE
+		if(g->_debug_ptr) {
+#define DSAVE(f) d_##f = g->_debug_ptr->f;
+			GIAC_DEBUG(DSAVE)
+#undef DSAVE
+		}
+		pixels = giac::get_pixel_v(); plots = giac::history_plot(ctx);
+		pw_print = pw->printsommet; pw_s = pw->s;
+	}
+	~Settings() {
+#define BACK(f) g->f = f;
+		GIAC_SETTINGS(BACK)
+#undef BACK
+#define PBACK(f) giac::f = p_##f;
+		GIAC_PROCESS(PBACK)
+#undef PBACK
+		if(g->_debug_ptr) {
+#define DBACK(f) g->_debug_ptr->f = d_##f;
+			GIAC_DEBUG(DBACK)
+#undef DBACK
+		}
+		// (the pixels: set_pixel, also through draw_line, draw_rectangle …, writes the screen of the process (pixel_buffer, 1024 × 768)
+		// and adds to the list; the screen was white before each request (cleared at the start and after each that drew), so a list
+		// that changed makes it white again)
+		if(giac::get_pixel_v() != pixels) {
+			giac::clear_pixel_buffer();
+			giac::pixel_v_clear();
+			for(const giac::gen &p : pixels) giac::pixel_v_push_back(p);
+		}
+		giac::history_plot(ctx) = plots;
+		pw->printsommet = pw_print; pw->s = pw_s;
+	}
+};
+static bool rule_name(const char *s) { return s && (!strncmp(s, "qr_", 3) || !strncmp(s, "qcalc_", 6)); }
+struct Variables {
+	giac::context *c;
+	giac::sym_tab before;
+	explicit Variables(giac::context *x) : c(x), before(*x->tabptr) {}
+	~Variables() {
+		giac::sym_tab back = before;  // (a rule the request removed comes back too)
+		for(const auto &v : *c->tabptr) if(rule_name(v.first)) back[v.first] = v.second;
+		c->tabptr->swap(back);
+	}
+};
+
+// what the process keeps (all the contexts): compared before and after each request
+static string process_mark() {
+	string o = std::to_string(giac::lexer_functions().size()) + " " + std::to_string(giac::registered_lexer_functions().size()) + " "
+	           + std::to_string(giac::lexer_translator().size()) + " " + std::to_string(giac::library_functions().size()) + " "
+	           + std::to_string(giac::lexer_localization_map().size()) + " " + std::to_string(giac::back_lexer_localization_map().size()) + " [";
+	for(int l : giac::lexer_localization_vector()) o += std::to_string(l) + ",";
+	return o + "]";
+}
+
+// "state" (the tests): the settings, the variables and the functions the lexer knows, as text
+static string shown(int v) { return std::to_string(v); }
+static string shown(bool v) { return v ? "1" : "0"; }
+static string shown(char v) { return std::to_string((int) v); }
+static string shown(unsigned short v) { return std::to_string(v); }
+static string shown(unsigned v) { return std::to_string(v); }
+static string shown(double v) { char b[40]; snprintf(b, sizeof b, "%.17g", v); return b; }
+static string shown(float v) { return shown((double) v); }
+static string shown(const giac::vecteur &v) { return giac::gen(v).print(ctx); }
+static string shown(const giac::gen &v) { return v.print(ctx); }
+static string shown(const std::vector<int> &v) { string o; for(int i : v) o += std::to_string(i) + ","; return o; }
+static string shown(const std::vector<std::vector<int> > &v) { string o; for(const std::vector<int> &w : v) o += "[" + shown(w) + "]"; return o; }
+static string shown(const string &v) { return v; }
+static string shown(const giac::logo_turtle &u) {
+	return shown(u.x) + " " + shown(u.y) + " " + shown(u.theta) + " " + shown(u.visible) + shown(u.mark) + shown(u.direct) + " " + shown(u.color)
+	       + " " + shown(u.turtle_width) + " " + shown(u.radius) + " " + shown(u.s);
+}
+static string shown(const std::vector<giac::logo_turtle> &v) {
+	string o = std::to_string(v.size());
+	for(const giac::logo_turtle &u : v) o += ";" + shown(u);
+	return o;
+}
+static string state_json() {
+	giac::global *g = ctx->globalptr;
+	string o = "\"settings\":{";
+#define SHOW(f) o += jstr(#f) + ":" + jstr(shown(g->f)) + ",";
+	GIAC_SETTINGS(SHOW)
+#undef SHOW
+#define PSHOW(f) o += jstr("process." #f) + ":" + jstr(shown(giac::f)) + ",";
+	GIAC_PROCESS(PSHOW)
+#undef PSHOW
+	if(g->_debug_ptr) {
+#define DSHOW(f) o += jstr("debug." #f) + ":" + jstr(shown(g->_debug_ptr->f)) + ",";
+		GIAC_DEBUG(DSHOW)
+#undef DSHOW
+	}
+	o += jstr("process.pixels") + ":" + jstr(shown(giac::get_pixel_v())) + "," + jstr("context.plots") + ":" + jstr(shown(giac::history_plot(ctx))) + ",";
+	o.pop_back();
+	const giac::unary_function_abstract *pw = giac::at_pow->ptr();
+	char pp[32];
+	snprintf(pp, sizeof pp, "%p", (void *) pw->printsommet);
+	o += ",\"pow\":" + jstr(string(pw->s ? pw->s : "") + " " + pp) + "},\"variables\":{";
+	bool first = true;
+	for(const auto &v : *ctx->tabptr) {
+		string s = v.second.print(ctx);
+		if(s.size() > 2000) s = s.substr(0, 2000) + "…";
+		o += string(first ? "" : ",") + jstr(v.first) + ":" + jstr(s);
+		first = false;
+	}
+	return o + "},\"process\":" + jstr(process_mark());
+}
+// "functions" (the tests): the names of Giac's built-in functions and their other names (randseed for srand…)
+static string functions_json() {
+	std::vector<string> names;
+	for(giac::charptr_gen *f = giac::builtin_lexer_functions_begin(); f != giac::builtin_lexer_functions_end(); ++f) if(f->first) names.push_back(f->first);
+	for(const auto &a : giac::lexer_translator()) names.push_back(a.first);
+	std::sort(names.begin(), names.end());
+	names.erase(std::unique(names.begin(), names.end()), names.end());
+	string o = "\"functions\":[";
+	for(size_t i = 0; i < names.size(); i++) o += (i ? "," : "") + jstr(names[i]);
+	o += "],\"allowed\":[";  // ((R18) the functions QCalc uses; and those of the table that are no function here)
+	bool first = true;
+	for(const char *n : GIAC_ALLOWED) { o += (first ? "" : ",") + jstr(n); first = false; }
+	o += "],\"allowed_names\":[";  // (of the names above, those of a function allowed, by whatever name)
+	first = true;
+	for(const string &n : names) if(allowed_fn.count(named(n, ctx))) { o += (first ? "" : ",") + jstr(n); first = false; }
+	o += "],\"allowed_unknown\":[";
+	for(size_t i = 0; i < allowed_unknown.size(); i++) o += (i ? "," : "") + jstr(allowed_unknown[i]);
+	return o + "]";
+}
+
 static void run_job(Job &j) {
+	Settings kept(ctx);       // put back when the job ends, whatever way
+	Variables vars(ctx);      // (those of the rules kept as the job left them)
+	string mark = process_mark();
 	std::ostringstream log;
 	giac::logptr(&log, ctx);
 	long t0 = now_ms();
@@ -183,6 +499,12 @@ static void run_job(Job &j) {
 		giac::gen g(j.expr, ctx);
 		if(giac::first_error_line(ctx) > 0) {
 			j.error = "Syntax error at line " + std::to_string(giac::first_error_line(ctx)) + " near " + giac::error_token_name(ctx);
+		} else if(const giac::unary_function_abstract *f = not_allowed(g)) {
+			j.code = "refused";
+			j.name = f->s;
+			j.error = "The function " + j.name + " cannot be used in QCalc";
+		} else if(keeps_something(g)) {
+			j.error = GIAC_KEEPS;
 		} else {
 			giac::gen r;
 			if(j.cmd == "approx") {
@@ -209,6 +531,7 @@ static void run_job(Job &j) {
 	j.ms = now_ms() - t0;
 	j.messages = log.str();
 	giac::logptr(NULL, ctx);
+	j.renew = process_mark() != mark;
 }
 
 static void *worker(void *) {
@@ -267,6 +590,7 @@ int main() {
 	proto = fdopen(pfd, "w");
 	if(!proto) return 1;
 	ctx = new giac::context;
+	make_allowed(ctx);
 	if(!start_worker()) { write_line("{\"id\":null,\"ok\":false,\"error\":\"no worker thread\"}"); return 1; }
 	string line;
 	char buf[1 << 16];
@@ -288,6 +612,8 @@ int main() {
 		if(cmd == "init") { write_line(head + ",\"ok\":true,\"engine\":" + jstr(string("Giac (") + GIAC_ENGINE_SOURCE + ")") + "}"); continue; }
 		if(cmd == "reset") { delete ctx; ctx = new giac::context; write_line(head + ",\"ok\":true}"); continue; }
 		if(cmd == "exit") { write_line(head + ",\"ok\":true}"); break; }
+		if(cmd == "state") { write_line(head + ",\"ok\":true," + state_json() + "}"); continue; }
+		if(cmd == "functions") { write_line(head + ",\"ok\":true," + functions_json() + "}"); continue; }
 		if(cmd != "eval" && cmd != "approx") { write_line(head + ",\"ok\":false,\"error\":\"unknown command\"}"); continue; }
 		Job j;
 		j.cmd = cmd;
@@ -311,9 +637,17 @@ int main() {
 		else if(j.ok) {
 			out += ",\"ok\":true,\"result\":" + jstr(j.result);
 			if(j.tex) out += ",\"tex\":" + jstr(j.texout);
-		} else out += ",\"ok\":false,\"error\":" + jstr(j.error);
+		} else {
+			out += ",\"ok\":false,\"error\":" + jstr(j.error);
+			if(!j.code.empty()) out += ",\"code\":" + jstr(j.code) + ",\"name\":" + jstr(j.name);
+		}
 		out += ",\"ms\":" + std::to_string(j.ms);
 		if(!j.messages.empty()) out += ",\"messages\":" + jstr(j.messages.size() > 4000 ? j.messages.substr(0, 4000) : j.messages);
+		if(j.renew) {  // (what the process keeps changed: a new engine for the next request)
+			write_line(out + ",\"restart\":true}");
+			fflush(proto);
+			_exit(0);
+		}
 		write_line(out + "}");
 	}
 	fflush(proto);

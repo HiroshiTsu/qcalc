@@ -1,5 +1,5 @@
 # The full test of QCalc on GitHub's computers, once before a release (ci/full-test, D-050): every job of tests/server/run_all.py
-# (the phase tests and every test of the page, about 185 jobs), shared out among runners, and one table of them all.
+# (the phase tests, the engines, the sanitizers and every test of the page, about 270 jobs), shared out among runners, and one table of them all.
 #
 # Started by hand only (Actions → full-test → Run workflow). It is not the quick check.yml.
 # Safety: read-only permissions; every action pinned to its full commit SHA (the tag in the comment, checked with git ls-remote on
@@ -21,9 +21,13 @@ on:
           - ubuntu-24.04
         default: ubuntu-24.04-arm
       groups:
-        description: 'How many runners share the tests of the page (1 to 40; the phase tests take one more)'
+        description: 'How many runners share the tests of the page (1 to 40; the phase tests, the engines, the sanitizers and the screens take four more)'
         type: number
         default: 8
+      just:
+        description: 'These groups alone (engine,ui-1); empty: all of them. Only after a mend of the tests, the app (app/) being the same as in a whole run'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -49,10 +53,11 @@ jobs:
         id: plan
         env:
           GROUPS_N: ${{ inputs.groups }}
+          JUST: ${{ inputs.just }}
         run: |
-          python3 tests/ci/plan.py --groups "$GROUPS_N" --out plan.json
-          python3 tests/ci/plan.py --groups "$GROUPS_N"
-          python3 tests/ci/plan.py --groups "$GROUPS_N" --matrix >> "$GITHUB_OUTPUT"
+          python3 tests/ci/plan.py --groups "$GROUPS_N" --just "$JUST" --out plan.json
+          python3 tests/ci/plan.py --groups "$GROUPS_N" --just "$JUST"
+          python3 tests/ci/plan.py --groups "$GROUPS_N" --just "$JUST" --matrix >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: full-test-plan
@@ -63,7 +68,8 @@ jobs:
   test:
     name: test (${{ matrix.group }})
     needs: plan
-    runs-on: ${{ inputs.runner }}
+    # (the build with the sanitizers of GCC is for x86-64: tests/sanitize/build.sh)
+    runs-on: ${{ matrix.group == 'sanitize' && 'ubuntu-24.04' || inputs.runner }}
     timeout-minutes: 350
     strategy:
       fail-fast: false
@@ -78,6 +84,8 @@ jobs:
           node-version: '22.23.5'
           package-manager-cache: false
       - name: The tools (tests/ci/setup.sh)
+        env:
+          GROUP: ${{ matrix.group }}
         run: bash tests/ci/setup.sh
       - name: Run the group (tests/ci/run-group.sh)
         env:

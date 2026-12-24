@@ -29,7 +29,7 @@ const hook = `
 engineReady = true; editBand.querySelector = () => document.createElement('span');
 const data = {};
 renderHistory = () => numberLines();
-toast = (...args) => { data.toast = args; };
+toast = Object.assign((...args) => { data.toast = args; }, { undo: toast.undo }); // (its undo calls toast: the button is args[2])
 sheet = async () => data.choice;
 exprChanged = () => noteField();
 showPreview = () => {};
@@ -43,14 +43,14 @@ itWork = async (kind,raw) => ({ok:true,r:{tool:kind,input:raw,answer:'1'}});
 window.Event = class {};
 exprEl.dispatchEvent = () => {};
 window.qa = {
-  data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns, ansGone,
-  applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, liveCell, pastedExpr,
+  data, exprEl, store, S, histStore, Bridge, insertResult, runPreview, recalcLine, withAns: (e, i) => history[i] ? resolveRefs(e, { h: history[i] }).expr : ansPutIn(expandHistRefs(e).expr), ansGone,
+  applyHistEdit, historyFileText, readHistoryFile, action, normalizeExpr, engineForm, liveCell, pastedExpr,
   pastedValues, pasteChoice, pasteToHistory, putEntry, expandHistRefs, updateSelected, tableAnswer,
   keepResult, backupValue, refineRefs, historyItem, clearAllHistory, recalcWithDigits, commitWork,
   showPreviewIn,parsedEl,msgEl,lineSizeSheet,closeSheet,saveHistoryNow,applyUnc, historyMenu, stepField, noteField, fieldSteps, selMore, copySelectedTable, rpnItem, rpnDrop, rpnUndo, RPN, rpnArg,
-  rpnShown, progParts, progInt, PROG, mlTidy, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
+  rpnShown, progParts, progInt, PROG, itKindOf, lineRefs, numbersOf, answerNumber, selectRange,
   get: () => history, edit: h => histEdit = {h,keep:''}, select: () => histSel = new Set(history),
-  choose: c => data.choice = c, undoClear: () => clearUndo.undo(),
+  choose: c => data.choice = c, undoClear: () => clearUndo.button[1](),
   pending: () => { sheet = () => new Promise(r => data.resolve = r); },
   input: (t,a=t.length,b=a) => { exprEl.value=t; exprEl.setSelectionRange(a,b); },
   search: (h,t) => { const it = {_h:h}; histEl.querySelectorAll = () => [it]; histQuery=t; filterHistory(); return !it.hidden; },
@@ -122,10 +122,10 @@ test('control: K-A uses a parenthesized formula, tool rows excluded',async()=>{
 test('control: 64-bit programmer, symbols and textbook conversion',()=>{
   const q=setup();q.PROG.w=64;q.PROG.signed=false;
   assert.equal(q.progParts(q.progInt('18446744073709551615',false)).copy[16],'0xFFFFFFFFFFFFFFFF');
-  assert.equal(q.normalizeExpr('２≦３'),'2≤3');assert.equal(q.normalizeExpr('ε_0'),'ε_0');
-  assert.equal(q.normalizeExpr('θ(x)'),'\\θ(x)');assert.equal(q.normalizeExpr('π'),'π');
-  const ctx={window:{}};vm.runInNewContext(read('app/assets/mltex.js'),ctx);
-  assert.equal(q.mlTidy(ctx.window.QalcLatex.toExpr('\\frac{1}{2}').expr),'(1/2)');
+  assert.equal(q.engineForm(q.normalizeExpr('２≦３')).expr,'2 <= 3');/* ((2.2.1, S5) the field keeps ≦ as typed; the engine is sent <=) */assert.equal(q.normalizeExpr('ε_0'),'ε_0');
+  assert.equal(q.engineForm(q.normalizeExpr('θ(x)')).expr,'\\θ*(x)');assert.equal(q.normalizeExpr('π'),'π');
+  const ctx={console};ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('app/assets/qalc-core.js'),ctx);const C=ctx.window.QalcCore;
+  assert.equal(C.typed.typedText(C.texread.readTeX('\\frac{1}{2}')),'1/2');
 });
 test('75 RPN detached approximate exponent',()=>{
   const q=setup();const unc=[];

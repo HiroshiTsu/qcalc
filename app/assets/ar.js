@@ -29,13 +29,13 @@
   }
   function data() {
     if (!D) {
-      const s = A.store.get('qalc.ar', null) || {};
+      const s = A.store.kept('qalc.ar', null) || {};
       D = { mode: MODES.indexOf(s.mode) >= 0 ? s.mode : 'dist', units: s.units === 'imperial' || s.units === 'metric' ? s.units : defaultUnits(),
         mat: s.mat && typeof s.mat.k === 'string' ? { k: s.mat.k, own: String(s.mat.own || '').slice(0, 40) } : { k: 'wood', own: '' }, last: validLast(s.last) };
     }
     return D;
   }
-  const save = () => A.store.set('qalc.ar', D);
+  const save = () => A.store.persist('qalc.ar', D);
   const imp = () => data().units === 'imperial';
   const dec = () => A.dec();
   const withDec = (s) => (dec() === ',' ? String(s).replace('.', ',') : String(s));
@@ -255,7 +255,7 @@
     res.append(el('div', { class: 'ar-rtitle', text: TF('t.measured-with-ar.32a722', 'Measured with AR: {0}', 'AR で測った値：{0}', name) }));
     for (const r of rows) {
       const b = A.tapButton({ class: 'geo-row ar-row' }, () => {
-        if (r.expr) A.resultSheet(r.what, r.expr, r.text, r.copy, undefined, undefined, 'AR: ' + r.what);
+        if (r.expr) A.resultSheet({ title: r.what, expr: r.expr, shown: r.text, copy: r.copy, value: { asShown: 'measured: the digits shown are the ones the camera gives' }, note: 'AR: ' + r.what });
         else if (r.copy) { A.copyText(r.copy); A.toast(T('t.copied.8e3df4', 'Copied', 'コピーしました'), 1200); }
       });
       b.append(el('span', { class: 'geo-name', text: r.what }), el('span', { class: 'geo-val', text: r.text }));
@@ -268,6 +268,7 @@
       sel.append(el('option', { value: 'own', text: T('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       sel.value = mat.k;
       if (sel.value !== mat.k) { mat.k = 'wood'; sel.value = 'wood'; }
+      QC.ui.wholeChoice(sel); // (UL-02)
       const own = el('input', { class: 'ar-own', inputmode: 'decimal', placeholder: 'g/cm³', 'aria-label': T('t.density-g-cm.50fe8d', 'Density (g/cm³)', '密度（g/cm³）'), value: mat.own, hidden: mat.k !== 'own' });
       sel.addEventListener('change', () => { mat.k = sel.value; save(); drawResult(); });
       own.addEventListener('change', () => { mat.own = own.value.slice(0, 40); save(); drawResult(); });
@@ -316,7 +317,11 @@
   window.QAR = {
     open(api) {
       A = api;
-      const p = A.panel('ar', T('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), (pp) => build(pp));
+      const p = A.panel('ar', T('t.ar-measuring-camera.fe2c6d', 'AR measuring (camera)', 'AR 計測（カメラ）'), (pp) => {
+        build(pp);
+        // ((2.2.1, M4-5) another number format: the density typed is read again from what is kept
+        A.store.onFormat('qalc.ar', () => null, () => { D = null; build(pp); });
+      });
       S.p = p;
       S.polls = 0;
       check();

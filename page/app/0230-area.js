@@ -5,8 +5,8 @@
   // secantsolve(); tapping one of the ranges between them puts it into a and b.
   function buildArea2d() {
     const f1 = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') }), f2 = el('select', { 'aria-label': tr('t.and.cffa50', 'and', 'と') });
-    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め') });
-    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり') });
+    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め'), 'data-range': 'a' });
+    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり'), 'data-range': 'b' });
     const cross = el('div', { class: 'area-cross' });
     const out = el('div', { class: 'area-out', 'aria-live': 'polite' });
     const ins = el('button', { class: 'btn', text: tr('t.put-into-the-input-field.ac9626', 'Put into the input field', '式を入力欄に入れる'), hidden: true });
@@ -36,12 +36,12 @@
     const box = el('div', { class: 'area-box' }, common, areaOnly, rev.box);
     areaOnly.hidden = true;
     box.hidden = true;
-    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.area-and-length.7598bf', 'Area and length ▾', '面積・長さ ▾') });
+    const toggle = el('button', { class: 'btn area-toggle', text: tr('t.area-and-length.7598bf', 'Area and length ▾', '面積・長さ ▾'), 'data-act': 'area' });
     // opened: the area between the first function and the x axis (or the second function) is shown at once
     toggle.setAttribute('aria-expanded', 'false');
     toggle.addEventListener('click', () => setAreaOpen(!P.areaUI.areaOpen));
-    f1.addEventListener('change', () => { P.areaUI.auto = true; areaPairChanged(); });
-    f2.addEventListener('change', () => { P.areaUI.auto = true; areaPairChanged(); });
+    for (const f of [f1, f2]) f.addEventListener('change', () => { P.areaUI.auto = true; P.areaUI.back = null; P.areaUI.keep(false); areaPairChanged(); });
+    store.onFormat('qalc.area', () => ({ a: a.value, b: b.value }), (v) => { a.value = v.a; b.value = v.b; });
     // a typed range is calculated when it is left (or Enter): the chosen result follows by itself
     for (const inp of [a, b]) {
       inp.addEventListener('change', () => computeArea());
@@ -52,9 +52,15 @@
     // the expression of the result shown: the integral of the area, or of the length
     ins.addEventListener('click', () => { const e = P.areaUI.mode === 'len' ? P.lenExpr : P.areaExpr; if (e) useExample(e); });
     // a tap on the result offers the three actions of every tool
-    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet(tr('t.area.2745de', 'Area', '面積'), P.areaExpr, U.areaText); });
-    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet(U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), P.lenExpr, valueShown(U.lenText, 'graph', 'len')); });
-    P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area' };
+    out.addEventListener('click', () => { const U = P.areaUI; if (P.areaExpr && U.areaText && U.areaKey) resultSheet({ title: tr('t.area.2745de', 'Area', '面積'), expr: P.areaExpr, shown: U.areaText, value: { ask: P.areaExpr, near: true } }); });
+    len.addEventListener('click', () => { const U = P.areaUI; if (P.lenExpr && U.lenText && U.lenKey) resultSheet({ title: U.lenName || tr('t.length.3bade3', 'Length', '長さ・周'), expr: P.lenExpr, shown: valueShown(U.lenText, 'graph', 'len'), value: { ask: P.lenExpr, near: true } }); });
+    P.areaUI = { f1, f2, a, b, cross, out, ins, box, common, areaOnly, areaOpen: false, len, rev, toggle, go, lenBtn, mode: store.get('qalc.area.mode', 'area') === 'len' ? 'len' : 'area', pairGen: QalcCore.async.latest('areaRange'), lenGen: QalcCore.async.latest('areaLength') };
+    // ((2.2.1, fix/random-walk-221, RW-8) the second function chosen and the range typed (or an edge dragged, a range between crossing points tapped)
+    // are kept with the functions they are for (qalc.area): the app started again put its own range in their place. back: what was kept, given once
+    // to the first graph drawn, when it is of the same functions
+    P.areaUI.back = store.kept('qalc.area', null);
+    P.areaUI.exprs = () => P.series.map((s) => s.expr).join('\n');
+    P.areaUI.keep = (range) => { if (P.series && P.series.length) store.persist('qalc.area', Object.assign({ exprs: P.areaUI.exprs(), f1: f1.value, f2: f2.value }, range ? { a: a.value, b: b.value } : {})); };
     showAreaMode();
     syncAreaBox(); // "Make a solid" open since the last time (qalc.rev, also of 1.11.0)
     return el('div', { class: 'area-wrap' }, el('div', { class: 'area-toggles' }, toggle, rev.toggle), box);
@@ -78,7 +84,7 @@
     syncAreaBox();
     if (on && !wasShown) { U.auto = true; areaFunctionsChanged(); }
     else if (on) computeArea();
-    else if (U.box.hidden) { P.area = null; P.revAxis = null; P.revCurve = null; U.rev.seq++; draw(); }
+    else if (U.box.hidden) { P.area = null; P.revAxis = null; P.revCurve = null; U.rev.gen.next(); draw(); }
     else draw(); // the solid stays: the graph no longer shows the area's value
   }
   // "Make a solid ▾" opened or closed (buildRevolution): opened alone, the region is chosen as for the
@@ -123,12 +129,12 @@
     // (the hint about the axes, shown the first time "Make a solid" opens, waits for a later time: it is
     // about the 2D graph, which is left at once with Pro, and the line below says more without it)
     const hint = store.get('qalc.revhint', false);
-    if (R.box.hidden) { store.set('qalc.revhint', true); R.open(); store.set('qalc.revhint', hint); }
+    if (R.box.hidden) { store.persist('qalc.revhint', true); R.open(); store.persist('qalc.revhint', hint); }
     if (R.box.hidden) return;
     if (R.failText) { R.asked = 0; toast(R.failText, 4000); return; }
     if (!pro) {
       R.proRow.hidden = false; R.view.hidden = true;
-      if (first) { store.set('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
+      if (first) { store.persist('qalc.rev3dfree', true); setTimeout(() => toast(tr('t.the-solid-and-its-volume-are.a9af2d', 'The solid and its volume are shown in 2D. Turning it in 3D is a QCalc Pro feature.', '2D で立体の形と体積を出しました。3D で回して見るのは QCalc Pro の機能です'), 6000), 300); }
       return;
     }
     if (R.three && !R.view.hidden) R.show3d();
@@ -138,8 +144,16 @@
   // from the 3D view, when "⟳ 3D" opened it at once)
   function revHint() {
     if (store.get('qalc.revhint', false)) return;
-    store.set('qalc.revhint', true);
-    setTimeout(() => toast(tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります'), 6000), 400);
+    store.persist('qalc.revhint', true);
+    // ((2.2.1, UI-08) only over the graph: until then it stayed up to 6 s over the tool or the calculator opened next, and covered its boxes)
+    const node = Array.from(document.querySelectorAll('.panel.open')).pop(), up = () => !!node && node.classList.contains('open');
+    setTimeout(() => {
+      if (!up()) return;
+      const say = tr('t.tap-an-axis-to-turn-around.be72e7', 'Tap an axis to turn around it. Drag an edge ↔ to change the range.', '軸をタップすると、回す軸が変わります。端の ↔ をドラッグすると、範囲が変わります');
+      toast(say, 6000);
+      const gone = new MutationObserver(() => { if (up()) return; gone.disconnect(); if ($('#toast').textContent === say) $('#toast').classList.remove('show'); });
+      gone.observe(node, { attributes: true, attributeFilter: ['class'] });
+    }, 400);
   }
   // the solid of "Make a solid" is calculated (the 3D view can be opened): with Pro, "⟳ 3D" pressed before
   // opens it now; without Pro, the row "Turn it in 3D (QCalc Pro)" stands for "View in 3D" (BG20)
@@ -189,7 +203,8 @@
     let top, w;
     if (k === 'circle') { top = `√(${await sq(v.r)} − x^2)`; w = v.r; }
     else { top = `${/^[\d.]+$/.test(v.b) ? v.b : '(' + v.b + ')'} √(1 − x^2 / ${await sq(v.a)})`; w = v.a; }
-    const n = await numValue(w);
+    const n = numberOr(await askNumber(w), NaN, Bridge.noAnswer);
+    if (typeof n === 'string') { toast(n, 2400); return; } // (NG-303)
     if (!(n > 0)) { toast(tr('t.the-size-must-be-a-positive.c5d493', 'The size must be a positive number', '大きさは正の数にしてください'), 2000); return; }
     const neg = /^[\d.]+$/.test(w) ? '−' + w : `−(${w})`;
     openPlotWith([top, '−' + top], { range: [r6(-n * 1.3), r6(n * 1.3)], equal: true, area: { a: neg, b: w, between: true, length: true } });
@@ -210,7 +225,11 @@
     const ok = (k) => k !== '' && !!P.series[Number(k)];
     U.f1.value = same && ok(keep1) ? keep1 : '0';
     U.f2.value = same && (keep2 === 'axis' || ok(keep2)) ? keep2 : (P.series.length > 1 ? '1' : 'axis');
-    if (U.f2.value === U.f1.value) U.f2.value = 'axis';
+    if (U.f2.value === U.f1.value && !(same && keep2 === keep1)) U.f2.value = 'axis'; // ((2.2.1, NG-610) the same function chosen twice stays so)
+    if (U.back && P.series.length) {
+      if (U.back.exprs !== U.exprs() || (P.pending && P.pending.area)) U.back = null;
+      else if (ok(U.back.f1) && (U.back.f2 === 'axis' || ok(U.back.f2))) { U.f1.value = U.back.f1; U.f2.value = U.back.f2; }
+    }
     syncCurveMode(); // ((1.18.1) the functions and the range shown with functions; with a line, its row)
     if (!U.box.hidden) areaPairChanged();
   }
@@ -230,7 +249,7 @@
     const typed0 = U.typedBase ? { a: U.typedBase.a, b: U.typedBase.b } : { a: U.typed.a, b: U.typed.b };
     // a newer call (another graph, another pair, an example) makes this one stop before it writes
     // a and b, whatever order the engine answers in (1.8.2)
-    const seq = U.pairSeq = (U.pairSeq || 0) + 1;
+    const seq = U.pairGen.next();
     P.area = null; U.out.textContent = ''; U.ins.hidden = true; U.len.textContent = ''; U.lenShown = false; U.areaKey = U.lenKey = '';
     U.cross.textContent = '';
     draw();
@@ -238,7 +257,7 @@
     if (!f) { if (U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); if (U.rev && !U.rev.box.hidden) computeRevolution(true); return; }
     P.revCurve = null;
     const pts = await findCrossings(f, g);
-    if (seq !== U.pairSeq || U.f1.value !== String(P.series.indexOf(f))) return; // changed in the meantime
+    if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return; // changed in the meantime
     // 1.9.3: the part of the range on the screen where the functions have real values. Where both
     // stop together at the same height (the two halves of a circle at ±2), the curves meet without
     // crossing: that point is a crossing point too, and the range to start with is the part with
@@ -247,25 +266,28 @@
     if (P.dataX) {
       // the part of the graph on the screen (the values reach further than the screen after moving it)
       const v = P.view || {}, lo = Math.max(P.dataX[0], isFinite(v.x0) ? v.x0 : -Infinity), hi = Math.min(P.dataX[1], isFinite(v.x1) ? v.x1 : Infinity);
-      view = { lo: +lo.toPrecision(6), hi: +hi.toPrecision(6) };
-      if (view.hi > view.lo) real = await realParts(g ? [f.expr, g.expr] : [f.expr], engineNum(view.lo), engineNum(view.hi), view.lo, view.hi);
-      if (seq !== U.pairSeq || U.f1.value !== String(P.series.indexOf(f))) return;
+      // ((2.2.1, GR-22) an end of the range drawn as it was typed (1/3); an end of the screen with 6 digits. Until then both had 6: from 0 to 1/3 the
+      // area and the solid were worked out to 0.333333)
+      const end = (x, i) => (P.rangeText && x === P.dataX[i] ? { n: x, t: P.rangeText[i] } : { n: +x.toPrecision(6), t: engineNum(+x.toPrecision(6)) }), p = end(lo, 0), q = end(hi, 1);
+      view = { lo: p.n, hi: q.n, a: p.t, b: q.t };
+      if (view.hi > view.lo) real = await realParts(g ? [f.expr, g.expr] : [f.expr], view.a, view.b, view.lo, view.hi);
+      if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return;
       if (real && real.clipped) {
         const span = P.view ? Math.abs(P.view.y1 - P.view.y0) : 1;
         for (const p of real.parts) for (const [x, t] of [[p.lo, p.a], [p.hi, p.b]]) {
           if (x <= view.lo || x >= view.hi || pts.some((c) => Math.abs(c.x - x) < 1e-9 * Math.max(1, Math.abs(x)))) continue;
-          const dv = await numValue(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y'));
+          const dv = numberOr(await askNumber(subXY(`abs((${f.expr}) − (${g ? g.expr : '0'}))`, '(' + t + ')', 'y')), NaN, () => NaN);
           if (isFinite(dv) && dv <= 1e-9 * Math.max(1, span)) pts.push({ x, text: t });
         }
         pts.sort((p, q) => p.x - q.x);
-        if (seq !== U.pairSeq || U.f1.value !== String(P.series.indexOf(f))) return;
+        if (!U.pairGen.current(seq) || U.f1.value !== String(P.series.indexOf(f))) return;
       }
     }
     P.areaCross = pts;
     if (pts.length) {
-      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + pts.map((p) => short(p.x)).join(', ') }));
+      U.cross.append(el('span', { class: 'area-lbl', text: tr('t.crossing-points.e06523', 'Crossing points: ', '交点：') + toDisplay(pts.map((p) => short(p.x)).join(', ')) }));
       const range = (i, j) => {
-        const c = tapButton({ class: 'area-chip', text: short(pts[i].x) + ' 〜 ' + short(pts[j].x) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
+        const c = tapButton({ class: 'area-chip', text: toDisplay(short(pts[i].x)) + ' 〜 ' + toDisplay(short(pts[j].x)) }, () => { U.a.value = toDisplay(pts[i].text); U.b.value = toDisplay(pts[j].text); computeArea(); });
         U.cross.append(c);
       };
       for (let i = 0; i + 1 < pts.length && i < 6; i++) range(i, i + 1);
@@ -276,10 +298,12 @@
     let lo = null, hi = null;
     if (pts.length >= 2) { lo = pts[0].text; hi = pts[pts.length - 1].text; }
     else if (real && real.clipped && real.parts.length) { lo = String(real.parts[0].a); hi = String(real.parts[real.parts.length - 1].b); }
-    else if (view) { lo = String(view.lo); hi = String(view.hi); }
+    else if (view) { lo = view.a; hi = view.b; }
     // (VR01) only into a field the person has not changed since this search began
-    if (lo !== null && U.typed.a === typed0.a) U.a.value = toDisplay(lo);
-    if (hi !== null && U.typed.b === typed0.b) U.b.value = toDisplay(hi);
+    const was = U.back && typeof U.back.a === 'string' && typeof U.back.b === 'string' ? U.back : null;
+    U.back = null;
+    if (lo !== null && U.typed.a === typed0.a) U.a.value = was ? was.a : toDisplay(lo);
+    if (hi !== null && U.typed.b === typed0.b) U.b.value = was ? was.b : toDisplay(hi);
     if (auto) await computeArea(true);
     else if (U.rev && !U.rev.box.hidden) computeRevolution(true);
   }
@@ -296,7 +320,7 @@
       x = +(Math.round(x / q) * q).toPrecision(10);
       text = String(x);
     }
-    U[k].value = text;
+    U[k].value = toDisplay(text);
     areaTyped(k);
     if (!done) return;
     A[k] = x;
@@ -304,37 +328,57 @@
   }
   // Where f and g (or the x axis) cross, in the drawn values, made exact with solve() or precise
   // with secantsolve(): [{ x, text }] (text is the exact value when there is one)
-  async function findCrossings(f, g) {
+  // ((2.2.1, GR-14) with where they were looked for: from … to (up to the last one when the search stopped at its limit), of f and g;
+  // steep: a jump taken for a pole and left out. o.span: the height that tells a pole, o.max: null when there are more than these)
+  async function findCrossings(f, g, o) {
     // the functions are sampled at different points: g is read at the points of f
     const gy = (k) => seriesY(g, f.x[k]);
-    const found = [];
+    const found = [], max = o && o.max ? o.max : 12;
+    let steep = false, to = f.x[f.x.length - 1];
     for (let k = 1; k < f.x.length; k++) {
       const d0 = f.y[k - 1] - gy(k - 1), d1 = f.y[k] - gy(k);
       if (!isFinite(d0) || !isFinite(d1) || f.y[k] === null || f.y[k - 1] === null) continue;
       if (d0 === 0 || (d0 < 0) !== (d1 < 0)) {
         // not across a pole (tan(x)): the values on both sides stay moderate
-        const span = P.view ? (P.view.y1 - P.view.y0) : 1;
-        if (Math.abs(d0 - d1) > span * 2) continue;
+        const span = o ? o.span : P.view ? (P.view.y1 - P.view.y0) : 1;
+        if (Math.abs(d0 - d1) > span * 2) { steep = true; continue; }
         found.push({ lo: f.x[k - 1], hi: f.x[k], x: d0 === 0 ? f.x[k - 1] : f.x[k - 1] + (f.x[k] - f.x[k - 1]) * d0 / (d0 - d1) });
-        if (found.length > 12) break;
+        if (found.length > max) { to = f.x[k]; break; }
       }
     }
-    const pts = found.filter((p, i) => i === 0 || p.x - found[i - 1].x > 1e-9);
+    if (o && found.length > max) return null;
+    const pts = Object.assign(found.filter((p, i) => i === 0 || p.x - found[i - 1].x > 1e-9), { f, g, from: f.x[0], to, steep });
     const fe = f.expr, ge = g ? g.expr : '0';
     // exact crossing points when the engine can solve the equation
     let exact = [];
-    const rs = await Bridge.send('calc', { expr: `solve((${fe}) = (${ge}))`, opts: Object.assign(engineOpts(), { precision: 15, grouping: false }), timeout: 1500 });
-    if (rs.ok && rs.result && !/solve\(/.test(rs.result)) exact = splitRoots(rs.result);
+    const rs = await Bridge.send('calc', { expr: `solve((${fe}) = (${ge}))`, opts: engineOpts.value({ precision: 15, grouping: false }), timeout: 1500 });
+    const solved = kindOf(rs);
+    if (solved.kind === 'value' || solved.kind === 'form') exact = splitRoots(solved.text); // (else, and with no answer: the crossings are looked for one by one)
     for (const p of pts) {
       const e = exact.find((r) => Math.abs(r.v - p.x) < Math.max(1e-6, Math.abs(p.x) * 1e-6) || (Math.abs(r.v - p.x) < (p.hi - p.lo)));
       if (e) { p.text = e.text; p.x = e.v; continue; }
-      const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: Object.assign(engineOpts(), { precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
-      const v = r.ok && r.result ? Number(numberPart(r.result)) : NaN;
+      const r = await Bridge.send('calc', { expr: `secantsolve((${fe}) − (${ge}), ${engineNum(p.lo)}, ${engineNum(p.hi)})`, opts: engineOpts.value({ precision: 16, approx: 'approx', grouping: false }), timeout: 1500 });
+      const v = numberOr(numberOf(kindOf(r)), NaN, () => NaN);
       p.x = isFinite(v) ? v : p.x;
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
       p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
     }
     return pts;
+  }
+  // ((2.2.1, GR-14) the crossing points of f and g over lo … hi (texts a, b), or null when they cannot be told: those of the graph when they
+  // were looked for there, else looked for in new samples of a … b. Until then those of the drawn range were taken for any a … b: sin(x)
+  // drawn 0 … 3 had the area 0 from 0 to 2π. null for more than the area is cut into (8 pieces), and for a jump that may be a pole)
+  async function crossingsOver(f, g, a, b, lo, hi) {
+    const C = P.areaCross;
+    if (C && C.f === f && C.g === g && !C.steep && lo >= C.from && hi <= C.to) return C;
+    const r = await Bridge.send('plot', { exprs: g ? [f.expr, g.expr] : [f.expr], min: a, max: b, steps: 600, var: 'x', opts: engineOpts.value({ grouping: false }), timeout: 8000 });
+    if (!r.ok || !Array.isArray(r.series) || r.series.length !== (g ? 2 : 1)) return null;
+    const F = Object.assign({ expr: f.expr }, r.series[0]), G = g ? Object.assign({ expr: g.expr }, r.series[1]) : null;
+    // the height of the middle 90 % of f − g (a pole reaches far out of it)
+    const d = F.x.map((x, i) => (F.y[i] === null ? NaN : F.y[i] - seriesY(G, x))).filter(isFinite).sort((p, q) => p - q);
+    if (!d.length) return null;
+    const pts = await findCrossings(F, G, { span: d[Math.floor(0.95 * (d.length - 1))] - d[Math.floor(0.05 * (d.length - 1))], max: 7 });
+    return pts && !pts.steep ? pts : null;
   }
   // a precise number that is a simple fraction or a simple multiple of π (3.14159265358979 -> π,
   // 4.71238898038469 -> 3π/2, 0.25 -> 1/4), as exact text, or ''
@@ -373,16 +417,29 @@
   async function computeArea(auto) {
     const U = P.areaUI;
     if (!U) return;
+    if (!auto) U.keep(true); // (a range of one's own, not the one found)
+    if (P.fresh()) return; // ((2.2.1, WW-5) a graph made with other settings is drawn again first, and this is worked out again at its end
     if (!U.areaOpen) await computeAreaOnly(auto, true); // only "Make a solid" open: the shaded region (B0a)
     else if (U.mode === 'len') { await computeAreaOnly(auto, true); await computeLength(); }
     else await computeAreaOnly(auto);
     if (U.rev && !U.rev.box.hidden) await computeRevolution(auto);
     revealArea();
   }
+  // ((2.2.1, NG-606) the graph could not be drawn again for the settings of now: why (text), in the place of the results of the area and the solid
+  function areaNotDrawn(text) {
+    const U = P.areaUI;
+    P.area = null;
+    if (U && !U.box.hidden) {
+      U.areaKey = U.lenKey = ''; U.ins.hidden = true; U.cross.textContent = '';
+      if (U.areaOpen) U.out.textContent = U.len.textContent = text;
+      if (U.rev && !U.rev.box.hidden) { const R = U.rev; R.gen.next(); R.go3d = 0; R.view.hidden = true; R.three = null; R.msg.textContent = text; R.outs.textContent = ''; R.moreOuts.textContent = ''; R.more.hidden = true; revFailed(R, text); }
+    }
+    draw();
+  }
   // what the result depends on: when it is the same, a result already calculated is shown at once
   function areaKey() {
     const U = P.areaUI, f = P.series[Number(U.f1.value)], g = areaG();
-    return f ? [f.expr, g ? g.expr : '', U.a.value, U.b.value, JSON.stringify(engineOpts())].join('\u0001') : '';
+    return f ? [f.expr, g ? g.expr : '', U.a.value, U.b.value, JSON.stringify(engineOpts.shown())].join('\u0001') : '';
   }
   function showAreaMode() {
     const U = P.areaUI, m = U.mode;
@@ -395,7 +452,7 @@
     const U = P.areaUI;
     if (!U) return;
     U.mode = m;
-    store.set('qalc.area.mode', m);
+    store.persist('qalc.area.mode', m);
     showAreaMode();
     if (P.area) draw(); // the graph shows the value chosen
     const key = areaKey();
@@ -418,11 +475,10 @@
     if (!f) { if (!shadeOnly || U.areaOpen) U.out.textContent = U.len.textContent = noFnReason(false); return; } // ((1.18.1) said, not nothing)
     const a = normalizeExpr(U.a.value), b = normalizeExpr(U.b.value);
     if (!a || !b) { (shadeOnly ? U.len : U.out).textContent = tr('t.enter-the-range-of-x-a-and-b.cc12e6', 'Enter the range of x (a and b)', 'x の範囲（a と b）を入れてください'); return; }
-    const g = areaG(), key = areaKey();
+    const g = areaG(), key = areaKey(), live = () => areaKey() === key; // (another range or other functions meanwhile: that run writes, 1.12.0)
     if (!shadeOnly) { U.out.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); U.areaKey = ''; U.ins.hidden = true; }
     // the limits as numbers, for the shading and to find the crossing points between them
-    const lim = await Bridge.send('calc', { expr: `[${a}, ${b}]`, opts: Object.assign(engineOpts(), { approx: 'approx', precision: 15, grouping: false }), timeout: 1500 });
-    const nums = lim.ok && lim.result ? (parseMatrix(numberPartVec(lim.result)) || { rows: [[]] }).rows[0].map((x) => Number(x.replace(/−/g, '-'))) : [];
+    const nums = await limitNums(a, b);
     // f − g keeps its sign between crossing points: the area is the sum of |∫(f − g)| over those
     // pieces, which the engine can often give exactly (with abs() inside it often cannot)
     const d = g ? `(${f.expr}) − (${g.expr})` : f.expr;
@@ -431,7 +487,7 @@
     if (nums.length === 2 && nums.every(isFinite) && nums[0] !== nums[1]) {
       const lo = Math.min(nums[0], nums[1]), hi = Math.max(nums[0], nums[1]);
       real = await realParts(g ? [f.expr, g.expr] : [f.expr], nums[0] < nums[1] ? a : b, nums[0] < nums[1] ? b : a, lo, hi);
-      if (areaKey() !== key) return;
+      if (!live()) return;
       if (real && !real.parts.length) { if (!shadeOnly) { U.out.textContent = noRealText(); U.areaKey = key; } P.area = null; draw(); return; }
       if (real && !real.clipped) real = null;
     }
@@ -444,7 +500,10 @@
       return;
     }
     const pieces = [];
-    const crossIn = (lo, hi) => { const eps = (hi - lo) * 1e-9; return (P.areaCross || []).filter((p) => p.x > lo + eps && p.x < hi - eps).map((p) => p.text); };
+    const known = nums.length === 2 && nums.every(isFinite), up = known && nums[0] <= nums[1];
+    const cross = known && nums[0] !== nums[1] ? await crossingsOver(f, g, up ? a : b, up ? b : a, Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])) : [];
+    if (!live()) return;
+    const crossIn = (lo, hi) => { const eps = (hi - lo) * 1e-9; return (cross || []).filter((p) => p.x > lo + eps && p.x < hi - eps).map((p) => p.text); };
     if (real) {
       for (const p of real.parts) {
         const bounds = [p.a].concat(crossIn(p.lo, p.hi), [p.b]);
@@ -452,40 +511,40 @@
       }
     } else {
       let cuts = [];
-      if (nums.length === 2 && nums.every(isFinite) && P.areaCross) {
+      if (known) {
         cuts = crossIn(Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1]));
-        if (nums[0] > nums[1]) cuts.reverse();
+        if (!up) cuts.reverse();
       }
       const bounds = [a].concat(cuts, [b]);
       for (let i = 0; i + 1 < bounds.length; i++) pieces.push(`abs(integrate(${d}, ${bounds[i]}, ${bounds[i + 1]}))`);
     }
-    const expr = pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
-    // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits)
-    const r = await Bridge.send('calc', { expr, opts: Object.assign(engineOpts(), { precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
-    if (areaKey() !== key) return; // (another range or other functions meanwhile: that run writes, 1.12.0)
-    const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-    // a result the engine could not integrate exactly still has its approximate value after ≈
-    if (r.ok && r.result && /∫|integrate\(/.test(r.result) && r.result.indexOf('≈') > 0) r.result = '≈ ' + r.result.split('≈').pop().trim();
-    if (!r.ok || r.timeout || err || !r.result || /integrate\(|∫/.test(r.result)) {
-      U.out.textContent = r.timeout ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
-        : localMessage((err && err.text) || r.error) || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
-      if (!(r.timeout && auto)) U.areaKey = key; // an automatic try that ran out of time: a tap on "Area" tries again
+    // (where the sign changes cannot be told: the integral of |f − g|, not |∫(f − g)|, which would take one half from the other)
+    const expr = cross && pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
+    // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits). ((2.2.1, SH-1) max_decimals -1: the digits of the tool, not the decimal places of the calculator: with 0 of them the area 1/9 was ≈ 0)
+    const r = await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
+    if (!live()) return;
+    const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late';
+    if (k.kind !== 'value' && k.kind !== 'form') {
+      U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
+        : k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
+      if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again
       P.area = null; draw();
       return;
     }
     U.out.textContent = '';
-    U.areaText = r.result.indexOf('≈ ') === 0 ? valueShown(r.result, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', r.result, null, 'area') })); // (as shown: BG13)
+    // (an integral that has no exact form, ∫(…) ≈ 0.7468: its value)
+    const shown = QalcCore.answer.leftCall(k.first) ? '≈ ' + k.last : k.text;
+    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', shown, null, 'area') })); // (as shown: BG13)
     showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
     if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
     P.areaExpr = expr;
     U.areaKey = key;
     showAreaMode();
     if (nums.length === 2 && nums.every(isFinite)) {
-      P.area = { f, g, a: Math.min(nums[0], nums[1]), b: Math.max(nums[0], nums[1]), text: shortValue(tr('t.area.2745de', 'Area', '面積'), r.result, r.approx), lenText: P.area && P.area.lenText };
+      P.area = { f, g, a: Math.min(nums[0], nums[1]), b: Math.max(nums[0], nums[1]), text: shortValue(tr('t.area.2745de', 'Area', '面積'), shown, r.approx), lenText: P.area && P.area.lenText };
       draw();
     }
   }
-  const numberPartVec = (t) => String(t).split(' ≈ ').pop().split(' = ').pop().trim();
   // the shaded area: along f from a to b and back along g (or the x axis)
   // the value of a drawn function at x, between its sampled points (0 for the x axis, NaN where it has none)
   function seriesY(s, x) {
@@ -607,7 +666,7 @@
       if (!now || JSON.stringify(now) === JSON.stringify(prev)) return;
       const axisName = (st) => (st.axis === 'h' ? 'y = ' + st.k : st.axis === 'v' ? 'x = ' + st.k : (REV_AXES.find((x) => x[0] === st.axis) || ['', ''])[1]);
       const text = now.axis !== prev.axis || now.k !== prev.k ? trf('t.axis.c7654e', 'Axis: {0}', '軸：{0}', axisName(now)) : trf('t.x-from-to.0266d4', 'x from {0} to {1}', 'x：{0} 〜 {1}', now.a, now.b);
-      toast(text, 5000, [tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), () => revRestore(prev)]);
+      toast.undo(text, 5000, { label: tr('t.undo.6840d5', '↶ Undo', '↶ 元に戻す'), before: prev, now: revState, put: revRestore });
     }, 0);
   }
   function revRestore(st) {

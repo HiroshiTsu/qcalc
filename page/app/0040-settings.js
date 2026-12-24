@@ -90,6 +90,23 @@
     if (!preset) S[ck] = f;
     return f;
   }
+  // ((2.2.1, G2 of handoff/growth-1221, D-088: the owner's choice of 12-21) degrees from the start for those who install QCalc now, as on
+  // the calculators of school (in radians sin(30) was ≈ −0.988 at the first try); settings saved before stay as they were. Decided once,
+  // at the first start (qalc.angle221), as the natural display below. In the tests a new page stays in radians (the other tests work in
+  // radians) unless it is opened with ?newuser=1, which stands for the app's first start (tests/ui/test-growth221.js). Given to the
+  // settings as they are made, before what is saved (which wins)
+  const angle221 = (() => {
+    let deg = store.get('qalc.angle221', null);
+    if (deg === null) {
+      const fresh = store.get('qalc.settings', null) === null && store.get('qalc.history', null) === null;
+      deg = fresh && (!!window.QalcNative || (!!window.QalcDev && /[?&]newuser=1(?:&|$)/.test(location.search)));
+      store.persist('qalc.angle221', deg);
+    }
+    return deg === true ? { angle: 'deg' } : {};
+  })();
+  // ((2.2.1, M4-2, the owner's decision of 12-22) it is the default of this phone, so "Reset all settings" (0520) goes back to it too: until
+  // then a phone that had started in degrees was in radians after a reset
+  Object.assign(DEFAULTS, angle221);
   let S = Object.assign({}, DEFAULTS, store.get('qalc.settings', {}));
   // ((1.22.0, the owner's choice of 12-05, 1) the natural display on from the start for those who install QCalc now; settings saved
   // before stay as they were (off, unless it was turned on), as on a phone with a history and no settings saved. Decided once, at the
@@ -97,7 +114,7 @@
   {
     const saved = store.get('qalc.settings', null);
     let nat = store.get('qalc.natural122', null);
-    if (nat === null) { nat = saved === null && store.get('qalc.history', null) === null; store.set('qalc.natural122', nat); }
+    if (nat === null) { nat = saved === null && store.get('qalc.history', null) === null; store.persist('qalc.natural122', nat); }
     S.natural = saved ? own(saved, 'natural') === true : !!nat;
   }
   S.lang = LANG_AUTO ? 'auto' : LANG; // the language in use (qalc.lang, or 'auto'), whatever qalc.settings says
@@ -111,23 +128,23 @@
   // user sets afterwards stays (qalc.defaults115). The card of what is new says that the precision can be set back
   if (!store.get('qalc.defaults115', false)) {
     const saved = store.get('qalc.settings', null);
-    if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) {
-      if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision;
+    if (saved && (Number(saved.precision) === 10 || saved.grouping === false)) { // num-ok: count
+      if (Number(saved.precision) === 10) S.precision = DEFAULTS.precision; // num-ok: count
       if (saved.grouping === false) S.grouping = DEFAULTS.grouping;
-      store.set('qalc.settings', S);
+      store.persist('qalc.settings', S);
     }
-    store.set('qalc.defaults115', true);
+    store.persist('qalc.defaults115', true);
   }
   // (1.15.0) the settings the user has changed (qalc.touched): a later change of a default can leave those alone
   // ((2.2.0, QRF-38) read as a list of names of settings (QalcCore.settings.touchedNames); anything else cleared, the other settings kept:
   // {} there (a backup or a storage broken) stopped every start at new Set({}), before the start's own catches)
-  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.set('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', [])));
+  const touched = new Set(((t) => { const ok = QalcCore.settings.touchedNames(t, Object.keys(DEFAULTS)); if (ok === null || ok.length !== t.length) { if (ok && ok.length) store.persist('qalc.touched', ok); else store.del('qalc.touched'); } return ok || []; })(store.get('qalc.touched', []))); // cache-ok: state (the settings the user changed)
   let lastSaved = Object.assign({}, S);
   function saveSettings() {
     if (kept && S.keep_eq === false) releaseKept('clear');
     for (const k of Object.keys(DEFAULTS)) if (k !== 'lang' && S[k] !== lastSaved[k]) touched.add(k);
     lastSaved = Object.assign({}, S);
-    store.set('qalc.settings', S);
-    if (touched.size) store.set('qalc.touched', Array.from(touched));
+    store.persist('qalc.settings', S);
+    if (touched.size) store.persist('qalc.touched', Array.from(touched));
   }
 

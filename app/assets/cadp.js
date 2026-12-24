@@ -12,6 +12,23 @@ function CADP() {
   const err = (code, extra) => { const e = new Error(code); e.code = code; e.extra = extra; return e; };
   const fin = (x) => typeof x === 'number' && isFinite(x);
 
+  // ------------------------------------------------------------ what a file has and the drawing does not
+  // ((2.2.1, refactor/readers-say-221, D-130) the one place where the readers of files (DXF, SVG, STL, OBJ, PLY, STEP, IGES) count what they leave
+  // out; the page says it under the drawing (notesLines of cad.js). Plain numbers only, as they go out of the worker. A reader leaves nothing
+  // out without a word here, or without "// quiet: <why>" on the line (tests/refactor/readers-say-221.cjs)
+  //   skip    the kinds of things not drawn, how many of each   over    the shapes drawn reached the limit
+  //   spent   the things visited inside blocks reached the limit   deep    blocks or references too deep or inside themselves
+  //   tilted  shapes not on the XY plane, drawn projected   miss    things used that the file does not have, by name
+  //   bad     shapes with no size, or with values that cannot be read: not drawn (a value taken for 0 would draw another shape)
+  //   cut     the file ends before its end
+  const newNotes = () => ({ skip: {}, over: 0, spent: 0, deep: 0, tilted: 0, miss: {}, bad: 0, cut: 0 });
+  const say = {
+    skip: (N, kind, n = 1) => { if (n > 0) N.skip[kind] = (N.skip[kind] || 0) + n; },
+    miss: (N, name) => { const k = String(name).slice(0, 60); N.miss[k] = (N.miss[k] || 0) + 1; },
+    bad: (N, n = 1) => { N.bad += n; },
+    cut: (N) => { N.cut = 1; }
+  };
+
   // ------------------------------------------------------------ text of a file (DXF, OBJ, ASCII STL and PLY headers)
   function decodeText(bytes, hint) {
     const td = (enc, fatal) => new TextDecoder(enc, { fatal: !!fatal }).decode(bytes);
@@ -44,27 +61,31 @@ function CADP() {
     }
     return out;
   }
-  // a bulge between two points → points along the arc (a polyline with curves)
-  function bulgeArc(a, b, bulge, out) {
+  // ((2.2.1, D-146, NG-503) how many points a smooth piece of a curve has: a multiple of 8, evenly along its parameter. A shape says which of its points are such a
+  // piece (runs: [first, last]), and shapeMeasure (cad.js) works out its area and its length from them as a curve, not as straight lines
+  const evenly = (n) => 8 * Math.max(1, Math.ceil(n / 8));
+  // a bulge between two points → points along the arc (a polyline with curves); run: with the number of points of a smooth piece
+  function bulgeArc(a, b, bulge, out, run) {
     const th = 4 * Math.atan(bulge), dx = b[0] - a[0], dy = b[1] - a[1], ch = Math.hypot(dx, dy);
     if (!ch || !fin(th)) return;
     const r = ch / (2 * Math.sin(Math.abs(th) / 2)), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
     const h = r * Math.cos(Math.abs(th) / 2), sg = bulge > 0 ? 1 : -1;
     const cx = mx - sg * h * dy / ch, cy = my + sg * h * dx / ch;
-    const a0 = Math.atan2(a[1] - cy, a[0] - cx), n = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36)));
+    const a0 = Math.atan2(a[1] - cy, a[0] - cx), m = Math.max(2, Math.ceil(Math.abs(th) / (Math.PI / 36))), n = run ? evenly(m) : m;
     for (let k = 1; k < n; k++) { const t = a0 + th * k / n; out.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
     return { c: [cx, cy], r, a0, th };
   }
-  // a B-spline (degree p, knots U, control points P with weights W) at about n points
-  function spline(p, U, P, W, n) {
+  // a B-spline (degree p, knots U, control points P with weights W): its points, and its smooth pieces, one from each knot to the next
+  function spline(p, U, P, W) {
     const m = P.length;
-    if (m < 2) return P.slice();
+    if (m < 2) return { pts: P.slice(), runs: [] };
     if (!U.length || U.length !== m + p + 1) { U = []; for (let i = 0; i <= m + p; i++) U.push(i <= p ? 0 : i >= m ? m - p : i - p); }
-    const lo = U[p], hi = U[m], out = [];
-    for (let s = 0; s <= n; s++) {
-      const t = s === n ? hi - 1e-12 * (hi - lo || 1) : lo + (hi - lo) * s / n;
-      let k = p; while (k < m - 1 && !(t >= U[k] && t < U[k + 1])) k++;
-      const d = [];
+    const out = [], runs = [], spans = [];
+    for (let k = p; k < m; k++) if (U[k + 1] > U[k]) spans.push(k);
+    const n = spans.length > 24 ? 8 : 16;
+    for (const k of spans) for (let s = runs.length ? 1 : 0; s <= n; s++) {
+      if (s === n) runs.push([runs.length * n, runs.length * n + n]);
+      const t = U[k] + (U[k + 1] - U[k]) * s / n, d = [];
       for (let j = 0; j <= p; j++) { const q = P[k - p + j] || P[m - 1], w = W ? W[k - p + j] || 1 : 1; d.push([q[0] * w, q[1] * w, w]); }
       for (let r = 1; r <= p; r++) for (let j = p; j >= r; j--) {
         const i = k - p + j, den = U[i + p - r + 1] - U[i], a = den ? (t - U[i]) / den : 0;
@@ -72,7 +93,7 @@ function CADP() {
       }
       const q = d[p]; out.push([q[0] / q[2], q[1] / q[2]]);
     }
-    return out;
+    return { pts: out, runs };
   }
   // the text of an MTEXT without its formatting (\P new line, {\f…;…}, \S fractions …)
   // (2.0.0, the review of 12-07 14:38, 4) the codes of characters in texts: \U+XXXX (a Unicode character), \M+nXXXX (a character of a
@@ -94,7 +115,9 @@ function CADP() {
     const cp = /\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*(\S+)/.exec(text.slice(0, 20000));
     if (cp && /932|SJIS|SHIFT/i.test(cp[1])) text = decodeText(bytes, 'sjis');
     const P = pairs(text);
-    const layers = {}, blocks = {}, header = {};
+    const layers = {}, blocks = {}, header = {}, NOTE = newNotes();
+    // (the names of blocks do not tell capitals apart)
+    const blockOf = (n) => blocks['=' + String(n).toUpperCase()];
     let i = 0;
     const layerOf = (name) => { if (!layers[name]) layers[name] = { name, color: '', on: true, n: 0 }; return layers[name]; };
     layerOf('0');
@@ -104,13 +127,14 @@ function CADP() {
       while (i < P.length) {
         const [c, v] = P[i];
         if (c === 0 && (v === endWord || v === 'ENDSEC')) break;
-        if (c !== 0) { i++; continue; }
+        if (c !== 0) { i++; continue; } // quiet: a code before the first entity
         const e = { type: v, g: [] };
         i++;
         while (i < P.length && P[i][0] !== 0) { e.g.push(P[i]); i++; }
         list.push(e);
         if (list.length > LIM.ents) throw err('too-many', LIM.ents);
       }
+      if (i >= P.length) say.cut(NOTE);
       return list;
     }
     while (i < P.length) {
@@ -141,14 +165,13 @@ function CADP() {
               const g = {};
               while (i < P.length && P[i][0] !== 0) { if (g[P[i][0]] === undefined) g[P[i][0]] = P[i][1]; i++; }
               const ents = readEnts('ENDBLK');
-              if (g[2] !== undefined) blocks[g[2]] = { base: [Number(g[10]) || 0, Number(g[20]) || 0], ents };
+              if (g[2] !== undefined) blocks['=' + g[2].toUpperCase()] = { base: [Number(g[10]) || 0, Number(g[20]) || 0], ents, out: parseInt(g[70] || '0', 10) & 12 && !ents.length ? g[1] || g[2] : '' }; // (4, 8: a drawing outside, an XREF)
               while (i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDBLK')) i++;
               i++;
             } else i++;
           }
         } else if (name === 'ENTITIES') {
-          const ents = readEnts('ENDSEC');
-          header._ents = ents;
+          header._ents = (header._ents || []).concat(readEnts('ENDSEC'));
         } else {
           while (i < P.length && !(P[i][0] === 0 && P[i][1] === 'ENDSEC')) i++;
         }
@@ -163,10 +186,8 @@ function CADP() {
     // drawn, the shapes over the limit, the blocks nested too deep (or inside themselves), the shapes on other planes drawn projected
     // (over: the shapes drawn reached the limit, and nothing after is drawn; spent: the entities visited inside blocks reached the limit,
     // and the blocks after are not opened, while the entities of the drawing itself still are)
-    const NOTE = { skip: {}, over: 0, spent: 0, deep: 0, tilted: 0 };
     const deepNames = new Set(), tooDeep = (bn) => { deepNames.add(String(bn)); NOTE.deep = deepNames.size; };
     const QUIET = { VIEWPORT: 1, ATTDEF: 1, SEQEND: 1, VERTEX: 1, ENDBLK: 1, BLOCK: 1, ENDSEC: 1, EOF: 1, SECTION: 1, DICTIONARY: 1, LAYER: 1 };
-    const skipKind = (k) => { NOTE.skip[k] = (NOTE.skip[k] || 0) + 1; };
     const visit = (depth) => {
       if (stop) return false;
       if (++visits > LIM.visits && depth > 0) { NOTE.spent = 1; return false; }
@@ -194,7 +215,7 @@ function CADP() {
     // are drawn projected onto the XY plane, and counted to be said
     function ocs(g, zCode) {
       const N = extrusion(g);
-      if (flatN(N) && N[2] > 0) return null;
+      if (flatN(N) && N[2] > 0) return null; // quiet: nothing to turn
       const lim = 1 / 64;
       const Ax = unit3(Math.abs(N[0]) < lim && Math.abs(N[1]) < lim ? cross([0, 1, 0], N) : cross([0, 0, 1], N));
       const Ay = unit3(cross(N, Ax));
@@ -202,13 +223,14 @@ function CADP() {
       const z = zCode ? Number(g[zCode]) || 0 : 0;
       return [Ax[0], Ax[1], Ay[0], Ay[1], z * N[0], z * N[1]];
     }
+    const DRAWN = { LINE: 1, POINT: 1, CIRCLE: 1, ARC: 1, ELLIPSE: 1, LWPOLYLINE: 1, '3DFACE': 1, SOLID: 1, TRACE: 1, SPLINE: 1, TEXT: 1, MTEXT: 1, ATTRIB: 1, INSERT: 1 };
     // the entities whose points are in their OCS, and the code of their elevation
     const OCS_TYPES = { CIRCLE: 30, ARC: 30, LWPOLYLINE: 38, TEXT: 30, ATTRIB: 30, INSERT: 30, SOLID: 30, TRACE: 30 };
     // (z values that differ: a shape not parallel to the XY plane, drawn projected)
     const zDiffer = (all, codes) => { const zs = []; for (const c of codes) for (const v of all[c] || []) { const z = Number(v); if (fin(z)) zs.push(z); } return zs.some((z) => Math.abs(z - zs[0]) > 1e-9 * Math.max(1, Math.abs(zs[0]))); };
     function push(o) {
-      if (stop) return;
-      if (count >= LIM.insertEnts) { stop = true; NOTE.over++; return; }
+      if (stop) return; // quiet: over the limit, said
+      if (count >= LIM.insertEnts) { stop = true; NOTE.over++; return; } // quiet: over, said
       out.push(o); count++;
     }
     // the layer and colour of an entity: layer 0 inside a block takes the layer of the insert; colour 0 is by block, 256 by layer
@@ -236,14 +258,18 @@ function CADP() {
         one(e, M, inLayer, inColor, depth, dimOf);
       }
     }
+    // an entity with a place or a size that is written and is no number: said, and not drawn (until 2.2.1 taken for 0)
+    const SIZES = { CIRCLE: [40], ARC: [40, 50, 51], ELLIPSE: [40, 41, 42], LWPOLYLINE: [42], VERTEX: [42], SPLINE: [40, 41], TEXT: [40, 50], MTEXT: [40, 50], ATTRIB: [40, 50], INSERT: [41, 42, 44, 45, 50] };
+    const unread = (e) => { const more = SIZES[e.type] || []; return e.g.some(([c, v]) => ((c >= 10 && c < 40) || more.includes(c)) && v.trim() !== '' && !fin(Number(v))); }; // num-ok: draw
     function polyline(e, vEnts, M, inLayer, inColor) {
       const g = groups(e), flags = parseInt(g[70] || '0', 10);
-      if (flags & (16 | 64)) { skipKind('POLYMESH'); return; } // (polyface and polygon meshes: 3D, not drawn in 2D)
+      if (flags & (16 | 64)) { say.skip(NOTE, 'POLYMESH'); return; } // (polyface and polygon meshes: 3D, not drawn in 2D)
       const verts = [], zs = [];
       for (const ve of vEnts) {
         const h = groups(ve), vf = parseInt(h[70] || '0', 10);
-        if (vf & 128 && !(vf & 64)) continue;
-        verts.push([Number(h[10]), Number(h[20]), Number(h[42]) || 0]);
+        if (vf & 128 && !(vf & 64)) continue; // quiet: a face of a mesh, not a corner
+        if (unread(ve)) { say.bad(NOTE); return; }
+        verts.push([Number(h[10] || 0), Number(h[20] || 0), Number(h[42]) || 0]);
         zs.push(h[30]);
       }
       // a 3D polyline (flag 8): its points are in the WCS; a 2D one: in its OCS, at the elevation of code 30
@@ -260,13 +286,14 @@ function CADP() {
       const base = { layer, color, dim: dimOf || null };
       const t = e.type;
       const O = OCS_TYPES[t] ? ocs(g, OCS_TYPES[t]) : null, MO = O ? mul(M, O) : M;
+      if (!QUIET[t] && DRAWN[t] && unread(e)) { say.bad(NOTE); return; }
       const pt = (cx, cy) => ap(MO, [num(cx), num(cy)]);  // a point in the OCS of the entity
       const wpt = (cx, cy) => ap(M, [num(cx), num(cy)]);  // a point in the WCS
       if (t === 'LINE') { if (zDiffer(all, [30, 31])) NOTE.tilted++; push(Object.assign({ t: 'line', a: wpt(10, 20), b: wpt(11, 21) }, base)); L.n++; return; }
       if (t === 'POINT') { push(Object.assign({ t: 'point', p: wpt(10, 20) }, base)); L.n++; return; }
       if (t === 'CIRCLE' || t === 'ARC') {
         const c = [num(10), num(20)], r = num(40);
-        if (!(r > 0)) return;
+        if (!(r > 0)) { say.bad(NOTE); return; }
         let a0 = t === 'ARC' ? num(50) * Math.PI / 180 : 0, a1 = t === 'ARC' ? num(51) * Math.PI / 180 : 2 * Math.PI;
         if (a1 <= a0) a1 += 2 * Math.PI;
         if (uniform(MO)) {
@@ -274,9 +301,9 @@ function CADP() {
           if (t === 'CIRCLE') push(Object.assign({ t: 'circle', c: cc, r: r * s }, base));
           else push(Object.assign({ t: 'arc', c: cc, r: r * s, a0: flip ? rot - a1 : rot + a0, a1: flip ? rot - a0 : rot + a1 }, base));
         } else {
-          const n = Math.max(12, Math.ceil((a1 - a0) / (Math.PI / 36))), pts = [];
+          const n = evenly(Math.max(12, Math.ceil((a1 - a0) / (Math.PI / 36)))), pts = [];
           for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; pts.push(ap(MO, [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)])); }
-          push(Object.assign({ t: 'poly', pts, closed: t === 'CIRCLE', curve: true }, base));
+          push(Object.assign({ t: 'poly', pts, closed: t === 'CIRCLE', curve: true, runs: [[0, n]] }, base));
         }
         L.n++; return;
       }
@@ -287,11 +314,11 @@ function CADP() {
         const c = [num(10), num(20)], maj = [num(11), num(21), num(31)], ratio = num(40, 1);
         let s0 = num(41, 0), s1 = num(42, 2 * Math.PI);
         if (s1 <= s0) s1 += 2 * Math.PI;
-        const a = Math.hypot(maj[0], maj[1], maj[2]); if (!a) return;
-        const mn = cross(N, maj).map((v) => v * ratio), n = Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48))), pts = [];
+        const a = Math.hypot(maj[0], maj[1], maj[2]); if (!a) { say.bad(NOTE); return; }
+        const mn = cross(N, maj).map((v) => v * ratio), n = evenly(Math.max(24, Math.ceil((s1 - s0) / (Math.PI / 48)))), pts = [];
         for (let k = 0; k <= n; k++) { const s = s0 + (s1 - s0) * k / n, cs = Math.cos(s), sn = Math.sin(s); pts.push(ap(M, [c[0] + maj[0] * cs + mn[0] * sn, c[1] + maj[1] * cs + mn[1] * sn])); }
         // (its sizes for measuring, when it lies flat and the drawing is not stretched one way more than the other: area π a b)
-        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, ellipse: flat && !maj[2] && uniform(M) ? { a: a * sc(M), b: a * ratio * sc(M), c: ap(M, c) } : null }, base));
+        push(Object.assign({ t: 'poly', pts, closed: Math.abs(s1 - s0 - 2 * Math.PI) < 1e-9, curve: true, runs: [[0, n]], ellipse: flat && !maj[2] && uniform(M) ? { a: a * sc(M), b: a * ratio * sc(M), c: ap(M, c) } : null }, base));
         L.n++; return;
       }
       if (t === 'LWPOLYLINE') {
@@ -317,14 +344,14 @@ function CADP() {
         for (const [c, v] of e.g) { if (c === 10) { cur = [Number(v), 0]; cps.push(cur); } else if (c === 20 && cur) cur[1] = Number(v); }
         const fit = []; cur = null;
         for (const [c, v] of e.g) { if (c === 11) { cur = [Number(v), 0]; fit.push(cur); } else if (c === 21 && cur) cur[1] = Number(v); }
-        const pts = cps.length >= 2 ? spline(Math.max(1, Math.min(p, cps.length - 1)), U, cps, W.length === cps.length ? W : null, Math.min(400, 24 * cps.length)) : fit;
-        if (pts.length >= 2) { push(Object.assign({ t: 'poly', pts: pts.map((q) => ap(M, q)), closed: !!(parseInt(g[70] || '0', 10) & 1), curve: true }, base)); L.n++; }
+        const { pts, runs } = cps.length >= 2 ? spline(Math.max(1, Math.min(p, cps.length - 1)), U, cps, W.length === cps.length ? W : null) : { pts: fit, runs: [] };
+        if (pts.length >= 2) { push(Object.assign({ t: 'poly', pts: pts.map((q) => ap(M, q)), closed: !!(parseInt(g[70] || '0', 10) & 1), curve: true, runs }, base)); L.n++; } else say.bad(NOTE);
         return;
       }
       if (t === 'TEXT' || t === 'MTEXT' || t === 'ATTRIB') {
         let s = g[1] || '';
         if (t === 'MTEXT') s = mtext((all[3] || []).join('') + s); else s = plainText(s);
-        if (!s.trim()) return;
+        if (!s.trim()) return; // quiet: an empty text
         let p, T, dir;
         if (t === 'MTEXT') {
           // the point is in the WCS; the direction: 11, 21 in the WCS, or else the angle 50 in the OCS
@@ -345,9 +372,9 @@ function CADP() {
       if (t === 'DIMENSION') {
         const bn = g[2], val = num(42, NaN), over = g[1] || '';
         const dim = { kind: parseInt(g[70] || '0', 10) & 7, value: val, text: over };
-        if (bn && blocks[bn] && depth < LIM.insertDepth) walk(blocks[bn].ents, M, layer, color, depth + 1, dim);
+        if (bn && blockOf(bn) && depth < LIM.insertDepth) walk(blockOf(bn).ents, M, layer, color, depth + 1, dim);
         else {
-          if (bn && blocks[bn]) tooDeep(bn);
+          if (bn && blockOf(bn)) tooDeep(bn);
           const a = wpt(13, 23), d = wpt(10, 20);
           push(Object.assign({ t: 'line', a, b: d }, base, { dim }));
           if (fin(val)) push(Object.assign({ t: 'text', p: wpt(11, 21), h: 2.5 * sc(M), rot: 0, s: over && over !== '<>' ? plainText(over.replace('<>', String(val))) : String(+val.toPrecision(8)), hal: 1 }, base, { dim }));
@@ -355,8 +382,8 @@ function CADP() {
         L.n++; return;
       }
       if (t === 'INSERT') {
-        const bn = g[2], B = blocks[bn];
-        if (!B) return;
+        const bn = g[2], B = blockOf(bn);
+        if (!B || B.out) { say.miss(NOTE, B ? B.out : bn === undefined ? '?' : bn); return; }
         if (depth >= LIM.insertDepth) { tooDeep(bn); return; }
         // (arrays of any size: the limits are the shapes drawn and the entities visited)
         const sx = num(41, 1), sy = num(42, 1), rot = num(50) * Math.PI / 180, nc = Math.max(1, parseInt(g[70] || '1', 10) || 1), nr = Math.max(1, parseInt(g[71] || '1', 10) || 1);
@@ -367,42 +394,44 @@ function CADP() {
           // x' = OCS · T(insert) · R(rot) · S(sx, sy) · T(−base) x
           const Mb = mul(mul([1, 0, 0, 1, ox, oy], [Math.cos(rot), Math.sin(rot), -Math.sin(rot), Math.cos(rot), 0, 0]), mul([sx, 0, 0, sy, 0, 0], [1, 0, 0, 1, -B.base[0], -B.base[1]]));
           walk(B.ents, mul(MO, Mb), layer, color, depth + 1, dimOf);
-          if (stop || NOTE.spent) return;
+          if (stop || NOTE.spent) return; // quiet: over or spent, said
         }
         return;
       }
-      if (!QUIET[t]) skipKind(t);
+      if (!QUIET[t]) say.skip(NOTE, t);
     }
     function polyOut(verts, closed, M, base, L) {
       const pts = [];
-      const vs = verts.filter((v) => fin(v[0]) && fin(v[1]));
-      if (vs.length < 2) return;
+      const vs = verts;
+      if (vs.length < 2) { say.bad(NOTE); return; }
       const n = vs.length, curve = vs.some((v) => v[2]);
-      const arcs = [];
+      const arcs = [], runs = [], round = uniform(M);
       for (let k = 0; k < (closed ? n : n - 1); k++) {
         const a = vs[k], b = vs[(k + 1) % n];
         pts.push(ap(M, [a[0], a[1]]));
         if (a[2]) {
           const tmp = [];
-          const A = bulgeArc([a[0], a[1]], [b[0], b[1]], a[2], tmp);
+          const A = bulgeArc([a[0], a[1]], [b[0], b[1]], a[2], tmp, !round);
           for (const q of tmp) pts.push(ap(M, q));
           // (th: the angle turned, negative clockwise, as drawn: a mirror turns it the other way)
-          if (A && uniform(M)) arcs.push({ c: ap(M, A.c), r: A.r * Math.hypot(M[0], M[1]), th: det(M) < 0 ? -A.th : A.th, from: pts.length - tmp.length - 1, to: pts.length });
+          const from = pts.length - tmp.length - 1;
+          if (A && !round) runs.push([from, pts.length]);
+          if (A && round) arcs.push({ c: ap(M, A.c), r: A.r * Math.hypot(M[0], M[1]), th: det(M) < 0 ? -A.th : A.th, from, to: pts.length });
         }
       }
       if (!closed) pts.push(ap(M, [vs[n - 1][0], vs[n - 1][1]]));
-      push(Object.assign({ t: 'poly', pts, closed, curve, arcs, verts: vs.length }, base)); L.n++;
+      push(Object.assign({ t: 'poly', pts, closed, curve, arcs, runs, verts: vs.length }, base)); L.n++;
     }
     walk(ents, I, null, '', 0, null);
     // (2.0.0, the review of 12-07 14:38, 6) an empty file, or one with nothing that can be drawn, says so
     if (!out.length) throw err('no-shapes', NOTE);
     const unitCode = header.$INSUNITS ? parseInt(header.$INSUNITS[70], 10) : 0;
-    return { kind: '2d', format: 'DXF', ents: out, layers: Object.values(layers).filter((L) => L.n > 0 || out.some((o) => o.layer === L.name)), unit: UNITS[unitCode] || '', unitCode, header: { acad: header.$ACADVER ? header.$ACADVER[1] : '' }, notes: NOTE };
+    return { kind: '2d', format: 'DXF', ents: out, layers: Object.values(layers).filter((L) => L.n > 0 || out.some((o) => o.layer === L.name)) /* quiet: layers with nothing on them */, unit: UNITS[unitCode] || '', unitCode, header: { acad: header.$ACADVER ? header.$ACADVER[1] : '' }, notes: NOTE };
   }
 
   // ------------------------------------------------------------ 3D meshes: positions (x, y, z for each corner, 3 corners a triangle)
   function meshOut(pos, n, fmt, extra) {
-    if (!n) throw err('no-triangles');
+    if (!n) throw err('no-triangles', extra && extra.notes);
     return Object.assign({ kind: '3d', format: fmt, pos: n * 9 === pos.length ? pos : pos.subarray(0, n * 9), tris: n }, extra || {});
   }
   function stl(bytes) {
@@ -418,28 +447,34 @@ function CADP() {
     }
     const text = new TextDecoder('latin1').decode(bytes);
     if (!/^\s*solid/i.test(text) || !/facet/i.test(text)) { if (bytes.length >= 84) throw err('stl-size'); throw err('stl-broken'); }
-    const re = /vertex\s+(\S+)\s+(\S+)\s+(\S+)/gi, v = [];
-    let m;
-    while ((m = re.exec(text))) { v.push(Number(m[1]), Number(m[2]), Number(m[3])); if (v.length > LIM.tris * 9) throw err('too-many-tris', Math.floor(v.length / 9)); }
-    const n = Math.floor(v.length / 9);
-    return meshOut(checkPos(Float32Array.from(v.slice(0, n * 9))), n, 'STL', { binary: false });
+    // ((2.2.1) facet by facet: a facet with a corner less moved the corners after it into other triangles until then, and nothing was said)
+    const re = /\bfacet\s+normal|\bvertex\s+(\S+)\s+(\S+)\s+(\S+)/gi, v = [], N = newNotes();
+    let m, one = null;
+    const end = () => { if (one && one.length === 9) { for (const x of one) v.push(x); if (v.length > LIM.tris * 9) throw err('too-many-tris', Math.floor(v.length / 9)); } else if (one) say.bad(N); };
+    while ((m = re.exec(text))) { if (m[1] === undefined) { end(); one = []; } else if (one) one.push(Number(m[1]), Number(m[2]), Number(m[3])); } // num-ok: draw
+    end();
+    if (!/endsolid/i.test(text)) say.cut(N);
+    return meshOut(checkPos(Float32Array.from(v)), v.length / 9, 'STL', { binary: false, notes: N });
   }
   function checkPos(pos) { for (let k = 0; k < pos.length; k++) if (!fin(pos[k])) throw err('bad-number'); return pos; }
   function obj(bytes) {
-    const text = decodeText(bytes), V = [], tri = [];
+    const text = decodeText(bytes).replace(/\\[ \t]*\r?\n/g, ' '), V = [], tri = [], N = newNotes(); // (a line ending in "\\" goes on in the next)
     let groups = 0;
     for (const line of text.split(/\r?\n/)) {
-      const s = line.trim();
+      const s = line.trim().replace(/\t/g, ' ');
       if (s.startsWith('v ')) { const a = s.split(/\s+/); const x = Number(a[1]), y = Number(a[2]), z = Number(a[3]); if (!fin(x) || !fin(y) || !fin(z)) throw err('bad-number'); V.push(x, y, z); if (V.length > LIM.verts * 3) throw err('too-many-verts'); }
       else if (s.startsWith('f ')) {
         const idx = s.split(/\s+/).slice(1).map((w) => { const k = parseInt(w.split('/')[0], 10); return k < 0 ? V.length / 3 + k : k - 1; });
         if (idx.some((k) => !Number.isInteger(k) || k < 0 || k >= V.length / 3)) throw err('obj-index');
+        if (idx.length < 3) say.bad(N);
         for (let j = 1; j + 1 < idx.length; j++) { tri.push(idx[0], idx[j], idx[j + 1]); if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3); }
       } else if (s.startsWith('o ') || s.startsWith('g ')) groups++;
+      // (lines, points, curves and curved surfaces; the rest of the words of OBJ say how to draw, not what)
+      else { const k = /^(l|p|curv2?|surf) /.exec(s); if (k) say.skip(N, k[1]); }
     }
     const n = tri.length / 3, pos = new Float32Array(n * 9);
     for (let k = 0; k < tri.length; k++) { const o = tri[k] * 3; pos[k * 3] = V[o]; pos[k * 3 + 1] = V[o + 1]; pos[k * 3 + 2] = V[o + 2]; }
-    return meshOut(pos, n, 'OBJ', { groups });
+    return meshOut(pos, n, 'OBJ', { groups, notes: N });
   }
   function ply(bytes) {
     // the header in ASCII up to end_header
@@ -460,19 +495,20 @@ function CADP() {
     if (!ve || !fe) throw err('ply-broken');
     if (ve.n > LIM.verts) throw err('too-many-verts');
     const SZ = { char: 1, uchar: 1, int8: 1, uint8: 1, short: 2, ushort: 2, int16: 2, uint16: 2, int: 4, uint: 4, int32: 4, uint32: 4, float: 4, float32: 4, double: 8, float64: 8 };
-    const V = new Float64Array(ve.n * 3), tri = [];
+    const V = new Float64Array(ve.n * 3), tri = [], N = newNotes();
+    for (const e of elems) if (e !== ve && e !== fe) say.skip(N, e.name, e.n);
     const xi = ve.props.findIndex((p) => p.name === 'x'), yi = ve.props.findIndex((p) => p.name === 'y'), zi = ve.props.findIndex((p) => p.name === 'z');
     if (xi < 0 || yi < 0 || zi < 0) throw err('ply-broken');
     const faceProp = fe.props.find((p) => p.list && /vertex_ind/.test(p.name)) || fe.props.find((p) => p.list);
     if (!faceProp) throw err('ply-broken');
     if (fmt === 'ascii') {
-      const words = new TextDecoder('latin1').decode(bytes.subarray(body)).split(/\s+/).filter(Boolean);
+      const words = new TextDecoder('latin1').decode(bytes.subarray(body)).split(/\s+/).filter(Boolean); // quiet: the spaces
       let w = 0;
       for (const e of elems) {
         for (let k = 0; k < e.n; k++) {
           if (e === ve) { for (let j = 0; j < e.props.length; j++) { const x = Number(words[w++]); if (j === xi) V[k * 3] = x; else if (j === yi) V[k * 3 + 1] = x; else if (j === zi) V[k * 3 + 2] = x; } }
           else for (const p of e.props) {
-            if (p.list) { const c = parseInt(words[w++], 10); const ids = []; for (let j = 0; j < c; j++) ids.push(parseInt(words[w++], 10)); if (e === fe && p === faceProp) for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); }
+            if (p.list) { const c = parseInt(words[w++], 10); const ids = []; for (let j = 0; j < c; j++) ids.push(parseInt(words[w++], 10)); if (e === fe && p === faceProp) { if (!(c > 2)) say.bad(N); for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); } }
             else w++;
           }
           if (w > words.length) throw err('ply-broken');
@@ -485,9 +521,10 @@ function CADP() {
       const rd = (t) => { const s = SZ[t]; if (!s || o + s > bytes.length) throw err('ply-broken'); let v; switch (t) { case 'char': case 'int8': v = dv.getInt8(o); break; case 'uchar': case 'uint8': v = dv.getUint8(o); break; case 'short': case 'int16': v = dv.getInt16(o, le); break; case 'ushort': case 'uint16': v = dv.getUint16(o, le); break; case 'int': case 'int32': v = dv.getInt32(o, le); break; case 'uint': case 'uint32': v = dv.getUint32(o, le); break; case 'float': case 'float32': v = dv.getFloat32(o, le); break; default: v = dv.getFloat64(o, le); } o += s; return v; };
       for (const e of elems) {
         for (let k = 0; k < e.n; k++) {
-          if (e === ve) { for (let j = 0; j < e.props.length; j++) { const p = e.props[j]; if (p.list) { const c = rd(p.ct); for (let q = 0; q < c; q++) rd(p.it); continue; } const x = rd(p.t); if (j === xi) V[k * 3] = x; else if (j === yi) V[k * 3 + 1] = x; else if (j === zi) V[k * 3 + 2] = x; } }
+          if (e === ve) { for (let j = 0; j < e.props.length; j++) { const p = e.props[j]; if (p.list) { const c = rd(p.ct); for (let q = 0; q < c; q++) rd(p.it); continue; } // quiet: a list of a vertex, not its place
+            const x = rd(p.t); if (j === xi) V[k * 3] = x; else if (j === yi) V[k * 3 + 1] = x; else if (j === zi) V[k * 3 + 2] = x; } }
           else for (const p of e.props) {
-            if (p.list) { const c = rd(p.ct); if (c > 64) throw err('ply-broken'); const ids = []; for (let j = 0; j < c; j++) ids.push(rd(p.it)); if (e === fe && p === faceProp) for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); }
+            if (p.list) { const c = rd(p.ct); if (c > 64) throw err('ply-broken'); const ids = []; for (let j = 0; j < c; j++) ids.push(rd(p.it)); if (e === fe && p === faceProp) { if (!(c > 2)) say.bad(N); for (let j = 1; j + 1 < c; j++) tri.push(ids[0], ids[j], ids[j + 1]); } }
             else rd(p.t);
           }
           if (tri.length > LIM.tris * 3) throw err('too-many-tris', tri.length / 3);
@@ -496,7 +533,7 @@ function CADP() {
     }
     const n = tri.length / 3, pos = new Float32Array(n * 9);
     for (let k = 0; k < tri.length; k++) { const id = tri[k]; if (!(id >= 0 && id < ve.n)) throw err('ply-broken'); pos[k * 3] = V[id * 3]; pos[k * 3 + 1] = V[id * 3 + 1]; pos[k * 3 + 2] = V[id * 3 + 2]; }
-    return meshOut(checkPos(pos), n, 'PLY', { binary: fmt !== 'ascii' });
+    return meshOut(checkPos(pos), n, 'PLY', { binary: fmt !== 'ascii', notes: N });
   }
 
   // ------------------------------------------------------------ what a mesh measures
@@ -699,9 +736,16 @@ function CADP() {
     // the loops: end to start, by position (a tolerance of 1e-9 of the size of the cut)
     const tol = Math.max(1e-12, (hi - lo) * 1e-9 || 1e-12), key = (p) => Math.round(p[0] / tol) + ',' + Math.round(p[1] / tol), starts = new Map();
     segs.forEach((s, i) => { const kk = key(s[0]); const l = starts.get(kk); if (l) l.push(i); else starts.set(kk, [i]); });
-    const used = new Uint8Array(segs.length), loops = [];
+    // ((2.2.1, CD-5) an open mesh (a sheet): its lines are followed from their ends first, and a line of one segment is a line; until then a line
+    // was followed from the first segment read, in pieces of one segment that were let go, and a sheet was "not cut". A segment of no length
+    // (a triangle that only touches the plane) is none
+    const ends = new Set();
+    const used = new Uint8Array(segs.length), loops = [], order = [];
+    segs.forEach((s, i) => { const e = key(s[1]); if (key(s[0]) === e) used[i] = 1; else ends.add(e); });
+    segs.forEach((s, i) => { if (!used[i] && !ends.has(key(s[0]))) order.push(i); });
+    for (let i = 0; i < segs.length; i++) order.push(i);
     let open = 0;
-    for (let i = 0; i < segs.length; i++) {
+    for (const i of order) {
       if (used[i]) continue;
       const loop = [segs[i][0]], k0 = key(segs[i][0]);
       let cur = i, guard = 0, shut = false;
@@ -712,10 +756,10 @@ function CADP() {
         cur = cand === undefined ? -1 : cand;
       }
       if (!shut) open++;
-      if (loop.length > 2) { loop.shut = shut; loops.push(loop); }
+      if (loop.length > 1) { loop.shut = shut; loops.push(loop); }
     }
     let area = 0, per = 0;
-    for (const L of loops) { let a = 0; for (let j = 0; j + 1 < L.length; j++) { a += L[j][0] * L[j + 1][1] - L[j + 1][0] * L[j][1]; per += Math.hypot(L[j + 1][0] - L[j][0], L[j + 1][1] - L[j][1]); } area += a / 2; }
+    for (const L of loops) { let a = 0; for (let j = 0; j + 1 < L.length; j++) { a += L[j][0] * L[j + 1][1] - L[j + 1][0] * L[j][1]; per += Math.hypot(L[j + 1][0] - L[j][0], L[j + 1][1] - L[j][1]); } if (!L.shut) { const p = L[L.length - 1], q = L[0]; a += p[0] * q[1] - q[0] * p[1]; } area += a / 2; } // (an open line: the area its fill has, closed by a straight line)
     return { loops: loops.map((L) => ({ pts: L, shut: L.shut })), area: Math.abs(area), per, segs: segs.length, open, axis: ax, c };
   }
   // a mesh read, made ready: joined, measured, and its mesh for the screen (no more than target triangles), with a coarser one (lo, no
@@ -724,7 +768,7 @@ function CADP() {
     const W = weld(doc.pos), a = analyze(doc.pos, W), D = simplify(W, target || 40000, a.area), disp = display(D), shown = D.idx.length / 3;
     const lo = loTarget && shown > loTarget * 1.3 ? simplify(W, loTarget, a.area) : null;
     return { kind: '3d', format: doc.format, tris: doc.tris, binary: doc.binary, groups: doc.groups, stats: a, disp, shown, simplified: D.simplified, cell: D.cell,
-      dispLo: lo ? display(lo) : null, shownLo: lo ? lo.idx.length / 3 : 0, W };
+      notes: doc.notes, dispLo: lo ? display(lo) : null, shownLo: lo ? lo.idx.length / 3 : 0, W };
   }
   // ------------------------------------------------------------ STEP and IGES (item 32): the triangles that occt-import-js (Open CASCADE)
   // makes of each face of the solid, and what the faces and their edges are: a plane, or a cylinder (its radius fitted to the points of the
@@ -746,6 +790,29 @@ function CADP() {
       }
     }
     return [0, 1, 2].map((k) => ({ val: a[k][k], vec: [v[0][k], v[1][k], v[2][k]] })).sort((x, y) => x.val - y.val);
+  }
+  // is a line of pieces straight (each point within a two-thousandth of its length from its chord)? ((2.2.1, CD-7) a circle of more than 360 pieces
+  // turns by less than the 1° allowed from one to the next: a few of its pieces were given as a straight edge)
+  function straight(pts) {
+    const a = pts[0], b = pts[pts.length - 1], d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]);
+    if (!(L > 0)) return false;
+    return pts.every((p) => { const q = [p[0] - a[0], p[1] - a[1], p[2] - a[2]], t = (q[0] * d[0] + q[1] * d[1] + q[2] * d[2]) / (L * L); return Math.hypot(q[0] - t * d[0], q[1] - t * d[1], q[2] - t * d[2]) <= 5e-4 * L; });
+  }
+  // what the loop of an edge of a mesh is: 'round' (its points within 1.5 % of a circle fitted to them, in one plane), 'corners' (they are, but its
+  // pieces turn by more than 40°: a hexagon, whose edge is one of its sides) or 'loop'; per: the length around. ((2.2.1, CD-7) the sides of a nut
+  // were "⌀", and the middle was the mean of the points, off where they are closer on one side)
+  function loopOf(L) {
+    const n = L.length, N = [0, 0, 0], m = [0, 1, 2].map((k) => L.reduce((s, p) => s + p[k], 0) / n);
+    let per = 0, turn = 0;
+    for (let k = 0; k < n; k++) {
+      const p = L[k], q = L[(k + 1) % n], w = L[(k + 2) % n], u = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], v = [w[0] - q[0], w[1] - q[1], w[2] - q[2]], lu = Math.hypot(u[0], u[1], u[2]), lv = Math.hypot(v[0], v[1], v[2]);
+      per += lu;
+      if (lu && lv) turn = Math.max(turn, Math.acos(Math.max(-1, Math.min(1, (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (lu * lv)))));
+      N[0] += (p[1] - q[1]) * (p[2] + q[2]); N[1] += (p[2] - q[2]) * (p[0] + q[0]); N[2] += (p[0] - q[0]) * (p[1] + q[1]);
+    }
+    const nl = Math.hypot(N[0], N[1], N[2]), nn = N.map((x) => x / nl), C = nl > 0 ? circleFit(L, nn) : null;
+    if (!C || C.dev > 0.015 * C.r || !L.every((p) => Math.abs((p[0] - m[0]) * nn[0] + (p[1] - m[1]) * nn[1] + (p[2] - m[2]) * nn[2]) <= 0.015 * C.r)) return { kind: 'loop', per };
+    return { kind: turn > 40 * Math.PI / 180 ? 'corners' : 'round', r: C.r, c: C.c, per };
   }
   // two directions across the unit vector n
   function across(n) {
@@ -839,13 +906,30 @@ function CADP() {
       // (a hole when the faces look toward the axis)
       let inward = 0;
       for (const [x, y, z, n, ar] of cen[f.id]) { const d = [x - C.c[0], y - C.c[1], z - C.c[2]], t = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2], r = [d[0] - t * ax[0], d[1] - t * ax[1], d[2] - t * ax[2]]; inward += (r[0] * n[0] + r[1] * n[1] + r[2] * n[2]) * ar; }
-      // (how far around: the largest gap between the angles of its points)
-      const ang = C.xy.map(([x, y]) => Math.atan2(y - C.cy, x - C.cx)).sort((p, q) => p - q);
-      let gap = ang[0] + 2 * Math.PI - ang[ang.length - 1];
-      for (let i = 1; i < ang.length; i++) gap = Math.max(gap, ang[i] - ang[i - 1]);
+      // (how far around: what its triangles cover; and its area: each triangle laid flat (r × angle, along the axis), where its lines and arcs
+      // are straight, so that a face bounded by them has its exact area, whatever its shape)
+      // ((2.2.1, CD-6) until then the angle was the gap between its points, all around when no gap was wider than 60° (a face of 310° was
+      // 360°), and the area the angle × the length: a shaft with a keyway at its end had the area of one without, as an exact value)
+      let flat = 0;
+      const spans = [];
+      for (let t = f.first; t <= f.last; t++) {
+        const q3 = [0, 1, 2].map((k) => { const p = tri(t, k), d = [p[0] - C.c[0], p[1] - C.c[1], p[2] - C.c[2]], z = d[0] * ax[0] + d[1] * ax[1] + d[2] * ax[2]; return [Math.atan2(d[0] * C.w[0] + d[1] * C.w[1] + d[2] * C.w[2], d[0] * C.u[0] + d[1] * C.u[1] + d[2] * C.u[2]), z]; });
+        for (const k of [1, 2]) q3[k][0] -= 2 * Math.PI * Math.round((q3[k][0] - q3[0][0]) / (2 * Math.PI));
+        flat += Math.abs((q3[1][0] - q3[0][0]) * (q3[2][1] - q3[0][1]) - (q3[2][0] - q3[0][0]) * (q3[1][1] - q3[0][1])) / 2;
+        const a0 = Math.min(q3[0][0], q3[1][0], q3[2][0]), a1 = Math.max(q3[0][0], q3[1][0], q3[2][0]);
+        if (a1 > a0) spans.push([a0, a1]);
+      }
+      // (the gaps of one turn, from the first angle covered: each span also a turn before and a turn after, since a triangle over the seam at
+      // 180° may be written on either side of it: a whole band was 353° now and then)
+      const turns = [-1, 0, 1].flatMap((k) => spans.map(([a0, a1]) => [a0 + 2 * Math.PI * k, a1 + 2 * Math.PI * k])).sort((p, q) => p[0] - q[0]);
+      const from = spans.reduce((m, x) => Math.min(m, x[0]), Infinity);
+      let gap = 0, reach = -Infinity, first = from;
+      for (const [a0, a1] of turns) { if (reach >= from && reach < from + 2 * Math.PI && a0 - reach > gap) { gap = a0 - reach; first = a0; } reach = Math.max(reach, a1); }
       const ts = pts.map((p) => (p[0] - C.c[0]) * ax[0] + (p[1] - C.c[1]) * ax[1] + (p[2] - C.c[2]) * ax[2]);
-      // (all around when no gap is wider than 60°: the points of a whole circle are some 15° apart)
-      Object.assign(f, { kind: 'cyl', r: snapR(C.r, C.dev, q), axis: ax, c: C.c, hole: inward < 0, sweep: gap < Math.PI / 3 ? 2 * Math.PI : 2 * Math.PI - gap, len: Math.max(...ts) - Math.min(...ts) });
+      // (CD-a: where it begins and ends along the axis, and where it begins around it, with a direction a little further on)
+      const along = (t) => [0, 1, 2].map((k) => C.c[k] + t * ax[k]), side = (a) => [0, 1, 2].map((k) => Math.cos(a) * C.u[k] + Math.sin(a) * C.w[k]);
+      f.at = { ends: [along(Math.min(...ts)), along(Math.max(...ts))], around: [side(first), side(first + 0.1)] };
+      Object.assign(f, { kind: 'cyl', r: snapR(C.r, C.dev, q), axis: ax, c: C.c, hole: inward < 0, sweep: gap < 1e-6 ? 2 * Math.PI : 2 * Math.PI - gap, flat: C.r * flat, len: Math.max(...ts) - Math.min(...ts) });
     }
     // the edges: pieces of triangles of two faces, joined into lines
     const pair = new Map(), EK = new Map();
@@ -923,7 +1007,7 @@ function CADP() {
       for (const f of F) if (f.kind === 'sph' && [...fv[f.id]].every((v) => onEdge[f.id].has(v))) { f.kind = 'other'; delete f.r; delete f.c; delete f.hollow; delete f.pts; } }
     // the faces' edges; the exact area of a plane bounded by lines, circles and arcs (its triangles, and for each arc the pieces of the
     // circle beyond its chords: added where the arc's centre is inside the face, taken away where it is outside, as for a hole), and of a
-    // cylinder bounded by circles across its axis and lines along it (r × the angle around × its length)
+    // cylinder bounded by circles across its axis and lines along it (laid flat: r × the angle around × its length for a whole band)
     const FE = F.map(() => []);
     edges.forEach((e, i) => { for (const fi of e.f) if (fi >= 0 && F[fi]) { FE[fi].push(i); if (e.kind !== 'line') F[fi].curved = true; } });
     const inFace = (f, q) => {
@@ -957,19 +1041,30 @@ function CADP() {
       } else if (f.kind === 'cyl') {
         const ax = f.axis, par = (v, L) => Math.abs(Math.abs(v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]) - 1) < 1e-9 || parL(v, ax, L);
         const ok = es.every((e) => (e.kind === 'line' ? par(dirOf(e.pts), e.len) : par(e.n, f.r) && Math.abs(e.r - f.r) <= Math.max(1e-7 * f.r, 2 * rt(f.r))));
-        if (ok) { f.areaT = f.area; f.area = f.r * f.sweep * f.len; f.exact = true; f.va = f.sweep > 2 * Math.PI * (1 - 1e-6) ? [0, 0, 0] : null; }
+        if (ok) { f.areaT = f.area; const box = f.r * f.sweep * f.len, whole = Math.abs(f.flat / box - 1) < 1e-6; f.area = whole ? box : f.flat; f.exact = true; f.va = whole && f.sweep > 2 * Math.PI * (1 - 1e-6) ? [0, 0, 0] : null; }
       } else if (f.kind === 'sph') sphereArea(f, es);
     }
     // (a face of no edges: the whole sphere when its triangles cover it)
     for (const f of F) if (f.kind === 'sph' && !f.exact && !FE[f.id].some((i) => !crumb(f, edges[i])) && Math.abs(f.area / (4 * Math.PI * f.r * f.r) - 1) < 0.02) { f.areaT = f.area; f.area = 4 * Math.PI * f.r * f.r; f.exact = true; f.va = [0, 0, 0]; f.t01 = [-f.r, f.r]; }
     // the holes: cylinders looking toward their axis, one hole for each axis and radius (a hole may be two faces)
     const sameRound = (h, f) => Math.abs(h.r - f.r) <= Math.max(1e-7 * Math.max(1, f.r), 2 * rt(f.r)) && (Math.abs(Math.abs(h.axis[0] * f.axis[0] + h.axis[1] * f.axis[1] + h.axis[2] * f.axis[2]) - 1) < 1e-9 || parL(h.axis, f.axis, Math.max(h.len, f.len))) && (() => { const d = [f.c[0] - h.c[0], f.c[1] - h.c[1], f.c[2] - h.c[2]], t = d[0] * h.axis[0] + d[1] * h.axis[1] + d[2] * h.axis[2]; return Math.hypot(d[0] - t * h.axis[0], d[1] - t * h.axis[1], d[2] - t * h.axis[2]) <= Math.max(1e-7 * size, 4 * gtol); })();
-    const holes = [];
+    // ((2.2.1, CD-a of handoff/reviews/qcalc-impl2-221c-impl4.md, the owner's decision) one hole for the faces of one axis and radius that touch along
+    // it, and only when they go all the way around together. Until then the angles of all of them were added: two holes with a keyway (330°) in two
+    // ears were one hole all around, and a rounded inside corner (90°) was a hole too)
+    const holes = [], bores = [];
     for (const f of F) {
       if (f.kind !== 'cyl' || !f.hole) continue;
-      const same = holes.find((h) => sameRound(h, f));
-      if (same) { same.faces.push(f.id); same.sweep += f.sweep; same.len = Math.max(same.len, f.len); }
-      else holes.push({ r: f.r, axis: f.axis, c: f.c, faces: [f.id], sweep: f.sweep, len: f.len });
+      const same = bores.find((b) => sameRound(b[0], f));
+      if (same) same.push(f); else bores.push([f]);
+    }
+    for (const b of bores) {
+      const h = b[0], ax = h.axis, on = (p) => (p[0] - h.c[0]) * ax[0] + (p[1] - h.c[1]) * ax[1] + (p[2] - h.c[2]) * ax[2], tol = Math.max(1e-6 * size, 4 * gtol);
+      const parts = b.map((f) => { const [p, q] = f.at.ends.map(on); return { f, t0: Math.min(p, q), t1: Math.max(p, q) }; }).sort((p, q) => p.t0 - q.t0), runs = [];
+      for (const p of parts) { const l = runs[runs.length - 1]; if (l && p.t0 <= l.t1 + tol) { l.fs.push(p.f); l.t1 = Math.max(l.t1, p.t1); } else runs.push({ fs: [p.f], t0: p.t0, t1: p.t1 }); }
+      for (const l of runs) {
+        const sweep = coverOf(l.fs, h);
+        if (sweep > 2 * Math.PI * (1 - 1e-6)) holes.push({ r: h.r, axis: ax, c: h.c, faces: l.fs.map((f) => f.id), sweep, len: l.t1 - l.t0 });
+      }
     }
     // ((2.0.0, the review of 12-07, 3) the outside round faces all around (a shaft, a boss), one for each axis and radius, as the holes
     const bosses = [];
@@ -978,9 +1073,24 @@ function CADP() {
       const same = bosses.find((h) => sameRound(h, f));
       if (same) { same.faces.push(f.id); same.len += f.len; } else bosses.push({ r: f.r, d: 2 * f.r, axis: f.axis, c: f.c, faces: [f.id], len: f.len });
     }
-    for (const f of F) delete f.pts;
+    for (const f of F) { delete f.pts; delete f.at; }
     const edgesK = edges.filter((e) => !(F[e.f[0]] && F[e.f[0]].kind === 'sph' && crumb(F[e.f[0]], e)));
-    return { faces: F, edges: edgesK, holes: holes.map((h) => Object.assign(h, { d: 2 * h.r, full: h.sweep > 2 * Math.PI * (1 - 1e-6) })), bosses };
+    return { faces: F, edges: edgesK, holes: holes.map((h) => Object.assign(h, { d: 2 * h.r, full: true })), bosses };
+  }
+  // (CD-a) how far around the axis of h the round faces fs go together: the turn less the gaps between them (one below 0.00001 is none)
+  function coverOf(fs, h) {
+    const [u, w] = h.at.around, k = u[0] * w[0] + u[1] * w[1] + u[2] * w[2], v = [0, 1, 2].map((i) => w[i] - k * u[i]), T = 2 * Math.PI; // (u and v: two directions across the axis)
+    const angle = (d) => Math.atan2((d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / Math.hypot(v[0], v[1], v[2]), d[0] * u[0] + d[1] * u[1] + d[2] * u[2]), turn = (a) => a - T * Math.floor(a / T);
+    const arcs = [];
+    for (const f of fs) {
+      if (f.sweep > T * (1 - 1e-6)) return T;
+      const a = angle(f.at.around[0]), ahead = turn(angle(f.at.around[1]) - a) < Math.PI, a0 = turn(ahead ? a : a - f.sweep);
+      arcs.push([a0, a0 + f.sweep], [a0 + T, a0 + T + f.sweep]);
+    }
+    arcs.sort((p, q) => p[0] - q[0]);
+    let reach = arcs[0][1], gaps = 0;
+    for (const [a0, a1] of arcs) { if (a0 > arcs[0][0] + T) break; if (a0 - reach > 1e-5) gaps += a0 - reach; reach = Math.max(reach, a1); }
+    return T - gaps;
   }
   // ((2.0.0, the review of 12-07) a sphere through the points: centre and radius (the algebraic fit, about the mean) and the largest
   // distance from it
@@ -1062,10 +1172,19 @@ function CADP() {
   function proj2(p, C) { const d = [p[0] - C.c[0], p[1] - C.c[1], p[2] - C.c[2]]; return [d[0] * C.w[0] + d[1] * C.w[1] + d[2] * C.w[2], d[0] * C.u[0] + d[1] * C.u[1] + d[2] * C.u[2]]; }
   // the result of occt-import-js (its meshes, each with the triangles of each face of the solid) → a mesh made ready (prep3d) with what
   // its faces and edges are; pos (the triangles) and faceOf (the face of each) kept for picking a face
-  function fromOcct(r, format, target, loTarget, unit) {
+  // what a STEP or IGES file has that Open CASCADE does not give as faces, from its text: wires, and a file cut short
+  function solidLeft(format, bytes, N) {
+    const td = (a, b) => new TextDecoder('latin1').decode(bytes.subarray(Math.max(0, a), b));
+    if (format === 'iges') { if (!td(bytes.length - 4000, bytes.length).split(/\r?\n/).some((l) => l.charAt(72) === 'T')) say.cut(N); return; } // quiet: only its end is looked at
+    if (!/END-ISO-10303-21\s*;/i.test(td(bytes.length - 4000, bytes.length))) say.cut(N);
+    say.skip(N, 'wires', (td(0, bytes.length).match(/=\s*GEOMETRIC_CURVE_SET\s*\(/gi) || []).length);
+  }
+  function fromOcct(r, format, target, loTarget, unit, bytes) {
+    const N = newNotes();
+    if (bytes) solidLeft(format, bytes, N);
     let nt = 0;
     for (const m of r.meshes || []) nt += Math.floor(((m.index && m.index.array) || []).length / 3);
-    if (!nt) throw err('no-triangles');
+    if (!nt) throw err('no-triangles', N);
     if (nt > LIM.tris) throw err('too-many-tris', nt);
     const P = new Float64Array(nt * 9), faceOf = new Uint32Array(nt), faces = [];
     let t0 = 0;
@@ -1073,7 +1192,7 @@ function CADP() {
       const X = m.attributes.position.array, I = m.index.array, n = Math.floor(I.length / 3);
       for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const i = I[t * 3 + k]; for (let c = 0; c < 3; c++) { const x = X[i * 3 + c]; if (!fin(x)) throw err('bad-number'); P[(t0 + t) * 9 + k * 3 + c] = x; } }
       const covered = new Uint8Array(n);
-      for (const f of m.brep_faces || []) { const id = faces.length; faces.push({ first: t0 + f.first, last: t0 + f.last }); for (let t = f.first; t <= f.last && t < n; t++) { faceOf[t0 + t] = id; covered[t] = 1; } }
+      for (const f of m.brep_faces || []) { const id = faces.length; if (f.last < f.first) { say.bad(N); continue; } faces.push({ first: t0 + f.first, last: t0 + f.last }); for (let t = f.first; t <= f.last && t < n; t++) { faceOf[t0 + t] = id; covered[t] = 1; } }
       // (triangles of no face: a face of their own)
       if (covered.some((x) => !x)) { const id = faces.length; faces.push({ first: t0, last: t0 + n - 1 }); for (let t = 0; t < n; t++) if (!covered[t]) faceOf[t0 + t] = id; }
       t0 += n;
@@ -1099,7 +1218,7 @@ function CADP() {
     doc.stats = st;
     doc.brep = brepOf(P, faceOf, faces, defl, dg);
     exactOf(doc.brep, st, P, faceOf, defl, size, dg);
-    doc.pos = pos; doc.faceOf = faceOf; doc.unit0 = unit || 'mm'; doc.unitSaid = !!unit; doc.defl = defl; doc.sew = sew;
+    doc.pos = pos; doc.faceOf = faceOf; doc.unit0 = unit || 'mm'; doc.unitSaid = !!unit; doc.defl = defl; doc.sew = sew; doc.notes = N;
     return doc;
   }
   const OCCT_DEFL = 0.0008;
@@ -1332,6 +1451,6 @@ function CADP() {
     if (k === 'ply') return ply(bytes);
     throw err('kind', k);
   }
-  return { read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
+  return { evenly, newNotes, say, straight, loopOf, solidLeft, read, kindOf, dxf, stl, obj, ply, weld, analyze, simplify, display, section, prep3d, brepOf, fromOcct, circleFit, sphereFit, fileUnit, sewOrient, decodeText, LIM, OCCT_DEFL };
 }
 if (typeof window !== 'undefined') window.CADP = CADP;

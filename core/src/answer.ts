@@ -1,0 +1,238 @@
+// QCalc core: what an answer of the engine says (2.2.1, fix/answer-forms-221, NG-42 to NG-44): the one place that tells from its text whether the
+// engine worked it out, and why not. The page puts the reason in words (undoneMessage). The text only: nothing is worked out here.
+import { hasZeroPow } from './symbols.ts';
+import { pmRight, settlePM } from './engine.ts';
+
+/** Why there is no answer; '' when there is one. call: the function it is about, as the engine wrote it; name: its name. */
+export type Undone = { why: '' | 'zero' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower'; call?: string; name?: string };
+/** How it was asked: exact: "Always exact" (what stays a function is then the answer, cos(2)); angle: the unit of the angles without one; base: of the numbers. */
+export type Asked = { exact?: boolean; angle?: string; base?: number };
+
+/** How it was asked, from the settings sent with it. */
+export const askedAs = (o: { approx?: unknown; angle?: unknown; base?: unknown }): Asked => ({ exact: o.approx === 'exact', angle: String(o.angle || 'rad'), base: Number(o.base) || 10 }); // num-ok: count
+
+/** The last form of an answer ("tan(π / 2) ≈ tan(1.57…)": what is after the last = or ≈). */
+export const lastForm = (t: string): string => t.split(/ [=≈] /).pop() || '';
+
+// the end of the brackets that open at i, or −1
+function closing(t: string, i: number): number {
+  let d = 0;
+  for (let k = i; k < t.length; k++) { if (t[k] === '(') d++; else if (t[k] === ')' && --d === 0) return k; }
+  return -1;
+}
+
+/**
+ * The text without the angles of complex numbers in polar form, "5(cos(a) + i × sin(a))" (setting "Complex number form": Polar): "5(polar)". Its cos and sin
+ * are the way the number is written, not functions left undone: every complex answer was refused, 3 + 4i and √(−4) too (NG-42).
+ */
+export function withoutPolar(t: string): string {
+  let out = '', from = 0;
+  for (let i = t.indexOf('cos('); i >= 0; i = t.indexOf('cos(', i + 1)) {
+    if (i < from || /[\p{L}\p{N}_]/u.test(t[i - 1] || '')) continue;
+    const e = closing(t, i + 3);
+    if (e < 0) break;
+    const m = /^\s*([+−-])\s*(?:i\s*×?\s*)?sin\(/.exec(t.slice(e + 1, e + 24));
+    if (!m) continue;
+    const s = e + 1 + m[0].length - 1, e2 = closing(t, s);
+    if (e2 < 0 || t.slice(s, e2 + 1) !== t.slice(i + 3, e + 1) || !(/i/.test(m[0].replace('sin', '')) || /^\s*×?\s*i(?![\p{L}\p{N}_])/u.test(t.slice(e2 + 1, e2 + 8)))) continue;
+    out += t.slice(from, i) + 'polar'; from = e2 + 1;
+  }
+  return out + t.slice(from);
+}
+
+/** Whether a function of the calculus is still there (the engine or Giac gave the question back): the answer cannot be used. */
+export const leftCall = (t: string): boolean => /∫|[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:integrate|limit|solve|dsolve|desolve|diff|derivative|taylor|sum|product)\(/u.test(t);
+
+const REAL = '[−-]?\\d[\\d.]*(?:E[−+-]?\\d+)?';
+const APART = new RegExp('(?<![\\p{L}\\p{N}_.])(' + REAL + ') × cos\\((' + REAL + ')\\) \\+ \\1i × sin\\(\\2\\)', 'gu');
+/**
+ * The answer as it is to be read, where the engine's own writing of a complex number is another value or no number any more:
+ * cis: its angle in brackets of its own: "1 cis (−5/6) × π" is 1 cis ((−5/6) × π) (NG-44: read again, it was (1 cis −5/6) × π);
+ * polar, with few digits: "5.5242 × cos(2.0355) + 5.5242i × sin(2.0355)" as the others, 5.5242(cos(2.0355) + i × sin(2.0355));
+ * polar with the angle 0, "(cos(0) + i × sin(0)) × gamma(1.2)": the real number itself;
+ * a difference of 0 worked out with decimals has no angle: "(0 + 0i)(cos(1.57±(√(…δ(…" is 0.
+ */
+export function answerForm(t: string): string {
+  if (!/cis|cos\(|δ/.test(t)) return t;
+  if (/δ/.test(t) && /^(?:0|\(0 [+−-] 0i\))(?:\s?cis |\(cos\(|(?: ×)? ?e\^)/.test(t)) return '0';
+  return t.replace(/((?:^|[^\p{L}\p{N}_])cis )(\([−-]?\d+(?:\/\d+)?\) × π)(?![\p{L}\p{N}_^²³])/gu, '$1($2)').replace(APART, '$1(cos($2) + i × sin($2))')
+    .replace(/(?<![/^] ?|[\p{L}\p{N}_])\(cos\(0\) \+ i × sin\(0\)\)(?: × |(?=\())/gu, '').replace(/(?<=[)\d])\(cos\(0\) \+ i × sin\(0\)\)(?!\^)/g, '');
+}
+
+/**
+ * Whether "Always exact" kept the engine from the answer, so that the same is asked with decimals: an argument refused as no number of its range (π is none
+ * then), or an ans that is a decimal left as its name, or an approximate value left with its width, (3 (0.0872664625997165) rad)±(1.5E−16 rad) for #1 × 3 (NG-726).
+ */
+export const refusedExact = (r: { messages?: unknown; result?: unknown }): boolean => /±/.test(String(r.result || '')) && /\([−-]?\d+\.\d{8,}(?:E[−+-]?\d+)?\)/.test(String(r.result)) || /(?:^|[^\p{L}\p{N}_])ans[2-5]?(?![\p{L}\p{N}_])/u.test(String(r.result || ''))
+  || (Array.isArray(r.messages) && r.messages.some((m) => m && m.type === 'error' && /^Argument \d+, .* must be an? (?:real |rational )?(?:number|integer)/.test(String(m.text || ''))));
+
+/** The answer without the unit C of its coulombs (24 C, 3 J/C, 2 A·C): what is still a C is the constant, x² + C, 2C, x × C, 1 / (x + C). (NG-720, NG-721) */
+export const noCoulombs = (t: string): string => t.replace(/(?<=\d[\s\u202f]|[/·])C(?![\p{L}\p{Nd}_])/gu, '1');
+/** The answer with its constant as an unknown, to go on with: x² + C typed again is x² and a coulomb, and 3 × that was 3x² + 3 C (NG-731). */
+export const constantKept = (t: string): string => t.replace(/(?<![\p{L}_°\\'"/·]|\d[\s\u202f])C(?=[xyz]{0,3}(?![\p{L}\p{N}_'"]))/gu, '\\C');
+/** Whether a definite integral was answered with an antiderivative: "… + C". A digit C (base 13 and more, 0x7B.C) is no constant. */
+export const withConstant = (text: string, base = 10): boolean => { const t = noCoulombs(text); return /[+−-]\s*C\s*$|^\s*C\s*[−+-]/u.test(t) || (base < 13 && /(?:^|[^\p{L}\p{N}_.,])C\s*$/u.test(t)); };
+
+const NUM = '[−-]?(?:\\d[\\d.]*(?:E[−+-]?\\d+)?)', ARG = '\\(?(?:' + NUM + '\\s*×?\\s*π|[−-]?π|' + NUM + ')\\)?(?:\\s*\\/\\s*\\d+)?\\s*(?:°)?';
+const LEFT = new RegExp('(?:^|[^\\p{L}\\p{N}_])(factorial|factorial2|multifactorial|gamma|lgamma|digamma|beta|zeta|tan|sin|cos|sec|csc|cot|mod|rem|fibonacci|lucas)\\(\\s*(' + ARG + ')\\s*(?:,\\s*(' + ARG + ')\\s*)?\\)', 'gu');
+// the number an argument is, near enough to know a whole number and a pole ("0.5π", "(3π) / 2", "−1", "1E30")
+function value(t: string): number {
+  const m = /^\(?([−-]?)([\d.]*(?:E[−+-]?\d+)?)\s*×?\s*(π?)\)?(?:\s*\/\s*(\d+))?\s*°?$/.exec(t.trim());
+  if (!m || (!m[2] && !m[3])) return NaN;
+  return (m[1] ? -1 : 1) * (m[2] ? Number(m[2].replace('−', '-')) : 1) * (m[3] ? Math.PI : 1) / (m[4] ? Number(m[4]) : 1); // num-ok: index (which of a few points it is: a whole number, a pole; never shown nor worked with)
+}
+// a point where a function has no value
+function pole(f: string, a: number, b: number, arg: string, angle: string): boolean {
+  if (/^(?:gamma|lgamma|digamma)$/.test(f)) return Number.isInteger(a) && a <= 0;
+  if (f === 'factorial') return Number.isInteger(a) && a < 0;
+  if (f === 'zeta') return a === 1;
+  if (f === 'beta') return (Number.isInteger(a) && a <= 0) || (Number.isInteger(b) && b <= 0);
+  if (!/^(?:tan|sec|cot|csc)$/.test(f)) return false;
+  const u = /°/.test(arg) || (angle === 'deg') ? Math.PI / 180 : angle === 'gra' ? Math.PI / 200 : 1, x = a * u;
+  return Math.abs(/^(?:tan|sec)$/.test(f) ? Math.cos(x) : Math.sin(x)) < 1e-9 && Math.abs(x) < 1e6;
+}
+
+/** Whether the answer is one, and why not. Until 2.2.1 this was in the page, on the text alone: what stays a function is the answer with "Always exact". */
+export function undone(result: string, asked: Asked = {}): Undone {
+  const all = withoutPolar(result), t = all.split(' ≈ ')[0] || '', last = lastForm(all), exact = !!asked.exact, angle = asked.angle || 'rad';
+  if (/\]\s*[+−-]\s*\[/.test(t)) return { why: 'sizes' };
+  if (/^factorial\(\s*[−-]\s*\d+\s*\)$|^\(\s*[−-]\s*\d+\s*\)!$/.test(t)) return { why: 'negfact' };
+  if (hasZeroPow(last)) return { why: 'zeropow' };
+  if (/∞\)?\s*[−+-]\s*\(?[+−-]?∞/.test(last) || /(^|[^\d., ])0⁰/.test(last) || /∞\)?\s*\/\s*\(?[+−-]?∞/.test(last) || /(^|[^\d.,])0\s*×\s*\(?[+−-]?∞|∞\)?\s*×\s*0(?![\d.,])/.test(last)) return { why: 'notdefined' };
+  // a function of numbers left as it is: why, where it can be told. With "Always exact" one that has a value is the exact answer: cos(2), ζ(3), Γ(1.2)
+  // for 0.2! (NG-43: they were "no answer", "a point with no value", "too large")
+  for (const m of last.matchAll(LEFT)) {
+    const f = m[1] || '', arg = m[2] || '', a = value(arg), b = m[3] === undefined ? NaN : value(m[3]), trig = /^(?:tan|sin|cos|sec|csc|cot)$/.test(f);
+    const at = { call: m[0].replace(/^[^\p{L}]+/u, ''), name: f };
+    if ((f === 'mod' || f === 'rem') && b === 0) return { why: 'zero' };
+    // (1/7 of π and the like: the engine gives the decimals beside it, but with "Always exact")
+    if (!exact && !/^[−-]?(?:\d[\d.]*(?:E[−+-]?\d+)?|π)$/.test(arg.trim()) && !pole(f, a, b, arg, angle)) continue;
+    if (!(exact && trig) && (!Number.isFinite(a) || Math.abs(a) >= 1e15)) return { why: 'large' };
+    if (pole(f, a, b, arg, angle)) return { why: 'pole', ...at };
+    const whole = Number.isInteger(a);
+    if (exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f) || (/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1))) continue;
+    // (tan(1.5707963267949): the decimals of a point with no value)
+    if (/^(?:tan|sec|cot|csc)$/.test(f)) return { why: 'pole', ...at };
+    if (/^(?:factorial|gamma|lgamma|fibonacci|lucas)$/.test(f) && (f !== 'factorial' || whole)) return { why: 'large' };
+    return { why: 'none' };
+  }
+  const bang = /(?<![\d.])(\d[\d.]*)((?:E[−+-]?\d+)?)\)?\s*!(?!=)/.exec(all);
+  if (bang && !(exact && /\./.test(bang[1] || '') && !bang[2])) return { why: 'large' };
+  if (/∫\(|(?:^|[^\p{L}\p{N}_])integrate\(/u.test(last)) return { why: 'integral' };
+  if (/[Σ∏]\(|(?:^|[^\p{L}\p{N}_])(?:sum|product)\(/u.test(last)) return { why: 'sum' };
+  if (/(?:^|[^\p{L}\p{N}_])limit\(/u.test(last)) return { why: 'limit' };
+  if (/√\(\s*\[|\]\s*\)?\s*\^\s*\(?[−-]?\d*\.\d/.test(last)) return { why: 'matpower' };
+  return { why: '' };
+}
+
+// ---- the kind of a reply (2.2.1, refactor/reply-kinds-221, R5 and R6 of handoff/quality/root-causes-221.md) ------------------------------------------
+// What a reply of the engine is, told once here and used everywhere by its kind: until then each place looked at the text of the answer, at the English of
+// the messages and at the time-out by itself, and "no answer came" was the same null, NaN, '' or false as "it has no value".
+
+/** A reply as the bridge gives it (Bridge.send, Bridge.giac), as much of it as is looked at here. */
+export type Reply = { readonly ok?: unknown; readonly timeout?: unknown; readonly restart?: unknown; readonly refused?: unknown; readonly code?: unknown; readonly error?: unknown; readonly result?: unknown;
+  readonly approx?: unknown; readonly deferred?: unknown; readonly asked?: Asked; readonly messages?: readonly ({ readonly type?: string; readonly text?: unknown } | null | undefined)[] };
+/** Why nothing came: late: the time limit; stopped: by the user, or the engine started again; lost: no engine, no reply; later: not worked out yet (deferred). */
+export type Absent = 'late' | 'stopped' | 'lost' | 'later';
+/** Why it has no value, besides what undone says: error: the engine refused it, with message; refused: it was not sent; unsure: no digit of it is certain; empty. */
+export type NoValue = Exclude<Undone['why'], '' | 'large' | 'integral' | 'sum' | 'limit' | 'none' | 'matpower'> | 'error' | 'refused' | 'unsure' | 'empty';
+/** text: all of the answer; first: its first form (the exact one, when there are two); last: its last (the decimals). exact: is first exact, not decimals that were
+ * rounded; numeric: an integral, or a part of it, was worked out by numbers ; byZero: the engine divided by 0 on the way; notAt: the x that the engine says it must not be ("x != 2"). */
+export type Answered = { readonly text: string; readonly first: string; readonly last: string; readonly approx: boolean; readonly exact: boolean; readonly numeric: boolean; readonly byZero: boolean; readonly notAt: readonly string[] };
+export type Kind =
+  | ({ readonly kind: 'value' } & Answered) // a number, a unit, true, a matrix or a list of them
+  | ({ readonly kind: 'form' } & Answered) // an expression with letters: 2x + C, x = 3
+  | { readonly kind: 'left'; readonly why: 'integral' | 'sum' | 'limit' | 'none' | 'matpower'; readonly call?: string; readonly name?: string } // not worked out: asked again another way it may be
+  | { readonly kind: 'novalue'; readonly why: NoValue; readonly message?: string; readonly call?: string; readonly name?: string }
+  | { readonly kind: 'large' }
+  | { readonly kind: 'absent'; readonly why: Absent };
+
+const STOPPED = new Set(['cancelled', 'crash']);
+const text = (v: unknown): string => String(v === null || v === undefined ? '' : v);
+// letters that are no unit and no number of their own: x, y, z, n, the constant C (not °C; the coulombs are taken out before), a name in quotes or with \ (not "2026-12-23", a date)
+const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
+
+/**
+ * The kind of a reply. want: the digits that are needed: a value with fewer that are certain (a±b) is unsure (else its certain digits). The settings it was asked with
+ * are taken from the reply (asked, put by the bridge).
+ */
+export function kindOf(r: Reply | null | undefined, want = 0): Kind {
+  if (!r) return { kind: 'absent', why: 'lost' };
+  if (r.timeout || r.code === 'timeout') return { kind: 'absent', why: 'late' };
+  if (!r.ok) {
+    if (r.restart || STOPPED.has(text(r.code))) return { kind: 'absent', why: 'stopped' };
+    // (not sent, by the page: with its reason and an empty list of messages; a line that has no answer; a function Giac may not be asked)
+    if (r.refused || r.code === 'ref' || r.code === 'refused' || (!r.code && r.error && Array.isArray(r.messages))) return { kind: 'novalue', why: 'refused', message: text(r.error) };
+    return { kind: 'absent', why: 'lost' };
+  }
+  if (r.deferred) return { kind: 'absent', why: 'later' };
+  const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find((m) => !!m && m.type === 'error');
+  if (noted(messages, 'overflow') && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0))) return { kind: 'large' };
+  if (error) return { kind: 'novalue', why: 'error', message: text(error.text) };
+  if (!t0) return { kind: 'novalue', why: 'empty' };
+  if (t0.includes('±') && want && pmRight(t0) < want) return { kind: 'novalue', why: 'unsure' };
+  const t = t0.includes('±') && want ? settlePM(t0) : t0, u = undone(t, r.asked);
+  const at = u.call === undefined ? {} : { call: u.call, name: u.name || '' };
+  if (noted(messages, 'zero') && /\/\s*0(?![\d.,])/.test(t)) return { kind: 'novalue', why: 'zero' };
+  if (u.why === 'large') return { kind: 'large' };
+  if (u.why === 'integral' || u.why === 'sum' || u.why === 'limit' || u.why === 'none' || u.why === 'matpower') return { kind: 'left', why: u.why, ...at };
+  if (u.why) return { kind: 'novalue', why: u.why, ...at };
+  if (leftCall(t.split(' ≈ ').pop() || '')) return { kind: 'left', why: 'none' };
+  const forms = t.replace(/^≈\s*/, '').split(/ [=≈] /), first = (forms[0] || '').trim(), last = (forms[forms.length - 1] || '').trim();
+  const approx = !!r.approx || t !== t0, said = messages.map((m) => text(m && m.text));
+  const notAt = said.flatMap((m) => (/must be true:\s*(.*?)\.?\s*$/.exec(m) || ['', ''])[1]!.split(' and ')).flatMap((q) => (/^x\s*(?:!=|≠)\s*(.+)$/.exec(q.trim()) || []).slice(1)).map((q) => q.trim());
+  return { kind: LETTERS.test(noCoulombs(t)) ? 'form' : 'value', text: t, first, last, approx, exact: !approx || t.includes(' ≈ '), numeric: said.some((m) => /integrate|approximated/i.test(m)), byZero: said.some((m) => /division by zero|undefined/i.test(m)), notAt };
+}
+
+/** The number that an answer is, for a graph, a table, a tool; or why there is none, a complex number and a form among them; or that no answer came. */
+export type Num = { readonly kind: 'number'; readonly x: number } | { readonly kind: 'novalue'; readonly why: NoValue | 'left' | 'large' | 'complex' | 'form' } | { readonly kind: 'absent'; readonly why: Absent };
+export function numberOf(k: Kind): Num {
+  if (k.kind === 'absent') return k;
+  if (k.kind === 'novalue') return { kind: 'novalue', why: k.why };
+  if (k.kind === 'left' || k.kind === 'large') return { kind: 'novalue', why: k.kind };
+  const t = k.last.replace(/[\s\u202f\u2009]/g, '').replace(/−/g, '-').replace(/^\((.*)\)$/, '$1');
+  if (/^[+-]?∞$/.test(t)) return { kind: 'novalue', why: 'notdefined' };
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?$/i.test(t)) return { kind: 'novalue', why: /(?:^|[^\p{L}\p{N}_])i(?![\p{L}\p{N}_])|cis/u.test(t) ? 'complex' : 'form' };
+  const x = Number(t); // num-ok: index (a place on a graph, a row of a tool; the answer itself stays a text)
+  return Number.isFinite(x) ? { kind: 'number', x } : { kind: 'novalue', why: 'large' };
+}
+
+/** What is done with each kind. All of them must be given: a place that forgets that no answer may come does not pass the check of the types. */
+export type OfKind<T> = { readonly value: (a: Answered, form: boolean) => T; readonly none: (k: Exclude<Kind, { kind: 'value' | 'form' | 'absent' }>) => T; readonly absent: (why: Absent) => T };
+export function ofReply<T>(k: Kind, on: OfKind<T>): T { return k.kind === 'value' || k.kind === 'form' ? on.value(k, k.kind === 'form') : k.kind === 'absent' ? on.absent(k.why) : on.none(k); }
+/** The number of a reply; none: what stands for it where there is no value; absent: what is done where no answer came (always given: without it the types say so). */
+export function numberOr<A, B>(n: Num, none: A, absent: (why: Absent) => B): number | A | B { return n.kind === 'number' ? n.x : n.kind === 'novalue' ? none : absent(n.why); }
+
+/** The text of an answer to go on with, its first form (√(2), not 1.41…); one that was not worked out has none. */
+export type Txt = { readonly kind: 'text'; readonly text: string } | Exclude<Num, { kind: 'number' }>;
+export function textOf(k: Kind): Txt { return ofReply<Txt>(k, { value: (a) => ({ kind: 'text', text: a.first }), none: (x) => ({ kind: 'novalue', why: x.kind === 'novalue' ? x.why : x.kind }), absent: (why) => ({ kind: 'absent', why }) }); }
+export function textOr<A, B>(t: Txt, none: A, absent: (why: Absent) => B): string | A | B { return t.kind === 'text' ? t.text : t.kind === 'novalue' ? none : absent(t.why); }
+
+/** The cells of a row that was asked, "[f(1), f(2), …]": their last forms, each by itself: one of them without a value is no fault of the others. error: the engine said one. */
+export type Cells = { readonly kind: 'cells'; readonly cells: readonly string[]; readonly error: boolean } | { readonly kind: 'absent'; readonly why: Absent };
+export function cellsOf(r: Reply | null | undefined): Cells {
+  const k = r && r.ok && !r.timeout ? null : kindOf(r);
+  if (k && k.kind === 'absent') return k;
+  const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
+  return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error };
+}
+
+/** Whether a text came at all, whatever it says: for a reply that is passed on (kept as ans, worked out again, its notes looked for); what it says is told by kindOf. */
+export const came = (r: Reply | null | undefined): boolean => !!r && !!r.ok && !r.timeout && !r.deferred && !!r.result;
+/** The first form of an answer ("√(2) ≈ 1.41…": √(2)), of a line kept; the last is lastForm. */
+export const firstForm = (t: string): string => t.split(' ≈ ')[0]!.split(' = ')[0]!.trim();
+/** The last form with no space inside its number: "≈ 1 234.5" is 1234.5. */
+export const lastPlain = (t: string): string => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
+/** What the messages of the engine are about: its English is read here only (a number of each message from the engine itself would take the place of this table). */
+const NOTES = {
+  numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, overflow: /^Floating point (?:overflow|underflow)/,
+  bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i
+} as const;
+export type Noted = keyof typeof NOTES;
+/** Whether a message is of this kind; whether a reply (or its messages) has one. */
+export const isNote = (m: { readonly text?: unknown } | null | undefined, what: Noted): boolean => !!m && NOTES[what].test(text(m.text));
+export const noted = (r: Reply | Reply['messages'] | null | undefined, what: Noted): boolean => ((Array.isArray(r) ? r : r && (r as Reply).messages) || []).some((m: { readonly text?: unknown } | null | undefined) => isNote(m, what));
+/** What the engine says of a comparison: true or false; null: neither, or no answer came (nothing is known of it then). */
+export function truthOf(r: Reply | null | undefined): boolean | null { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
+/** The sign or the text that a message says was left out of the expression ('Misplaced operator(s) "*" ignored'); null: another message. */
+export function leftOut(m: { readonly text?: unknown } | null | undefined): string | null { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }

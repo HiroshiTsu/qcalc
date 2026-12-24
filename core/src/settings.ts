@@ -59,3 +59,6 @@ export function touchedNames(v: unknown, known: readonly string[]): string[] | n
   for (const k of v) if (typeof k === 'string' && known.includes(k) && !out.includes(k)) out.push(k);
   return out;
 }
+
+// ((2.2.1, the whole review of 12-21, WW-5) sampleKey, the settings that change the samples of a graph, went with stage 3 (K4) to
+// QalcCore.fresh.SAMPLES (core/src/fresh.ts), with the version of the definitions

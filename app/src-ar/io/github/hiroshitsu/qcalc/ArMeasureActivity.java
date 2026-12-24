@@ -775,7 +775,7 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
 
     private void say(String msg) {
         flash = msg;
-        flashUntil = System.currentTimeMillis() + 2200;
+        flashUntil = SystemClock.elapsedRealtime() + 2200;
     }
 
     private void add(boolean tracking, HitResult hit, double liveH) {
@@ -973,7 +973,7 @@ public class ArMeasureActivity extends Activity implements GLSurfaceView.Rendere
             hint = reason;
             ready = readyJson; // (the values already complete stay usable)
         } else if (n == 0 && live == null && !planeSeen) hint = t("find");
-        if (flash != null && System.currentTimeMillis() < flashUntil) hint = flash;
+        if (flash != null && SystemClock.elapsedRealtime() < flashUntil) hint = flash;
         sc.hit = hit != null || (tracking && needTop() && !Double.isNaN(liveH));
         sc.reticle = tracking && !complete() && !(topFixed && !mode.equals("area")) && !(mode.equals("dist") && n == 2);
         if (tracking) readyJson = ready;

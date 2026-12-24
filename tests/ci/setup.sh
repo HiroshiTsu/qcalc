@@ -2,12 +2,13 @@
 # The tools of the full test on a GitHub-hosted Ubuntu runner (ci/full-test, D-050). Nothing here goes into the app.
 #
 #   bash tests/ci/setup.sh            install (needs sudo: the runner has it)
+#   GROUP=sanitize bash tests/ci/setup.sh   also what the build with the sanitizers needs (tests/sanitize/build.sh)
 #   bash tests/ci/setup.sh --check    install nothing, only say what is there and what is missing (a local run)
 #
 # What: from Ubuntu's own archive (apt): Java 21 (the tests of the saved state compile Java), /usr/bin/time, the CJK fonts (the pages
 # in Japanese, Korean and Chinese are measured), Inter with the rule of tests/ci/fontconfig/ (the page's system-ui and sans-serif are
 # Inter, as where the expected widths were made: without it they were DejaVu Sans, wider, and 6 items of width failed in full-test #1),
-# python3-venv, and qemu-user-static on a computer that is not arm64 (the engine and Giac are the app's arm64 programs). A venv with mpmath 1.3.0, its hash checked (tests/ci/requirements.txt; tests/refcheck). The
+# python3-venv, and qemu-user-static on a computer that is not arm64 (the engine and Giac are the app's arm64 programs). A venv with mpmath 1.4.1, its hash checked (tests/ci/requirements.txt; tests/refcheck). The
 # Playwright of tests/ci/package-lock.json (npm ci, no install scripts) and its Chromium with the system libraries it needs. On
 # Ubuntu 24.04, Chromium's own sandbox (kept by tests/phase1/ui.cjs) needs user namespaces, which AppArmor limits: allowed for this
 # machine only (the runner is thrown away after the job). With $GITHUB_ENV, the paths are written there for the next steps.
@@ -19,6 +20,7 @@ VENV=${QCALC_CI_VENV:-$HOME/qcalc-ci-venv}
 PKGS=(openjdk-21-jdk-headless time fonts-noto-cjk fonts-inter python3-venv)
 FONT_RULE=56-qcalc-ci-inter.conf
 case "$ARCH" in aarch64|arm64) ;; *) PKGS+=(qemu-user-static) ;; esac
+if [ "${GROUP:-}" = sanitize ]; then PKGS+=(g++ make m4 patch xz-utils autoconf automake libtool pkg-config intltool gettext autopoint clang libclang-rt-dev); fi
 
 if [ -d "$ROOT/tests/ci/node_modules" ]; then export NODE_PATH="$ROOT/tests/ci/node_modules${NODE_PATH:+:$NODE_PATH}"; fi
 if [ -x "$VENV/bin/python3" ]; then export PATH="$VENV/bin:$PATH"; fi
@@ -32,6 +34,7 @@ if [ "$CHECK" = --check ]; then
   ok "Inter for system-ui and sans-serif (tests/ci/fontconfig/$FONT_RULE)" "fc-match -f '%{family}' system-ui | grep -qx 'Inter' && fc-match -f '%{family}' sans-serif | grep -qx 'Inter'"
   ok "python3 with mpmath" "python3 -c 'import mpmath'"
   ok "node" "node --version"
+  ok "typescript of the repository (npm ci)" "test -f '$ROOT/node_modules/typescript/package.json'"
   ok "playwright" "node -e \"require('playwright-core')\""
   ok "chromium of playwright" "node -e \"require('fs').accessSync(require('playwright-core').chromium.executablePath())\""
   case "$ARCH" in aarch64|arm64) echo "ok       the engine runs as it is (arm64)" ;; *) ok "qemu-aarch64-static" "command -v qemu-aarch64-static || command -v qemu-aarch64" ;; esac
@@ -50,6 +53,9 @@ python3 -m venv "$VENV"
 echo "== Playwright (tests/ci/package-lock.json) and its Chromium"
 (cd "$ROOT/tests/ci" && npm ci --ignore-scripts --no-audit --no-fund)
 (cd "$ROOT/tests/ci" && npx --no-install playwright install --with-deps chromium)
+
+echo "== the development tools of the root (package-lock.json: TypeScript, which tests/lib/i18n-catalog.cjs reads the texts with: test-lang122)"
+(cd "$ROOT" && npm ci --ignore-scripts --no-audit --no-fund)
 
 echo "== the fonts of the page: Inter for system-ui and sans-serif (/etc/fonts/conf.d/$FONT_RULE)"
 sudo install -m 0644 "$ROOT/tests/ci/fontconfig/$FONT_RULE" "/etc/fonts/conf.d/$FONT_RULE"

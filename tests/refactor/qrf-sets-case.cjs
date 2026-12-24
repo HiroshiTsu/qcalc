@@ -7,9 +7,10 @@ const [dir, expr] = process.argv.slice(2);
 const s = { console };
 s.window = s;
 vm.createContext(s);
-vm.runInContext(fs.readFileSync(path.join(dir, 'it.js'), 'utf8'), s, { filename: 'it.js' });
+// (the core first, as in the page: the tools take their "no value" from it, core/src/real.ts)
+for (const f of ['qalc-core.js', 'it.js']) if (fs.existsSync(path.join(dir, f))) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), s, { filename: f });
 const fill = (en, p) => String(en).replace(/\{(\d)\}/g, (a, i) => (Number(i) < p.length ? String(p[i]) : a));
-const api = { tr: (id, en) => en, trf: (id, en, ja, ...p) => fill(en, p), store: { get: (k, d) => d, set() {} }, commaMode: () => false, sym: () => 'math', el: () => ({}) };
+const api = { tr: (id, en) => en, trf: (id, en, ja, ...p) => fill(en, p), store: { get: (k, d) => d, set() {}, kept: (k, d) => d, persist() {} }, commaMode: () => false, sym: () => 'math', el: () => ({}) };
 try {
   const r = s.QIT.calc('sets', expr, api, true);
   console.log(JSON.stringify({ answer: r.answer }));

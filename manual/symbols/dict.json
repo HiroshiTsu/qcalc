@@ -2796,7 +2796,8 @@
    "examples": [
     {
      "input": "limit(sin(x)/x, 0, x)",
-     "expect": "1"
+     "expect": "1",
+     "angle": "rad"
     }
    ]
   },
@@ -3118,21 +3119,25 @@
    ],
    "examples": [
     {
+     "input": "det([1, 2; 3, 4]ᵀ)",
+     "expect": "-2"
+    },
+    {
      "input": "det(transpose([[1, 2], [3, 4]]))",
      "expect": "-2"
     }
    ],
    "trap": {
-    "en": "QCalc does not read ᵀ after a matrix: transpose(A) (the key Aᵀ types it).",
-    "ja": "QCalc は行列のあとの ᵀ を読みません。transpose(A) で計算します（キー Aᵀ がそう打ちます）。",
-    "de": "QCalc liest ᵀ nach einer Matrix nicht: transpose(A) (die Taste Aᵀ tippt das).",
-    "es": "QCalc no lee ᵀ después de una matriz: transpose(A) (la tecla Aᵀ lo escribe).",
-    "fr": "QCalc ne lit pas ᵀ après une matrice : transpose(A) (la touche Aᵀ le tape).",
-    "it": "QCalc non legge ᵀ dopo una matrice: transpose(A) (il tasto Aᵀ lo scrive).",
-    "pt-BR": "O QCalc não lê ᵀ depois de uma matriz: transpose(A) (a tecla Aᵀ digita isso).",
-    "id": "QCalc tidak membaca ᵀ setelah matriks: transpose(A) (tombol Aᵀ mengetiknya).",
-    "ko": "QCalc는 행렬 뒤의 ᵀ를 읽지 않습니다. transpose(A)로 (키 Aᵀ가 그렇게 입력합니다).",
-    "zh-TW": "QCalc 不讀矩陣後面的 ᵀ：請用 transpose(A)（按鍵 Aᵀ 會輸入它）。"
+    "en": "A raised T after a matrix is read: [1, 2; 3, 4]ᵀ. The key Aᵀ types transpose( ).",
+    "ja": "行列のあとの ᵀ も読みます：[1, 2; 3, 4]ᵀ。キー Aᵀ は transpose( ) と打ちます。",
+    "de": "Ein hochgestelltes T nach einer Matrix wird gelesen: [1, 2; 3, 4]ᵀ. Die Taste Aᵀ tippt transpose( ).",
+    "es": "Se lee la T elevada tras una matriz: [1, 2; 3, 4]ᵀ. La tecla Aᵀ escribe transpose( ).",
+    "fr": "Le T en exposant après une matrice est lu : [1, 2; 3, 4]ᵀ. La touche Aᵀ tape transpose( ).",
+    "it": "La T in apice dopo una matrice viene letta: [1, 2; 3, 4]ᵀ. Il tasto Aᵀ scrive transpose( ).",
+    "pt-BR": "O T elevado depois de uma matriz é lido: [1, 2; 3, 4]ᵀ. A tecla Aᵀ digita transpose( ).",
+    "id": "T di atas setelah matriks dibaca: [1, 2; 3, 4]ᵀ. Tombol Aᵀ mengetik transpose( ).",
+    "ko": "행렬 뒤의 ᵀ도 읽습니다: [1, 2; 3, 4]ᵀ. 키 Aᵀ는 transpose( )를 입력합니다.",
+    "zh-TW": "矩陣後面的 ᵀ 也能讀：[1, 2; 3, 4]ᵀ。按鍵 Aᵀ 會輸入 transpose( )。"
    }
   },
   "det": {
@@ -3194,18 +3199,23 @@
     "zh-TW": "矩陣中線性獨立的列數。"
    },
    "related": [],
-   "examples": [],
+   "examples": [
+    {
+     "input": "rk([1, 2; 2, 4])",
+     "expect": "1"
+    }
+   ],
    "trap": {
-    "en": "QCalc has no function for the rank of a matrix yet: rank() of the engine ranks the elements.",
-    "ja": "QCalc にはまだ行列の階数の関数がありません。エンジンの rank() は要素の順位です。",
-    "de": "QCalc hat noch keine Funktion für den Rang einer Matrix: rank() der Engine ordnet die Elemente.",
-    "es": "QCalc aún no tiene una función para el rango de una matriz: rank() del motor ordena los elementos.",
-    "fr": "QCalc n’a pas encore de fonction pour le rang d’une matrice : rank() du moteur classe les éléments.",
-    "it": "QCalc non ha ancora una funzione per il rango di una matrice: rank() del motore ordina gli elementi.",
-    "pt-BR": "O QCalc ainda não tem função para o posto de uma matriz: rank() do motor ordena os elementos.",
-    "id": "QCalc belum punya fungsi untuk rank matriks: rank() dari mesin mengurutkan elemen.",
-    "ko": "QCalc에는 아직 행렬의 계수 함수가 없습니다. 엔진의 rank()는 원소의 순위입니다.",
-    "zh-TW": "QCalc 尚未有矩陣秩的函數：引擎的 rank() 是元素的排名。"
+    "en": "The rank of a matrix is rk(A); rank() ranks the elements.",
+    "ja": "行列の階数は rk(A) で計算します。rank() は要素の順位です。",
+    "de": "Den Rang einer Matrix gibt rk(A); rank() ordnet die Elemente.",
+    "es": "El rango de una matriz es rk(A); rank() ordena los elementos.",
+    "fr": "Le rang d’une matrice est rk(A) ; rank() classe les éléments.",
+    "it": "Il rango di una matrice è rk(A); rank() ordina gli elementi.",
+    "pt-BR": "O posto de uma matriz é rk(A); rank() ordena os elementos.",
+    "id": "Rank matriks adalah rk(A); rank() mengurutkan elemen.",
+    "ko": "행렬의 계수는 rk(A)로 계산합니다. rank()는 원소의 순위입니다.",
+    "zh-TW": "矩陣的秩用 rk(A) 計算；rank() 是元素的排名。"
    }
   },
   "identity-matrix": {

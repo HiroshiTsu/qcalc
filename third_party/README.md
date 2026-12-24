@@ -20,7 +20,9 @@ Not part of the engine either: a program of its own beside it, `app/jniLibs/arm6
 
 | File | Contents | Origin | License |
 | --- | --- | --- | --- |
-| `giac-geogebra-0e1782df.tar.xz` | Giac: `src/giac` (its C++ source, headers, the bison and flex sources) and the README of the repository | Made with `git archive` from the commit `0e1782dfcd9d9a79e626c00460a0f82808f9b4e9` of https://github.com/geogebra/giac (GeoGebra's mirror of Giac, https://www-fourier.ujf-grenoble.fr/~parisse/giac.html) | GNU GPL v3 or later (the headers of the source files); `tinymt32` BSD 3-clause (`headers/tinymt32_license.h`) |
+| `giac-geogebra-e6a23b06.tar.xz` | Giac: `src/giac` (its C++ source, headers, the bison and flex sources) and the README of the repository | Made with `git archive` from the commit `e6a23b066e3469e3b67e7288758dad65c84531f6` of https://github.com/geogebra/giac (GeoGebra's mirror of Giac, https://www-fourier.ujf-grenoble.fr/~parisse/giac.html) | GNU GPL v3 or later (the headers of the source files); `tinymt32` BSD 3-clause (`headers/tinymt32_license.h`) |
+
+(`giac-geogebra-0e1782df.tar.xz` is the source of the Giac in QCalc 2.1.0 to 2.2.0; 2.2.1 uses `e6a23b06`.)
 
 `build-giac.sh` compiles the files of `src/giac/cpp` it lists (not `k_csdk.c`, under the AGPL) with zig 0.17.1 for aarch64-linux-musl.
 
@@ -35,7 +37,7 @@ Not part of the engine: the CAD tool loads it only when a STEP or IGES file is o
 
 occt-import-js 0.0.23 is built from Open CASCADE Technology 7.6.1: its submodule `occt` is the commit `d2abb6d844231cb8f29be6894440874a4700e4a5` (the tag `V7_6_1`) of https://git.dev.opencascade.org/repos/occt.git, also at https://github.com/Open-Cascade-SAS/OCCT (GNU LGPL v2.1 with the Open CASCADE exception). Its source is not kept here (it is large); it is published there.
 
-QCalc changes two files of libqalculate (`Number.cc` and `Number.h`: special functions at a high precision are calculated with FLINT's Arb). The change is `patches/libqalculate-5.13.2-arb.patch`, which `fetch-sources.sh` applies after unpacking; see `patches/README.md`.
+QCalc changes two files of libqalculate (`Number.cc` and `Number.h`: special functions at a high precision are calculated with FLINT's Arb). The change is `patches/libqalculate-5.13.2-arb.patch`, which `fetch-sources.sh` applies after unpacking. The other patches there (two values of units, and the corrections of 2.2.1 in twenty source files, `data/functions.xml.in` and `data/units.xml.in`) are applied the same way; see `patches/README.md`.
 
 `build-engine.sh` links the engine statically with zig 0.17.1 (`pip install ziglang==0.17.1`). The musl libc (MIT), LLVM libc++ / libc++abi / libunwind (Apache License 2.0 with LLVM Exceptions) and compiler_rt (MIT) bundled with zig are linked in as well; their sources are part of the zig distribution.
 
@@ -61,7 +63,9 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 
 | ファイル | 内容 | 入手元 | ライセンス |
 | --- | --- | --- | --- |
-| `giac-geogebra-0e1782df.tar.xz` | Giac：`src/giac`（C++ のソース、ヘッダー、bison と flex のソース）と、リポジトリの README | https://github.com/geogebra/giac（GeoGebra による Giac の写し。元は https://www-fourier.ujf-grenoble.fr/~parisse/giac.html）のコミット `0e1782dfcd9d9a79e626c00460a0f82808f9b4e9` を `git archive` で固めたもの | GNU GPL v3 以降（ソースの見出し）。`tinymt32` は BSD 3 条項（`headers/tinymt32_license.h`） |
+| `giac-geogebra-e6a23b06.tar.xz` | Giac：`src/giac`（C++ のソース、ヘッダー、bison と flex のソース）と、リポジトリの README | https://github.com/geogebra/giac（GeoGebra による Giac の写し。元は https://www-fourier.ujf-grenoble.fr/~parisse/giac.html）のコミット `e6a23b066e3469e3b67e7288758dad65c84531f6` を `git archive` で固めたもの | GNU GPL v3 以降（ソースの見出し）。`tinymt32` は BSD 3 条項（`headers/tinymt32_license.h`） |
+
+（`giac-geogebra-0e1782df.tar.xz` は、QCalc 2.1.0〜2.2.0 の Giac のソースです。2.2.1 は `e6a23b06` を使います。）
 
 `build-giac.sh` は、`src/giac/cpp` のうち一覧にあるファイル（AGPL の `k_csdk.c` は入れない）を zig 0.17.1 で aarch64-linux-musl 向けにコンパイルします。
 
@@ -76,7 +80,7 @@ QCalc の計算エンジン（`app/jniLibs/arm64-v8a/libqalcengine.so`）に組�
 
 occt-import-js 0.0.23 は Open CASCADE Technology 7.6.1 から作られています。サブモジュール `occt` は https://git.dev.opencascade.org/repos/occt.git のコミット `d2abb6d844231cb8f29be6894440874a4700e4a5`（タグ `V7_6_1`）で、https://github.com/Open-Cascade-SAS/OCCT にもあります（GNU LGPL v2.1 と Open CASCADE の例外）。そのソースは大きいのでここには置かず、そちらで公開されています。
 
-QCalc は libqalculate の 2 つのファイル（`Number.cc` と `Number.h`）を変更しています（高い精度の特殊関数を FLINT の Arb で計算する）。変更内容は `patches/libqalculate-5.13.2-arb.patch` で、`fetch-sources.sh` が展開のあとに当てます。詳しくは `patches/README.md` を見てください。
+QCalc は libqalculate の 2 つのファイル（`Number.cc` と `Number.h`）を変更しています（高い精度の特殊関数を FLINT の Arb で計算する）。変更内容は `patches/libqalculate-5.13.2-arb.patch` で、`fetch-sources.sh` が展開のあとに当てます。ほかのパッチ（単位の値 2 つと、2.2.1 の直し：ソース 20 と `data/functions.xml.in`、`data/units.xml.in`）も同じように当てます。詳しくは `patches/README.md` を見てください。
 
 エンジンは `build-engine.sh` で、zig 0.17.1（`pip install ziglang==0.17.1`）を使って静的リンクしています。zig に同梱の musl libc（MIT）、LLVM libc++ / libc++abi / libunwind（Apache License 2.0 with LLVM Exceptions）、compiler_rt（MIT）も一緒に組み込まれます。これらのソースは zig の配布物に含まれています。
 

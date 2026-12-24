@@ -8,8 +8,17 @@
 # setting that blocks actions not pinned by SHA is done with the owner.
 name: check
 
+# (2.2.1, the reviewer 12-22 10:2x: five branches at once waited up to 15 minutes for a runner, and a push of only a record ran everything
+# again and cancelled the run of the code before it) not for a push that changes only records (Markdown under handoff/, ui-review/); the
+# generated lists of handoff/refactor/ are checked, so a change there runs. The branch is integrated when the run of its last commit with
+# code passed and only records came after it.
 on:
   push:
+    paths:
+      - '**'
+      - '!handoff/**/*.md'
+      - '!ui-review/**'
+      - 'handoff/refactor/**'
   pull_request:
 
 permissions:
@@ -30,15 +39,23 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
       - name: Install the development tools (package-lock.json, no install scripts)
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: No marks of a merge left unresolved in any file (2.2.1, the reviewer 12-22)
+        run: "! git grep -nE '^(<<<<<<<|>>>>>>>) ' -- ."
+      - name: Every script of the tests reads as one (a merge once left two heads of a loop in tests/ci/invariants.sh)
+        run: for f in $(git ls-files 'tests/*.sh'); do bash -n "$f" || exit 1; done
+      - name: The list of the full test for each of its runners (a fault in it stopped the engines' group after an hour's wait, 2.2.1, 12-24)
+        run: python3 tests/ci/plan.py
       - name: Type check (strict, erasableSyntaxOnly)
         run: npm run typecheck
       - name: The committed qalc-core.js is what tsc gives from core/src (and an ES2020 script without ?. ?? #)
-        run: npm run check:core
+        run: npm run check:core && node core/tools/unit-table.mjs --check
       - name: The committed app.js is the join of its parts in page/app (R4), each at most 1,500 lines, and a script
         run: npm run check:app
       - name: The build of app.js refuses what it should and puts an older change of app.js back into the parts
@@ -61,8 +78,12 @@ jobs:
         run: node tests/perf/long-answer.cjs .
       - name: No regular expression of the page whose time grows with the square of a run of digits
         run: node tests/perf/regex-scan.cjs .
+      - name: 2.2.1, a long row of the same short text (74 of them, 50,000 characters) is read in a time that grows with its length (NG-7, tests/perf/long-runs.cjs)
+        run: node tests/perf/long-runs.cjs
       - name: The patterns made linear give what the old ones gave (30,000 random texts each)
         run: node tests/perf/regex-same.cjs .
+      - name: 2.2.1 stage 5, the paths of a long input grow with the length, not its square (tests/perf/input-paths.cjs)
+        run: node tests/perf/input-paths.cjs
       - name: When QCalc asks Google Play for its review sheet (the rules of 2.1.2, exit code)
         run: node tests/retention/review-rules.cjs .
       - name: The history's CSV as a form of the core (R2) - files of 1.12.0 to 2.0.0 read back, 300 random lines written and read the same, a form that loses a line refused
@@ -89,6 +110,12 @@ jobs:
           node tests/refactor/typed-before.cjs . "$RUNNER_TEMP/prev211/app/assets" 100000 7 comma fr
       - name: The names of the engine with a Greek letter (ε0, μ0, λC …, from the data of libqalculate in third_party) stay as typed (the reviewer's K-2, R-1, 2.2.0)
         run: node tests/refactor/engine-names.cjs .
+      - name: One way to speak to the user in German, Spanish and French (du, tú, vous; the owner's choice F of D-111, 2.2.1)
+        run: node tests/refactor/address-forms.cjs .
+      - name: Every panel and sheet of the page is opened by a screen of the measures of the screens, or has a reason (2.2.1, D-130)
+        run: node tests/refactor/ui-screens-listed.cjs .
+      - name: No random number without a seed in the tests (2.2.1, fix/seeded-tests-221)
+        run: node tests/refactor/seeded-tests.cjs .
       - name: Every name, reading and why of the ledger of symbols in the 10 languages (the reviewer's K-3, R-3, 2.2.0)
         run: node tests/refactor/names-languages.cjs .
       - name: Defining again after a time limit, a file not saved or a delete that failed is a failure (2.2.0, QRF-40)
@@ -99,6 +126,96 @@ jobs:
         run: node tests/refactor/qrf-symbols.cjs .
       - name: ChatGPT's 2nd review of 2.2.0 (QRF-52–78), the history and its references (QCalc実装2's items) - each failed before its fix
         run: node --test tests/refactor/history-review-220.cjs
+      - name: What the page asks of the phone, and no failure of it silent (core/src/native.ts, MainActivity.java, the page; 2.2.1, D-130)
+        run: node --test tests/refactor/native-calls.cjs
+      - name: ChatGPT's review of 12-21 (the field, the table and the statistics; QCalc実装's items A7-A10, A11 of the statistics, A12, A14-A16) - each failed before its fix
+        run: node --test tests/refactor/review7-stats-input.cjs
+      - name: 2.2.1 stage 4a, the one way into the statistics (tests/refactor/k4-stats-entry.cjs)
+        run: node --test tests/refactor/k4-stats-entry.cjs
+      - name: 2.2.1 stage 4, K7 the readers of the page read with the core's one reading (tests/refactor/k7-readers.cjs)
+        run: node --test tests/refactor/k7-readers.cjs
+      - name: 2.2.1 stage 4, the waits of §5 (the judgement of a sum of lines, tests/refactor/k4-waits.cjs)
+        run: node --test tests/refactor/k4-waits.cjs
+      - name: 2.2.1 stage 4, the rest of K7 (engineForm, inputNotes, casKind and toGiac read no text in quotes, tests/refactor/k4b-readers.cjs)
+        run: node --test tests/refactor/k4b-readers.cjs
+      - name: An answer that did not come is not kept (T6 of appendix D; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/failed-not-kept-221.cjs
+      - name: The cut of an open mesh in the CAD tool (CD-5 of appendix D; QCalc実装4) - failed before its fix
+        run: node --test tests/refactor/cad-section-221.cjs
+      - name: The pseudo-language trace, division by its types (TR-1; QCalc実装4) - failed before its fix
+        run: node --test tests/refactor/trace-221.cjs
+      - name: The area and the angle of a round face of a STEP file (CD-6; QCalc実装4) - failed before its fix
+        run: node --test tests/refactor/cad-cylinder-221.cjs
+      - name: The values after a comma of a function without brackets, log 8, 2, for every function that takes two (NG-235) - the calculation, the drawing, Giac, the graphs and the tools read one tree
+        run: node tests/reading/bare-args.cjs
+      - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
+        run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs tests/refactor/dollar-tex-221.cjs
+      - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
+        run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs
+      - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
+        run: node --test tests/refactor/csv-hist-review7.cjs
+      - name: A mark put on for a wait is let go whatever ends the wait (T5 of appendix D; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/busy-let-go-221.cjs
+      - name: ChatGPT's 37 cases of its 3rd review of 2.2.0 (A1-A16) as written; the 3 the owner decided otherwise are listed with their reasons (D-078, D-080), any other failure stops (step 0 of ChatGPT's plan of refactoring)
+        run: node tests/refactor/chatgpt-review-221.mjs
+      - name: The functions Giac may be asked for are those QCalc writes, and no others (R18, D-154; bridge/giac-engine.cc GIAC_ALLOWED)
+        run: node tests/cas-text/allowed.cjs
+      - name: What the page sends to Giac never stores in Giac's session ("=>" and "=<" are stores there, ≥ and ≤ for the engine; RF-1 of the review of 12-21, K2) - failed before its fix
+        run: node --test tests/refactor/giac-no-store.cjs
+      - name: The notice of a space between digits quotes the whole number and the value the engine reads (QCalc実装2's two LOW notes on fix/input-hist-220) - failed before its fix
+        run: node --test tests/refactor/input-hist-low.cjs
+      - name: The memory keys keep the value the next calculation needs, one operation after another (the reviewer's whole review of 12-21, CW-1 and CW-2; QCalc実装2) - failed before its fix
+        run: node --test tests/refactor/memory-keys-221.cjs
+      - name: Every wait of the page takes its generations from QalcCore.async.latest(lane), a lane of the one table LANES; no counter made by hand (refactor-prevention-221 stage 2, K3; QCalc実装)
+        run: node --test tests/refactor/async-lanes.cjs
+      - name: A line worked out again for #n never runs a definition again, and a line of a history file is not worked out (the reviewer's whole review of 12-21, CW-4; QCalc実装2) - failed before its fix
+        run: node --test tests/refactor/refine-221.cjs
+      - name: The graphs send no definition to the engine, empty every kept answer on a definition and are drawn again for other settings (QCalc実装2's whole review of 12-21, WW-3, WW-4, WW-5) - failed before its fix
+        run: node --test tests/refactor/graph-review8.cjs
+      - name: The length and the area of a curve with a decimal comma (2.2.1, SW-2)
+        run: node --test tests/refactor/curve-comma-221.cjs
+      - name: The angle of a polar line beside a bar, a sign or a root (2.2.1, NG-237) - failed before its fix
+        run: node --test tests/refactor/polar-text-221.cjs
+      - name: The digit E of a hexadecimal number is not an exponent (2.2.1, HX-1)
+        run: node --test tests/refactor/hex-exp-221.cjs
+      - name: A value typed for a slider is used as typed, and A(s) reads 2s (2.2.1, GR-5, GR-16)
+        run: node --test tests/refactor/slider-typed-221.cjs
+      - name: The limits between the sizes of a shape, for sizes with units and expressions too (2.2.1, GR-20)
+        run: node --test tests/refactor/shape-sizes-221.cjs
+      - name: A vector of one value is read, and no real value is shown with i (2.2.1, GR-23, GR-26)
+        run: node --test tests/refactor/one-value-221.cjs
+      - name: The area beyond the drawn range, the settings of a value the page reads (2.2.1, GR-14, GR-9)
+        run: node --test tests/refactor/graph-area-221.cjs
+      - name: The conditions of a region in the 10 languages and with a decimal comma (2.2.1, GR-19, GR-18)
+        run: node --test tests/refactor/region-words-221.cjs
+      - name: Stage 1 of the refactoring (K2) - Bridge.ask and Bridge.commit, isAutoSafe, no request that changes something outside engineCommit - failed before stage 1
+        run: node --test tests/refactor/k2-ask-commit.cjs
+      - name: stage 3 of the refactoring (K4, WW-2, N-2) every save through store.persist with its kind, typed values kept with their number format, the derived caches and the version of the definitions
+        run: node --test tests/refactor/k4-fresh-persist.cjs
+      - name: The math view draws an expression as the engine reads it (tests/mathview; the roots without brackets, SY-2 and SY-4; QCalc実装3)
+        run: node tests/mathview/reading.cjs
+      - name: A line number (#n) in any request of the page is the answer of that line, never a comment of the engine (RG-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/refs-gate-221.cjs
+      - name: No angle of a physics formula follows the angle setting (PH-1, the exact period of the pendulum; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/pendulum-angle-221.cjs
+      - name: What is kept in the same number format is read letter by letter in the 10 languages, words and dates in every format, what 2.2.0 kept too (2.2.1, UP-1 and UP-2; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/persist-words-221.cjs
+      - name: A key or a part of a line kept by the page that is new, changed or gone has a test from what an older version kept (T7; QCalc実装3)
+        run: node --test tests/refactor/old-kept-221.cjs
+      - name: What Undo brings back after another number format (UF-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/undo-format-221.cjs
+      - name: The steps kept in the history, in the angle unit they are written in (ST-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/steps-angle-221.cjs
+      - name: What M+ and M- add - the answer of the line kept, of #n (MM-1, MM-2; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/mem-refs-221.cjs
+      - name: The details of a line are of that line - its ans, its #n, its angle unit (DT-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/details-line-221.cjs
+      - name: The form's result under its boxes is not an answer the engine left unworked out (FM-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/form-preview-221.cjs
+      - name: The note on radians is for the unit of the line (NA-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/note-angle-221.cjs
+      - name: Undo of a reset or a data file - the variables and functions come back or stay in the copy (RS-1; QCalc実装3) - failed before its fix
+        run: node --test tests/refactor/undo-defs-221.cjs
       - name: The ratchets (R1) - Number in the page, the syntax level of every script of the page, the shared settings, the texts not translated
         run: node core/tools/ratchet.mjs
       - name: The TypeScript errors of app.js (checkJs) may not go up (2.2.0)
@@ -109,8 +226,6 @@ jobs:
         run: node core/tools/function-map.mjs --check
       - name: The parts of app.js and the names they take from each other may not go up (2.2.0, parts.md)
         run: node core/tools/parts.mjs --check
-      - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
-        run: node tests/refactor/ratchet-guard.mjs .
       - name: The texts are called and translated by the IDs of their sentences (2.2.0, D-060【１】) - no call or key without its ID, no ID with two English texts
         run: node core/tools/i18n-ids.mjs --check
       - name: The check of the IDs refuses what it should (a call and a key without their ID, one ID for two texts)
@@ -119,14 +234,132 @@ jobs:
         run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know
         run: node tests/refactor/build-core-guard.mjs .
+      - name: The app's Java on a computer - the engines' processes (stop, ans given back), the purchases, the saved state and its generations, AR measuring (2.2.1, T8 of appendix D; QCalc実装3)
+        run: bash tests/java/run.sh
+      - name: The value of gcd and lcm beside a factor (GC-1; QCalc実装2 found it) - failed before its fix
+        run: node --test tests/refactor/gcd-product-221.cjs
       - name: check6-strict (ChatGPT's sixth review, exit code)
         run: node tests/review6/check6-strict.cjs .
+      - name: How near the job is to its 15 minutes, and the core script to its budget (T3 of appendix C)
+        run: node tests/ci/headroom.mjs 15 --core
 
   # (2.2.0, D-061 ③, the owner's decision of 12-20 05:3x) the mutation test of the core, a job of its own beside "check": the slowest step
   # (symbols.ts: about 2 to 4 minutes) no longer holds up the quick checks. The same safety: pinned actions, read-only, no credentials kept.
+  # ((2.2.1, T3 of appendix C, the owner 12-22 06:1x) in two shards side by side: the one job took 12 min 45 s of its 15 (every mutant still
+  # run, each in one shard: --shard i/n of tests/refactor/mutate-core.mjs)
   mutate:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/5', '2/5', '3/5', '4/5', '5/5'] # (three since 12-22 21:1x: a half took 86 % of the 15 minutes; five since 12-23 04:2x: tree.ts and texread.ts come, S1 and S3 of one-parser-221.md)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
+        run: node tests/refactor/mutate-core.mjs --shard "${{ matrix.shard }}"
+      - name: How near the job is to its 15 minutes (T3 of appendix C)
+        run: node tests/ci/headroom.mjs 15
+
+  # (2.2.1, D-096, the owner's decision of 12-21 21:4x) the test of the ratchet's guards, a job of its own beside "check" as "mutate" is
+  # (D-061 ③): with 63 cases it took 11 min 26 s and "check" stopped at its 15 minutes (review/integ-221-g3 a0dc5400, refactor/k5-perf-221
+  # 73c4d88e) with no test failed. The same test and the same limit of 15 minutes for each job; the same safety: pinned actions, read-only,
+  # no credentials kept.
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The ratchet refuses what it should (a Number, ?. ?? #, a shared setting, a text not translated, each added once)
+        run: node tests/refactor/ratchet-guard.mjs .
+      - name: How near the job is to its 15 minutes (T3 of appendix C)
+        run: node tests/ci/headroom.mjs 15
+
+  # ((2.2.1, T3 of appendix C of handoff/plan/refactor-prevention-221.md, M1 to M4, the owner's decision of 12-22 06:1x) a branch of work
+  # (fix/, feature/, refactor/) merged with the integration branch here, in the runner only (tests/ci/merge-integration.sh; nothing pushed),
+  # and the quick checks run on the two together: what fails only when they are merged (a budget passed by the two, an id twice, a list or
+  # a built script that no longer agrees) is seen on the branch, before the reviewer merges it. Nothing to do when the integration branch is
+  # already in the branch. The same safety: pinned actions, read-only, no credentials kept (the integration branch is fetched from the public
+  # repository).
+  merged:
+    if: startsWith(github.ref_name, 'fix/') || startsWith(github.ref_name, 'feature/') || startsWith(github.ref_name, 'refactor/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      INTEGRATION: integration/2.2.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The time the job starts (for the headroom at its end, T3 of appendix C)
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+      - name: Install the development tools (package-lock.json, no install scripts)
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The branch merged with the integration branch (here only; the lists and built scripts made again)
+        run: bash tests/ci/merge-integration.sh
+      - name: Type check of the two together
+        if: env.MERGED == '1'
+        run: npm run typecheck
+      - name: The core of the two together is what tsc gives, and app.js the join of its parts
+        if: env.MERGED == '1'
+        run: npm run check:core && npm run check:app
+      - name: Unit tests of the core of the two together (the size budget too)
+        if: env.MERGED == '1'
+        run: npm test
+      - name: The ratchets of the two together (the test texts of the invariant tests too)
+        if: env.MERGED == '1'
+        run: node core/tools/ratchet.mjs
+      - name: The parts, the map of the functions and the ids of the texts of the two together
+        if: env.MERGED == '1'
+        run: node core/tools/parts.mjs --check && node core/tools/function-map.mjs --check && node core/tools/i18n-ids.mjs --check
+      - name: Every case of the ratchet's guard once, and not fewer than its floor, in the two together
+        if: env.MERGED == '1'
+        run: node tests/refactor/ratchet-guard.mjs . --ids
+      - name: How near the job is to its 15 minutes, and the core script of the two together to its budget
+        if: env.MERGED == '1'
+        run: node tests/ci/headroom.mjs 15 --core
+
+  # ((2.2.1, stage 0 of handoff/plan/refactor-prevention-221.md, the owner's decision of 12-21 14:37) the invariant tests I1 to I4 with
+  # the app's engine and its page: no side effects (I1), the same value whatever the display (I2), the last operation wins (I3, the engine
+  # slowed down by tests/server/slow_engine.py), fresh after a definition or a setting changed and a format of number (I4). The cases that
+  # fail now are listed with why in tests/ui/invariants-known.json (their number is the limit: stages 1 to 3 take them out). On the arm64
+  # runner the engine (app/jniLibs/arm64-v8a) runs as it is; the tools as for the full test (tests/ci/setup.sh). The same safety.
+  # ((2.2.1, K10, the review of 12-21 18:26 【３】) and where the phone is elsewhere: the browser in German with the time of Lima, in Japanese
+  # with the time of Tokyo, and a first use (tests/ui/lib-invariants.js INV_VARIANT); the cases known to fail only there are "I1@<variant>"
+  invariants:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60 # (batch ss: the plain one was cut at 45 minutes with every test passed until then)
+    strategy:
+      fail-fast: false
+      matrix:
+        # (2.2.1, the reviewer 12-22 10:5x: five chats push at once and wait for a runner; the four variants are most of a run) all four where
+        # branches are put together and released (integration/, review/integ…, release/, main) and for a pull request; the plain one alone on
+        # the branch of one fix, which is put together, and run with all four, before it goes into integration/
+        variant: ${{ fromJSON((github.event_name == 'pull_request' || github.ref_name == 'main' || startsWith(github.ref_name, 'integration/') || startsWith(github.ref_name, 'review/integ') || startsWith(github.ref_name, 'release/')) && '["", "de-lima", "ja-tokyo", "new"]' || '[""]') }}
+    env:
+      INV_VARIANT: ${{ matrix.variant }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -134,7 +367,213 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.5'
-      - name: Install the development tools (package-lock.json, no install scripts)
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: The mutation test of the core (every mutant caught or listed as the same behaviour with why)
-        run: node tests/refactor/mutate-core.mjs
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: I1 to I4 (tests/ci/invariants.sh)
+        run: bash tests/ci/invariants.sh "$RUNNER_TEMP/invariants"
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: invariants${{ matrix.variant && format('-{0}', matrix.variant) || '' }}
+          path: ${{ runner.temp }}/invariants
+          if-no-files-found: warn
+          retention-days: 30
+
+  # ((2.2.1, the reviewer 12-23) the readers of an expression and the patches to the engine, until then the last steps of the plain "invariants": with the
+  # tests of the one parser the job was over its 45 minutes, and what came last was not run. The app's engine as there; the same safety
+  reading:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      # ((2.2.1, D-135, D-137) the patches to libqalculate: rem and frac below 0, the derivative of x!, a percentage as an argument, comparisons and integrals
+      # in degrees, betainc; 94 expressions and graphs with known answers, a few seconds)
+      - name: The patches to the engine, each with its right answers (tests/engine/engine-fixes.cjs)
+        if: always()
+        run: node tests/engine/engine-fixes.cjs
+      # (2.2.2, NG-504, NG-506, NG-507: powers and roots of x and of −x, simplified by the engine, against their values by mpmath; made from a seed)
+      - name: The powers and roots of the engine, on both sides of 0 (tests/engine/powers.py)
+        if: always()
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/powers.py --n 1500 --seed 1
+      # (2.2.1, NG-115: what the engine integrates is differentiated by numbers and compared with the expression; 300 made from a seed)
+      - name: The antiderivatives of the engine, put back (tests/engine/integrals.py)
+        if: always() && !matrix.variant
+        run: python3 tests/engine/integrals.py --n 300 --seed 1
+      # (2.2.1, NG-412 to NG-415: one expression of 40; the full test asks every one, in radians and in degrees)
+      - name: Every function in every way it is written into an expression (tests/reading/function-forms.cjs)
+        if: always() && !matrix.variant
+        run: node tests/reading/function-forms.cjs --every 40 --seed 1
+      # (2.2.1, NG-235: name a, b for all of them, by the engine, against the answers of 2.2.0 kept in tests/reading/bare-args.json)
+      - name: The values after a comma of every function without brackets, against the answers of 2.2.0 (tests/reading/bare-args.cjs)
+        if: always() && !matrix.variant
+        run: node tests/reading/bare-args.cjs --engine
+      # (2.2.2, NG-203: complex answers in five forms and three angle units, read again as they are written)
+      - name: The forms of complex numbers and their angles (tests/engine/complex-forms.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/complex-forms.py --n 60 --seed 1
+      # (2.2.2, R16, NG-410: by the engine alone, compared with mpmath)
+      - name: x! of any number, gcd and lcm with a 0, limits of x! (tests/engine/factorial-gcd.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/factorial-gcd.py --n 60 --seed 1
+      # (2.2.1, NG-429: compared with mpmath; none may take 5 seconds)
+      - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
+      # (2.2.2, NG-402: compared with mpmath)
+      - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
+        if: always() && !matrix.variant
+        run: $QCALC_CI_VENV/bin/python3 tests/engine/cancel.py --n 200 --seed 1
+      # (F-1 of appendix F, tests/reading/README.md: the calculation, the notation and the tools' f(x) read an expression the same way; the engine
+      # as it is, 1,500 expressions of one seed. Once a run: the variants change the language and the clock, not the readers)
+      - name: The readers of an expression side by side (tests/reading)
+        if: always()
+        run: node tests/reading/reading-cross.cjs --n 1500 --seed 1 && node tests/reading/reading-cross.cjs --divided && node tests/reading/reading-cross.cjs --names
+      # (2.2.1, the reviewer 12-23: the readers above agree on an expression that all of them read wrong. Here the right value is worked out by mpmath from the
+      # tree the expression was written from; 20,000 of them, a minute or two. The faults handed over are in tests/reading/tree-known.json)
+      - name: Trees of expressions written in many ways, against their values by mpmath (tests/reading/tree-oracle.cjs)
+        if: always()
+        run: |
+          bad=0; r() { "$@" || { bad=1; echo "::error::failed: $*"; }; }
+          r node tests/reading/tree-oracle.cjs --n 20000 --seed 1
+          for d in textbook tool graph table refs giac; do r node tests/reading/tree-oracle.cjs --door $d --n 4000 --seed 1; done
+          for k in deg base complex matrix unit; do r node tests/reading/tree-oracle.cjs --kind $k --n 4000 --seed 1; done
+          r node tests/reading/tree-oracle.cjs --kind deg --door refs --n 4000 --seed 1
+          r node tests/reading/tree-oracle.cjs --door settings --n 4000 --seed 1
+          for k in complex deg; do r node tests/reading/tree-oracle.cjs --door settings --kind $k --n 1000 --seed 1; done
+          r node tests/reading/tree-oracle.cjs --door rpn --n 2000 --seed 1
+          r node tests/reading/tree-digits.cjs --digits 1000 --n 1500 --seed 1
+          r node tests/reading/tree-digits.cjs --digits 5000 --n 200 --seed 1
+          # (2.2.1, D-133: the old way of reading and the tree side by side through all of the page; what the tree wrote is not read another way at the exit)
+          # (S5: the old way is out of the app; it is taken from the commit before, 7d621c66)
+          git fetch --no-tags --depth=1 origin 7d621c660b6631afd4cfa07cb92f64def32f5c51
+          mkdir -p "$RUNNER_TEMP/old221" && git archive FETCH_HEAD app/assets | tar -x -C "$RUNNER_TEMP/old221"
+          r node tests/reading/tree-shadow.cjs --old "$RUNNER_TEMP/old221" --groups decided,hand,handcomma,manual,dict,trees,unit,deg --n 1500 --seed 1
+          r node tests/reading/read-twice.cjs --n 1500
+          # (R19: every × and bracket is written for the engine, and what the engine says it read is what was written)
+          r node tests/reading/engine-read.cjs --n 300 --seed 1
+          # (2.2.1, M1 and M2 of methods-221.md: the rarer forms, a user's own names, expressions a little broken, and the share of the parser they go through)
+          r node tests/reading/tree-oracle.cjs --kind forms --n 8000 --seed 1
+          # (NG-104: words that are no name are said to have been divided, and what is said is what was worked out)
+          r node tests/reading/words-said.cjs
+          # (the expressions QCalc writes itself, in the three angle settings: one answer; D-146, R10)
+          r node tests/reading/own-angles.cjs
+          # (an expression as it is shown, with the point and with the comma, typed again: NG-614; no engine)
+          r node tests/reading/shown-again.cjs
+          # (the shapes, the tanks, a profile, drawings and meshes, against sums over small pieces; R21)
+          r node tests/reading/shapes-sum.cjs --n 6 --seed 1
+          r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
+          r node tests/reading/tree-broken.cjs --n 20000 --seed 1
+          # (2.2.1, D-154: expressions made towards the parts of the reading that none has gone through; what must hold for any of them)
+          r node tests/reading/explore.cjs --n 3000 --seed 1
+          r node tests/reading/cover.cjs
+          # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
+          r node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
+          r node tests/reading/tree-oracle.cjs --kind letters --n 3000 --seed 1
+          r node tests/reading/unit-names.cjs
+          # (2.2.1, NG-124, NG-403 to NG-406: every name with every prefix; all of them in the full test)
+          r node tests/reading/unit-prefixes.cjs --every 8
+          # (NG-113, NG-127: the names in the answers, −γ, ℑ(z)², read by the next line; all of them: without --every, 8 minutes)
+          r node tests/reading/answer-names.cjs --every 6
+          # (NG-200, NG-202: an answer written to be read again, all the units, constants and functions: written, read, the same value)
+          r node tests/reading/answer-text.cjs
+          # (2.2.1, D-155) the answers read by eye and accepted, 11,000 of them: any that changes is said, whatever its form
+          r node tests/reading/accepted.cjs
+          # (2.2.1, NG-326) a value that is another one than in 2.2.0 is worked out, or has the number of a decision; those of the table and what people type.
+          # All that the tests, the manual and the problems hold is listed by the full test (EN-against-old)
+          r sh tests/reading/old220.sh "$RUNNER_TEMP/old220"
+          r $QCALC_CI_VENV/bin/python3 -c 'import mpmath'
+          r node tests/reading/against-right.cjs --check
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --jobs 4
+          # (the same expression in the notes, their table and #n as in the field, NG-349)
+          r node tests/reading/same-doors.cjs
+          # (names given by the user and used after it: an eighth of them here, all in the full test, EN-against-defs)
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
+          # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)
+          r node tests/reading/same-everywhere.cjs
+          # (a value given inside brackets, (∫₀ᵐ m x dx where m = 2) + 1: put in wherever the letter is, NG-841)
+          r node tests/reading/where-inside.cjs
+          # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
+          r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4
+          # (2.2.1, docs/manual-221) the manual in ten languages, Learn, the examples and the dictionary of signs: every expression and answer written there is what QCalc gives
+          r node tests/reading/manual-answers.cjs
+          r node tests/reading/formulas.cjs --n 8 --seed 1
+          r node tests/reading/formulas.cjs --n 4 --seed 1 --giac --only anti
+          exit $bad
+
+  # ((2.2.1, fix/random-walk-221, QCalc実装5) the page used at random: a few walks with fixed seeds, and what earlier walks found; a few minutes.
+  # The app's engine as for "invariants"; the same safety
+  walk:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: The page used at random (tests/ci/ui-walk.sh)
+        run: bash tests/ci/ui-walk.sh "$RUNNER_TEMP/ui-walk"
+      - name: Keep the logs and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-walk
+          path: ${{ runner.temp }}/ui-walk
+          if-no-files-found: warn
+          retention-days: 14
+  # ((2.2.1, appendix E of handoff/plan/refactor-prevention-221.md, D-106, QCalc実装5) the screens of the page counted: nothing wider than
+  # the screen, cut or drawn over something else, 48 px to tap, 4.5:1 of every text, a name to read aloud; every tool of the list of
+  # Tools, 10 languages at 360 px, also 320 px, text 200 %, on its side, wide and dark. The numbers of now are the limit
+  # (tests/ui/ui-audit-limits.json) and only go down. The app's engine as for "invariants"; the same safety. Three parts side by side
+  ui:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/3', '2/3', '3/3']
+        include:
+          - part: '1/3'
+            name: a
+          - part: '2/3'
+            name: b
+          - part: '3/3'
+            name: c
+    env:
+      UI_PART: ${{ matrix.part }}
+      UI_JOBS: 7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: The measures of the screens (tests/ci/ui-audit.sh)
+        run: bash tests/ci/ui-audit.sh "$RUNNER_TEMP/ui-audit"
+      - name: Keep the log and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-audit-${{ matrix.name }}
+          path: ${{ runner.temp }}/ui-audit
+          if-no-files-found: warn
+          retention-days: 14

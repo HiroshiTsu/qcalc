@@ -1,5 +1,40 @@
   // ------------------------------------------------------------- bridge
   const Bridge = window.QalcEngineBridge(tr);
+  // ((2.2.1, R5 and R6 of handoff/quality/root-causes-221.md) what a reply of the engine is: by its kind, not by its text
+  const { kindOf, cellsOf, numberOf, numberOr, textOr, came, firstForm, lastForm, lastPlain, noted, isNote } = QalcCore.answer;
+  // ((2.2.1, S2 and S5 of handoff/plan/one-parser-221.md, D-133) how an expression is read for the engine: once, into one tree (core/src/tree.ts), and written from it with
+  // every bracket and × (core/src/write.ts): the text for the engine and what is said beside it; what is not read is said (refused) and not sent. Until S5 there was another
+  // way beside it, the text rewritten step by step (QalcCore.forms, vars, symbols; tokenize and parse of mathview.js; mltex.js)
+  // (NG-47) what the tree wrote is not read once more on its way out (the last 64 texts, by the text itself: the same text means the same)
+  // each with the text that it was written from (typed) and whether that has a divisor side by side, 6/2(1 + 2)
+  const written = new Map(); // cache-ok: state (texts, no answers)
+  Bridge.typedOf = (e) => { const w = written.get(e); return w && w.typed !== undefined ? w.typed : e; }; // (for what is said of an expression as it was typed)
+  Bridge.asIs = (t) => { if (QalcCore.tree.parse(t).k === 'refused') written.set(t, {}); return t; }; // (a text of the page's own, asked of the engine although it is none that is read: kg(); yln() is read, y · ln())
+  const treeForm = Bridge.treeForm = (e, inFunction) => {
+    const n = QalcCore.tree.parse(e), said = { read: [], variable: [], large: false, infinite: false };
+    if (n.k === 'refused') return { refused: n };
+    if (n.k === 'other') return null;
+    const expr = QalcCore.write.forEngine(n, said, inFunction);
+    if (typeof expr !== 'string') return null;
+    written.delete(expr); written.set(expr, { typed: e.length < 20000 ? e : undefined, ambiguous: !!said.ambiguous, cut: n.cut || '' });
+    if (written.size > 64) written.delete(written.keys().next().value);
+    return { expr, said };
+  };
+  // (S3) the expression that the LaTeX of the textbook input is, as it is typed: read into the tree (core/src/texread.ts) and written for the field (typed.ts), also
+  // while it is not typed to its end (2+). Throws while a box is empty and for what is not an expression
+  Bridge.readTeX = (latex) => {
+    const t = QalcCore.typed.typedText(QalcCore.texread.readTeX(latex, (l) => 'fgh'.includes(l) || QalcCore.symbols.ownFunction(l), commaMode));
+    if (t.includes('□')) throw new Error('a box is still empty');
+    return t;
+  };
+  // ((2.2.1, stage 3 of handoff/plan/refactor-prevention-221.md, K4) the freshness of what the page keeps from the engine (QalcCore.fresh,
+  // core/src/fresh.ts): the version of the user's definitions, and the caches of answers, emptied by themselves when the version or the
+  // settings they depend on are not those they were kept with (until then each was emptied by hand in invalidateCatalogs: WW-4)
+  Bridge.fresh = QalcCore.fresh.scope();
+  // what is said when no answer came
+  /** @param {import('../../core/src/answer.ts').Absent} why */
+  Bridge.noAnswer = (why) => (why === 'lost' ? tr('t.no-reply-from-the.26a3f5', 'No reply from the calculation engine', '計算エンジンから応答がありません')
+    : why === 'stopped' ? tr('t.the-calculation-was-stopped.56d42a', 'The calculation was stopped', '計算を中止しました') : tr('t.the-calculation-took-too.1405b8', 'The calculation took too long and was stopped', '時間がかかりすぎたため計算を中止しました'));
   // ((2.1.0, fix/ans-restore, MEDIUM-1 of the review of 12-12) While ans waits to be given back to a new engine (ansLater, see ansBack),
   // the first request that uses ans sends it first: set_ans, then the request, in this order (the engine takes them one after the other,
   // so the request is not held back here). A calculation kept in the history gives the engine a new ans: nothing is given back then.
@@ -19,13 +54,73 @@
   // when the history the page starts with has no line that is ans (after Reset everything, a data file with no history or only lines of
   // tools) or the answer of that line cannot be given: until then the engine kept the ans of the history of before (5 after 9 was read in)
   const ANS_NONE = { expr: 'undefined', keep: true };
-  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.set('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
+  const setAnsFromPage = (v) => { if (v === ansFromPage) return; ansFromPage = v; try { if (v) store.persist('qalc.ansFromPage', true); else store.del('qalc.ansFromPage'); } catch (e) { } };
   {
-    const send = Bridge.send, ANS = /(^|[^\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u;
+    // every expression of a request read into the tree and written from it: the calculation (engineForm does it before, for Giac too), the graphs, the tables, the tools, in this one place
+    const raw = Bridge.send, forms = (inFunction) => (t) => { if (typeof t !== 'string' || !t.trim() || written.has(t)) return t; const T = treeForm(t, inFunction); return T && !T.refused ? T.expr : t; };
+    // what the engine said of 6/2(1 + 2) as it was typed, now that it is given every bracket; and the variables with a name of their own (t__, core/src/write.ts) as typed
+    const AMBIGUOUS = 'The expression is ambiguous (be careful when combining implicit multiplication and division)';
+    // (and the signs at the end that the tree left out, 1.5 + 2.25 /, said as the engine said of them; D-144)
+    const said = (r, w) => {
+      const ambiguous = !!w && w.ambiguous;
+      if (r && r.ok && w && w.cut) r.messages = [{ type: 'warning', text: 'Misplaced operator(s) "' + w.cut + '" ignored' }].concat(r.messages || []);
+      if (r && r.ok) { for (const k of ['result', 'parsed', 'input']) if (typeof r[k] === 'string') r[k] = QalcCore.write.namesTyped(r[k]); if (ambiguous && !(r.messages || []).some((m) => m.text === AMBIGUOUS)) r.messages = [{ type: 'warning', text: AMBIGUOUS }].concat(r.messages || []); }
+      return r;
+    };
+    // ((NG-66) a definition saved is shown, and kept in the data file, as it was typed (x^2 + 1), not as it was written for the engine ((x^2)+1): the text typed beside the
+    // one the engine has, and only for that one. A definition saved by another version, or gone, has none
+    const DEFS_TYPED = 'qalc.defs.typed';
+    const typedDefs = {
+      put(cmd, p, q) {
+        const f = cmd === 'define_func', at = f ? 'f' : 'v', name = String(p.name), text = f ? 'expr' : 'value', all = store.get(DEFS_TYPED, {}), d = Object.assign({ f: {}, v: {} }, all && typeof all === 'object' ? all : {});
+        d[at] = Object.assign({}, d[at]);
+        if (p[text] === q[text]) { if (!d[at][name]) return; delete d[at][name]; } else d[at][name] = [q[text], p[text]];
+        store.persist(DEFS_TYPED, d);
+      },
+      shown(r) {
+        const d = r && r.ok ? store.get(DEFS_TYPED, null) : null;
+        if (!d) return r;
+        const as = (l, at, text) => (l || []).map((x) => { const t = (d[at] || {})[x.name]; return Array.isArray(t) && t[0] === x[text] ? Object.assign({}, x, { [text]: t[1] }) : x; });
+        return Object.assign({}, r, { variables: as(r.variables, 'v', 'value'), functions: as(r.functions, 'f', 'expr') });
+      }
+    };
+    const send = (cmd, p) => {
+      if (cmd === 'user_defs') return raw(cmd, p).then((r) => typedDefs.shown(r));
+      if (!p || !/^(?:calc|plot|plot3d|set_ans|uses|define_\w+)$/.test(cmd)) return raw(cmd, p);
+      const iv = cmd === 'uses' ? '' : Object.keys(p).filter((k) => k !== 'name' && k !== 'var').flatMap((k) => p[k]).map((t) => (typeof t === 'string' && !written.has(t) ? Bridge.refused(t) : '')).find(Boolean);
+      if (iv) return Promise.resolve({ ok: false, error: iv, messages: [] });
+      const q = {}, read = forms(cmd === 'define_func');
+      for (const k of Object.keys(p)) q[k] = k === 'name' || k === 'var' ? p[k] : Array.isArray(p[k]) ? p[k].map(read) : read(p[k]);
+      const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
+      if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
+      const names = typeof q.expr === 'string' && q.expr.includes('__');
+      if (cmd !== 'calc') return names ? raw(cmd, q).then((r) => said(r)) : raw(cmd, q);
+      // ((2.2.1, fix/answer-forms-221) how it was asked goes with the answer (undoneMessage: "Always exact", the unit of the angles), and a complex
+      // number is written so that it is read again as it is (NG-44)
+      const asked = (o) => Promise.resolve(raw(cmd, o)).then((r) => {
+        if (!r || typeof r !== 'object') return r;
+        const O = o.opts || {};
+        // (with "Always exact" the engine refuses a number it has not worked out, sqrtpi(π): "must be a number >= 0", and leaves an ans
+        // that is a decimal as "ans"; worked out with decimals then; what it
+        // kept of the refused one as ans is taken back first)
+        if (O.approx === 'exact' && QalcCore.answer.refusedExact(r)) { if (o.store) ansAgain(r); return asked(Object.assign({}, o, { opts: Object.assign({}, O, { approx: 'auto' }) })); }
+        r.asked = QalcCore.answer.askedAs(O);
+        if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
+        return r;
+      });
+      return (w && (w.ambiguous || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
+    }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
     // (any text of the request: expr, exprs of a plot, its range, the value of a definition)
     const usesAns = (p) => !!p && typeof p === 'object' && Object.keys(p).some((k) => [].concat(p[k]).some((e) => typeof e === 'string' && ANS.test(e)));
+    Bridge.refused = () => ''; // (why an expression is not sent, given by 0100: formatProblem of what goes to the engine)
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
+    // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)
+    let held = null;
+    // (one inside another: both are waited for)
+    Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
+    Bridge.heldDone = async () => { while (held) await held; };
     Bridge.send = (cmd, p) => {
+      if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
       if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
       if (ansLater && cmd !== 'set_ans') {
         if (usesAns(p)) {
@@ -42,7 +137,7 @@
             if (!(r && r.set === true) && !(r && r.code === 'cancelled')) return Promise.resolve(send('set_ans', a.or)).then(again, () => { });
           }, () => { });
           gate = g;
-          g.then(() => { if (gate === g) gate = null; });
+          g.then(() => { if (gate === g) gate = null; }); // await-ok: the bridge's own gate, opened only by the promise that set it (gate === g)
           return g.then(() => Bridge.send(cmd, p)); // (in the order sent: the gate is opened first, then this, then the ones that waited)
         } else if (cmd === 'calc' && p && p.store) {
           // ((2.1.0, LOW-4 of the review of 12-13) the calculation of = gives the engine a new ans when its reply has a value: ansLater
@@ -50,15 +145,54 @@
           // is still needed; an answer that is not kept gives the newest line's ans again: ansAgain). Meanwhile the requests that use
           // ans wait (the set_ans of ansLater sent before the reply would follow the calculation and replace its ans).
           const a = ansLater, res = Promise.resolve(send(cmd, p));
-          const g = res.then((r) => { if (ansLater === a && r && r.ok && !r.timeout && r.result) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { });
+          const g = res.then((r) => { if (ansLater === a && came(r)) { ansLater = null; ansLaterGiven = { id: r.id, a }; } }, () => { }); // await-ok: checked on the same line: ansLater === a
           gate = g;
-          g.then(() => { if (gate === g) gate = null; });
+          g.then(() => { if (gate === g) gate = null; }); // await-ok: the bridge's own gate, opened only by the promise that set it (gate === g)
           return res;
         }
       }
       return send(cmd, p);
     };
   }
+  // ((2.2.1, the whole review of 12-21, WW-3) the one check of what the graphs and their tools send for samples (plot, plot3d): the engine
+  // works them out without the check of the calc preview (deferred), so that a line of a graph with a definition ran it (zv := x^2 drawn:
+  // zv was 99.55…, the value at the last point; x + save(7, "zq"): zq was 7; a range save(2, "zr") too). An expression or a range that
+  // defines or changes something (not QalcCore.engine.isAutoSafe) is not sent: the answer is refused, with Bridge.refusedNote as its error
+  {
+    const send = Bridge.send;
+    const texts = (p) => [].concat(p.exprs || [], ['min', 'max', 'xmin', 'xmax', 'ymin', 'ymax'].map((k) => p[k])).filter((t) => typeof t === 'string');
+    // what is said of lines that are not drawn (as they are given: a box gives them as typed)
+    /** @param {string[]} lines */
+    Bridge.refusedNote = (lines) => tr('t.not-drawn-a-graph-does-not.394bf7', 'Not drawn: {0}. A graph does not define names or change anything: define them in the input field, and write only the function here', '描きません：{0}。グラフでは名前を定義したり、何かを変えたりできません。定義は計算の欄でして、ここには関数だけを書いてください')
+      .replace('{0}', lines.map((t) => (t.length > 40 ? t.slice(0, 39) + '…' : t)).join(', '));
+    Bridge.send = (cmd, p) => {
+      if ((cmd === 'plot' || cmd === 'plot3d') && p) {
+        const bad = texts(p).filter((t) => !QalcCore.engine.isAutoSafe(t));
+        if (bad.length) return Promise.resolve({ ok: false, refused: true, error: Bridge.refusedNote(bad), messages: [] });
+        // ((2.2.1, fix/random-walk-221, RW-20) an end of the range left empty, or no whole value ("("): the range is not right, as the engine says of one that
+        // it cannot read; it took them for 0, and the graph was drawn from 0 with no word
+        const r = [['', 'min', 'max'], ['x ', 'xmin', 'xmax'], ['y ', 'ymin', 'ymax']].find((e) => e.slice(1).some((k) => typeof p[k] === 'string' && (!p[k].trim() || QalcCore.box.unread(p[k]))));
+        if (r) return Promise.resolve({ ok: false, error: 'invalid ' + r[0] + 'range', messages: [] });
+      }
+      return send(cmd, p);
+    };
+  }
+  // ((2.2.1, stage 1 of the refactoring, K2: handoff/plan/refactor-prevention-221.md §3) the two ways to ask the engine to work out an
+  // expression. Bridge.ask changes nothing: preview true and store false whatever it is given (the tools, the preview, the graphs, a
+  // value worked out again, the statistics, the checks of Giac's answers). Bridge.commit may change something (a definition, ans): only
+  // "=" (and its parts: Giac's answer kept, a value defined with ±), a line of the history edited, the history given back to the engine
+  // (engineAsHistory) and the screen of definitions use it. engineCommit is the one place of the page that sends preview false or store
+  // true (the ratchet "effects" counts them anywhere else)
+  Bridge.ask = (cmd, p) => Bridge.send(cmd, Object.assign({}, p, { preview: true, store: false }));
+  // (keep: the answer kept as the engine's ans; never from the request's own fields)
+  // ((2.2.1, stage 3, K4) an expression that changes something (a definition, save(…)) makes a new version of the definitions once it is
+  // answered: the samples and the kept answers of the old ones are old (I4-01: the solid of revolution of ff(x) := x stayed that of the
+  // old ff after ff(x) := 2x). After its answer: what was asked before it is answered before it, and kept with the old version
+  Bridge.commit = function engineCommit(cmd, p, keep) {
+    const r = Bridge.send(cmd, Object.assign({}, p, { preview: false, store: !!keep }));
+    if (QalcCore.engine.isAutoSafe(String((p && p.expr) || ''))) return r;
+    return Promise.resolve(r).finally(() => Bridge.fresh.defsChanged());
+  };
   window.QalcBridge = {
     receive: (r) => Bridge.receive(r), receiveText: (t) => Bridge.receiveText(t), receiveEvent: (t) => Bridge.receiveEvent(t),
     receiveGiac: (t) => Bridge.receiveGiac(t) // ((2.1.0, feature/cas-giac) the replies of Giac)
