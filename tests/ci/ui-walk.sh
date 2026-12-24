@@ -30,7 +30,7 @@ cat "$OUT/answerforms.log"
 # ((2.2.1, fix/rounded-refs-221) an approximate answer in the next calculation (NG-97), the function of the table of values (NG-101))
 for t in roundedrefs221 tableread221 freshloop221 rpnexact221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
 # ((2.2.1, fix/field-221, NG-150) the place of the expression on a low screen, and walked at random)
-for t in lowscreen221 entrywalk221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for t in lowscreen221 entrywalk221 shadow3d230 textbook222 modetap230; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
 # ((2.3.0) the same on the screens Simple, Functions and Convert, and with "Paste" offered)
 node tests/ui/test-lowscreen230.js "$BASE" > "$OUT/lowscreen230.log" 2>&1 || code=1; cat "$OUT/lowscreen230.log"
 node tests/ui/test-entrywalk230.js "$BASE" --seeds 1-3 > "$OUT/entrywalk230.log" 2>&1 || code=1; cat "$OUT/entrywalk230.log"
@@ -41,6 +41,8 @@ for t in oneref221 walklast221; do BASE="$GBASE" node "tests/ui/test-$t.js" "$GB
 BASE="$BASE" node tests/ui/test-namewalk221.js --seeds 1-4 --steps 30 --jobs "${UI_JOBS:-3}" > "$OUT/names.log" 2>&1 || code=1; cat "$OUT/names.log"
 # ((2.3.0, feature/aria-230) what a screen reader is given on the main screens: names, the language, tests/ui/aria/*.yml; NG-630 …)
 LANGS=ja,en node tests/ui/test-aria230.js > "$OUT/aria.log" 2>&1 || code=1; cat "$OUT/aria.log"
+# (one tap on a line of the history acts on one line, NG-360)
+node tests/ui/test-onetap230.js "$BASE" > "$OUT/onetap230.log" 2>&1 || code=1; cat "$OUT/onetap230.log"
 node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots" > "$OUT/walk.log" 2>&1 || code=1
 cat "$OUT/walk.log"
 echo "ui-walk: exit $code (logs and pictures in $OUT)"

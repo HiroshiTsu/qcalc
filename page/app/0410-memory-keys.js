@@ -28,7 +28,7 @@
     // (own: 4.5±2.3 m, its own ±, as it is typed; (NG-738) \C, the constant of an integral)
     const v = $('#mem-val'), own = QalcCore.value.typedSpread(memory), text = own.replace(/\\(?=C)/g, '');
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
-    const pm = own === memory && /^([^±]*)±[^±]*$/.exec(memory);
+    const pm = own === memory && !QalcCore.value.measuredText(memory) ? /^([^±]*)±[^±]*$/.exec(memory) : null; // ((NG-734) 5.00±0.10 is shown whole
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
     const long = !pm && !!memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
@@ -43,39 +43,49 @@
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
     if (op === 'MC') { memGen.next(); memory = ''; store.persist('qalc.memory', memory); showMemory(); return Promise.resolve(); }
+    const late = Bridge.heldNow(); // ((NG-736) the lines below an edit are worked out again: what #n and ans of it are is read after that, the text of it now)
     let m = null;
     if (op !== 'MR') {
       // (what M+ and M− add: the field as it is when pressed, or else the newest result: memValue)
       m = memValue();
       if (!m.v || m.v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
-      if (m.error) { toast(m.error, 3500); return Promise.resolve(); }
+      if (m.error && !late) { toast(m.error, 3500); return Promise.resolve(); }
       if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return Promise.resolve(); }
     }
     const g = memGen.now();
     if (op === 'MR' && !memQueue.waiting) { memRecall(); return Promise.resolve(); } // (nothing on its way: at once)
     memQueue.waiting++;
-    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
+    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : late ? Bridge.heldDone().then(() => memAdd(op, m.again(), g)) : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
     return memQueue.last;
   }
   function memRecall() {
     if (memory) insert(toDisplay(wrapValue(QalcCore.value.typedSpread(memory))), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
+  // ((2.2.2, NG-566) one place for the value that goes into the memory: what = answers to it. A definition is its value, and an answer that lost its digits is worked out again
+  // (settleLoss), as = does both: until then x = 3 typed again added 1 (yes, x is 3), and ∫₀¹ x⁴⁰ eˣ dx 0 ± 2048)
   async function memAdd(op, m, g) {
+    if (!memGen.current(g)) return;
+    if (m.error) { toast(m.error, 3500); return; }
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
     // ((2.2.1, NG-327) 3 km to m: the memory is in m, as in 2.2.0)
     // ((2.2.1, NG-730) d/dx x² where x = 3 is worked out by itself first: in brackets after the memory the engine did not put the 3 in, and the memory was 2x)
-    const o = engineOpts.value({ fraction: 'auto' }), ask = (expr) => Bridge.send('calc', { expr, opts: o, timeout: 3000, store: false, preview: true, input: true }), alone = QalcCore.tree.parse(m.ex).k === 'where' ? await ask(m.ex) : null;
+    const o = engineOpts.value({ fraction: 'auto' }), old = () => !memGen.current(g);
+    const answer = async (expr, refs) => {
+      const r0 = await Bridge.send('calc', { expr, opts: o, timeout: 3000, store: false, preview: true, input: true }); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
+      const r = old() ? r0 : await settleLoss(r0, expr, o, 8000, old), err = (r.messages || []).find((q) => q.type === 'error');
+      const none = kindOf(r), v = old() || err || !came(r) || none.kind === 'absent' ? '' : r.lossAns && !r.approx ? r.lossAns : await keptValue(r, expr, m.v, o, refs);
+      return { v, lost: !!r.lossFail, no: v ? '' : (none.kind === 'absent' && none.why !== 'later' ? Bridge.noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) };
+    };
+    // (and an integral, a sum …, whose terms may cancel: by itself first, with more digits where = does it. ∫₀¹ x⁵⁰ sin x dx in the memory was 3.2E18, for 0.0162…)
+    const ex = QalcCore.asks.unbased(m.ex), typed = QalcCore.asks.definedAs(ex) || ex, apart = QalcCore.tree.parse(typed).k === 'where' || QalcCore.asks.calls(typed, 'integrate', 'sum', 'product', 'limit', 'diff').length > 0, alone = apart ? await answer(typed, m.refs) : null;
+    if (!memGen.current(g)) return; // ((CW-2) MC meanwhile)
+    if (alone && alone.lost) { toast(alone.no, 3500); return; }
+    const [first, one, to] = alone && alone.v ? ['', alone.v, ''] : QalcCore.asks.converted(typed);
+    const sum = await answer(first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to, (m.refs || []).concat({ measured: QalcCore.value.measuredText(memory) })), t = sum.v;
     if (!memGen.current(g)) return;
-    const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o) : '';
-    const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
-    const r = await ask(ex); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
-    if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
-    const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';
-    if (!memGen.current(g)) return;
-    const err = (r.messages || []).find((m) => m.type === 'error');
-    if (!t || err) { toast((none.kind === 'absent' && none.why !== 'later' ? Bridge.noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
+    if (!t) { toast(sum.no || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
     memory = t;
     store.persist('qalc.memory', memory);
     showMemory();

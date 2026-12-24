@@ -62,7 +62,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: a percentage as an argument of a function defined
-+    by a formula is a value (NG-19).
++    by a formula is a value (NG-19); what is built in is read with the built-in names (NG-442).
  */
  
  #include "support.h"
@@ -74,7 +74,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: calculateFunctions() keeps the angle unit in use for
-+    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441).
++    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441); default values with the built-in names (NG-442).
  */
  
  #include "support.h"
@@ -268,7 +268,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-24: great powers of units (NG-437).
++    Modified for QCalc by HiroshiTsu, 2026-12-24: great powers of units (NG-437); the constants it takes by name (NG-442).
  */
  
  #include "support.h"
@@ -280,6 +280,105 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-24: save() keeps the value of ans (NG-439).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Calculator.cc
++++ b/libqalculate/Calculator.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Calculator.h
++++ b/libqalculate/Calculator.h
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #ifndef CALCULATOR_H
+--- a/libqalculate/Calculator_p.h
++++ b/libqalculate/Calculator_p.h
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #if HAVE_UNORDERED_MAP
+--- a/libqalculate/DataSet.cc
++++ b/libqalculate/DataSet.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/ExpressionItem.cc
++++ b/libqalculate/ExpressionItem.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/ExpressionItem.h
++++ b/libqalculate/ExpressionItem.h
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #ifndef EXPRESSIONITEM_H
+--- a/libqalculate/Unit.cc
++++ b/libqalculate/Unit.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Variable.cc
++++ b/libqalculate/Variable.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
+ */
+ 
+ #include "support.h"
+--- a/libqalculate/Calculator-calculate.cc
++++ b/libqalculate/Calculator-calculate.cc
+@@ -7,6 +7,8 @@
+     it under the terms of the GNU General Public License as published by
+     the Free Software Foundation; either version 2 of the License, or
+     (at your option) any later version.
++
++    Modified for QCalc by HiroshiTsu, 2026-12-24: what is built in is read with the built-in names (NG-442).
  */
  
  #include "support.h"

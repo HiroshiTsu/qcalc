@@ -408,6 +408,7 @@
     try { if (window.QMath) mathOk = QMath.render(m, normalizeExpr(disp), { richOnly: true }); } catch (e) { mathOk = false; }
     if (mathOk) { commaMath(m); zoom.append(m); }
     const exDiv = el('div', { class: 'wv-expr', text: groupText(prettyExpr(disp), true) });
+    exDiv.hidden = mathOk; // ((2.2.2, the owner's phone 12-24 11:36) the expression once: as text only when the notation does not show it)
     zoom.append(exDiv);
     const res = el('div', { class: 'wv-res' });
     const answer = hh0 ? displayResult(hh0) : (r0 ? resultText(r0) : '');
@@ -424,9 +425,10 @@
     const viewBtns = [
       tapButton({ class: 'btn wv-edit', type: 'button', text: tr('t.edit-expression.5094b4', 'Edit expression', '式を直す') }, () => startEdit()),
       tapButton({ class: 'btn', type: 'button', text: tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー') }, () => copyText(disp)), // (CE-1: as on the screen)
-      answer ? tapButton({ class: 'btn', type: 'button', text: tr('t.copy-result.23400c', 'Copy result', '結果をコピー') }, () => copyText(copyAns)) : null,
-      hh0 ? tapButton({ class: 'btn', type: 'button', text: tr('t.edit-this-line.95efd4', 'Edit this line', 'この行を直す') }, () => { closePanel(); if (history.indexOf(h) >= 0) startHistEdit(h); }) : null,
-      tapButton({ class: 'btn wv-x', type: 'button', text: '✕', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる') }, () => closePanel())].filter(Boolean);
+      answer ? tapButton({ class: 'btn', type: 'button', text: tr('t.copy-result.23400c', 'Copy result', '結果をコピー') }, () => copyText(copyAns)) : null
+      // ((2.2.2, the same) one row of buttons: ✕ went (‹ of the bar and back close it) and "Edit this line" (⋯ of the line has it, and "Edit
+      // expression" here puts the change into the line)
+      ].filter(Boolean);
     const editBtns = [
       tapButton({ class: 'btn primary wv-ok', type: 'button', 'data-fk-do': '', text: tr('t.done.e9b450', 'Done', '決定') }, () => finishEdit(true)),
       tapButton({ class: 'btn wv-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる') }, () => finishEdit(false))];
@@ -456,7 +458,7 @@
       keep();
     };
     const queueLive = () => { if (!ed) return; clearTimeout(ed.timer); ed.timer = setTimeout(runLive, 250); };
-    const onView = () => keep();
+    const onView = () => keep(), onTurn = () => { grow(); keep(); }; // ((2.2.2, NG-846) as high as its lines at the new width)
     function startEdit() {
       if (ed) return;
       const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', 'data-fk': '', 'data-fk-one': '', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
@@ -474,7 +476,7 @@
         if (e.key === 'Enter') { e.preventDefault(); finishEdit(true); } else if (e.key === 'Escape') { e.preventDefault(); finishEdit(false); }
       });
       document.addEventListener('selectionchange', onView);
-      window.addEventListener('resize', onView);
+      window.addEventListener('resize', onTurn);
       if (window.visualViewport) window.visualViewport.addEventListener('resize', onView);
       grow();
       try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
@@ -487,11 +489,12 @@
       ed = null; wvCancel = null;
       clearTimeout(e0.timer);
       document.removeEventListener('selectionchange', onView);
-      window.removeEventListener('resize', onView);
+      window.removeEventListener('resize', onTurn);
       if (window.visualViewport) window.visualViewport.removeEventListener('resize', onView);
       const back = () => {
         e0.ta.remove(); e0.live.remove(); e0.lmsg.remove();
         for (const x of [m, exDiv, res, forms]) x.hidden = false;
+        exDiv.hidden = mathOk;
         if (!mathOk) m.hidden = true;
         for (const b of viewBtns) b.hidden = false;
         for (const b of editBtns) b.hidden = true;
@@ -517,25 +520,27 @@
       }
     }
     // the size: the width of the screen at first (from 80 % to 2.2 times of 22 px), then two fingers (from 50 % to 4 times)
-    let z = 1;
+    let z = 1, byHand = false;
     const BASE = 22;
     const setZ = (nz, cx, cy) => {
       const old = z;
       z = Math.max(0.5, Math.min(4, nz));
       const fx = cx === undefined ? 0 : cx + box.scrollLeft, fy = cy === undefined ? 0 : cy + box.scrollTop;
       zoom.style.fontSize = (BASE * z).toFixed(2) + 'px';
-      if (cx !== undefined) { box.scrollLeft = fx * z / old - cx; box.scrollTop = fy * z / old - cy; }
+      if (cx !== undefined) { byHand = true; box.scrollLeft = fx * z / old - cx; box.scrollTop = fy * z / old - cy; }
       edgeFade(box);
     };
     const fit = () => {
       zoom.style.fontSize = BASE + 'px';
       zoom.style.width = 'max-content';
+      forms.hidden = true; // ((2.2.2, NG-846) (the size is the expression's and its answer's; the other forms come later, or are there already)
       const w = zoom.scrollWidth, room = box.clientWidth - 24;
-      zoom.style.width = '';
+      zoom.style.width = ''; forms.hidden = !!ed;
       // ((1.16.3, F1) when it wraps, a long one keeps the size of this screen and takes more lines, instead of getting smaller)
       setZ(w > 0 ? Math.max(wrapMode() === 'none' ? 0.8 : 1, Math.min(2.2, room / w)) : 1);
     };
     requestAnimationFrame(fit);
+    onSize(box, () => { if (!byHand) fit(); }); // ((2.2.2, NG-846) the phone turned: the size of this screen, unless two fingers chose one)
     let pz = null;
     const dist = (l) => Math.hypot(l[0].clientX - l[1].clientX, l[0].clientY - l[1].clientY);
     box.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pz = { d0: dist(e.touches) || 1, z0: z }; if (e.cancelable) e.preventDefault(); } }, { passive: false });
@@ -564,7 +569,7 @@
         const k = kindOf(r), shown = k.kind === 'value' || k.kind === 'form' ? resultText(r).replace(/^= /, '') : '';
         if (!shown || !formSays(row.id, k, r) || seen.some((q) => same(q, shown) || same(q, '≈ ' + shown) || same('≈ ' + q, shown))) continue;
         seen.push(shown);
-        if (!forms.children.length) forms.append(el('div', { class: 'wv-lbl wv-head', text: tr('t.other-forms.e9b9ac', 'Other forms', 'ほかの形') }));
+        if (!forms.children.length) { forms.setAttribute('role', 'group'); forms.setAttribute('aria-label', tr('t.other-forms.e9b9ac', 'Other forms', 'ほかの形')); }
         const v = el('div', { class: 'wv-val' });
         showResult(v, resultText(r));
         forms.append(el('div', { class: 'wv-row' }, el('div', { class: 'wv-lbl', text: row.label }), v));
@@ -645,6 +650,7 @@
     const c = el('canvas', { class: 'dt-graph', 'aria-hidden': 'true' });
     box.textContent = '';
     box.append(c);
+    const paint = () => {
     const W = c.clientWidth || 260, H = 110, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
@@ -662,6 +668,8 @@
       pen = true;
     }
     g.stroke();
+    };
+    paint(); onSize(c, paint);
     c.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(null); graphOf(fx).then((ok) => { if (!ok) openPlotWith(fx); }); });
     return true;
   }

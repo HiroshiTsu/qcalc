@@ -11,6 +11,9 @@ module.exports = function more(add, t) {
   const value = (H, sel, v, i) => go(P(H), ([sel, v, i]) => { const p = document.querySelector('#sheet.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document, x = Array.from(p.querySelectorAll(sel)).filter((e) => e.offsetParent)[i || 0]; x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }, [sel, v, i]);
   const last = async (H) => { await P(H).locator('#history .h-more').filter({ visible: true }).last().tap(); await top(H); };
   const pick = async (H, key) => { await tap(P(H), '#sheet.open button[data-key="' + key + '"]', 0, true); await sleep(400); };
+  // ---- the top row (2.3.0): the list of Simple, Scientific and Conversion; the digits typed, from the list of the chip
+  add('mode-list', async (H) => { await tap(P(H), '#mode-btn', 0, true); await top(H); }, { opens: ['kmChoose'] });
+  add('digits-typed', async (H) => { await tap(P(H), '#chip-angle', 0, true); await top(H); await tap(P(H), '#sheet.open [data-key="precision:other"]', 0, true); await sleep(500); await top(H); }, { opens: ['precisionOther'] });
   // ---- a line of the history
   for (const [id, key, opens, sel] of [['details', 'details', 'openDetails', '#sheet.open .dt-row'], ['whole-line', 'whole', 'panel whole', '.panel.open'], ['digits', 'digits', 'recalcWithDigits', '#sheet.open'], ['note', 'note', 'promptSheet', '#sheet.open .sheet-input'], ['size', 'l-size', 'lineSizeSheet', '#sheet.open']])
     add('line-' + id, async (H) => { await last(H); await pick(H, key); await top(H, sel); }, { opens: [opens, 'historyMenu', 'sheet'] });

@@ -27,6 +27,7 @@ declare const QalcCore: {
   clock: typeof import('../../core/src/clock.ts');
   native: typeof import('../../core/src/native.ts'); // (2.2.1, refactor/native-calls-221)
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
+  spoken: typeof import('../../core/src/spoken.ts'); // (2.3.0, NG-342)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
   names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)
@@ -38,7 +39,7 @@ declare const QalcCore: {
 type QcDec = { m: bigint; e: number };
 declare const QC: {
   text: { clip(t: unknown, n: number): string; numberPart(t: unknown): string; engineNum(v: unknown): string };
-  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any };
+  fn: { debounce(fn: (...a: any[]) => any, ms: number): (...a: any[]) => void; own(table: any, key: any): any; onSize(n: any, again: () => void, wide?: boolean): void; onScreen: { (f: () => void): void; now(): void }; };
   /** the keys for the formulas typed in a box of a panel (qc-keys.js) */
   exprKeys(p: any): any;
   ui: { wholeChoice(sel: HTMLSelectElement): void };
@@ -51,6 +52,8 @@ declare const QC: {
     decDivText(a: QcDec, b: bigint | number | string, n: number): string;
     decText(a: QcDec): string;
   };
+  press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
+  textbook: { [name: string]: (...args: any[]) => any }; // ((2.2.2) the textbook input: tex, open, put, keyboard)
 };
 // (the Android app's objects and the scripts of the page without types yet)
 declare const QalcNative: any;

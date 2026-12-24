@@ -212,7 +212,7 @@ test('TD04 what is typed, drawn, read back and written for the field', () => {
 const DECIDED = require('../reading/decided.cjs').ROWS.map((r) => r[0]);
 test('TD05 the readings decided', () => {
   const wrong = [], count = {};
-  for (const t of DECIDED) { if (parse(t).cut || /[！-～]|\d,\d|;|(?:diff\(|(?:d|∂)(?:²|\^2)?\/).*where|[([].*where.*[)\]]|=$/.test(t)) continue; // (diff(x²) where x = 3, and d/dx x², is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
+  for (const t of DECIDED) { if (parse(t).cut || /[！-～]|\d,\d|;|(?:diff\(|(?:d|∂)(?:²|\^2)?\/).*where|[([].*where.*[)\]]|=\s*$/.test(t)) continue; // (diff(x²) where x = 3, and d/dx x², is drawn as the derivative at 3, its value: diff(x², x, 1, 3))
     const w = around(t); if (w === 'unread' || w === 'not drawn') (count[w] = count[w] || []).push(t); else if (w) wrong.push(t + '\n    ' + (Array.isArray(w) ? w.join('\n    ') : w)); }
   assert.equal(wrong.length, 0, wrong.join('\n'));
   assert.ok(count.unread.length < 95 && count['not drawn'].length < 45, JSON.stringify(count)); // (5|3, ∖, 9//2, the signs of logic, 17 rows more with NG-314, NG-317 and NG-318: read, and shown as typed; the rows that are refused by decision, 60 of them since NG-136; 13 more with NG-326 to NG-330, and 4 of ¬ with and, not drawn)

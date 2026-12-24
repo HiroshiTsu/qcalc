@@ -245,10 +245,17 @@ const ROWS = [
   ['5 Kg / (1 kg)', 5, 'D-147'], ['5Km/(1 m)', 5000, 'D-147'], ['3 Khz/(1 Hz)', 3000, 'D-147'], ['2 Kw/(1 W)', 2000, 'D-147'], ['2 KWH/(1 J)', 7.2e6, 'D-147'], ['4 KΩ/(1 Ω)', 4000, 'D-147'], ['5 KB/(1 B)', 5000, 'D-147'],
   ['3 Km²/(1 m²)', 3e6, 'D-147'], ['5 K g/(1 K × 1 g)', 5, 'D-147'], ['6 K·g/(2 K·g)', 3, 'D-147'], ['3 Kph/(1 km/h)', 3, 'D-147: a name of its own, as before'], ['Km where K = 2 and m = 3', 6, 'D-147: variables first'],
   // changed without a word since 2.2.0, mended or said (fix/silent-changes-221)
-  ['A′ = 3', null, 'NG-326'], ["P1'=(0, 0, 1)", null, 'NG-326'], ['y″ = 3', null, 'NG-326'], ['\\neg x', null, 'NG-328'], ['2\\cdot 3', null, 'NG-328'],
+  ['A′ = 3', null, 'NG-326'], ["P1'=(0, 0, 1)", null, 'NG-326'], ['y″ = 3', null, 'NG-326'], ['\\frac{1}{2}', 0.5, 'NG-344'], ['2\\cdot 3', 6, 'NG-344'], ['5足す3の2乗', 14, 'NG-342'], ['2 to the power of 3', 8, 'NG-342'], ['1.5E', null, 'NG-346'], ['√∠(2π)', 1, 'NG-348'],
   ['5 d/dx', null, 'NG-329'], ['d/dx + 1', null, 'NG-329'],
   ['gcd (12), 18', 6, 'NG-235'], ['gcd (12) + 6, 27', 9, 'NG-424'], ['3 R_∞ / rydberg', 3, 'NG-215'],
   ['integrate(2x, x, x, 3) where x = 1', 8, 'NG-333'], ['integrate(x y, y, 0, x) where x = 2', 4, 'NG-336'], ['integrate(integrate(x y, y, 0, x), x, 0, 1) where z = 1', 0.125, 'NG-336'], ['limit((x²−y²)/(x−y), y, x) where x = 3', 6, 'NG-336'], ['3 × (¬1 and 1)', 0, 'NG-335'], ['1 + (¬2 or 0)', 1, 'NG-335'], ['(¬1) and 1', 0, 'NG-335'], ['¬5 + 0', -6, 'NG-335: alone, the bits as before'],
+  // decided for 2.3.0
+  ['9.8 m/second2/(1 m/s²)', 9.8, 'NG-567'], ['3 kΩ2/(1 kΩ²)', 3, 'NG-567'], ['5 abΩ2/(1 abΩ²)', 5, 'NG-567'], ['mean(2, nCr²(2, 1))', 3, 'NG-823'], ['3 + nCr^2(4, 2)', 39, 'NG-823'], ['kx where x = 4, kx = 5', 5, 'NG-557'],
+  ['total([7 --3])', 10, 'NG-559'], ['total([7 −+3])', 4, 'NG-559'], ['total([5‰ 7])', 7.005, 'NG-560'], ['total([5 nCr 2])', 10, 'NG-562'], ['total([7 mod 3 1])', 2, 'NG-562'], ['total([1 and 0])', 0, 'NG-564'], ['total([30 s (3 s)])/(1 s)', 33, 'NG-563'],
+  ['∫(2x, x) dx', null, 'NG-83: two ways'], ['∫(0, 1) x² dx', null, 'two ways'], ['a where a = 2 = 3', null, 'fix/screen-230'], ['mod = 5', null, 'NG-357'], ['replace(600%, 2, 3)', 6, 'NG-573'],
+  ['∫(0, 1) x dx', null, 'NG-146'], ['∫[0, 1] x dx', null, 'NG-146'], ['∫(0, 1) 2x dx', null, 'NG-146'], ['3 + nCr²(4,2)', 39, 'NG-823'], ['|nPr⁴(3,2)|', 1296, 'NG-823'], ['mean(2, nCr^2(2,1))', 3, 'NG-823'],
+  ['5½ x', 5.5 * x, 'cover'], ['x½', x / 2, 'cover'], ['log_(4) 16', null, 'D-140'], ['x½x', x * x / 2, 'cover'], ['5 = ', 5, 'D-144'], ['integrate(', null, 'D-140'],
+  ['[mod(7, 3)  mod(7, 4)]', '[1  3]', 'NG-572'], ['[7 mod(7, 4)]', '[7  3]', 'NG-572'], ['[7 5 mod 3]', '[7  2]', 'NG-561'], ['[30 min (3)]', '[(30 min)  3]', 'NG-563'], ['integral x² dx', 'x³ / 3 + C', 'NG-146'], ['3 integral x² dx + 1', 'x³ + 3C + 1', 'NG-146'],
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then

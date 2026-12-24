@@ -7,9 +7,9 @@ export type TokenKind = 'num' | 'name' | 'text' | 'ref' | 'space' | 'op';
 export type Token = { readonly k: TokenKind; readonly a: number; readonly b: number };
 
 // ((R2, T2) a name ends as libqalculate 5.13.2 reads it: Calculator::parseSigns (Calculator-parse.cc) makes ⁰…⁹ ⁺ ⁻ a power before
-// names are read (budget² is budget squared); ILLEGAL_IN_NAMES (Calculator.cc) ends one. Not followed here (T2b, test-lexkinds221): a word
+// names are read (budget² is budget squared), and ½ a value (x½ is x × ½, NG-352); ILLEGAL_IN_NAMES (Calculator.cc) ends one. Not followed here (T2b, test-lexkinds221): a word
 // the engine does not know is read as the known names in it (zqπ = zq × π), which needs its list of names. handoff/integration/fix-lex-superscript-221.md
-const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
+const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹¼-¾⅐-⅞↉]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
 
 // the end of a number at i (0x1F, .5, 1.5E+3)

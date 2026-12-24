@@ -1780,10 +1780,13 @@
       diaZoomCtl(s); diaView(s);
     };
     apply(fb);
+    if (s.parentNode) window.QalcOnSize(s.parentNode, () => { const d = s.parentNode; if (d) (d._turned || diaView)(s); }, true); // ((2.2.2, NG-846) as wide as there is room now)
     const measure = () => { if (!s.isConnected) return; let bb = null; try { bb = s.getBBox(); } catch (e) { bb = null; } if (!bb || !bb.width) return; apply([bb.x - 10, bb.y - 10, bb.width + 20, bb.height + 20]); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure); else measure();
   }
   // the width a diagram can have: its box on the page, else the panel's
+  // ((2.2.2, NG-846) the phone turned: a graph laid out for the new width, unless one of its circles was moved by hand (then as wide as there is room: diaFit)
+  const diaTurned = (dia, pos, again) => { dia._turned = (s) => { if (pos.byHand) { diaView(s); return; } pos.clear(); dia.textContent = ''; again(); }; };
   const diaCW = (dia, p) => (dia && dia.clientWidth) || (p && p.body && p.body.clientWidth - 24) || Math.min(window.innerWidth || 360, 900) - 40;
   function diaZoomCtl(s) {
     const box = s.parentNode;
@@ -4649,7 +4652,7 @@
         moved = true; s._dragging = true;
         const xy = pt(e);
         if (!xy) return;
-        const R0 = s._r, w = s._hwv[drag]; s._pos.set(G.V[drag], [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 2, Math.min(s._H - R0 - 2, xy[1]))]); if (s._redraw) s._redraw();
+        const R0 = s._r, w = s._hwv[drag]; s._pos.byHand = true; s._pos.set(G.V[drag], [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 2, Math.min(s._H - R0 - 2, xy[1]))]); if (s._redraw) s._redraw();
       });
       s.addEventListener('pointerup', () => { const v = drag; drag = null; s._dragging = false; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
       s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
@@ -4718,7 +4721,7 @@
     const big = n > GR_DIA;
     const linked = [];
     const draw = () => {
-      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw, cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } }
+      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw, cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); diaTurned(dia, pos, () => { pic = null; draw(); }); } }
       for (const f of linked) f();
     };
     let player = null;
@@ -5127,7 +5130,7 @@
       const pos = p.graphPos || (p.graphPos = new Map());
       let pic = null;
       const dia = el('div', { class: 'it-dia' });
-      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } };
+      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); diaTurned(dia, pos, () => { pic = null; draw(); }); } };
       draw();
       out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
     }
@@ -6005,6 +6008,8 @@
     toolPanel, readTyped, fxParse, engFx, SetErr, errText, clipT, engOpts, eng, qty, pcmNum, tapeControls, txtW, nodeHW, nodeShape, diaFit, diaZoomCtl, diaCW, diaLayout, diaRoute, stepsFold, lines, numIn, realIn, countIn, FR, NUMS, numFormat, toEng, numParts, joinDigits, numList, exampleOf,
     show, showN, form, modeTool, EXT };
 
+  // the number of an answer, which ans and #n of its line take (|{1, 2, 3}| is 3, 1 (true) is 1, as the engine has 1 < 2), or undefined: a set, a table (NG-735)
+  const oneNum = (v) => (v === true ? '1' : v === false ? '0' : /^\d{1,15}$/.test(String(v)) ? String(v) : undefined);
   window.QIT.calc = function (kind, expr, api, dry) {
     A = api;
     const x = String(expr).trim();
@@ -6026,14 +6031,14 @@
       const N = nameLits(tree0, defsText), names = setNames(N.tree).filter((n) => n !== 'U');
       // with the decimal comma (German, …) “1,5” in { } is two elements: said
       const note = A.commaMode() && /\{[^{}]*\d,\d[^{}]*\}/.test(x) ? T('t.in-separates-the-elements.2b514c', 'In { }, “,” separates the elements', '{ } の中の「,」は要素の区切りです') : said.join(' ');
-      return { tool: 'sets', input: x, answer: setText(v), note, state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
+      return { tool: 'sets', input: x, answer: setText(v), note, value: oneNum(v), state: { defs: N.defs, ex: N.defs !== defsText ? setShow(N.tree) : x }, mini: names.length >= 2 && names.length <= 3 ? { kind: 'venn', defs: N.defs, tree: N.tree } : null };
     }
     if (kind === 'logic') {
       const tree = logParse(x), bits = logBits(tree);
       if (bits) return { tool: 'logic', input: x, answer: bits.out, state: { ex: x, arg: '' } };
       const tb = logTable(tree), all = tb.rows.every((r) => r.y), none = tb.rows.every((r) => !r.y);
       // only 0 and 1 (no names): the value itself
-      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('t.1-true.b3b6a8', '1 (true)', '1（真）') : T('t.0-false.724b44', '0 (false)', '0（偽）'), state: { ex: x, arg: '' } };
+      if (!tb.vars.length) return { tool: 'logic', input: x, answer: all ? T('t.1-true.b3b6a8', '1 (true)', '1（真）') : T('t.0-false.724b44', '0 (false)', '0（偽）'), value: oneNum(all), state: { ex: x, arg: '' } };
       const ans = all ? T('t.always-true-a-tautology.290500', 'Always true (a tautology)', '恒真式（いつも真）') : none ? T('t.always-false-a-contradiction.9a4c96', 'Always false (a contradiction)', '恒偽式（いつも偽）') : TF('t.true-in-of-rows.7b585c', 'True in {0} of {1} rows', '{1} 行のうち {0} 行で真', tb.ones.length, tb.rows.length);
       // the small strip of the rows up to 6 names (64 rows)
       return { tool: 'logic', input: x, answer: ans, state: { ex: x, arg: '' }, mini: tb.rows.length <= 64 ? { kind: 'truth', n: tb.rows.length, ones: tb.ones, vars: tb.vars } : null };

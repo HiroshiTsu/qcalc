@@ -39,8 +39,15 @@
   - button "Partial derivatives ▾"
   - button "Volume and surface ▾"
   - button "Measure ▾"
+  - text: Work and daily life (tap one to draw it)
+  - group "Work and daily life":
+    - button "Best price"
+    - button "Box with least material"
+    - button "Heat in a plate"
   - text: Samples (tap one to draw it)
   - group "Samples":
+    - button "Mountains"
+    - button "Solid heart"
     - button "Egg carton"
     - button "Ripple"
     - button "Sphere"

@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { enNumber, jaNumber, spokenExpr } from '../src/spoken.ts';
+
+const all = (o: Record<string, string>) => { for (const [t, want] of Object.entries(o)) assert.equal(spokenExpr(t), want, t); };
+test('SK01 the numbers of Japanese: every digit, and none where two are meant', () => {
+  for (const [t, want] of Object.entries({ '1万2千': '12000', '1万2000': '12000', '三億五千万': '350000000', '二十三': '23', '百二十三': '123', '1.5万': '15000', '1.2345万': '12345', '2.5億': '250000000', '三点一四': '3.14', '十': '10', '五千五百': '5500', '1億2000万': '120000000', '12万3456': '123456', '二〇二六': '2026', '1兆': '1000000000000',
+    '3千5': '', '1万5': '', '万': '', '1.23456万': '', '千万億': '', '十百': '', '1.5千': '' })) assert.equal(jaNumber(t), want, t);
+});
+test('SK02 the numbers of English', () => {
+  for (const [t, want] of Object.entries({ 'two hundred and five': '205', 'twenty-five thousand': '25000', 'one million two hundred thousand': '1200000', 'thirteen': '13', 'five hundred thousand three': '500003', 'hundred': '100', 'zero': '0', 'two three': '', 'twenty thirteen': '', 'thousand million': '' })) assert.equal(enNumber(t), want, t);
+  assert.equal(enNumber('2 hundred'), '200'); assert.equal(enNumber('3 million'), '3000000');
+});
+test('SK03 what a voice says in Japanese (NG-342)', () => all({
+  '5足す3': '5+3', '五たす三': '5+3', '5引く3': '5−3', '10かける2': '10×2', '10割る4足す1': '10÷4+1', '8割る2かける4': '8÷2×4', 'マイナス5足す3': '−5+3', '1万2千足す5': '12000+5', '3億5千万割る2': '350000000÷2',
+  '5の2乗': '5^2', '二の三乗': '2^3', '5の階乗': '5!', '9の平方根': '√(9)', 'ルート9足す1': '√(9)+1', '10の半分': '10/2', '10の3倍': '10×3', '円周率かける2': 'π×2', '5分の3': '(3/5)', '二分の一足す三分の一': '(1/2)+(1/3)',
+  '200の10%': '200×10%', '200の10パーセント': '200×10%', '200引く10%': '200−10%', '10割る200の10%': '10÷(200×10%)', '1000¥の3割引': '(1000¥−30%)', '1000¥の3割5分引き': '(1000¥−35%)', '1000¥の20%オフ': '(1000¥−20%)', '1000¥の3割': '1000¥×30%',
+  '3000¥たす500¥': '3000¥+500¥', '5かっこ3足す2かっこ閉じる': '5(3+2)', 'サイン30度': 'sin(30°)', '5メートル足す30センチ': '5 m+30 cm', '5km足す300m': '5 km+300 m', '5ミリグラム足す3グラム': '5 mg+3 g', '3時間20分足す45分': '3 h 20 min+45 min', '2×3は': '2×3', '5 x 3足す2': '5×3+2', 'ルート(3足す2)': '√(3+2)', '2³足す1': '2^3+1' }));
+test('SK04 and in English', () => all({
+  'five plus three': '5+3', '2 to the power of 3': '2^(3)', '2 to the 3rd power': '2^(3)', '2 to the second power': '2^(2)', '9 to the power of minus 2': '9^(−2)', '5 squared': '5^2', '5 cubed': '5^3', '2\u00a0to  the\u00a0power of\u00a03': '2^(3)', 'two\u00a0 hundred plus three': '200+3', 'x squared plus 2 x': 'x^2+2x', '5 factorial plus 1': '5!+1',
+  'square root of 16': '√(16)', 'the square root of 16 plus 9': '√(16)+9', 'cube root of 27': '∛(27)', 'sine of 30 degrees': 'sin(30°)', '15% off 80': '(80−15%)', '20 percent of 50 plus five': '20%×50+5', '3 point 5 plus 2': '3.5+2', 'three point one four': '3.14',
+  '5 over 2': '5÷2', 'one half': '(1/2)', 'half of 10': '(1/2)×10', '5 and a half': '(5+1/2)', '3 thirds': '(3/3)', 'three quarters of 100': '(3/4)×100', 'what is 2+3?': '2+3', '5 plus 3 equals': '5+3', '2 hundred 50': '250', 'negative 5': '−5' }));
+test('SK05 left as it is: what the tree reads, a unit that sounds like a part, a word that is not known, a word alone that may be a name', () => {
+  for (const t of ['5 plus 3', '2 seconds', '3 Second', '10% of 50', '3 percent', '2 million plus 1', '5+3', 'ten', 'ten + 1', 'half', 'half × 2', 'third', '百', '5キロ', '消費税10%で1000¥', '5 km in miles', 'the sum of 3 and 4', 'one two', '5足す', '足す3', '5の', '半分', '1万5足す1', '5 squared 3', '(5足す3', '', '5 to the', '3時間 × x時間', '5メートル3', '5メートル3足す2', '5足す3'.padEnd(300)])
+    if (t !== '(5足す3') assert.equal(spokenExpr(t), '', t);
+  assert.equal(spokenExpr('(5足す3'), '(5+3)'); // (a bracket that is not closed is closed at the end, as in the field)
+});
+test('SK06 a longer word stands before the word that it begins with, in every table', () => {
+  const src = readFileSync(new URL('../src/spoken.ts', import.meta.url), 'utf8'); let n = 0;
+  for (const m of src.matchAll(/ = table\(([^;]+)\);/g)) {
+    const k = Array.from(m[1].matchAll(/([^|']+)=(?=[^|'])/g), (x) => x[1]); n += k.length;
+    k.forEach((a, i) => k.slice(i + 1).forEach((b) => assert.ok(!b.startsWith(a), a + ' before ' + b)));
+  }
+  assert.ok(n > 100, String(n));
+});
+test('SK07 a name of the note is no word', () => {
+  for (const [t, n] of [['half of 10', 'half'], ['半分足す3', '半分'], ['5時間足す3', '時間']]) assert.equal(spokenExpr(t, ['zz', n]), '', t);
+  assert.equal(spokenExpr('2 to the 3', ['o', 'th']), '2^(3)'); assert.equal(spokenExpr('half of 10', []), '(1/2)×10');
+});

@@ -18,7 +18,7 @@ const textCache = {};
 function textOf(id, lang) {
   const key = (lang || 'en') + ' ' + id;
   if (key in textCache) return textCache[key];
-  const src = textCache.app || (textCache.app = fs.readFileSync(path.join(ASSETS, 'app.js'), 'utf8'));
+  const src = textCache.app || (textCache.app = ['app.js', 'qc-keys.js'].map((f) => path.join(ASSETS, f)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n'));
   const q = "'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"";
   const m = new RegExp("trf?\\('" + id.replace(/\./g, '\\.') + "',\\s*(" + q + "),\\s*(" + q + ")").exec(src);
   const un = (x) => (x ? eval(x) : ''); // (a quoted text of the page's own source)
@@ -48,7 +48,7 @@ function counter(test) {
     const k = known[id];
     if (!ok && k) C.knownFails.push(id);
     if (ok && k) C.fixed.push(id);
-    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (!ok && k ? '  [known: ' + k.why + ']' : '') + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, ok ? 300 : 1200) : ''));
+    console.log((ok ? 'PASS ' : 'FAIL ') + id + '  ' + name + (!ok && k ? '  [known: ' + k.why + ']' : '') + (detail !== undefined ? '  | ' + JSON.stringify(detail).slice(0, ok ? 300 : Number(process.env.LONG) || 1200) : ''));
   };
   C.skip = (id, name, why) => console.log('SKIP ' + id + '  ' + name + '  | ' + why);
   // ((2.2.1, stage 3, K8) the keys a page left in its storage that the page's registry does not know (QalcCore.persist.PAGE_KEYS): a key

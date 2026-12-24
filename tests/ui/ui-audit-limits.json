@@ -451,7 +451,7 @@
    "tap": 6
   },
   "calc-typing": {
-   "tap": 1
+   "tap": 2
   },
   "calc-error": {
    "tap": 1
@@ -511,9 +511,6 @@
  "411x891/fr/fs/dark": {
   "calc": {
    "tap": 6
-  },
-  "calc-typing": {
-   "tap": 1
   },
   "calc-error": {
    "tap": 1

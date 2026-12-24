@@ -143,8 +143,21 @@
       g.classList.toggle('fp-flow', cur === 'sym'); // (a low, wide screen: ten keys in a row, the digits as a block; style.css)
       g.setAttribute('aria-label', p.tabs.find((t) => t[0] === cur)[2]);
       for (const d of fpDefs(cur)) g.append(makeKey(d, d === fpComma));
-      const b = g.querySelector('.fp-do'); // (a long name: smaller letters, never cut)
-      for (let z = 13; b && z >= 9 && (b.scrollWidth > b.clientWidth || b.scrollHeight > b.clientHeight); z--) b.style.fontSize = z + 'px';
+      fpFit();
+    }
+    // The name on the key at the bottom right ("Zeichnen", "Desenhar"): whole words only, a new line at a space and never inside a word;
+    // smaller letters until it is inside the key. (Until 2.3.0-e a word was broken: "Zeichne/n" on a screen 360 wide)
+    function fpFit() {
+      const b = EK.nodes.grid.querySelector('.fp-do');
+      if (!b || !b.offsetParent) return;
+      const r = document.createRange();
+      r.selectNodeContents(b);
+      b.style.fontSize = '';
+      for (let z = parseFloat(getComputedStyle(b).fontSize); z > 6; z -= 0.5) { // num-ok: draw (the size of letters)
+        const q = r.getBoundingClientRect();
+        if (q.width <= b.clientWidth - 4 && q.height <= b.clientHeight - 4) break;
+        b.style.fontSize = (z - 0.5) + 'px';
+      }
     }
     // the other keyboard, for every box of this kind; the box keeps the focus and its caret
     function fpSwitch() {
@@ -250,7 +263,7 @@
       for (const n of document.querySelectorAll('.fp-open')) n.classList.remove('fp-open');
       if (sheet) sheet.style.bottom = sheet.style.maxHeight = '';
     }
-    for (const w of [window, window.visualViewport]) if (w) w.addEventListener('resize', () => { if (EK.box) fpRoom(); });
+    for (const w of [window, window.visualViewport]) if (w) w.addEventListener('resize', () => { if (EK.box) { fpFit(); fpRoom(); } });
     // AC: the line of the caret only
     EK.clearLine = () => { const f = EK.box, [a, b] = fpLine(f), v = f.value; f.value = v.slice(0, a) + v.slice(b); f.setSelectionRange(a, a); };
     EK.line = fpLine;
