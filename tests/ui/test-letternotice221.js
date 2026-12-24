@@ -47,7 +47,7 @@ const CALLS = ['integrate(E, x)', 'integrate(E, 0, 1, x)', 'diff(E, x)', 'solve(
     C.check('LN06', 'the table of values', !bad.length, bad);
     await H.ctx.close();
     bad = [];
-    for (const [lang, w] of [['ja', ['「a」は単位の「アール」として計算しました。未知数には x、y、z を使ってください', '「c」を 光速 と読みました', '「k」を 1000 と読みました']], ['de', ['„a“ wurde als Einheit Are gelesen; für eine Unbekannte x, y oder z verwenden', '„c“ wurde als Speed of Light in Vacuum gelesen', '„k“ wurde als 1000 gelesen']]]) {
+    for (const [lang, w] of [['ja', ['「a」は単位の「アール」として計算しました。未知数には x、y、z を使ってください', '「c」を 光速 と読みました', '「k」を 1000 と読みました']], ['de', ['„a“ wurde als Einheit Ar gelesen; für eine Unbekannte x, y oder z verwenden', '„c“ wurde als Speed of Light in Vacuum gelesen', '„k“ wurde als 1000 gelesen']]]) {
       const J = await start({}, { lang, locale: lang === 'ja' ? 'ja-JP' : 'de-DE', tz: 'Asia/Tokyo' }); await J.line('1+1');
       for (const [i, t] of ['diff(ax, x)', 'diff(2c x, x)', 'diff(2k x, x)'].entries()) { const l = await J.line(t); if (!l || !l.m.includes(w[i])) bad.push([lang, t, l]); }
       await J.ctx.close();
