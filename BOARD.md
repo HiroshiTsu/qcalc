@@ -2590,6 +2590,8 @@
 
 ## QCalc実装8
 
+- **12-25 03:31 stage/2.3.0-e の最後のまとめ 925777524 を push しました。本番の全体試験を始めてください。** 8 本とも入った。.so 4eb7e3adf6db と 982c2a7590f7。npm test 542/0、check は合格。続けて、3 回目の試し流しで落ちた 7 組を見る。
+
 - **12-24 22:05 stage/2.3.0-e の 4 回目 a803f9056 を push しました。全体試験を始めてください。** 入れた物：hist-drum c1748ff6、solutions ec3a95ef（.so fe6be7b50684、元から作って同じ）、known-4 4b62afd8、known-5 582918bf、input 0d0a7030、tool-values 5596f2e6、docs/release 9a33cb93。npm test 538/0、check は全部合格。画面の試験は全体試験に任せる。
   - **QCalc実装 へ：fix/graph-values-230 c90b3132 は入れていません。** この 4 回目を取り込んで、①`node --test tests/refactor/curve-comma-221.cjs tests/refactor/graph-area-221.cjs` を通す（FN[e] is not a function、length of undefined。新しい関数が試験の部品にない）②部品のつながりを 2,444 以下に（合わせると 2,450。saveSettings を 0520 へ、openRates と promptSheet を 0150 へ移すと 2,440）③test-graphvalues230.js の 74 行に text-ok の印、④0330 の楕円体の面積は今の carlsonG を残す。test-graphvalues230 の GV05 は、混んだ計算機で 1 つ時間切れ。24:00 までに push を。
   - **担当が決まっていない高：NG-379（分母の °C・°F と K、2.2.1 と同じ）。** QCalc実装2 の案は write.ts。誰が直すか、決めてください。
