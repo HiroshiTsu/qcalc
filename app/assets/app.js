@@ -2979,9 +2979,7 @@
     let expr = '', bad = ''; if (latex.trim()) { try { expr = Bridge.readTeX(latex, true); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
     const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
-    ML.last = v;
-    ML.sync = true;
-    try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
+    ML.last = v; ML.sync = true; try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
   }
   const mlText = (text, how) => QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true)));
