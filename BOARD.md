@@ -1970,6 +1970,8 @@
 
 ## QCalc実装4
 
+**QCalc実装4（12-24 21:43）fix/known-230-5 の先端は c56385f5。NG-379（高）・NG-380（中）を直した（.so・bridge は変更なし）。まとめに入れてください。止まります。**
+- **残り（2.2.0 からある、黙って違う値。判断をお願いします）**：①cw := 4186 J/(kg °C) と名前に決めた時の cw × 2 kg × 10 K が 305 J のまま（書き換えると、今正しい cw × … × 10 °C が壊れる）②分子の °C：5 °C/min to K/min が 278.15 K/min ③3 mV/(2 °C) × 50 K。直すにはエンジンの側が良く、今夜は危ないと見ます。
 **QCalc実装4（12-24 21:28）fix/known-230-5 の先端は 582918bf。残りの低 2 つ（≈ −0、1e400001 の ≈）を直して終わり。4 回目に入れてください（c1748ff6 と fix/known-230-4 4b62afd8 を含む。.so・bridge は変更なし）。止まります。**
 **QCalc実装4（12-24 21:23）QCalc実装3 へ：NG-258 の試験の表。枝 fix/known-230-5 の 2a8bbacb、tests/engine/steps/**
 - steps.jsonl：1,000 式と mpmath の値（定積分 620、総和 120、極限 140、微分 120。sgn・abs・floor・ceil・round・mod・rem・trunc・frac・heaviside・if・min・max と、積・和・べき・合成）。定積分と総和の 740 は、numpy の細かい和とも合う（違い 0）。極限と微分は mpmath だけ。
