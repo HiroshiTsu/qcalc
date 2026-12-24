@@ -815,7 +815,7 @@
     };
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
-      const vd = rx.expr.indexOf('±') >= 0 && /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)\s*/u.exec(rx.expr), body = vd ? rx.expr.slice(vd[0].length) : '';
+      const hd = rx.expr.indexOf('±') >= 0 ? QalcCore.names.headOf(rx.expr) : null, vd = !!hd && hd.args === null && !hd.body.startsWith('='), body = vd ? hd.body.trimStart() : '';
       const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);

@@ -3,6 +3,7 @@
 // wrong for some form, and the engine was sent the variable as the lower limit: integrate(2x, x) = −∞, integrate(x², x) = +∞, without a word.
 // tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
 import { scan } from './lex.ts';
+import { headOf } from './names.ts';
 import { givenNames, ownAs, twinOf } from './symbols.ts';
 import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
 import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
@@ -173,11 +174,10 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
 // f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out
 // or taken as 1000 (f(3) = 1). So the arguments, and their places in the body, are written as unknowns. With more than three, the engine's 4th, 5th … are named
 // a, b … themselves: such a letter has a _ after it
-const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
 /** f(p, q) := p² + q as it was typed: { sig: f(p, q), expr: p² + q }; null: no such definition, or one with ans in it (its value is of then). */
 export function definitionOf(s: string): { sig: string; expr: string } | null {
-  const m = DEFINITION.exec(s);
-  return m && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(m[4]) ? { sig: (m[1] + m[2]).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: m[4].trim() } : null;
+  const h = headOf(s);
+  return h && h.args !== null && h.sign === ':=' && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(h.body) ? { sig: (h.name + '(' + h.args).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: h.body.trim() } : null;
 }
 /** The name and the arguments, and the expression, of a function as the engine writes them, as they were typed: q("rate", \p), 'p'² → q(rate, p), p². */
 export function definitionTyped(sig: string, expr: string): { sig: string; expr: string } {

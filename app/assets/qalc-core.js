@@ -2,8 +2,21 @@
 (function () {
 'use strict';
 var core = window.QalcCore = window.QalcCore || {};
+// ---- core/src/names.ts
+core.names = (function () {
+const HEAD = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\(([^()]*)\)\s*)?(:=|=(?!=))/u;
+function headOf(s) {
+ const m = HEAD.exec(s);
+ return m && { head: m[0], name: m[1], args: m[2] === undefined ? null : m[2], sign: m[3], body: s.slice(m[0].length) };
+}
+const isAns = (n) => /^ans\d?$/.test(n);
+const defines = (s) => { const h = headOf(s); return h && !h.body.startsWith('=') && !isAns(h.name) ? h : null; };
+const rightOf = (s) => { const h = defines(s); return h ? h.body : s; };
+return Object.freeze({ headOf, isAns, defines, rightOf });
+})();
 // ---- core/src/lex.ts
 core.lex = (function () {
+var defines = core.names.defines, rightOf = core.names.rightOf;
 const NAME_START = /[\p{L}_]/u, NAME_PART = /[\p{L}\p{N}_]/u, SUPERSCRIPT = /[⁰¹²³⁴⁵⁶⁷⁸⁹]/u, DIGIT = /[0-9０-９]/, SPACE = /\s/u;
 const VALUE_END = /[\p{L}\p{N}_)\]'"′″]/u;
 function numberEnd(s, i) {
@@ -120,8 +133,8 @@ function fromAnswer(s) {
   .replace(/ cis ([−-]?\d[\d.]*(?:E[−-]?\d+)?π?)(\)?) (rad|gra|°)(?![\p{L}\p{N}_])/gu, ' cis ($1 $3)$2'));
 }
 function defName(s) {
- const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
- return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
+ const h = defines(String(s == null ? '' : s));
+ return h && h.name;
 }
 function putName(s, name, by) {
  const t = String(s == null ? '' : s);
@@ -221,9 +234,7 @@ function replaceAns(s, f) {
  return out + t.slice(at);
 }
 function usesText(s) {
- let t = String(s == null ? '' : s);
- if (defName(t))
-  t = t.replace(/^[^=]*=/, '');
+ const t = rightOf(String(s == null ? '' : s));
  if (t.indexOf('#') < 0)
   return t;
  let out = '', at = 0;
@@ -1301,6 +1312,7 @@ return Object.freeze({ LONG, COMPOSITE, SHORT, K_WHOLE, LONG_PREFIXES, SHORT_PRE
 // ---- core/src/vars.ts
 core.vars = (function () {
 var scan = core.lex.scan;
+var headOf = core.names.headOf;
 var givenNames = core.symbols.givenNames, ownAs = core.symbols.ownAs, twinOf = core.symbols.twinOf;
 var COMPOSITE = core.units.COMPOSITE, K_WHOLE = core.units.K_WHOLE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
 var BARE_NAMES = core.functions.BARE_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
@@ -1479,10 +1491,9 @@ function decidedNames(s, S = scan(s)) {
   out.delete(text(0));
  return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
 }
-const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
 function definitionOf(s) {
- const m = DEFINITION.exec(s);
- return m && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(m[4]) ? { sig: (m[1] + m[2]).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: m[4].trim() } : null;
+ const h = headOf(s);
+ return h && h.args !== null && h.sign === ':=' && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(h.body) ? { sig: (h.name + '(' + h.args).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: h.body.trim() } : null;
 }
 function definitionTyped(sig, expr) {
  const names = (/\(([^()]*)\)/.exec(sig) || ['', ''])[1].split(/[,;]/).map((a) => a.trim().replace(/^(?:\\|["'])|["']$/g, '')), typed = (n) => n.replace(/^([a-w])_$/, '$1');
@@ -1617,6 +1628,7 @@ var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, unitOf = core.vars.unitOf, unitsOfValues = core.vars.unitsOfValues;
 var runTogether = core.mixed.runTogether;
+var headOf = core.names.headOf;
 var SHORT = core.units.SHORT;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 const CIRCLED_PLUS = '⊕';
@@ -3824,20 +3836,20 @@ function readOnce(typed, holes = false) {
 }
 const newName = (n) => { if (!/^[\p{L}_][\p{L}\d_₀-₉]*$/u.test(n))
  return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
-const knownCall = (head) => { const w = (/^\s*([\p{L}_][\p{L}\p{N}_]*)/u.exec(head) || ['', ''])[1]; return functionOf(w) !== '' || CALLS.has(w); };
+const knownCall = (w) => functionOf(w) !== '' || CALLS.has(w);
 const plain = (s) => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
 function parseIn(typed, holes) {
- const s = plain(withTwins(String(typed == null ? '' : typed))).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), d = /^(\s*(?:[\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*(?::=|=(?!=)))([\s\S]+)$/u.exec(s);
+ const s = plain(withTwins(String(typed == null ? '' : typed))).replace(isGiven('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
  const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
  if (odd && !holes && !/["“”]/.test(s))
   refuse('value', odd[0]);
  if (odd)
   other('a sign');
- if (d && (d[1].includes(':=') || (d[1].includes('(') && !knownCall(d[1]) && !/^\s*log[_\d₀-₉]/.test(d[1]))))
-  return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2], (/\(([^()]*)\)/.exec(d[1]) || ['', ''])[1].split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d[2], holes).read(), a: 0, b: s.length };
- const name = d && !holes && !d[1].includes('(') ? d[1].slice(0, -1).trim() : '';
- if (name && !/=|[,;]/.test(d[2]) && d[2].trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d[2]))) && newName(name))
-  return { k: 'define', head: d[1].trim(), x: new Reader(tokens(d[2]), d[2], holes).read(), a: 0, b: s.length };
+ if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart()))))
+  return { k: 'define', head: d.head.trim(), x: new Reader(tokens(d.body, (d.args || '').split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d.body, holes).read(), a: 0, b: s.length };
+ const name = d && !holes && d.args === null ? d.name : '';
+ if (name && !/=|[,;]/.test(d.body) && d.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d.body))) && newName(name))
+  return { k: 'define', head: d.head.trim(), x: new Reader(tokens(d.body), d.body, holes).read(), a: 0, b: s.length };
  const t = closed(tokens(s)), Z = t[t.length - 1];
  if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '=')))
   t.pop();
@@ -3927,6 +3939,7 @@ const settleBased = (text) => text.replace(PM_BASED, (all, a, b) => {
  const m = /^(?:0x)?0+(?:\.(0*))?/.exec(b), [w, f] = a.split('.');
  return /^(?:0x)?0+(?:\.|$)/.test(b) ? (f && m[1] ? w + '.' + f.slice(0, m[1].length) : w) : all.replace('±', '\u0001');
 });
+var defines = core.names.defines;
 function settlePM(text) {
  return (/±0[x\d]/.test(text) ? settleBased(String(text)) : String(text)).replace(PM_NUM, (all, sg, am, ae, bm, be) => {
   try {
@@ -4044,9 +4057,9 @@ const MAX_DEF_INPUT = 20000;
 function definitionLength(expr) {
  const t = String(expr).trim();
  let longest = -1;
- const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
- if (m && !/^ans\d?$/.test(m[1]))
-  longest = Array.from(t.slice(m[0].length).trim()).length;
+ const h = defines(t);
+ if (h)
+  longest = Array.from(h.body.trim()).length;
  let quote = '';
  for (let i = 0; i < t.length; i++) {
   const c = t[i];

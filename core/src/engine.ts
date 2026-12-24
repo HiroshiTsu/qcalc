@@ -29,6 +29,8 @@ const settleBased = (text: string): string => text.replace(PM_BASED, (all: strin
   const m = /^(?:0x)?0+(?:\.(0*))?/.exec(b)!, [w, f] = a.split('.');
   return /^(?:0x)?0+(?:\.|$)/.test(b) ? (f && m[1] ? w + '.' + f.slice(0, m[1].length) : w) : all.replace('±', '\u0001');
 });
+import { defines } from './names.ts';
+
 export function settlePM(text: string): string {
   return (/±0[x\d]/.test(text) ? settleBased(String(text)) : String(text)).replace(PM_NUM, (all: string, sg: string, am: string, ae: string | undefined, bm: string, be: string | undefined) => {
     try {
@@ -151,8 +153,8 @@ export const MAX_DEF_INPUT = 20000;
 export function definitionLength(expr: string): number {
   const t = String(expr).trim();
   let longest = -1;
-  const m = /^([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(t);
-  if (m && !/^ans\d?$/.test(m[1])) longest = Array.from(t.slice(m[0].length).trim()).length;
+  const h = defines(t);
+  if (h) longest = Array.from(h.body.trim()).length;
   // every save( outside quotes, not the end of a longer name
   let quote = '';
   for (let i = 0; i < t.length; i++) {

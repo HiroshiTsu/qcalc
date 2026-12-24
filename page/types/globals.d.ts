@@ -29,6 +29,7 @@ declare const QalcCore: {
   symbols: typeof import('../../core/src/symbols.ts'); // (2.2.0, D-054)
   functions: typeof import('../../core/src/functions.ts'); // (2.2.1, refactor/function-names-221)
   forms: typeof import('../../core/src/forms.ts'); // (2.2.1, fix/reading-calc-221)
+  names: typeof import('../../core/src/names.ts'); // (2.3.0, plan/names-230)
   lex: typeof import('../../core/src/lex.ts'); // (2.2.1 stage 4, K7: the one reading of the words of an expression)
   fresh: typeof import('../../core/src/fresh.ts'); // (2.2.1, stage 3, K4)
   persist: typeof import('../../core/src/persist.ts'); // (2.2.1, stage 3, K4)

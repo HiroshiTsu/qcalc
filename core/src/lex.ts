@@ -1,5 +1,7 @@
 // QCalc core: the one reading of the words of an expression (2.2.1, K7). No Number for a value.
 
+import { defines, rightOf } from './names.ts';
+
 /** [a, b) and its kind; a text with its quotes. */
 export type TokenKind = 'num' | 'name' | 'text' | 'ref' | 'space' | 'op';
 export type Token = { readonly k: TokenKind; readonly a: number; readonly b: number };
@@ -87,8 +89,8 @@ export function fromAnswer(s: string): string {
 
 /** The name a line defines (x = 5, x := 5, f(x) := x^2; not ans), or null. */
 export function defName(s: string): string | null {
-  const m = /^\s*([\p{L}_][\p{L}\p{N}_]*)\s*(?:\([^()]*\))?\s*:?=(?!=)/u.exec(String(s == null ? '' : s));
-  return m && !/^ans\d?$/.test(m[1]) ? m[1] : null;
+  const h = defines(String(s == null ? '' : s));
+  return h && h.name;
 }
 
 /** s with `by` in the place of a name that stands alone, where the engine reads it as that name: after a number (2s), before a raised digit (s²),
@@ -198,8 +200,7 @@ export function replaceAns(s: string, f: (n: number, word: string) => string): s
 
 /** The text the engine is asked about: a definition's right side, each #n as (1) (# begins a comment there). */
 export function usesText(s: string): string {
-  let t = String(s == null ? '' : s);
-  if (defName(t)) t = t.replace(/^[^=]*=/, '');
+  const t = rightOf(String(s == null ? '' : s));
   if (t.indexOf('#') < 0) return t;
   let out = '', at = 0;
   for (const k of scan(t)) if (k.k === 'ref') { out += t.slice(at, k.a) + '(1)'; at = k.b; }
