@@ -148,6 +148,18 @@
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   QC.press = { lifted: (node) => { lifted = { node }; } };
+  // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
+  // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
+  // 12 + 3 = 5 + 1 = gave 12 + 35 …, and in RPN 3 ENTER 4 × 5 + gave 3 × 45.) say: shown when they wait half a second or longer (… × 2 =)
+  QC.inTurn = (say) => {
+    let on = false, timer; const q = [];
+    const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
+    return {
+      busy: () => on, asked: () => q.length, start: () => { on = true; }, drop: () => { q.length = 0; },
+      wait: (f, name) => { if (!on) return false; q.push([f, name]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
+      end: () => { on = false; clearTimeout(timer); while (!on && q.length) q.shift()[0](); if (q.length) timer = setTimeout(tell, 500); },
+    };
+  };
   // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
   // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
   // nothing, for good.) say: { wait, failed, again } the words, a function for those that need the error; live: is the place still for this list?

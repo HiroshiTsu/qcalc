@@ -282,7 +282,7 @@
     const s = cellSpot(exprEl, QC.caretAt(exprEl)), h = exprEl.clientHeight;
     if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h;
   }
-  window.addEventListener('resize', () => requestAnimationFrame(caretKept));
+  onScreen(11, caretKept); // (after the steps of a low screen, 7: fitEntry)
   function revealCaret() {
     const run = () => {
       const c = histEdit && histEdit.cell;

@@ -7167,6 +7167,10 @@ return z[0] === ')' ? [p - 1, p + 1] : null;
 const rest = /^(?:□\s*)?(?:[,;]\s*(?:□\s*)?)*\)/.exec(z) || (name === 'log' ? /^□?[,;] 2\)/ : name === 'diff' ? /^□?[,;] [xy](?:[,;] \d)?\)/ : /^(?!)/).exec(z);
 return rest ? [a + of, p + rest[0].length] : null;
 }
+function factorsFirst(w) {
+const m = /^(?:ans|[πxyz])+(?=\p{L}{2,}$)/u.exec(w);
+return m ? m[0].length : 0;
+}
 function keyBeside(before, text) {
 if (!/^\\?\p{L}/u.test(text))
 return text;
@@ -7195,7 +7199,7 @@ if (holes)
 return done(first);
 return /^(?:other|refused)$/.test(parse(first).k) ? first : other('no text that is read as this');
 }
-return Object.freeze({ sameText, erased, keyBeside, typedText });
+return Object.freeze({ sameText, erased, factorsFirst, keyBeside, typedText });
 })();
 // ---- core/src/texread.ts
 core.texread = (function () {

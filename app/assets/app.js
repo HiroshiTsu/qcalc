@@ -2151,6 +2151,7 @@
     // ((1.22.0, 6) a digit or a letter A–F of the programmer's page: not in the base chosen, the key is off)
     if ((o.dig || o.hex) && !progDigitOk(label)) { b.classList.add('off'); b.setAttribute('aria-disabled', 'true'); }
     const run = () => {
+      if ((o.act !== 'clear' || keyTurn.asked()) && keyTurn.wait(run, o.act === 'eq' ? '=' : label)) return; // (AC at once when nothing waits)
       if (o.dig || o.hex) { if (progDigitOk(label)) { vibrate(); progType(label); } return; }
       vibrate();
       if (rpnKeys && !boxed() && !KM.field() && !histEditing() && rpnKey(label, o)) return; // ((1.22.0, 7) an operation of RPN; (2.0.0, 0-C) while a line of the history is edited, the keys type as on any calculator, and ENTER ends the editing)
@@ -2550,7 +2551,7 @@
     rpnSave(); rpnPaint();
   }
   const rpnAllowed = () => PRO_GATES.rpn !== 'pro' || hasPro();
-  let rpnBusy = false;
+  const keyTurn = QC.inTurn((t) => toast(t, 1000)); // ((2.3.0, NG-659) one step at a time; the keys pressed meanwhile wait and come after it, in their order)
   function rpnSave() { store.persist('qalc.rpn', { stack: RPN.stack.slice(-50) }); }
   function rpnSnap() { RPN.undo.push(JSON.stringify(RPN.stack)); if (RPN.undo.length > 30) RPN.undo.shift(); }
   const RPN_BIN = { '+': '+', '−': '−', '×': '×', '÷': '/', 'xʸ': '^' };
@@ -2606,12 +2607,13 @@
     const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
-    if (exprEl.gen.current(edits) && !histEditing()) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
+    if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
+    else if (exprEl.gen.current(edits)) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
-  async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
-    if (rpnBusy) return;
-    rpnBusy = true;
+  async function rpnOp(make, n) { // await-ok(2): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
+    if (keyTurn.wait(() => rpnOp(make, n), '…')) return;
+    keyTurn.start();
     try {
       rpnSnap();
       if (!(await rpnTake())) { RPN.undo.pop(); return; }
@@ -2632,38 +2634,38 @@
       if (!it) { RPN.stack.push(...args); RPN.undo.pop(); return; } // (as it was: the error says itself under the field)
       RPN.stack.push(it);
       rpnSave();
-    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+    } finally { rpnSave(); rpnPaint(); keyTurn.end(); }
   }
-  async function rpnEnter() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
-    if (rpnBusy) return;
-    rpnBusy = true;
+  async function rpnEnter() { // await-ok(1): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
+    if (keyTurn.wait(rpnEnter, 'ENTER')) return;
+    keyTurn.start();
     try {
       rpnSnap();
       if (exprEl.value.trim()) { if (!(await rpnTake())) RPN.undo.pop(); }
       else if (RPN.stack.length) RPN.stack.push(Object.assign({}, RPN.stack[RPN.stack.length - 1])); // (an empty field: X again, as on a calculator with RPN)
       else { RPN.undo.pop(); toast(tr('t.type-a-number-then-enter.1907e1', 'Type a number, then ENTER', '数を入れてから ENTER'), 1600); }
       rpnSave();
-    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+    } finally { rpnSave(); rpnPaint(); keyTurn.end(); }
   }
-  async function rpnSwap() { // await-ok(1): one RPN step at a time (rpnBusy); the field is emptied only when its lane did not move
-    if (rpnBusy) return;
-    rpnBusy = true;
+  async function rpnSwap() { // await-ok(1): one RPN step at a time (keyTurn); the field is emptied only when its lane did not move
+    if (keyTurn.wait(rpnSwap, 'x↔y')) return;
+    keyTurn.start();
     try {
       rpnSnap();
       if (!(await rpnTake()) || RPN.stack.length < 2) { RPN.undo.pop(); return; }
       const n = RPN.stack.length;
       [RPN.stack[n - 2], RPN.stack[n - 1]] = [RPN.stack[n - 1], RPN.stack[n - 2]];
       rpnSave();
-    } finally { rpnBusy = false; rpnSave(); rpnPaint(); }
+    } finally { rpnSave(); rpnPaint(); keyTurn.end(); }
   }
   function rpnDrop() {
-    if (rpnBusy) return;
+    if (keyTurn.wait(rpnDrop, 'Drop')) return;
     if (exprEl.value.trim() && !histEditing()) { if (kept) releaseKept('clear'); setExpr(''); rpnPaint(); return; }
     if (!RPN.stack.length) return;
     rpnSnap(); RPN.stack.pop(); rpnSave(); rpnPaint();
   }
   function rpnUndo() {
-    if (rpnBusy) return;
+    if (keyTurn.wait(rpnUndo, '↶')) return;
     const s = RPN.undo.pop();
     if (s === undefined) { toast(tr('t.nothing-to-take-back.5faf9e', 'Nothing to take back', '取り消すものはありません'), 1400); return; }
     try { RPN.stack = JSON.parse(s).filter((x) => x && typeof x.v === 'string').map(rpnClean).map((it) => { const h = rpnLine(it); return h ? rpnItem(h) : it; }); } catch (e) { } // ((QRF-65) a value whose line is there: as the line has it now (its value, exact form and ≈ when the line goes))
@@ -2897,7 +2899,7 @@
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js) the first time the setting is on.
   // plain: the expression is one that the math-field cannot hold (NG-640): it is typed in the field, as without the textbook input, until it can
-  const ML = { el: null, error: '', sync: false, bad: '', last: null, plain: false, ime: null, key: null };
+  const ML = { el: null, error: '', sync: false, bad: '', last: null, plain: false, ime: null, key: null, seen: '' };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error && !ML.plain;
   // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
   // closed)
@@ -2976,15 +2978,15 @@
   // the math-field changed (a key, a physical keyboard): the field gets the expression that is read from it, a box still empty as □ (NG-641: the field was
   // empty until every box was filled in, and 12+√□ was gone when the app was closed)
   function mlChanged() {
-    if (ML.sync || ML.ime || !ML.el || ML.plain) return; exprEl.gen.next(); // ((A9))
-    const latex = ML.el.getValue('latex');
+    if (ML.sync || ML.ime || !ML.el || ML.plain) return;
+    const latex = ML.el.getValue('latex'); if (latex !== ML.seen) exprEl.gen.next(); ML.seen = latex; // ((A9); MathLive says some changes a second time, later: not an edit, NG-660)
     let expr = '', bad = ''; if (latex.trim()) { try { expr = Bridge.readTeX(latex, true); } catch (e) { bad = String((e && e.message) || e) || 'bad'; } }
     ML.bad = bad;
     const v = bad ? '' : toDisplay(expr).replaceAll(QalcCore.texread.ASKED, '.'); // (1.234 with a decimal comma stays so, to be asked about as in the field: NG-528)
     ML.last = v; ML.sync = true; try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
   }
-  const mlText = (text, how) => QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true)));
+  const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true)));
   const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), clear: () => action('clear'), redraw: () => { ML.last = null; mlFromField(); },
     step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
@@ -3626,8 +3628,6 @@
     edgeFade(mathEl); // (1.16.2, S2: the start hidden: a soft left edge)
     mathMarks();
   }
-  // (2.3.0, NG-655) the phone turned: the notation scrolled to its caret again, and whether it is wider than the screen (it stood at the old place until the next key)
-  window.addEventListener('resize', () => requestAnimationFrame(() => { if (!mathEl.hidden) updateMathView(); }));
   // (the notation says just what the field does: all of it in sight, no part drawn in two dimensions, the same signs and digits)
   function sameAsNotation(t) {
     const html = mathEl.querySelector('.katex-html'), a0 = exprEl.selectionStart, b0 = exprEl.selectionEnd;
@@ -5423,6 +5423,17 @@
   // than the hand)
   const previewGen = QalcCore.async.latest('preview');
   const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
+  // (NG-660: a keyboard's keys pressed while a calculation is worked out wait for it as those of the screen)
+  const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); keyTurn.wait(() => (k === 'Enter' ? action('eq') : k === 'Backspace' ? action('del') : insert(k, 0, /^[-+*/^!%]/.test(k))), k === 'Enter' ? '=' : k === 'Backspace' ? '⌫' : k); };
+  exprEl.closest('.entry').addEventListener('keydown', (e) => {
+    const k = e.key; if (keyTurn.busy() && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || k === 'Enter' || k === 'Backspace')) later(e, k);
+  }, true);
+  const word = { on: false }; // (a word being composed goes in as a whole, by its own way)
+  for (const ev of ['compositionstart', 'compositionend']) exprEl.closest('.entry').addEventListener(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); }, true);
+  exprEl.closest('.entry').addEventListener('beforeinput', (e) => { // (a phone's keyboard says no key)
+    if (!keyTurn.busy() || e.isComposing || word.on) return;
+    if (e.inputType === 'insertText' && e.data) later(e, e.data); else if (e.inputType === 'deleteContentBackward') later(e, 'Backspace');
+  }, true);
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
@@ -5430,6 +5441,10 @@
   // until the app was started again. Now the busy state and its timers are let go, it is said, and the next = works out as before
   async function commit(given, pasted) { // await-ok(1): one = at a time (committing): its writes are its own answer; the field is checked by its lane
     const busy = committing;
+    // ((NG-660) = while a calculation is worked out comes after it, as the keys pressed meanwhile; keyTurn, 0080)
+    if (given === undefined && keyTurn.wait(() => commit(), '=')) return;
+    const own = !keyTurn.busy();
+    if (own) keyTurn.start();
     try { return await commitWork(given, pasted).finally(() => { if (!busy && Bridge.late.job && !Bridge.late.job.follows) Bridge.late.end(); }); } // ((NG-417) no line was made: nothing to add it to
     catch (e) {
       try { console.error('commit', e); } catch (e2) { /* (none) */ }
@@ -5439,7 +5454,7 @@
       previewEl.textContent = '';
       msgEl.textContent = tr('t.could-not-calculate.106414', 'Could not calculate: something went wrong inside; the next calculation can be done', '計算できませんでした（内部で問題が起きました。次の計算はできます）');
       msgEl.className = 'msg error';
-    }
+    } finally { if (own) keyTurn.end(); }
   }
   // ((2.2.1, NG-310) the lines (their numbers) that an expression uses, with the exact text the engine still has to say of them: pressed at once after
   // its =, 2^0.5 was used as its decimal, 1.4142135623731, and the answer had 13 digits. The engine says it right after the reply of that =, before
@@ -5669,7 +5684,7 @@
     if (given !== undefined) {
       // (the field as it was: its own preview again)
       if (exprEl.value.trim()) exprChanged(); else previewEl.textContent = '';
-    } else if (exprEl.gen.current(fg) && S.keep_eq !== false) {
+    } else if ((exprEl.gen.current(fg) || exprEl.value.trim() === raw) && S.keep_eq !== false) { // (the same text: not typed on, as keys wait; NG-660)
       keepLine(entry, raw, optsAt); // ((1.17.1) the expression and the answer stay in the field)
       if (keptStale()) {
         // ((1.18.0) a setting changed while it was worked out: the line goes into the history as worked out, the expression stays as
@@ -5677,7 +5692,7 @@
         releaseKept('edit', false);
         toast(trf('t.was-worked-out-with-the.5793c2', '#{0} was worked out with the settings before the change; = works it out again', '#{0} は変える前の設定で計算しました。もう一度 = で今の設定で計算します', entry.n), 3000);
       } else flashRecorded(entry); // ((1.18.0, the owner's choice of 11-30) "✓ #12 recorded" for a moment: the line is in the history)
-    } else if (exprEl.gen.current(fg)) {
+    } else if (exprEl.gen.current(fg) || exprEl.value.trim() === raw) {
       exprEl.value = '';
       showPreview(null);
       autosize();
@@ -5687,7 +5702,11 @@
       pruneTapMarks();
     } else {
       previewEl.textContent = '';
-      exprChanged(); // something was typed while the calculation ran: keep it
+      // something was typed while the calculation ran (a phone's keyboard, a word composed: keys wait for it): it stays, and what stands after the expression of this = is the next one (NG-660)
+      const more = given === undefined && exprEl.value.startsWith(raw) ? exprEl.value.slice(raw.length).trim() : '';
+      if (more) exprEl.value = '';
+      exprChanged();
+      if (more) insert(more, 0, keptGoesOn(more));
     }
     saveDraft();
     // only the new line is added (and the oldest one taken away when the history is full), unless
@@ -6092,7 +6111,7 @@
   previewEl.addEventListener('click', () => {
     const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
     if (!committing || !N || !N.cancel) return;
-    stopping = true;
+    stopping = true; keyTurn.drop();
     previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
     const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
     stop();
@@ -11333,7 +11352,7 @@
     const s = cellSpot(exprEl, QC.caretAt(exprEl)), h = exprEl.clientHeight;
     if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h;
   }
-  window.addEventListener('resize', () => requestAnimationFrame(caretKept));
+  onScreen(11, caretKept); // (after the steps of a low screen, 7: fitEntry)
   function revealCaret() {
     const run = () => {
       const c = histEdit && histEdit.cell;
@@ -13174,10 +13193,16 @@
       if (v[cx.end] !== '(') text += '()';
       pos += 1; // between the parentheses
     }
-    dropUndo();
-    exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
-    exprEl.setSelectionRange(pos, pos);
-    exprChanged();
+    if (cx.end === v.length && pos < cx.start + text.length) { // ((NG-658) a function, at the end: put in as its key does. In the textbook input its caret came after the brackets, and 3 typed then gave sin()3)
+      exprEl.value = v.slice(0, cx.start); exprEl.setSelectionRange(cx.start, cx.start);
+      exprChanged();
+      insert(text, cx.start + text.length - pos);
+    } else {
+      dropUndo();
+      exprEl.value = v.slice(0, cx.start) + text + v.slice(cx.end);
+      exprEl.setSelectionRange(pos, pos);
+      exprChanged();
+    }
     showSuggest([]);
     focusExpr();
   }
@@ -13361,7 +13386,11 @@
       if (engineReady) loadSugData().then(() => { if (sugGen.current(seq) && sugData) updateSuggest(typed); });
       return;
     }
-    showSuggest(cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src), cx);
+    const chips = cx.word ? nameChips(cx.word, cx.conv, cx.conv ? unitCategory(cx.src) : '') : conversionChips(cx.src);
+    // ((NG-657) letters that are factors before the word: 2πsi, xsq, anssi had no suggestions)
+    const own = !chips.length && !cx.conv && QalcCore.typed.factorsFirst(cx.word);
+    if (own) { cx.start += own; cx.word = cx.word.slice(own); chips.push(...nameChips(cx.word, false, '')); }
+    showSuggest(chips, cx);
   }
 
   // -------------------------------------------------------------- plot
@@ -34853,7 +34882,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
-  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || rpnBusy;
+  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || keyTurn.busy();
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {
@@ -35430,8 +35459,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
     const was = entryBox.style.maxHeight, at = entryBox.scrollTop, wide = [exprEl, /** @type {HTMLElement} */ (exprEl.parentNode)], left = wide.map((x) => x.scrollLeft);
-    entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS);
-    if (!kept && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
+    const hid = entryBox.classList.contains('low-field');
+    entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS); if (hid) autosize(); // (the field, worked out while it was out of sight, had the height of a column of letters)
+    if (!entryBox.classList.contains('kept') && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
       if (histEl.clientHeight >= HIST_LEAST) break;
       entryBox.classList.add(c);
       if (c !== 'low-row' || !row) continue; // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)

@@ -187,8 +187,6 @@
     edgeFade(mathEl); // (1.16.2, S2: the start hidden: a soft left edge)
     mathMarks();
   }
-  // (2.3.0, NG-655) the phone turned: the notation scrolled to its caret again, and whether it is wider than the screen (it stood at the old place until the next key)
-  window.addEventListener('resize', () => requestAnimationFrame(() => { if (!mathEl.hidden) updateMathView(); }));
   // (the notation says just what the field does: all of it in sight, no part drawn in two dimensions, the same signs and digits)
   function sameAsNotation(t) {
     const html = mathEl.querySelector('.katex-html'), a0 = exprEl.selectionStart, b0 = exprEl.selectionEnd;
