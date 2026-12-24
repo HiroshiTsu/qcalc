@@ -1,6 +1,12 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.3.0 (docs/230): the card of what is new
+    "t.choose-the-screen-above-the.a9024b": "Scegli la schermata sopra i tasti: Semplice (tasti grandi), Funzioni o Conversione (unità e valute)",
+    "t.the-formulas-of-the-graphs.ce0762": "Anche le formule dei grafici si scrivono con i tasti della calcolatrice: ^, =, √, ∫ e altro",
+    "t.some-answers-were-corrected.5aea24": "Alcune risposte sono state corrette: ∫x² dx where x = 2 è 8/3 + C, non 4x + C. Le risposte nella cronologia restano come sono: rifai i calcoli importanti",
+    "t.also-new-in-2-2-1.6ef636": "Novità anche della 2.2.1",
+    "t.what-is-new-in-2-3-user.7b682e": "Novità della 2.3 (manuale) ›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used

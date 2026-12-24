@@ -2,6 +2,12 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.0 (docs/230): the card of what is new
+    "t.choose-the-screen-above-the.a9024b": "在按鍵上方選擇畫面：簡易（大按鍵）、函數、換算（單位與貨幣）",
+    "t.the-formulas-of-the-graphs.ce0762": "圖形的算式也能用和計算機相同的按鍵輸入：^、=、√、∫ 等",
+    "t.some-answers-were-corrected.5aea24": "修正了部分答案：∫x² dx where x = 2 是 8/3 + C（以前是 4x + C）。歷史紀錄的答案保持不變，重要的答案請重新計算確認",
+    "t.also-new-in-2-2-1.6ef636": "2.2.1 的新功能",
+    "t.what-is-new-in-2-3-user.7b682e": "2.3 的新功能（使用說明書）›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
