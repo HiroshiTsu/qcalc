@@ -2927,6 +2927,7 @@
     "t.to.3a59c4": " a ",
     "t.and-cannot-be-used-in-this.660c21": "«,» e «;» non si possono usare in questa casella",
     "t.separates-values-so-the.73086a": "«,» separa i valori, quindi il risultato è un elenco di valori (il separatore decimale è «.»)",
+    "t.separates-values-is-of.805356": "«,» separa i valori: qui {0} è calcolato su {1} valori (il separatore decimale è «.»)",
     "t.calculus-under-a-2d-graph.ad7e76": "«Analisi» sotto un grafico 2D disegna f′ e ∫f, la tangente in x = a, e segna zeri ed estremi; in 3D, «Derivate parziali» disegna ∂f/∂x e ∂f/∂y.",
     "t.never-shows-all-digits-of.70d839": "«Mai» mostra tutte le cifre anche dei grandi interi",
     "t.none.3c6b18": "(nessuno)",

@@ -664,6 +664,7 @@
     Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
     // ((2.3.0, NG-904) a value that is ans from now on (the one of before ans2), for the one that holds what uses ans meanwhile: keepAsAns. As engineCommit below, not waiting for the hold
     Bridge.newAns = function engineCommit(expr) { return send('calc', { expr, preview: false, store: true, timeout: 4000 }); };
+    Bridge.heldNow = () => !!held;
     Bridge.heldDone = async () => { while (held) await held; };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
@@ -1021,6 +1022,8 @@
   }
   // whether the sign at i is the point of a number with letters among its digits: 0x7B.C, in base 12 0.A9 ((2.2.1, NG-41) base 11 to 36)
   const basedPoint = (t, i) => QalcCore.lex.hexPoint(t, i) || QalcCore.lex.basePoint(t, i, Number(S.base) > 10); // num-ok: count
+  // ((NG-729) the "," between two elements of a row as it is shown with the decimal comma: a wide space of its own (U+2003), read back as the "," it was. It was two
+  // spaces, and [3, m × 0,5] shown as [3  m × 0,5] was 1,5 m when the line was worked out again
   // the engine's form → as typed and shown (decimal comma, ";" between arguments, spaces in [ ])
   // (declared as functions: store.form above is asked while the page starts)
   function toDisplay(t) { return withSigns(t, false); }
@@ -1585,6 +1588,8 @@
     removeAt(i) { history.splice(i, 1); },
     /** a line put at i (at the end when the list is shorter) */
     insertAt(i, row) { history.splice(Math.min(i, history.length), 0, row); },
+    /** ((NG-735) the line h, whose answer the engine keeps now, is ans */
+    asAns(h) { h.ansAt = ansNos.slice(); setAnsNos([h.n].concat(ansNos)); },
     /** ((2.2.0, QRF-69, QRF-70) whether count new lines have room and numbers (hasHistoryRoom, 0150: said when not) */
     room(count, replacing, last) { return hasHistoryRoom(count, replacing, last); }
   });
@@ -1648,7 +1653,7 @@
   // tool, then ans2 + 1 was 8 after = (the engine's ans2: 7) and (20) + 1 when it was worked out again, and the lines that went on from
   // 7 were not found when 7 was edited.
   // ((2.3.0, NG-904) isans: the line of = of the screen "Convert", kept as a result of a tool and given to the engine as its ans: keepAsAns)
-  const ansSkip = (h) => !!(h && (h.tool !== undefined || (h.noans && !h.isans)));
+  const ansSkip = (h) => !!(h && ((h.tool !== undefined && typeof h.input !== 'string') || (h.noans && !h.isans))); // ((NG-735) ¬0 ∨ 0 typed and = pressed is 1, and ans
   let ansNos = (() => {
     const a = store.get('qalc.ansnos', null);
     if (Array.isArray(a) && a.length <= 5 && a.every((n) => Number.isInteger(n) && n <= histNo)) return history.length ? a.slice() : [];
@@ -3611,8 +3616,9 @@
   async function inputNotes(expr0, opts) {
     const notes = [], N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
     if (!N) return notes;
-    if (N.list && !commaMode) {
-      notes.push(N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
+    if ((N.list || N.apart) && !commaMode) {
+      notes.push(N.apart ? trf('t.separates-values-is-of.805356', '"," separates values: {0} is of {1} values here (the decimal point is ".")', '「,」は値の区切りなので、{0} は {1} 個の値で計算しました（小数点は「.」）', N.apart.name, N.apart.n)
+        : N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
         N.thousands, N.thousands.replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
@@ -5139,6 +5145,8 @@
   let committing = false, stopping = false, busyTimer = null, commitWaiting = false;
   // ((2.2.1, NG-736) an = being worked out is waited for before the engine is given the ans of the history (an edit taken back, a file read): the engine keeps the
   // answer of that = as ans, and an ans sent after it, that of the line before, took its place
+  // (what = asks the engine: K2, engineCommit; keep: the answer is its ans)
+  Bridge.eqCalc = (expr, opts, limit, keep) => Bridge.commit('calc', { expr, opts, timeout: (limit || timeLimit()) * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep);
   Bridge.eqDone = async () => { while (committing) await new Promise((r) => setTimeout(r, 15)); };
   // ((2.1.0, fix/preview-after-eq) the number of = pressed: a preview asked before the last = is not shown when its answer comes after
   // that = was worked out. Until then an = that was decided at once (in degrees, laplace(…): "Giac works in radians") was followed by
@@ -5265,7 +5273,7 @@
     // ((fix/qrf-52-78, HV-2) no line for no sure digit (HT-1): the engine's ans taken back; a name not given it (its value first, nameless)
     const engineNow = async () => {
       const hd = rx.expr.indexOf('±') >= 0 ? QalcCore.names.headOf(rx.expr) : null, vd = !!hd && hd.args === null && !hd.body.startsWith('='), body = vd ? hd.body.trimStart() : '';
-      const ask = (e, keep) => Bridge.commit('calc', { expr: e, opts: casOpts, timeout: limit * 1000, max_chars: MAX_RESULT, tail_chars: TAIL_RESULT }, keep); // (= : K2, engineCommit)
+      const ask = (e, keep) => Bridge.eqCalc(e, casOpts, limit, keep);
       const pre = vd ? settleUnc(await ask(body, false), body, expr, refs) : null; if (pre && pre.lossFail) return pre; // (no name given it)
       const raw0 = await ask(rx.expr, true), u = settleUnc(raw0, rx.expr, expr, refs);
       if (u && u.lossFail) ansAgain(raw0); // (the ans it kept, taken back)
@@ -7507,6 +7515,8 @@
     });
     rx.approx = used;
     rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
+    // ((NG-734) a new line whose ans has a width of its own (5 ± 0.1): put in as #n is; ans × 3 of the engine's own ans is shown by it as 15, without the ±
+    if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && QalcCore.value.measured(v) ? k : -1; }, pr, used);
     if (rx.error || !h) return rx;
     rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
     return rx;
@@ -7665,8 +7675,8 @@
   // ± of such a value has its digits that are right (settleUnc). '' when there is no value. Until then the memory kept the answer shown:
   // 2^0.3 M+ kept 1.23114441334492, and MR^10 was ≈ 8.00000000000024 (8 with #n); an approximate value had no ±, and what was worked
   // out from it was shown "="
-  async function keptValue(r, engineExpr, shownExpr, opts) {
-    settleUnc(r, engineExpr, shownExpr, [], curPrecision());
+  async function keptValue(r, engineExpr, shownExpr, opts, refs) {
+    settleUnc(r, engineExpr, shownExpr, refs || [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
     const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
@@ -7686,7 +7696,8 @@
   // ((2.0.0, 0-B) refs: the approximate values it used ({ label: "#12", p: the digits it was worked out with, low: fewer than now }): the
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
-    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.spread(String(shownExpr || ''), engineExpr)) return r; // ((NG-234) a value with a ± of its own used: the answer has one
+    // ((NG-234, NG-734) a value with a ± of its own used, in the text, of a line or of ans: the answer has one
+    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.spread(String(shownExpr || ''), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")
@@ -7880,6 +7891,7 @@
   // #n of an approximate line: { text: "0.7834305107±5E-11", plain, label, p, low } or null (exact: as it is)
   function refApprox(h, prec) {
     const k = isSure(h) ? null : QalcCore.value.ofRow(h);
+    const own = k && QalcCore.value.measured(k); if (own) return Object.assign({ label: '#' + h.n, measured: true }, own, { text: QalcCore.value.ownSpread(own.text) }); // ((NG-734) 5 ± 0.1; as NG-234 writes it: (512±1)*3 is 1.5 × 10³ to the engine, NG-905
     if (!k || k.exact) return null;
     if (!sureCache.has(h)) knowSure(h); // (a line of before the start of the app: known the next time, and at "=": refineRefs)
     return Object.assign({ label: '#' + h.n }, QalcCore.value.forEngine(k, prec, hpGet(h, prec) || ''));
@@ -7889,7 +7901,7 @@
   // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
-    if (!depth && !stopping) await sureRefs(expr, prec); // ((HL-1)
+    if (!depth && !stopping) await sureRefs(expr, prec, own); // ((HL-1)
     for (const n of new Set(lineRefs(expr))) {
       if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
@@ -7912,7 +7924,7 @@
         const rx = editRefs(h.cas && h.cas.expr ? h.cas.expr : h.expr, h, prec + 5);
         if (rx.error || !history.includes(h)) continue;
         const ex = rx.expr;
-        const o = Object.assign(lineOpts(h), { precision: prec + 5 }), r = settleUnc(await lineAgain(ex, o, Math.min(left, 8000)), ex, h.expr); // (5 digits more, so that the answer has all its digits)
+        const o = Object.assign(lineOpts(h), { precision: prec + 5 }), r = settleUnc(await lineAgain(ex, o, Math.min(left, 8000)), ex, h.expr, rx.approx); // (5 digits more, so that the answer has all its digits)
         if (!came(r) || r.comparison) continue;
         const got = approxDecimal(typeof r.input === 'string' && r.input ? r.input : lastForm(String(r.result)), true);
         if (!got || !decAgree(got, d)) continue;
@@ -7964,12 +7976,12 @@
     sureCache.set(h, own); // (asked once: who asks meanwhile waits for the same answer)
     return (own.work = (async () => {
       for (const n of new Set(lineRefs(h.expr))) if (n !== '?' && n < h.n && (depth || 0) < 4) await knowSure(history.find((x) => x && x.n === n), prec, (depth || 0) + 1);
-      const rx = editRefs(h.expr, h, prec);
+      const rx = editRefs(h.expr, h, prec), ex = QalcCore.asks.unbased(String(rx.expr || ''));
       if (rx.error || rx.hidden || !history.includes(h)) return;
       const o = engineOpts.value(h.angle ? { angle: h.angle } : {}, { precision: h.prec, approx: 'auto', fraction: 'auto' });
-      const r = await lineAgain(rx.expr, o, 1500), got = came(r) ? QalcCore.width.bare(approxDecimal(String(r.input || r.result), true)) : '';
+      const r = await lineAgain(ex, o, 1500), got = came(r) ? QalcCore.width.bare(approxDecimal(String(r.input || r.result), true)) : '';
       if (whole) {
-        const z = got === d && r.approx ? await sureZeros(d, rx.expr, o, 1500) : d;
+        const z = got === d && r.approx ? await sureZeros(d, ex, o, 1500) : d;
         if (z !== d && own.src === h.result && history.includes(h)) { h.input = z; saveHistory(); } // await-ok: of the answer it was asked for (src)
         return;
       }
@@ -7977,7 +7989,12 @@
     })().catch((e) => { try { console.warn('history: #' + h.n + ' not looked at again', e && e.message); } catch (e2) { } }));
   }
   // the lines a text uses; the newest line as soon as it is kept (the preview puts #n in at once)
-  const sureRefs = async (expr, prec) => { for (const n of new Set(lineRefs(expr))) if (n !== '?') await knowSure(history.find((x) => x && x.n === n), prec, 0); };
+  const sureRefs = async (expr, prec, own) => {
+    // (the ans of a line worked out again, whose number is own, is a line as #n is: 0.1 to hex, ans × 3)
+    const at = own ? history.findIndex((x) => x && x.n === own) : -1;
+    if (at >= 0) for (const p of QalcCore.lex.ansIn(expr).map((d) => history[ansIdx(at, d)])) await knowSure(p, prec, 0);
+    for (const n of new Set(lineRefs(expr))) if (n !== '?') await knowSure(history.find((x) => x && x.n === n), prec, 0);
+  };
   // ((HT-2) line h (at i) worked out again from its expression with the digits and the angle it was worked out with: kept for #n when the
   // answer is the same as the line's (not when a value it used has changed since, or it used an approximate value: "±")
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
@@ -11114,9 +11131,10 @@
     const raw = exprEl.value.trim(), own = !raw ? history[history.length - 1] : kept && raw === kept.raw ? kept.h : null;
     if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
     const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : asRead(raw);
-    const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
-    return { v, ex: rx.expr, error: rx.error || '' };
+    return memPut(v, !own && histEditing() ? histEdit.h : null);
   }
+  // (v with the answers of its lines put in; h: the line it is edited in)
+  function memPut(v, h) { const rx = editRefs(v, h); return { v, ex: rx.expr, error: rx.error || '', refs: rx.approx, again: () => memPut(v, h) }; }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
   // ((2.2.0, ChatGPT's 2nd review, QRF-57) and how a value kept from a tool was rounded (shownRound, shownHow, round, formula): a line of a tool edited
@@ -11180,7 +11198,7 @@
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
-    if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    if (lineRefs(expr).length || QalcCore.lex.ansIn(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
     if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
@@ -11207,6 +11225,7 @@
     const s = { expr, result: r.result, approx: r.approx, cmp: r.comparison, base: Number(S.base), angle: target.angle || S.angle, msgs: (r.messages || []).filter((m) => m.type !== 'info').slice(0, 3), prec, read: QalcCore.history.READING }; // num-ok: count
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
+    if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
     if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
     if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
@@ -26901,7 +26920,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (own: 4.5±2.3 m, its own ±, as it is typed; (NG-738) \C, the constant of an integral)
     const v = $('#mem-val'), own = QalcCore.value.typedSpread(memory), text = own.replace(/\\(?=C)/g, '');
     // ((2.2.1, CW-1) an approximate value kept with its ± (0.78343051±5E-9): shown ≈ with its digits)
-    const pm = own === memory && /^([^±]*)±[^±]*$/.exec(memory);
+    const pm = own === memory && !QalcCore.value.measuredText(memory) ? /^([^±]*)±[^±]*$/.exec(memory) : null; // ((NG-734) 5.00±0.10 is shown whole
     // ((2.2.1, NG-311) an exact value that would be cut (−2499999999999999999999/100…, the head of a fraction) is shown as its decimal; MR puts the whole of it in)
     const long = !pm && !!memory && displayText(text).length > 16;
     if (long && memDec.of !== memory) memDecimal(memory);
@@ -26916,36 +26935,43 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function memOp(op) {
     if (!proGate('memkeys')) return Promise.resolve();
     if (op === 'MC') { memGen.next(); memory = ''; store.persist('qalc.memory', memory); showMemory(); return Promise.resolve(); }
+    const late = Bridge.heldNow(); // ((NG-736) the lines below an edit are worked out again: what #n and ans of it are is read after that, the text of it now)
     let m = null;
     if (op !== 'MR') {
       // (what M+ and M− add: the field as it is when pressed, or else the newest result: memValue)
       m = memValue();
       if (!m.v || m.v.indexOf('□') >= 0) { toast(tr('t.type-a-value-or-calculate.7d2aad', 'Type a value or calculate one first', '先に値を入れるか、計算してください'), 2000); return Promise.resolve(); }
-      if (m.error) { toast(m.error, 3500); return Promise.resolve(); }
+      if (m.error && !late) { toast(m.error, 3500); return Promise.resolve(); }
       if (!engineReady) { toast(tr('t.the-calculation-engine-is.1d94cc', 'The calculation engine is starting', '計算エンジンを準備中です'), 1500); return Promise.resolve(); }
     }
     const g = memGen.now();
     if (op === 'MR' && !memQueue.waiting) { memRecall(); return Promise.resolve(); } // (nothing on its way: at once)
     memQueue.waiting++;
-    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
+    memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : late ? Bridge.heldDone().then(() => memAdd(op, m.again(), g)) : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
     return memQueue.last;
   }
   function memRecall() {
     if (memory) insert(toDisplay(wrapValue(QalcCore.value.typedSpread(memory))), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
-  async function memAdd(op, m, g) {
+  async function memAdd(op, m0, g) {
+    const m = m0.error ? m0 : Object.assign({}, m0, { ex: QalcCore.asks.unbased(m0.ex) });
+    if (!memGen.current(g)) return;
+    if (m.error) { toast(m.error, 3500); return; }
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with
     // its ±), not the answer shown; as a preview, which changes nothing (a definition in the field, save(7, "zz"), is not run: the engine
     // says it is deferred, and nothing is added, as before)
     // ((2.2.1, NG-327) 3 km to m: the memory is in m, as in 2.2.0)
     // ((2.2.1, NG-730) d/dx x² where x = 3 is worked out by itself first: in brackets after the memory the engine did not put the 3 in, and the memory was 2x)
-    const o = engineOpts.value({ fraction: 'auto' }), ask = (expr) => Bridge.send('calc', { expr, opts: o, timeout: 3000, store: false, preview: true, input: true }), alone = QalcCore.tree.parse(m.ex).k === 'where' ? await ask(m.ex) : null;
+    const o = engineOpts.value({ fraction: 'auto' }), ask = (expr) => Bridge.send('calc', { expr, opts: o, timeout: 3000, store: false, preview: true, input: true }), 
+      // (and an integral, a sum …, whose terms may cancel: worked out with more digits where = does it. ∫₀¹ x⁵⁰ sin x dx in the memory was 3.2E18, for 0.0162…)
+      apart = QalcCore.tree.parse(m.ex).k === 'where' || QalcCore.asks.calls(m.ex, 'integrate', 'sum', 'product', 'limit', 'diff').length > 0, alone = apart ? await settleLoss(await ask(m.ex), m.ex, o, 8000) : null;
     if (!memGen.current(g)) return;
-    const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o) : '';
+    if (alone && alone.lossFail) { toast(alone.messages[0].text, 3500); return; }
+    const known = alone && came(alone) ? await keptValue(alone, m.ex, m.v, o, m.refs) : '';
     const [first, one, to] = known ? ['', known, ''] : QalcCore.asks.converted(m.ex), ex = first + '(' + (memory || '0') + ') ' + (op === 'M+' ? '+' : '−') + ' (' + one + ')' + to;
-    const r = await ask(ex); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
+    const r = await settleLoss(await ask(ex), ex, o, 8000); // ((2.2.1, HL-2) every decimal place: with 0 of them 255.5 was kept as 255.5±0.05)
     if (!memGen.current(g)) return; // ((CW-2) MC meanwhile
-    const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o) : '';
+    const none = kindOf(r), t = came(r) ? await keptValue(r, ex, m.v, o, (m.refs || []).concat({ measured: QalcCore.value.measuredText(memory) })) : '';
     if (!memGen.current(g)) return;
     const err = (r.messages || []).find((m) => m.type === 'error');
     if (!t || err) { toast((none.kind === 'absent' && none.why !== 'later' ? Bridge.noAnswer(none.why) : '') || localMessage(r.error || (err && err.text)) || tr('t.could-not-add-it-to-the.bc341e', 'Could not add it to the memory', 'メモリーに足せませんでした'), 2500); return; }
@@ -32292,9 +32318,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (histEdit) endHistEdit(true);
     if (kept) releaseKept('clear');
     const t = TOOLS.find((x) => x[0] === o.tool);
-    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}));
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : {}));
     histStore.keep(history);
     historyChanged();
+    if (o.value !== undefined) histStore.asAns(history[history.length - 1]);
     histEl.scrollTop = histEl.scrollHeight;
     histPinned = true;
     toast(tr('t.kept-in-the-history.482679', 'Kept in the history', '履歴に残しました'), 1800);
@@ -32334,10 +32361,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     else { msgEl.textContent = w.error; msgEl.className = 'msg error'; }
   }
   // ((2.2.0, QRF-68) keep: a line pasted into the history, the field and its message left as they are; a failure is counted by the paste)
-  async function itCommit(kind, raw, keep) { // await-ok(1): part of = (committing): the field is emptied only when its lane did not move (CW-3)
+  async function itCommit(kind, raw, keep) { // await-ok(2): part of = (committing): the field is emptied only when its lane did not move (CW-3)
     const edits = exprEl.gen.now(), w = await itWork(kind, raw, false);
     if (!w.ok) { if (!keep) { msgEl.textContent = w.error; msgEl.className = 'msg error'; } return; }
-    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null }));
+    // ((2.3.0, NG-735) its answer a number (1 (true), |{1, 2, 3}| = 3): the engine keeps it as ans, as of any line; until then ans × 3 after it went on
+    // from the line before it, and #n of it could not be used
+    const kept1 = w.r.value !== undefined && histStore.room() ? await Bridge.eqCalc(w.r.value, engineOpts.value(), 0, true) : null;
+    addToolLine(Object.assign({}, w.r, { mini: w.r.mini || null, value: came(kept1) ? w.r.value : undefined }));
     // ((2.2.1, fix/review7-it, CW-3 of the reviewer's whole review of 12-21) the field emptied only when it was not edited while it.js
     // loaded (its edits counted as for RPN's ENTER, A9): until then what was typed meanwhile was lost, also the same text typed again
     if (!keep) { if (exprEl.gen.current(edits)) { exprEl.value = ''; exprChanged(); showPreview(null); } msgEl.textContent = ''; }
@@ -35407,7 +35437,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the value of a line that the file writes in its column "QCalc 2.1 value" (what #n takes: a value kept from a tool, the exact value of an
   // answer when it is plain arithmetic or a decimal, the solutions of an equation), or ''. ((2.2.1, A1) also what the lines of a file and of
   // the history are compared by, histSameLine)
-  const histValueCell = (h) => (!h.tool && typeof h.input === 'string' && !(h.noans && saysExact(h)) && ((h.noans && !h.formula && !h.cmp && keptValueOk(h)) || histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
+  const TOOL_VALUE = /^\d{1,15}$/; // ((NG-735) the number of a tool's line: 1 (true), |A| = 3)
+  const histValueCell = (h) => (h.tool ? (TOOL_VALUE.test(h.input) ? h.input : '') : typeof h.input === 'string' && !(h.noans && saysExact(h)) && ((h.noans && !h.formula && !h.cmp && keptValueOk(h)) || histDec(h.input) || histValueOk(h.input) || (h.cmp && HIST_VEC.test(h.input))) ? h.input : '');
   // the value of an equation's answer ("x = 2", "x = 2 or x = −2"): its solutions (2, [2  −2]), each the number after an "=" of the
   // answer, in order (a value that is not so is not taken)
   function histSolFits(t, res) {
@@ -35609,6 +35640,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const ans = unguard(r[col.result]);
         if (!ans || ans.length > 4000) { bad++; continue; }
         const h = { tool: tl.tool, icon: tl.icon, tin: tl.tin.slice(0, 2000), expr: '', result: ans, state: null, base: 10, angle: S.angle, msgs: [], t: t0 || now - (rows.length - i) };
+        const num = col.value >= 0 ? String(r[col.value] || '').trim() : '';
+        if (TOOL_VALUE.test(num)) h.input = num; // ((NG-735)
         if (col.star >= 0 && /★|^(1|true|yes)$/i.test(String(r[col.star] || '').trim())) h.star = true;
         const note = col.note >= 0 ? unguard(r[col.note]).slice(0, 120) : '';
         if (note) h.note = note;
@@ -35685,7 +35718,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     star: (h) => !!h.star,
     note: (h) => String(h.note || '').trim(),
     no: (h) => h.n || h.old || 0,
-    value: (h) => (h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
+    value: (h) => (h.tool ? histValueCell(h) : h.noans && typeof h.input === 'string' && !saysExact(h) ? h.input : ''),
     context: (h) => csvContext(h)
   });
   const histCsvKey = (h) => JSON.stringify(QalcCore.history.FILE_KEY.map((c) => KEY_CELL[c](h)).concat([QalcCore.history.lossOf(h)]));

@@ -2922,6 +2922,7 @@
     "t.to.3a59c4": " sampai ",
     "t.and-cannot-be-used-in-this.660c21": "“,” dan “;” tidak dapat dipakai di kotak ini",
     "t.separates-values-so-the.73086a": "“,” memisahkan nilai, jadi hasilnya daftar nilai (tanda desimalnya “.”)",
+    "t.separates-values-is-of.805356": "“,” memisahkan nilai: di sini {0} dihitung dari {1} nilai (tanda desimalnya “.”)",
     "t.calculus-under-a-2d-graph.ad7e76": "“Kalkulus” di bawah grafik 2D menggambar f′ dan ∫f, garis singgung di x = a, serta menandai titik nol dan ekstrem; dalam 3D, “Turunan parsial” menggambar ∂f/∂x dan ∂f/∂y.",
     "t.never-shows-all-digits-of.70d839": "“Tidak pernah” juga menampilkan semua digit bilangan bulat besar",
     "t.none.3c6b18": "(tidak ada)",

@@ -110,20 +110,19 @@ if (require.main === module) (async () => {
       // (an equation solved, a set, "1 (true)": no line that goes on, or its number and no longer "x"; the text is compared only)
       const text = !b.no && (n.ref.no ? /cannot be used in a calculation/.test(n.ref.no) : /^[a-z]\s*=/.test(b.text || '') || /^= ?["']/.test(b.text || '')); // (and a definition, h(t) := …, whose answer is a text)
       if (/^TIME/.test((b.no || '') + (node.no || ''))) { add('time'); continue; }
-      // (3/2 = 1.5 and 1.5; the same written another way, (9/4)x² + 3C and 2.25x² + 3C: their difference is 0. A width typed with ± is not compared: ans has it and #n only the
-      // digits that are right, as in 2.2.0, NG-734)
-      const last = (x) => String(x).split(/ [≈=] /).pop(), wide = /±|interval|uncertainty/.test(t), bare = (x) => String(x).replace(/ {2}\{.*$/, '').replace(/±[\d.]+(?:E[−-]?\d+)?/g, '').replace(/'(\p{L}+)'/gu, '$1');
+      // (3/2 = 1.5 and 1.5; the same written another way, (9/4)x² + 3C and 2.25x² + 3C: their difference is 0.)
+      const last = (x) => String(x).split(/ [≈=] /).pop(), bare = (x) => String(x).replace(/ {2}\{.*$/, '').replace(/±[\d.]+(?:E[−-]?\d+)?/g, '').replace(/'(\p{L}+)'/gu, '$1');
       const zero = async (x, y) => { const P = N.P.dot, f = (z) => P.core.answer.constantKept(bare(z).split(/ [≈=] /)[0]); try { const e = P.engineForm('(' + f(x) + ') − (' + f(y) + ')').expr, r = e && await N.ask(P, e, Object.assign(P.optsFor(e), { approx: 'approx', structuring: 'simplify' })), v = r && r.ok && String(r.result).replace(/−/g, '-').replace(/\s?[^\d.E-].*$/u, ''); return !!v && Math.abs(Number(v)) < 1e-9; } catch (q) { return false; } };
       const same = async (x, y) => x === undefined || y === undefined || sameValue(x, y) || sameValue(last(x), last(y)) || sameValue(bare(last(x)), bare(last(y))) || await zero(x, y);
       // the screen and the functions in Node
       if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no && !text) {
         if (!await same(b.raw, node.raw)) bad.push('Node: ' + node.text);
-        if (node.next && !wide && !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
+        if (node.next && !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
         if (node.mem && node.mem !== 'NONE' && b.mem && !await same(b.mem.replace(/±.*$/, ''), node.mem.replace(/±.*$/, ''))) bad.push('Node: MR × 3 ' + node.mem);
         // the screen with itself: ans is #n, the line edited and not changed is the same, the memory takes the value
-        if ((!n.ans.no !== !n.ref.no && !wide) || !await same(n.ans.raw, n.ref.raw)) bad.push('ans × 3 ' + (n.ans.no || n.ans.res));
-        if (n.edit && (n.edit.no || !await same(n.edit.raw, n.first.raw))) bad.push('edited: ' + (n.edit.no || n.edit.res));
-        if (n.after && !wide) for (const [x, y, w] of [[n.after[0], n.ans, 'ans × 3'], [n.after[1], n.ref, '#n × 3']]) if (x && !y.no && !await same(x.raw, y.raw)) bad.push('edited, ' + w + ': ' + x.res);
+        if (!n.ans.no !== !n.ref.no || !await same(n.ans.raw, n.ref.raw)) bad.push('ans × 3 ' + (n.ans.no || n.ans.res));
+        if (n.edit && n.edit.no !== 'NO MENU' && (n.edit.no || !await same(n.edit.raw, n.first.raw))) bad.push('edited: ' + (n.edit.no || n.edit.res));
+        if (n.after) for (const [x, y, w] of [[n.after[0], n.ans, 'ans × 3'], [n.after[1], n.ref, '#n × 3']]) if (x && !y.no && !await same(x.raw, y.raw)) bad.push('edited, ' + w + ': ' + x.res);
         if (!n.mem && !DEFINES.test(t.replace(/where.*$/, ''))) bad.push('no memory'); // (what defines something is not run by M+)
       }
       let d = differ(a, b); if (/^(?:next|memory)$/.test(d) && (text || await same(d === 'next' ? a.next : a.mem, d === 'next' ? b.next : b.mem))) d = ''; 

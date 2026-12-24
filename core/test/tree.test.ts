@@ -437,8 +437,25 @@ test('NG-146 the word integral takes its dx as ∫ does: integral x² dx is x³/
   assert.equal(sent('integral(x²) + 3 dx'), 'integrate(x^2)+(3*dx)');
   assert.equal(sent('∫ integral(x²) dx'), 'integrate(integrate(x^2))');
 });
-test('TR50 an integral without limits in a function is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and f(x) of integrate(x^2, x) +∞ (NG-728, NG-739)', () => {
+test('TR50 an integral without limits is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and is 8/3 + C (NG-728)', () => {
+  const F: Record<string, { sig: string; expr: string }> = { ix: { sig: 'ix(x)', expr: 'integrate(x^2)' }, iy: { sig: 'iy(x)', expr: '1 + integrate(x^2, undefined, undefined, x)' }, ia: { sig: 'ia(a)', expr: 'integrate(a x)' } };
+  useDefined(null, (f) => f in F, (f) => F[f] || null);
+  try { all({ 'ix(2)': `(${of('(\\x__)^2', '2')})`, 'iy(2)': `(1+${of('(\\x__)^2', '2')})`, 'ia(2)': '(integrate((2)*x))', 'ia(x)': `(${of('(x)*(\\x__)', 'x')})` }); } finally { useDefined(null); }
+  all({ '∫x² dx where x = 2': of('(\\x__)^2', '2'), '∫x² dx where y = 2': 'integrate(x^2) where y = 2', 'x² where x = 2': '(x^2) where x = 2' });
+});
+test('TR51 a sign and a number right after a name, with no space, are of it in a row: [3 m*2 4] is 3, 2 m and 4 (NG-729)', () => {
+  all({ '[3 m*2 4]': '[3, m*2, 4]', '[2 s-1]': '[2, s-1]', '[3 m/2 4]': '[3, m/2, 4]', '[5 m/s 3]': '[(5*m)/s, 3]', '[3 kg*m 4]': '[(3*kg)*m, 4]', '[3 m^2 4]': '[3*(m^2), 4]', '[3 m * 2 4]': '[(3*m)*2, 4]' });
+});
+test('TR52 what is in a definition stands at its place in the whole text (NG-737)', () => {
+  const t = 'f(x) := 1 + integrate(cos(x))', n = parse(t) as Tree, at = (x: Tree): string => t.slice(x.a, x.b);
+  assert.ok(n.k === 'define' && n.x.k === 'sum'); assert.equal(at((n.x as Extract<Tree, { k: 'sum' }>).x[1].v), 'integrate(cos(x))');
+});
+test('TR50b an integral without limits in a function is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and f(x) of integrate(x^2, x) +∞ (NG-728, NG-739)', () => {
   const F: Record<string, { sig: string; expr: string }> = { ix: { sig: 'ix(x)', expr: 'integrate(x^2)' }, iy: { sig: 'iy(x)', expr: '1 + integrate(x^2, x)' }, ia: { sig: 'ia(a)', expr: 'integrate(a x)' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);
   try { all({ 'ix(2)': `(${of('(\\x__)^2', '2')})`, 'iy(x)': `(1+${of('(\\x__)^2', 'x')})`, 'ia(2)': '(integrate((2)*x))', 'ia(x)': `(${of('(x)*(\\x__)', 'x')})` }); } finally { useDefined(null); }
+});
+test('TR53 seconds2 is a power of the unit as meter2 is, not sec(onds2); a chain after where is refused; a letter with its sign leaves the units of the values', () => {
+  all({ seconds2: 'seconds2', second1: 'second1', meter2: 'meter2', sec5: 'sec(5)', '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))': '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))', '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3': '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3' });
+  for (const t of ['a where a = 2 = 3', 'a where a = 2 m == 3 m']) assert.equal(parse(t).k, 'refused', t);
 });

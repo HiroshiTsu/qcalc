@@ -3,9 +3,8 @@
 import { own } from './symbols.ts';
 import { parse, parts, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn } from './write.ts';
-import { CIRCULAR } from './functions.ts';
-import { pmRight } from './engine.ts';
-import { hasOwnSpread } from './value.ts';
+import { CIRCULAR, takingOf } from './functions.ts';
+import { hasOwnSpread, pmRight } from './engine.ts';
 import { inWord } from './vars.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
@@ -72,6 +71,11 @@ export function converted(t: string): readonly [string, string, string] {
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
   return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
+/** The expression without the base its answer is written in: 0.1 to hex is 0.1, and its value is exact though what is shown is ≈ (#1 × 3 was "no digit is sure"). */
+export function unbased(t: string): string {
+  const n = parse(t);
+  return n.k === 'to' && /^(?:hex\w*|bin\w*|oct\w*|duo\w*|base[ \u00a0]*\d+)$/i.test(n.to.trim()) ? converted(t)[1] : t;
+}
 /** Can the C of its answer be the constant of an integral: is there an integral without limits, or a differential equation, in it or in a function of the user's that it uses?
  * Else a C is coulombs: 4/3 C as #n × 3 V was 4C V, not 4 J (NG-738). */
 export function constantIn(t: string): boolean {
@@ -125,7 +129,7 @@ export const angled = (t: string): boolean => { const a = asked(t); return !!a &
 const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));
 /** What is worth a line under the answer. list: values between ","; thousands: 1,000 as two of them; calls: the names before brackets (called: with the brackets
  * right after it, not xy²(3)); angle: sin(30); root: (−8)^(1/3); many: 5!!, (n)!!! */
-export type Notice = { readonly list: boolean; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null };
+export type Notice = { readonly list: boolean; readonly apart: { readonly name: string; readonly n: number } | null; readonly thousands: string; readonly calls: ReadonlyMap<string, boolean>; readonly angle: readonly [string, string] | null; readonly root: readonly [string, string] | null; readonly many: { readonly n: string; readonly op: string } | null };
 export function notices(t: string): Notice | null {
   const a = asked(t);
   if (!a) return null;
@@ -146,7 +150,10 @@ export function notices(t: string): Notice | null {
     if (n.k === 'post' && !many && /^!!/.test(n.op)) many = { n: n.x.k === 'num' ? n.x.text : '', op: n.op };
     parts(n).forEach(look);
   })(top);
-  return { list, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
+  // (total 100,01 is 101, of 100 and 01; not total 1, 2 nor 1,2,3, which are meant so. apart: the function without brackets, and how many values it has)
+  const w = of.k === 'call' && of.bare && !list ? (/^\p{L}+/u.exec(t.slice(of.a)) || [''])[0] : '', T = w ? takingOf(w) : null, rest = w ? t.slice(of.a, of.b) : '';
+  const apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
+  return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was

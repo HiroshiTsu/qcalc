@@ -2931,6 +2931,7 @@
     "t.to.3a59c4": " à ",
     "t.and-cannot-be-used-in-this.660c21": "« , » et « ; » ne peuvent pas être utilisés dans cette case",
     "t.separates-values-so-the.73086a": "« , » sépare des valeurs, donc le résultat est une liste de valeurs (le séparateur décimal est « . »)",
+    "t.separates-values-is-of.805356": "« , » sépare des valeurs : {0} porte ici sur {1} valeurs (le séparateur décimal est « . »)",
     "t.calculus-under-a-2d-graph.ad7e76": "« Analyse » sous un graphique 2D trace f′ et ∫f, la tangente en x = a, et marque les zéros et les extremums ; en 3D, « Dérivées partielles » trace ∂f/∂x et ∂f/∂y.",
     "t.never-shows-all-digits-of.70d839": "« Jamais » affiche aussi tous les chiffres des grands entiers",
     "t.none.3c6b18": "(aucun)",

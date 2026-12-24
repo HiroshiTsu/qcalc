@@ -2922,6 +2922,7 @@
     "t.to.3a59c4": " a ",
     "t.and-cannot-be-used-in-this.660c21": "“,” e “;” não podem ser usados nesta caixa",
     "t.separates-values-so-the.73086a": "“,” separa valores, então o resultado é uma lista de valores (o separador decimal é “.”)",
+    "t.separates-values-is-of.805356": "“,” separa valores: aqui {0} é calculado com {1} valores (o separador decimal é “.”)",
     "t.calculus-under-a-2d-graph.ad7e76": "“Cálculo” abaixo de um gráfico 2D desenha f′ e ∫f, a tangente em x = a, e marca zeros e extremos; em 3D, “Derivadas parciais” desenha ∂f/∂x e ∂f/∂y.",
     "t.never-shows-all-digits-of.70d839": "“Nunca” mostra todos os algarismos de inteiros grandes também",
     "t.none.3c6b18": "(nenhum)",
