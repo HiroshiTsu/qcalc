@@ -76,7 +76,7 @@
 | test-polararea230.js | 7 / 7 |
 | test-graphlow221.js・test-review8graph.js | 8 / 8・8 / 8（取り込みの前の版で） |
 | test-graph200.js・test-cadrev200.js | 13 / 13・8 / 8 |
-| test-calculus-sweep221.js | 7 分で終わらず、結果なし（途中の不合格は見ていない） |
+| test-calculus-sweep221.js | CS01〜CS03 合格（誤り 0）。その後は 8 分で時間切れ、残りは流していない |
 | npm test | 538 / 538 |
 | CI のソースの試験（tests/refactor） | 引数のいる typed-before を除いて全部合格 |
 
