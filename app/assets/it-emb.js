@@ -172,7 +172,7 @@
         const signP = sg ? clean_.slice(0, 1) : '', intP = clean_.slice(sg ? 1 : 0, (sg ? 1 : 0) + m), fracP = clean_.slice((sg ? 1 : 0) + m);
         steps.push(TF('t.2.848f66', '{0} ÷ 2^{1} = {2}', '{0} ÷ 2^{1} = {2}', bs(raw), n, SN(val, 12)));
         const rows = [[T('t.word.44363c', 'Word', '語'), bs(raw) + ' = ' + hexW(raw, Math.ceil(w / 4) * 4)], [T('t.bits.a36a25', 'Bits', 'ビット'), (signP ? signP + ' | ' : '') + (intP || '·') + ' . ' + fracP], [T('t.value.8dce17', 'Value', '値'), SN(val, 12)],
-          [T('t.step-2.eb2aa5', 'Step (2⁻ⁿ)', '刻み（2⁻ⁿ）'), SN(1 / sc, 8)], [T('t.range.a16c5b', 'Range', '範囲'), SN(Number(lo) / sc, 10) + ' … ' + SN(Number(hi) / sc, 10)]];
+          [T('t.step-2.eb2aa5', 'Step (2⁻ⁿ)', '刻み（2⁻ⁿ）'), SN(1 / sc, 8)], [TC('values', 't.range.a16c5b', 'Range', '範囲'), SN(Number(lo) / sc, 10) + ' … ' + SN(Number(hi) / sc, 10)]];
         if (x !== null) rows.push([T('t.rounding-error.667050', 'Rounding error', '丸め誤差'), SN(val - x, 6)]);
         let ans = TF('t.word.5e4610', '{0} → {1} (word {2})', '{0} → {1}（語 {2}）', x === null ? sx : SN(x, 10), SN(val, 10), hexW(raw, Math.ceil(w / 4) * 4));
         if (opt(v.y)) {
@@ -228,7 +228,7 @@
         if (!opt(v.n) || !opt(v.r)) return null;
         const n = countIn(v.n, T('t.bits.a36a25', 'Bits', 'ビット数'), { min: 1, max: 32 }), N = 2 ** n;
         const rm = /^\s*([−-]?[\d.,]+)\s*(?:\.\.|〜|～)\s*([−-]?[\d.,]+)\s*V?\s*$/.exec(v.r);
-        const volt = (t, what) => FR.rDec(H.numIn(String(t).replace(/\s*V$/, ''), what)), rg = T('t.range.a16c5b', 'Range', '範囲');
+        const volt = (t, what) => FR.rDec(H.numIn(String(t).replace(/\s*V$/, ''), what)), rg = TC('values', 't.range.a16c5b', 'Range', '範囲');
         const loV = rm ? volt(rm[1], rg) : FR.ZERO, hiV = volt(rm ? rm[2] : v.r, rg), vmin = FR.num(loV), vmax = FR.num(hiV);
         if (FR.cmp(hiV, loV) <= 0) throw SetErr('t.the-range-must-go-up-0-3-3.9b5453', 'The range must go up (0..3.3)', '範囲は小さい方から（0..3.3）');
         const lsb = (vmax - vmin) / N;

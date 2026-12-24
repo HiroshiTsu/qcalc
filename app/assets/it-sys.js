@@ -614,7 +614,7 @@
         const x = ipIn(v.ip);
         if (!x) return null;
         const { ip, p } = x, I = ipInfo(ip, p);
-        const rows = [[T('t.address.d70f93', 'Address', 'アドレス'), ip], [T('t.mask.8aadf1', 'Mask', 'マスク') + ' /' + p, I.mask], [T('t.network.53ebc5', 'Network', 'ネットワーク'), I.net], [T('t.broadcast.77ca3f', 'Broadcast', 'ブロードキャスト'), I.bc], [T('t.first-host.c9f3b9', 'First host', '最初のホスト'), I.first], [T('t.last-host.b15ba3', 'Last host', '最後のホスト'), I.last]];
+        const rows = [[T('t.address.d70f93', 'Address', 'アドレス'), ip], [T('t.mask.8aadf1', 'Mask', 'マスク') + ' /' + p, I.mask], [TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク'), I.net], [T('t.broadcast.77ca3f', 'Broadcast', 'ブロードキャスト'), I.bc], [T('t.first-host.c9f3b9', 'First host', '最初のホスト'), I.first], [T('t.last-host.b15ba3', 'Last host', '最後のホスト'), I.last]];
         const notes = [];
         if (String(v.test || '').trim()) {
           const t = ipNum(v.test);
@@ -626,7 +626,7 @@
         const o1 = ip >>> 24, priv = o1 === 10 || (o1 === 172 && (ip >>> 16 & 255) >= 16 && (ip >>> 16 & 255) <= 31) || (o1 === 192 && (ip >>> 16 & 255) === 168);
         notes.push((o1 < 128 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'A') : o1 < 192 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'B') : o1 < 224 ? TF('t.class-the-old-classes-by-the.4912d3', 'Class {0} (the old classes, by the first bits)', 'クラス {0}（昔のクラス、先頭のビットで）', 'C') : o1 < 240 ? T('t.multicast-class-d.bc5583', 'Multicast (class D)', 'マルチキャスト（クラス D）') : T('t.reserved-class-e.d26273', 'Reserved (class E)', '予約（クラス E）')) + (priv ? ' · ' + T('t.a-private-address.434cb5', 'a private address', 'プライベートアドレス') : ''));
         const hostsT = p === 32 ? T('t.one-address.b10a50', 'one address', 'アドレス 1 つ') : p === 31 ? T('t.2-a-point-to-point-link.133e1d', '2 (a point-to-point link)', '2（1 対 1 の回線）') : '2^' + (32 - p) + ' − 2 = ' + S(I.hosts);
-        return { ans: T('t.network.53ebc5', 'Network', 'ネットワーク') + ' ' + ipStr(I.net) + '/' + p, sub: TF('t.hosts.066cb4', '(hosts {0}–{1}: {2})', '（ホスト {0}〜{1}：{2} 台）', ipStr(I.first), ipStr(I.last), S(I.hosts)), note: notes.join(' · '),
+        return { ans: TC('IP', 't.network.53ebc5', 'Network', 'ネットワーク') + ' ' + ipStr(I.net) + '/' + p, sub: TF('t.hosts.066cb4', '(hosts {0}–{1}: {2})', '（ホスト {0}〜{1}：{2} 台）', ipStr(I.first), ipStr(I.last), S(I.hosts)), note: notes.join(' · '),
           steps: [TF('t.ones.fbf822', '/{0}: {0} ones = {1}', '/{0}：1 が {0} 個 = {1}', p, ipStr(I.mask)), TF('t.network-address-and-mask.080177', 'Network = address AND mask = {0}', 'ネットワーク = アドレス AND マスク = {0}', ipStr(I.net)), TF('t.broadcast-network-or-not.984236', 'Broadcast = network OR (NOT mask) = {0}', 'ブロードキャスト = ネットワーク OR（NOT マスク）= {0}', ipStr(I.bc)), TF('t.hosts.d33cb0', 'Hosts: {0}', 'ホスト数：{0}', hostsT)],
           // (each: the name and the decimal above its 32 bits, to fit a narrow screen)
           blocks: [block(T('t.decimal-and-binary-network.1a588a', 'Decimal and binary (network part marked)', '10 進と 2 進（ネットワーク部に色）'), el('div', { class: 'it-tw it-iplist' }, ...rows.map(([l, n]) => el('div', { class: 'it-iprow' }, el('div', {}, el('span', { class: 'it-iplbl', text: l + ' ' }), el('span', { class: 'it-ipdec', text: ipStr(n) })), bits(n, p)))))],

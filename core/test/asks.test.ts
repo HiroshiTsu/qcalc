@@ -55,7 +55,8 @@ test('what is asked of an expression, at the edges of each rule', () => {
       ["1!", false], ["1 or 1", false], ["1 & 3", true], ["not 1", false], ["~1", true], ["|1|", false], ["bitand(1,2)", true],
     ],
     lettersAt: [
-      ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", ""],
+      ["1!", ""], ["1e", ""], ["1a", "a1-2"], ["a\\a", "a0-1"], ["aπa", "a0-1 a2-3"], ["a1", ""], ["ex", "x1-2"],
+      ["ax", "a0-1 x1-2"], ["xa²", "x0-1 a1-2"], ["mx+b", "m0-1 x1-2 b3-4"], ["xsina", "x0-1 a4-5"], ["sen x", "x4-5"], ["tg x", "x3-4"], ["ab", ""], ["km x", "x3-4"], ["xa(x)", "x3-4"], ["sum(kx, k, 1, 3)", ""], // (NG-839)
       ["(−x)^(1/2)−rate^x integrate(ln(x)/x, undefined, π)", "x2-3 x16-17 x31-32 x34-35"],
     ],
     notices: [

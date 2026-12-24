@@ -149,6 +149,14 @@ test('TR50 a value in brackets for a letter that the function has and its limit 
     '(diff(a x^2, x, 1, a) where a = 2) + 1': '(diff((2)*(x^2), x, 1, 2))+1', '(diff(a x^2) where a = 2) + 1': '(diff((2)*(x^2)))+1', '(sum(n k, k, 1, n) where n = 3) + 1': '(sum((3)*\\k, 1, 3, \\k))+1', '(sum(n, 1, n) where n = 3) + 1': '(sum(\\n, 1, 3, \\n))+1',
     '(product(n, n, 1, n) where n = 4) + 1': '(product(\\n, 1, 4, \\n))+1', '(taylor(e^(a x), x, 3, a) where a = 2) + 1': '(taylor(e^((2)*x), x, 3, 2))+1', '(diff(a^3, a) where a = 2) + 1': '(diff(\\a^3, \\a, 1, 2))+1', '(solve(a x = 3, x) where a = 2) + 1': '(solve(((2)*x) = 3, x))+1' });
 });
+test('TR51 nCr and nPr with a power are functions beside something else too, and a name given with = in brackets (NG-823)', () => {
+  all({ 'mean(2, nCr^2(2,1))': 'mean(2, comb(2, 1)^2)', '3 + nCr²(4,2)': '3+(comb(4, 2)^2)', '-nPr^4(3,2)': '-(perm(3, 2)^4)', '|nPr⁴(3,2)|': 'abs(perm(3, 2)^4)', '5 nCr 2': 'comb(5, 2)', '(lg = 0) xor 1': '(lg = 0) xor 1', 'lg=0 xor 1': '(lg = 0) xor 1' });
+  assert.equal(parse('(ln) + 1').k, 'refused');
+});
+test('TR52 a value in brackets for a letter of a word: kx, xk² (NG-842)', () => {
+  // ((kx where k = 3) + 1 left the k in, and the engine said that it does not know it)
+  all({ '(kx where k = 3) + 1': '(((3)*x))+1', '1/(kx where k = 3)': '1/(((3)*x))', '(integrate(kx, x, 0, k) where k = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(5 km where m = 3) + 0': '(5*km)+0' });
+});
 test('TR15 a function of the user’s own with a sum, an integral, a limit in it is written out where it is used, each variable with a name that the values do not have (NG-63, NG-64, NG-65, NG-67)', () => {
   const F: Record<string, { sig?: string; expr: string }> = { h: { sig: 'h(x)', expr: 'sum(t x, 1, 3, t) + x!' }, w: { sig: 'w(a, b)', expr: 'integrate(a x + b, 0, 1, x)' }, v: { sig: 'v(x)', expr: 'h(x) + 1' }, k: { expr: 'sum(\\t*x, 1, 3, \\t)' }, s: { sig: 's(x)', expr: 'x^2' } };
   useDefined(null, (f) => f in F, (f) => F[f] || null);
@@ -400,4 +408,21 @@ test('NG-244 a value put in for a variable keeps what was one argument one argum
   assert.equal(substituted('sin 2x', B), 'sin 2(0.7)'); // (read the same: the text as it is typed)
   assert.equal(substituted('x²+y²', B), '(0.7)²+(0.3)²');
   assert.equal(substituted('2x + (', B), putAll('2x + (', { x: '(0.7)' })); // (not read: as it was)
+});
+test('NG-146 the word integral takes its dx as ∫ does: integral x² dx is x³/3 + C, not (x⁴/3 + Cx) d', () => {
+  for (const f of ['x² ', '2x ', 'sin x ', '1/x ', 'e^x ', 'x + 1 ', '(x+1)(x-1) ', '(2x) ', 'dx/x|']) {
+    const t = f.endsWith('|') ? f.slice(0, -1) : f + 'dx';
+    assert.equal(sent('integral ' + t), sent('∫' + t), t);
+    assert.equal(sent('Integrate ' + t), sent('∫' + t), t);
+  }
+  assert.equal(sent('integral t² dt'), sent('∫t² dt'));
+  assert.equal(sent('integral xdx'), 'integrate(x)');
+  assert.equal(sent('2 integral x dx + 1'), '(2*integrate(x))+1');
+  assert.equal(sent('integral ln x dx + integral x dx'), 'integrate(ln(x))+integrate(x)');
+  // (as before: arguments in brackets, dm a unit, × before dx, a sum after the brackets, the dx of an ∫ around it)
+  assert.equal(sent('integral(x², x, 0, 1)'), 'integrate(x^2, 0, 1, x)');
+  assert.equal(sent('integral x dm'), 'integrate(x)*dm');
+  assert.equal(sent('integral x² × dx'), 'integrate(x^2)*dx');
+  assert.equal(sent('integral(x²) + 3 dx'), 'integrate(x^2)+(3*dx)');
+  assert.equal(sent('∫ integral(x²) dx'), 'integrate(integrate(x^2))');
 });

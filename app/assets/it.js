@@ -4580,7 +4580,7 @@
     const L = grLayout(G, o);
     for (const x of G.V) if (!pos.has(x)) pos.set(x, L.pos.get(x));
     const W = Math.max(L.W, ...G.V.map((x, v) => pos.get(x)[0] + hw[v] + 8)), H = Math.max(L.H, ...G.V.map((x) => pos.get(x)[1] + r + 8));
-    const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': T('t.graph.9a7405', 'Graph', 'グラフ') });
+    const s = s0 || svg('svg', { class: 'it-svg it-graph', role: 'img', 'aria-label': TC('theory', 't.graph.9a7405', 'Graph', 'グラフ') });
     while (s.firstChild) s.removeChild(s.firstChild);
     s._W = W; s._H = H; s._r = r; s._pos = pos;
     if (G.dir) s.append(svg('defs', {}, svg('marker', { id: 'it-garr', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, svg('path', { d: 'M0,0 L10,5 L0,10 z', class: 'it-g-head' })),
@@ -4749,10 +4749,10 @@
     const summary = TF('t.vertices-edges.0f160d', '{0} vertices, {1} edges', '頂点 {0} 個、辺 {1} 本', n, m) + ' · ' + kindsTxt.join(T('t.x.d3bc9a', ', ', '、'));
     out.append(block(null, el('div', { class: 'it-ans' }, el('span', { class: 'it-ans-v', text: summary })),
       ...G.notes.map((t) => el('div', { class: 'it-note', text: t })),
-      answerBar({ tool: 'graph', input: () => oneLine(G.E.map((x, e) => eText(e)).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: T('t.graph.9a7405', 'Graph', 'グラフ'),
+      answerBar({ tool: 'graph', input: () => oneLine(G.E.map((x, e) => eText(e)).join('\n')).slice(0, 300), text: () => summary, state: () => ({ text: p.body.querySelector('.it-in').value, s: o.s, t: o.t, k: o.k, w: o.w }), title: TC('theory', 't.graph.9a7405', 'Graph', 'グラフ'),
         table: () => ({ head: G.wt ? ['from', 'to', 'weight'] : ['from', 'to'], rows: G.E.map((x) => [vName(x.u), vName(x.v)].concat(G.wt ? [grDecText(G, x.wi)] : [])), title: T('t.edges.dffa33', 'Edges', '辺'), name: 'graph-edges' }) })));
     if (big) dia.append(el('div', { class: 'it-note', text: TF('t.the-picture-is-drawn-for-up.18d20c', 'The picture is drawn for up to {0} vertices; the tables have them all.', '図は頂点 {0} 個までです。表にはすべてあります。', GR_DIA) }));
-    out.append(block(T('t.graph.9a7405', 'Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('t.a-vertex-can-be-moved-with-a.686b03', 'A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
+    out.append(block(TC('theory', 't.graph.9a7405', 'Graph', 'グラフ'), dia, ctl, info, el('div', { class: 'it-note', text: T('t.a-vertex-can-be-moved-with-a.686b03', 'A vertex can be moved with a finger. A tap on a vertex or an edge lights it here and in the tables.', '頂点は指で動かせます。頂点や辺をタップすると、図と表の同じところが光ります。') })));
     // the kinds, each with its reason and what shows it
     const rows = [];
     const add = (name, yes, why, showIt) => rows.push({ name, yes, why, showIt });
@@ -5900,12 +5900,16 @@
   const fxRounded = (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5); // (a half away from 0)
   // (b in a a whole number of times, but for the last digits of the computer's numbers: x rem (x/2590) is 0)
   const fxDivides = (a, b) => { const q = a / b; return Math.abs(q - Math.round(q)) <= 1e-15 * Math.abs(q); };
+  // ((2.3.0, NG-825) what is left of a number of 16 digits after whole turns, or whole times b, are taken out of it: nothing when it is 10^9 of them or more, so there is no value.
+  // 7³³ rem 1.7 was 0, without a word, and is 0.2. Whole numbers the computer has exactly stay: 10^15 mod 7. b too large for it, 2 mod e^950, was 0)
+  const FX_TURNS = 1e9, fxTurn = (f) => (x) => (Math.abs(x) < FX_TURNS ? f(x) : NO());
+  const fxLeft = (f) => (a, b) => (Number.isFinite(b) && Math.abs(a / b) < FX_TURNS || (Number.isSafeInteger(a) && Number.isSafeInteger(b)) ? (fxDivides(a, b) ? 0 : f(a, b)) : NO());
   // the functions by the names of the engine, as write.ts writes them, with how many values they take. Each gives a number, or REAL.NONE where it has no value
   // (core/src/real.ts, D-146: never NaN, 0 or false); those of fxLarge may be too large for the computer's numbers (∞), which is not "no value"
   const fxAll = (o, large) => Object.freeze(Object.fromEntries(Object.keys(o).map((k) => [k, REAL.lift(o[k], large)])));
   const fxFactorialOf = (x, step) => (fxWhole(x) && x >= 0 ? fxFactorial(x, step) : NO());
   const FX_ONE = Object.freeze(Object.assign({}, fxAll({
-    sin: Math.sin, cos: Math.cos, tan: Math.tan, sec: (x) => 1 / Math.cos(x), csc: (x) => 1 / Math.sin(x), cot: (x) => 1 / Math.tan(x),
+    sin: fxTurn(Math.sin), cos: fxTurn(Math.cos), tan: fxTurn(Math.tan), sec: fxTurn((x) => 1 / Math.cos(x)), csc: fxTurn((x) => 1 / Math.sin(x)), cot: fxTurn((x) => 1 / Math.tan(x)),
     tanh: Math.tanh, sech: (x) => 1 / Math.cosh(x), csch: (x) => 1 / Math.sinh(x), coth: (x) => 1 / Math.tanh(x),
     sin1: Math.asin, cos1: Math.acos, tan1: Math.atan, sec1: (x) => Math.acos(1 / x), csc1: (x) => Math.asin(1 / x), cot1: (x) => Math.atan(1 / x),
     sinh1: Math.asinh, cosh1: Math.acosh, tanh1: Math.atanh, sech1: (x) => Math.acosh(1 / x), csch1: (x) => Math.asinh(1 / x), coth1: (x) => Math.atanh(1 / x),
@@ -5913,7 +5917,7 @@
     abs: Math.abs, floor: Math.floor, ceil: Math.ceil, round: fxRounded, trunc: Math.trunc, int: Math.trunc, sgn: Math.sign
   }, false), fxAll({ sinh: Math.sinh, cosh: Math.cosh, exp: Math.exp, exp2: (x) => Math.pow(2, x), exp10: (x) => Math.pow(10, x), gamma: fxGamma, factorial: (x) => fxFactorialOf(x) }, true)));
   const FX_TWO = fxAll({
-    log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: (a, b) => (fxDivides(a, b) ? 0 : a - b * Math.floor(a / b)), rem: (a, b) => (fxDivides(a, b) ? 0 : a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
+    log: (x, b) => Math.log(x) / Math.log(b), atan2: (y, x) => Math.atan2(y + 0, x + 0), mod: fxLeft((a, b) => a - b * Math.floor(a / b)), rem: fxLeft((a, b) => a % b), round: (x, n) => fxRounded(x * 10 ** n) / 10 ** n,
     root: (x, n) => (!fxWhole(n) || n <= 0 ? NO() : x < 0 ? (n % 2 ? -Math.pow(-x, 1 / n) : NO()) : Math.pow(x, 1 / n))
   }, false);
   const FX_MANY = Object.freeze({ max: REAL.lift(Math.max), min: REAL.lift(Math.min), gcd: REAL.gcd, lcm: REAL.lcm });

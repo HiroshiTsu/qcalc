@@ -501,7 +501,8 @@
   const decNoEndZeros = (d) => QalcCore.value.decNoEndZeros(d);
   // what a reply worked out with more digits gives, with prec digits right: { exact, dec } (dec: a decimal with prec digits at least, or
   // '' when the exact form is all), { zero: true } (≈ 0 again), or null
-  function lossFound(q, prec) {
+  // ends: whether the expression may end so, 0.5 (few): not an integral or a sum worked out by numbers, whose digits stop where its method does
+  function lossFound(q, prec, ends) {
     const k = kindOf(q);
     if (!came(q) || q.comparison || (k.kind === 'novalue' && k.why === 'error')) return null;
     const t = String(q.result).trim();
@@ -517,7 +518,7 @@
       return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact, dec: last } : null;
     }
     if (/^[−-]?0(?:\.0+)?$/.test(last)) return { zero: true };
-    return APPROX_DEC.test(last) && sigDigits(last) >= prec ? { exact: '', dec: last } : null;
+    return !APPROX_DEC.test(last) ? null : sigDigits(last) >= prec ? { exact: '', dec: last } : ends ? { exact: '', dec: last, few: true } : null; // (few: 0.5, taken when it is so again with more digits)
   }
   // r worked out again (see LOSS_FN): r as it was when nothing is wrong; else a new reply: settled (lossP: the digits it was worked out
   // with, lossAns: the expression of its value for set_ans), or, for 'interval' and 'zero' not settled, no answer and the message why
@@ -532,9 +533,10 @@
     // ((R3, 2.2.0) the loop moved as it was to the core: QalcCore.engine.raiseDigits (4 × P + 20 at a time, at most 3 times, within the
     // time), with the engine given to it. (≈ 0 again: with "Always approximate" an exact 0 is ≈ 0 too (∫₀^{2π} sin x dx), and 0 with 80
     // and 340 digits is taken; with "Automatic" an exact 0 is "0" (not ≈), so it goes on to more digits, and with none found it is not shown)
+    const ends = !QalcCore.asks.calls(String(expr || ''), 'integrate', 'sum', 'product', 'limit', 'diff', 'romberg', 'montecarlo').length;
     const raised = await QalcCore.engine.raiseDigits({ prec, max: maxPrecision(), limitMs, start: t0, now: () => clock.now(), stopped,
       ask: (P, left) => Bridge.send('calc', { expr, opts: casPlain(o, { precision: P }), timeout: left, store: false, preview: true, input: true, max_chars: MAX_RESULT }),
-      read: (q) => lossFound(q, prec), zeroSettles: kind === 'zero' && o.approx === 'approx' });
+      read: (q) => lossFound(q, prec, ends), zeroSettles: kind === 'zero' && o.approx === 'approx' });
     const P = raised.P, found = raised.found, timedOut = raised.timedOut;
     if (found && found.zero) return Object.assign({}, r, { lossDone: true, lossP: P, lossAns: '' }); // (≈ 0 with 80 and 340 digits too: 0)
     if (!found) {

@@ -1,6 +1,11 @@
 // Traditional Chinese texts of the tools of IT, CAD and AR (2.0.0), read when one of them is opened (app.js toolTexts); the texts of the
 // page are in i18n-zh-TW.js. Written by split-i18n.py: a text goes here when only the files of the tools use it.
 (window.QCALC_I18N_TOOLS = window.QCALC_I18N_TOOLS || {})["zh-TW"] = () => ({
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+    "t.range.a16c5b (values)": "範圍",
+    "t.network.53ebc5 (IP)": "網路",
+    "t.graph.9a7405 (theory)": "圖",
+    "t.way.1b4a70 (method)": "方法",
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
     "t.counter.f40180 (timer)": "計數器",
     "t.code.adac69 (converter)": "數位碼",
@@ -643,7 +648,7 @@
     "t.stage.ca6d0e": "級",
     "t.clock.04f6b3": "時脈",
     "t.oversampling.75358a": "超取樣",
-    "t.divisor.67764d": "除數",
+    "t.divisor.67764d": "除頻比",
     "t.with-1-16-steps.c897ae": "1/16 刻度",
     "t.16-mhz-115200.c20008": "16 MHz、115200",
     "t.doubled-speed-8.5a0523": "倍速（×8）",

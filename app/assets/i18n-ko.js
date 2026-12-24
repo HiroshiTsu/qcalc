@@ -1,6 +1,8 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
     "t.paid-in-all.8246a8 (buying)": "취득 총액",
     "t.each-month.b34569 (saving)": "매월 적립액",
@@ -875,7 +877,7 @@
     "t.graph-theory.cfb9a1": "그래프 이론",
     "t.first.e0996a": "처음",
     "t.last.213ed3": "마지막",
-    "t.directed.aad7ab": "방향",
+    "t.directed.aad7ab": "유방향",
     "t.undirected.96cf44": "무방향",
     "t.weighted.a86da7": "가중치",
     "t.simple.0f7d0d": "단순",

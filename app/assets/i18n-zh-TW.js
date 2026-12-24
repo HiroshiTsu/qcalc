@@ -2,6 +2,8 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
+
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used
     "t.paid-in-all.8246a8 (buying)": "取得總額",
     "t.each-month.b34569 (saving)": "每月存入金額",
@@ -2701,8 +2703,8 @@
     "t.left-out-empty-or-not-a.a7f322": "因空白或不是數字而略過：第 {0} 列",
     "t.only-the-first-the-table.206637": "只有前 {0} 列（表格最多 {1} 列）",
     "t.first-rows.eaaa48": "前幾列：{0}",
-    "t.count-total-mean.6985ac": "個數 {0}・合計 {1}・平均 {2}",
-    "t.count-mean-of-x-mean-of-y.ad94bf": "個數 {0}・x 的平均 {1}・y 的平均 {2}",
+    "t.count-total-mean.6985ac": "個數 {0}、合計 {1}、平均 {2}",
+    "t.count-mean-of-x-mean-of-y.ad94bf": "個數 {0}、x 的平均 {1}、y 的平均 {2}",
     "t.paste-rows.64bee2": "貼上 {0} 列",
     "t.read-rows.7f84fc": "讀取 {0} 列",
     "t.read-into-the-table.398f50": "將「{0}」讀入表格",

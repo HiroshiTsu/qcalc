@@ -161,11 +161,12 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
   const factorsOf = (w: string): string[] | null => {
     const l: string[] = [];
     for (let i = 0; i < w.length; i += l[l.length - 1].length) { const n = own.find((x) => w.startsWith(x, i) && !/[\d₀-₉]/.test(w.charAt(i + x.length))) || (here(w[i]) ? w[i] : ''); if (!n) return null; l.push(n); }
-    return l.some(here) ? l : null;
+    // (letters that all are the user's own, spelled as a unit: dd with d = 4 is d · d, but 5 Pa and 6ft, right after a number or ×, stay the unit, as the engine's text 5*Pa is read again for M+, NG-554)
+    return l.some(here) || (isMeasure(w) && !(last() && last()!.k === 'num') && !isOp(last(), '×')) ? l : null;
   };
   let values: ReadonlySet<number> | null = null;
   const unitAt = (a: number): boolean => (values || (values = unitsOfValues(s, all))).has(a);
-  const dx = s.includes('∫'), longOwn = own.length ? own[0].length : 0;
+  const dx = s.includes('∫') || /integra(?:l|te) /i.test(s), longOwn = own.length ? own[0].length : 0;
   const word = (w: string, a: number, next: string): void => {
     let i = 0;
     const l = last(), units = l && l.k === 'num' && l.b === a && !sp && !ownSet.has(w) ? runTogether(w, l.v) : null; // (1h30m, 6ft2in: NG-537)
@@ -492,7 +493,9 @@ function meant(t: Tok[]): Tok[] {
     const D = derivative(t, j);
     if (D) { out.push({ ...x, k: 'fn', v: 'diff', b: D.b, base: 'd' + D.v + (D.n === '1' ? '' : '^' + D.n) }); j = D.last; continue; }
     // (nCr(5, 2) and 2nCr(5, 2): the function; 5 nCr 2 is read by expr)
-    if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(j + 1, '(') && t[j + 1].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
+    // ((NG-823) with its power too, mean(2, nCr²(2, 1)), 3 + nCr^2(4, 2): alone it was read, and in another expression refused)
+    const o = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : j + 1;
+    if (x.k === 'name' && /^n[CP]r$/.test(x.v) && is(o, '(') && t[o].many === 2) { out.push({ ...x, k: 'fn', v: x.v === 'nCr' ? 'comb' : 'perm' }); continue; }
     if (x.k === 'name' && x.unk && x.b - x.a === 1 && is(j + 1, '(')) { // (ζ(s), ψ(x), β(a, b): functions, with as many values as they have; not \ζ)
       const g = Object.prototype.hasOwnProperty.call(GREEK_FN, x.v) ? GREEK_FN[x.v] : null;
       if (g && g.args.includes(t[j + 1].many || 1)) { out.push({ ...x, k: 'fn', v: g.name, unk: undefined }); continue; }
@@ -500,10 +503,7 @@ function meant(t: Tok[]): Tok[] {
     // (2 rem, rem + 1, 5 rem + 1 rem: the unit, for no value is after it)
     if (x.k === 'name' && x.v === 'rem' && !x.mine && !(t[j + 1] && (t[j + 1].k === 'op' ? /^[([{√∛∜⌊⌈−□]$/.test(t[j + 1].v) || t[j + 1].side === 1 || (t[j + 1].v === '^' && (is(j + 2, '(') || is(j + 3, '('))) : t[j + 1].k === 'sup' ? is(j + 2, '(') : t[j + 1].v !== 'to'))) { out.push({ ...x, mine: true }); continue; }
     if (x.k === 'name' && !x.unk && (CALLS.has(x.v) || TIMES.has(x.v))) {
-      const k = t[j + 1] && t[j + 1].k === 'sup' ? j + 2 : is(j + 1, '^') && t[j + 2] && t[j + 2].k === 'num' ? j + 3 : 0;
-      if (k && is(k, '(')) {
-        if (t[k].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v)) { out.push({ ...x, k: 'fn' }); continue; }
-      }
+      if (o > j + 1 && is(o, '(') && (t[o].many || /^(?:psi|phi|li|lb|Ci)$/.test(x.v))) { out.push({ ...x, k: 'fn' }); continue; }
     }
     out.push(x);
   }
@@ -650,18 +650,25 @@ class Reader {
   // an ∫ before it (∫ ∫(2, 2, 5, y) da). None before it: two ways, said (∫(2x, x) dx, ∫(0, 1) x² dx). integral(2x, x) dx too (dx, dy, dz there; dm is a unit)
   private ofSign: Map<number, number> | null = null;
   private pairs(): Map<number, number> {
-    type Level = { open: number[]; full: number };
-    const of = new Map<number, number>(), start = (): Level => ({ open: [], full: -1 }), st: Level[] = [start()], t = this.t;
+    type Level = { open: number[]; full: number; word: number };
+    const of = new Map<number, number>(), start = (): Level => ({ open: [], full: -1, word: -1 }), st: Level[] = [start()], t = this.t;
     t.forEach((x, k) => {
       const top = st[st.length - 1], sign = x.k === 'fn' && x.v === 'integrate' && this.s.charAt(x.a) === '∫';
       if (x.k === 'op') {
         if ('([{'.includes(x.v)) st.push(start()); else if (')]}'.includes(x.v)) { if (st.length > 1) st.pop(); } else if (x.v === ',' || x.v === ';') st[st.length - 1] = start();
-      } else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) { if (t[k + 1] && t[k + 1].many !== undefined) top.full = k; } else if (sign) { top.open.push(k); top.full = -1; } else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
+      } else if (x.k === 'fn' && x.v === 'integrate' && (!sign || (t[k + 1] && t[k + 1].many !== undefined))) { if (t[k + 1] && t[k + 1].many !== undefined) top.full = k; else if (!top.open.length) top.word = k; } else if (sign) { top.open.push(k); top.full = -1; } else if (x.k === 'name' && /^d\p{L}$/u.test(x.v) && k > 0) {
         const o = top.open.length ? top.open[top.open.length - 1] : -1;
-        if (o >= 0) { of.set(o, k); top.open.pop(); } else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes) this.twoWays(top.full, k);
+        if (o >= 0) { of.set(o, k); top.open.pop(); } else if (top.word >= 0 && /^d[xyzt]$/.test(x.v) && this.itsOwn(top.word, k)) { of.set(top.word, k); top.word = -1; } else if (top.full >= 0 && (this.s.charAt(t[top.full].a) === '∫' || /^d[xyz]$/.test(x.v)) && !this.holes) this.twoWays(top.full, k);
       }
     });
     return of;
+  }
+  // (integral x² dx, the word: its dx (dx, dy, dz, dt; dm is a unit) as that of ∫, NG-146: it was multiplied, (x⁴/3 + Cx) d. Not in integral(x²) + 3 dx, nor of x² × dx)
+  private itsOwn(f: number, k: number): boolean {
+    const t = this.t, sign = (i: number): string => (t[i].k === 'op' ? t[i].v : ''), whole = sign(f + 1) === '(' && !t[f + 1].sp;
+    if (/^[×*·]$/.test(sign(k - 1))) return false;
+    for (let i = f + 1, d = 0; whole && i < k; i++) { if (/^[([{]$/.test(sign(i))) d++; else if (/^[)\]}]$/.test(sign(i))) d--; else if (!d && /^[+−]$/.test(sign(i))) return false; }
+    return true;
   }
   // (A′ = 3, y′ = 2x)
   private primed(left: Tree): void {
@@ -1202,7 +1209,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           let b = this.expr(v === '×' ? 20 : UNDER, !q && v !== '×' && !apart && (!left.wide || this.unit(0)));
           if (q) b = this.perUnits(b); // (6 m / 2 m/s: the 2 m/s together)
           left = over(product(left, v === '×' ? '×' : v === '÷' || v === '/' ? '/' : '//', b, false, from, v === '÷' ? v : undefined), was || (v === '×' && b.spaced), v === '×' && b.lone);
-          if (v === '×' && b.k === 'range') left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
+          if (v === '×' && beginsMeasured(b)) left = oneNumber((left as Extract<Tree, { k: 'prod' }>).x, from);
           continue;
         }
         if (v === '^') {
@@ -1259,7 +1266,7 @@ const UNDER = 20.5; // (the level of a divisor: as of a factor, but a ± after t
 const AFTER = 24.5; // (the level of what stands after ±: all that is side by side; a second ± is of the two)
 const PARTS_OF: ReadonlySet<string> = new Set(['%', '‰', '‱']);
 /** A number, or one with its ±: 5, #1, 5 ± 0.1, 5 ± 1%. What stands after the next ± is of the number, and a unit after that of all of it. */
-export const isMeasuredNumber = (n: Tree): boolean => n.k === 'num' || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
+export const isMeasuredNumber = (n: Tree): boolean => n.k === 'num' || isTens(n) || n.k === 'ref' || n.k === 'time' || (n.k === 'range' && n.op !== '…' && isMeasuredNumber(n.l));
 /** l ± r: with r in %, ‰ or ‱ so much of l (op '±%', '±‰', '±‱'). */
 export function uncertain(l: Tree, r: Tree): { k: 'range'; op: string; l: Tree; r: Tree } {
   return r.k === 'post' && PARTS_OF.has(r.op) ? { k: 'range', op: '±' + r.op, l, r: r.x } : { k: 'range', op: '±', l, r };
@@ -1273,11 +1280,15 @@ export function oneNumber(x: readonly Factor[], a: number): Tree {
 /** 1.5, −1.5. */
 export const isNumber = (n: Tree): boolean => n.k === 'num' || (n.k === 'neg' && n.x.k === 'num');
 // l times n where n begins with a power of 10 (10^3, 10^3 m/s, 10^3 ± 5), l with that power; null: it does not
+const isTens = (n: Tree): boolean => n.k === 'pow' && n.base.k === 'num' && n.base.text === '10';
+/** Does what stands after × begin with a number and its ±: 10^3 ± 5, (10^3 ± 5) m of 1.5×10^3 ± 5 m (NG-820)? The number before × is part of it then: oneNumber. */
+export const beginsMeasured = (n: Tree): boolean => (n.k === 'prod' ? n.side && beginsMeasured(n.x[0].v) : n.k === 'range' && n.op !== '…');
 function tenTimes(l: Tree, n: Tree): Tree | null {
   if (n.k === 'range') { const q = n.op === '…' ? null : tenTimes(l, n.l); return q && { ...n, l: q, a: l.a }; }
   const u = n.k === 'prod' ? n.x[0].v : n;
+  if (n.k === 'prod' && beginsMeasured(n)) { const q = tenTimes(l, u); return q && { ...n, x: [{ op: '', v: q }, ...n.x.slice(1)], a: l.a }; }
   if (n.k === 'prod' && !n.side) { const q = tenTimes(l, u); return q && q.k === 'prod' ? { ...n, x: [...q.x, ...n.x.slice(1)], a: l.a } : null; }
-  return u.k === 'pow' && u.base.k === 'num' && u.base.text === '10' ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
+  return isTens(u) ? { k: 'prod', side: false, x: [{ op: '', v: l }, { op: '×', v: n }], a: l.a, b: n.b } : null;
 }
 /** The value at the end of a row of factors that a ± after it is of: of 3 × 2 m/s the 2 m/s, with what stands before it. */
 export function measured(n: Tree): { readonly before: Factor[]; readonly l: Tree } {
@@ -1359,14 +1370,23 @@ export function variableFirst(f: string, args: readonly Tree[], n: number, keep:
 }
 const lettered = (n: Tree, v: string): boolean => { let y = n.k === 'name' && n.name === v; mapped(n, (z) => { y = y || lettered(z, v); return z; }); return y; };
 // n with the value of the name v put in; of a derivative by v its value there; null: v is the variable of an integral without limits, and what is meant is not known
-function valued(n: Tree, v: string, x: Tree): Tree | null {
-  if (n.k === 'name') return n.name === v ? x : n;
-  const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v, has = (q: Tree): boolean => { let y = is(q); mapped(q, (z) => { y = y || has(z); return z; }); return y; };
-  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (has(n.args[0]) || n.args.slice(1).some(is))) {
+/** n with x in every place of the variable v; null: it is not put in there (the variable of an integral). */
+export function valued(n: Tree, v: string, x: Tree): Tree | null {
+  if (n.k === 'name') {
+    if (n.name === v) return x;
+    // (xy, ax: a word the engine takes apart, v a factor of it, NG-836)
+    const at = n.as === 'word' && !n.unit && v.length === 1 ? inWord(n.name, v, '') : [];
+    if (!at.length) return n;
+    const parts: Factor[] = [];
+    for (let i = 0, k = 0; i <= at.length; k = at[i++]! + 1) { const to = i < at.length ? at[i]! : n.name.length; if (to > k) parts.push({ op: parts.length ? '×' : '', v: { k: 'name', name: n.name.slice(k, to), as: nameAs(n.name.slice(k, to)), a: n.a + k, b: n.a + to } }); if (i < at.length) parts.push({ op: parts.length ? '×' : '', v: x }); }
+    return { k: 'group', x: { ...product(parts[0]!.v, '×', parts[1]!.v, true, n.a), x: parts, a: n.a, b: n.b } as Tree, a: n.a, b: n.b };
+  }
+  const is = (q: Tree | undefined): boolean => !!q && q.k === 'name' && q.name === v;
+  if (n.k === 'call' && VARIABLE_AT[n.name] && n.args.length && (uses(n.args[0], v) || n.args.slice(1).some(is))) {
     // which argument is its variable, as write.ts orders them (null: none is written, and x is it where the expression has one). v is that of the call only when it is that one, else a
     // letter like any other, a limit too: (integrate(m x, x, 0, m) where m = 2) kept its m, without a word, 0.5 m³ (NG-841); 1 + (∫₀^y x dx where y = 2) was refused (NG-732)
     const c = n.args.length, at = VARIABLE_AT[n.name], first = LIMITS[n.name] !== undefined && variableFirst(n.name, n.args, LIMITS[n.name], []);
-    const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !has(n.args[0]) || (v !== 'x' && lettered(n.args[0], 'x'));
+    const of = (first || (n.name === 'integrate' && c === 2) ? [1] : at).filter((k) => k < c && letter(n.args[k])), lim = of.length ? !of.some((k) => is(n.args[k])) : !uses(n.args[0], v) || (v !== 'x' && lettered(n.args[0], 'x'));
     const [f, ...rest] = n.args, own = !lim && of.length > 0, one: Tree = { k: 'num', text: '1', a: n.a, b: n.b };
     if (n.name === 'diff' && !lim && (own ? is(rest[0]) : !rest.length)) return rest.length < 3 ? { ...n, args: [f, own ? rest[0] : { k: 'name', name: v, as: 'word', a: n.a, b: n.b }, rest[1] || one, x] } : null;
     if (!lim && (own ? n.name === 'integrate' && rest.length < 3 : n.name === 'integrate' || !rest.some((q) => q.k === 'name'))) return null;
