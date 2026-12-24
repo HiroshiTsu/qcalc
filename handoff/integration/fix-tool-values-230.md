@@ -114,4 +114,4 @@ IT の道具で答えが違うと出た物は 1 つずつ見て、比べる側�
 - **EN-manual の 80 個（試験の側）**：fix/known-230 f35a1580 を合わせても 80 個残る。`x₁`・`v₀`・`価格₂` は、値を入れていない名前なので「値ではない」と断るのが正しい（NG-371）。説明書の文（`v₀ := 20` の後の `v₀ × 3` = 60、`x₁ = 5` の後の `2x₁` = 10）も正しい。試験が前の例の値を知らなかったので、`where` で値を渡して 60 と 10 を確かめる形にした（manual-says.cjs）。10 言語で違い 0。
 - **fix/input-230 の中の fix/entry-low-230**：画面なしの試験（page-vm.cjs）が全部始めに止まるので、page-vm.cjs に式の欄の枠を足した。
 - **D-173（履歴のつまみ、番号のボタン）**：新しいことのカードに 1 行（↕、「試す」は一番古い行へ動いて、その番号を式に入れる）、説明書の「2.3 の新しい機能」と「履歴とメモリー」、Play の文（15 言語、いちばん長い ko-KR で 498 文字）。Play の文は、入りきるように、知らせの言葉（日・韓・中を除く）と「全体を見る」（日）の行を外した。
-- 流した試験（minus-degrees・input・known・function-names と合わせた手元の木、Giac あり）：grapharea221 13、walklast221 10、news221 7、news220（下の結果）、manual-answers 違い 0。
+- 流した試験（minus-degrees・input・known・function-names と合わせた手元の木、Giac あり）：grapharea221 13、walklast221 10、news221 7、news220 10、manual-answers 違い 0。

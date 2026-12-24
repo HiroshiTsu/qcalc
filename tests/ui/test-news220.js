@@ -64,7 +64,7 @@ async function open(browser, opts) {
   const c1 = await P.card();
   check('NW01', 'the card of 2.2: 3 rows (signs, readings, symbol keys) with Try it, the link to the manual of 2.2',
     !!c1 && c1.rows.map((r) => r[0]).join(' ') === '▾ ↕ 📈 √ DEG ✓ ✓ α ÷ ≦∈α' && c1.btns.length === 10 && c1.btns.every((b) => /試す|Try it/.test(b)) && /2\.2/.test(c1.more) && !/2\.1/.test(c1.more) && /2\.2/.test(c1.sub)
-      && /₅C₂/.test(c1.rows[6][1]) && /(log₁₀|6 ÷ 2)/.test(c1.rows[7][1]) && /(183)/.test(c1.rows[8][1]), c1);
+      && /₅C₂/.test(c1.rows[7][1]) && /(log₁₀|6 ÷ 2)/.test(c1.rows[8][1]) && /(183)/.test(c1.rows[9][1]), c1);
   // NW02 the signs
   await P.tryRow(7);
   for (let i = 0; i < 40 && !/α/.test((await P.state()).msg); i++) await sleep(200);
@@ -92,7 +92,7 @@ async function open(browser, opts) {
   const fresh = await P.card();
   await P.ctx.close();
   const with21 = (c) => !!c && c.rows.map((r) => r[0]).join(' ') === '▾ ↕ 📈 √ DEG ✓ ✓ α ÷ ≦∈α ✏️ ∫ 📊' && c.btns.length === 13 && /2\.2/.test(c.more) && /2\.1/.test(c.more) && /2\.1/.test(c.sub) &&
-    /(MathLive)/.test(c.rows[9][1]) && /Giac/.test(c.rows[10][1]);
+    /(MathLive)/.test(c.rows[10][1]) && /Giac/.test(c.rows[11][1]);
   check('NW04', 'once (' + seen + '); after the card of 2.0, 1.22 or none: with the 3 rows of 2.1; a new user: no card', once && seen === '"2.3"' && c4s.every(with21) && fresh === null,
     [once, seen, c4s.map((c) => c && [c.rows.map((r) => r[0]).join(' '), c.more, c.sub]), fresh]);
   // NW05 the link, and the section of the readings
@@ -111,7 +111,7 @@ async function open(browser, opts) {
     await P.ctx.close();
   }
   check('NW06', 'German, Italian and Indonesian at 360 px: the card fits, its buttons 48 dp high and not cut, 2 rows in the language',
-    s6.every((s) => !!s && s.right <= 360 && s.sw <= 360 && s.bad.length === 0 && s.rows === 12) && /Schulbuch/.test(s6[0].text) && /Lehrbuch-Eingabe/.test(s6[0].text) && /Neu in 2\.1/.test(s6[0].text) &&
+    s6.every((s) => !!s && s.right <= 360 && s.sw <= 360 && s.bad.length === 0 && s.rows === 13) && /Schulbuch/.test(s6[0].text) && /Lehrbuch-Eingabe/.test(s6[0].text) && /Neu in 2\.1/.test(s6[0].text) &&
     /libri di testo/.test(s6[1].text) && /Calcolo simbolico/.test(s6[1].text) && /buku pelajaran/.test(s6[2].text) && /Perhitungan simbolik/.test(s6[2].text) &&
     !/Textbook input|Symbolic calculations|Also new in/.test(s6.map((s) => s.text).join(' ')), s6.map((s) => s && Object.assign({}, s, { text: s.text.slice(0, 80) })));
   // NW07 the rows of 2.1 (D-061 ②)
