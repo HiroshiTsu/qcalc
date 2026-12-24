@@ -7689,7 +7689,7 @@
   // the approximate lines that expr uses as #n, worked out again with prec digits when they were worked out with fewer (the lines they use
   // first), in the time left; kept only when the new value agrees with the old one (a value that changed: rates, a variable defined again)
   async function refineRefs(expr, own, prec, deadline, depth) {
-    if (!depth && !stopping) await sureRefs(expr, prec); // ((HL-1)
+    if (!depth && !stopping) await sureRefs(expr, prec, own); // ((HL-1)
     for (const n of new Set(lineRefs(expr))) {
       if (n === '?' || (own && n >= own) || stopping || clock.now() > deadline - 300) continue;
       const i = history.findIndex((x) => x && x.n === n), h = history[i];
@@ -7764,12 +7764,12 @@
     sureCache.set(h, own); // (asked once: who asks meanwhile waits for the same answer)
     return (own.work = (async () => {
       for (const n of new Set(lineRefs(h.expr))) if (n !== '?' && n < h.n && (depth || 0) < 4) await knowSure(history.find((x) => x && x.n === n), prec, (depth || 0) + 1);
-      const rx = editRefs(h.expr, h, prec);
+      const rx = editRefs(h.expr, h, prec), ex = QalcCore.asks.unbased(String(rx.expr || ''));
       if (rx.error || rx.hidden || !history.includes(h)) return;
       const o = engineOpts.value(h.angle ? { angle: h.angle } : {}, { precision: h.prec, approx: 'auto', fraction: 'auto' });
-      const r = await lineAgain(rx.expr, o, 1500), got = came(r) ? QalcCore.width.bare(approxDecimal(String(r.input || r.result), true)) : '';
+      const r = await lineAgain(ex, o, 1500), got = came(r) ? QalcCore.width.bare(approxDecimal(String(r.input || r.result), true)) : '';
       if (whole) {
-        const z = got === d && r.approx ? await sureZeros(d, rx.expr, o, 1500) : d;
+        const z = got === d && r.approx ? await sureZeros(d, ex, o, 1500) : d;
         if (z !== d && own.src === h.result && history.includes(h)) { h.input = z; saveHistory(); } // await-ok: of the answer it was asked for (src)
         return;
       }
@@ -7777,7 +7777,12 @@
     })().catch((e) => { try { console.warn('history: #' + h.n + ' not looked at again', e && e.message); } catch (e2) { } }));
   }
   // the lines a text uses; the newest line as soon as it is kept (the preview puts #n in at once)
-  const sureRefs = async (expr, prec) => { for (const n of new Set(lineRefs(expr))) if (n !== '?') await knowSure(history.find((x) => x && x.n === n), prec, 0); };
+  const sureRefs = async (expr, prec, own) => {
+    // (the ans of a line worked out again, whose number is own, is a line as #n is: 0.1 to hex, ans × 3)
+    const at = own ? history.findIndex((x) => x && x.n === own) : -1;
+    if (at >= 0) for (const p of QalcCore.lex.ansIn(expr).map((d) => history[ansIdx(at, d)])) await knowSure(p, prec, 0);
+    for (const n of new Set(lineRefs(expr))) if (n !== '?') await knowSure(history.find((x) => x && x.n === n), prec, 0);
+  };
   // ((HT-2) line h (at i) worked out again from its expression with the digits and the angle it was worked out with: kept for #n when the
   // answer is the same as the line's (not when a value it used has changed since, or it used an approximate value: "±")
   // a line of the history worked out again for #n (refineRefs, bigExact): its exact form asked too, not kept as ans
@@ -10972,7 +10977,7 @@
     const prec = curPrecision(), own = history[i] ? history[i].n : histNo + 1;
     // ((2.2.0, ChatGPT's 2nd review, QRF-56) the line itself: a line above deleted while the lines it uses are worked out again moves its place
     const target = history[i];
-    if (lineRefs(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
+    if (lineRefs(expr).length || QalcCore.lex.ansIn(expr).length) await refineRefs(expr, own, prec, clock.now() + Math.min(timeLimit() * 1000, 15000), 0); // ((2.0.0, 0-B))
     const u = QalcCore.lex.lineUses(expr, await usesNow(target, expr)); // ((T2b-3) asked now when not known: a line edited into ansπ
     i = history.indexOf(target);
     if (i < 0) return { error: trf('t.that-line-is-no-longer-in.4ab28b', '#{0}: that line is no longer in the history', '#{0}：その行は履歴にありません（消されました）', own) };
@@ -26681,7 +26686,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function memRecall() {
     if (memory) insert(toDisplay(QalcCore.value.wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
-  async function memAdd(op, m, g) {
+  async function memAdd(op, m0, g) {
+    const m = m0.error ? m0 : Object.assign({}, m0, { ex: QalcCore.asks.unbased(m0.ex) });
     if (!memGen.current(g)) return;
     if (m.error) { toast(m.error, 3500); return; }
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with

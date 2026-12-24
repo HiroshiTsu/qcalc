@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { constantIn, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
+import { unbased, constantIn, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted } from '../src/asks.ts';
 
 const ONLY = ['laplace', 'partfrac'];
 test('AK01 who works it out', () => {
@@ -94,4 +94,7 @@ test('AK-S one “,” right between digits after a function without brackets is
 test('AK-C the C of an answer is the constant only where an integral without limits or a differential equation is in it; else it is coulombs (NG-731, NG-738)', () => {
   for (const t of ['∫x² dx', 'integrate(x^2)', 'integrate(x^2, x) + 1', 'dsolve(diff(y, x) = y)', '3 ∫x dx']) assert.equal(constantIn(t), true, t);
   for (const t of ['(4/3) C', 'sqrt(2) C', '2 A × 1 s / 3', 'integrate(2 C x, x, 0, 1)', '#1 × 3', 'ans + 1']) assert.equal(constantIn(t), false, t);
+});
+test('AK-U the base an answer is written in is left out of what it is worth', () => {
+  assert.deepEqual(['0.1 to hex', '(1/3 + 1) to base 12', '3 km to m', '5'].map(unbased), ['0.1', '(1/3 + 1)', '3 km to m', '5']);
 });

@@ -60,7 +60,8 @@
   function memRecall() {
     if (memory) insert(toDisplay(QalcCore.value.wrapValue(memory)), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
-  async function memAdd(op, m, g) {
+  async function memAdd(op, m0, g) {
+    const m = m0.error ? m0 : Object.assign({}, m0, { ex: QalcCore.asks.unbased(m0.ex) });
     if (!memGen.current(g)) return;
     if (m.error) { toast(m.error, 3500); return; }
     // ((2.2.1, CW-1) with input: true, the value as a line of the history keeps it (keptValue: its exact form, or an approximate decimal with

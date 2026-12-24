@@ -2,6 +2,7 @@
 //   KV01 5 ± 0.1: ans × 3 and #1 × 3 have the width, and after the line is edited and = pressed too (1.4 of 1.414±0.036 was taken); KV02 M+ twice keeps it
 //   KV03 ¬0 ∨ 0, 1 (true): ans × 3 and #n × 3 are 3, not the line before it; KV04 f(x) := ∫ x² dx: f(2) = 8/3 + C, f(3) − f(1) = 26/3
 //   KV05 f(x) := 1 + integrate(cos(x)) is kept; KV06 [3, m*0.5] kept with "." and worked out again with the decimal comma is [3  500 mm]
+//   KV08 0.1 to hex: #1 × 3 is 0.3 (it was refused, no digit is sure), and ans × 3 after an edit; M+ takes 0.1
 //   KV07 no error of the page
 // Usage: node tests/ui/test-keptvalues230.js [<url>]
 const { chromium, counter, open } = require('./lib-review210.js');
@@ -38,6 +39,7 @@ const run = async (steps) => {
   is('KV05', '1 + integrate(cos(x)) in a definition', (await of(['f(x) := 1 + integrate(cos(x))']))[0].startsWith('no:'), false);
   const row = [{ n: 1, expr: '[3, m*0.5]', result: '[3  (500 mm)]', input: '[3, (500 mm)]', approx: false, base: 10, angle: 'rad', msgs: [], t: 1 }];
   is('KV06', '[3, m*0.5] with the decimal comma', (await of([{ edit: 1 }], { store: { settings: Object.assign({}, S, { numfmt: 'comma' }), history: row, histno: 1 } })).slice(-1), ['= [3 (500 mm)]']);
+  is('KV08', '0.1 to hex', (await of(['0.1 to hex', '#1 × 3', 'ans × 2', { edit: 1 }, { mem: ['0.1 to hex'] }])).slice(1).map((t) => t.replace('0.1 to hex', '')), ['= 0.3', '= 3/5 = 0.6', '', '≈ 0x0.19999999999A ; = 0.3 ; = 0.6', 'M = 0.1']);
   await b.close();
   C.check('KV07', 'no error of the page', !C.errors.length, C.errors.slice(0, 3));
   C.done();

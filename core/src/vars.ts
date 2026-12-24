@@ -196,7 +196,7 @@ export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<
   const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index!, b: w.index + m.index! + m[0].length }));
   // (\g = 9.8*m/s^2 where \m has a value, as an expression is written for the engine: the letters given have their sign, an m without it is metres)
   const signed = new Set(Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\(\p{L})[ \u00a0]*=(?!=)/gu)).map((m) => m[1]));
-  if (signed.size) for (const m of s.slice(w.index).matchAll(/(?<![\p{L}\p{N}_\\])\p{L}(?![\p{L}\p{N}_])/gu)) if (signed.has(m[0])) out.add(w.index + m.index!);
+  if (signed.size) for (const m of s.slice(w.index).matchAll(/(?<![\p{L}\p{N}_\\])\p{L}+(?![\p{L}\p{N}_])/gu)) if (Array.from(m[0]).every((c) => signed.has(c))) out.add(w.index + m.index!);
   type Run = { readonly of: string; readonly at: readonly { readonly w: string; readonly a: number }[]; readonly tight: boolean };
   const runs: Run[] = [], measured = new Set<string>(), given = (u: string): boolean => Array.from(u).every((c) => names.includes(c));
   heads.forEach((h, i) => {

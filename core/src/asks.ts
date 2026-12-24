@@ -59,6 +59,11 @@ export function converted(t: string): readonly [string, string, string] {
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
   return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
+/** The expression without the base its answer is written in: 0.1 to hex is 0.1, and its value is exact though what is shown is ≈ (#1 × 3 was "no digit is sure"). */
+export function unbased(t: string): string {
+  const n = parse(t);
+  return n.k === 'to' && /^(?:hex\w*|bin\w*|oct\w*|duo\w*|base[ \u00a0]*\d+)$/i.test(n.to.trim()) ? converted(t)[1] : t;
+}
 /** Can the C of its answer be the constant of an integral: is there an integral without limits, or a differential equation, in it or in a function of the user's that it uses?
  * Else a C is coulombs: 4/3 C as #n × 3 V was 4C V, not 4 J (NG-738). */
 export function constantIn(t: string): boolean {

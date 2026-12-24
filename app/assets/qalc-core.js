@@ -1489,8 +1489,8 @@ function unitsOfValues(s, names) {
  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index, b: w.index + m.index + m[0].length }));
  const signed = new Set(Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\(\p{L})[ \u00a0]*=(?!=)/gu)).map((m) => m[1]));
  if (signed.size)
-  for (const m of s.slice(w.index).matchAll(/(?<![\p{L}\p{N}_\\])\p{L}(?![\p{L}\p{N}_])/gu))
-   if (signed.has(m[0]))
+  for (const m of s.slice(w.index).matchAll(/(?<![\p{L}\p{N}_\\])\p{L}+(?![\p{L}\p{N}_])/gu))
+   if (Array.from(m[0]).every((c) => signed.has(c)))
     out.add(w.index + m.index);
  const runs = [], measured = new Set(), given = (u) => Array.from(u).every((c) => names.includes(c));
  heads.forEach((h, i) => {
@@ -1813,7 +1813,11 @@ function tokens(s, given = []) {
     put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined);
     continue;
    }
-   const f = longest(r);
+   const f = longest(r), stem = whole ? r.replace(/\d+$/, '') : r;
+   if (f && stem.length < r.length && stem.length > f.length && longUnit(stem)) {
+    put('name', r.length);
+    continue;
+   }
    if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) {
     put('fn', f.length, functionOf(f));
     continue;
@@ -5172,6 +5176,10 @@ function converted(t) {
  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
  return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
+function unbased(t) {
+ const n = parse(t);
+ return n.k === 'to' && /^(?:hex\w*|bin\w*|oct\w*|duo\w*|base[ \u00a0]*\d+)$/i.test(n.to.trim()) ? converted(t)[1] : t;
+}
 function constantIn(t) {
  const word = /∫|integra|(?:^|[^\p{L}])de?solve/iu, a = word.test(t) ? asked(t) : null;
  if (word.test(t) && (!a || a.calls.some((c) => /^de?solve$/.test(c.name) || (c.name === 'integrate' && (c.args.length < 3 || c.args[1] === 'undefined')))))
@@ -5312,7 +5320,7 @@ function readings(t) {
  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
  return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }
-return Object.freeze({ asked, calls, unsure, converted, constantIn, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
+return Object.freeze({ asked, calls, unsure, converted, unbased, constantIn, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
 })();
 // ---- core/src/async.ts
 core.async = (function () {

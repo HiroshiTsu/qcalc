@@ -219,7 +219,9 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (parts && !(i === 0 && unitAt(at))) { let k = at; for (const n of parts) { push('name', n, k, k + n.length, markOf(n)); k += n.length; } return; }
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
-      const f = longest(r);
+      const f = longest(r), stem = whole ? r.replace(/\d+$/, '') : r;
+      // (seconds2 is s², as meter2: not sec(onds2))
+      if (f && stem.length < r.length && stem.length > f.length && longUnit(stem)) { put('name', r.length); continue; }
       if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
         put('fn', f.length, functionOf(f)); continue; }
       // x, y, z, e, i, π as factors: all that is left, or what is before a function or a number (x2 is x · 2)

@@ -412,3 +412,7 @@ test('TR50b an integral without limits in a function is worked out before its va
   useDefined(null, (f) => f in F, (f) => F[f] || null);
   try { all({ 'ix(2)': '(replace(integrate(x^2), x, 2, 1))', 'iy(x)': '(1+replace(integrate(x^2), x, x, 1))', 'ia(2)': '(integrate((2)*x))' }); } finally { useDefined(null); }
 });
+test('TR53 seconds2 is a power of the unit as meter2 is, not sec(onds2); a chain after where is refused; a letter with its sign leaves the units of the values', () => {
+  all({ seconds2: 'seconds2', second1: 'second1', meter2: 'meter2', sec5: 'sec(5)', '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))': '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))', '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3': '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3' });
+  for (const t of ['a where a = 2 = 3', 'a where a = 2 m == 3 m']) assert.equal(parse(t).k, 'refused', t);
+});
