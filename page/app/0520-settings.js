@@ -410,10 +410,25 @@
   // the field as already cut, so that a cut once made (the phone's keyboard open: a low screen) was never let go, and each opening cut more, down to
   // a strip of 13 px with no field in it. Never lower than a line of the expression (ENTRY_LEAST): what is typed stays in sight
   const ENTRY_LEAST = 64, NAMES_LEAST = 48;
+  // ((2.3.0, NG-654) on a low screen (320 × 568) the history had 21 px left while 1/2+3 was typed: less than a line. While it has less than HIST_LEAST, what the
+  // place of the expression shows twice goes, one after the other: the words about editing a line, the expression in its second form (the field's text under the notation, or the notation
+  // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time
+  const HIST_LEAST = 48, LOW_STEPS = ['low-tip', 'low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
+  const row = entryBox && /** @type {HTMLElement} */ (entryBox.querySelector('.parsed-row'));
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
-    const was = entryBox.style.maxHeight, at = entryBox.scrollTop;
-    entryBox.style.maxHeight = '';
+    const was = entryBox.style.maxHeight, at = entryBox.scrollTop, wide = [exprEl, /** @type {HTMLElement} */ (exprEl.parentNode)], left = wide.map((x) => x.scrollLeft);
+    const hid = entryBox.classList.contains('low-field');
+    entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS); if (hid) autosize(); // (the field, worked out while it was out of sight, had the height of a column of letters)
+    if (!entryBox.classList.contains('kept') && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
+      if (histEl.clientHeight >= HIST_LEAST) break;
+      entryBox.classList.add(c);
+      if (c !== 'low-row' || !row) continue; // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
+      if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove(c); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px');
+    }
+    const beside = entryBox.classList.contains('low-row') && !entryBox.matches('.natural');
+    if (beside) wide.forEach((x, i) => { if (x.scrollLeft !== left[i]) x.scrollLeft = left[i]; }); // (measured wider, it had moved to the right end)
+    if (beside !== !!fitEntry.beside) { fitEntry.beside = beside; requestAnimationFrame(caretKept); } // (the field is narrower or wider)
     const e = entryBox.getBoundingClientRect(), k = keysEl.getBoundingClientRect();
     const over = k.top < e.bottom - 1 ? 0 : k.bottom - window.innerHeight; // (two columns: the keys are beside it)
     const cut = over > 0.5 && e.height > ENTRY_LEAST;
@@ -425,14 +440,15 @@
     if (cut) entryBox.scrollTop = at;
     if (cut && entryBox.style.maxHeight !== was) fieldInSight();
   }
+  fitEntry.beside = false; // (the row of ⤢ is beside the field)
   // (the part of the cut area that is shown: the field, or the notation that stands for it)
   function fieldInSight() {
-    const f = ['#mlfield', entryBox.classList.contains('nat-same') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
+    const f = ['#mlfield', entryBox.classList.contains('nat-same') || entryBox.matches('.natural.low-field.math-caret:not(.math-wide), .natural.low-tight.math-caret') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
     if (!f) return;
     const b = entryBox.getBoundingClientRect(), r = f.getBoundingClientRect(), end = b.bottom - (entryBox.classList.contains('names') ? $('#suggest').offsetHeight : 0);
     if (r.bottom > end) entryBox.scrollTop += Math.min(r.bottom - end, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
   }
-  if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); }
+  if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); if (row) o.observe(row); }
   onScreen(7, fitEntry);
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings

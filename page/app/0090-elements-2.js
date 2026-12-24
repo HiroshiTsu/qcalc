@@ -173,6 +173,9 @@
     // fraction, a power, a root drawn in two dimensions, a box □): else it is out of sight (still the field that takes the keys, its
     // caret drawn in the notation) and the answer comes right under the notation, the history taking the room
     const same = natOn && sameAsNotation(t);
+    // (NG-654: the notation shows the caret and nothing is selected: on a low screen it is enough by itself; one wider than the screen, scrolled to its caret, only as the last step)
+    if (entry) entry.classList.toggle('math-caret', natOn && !!mathEl.querySelector('.q-caret, .q-hole') && (exprEl.selectionStart === exprEl.selectionEnd || t.slice(exprEl.selectionStart, exprEl.selectionEnd) === '□'));
+    if (entry) entry.classList.toggle('math-wide', natOn && mathEl.scrollWidth > mathEl.clientWidth + 2);
     if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
     if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
     // ((2.1.0, feature/mathlive) and with the textbook input, whose math-field shows what is worked out (the field under it as text): the
