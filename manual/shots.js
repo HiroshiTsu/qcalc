@@ -104,7 +104,7 @@ const SHOTS = {
   async modes(page) {
     await page.locator('#mode-conv').click(); await sleep(800);
     await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.offsetParent && x.textContent.trim() === '5'); k.click(); });
-    await until(page, () => Array.from(document.querySelectorAll('.entry input')).some((x) => x.offsetParent && /3[.,]106/.test(x.value)), '3.106 mi');
+    await until(page, () => Array.from(document.querySelectorAll('#convpane input')).some((x) => x.offsetParent && /3[.,]106/.test(x.value)), '3.106 mi');
   },
   // ((2.3.0) the keys of the calculator for the formula of a graph, and the formula in mathematical notation under its box)
   async fieldkeys(page) {
