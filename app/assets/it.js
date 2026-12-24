@@ -55,7 +55,9 @@
       ...items.map(([label, v]) => A.tapButton({ class: 'chip it-ex-b', type: 'button', text: label }, () => put(v))));
   }
   // a block of the answer: a title and its content
-  function block(title, ...kids) { return el('section', { class: 'it-block' }, title ? el('h3', { class: 'it-h', text: title }) : null, ...kids); }
+  // ((2.3.0, NG-852) a table in it is called by its title: a screen reader said "table" alone)
+  function named(d, title) { if (title) for (const t of d.querySelectorAll('table[data-heads]')) { t.setAttribute('aria-label', title); t.removeAttribute('data-heads'); } return d; }
+  function block(title, ...kids) { return named(el('section', { class: 'it-block' }, title ? el('h3', { class: 'it-h', text: title }) : null, ...kids), title); }
   // a part that can be opened (the steps, the code)
   // the rows of a table that answer a tap (and Enter): onPick(i); the function returned marks one row (null: none), scrolled into sight
   function rowPick(tw, onPick) {
@@ -63,10 +65,11 @@
     trs.forEach((tr, i) => { tr.classList.add('it-pick'); tr.tabIndex = 0; tr.addEventListener('click', () => onPick(i)); tr.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(i); } }); });
     return (i, scroll) => { trs.forEach((tr, k) => tr.classList.toggle('sel', k === i)); if (scroll && trs[i]) trs[i].scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   }
-  function fold(title, open, ...kids) { const d = el('details', { class: 'it-fold' }, el('summary', { text: title }), ...kids); if (open) d.open = true; return d; }
+  function fold(title, open, ...kids) { const d = el('details', { class: 'it-fold' }, el('summary', { text: title }), ...kids); if (open) d.open = true; return named(d, title); }
   function table(head, rows, o) {
     o = o || {};
     const t = el('table', { class: 'tool-tbl it-tbl' + (o.cls ? ' ' + o.cls : '') });
+    t.setAttribute('aria-label', o.aria || (head || []).map((h) => (typeof h === 'object' && h ? h.text || h.textContent || '' : String(h))).filter(Boolean).slice(0, 4).join(T('t.x.d3bc9a', ', ', '、')) || T('t.table.0424f6', 'Table', '表')); t.setAttribute('data-heads', ''); // (its heads, when nothing over it has a title)
     if (head) t.append(el('thead', {}, el('tr', {}, ...head.map((h) => el('th', typeof h === 'object' && h && !(h instanceof Node) ? h : String(h).length <= 10 ? { text: String(h), class: 'it-nb' } : { text: String(h) })))));
     const tb = el('tbody');
     // (2.0.0) a short number is not broken between its digits ("1 0" for 10 in a narrow column)
@@ -3418,7 +3421,7 @@
       const [rR, inR] = field(T('t.replace-with-1-2-the-groups.e5242f', 'Replace with ($1, $2 … the groups; $& the match)', '置き換える文字（$1, $2 … かっこの中、$& 一致した所）'), sv.r !== undefined ? sv.r : '', { ph: '$2-$1' });
       const replOut = el('div');
       const codeOut = el('div');
-      const steps = el('div', { class: 'it-ex', role: 'tablist' });
+      const steps = el('div', { class: 'it-ex', role: 'tablist', 'aria-label': T('t.finite-automaton.87c731', 'Finite automaton', '有限オートマトン') });
       const autoOut = el('div');
       const [rB, inB] = field(T('t.same-language-as-optional.c2b275', 'Same language as (optional)', '同じ言語か調べる相手（任意）'), sv.b !== undefined ? sv.b : '', { multi: true, rows: 1, ph: '(a|b)*a(b|ε)b' });
       const cmpOut = el('div');

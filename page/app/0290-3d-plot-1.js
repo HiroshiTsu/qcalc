@@ -49,6 +49,8 @@
     if (Q3.viewMenu) { Q3.viewMenu.remove(); Q3.viewMenu = null; }
     if (Q3.viewBtn) Q3.viewBtn.setAttribute('aria-expanded', 'false');
   }
+  // (a touch anywhere else closes it, as the letters of the x key; its own button does by itself)
+  document.addEventListener('pointerdown', (e) => { if (Q3.viewMenu && !(/** @type {Element} */ (e.target)).closest('.view3d-menu, button.views')) closeViewMenu3d(); }, true);
   function toggleViewMenu3d() {
     if (Q3.viewMenu) { closeViewMenu3d(); return; }
     const b = Q3.viewBtn, wrap = b && b.closest('.plot-wrap');
