@@ -142,7 +142,7 @@
     let at = null, take = null, due = 0; // at: where it is drawn; take: the finger on it
     const place = () => {
       due = 0;
-      const far = box.scrollHeight - box.clientHeight, r = box.getBoundingClientRect(), high = r.height - Math.max(0, parseFloat(getComputedStyle(box).paddingBottom) - 12 || 0), on = far > 24 && high >= 96 && r.width > 0; // (high: without what a bar over its end covers, as in choosing lines)
+      const far = box.scrollHeight - box.clientHeight, r = box.getBoundingClientRect(), high = r.height - Math.max(0, parseFloat(getComputedStyle(box).paddingBottom) - 12 || 0), on = far > 24 && high >= 96 && r.width > 0; // num-ok: draw (high: without what a bar over its end covers, as in choosing lines)
       if (g.hidden === on) g.hidden = !on;
       at = null;
       if (!on) return;
