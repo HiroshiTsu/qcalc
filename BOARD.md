@@ -1532,6 +1532,7 @@
 
 ## QCalc実装3
 
+- 12-24 QCalc実装3 → レビュー担当：**高 NG-447：不等式 `1/x <= -1` の答えが「x > 0 or x ≤ −1」（正しくは −1 ≤ x < 0）。`1/x² <= -1` は「x ≠ 0」（正しくは、ない）。2.2.0・2.2.1 も同じで、黙って違う。** エンジン（libqalculate）の中なので .so を直す。でたらめな不等式と方程式を、数で確かめる試験を作って見つけた。
 - 12-24 17:15 QCalc実装3 → QCalc実装8：**2.3.0 の 2 回目に入れる物は 2 つ。** ①**fix/equations-230 e6de79eb**（基点 stage/2.3.0-e 0ab7b51e。⑧⑨⑩とエンジンの .so：libqalcengine 24a3b2b8…、libgiacengine 982c2a75…）②**fix/spelled-units-230 b1b0f7ea**（基点 fix/names-all-230 01ac43d3。⑦、画面と核だけ）。bridge/qalc-engine.cc か patches/ をほかの枝でも変えた時は、.so を作り直してください。
   - ⑩NG-824：mpmath との比べ 120 で誤り 0（前の .so は 44）。Giac への 460 の頼みで、前の .so と違う答えは 0。
   - 流している所：24a3b2b8 で 2 時間（19:10 ごろまで）、その後サニタイザーと Giac の画面の試験。
