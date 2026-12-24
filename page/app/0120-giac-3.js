@@ -390,7 +390,9 @@
   // # as the start of a comment: #1 km in the converter was 0 mi, with no word. A line that is gone: the message, and nothing is sent.
   // calc: an approximate line with its uncertainty, the answer settled as after = (settleUnc); any other request: its decimal
   {
-    const send = Bridge.send;
+    const send0 = Bridge.send;
+    // ((2.3.0, NG-577) a name with a ± of its own in it: the engine shows the ±, as of one typed (2 a with a = 5 ± 0.1 was 10)
+    const send = (cmd, p) => send0(cmd, cmd === 'calc' && definedVars.spread && p && p.opts && typeof p.expr === 'string' && p.expr.length < 5000 && QalcCore.asks.spread(p.expr, p.expr) ? Object.assign({}, p, { opts: Object.assign({}, p.opts, { spread: true }) }) : p);
     Bridge.send = (cmd, p) => {
       const has = (t) => typeof t === 'string' && QalcCore.lex.refsIn(t).length > 0;
       const keys = p && typeof p === 'object' ? Object.keys(p).filter((k) => k !== 'name' && [].concat(p[k]).some(has)) : [];
@@ -487,7 +489,8 @@
   async function keptValue(r, engineExpr, shownExpr, opts, refs) {
     settleUnc(r, engineExpr, shownExpr, refs || [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
-    const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), row = { result: r.result, base: 10, approx: r.approx, prec: curPrecision(), expr: shownExpr };
+    const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
+    const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
     const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
@@ -506,7 +509,7 @@
   // note "#12 was worked out with 15 digits, so the answer is right to about 15 digits" when the answer has fewer digits than the setting)
   function settleUnc(r, engineExpr, shownExpr, refs, prec) {
     // ((NG-234, NG-734) a value with a ± of its own used, in the text, of a line or of ans: the answer has one
-    if (!r || !r.ok || String(engineExpr || '').indexOf('±') < 0 || QalcCore.asks.spread(String(shownExpr || ''), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
+    if (!r || !r.ok || (String(engineExpr || '').indexOf('±') < 0 && !nearNames.used(String(engineExpr || ''))) || QalcCore.asks.spread(String(shownExpr || ''), engineExpr) || (refs || []).some((x) => x && x.measured)) return r;
     // ((fix/hist-table-220, HT-1: the reviewer's review of the history table of 12-20) no digit of the answer is right (an "a±b" with
     // pmRight 0, or the engine's "interval(lo, hi)"): no answer, and why. Until then "3.5±3.5" was shown "≈ 4" (#1 × 1E30 mod 7 of a
     // numerical integral, #1 mod 7 of 2^100000: the answer is 2) and the interval as it was written ("interval(−500000.000000001, …)")

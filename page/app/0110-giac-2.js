@@ -73,7 +73,7 @@
   previewEl.addEventListener('click', () => {
     const N = window.QalcNative || window.QalcDev; // (QalcDev: the page of the test server, tests/server/dev.js)
     if (!committing || !N || !N.cancel) return;
-    stopping = true;
+    stopping = true; keyTurn.drop();
     previewEl.textContent = tr('t.stopping.827c97', 'Stopping…', '中止しています…');
     const stop = () => { N.cancel(); if (Bridge.giacBusy()) Bridge.giacCancel(); };
     stop();

@@ -115,6 +115,25 @@
   const newScreen = (font) => { for (const [, fn] of again) fn(font); };
   if (window.addEventListener) window.addEventListener('resize', () => newScreen(false));
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => newScreen(true));
+  // ((2.3.0, NG-850) two quick taps on a button that opens or closes something: the second one met what had come under the finger meanwhile. It closed the sheet that the first had
+  // opened (nothing seemed to happen), opened the menu behind a screen that was closed, or typed a key. A touch in the same place within 0.4 s of the one before is let go when another
+  // sheet, panel or menu is on top than at that one, or when what the first touched is no longer in its place and another thing is (the line of a new answer had come under it); the same
+  // button, a key typed twice, two keys beside each other are as they were)
+  const TWICE = { ms: 400, px: 30 };
+  let tapped = null, letGo = false;
+  const onTop = () => { const s = document.querySelector('#sheet.open'), p = document.querySelectorAll('.panel.open'); return s ? s.firstChild : document.querySelector('#drawer.open') || p[p.length - 1] || document.body; }; // num-ok: count
+  const alike = (a, b) => a === b || a.contains(b) || b.contains(a) || (a.tagName === b.tagName && a.className === b.className && a.textContent === b.textContent); // (drawn again: the same)
+  const moved = (was) => { const now = document.elementFromPoint(was.x, was.y); return !!now && !alike(was.on, now); };
+  if (window.addEventListener) {
+    window.addEventListener('pointerdown', (e) => {
+      if (!e.isTrusted) return; // (a finger's or a mouse's: one made by a script has no place, 0, 0)
+      const top = onTop(), was = tapped;
+      letGo = !!was && e.isPrimary && e.timeStamp - was.at < TWICE.ms && Math.hypot(e.clientX - was.x, e.clientY - was.y) < TWICE.px && (top !== was.top || moved(was)); // num-ok: draw
+      if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
+      tapped = { at: e.timeStamp, x: e.clientX, y: e.clientY, top, on: e.target };
+    }, true);
+    for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (!letGo || (type === 'click' && !e.detail)) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
+  }
   QC.ui = Object.freeze({ wholeChoice, onSize, onScreen });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
@@ -130,6 +149,97 @@
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   QC.press = { lifted: (node) => { lifted = { node }; } };
+  // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
+  // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
+  // 12 + 3 = 5 + 1 = gave 12 + 35 …, and in RPN 3 ENTER 4 × 5 + gave 3 × 45.) say: shown when they wait half a second or longer (… × 2 =)
+  QC.inTurn = (say) => {
+    let on = false, timer; const q = [];
+    const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
+    return {
+      busy: () => on, asked: () => q.length, start: () => { on = true; }, drop: () => { q.length = 0; },
+      wait: (f, name) => { if (!on) return false; q.push([f, name]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
+      end: () => { on = false; clearTimeout(timer); while (!on && q.length) q.shift()[0](); if (q.length) timer = setTimeout(tell, 500); },
+    };
+  };
+  // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
+  // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
+  // nothing, for good.) say: { wait, failed, again } the words, a function for those that need the error; live: is the place still for this list?
+  QC.listing = (box, say, read, make, live) => {
+    const word = (w, e) => (typeof w === 'function' ? w(e) : w);
+    const node = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; return x; };
+    const start = () => {
+      const wait = say.wait ? node('div', 'form-hint', say.wait) : node('div', 'spinner', '');
+      box.replaceChildren(wait);
+      let making = false; // (what `make` does itself may already have taken the word away: its error is said all the same)
+      const mine = () => wait.parentNode === box && (!live || live());
+      return Promise.resolve().then(read).then((v) => {
+        if (!mine()) return;
+        making = true; // await-ok: of this reading alone
+        const made = [].concat(make(v) || []);
+        if (mine()) box.replaceChildren(...made);
+      }).catch((e) => {
+        try { console.error('list', e); } catch (e2) { }
+        if (!mine() && !making) return;
+        const again = node('button', 'btn primary list-again', say.again), said = node('div', 'form-hint list-failed', word(say.failed, e));
+        said.setAttribute('role', 'alert'); again.type = 'button'; again.addEventListener('click', start);
+        box.replaceChildren(said, again);
+      });
+    };
+    return start();
+  };
+  // (2.3.0, NG-655) where the caret of a field is: the end of a selection that moves (Shift+Home, Shift+◀: its start)
+  QC.caretAt = (field) => (field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd) || 0;
+  // ---- ((2.3.0, feature/hist-grip-230, the owner of 12-24 17:58 and 18:08: "where do I touch to scroll the history … also with a thick finger") the grip at the right edge of a list
+  // that scrolls: where it stands in the whole, with ridges, and dragged, a quick way through a long one. The lines are touched, held and scrolled as before: the grip takes nothing but a
+  // finger that begins on it and moves. For a thick finger it answers over 44 px from the edge and 14 px above and below, and is 64 px high at least; under the finger it grows
+  // and the phone hums. dragged(on): while it is dragged the keys do not fold, which would change the height under the finger
+  function grip(box, hum) {
+    if (!box || !box.after || !window.requestAnimationFrame) return;
+    const g = document.createElement('div'), NEAR = 44, OVER = 14;
+    g.className = 'grip'; g.setAttribute('aria-hidden', 'true'); g.hidden = true; g.append(document.createElement('i'));
+    box.after(g);
+    let at = null, take = null, due = 0; // at: where it is drawn; take: the finger on it
+    const place = () => {
+      due = 0;
+      const far = box.scrollHeight - box.clientHeight, r = box.getBoundingClientRect(), high = r.height - Math.max(0, parseFloat(getComputedStyle(box).paddingBottom) - 12 || 0), on = far > 24 && high >= 96 && r.width > 0; // num-ok: draw (high: without what a bar over its end covers, as in choosing lines)
+      if (g.hidden === on) g.hidden = !on;
+      at = null;
+      if (!on) return;
+      const h = Math.round(Math.max(64, Math.min(high / 2, (high * box.clientHeight) / box.scrollHeight))), room = high - h;
+      at = { top: r.top + (room * box.scrollTop) / far, h, room, far, start: r.top, right: r.right };
+      g.style.cssText = 'top:' + at.top + 'px;height:' + h + 'px;left:' + (r.right - 14) + 'px';
+    };
+    const soon = () => { if (!due) due = requestAnimationFrame(place); };
+    const down = (x, y) => { place(); take = at && x > at.right - NEAR && x <= at.right && y > at.top - OVER && y < at.top + at.h + OVER ? { y, from: y - at.top, on: false } : null; };
+    const move = (y) => {
+      if (!take || !at) return;
+      if (!take.on) { if (Math.abs(y - take.y) < 3) return; take.on = true; box.gripped = true; g.classList.add('held'); if (hum) hum(); }
+      box.scrollTop = ((y - take.from - at.start) * at.far) / Math.max(1, at.room);
+    };
+    const up = () => {
+      const on = take && take.on;
+      take = null;
+      if (!on) return;
+      box.gripped = false; g.classList.remove('held');
+      box.dispatchEvent(new Event('scroll')); // (the keys fold now, when it stands more than a screen back)
+    };
+    box.addEventListener('touchstart', (e) => { take = null; if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    box.addEventListener('touchmove', (e) => { if (!take) return; if (e.touches.length !== 1) { up(); return; } if (e.cancelable) e.preventDefault(); move(e.touches[0].clientY); }, { passive: false });
+    for (const ev of ['touchend', 'touchcancel']) box.addEventListener(ev, up, { passive: true });
+    // (a mouse: on what is seen of it)
+    box.addEventListener('mousedown', (e) => {
+      down(e.clientX, e.clientY);
+      if (!take || e.button || e.clientX < at.right - 16) { take = null; return; }
+      e.preventDefault();
+      const go = (q) => move(q.clientY), end = () => { window.removeEventListener('mousemove', go); up(); };
+      window.addEventListener('mousemove', go); window.addEventListener('mouseup', end, { once: true });
+    });
+    box.addEventListener('scroll', soon, { passive: true });
+    if (typeof MutationObserver === 'function') new MutationObserver(soon).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    onSize(box, soon); onScreen(10, soon);
+    soon();
+  }
+  QC.grip = grip;
   // ---- ((2.2.2, fix/entry-222) the textbook input: moved as they were from page/app/0080; mlDrawn: the notation of a text; commaMode: the decimal comma)
   // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
   // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
@@ -148,8 +258,9 @@
     if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
     const r = mlDrawn(t);
     if (!r) return null;
-    let k = 0;
-    return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
+    let k = 0, x = r.tex.replace(/\{\\char"2C\}/g, '{,}');
+    if (!t.includes('□')) x = x.replace(/^\s*\\square\s*/, '').replace(/\s*\\square\s*$/, ''); // (a sign by itself, · ± ‰ ‼: the notation has boxes at its sides, which are not typed: 5 and · was 5 □×□; NG-161)
+    return x.replace(/\\square/g, () => (k++ ? '#?' : '#0'));
   }
   // brackets or a bar not closed yet: the next key goes inside them, which the math-field, that closes them, would not know
   const open = (t) => { let d = 0, bars = 0; for (const c of String(t).replace(/"[^"]*"?/g, '')) { if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; else if (c === '|') bars++; } return d > 0 || bars % 2 === 1 || /#/.test(t); }; // (and a # whose number is still to come)
@@ -162,7 +273,7 @@
       const was = mf.getValue('latex');
       mf.executeCommand(['insert', '\\mathrm{qcalcmark}']);
       try { [a, b] = read(mf.getValue('latex')).split(/\s*[×*]?\s*qcalcmark\s*[×*]?\s*/, 2); if (b === undefined) { a = all; b = ''; } } catch (e) { a = all; }
-      mf.setValue(was, { silenceNotifications: true });
+      set(mf, was);
     }
     if (!exprEl.dispatchEvent(new InputEvent('beforeinput', { inputType: how || 'insertText', data: text, cancelable: true }))) return; // (after =: beforeinput above)
     exprEl.value = a + text + b;
@@ -175,6 +286,10 @@
     const box = document.activeElement !== mf && mf.shadowRoot && mf.shadowRoot.querySelector('[part=keyboard-sink], [contenteditable=true], textarea');
     if (box) box.focus({ preventScroll: true });
   }
+  // (NG-163) after a sign that MathLive has only as a text (5‰) it stays in its text mode, also when the field is emptied: from then on every key was written as letters, √ as "\sqrt{}",
+  // and nothing could be worked out until the app was closed
+  const math = (mf) => { if (mf.mode !== 'math') mf.mode = 'math'; };
+  const set = (mf, tex) => { math(mf); mf.setValue(tex, { mode: 'math', silenceNotifications: true }); };
   // a hardware keyboard, the clipboard and words being composed in the math-field
   function keyboard(mf, exprEl, ML, DO) {
     const own = (e) => { e.preventDefault(); e.stopPropagation(); };
@@ -195,22 +310,38 @@
     }, true);
     // a word being composed: MathLive shows it; when it is done, or cut short by a key, a turned screen or another field, what MathLive made of it is taken
     // back and the word goes into the text (ML.ime: from its beginning to its end; ended in one place, so that it can not stay)
+    const look = () => { for (const ms of [0, 60, 200]) setTimeout(() => seen(mf), ms); }; // (MathLive draws, and scrolls, a little later)
     const finish = () => {
       const was = ML.ime;
       if (!was) return;
       ML.ime = null;
       if (mf !== ML.el) return;
-      mf.setValue(was.tex, { silenceNotifications: true });
+      set(mf, was.tex);
       if (!was.end) mf.position = was.at;
       if (was.text) DO.text(was.text);
     };
     mf.addEventListener('compositionstart', () => { finish(); ML.ime = { tex: mf.getValue('latex'), at: mf.position, end: mf.position === mf.lastOffset, text: '', finish }; }, true);
-    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; }, true);
+    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; look(); }, true);
     mf.addEventListener('compositionend', (e) => { const was = ML.ime; if (was) was.text = e.data || ''; setTimeout(() => { if (was && ML.ime === was) finish(); else if (!ML.ime) DO.redraw(); }, 0); }, true);
     mf.addEventListener('blur', finish);
+    // (Shift+Home and the like: MathLive scrolls when the caret moves, not when a selection grows; turned, or in another size, not at all)
+    mf.addEventListener('selection-change', look);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(look).observe(mf);
     // ("Next box ▶" beside the field: the next empty box of the math-field)
     document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
     for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);
   }
-  QC.textbook = { tex, open, put, focus, keyboard };
+  // (2.3.0, NG-655) the caret of the math-field, or the end of a selection that moves, in sight sideways: also of a word being composed
+  function seen(mf) {
+    const c = mf.shadowRoot && mf.shadowRoot.querySelector('.ML__content');
+    if (!c || c.scrollWidth <= c.clientWidth + 1) return;
+    const b = c.getBoundingClientRect(), drawn = mf.selectionIsCollapsed && [...c.querySelectorAll('.ML__caret, .ML__text-caret, .ML__latex-caret, .ML__composition')].pop();
+    let x = null;
+    if (drawn) { const r = drawn.getBoundingClientRect(); x = r.right; }
+    else { const all = [...c.querySelectorAll('.ML__selected, .ML__selection')].map((e) => e.getBoundingClientRect()), s = mf.selection; if (all.length) x = s && s.direction === 'backward' ? Math.min(...all.map((r) => r.left)) : Math.max(...all.map((r) => r.right)); }
+    if (x === null) return;
+    const pad = Math.min(24, b.width / 4);
+    if (x < b.left + pad) c.scrollLeft += x - b.left - pad; else if (x > b.right - pad) c.scrollLeft += x - b.right + pad;
+  }
+  QC.textbook = { tex, open, put, focus, keyboard, math, set };
 })();

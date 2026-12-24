@@ -248,6 +248,6 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.skintip': k('text', null), 'qalc.try3d': k('text', null), 'qalc.trycad': k('text', null), 'qalc.review': k('data', null),
   'qalc.rpn': k('data', null), 'qalc.resetundo': k('data', null), 'qalc.resetstep': k('data', null),
   // the format of the phone's locale; written straight to storage: the developer's switches, the temporary functions (sessionStorage)
-  'qalc.nfcache': k('data', null), 'qalc.defs.typed': k('data', null), // (the definitions saved as typed, beside the engine's file of them)
+  'qalc.nfcache': k('data', null), 'qalc.near': k('data', null), 'qalc.defs.typed': k('data', null), // (the definitions saved as typed, beside the engine's file of them)
   'qalc.dev.*': k('text', null), 'qalc.tempfuncs': k('data', null)
 });

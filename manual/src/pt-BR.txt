@@ -31,6 +31,7 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 ## new-2-3 | Novidades da 2.3
 No QCalc 2.3 você troca de tela no canto superior esquerdo, e assim sobra mais espaço para o histórico. Há gráficos para o trabalho e o dia a dia, e as fórmulas dos gráficos também são digitadas com as teclas da calculadora.
 - **Simples, Científica, Conversão**: toque em [[Scientific (keys)]] ▾, no canto superior esquerdo, e escolha a tela na lista. [[Simple]] tem vinte teclas grandes, [[Scientific (keys)]] é a tela de antes e [[Conversion]] converte unidades e moedas. Começa em [[Scientific (keys)]], e a sua escolha é mantida ([Simples, Científica, Conversão](#key-modes)).
+- **Uma alça para o histórico**: segure a alça na borda direita do histórico e deslize-a para percorrer depressa um histórico longo. Ela aparece quando nem todas as linhas cabem. Os números das linhas (#5) agora são botões: um toque põe #5 na expressão ([Histórico e memória](#history)).
 - **Gráficos para o trabalho e o dia a dia**: a fileira [[Work and daily life]], embaixo do gráfico 2D, tem [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] e [[Length of the day]]. Toque em um e mova os controles deslizantes; o resultado aparece embaixo do gráfico. O gráfico 3D (QCalc Pro) tem [[Best price]], [[Box with least material]] e [[Heat in a plate]]. Há também novos exemplos para olhar: [[Butterfly]], [[Flower pattern]], [[Mountains]] e [[Solid heart]] ([Gráfico 2D](#graph-2d)).
 - **Teclas para as fórmulas**: toque em um campo de fórmula, nos gráficos, nas ferramentas, na estatística, nas notas de cálculo ou nas suas variáveis, e as teclas da calculadora aparecem. Com o teclado do celular também fica acima uma fileira com ^, =, √ e os sinais matemáticos ([Teclas para os campos de fórmulas](#field-keys)).
 - **[[View whole]]**: os algarismos de uma resposta longa usam toda a largura da tela, com a expressão uma só vez e uma fileira de botões ([Ler a resposta](#results)).
@@ -302,6 +303,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: ⋯ à esquerda de uma linha oferece [[☆ Pin at the top]] e [[Add a short note]].
 :step: 🕘 oferece [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] e [[Clear the whole history]].
 :shot: history | O menu do histórico em 🕘
+:tip: Para percorrer depressa um histórico longo, segure a alça na borda direita e deslize-a para cima ou para baixo. Ela aparece quando nem todas as linhas cabem; deslizar com o dedo funciona como antes.
 :tip: Linhas fixadas com uma estrela ficam quando o histórico está cheio.
 :tip: Um cálculo curto cuja expressão e resposta cabem em uma linha no tamanho de texto atual aparece em uma linha: “#12  12 × 7 = 84”. Uma linha que não cabe, uma matriz, as respostas exata e aproximada, uma linha com nota e a linha em edição ficam em duas linhas. Também em uma linha, um toque na expressão edita a linha, um toque na resposta a insere, e o número, o toque longo e o ⋯ funcionam como antes.
 
@@ -456,7 +458,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: √ e xʸ também criam caixas. xʸ depois de um número, de uma letra ou de “)” cria a caixa do expoente; sem nada antes, também uma caixa para a base. Com uma parte da expressão selecionada, essa parte entre parênteses é a base. ∛, eˣ e |x| na página de funções criam caixas, e segurar ÷ cria uma fração.
 :tip: A caixa em que o cursor está (um numerador, um denominador, um expoente, o que está sob uma raiz) fica com uma moldura pontilhada. ◀ ▶ vão para o próximo lugar da expressão acima (os parênteses e a “/” de uma fração são pulados de uma vez). Um toque na expressão acima também coloca o cursor ali.
 :tip: ⌫ não quebra uma fração ou uma potência: no início de uma caixa vai para o lugar anterior, e uma fração ou potência com todas as caixas vazias sai inteira.
-:tip: Com a exibição natural, a=b na fileira de cima das teclas vira a tecla de fração (□/□); as outras teclas (x , → ans ⌨ ◀ ▶) ficam onde estão. Digite a=b com o teclado do celular (⌨), ou desligue a exibição natural para isso.
+:tip: Com a exibição natural, a=b na fileira de cima das teclas vira a tecla de fração (□/□); as outras teclas (x , → ans ⌨ ◀ ▶) ficam onde estão. O = de uma equação está na página de teclas ≦∈α (e no teclado do celular, ⌨); com a exibição natural desligada, a tecla a=b volta.
 :tip: O campo embaixo do desenho é escondido quando diz a mesma coisa (sem fração, potência nem raiz, tudo à vista), e a resposta vem logo embaixo do desenho. Um desenho mais largo que o seu lugar mostra “…” no lado em que é cortado.
 :mistake: Uma caixa □ deixada vazia não pode ser calculada. [[!=]] seleciona a caixa que ficou.
 

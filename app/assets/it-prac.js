@@ -687,7 +687,7 @@
         const win = opt(v.win) ? timeIn(v.win, T('t.backup-window.05043e', 'Backup window', 'バックアップに使える時間')) : null;
         const keep = opt(v.keep) ? countIn(v.keep, T('t.weeks-kept.3138be', 'Weeks kept', '保存する週数'), { min: 1, max: 520 }) : 1;
         let comp = 1;
-        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : 100 / realIn(c.replace(/\s*%$/, ''), 'x'); if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
+        if (opt(v.comp)) { const c = String(v.comp).trim(), m = /^([\d.,]+)\s*:\s*([\d.,]+)$/.exec(c), q = m ? 0 : realIn(c.replace(/\s*%$/, ''), 'x'); comp = m ? realIn(m[1], 'x') / realIn(m[2], 'x') : (q <= 1 && !/%$/.test(c) ? 1 : 100) / q; /* (NG-743: 0.5 was 200:1) */ if (!(comp >= 1)) throw SetErr('t.compression-2-1-or-50-the.ec700e', 'Compression: 2:1 or 50 % (the size after it)', '圧縮：2:1 か 50 %（圧縮後の大きさ）'); }
         const days = [T('t.day-1.1d3921', 'Day 1', '1 日目')].concat([2, 3, 4, 5, 6, 7].map((d) => TF('t.day.e97faa', 'Day {0}', '{0} 日目', d)));
         const data = [B].concat([1, 2, 3, 4, 5, 6].map((k) => B * ch * (v.type === 'diff' ? k : 1)));
         const rows = data.map((d, i) => { const t = d / rate; return [days[i], i ? (v.type === 'diff' ? T('t.differential.502c5d', 'Differential', '差分') : T('t.incremental.2813f6', 'Incremental', '増分')) : TC('whole', 't.full.10b28a', 'Full', 'フル'), bShort(d), hms(t), win === null ? '' : t <= win ? '✓' : '✗']; });
