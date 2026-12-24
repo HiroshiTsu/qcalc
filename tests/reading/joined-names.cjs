@@ -10,7 +10,7 @@ function made(seed0, n) {
   while (out.length < n) {
     const some = (k) => { const s = new Set(); while (s.size < k) s.add(pick(rnd(5) < 3 ? LONG : ONE)); return Array.from(s); };
     const val = () => 2 + rnd(8), own = {}, args = {}, by = {}, steps = [];
-    for (const v of some(1 + rnd(3))) { own[v] = val(); steps.push(v + pick([' = ', ' := ', ' = ']) + own[v]); }
+    for (const v of some(1 + rnd(3))) { const eq = pick([' = ', ' := ', ' = ']), product = /^.[xyz]$/.test(v) && v[0] in own; own[v] = val(); steps.push(v + (product ? ' := ' : eq) + own[v]); } // (kx = 3 after k = 2 is the equation k · x = 3, as in 2.2.0)
     const kind = pick(['where', 'function', 'function', 'both', 'plain']), f = pick(['F', 'f', 'K', 'foo'].filter((c) => !(c in own)));
     if (kind === 'function' || kind === 'both') for (const v of some(1 + rnd(2))) if (v !== f) args[v] = val();
     if (kind === 'where' || kind === 'both') for (const v of some(1 + rnd(2))) if (v !== f && !(kind === 'both' && v in own)) by[v] = val();
