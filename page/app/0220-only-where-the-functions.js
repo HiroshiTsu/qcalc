@@ -289,14 +289,16 @@
   }
   // The length of a parametric or polar line, or the area inside it, by numbers: { v } or { inf: true }; null: found (the engine's value, NaN: none) agrees
   // with the drawn line, or there is nothing better. es: r, or x and y, in x; a, b: the range; cover: polarCover (the area of a polar line)
-  async function curveOwn(C, what, cover, found, es, a, b) {
+  async function curveOwn(C, what, cover, found, es, a, b, expr) {
+    if (!C.ts) return null;
     const T = C.ts, n = T.length, polar = C.kind === 'polar', len = what === 'len', on = (i) => C.xs[i] !== null;
     let seen = 0;
     if (!len && polar) seen = cover ? cover.area : NaN;
     else for (let i = 1; i < n; i++) if (on(i) && on(i - 1)) seen += len ? Math.hypot(C.xs[i] - C.xs[i - 1], C.ys[i] - C.ys[i - 1]) : (C.xs[i - 1] * C.ys[i] - C.xs[i] * C.ys[i - 1]) / 2;
     seen = Math.abs(seen);
     // (with a gap or a jump the ends of the parts are those of the samples, right to 3 or 4 digits: always by numbers)
-    if (!isFinite(seen) || C.xs.every((x) => x !== null) && Math.abs(found - seen) <= 0.01 * seen) return null;
+    const near = (v) => Math.abs(v - seen) <= 0.01 * seen;
+    if (!isFinite(seen) || C.xs.every((x) => x !== null) && (near(found) || near(numberOr(await askNumber(expr), NaN, () => NaN)))) return null;
     // (in radians, as the line is drawn; in brackets: kept apart from the parts of y = f(x), whose angles are those of the settings)
     return iOpts.inRad(async () => {
       const rp = await realParts(es.map((e) => `(${e})`), a, b, T[0], T[n - 1]), pieces = [], step = (T[n - 1] - T[0]) / (n - 1);

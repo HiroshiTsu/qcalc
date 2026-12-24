@@ -71,7 +71,7 @@ const right = (t, want) => { const r = read(t); return want === 'inf' ? r.v === 
     await H.graph('3D');
     for (const [f, r, kind, R, vol, surf] of [['x*y', ['-2', '2', '-2', '2'], 'Disk', '1', 0.5, null], ['x^2-y^2', ['-2', '2', '-2', '2'], 'Disk', '1', 1, null], ['exp(-x^2-y^2)', ['-2', '2', '-2', '2'], 'Disk', '1.5', 2.81047122, 15.4590704], ['floor(x)+3', ['-1', '2', '-1', '1'], 'Rectangle', '', 18, null]]) {
       await H.draw(f, r, 3000);
-      if (!(await text('.area-box')).some((t) => /Rectangle/.test(t))) await p.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .area-toggle')).find((x) => x.offsetParent && /Volume/.test(x.textContent)); if (b) b.click(); });
+      if (!(await text('.area-box')).some((t) => /Rectangle/.test(t))) await p.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .area-toggle')).find((x) => x.offsetParent && /Volume/.test(x.textContent)); if (b) b.click(); }); // text-ok: the English page
       await sleep(1500); await named(kind); if (R) await set('[aria-label="Radius R"]', R);
       await sleep(1500);
       const t = (await still('.area-out', 90000)).join(' '), m = /^(.*?)(Surface area.*?)(?= \S+: |$)/.exec(t);

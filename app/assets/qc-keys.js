@@ -215,7 +215,8 @@
       fpLetters();
     }
     let told = 0;
-    const grown = new ResizeObserver(() => { cancelAnimationFrame(told); told = requestAnimationFrame(() => { if (EK.box) fpRoom(); }); });
+    // (none in the tests that run the page without a screen)
+    const grown = typeof ResizeObserver !== 'function' ? { observe() { }, disconnect() { } } : new ResizeObserver(() => { cancelAnimationFrame(told); told = requestAnimationFrame(() => { if (EK.box) fpRoom(); }); });
     function showExprKeys() {
       const host = hostOf(EK.box);
       const first = !EK.node;

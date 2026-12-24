@@ -13913,7 +13913,7 @@
     const k = kindOf(r), found = k.kind === 'value' ? numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN) : NaN;
     // ((2.3.0, NG-268) the engine's value against the drawn line; where they do not agree, or it has none, by numbers: r = 2 + sgn(sin θ) had the
     // area π and not 5π, and the length of (t, |t|) could not be calculated)
-    const own = k.kind === 'absent' && k.why !== 'late' ? null : await lineShape.curveOwn(C, what, cover, found, C.kind === 'polar' ? [sub(C.r)] : [sub(C.x), sub(C.y)], a, b);
+    const own = k.kind === 'absent' && k.why !== 'late' ? null : await lineShape.curveOwn(C, what, cover, found, C.kind === 'polar' ? [sub(C.r)] : [sub(C.x), sub(C.y)], a, b, expr);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
     out.textContent = own && (own.inf || isFinite(own.v)) ? (own.inf ? name + tr('t.x.ceca32', ': ', '：') + tr('t.infinite.1937d7', 'infinite', '無限大') : shortValue(name, engineNum(own.v), true)) : own || k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx) + (parts && cover.over > 1e-9 ? ' ' + tr('t.a-part-inside-it-twice-is.53c315', '(a part inside it twice is counted once)', '（2 重に囲まれた所は 1 回だけ数えました）') : ''); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
@@ -15640,14 +15640,16 @@
   }
   // The length of a parametric or polar line, or the area inside it, by numbers: { v } or { inf: true }; null: found (the engine's value, NaN: none) agrees
   // with the drawn line, or there is nothing better. es: r, or x and y, in x; a, b: the range; cover: polarCover (the area of a polar line)
-  async function curveOwn(C, what, cover, found, es, a, b) {
+  async function curveOwn(C, what, cover, found, es, a, b, expr) {
+    if (!C.ts) return null;
     const T = C.ts, n = T.length, polar = C.kind === 'polar', len = what === 'len', on = (i) => C.xs[i] !== null;
     let seen = 0;
     if (!len && polar) seen = cover ? cover.area : NaN;
     else for (let i = 1; i < n; i++) if (on(i) && on(i - 1)) seen += len ? Math.hypot(C.xs[i] - C.xs[i - 1], C.ys[i] - C.ys[i - 1]) : (C.xs[i - 1] * C.ys[i] - C.xs[i] * C.ys[i - 1]) / 2;
     seen = Math.abs(seen);
     // (with a gap or a jump the ends of the parts are those of the samples, right to 3 or 4 digits: always by numbers)
-    if (!isFinite(seen) || C.xs.every((x) => x !== null) && Math.abs(found - seen) <= 0.01 * seen) return null;
+    const near = (v) => Math.abs(v - seen) <= 0.01 * seen;
+    if (!isFinite(seen) || C.xs.every((x) => x !== null) && (near(found) || near(numberOr(await askNumber(expr), NaN, () => NaN)))) return null;
     // (in radians, as the line is drawn; in brackets: kept apart from the parts of y = f(x), whose angles are those of the settings)
     return iOpts.inRad(async () => {
       const rp = await realParts(es.map((e) => `(${e})`), a, b, T[0], T[n - 1]), pieces = [], step = (T[n - 1] - T[0]) / (n - 1);
@@ -16348,7 +16350,7 @@
     const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late';
     // ((2.3.0, NG-258) the engine's value against the numeric one: ∫ sgn(x − 1) dx from 0 to 3 is 3 for the engine and not 1, and sin(x + 1)² has a
     // form without a number. When they do not agree, piece by piece as below, where each piece is checked again)
-    const wrong = (k.kind === 'value' || k.kind === 'form') && spans.length > 0 && !await areaParts.agrees(numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN), d, spans, crossIn);
+    const wrong = (k.kind === 'value' || k.kind === 'form') && spans.length > 0 && !await areaParts.agrees(numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN), d, spans, crossIn, expr);
     if (!live()) return;
     // ((2.3.0, NG-251) the engine finds no integral over a pole or a jump (1/x, floor(x), 1/∛x): cut there and worked out piece by piece, as the solids
     const own = broken || (wrong || (k.kind !== 'value' && k.kind !== 'form' && spans.length && (k.kind !== 'absent' || late)) ? await areaParts.byPieces(d, spans, live) : null);
@@ -16704,17 +16706,17 @@
     return vals.length ? sumValues(vals) : null;
   }
   // false when the area v is seen not to be the sum of the numeric integrals of |d| over the spans, cut at the crossings of crossIn
-  async function areaAgrees(v, d, spans, crossIn) {
+  async function areaAgrees(v, d, spans, crossIn, expr) {
     let sum = 0, off = 1e-6;
     for (const p of spans) {
       const at = [p.a].concat(crossIn(p.lo, p.hi), [p.b]);
       for (let i = 0; i + 1 < at.length; i++) {
         const n = i < 9 ? await tsIntegral(d, at[i], at[i + 1]) : null;
-        if (!n || n.inf || n.digits < 4) return isFinite(v);
-        sum += Math.abs(n.v); off = Math.max(off, Math.pow(10, 1 - n.digits));
+        if (!n || n.inf || n.digits < 4) return isFinite(v); else sum += Math.abs(n.v);
+        off = Math.max(off, Math.pow(10, 1 - n.digits));
       }
     }
-    return Math.abs(sum - v) <= off * Math.abs(sum) + 1e-12;
+    const near = (x) => Math.abs(sum - x) <= off * Math.abs(sum) + 1e-12; return near(v) || near(((await sumVector(`[${expr}]`, 15)) || [NaN])[0]); // (as decimals: "1 + 1/4" and hexadecimal digits are no numbers here)
   }
   const areaParts = { byPieces: areaByPieces, agrees: areaAgrees };
   // a value of an expression without x (an end face): { text, exact, v } or null

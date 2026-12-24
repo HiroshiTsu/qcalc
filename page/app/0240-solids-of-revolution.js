@@ -184,17 +184,17 @@
     return vals.length ? sumValues(vals) : null;
   }
   // false when the area v is seen not to be the sum of the numeric integrals of |d| over the spans, cut at the crossings of crossIn
-  async function areaAgrees(v, d, spans, crossIn) {
+  async function areaAgrees(v, d, spans, crossIn, expr) {
     let sum = 0, off = 1e-6;
     for (const p of spans) {
       const at = [p.a].concat(crossIn(p.lo, p.hi), [p.b]);
       for (let i = 0; i + 1 < at.length; i++) {
         const n = i < 9 ? await tsIntegral(d, at[i], at[i + 1]) : null;
-        if (!n || n.inf || n.digits < 4) return isFinite(v);
-        sum += Math.abs(n.v); off = Math.max(off, Math.pow(10, 1 - n.digits));
+        if (!n || n.inf || n.digits < 4) return isFinite(v); else sum += Math.abs(n.v);
+        off = Math.max(off, Math.pow(10, 1 - n.digits));
       }
     }
-    return Math.abs(sum - v) <= off * Math.abs(sum) + 1e-12;
+    const near = (x) => Math.abs(sum - x) <= off * Math.abs(sum) + 1e-12; return near(v) || near(((await sumVector(`[${expr}]`, 15)) || [NaN])[0]); // (as decimals: "1 + 1/4" and hexadecimal digits are no numbers here)
   }
   const areaParts = { byPieces: areaByPieces, agrees: areaAgrees };
   // a value of an expression without x (an end face): { text, exact, v } or null
