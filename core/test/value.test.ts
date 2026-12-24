@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hasOwnSpread } from '../src/engine.ts';
-import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, shownDecimal, decOf } from '../src/value.ts';
+import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -136,3 +136,8 @@ test('KV-K what is kept: not a power of °F (NG-570), not the name of a decimal 
   assert.equal(withoutWidth('0.80751±5E-6 m'), '0.80751 m');
 });
 test('VA-T true and false in the memory are 1 and 0', () => { assert.deepEqual(['true', 'false', 'x = 3', '1', undefined].map(truthOf), ['1', '0', '', '', '']); });
+test('VA-P 0 for −0, and = for a number with all its digits: 1E400001 (2.3.0)', () => {
+  const at = (e: string, a: string, x = true): string => { const r = plainAnswer(e, a, x); return (r.approx ? '≈ ' : '= ') + r.result; };
+  assert.deepEqual([at('-1e-9', '−0'), at('1-1.001', '−0 m'), at('[-0.001, 1]', '[−0  1]'), at('x', '−0 + 2i'), at('x', '−0.5'), at('x', '−0.05 + 2i'), at('x', '3 − 0i')], ['≈ 0', '≈ 0 m', '≈ [0  1]', '≈ 0 + 2i', '≈ −0.5', '≈ −0.05 + 2i', '≈ 3 − 0i']);
+  assert.deepEqual([at('1e400001', '1E400001'), at('10^400001', '1E400001'), at('12.50e400001', '1.25E400002'), at('1e400001+1', '1E400001'), at('1.23456789012345678e400001', '1.23456789012346E400001'), at('1.5e3', '1500', false)], ['= 1E400001', '= 1E400001', '= 1.25E400002', '≈ 1E400001', '≈ 1.23456789012346E400001', '= 1500']);
+});
