@@ -1809,7 +1809,8 @@ function tokens(s, given = []) {
     continue;
    }
    const f = longest(r);
-   if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) {
+   const u = /^\p{L}+(?=\d+$)/u.exec(r);
+   if (f && !(whole && u && u[0].length > f.length && longUnit(u[0])) && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) {
     put('fn', f.length, functionOf(f));
     continue;
    }
