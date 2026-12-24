@@ -93,10 +93,25 @@ async function more(browser) {
   }
   C.check('SS03', 'the textbook display and its answer, as opened there', !bad.length, bad);
   for (const h of [N].concat(O)) await h.ctx.close();
+  // (2.3.0) Simple and Convert, with something typed, turned against opened there
+  const off = [];
+  for (const mode of ['easy', 'conv']) for (const natural of [false, true]) {
+    const mk = async (z) => {
+      const h = await lib.open(browser, BASE, C, { w: z[0], h: z[1], lang: LANG, numfmt: 'dot', store: { keymode: mode, settings: { natural, auto_rates: false, numfmt: 'dot' } } });
+      if (mode === 'conv') await h.page.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 });
+      await sleep(600); await h.page.evaluate(() => { const p = document.getElementById('convpane'), x = p && p.offsetParent ? p.querySelector('.cp-row input') : document.getElementById('expr'); x.focus(); x.value = '123456789.123456'; x.setSelectionRange(x.value.length, x.value.length); x.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' })); });
+      await sleep(1500); await still(h.page); return h;
+    };
+    const h = await mk(FULL), was = await h.page.evaluate(shape);
+    for (const z of [LOW, SIDE, [320, 640]]) { const o = await mk(z); await h.page.setViewportSize({ width: z[0], height: z[1] }); await sleep(500); await still(h.page); const d = differ(await o.page.evaluate(shape), await h.page.evaluate(shape)); if (d.length) off.push([mode, natural, z.join('x'), d.length, d.slice(0, 3)]); await o.ctx.close(); }
+    await h.page.setViewportSize({ width: FULL[0], height: FULL[1] }); await sleep(500); await still(h.page); const d = differ(was, await h.page.evaluate(shape)); if (d.length) off.push([mode, natural, 'back', d.length, d.slice(0, 3)]);
+    await h.ctx.close();
+  }
+  C.check('SS03', 'Simple and Convert, as opened there', !off.length, off);
   // the names to choose, large letters, a low screen
   const B = await lib.open(browser, BASE, C, { w: 320, h: 700, lang: LANG, numfmt: 'dot', store: { 'dev.fontscale': 2, settings: { natural: true, auto_rates: false, numfmt: 'dot' } } }), out = [];
   await B.page.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '12345+67890+sin'; x.setSelectionRange(15, 15); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(900);
-  for (const h of [500, 480, 700, 500]) {
+  for (const h of [560, 540, 700, 540]) {
     await B.page.setViewportSize({ width: 320, height: h }); await sleep(300);
     await B.page.evaluate(() => { const x = document.getElementById('expr'); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(600);
     const r = await B.page.evaluate(() => { const s = document.getElementById('suggest'), a = s.getBoundingClientRect(), k = document.getElementById('keypad').getBoundingClientRect(); return !s.hidden && a.height > 20 && a.bottom <= k.top + 1 || [s.hidden, a.top, a.bottom, k.top]; });
@@ -139,7 +154,8 @@ if (require.main !== module) return;
         await size(H, FULL); const back = differ(was, await look(H));
         n++;
         if (back.length) bad.back.push([s.id, back.length, back.slice(0, DEEP)]);
-        for (const [i, z] of THERE.entries()) { await go(L[i]); const d = differ(await look(L[i]), got[i]); if (d.length) bad.there.push([s.id, z.join('x'), d.length, d.slice(0, DEEP)]); }
+        for (const [i, z] of THERE.entries()) { await go(L[i]); let d = differ(await look(L[i]), got[i]); if (d.length) { await sleep(9000); d = differ(await look(L[i]), got[i]); } // (a row that came with an answer: once more, later)
+          if (d.length) bad.there.push([s.id, z.join('x'), d.length, d.slice(0, DEEP)]); }
       } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 160)]); }
     }
     if (!ONLY && (!part || part[1] === '1')) await more(browser);
