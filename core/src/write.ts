@@ -6,7 +6,7 @@ import { scan } from './lex.ts';
 import { follows, unitAfter } from './mixed.ts';
 import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
-import { ownBody, ownFunction, ownValue } from './symbols.ts';
+import { own, ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, isEngineUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
 
 /** What is said of an expression beside its text: read: the functions whose variable was written second and is put in its place (integrate(f, x, 0, 1)); variable: the letters read as the
@@ -136,9 +136,11 @@ function onlyLetter(n: Tree): string {
   const v = Array.from(l);
   return v.length === 1 && v[0] !== 'x' ? v[0] : '';
 }
+// x := 4 (the unknown of the engine is out of use then): the x of an integral, a derivative, an equation is its variable all the same, as t is after t := 2; written \x (NG-372)
+const givenX = (): boolean => own('x');
 /** The arguments of a call as the engine has them: the variable in its place, and free where it stands. */
 export function variables(f: string, typed: readonly Tree[], said: Said = { read: [], variable: [], large: false, infinite: false }, sure = false, keep: readonly string[] = []): readonly Tree[] {
-  const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) : '';
+  const at = VARIABLE_AT[f], short = at && DEFAULT.has(f) && (typed.length === at[0] || (f === 'integrate' && typed.length === 1)), v = short ? onlyLetter(typed[0]) || (givenX() && uses(typed[0], 'x') ? 'x' : '') : '';
   const own: Tree = { k: 'name', name: v, as: 'unknown', a: typed[0].b, b: typed[0].b }, args = v ? typed.concat(own) : typed;
   if (v && !said.variable.includes(v)) said.variable.push(v);
   if (!at || args.length < 2) return args;
@@ -151,7 +153,7 @@ export function variables(f: string, typed: readonly Tree[], said: Said = { read
   const A = letter(args[1]);
   if (f === 'integrate' && args.length === 2) {
     if (!A) return args;
-    if (A.v === 'x' && uses(F, 'x')) return [F];
+    if (A.v === 'x' && uses(F, 'x') && !givenX()) return [F];
     const u: Tree = { k: 'name', name: 'undefined', as: 'const', a: F.b, b: F.b };
     out = [F, u, u, args[1]];
   } else if (!sure && !v && n && A && variableFirst(f, args, n, keep)) { // (v: its letter was put in at the end, integrate(y², y, 3) is from y to 3)
@@ -388,7 +390,7 @@ function write1(n: Tree, w: Where): string {
   switch (n.k) {
     case 'num': return number(n.text);
     case 'text': case 'date': case 'ref': return n.text;
-    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
+    case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) && !own(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
     case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)
