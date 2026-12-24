@@ -29,3 +29,7 @@
 ## 試験（模擬の画面。実機と全体試験は流していない）
 
 - test-lowkeys230 264 画面、test-modeslook230（en・de、600 画面）、test-staleshape222 の SS03、lowscreen221・230、entrywalk221・230、ui230、ui230-modes、calcarea200、onetap230、aria230、fitkept210、symkeys220、test-uiaudit221 320x640/de：合格。npm test 482 件、check 一式：合格。
+
+### NG-849（低、S）スペイン語、文字 200 %、320 px の「全体を見る」で、ボタンの「expresión」が途中で切れて 2 行になる
+
+1. 発生原因：3 つのボタンが、字の長さに関係なく縮んでいた（min-width: 0）。2. 根本原因：言葉の途中で折れてよい決まりだけがあり、最小の幅がなかった。3. 既存の試験で見つからなかった理由：CI の ui（320x640/es/fs）が見つけた。4. 暫定対策：なし（読めて、押せる）。5. 恒久対策：いちばん長い言葉より狭くしない。入らない時は次の行へ。6. 横展開：ほかの画面は test-uiaudit221 の split が 0。7. 再発防止試験：test-uiaudit221 の whole。8. 効果確認：es・de（200 %）、fr、id で split 0。9. 残存リスク：なし。
