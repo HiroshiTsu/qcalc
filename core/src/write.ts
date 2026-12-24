@@ -382,7 +382,7 @@ const spreads = (n: Tree): Tree[] => (n.k === 'range' && n.op === '±' ? [...spr
 // (NG-582: 100 min to h + min, 1.8 m to ft + in: the first unit, of which the engine writes the rest in the smaller ones, 1 h + 40 min; the sum as it stands is one unit of
 // its own, (100/61)(1 h + 1 min))
 const PARTED = /^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|min|minutes?|s|sec|seconds?))+|(ft|feet|foot) ?\+ ?(?:in|inch|inches)|(lb|lbs|pounds?) ?\+ ?(?:oz|ounces?))$/;
-const parted = (to: string): string => { const m = PARTED.exec(to); return m ? m[1] || m[2] || m[3] : to; };
+const parted = (to: string): string => { const m = PARTED.exec(to); return m ? '(' + (m[1] || m[2] || m[3]) + ')' : to; }; // (in brackets: "to h" alone is that unit as a decimal, TO_ONE of the page)
 // (50 Mbps: megabits per second; the engine read megabarn · picosecond, NG-540)
 const perSecond = (s: string, one = false): string => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL: Readonly<Record<string, string>> = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
