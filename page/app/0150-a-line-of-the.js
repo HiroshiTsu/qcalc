@@ -521,8 +521,11 @@
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
-    if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
-    if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
+    const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
+    if (sol) Object.assign(s, sol); else {
+      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
+      if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
+    }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
     if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)

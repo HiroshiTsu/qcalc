@@ -308,7 +308,10 @@
     return 'solve((' + eq.split('=').map(put).join(') = (') + '), x)';
   };
   /** @param {{ h?: any, own?: number, uses?: any }} at */
-  function resolveRefs(expr, at, prec) {
+  // ((2.3.0, NG-172) for a line worked out again, in the angle unit of that line; else in the one of now)
+  const resolveRefs = (expr, at, prec) => QalcCore.value.inUnit(String((at.h && at.h.angle) || ''), () => refsPut(expr, at, prec));
+  /** @param {{ h?: any, own?: number, uses?: any }} at */
+  function refsPut(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
     const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
     const rx = expandLineRefs(bareOfRefs(expr), (n) => {
@@ -325,7 +328,7 @@
     rx.approx = used;
     rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
     // ((NG-734) a new line whose ans has a width of its own (5 ± 0.1): put in as #n is; ans × 3 of the engine's own ans is shown by it as 15, without the ±
-    if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && QalcCore.value.measured(v) ? k : -1; }, pr, used);
+    if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && (QalcCore.value.measured(v) || QalcCore.value.isTurned(history[k])) ? k : -1; }, pr, used);
     if (rx.error || !h) return rx;
     rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
     return rx;
@@ -423,7 +426,7 @@
   }
   /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
   function rowValue(line, pr) {
-    const R = QalcCore.result, bx = bigGet(line);
+    const R = QalcCore.result, bx = QalcCore.value.forUnit(bigGet(line), line);
     if (bx) return { op: R.exactOperand(bx), approx: null };
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
@@ -491,7 +494,8 @@
     if (!r || !r.ok || !r.result) return '';
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
-    const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
+    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base) : null; // (NG-171)
+    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
   }

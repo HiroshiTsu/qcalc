@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hasOwnSpread } from '../src/engine.ts';
-import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf } from '../src/value.ts';
+import { shownForm, withoutWidth, widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, truthOf, plainAnswer, shownDecimal, decOf, turned, isTurned, inUnit, unitBy, forUnit, solutions } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -143,4 +143,31 @@ test('VA-P 0 for −0, and = for a number with all its digits: 1E400001 (2.3.0)'
 });
 test('VA-P the minus of a number in base 16 stays: −0x4, not 0x4 (NG-168)', () => {
   for (const a of ['−0x4', '−0x0.8', '[−0x1  0xF]', '−0b101', '−04', '-0x4 m']) assert.equal(plainAnswer('x', a, false).result, a, a);
+});
+test('turned: a value kept as arctan(2) in degrees is 63.43 in radians too; turned again and back it is what it was (NG-172)', () => {
+  assert.equal(turned('2 × arctan(2)', 'deg', 'rad'), '2 × (arctan(2) × 180 / π)');
+  assert.equal(turned('(π × arctan(2)) / 180', 'deg', 'gra'), '(π × (arctan(2) × 9 / 10)) / 180');
+  assert.equal(turned('[arctan(2)  3  arcsin(0.2)]²', 'rad', 'gra'), '[(arctan(2) × π / 200)  3  (arcsin(0.2) × π / 200)]²');
+  assert.equal(turned('arctan(arcsin(0.3) + 1)²', 'gra', 'deg'), '(arctan((arcsin(0.3) × 10 / 9) + 1) × 10 / 9)²');
+  for (const t of ['sin(20°)', 'arsinh(3)', '\\arctan', '5', '7/3 m', 'myarctan(2)']) assert.equal(turned(t, 'deg', 'rad'), t);
+  for (const [a, b] of [['deg', 'deg'], ['', 'rad'], ['deg', '']] as const) assert.equal(turned('arctan(2)', a, b), 'arctan(2)');
+  const units = ['rad', 'deg', 'gra'];
+  for (const t of ['2 × arctan(2) + arcsin(arctan(0.3))', '(arccos(0.3))']) for (const a of units) for (const b of units) for (const c of units) {
+    assert.equal(turned(turned(t, a, b), b, c), turned(t, a, c), a + b + c); assert.equal(turned(turned(turned(t, a, b), b, c), c, a), t, a + b + c + a);
+  }
+});
+test('insertText in the unit of now, and in the one of a line worked out again (NG-172)', () => {
+  const h = { input: 'arctan(2)', result: '63.434948822922', angle: 'deg', base: 10 };
+  try {
+    unitBy(() => 'rad');
+    assert.equal(insertText(h), '(arctan(2) × 180 / π)'); assert.ok(isTurned(h)); assert.equal(inUnit('deg', () => insertText(h)), 'arctan(2)'); assert.equal(forUnit('3 arctan(2)', h), '3 (arctan(2) × 180 / π)');
+    assert.throws(() => inUnit('deg', () => { throw Error('x'); })); assert.equal(insertText(h), '(arctan(2) × 180 / π)');
+    assert.equal(insertText({ ...h, angle: undefined }), 'arctan(2)'); assert.ok(!isTurned({ ...h, angle: 'rad' })); assert.equal(inUnit('', () => insertText(h)), '(arctan(2) × 180 / π)');
+  } finally { unitBy(() => ''); }
+});
+test('solutions: what is shown, where the text of the engine is an equation again (NG-171)', () => {
+  assert.deepEqual(solutions('x ≈ 1.81159008298246 or x = 0', 'x = 0 or e^(3 − x) − x^2 = 0', 10), { input: '[1.81159008298246  0]', near: ['1.81159008298246'] });
+  assert.deepEqual(solutions('x ≈ −19.35', 'x⁵ = −17', undefined), { input: '−19.35' }); assert.deepEqual(solutions('x = 2 or x = −3', 'x² = 4', 10), { input: '[2  −3]' });
+  for (const [r, i, b] of [['x ≈ 1.8', '1.8', 10], ['x ≈ 1.8 or y = 0', 'x = 0', 10], ['x > 2 or x < −2', 'x > 2 or x < −2', 10], ['x = 10', 'x = 0', 16], ['x = 0 or 2^x × x^2 = 1', 'x = 0 or 2^x × x^2 = 1', 10]] as const) assert.equal(solutions(r, i, b), null, r);
+  assert.equal(insertText({ input: 'x = 0 or 2^x × x^2 = 1', result: '', base: 10 }), null);
 });

@@ -2,6 +2,7 @@
 // decimals are approximate and how far they are right, with how many digits and from what it was worked out. #n, ans, M+, RPN, a line edited or worked out
 // again and the tools take it from here (ofRow, ofReply, ofItem) and give it to the engine with forEngine. Until then each of them guessed it from the text
 // (NG-95, 97, 119, 126). The functions of the texts below were in page/app/0120.
+import { isName } from './names.ts';
 import { lastForm, lastPlain } from './answer.ts';
 import { unsure } from './asks.ts';
 import { ansIn, fromAnswer } from './lex.ts';
@@ -10,7 +11,7 @@ import { bare, ends, longIn, nearIn, padSure, spanOf } from './width.ts';
 
 /** A line of the history (its parts: history.ts), as it was kept by any version. */
 export type Row = { readonly input?: unknown; readonly result?: unknown; readonly approx?: unknown; readonly base?: unknown; readonly cmp?: unknown; readonly prec?: unknown;
-  readonly expr?: unknown; readonly shownRound?: unknown; readonly big?: unknown; readonly cut?: unknown; readonly tool?: unknown; readonly near?: unknown };
+  readonly expr?: unknown; readonly shownRound?: unknown; readonly big?: unknown; readonly cut?: unknown; readonly tool?: unknown; readonly near?: unknown; readonly angle?: unknown };
 export const APPROX_DEC = Object.freeze(/^[−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?$/);
 const namesAns = (t: unknown): boolean => ansIn(String(t == null ? '' : t)).length > 0;
 
@@ -66,10 +67,43 @@ export function approxDecimal(text: unknown, approx: unknown): string {
 /** The decimal of an approximate line as it is kept, with the zeros at its end that are sure, or ''. */
 export function wideDec(h: Row): string { return h && h.input && typeof h.input === 'string' && !h.big && !h.cut && !h.tool ? approxDecimal(h.input, h.approx && !h.shownRound) : ''; }
 
+// (NG-172) atan(2) in degrees is 63.43…, kept as arctan(2): after the angle unit was changed #1 × 2 was 2.21, and #n of ∫₀² 1/(1 + x²) dx, kept as (π × arctan(2)) / 180, another number altogether.
+// The value of a line is a number, so arctan(2) of a line of another unit is given with the ratio of the two. unitNow: the unit that what is written will be worked out in ('' : not told)
+let unitNow = (): string => '';
+/** The angle unit of now is asked of the page. */
+export const unitBy = (f: () => string): void => { unitNow = f; };
+/** What f writes will be worked out in unit u (a line worked out again, in the unit of its own). */
+export function inUnit<T>(u: string, f: () => T): T { const was = unitNow; if (u) unitNow = () => u; try { return f(); } finally { unitNow = was; } }
+const RATIO: Readonly<Record<string, string>> = { 'rad deg': '180 / π', 'deg rad': 'π / 180', 'rad gra': '200 / π', 'gra rad': 'π / 200', 'deg gra': '10 / 9', 'gra deg': '9 / 10' };
+/**
+ * An expression whose value was kept in the unit from, for the unit to: arcsin, arccos and arctan (all that the engine writes) times the ratio of the two; one that has its ratio already
+ * (the memory, turned before) gets the one of the unit it came from.
+ */
+export function turned(text: string, from: string, to: string): string {
+  if (from === to || !RATIO[to + ' ' + from] || !/(?<![\p{L}_])arc(?:sin|cos|tan)\(/u.test(text)) return text;
+  let out = '', i = 0;
+  for (const m of text.matchAll(/(?<![\p{L}_])arc(?:sin|cos|tan)\(/gu)) {
+    if (m.index < i) continue; // (inside one that is written already)
+    let k = m.index + m[0].length, deep = 1;
+    for (; k < text.length && deep; k++) deep += text[k] === '(' ? 1 : text[k] === ')' ? -1 : 0;
+    out += text.slice(i, m.index); i = k;
+    const had = out.endsWith('(') ? ['rad', 'deg', 'gra'].find((u) => u !== from && text.startsWith(' × ' + RATIO[from + ' ' + u] + ')', k)) : undefined, of = had || from, by = RATIO[to + ' ' + of];
+    if (had) { out = out.slice(0, -1); i = k + (' × ' + RATIO[from + ' ' + had] + ')').length; }
+    const call = m[0] + turned(text.slice(m.index + m[0].length, k), from, to);
+    out += by ? '(' + call + ' × ' + by + ')' : call;
+  }
+  return out + text.slice(i);
+}
+/** Whether the value of a line is written another way for the unit of now: ans of the engine is worked out in the unit of now, so it is put in. */
+export const isTurned = (h: Row): boolean => insertText(h) !== asKept(h);
+
 /** What a line of the history gives as one term, in the engine's form; null when it cannot be used. */
-export function insertText(h: Row): string | null {
+export function insertText(h: Row): string | null { const t = asKept(h); return t && forUnit(t, h); }
+/** A text of line h (its exact form) for the unit of now. */
+export const forUnit = (t: string, h: Row): string => (t.includes('arc') ? turned(t, String(h.angle || ''), unitNow()) : t);
+function asKept(h: Row): string | null {
   if (h.big || h.cut || (h.tool && typeof h.input !== 'string')) return null; // ((2.0.0) a line of a tool of IT: its answer is text; (NG-735) or a number beside it, 1 (true))
-  if (typeof h.input === 'string' && /[=<>≤≥≠] ?[^=]* and .*[=<>≤≥≠]/.test(h.input)) return null; // (x = 1 and y = 6: no one value; #n × 3 was 3(x = 1 and y = 6))
+  if (typeof h.input === 'string' && /[=<>≤≥≠] ?[^=]* (?:and|or) .*[=<>≤≥≠]/.test(h.input)) return null; // (x = 1 and y = 6: no one value; #n × 3 was 3(x = 1 and y = 6); x = 0 or 2^x × x² = 1: it was 3(x = 1), NG-171)
   // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
   // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
   if (wideDec(h)) return bare(String(h.input)); // ((2.2.1, NG-97) without the zeros kept for its width
@@ -193,6 +227,17 @@ export const shownForm = (result: string, own: string): { readonly result: strin
 export const widthLost = (result: unknown, input: string, base: unknown): boolean => (String(base || 10) === '10' && String(result).includes('±') && !input.includes('±'))
   // (5 °F², 66641.4225 K²: a power of °F is worked out from its zero, and 3 × 5 °F² is not 15 °F²; the answer is kept, NG-570)
   || (/°F[\^²³⁴-⁹⁻]/.test(input) && !String(result).includes('°F'));
+/**
+ * x ≈ 1.8115900829825 or x = 0, whose text of the engine is again an equation (x = 0 or e^(3 − x) − x² = 0): #n × 3 of it was 3(x = 0), and so was ans × 3 after the line was edited. The solutions
+ * as they are shown, each ≈ with its width; one alone, or a list as of x² = 2. null: the engine's text is the value, or no numbers are shown (NG-171).
+ */
+export function solutions(result: unknown, input: string, base: unknown): Fields | null {
+  if (String(base || 10) !== '10' || !/[=≈≠<>≤≥]/.test(input)) return null;
+  const of = String(result).split(' or ').map((t) => /^(\S+) ([=≈]) ([−-]?\d+(?:\.\d+)?(?:E[−+-]?\d+)?)$/.exec(t));
+  if (!of.every((m) => m && isName(m[1]!) && m[1] === of[0]![1])) return null;
+  const near = of.filter((m) => m![2] === '≈').map((m) => m![3]!), text = of.map((m) => m![3]).join('  ');
+  return { input: of.length > 1 ? '[' + text + ']' : text, ...(near.length && of.length > 1 ? { near } : {}) };
+}
 /**
  * What a line keeps of an answer. value: the engine's value with its two ends (the event "ans"); used: the lines whose text was put into input for ans.
  * The one decimal gets its sure zeros; the others are listed where they are approximate (none listed: the text is exact).

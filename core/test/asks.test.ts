@@ -121,7 +121,7 @@ test('AK-U the base an answer is written in is left out of what it is worth', ()
   assert.deepEqual(['0.1 to hex', '(1/3 + 1) to base 12', '3 km to m', '5'].map(unbased), ['0.1', '(1/3 + 1)', '3 km to m', '5']);
 });
 test('AS-D the value of a definition, as = answers it: with x defined too (NG-566)', () => {
-  for (const [t, want] of Object.entries({ 'x = 3': '3', 'x := 2+3': '2+3', ' rate = 5% ': '5%', 'a = 2 m': '2 m', 'x = 2x + 1': '', 'xy = 6': '6', 'x == 3': '', 'f(x) := 2x': '', 'x = 3 = 3': '', 'x =': '', '3 = x': '', '2+3': '', 'x = 3, y = 4': '' })) assert.equal(definedAs(t), want, t);
+  for (const [t, want] of Object.entries({ 'x = 3': '3', 'x := 2+3': '2+3', 'd = 5 km to m': '5 km to m', 'v = 2x where x = 3': '2x where x = 3', '(d = 5 km) to m': '', ' rate = 5% ': '5%', 'a = 2 m': '2 m', 'x = 2x + 1': '', 'xy = 6': '6', 'x == 3': '', 'f(x) := 2x': '', 'x = 3 = 3': '', 'x =': '', '3 = x': '', '2+3': '', 'x = 3, y = 4': '' })) assert.equal(definedAs(t), want, t);
 });
 test('AS-B a function that is defined answers its body as typed (NG-584)', () => {
   assert.deepEqual([['f(t) := t^2 × 110%', '"\\x^2*(110*(10^2)^-1)"'], ['"a\\x"', '"a\\x"'], ['f(2)', '4'], ['x := 3', '3']].map(([t, a]) => bodyShown(t, a)), ['t^2 × 110%', '', '', '']);

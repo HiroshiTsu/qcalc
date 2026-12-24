@@ -328,6 +328,7 @@
     return p;
   }
   function settingsChanged() {
+    unitTurn();
     saveSettings();
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the

@@ -88,7 +88,7 @@ export function constantIn(t: string): boolean {
 /** The value of a definition of one name, as = answers it: 3 of x = 3 and x := 3, whether x has a value already or not (M+ had asked whether x is 3, and added 1, NG-566). '': no such
  * definition (x = 2x + 1, xy = 6, x == 3, f(x) := 2x). */
 export function definedAs(t: string): string {
-  const h = defines(t), n = h && h.args === null && h.body.trim() ? parse(t) : null;
+  const h = defines(t), all = h && h.args === null && h.body.trim() ? parse(t) : null, n = all && (all.k === 'to' || all.k === 'where') ? all.x : all; // (d = 5 km to m, v = 2x where x = 3: NG-167)
   return h && n && ((n.k === 'rel' && n.op === '=' && n.l.k === 'name' && !uses(h.body, h.name)) || n.k === 'define') ? h.body.trim() : '';
 }
 /** What a function that is defined answers: its body as it was typed; '': no such line. The engine answers "\\x^2" to f(t) := t², its own text with its names (NG-584). */

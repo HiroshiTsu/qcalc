@@ -58,6 +58,16 @@
     memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : late ? Bridge.heldDone().then(() => memAdd(op, m.again(), g)) : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
     return memQueue.last;
   }
+  // ((2.3.0, NG-172) the memory and the stack of RPN keep values: arctan(2) of degrees is 63.43 in radians too. The lines of the history know their unit (QalcCore.value.insertText)
+  const unitNow = () => String(engineOpts.shown().angle);
+  QalcCore.value.unitBy(unitNow);
+  const unitTurn = ((was) => () => {
+    const now = unitNow(), to = (t) => QalcCore.value.turned(t, was, now), all = (l) => l.map((it) => (it && typeof it.x === 'string' ? Object.assign(it, { x: to(it.x) }) : it));
+    if (now === was) return;
+    memory = to(memory); store.persist('qalc.memory', memory); all(RPN.stack); rpnSave();
+    RPN.undo = RPN.undo.map((t) => { try { return JSON.stringify(all(JSON.parse(t))); } catch (e) { return t; } });
+    was = now;
+  })(unitNow());
   function memRecall() {
     if (memory) insert(toDisplay(wrapValue(QalcCore.value.typedSpread(memory))), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }

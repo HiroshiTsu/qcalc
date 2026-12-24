@@ -6066,7 +6066,7 @@
     const used = [];
     input = ansResolved(h, input, used);
     if (input === null) return;
-    const f = QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
+    const f = QalcCore.value.solutions(h.result, input, h.base) || QalcCore.value.answered(input, String(value || ''), h, used); // ((2.2.1, NG-97, NG-119) with what is approximate in it, and how far
     if (value) widthKnown.add(h);
     if (f.input.length > MAX_INPUT) h.big = true;
     else { delete h.near; Object.assign(h, f); } // (how far the answer before it was known goes with that answer)
@@ -7849,7 +7849,10 @@
     return 'solve((' + eq.split('=').map(put).join(') = (') + '), x)';
   };
   /** @param {{ h?: any, own?: number, uses?: any }} at */
-  function resolveRefs(expr, at, prec) {
+  // ((2.3.0, NG-172) for a line worked out again, in the angle unit of that line; else in the one of now)
+  const resolveRefs = (expr, at, prec) => QalcCore.value.inUnit(String((at.h && at.h.angle) || ''), () => refsPut(expr, at, prec));
+  /** @param {{ h?: any, own?: number, uses?: any }} at */
+  function refsPut(expr, at, prec) {
     const used = [], pr = prec || curPrecision(), h = at.h || null, i = h ? history.indexOf(h) : history.length, own = at.own || (h ? h.n : histNo + 1);
     const cannot = (n) => ({ error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', n) });
     const rx = expandLineRefs(bareOfRefs(expr), (n) => {
@@ -7866,7 +7869,7 @@
     rx.approx = used;
     rx.error = rx.error || (h ? ansGone(expr, i, at.uses) : noAnsYet(expr));
     // ((NG-734) a new line whose ans has a width of its own (5 ± 0.1): put in as #n is; ans × 3 of the engine's own ans is shown by it as 15, without the ±
-    if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && QalcCore.value.measured(v) ? k : -1; }, pr, used);
+    if (!rx.error && !h) rx.expr = putAns(rx.expr, (n) => { const k = ansNowAt(n), v = k >= 0 && QalcCore.value.ofRow(history[k]); return v && (QalcCore.value.measured(v) || QalcCore.value.isTurned(history[k])) ? k : -1; }, pr, used);
     if (rx.error || !h) return rx;
     rx.expr = applyUnc(putAns(rx.expr, (n) => ansIdx(i, n), pr, used), h.unc);
     return rx;
@@ -7964,7 +7967,7 @@
   }
   /** @returns {{ op: import('../../core/src/result.ts').Operand, approx: ReturnType<typeof refApprox> }} */
   function rowValue(line, pr) {
-    const R = QalcCore.result, bx = bigGet(line);
+    const R = QalcCore.result, bx = QalcCore.value.forUnit(bigGet(line), line);
     if (bx) return { op: R.exactOperand(bx), approx: null };
     const v = insertText(line), a = refApprox(line, pr), one = a ? a.text.split('±') : [];
     // (one approximate decimal, or a value with some in it: 1.13 m)
@@ -8032,7 +8035,8 @@
     if (!r || !r.ok || !r.result) return '';
     const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
-    const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
+    const sol = own ? QalcCore.value.solutions(r.result, r.input, opts.base) : null; // (NG-171)
+    const k = QalcCore.value.ofRow(sol ? Object.assign(row, sol) : own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';
     return QalcCore.asks.constantIn(engineExpr) ? QalcCore.answer.constantKept(t) : t; // ((NG-738) the constant of an integral, not coulombs
   }
@@ -9089,7 +9093,7 @@
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {
-    if (QC.ui.twice('step ' + h.n + ' ' + s.id)) return; // ((2.3.0, NG-855) a quick second tap added the line of the step again)
+    if (QC.ui.twice('step ' + s.id)) return; // ((2.3.0, NG-855) a quick second tap added the line of the step again)
     await runStepOnly(h, s);
     reviewMoment('step'); // ((1.17.0, item 2) a next step used: a moment that worked, for the review)
   }
@@ -11065,7 +11069,7 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
-      if (QC.ui.twice('steps ' + h.n)) return;
+      if (QC.ui.twice('keep steps')) return;
       const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {
@@ -11631,8 +11635,11 @@
     if (r.truncated) { s.cut = true; if (typeof r.tail === 'string' && r.tail) s.tail = r.tail; s.msgs.push({ type: 'warning', text: cutMessage(r) }); }
     let inp = typeof r.input === 'string' && r.input ? ansResolved(target, r.input) : null; // ((2.0.1, fix/ans-input))
     if (inp && QalcCore.value.widthLost(r.result, inp, opts.base)) inp = null; // ((NG-734) as setInput: 1.4 of 1.414±0.036
-    if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
-    if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
+    const sol = inp ? QalcCore.value.solutions(r.result, inp, opts.base) : null; // ((2.3.0, NG-171) as setInput: the solutions, not the equation again
+    if (sol) Object.assign(s, sol); else {
+      if (inp && r.approx && !r.cas && !moved) inp = await sureZeros(inp, ex, opts, 2000); // ((2.2.1, NG-97)
+      if (inp) { if (inp.length > MAX_INPUT) s.big = true; else s.input = inp; }
+    }
     if (r.parsed && (r.messages || []).some(isMisplaced)) s.ign = String(r.parsed).slice(0, 300); // ((2.0.0, 15)
     if (r.cas) s.cas = r.cas; // ((2.1.0, LOW-5) "Calculated with Giac" under it, as after =
     if (r.units && typeof r.units === 'object' && r.units.base) s.units = { base: String(r.units.base).slice(0, 400), dim: String(r.units.dim || ''), approx: !!r.units.approx }; // ((2.1.0) as after = (1.18.0, ④)
@@ -28146,6 +28153,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     memQueue.last = memQueue.last.then(() => (memGen.current(g) ? (op === 'MR' ? memRecall() : late ? Bridge.heldDone().then(() => memAdd(op, m.again(), g)) : memAdd(op, m, g)) : null)).catch(() => {}).then(() => { memQueue.waiting--; });
     return memQueue.last;
   }
+  // ((2.3.0, NG-172) the memory and the stack of RPN keep values: arctan(2) of degrees is 63.43 in radians too. The lines of the history know their unit (QalcCore.value.insertText)
+  const unitNow = () => String(engineOpts.shown().angle);
+  QalcCore.value.unitBy(unitNow);
+  const unitTurn = ((was) => () => {
+    const now = unitNow(), to = (t) => QalcCore.value.turned(t, was, now), all = (l) => l.map((it) => (it && typeof it.x === 'string' ? Object.assign(it, { x: to(it.x) }) : it));
+    if (now === was) return;
+    memory = to(memory); store.persist('qalc.memory', memory); all(RPN.stack); rpnSave();
+    RPN.undo = RPN.undo.map((t) => { try { return JSON.stringify(all(JSON.parse(t))); } catch (e) { return t; } });
+    was = now;
+  })(unitNow());
   function memRecall() {
     if (memory) insert(toDisplay(wrapValue(QalcCore.value.typedSpread(memory))), 0, false); else toast(tr('t.the-memory-is-empty.8632ff', 'The memory is empty', 'メモリーは空です'), 1500);
   }
@@ -35975,6 +35992,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return p;
   }
   function settingsChanged() {
+    unitTurn();
     saveSettings();
     if (S.lang !== (LANG_AUTO ? 'auto' : LANG)) { setLanguage(S.lang); return; }
     // another number format: the expression being typed is written again in it, the keys and the

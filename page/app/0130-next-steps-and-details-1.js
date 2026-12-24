@@ -101,7 +101,7 @@
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {
-    if (QC.ui.twice('step ' + h.n + ' ' + s.id)) return; // ((2.3.0, NG-855) a quick second tap added the line of the step again)
+    if (QC.ui.twice('step ' + s.id)) return; // ((2.3.0, NG-855) a quick second tap added the line of the step again)
     await runStepOnly(h, s);
     reviewMoment('step'); // ((1.17.0, item 2) a next step used: a moment that worked, for the review)
   }
