@@ -217,6 +217,9 @@
       if (!EK.phone()) fpPage();
       fpView();
       fpRoom();
+      // (what the box left before says anew can come above this one a moment later: in sight again)
+      const box = EK.box;
+      for (const ms of [350, 1000]) setTimeout(() => { if (cur === box) fpRoom(); }, ms);
     }
     // The room: the panel's body gives way to the keys (on a low screen the panel's title too: style.css). The box and the line under it are
     // always in sight, the line drawn smaller when it is high; and what the panel does with them: its button when there is room for it, or
@@ -237,7 +240,7 @@
       // (a narrow screen: "Symbols" goes with the keys that scroll, so that some of them are in sight)
       N.back.before(N.sign);
       if (!N.sign.hidden && N.scroll.clientWidth < 100) N.more.before(N.sign);
-      if (to > b.bottom - 4) body.scrollTop += to - b.bottom + 4;
+      if (to > b.bottom - 4) body.scrollTop += Math.min(to - b.bottom + 4, Math.max(0, top - b.top - 4)); // (the box itself first)
       else if (top < b.top + 4) body.scrollTop += top - b.top - 4;
     }
     function hideExprKeys() {

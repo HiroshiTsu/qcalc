@@ -34,7 +34,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
     const more = (id, run) => { if (!ONLY || id.includes(ONLY)) list.push({ id, run }); };
     more('x-dist', async () => { await S.tool(p, 'stats'); await S.tap(p, '.seg button', 1); await sleep(900); });
     more('x-own', async () => { await S.tool(p, 'physics'); await sleep(600); await p.evaluate(() => { const s = Array.from(document.querySelectorAll('.panel.open select')).find((x) => Array.from(x.options).some((o) => o.value === 'own:new')); s.value = 'own:new'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); });
-    more('x-rev', async () => { await H.graph('2D'); await p.evaluate(() => { for (const b of document.querySelectorAll('.panel.open .area-toggle')) if (b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); }); await sleep(1500); await p.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .area-box button')).find((x) => x.offsetParent && /y = k/.test(x.textContent)); if (b) b.click(); }); await sleep(900); });
+    more('x-rev', async () => { await H.graph('2D'); await p.evaluate(() => { for (const b of document.querySelectorAll('.panel.open .area-toggle')) if (b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); }); await sleep(1500); await p.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .area-box button')).find((x) => x.offsetParent && /y = k/.test(x.textContent)); if (b) b.click(); }); await sleep(900); }); // text-ok: the label of the axis, the same in every language
     more('x-vol', async () => { await H.graph('3D'); await p.evaluate(() => { for (const b of document.querySelectorAll('.panel.open .area-toggle')) if (b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); }); await sleep(1500); await p.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .area-box button')).filter((x) => x.offsetParent).find((x) => x.textContent.trim() === '指定'); if (b) b.click(); }); await sleep(900); }); // text-ok: the page is in Japanese here
     for (const s of list) {
       if (/^tool-(cad|ar|quick|algo|it|binary|camera)/.test(s.id)) continue;
@@ -62,7 +62,7 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
         const box = p.locator('[data-xb="' + b.n + '"]');
         if (!(await box.count())) continue;
         const held = await box.inputValue();
-        await box.click({ timeout: 5000 }).catch(() => box.focus()); await sleep(330);
+        await box.click({ timeout: 5000 }).catch(() => box.focus()); await sleep(330); await S.still(p);
         const words = await box.evaluate((x) => x.dataset.fkWords !== undefined);
         if (words) { const t = p.locator('.fieldpad .fp-key:visible', { hasText: /^123$/ }); if (await t.count()) { await t.click(); await sleep(450); } }
         const r = await p.evaluate(([w, h]) => {
