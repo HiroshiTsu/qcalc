@@ -15,7 +15,7 @@ import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isU
 export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
-type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean };
+type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
 
 export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -346,7 +346,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
   let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
-  const arg = (x: Tree): string => write1(bare(x), w);
+  const arg = (x: Tree): string => write1(bare(x), name === 'replace' && !w.hundred ? { ...w, hundred: true } : w); // (replace(600%, 2, 3): the 2 of 10^2 is not the user's, NG-573)
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   // (save(3, "m"): the page brings a temporary variable back so, NG-844)
@@ -403,8 +403,8 @@ function write1(n: Tree, w: Where): string {
       const x = as(n.x, w);
       // ((NG-240) 9% goes as 9/10^2: of 9/100 + √2 the engine shows the decimals alone, as its exact form is the text itself, and 9% + √2 lost its √2 + 9/100, which 2.2.0 showed)
       // (the power in its own bracket: the engine is left nothing to guess, tests/reading/engine-read.cjs)
-      const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
-      if (p) { w.said.percent = true; return x + '/(10^' + p + ')'; }
+      const p = (w.hundred ? { '%': '100', '‰': '1000', '‱': '10000' } : { '%': '(10^2)', '‰': '(10^3)', '‱': '(10^4)' })[n.op];
+      if (p) { w.said.percent = true; return x + '/' + p; }
       return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);

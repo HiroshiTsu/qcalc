@@ -2602,13 +2602,27 @@ function rows(t, own) {
  const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%‰‱') && !x.sp) || (x.v === '|' && x.side === -1);
  const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
  const between = (x) => x.k === 'name' && !x.unk && !own.has(x.v) && x.v !== 'rem' && (INFIX.has(x.v) || !!LOGIC[x.v] || /^n[CP]r$/.test(x.v));
+ const calledAt = (j) => {
+  if (!op(t[j + 1], '(') || t[j + 1].sp)
+   return false;
+  for (let i = j + 1, d = 0; i < t.length; i++)
+   if (op(t[i], '([{'))
+    d++;
+   else if (op(t[i], ')]}')) {
+    if (--d === 0)
+     return false;
+   }
+   else if (d === 1 && op(t[i], ','))
+    return true;
+  return false;
+ };
  const signed = (j) => { const q = t[j + 1]; return op(t[j], '−+!') && !!q && !q.sp && (starts(q) || signed(j + 1)); };
  t.forEach((x0, j) => {
   const p = out[out.length - 1], q = t[j + 1];
   const x = x0.k === 'fn' && !!p && p.k === 'num' && rowOf[j] >= 0 && !comma[rowOf[j]] && op(q, '(') && q.sp && longUnit(x0.v) && !own.has(x0.v) ? { ...x0, k: 'name', v: x0.v === 'sec' ? 's' : x0.v } : x0;
   const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
   unitBefore = unit;
-  if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && !between(x) && ((starts(x) && !unit) || signed(j)))
+  if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && (!between(x) || calledAt(j)) && ((starts(x) && !unit) || signed(j)))
    out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
   out.push(x);
  });
@@ -5167,7 +5181,7 @@ function call(n, w) {
  if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
   name = 'multisolve';
  let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
- const arg = (x) => write1(bare(x), w);
+ const arg = (x) => write1(bare(x), name === 'replace' && !w.hundred ? { ...w, hundred: true } : w);
  if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
   w.said.infinite = true;
  if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
@@ -5234,10 +5248,10 @@ function write1(n, w) {
    if (/^!/.test(n.op))
     return factorial(n.op, n.x, w);
    const x = as(n.x, w);
-   const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
+   const p = (w.hundred ? { '%': '100', '‰': '1000', '‱': '10000' } : { '%': '(10^2)', '‰': '(10^3)', '‱': '(10^4)' })[n.op];
    if (p) {
     w.said.percent = true;
-    return x + '/(10^' + p + ')';
+    return x + '/' + p;
    }
    return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
   }

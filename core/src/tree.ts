@@ -584,6 +584,12 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   // (does a value begin right after the sign at j: [1 -2], [7 --3]; 7 --3 was 7 + 3, NG-559)
   // ([5 nCr 2], [7 mod 3]: one value; rem is a unit too)
   const between = (x: Tok): boolean => x.k === 'name' && !x.unk && !own.has(x.v) && x.v !== 'rem' && (INFIX.has(x.v) || !!LOGIC[x.v] || /^n[CP]r$/.test(x.v));
+  // ([mod(7, 3)  mod(7, 4)], as the answer of 7 mod [3 4] is written: two elements, the function with both its values in brackets, not 1 × 3, NG-572)
+  const calledAt = (j: number): boolean => {
+    if (!op(t[j + 1], '(') || t[j + 1].sp) return false;
+    for (let i = j + 1, d = 0; i < t.length; i++) if (op(t[i], '([{')) d++; else if (op(t[i], ')]}')) { if (--d === 0) return false; } else if (d === 1 && op(t[i], ',')) return true;
+    return false;
+  };
   const signed = (j: number): boolean => { const q = t[j + 1]; return op(t[j], '−+!') && !!q && !q.sp && (starts(q) || signed(j + 1)); };
   t.forEach((x0, j) => {
     const p = out[out.length - 1], q = t[j + 1];
@@ -592,7 +598,7 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
     // ([1  ¥500], [3  A.2]: the sign of a currency, or a unit, right before a number is of that number (NG-722: [3 A.2] had become 3 A × 0.2, [2 km5] 2 × 5 km; m2 and m3 are powers); [1  euler]: a constant is an element, NG-213)
     const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
     unitBefore = unit;
-    if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && !between(x) && ((starts(x) && !unit) || signed(j))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
+    if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && (!between(x) || calledAt(j)) && ((starts(x) && !unit) || signed(j))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
     out.push(x);
   });
   return out;
