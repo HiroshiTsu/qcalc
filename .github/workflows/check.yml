@@ -445,6 +445,10 @@ jobs:
       - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
         if: always() && !matrix.variant
         run: node tests/engine/ans-in-itself.cjs
+      # (2.3.0, NG-445, NG-446: the memory or the stack was used up)
+      - name: What went round for ever ends, and what takes too much memory is told so (tests/engine/no-end.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/no-end.cjs
       # (2.3.0, NG-442: the names that matter most; the full test takes all 404)
       - name: What is built in, after e, pi, x … were defined by the user (tests/engine/builtin-names.py)
         if: always() && !matrix.variant
