@@ -15580,6 +15580,10 @@
     const L = recipSqrt(s.text);
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
+      // ((2.3.0, NG-257) a curve with a pole inside has no end: until then the length of tan(x) from 0 to 2 was "≈ 4,300")
+      const S0 = await revSamplesOf([f], a, b), breaks = S0 && await breaksOf(f, S0[0].x, S0[0].y);
+      if (breaks && breaks.some((q) => q.kind === 'pole' && q.v > lo && q.v < hi)) return { inf: true };
+      if (breaks) for (const q of breaks) if (q.v > lo + (hi - lo) * 1e-12 && q.v < hi - (hi - lo) * 1e-12) cuts.push({ v: q.v, text: q.text });
       for (const p of new Set(s.points)) {
         const v = numberOr(await askNumber(p), NaN, () => null);
         if (v === null) return null; // ((NG-301) whether the curve goes to infinity there is not known: no length, not one over the gap)
@@ -16404,6 +16408,20 @@
   }
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
+  // the values of the curves es somewhere inside the piece q, to tell which is above which there (they keep that order all along the piece): { t, m }, or
+  // null. ((2.3.0, NG-254) not at the middle alone. Two curves may touch there, or be too close to be told apart, and the order seen there is then that of
+  // no other point: x² from −1 to 1 around y = −3 had the volume 0, and around x = −3 the volume −4π)
+  async function revInside(q, es, apart) {
+    let best = null;
+    for (const w of [0.5, 0.2893, 0.7621, 0.0317, 0.9683, 0.0013, 0.9987]) {
+      const t = q.lo + (q.hi - q.lo) * w, m = await revAt(es, engineNum(t));
+      if (!m) { if (w === 0.5) return null; continue; }
+      const near = apart(m).filter((v) => Math.abs(v) <= 1e-9 * Math.max(1, ...m.map(Math.abs))).length; // num-ok: index
+      if (!best || near < best.near) best = { t, m, near };
+      if (!near) break;
+    }
+    return best;
+  }
   // the exact roots of e = 0 that the engine finds (kept), as [{ v, text }]
   const revSolveCache = Bridge.fresh.derivedCache('revSolve', QalcCore.fresh.SAMPLES);
   async function revSolve(e) {
@@ -16424,7 +16442,7 @@
   async function revCuts(es, lo, hi, a, b, seq) {
     const S0 = await revSamplesOf(es, a, b);
     if (!S0) return null;
-    const cuts = [];
+    const cuts = [], ends = [await endSamples(es, lo, hi, 1), await endSamples(es, lo, hi, -1)].filter(Boolean);
     for (let n = 0; n < es.length; n++) {
       const { x, y } = S0[n];
       const scale = Math.max(1e-300, ...y.filter((v) => v !== null && isFinite(v)).map(Math.abs));
@@ -16443,6 +16461,15 @@
         if (last >= 0 && (y[last] < 0) !== (v < 0) && !breaks.some((q) => q.v >= x[last] && q.v <= x[i])) br.push([x[last], x[i]]);
         last = i;
       }
+      for (const s of ends) {
+        const e = s[n];
+        for (let i = 1; i < e.x.length; i++) {
+          const [v, w] = [e.y[i - 1], e.y[i]];
+          if (v === null || w === null || !isFinite(v) || !isFinite(w) || !v || !w || (v < 0) === (w < 0)) continue;
+          const pq = [Math.min(e.x[i - 1], e.x[i]), Math.max(e.x[i - 1], e.x[i])];
+          if (!br.some(([p, q]) => p <= pq[1] && q >= pq[0]) && !breaks.some((q) => q.v >= pq[0] && q.v <= pq[1])) br.push(pq);
+        }
+      }
       if (!br.length) continue;
       if (br.length > 60) return null; // ((2.3.0, NG-253) no value rather than one with cuts left out: until then the ones after the 24th were)
       const exact = br.length <= 12 ? await revSolve(es[n]) : [];
@@ -16460,6 +16487,15 @@
     return cuts.filter((c) => c.v > lo + span * 1e-10 && c.v < hi - span * 1e-10).sort((p, q) => p.v - q.v)
       .filter((c, i, arr) => i === 0 || c.v - arr[i - 1].v > span * 1e-10);
   }
+  // ((2.3.0, NG-255) samples closer and closer to an end of lo … hi (side 1: lo, −1: hi), from two of the 400 steps down to 10⁻¹² of the range: a curve
+  // that goes steeply there, as ln(x) at 0, can cross between the end and the first sample. ln(2x) + e^(2x + 0.5) crosses −3 at 0.0048, and its solid
+  // from 0 to 2 was wrong in the 6th digit)
+  async function endSamples(es, lo, hi, side) {
+    const w = engineNum(hi - lo), at = side > 0 ? `(${engineNum(lo)} + ${w} × 10^(−x))` : `(${engineNum(hi)} − ${w} × 10^(−x))`;
+    const r = await Bridge.send('plot', { exprs: es.map((e) => subXY(e, at, 'y')), min: '2.3', max: '12', steps: 97, var: 'x', opts: sampleOpts(), timeout: 5000 });
+    if (!r.ok || !Array.isArray(r.series) || r.series.length !== es.length) return null;
+    return r.series.map((s) => ({ x: s.x.map((q) => (side > 0 ? lo + (hi - lo) * Math.pow(10, -q) : hi - (hi - lo) * Math.pow(10, -q))), y: s.y })); // num-ok: approx (between which samples it crosses)
+  }
   // the engine's samples of the expressions es on a..b: for each, { x: [], y: [] } (y null where not real)
   async function revSamplesOf(es, a, b) {
     if (!es.length) return [];
@@ -16469,14 +16505,25 @@
   }
   // the pieces of a range: [{ lo, hi, a, b }] between the cuts
   function revPieces(p, cuts) {
-    const bounds = [{ v: p.lo, text: p.a }].concat(cuts, [{ v: p.hi, text: p.b }]), out = [];
-    for (let i = 0; i + 1 < bounds.length; i++) out.push({ lo: bounds[i].v, hi: bounds[i + 1].v, a: bounds[i].text, b: bounds[i + 1].text });
+    const bounds = [{ v: p.lo, text: p.a, kind: p.pa ? 'pole' : '' }].concat(cuts, [{ v: p.hi, text: p.b, kind: p.pb ? 'pole' : '' }]), out = [];
+    for (let i = 0; i + 1 < bounds.length; i++) out.push({ lo: bounds[i].v, hi: bounds[i + 1].v, a: bounds[i].text, b: bounds[i + 1].text, pa: bounds[i].kind === 'pole', pb: bounds[i + 1].kind === 'pole' });
     return out;
+  }
+  // ((2.3.0, NG-256) whether ∫ F has no end at an end of the piece p where a curve has a pole. Its place is known to 15 digits only when it is not a
+  // simple number, and the rule, which stops there, sees a large number and not an infinite one: the area under tan(3x + 0.5) from −1 to 0 was "≈ 22")
+  async function poleEndless(F, p) {
+    const w = p.hi - p.lo, at = [].concat(p.pa ? [[p.lo, 1]] : [], p.pb ? [[p.hi, -1]] : []);
+    for (const [v, s] of at) {
+      const m = await revAt([F], engineNum(v + s * w * 1e-4)), n = await revAt([F], engineNum(v + s * w * 1e-6));
+      if (m && n && Math.abs(n[0]) > 0 && Math.abs(m[0]) > 0 && Math.log10(Math.abs(n[0] / m[0])) / 2 > 0.97) return true; // num-ok: approx (it grows like 1/x or faster)
+    }
+    return false;
   }
   // ∫ F from a to b (texts; lo, hi as numbers): exact when the engine can, else numeric; cut at the
   // points where the integrand is infinite (points, from the curve). { text, exact, v, digits } or
   // { inf: true }, or null
   async function revIntegral(F, p, points) {
+    if ((p.pa || p.pb) && await poleEndless(F, p)) return { inf: true };
     const cuts = [];
     for (const t of new Set(points || [])) {
       const v = numberOr(await askNumber(t), NaN, () => null);
@@ -16546,9 +16593,9 @@
       const ps = revPieces(p, cuts), first = pieces.length;
       for (const q of ps) {
         if (seq()) return null;
-        const m = await revAt([u, v], engineNum((q.lo + q.hi) / 2));
-        if (!m) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
-        const [um, vm] = m, au = Math.abs(um), av = Math.abs(vm);
+        const inside = await revInside(q, [u, v], ([m1, m2]) => [m1, m2, Math.abs(m1) - Math.abs(m2)]);
+        if (!inside) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
+        const [um, vm] = inside.m, au = Math.abs(um), av = Math.abs(vm);
         const outer = au >= av - 1e-12 * Math.max(1, au) ? 'f' : 'g';
         const R = outer === 'f' ? u : v, Rs = (outer === 'f' ? um : vm) < 0 ? -1 : 1;
         const piece = Object.assign({}, q, { surf: [{ e: outer === 'f' ? f : g, w: Rs < 0 ? `−(${R})` : `(${R})` }] });
@@ -16649,9 +16696,11 @@
       if (seq()) return null;
       const mid = (q.lo + q.hi) / 2;
       if (!sides.some((s) => present(s, mid))) continue;
-      const vals = await revAt(curves, engineNum(mid));
-      if (!vals) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
-      const u = union(mid, vals, (s) => present(s, mid));
+      // (one number for each two curves of the sides that are there: how far apart they are)
+      const here = [].concat(...sides.map((s, n) => (present(s, mid) ? [2 * n, 2 * n + 1] : [])));
+      const inside = await revInside(q, curves, (m) => [].concat(...here.map((i, n) => here.slice(n + 1).map((j) => m[i] - m[j]))));
+      if (!inside) return { error: tr('t.could-not-calculate-the.038fe0', 'Could not calculate the solid', '回転体を計算できませんでした') };
+      const u = union(inside.t, inside.m, (s) => present(s, mid));
       pieces.push(Object.assign({}, q, { vol: `2π × (${rho}) × (${lenExpr(u)})`, h: lenExpr(u), surf: [].concat(...u.map((iv) => [{ e: iv.lo[0], w: rho }, { e: iv.hi[0], w: rho }])) }));
     }
     if (!pieces.length) return { error: noRealText() };
@@ -16801,7 +16850,15 @@
     const vrow = revRow(R, tr('t.volume.3b18e8', 'Volume', '体積'), 'V = ∫ A(s(x)) dx');
     R.rows = [{ row: vrow, name: tr('t.volume.3b18e8', 'Volume', '体積'), small: 'V = ∫ A(s(x)) dx' }]; // (BG21: for the 3D view)
     const vals = [], vexpr = [];
+    // ((2.3.0, NG-256) cut where the curves cross or break: 1/x has no volume over 0, and |s| bends where they cross)
+    const cutAt = [];
     for (const p of parts) {
+      const c = await revCuts([s], p.lo, p.hi, p.a, p.b, stale);
+      if (stale()) return;
+      if (!c) return fail();
+      cutAt.push(...revPieces(p, c));
+    }
+    for (const p of cutAt) {
       const v = await revIntegral(F, p, []);
       if (stale()) return;
       if (late()) return fail(tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'));

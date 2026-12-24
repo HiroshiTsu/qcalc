@@ -274,6 +274,10 @@
     const L = recipSqrt(s.text);
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
+      // ((2.3.0, NG-257) a curve with a pole inside has no end: until then the length of tan(x) from 0 to 2 was "≈ 4,300")
+      const S0 = await revSamplesOf([f], a, b), breaks = S0 && await breaksOf(f, S0[0].x, S0[0].y);
+      if (breaks && breaks.some((q) => q.kind === 'pole' && q.v > lo && q.v < hi)) return { inf: true };
+      if (breaks) for (const q of breaks) if (q.v > lo + (hi - lo) * 1e-12 && q.v < hi - (hi - lo) * 1e-12) cuts.push({ v: q.v, text: q.text });
       for (const p of new Set(s.points)) {
         const v = numberOr(await askNumber(p), NaN, () => null);
         if (v === null) return null; // ((NG-301) whether the curve goes to infinity there is not known: no length, not one over the gap)
