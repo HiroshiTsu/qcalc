@@ -4,7 +4,7 @@
 // Each difference has a reason, against-why.cjs: the fault that was mended or the decision. One that has none is a failure.
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
-// --report: what has no reason is listed and is no failure (corpus and made, which grow with every branch: the full test; the table is what must hold at every push)
+// --report: what is in against-open.json is no failure (corpus and made: found before 12-24 and not worked out yet; take a line away when its value is in against-right.json)
 // --set deg,gra,base2,base8,base16,decimal,fraction,sci,digits,comma: with other settings (SETS). A text whose answer is another one than in 2.2.0 with the setting and
 // the same without it is a failure, and so is one whose value (what #n takes) the setting changes in this version. comma: the texts written with the decimal comma
 // --saved: what 2.2.0 kept (the lines of its history, its functions and values) opened by this version (with --set: made with that setting)
@@ -65,7 +65,7 @@ function made() {
       const tree = next(); let t;
       try { t = w(tree); } catch (e) { if (e instanceof Undecided) continue; throw e; }
       if (t.length > 70 || seen.has(t)) continue;
-      seen.add(t); i++; out.push({ t, from: 'made:' + k, comma: !!(tree.way && tree.way.comma) });
+      seen.add(t); i++; out.push({ t, from: 'made:' + k, comma: !!(tree.way && tree.way.comma), tree });
     }
   }
   for (const q of require('./given-letters.cjs').made(SEED, N)) if (!seen.has(q.t)) { seen.add(q.t); out.push({ t: q.t, from: 'made:given' }); } // (where with letters spelled as units are, and units in the values, NG-548)
@@ -361,8 +361,7 @@ if (require.main === module) (async () => {
       // (what makes the difference: the new engine asked for what the old page sent gives the new answer, or the reading)
       if (d !== 'gained' && d !== 'refused' && old.expr && old.expr !== now.expr) { const P = q.comma ? W.P.comma : W.P.dot, x = await W.ask(P, old.expr, P.optsFor(old.expr)); r.by = x && x.ok && x.result && sameValue(x.result, now.raw) ? 'engine' : 'reading'; } else r.by = old.expr === now.expr ? 'engine' : 'reading';
       r.why = why(r);
-      if (q.br && /^(?:value|next|memory|sign)$/.test(d)) { const b = await W.type(Object.assign({}, q, { t: q.br })), x = differ(now, b); if (!/^(?:value|gained|refused)$/.test(x) && !b.no) r.cell = 'as with each cell in brackets'; else r.cell = CELL.looked(q.t); }
-      else if (q.br && !r.why && /^word/.test(d)) r.why = 'only the words said with it';
+      if (q.br && /^(?:value|next|memory|sign|gained)$/.test(d)) { const b = await W.type(Object.assign({}, q, { t: q.br })), x = differ(now, b); if (!/^(?:value|gained|refused)$/.test(x) && !b.no) r.cell = 'as with each cell in brackets'; else r.cell = CELL.looked(q.t); }
       rows.push(r);
       count[d] = (count[d] || 0) + 1;
       if (argv.includes('--slow') && k % 5000 === 0) console.error(k + '/' + T.length + ' ' + JSON.stringify(count));
@@ -373,10 +372,16 @@ if (require.main === module) (async () => {
   // (a value that 2.2.0 gave without a word and that is another now: right by a value of its own, not by a reason)
   const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), judge = require('./against-right.cjs'), judged = (l) => judge(l, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
   let proved = await judged(rows);
-  for (const r of rows) if (r.cell !== undefined) r.why = r.cell; // (a cell has its own proof)
+  const gained = require('./against-gained.cjs'), DECIDED = new Map(require('./decided.cjs').ROWS.filter(([, w]) => typeof w === 'number'));
+  for (const r of rows) { if (DECIDED.has(r.t)) r.want = DECIDED.get(r.t); if (r.cell) r.right = r.cell; }
+  // (a number put in for x: the answer as it is kept, read by the engine; inSet: with the unit of angle that its tree is written for)
+  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); return a.no ? null : a.raw; } if (!r.now.input) return null; const e = J.P.dot.engineForm('(' + r.now.input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad' })); return a && a.ok ? String(a.result) : null; };
+  Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17));
+  for (const r of rows) delete r.tree;
+  for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
-  const again = rows.filter((r) => !r.why);
+  const again = rows.filter((r) => !r.why && !(r.d === 'gained' && r.unproved));
   for (const r of again) {
     for (const v of [K, J]) { v.E.p.kill('SIGKILL'); await v.start(); }
     const old = await K.type(r), now = await J.type(r), d = differ(old, now);
@@ -392,9 +397,12 @@ if (require.main === module) (async () => {
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   const by = {}; for (const r of rows) { const w = r.why || 'NONE'; by[w] = by[w] || {}; by[w][r.d] = (by[w][r.d] || 0) + 1; }
   for (const [w, c] of Object.entries(by).sort()) console.log(w.padEnd(40) + JSON.stringify(c));
-  const none = rows.filter((r) => !r.why);
+  // (corpus and made: what was found before and is not worked out yet, by its text, against-open.json; anything new is a failure. Until 12-24 --report let all of them pass)
+  const LATER = new Set(argv.includes('--report') && !argv.includes('--all-open') ? require('./against-open.json') : []), later = (r) => LATER.has(r.d + ' ' + (r.comma ? ',' : '.') + (r.first ? r.first + ' ⏎ ' : '') + r.t);
+  const known = rows.filter((r) => !r.why && later(r)).length, none = rows.filter((r) => !r.why && !(r.d === 'gained' && r.unproved) && !later(r)), open = rows.filter((r) => r.d === 'gained' && r.unproved && !r.why);
+  for (const r of open.slice(0, Number(opt('open', 0)))) console.log('NOT WORKED OUT  ' + r.t + (r.comma ? '  (decimal comma)' : '') + '   now: ' + r.now.text.slice(0, 80)); // (an answer where 2.2.0 had none, and no value of its own to compare with: --open N lists them)
   for (const r of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + r.d + ', ' + r.by + '] ' + (r.first ? r.first + ' ⏎ ' : '') + r.t + (r.comma ? '  (decimal comma)' : '') + (r.not ? '   ' + r.not : '') + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 80) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 80));
   console.log('the values that are another one, and what shows that they are right: ' + JSON.stringify(proved));
-  console.log(JSON.stringify({ texts: T.length, count, askedAgain: again.length, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
-  process.exit(none.length && !argv.includes('--report') ? 1 : 0);
+  console.log(JSON.stringify({ texts: T.length, count, askedAgain: again.length, none: none.length, notWorkedOut: open.length, knownOpen: known, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
+  process.exit(none.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });
