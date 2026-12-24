@@ -76,6 +76,8 @@ jobs:
         run: node tests/refactor/engineform-long.cjs .
       - name: A 200,000-digit answer used again with #n, saved, read and written as CSV, in time (every regular expression timed)
         run: node tests/perf/long-answer.cjs .
+      - name: Every message the engine can give has its translation in every language (2.2.2, NG-149; taken from the source of the library, the patches and the bridge)
+        run: node tests/reading/engine-messages.cjs
       - name: No regular expression of the page whose time grows with the square of a run of digits
         run: node tests/perf/regex-scan.cjs .
       - name: 2.2.1, a long row of the same short text (74 of them, 50,000 characters) is read in a time that grows with its length (NG-7, tests/perf/long-runs.cjs)

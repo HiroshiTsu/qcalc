@@ -4335,7 +4335,7 @@
     [/^Definite integral was approximated\.?$/, () => '定積分は数値計算による近似値です', 'integral-approximated'],
     [/^Empty expression in parentheses interpreted as zero\.?$/, () => '空のかっこは 0 として計算しました', 'empty-parentheses'],
     [/^A global unit or variable was deactivated\..*$/, () => '同じ名前の組み込みの単位・変数を一時的に置き換えました（新しい変数を削除すると元に戻ります）', 'name-replaced'],
-    [/^You need at least (\d+) argument\(s\) \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
+    [/^You need at least (\d+) arguments \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
     [/^You need at least (\d+) argument \((.+)\) in function (.+)\(\)\.?$/, (m, n, a, f) => f + '() には引数が ' + n + ' 個以上必要です（' + a + '）', 'too-few-arguments'],
     [/^Did you mean "(.+)" \(instead of "(.+)"\)\?$/, (m, a, b) => '「' + b + '」ではなく「' + a + '」のことですか？', 'did-you-mean'],
     [/^limit\(\) is incomplete and unreliable\.?$/, () => 'limit() は完全ではなく、結果が正しくない場合があります', 'limit-unreliable'],
@@ -4356,7 +4356,7 @@
     [/^"(.+)" is not a valid variable\/function\/unit\.?$/, (m, a) => '「' + a + '」という変数・関数・単位はありません', 'unknown-name'],
     [/^No possible solution was found \(with current assumptions\)\.?$/, () => '条件に合う解はありません', 'no-possible-solution'],
     [/^Argument (\d+), (.+), in (.+)\(\) must be an unknown variable\/symbol\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は、x のような変数（文字）でなければなりません', 'argument-variable'],
-    [/^Argument (\d+), (.+), in (.+)\(\) must be an integer >= (-?\d+)(?: and <= \d+)?\.?$/, (m, n, a, f, lo) => f + '() の ' + n + ' 番目の引数は、' + lo + ' 以上の整数でなければなりません', 'argument-integer-from'],
+    [/^Argument (\d+), (.+), in (.+)\(\) must be an integer >= (-?\d+)\.?$/, (m, n, a, f, lo) => f + '() の ' + n + ' 番目の引数は、' + lo + ' 以上の整数でなければなりません', 'argument-integer-from'],
     [/^Argument (\d+), (.+), in (.+)\(\) must be an integer\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は整数でなければなりません（∞ は使えません）', 'argument-integer'],
     [/^Argument (\d+), (.+), in (.+)\(\) must be a free value that is rational \(polynomial\)\.?$/, (m, n, a, f) => f + '() の ' + n + ' 番目の引数は、有理数（または多項式）でなければなりません', 'argument-rational'],
     // matrices and vectors
@@ -4438,9 +4438,80 @@
     [/^Inequalities are not allowed in (.+)\(\)\.?$/, (m, p1) => p1 + '() では不等式は使えません', 'inequality-not-allowed'],
     [/^Error\(s\) in unit expression\.?$/, (m) => '単位の書き方に誤りがあります', 'unit-expression-errors'],
     [/^Name "(.+)" is in use\. Replacing with "(.+)"\.?$/, (m, p1, p2) => '名前「' + p1 + '」は使われているので、「' + p2 + '」にしました', 'name-in-use'],
-    [/^(Element|Row|Column) (\d+) does not exist in (?:vector|matrix)\.?$/, (m, p1, p2) => (({ Element: '要素', Row: '行', Column: '列' })[p1] || p1) + ' ' + p2 + ' はありません', 'item-not-there'],
+    [/^(Element|Row|Column) (.+) does not exist in (?:vector|matrix)\.?$/, (m, p1, p2) => (({ Element: '要素', Row: '行', Column: '列' })[p1] || p1) + ' ' + p2 + ' はありません', 'item-not-there'],
     // (after the more exact ones above) an argument of another kind than the function takes
-    [/^Argument (\d+), (.+), in (.+)\(\) must be (.+?)\.?$/, (m, n, a, f, c) => f + '() の ' + n + ' 番目の引数が合っていません（' + c + '）', 'argument-kind'],
+    [/^Argument (\d+)(?:, (.+),)? in (.+)\(\) must be ([\s\S]+?)\.?$/, (m, n, a, f, c) => f + '() の ' + n + ' 番目の引数が合っていません（必要なもの：' + kindText(c) + '）', 'argument-kind'],
+    // (2.2.2, NG-149) the rest of the engine's messages, so that none is said in English: tests/reading/engine-messages.cjs takes every one from its source
+    [/^Unrecognized calendar\.?$/, () => '暦の名前が正しくありません', 'unrecognized-calendar'],
+    [/^Elements were removed from the end of matrix\/vector in (.+)\(\)\.?$/, (m, p1) => p1 + '() で、行列・ベクトルの終わりの要素を除きました', 'elements-removed'],
+    [/^Matrix\/vector were expanded with zeroes in (.+)\(\)\.?$/, (m, p1) => p1 + '() で、足りない要素を 0 で補いました', 'filled-with-zeros'],
+    [/^The number of requested elements in generate vector function must be a positive integer\.?$/, () => 'ベクトルの要素の数は、1 以上の整数にしてください', 'vector-count'],
+    [/^Unsolvable comparison in (.+)\(\)\.?$/, (m, p1) => p1 + '() の中に、大小を決められない値があります', 'cannot-compare-in'],
+    [/^Unsolvable comparison at element (.+) when trying to (?:sort|rank) vector\.?$/, (m, p1) => p1 + ' 番目の要素の大小を決められないため、並べられません', 'cannot-compare-element'],
+    [/^No matching item found\.?$/, () => '当てはまるものが見つかりません', 'no-matching-item'],
+    [/^Failed to load (.+)\.$/, (m, p1) => '「' + p1 + '」を読み込めませんでした', 'not-loaded'],
+    [/^Failed to export to (.+)\.$/, (m, p1) => '「' + p1 + '」に書き出せませんでした', 'not-exported'],
+    [/^(.+) is disabled when .+ is compiled with ".+" configure option\.?$/, (m, p1) => '「' + p1 + '」はこのアプリでは使えません', 'switched-off'],
+    [/^Character 'E' was ignored in the number "([\s\S]*)" with base 10\.$/, (m, p1) => '「' + p1 + '」の「E」は無視しました。E は、2E3（2 × 10³）のように前と後ろに数を書きます', 'e-alone'],
+    [/^Character '([\s\S]+)' was ignored in the number "([\s\S]*)" with base (.+)\.$/, (m, p1, p2, p3) => '「' + p2 + '」の「' + p1 + '」は ' + p3 + ' 進数の数字ではないので無視しました', 'character-ignored'],
+    [/^Character '([\s\S]+)' was ignored in the number "([\s\S]*)" in bijective base-26\.$/, (m, p1, p2) => '「' + p2 + '」の「' + p1 + '」は A〜Z の文字ではないので無視しました', 'character-ignored-26'],
+    [/^Original value \(([\s\S]+)\) was not found\.?$/, (m, p1) => '置き換える「' + p1 + '」が式の中に見つかりません', 'original-not-found'],
+    [/^Object (.+) does not exist\.?$/, (m, p1) => '「' + p1 + '」はありません', 'object-not-there'],
+    [/^Invalid function name \(([\s\S]*)\)\.?$/, (m, p1) => '「' + p1 + '」は関数の名前に使えません', 'invalid-function-name'],
+    [/^Invalid variable name \(([\s\S]*)\)\.?$/, (m, p1) => '「' + p1 + '」は変数の名前に使えません', 'invalid-variable-name'],
+    [/^Conversion \(using "to"\) is not supported in functions\.?$/, () => '関数の式に「to」は使えません', 'to-in-function'],
+    [/^A global function was deactivated\..*$/, () => '同じ名前の組み込みの関数を一時的に置き換えました（新しい関数を削除すると元に戻ります）', 'function-replaced'],
+    [/^Matrix\/vector \(([\s\S]*)\) not found\.?$/, (m, p1) => '行列・ベクトルの「' + p1 + '」が見つかりません', 'matrix-not-found'],
+    [/^Register (.+) does not exist\. Returning zero\.?$/, (m, p1) => 'レジスター ' + p1 + ' はないので、0 としました', 'register-not-there'],
+    [/^Failed to run external command \(([\s\S]*)\)\.?$/, (m, p1) => '外部のコマンドを実行できませんでした（' + p1 + '）', 'command-failed'],
+    [/^Parsing of command output failed: ([\s\S]*)$/, (m, p1) => 'コマンドの出力を読めませんでした（' + p1 + '）', 'command-not-read'],
+    [/^(?:Gnuplot was not found|Failed to invoke gnuplot|Could not create temporary file)[\s\S]*$/, () => 'plot() はこのアプリでは描けません。グラフのページを使ってください', 'plot-not-here'],
+    [/^Illegal value: ([\s\S]*?)\.?$/, (m, p1) => '使えない値です：' + p1, 'plot-value'],
+    [/^Unrecognized option: ([\s\S]*?)\.?$/, (m, p1) => '知らない指定です：' + p1, 'plot-option'],
+    [/^(?:Unable to generate plot data with current min, max and (?:step size|sampling rate)|The selected min(?:, max and step size| and max) do not result in a positive, finite number of data points)\.?$/, () => 'この最小値・最大値・刻みでは、点を作れません', 'points-range'],
+    [/^Sampling rate must be a positive integer\.?$/, () => '点の数は、1 以上の整数にしてください', 'points-count'],
+    [/^Too many data points\.?$/, () => '点の数が多すぎます', 'points-too-many'],
+    [/^It took too long to generate the plot data\.?$/, () => '時間がかかりすぎたため、点を作るのを中止しました', 'plot-too-long'],
+    [/^(?:No|Unknown) extension in file name\. Saving as PNG image\.?$/, () => 'ファイル名から種類が分からないため、PNG として保存します', 'plot-png'],
+    [/^Unsupported LaTeX command\/macro ([\s\S]+?)\.?$/, (m, p1) => 'LaTeX の「' + p1 + '」は使えません', 'latex-command'],
+    [/^The calculation has been forcibly terminated\.[\s\S]*$/, () => '計算を強制的に止めました。アプリを開き直してください', 'forced-stop'],
+    [/^Time zone parsing failed\.?$/, () => '時間帯（タイムゾーン）を読めませんでした', 'time-zone'],
+    [/^Unhandled "where" expression: ([\s\S]*)$/, (m, p1) => '「where」のあとの条件は使えません：' + p1, 'where-not-read'],
+    [/^(?:Internal id .+ does not exist|calculate\w+\(\) error: |mpoly is zero: |factorized result is wrong: )[\s\S]*$/, () => '計算エンジンの中で誤りが起きました。この答えは正しくないことがあります', 'engine-mistake'],
+    [/^Object (.+) not available in data set\.?$/, (m, p1) => 'データの中に「' + p1 + '」はありません', 'object-not-in-set'],
+    [/^Property (.+) not available in data set\.?$/, (m, p1) => 'データの中に「' + p1 + '」という項目はありません', 'property-not-in-set'],
+    [/^Property (.+) not defined for object (.+)\.$/, (m, p1, p2) => '「' + p2 + '」の「' + p1 + '」の値は、データにありません', 'property-not-known'],
+    [/^Data set "(.+)" has no object key that supports the provided argument type\.?$/, (m, p1) => '「' + p1 + '」は、この形の値では探せません', 'no-object-key'],
+    [/^Additional arguments for function (.+)\(\) were ignored\. Function can only use (\d+) arguments?\.?$/, (m, p1, p2) => p1 + '() の引数は ' + p2 + ' 個までです。余りは無視しました', 'extra-arguments'],
+    [/^You need at least (\d+) arguments? in function (.+)\(\)\.?$/, (m, p1, p2) => p2 + '() には引数が ' + p1 + ' 個以上必要です', 'arguments-needed'],
+    [/^Interval (?:potentially )?calculated wide\.?$/, () => '誤差の範囲が、実際より広く出ていることがあります', 'interval-wide'],
+    [/^Log-based units were converted before calculation\.?$/, () => '対数の単位（dB など）は、普通の値に直してから計算しました', 'log-units-converted'],
+    [/^Calculation of uncertainty propagation partially failed[\s\S]*$/, () => '誤差の伝わり方を一部求められず、そこは範囲（区間）で計算しました', 'uncertainty-partly'],
+    [/^Calculation of uncertainty propagation failed[\s\S]*$/, () => '誤差の伝わり方を求められず、範囲（区間）で計算しました', 'uncertainty-failed'],
+    [/^Integral assumed real\.?$/, () => '積分の値は実数であるとして計算しました', 'integral-real'],
+    [/^Interval arithmetic was disabled during calculation of ([\s\S]+?)\.?$/, (m, p1) => p1 + ' の計算では、誤差の範囲（区間）を使っていません', 'interval-off'],
+    [/^(.+) represents any real number\.?$/, (m, p1) => p1 + ' は、どの実数でもかまいません', 'any-real'],
+    [/^The permanent can only be calculated for square matrices\.?$/, () => 'パーマネントは正方行列（行と列の数が同じ行列）でしか計算できません', 'permanent-square'],
+    [/^Digits \(([\s\S]+)\) are higher than expected for number base\.?$/, (m, p1) => '「' + p1 + '」は、この進数の数字より大きい数字です', 'digits-too-high'],
+    [/^Assuming the unusual practice of letting a last capital I mean 2 in a roman numeral\.?$/, () => 'ローマ数字の最後の大きい I を 2 と読みました（めずらしい書き方です）', 'roman-last-i'],
+    [/^Errors in roman numerals: "([\s\S]*)"\. Interpreted as (.+), which should be written as (.+)\.$/, (m, p1, p2, p3) => 'ローマ数字の「' + p1 + '」は ' + p2 + ' と読みました（正しい書き方は ' + p3 + ' です）', 'roman-read-as'],
+    [/^Error in roman numerals: ([\s\S]*?)\.?$/, (m, p1) => 'ローマ数字の書き方に誤りがあります：' + p1, 'roman-error'],
+    [/^Unknown roman numeral: ([\s\S]*?)\.?$/, (m, p1) => '「' + p1 + '」はローマ数字ではありません', 'roman-unknown'],
+    [/^':' in decimal number ignored \(decimal point detected\)\.?$/, () => '小数点がある数の「:」を無視しました', 'colon-ignored'],
+    [/^(.+)\(\) lacks proper support interval arithmetic\.?$/, (m, p1) => p1 + '() は誤差の範囲（区間）を正しく扱えません', 'interval-support'],
+    [/^The value is too high for the number of floating point bits \((.+)\)\.?$/, (m, p1) => '値が大きすぎて、' + p1 + ' ビットの浮動小数点数では表せません', 'float-bits'],
+    [/^Unsupported base\.?$/, () => 'この基数（進数）は使えません', 'unsupported-base'],
+    [/^overflow$/, () => '値が大きすぎて、このビット数に入りません', 'does-not-fit'],
+    [/^Unknown RAID level$/, () => 'この RAID レベルはありません', 'raid-level'],
+    [/^Syntax error at line (.+) near ([\s\S]*)$/, (m, p1, p2) => '「' + p2 + '」の近くの書き方に誤りがあります', 'giac-syntax'],
+    [/^The function (.+) cannot be used in QCalc$/, (m, p1) => '関数「' + p1 + '」は QCalc では使えません', 'function-not-here'],
+    [/^Communication with Giac failed \((.*)\)$/, (m, p1) => 'Giac とのやりとりに失敗しました（' + p1 + '）', 'giac-communication'],
+    [/^Giac is not in this version of the app$/, () => 'この版のアプリには Giac が入っていません', 'giac-absent'],
+    [/^Giac stopped unexpectedly$/, () => 'Giac が異常終了しました。式を簡単にしてお試しください', 'giac-stopped'],
+    [/^Could not start Giac \((.*)\)$/, (m, p1) => 'Giac を起動できませんでした（' + p1 + '）', 'giac-not-started'],
+    [/^(.+)\(\) requires that ([\s\S]+?)\.?$/, (m, p1, p2) => p1 + '() を計算できる条件：' + p2, 'requires-that'],
+    [/^(?:A graph|A value given back as ans|The names a text uses)[\s\S]* cannot define or save anything[\s\S]*$/, () => 'ここでは定義や保存はできません。計算の入力欄で行ってください', 'nothing-defined-here'],
+    [/^A calculation in Giac cannot define or save anything$/, () => 'Giac の計算では、定義や保存はできません', 'giac-keeps'],
   ];
   // a message of the engine or of the app's Java code, in the language of the user interface (in
   // English when the file of the language has no text for it)
@@ -4454,8 +4525,50 @@
     const op = toDisplay(QalcCore.answer.leftOut(m) || '');
     return parsed ? trf('t.was-left-out-worked-out-as.c00a7c', '“{0}” was left out: worked out as {1}', '「{0}」を無視して {1} として計算しました', op, groupText(toDisplay(String(parsed)), true)) : trf('t.was-left-out.ded6a9', '“{0}” was left out', '「{0}」を無視しました', op);
   }
+  // (2.2.2) what an argument must be, in the words of the language: the engine puts it together from these pieces ("an integer >= 1 and <= 10"); the other languages: kinds of i18n-*.js
+  const KIND_WORDS = {
+    'a free value': '値',
+    'that is nonzero': '（0 でない）',
+    'that is rational (polynomial)': '（有理数か多項式）',
+    'that fulfills the condition': '、条件：',
+    'argument': '引数',
+    'and': 'かつ',
+    'or': 'または',
+    'a rational number': '有理数',
+    'a number': '数',
+    'a real number': '実数',
+    'an integer': '整数',
+    'an unknown variable/symbol': 'x のような変数',
+    'a text string': '文字列',
+    'a date': '日付',
+    'a vector with': '次の要素のベクトル：',
+    'a vector': 'ベクトル',
+    'a square matrix': '正方行列',
+    'a matrix': '行列',
+    'a valid function, unit or variable name': '関数・単位・変数の名前',
+    'a valid function name': '関数の名前',
+    'a valid unit name': '単位の名前',
+    'a valid variable name': '変数の名前',
+    'a valid file name': 'ファイルの名前',
+    'a boolean (0 or 1)': '0 か 1',
+    'an angle or a number (using the default angle unit)': '角度か数（角度の単位は設定のもの）',
+    'name of a data property': 'データの項目の名前',
+    'no properties available': '項目なし',
+    'an object from': '次の表のもの：',
+    'use': '指定：',
+  };
+  function kindText(kind) {
+    const words = JA ? KIND_WORDS : I18N.kinds || {}, keys = Object.keys(words).sort((a, b) => b.length - a.length).map((k) => k.replace(/[()/]/g, '\\$&'));
+    if (!keys.length) return kind;
+    // (what is in "…" is an expression or a name: only "argument" is a word there)
+    return kind.replace(/, (?=or\b)/g, ' ').split(/("[^"]*")/).map((s, i) => (i % 2 ? s.replace(/\bargument\b/g, () => words.argument)
+      : s.replace(new RegExp('\\b(?:' + keys.join('|') + ')(?!\\w)', 'g'), (w) => words[w]).replace(/>=/g, '≥').replace(/<=/g, '≤').replace(/：:/g, '：').replace(/ (?=[（、，])/g, ''))).join('');
+  }
+  // (the bounds of a 32- or 64-bit integer in "must be an integer >= -9223372036854775808 and <= …" say nothing to a person)
+  const NO_BOUNDS = / (?:and )?(?:>= -(?:9223372036854775808|2147483648)|<= (?:9223372036854775807|18446744073709551615|2147483647|4294967295))\b/g;
   function localMessage(text) {
     if (typeof text !== 'string') return text;
+    if (/^Argument \d/.test(text)) text = text.replace(NO_BOUNDS, '');
     // ((2.2.0) English: the engine's text, but where the table has an English one of its own (log-base))
     if (LANG === 'en') { for (const [re, , , en] of MESSAGES) if (en && re.test(text)) return en(); return text; }
     for (const [re, ja, name] of MESSAGES) {
@@ -4463,6 +4576,7 @@
       if (!m) continue;
       if (JA) return ja(...m);
       const f = I18N.messages && Object.prototype.hasOwnProperty.call(I18N.messages, name) ? I18N.messages[name] : null;
+      if (name === 'argument-kind') m[4] = kindText(m[4]);
       return typeof f === 'function' ? f(...m.slice(1), localMessage) : text;
     }
     return text;
