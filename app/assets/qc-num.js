@@ -195,6 +195,7 @@
     }, true);
     // a word being composed: MathLive shows it; when it is done, or cut short by a key, a turned screen or another field, what MathLive made of it is taken
     // back and the word goes into the text (ML.ime: from its beginning to its end; ended in one place, so that it can not stay)
+    const look = () => { for (const ms of [0, 60, 200]) setTimeout(() => seen(mf), ms); }; // (MathLive draws, and scrolls, a little later)
     const finish = () => {
       const was = ML.ime;
       if (!was) return;
@@ -205,12 +206,27 @@
       if (was.text) DO.text(was.text);
     };
     mf.addEventListener('compositionstart', () => { finish(); ML.ime = { tex: mf.getValue('latex'), at: mf.position, end: mf.position === mf.lastOffset, text: '', finish }; }, true);
-    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; }, true);
+    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; look(); }, true);
     mf.addEventListener('compositionend', (e) => { const was = ML.ime; if (was) was.text = e.data || ''; setTimeout(() => { if (was && ML.ime === was) finish(); else if (!ML.ime) DO.redraw(); }, 0); }, true);
     mf.addEventListener('blur', finish);
+    // (Shift+Home and the like: MathLive scrolls when the caret moves, not when a selection grows; turned, or in another size, not at all)
+    mf.addEventListener('selection-change', look);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(look).observe(mf);
     // ("Next box ▶" beside the field: the next empty box of the math-field)
     document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
     for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);
+  }
+  // (2.3.0, NG-655) the caret of the math-field, or the end of a selection that moves, in sight sideways: also of a word being composed
+  function seen(mf) {
+    const c = mf.shadowRoot && mf.shadowRoot.querySelector('.ML__content');
+    if (!c || c.scrollWidth <= c.clientWidth + 1) return;
+    const b = c.getBoundingClientRect(), drawn = mf.selectionIsCollapsed && [...c.querySelectorAll('.ML__caret, .ML__text-caret, .ML__latex-caret, .ML__composition')].pop();
+    let x = null;
+    if (drawn) { const r = drawn.getBoundingClientRect(); x = r.right; }
+    else { const all = [...c.querySelectorAll('.ML__selected, .ML__selection')].map((e) => e.getBoundingClientRect()), s = mf.selection; if (all.length) x = s && s.direction === 'backward' ? Math.min(...all.map((r) => r.left)) : Math.max(...all.map((r) => r.right)); }
+    if (x === null) return;
+    const pad = Math.min(24, b.width / 4);
+    if (x < b.left + pad) c.scrollLeft += x - b.left - pad; else if (x > b.right - pad) c.scrollLeft += x - b.right + pad;
   }
   QC.textbook = { tex, open, put, focus, keyboard };
 })();
