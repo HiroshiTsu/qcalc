@@ -3,7 +3,8 @@
 //   U301 the same lines in Functions, in Simple and pasted with "Paste": a name with a digit defined (NG-826), where with letters of units (NG-546, 548), a function with a sum
 //        (NG-555), a percentage of a name, a value with its own ± used again (NG-234): the answers are the right ones, and the same in the three
 //   U302 Convert: the box takes a name defined, a function, "(" left open is said; = keeps the line, and #n of it goes on
-//        (#n, not ans: ans is still the answer before the conversion, as after the tool in 2.2.1; NG-904, to be decided)
+//   U304 (NG-904, the reviewer of 12-24) ans after = of Convert is the conversion's answer: 7, 2 km to mi, ans × 4 is 4.97 mi (it was 28); ans2 the one before it; a temperature,
+//        a fuel economy, money (as #n), an amount with ans in it; at once after =; after QCalc is opened again. (The history's file: tests/refactor/convert-ans-230.cjs)
 //   U303 RPN with the keys of Simple: 3 ENTER 4 +, 10 ×
 //   U399 no error of the page
 // Usage: node tests/ui/test-ui230-doors.js [<url>]
@@ -41,6 +42,33 @@ const store = (k, more) => Object.assign({ settings: Object.assign({ natural: fa
     await p.click('#mode-func'); await sleep(400); const n = await p.evaluate(() => { const h = Array.from(document.querySelectorAll('#history .h-item')).pop(); return h.innerText.replace(/\s+/g, ' '); });
     await type(p, '#3 × 4'); await eq(p); const last = norm(await ans(p));
     C.check('U302', 'Convert: names and functions of one\'s own, an open bracket, = and the next line', r.x1[0] === '5000' && r['g(3)'][0] === '14000' && r['x1 + 10%'][0] === '5500' && !r['(2+'][0] && !!r['(2+'][1] && r['1/4'][0] === '250' && /250 m/.test(n) && last === '1km', { r, n, last });
+    await H.ctx.close();
+  }
+  {
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: store('func') }), p = H.page, r = {};
+    const calc = async (t) => { await type(p, t); await eq(p); return norm(await ans(p)); };
+    const func = async () => { await p.click('#mode-func'); await sleep(300); };
+    // (v in the pane of the kind, from one unit to another, then =; still: wait until the line is kept)
+    const conv = async (kind, from, to, v, wait = 2500) => {
+      await p.click('#mode-conv'); await p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(500);
+      await p.evaluate((k) => Array.from(document.querySelectorAll('#convpane .geo-chip')).find((x) => x.textContent.trim() === k).click(), kind); await sleep(700);
+      await p.evaluate(([from, to]) => { const s = document.querySelectorAll('#convpane .cp-row select'); for (const [i, u] of [[0, from], [1, to]]) { s[i].value = Array.from(s[i].options).find((o) => o.text === u || o.text.startsWith(u + ' ')).value; s[i].dispatchEvent(new Event('change')); } }, [from, to]);
+      await p.evaluate((v) => { const x = document.querySelector('#convpane .cp-row input'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(1500);
+      const n = await p.evaluate(() => document.querySelectorAll('#history .h-item').length);
+      await p.evaluate(() => Array.from(document.querySelectorAll('#grid button')).find((x) => x.textContent.trim() === '=').click());
+      if (wait) { await p.waitForFunction((n) => document.querySelectorAll('#history .h-item').length > n, n, { timeout: 20000 }); await sleep(1200); } else await p.waitForFunction((n) => document.querySelectorAll('#history .h-item').length > n, n, { timeout: 20000, polling: 5 });
+    };
+    await calc('7');
+    await conv('Length', 'km', 'mi', '2'); await func();
+    r.length = await calc('ans × 4 to mi'); r.ans3 = await calc('ans3 + 1');
+    await conv('Temperature', 'oC', 'oF', '20'); await func(); r.temp = await calc('ans');
+    await conv('Length', 'm', 'cm', 'ans / (1 °F) × 0 + 5'); await func(); r.expr = await calc('ans × 2');
+    await conv('Length', 'km', 'm', '3', 0); await func(); r.atOnce = await calc('ans × 2');
+    await conv('Fuel economy', 'km/L', 'L/100 km', '15'); await func(); r.fuel = await calc('ans × 300 km');
+    await conv('Currency', 'EUR', 'JPY', '2'); r.yen = await p.evaluate(() => Array.from(document.querySelectorAll('#history .h-item')).pop().innerText.replace(/\s+/g, ' ')); await func(); r.half = await calc('ans / 2'); r.half2 = await calc('#' + /#(\d+)/.exec(r.yen)[1] + ' / 2');
+    await conv('Length', 'km', 'mi', '2'); await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#history .h-item').length > 5, null, { timeout: 60000 }); await sleep(3000); await func(); r.again = await calc('ans × 4 to mi');
+    const N = (t) => String(t).replace(/^≈/, '');
+    C.check('U304', 'Convert: ans after = is its answer', /^4\.970969\d*mi$/.test(N(r.length)) && r.ans3 === '8' && /^68°F$/.test(N(r.temp)) && r.expr === '10m' && r.atOnce === '6km' && r.fuel === '0.02001m³' && /¥\d/.test(r.half) && r.half === r.half2 && /^4\.970969\d*mi$/.test(N(r.again)), r);
     await H.ctx.close();
   }
   {

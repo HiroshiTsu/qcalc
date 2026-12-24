@@ -144,6 +144,8 @@
     let held = null;
     // (one inside another: both are waited for)
     Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
+    // ((2.3.0, NG-904) a value that is ans from now on (the one of before ans2), for the one that holds what uses ans meanwhile: keepAsAns. As engineCommit below, not waiting for the hold
+    Bridge.newAns = function engineCommit(expr) { return send('calc', { expr, preview: false, store: true, timeout: 4000 }); };
     Bridge.heldDone = async () => { while (held) await held; };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));

@@ -57,6 +57,8 @@ export type HistoryRow = {
   cas?: unknown;
   /** a line kept from a tool or the steps, not the engine's ans (2.1.0, B-10 A02); its exact value, rounding and kind */
   noans?: boolean;
+  /** (2.3.0, NG-904) with noans: the engine's ans all the same, the page having given it (= of the screen "Convert") */
+  isans?: boolean;
   shownRound?: boolean;
   /** how the value was shown rounded when not to the nearest (2.2.0, QRF-30): the history file writes it as a word of the kind */
   shownHow?: 'down' | 'up';
@@ -164,6 +166,7 @@ export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
   ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
   noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
+  isans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'ans beside noans of the kind (NG-904)' }),
   star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
   note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
   fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),

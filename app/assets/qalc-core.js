@@ -6233,6 +6233,7 @@ const ROW_FIELDS = Object.freeze({
  t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
  ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
  noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
+ isans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'ans beside noans of the kind (NG-904)' }),
  star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
  note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
  fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
