@@ -1780,10 +1780,13 @@
       diaZoomCtl(s); diaView(s);
     };
     apply(fb);
+    if (s.parentNode) window.QalcOnSize(s.parentNode, () => { const d = s.parentNode; if (d) (d._turned || diaView)(s); }, true); // ((2.2.2, NG-846) as wide as there is room now)
     const measure = () => { if (!s.isConnected) return; let bb = null; try { bb = s.getBBox(); } catch (e) { bb = null; } if (!bb || !bb.width) return; apply([bb.x - 10, bb.y - 10, bb.width + 20, bb.height + 20]); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure); else measure();
   }
   // the width a diagram can have: its box on the page, else the panel's
+  // ((2.2.2, NG-846) the phone turned: a graph laid out for the new width, unless one of its circles was moved by hand (then as wide as there is room: diaFit)
+  const diaTurned = (dia, pos, again) => { dia._turned = (s) => { if (pos.byHand) { diaView(s); return; } pos.clear(); dia.textContent = ''; again(); }; };
   const diaCW = (dia, p) => (dia && dia.clientWidth) || (p && p.body && p.body.clientWidth - 24) || Math.min(window.innerWidth || 360, 900) - 40;
   function diaZoomCtl(s) {
     const box = s.parentNode;
@@ -4649,7 +4652,7 @@
         moved = true; s._dragging = true;
         const xy = pt(e);
         if (!xy) return;
-        const R0 = s._r, w = s._hwv[drag]; s._pos.set(G.V[drag], [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 2, Math.min(s._H - R0 - 2, xy[1]))]); if (s._redraw) s._redraw();
+        const R0 = s._r, w = s._hwv[drag]; s._pos.byHand = true; s._pos.set(G.V[drag], [Math.max(w + 2, Math.min(s._W - w - 2, xy[0])), Math.max(R0 + 2, Math.min(s._H - R0 - 2, xy[1]))]); if (s._redraw) s._redraw();
       });
       s.addEventListener('pointerup', () => { const v = drag; drag = null; s._dragging = false; if (v !== null && !moved && s._onTapV) s._onTapV(v); });
       s.addEventListener('pointercancel', () => { drag = null; s._dragging = false; });
@@ -4718,7 +4721,7 @@
     const big = n > GR_DIA;
     const linked = [];
     const draw = () => {
-      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw, cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } }
+      if (!big) { pic = graphDiagram(G, pos, { litV: st.litV, litE: st.litE, red: st.red, col: st.col, fix: st.fix, cur: st.cur, label: st.label, onTapV: (v) => pickV(v), onTapE: (e) => pickE(e), redraw: draw, cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); diaTurned(dia, pos, () => { pic = null; draw(); }); } }
       for (const f of linked) f();
     };
     let player = null;
@@ -5127,7 +5130,7 @@
       const pos = p.graphPos || (p.graphPos = new Map());
       let pic = null;
       const dia = el('div', { class: 'it-dia' });
-      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); } };
+      const draw = () => { pic = graphDiagram(G, pos, { red: { V: new Set(tasks.map((t, i) => (R.crit[i] ? i : -1)).filter((i) => i >= 0)), E: critE }, label: tasks.map((t, i) => f(R.ES[i]) + '–' + f(R.EF[i])), redraw: draw, onTapV: (v) => lightRow(v, true), cw: diaCW(dia, p) }, pic); if (!pic.parentNode) { dia.append(pic); diaFit(pic, pic._base); diaTurned(dia, pos, () => { pic = null; draw(); }); } };
       draw();
       out.append(block(T('t.network.53ebc5', 'Network', 'ネットワーク'), dia, el('div', { class: 'it-note', text: T('t.red-the-critical-path-no.9b79a9', 'Red: the critical path (no float: a day late there, the whole project a day late). Above each task: its earliest start–finish.', '赤がクリティカルパス（余裕がなく、遅れると全体が遅れる）。作業の上は最早開始–最早終了。') })));
     }

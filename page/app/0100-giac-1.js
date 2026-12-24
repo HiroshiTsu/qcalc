@@ -1016,6 +1016,20 @@
     keptNoEl.classList.add('kept-ok');
     flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
   }
+  // ((2.2.2, NG-846) the answer kept, cut to its room: always from the answer as it is, not from what the last cut left of it (its digits in a box of their own, smaller letters, or a
+  // fraction written as text because the screen was low: it stayed text when the screen was high again)
+  function keptShow(first) {
+    const h = kept.h;
+    if (first || previewEl.matches('.kept-cut, .kept-text')) {
+      let t = displayResult(h);
+      if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
+      previewEl.style.maxHeight = '';
+      showResult(previewEl, t);
+      fitMatrices(previewEl);
+      showUnitLine(h.units, h.result, h); // (1.18.0, ④)
+    } else fitMatrices(previewEl);
+    keptCut();
+  }
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
     kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
@@ -1027,20 +1041,15 @@
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
     // ((1.17.1, the owner's request of 11-29 15:48) the answer at most one line high, two where the history has room (a phone of
     // 412 × 915: 356 px), so that the history keeps about its room; a longer one is cut with "…", ⤢ shows it all)
-    entryEl.style.setProperty('--kept-lines', histEl.clientHeight >= 300 ? '2' : '1');
+    keptRoom();
     syncTyping();
     msgEl.textContent = ''; msgEl.className = 'msg';
     parsedEl.textContent = '';
     // (the marks of the lines whose answers were tapped into it go, as when the field was emptied after =: the calculation is done)
     if (tapMarks.length) { tapMarks = []; paintTapMarks(); }
-    let t = displayResult(h);
-    if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
-    showResult(previewEl, t);
-    fitMatrices(previewEl);
-    showUnitLine(h.units, h.result, h); // (1.18.0, ④)
-    keptCut();
+    keptShow(true);
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css; ((2.2.1, fix/ui-last-221, UL-01) and at the end of the growth itself, transitionend below)
-    setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
+    setTimeout(() => { if (kept && kept.h === h) keptShow(); }, 220);
     const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => localMessage(m.text));
     const ign = ignoredNote(h.msgs, h.ign);
     if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
@@ -1066,6 +1075,9 @@
     const base = 26 * textScale(), min = base * 0.7;
     let fs = base;
     if (exprEl.style.width) exprEl.style.width = '';
+    // ((2.2.2, NG-846) (⤢ takes its room before the letters are fitted: put after them, the letters of the first time were as large as without it, and of the next times smaller)
+    wholeBtn.hidden = false;
+    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
     exprEl.style.fontSize = fs + 'px';
     exprEl.style.height = 'auto';
     while (exprEl.scrollWidth > exprEl.clientWidth + 1 && fs > min + 0.05) { fs = Math.max(min, fs * 0.93); exprEl.style.fontSize = fs.toFixed(2) + 'px'; }
@@ -1073,8 +1085,6 @@
     exprEl.style.overflowY = 'hidden';
     const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || fs * 1.25;
     keptNoEl.style.marginTop = Math.max(0, Math.round(2 + (lh - keptNoEl.offsetHeight) / 2)) + 'px';
-    wholeBtn.hidden = false;
-    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
     wholeBtn.style.top = Math.round(exprEl.offsetTop + 2 + (lh - wholeBtn.offsetHeight) / 2) + 'px';
     exprEl.scrollLeft = 0;
     const sc = exprEl.parentNode;
@@ -1114,8 +1124,10 @@
     syncTyping();
     saveDraft();
   }
-  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
-  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size') { fitMatrices(previewEl); keptCut(); } });
+  // ((2.2.2, NG-846) by the history as high as it is with one line, not with the lines of before: the number of before would decide its own)
+  function keptRoom() { entryEl.style.setProperty('--kept-lines', '1'); if (histEl.clientHeight >= 300) entryEl.style.setProperty('--kept-lines', '2'); }
+  window.addEventListener('resize', () => { if (kept) { keptRoom(); keptFit(); if (kept.h) keptShow(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
+  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size' && kept.h) keptShow(); });
   // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
   // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
   // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut

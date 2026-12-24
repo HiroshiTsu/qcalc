@@ -2269,6 +2269,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .bar.chipscroll .chip { flex: 0 0 auto; }
 /* ((2.2.1, CA06) the field's area as high as the screen leaves above the keys, scrolling (fitEntry, 0520) */
 .entry.capped { overflow-y: auto; overscroll-behavior: contain; }
+/* ((2.2.2, NG-152) the names to choose at its bottom, always in sight (names: there is room for a line above them) */
+.entry.capped.names .suggest { position: sticky; bottom: -6px; z-index: 2; }
 .chip { white-space: nowrap; }
 
 /* (1.15.0) the kinds of lines of the 2D graph, and the length and area of a parametric or polar line */

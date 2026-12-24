@@ -331,6 +331,26 @@
   // every language)
   // ((2.2.0, D-060【１】) the translations looked up by the sentence's ID ('t.words.3f2a9c', core/tools/i18n-ids.mjs), not by its English:
   // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
+  // ((2.2.2, fix/stale-shape-222, NG-846) what is drawn as large as its box (a canvas, a diagram laid out for a width, a list put beside a button) drawn again when the box has another size: the
+  // phone turned, its keyboard, a split screen. Until then each drew once, by the size of then, and a drawing of CAD or a chart was stretched. again: the drawing, the newest one given for
+  // the box; told each time it has drawn. (Also for it.js and cad.js, which are loaded after this.) What is no drawing but a size set on a part of the page is taken off and worked out again
+  // at each resize: fitEntry, fitBar, autosize …; tests/ui/test-staleshape222.js opens every screen, changes its size and compares)
+  const onSize = window.QalcOnSize = (() => {
+    const kept = new WeakMap(); // cache-ok: state (the drawing of each box)
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) look(x.target); }) : null;
+    const size = (n, wide) => n.clientWidth + (wide ? '' : 'x' + n.clientHeight);
+    const look = (n) => {
+      const k = kept.get(n), other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
+      if (!k || k.wait || !other()) return;
+      k.wait = requestAnimationFrame(() => { k.wait = 0; if (!other()) return; k.again(); k.size = size(n, k.wide); });
+    };
+    // (wide: only another width counts, for a drawing that makes its box as high as it is itself)
+    return (n, again, wide = false) => {
+      const k = kept.get(n) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
+      k.again = again; k.wide = wide; k.size = size(n, wide); kept.set(n, k);
+      if (first && watch) watch.observe(n);
+    };
+  })();
   // ((2.3.0, NG-620) a word of two meanings (Share: to send, or a part of the whole; Degrees: of an angle, or of a vertex) has where it is used after its ID,
   // 't.share.09ca55 (part)': that text first, then the one of the ID)
   const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
@@ -2188,8 +2208,12 @@
       varPopEl.append(b);
     }
     varPopEl.hidden = false;
-    const r = xKey.getBoundingClientRect(), w = varPopEl.offsetWidth;
-    varPopEl.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 6)) + 'px';
+    placeVarPop(xKey);
+  }
+  function placeVarPop(key) {
+    if (!key || !key.isConnected || !key.offsetParent) { closeVarPop(); return; } // (its key is drawn no more: another screen)
+    const r = key.getBoundingClientRect(), wide = varPopEl.classList.contains('sym-fields');
+    varPopEl._key = key; varPopEl.style.left = (wide ? 6 : Math.max(6, Math.min(r.left, window.innerWidth - varPopEl.offsetWidth - 6))) + 'px';
     varPopEl.style.top = Math.max(6, r.top - varPopEl.offsetHeight - 6) + 'px';
   }
   function closeVarPop() { varPopEl.hidden = true; }
@@ -2230,8 +2254,7 @@
       varPopEl.append(b);
     }
     varPopEl.hidden = false;
-    varPopEl.style.left = '6px';
-    varPopEl.style.top = Math.max(6, key.getBoundingClientRect().top - varPopEl.offsetHeight - 6) + 'px';
+    placeVarPop(key);
   }
   // a touch anywhere else closes the letters
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
@@ -2680,7 +2703,10 @@
     rpnEl.append(rows);
     // ((1.22.0, the review of 12-06) a long value (≈ and 15 digits in groups, beside a long "Drop" in some languages: Descartar at 360 px)
     // smaller until it fits, rather than cut with "…")
-    for (const v of rows.querySelectorAll('.rpn-v')) for (const f of [0.9, 0.8, 0.72]) { if (v.scrollWidth <= v.clientWidth + 1) break; v.style.fontSize = f + 'em'; }
+    fitRpn();
+  }
+  function fitRpn() {
+    if (rpnEl) for (const v of rpnEl.querySelectorAll('.rpn-v')) for (const f of [1, 0.9, 0.8, 0.72]) { v.style.fontSize = f === 1 ? '' : f + 'em'; if (v.scrollWidth <= v.clientWidth + 1) break; }
   }
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
@@ -5462,6 +5488,20 @@
     keptNoEl.classList.add('kept-ok');
     flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
   }
+  // ((2.2.2, NG-846) the answer kept, cut to its room: always from the answer as it is, not from what the last cut left of it (its digits in a box of their own, smaller letters, or a
+  // fraction written as text because the screen was low: it stayed text when the screen was high again)
+  function keptShow(first) {
+    const h = kept.h;
+    if (first || previewEl.matches('.kept-cut, .kept-text')) {
+      let t = displayResult(h);
+      if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
+      previewEl.style.maxHeight = '';
+      showResult(previewEl, t);
+      fitMatrices(previewEl);
+      showUnitLine(h.units, h.result, h); // (1.18.0, ④)
+    } else fitMatrices(previewEl);
+    keptCut();
+  }
   function keepLine(h, raw, opts) {
     if (!h.n) numberLines();
     kept = { h, raw, opts: opts !== undefined ? opts : keptOpts() };
@@ -5473,20 +5513,15 @@
     exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
     // ((1.17.1, the owner's request of 11-29 15:48) the answer at most one line high, two where the history has room (a phone of
     // 412 × 915: 356 px), so that the history keeps about its room; a longer one is cut with "…", ⤢ shows it all)
-    entryEl.style.setProperty('--kept-lines', histEl.clientHeight >= 300 ? '2' : '1');
+    keptRoom();
     syncTyping();
     msgEl.textContent = ''; msgEl.className = 'msg';
     parsedEl.textContent = '';
     // (the marks of the lines whose answers were tapped into it go, as when the field was emptied after =: the calculation is done)
     if (tapMarks.length) { tapMarks = []; paintTapMarks(); }
-    let t = displayResult(h);
-    if (t.length > KEPT_MAX) t = t.slice(0, KEPT_MAX) + ' …';
-    showResult(previewEl, t);
-    fitMatrices(previewEl);
-    showUnitLine(h.units, h.result, h); // (1.18.0, ④)
-    keptCut();
+    keptShow(true);
     // (made to fit again at its new size: the preview grows into it in .16 s, style.css; ((2.2.1, fix/ui-last-221, UL-01) and at the end of the growth itself, transitionend below)
-    setTimeout(() => { if (kept && kept.h === h) { fitMatrices(previewEl); keptCut(); } }, 220);
+    setTimeout(() => { if (kept && kept.h === h) keptShow(); }, 220);
     const notes = (h.msgs || []).filter((m) => m && m.type === 'warning' && !isMisplaced(m)).slice(0, 2).map((m) => localMessage(m.text));
     const ign = ignoredNote(h.msgs, h.ign);
     if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
@@ -5512,6 +5547,9 @@
     const base = 26 * textScale(), min = base * 0.7;
     let fs = base;
     if (exprEl.style.width) exprEl.style.width = '';
+    // ((2.2.2, NG-846) (⤢ takes its room before the letters are fitted: put after them, the letters of the first time were as large as without it, and of the next times smaller)
+    wholeBtn.hidden = false;
+    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
     exprEl.style.fontSize = fs + 'px';
     exprEl.style.height = 'auto';
     while (exprEl.scrollWidth > exprEl.clientWidth + 1 && fs > min + 0.05) { fs = Math.max(min, fs * 0.93); exprEl.style.fontSize = fs.toFixed(2) + 'px'; }
@@ -5519,8 +5557,6 @@
     exprEl.style.overflowY = 'hidden';
     const lh = parseFloat(getComputedStyle(exprEl).lineHeight) || fs * 1.25;
     keptNoEl.style.marginTop = Math.max(0, Math.round(2 + (lh - keptNoEl.offsetHeight) / 2)) + 'px';
-    wholeBtn.hidden = false;
-    exprEl.style.marginRight = (wholeBtn.offsetWidth + 8) + 'px';
     wholeBtn.style.top = Math.round(exprEl.offsetTop + 2 + (lh - wholeBtn.offsetHeight) / 2) + 'px';
     exprEl.scrollLeft = 0;
     const sc = exprEl.parentNode;
@@ -5560,8 +5596,10 @@
     syncTyping();
     saveDraft();
   }
-  window.addEventListener('resize', () => { if (kept) { keptFit(); fitMatrices(previewEl); keptCut(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
-  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size') { fitMatrices(previewEl); keptCut(); } });
+  // ((2.2.2, NG-846) by the history as high as it is with one line, not with the lines of before: the number of before would decide its own)
+  function keptRoom() { entryEl.style.setProperty('--kept-lines', '1'); if (histEl.clientHeight >= 300) entryEl.style.setProperty('--kept-lines', '2'); }
+  window.addEventListener('resize', () => { if (kept) { keptRoom(); keptFit(); if (kept.h) keptShow(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
+  previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size' && kept.h) keptShow(); });
   // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
   // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
   // digits end with "…" (≈ 3.273 39… × 10¹⁵⁰, never a number that looks smaller); another answer ends with "…" where it is cut
@@ -8365,6 +8403,7 @@
       const spots = [], over = wrapMode() === 'edge' ? '.mx, .r-line.math' : '.mx, .r-line.math, .h-expr, .h-res';
       for (const it of histEl.querySelectorAll('.h-item')) {
         const no = it.querySelector(':scope > .h-no'), res = it.querySelector(':scope > .h-res');
+        if (no && no.style.top && it.classList.contains('live')) no.style.top = ''; // ((2.2.2, NG-846) being edited, its answer is not shown: not the place it had beside it)
         if (!no || !res || !res.offsetParent) continue;
         // ((1.17.1, C①) a line in one row: its number in the row, nothing to place)
         if (it.classList.contains('h-one') && !it.classList.contains('editing') && !it.classList.contains('live')) { if (no.style.top) no.style.top = ''; it.classList.remove('wv-on'); if (it.style.minHeight) it.style.minHeight = ''; continue; }
@@ -9025,7 +9064,7 @@
       keep();
     };
     const queueLive = () => { if (!ed) return; clearTimeout(ed.timer); ed.timer = setTimeout(runLive, 250); };
-    const onView = () => keep();
+    const onView = () => keep(), onTurn = () => { grow(); keep(); }; // ((2.2.2, NG-846) as high as its lines at the new width)
     function startEdit() {
       if (ed) return;
       const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
@@ -9043,7 +9082,7 @@
         if (e.key === 'Enter') { e.preventDefault(); finishEdit(true); } else if (e.key === 'Escape') { e.preventDefault(); finishEdit(false); }
       });
       document.addEventListener('selectionchange', onView);
-      window.addEventListener('resize', onView);
+      window.addEventListener('resize', onTurn);
       if (window.visualViewport) window.visualViewport.addEventListener('resize', onView);
       grow();
       try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
@@ -9056,7 +9095,7 @@
       ed = null; wvCancel = null;
       clearTimeout(e0.timer);
       document.removeEventListener('selectionchange', onView);
-      window.removeEventListener('resize', onView);
+      window.removeEventListener('resize', onTurn);
       if (window.visualViewport) window.visualViewport.removeEventListener('resize', onView);
       const back = () => {
         e0.ta.remove(); e0.live.remove(); e0.lmsg.remove();
@@ -9086,25 +9125,27 @@
       }
     }
     // the size: the width of the screen at first (from 80 % to 2.2 times of 22 px), then two fingers (from 50 % to 4 times)
-    let z = 1;
+    let z = 1, byHand = false;
     const BASE = 22;
     const setZ = (nz, cx, cy) => {
       const old = z;
       z = Math.max(0.5, Math.min(4, nz));
       const fx = cx === undefined ? 0 : cx + box.scrollLeft, fy = cy === undefined ? 0 : cy + box.scrollTop;
       zoom.style.fontSize = (BASE * z).toFixed(2) + 'px';
-      if (cx !== undefined) { box.scrollLeft = fx * z / old - cx; box.scrollTop = fy * z / old - cy; }
+      if (cx !== undefined) { byHand = true; box.scrollLeft = fx * z / old - cx; box.scrollTop = fy * z / old - cy; }
       edgeFade(box);
     };
     const fit = () => {
       zoom.style.fontSize = BASE + 'px';
       zoom.style.width = 'max-content';
+      forms.hidden = true; // ((2.2.2, NG-846) (the size is the expression's and its answer's; the other forms come later, or are there already)
       const w = zoom.scrollWidth, room = box.clientWidth - 24;
-      zoom.style.width = '';
+      zoom.style.width = ''; forms.hidden = !!ed;
       // ((1.16.3, F1) when it wraps, a long one keeps the size of this screen and takes more lines, instead of getting smaller)
       setZ(w > 0 ? Math.max(wrapMode() === 'none' ? 0.8 : 1, Math.min(2.2, room / w)) : 1);
     };
     requestAnimationFrame(fit);
+    onSize(box, () => { if (!byHand) fit(); }); // ((2.2.2, NG-846) the phone turned: the size of this screen, unless two fingers chose one)
     let pz = null;
     const dist = (l) => Math.hypot(l[0].clientX - l[1].clientX, l[0].clientY - l[1].clientY);
     box.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pz = { d0: dist(e.touches) || 1, z0: z }; if (e.cancelable) e.preventDefault(); } }, { passive: false });
@@ -9214,6 +9255,7 @@
     const c = el('canvas', { class: 'dt-graph', 'aria-hidden': 'true' });
     box.textContent = '';
     box.append(c);
+    const paint = () => {
     const W = c.clientWidth || 260, H = 110, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
@@ -9231,6 +9273,8 @@
       pen = true;
     }
     g.stroke();
+    };
+    paint(); onSize(c, paint);
     c.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(null); graphOf(fx).then((ok) => { if (!ok) openPlotWith(fx); }); });
     return true;
   }
@@ -10558,10 +10602,11 @@
     const row1 = el('div', { class: 'st-acts' }, bNext, bAll), row2 = el('div', { class: 'st-acts' }, bKeep, bNotes);
     sh.append(el('div', { class: 'stitle', text: tr('t.steps.cdde4f', 'Steps', '途中式') }), tabs, list, msg, row1, row2, el('button', { class: 'st-close', text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
     // (the sheet as high as the keys at least: it hides them while it is open)
-    const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0;
-    if (kt > 0) sh.style.minHeight = Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px';
+    // ((2.2.2, NG-846) and those of this screen: the phone turned, it was as high as on the screen it was opened on)
+    const high = () => { const kp = $('#keypad'), kt = kp && kp.offsetParent ? kp.getBoundingClientRect().top : 0; sh.style.minHeight = kt > 0 ? Math.round(Math.min(window.innerHeight - kt, window.innerHeight * 0.8)) + 'px' : ''; };
+    high(); window.addEventListener('resize', high);
     const done = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    done.then(() => { stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
+    done.then(() => { window.removeEventListener('resize', high); stepGen.end(seq); sh.style.minHeight = ''; }); // await-ok: the sheet's own height, let go when its steps have ended
     // the engine's reading ("parsed": × and the parentheses written out), read again here
     const inUnit = (angle) => Bridge.send('calc', { expr: h.expr, opts: engineOpts.value({ angle, approx: 'approx', precision: 20 }), timeout: 4000 });
     const r0 = await inUnit('rad');
@@ -11792,7 +11837,9 @@
       queued = false;
       let row = p.node.classList.contains('open') ? mainRow() : null, dir = '';
       if (row) {
-        const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom - (pin.hidden ? 0 : pin.offsetHeight);
+        const b = p.body.getBoundingClientRect(), r = row.getBoundingClientRect(), bottom = b.bottom;
+        // ((2.2.2, NG-151) as the screen is without the line at the bottom, whether it is there or not: taken off the room, the line kept itself there, over the answer that the line had been put for,
+        // when a low screen was high again)
         const seen = Math.min(r.bottom, bottom) - Math.max(r.top, b.top);
         if (seen >= Math.min(r.height, 44) * 0.6) row = null; // (seen: no line at the bottom)
         else dir = r.top >= bottom ? '↓' : '↑';
@@ -19103,11 +19150,13 @@
     if (!wrap) return;
     const m = el('div', { class: 'view3d-menu', role: 'menu' }, ...VIEWS3D().map(([k, name, R]) =>
       el('button', { role: 'menuitem', 'data-view': k, text: name, onclick: () => { closeViewMenu3d(); setView3d(R); } })));
-    const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
-    m.style.top = Math.max(4, br.top - wr.top) + 'px';
-    m.style.right = Math.max(4, wr.right - br.left + 6) + 'px';
     wrap.appendChild(m);
-    m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
+    const place = () => {
+      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
+      m.style.right = Math.max(4, wr.right - br.left + 6) + 'px';
+      m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
+    };
+    place(); onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
     Q3.viewMenu = m;
     b.setAttribute('aria-expanded', 'true');
   }
@@ -31287,6 +31336,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // (the box from Q1 to Q3 with the median, the whiskers to the furthest values within 1.5 × IQR, the others as points)
       const drawChart = (xs, s, dx) => {
         if (xs.length < 2) return;
+        onSize(chartArea, () => drawChart(xs, s, dx), true);
         chartBox.hidden = false;
         for (const [b, k] of [[cHist, 'hist'], [cBox, 'box']]) { b.classList.toggle('on', D.chart === k); b.setAttribute('aria-pressed', String(D.chart === k)); }
         bwRow.hidden = D.chart !== 'hist';
@@ -31556,6 +31606,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // the picture: the density (or the bars), the range shaded, the quantile dashed
         let [x0, x1] = distRange(k, P);
         const label = def[1] + ': ' + (rows[0] ? rows[0][0] : '');
+        const paint = () => {
         const { g, W, H, C } = chartCanvas(distChart, 190, label);
         const L = 10, R = 10, T = 10, B = 20, X = (x) => L + (x - x0) / (x1 - x0) * (W - L - R);
         let top = 0;
@@ -31592,6 +31643,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           g.strokeStyle = C.danger; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(qx) + 0.5, T); g.lineTo(X(qx) + 0.5, H - B); g.stroke(); g.setLineDash([]);
           g.fillStyle = C.danger; g.textAlign = X(qx) > W - 60 ? 'right' : 'left'; g.fillText((disc ? 'k = ' : 'x = ') + tickNum(qx), X(qx) + (X(qx) > W - 60 ? -4 : 4), T);
         }
+        };
+        paint(); onSize(distChart, paint, true);
       };
       // data or distributions
       const mData = tapButton({ text: tr('t.data.e5e429', 'Data', 'データ') }, () => setMode('data')), mDist = tapButton({ text: tr('t.distributions.71fff5', 'Distributions', '確率分布') }, () => setMode('dist'));
@@ -33682,6 +33735,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
     box.textContent = ''; // await-ok: the engine answers in order: the newest graph's answer comes last
     box.append(c);
+    const paint = () => {
     const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
@@ -33702,6 +33756,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       pen = true;
     }
     g.stroke();
+    };
+    paint(); onSize(c, paint);
     box.append(el('div', { class: 'lc-graph-cap', text: 'y = ' + prettyExpr(toDisplay(fx)) + tr('t.x-from.e24053', '  (x from ', '（x は ') + toDisplay(String(a)).replace('-', '−') + tr('t.to.3a59c4', ' to ', ' 〜 ') + toDisplay(String(b)).replace('-', '−') + tr('t.x.e7064f', ')', '）') }));
     return true;
   }
@@ -33793,6 +33849,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = cardGen.next();
       out.textContent = '';
       cardExample(out, expr, () => cardGen.current(g0), isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
+      paint(n); onSize(c, () => paint(n));
+    };
+    const paint = (n) => {
       const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
       const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw
@@ -34729,7 +34788,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, NG-150, the owner's phone 12-24 09:58) worked out from the screen as it is with nothing set, each time: until then the room was read off
   // the field as already cut, so that a cut once made (the phone's keyboard open: a low screen) was never let go, and each opening cut more, down to
   // a strip of 13 px with no field in it. Never lower than a line of the expression (ENTRY_LEAST): what is typed stays in sight
-  const ENTRY_LEAST = 64;
+  const ENTRY_LEAST = 64, NAMES_LEAST = 48;
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
     const was = entryBox.style.maxHeight, at = entryBox.scrollTop;
@@ -34739,6 +34798,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const cut = over > 0.5 && e.height > ENTRY_LEAST;
     if (cut) entryBox.style.maxHeight = Math.max(ENTRY_LEAST, Math.floor(e.height - over)) + 'px';
     entryBox.classList.toggle('capped', cut);
+    // ((2.2.2, NG-152) the names to choose stay at its bottom while it is cut, where a line of the expression has room above them: they were under the cut, out of sight)
+    const names = $('#suggest'), low = cut && !names.hidden ? names.offsetHeight : 0;
+    entryBox.classList.toggle('names', low > 0 && entryBox.clientHeight - low >= NAMES_LEAST);
     if (cut) entryBox.scrollTop = at;
     if (cut && entryBox.style.maxHeight !== was) fieldInSight();
   }
@@ -34746,11 +34808,25 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function fieldInSight() {
     const f = ['#mlfield', entryBox.classList.contains('nat-same') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
     if (!f) return;
-    const b = entryBox.getBoundingClientRect(), r = f.getBoundingClientRect();
-    if (r.bottom > b.bottom) entryBox.scrollTop += Math.min(r.bottom - b.bottom, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
+    const b = entryBox.getBoundingClientRect(), r = f.getBoundingClientRect(), end = b.bottom - (entryBox.classList.contains('names') ? $('#suggest').offsetHeight : 0);
+    if (r.bottom > end) entryBox.scrollTop += Math.min(r.bottom - end, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
   }
   if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); }
-  window.addEventListener('resize', () => fitEntry());
+  // ((2.2.2, fix/stale-shape-222, NG-846) another screen (the phone turned, its keyboard, a split screen): all that is worked out from the size of the screen and set on the parts of the
+  // main screen, worked out again. Each kept the size of the screen it was made on: the field 48 px high where it is 40, the side of the notation that is cut, the hint of a function on one line or with its description, the
+  // letters of x beside a key that had moved, the line being edited. What is as large as its own box: onSize (0020)
+  const newScreen = () => {
+    if (!kept) { if (!mathEl.hidden) updateMathView(); autosize(); if (previewEl.textContent) fitMatrices(previewEl); }
+    if (histEdit) syncLiveRow();
+    if (ahEl && !ahEl.hidden) updateArgHint();
+    fitRpn();
+    fitEntry();
+    // (its key is where the parts above it leave it: after them)
+    if (!varPopEl.hidden) requestAnimationFrame(() => requestAnimationFrame(() => { if (!varPopEl.hidden) placeVarPop(varPopEl._key); }));
+  };
+  window.addEventListener('resize', newScreen);
+  // (and when a font of the notation has come: measured with the font of before, the notation was cut on the wrong side the first time, and the number of a line of the history stood 2 px lower)
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { newScreen(); fitMatrices(histEl); });
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings
   async function setPrecisionNow(n) {
