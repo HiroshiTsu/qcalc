@@ -55,11 +55,13 @@
     if (!wrap) return;
     const m = el('div', { class: 'view3d-menu', role: 'menu' }, ...VIEWS3D().map(([k, name, R]) =>
       el('button', { role: 'menuitem', 'data-view': k, text: name, onclick: () => { closeViewMenu3d(); setView3d(R); } })));
-    const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
-    m.style.top = Math.max(4, br.top - wr.top) + 'px';
-    m.style.right = Math.max(4, wr.right - br.left + 6) + 'px';
     wrap.appendChild(m);
-    m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
+    const place = () => {
+      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
+      m.style.right = Math.max(4, wr.right - br.left + 6) + 'px';
+      m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
+    };
+    place(); onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
     Q3.viewMenu = m;
     b.setAttribute('aria-expanded', 'true');
   }

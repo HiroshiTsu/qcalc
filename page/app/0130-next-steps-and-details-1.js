@@ -456,7 +456,7 @@
       keep();
     };
     const queueLive = () => { if (!ed) return; clearTimeout(ed.timer); ed.timer = setTimeout(runLive, 250); };
-    const onView = () => keep();
+    const onView = () => keep(), onTurn = () => { grow(); keep(); }; // ((2.2.2, NG-846) as high as its lines at the new width)
     function startEdit() {
       if (ed) return;
       const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
@@ -474,7 +474,7 @@
         if (e.key === 'Enter') { e.preventDefault(); finishEdit(true); } else if (e.key === 'Escape') { e.preventDefault(); finishEdit(false); }
       });
       document.addEventListener('selectionchange', onView);
-      window.addEventListener('resize', onView);
+      window.addEventListener('resize', onTurn);
       if (window.visualViewport) window.visualViewport.addEventListener('resize', onView);
       grow();
       try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
@@ -487,7 +487,7 @@
       ed = null; wvCancel = null;
       clearTimeout(e0.timer);
       document.removeEventListener('selectionchange', onView);
-      window.removeEventListener('resize', onView);
+      window.removeEventListener('resize', onTurn);
       if (window.visualViewport) window.visualViewport.removeEventListener('resize', onView);
       const back = () => {
         e0.ta.remove(); e0.live.remove(); e0.lmsg.remove();
@@ -517,25 +517,27 @@
       }
     }
     // the size: the width of the screen at first (from 80 % to 2.2 times of 22 px), then two fingers (from 50 % to 4 times)
-    let z = 1;
+    let z = 1, byHand = false;
     const BASE = 22;
     const setZ = (nz, cx, cy) => {
       const old = z;
       z = Math.max(0.5, Math.min(4, nz));
       const fx = cx === undefined ? 0 : cx + box.scrollLeft, fy = cy === undefined ? 0 : cy + box.scrollTop;
       zoom.style.fontSize = (BASE * z).toFixed(2) + 'px';
-      if (cx !== undefined) { box.scrollLeft = fx * z / old - cx; box.scrollTop = fy * z / old - cy; }
+      if (cx !== undefined) { byHand = true; box.scrollLeft = fx * z / old - cx; box.scrollTop = fy * z / old - cy; }
       edgeFade(box);
     };
     const fit = () => {
       zoom.style.fontSize = BASE + 'px';
       zoom.style.width = 'max-content';
+      forms.hidden = true; // ((2.2.2, NG-846) (the size is the expression's and its answer's; the other forms come later, or are there already)
       const w = zoom.scrollWidth, room = box.clientWidth - 24;
-      zoom.style.width = '';
+      zoom.style.width = ''; forms.hidden = !!ed;
       // ((1.16.3, F1) when it wraps, a long one keeps the size of this screen and takes more lines, instead of getting smaller)
       setZ(w > 0 ? Math.max(wrapMode() === 'none' ? 0.8 : 1, Math.min(2.2, room / w)) : 1);
     };
     requestAnimationFrame(fit);
+    onSize(box, () => { if (!byHand) fit(); }); // ((2.2.2, NG-846) the phone turned: the size of this screen, unless two fingers chose one)
     let pz = null;
     const dist = (l) => Math.hypot(l[0].clientX - l[1].clientX, l[0].clientY - l[1].clientY);
     box.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { pz = { d0: dist(e.touches) || 1, z0: z }; if (e.cancelable) e.preventDefault(); } }, { passive: false });
@@ -645,6 +647,7 @@
     const c = el('canvas', { class: 'dt-graph', 'aria-hidden': 'true' });
     box.textContent = '';
     box.append(c);
+    const paint = () => {
     const W = c.clientWidth || 260, H = 110, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
@@ -662,6 +665,8 @@
       pen = true;
     }
     g.stroke();
+    };
+    paint(); onSize(c, paint);
     c.addEventListener('click', (e) => { e.stopPropagation(); closeSheet(null); graphOf(fx).then((ok) => { if (!ok) openPlotWith(fx); }); });
     return true;
   }

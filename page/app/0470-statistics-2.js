@@ -663,6 +663,7 @@
       // (the box from Q1 to Q3 with the median, the whiskers to the furthest values within 1.5 × IQR, the others as points)
       const drawChart = (xs, s, dx) => {
         if (xs.length < 2) return;
+        onSize(chartArea, () => drawChart(xs, s, dx), true);
         chartBox.hidden = false;
         for (const [b, k] of [[cHist, 'hist'], [cBox, 'box']]) { b.classList.toggle('on', D.chart === k); b.setAttribute('aria-pressed', String(D.chart === k)); }
         bwRow.hidden = D.chart !== 'hist';
@@ -932,6 +933,7 @@
         // the picture: the density (or the bars), the range shaded, the quantile dashed
         let [x0, x1] = distRange(k, P);
         const label = def[1] + ': ' + (rows[0] ? rows[0][0] : '');
+        const paint = () => {
         const { g, W, H, C } = chartCanvas(distChart, 190, label);
         const L = 10, R = 10, T = 10, B = 20, X = (x) => L + (x - x0) / (x1 - x0) * (W - L - R);
         let top = 0;
@@ -968,6 +970,8 @@
           g.strokeStyle = C.danger; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.moveTo(X(qx) + 0.5, T); g.lineTo(X(qx) + 0.5, H - B); g.stroke(); g.setLineDash([]);
           g.fillStyle = C.danger; g.textAlign = X(qx) > W - 60 ? 'right' : 'left'; g.fillText((disc ? 'k = ' : 'x = ') + tickNum(qx), X(qx) + (X(qx) > W - 60 ? -4 : 4), T);
         }
+        };
+        paint(); onSize(distChart, paint, true);
       };
       // data or distributions
       const mData = tapButton({ text: tr('t.data.e5e429', 'Data', 'データ') }, () => setMode('data')), mDist = tapButton({ text: tr('t.distributions.71fff5', 'Distributions', '確率分布') }, () => setMode('dist'));

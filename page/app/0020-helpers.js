@@ -324,6 +324,26 @@
   // every language)
   // ((2.2.0, D-060【１】) the translations looked up by the sentence's ID ('t.words.3f2a9c', core/tools/i18n-ids.mjs), not by its English:
   // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
+  // ((2.2.2, fix/stale-shape-222, NG-846) what is drawn as large as its box (a canvas, a diagram laid out for a width, a list put beside a button) drawn again when the box has another size: the
+  // phone turned, its keyboard, a split screen. Until then each drew once, by the size of then, and a drawing of CAD or a chart was stretched. again: the drawing, the newest one given for
+  // the box; told each time it has drawn. (Also for it.js and cad.js, which are loaded after this.) What is no drawing but a size set on a part of the page is taken off and worked out again
+  // at each resize: fitEntry, fitBar, autosize …; tests/ui/test-staleshape222.js opens every screen, changes its size and compares)
+  const onSize = window.QalcOnSize = (() => {
+    const kept = new WeakMap(); // cache-ok: state (the drawing of each box)
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) look(x.target); }) : null;
+    const size = (n, wide) => n.clientWidth + (wide ? '' : 'x' + n.clientHeight);
+    const look = (n) => {
+      const k = kept.get(n), other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
+      if (!k || k.wait || !other()) return;
+      k.wait = requestAnimationFrame(() => { k.wait = 0; if (!other()) return; k.again(); k.size = size(n, k.wide); });
+    };
+    // (wide: only another width counts, for a drawing that makes its box as high as it is itself)
+    return (n, again, wide = false) => {
+      const k = kept.get(n) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
+      k.again = again; k.wide = wide; k.size = size(n, wide); kept.set(n, k);
+      if (first && watch) watch.observe(n);
+    };
+  })();
   const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : en);
   // a text made of parts: {0}, {1} … in the English and the Japanese text (and in the translations)
   // stand for the parts, in this order
