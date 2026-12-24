@@ -437,6 +437,10 @@ jobs:
       - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
         if: always() && !matrix.variant
         run: node tests/engine/ans-in-itself.cjs
+      # (2.3.0, NG-442: the names that matter most; the full test takes all 404)
+      - name: What is built in, after e, pi, x … were defined by the user (tests/engine/builtin-names.py)
+        if: always() && !matrix.variant
+        run: python3 -I tests/engine/builtin-names.py --names e,pi,x,i,m,s,ln,sqrt,sqrt2,undefined,Hz_to_J,c
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
