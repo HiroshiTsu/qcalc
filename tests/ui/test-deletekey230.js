@@ -22,7 +22,8 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans'], ['5', '+'], ['('], []]; // (
     const tap = async (q) => { await P.touchscreen.tap(q.x, q.y); await sleep(24); };
     const label = async (t) => { for (const pg of [null, 'num', 'fn']) { if (pg) await page(pg); const q = (await keys()).find((k) => k.t === t); if (q) return tap(q); } throw new Error('no key ' + t); };
     const clear = async () => { await page('num'); await P.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === 'AC'); if (k) k.click(); }); await sleep(20); };
-    const bare = (t) => t.replace(/\\placeholder\{\}|\s/g, '').replace(/\\right\./g, '\\right)').replace(/^\($/, '\\left(\\right)'); // (an empty box in the brackets, or none: the same; "(" just typed, whose ")" is still to come, is "()" in both)
+    const bare = (t) => t.replace(/\\placeholder\{\}|\s/g, '').replace(/\\left(?=\()|\\right(?=[.)])\.?/g, '').replace(/\)+$/, ''); // (a bracket MathLive closes by itself, drawn pale: the same, as the field says ())
+    // (an empty box in the brackets, or none: the same)
     const lost = [], slow = [], seen = new Set(); let tried = 0;
     const FIELDS = await P.evaluate(() => QalcCore.symbols.KEY_FIELDS.length);
     for (const pg of ['num', 'fn', 'calc', 'mat'].concat(Array.from({ length: FIELDS }, (x, i) => 'sym' + i))) {
@@ -53,7 +54,7 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans'], ['5', '+'], ['('], []]; // (
         const q = await P.evaluate((l) => { const k = Array.from(document.querySelectorAll('#varpop .key, .varpop .key, .var-pop .key')).find((e) => e.textContent.trim() === l); if (!k) return null; const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, l);
         if (q) await tap(q); await label(f); got.push((await st()).v);
       }
-      C.check('DK03', dis + ': n and a (x held), then a function: apart', got.length === 3 && got.every((v) => /^\\?\p{L} ?(?:sin|cos|ln)\(/u.test(v)) && / cos/.test(got[1]), got);
+      C.check('DK03', dis + ': n and a (x held), then a function: apart', got.length === 3 && got.every((v) => /^\\?\p{L} ?(?:sin|cos|ln)\(/u.test(v)) && / sin/.test(got[0]) && / cos/.test(got[1]), got);
     }
     // DK04: the same key in the textbook input and on one line, its boxes filled in with 2, 3 …: the same expression
     if (dis === 'book') {
