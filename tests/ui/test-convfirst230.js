@@ -1,10 +1,11 @@
 // QCalc 2.3.0 (fix/conv-first-230, NG-741): the converter while its units are still being read (the first time it is opened: the engine sends them): what is typed takes the
 // place of the 1 there, and is still there when the units have come. The list of units is held back 2.5 s here, so that it does not depend on how fast the machine is.
-//   CF01 Conversion above the keys: 5 typed at once is 5, then 5 km = 3.106856 mi     CF02 = pressed too: the line of 5 km in the history, one
+//   CF01 Conversion chosen at the top left: 5 typed at once is 5, then 5 km = 3.106856 mi     CF02 = pressed too: the line of 5 km in the history, one
 //   CF03 the units kept from the last time stay (kg → lb), with what is typed early     CF04 the tool "Convert units", typed in early     CF05 nothing typed: the value kept, chosen
 //   CF-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-convfirst230.js
 const { chromium, counter, open, sleep } = require('./lib-invariants.js');
+const { keyMode } = require('./lib-review210.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('CF');
 (async () => {
@@ -22,18 +23,18 @@ const C = counter('CF');
   };
   try {
     let H = await start();
-    await H.tap('#mode-conv'); await H.tap('5');
+    await keyMode(H.page, 'conv'); await H.tap('5');
     let early = await H.is(), late = await H.done();
     C.check('CF01', '5 typed before the units have come: 5, and 5 km = 3.106856 mi after', early.held === 1 && !early.ua && early.a === '5' && late.a === '5' && late.ua === 'km' && late.ub === 'mi' && /^3[.,]106\s?856$/.test(late.b), { early, late });
     await H.ctx.close();
     H = await start();
-    await H.tap('#mode-conv'); await H.tap('5'); await H.tap('=');
+    await keyMode(H.page, 'conv'); await H.tap('5'); await H.tap('=');
     late = await H.done(); await sleep(1500);
     const l = await H.lines();
     C.check('CF02', '= pressed before too: the one line', late.a === '5' && l.length === 1 && /^5 km to mi$/.test(l[0]), { late, l });
     await H.ctx.close();
     H = await start({ kind: 'Mass', a: 'kg', b: 'lb', va: '70' });
-    await H.tap('#mode-conv'); const was = await H.is(); await H.tap('8');
+    await keyMode(H.page, 'conv'); const was = await H.is(); await H.tap('8');
     early = await H.is(); late = await H.done();
     C.check('CF03', 'the units of the last time, and the 8 typed early in the place of the 70 kept', was.a === '70' && early.a === '8' && late.a === '8' && late.ua === 'kg' && late.ub === 'lb' && /^17[.,]63/.test(late.b), { was, early, late });
     await H.ctx.close();
@@ -48,7 +49,7 @@ const C = counter('CF');
     C.check('CF04', 'the tool', tool.units === 0 && tool.late === '5' && /^3[.,]106/.test(tool.b), tool);
     await H.ctx.close();
     H = await start({ kind: 'Mass', a: 'kg', b: 'lb', va: '70' });
-    await H.tap('#mode-conv'); late = await H.done(); await H.tap('9'); const typed = await H.done();
+    await keyMode(H.page, 'conv'); late = await H.done(); await H.tap('9'); const typed = await H.done();
     C.check('CF05', 'nothing typed early: the 70 kept is shown, chosen, and 9 takes its place', late.a === '70' && late.all && late.ua === 'kg' && typed.a === '9', { late, typed });
     await H.ctx.close();
   } catch (e) { C.check('CF..', String((e && e.stack) || e).slice(0, 600), false); }
