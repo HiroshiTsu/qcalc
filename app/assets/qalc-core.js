@@ -5987,6 +5987,7 @@ const PAGE_KEYS = Object.freeze({
  'qalc.conv.recent': k('data', 'settings'), 'qalc.tools.recent': k('data', 'settings'), 'qalc.lists.tab': k('text', 'settings'),
  'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
  'qalc.tbopen': k('flag', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
+ 'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'),
  'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
  'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
  'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),

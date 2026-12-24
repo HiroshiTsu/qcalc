@@ -163,6 +163,8 @@
       return c;
     });
   }
+  // an expression drawn in mathematical notation in the number format chosen; false: it cannot be read
+  const drawMath = (node, t, o) => QMath.render(node, t, Object.assign({ nf: NF }, o));
   // the numbers drawn by KaTeX with a decimal comma (and ";" between arguments)
   function commaMath(node, final) {
     if (!commaMode || !node) return;

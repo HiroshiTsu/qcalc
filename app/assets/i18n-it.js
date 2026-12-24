@@ -1,6 +1,11 @@
 // Italian texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
+    // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
+    "t.the-keys-of-qcalc.953379": "Tasti di QCalc",
+    "t.the-keyboard-of-the-phone.ea4a4f": "Tastiera del telefono",
+    "t.the-next-formula-a-new-line.db3b15": "Formula successiva (nuova riga)",
+    "t.keys-for-the-formula.787c1b": "Tasti per la formula",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} non si può usare in un calcolo: {1}",
     "t.letters-unknowns-not.0d7890": "{0}: lettere (incognite), non costanti. Le costanti con il nome: fine_structure, golden…",

@@ -1,6 +1,11 @@
 // Portuguese (Brazil) texts of the page (1.22.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
+    // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
+    "t.the-keys-of-qcalc.953379": "Teclas do QCalc",
+    "t.the-keyboard-of-the-phone.ea4a4f": "Teclado do celular",
+    "t.the-next-formula-a-new-line.db3b15": "Próxima fórmula (nova linha)",
+    "t.keys-for-the-formula.787c1b": "Teclas para a fórmula",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} não pode ser usado em um cálculo: {1}",
     "t.letters-unknowns-not.0d7890": "{0}: letras (incógnitas), não constantes. As constantes pelo nome: fine_structure, golden…",

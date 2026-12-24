@@ -2,6 +2,11 @@
 // They are used on devices set to Chinese in Traditional characters, or of Taiwan, Hong Kong or Macau.
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
+    // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
+    "t.the-keys-of-qcalc.953379": "QCalc 的按鍵",
+    "t.the-keyboard-of-the-phone.ea4a4f": "手機的鍵盤",
+    "t.the-next-formula-a-new-line.db3b15": "下一個式子（換行）",
+    "t.keys-for-the-formula.787c1b": "式子的按鍵",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} 不能用於計算：{1}",
     "t.letters-unknowns-not.0d7890": "{0} 是字母（未知數），不是常數。常數用名稱：fine_structure、golden 等",

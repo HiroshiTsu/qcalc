@@ -758,7 +758,7 @@
   // when the words cannot be made. false when it cannot be drawn
   function mathInto(line, src) {
     const words = window.QMath && QMath.speak ? QMath.speak(src, mathWords()) : null;
-    if (!QMath.render(line, src, { richOnly: true, mathml: !words, nf: NF })) return false;
+    if (!drawMath(line, src, { richOnly: true, mathml: !words })) return false;
     line.classList.add('math'); commaMath(line, true);
     line._mathSrc = src;
     if (words) { const k = line.querySelector('.katex'); if (k) k.setAttribute('aria-hidden', 'true'); line.append(el('span', { class: 'sr-only', text: words })); }
