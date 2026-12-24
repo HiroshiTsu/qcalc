@@ -134,6 +134,8 @@ test('RK9 the forms of a text, whether one came, and what the messages are about
   assert.deepEqual([ok('integrate(x^x)'), ok(''), null, ok('2', { timeout: true }), ok('2', { deferred: true }), { ok: false, result: '2' }].map((r) => came(r as { ok: true })), [true, false, false, false, false, false]);
   assert.deepEqual(['Misplaced operator(s) "*/" ignored', "Misplaced ')' ignored.", 'x'].map((text) => leftOut({ text })), ['*/', ')', null]);
   const m = [null, { type: 'warning', text: 'limit() is incomplete and unreliable.' }, { type: 'error', text: 'Argument 1 in factorial2() must be an integer.' }];
+  // (NG-462) the solution of a differential equation for one x alone
+  assert.ok(noted([{ text: 'The solution requires that x = 0.' }], 'onlyAt') && !noted([{ text: 'The solution requires that x != 0.' }], 'onlyAt'));
   assert.ok(noted(m, 'limit') && noted({ ok: true, messages: m }, 'dfact') && !noted(m, 'zero') && !noted(null, 'zero') && isNote(m[1], 'limit') && !isNote(null, 'limit'));
 });
 test('RK10 a comparison', () => { assert.deepEqual([ok('true'), ok('1'), ok('false'), ok('0'), ok('x > 1'), ok('true', { timeout: true }), null].map((r) => truthOf(r as { ok: true })), [true, true, false, false, null, null, null]); });

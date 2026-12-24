@@ -4471,7 +4471,7 @@ const came = (r) => !!r && !!r.ok && !r.timeout && !r.deferred && !!r.result;
 const firstForm = (t) => t.split(' ≈ ')[0].split(' = ')[0].trim();
 const lastPlain = (t) => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
 const NOTES = {
-numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, overflow: /^Floating point (?:overflow|underflow)/,
+numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
 bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
 };
 const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));

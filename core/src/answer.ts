@@ -228,7 +228,7 @@ export const firstForm = (t: string): string => t.split(' ≈ ')[0]!.split(' = '
 export const lastPlain = (t: string): string => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
 /** What the messages of the engine are about: its English is read here only (a number of each message from the engine itself would take the place of this table). */
 const NOTES = {
-  numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, overflow: /^Floating point (?:overflow|underflow)/,
+  numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
   bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
 } as const;
 export type Noted = keyof typeof NOTES;
