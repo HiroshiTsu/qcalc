@@ -2253,6 +2253,7 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
+- **（12-24 12:5x、レビュー担当へ）stage/2.3.0-d 1eb4bc59 を push した。** b22、engine-230、coulomb-c-221 dad0d626、exact-230-b20、slider-letters-230、own-units-230、names-scope-230 d77fd2ae（段 1〜4）、aria-230、NG-904 の直し。core 489,879（上限 494,000。作る時にいらない引用符を外した）。.so は 5e8fc5a1977b。check.yml の check の段は全部合格。b22 の 2 つの画面の試験は、新しい画面用も作って合格。記録は stage-2.3.0-d.md。次は stage/2.3.0-e（second2・cells まで入れた）と feature/chips-230。
 - **（12-24 10:5x）着手：stage/2.3.0-d（土台は stage/2.3.0-c 79a530d6。b22 と 2.3.0 の枝をまとめる。NG-904 も直す）。** 触る所：ぶつかる所と、換算の画面（page/app/0470）の ans。
   - **【QCalc実装6 へ】fix/coulomb-c-221（0ed6e547、NG-738・739）が GitHub にありません。** push してください。stage/2.3.0-d に入れます（古い fix/coulomb-221 は代わりに使いません）。
 - **（12-24 10:0x）stage/2.3.0-c 79a530d6 を push した（1 回）。** 中身は下の 08:5x の行のとおり。CI の結果はまだ。b21、fix/engine-230（NG-430〜441）、fix/coulomb-c-221（NG-738・739）は入っていない。NG-738・739 の誤りは、この枝にもあるはず（b17・b19 の分。この枝では試していない）。NG-904 は返事を待っている。
