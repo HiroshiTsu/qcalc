@@ -248,3 +248,10 @@ export function ofItem(x: string, approx: boolean, w: unknown, digits: number): 
 }
 /** 1 and 0 of the answers true and false, '' of any other: 1.5±0.1 > 0 went into the memory as 1±5E−14. */
 export const truthOf = (answer: unknown): string => (answer === 'true' ? '1' : answer === 'false' ? '0' : '');
+/** An answer in plainer signs: 0 for −0 (−1E−9 with two decimal places), and no ≈ for a power of ten or a number that is shown whole, 1E400001 as it was typed: the engine says
+ * "approximate" of every number of which it does not write all the zeros. e: the expression sent. */
+export function plainAnswer(e: string, answer: string, approx: boolean): { readonly result: string; readonly approx: boolean } {
+  const parts = (t: string): string => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m) return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = d.replace(/0+$/, ''); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
+  const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
+  return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,E])/g, '$10'), approx: approx && !whole };
+}

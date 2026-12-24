@@ -8623,7 +8623,13 @@ const d = approxDecimal(x, approx), told = Array.isArray(w) ? w.filter(isNear) :
 return { text: d ? bare(d) : x, exact: !near.length, near, digits, from: '' };
 }
 const truthOf = (answer) => (answer === 'true' ? '1' : answer === 'false' ? '0' : '');
-return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, withoutWidth, typedSpread, shownDecimal, ofRow, shownForm, widthLost, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem, truthOf });
+function plainAnswer(e, answer, approx) {
+const parts = (t) => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m)
+return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = d.replace(/0+$/, ''); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
+const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
+return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,E])/g, '$10'), approx: approx && !whole };
+}
+return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, withoutWidth, typedSpread, shownDecimal, ofRow, shownForm, widthLost, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem, truthOf, plainAnswer });
 })();
 // ---- core/src/words.ts
 core.words = (function () {
