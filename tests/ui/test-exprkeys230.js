@@ -6,6 +6,8 @@
 //   EK11 the boxes of the ranges: −π and √2 typed with the same keys; from box to box the keys stay open
 //   EK05 the notation under the box is that of the line of the caret; nothing in it while it cannot be read; the box holds what was typed
 //   EK06 ⌨: the phone's keyboard with the row above it, kept for the next time; "Symbols": ∫ Σ ∞ ≦ ≧ ≠ θ; 123: back
+//   EK12 what is kept about the keys and is not known: the calculator's keys, the page 123
+//   EK13 the same while the calculator is in Simple or in Convert; a key touched and held opens its card of Learn, and back closes that card
 //   EK07 at every size (320 × 640, 360 × 500, wide and low, extra large letters): each key 48 px or more and inside the screen, the box and the
 //        notation under it whole and in sight, "Draw" in sight (its own button or a key)
 //   EK08 back and ⌄ close the keys and not the panel; "Draw" tapped with the keys open draws; the calculator's own keys after it as before
@@ -34,7 +36,7 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']
     });
     return H;
   };
-  const run = async (id, f) => { try { await f(); } catch (e) { C.check(id, String(e && e.stack || e).slice(0, 500), false); } };
+  const run = async (id, f) => { if (process.env.ONLY && process.env.ONLY !== id) return; try { await f(); } catch (e) { C.check(id, String(e && e.stack || e).slice(0, 500), false); } };
 
   await run('EK01', async () => {
     const out = [];
@@ -111,6 +113,24 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']
     C.check('EK06', 'the phone\'s keyboard and its row', got.phone.mode === 'text' && got.phone.pad && !got.phone.grid && got.phone.focus && got.phone.keys[0] === '^' && got.phone.keys[1] === '=' && ['∫', 'Σ', '∞', '≦', '≧', '≠', 'θ'].every((x) => got.signs.includes(x))
       && ['√', 'π', '÷', '×', '−', '(', ')', 'sin', 'cos', 'tan', 'ln', 'log', 'e'].every((x) => got.phone.keys.includes(x)) && got.typed.v === 'x≦' && got.typed.focus && got.kept === 'phone' && got.back.mode === 'none' && got.back.grid && got.back.focus && got.back.v === 'x≦', got);
     await H.ctx.close();
+  });
+
+  await run('EK12', async () => {
+    // what is kept is not what this version writes (a later version's, a file changed by hand): the calculator's keys, the page 123
+    const H = await graph('2D', { store: { fieldkeys: 'x<y', fieldpage: 'mat', fieldwords: 7 } }); await H.put('x'); const a = await H.is(), on = await H.page.evaluate(() => document.querySelector('.fieldpad .ptab.on').dataset.page);
+    C.check('EK12', 'kept values that are not known', a.grid && a.mode === 'none' && on === 'num', [a, on]); await H.ctx.close();
+  });
+
+  await run('EK13', async () => {
+    const got = {};
+    for (const mode of ['easy', 'conv']) {
+      const H = await graph('2D', { store: { keymode: mode } }), p = H.page; await H.put(''); await H.tab('fn'); await H.key('sin'); await H.key('x'); await sleep(200); const a = await H.is();
+      const k = await p.locator('.fieldpad .grid .key', { hasText: /^sin$/ }).boundingBox(); await p.mouse.move(k.x + 20, k.y + 20); await p.mouse.down(); await sleep(700); await p.mouse.up(); await sleep(900);
+      const panels = () => p.evaluate(() => [Array.from(document.querySelectorAll('.panel.open')).length, document.querySelector('.fieldpad').hidden]);
+      const card = await panels(); await p.evaluate(() => window.qalcBack()); await sleep(500); const back = await panels();
+      got[mode] = [a.v, a.pad, a.grid, card, back]; await H.ctx.close();
+    }
+    C.check('EK13', 'the same in Simple and Convert; a key held opens its card, back closes it', ['easy', 'conv'].every((m) => { const [v, pad, grid, card, back] = got[m]; return v === 'sin(x)' && pad && grid && card[0] === 2 && card[1] && back[0] === 1; }), got);
   });
 
   await run('EK07', async () => {

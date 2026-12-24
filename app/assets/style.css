@@ -3906,7 +3906,7 @@ body.typing-next #history .h-steps { display: none; }
   .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -4px; bottom: -6px; } /* (⌄ took 2 px of AC, which is 48 px high now) */
 }
 body.cform-open .keymodes, body.hselect .keymodes, .kbd .keymodes { display: none; }
-html:is(.km-easy, .km-conv) :is(.toolbar, .pages-row, #chip-angle) { display: none; }
+html:is(.km-easy, .km-conv) :is(.toolbar, #keypad .pages-row, #chip-angle) { display: none; } /* (not the tabs of the keys of a panel's box: .fieldpad) */
 html.km-conv .memrow { display: none; }
 .grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .grid.easy-grid .key { height: 56px; }

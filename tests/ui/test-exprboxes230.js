@@ -16,6 +16,7 @@ const OTHER = [
   ['*', '.h-cell', 'a line edited in the history: the calculator\'s own keys are under it'], ['*', '#expr, #mlfield, .cf-box', 'the calculator\'s field and forms: its own keys'],
   ['*', 'input[inputmode=decimal]', 'one number: the phone\'s keyboard of digits (D-053)'],
   ['defs', '.form-row input:not([data-fk])', 'a name'], ['sheet', '.sheet-input:not([data-fk])', 'a name or a note'], ['notes', 'input[aria-label]:not([data-fk])', 'the name of a memo'],
+  ['avgcost', 'textarea', 'lines of prices and numbers of shares'], ['date', 'input', 'a date'], ['time', 'input', 'a time of the day'],
   ['physics', '.phys-own-acts input', 'the name of a formula']
 ];
 // tools with programs of their own (their texts are lists, codes and tables, not formulas of the calculator)
@@ -29,11 +30,19 @@ const SIZES = [[411, 891, ''], [360, 500, ''], [740, 360, ''], [360, 640, 'xlarg
     await p.evaluate(() => window.qalcOpen('tools')); await sleep(600);
     const tools = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .tool-row')).map((x) => x.dataset.tool)); await S.home(p);
     const list = S.screens(tools).filter((s) => !ONLY || s.id.includes(ONLY)).filter((s) => ONLY || /^(tool-|graph-|slider|list-defs|whole|notes-|stats-|form|value-table|shapes)/.test(s.id));
+    // (more of the panels with boxes: the distributions, a formula of one's own, a solid around y = k, the disk and the regions given by formulas)
+    const more = (id, run) => { if (!ONLY || id.includes(ONLY)) list.push({ id, run }); };
+    more('x-dist', async () => { await S.tool(p, 'stats'); await S.tap(p, '.seg button', 1); await sleep(900); });
+    more('x-own', async () => { await S.tool(p, 'physics'); await sleep(600); await p.evaluate(() => { const s = Array.from(document.querySelectorAll('.panel.open select')).find((x) => Array.from(x.options).some((o) => o.value === 'own:new')); s.value = 'own:new'; s.dispatchEvent(new Event('change', { bubbles: true })); }); await sleep(700); });
+    more('x-rev', async () => { await H.graph('2D'); await p.evaluate(() => { for (const b of document.querySelectorAll('.panel.open .area-toggle')) if (b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); }); await sleep(1500); await p.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .area-box button')).find((x) => x.offsetParent && /y = k/.test(x.textContent)); if (b) b.click(); }); await sleep(900); });
+    more('x-vol', async () => { await H.graph('3D'); await p.evaluate(() => { for (const b of document.querySelectorAll('.panel.open .area-toggle')) if (b.offsetParent && b.getAttribute('aria-expanded') !== 'true') b.click(); }); await sleep(1500); await p.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .area-box button')).filter((x) => x.offsetParent).find((x) => x.textContent.trim() === '指定'); if (b) b.click(); }); await sleep(900); }); // text-ok: the page is in Japanese here
     for (const s of list) {
       if (/^tool-(cad|ar|quick|algo|it|binary|camera)/.test(s.id)) continue;
       try { await s.run(H); await S.still(p); } catch (e) { if (/^nothing to tap|not open|Timeout/i.test(e.message)) { console.log('  (' + s.id + ': ' + e.message.slice(0, 60) + ')'); await S.home(p); continue; } throw e; }
       if (s.id === 'whole') { await S.tap(p, '.wv-edit'); await sleep(400); }
       if (s.id === 'graph-2d-calculus') await p.evaluate(() => { for (const b of document.querySelectorAll('.panel.open .area-toggle')) if (b.offsetParent && b.getAttribute('aria-expanded') === 'false') b.click(); });
+      // (what is folded: opened, as a person does)
+      await p.evaluate(() => { const q = Array.from(document.querySelectorAll('.panel.open')).pop(); if (q) q.querySelectorAll('details').forEach((d) => { d.open = true; }); }); await sleep(250);
       const found = await p.evaluate(([OTHER]) => {
         const root = document.querySelector('#sheet.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app'), id = root.id === 'sheet' ? 'sheet' : root.dataset.panel || 'app';
         let n = 0;
