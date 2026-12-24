@@ -98,7 +98,7 @@
     const d = histToEnd();
     // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
     if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
-    if (S.fold_scroll === false || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
+    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
     if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
     // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
     // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
@@ -1018,7 +1018,7 @@
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
   // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
-  const lastKey = { did: null };
+  insert.done = null;
   function insert(text, back, isOp) {
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
@@ -1050,7 +1050,7 @@
     const box = text.indexOf('□');
     if (box >= 0) f.setSelectionRange(s + box, s + box + 1); // the first □ of a template, to be typed over
     else f.setSelectionRange(pos, pos);
-    lastKey.did = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
+    insert.done = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
     targetChanged();
   }
   // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
@@ -1182,7 +1182,7 @@
     ML.last = v; ML.sync = true; try { exprEl.value = v; exprEl.setSelectionRange(v.length, v.length); exprChanged(true); } finally { ML.sync = false; }
     mlWords();
   }
-  const mlText = (text, how) => QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true)));
+  const mlText = (text, how) => keyTurn.wait(() => mlText(text, how), text) || QC.textbook.put(ML.el, exprEl, text, how, (tex) => toDisplay(Bridge.readTeX(tex, true)));
   const mlKeyboard = (mf) => QC.textbook.keyboard(mf, exprEl, ML, { text: mlText, eq: () => action('eq'), clear: () => action('clear'), redraw: () => { ML.last = null; mlFromField(); },
     step: (back) => { if (stepField(back)) exprEl.gen.next(); }, pasted: (t) => { const P = pastedValues(t); if (P) pasteChoice(P); return !!P; } });
   // the words a screen reader gets for the formula of the math-field (the field itself is read as text)
@@ -1239,7 +1239,7 @@
     const s = f.selectionStart, e = f.selectionEnd;
     switch (a) {
       case 'del': {
-        const k = lastKey.did; lastKey.did = null;
+        const k = insert.done; insert.done = null;
         if (k && k.f === f && k.now === v && k.at === s && k.to === e) { if (f === exprEl) dropUndo(); f.value = k.was; f.setSelectionRange(k.s, k.e); targetChanged(); break; }
         // ((1.20.0) the natural display: ⌫ after a "(" of a box, a "/", a "^" or the name of √ does not break the fraction or the
         // power: a structure whose boxes are empty goes as a whole, else the caret goes to the place before (as ◀))
