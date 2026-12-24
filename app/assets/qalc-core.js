@@ -5001,8 +5001,8 @@ return l && { ...n, l };
 }
 if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×')
 return null;
-const u = n.x[1].v, v = n.x[0].v;
-if (!(u.k === 'name' && u.as !== 'own' && LEVELS.has(u.name) ? v.k === 'num' || v.k === 'name' : n.x.slice(1).some((q) => q.op === '×' && q.v.k === 'name' && q.v.as !== 'own' && SHIFTED.test(q.v.name))))
+const v = n.x[0].v, u = (n.x.find((f, i) => i > 0 && f.op === '×' && f.v.k === 'name' && f.v.as !== 'own' && SHIFTED.test(f.v.name)) || n.x[1]).v;
+if (u.k !== 'name' || u.as === 'own' || !(LEVELS.has(u.name) ? v.k === 'num' || v.k === 'name' : SHIFTED.test(u.name)))
 return null;
 const less = { k: 'neg', x: v, a: v.a, b: v.b };
 return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
