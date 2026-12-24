@@ -59,6 +59,14 @@ export function converted(t: string): readonly [string, string, string] {
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
   return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
+/** The value of a definition of one name, as = answers it: 3 of x = 3 and x := 3, whether x has a value already or not (M+ had asked whether x is 3, and added 1, NG-566). '': no such
+ * definition (x = 2x + 1, xy = 6, x == 3, f(x) := 2x). */
+export function definedAs(t: string): string {
+  const m = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)/u.exec(t), n = m ? parse(t) : null;
+  if (!m || !n) return '';
+  const name = m[0].replace(/\s*:?=$/, '').trim(), side = t.slice(m[0].length).trim();
+  return side && ((n.k === 'rel' && n.op === '=' && n.l.k === 'name' && !uses(side, name)) || (n.k === 'define' && !n.head.includes('('))) ? side : '';
+}
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
   const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
