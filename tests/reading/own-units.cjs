@@ -9,7 +9,7 @@ const path = require('node:path');
 const { engineOf, Engine } = require('./engine.cjs');
 const { pages } = require('./tree-doors.cjs');
 const ROOT = path.join(__dirname, '../..'), ALL = process.argv.includes('--all');
-const LETTERS = Array.from('abdghlmostuABCDFHJKLNPRSTUVWcGkα').concat(['Pa', 'min', 'bar']);
+const LETTERS = Array.from('abdghlmostuABCDFHJKLNPRSTUVWcGkα').concat(['Pa', 'eV', 'min', 'bar', 'day', 'ub', 'km']);
 const SAME = ['speed_of_light', 'planck', 'newtonian_constant', 'standard_gravity', 'boltzmann', 'electron_mass', 'elementary_charge', 'rydberg', 'avogadro', 'stefan', 'bohr_radius', 'electric_constant', '7 Da', '7 eV', '7 ly', '7 hp', '7 atm to kPa', '100 °C to K', '5 cm', '5 km', '5 kg', '3 MeV', '2 kWh', '5 mol',
   '60 km/h to mph', '1 inch to cm', '5 mL', '20 kHz', '5 mV', '3 kN', '5 mT', '4 nF', '5 cm to m', '2 kJ', '5 kPa', '3 weeks'];
 (async () => {
@@ -25,7 +25,7 @@ const SAME = ['speed_of_light', 'planck', 'newtonian_constant', 'standard_gravit
     const unit = await value('7 ' + l), kept = await calc('7 ' + l + ' to ' + l), made = await calc(l + ' := 3', true);
     await P.defs.refresh();
     if (!P.defs.vars.has(l)) { bad.push(l + '   not made: ' + JSON.stringify(made).slice(0, 160)); continue; }
-    for (const t of SAME) if (!(l === 'h' && /\/h/.test(t))) hold(l, t, await value(t), was[t]); // (km/h has the h itself)
+    for (const t of SAME) if (!(l === 'h' && /\/h/.test(t)) && !new RegExp('(?<![\\p{L}])' + l + '(?![\\p{L}])', 'u').test(l.length > 1 ? t : '')) hold(l, t, await value(t), was[t]); // (km/h has the h itself)
     hold(l, l, await value(l), '3'); hold(l, '2' + l, await value('2 × ' + l), '6'); hold(l, 'max(' + l + ', 2)', await value('max(' + l + ', 2)'), '3');
     if (l.length === 1 && !/[ek]/.test(l)) hold(l, 'x' + l + ' where x = 2', await value('x × ' + l + ' where x = 2'), '6');
     if (l.length === 1 && !'cGkα'.includes(l) && kept && kept.ok && String(kept.result) === '7 ' + l) {
@@ -45,6 +45,7 @@ const SAME = ['speed_of_light', 'planck', 'newtonian_constant', 'standard_gravit
   // (saved in the screen of the variables, and QCalc opened again)
   hold('m', 'new in the screen', (await P.send('define_var', { name: 'm', value: '5 kg' })).ok, false);
   await calc('m := 2', true); await P.defs.refresh(); await P.send('define_var', { name: 'm', value: '5 kg' }); await P.defs.refresh(); hold('m', 'm c² (saved)', await value('m c² to J'), await value('5 kg × speed_of_light² to J'));
+  await calc('7', true); await calc('b := 10', true); await P.defs.refresh(); hold('b', 'ansb + 3', await value('ansb + 3'), '103');
   // (f(x) := a x + b made before its a and b is of the values they are given later)
   await calc('f(x) := a x + b', true); P.defs.made({ parsed: 'save(a x + b, "f(x)")', result: '' }, 'f(x) := a x + b'); await calc('a := 2', true); await calc('b := 3', true); await P.defs.refresh(); hold('a', 'f(4)', await value('f(4)'), '11');
   for (const b of bad.slice(0, 60)) console.log('WRONG  ' + b);

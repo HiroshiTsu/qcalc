@@ -1525,7 +1525,7 @@ function unitsOfValues(s, names) {
 const AS = '__v', LONG_NAME = Object.freeze({ a: 'ares', b: 'barn', d: 'day', g: 'gram', h: 'hour', l: 'liter', m: 'meter', o: 'byte', s: 'second', t: 'tonne', u: 'dalton', A: 'ampere', B: 'byte', C: 'coulomb', D: 'debye', F: 'farad', H: 'henry', J: 'joule',
  K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
 const LONG_PREFIX = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
-const taken = (n) => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : isUnit(n) || isConstant(n));
+const taken = (n) => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
 const engineName = (n) => ownAs(n) || (taken(n) ? n + AS : n);
 const isPair = (w) => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
 const everyOwn = (w) => Array.from(w).every(given);
@@ -1533,6 +1533,9 @@ function ownFactors(w) {
  const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
  if (l.length < 2 || !of.length || given(w))
   return null;
+ const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]) ? [engineName(a[2])] : ownFactors(a[2]));
+ if (rest)
+  return [a[1], ...rest];
  if (everyOwn(w) && !isUnit(w) && !isPair(w))
   return l.map(engineName);
  const at = isUnit(w) || isPair(w) ? [] : of.flatMap((c) => inWord(w, c, ''));

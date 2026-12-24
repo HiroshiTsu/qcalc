@@ -225,7 +225,8 @@ export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<
 const AS = '__v', LONG_NAME: Readonly<Record<string, string>> = Object.freeze({ a: 'ares', b: 'barn', d: 'day', g: 'gram', h: 'hour', l: 'liter', m: 'meter', o: 'byte', s: 'second', t: 'tonne', u: 'dalton', A: 'ampere', B: 'byte', C: 'coulomb', D: 'debye', F: 'farad', H: 'henry', J: 'joule',
   K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
 const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
-const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : isUnit(n) || isConstant(n));
+// (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use)
+const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
 /** The name of the user's variable n in the engine: the one it has there, or for a new one n, and n__v where n is a unit or a constant. */
 export const engineName = (n: string): string => ownAs(n) || (taken(n) ? n + AS : n);
 /** Two units in one word: kWh, mAh. */
@@ -236,6 +237,9 @@ const everyOwn = (w: string): boolean => Array.from(w).every(given);
 export function ownFactors(w: string): readonly string[] | null {
   const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
   if (l.length < 2 || !of.length || given(w)) return null;
+  // (ansb with the user's b: the engine reads ans × b in it, keptUses of the page)
+  const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]!) ? [engineName(a[2]!)] : ownFactors(a[2]!));
+  if (rest) return [a![1]!, ...rest];
   if (everyOwn(w) && !isUnit(w) && !isPair(w)) return l.map(engineName);
   const at = isUnit(w) || isPair(w) ? [] : of.flatMap((c) => inWord(w, c, ''));
   if (!at.length) return null;
