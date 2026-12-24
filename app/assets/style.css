@@ -3859,6 +3859,14 @@ body.typing-next #history .h-steps { display: none; }
   .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -4px; bottom: -6px; } /* (⌄ took 2 px of AC, which is 48 px high now) */
 }
 body.cform-open .keymodes, body.hselect .keymodes, .kbd .keymodes { display: none; }
+/* ((2.3.0, D-165) the list of the chip DEG: the angles, the form, the base and the digits of the answers, a row of values each */
+#sheet .quick-head { display: none; }
+#sheet .quick-set { padding: 6px 16px 4px; text-align: left; }
+#sheet .quick-t { padding: 2px 2px 6px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+#sheet .quick-row { display: flex; flex-wrap: wrap; gap: 6px 4px; }
+#sheet .quick-row button { flex: 1 1 0; width: auto; min-width: 48px; min-height: 48px; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; }
+#sheet .quick-row button small { display: block; font-size: 12.5px; font-weight: 400; }
+#sheet .quick-row button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 html:is(.km-easy, .km-conv) :is(.toolbar, .pages-row, #chip-angle) { display: none; }
 html.km-conv .memrow { display: none; }
 .grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
