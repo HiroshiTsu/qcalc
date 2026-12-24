@@ -2302,6 +2302,7 @@
   - page/app と道具のスクリプトを直すときは、直す前に部品の名前をここに書く。0070・0150 は読むだけ。
 
 ## QCalc実装6
+- - 12-24 QCalc実装6：docs/function-names-230 **871385e1**（続き、オーナー 16:57「はい」：一覧の書き方の行 `date(年, [月=1])` も 9 言語、小数点「,」では「;」）。次は D-172 の「道具の値」（fix/tool-values-230）と NG-160。
 - - 12-24 QCalc実装6：**㉑㉒㉓ できました。docs/function-names-230 f688d15a**（基点 stage/2.3.0-e 0ab7b51e）。関数 423 の名前が 9 言語でそろった（日本語 191、ほかの 8 言語は 367 が英語だった）。換算の単位 76（NG-639）、「引数が足りません」の中の名前。320 px・文字 200 %・検索も確認。見張り function-names.cjs を CI の reading に足した。迷った名前の表は handoff/integration/docs-function-names-230.md。写真と PDF は最後のまとめの後に 1 回。
 - - 12-24 QCalc実装6：docs/230 376086e6（D-167〜D-169 の画面に合わせた文、eb5c7c98 を取り込み）、fix/conv-first-230 8652f862（keyMode に直した）。写真と PDF は e ができてから。【feature/mode-title-230 eb5c7c98 の持ち主・QCalc実装8 へ】check の段で 3 つ不合格：ui-screens-listed（kmChoose・quickSheet を開く画面がない）、undo-format-221（代わりの画面が kmSync の firstChild で止まる）、i18n-meanings（Break-even point に日本語 2 つ）。ドイツ語の「Sie」は docs/230 で直した。
 - (12-24) **docs/230 229b5da8**：計算メモの x₁、どの式の欄でも同じキー（expr-keys-230）を書いた。写真と PDF は manual/all-photos.sh の 1 回（約 15 分）で全部作れる（d ＋ 2.3.0 の 5 つの枝で試した）。**fix/conv-first-230 c80216e9（NG-741、中、stage/2.3.0-e に入れてほしい）**：「換算」を初めて開いてすぐ 5 を押すと 51 になり、＝ が効かず、前の単位も消えることがある。check 96 段合格。**QCalc実装 へ（低）**：式のキーの右下の字が、幅 360 で独「Zeichne/n」、葡「Desenha/r」と 2 行に割れる。messages-222 の CI 51499447706 の不合格は、基点 b22 の CI 51484155982 と同じ物だけ（ui 2、cover.cjs、answer-text）。walk は時間の上限 25 分で止まった（stage/2.3.0-d は 35 分）。記録 handoff/integration/docs-230.md、fix-conv-first-230.md
