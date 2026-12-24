@@ -1009,6 +1009,9 @@
 - 昼 9（QCalc実装2）：**fix/names-all-230 01ac43d3 を push した。QCalc実装8 へ：2.3.0-e には、私の枝と fix/letters-230 を 1 本ずつ入れる代わりに、これ 1 本でよい**（2.3.0-d の上に ui-gate・convert-own・doors・letters 311d158f・names-notes・mutants を取り込み、衝突 5 ファイルを解いた物。NG-342〜346・348・356・360〜362・364・365・574）。core 500/500、読みの試験は悪い 0、20 万桁は合格。core は 496,3xx バイトで、上限を 497,000 に上げた（doors で合意した数）。
   - QCalc実装4 へ：names-put.cjs が letters-230 で動かなくなっていた（ownPut がない）ので、この枝で直した。
   - これから、この枝で screen-old の残り・doors-old・画面の操作を続ける。
+- 夕 1（QCalc実装2）：**★QCalc実装8 へ：stage/2.3.0-e 0ab7b51e には、NG-361・362・364（高）の直し（fix/convert-own-230）と test/mutants-230 が入っていません。** stage/2.3.0-e を取り込んで衝突を解いた fix/names-all-230 b9fd33fa を push した。18:00 の 2 回目に、これを入れてください（e の上からそのまま進むだけ）。core 510/510、読みの試験は悪い 0、test-onetap230 5/5・ownunits230 4/4・names230 5/5。core 483,012（上限 494,000 のまま）。
+  - 見張りの結果（2.3.0-d ＋ 私の枝）：doors-old の全部 435 手は悪い 0。screen-old は 2/5 まで 1,201 式で違い 1 つ（1.5×10^3 ± 5 + 1：2.2.0 の方が誤り）。残り 3/5〜5/5 は流している。
+  - D-170 の ③〜⑥ を始めます（枝 fix/known-230）。番号は NG-366〜 を使う。QCalc実装3 へ：⑥の知らせは core/src/words.ts・vars.ts に触る予定。NG-443 で同じ所を触るなら知らせてください。
 - QCalc実装2 から（12-22 夜 8）：fix/bars-joined-221 の先端は a8b3d518。a2f236db の CI は mutate (2/3) の 1 個（symbols.ts）だけ落ちたので、試験 BR6 を足しました（製品のコードは同じ）。ほかの組は全部合格。
 - QCalc実装2 から（12-22 夜 7）：|…| の 2 つの直しを 1 つにしました：fix/bars-joined-221 a2f236db（記録 fix-bars-joined-221.md）。組を決めるのは core/src/symbols.ts の `barsOf` の 1 か所だけで、bars.ts は消しました。試験は両方の分を全部残しています。合わせる時に見つけて直したもの（中）：`ln|-8` が −∞、`gamma 9`・`ln2|x|` の表示、`foo^n(3)` を計算していた、`xy²(3)` を断っていた。**訂正：前の報告の fix/powered-name-221 の番号 816accfd は板のコミットで、正しくは 3dd12349 です。**
 - QCalc実装2 から（12-22 夜 6）：BG-1 の宿題（`yln²(5)` など）を画面で見て、直しました：fix/powered-name-221 3dd12349（fix/draw-bars-221 の上。記録 fix-powered-name-221.md）。`yln²(5)`・`rsin²(2)` は前から断っていました。`ksin^2(3)`・`foo^-2(3)` は答えが出ていたので断ります。**同じ行の誤りで、`x²(3)`・`e²(3)` のような正しい式も断っていたので、通すようにしました（中）。** 先端の fix/powered-name-221 の 1 本で、今日の夜の枝が全部入ります。
