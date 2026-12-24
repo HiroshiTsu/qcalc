@@ -317,7 +317,7 @@
       f: [(x) => saved({ a: 1, r: 4 }, x), (x) => 12 * x],
       note: () => tr('t.upper-line-a-put-in-every.6ea698', 'Upper line: a put in every month at r % a year, after x years. Straight line: what you put in', '上の線：毎月 a を年 r % で積み立てた x 年後の額。まっすぐな線：自分で入れた額'),
       info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1} %: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1} %：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
-    { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
+    { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738 (sample)', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
       f: [(x) => 5 * x, (x) => 300 + 2 * x],
       note: () => tr('t.sales-c-x-and-costs-a-b-x.b3dce3', 'Sales c x and costs a + b x for x pieces: a the fixed costs, b the cost of one, c its price', 'x 個売ったときの売上 c x と費用 a + b x：a は固定費、b は 1 個の原価、c は 1 個の値段'),
       info: (v) => (v.c > v.b ? trf('t.from-pieces-on-the-sales.8eb3c4', 'From {0} pieces on the sales cover the costs (sales {1})', '{0} 個で元が取れます（売上 {1}）', lifeNum(Math.ceil(v.a / (v.c - v.b) - 1e-9)), smallCash(v.c * Math.ceil(v.a / (v.c - v.b) - 1e-9)))

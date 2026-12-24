@@ -3345,7 +3345,7 @@
   // choice comes back after them (sync))
   // ((2.3.0, feature/mode-title-230, D-168, the owner of 12-24 13:48 "the input screen is narrow") the choice is at the top left, in the place of the name of
   // the app ("Scientific ▾"), and opens a list: the band of three above the keys took 48 px of the history and the field all the time)
-  const KM = { mode: 'func', now: 'func', box: null, pane: null, btn: null,
+  const KM = { mode: 'func', now: 'func', box: null, pane: null, btn: null, label: null,
     alt: () => KM.now !== 'func',
     field: () => (KM.now === 'conv' && KM.pane ? KM.pane.field() : null) }; // the box of Convert the keys type into, or null
   const KM_NAMES = () => [['easy', tr('t.simple.de72ea', 'Simple', 'かんたん')], ['func', tr('t.scientific.f828e4 (keys)', 'Scientific', '関数電卓')], ['conv', tr('t.conversion.9151f8', 'Conversion', '換算')]];
@@ -3365,7 +3365,7 @@
     if (!KM.btn) {
       KM.btn = tapButton({ class: 'mode-btn', id: 'mode-btn', type: 'button', 'aria-haspopup': 'dialog' }, kmChoose);
       // (the picture of a calculator in the place of the name, when four chips leave no room for it: .bar.modeicon, fitBar)
-      KM.btn.append(el('span', { class: 'mode-name' }), el('span', { class: 'mode-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8.5 7h7M8.5 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' }), el('span', { class: 'mode-more', 'aria-hidden': 'true', text: '▾' }));
+      KM.btn.append(KM.label = el('span', { class: 'mode-name' }), el('span', { class: 'mode-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8.5 7h7M8.5 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' }), el('span', { class: 'mode-more', 'aria-hidden': 'true', text: '▾' }));
       document.querySelector('.bar > .title').replaceChildren(KM.btn);
       const saved = store.get('qalc.keymode', 'func');
       KM.mode = saved === 'easy' || saved === 'conv' ? saved : 'func';
@@ -3396,7 +3396,7 @@
     root.classList.toggle('km-easy', now === 'easy');
     root.classList.toggle('km-conv', now === 'conv');
     const name = KM_NAMES().find((x) => x[0] === now)[1];
-    KM.btn.firstChild.textContent = name; KM.btn.dataset.mode = now;
+    KM.label.textContent = name; KM.btn.dataset.mode = now;
     KM.btn.setAttribute('aria-label', kmTitle() + tr('t.x.ceca32', ': ', '：') + name);
     if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
     if (KM.pane) KM.pane.show(now === 'conv');
@@ -19293,7 +19293,7 @@
       f: [(x) => saved({ a: 1, r: 4 }, x), (x) => 12 * x],
       note: () => tr('t.upper-line-a-put-in-every.6ea698', 'Upper line: a put in every month at r % a year, after x years. Straight line: what you put in', '上の線：毎月 a を年 r % で積み立てた x 年後の額。まっすぐな線：自分で入れた額'),
       info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1} %: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1} %：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
-    { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
+    { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738 (sample)', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
       f: [(x) => 5 * x, (x) => 300 + 2 * x],
       note: () => tr('t.sales-c-x-and-costs-a-b-x.b3dce3', 'Sales c x and costs a + b x for x pieces: a the fixed costs, b the cost of one, c its price', 'x 個売ったときの売上 c x と費用 a + b x：a は固定費、b は 1 個の原価、c は 1 個の値段'),
       info: (v) => (v.c > v.b ? trf('t.from-pieces-on-the-sales.8eb3c4', 'From {0} pieces on the sales cover the costs (sales {1})', '{0} 個で元が取れます（売上 {1}）', lifeNum(Math.ceil(v.a / (v.c - v.b) - 1e-9)), smallCash(v.c * Math.ceil(v.a / (v.c - v.b) - 1e-9)))

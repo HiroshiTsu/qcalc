@@ -615,6 +615,7 @@
     "t.high.b1a595": "Élevé",
     "t.embedded.0fd17b": "Embarqué",
     "t.months.200dcd": "Mois",
+    "t.break-even-point.2c8738 (sample)": "Seuil de rentabilité",
     "t.break-even-point.2c8738": "Seuil de rentabilité",
     "t.totals.65222d": "Totaux",
     "t.sales.59248c": "CA",

@@ -615,6 +615,7 @@
     "t.high.b1a595": "Alta",
     "t.embedded.0fd17b": "Embedded",
     "t.months.200dcd": "Mesi",
+    "t.break-even-point.2c8738 (sample)": "Punto di pareggio",
     "t.break-even-point.2c8738": "Punto di pareggio",
     "t.totals.65222d": "Totali",
     "t.sales.59248c": "ricavi",

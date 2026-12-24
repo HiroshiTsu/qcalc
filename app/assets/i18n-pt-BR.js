@@ -610,6 +610,7 @@
     "t.high.b1a595": "Alta",
     "t.embedded.0fd17b": "Embarcado",
     "t.months.200dcd": "Meses",
+    "t.break-even-point.2c8738 (sample)": "Ponto de equilíbrio",
     "t.break-even-point.2c8738": "Ponto de equilíbrio",
     "t.totals.65222d": "Totais",
     "t.sales.59248c": "vendas",

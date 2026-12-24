@@ -616,6 +616,7 @@
     "t.high.b1a595": "高",
     "t.embedded.0fd17b": "嵌入型",
     "t.months.200dcd": "個月",
+    "t.break-even-point.2c8738 (sample)": "損益兩平點",
     "t.break-even-point.2c8738": "損益兩平點",
     "t.totals.65222d": "總額",
     "t.sales.59248c": "營業額",
