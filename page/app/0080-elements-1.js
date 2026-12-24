@@ -911,9 +911,7 @@
     fitRpn();
   }
   onScreen(() => { fitRpn(); if (!varPopEl.hidden) requestAnimationFrame(() => requestAnimationFrame(() => { if (!varPopEl.hidden) placeVarPop(varPopEl._key); })); }); // (its key is where the parts above it leave it: after them)
-  function fitRpn() {
-    if (rpnEl) for (const v of rpnEl.querySelectorAll('.rpn-v')) for (const f of [1, 0.9, 0.8, 0.72]) { v.style.fontSize = f === 1 ? '' : f + 'em'; if (v.scrollWidth <= v.clientWidth + 1) break; }
-  }
+  function fitRpn() { if (rpnEl) for (const v of rpnEl.querySelectorAll('.rpn-v')) for (const f of [1, 0.9, 0.8, 0.72]) { v.style.fontSize = f === 1 ? '' : f + 'em'; if (v.scrollWidth <= v.clientWidth + 1) break; } }
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
   function openProgKeys() {
@@ -1159,8 +1157,7 @@
     mlWords();
   }
   function mlPlain(on) {
-    if (ML.plain === on) return;
-    const had = document.activeElement === ML.el || document.activeElement === exprEl;
+    if (ML.plain === on) return; const had = document.activeElement === ML.el || document.activeElement === exprEl;
     ML.plain = ML.el.hidden = on; entryEl.classList.toggle('textbook', !on);
     if (had) { if (on) exprEl.focus({ preventScroll: true }); else { QC.textbook.focus(ML.el); mlTakeFocus(); } }
   }
