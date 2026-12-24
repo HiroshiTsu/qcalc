@@ -8606,6 +8606,7 @@ return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, appro
 // ---- core/src/words.ts
 core.words = (function () {
 var isEngineUnit = core.vars.isEngineUnit, isUnit = core.vars.isUnit, kiloOf = core.vars.kiloOf, unitsKept = core.vars.unitsKept, VARIABLE_AT = core.vars.VARIABLE_AT;
+var isBare = core.functions.isBare;
 var givenNames = core.symbols.givenNames;
 var parts = core.tree.parts, whereGives = core.tree.whereGives;
 const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
@@ -8703,7 +8704,17 @@ parts(f).forEach(look);
 look(n);
 return out;
 }
+function ownAsFunctions(n) {
+const out = [], look = (x) => {
+if (x.k === 'prod' && x.side)
+x.x.forEach((f, i) => { const next = x.x[i + 1]; if (f.v.k === 'name' && f.v.as === 'own' && isBare(f.v.name) && next && next.op === '×' && !out.includes(f.v.name))
+out.push(f.v.name); });
+parts(x).forEach(look);
+};
+look(n);
+return out;
+}
 const isUnitLetter = (c) => /^[gmstLJWVNACKFHTSBdhl]$/.test(c);
-return Object.freeze({ wordsOf, readingOf, ownAsUnits });
+return Object.freeze({ wordsOf, readingOf, ownAsUnits, ownAsFunctions });
 })();
 })();

@@ -1027,7 +1027,9 @@
   const keptOpts = () => { try { return JSON.stringify(engineOpts.shown()); } catch (e) { return ''; } };
   function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
-  function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
+  // ((2.3.0, NG-374) mod and to with a space after ans: "to km" as one piece, as a phone's keyboard or the voice gives it, was the word "ansto"; to := 3 is a definition, not ans to …)
+  keptGoesOn.from = (text) => (text.toLowerCase() !== text.toUpperCase() ? 'ans ' : 'ans') + text;
+  function keptGoesOn(text, isOp) { return !!isOp || !String(text || '').includes(':=') && /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
   // ((1.18.0, the owner's report of 11-30 07:28 and choice of 11-30) the line kept after = is in the history at once but shows in the list
   // only with the next calculation, which looked as if nothing was recorded: its number shows "✓ #12 recorded" for about 1.5 s)
   let flashTimer = null;
