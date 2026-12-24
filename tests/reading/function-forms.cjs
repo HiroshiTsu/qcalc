@@ -46,7 +46,7 @@ const DEFAULT = (label, i) => {
   const known = (t) => /(?:atom|planet).*1\+2i|(?:gcd|gcf|hcf|lcm)\((?:0|.* 0)[,)]|^3 m sinc\(3 m\)$|^date\(5, 1, 1, 1\+2i|^2sec -3$|^\d?(?:factor|factorize|expand)(?:²|\^2)? |^\(?log_\d+\(.*\)\)? to cm$/i.test(t); // (log_2(5) to cm: a number without a unit; the engine takes it for metres when it is a decimal, log(5, 2), and leaves the exact log2(5) as it is; 2.2.0 too)
   const same = (t) => String(t).replace(/[\s  ·]/g, ''), opts = { ...OPTS, angle: argv.includes('--deg') ? 'deg' : 'rad' }, count = { functions: names.length, expressions: 0, same: 0, late: 0, wrong: 0 }, bad = [];
   for (let i = SEED % EVERY; i < L.length; i += EVERY) {
-    const [typed, want] = L[i]; if (known(typed)) continue;
+    const [typed, want0] = L[i], want = /^\W*replace\(/.test(want0) ? want0.replace(/\(20\/\(10\^2\)\)/g, '(20/100)') : want0; if (known(typed)) continue; // (the 2 of 10^2 is not the user's, NG-573)
     const ask = async (e) => { const r = await E.ask({ cmd: 'calc', expr: e, opts, store: false, timeout: 4000, max_chars: 4000 }); return r && !r.timeout ? r : null; };
     count.expressions++;
     let sent = ''; try { const why = page.formatProblem(typed); sent = why ? '(' + why + ')' : page.engineForm(page.normalizeExpr(typed)).expr; } catch (e) { sent = '(' + e.message + ')'; }

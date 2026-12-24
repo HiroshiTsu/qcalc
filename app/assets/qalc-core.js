@@ -2612,13 +2612,27 @@ let unitBefore = false;
 const ends = (x) => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%‰‱') && !x.sp) || (x.v === '|' && x.side === -1);
 const starts = (x) => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
 const between = (x) => x.k === 'name' && !x.unk && !own.has(x.v) && x.v !== 'rem' && (INFIX.has(x.v) || !!LOGIC[x.v] || /^n[CP]r$/.test(x.v));
+const calledAt = (j) => {
+if (!op(t[j + 1], '(') || t[j + 1].sp)
+return false;
+for (let i = j + 1, d = 0; i < t.length; i++)
+if (op(t[i], '([{'))
+d++;
+else if (op(t[i], ')]}')) {
+if (--d === 0)
+return false;
+}
+else if (d === 1 && op(t[i], ','))
+return true;
+return false;
+};
 const signed = (j) => { const q = t[j + 1]; return op(t[j], '−+!') && !!q && !q.sp && (starts(q) || signed(j + 1)); };
 t.forEach((x0, j) => {
 const p = out[out.length - 1], q = t[j + 1];
 const x = x0.k === 'fn' && !!p && p.k === 'num' && rowOf[j] >= 0 && !comma[rowOf[j]] && op(q, '(') && q.sp && longUnit(x0.v) && !own.has(x0.v) ? { ...x0, k: 'name', v: x0.v === 'sec' ? 's' : x0.v } : x0;
 const unit = !!p && (p.k === 'num' || unitBefore) && !(op(q, '×·*/÷−-+') && !q.sp && t[j + 2] && t[j + 2].k === 'num' && !t[j + 2].sp) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
 unitBefore = unit;
-if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && !between(x) && ((starts(x) && !unit) || signed(j)))
+if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && (!between(x) || calledAt(j)) && ((starts(x) && !unit) || signed(j)))
 out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
 out.push(x);
 });
@@ -5038,8 +5052,9 @@ return parts(n).some((x) => openIntegral(x, v));
 };
 const lettersIn = (n) => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
 const size = (n) => parts(n).reduce((s, x) => s + size(x), 1);
+const readBody = (b) => { const d = b.params.length ? parse('f(' + b.params.join(', ') + ') := ' + b.expr) : parse(b.expr); return d.k === 'define' ? d.x : d; };
 function bodyTree(n) {
-const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? readBody(b) : null;
 return b && t && t.k !== 'other' && t.k !== 'refused' ? { t, params: b.params } : null;
 }
 const binds = (n, deep = 0) => {
@@ -5058,7 +5073,7 @@ return undefined;
 const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
 if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length)))
 return null;
-const read = parse(text);
+const read = b ? readBody(b) : parse(text);
 if (read.k === 'other' || read.k === 'refused')
 return null;
 const t = radians(read, false);
@@ -5190,7 +5205,7 @@ name = 'ar' + name.slice(3);
 if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix')
 name = 'multisolve';
 let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
-const arg = (x) => write1(bare(x), w);
+const arg = (x) => write1(bare(x), asWritten(name) && !w.hundred ? { ...w, hundred: true } : w);
 if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2]))
 w.said.infinite = true;
 if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0]))
@@ -5226,7 +5241,7 @@ case 'date':
 case 'ref': return n.text;
 case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
 case 'group': return '(' + write1(n.x, w) + ')';
-case 'call': return call(n, asWritten(n.name) ? { ...w, hundred: true } : w);
+case 'call': return call(n, w);
 case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
 case 'prod': return factors(n.x, n.side, w);
 case 'neg': {
@@ -5257,10 +5272,10 @@ other('no value');
 if (/^!/.test(n.op))
 return factorial(n.op, n.x, w);
 const x = as(n.x, w);
-const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
+const p = (w.hundred ? { '%': '100', '‰': '1000', '‱': '10000' } : { '%': '(10^2)', '‰': '(10^3)', '‱': '(10^4)' })[n.op];
 if (p) {
 w.said.percent = true;
-return x + (w.hundred ? '/' + { '2': '100', '3': '1000', '4': '10000' }[p] : '/(10^' + p + ')');
+return x + '/' + p;
 }
 return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
 }

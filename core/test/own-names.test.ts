@@ -33,3 +33,8 @@ test('ON4 a definition of the engine read again: m__v is m, and the unit m besid
   assert.deepEqual(['2 m__v + 5 m', '\\m + m', '\\m__v', 'rate m', '3 s + 2 km', '5 × 4'].map(of), ['2 m + 5 meter', '\\m + meter', '\\m__v', 'rate meter', '3 s + 2 km', '5 × 4']);
   assert.equal(definitionRead('2 m__v + 5 m', new Set()), '2 m__v + 5 m');
 });
+test('ON-B a function written out keeps the names of its arguments: the x1 of K(x1) := ½x1 × c is no x · 1 (NG-574)', () => {
+  const F: Record<string, { sig: string; expr: string }> = { K: { sig: 'K(x1)', expr: '½x1 × c' }, F: { sig: 'F(tax, ma)', expr: 'bma' }, G: { sig: 'G(x12, v0)', expr: '2mx12 + v0' }, L: { sig: 'L(c, b)', expr: '2Lb c' } };
+  useDefined(() => ['c', 'b', 'm', 'L'], (n) => n in F, (n) => F[n] || null);
+  try { for (const [t, want] of Object.entries({ 'K(5)': '(((1/2)*(5))*c__v)', 'F(4, 9)': '(b__v*(9))', 'G(6, 4)': '((2*m__v*(6))+(4))' })) assert.equal(sent(t), want, t); } finally { useDefined(null); }
+});

@@ -16,7 +16,8 @@ export type Said = { read: string[]; variable: string[]; large: boolean; infinit
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
-// (a function that takes what is written in it, a text or a number to look for: roman(20%) is of 20/100, and replace(600%, 2, 3) has no 2 of 10^2 to replace, NG-906)
+
+// (a function that takes what is written in it, a text or a number to look for: replace(600%, 2, 3): the 2 of 10^2 is not the user's, NG-573; roman(20%) is of the text 20/100)
 const asWritten = (f: string): boolean => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 
 export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
@@ -208,9 +209,11 @@ const openIntegral = (n: Tree, v: string): boolean => {
 };
 const lettersIn = (n: Tree): readonly string[] => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
 const size = (n: Tree): number => parts(n).reduce((s, x) => s + size(x), 1);
+// the body of a function of the user's as it was read when it was made, with its arguments known: the x1 of K(x1) := ½x1 × c is one name, not x · 1 (it was 4x for K(5) with c = 8, NG-574)
+const readBody = (b: { readonly params: readonly string[]; readonly expr: string }): ReturnType<typeof parse> => { const d = b.params.length ? parse('f(' + b.params.join(', ') + ') := ' + b.expr) : parse(b.expr); return d.k === 'define' ? d.x : d; };
 // a function of the user's in n: its expression as a tree, and its arguments; null: none, or not read
 function bodyTree(n: Tree): { readonly t: Tree; readonly params: readonly string[] } | null {
-  const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+  const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? readBody(b) : null;
   return b && t && t.k !== 'other' && t.k !== 'refused' ? { t, params: b.params } : null;
 }
 // has n a sum, an integral, a limit … with a variable of its own, or a function of the user's with one? The engine keeps a function without the variable of such a call,
@@ -234,7 +237,7 @@ export function opened(n: Tree): { readonly tree: Tree; readonly letters: readon
   if (!f && !(n.k === 'name' && (n.as === 'own' || (n.as === 'word' && ownFunction(n.name))))) return undefined;
   const b = f ? bodyOf(f.name) : null, value = n.k === 'name' && n.as === 'own' ? ownValue(n.name) : null, text = b ? b.expr : value, params = b ? b.params : [];
   if (text === null || (f && (f.inverse || f.base !== undefined || params.length !== f.args.length))) return null;
-  const read = parse(text);
+  const read = b ? readBody(b) : parse(text);
   if (read.k === 'other' || read.k === 'refused') return null;
   const t = radians(read, false);
   const names = namesIn(t).filter((x) => x.as !== 'const' && !params.includes(x.name));
@@ -356,7 +359,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
   let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
-  const arg = (x: Tree): string => write1(bare(x), w);
+  const arg = (x: Tree): string => write1(bare(x), asWritten(name) && !w.hundred ? { ...w, hundred: true } : w);
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   // (save(3, "m"): the page brings a temporary variable back so, NG-844)
@@ -387,7 +390,7 @@ function write1(n: Tree, w: Where): string {
     case 'text': case 'date': case 'ref': return n.text;
     case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
-    case 'call': return call(n, asWritten(n.name) ? { ...w, hundred: true } : w);
+    case 'call': return call(n, w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)
     case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
     case 'prod': return factors(n.x, n.side, w);
@@ -413,8 +416,8 @@ function write1(n: Tree, w: Where): string {
       const x = as(n.x, w);
       // ((NG-240) 9% goes as 9/10^2: of 9/100 + √2 the engine shows the decimals alone, as its exact form is the text itself, and 9% + √2 lost its √2 + 9/100, which 2.2.0 showed)
       // (the power in its own bracket: the engine is left nothing to guess, tests/reading/engine-read.cjs)
-      const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
-      if (p) { w.said.percent = true; return x + (w.hundred ? '/' + { '2': '100', '3': '1000', '4': '10000' }[p] : '/(10^' + p + ')'); }
+      const p = (w.hundred ? { '%': '100', '‰': '1000', '‱': '10000' } : { '%': '(10^2)', '‰': '(10^3)', '‱': '(10^4)' })[n.op];
+      if (p) { w.said.percent = true; return x + '/' + p; }
       return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
