@@ -317,10 +317,11 @@
   // the ans words of expr (read by QalcCore.lex, as the engine reads them: ans² is ans squared) as the answers of their lines (at(n): the index of the line of
   // ans, ans2 …), an approximate one with its width and put into used; an ans with no line stays. ((2.2.0, QRF-55) a long exact line: its exact form kept
   // for this session (bigExact), as #n of it
-  function putAns(expr, at, prec, used) {
+  // ((2.2.2, NG-439) inner: an approximate line with no exact form as the engine has it (Bridge.innerAns: every digit it keeps), not as it is shown)
+  function putAns(expr, at, prec, used, inner) {
     if (!ansUses(expr).length) return expr;
     return referenceParts(bareOfRefs(expr), (t) => QalcCore.lex.replaceAns(t, (n, m) => {
-      const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, a = rv && rv.approx, v = a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
+      const k = at(n), p = k >= 0 ? history[k] : null, rv = p ? rowValue(p, prec) : null, own = inner && rv && rv.approx ? Bridge.innerAns.get(p) : '', a = own ? null : rv && rv.approx, v = own ? own : a ? a.text : rv ? QalcCore.result.operandText(rv.op) : null;
       if (a && !used.some((x) => x.label === a.label)) used.push(a);
       return v === null ? m : '(' + v + ')';
     }));
@@ -329,6 +330,43 @@
   // lost one, an integral asked another way, the notes: 2, ans × ∫ x⁹⁰ ln(1 + x) dx "lost its digits" with 1,380 too); and for Giac, which has no ans
   // (laplace(ans × t), ∫ sin(ans x)/x dx could not be worked out, with #1 they were)
   const ansPutIn = (expr, prec) => putAns(expr, ansNowAt, prec || curPrecision(), []);
+  // ((2.2.2, NG-439) the value the engine gave with an answer (the event "ans"), for a line whose answer is that one: not what was worked out another way after it (refuse)
+  Bridge.innerAns = (() => {
+    const m = new WeakMap(); // cache-ok: state (the session)
+    return { set: (h, v) => { if (!m.has(h)) m.set(h, { v: v.length <= 8000 ? v : '', src: h.result }); }, refuse: (h) => m.set(h, { v: '', src: '' }), get: (h) => { const c = m.get(h); return c && c.src === h.result ? c.v : ''; } };
+  })();
+  // ((2.2.2, NG-439) a definition keeps the answers it uses as they are now: ans is another one after the next calculation, and the engine kept the word (1/3, kk := ans × 2,
+  // then 5: kk was 10, not 2/3; g(x) := x × ans too). name = … has always kept the value. What cannot be written in it (a text, or too long): a variable gets its value from
+  // the engine, as with "="; a function is refused
+  // (whether e defines something with an ans in it)
+  Bridge.definesAns = (e) => !QalcCore.engine.isAutoSafe(e) && ansUses(ansApart(e)).length > 0;
+  const isOwnName = (w) => Array.from(QalcCore.symbols.givenNames()).includes(w);
+  const ansApart = (e) => QalcCore.vars.ansApart(e, isOwnName);
+  function ansFixed(typed) {
+    const expr = ansApart(typed), { name, kept, body, saves } = QalcCore.vars.nameAndBody(expr);
+    if (kept) return { expr: typed }; // (name = …: the engine's own way)
+    const near = [], out = putAns(expr, ansNowAt, curPrecision(), near);
+    const fits = (t) => !ansUses(t).length && Array.from(t).length <= QalcCore.engine.MAX_DEF_INPUT;
+    if (fits(out) && !near.length) return { expr: out };
+    // (an approximate answer: worked out by the engine from the ans it has, all its digits, as after "=", unless another name of the user's in it is to stay a name)
+    const byEngine = name && !saves ? { expr: 'save((' + body + '), "' + name + '", "Temporary", "", 1)' } : null;
+    if (byEngine && !QalcCore.lex.namesIn(body).some(isOwnName)) return byEngine;
+    const inner = putAns(expr, ansNowAt, curPrecision(), [], true);
+    return fits(inner) ? { expr: inner } : byEngine || ansNot(expr);
+  }
+  function ansNot(expr) {
+    const no = history[ansNowAt(ansUses(expr)[0])];
+    return { error: trf('t.the-answer-of-cannot-be-used.9e0bd0', 'The answer of #{0} cannot be used in a calculation (too long, or text)', '#{0} の答えは計算に使えません（長すぎる・文字）', no ? no.n : '?') };
+  }
+  {
+    const send = Bridge.send, field = { calc: 'expr', define_func: 'expr', define_var: 'value' };
+    Bridge.send = (cmd, p) => {
+      const k = field[cmd], t = k && p ? p[k] : null;
+      if (typeof t !== 'string' || !(cmd === 'calc' ? Bridge.definesAns(t) : ansUses(ansApart(t)).length)) return send(cmd, p);
+      const own = cmd === 'calc' ? '' : putAns(ansApart(t), ansNowAt, curPrecision(), [], true), f = cmd === 'calc' ? ansFixed(t) : ansUses(own).length ? ansNot(ansApart(t)) : { expr: own };
+      return f.error ? Promise.resolve({ ok: false, code: 'ref', error: f.error, messages: [] }) : send(cmd, Object.assign({}, p, { [k]: f.expr }));
+    };
+  }
   // #n only, below the number own (a new line)
   function expandHistRefs(expr, own, prec) { return resolveRefs(expr, { own }, prec); }
   // ((2.2.1, fix/refs-gate-221, RG-1) #n in any request of the page: the answer of that line put in here, the one place. "=", the preview and the

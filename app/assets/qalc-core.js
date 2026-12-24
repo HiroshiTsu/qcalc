@@ -1521,6 +1521,13 @@ function definitionTyped(sig, expr) {
  const names = argsOf(inBrackets(sig)).map((a) => a.replace(/^(?:\\|["'])|["']$/g, '')), typed = (n) => n.replace(/^([a-w])_$/, '$1');
  return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
 }
+function ansApart(s, mine) {
+ return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && /^[πθ]?ans[1-5]?[^\x00-\x7f]/.test(w) && !mine(w) ? w.replace(/ans[1-5]?/, ' $& ').trim() : w; }).join('');
+}
+function nameAndBody(s) {
+ const h = headOf(s), m = h && h.args === null && !h.body.startsWith('=') ? h : null, body = m ? m.body.trimStart() : '', saves = /:=|save\s*\(/.test(body);
+ return { name: m ? m.name : '', body, kept: !!m && m.sign === '=' && !saves, saves };
+}
 const LETTERS = Object.freeze({ unit: 'abdghlmostuABCDFHJKLNPRSTUVWΩ', constant: 'cG', prefix: 'kM' });
 const ONE_UNIT = /^[gmstLJWVNACKFHTSBdabhlΩ]$/, UNIT_POWER = '(?:\\^(?:[+\\-−]?\\d+|\\([^()]*\\))|[⁰¹²³⁴-⁹⁻]+)?';
 const RUN = new RegExp('(?<![\\p{L}\\p{N}_])[\\d.,½⅓¼¾⁰¹²³⁴-⁹]*[\\d½⅓¼¾⁰¹²³⁴-⁹](?:[eEᴇ][+\\-−]?\\d+)?([ \\u00a0]*)(\\p{L}+' + UNIT_POWER + '(?:(?:[ \\u00a0]*[/÷·⋅][ \\u00a0]*|[ \\u00a0]+)\\p{L}+' + UNIT_POWER + ')*)', 'gu');
@@ -1602,7 +1609,7 @@ function definitionRead(s, names) {
   return s;
  return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w; }).join('');
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, LETTERS, unitsOfValues, engineName, isPair, ownFactors, unitsKept, ownTyped, definitionRead });
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, ownFactors, unitsKept, ownTyped, definitionRead });
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {
