@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf } from '../src/vars.ts';
+import { ansApart, nameAndBody, unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -100,4 +100,17 @@ test('VR-U with names typed with \\ the letters of a value are its units (NG-568
   assert.deepEqual(at('x where x = (2*m) and \\m = 3', ['x', 'm']), ['m']);
   assert.deepEqual(at('\\q where \\q = 2*\\m and \\m = 3', ['q', 'm']), []);
   assert.deepEqual(at('q where q = 2*m and m = 3', ['q', 'm']), []);
+});
+test('DF7 ansπ is written apart for the engine, but not in a name, in a text or in a name of the user\'s (NG-439)', () => {
+  const no = (): boolean => false;
+  for (const [t, want] of Object.entries({ 'ansπ': 'ans π', '2ans2π + 1': '2ans2 π + 1', 'πans + 1': 'πans + 1', 'πansα': 'π ans α', 'trans + answer + ans + ans3': 'trans + answer + ans + ans3', '"ansπ" + ansπ': '"ansπ" + ans π' })) assert.equal(ansApart(t, no), want, t);
+  assert.equal(ansApart('ansπ + ansα', (w) => w === 'ansπ'), 'ansπ + ans α');
+});
+test('DF8 the name and the body of a definition, and who keeps the value (NG-439)', () => {
+  assert.deepEqual(nameAndBody('kk := ans*2'), { name: 'kk', body: 'ans*2', kept: false, saves: false });
+  assert.deepEqual(nameAndBody(' kk = ans*2'), { name: 'kk', body: 'ans*2', kept: true, saves: false });
+  assert.deepEqual(nameAndBody('kk = (j := ans)'), { name: 'kk', body: '(j := ans)', kept: false, saves: true });
+  assert.deepEqual(nameAndBody('kk = save(ans, j)'), { name: 'kk', body: 'save(ans, j)', kept: false, saves: true });
+  assert.deepEqual(nameAndBody('ans*2'), { name: '', body: '', kept: false, saves: false });
+  assert.deepEqual(nameAndBody('kk == 2'), { name: '', body: '', kept: false, saves: false });
 });
