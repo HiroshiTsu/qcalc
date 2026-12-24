@@ -85,3 +85,6 @@ To make the patch again after changing the files: unpack the original files from
 理由（arb）：高い精度では、MPFR の関数や libqalculate の級数が遅いためです。たとえば 200,000 桁では zeta(3) や gamma(1/3) が数分たっても終わらず、Si(1) は 100,000 桁から結果が出ませんでした。Arb ならどれも 1 秒もかかりません。Arb は真の値を必ず含む「球（区間）」を返し、それが結果の区間になるので、libqalculate は今までどおり確かな桁だけを表示します。複素数、100 桁未満、Arb で精度が足りないときは、これまでどおり libqalculate が計算します。
 
 ファイルを変えたあとにパッチを作り直すには、`third_party/libqalculate-5.13.2.tar.xz` から元のファイルを `a/` に展開し、`diff -u` で `src/libqalculate-5.13.2/libqalculate/Number.cc`（と `Number.h`）と比べます（パスは `a/…` と `b/…` の形にします）。
+
+`giac-e6a23b06-sici.patch` is for Giac, not for libqalculate (`build-giac.sh` puts it in): NG-824, Si and Ci of negative numbers in many digits. Checked by `tests/engine/giac-sici.py`.
+これは libqalculate でなく Giac のパッチ（`build-giac.sh` が当てる）：NG-824、負の数の Si と Ci を多い桁で聞いた時。`tests/engine/giac-sici.py` で確かめる。
