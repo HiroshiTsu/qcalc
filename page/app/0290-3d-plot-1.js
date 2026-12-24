@@ -859,7 +859,7 @@
       Q3.data = modelData(Md);
       Q3.legend.textContent = '';
       if (Md.tank) {
-        Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('t.liquid.4ad3e2', 'Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('t.container-clear.4c6118', 'Container (clear)', '容器（透明）') }));
+        Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.liquid), text: tr('t.liquid.4ad3e2 (matter)', 'Liquid', '液体') }), el('span', { class: 'msw glass', text: tr('t.container-clear.4c6118', 'Container (clear)', '容器（透明）') }));
       } else Q3.legend.append(el('span', { class: 'msw', style: '--c:' + rgbCss(Md.colors.solid), text: Q3.link ? Q3.link.title : '' }));
       if (Md.k === 'prism') Q3.legend.append(el('span', { class: 'note', text: tr('t.drawn-with-a-square-base-of.21a884', '(drawn with a square base of that area)', '（底面は、その面積の正方形で描いています）') }));
       Q3.msg.textContent = '';
@@ -1032,7 +1032,7 @@
       // ((1.18.3) the ends with the digits of the grid's step, one more when the step is 1 or 2 × 10^k (−1.0 … 1.0, −2.0 … 2.0): as
       // shown since 1.16.0, when another function of the same name gave the step (binStep); step / 10 before that showed −1.00 … 1.00)
       const step = niceStep(data.z1 - data.z0, 4);
-      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
+      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5).replace(/^-/, '−'), el('i'), fmt(data.z1, step / 5).replace(/^-/, '−')));
       return;
     }
     const done = new Set();

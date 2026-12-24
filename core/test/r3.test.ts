@@ -111,6 +111,16 @@ test('raiseDigits: 4 × P + 20 at a time, at most 3 times; found at the 2nd try;
   assert.deepEqual(h, { found: null, P: 1380, timedOut: false });
 });
 
+test('raiseDigits: a decimal that ends (few) is found when it is the same with more digits (NG-821)', async () => {
+  const few = (q: Reply | null): Found | null => { const f = read(q); return f && { ...f, few: f.dec.length < 6 }; }, go = async (l: string[]) => { const f = fake(l.map((r) => ({ r }) as Reply), l.map(() => 1)); return { g: await raiseDigits({ prec: 15, max: 200000, limitMs: 20000, start: 0, now: f.now, ask: f.ask, read: few, zeroSettles: false }), asked: f.asked }; };
+  const a = await go(['0.5', '0.5', '9']);
+  assert.deepEqual(a.asked, [80, 340]); assert.equal(a.g.found?.dec, '0.5');
+  const b = await go(['0.5', '0.51', '0.512']);
+  assert.deepEqual(b.asked, [80, 340, 1380]); assert.equal(b.g.found, null);
+  const c = await go(['0.5', '0.51234567']);
+  assert.equal(c.g.found?.dec, '0.51234567');
+});
+
 test('raiseDigits: the most digits (max), the time limit (200 ms left), a reply that timed out, a request stopped', async () => {
   const m = fake([null, null, null], [1, 1, 1]);
   const a = await raiseDigits({ prec: 15, max: 100, limitMs: 20000, start: 0, now: m.now, ask: m.ask, read, zeroSettles: false });

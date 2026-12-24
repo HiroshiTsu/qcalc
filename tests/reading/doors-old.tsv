@@ -365,7 +365,7 @@
 .	P ∫(x^2) dx ⏵ K = ⏵ E ⏵ K =	= x³ / 3 + C	read as it is written
 .	P 1; 2; 3 ⏵ K = ⏵ E ⏵ K =
 .	P [1, 2; 3, 4] ⏵ K = x² = ⏵ E1 ⏵ K × 2 = ⏵ S 0
-.	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 = ⏵ S 0	≈ 20±10 ¦ ≈ 20±10	the second line is not worked out again, and that is said (NG-345)
+.	P 10 ± 5 ⏵ K = × 2 = ⏵ E1 ⏵ K × 2 = ⏵ S 0	≈ 20±10 ¦ ≈ 40±20	the second line, twice the first one, is worked out again (2.3.0, NG-234: a value with a ± of its own can be used again; until 2.2.1 it could not, NG-345)
 .	P 5 km to m ⏵ K = × 2 = ⏵ E1 ⏵ K = ⏵ S 0
 .	P 0xFF ⏵ K = + 1 = ⏵ E1 ⏵ K = ⏵ S 0
 .	P 255 to hex ⏵ K = + 1 = ⏵ E1 ⏵ K = ⏵ S 0

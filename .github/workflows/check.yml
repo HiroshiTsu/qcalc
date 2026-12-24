@@ -149,7 +149,7 @@ jobs:
       - name: The values after a comma of a function without brackets, log 8, 2, for every function that takes two (NG-235) - the calculation, the drawing, Giac, the graphs and the tools read one tree
         run: node tests/reading/bare-args.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
-        run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs tests/refactor/dollar-tex-221.cjs
+        run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs tests/refactor/dollar-tex-221.cjs tests/refactor/text-no-id-230.cjs tests/refactor/convert-ans-230.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
         run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
@@ -230,6 +230,8 @@ jobs:
         run: node core/tools/i18n-ids.mjs --check
       - name: The check of the IDs refuses what it should (a call and a key without their ID, one ID for two texts)
         run: node tests/refactor/i18n-ids-guard.mjs .
+      - name: One ID, one meaning - an English word used with another Japanese meaning has the place after its ID (2.3.0, NG-620)
+        run: node tests/refactor/i18n-meanings.cjs
       - name: The manual reads the texts of the app in every language (its labels [[…]] through the IDs of the sentences, 2.2.0)
         run: python3 -I manual/build.py --check
       - name: The core build refuses every import and export it does not know
@@ -429,6 +431,14 @@ jobs:
       - name: The incomplete gamma and beta functions of large values, pi and e (tests/engine/large-args.py)
         if: always() && !matrix.variant
         run: $QCALC_CI_VENV/bin/python3 tests/engine/large-args.py --n 60 --seed 1 --slow 5000
+      # (2.2.1, NG-431: with the event "ans" that follows, and the next calculation)
+      - name: Answers with an exponent of many millions, kept as ans (tests/engine/great-answers.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/great-answers.cjs --slow 8000
+      # (2.2.1, NG-434: the engine ended by a segmentation fault)
+      - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/ans-in-itself.cjs
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
@@ -474,6 +484,8 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind names --n 2000 --seed 1
           r node tests/reading/tree-broken.cjs --n 20000 --seed 1
           # (2.2.1, D-154: expressions made towards the parts of the reading that none has gone through; what must hold for any of them)
+          # (2.2.1, NG-725, NG-728, NG-739, NG-740: a function of the user's with an integral, a sum, a limit in it, called; the same as its expression with the value typed there)
+          r node tests/reading/own-inside.cjs
           r node tests/reading/explore.cjs --n 3000 --seed 1
           r node tests/reading/cover.cjs
           # (2.2.1, M4: what no other program says the value of, by formulas; the angle in gradians)
@@ -500,8 +512,14 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
           # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)
           r node tests/reading/same-everywhere.cjs
+          # (the value of a slider is the one that is drawn, whatever letter it is, NG-147)
+          r node tests/reading/sliders-drawn.cjs
           # (a value given inside brackets, (∫₀ᵐ m x dx where m = 2) + 1: put in wherever the letter is, NG-841)
           r node tests/reading/where-inside.cjs
+          # (the values of the names of the notes and of a formula of one's own, NG-836, NG-843)
+          r node tests/reading/names-put.cjs
+          # (a variable with the name of a unit or a constant changes nothing but that name, NG-844)
+          r node tests/reading/own-units.cjs
           # (2.2.1, NG-725) a sixteenth of them with other settings, and what 2.2.0 kept (its lines, functions and values) opened by this version; all of them in the full test
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --set comma,deg,base16 --jobs 4
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts table --part 1/16 --saved --jobs 4
@@ -515,7 +533,7 @@ jobs:
   # The app's engine as for "invariants"; the same safety
   walk:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

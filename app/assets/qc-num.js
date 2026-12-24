@@ -3,7 +3,7 @@
  * (2.2.0, refactor/parts-qc, D-056 【３】; design-review-20261214 #1: plain scripts and one namespace QC, as math3d.js). Moved as they
  * were from app.js (page/app/0440-everyday-calculations.js): they use nothing of the page's function, only BigInt. The page's function
  * takes them back under the same names (page/app/0020-helpers.js, the top of start()). No JavaScript Number for a value here.
- * QC.text (2.2.1): a function of texts that most parts use, moved in the same way. */
+ * QC.text (2.2.1) and QC.fn (2.3.0): functions that most parts use, moved in the same way. */
 (function () {
   const QC = window.QC = window.QC || {};
   // ((2.1.0, fix/margin-line, R5-01) exact decimals for the comparisons of the tools: sums, products and comparisons of { m, e } with
@@ -33,7 +33,25 @@
   // ((2.2.1, the parts' "cross" of core/tools/parts.mjs) moved as it was from page/app/0070-history.js: the beginning of a long text, for titles and
   // announcements
   function clip(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; }
-  QC.text = Object.freeze({ clip });
+  // ((2.3.0, feature/ui-230, the parts' "cross") moved as they were from page/app/0020-helpers.js: the last call of several, ms after it; and
+  // a value from a table whose keys come from outside (names of functions, variables, units): never something inherited from
+  // Object.prototype (a user variable may be called "constructor")
+  function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+  const own = (table, key) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined);
+  // ((2.3.0) moved as it was from page/app/0230-area.js)
+  // "≈ 0.7390851332", "= 1" … -> the number
+  function numberPart(t) {
+    const m = String(t).split('≈').pop().split('=').pop().trim().replace(/−/g, '-').replace(/\s/g, '');
+    return m;
+  }
+  // ((2.3.0, stage/2.3.0-a, the parts' "cross") moved as it was from page/app/0190-sliders.js, ten parts use it
+  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions). ((2.3.0, NG-242) the e of a power of ten alone: a range of θ
+  // from 0 to e went as E and was 0, exp(1) as Exp(1))
+  function engineNum(v) {
+    return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
+  }
+  QC.text = Object.freeze({ clip, numberPart, engineNum });
+  QC.fn = Object.freeze({ debounce, own });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
   // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of

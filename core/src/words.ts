@@ -4,7 +4,7 @@
 // The engine divides a word that the tree does not know, and only it knows all its names: its own reading (parsed) is asked and put beside the letters of the word.
 import { isUnit, kiloOf, VARIABLE_AT } from './vars.ts';
 import { givenNames } from './symbols.ts';
-import { parts } from './tree.ts';
+import { parts, whereGives } from './tree.ts';
 import type { Tree } from './tree.ts';
 
 /** read: how the tree read it, "cos(t)"; '': the engine is to be asked (readingOf). */
@@ -19,7 +19,7 @@ export function wordsOf(n: Tree, s: string): Word[] {
   // the user's names, and those that the expression itself gives a meaning: where cost = 3, integrate(cost, cost)
   const own = new Set<string>(givenNames()), out: Word[] = [], name = (x: Tree | undefined): void => { if (x) own.add(s.slice(x.a, x.b)); };
   same(n, (x) => {
-    if (x.k === 'where') x.by.forEach((b) => name(b.k === 'rel' ? b.l : undefined));
+    if (x.k === 'where') whereGives(x.by).forEach((b) => name(b.l));
     if (x.k === 'call') (VARIABLE_AT[x.name] || []).concat(VARIABLE_AT[x.name] ? [1] : []).forEach((i) => name(x.args[i]));
   });
   const put = (word: string, read: string): void => { if (!out.some((w) => w.word === word)) out.push({ word, read }); };

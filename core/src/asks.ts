@@ -1,8 +1,12 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
-import { parse, parts, type Tree } from './tree.ts';
-import { variables, bare } from './write.ts';
+import { own } from './symbols.ts';
+import { parse, parts, whereGives, wordForName, type Tree } from './tree.ts';
+import { variables, bare, withOwn } from './write.ts';
 import { CIRCULAR } from './functions.ts';
+import { pmRight } from './engine.ts';
+import { hasOwnSpread } from './value.ts';
+import { inWord } from './vars.ts';
 
 /** A call in the expression: its values as the engine orders them (f, from, to, variable), as typed ('undefined', a letter: put in by the engine's rules). whole: it is all
  * of the expression; first: the expression begins with it; closed: ∫ and lim without limits typed have none. text: the call as typed. */
@@ -43,6 +47,15 @@ export const calls = (t: string, ...names: readonly string[]): readonly Call[] =
 export const unsure = (t: string): boolean => t.includes('±') || calls(t, 'uncertainty', 'interval').length > 0;
 const PARTS: Readonly<Record<string, string>> = Object.freeze({ percent: '(1/100)', permille: '(1/1000)', permyriad: '(1/10000)' });
 /**
+ * Is a ± of its own in what an expression uses, so that the ± of its answer is the answer: typed in it (unsure), of a line it uses (sent: as it goes to the engine, value.ownSpread), or
+ * of a name of the user's (a := 4.5±2.3, f(x) := x (2±0.1)). a := #1 of an approximate line has a ± too: how far its digits are right, 10 of them or more (NG-234)
+ */
+export const spread = (t: string, sent = ''): boolean => {
+  if (unsure(t) || hasOwnSpread(sent)) return true;
+  const own = withOwn(t).slice(t.length);
+  return hasOwnSpread(own) || /(?<![\p{L}\p{N}_])interval\(/u.test(own) || (own.includes('±') && pmRight(own) < 10);
+};
+/**
  * An expression of the engine with what is done to all of it apart: ['', '3*km', ' to m'], ['expand ', '(x+1)^2', '']. What is put around it goes inside: "to" is read only at
  * the end and "expand" only at the beginning. (0) + (3 km to m) was refused, so that M+ added nothing, and in (0) + (expand (x+1)^2) the word was letters (NG-327).
  */
@@ -58,6 +71,13 @@ export function converted(t: string): readonly [string, string, string] {
   if (n.k !== 'to') return ['', number(t), ''];
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
   return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
+}
+/** Can the C of its answer be the constant of an integral: is there an integral without limits, or a differential equation, in it or in a function of the user's that it uses?
+ * Else a C is coulombs: 4/3 C as #n × 3 V was 4C V, not 4 J (NG-738). */
+export function constantIn(t: string): boolean {
+  const word = /∫|integra|(?:^|[^\p{L}])de?solve/iu, a = word.test(t) ? asked(t) : null;
+  if (word.test(t) && (!a || a.calls.some((c) => /^de?solve$/.test(c.name) || (c.name === 'integrate' && (c.args.length < 3 || c.args[1] === 'undefined'))))) return true;
+  return word.test(withOwn(t).slice(t.length));
 }
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
@@ -86,14 +106,15 @@ export function giacKind(t: string, only: readonly string[]): 'only' | 'first' |
 export const uses = (t: string, v: string): boolean => { const a = asked(t); return !!a && a.names.has(v); };
 /** Does it work on the bits: & | xor ~ << >> shift()? */
 export const bitwise = (t: string): boolean => { const a = asked(t); return !!a && within(a.tree, (x) => x.k === 'bits' || (x.k === 'logic' && /^(?:[&|]|xor)$/.test(x.op)) || (x.k === 'not' && x.op === '~') || (x.k === 'call' && /^(?:shift|xor|bit)/.test(x.name))); };
-/** The letters alone that stand in it as they are, not the variable of a sum or an integral, not a function's (a before a bracket), with their places: for the sliders. */
+/** The letters that stand in it as they are, alone or run on with x, y, z, θ and π only (ax, xa, xsina: a; NG-839), not the variable of a sum or an integral, not a function's (a before a
+ * bracket), with their places: for the sliders. A word that is a unit stays it (Mx, the maxwell). Two others together (ab, sen, tg) are a word: a function that is not known is said, not drawn as a product. */
 export function lettersAt(t: string): { readonly name: string; readonly a: number; readonly b: number }[] {
   const s = asked(t), out: { name: string; a: number; b: number }[] = [], seen = new Set<number>();
   if (s) (function look(n: Tree): void {
-    // (kθ, aπ: k and a, as θ and π end a name; 2kx is 2000 x, ax a word)
-    if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a)) for (const m of n.name.matchAll(/[^θπ]+/gu)) {
-      const at = n.a + m.index, to = at + m[0].length;
-      if (/^[a-zA-Z]$/.test(m[0]) && !/^(?:(?![θπ])\p{L}|\s*\()/u.test(t.slice(to)) && !/(?![θπ])\p{L}/u.test(t.charAt(at - 1))) { seen.add(n.a); out.push({ name: m[0], a: at, b: to }); }
+    if (n.k === 'name' && n.as === 'word' && t.slice(n.a, n.b) === n.name && t[n.a - 1] !== '\\' && !seen.has(n.a)) {
+      seen.add(n.a);
+      const other = new Set(Array.from(n.name).filter((c) => !'xyzθπ'.includes(c)));
+      if (other.size < 2) for (const name of new Set(n.name)) if (/[a-zA-Z]/.test(name)) for (const at of inWord(n.name, name, t[n.b] || '')) if (!(n.a + at + 1 === n.b && /^\s*\(/.test(t.slice(n.b)))) out.push({ name, a: n.a + at, b: n.a + at + 1 });
     }
     (n.k === 'call' ? variables(n.name, n.args, undefined, n.sure) : parts(n)).forEach(look);
   })(s.tree);
@@ -129,13 +150,14 @@ export function notices(t: string): Notice | null {
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was
- * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2)). */
-export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr'; readonly part: string; readonly name?: string };
+ * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2); word: a word of an expression that is a variable's name too; power-of-ten: 2e1 as 2 × 10¹, with a variable e1). */
+export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten'; readonly part: string; readonly name?: string };
 // the letters that look like a function of the books before brackets (Heaviside's step, Dirac's delta, Euler's totient; for the others the engine has none), D-061 ①
 const LOOKS: Readonly<Record<string, string>> = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 /** How it was read where it may look otherwise (D-058, D-061), by kind: small Greek letters as unknowns, or as functions before brackets; ¬ as "not" or of the bits; lb( as the
  * logarithm to base 2; a division before a space and brackets, from the left; 5 nCr 2. (6 ÷ 2(1 + 2) and log are said by the engine's own messages.) */
 export function readings(t: string): readonly Reading[] {
+  const word = wordForName(t);
   const tree = asked(t), letters: string[] = [], said = new Set<string>(), out: Reading[] = [], of = (n: Tree): string => t.slice(n.a, n.b);
   // (a letter with its bracket, one longer than 24 characters as (…); once for each letter)
   const called = (kind: 'greek-fn' | 'greek-times', c: string, a: number, b: number, name: string): void => {
@@ -145,7 +167,11 @@ export function readings(t: string): readonly Reading[] {
     out.push({ kind, part: t.slice(a, open) + (inside.length > 24 ? '…' : inside) + ')', name });
   };
   // (is a name or a call in it?)
+  const bound: string[] = [];
   function look(n: Tree): boolean {
+    if (n.k === 'where') bound.push(...whereGives(n.by).map((q) => q.l.name));
+    const E = n.k === 'num' && /^([\d.]+)([eE](\d+))$/.exec(of(n));
+    if (E && (own(E[2]) || bound.includes(E[2]))) out.push({ kind: 'power-of-ten', part: E[0], name: E[1] + ' × 10' + Array.from(E[3], (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt('0123456789'.indexOf(c))).join('') });
     let skip: Tree | null = null;
     if (n.k === 'name' && /^[α-ορ-ωϕϑϵϱ]$/u.test(of(n)) && n.as === 'unknown' && !letters.includes(n.name)) letters.push(n.name);
     if (n.k === 'call') {
@@ -168,7 +194,8 @@ export function readings(t: string): readonly Reading[] {
   }
   // (β = 5 defines β)
   if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
-  const ORDER = ['greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+  if (word) out.push({ kind: 'word', part: word });
+  const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
 }

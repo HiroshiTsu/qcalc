@@ -5,6 +5,7 @@
 # sanitizers (written by them to the engine's error output, kept in <out>/san.<pid> by the wrapper: with both runtimes, their option
 # log_path did not send both kinds of report to its file) are summarised by summary.py. Exit 0 only when there is no report of a
 # memory error or of undefined behaviour in the engine (the leaks at the end of the process are counted apart: see summary.py).
+# (2.3.0) libqalculate is watched too, and the engine must not end by itself at any of the requests.
 # Usage: tests/sanitize/run.sh <engine built with the sanitizers> <out dir>
 set -uo pipefail
 P=$(cd "$(dirname "$0")/../.." && pwd)
@@ -31,5 +32,12 @@ echo "=== $(date +%T) requests"
 python3 -I "$P/tests/sanitize/requests.py" "$O/engine.sh" > "$O/requests.jsonl"
 echo "=== $(date +%T) refcheck"
 python3 -I "$P/tests/refcheck/refcheck.py" engine --engine "$O/engine.sh" --out "$O/refcheck" > "$O/refcheck.log" 2>&1
+# (2.3.0, NG-433: expressions of a small grammar, equations above all, with a new seed each time; EQUATIONS_SECONDS=0: not)
+if [ "${EQUATIONS_SECONDS:-300}" != 0 ]; then
+  echo "=== $(date +%T) equations"
+  rm -rf "$O/equations"
+  node "$P/tests/sanitize/equations.cjs" "$E" "$O/equations" "${EQUATIONS_SECONDS:-300}" ${EQUATIONS_SEED:-}; eq=$?
+else eq=0; fi
 echo "=== $(date +%T) summary"
-python3 -I "$P/tests/sanitize/summary.py" "$O"
+python3 -I "$P/tests/sanitize/summary.py" "$O"; sum=$?
+[ "$sum" = 0 ] && [ "$eq" = 0 ]
