@@ -63,7 +63,7 @@
     return '';
   }
   function startHistEdit(h) {
-    if (history.indexOf(h) < 0) return;
+    if (history.indexOf(h) < 0 || QC.turn.wait(() => startHistEdit(h), '✎ #' + h.n)) return;
     if (kept) releaseKept('clear'); // ((1.17.1) the field empty under the band, as it was kept back by ✕)
     if (histSel) closeHistSelect();
     hideFromBand(); // (1.16.2, M1)

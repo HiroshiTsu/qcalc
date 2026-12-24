@@ -698,8 +698,8 @@
   async function rowActions(row) {
     if (!row || !row.expr || !row.shown) return;
     const a = await sheet(row.label + '\n' + clip(row.shown, 200), [['ins', tr('t.put-the-expression-in-the.9c0dfa', 'Put the expression in the field', '式を入力欄に入れる')], ['keep', tr('t.keep-it-in-the-history.a41ced', 'Keep it in the history', '履歴に残す')], ['copy', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')]]);
-    if (a === 'ins') { setExpr(row.expr); focusExpr(); }
-    else if (a === 'keep') { if (row.opts) await keepWithOpts(row.expr, row.opts, row.note); else { setExpr(row.expr); commit(); } }
+    if (a === 'ins') QC.turn.put(() => { setExpr(row.expr); focusExpr(); }, row.label);
+    else if (a === 'keep') { if (row.opts) await keepWithOpts(row.expr, row.opts, row.note); else QC.turn.put(() => { setExpr(row.expr); commit(); }, row.label); }
     else if (a === 'copy') copyText(ungroupText(row.shown)); // (1.16.0, R8)
   }
   // ---- 1.18 ① Steps of the working (途中式; free)

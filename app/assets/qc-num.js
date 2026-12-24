@@ -152,14 +152,25 @@
   // (2.3.0, NG-659, NG-660) steps that wait for the engine (=, a step of RPN), one at a time: the keys pressed meanwhile wait and come after it, in their order, as if they
   // had been pressed when its answer was there. (Until then a digit went on in the number still in the field, and a sign or = was let go without a word:
   // 12 + 3 = 5 + 1 = gave 12 + 35 …, and in RPN 3 ENTER 4 × 5 + gave 3 × 45.) say: shown when they wait half a second or longer (… × 2 =)
+  // (NG-376) one that waited does what it did when it was pressed, in the field (field.go), whatever was opened meanwhile (Conversion, a form, a panel with formulas: aside, they keep
+  // the focus). at: a step on the field, only while the field is what is typed into; put: waits, or is done at once. One that fails does not take the others with it. first: before those that wait
   QC.inTurn = (say) => {
     let on = false, timer; const q = [];
-    const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
-    return {
-      busy: () => on, asked: () => q.length, start: () => { on = true; }, drop: () => { q.length = 0; },
-      wait: (f, name) => { if (!on) return false; q.push([f, name]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
-      end: () => { on = false; clearTimeout(timer); while (!on && q.length) q.shift()[0](); if (q.length) timer = setTimeout(tell, 500); },
+    // (led: one that waited opened another box itself, ∫ its form: those after it go there, as they would have)
+    let led = false;
+    const go = (x) => {
+      const here = !T.field || T.field.is(); if (here) led = false;
+      try { if (x[2] || here || led) x[0](); else { T.aside = true; T.field.go(x[0]); } } catch (e) { try { console.error('turn', e); } catch (e2) { } }
+      if (here && T.field && !T.field.is()) led = true; T.aside = false;
     };
+    const tell = () => { if (on && q.length) { say('… ' + q.map((x) => x[1]).join(' ').slice(-24)); timer = setTimeout(tell, 900); } };
+    const T = {
+      field: null, type: null, aside: false, at: (f, name) => !!T.field && T.field.is() && T.wait(f, name), put: (f, name) => { if (!T.wait(f, name)) f(); },
+      busy: () => on, asked: () => q.length, next: () => (q.length ? q[0][1] : ''), start: () => { on = true; }, drop: () => { q.length = 0; },
+      wait: (f, name, own, first) => { if (!on) return false; q[first ? 'unshift' : 'push']([f, String(name), own]); clearTimeout(timer); timer = setTimeout(tell, 500); return true; },
+      end: () => { on = false; clearTimeout(timer); while (!on && q.length) go(q.shift()); if (q.length) timer = setTimeout(tell, 500); else led = false; },
+    };
+    return T;
   };
   // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
   // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
@@ -307,6 +318,19 @@
     exprEl.setSelectionRange((a + text).length, (a + text).length);
     exprEl.dispatchEvent(new InputEvent('input', { inputType: how || 'insertText', data: text }));
   }
+  // ⌫ at the end of what was typed as text takes its last character away, as in the field (NG-381: 2/128 ⌫ /12 was 2/((128/2)1): the 8 stayed, MathLive's ⌫ only went into the
+  // denominator, and what was typed on stood there). ML.typed: the field's text as the last text typed left it. false: MathLive's own ⌫
+  function erase(mf, exprEl, ML) {
+    const t = exprEl.value;
+    if (!t || ML.typed !== t || ML.bad || ML.ime || !mf.selectionIsCollapsed || mf.position !== mf.lastOffset) return false;
+    const type = { inputType: 'deleteContentBackward' };
+    if (!exprEl.dispatchEvent(new InputEvent('beforeinput', Object.assign({ cancelable: true }, type)))) return true;
+    const all = QalcCore.typed.erased(t, t.length);
+    exprEl.value = all ? t.slice(0, all[0]) + t.slice(all[1]) : t.replace(/.$/su, '');
+    exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
+    exprEl.dispatchEvent(new InputEvent('input', type)); ML.typed = exprEl.value;
+    return true;
+  }
   // (hidden while it had the focus, MathLive thinks that it still has it and does not take it: its own box is given it then)
   function focus(mf) {
     mf.focus({ preventScroll: true });
@@ -327,6 +351,7 @@
       if (k === 'Enter' && !ctrl) { own(e); DO.eq(); } else if (k === 'Escape') { own(e); if (!(window.qalcBack && window.qalcBack()) && exprEl.value) DO.clear(); } else if (ctrl && /^[zy]$/i.test(k)) { own(e); DO.step(k.toLowerCase() === 'z' && !e.shiftKey); }
       // (at the end of the expression a character is typed after its text: inside a fraction or a power MathLive knows where)
       else if (!ctrl && k.length === 1 && !ML.bad && mf.selectionIsCollapsed && mf.position === mf.lastOffset) { own(e); DO.text(k); }
+      else if (!ctrl && k === 'Backspace' && erase(mf, exprEl, ML)) own(e);
     }, true);
     // (a character that comes without a key: an on-screen keyboard, ×, １; MathLive says one of its own for every key put in, from the math-field itself: not that)
     mf.addEventListener('beforeinput', (e) => { if (e.composedPath()[0] !== mf && e.inputType === 'insertText' && e.data && !ML.ime && !e.isComposing && !ML.bad) { own(e); DO.text(e.data); } }, true);
@@ -370,5 +395,5 @@
     const pad = Math.min(24, b.width / 4);
     if (x < b.left + pad) c.scrollLeft += x - b.left - pad; else if (x > b.right - pad) c.scrollLeft += x - b.right + pad;
   }
-  QC.textbook = { tex, open, put, focus, keyboard, math, set };
+  QC.textbook = { erase, tex, open, put, focus, keyboard, math, set };
 })();

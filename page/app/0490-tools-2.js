@@ -787,7 +787,7 @@
       ['to', tr('t.type-to-and-a-unit-after-it.ccb8c3', 'Type "to" and a unit after it (→)', 'うしろに「to 単位」を打つ（→）')]]);
     if (a === 'card') openCard('units');
     else if (a === 'convert') convertWith(src);
-    else if (a === 'to' && src.expr) { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }
+    else if (a === 'to' && src.expr) QC.turn.put(() => { setExpr(toDisplay(String(src.expr)) + ' to '); focusExpr(); }, '→');
   }
   // ---- (1.18.0, the owner's request of 11-30 06:43, 3) Learn → "Using QCalc": cards of QCalc's own features: what it does in one
   // line, where it is, Try it (the feature opened, or an example put in) and its section of the manual. The features of QCalc Pro
@@ -854,7 +854,7 @@
   // (the test page only, dev.js: the formulas and their calculation, for the test that puts every answer back into its formula)
   // ((2.1.0, fix/test-waits) the test server's page only: whether = or a step of RPN is being worked out, so that the tests wait for the
   // answer, not for a time (fixed waits failed with the engine under qemu, slower than a phone)
-  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || keyTurn.busy();
+  if (window.QalcDev && !window.QalcNative) window.QalcBusy = () => committing || QC.turn.busy();
   if (window.QalcDev && !window.QalcNative) window.QalcPhysics = { list: () => PHYS(), solve: (F, find, vals) => physSolve(F, find, vals) };
   // your saved formulas (QCalc Pro): [{ name, eq }]
   function ownFormulas() {

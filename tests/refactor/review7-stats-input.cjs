@@ -173,7 +173,7 @@ test('A9 typed while ENTER waits: 789 stays in the field, 3 goes onto the stack'
 });
 test('A9 1+2, then 789, then 1+2 typed again while ENTER waits: the 1+2 typed stays (an edit, though the same text)', async () => {
   const q = setup();
-  await enterWaiting(q, () => { q.input('1+2', 0, 3); q.insert('789'); q.input('789', 0, 3); q.insert('1+2'); });
+  await enterWaiting(q, () => { q.input('789', 3, 3); q.input('1+2', 3, 3); }); // (2.3.0, NG-376: a key waits for ENTER; what still goes in at once is a word being composed: input)
   assert.equal(q.RPN.stack.at(-1).v, '3'); assert.equal(q.exprEl.value, '1+2');
 });
 test('A9 control: nothing typed meanwhile: the field is emptied as before', async () => {
