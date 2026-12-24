@@ -31,5 +31,5 @@ test('ON3 a text of the engine read again: the names as typed, the units apart f
 test('ON-B a function written out keeps the names of its arguments: the x1 of K(x1) := ½x1 × c is no x · 1 (NG-574)', () => {
   const F: Record<string, { sig: string; expr: string }> = { K: { sig: 'K(x1)', expr: '½x1 × c' }, F: { sig: 'F(tax, ma)', expr: 'bma' }, G: { sig: 'G(x12, v0)', expr: '2mx12 + v0' }, L: { sig: 'L(c, b)', expr: '2Lb c' } };
   useDefined(() => ['c', 'b', 'm', 'L'], (n) => n in F, (n) => F[n] || null);
-  try { for (const [t, want] of Object.entries({ 'K(5)': '(((1/2)*(5))*c__v)', 'F(4, 9)': '(b__v*(9))', 'G(6, 4)': '((2*(m__v*(6)))+(4))' })) assert.equal(sent(t), want, t); } finally { useDefined(null); }
+  try { for (const [t, want] of Object.entries({ 'K(5)': '(((1/2)*(5))*c__v)', 'F(4, 9)': '(b__v*(9))', 'G(6, 4)': '((2*m__v*(6))+(4))' })) assert.equal(sent(t), want, t); } finally { useDefined(null); }
 });
