@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
-import { engineName, ownTyped, unitsKept } from '../src/vars.ts';
+import { definitionRead, engineName, ownTyped, unitsKept } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const sent = (t: string): unknown => forEngine(parse(t) as Tree);
@@ -27,4 +27,9 @@ test('ON3 a text of the engine read again: the names as typed, the units apart f
     assert.equal(sent('2 m__v'), '2*m__v');
   } finally { useDefined(null); }
   assert.equal(unitsKept('2 a__v'), '2 a__v'); // (the variable gone: said by the engine, not read as the unit)
+});
+test('ON4 a definition of the engine read again: m__v is m, and the unit m beside it by its long name; \\m and the other names as they are', () => {
+  const of = (t: string): string => definitionRead(t, new Set(['m', 'rate']));
+  assert.deepEqual(['2 m__v + 5 m', '\\m + m', '\\m__v', 'rate m', '3 s + 2 km', '5 × 4'].map(of), ['2 m + 5 meter', '\\m + meter', '\\m__v', 'rate meter', '3 s + 2 km', '5 × 4']);
+  assert.equal(definitionRead('2 m__v + 5 m', new Set()), '2 m__v + 5 m');
 });
