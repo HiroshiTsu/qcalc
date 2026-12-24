@@ -124,6 +124,8 @@
   const onTop = () => { const s = document.querySelector('#sheet.open'), p = document.querySelectorAll('.panel.open'); return s ? s.firstChild : document.querySelector('#drawer.open') || p[p.length - 1] || document.body; }; // num-ok: count
   const alike = (a, b) => a === b || a.contains(b) || b.contains(a) || (a.tagName === b.tagName && a.className === b.className && a.textContent === b.textContent); // (drawn again: the same)
   const moved = (was) => { const now = document.elementFromPoint(was.x, was.y); return !!now && !alike(was.on, now); };
+  // (and a click that lands on another thing than the finger was put on: the page changed under it between the two)
+  const slid = (e) => !!tapped && e.timeStamp - tapped.at < 1000 && !alike(tapped.on, e.target) && moved(tapped); // num-ok: draw
   if (window.addEventListener) {
     window.addEventListener('pointerdown', (e) => {
       const top = onTop(), was = tapped;
@@ -131,7 +133,7 @@
       if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
       tapped = { at: e.timeStamp, x: e.clientX, y: e.clientY, top, on: e.target };
     }, true);
-    for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (!letGo || (type === 'click' && !e.detail)) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
+    for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (type === 'click' && !e.detail) return; if (!letGo && !(type === 'click' && slid(e))) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
   }
   QC.ui = Object.freeze({ wholeChoice, onSize, onScreen });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });

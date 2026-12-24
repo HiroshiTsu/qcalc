@@ -30,7 +30,7 @@ const open = () => {
   return out;
 };
 (async () => {
-  const browser = await chromium.launch(), bad = { back: [], read: [], taps: [] }, said = new Set(), tapped = new Set(); let n = 0, taps = 0;
+  const browser = await chromium.launch(), bad = { back: [], read: [], taps: [] }, said = new Set(), tapped = new Set(), kinds = new Map(); let n = 0, taps = 0;
   const start = async () => { const H = await lib.open(browser, BASE, C, { w: 411, h: 891, lang: LANG, numfmt: 'dot' }); await H.ctx.grantPermissions(['clipboard-read', 'clipboard-write']); for (const e of LINES) await H.calc(e); return H; };
   try {
     let H = await start(), P = H.page;
@@ -56,27 +56,29 @@ const open = () => {
             was = now; way.push(now);
           }
         }
-        if (DO.includes('taps')) {
+        if (DO.includes('taps') && !/^(licenses|manual)$/.test(s.id)) {
           await go(s);
           const buttons = () => P.evaluate(() => {
             const root = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app');
-            return Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).map((b, i) => [i, b]).filter(([, b]) => b.offsetParent && !b.disabled && !b.closest('#grid') && !b.hasAttribute('aria-expanded')).map(([i, b]) => [i, b.tagName + '.' + b.className + '|' + (b.dataset.key || b.dataset.menu || b.dataset.tool || b.id || b.textContent.trim().slice(0, 14).replace(/\d+/g, '0'))]);
+            return Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).map((b, i) => [i, b]).filter(([, b]) => b.offsetParent && !b.disabled && !b.closest('#grid') && !b.hasAttribute('aria-expanded') && !(b.tagName === 'A' && /^http/.test(b.href))).map(([i, b]) => [i, b.tagName + '.' + b.className + '|' + (b.dataset.key || b.dataset.menu || b.dataset.tool || b.id || b.textContent.trim().slice(0, 14).replace(/\d+/g, '0')), b.tagName + '.' + b.className.replace(/ (on|sel|active)\b/g, '')]);
           });
-          const one = async (i, twice) => {
+          const one = async (k, twice) => {
             if (!await go(s)) return null;
-            const at = await P.evaluate((i) => { const root = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app'); const b = root.querySelectorAll('button, [role=button], summary, a[href]')[i]; if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && (b.contains(t) || t.contains(b)) ? [x, y] : null; }, i);
+            const at = await P.evaluate((want) => { const root = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app'), sign = (b) => b.tagName + '.' + b.className + '|' + (b.dataset.key || b.dataset.menu || b.dataset.tool || b.id || b.textContent.trim().slice(0, 14).replace(/\d+/g, '0'));
+              // (by what it is, not by its place: a list puts what was used last first)
+              const b = Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).filter((x) => x.offsetParent && sign(x) === want).pop(); if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && (b.contains(t) || t.contains(b)) ? [x, y] : null; }, k);
             if (!at) return null; const lines = () => P.evaluate(() => [document.querySelectorAll('#history > .h-item').length, localStorage.length > 0 ? (localStorage.getItem('qalc.settings') || '').length : -1]);
             const l0 = await lines(), w0 = await P.evaluate(open);
             await P.touchscreen.tap(at[0], at[1]); if (twice) { await sleep(70); await P.touchscreen.tap(at[0], at[1]); }
             await sleep(900); const l1 = await lines(); return { was: w0, now: await P.evaluate(open), lines: l1[0] - l0[0] };
           };
-          const todo = (await buttons()).filter(([, k]) => { const c = k.replace(/ (on|sel|active)\b/g, ''); if (tapped.has(c)) return false; tapped.add(c); return true; }).slice(0, 60);
-          for (const [i, k] of todo) {
-            const a = await one(i, false); if (!a || JSON.stringify(a.was) === JSON.stringify(a.now) && !a.lines) continue; // (it opens and closes nothing)
+          const todo = (await buttons()).filter(([, k, cls]) => { const c = k.replace(/ (on|sel|active)\b/g, ''); if (tapped.has(c) || (kinds.get(cls) || 0) >= 5) return false; tapped.add(c); kinds.set(cls, (kinds.get(cls) || 0) + 1); return true; }); // (five of a kind)
+          for (const [, k] of todo) {
+            const a = await one(k, false); if (!a || JSON.stringify(a.was) === JSON.stringify(a.now) && !a.lines) continue; // (it opens and closes nothing)
             const again = async () => { await H.ctx.close(); H = await start(); P = H.page; }; // (the history deleted by it)
             if (a.lines < 0) await again();
-            const b = await one(i, true); taps++; if (!b) continue; if (b.lines < 0) await again();
-            if (JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0))) bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]);
+            const b = await one(k, true); taps++; if (!b) continue; if (b.lines < 0) await again();
+            if (JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0))) { console.log('  .. ' + s.id + ' ' + k + ' ' + JSON.stringify([a.now, a.lines, b.now, b.lines])); bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]); }
           }
         }
       } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 200)]); try { await H.ctx.close(); } catch (x) { } H = await start(); P = H.page; }

@@ -7,12 +7,12 @@
 //         large letters (NG-152: in sight)
 //   SS00  the measure itself: a height that stays is found
 //   SS--  no page errors
-// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-staleshape222.js [--only <regexp of the screens>] [--part 1/2] [--lang de] [--show 40]
+// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-staleshape222.js [--only <regexp of the screens>] [--part 1/2] [--lang de] [--show 40] [--fs 2] [--natural]
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
-const BASE = argv.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', ONLY = opt('only', ''), LANG = opt('lang', 'ja'), SHOW = Number(opt('show', 12)), DEEP = Number(opt('deep', 3));
+const BASE = argv.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', ONLY = opt('only', ''), LANG = opt('lang', 'ja'), SHOW = Number(opt('show', 12)), DEEP = Number(opt('deep', 3)), BIG = Number(opt('fs', 1)), NATURAL = argv.includes('--natural');
 const part = /^(\d+)\/(\d+)$/.exec(opt('part', process.env.UI_PART || ''));
 const FULL = [411, 926], AWAY = [[411, 470], [926, 411], [320, 640]], THERE = [[411, 470], [926, 411]];
 const C = lib.counter('SS');
@@ -127,7 +127,7 @@ if (require.main !== module) return;
   const browser = await chromium.launch(), bad = { back: [], there: [] };
   let n = 0;
   const start = async (size) => {
-    const H = await lib.open(browser, BASE, C, { w: size[0], h: size[1], lang: LANG, numfmt: 'dot' });
+    const H = await lib.open(browser, BASE, C, { w: size[0], h: size[1], lang: LANG, numfmt: 'dot', store: Object.assign({ settings: { natural: NATURAL, auto_rates: false, numfmt: 'dot' } }, BIG > 1 ? { 'dev.fontscale': BIG } : {}) });
     for (const e of LINES) await H.calc(e);
     return H;
   };

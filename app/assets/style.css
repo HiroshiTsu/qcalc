@@ -835,6 +835,8 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
   font-size: 20px;
   opacity: .92;
 }
+/* ((2.3.0, NG-853) in two columns where a graph is not as high as its six buttons (a phone 568 px high, a split screen): ＋ and ↗ were cut by its edges) */
+@media (max-height: 650px) { .plot-ctl { display: grid; grid-template-columns: repeat(2, auto); direction: rtl; } }
 .plot-ctl button.eq { font-size: 13px; font-weight: 700; }
 .plot-ctl button.eq.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); opacity: 1; }
 /* (feature/3d-view) the set views of the 3D graph: a small menu beside the buttons */
@@ -2265,7 +2267,7 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .hedit .hedit-main .hedit-t { flex: 1 1 7em; min-width: 0; overflow-wrap: anywhere; }
 /* ((1.17.1, item 15) with "Cancel" in words the row has less room: the words may wrap down to 3em beside the button (two short
    lines), so that the band stays one row at 360 px in the 7 languages and the line being edited stays in sight (NE01, NE02) */
-.hedit .hedit-main .hedit-t { flex-basis: 3em; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+.hedit .hedit-main .hedit-t { flex-basis: 3em; min-width: min-content; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
 .hedit .hedit-main > .btn { flex: none; }
 .hedit > .hedit-x { flex: none; align-self: flex-start; }
 .hedit .hedit-n { flex-basis: 100%; order: 3; font-size: .9em; color: var(--muted); }
@@ -3965,5 +3967,8 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 .conv-rates a { display: inline-block; padding: 16px 6px; }
 /* ((2.2.1, UL-11) the range of an area: its boxes 44 px wide or more, the choice of the axis whole */
 .area-box .plot-range > input { min-width: 44px; }
-.area-common .plot-range > select { padding-inline: 4px; min-width: 44px; }
+.area-common .plot-range { flex-wrap: wrap; }
+.area-common .plot-range > select { flex: 1 0 auto; width: auto; max-width: 100%; padding-inline: 4px; min-width: 44px; }
 @media (max-width: 340px) { .cp-row select { font-size: 12.5px; } }
+/* ((2.3.0, NG-853) the button of the cards wraps rather than go past the edge (French, 320 px, text 200 %) */
+.btn.sd-practice { white-space: normal; max-width: 100%; }
