@@ -129,6 +129,7 @@
   // ((2.1.0, fix/tool-lines-csv) the engine's ans set to the history's line that is ans now (ansNowIndex; fresh: the history new, its
   // newest lines the engine's ans, ans2 …), or taken away when there is none or its answer cannot be given (ANS_NONE, as at the start: H04)
   async function ansFollowHistory(fresh) {
+    await Bridge.eqDone(); // ((NG-736)
     if (fresh) {
       const b = [];
       for (let k = history.length - 1; k >= 0 && b.length < 5; k--) if (!ansSkip(history[k]) && history[k].n) b.push(history[k].n);

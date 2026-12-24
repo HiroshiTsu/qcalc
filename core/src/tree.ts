@@ -221,7 +221,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
       const f = longest(r);
-      if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
+      const u = /^\p{L}+(?=\d+$)/u.exec(r); // (second2 is second², as 2.2.0 and the engine have it, not sec and ond2; sec2 is of 2, NG-567)
+      if (f && !(whole && u && u[0].length > f.length && longUnit(u[0])) && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
         put('fn', f.length, functionOf(f)); continue; }
       // x, y, z, e, i, π as factors: all that is left, or what is before a function or a number (x2 is x · 2)
       m = FACTORS.exec(r);
