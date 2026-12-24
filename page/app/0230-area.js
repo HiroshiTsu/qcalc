@@ -342,7 +342,7 @@
         // not across a pole (tan(x)): the values on both sides stay moderate
         const span = o ? o.span : P.view ? (P.view.y1 - P.view.y0) : 1;
         const far = Math.abs(d0 - d1) > span * 2;
-        if (far) { if (d0 !== 0 && await breakIn(`(${f.expr}) − (${g ? g.expr : '0'})`, f.x[k - 1], f.x[k]) !== null) { steep = true; continue; } } // ((2.3.0, NG-248) a steep line that crosses is a crossing: the break decides)
+        if (far) { if (d0 !== 0 && await lineShape.breakIn(`(${f.expr}) − (${g ? g.expr : '0'})`, f.x[k - 1], f.x[k]) !== null) { steep = true; continue; } } // ((2.3.0, NG-248) a steep line that crosses is a crossing: the break decides)
         found.push({ lo: f.x[k - 1], hi: f.x[k], d: Math.max(Math.abs(d0), Math.abs(d1)), x: d0 === 0 ? f.x[k - 1] : f.x[k - 1] + (f.x[k] - f.x[k - 1]) * d0 / (d0 - d1) });
         if (found.length > max) { to = f.x[k]; break; }
       }
@@ -365,7 +365,7 @@
       p.x = isFinite(v) ? v : p.x;
       // ((2.3.0, NG-248) the sign changes, but there is no zero: a jump (floor(x) − 1/2 at 1). Kept as the place where the area is cut
       const at = numberOr(await askNumber(`((${fe}) − (${ge})) where x = ${engineNum(p.x)}`), NaN, () => NaN);
-      if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
+      if (!(Math.abs(at) <= 1e-6 * p.d)) { const b = await lineShape.breakIn(`(${fe}) − (${ge})`, p.lo, p.hi); if (b) { p.jump = b.kind; p.x = b.v; p.text = b.text; continue; } }
       // 10 digits read well in the boxes for a and b (the area hardly changes: f − g is 0 there)
       p.text = niceNumber(p.x) || String(+p.x.toPrecision(10));
     }
@@ -526,13 +526,17 @@
     const expr = cross && pieces.length <= 8 ? pieces.join(' + ') : real ? real.parts.map((p) => `integrate(abs(${d}), ${p.a}, ${p.b})`).join(' + ') : `integrate(abs(${d}), ${a}, ${b})`;
     // (the engine works with the digits shown + 4: 12 when recommended, 24 at most; feature/screen-digits). ((2.2.1, SH-1) max_decimals -1: the digits of the tool, not the decimal places of the calculator: with 0 of them the area 1/9 was ≈ 0)
     // (over a break the engine finds nothing, and looks for it all its time: floor(x))
-    const broken = !auto && spans.length ? await areaByPieces(d, spans, live, true) : null;
+    const broken = !auto && spans.length ? await areaParts.byPieces(d, spans, live, true) : null;
     if (!live()) return;
     const r = broken ? { ok: false } : await Bridge.send('calc', { expr, opts: engineOpts.tool({ precision: digitsPrecision('graph', null, null, 'area') }), timeout: auto ? Math.min(5000, timeLimit() * 1000) : timeLimit() * 1000 });
     if (!live()) return;
     const k = kindOf(r), late = k.kind === 'absent' && k.why === 'late';
+    // ((2.3.0, NG-258) the engine's value against the numeric one: ∫ sgn(x − 1) dx from 0 to 3 is 3 for the engine and not 1, and sin(x + 1)² has a
+    // form without a number. When they do not agree, piece by piece as below, where each piece is checked again)
+    const wrong = (k.kind === 'value' || k.kind === 'form') && spans.length > 0 && !await areaParts.agrees(numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN), d, spans, crossIn);
+    if (!live()) return;
     // ((2.3.0, NG-251) the engine finds no integral over a pole or a jump (1/x, floor(x), 1/∛x): cut there and worked out piece by piece, as the solids
-    const own = broken || (k.kind !== 'value' && k.kind !== 'form' && !auto && spans.length ? await areaByPieces(d, spans, live) : null);
+    const own = broken || (wrong || (k.kind !== 'value' && k.kind !== 'form' && spans.length && (k.kind !== 'absent' || late && !auto)) ? await areaParts.byPieces(d, spans, live) : null);
     if (!live()) return;
     if (own) {
       U.out.textContent = '';
@@ -544,7 +548,7 @@
       draw();
       return;
     }
-    if (k.kind !== 'value' && k.kind !== 'form') {
+    if (wrong || k.kind !== 'value' && k.kind !== 'form') {
       U.out.textContent = late ? (auto ? tr('t.it-takes-long-tap-area-again.205e00', 'It takes long: tap "Area" again to calculate it with the full time limit', '時間がかかります。もう一度「面積」をタップすると、制限時間いっぱいまで計算します') : tr('t.it-took-too-long-the-time.c9f6ae', 'It took too long (the time limit can be changed in the settings)', '時間がかかりすぎました（制限時間は設定で変えられます）'))
         : k.kind === 'absent' ? Bridge.noAnswer(k.why) : localMessage((k.kind === 'novalue' && k.message) || '') || tr('t.could-not-calculate-the-area.727463', 'Could not calculate the area', '面積を計算できませんでした');
       if (k.kind !== 'absent' || (late && !auto)) U.areaKey = key; // an automatic try that ran out of time, an engine that was stopped: a tap on "Area" tries again

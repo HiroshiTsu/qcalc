@@ -214,7 +214,8 @@
   const fmtV = (v) => (+(+v).toPrecision(10)).toLocaleString('en-US', { maximumSignificantDigits: 10 });
   // the exact value when it agrees with the numeric one, else the numeric one: { text, exact, v }
   function bestValue(ex, num, digits) {
-    if (ex && (!isFinite(num) || Math.abs(ex.v - num) <= 1e-5 * Math.max(1, Math.abs(num)))) return ex;
+    // ((2.3.0, NG-261) compared by the size of the value itself, not by 0.00001 for every value below 1)
+    if (ex && (!isFinite(num) || Math.abs(ex.v - num) <= Math.max(1e-5, Math.pow(10, 1 - (digits || 10))) * Math.abs(num) + 1e-13)) return ex;
     return isFinite(num) ? { text: '≈ ' + fmtV(+num.toPrecision(digits || 10)), exact: '', v: num, digits: digits || 10 } : null;
   }
   // a sum of parts: exact when all parts are

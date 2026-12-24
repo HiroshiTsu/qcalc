@@ -100,6 +100,14 @@
     const r = await Bridge.send('plot', { exprs: [e], min: engineNum(lo), max: engineNum(hi), steps: 24, var: 'x', opts: sampleOpts(), timeout: 5000 });
     return r.ok && r.series && r.series[0] ? { x: r.series[0].x, y: r.series[0].y } : null;
   }
+  // ((2.3.0, NG-255) samples closer and closer to an end of lo … hi (side 1: lo, −1: hi), down to 10⁻¹² of the range: a steep curve, as ln(x) at 0, can
+  // cross between the end and the first of the 400 samples: ln(x) from 0 to 2 around y = −3 had the volume 20.75, not 20.81)
+  async function endSamples(es, lo, hi, side) {
+    const w = engineNum(hi - lo), at = side > 0 ? `(${engineNum(lo)} + ${w} × 10^(−x))` : `(${engineNum(hi)} − ${w} × 10^(−x))`;
+    const r = await Bridge.send('plot', { exprs: es.map((e) => subXY(e, at, 'y')), min: '2.3', max: '12', steps: 97, var: 'x', opts: sampleOpts(), timeout: 5000 });
+    if (!r.ok || !Array.isArray(r.series) || r.series.length !== es.length) return null;
+    return r.series.map((s) => ({ x: s.x.map((q) => (side > 0 ? lo + (hi - lo) * Math.pow(10, -q) : hi - (hi - lo) * Math.pow(10, -q))), y: s.y })); // num-ok: approx (between which samples it crosses)
+  }
   // ((2.3.0, NG-247) Where the expression e (in x) breaks between two samples p and q: { v, text, kind }, kind 'pole' (it grows without end, 1/x at 0) or
   // 'jump' (its values on the two sides stay apart, floor(x) at 1); null: neither. Looked at closer and closer: at a pole the largest value grows
   // each time the window shrinks, at a jump the step stays. A change of sign alone does not tell a zero from a pole: until then the solid of 1/x
@@ -154,12 +162,14 @@
     }
     return out.sort((p, q) => p.v - q.v);
   }
+  // the values of e at the numbers xs (NaN: none)
+  const valuesAt = (e, xs) => Promise.all(xs.map(async (q) => numberOr(await askNumber(subXY(e, '(' + engineNum(q) + ')', 'y')), NaN, () => NaN)));
   // true unless the slopes of e on the two sides of x are seen to stay apart from m (its value there: y); no answer: as before
   async function smoothAt(e, x, y, m) {
     const size = Math.max(1e-3, Math.abs(x)), off = [];
     for (const h of [1e-3, 1e-5].map((q) => q * size)) {
-      const v = await sumVector('[' + [x - h, x + h].map((q) => subXY(e, '(' + engineNum(q) + ')', 'y')).join(', ') + ']', 25);
-      if (!v || v.length !== 2) return true;
+      const v = await valuesAt(e, [x - h, x + h]);
+      if (!v.every(isFinite)) return true;
       off.push(Math.max(Math.abs((y - v[0]) / h - m), Math.abs((v[1] - y) / h - m)));
     }
     return !(off[1] > 1e-3 * Math.max(1, Math.abs(m)) && off[1] > off[0] * 0.3);
@@ -185,7 +195,7 @@
   // null when there is none
   async function topIn(e, df, x, lo, hi, max) {
     if (x >= lo && x <= hi) {
-      const s = await sumVector('[' + [x, lo, hi].map((q) => subXY(df, '(' + engineNum(q) + ')', 'y')).join(', ') + ']', 25);
+      const s = await valuesAt(df, [x, lo, hi]);
       if (s && s.length === 3 && Math.abs(s[0]) <= 1e-6 * Math.max(Math.abs(s[1]), Math.abs(s[2]), 1e-300)) return x;
     }
     return cornerIn(e, lo, hi, max);
@@ -206,7 +216,7 @@
     for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
   }
   // (for the zeros, extrema and tangents of 0200)
-  const lineShape = { smoothAt, topIn, zerosTouched };
+  const lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples };
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
     const out = [];
@@ -262,7 +272,7 @@
     let k = kindOf(r);
     if (k.kind === 'absent' || k.kind === 'novalue') { r = await Bridge.send('calc', { expr, opts: iOpts(), timeout: 4000 }); k = kindOf(r); }
     if (k.kind === 'absent') return undefined;
-    if ((k.kind !== 'value' && k.kind !== 'form') || k.text.split(' ≈ ')[0].includes('=')) return null;
+    if ((k.kind !== 'value' && k.kind !== 'form') || String(k.first).includes('=')) return null; // ((2.3.0, NG-262) "√(5) / 2 = 0.5 × √(5)" is one value in two forms, not an equation: the line x/2 had no length)
     return { text: k.first, points: k.notAt.slice() };
   }
   // the length of the curve of f from a to b: ∫ √(1 + f′²) dx. 1.9.3: cut at the points inside the
@@ -275,7 +285,8 @@
     const cuts = [];
     if (isFinite(lo) && isFinite(hi)) {
       // ((2.3.0, NG-257) a curve with a pole inside has no end: until then the length of tan(x) from 0 to 2 was "≈ 4,300")
-      const S0 = await revSamplesOf([f], a, b), breaks = S0 && await breaksOf(f, S0[0].x, S0[0].y);
+      const r = await Bridge.send('plot', { exprs: [f], min: String(a), max: String(b), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 });
+      const breaks = r.ok && r.series && r.series[0] && await breaksOf(f, r.series[0].x, r.series[0].y);
       if (breaks && breaks.some((q) => q.kind === 'pole' && q.v > lo && q.v < hi)) return { inf: true };
       if (breaks) for (const q of breaks) if (q.v > lo + (hi - lo) * 1e-12 && q.v < hi - (hi - lo) * 1e-12) cuts.push({ v: q.v, text: q.text });
       for (const p of new Set(s.points)) {

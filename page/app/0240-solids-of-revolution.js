@@ -36,9 +36,8 @@
   }
   // the values of the expressions es (in x) at one point t: [numbers], or null
   const revAt = (es, t) => sumVector('[' + es.map((e) => subXY(e, '(' + t + ')', 'y')).join(', ') + ']', 20);
-  // the values of the curves es somewhere inside the piece q, to tell which is above which there (they keep that order all along the piece): { t, m }, or
-  // null. ((2.3.0, NG-254) not at the middle alone. Two curves may touch there, or be too close to be told apart, and the order seen there is then that of
-  // no other point: x² from −1 to 1 around y = −3 had the volume 0, and around x = −3 the volume −4π)
+  // the values of the curves es somewhere inside the piece q, to tell which is above which all along it: { t, m }, or null. ((2.3.0, NG-254) not at the
+  // middle alone, where two curves may touch: x² from −1 to 1 around y = −3 had the volume 0, and around x = −3 the volume −4π)
   async function revInside(q, es, apart) {
     let best = null;
     for (const w of [0.5, 0.2893, 0.7621, 0.0317, 0.9683, 0.0013, 0.9987]) {
@@ -70,13 +69,13 @@
   async function revCuts(es, lo, hi, a, b, seq) {
     const S0 = await revSamplesOf(es, a, b);
     if (!S0) return null;
-    const cuts = [], ends = [await endSamples(es, lo, hi, 1), await endSamples(es, lo, hi, -1)].filter(Boolean);
+    const cuts = [], ends = [await lineShape.endSamples(es, lo, hi, 1), await lineShape.endSamples(es, lo, hi, -1)].filter(Boolean);
     for (let n = 0; n < es.length; n++) {
       const { x, y } = S0[n];
       const scale = Math.max(1e-300, ...y.filter((v) => v !== null && isFinite(v)).map(Math.abs));
       const tol = 1e-9 * Math.max(1, scale);
       // ((2.3.0, NG-247) where the expression breaks (a pole, a jump): a cut there, and no zero looked for across it
-      const breaks = await breaksOf(es[n], x, y);
+      const breaks = await lineShape.breaksOf(es[n], x, y);
       if (!breaks) return null;
       if (seq && seq()) return null;
       cuts.push(...breaks);
@@ -93,7 +92,7 @@
         const e = s[n];
         for (let i = 1; i < e.x.length; i++) {
           const [v, w] = [e.y[i - 1], e.y[i]];
-          if (v === null || w === null || !isFinite(v) || !isFinite(w) || !v || !w || (v < 0) === (w < 0)) continue;
+          if (!v || !w || !isFinite(v) || !isFinite(w) || (v < 0) === (w < 0)) continue;
           const pq = [Math.min(e.x[i - 1], e.x[i]), Math.max(e.x[i - 1], e.x[i])];
           if (!br.some(([p, q]) => p <= pq[1] && q >= pq[0]) && !breaks.some((q) => q.v >= pq[0] && q.v <= pq[1])) br.push(pq);
         }
@@ -115,15 +114,6 @@
     return cuts.filter((c) => c.v > lo + span * 1e-10 && c.v < hi - span * 1e-10).sort((p, q) => p.v - q.v)
       .filter((c, i, arr) => i === 0 || c.v - arr[i - 1].v > span * 1e-10);
   }
-  // ((2.3.0, NG-255) samples closer and closer to an end of lo … hi (side 1: lo, −1: hi), from two of the 400 steps down to 10⁻¹² of the range: a curve
-  // that goes steeply there, as ln(x) at 0, can cross between the end and the first sample. ln(2x) + e^(2x + 0.5) crosses −3 at 0.0048, and its solid
-  // from 0 to 2 was wrong in the 6th digit)
-  async function endSamples(es, lo, hi, side) {
-    const w = engineNum(hi - lo), at = side > 0 ? `(${engineNum(lo)} + ${w} × 10^(−x))` : `(${engineNum(hi)} − ${w} × 10^(−x))`;
-    const r = await Bridge.send('plot', { exprs: es.map((e) => subXY(e, at, 'y')), min: '2.3', max: '12', steps: 97, var: 'x', opts: sampleOpts(), timeout: 5000 });
-    if (!r.ok || !Array.isArray(r.series) || r.series.length !== es.length) return null;
-    return r.series.map((s) => ({ x: s.x.map((q) => (side > 0 ? lo + (hi - lo) * Math.pow(10, -q) : hi - (hi - lo) * Math.pow(10, -q))), y: s.y })); // num-ok: approx (between which samples it crosses)
-  }
   // the engine's samples of the expressions es on a..b: for each, { x: [], y: [] } (y null where not real)
   async function revSamplesOf(es, a, b) {
     if (!es.length) return [];
@@ -137,8 +127,8 @@
     for (let i = 0; i + 1 < bounds.length; i++) out.push({ lo: bounds[i].v, hi: bounds[i + 1].v, a: bounds[i].text, b: bounds[i + 1].text, pa: bounds[i].kind === 'pole', pb: bounds[i + 1].kind === 'pole' });
     return out;
   }
-  // ((2.3.0, NG-256) whether ∫ F has no end at an end of the piece p where a curve has a pole. Its place is known to 15 digits only when it is not a
-  // simple number, and the rule, which stops there, sees a large number and not an infinite one: the area under tan(3x + 0.5) from −1 to 0 was "≈ 22")
+  // ((2.3.0, NG-256) whether ∫ F has no end at an end of the piece p where a curve has a pole: with 15 digits of its place the rule sees a large number, not
+  // an infinite one: the area under tan(3x + 0.5) from −1 to 0 was "≈ 22")
   async function poleEndless(F, p) {
     const w = p.hi - p.lo, at = [].concat(p.pa ? [[p.lo, 1]] : [], p.pb ? [[p.hi, -1]] : []);
     for (const [v, s] of at) {
@@ -174,15 +164,12 @@
   // the area between d (f − g) and 0 over the parts [{ lo, hi, a, b }], cut where d changes its sign or breaks: a sum as those of the solids, { inf }, or
   // null. onlyBroken: null when d breaks nowhere
   async function areaByPieces(d, parts, live, onlyBroken) {
-    if (onlyBroken) {
-      let any = false;
-      for (const p of parts) {
-        const s = await revSamplesOf([d], p.a, p.b), breaks = s && await breaksOf(d, s[0].x, s[0].y);
-        if (!live()) return null;
-        if (breaks && breaks.some((q) => q.v > p.lo && q.v < p.hi)) { any = true; break; }
-      }
-      if (!any) return null;
+    let any = !onlyBroken;
+    for (const p of any ? [] : parts) {
+      const s = await revSamplesOf([d], p.a, p.b), breaks = s && await lineShape.breaksOf(d, s[0].x, s[0].y);
+      any = any || !!breaks && breaks.some((q) => q.v > p.lo && q.v < p.hi);
     }
+    if (!any || !live()) return null;
     const vals = [];
     for (const p of parts) {
       const cuts = await revCuts([d], p.lo, p.hi, p.a, p.b, () => !live());
@@ -196,6 +183,20 @@
     }
     return vals.length ? sumValues(vals) : null;
   }
+  // false when the area v is seen not to be the sum of the numeric integrals of |d| over the spans, cut at the crossings of crossIn
+  async function areaAgrees(v, d, spans, crossIn) {
+    let sum = 0, off = 1e-6;
+    for (const p of spans) {
+      const at = [p.a].concat(crossIn(p.lo, p.hi), [p.b]);
+      for (let i = 0; i + 1 < at.length; i++) {
+        const n = i < 9 ? await tsIntegral(d, at[i], at[i + 1]) : null;
+        if (!n || n.inf || n.digits < 4) return isFinite(v);
+        sum += Math.abs(n.v); off = Math.max(off, Math.pow(10, 1 - n.digits));
+      }
+    }
+    return Math.abs(sum - v) <= off * Math.abs(sum) + 1e-12;
+  }
+  const areaParts = { byPieces: areaByPieces, agrees: areaAgrees };
   // a value of an expression without x (an end face): { text, exact, v } or null
   async function revConst(e) {
     const num = numberOr(await askNumber(e), NaN, () => NaN);
@@ -1433,7 +1434,7 @@
         const arc = await revArc(s.e);
         if (stale()) return;
         if (!arc) { bad = tr('t.could-not-be-calculated.2e0b0f', 'could not be calculated', '計算できませんでした'); break; }
-        const F = `2π × ${s.w} × ${arc.L}`;
+        const F = `2π × (${s.w}) × (${arc.L})`; // ((2.3.0, NG-260) both in brackets: around x = −1 the distance x + 1 was read as 2π × x + 1 × L: 27.98 for x² from −1 to 2, not 97.61)
         const v = await revIntegral(F, p, arc.points);
         if (stale()) return;
         if (late()) { bad = tr('t.took-too-long.e9ef5d', 'took too long', '時間がかかりすぎました'); break; }
