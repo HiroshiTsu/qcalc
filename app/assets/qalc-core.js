@@ -1791,6 +1791,11 @@ return [c === '℧' ? 'S' : 'lb', ''];
 const m = /^[℃℉㍱-㏟㏿]$/.test(c) ? /^(°?\p{L}+)([23]?)$/u.exec(c.normalize('NFKC')) : null;
 return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
 }
+const DEGREES = /^(?:°|[Dd]eg(?:rees?)?)[ \u00a0\u202f\u2009]*(?:([CF])|([Cc])(?:elsius|entigrade)|([Ff])ahrenheit)(?![\p{L}\p{N}_(])/u;
+function degreesIn(t) {
+const m = DEGREES.exec(t);
+return m && { n: m[0].length, unit: '°' + (m[1] || m[2] || m[3]).toUpperCase(), alone: m[1] || '' };
+}
 const isUnit = (w) => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 const isMeasure = (w) => isUnit(w) || SHORT.has(w) || /^(?:°.|[kMGTmµμ]?(?:Wh|VA|Ah|VAr)|[€$£¥₩₹G]|[A-Z]{3})$/.test(w);
 const ONE_VALUE = new Set('erf erfc erfi erfinv zeta gamma digamma Si Ci Ei Li li Shi Chi lambertw bernoulli heaviside sgn arg conj re im frac trunc totient'.split(' '));
@@ -2073,6 +2078,13 @@ continue;
 }
 if (t.k === 'ref') {
 push('ref', v, t.a, t.b);
+continue;
+}
+const dg = v === '°' || /^[Dd]eg/.test(v) ? degreesIn(s.slice(t.a, t.a + 40)) : null;
+if (dg && !(v === '°' && dg.n === 2) && (!dg.alone || (!ownSet.has(dg.alone) && !!last() && last().k === 'num'))) {
+push('name', dg.unit, t.a, t.a + dg.n);
+while (L[n + 1] && L[n + 1].b <= t.a + dg.n)
+n++;
 continue;
 }
 if (v === '#')
@@ -2834,7 +2846,7 @@ const x = this.t[this.p++], from2 = this.p;
 while (this.peek() && !this.word('where'))
 this.p++;
 const end = this.peek();
-e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
 if (e.to === '' && !this.holes)
 this.wrong('to');
 if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to)))
@@ -4942,11 +4954,16 @@ s = op + '(' + s + (v.k === 'hole' ? '' : (x[0].v.k === 'hole' && v === x[1].v ?
 return s;
 }
 const LEVELS = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
+const SHIFTED = /^(?:°[CF]|[℃℉]|o[CF]|[Cc]elsius|[Cc]entigrades?|[Ff]ahrenheit)$/;
 function leveled(n) {
+if (n.k === 'range' && n.op !== '…') {
+const l = leveled(n.l);
+return l && { ...n, l };
+}
 if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×')
 return null;
 const u = n.x[1].v, v = n.x[0].v;
-if (u.k !== 'name' || !LEVELS.has(u.name) || (v.k !== 'num' && v.k !== 'name'))
+if (u.k !== 'name' || u.as === 'own' || !(LEVELS.has(u.name) ? v.k === 'num' || v.k === 'name' : SHIFTED.test(u.name)))
 return null;
 const less = { k: 'neg', x: v, a: v.a, b: v.b };
 return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };

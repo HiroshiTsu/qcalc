@@ -228,7 +228,17 @@ test('TR25 digits in groups by _, and then letters (NG-114)', () => {
   for (const t of ['1_', '1__0', '1_0_']) assert.equal(parse(t).k, 'refused', t);
 });
 test('TR26 a minus before a level goes with its number: −3 dBm is 0.5 mW (NG-201)', () => {
-  all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2', '−5 °C': '-(5*°C)' });
+  all({ '−3 dBm': '(-3)*dBm', '-3dBm to mW': '((-3)*dBm) to mW', '2 × −3 dBm': '2*((-3)*dBm)', '−3 dB': '(-3)*dB', '-(3 dBm)': '-(3*dBm)', '10 dBm − 3 dBm': '(10*dBm)-(3*dBm)', '−3 km': '-(3*km)', '5 arcsec²': '5*(arcsec^2)', 'x/arcsec²': 'x/(arcsec^2)', '3600 arcsec': '3600*arcsec', 'arcsec(2)²': 'arcsec(2)^2' });
+});
+// ('−5 °C' was looked for as -(5*°C) in TR26: minus 278.15 K, and −5 °C + 10 K was −268.15 K in 2.2.1)
+test('TR27 a minus before °C and °F goes with its number, with its spread too (NG-164)', () => {
+  all({ '−5 °C': '(-5)*°C', '−5℃ + 10 K': '((-5)*°C)+(10*K)', '−40 °C = −40 °F': '((-40)*°C) = ((-40)*°F)', '20 °C − −5 °C': '(20*°C)-((-5)*°C)', '−2² °C': '(-(2^2))*°C', '−x °C': '(-x)*°C', '−5 °C/min': '((-5)*°C)/min',
+    '−5 °C ± 1 K': '((-5)*°C)±(1*K)', '−3 dBm ± 1 dBm': '((-3)*dBm)±(1*dBm)', '−5 celsius + 1 K': '((-5)*celsius)+(1*K)', '−5 fahrenheit': '(-5)*fahrenheit', 'max(−5 °C, 3 °C)': 'max((-5)*°C, 3*°C)',
+    '-(5 °C)': '-(5*°C)', '20 °C − 5 °C': '(20*°C)-(5*°C)', '−5 °C²': '-(5*(°C^2))', '−5 K': '-(5*K)', '−5 °': '-(5*deg)' });
+});
+test('TR28 degrees celsius, deg F and ° C are the units °C and °F, not an angle times them (NG-165)', () => {
+  all({ '5 degrees celsius': '5*°C', '−5 degrees Celsius + 1 K': '((-5)*°C)+(1*K)', '98.6 degrees fahrenheit to degrees celsius': '(98.6*°F) to °C', '98.6 deg F to deg C': '(98.6*°F) to °C', '25 ° C to ° F': '(25*°C) to °F', '5degC': '5*°C', '5 °celsius': '5*°C', '5 ° C, 3 ° F': '[5*°C, 3*°F]',
+    '30 degrees': '30*degrees', 'sin 30 deg': 'sin(30)*deg', 'pi to deg': 'pi to deg', 'x° C': '(x*deg)*C', '5 deg CO2': '5*deg*CO2', '1 rad to degrees': '(1*rad) to degrees' });
 });
 test('an answer after a function without brackets is read before it is put in, with its power (NG-427, NG-349)', () => {
   for (const t of ['log #1, 2', 'ln #1²', 'sin #1°', 'ln ans^2', '1 + cos #1!']) assert.equal(takesAnswer(t), true, t);
