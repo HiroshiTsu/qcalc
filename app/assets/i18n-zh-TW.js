@@ -2965,6 +2965,7 @@
     "t.to.3a59c4": " 到 ",
     "t.and-cannot-be-used-in-this.660c21": "這一欄不能使用「,」或「;」",
     "t.separates-values-so-the.73086a": "「,」用來分隔數值，所以結果是一串數值（小數點是「.」）",
+    "t.separates-values-is-of.805356": "「,」用來分隔數值，所以這裡的 {0} 是用 {1} 個數值計算的（小數點是「.」）",
     "t.calculus-under-a-2d-graph.ad7e76": "2D 圖形下方的「微積分」會畫出 f′ 與 ∫f、x = a 處的切線，並標出零點與極值；3D 的「偏導數」會畫出 ∂f/∂x 與 ∂f/∂y。",
     "t.never-shows-all-digits-of.70d839": "選「不使用」時，大的整數也會顯示所有位數",
     "t.none.3c6b18": "（無）",

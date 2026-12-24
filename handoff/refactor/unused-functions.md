@@ -8,16 +8,16 @@
 
 | 関数 | 行 | 長さ | 部品 | 呼ぶのは（使われない関数だけ） |
 |---|---|---|---|---|
-| escRe | 10972 | 1 | 0150-a-line-of-the.js | — |
+| escRe | 11049 | 1 | 0150-a-line-of-the.js | — |
 
 ## 手で確かめる（4）
 
 | 関数 | 行 | 長さ | 部品 | 名前が出てくる所 |
 |---|---|---|---|---|
-| firstPart | 7439 | 1 | 0120-giac-3.js | qalc-core.js |
-| legacyInsertText | 7594 | 1 | 0120-giac-3.js | qalc-core.js |
-| halfUlp | 7620 | 1 | 0120-giac-3.js | qalc-core.js |
-| decParts | 7772 | 1 | 0120-giac-3.js | qalc-core.js |
+| firstPart | 7452 | 1 | 0120-giac-3.js | qalc-core.js |
+| legacyInsertText | 7661 | 1 | 0120-giac-3.js | qalc-core.js |
+| halfUlp | 7687 | 1 | 0120-giac-3.js | qalc-core.js |
+| decParts | 7840 | 1 | 0120-giac-3.js | qalc-core.js |
 
 ## core の関数でページが呼ばないもの（169）
 
@@ -29,6 +29,7 @@
 | QalcCore.names.inBrackets | core の中で 7 回 | ある |
 | QalcCore.names.isAns | core の中で 1 回 | ある |
 | QalcCore.names.isTypedName | core の中で 2 回 | ある |
+| QalcCore.names.formulaWords | — | ある |
 | QalcCore.names.wordNamed | core の中で 2 回 | ある |
 | QalcCore.lex.fromAnswer | core の中で 5 回 | ある |
 | QalcCore.lex.putName | — | ある |
@@ -40,16 +41,16 @@
 | QalcCore.functions.oneOf | core の中で 9 回 | ない |
 | QalcCore.functions.isPowered | core の中で 8 回 | ない |
 | QalcCore.functions.OTHER_NAMES | core の中で 6 回 | ある |
-| QalcCore.functions.CALL_NAMES | core の中で 4 回 | ない |
+| QalcCore.functions.CALL_NAMES | core の中で 5 回 | ない |
 | QalcCore.functions.TEXT_NAMES | core の中で 4 回 | ない |
 | QalcCore.functions.TEXT_GIVING | core の中で 2 回 | ない |
-| QalcCore.functions.NUMBER_TEXTS | core の中で 3 回 | ない |
+| QalcCore.functions.NUMBER_TEXTS | core の中で 5 回 | ない |
 | QalcCore.functions.DIGIT_NAMES | core の中で 3 回 | ない |
 | QalcCore.functions.OBJECT_NAMES | core の中で 2 回 | ない |
 | QalcCore.functions.REST_NAMES | core の中で 2 回 | ない |
-| QalcCore.functions.isOther | core の中で 6 回 | ある |
+| QalcCore.functions.isOther | core の中で 7 回 | ある |
 | QalcCore.functions.INFIX_NAMES | core の中で 7 回 | ない |
-| QalcCore.functions.takingOf | core の中で 9 回 | ある |
+| QalcCore.functions.takingOf | core の中で 11 回 | ある |
 | QalcCore.functions.isOfExpression | core の中で 2 回 | ない |
 | QalcCore.symbols.LANGS | core の中で 1 回 | ある |
 | QalcCore.symbols.FIELDS | — | ある |
@@ -59,7 +60,6 @@
 | QalcCore.symbols.POWER | core の中で 3 回 | ない |
 | QalcCore.symbols.ownWord | core の中で 1 回 | ある |
 | QalcCore.symbols.barsOf | core の中で 4 回 | ある |
-| QalcCore.symbols.givenNames | core の中で 13 回 | ない |
 | QalcCore.symbols.twinOf | core の中で 3 回 | ある |
 | QalcCore.symbols.withTwins | core の中で 2 回 | ある |
 | QalcCore.symbols.ownBody | core の中で 4 回 | ある |
@@ -81,7 +81,7 @@
 | QalcCore.units.K_WHOLE | core の中で 2 回 | ない |
 | QalcCore.units.LONG_PREFIXES | core の中で 2 回 | ない |
 | QalcCore.units.SHORT_PREFIXES | core の中で 2 回 | ない |
-| QalcCore.vars.isUnit | core の中で 15 回 | ある |
+| QalcCore.vars.isUnit | core の中で 16 回 | ある |
 | QalcCore.vars.isConstant | core の中で 4 回 | ない |
 | QalcCore.vars.kiloOf | core の中で 3 回 | ある |
 | QalcCore.vars.unitOf | core の中で 5 回 | ある |
@@ -105,19 +105,19 @@
 | QalcCore.mixed.follows | core の中で 3 回 | ある |
 | QalcCore.scope.scopeOf | core の中で 2 回 | ある |
 | QalcCore.tree.other | core の中で 51 回 | ある |
-| QalcCore.tree.unread | core の中で 11 回 | ある |
+| QalcCore.tree.unread | core の中で 12 回 | ある |
 | QalcCore.tree.isQuantity | core の中で 9 回 | ない |
 | QalcCore.tree.isMeasuredNumber | core の中で 4 回 | ない |
 | QalcCore.tree.uncertain | core の中で 7 回 | ない |
 | QalcCore.tree.oneNumber | core の中で 5 回 | ない |
 | QalcCore.tree.isNumber | core の中で 5 回 | ない |
 | QalcCore.tree.beginsMeasured | core の中で 5 回 | ない |
-| QalcCore.tree.measured | core の中で 10 回 | ある |
+| QalcCore.tree.measured | core の中で 13 回 | ある |
 | QalcCore.tree.isUnitName | core の中で 11 回 | ない |
 | QalcCore.tree.angles | core の中で 6 回 | ある |
-| QalcCore.tree.letter | core の中で 48 回 | ある |
-| QalcCore.tree.parts | core の中で 51 回 | ある |
-| QalcCore.tree.uses | core の中で 17 回 | ある |
+| QalcCore.tree.letter | core の中で 49 回 | ある |
+| QalcCore.tree.parts | core の中で 52 回 | ある |
+| QalcCore.tree.uses | core の中で 18 回 | ある |
 | QalcCore.tree.variableFirst | core の中で 4 回 | ない |
 | QalcCore.tree.valued | core の中で 8 回 | ない |
 | QalcCore.tree.single | core の中で 5 回 | ない |
@@ -125,6 +125,7 @@
 | QalcCore.tree.logical | core の中で 5 回 | ない |
 | QalcCore.tree.whereGives | core の中で 7 回 | ある |
 | QalcCore.tree.nameAs | core の中で 4 回 | ない |
+| QalcCore.engine.hasOwnSpread | core の中で 3 回 | ある |
 | QalcCore.engine.changesSomething | core の中で 1 回 | ある |
 | QalcCore.answer.withoutPolar | core の中で 1 回 | ある |
 | QalcCore.answer.ofReply | core の中で 1 回 | ある |
@@ -143,14 +144,7 @@
 | QalcCore.numbers.withoutGroups | core の中で 1 回 | ある |
 | QalcCore.numbers.readField | — | ある |
 | QalcCore.numbers.sigText | — | ある |
-| QalcCore.write.bare | core の中で 72 回 | ある |
-| QalcCore.width.ends | core の中で 22 回 | ある |
-| QalcCore.width.spanOf | core の中で 2 回 | ある |
-| QalcCore.width.padSure | core の中で 4 回 | ある |
-| QalcCore.width.nearIn | core の中で 2 回 | ある |
-| QalcCore.width.longIn | core の中で 4 回 | ある |
-| QalcCore.value.wideDec | core の中で 2 回 | ある |
-| QalcCore.value.hasOwnSpread | core の中で 3 回 | ある |
+| QalcCore.write.bare | core の中で 73 回 | ある |
 | QalcCore.async.LANES | core の中で 2 回 | ある |
 | QalcCore.clock.fixed | core の中で 7 回 | ある |
 | QalcCore.fresh.settingsKey | core の中で 2 回 | ある |
@@ -167,12 +161,12 @@
 | QalcCore.real.neg | core の中で 59 回 | ある |
 | QalcCore.real.div | core の中で 18 回 | ある |
 | QalcCore.real.pow | core の中で 33 回 | ある |
-| QalcCore.real.whole | core の中で 76 回 | ある |
+| QalcCore.real.whole | core の中で 77 回 | ある |
 | QalcCore.real.gcd | core の中で 9 回 | ある |
 | QalcCore.real.lcm | core の中で 8 回 | ある |
 | QalcCore.real.compare | core の中で 3 回 | ある |
 | QalcCore.real.not | core の中で 97 回 | ある |
-| QalcCore.real.all | core の中で 92 回 | ある |
+| QalcCore.real.all | core の中で 94 回 | ある |
 | QalcCore.real.some | core の中で 7 回 | ある |
 | QalcCore.real.alike | — | ある |
 | QalcCore.real.noValue | core の中で 3 回 | ある |
@@ -194,3 +188,9 @@
 | QalcCore.shop.toStep | core の中で 1 回 | ある |
 | QalcCore.shop.moneyScale | core の中で 1 回 | ある |
 | QalcCore.shop.roundFn | core の中で 1 回 | ない |
+| QalcCore.width.ends | core の中で 22 回 | ある |
+| QalcCore.width.spanOf | core の中で 2 回 | ある |
+| QalcCore.width.padSure | core の中で 4 回 | ある |
+| QalcCore.width.nearIn | core の中で 2 回 | ある |
+| QalcCore.width.longIn | core の中で 4 回 | ある |
+| QalcCore.value.wideDec | core の中で 2 回 | ある |

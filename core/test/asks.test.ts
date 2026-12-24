@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { constantIn, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
+import { unbased, constantIn, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const ONLY = ['laplace', 'partfrac'];
@@ -96,7 +96,18 @@ test('NG-234 whose ± an answer has: typed, of a line, of a name of the user; no
   useDefined(() => Object.keys(V), () => false, () => null, (n) => V[n] || null);
   try { assert.deepEqual(['a*3', 'b*3', 'c+1', 'a+b', '2'].map((t) => spread(t)), [true, false, true, true, false]); } finally { useDefined(null); }
 });
+test('AK-S one “,” right between digits after a function without brackets is said: total 100,01 is 101 (2.3.0)', () => {
+  const at = (t: string): unknown => { const n = notices(t); return n && n.apart; };
+  assert.deepEqual(['total 100,01', 'mean 2,5; 3,5', 'max 1,5'].map(at), [{ name: 'total', n: 2 }, { name: 'mean', n: 4 }, { name: 'max', n: 2 }]);
+  for (const t of ['total 1,2,3', 'total 2, 5', 'log 8,2', 'gcd 12,18', 'total(1,5)', 'total 1,000', '[1,5]']) assert.equal(at(t), null, t);
+});
 test('AK-C the C of an answer is the constant only where an integral without limits or a differential equation is in it; else it is coulombs (NG-731, NG-738)', () => {
   for (const t of ['∫x² dx', 'integrate(x^2)', 'integrate(x^2, x) + 1', 'dsolve(diff(y, x) = y)', '3 ∫x dx']) assert.equal(constantIn(t), true, t);
   for (const t of ['(4/3) C', 'sqrt(2) C', '2 A × 1 s / 3', 'integrate(2 C x, x, 0, 1)', '#1 × 3', 'ans + 1']) assert.equal(constantIn(t), false, t);
+});
+test('AK-U the base an answer is written in is left out of what it is worth', () => {
+  assert.deepEqual(['0.1 to hex', '(1/3 + 1) to base 12', '3 km to m', '5'].map(unbased), ['0.1', '(1/3 + 1)', '3 km to m', '5']);
+});
+test('AS-D the value of a definition, as = answers it: with x defined too (NG-566)', () => {
+  for (const [t, want] of Object.entries({ 'x = 3': '3', 'x := 2+3': '2+3', ' rate = 5% ': '5%', 'a = 2 m': '2 m', 'x = 2x + 1': '', 'xy = 6': '6', 'x == 3': '', 'f(x) := 2x': '', 'x = 3 = 3': '', 'x =': '', '3 = x': '', '2+3': '', 'x = 3, y = 4': '' })) assert.equal(definedAs(t), want, t);
 });

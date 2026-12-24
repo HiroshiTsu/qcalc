@@ -207,6 +207,10 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const parts = whole && r.length < 24 ? factorsOf(r) : null; // (a function before its bracket has gone back already)
       if (parts && !(i === 0 && unitAt(at))) { let k = at; for (const n of parts) { push('name', n, k, k + n.length, markOf(n)); k += n.length; } return; }
       if (i === 0 && whole && longUnit(r) && (!/^[xyz]/.test(r) || r.length > 5)) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
+      // (one place for a unit with its power after it: second2, section3, abΩ2 are second², section³, abΩ², asked before a function or a Greek letter is taken out of the word (sec and
+      // ond2, ab and Ω and 2, NG-567). Not where the unit is a function too, sec2 of 2, nor a letter that has a value)
+      const u = i === 0 && whole ? /^\p{L}{2,}(?=\d+$)/u.exec(r) : null;
+      if (u && !functionOf(u[0]) && isMeasure(u[0]) && (longUnit(u[0]) || !Array.from(u[0]).some((c) => letters().has(c)))) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; }
       // the name of a function at the start, its operand run on: sinx, ln2 (before a number or |), log2x
       const f = longest(r);
       if (f && ((whole && r.length === f.length) || !whole || !longUnit(r)) && !(whole && INFIX.has(r.slice(f.length)))) { // (expand( is no exp and (, NG-208)
@@ -575,14 +579,21 @@ function rows(t: Tok[], own: ReadonlySet<string>): Tok[] {
   });
   const out: Tok[] = [];
   let unitBefore = false;
-  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%') && !x.sp) || (x.v === '|' && x.side === -1);
+  const ends = (x: Tok): boolean => x.k !== 'op' ? x.k !== 'fn' : op(x, ')}]°′″') || (x.k === 'op' && /^!+$/.test(x.v)) || (op(x, '%‰‱') && !x.sp) || (x.v === '|' && x.side === -1);
   const starts = (x: Tok | undefined): boolean => !!x && (x.k !== 'op' ? x.k !== 'sup' : op(x, '({[√∛∜') || x.side === 1);
-  t.forEach((x, j) => {
+  // (does a value begin right after the sign at j: [1 -2], [7 --3]; 7 --3 was 7 + 3, NG-559)
+  // ([5 nCr 2], [7 mod 3]: one value; rem is a unit too)
+  const between = (x: Tok): boolean => x.k === 'name' && !x.unk && !own.has(x.v) && x.v !== 'rem' && (INFIX.has(x.v) || !!LOGIC[x.v] || /^n[CP]r$/.test(x.v));
+  const signed = (j: number): boolean => { const q = t[j + 1]; return op(t[j], '−+!') && !!q && !q.sp && (starts(q) || signed(j + 1)); };
+  t.forEach((x0, j) => {
     const p = out[out.length - 1], q = t[j + 1];
+    // ([30 min (3)]: 30 minutes and 3, not 30 and min(3), NG-563)
+    const x: Tok = x0.k === 'fn' && !!p && p.k === 'num' && rowOf[j] >= 0 && !comma[rowOf[j]] && op(q, '(') && q!.sp && longUnit(x0.v) && !own.has(x0.v) ? { ...x0, k: 'name', v: x0.v === 'sec' ? 's' : x0.v } : x0;
     // ([1  ¥500], [3  A.2]: the sign of a currency, or a unit, right before a number is of that number (NG-722: [3 A.2] had become 3 A × 0.2, [2 km5] 2 × 5 km; m2 and m3 are powers); [1  euler]: a constant is an element, NG-213)
-    const unit = !!p && (p.k === 'num' || unitBefore) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
+    // ([3 m*2 4] is 3, 2 m and 4, as in 2.2.0: a sign and a number right after the name, with no space, are of it; NG-729)
+    const unit = !!p && (p.k === 'num' || unitBefore) && !(op(q, '×·*/÷−-+') && !q!.sp && t[j + 2] && t[j + 2].k === 'num' && !t[j + 2].sp) && x.k === 'name' && !x.unk && !isConstant(x.v) && !(q && q.k === 'num' && !q.sp) && !NO_UNIT.test(x.v) && !/^\p{L}+(?:[014-9]|\d\d+)$/u.test(x.v) && !own.has(x.v) && !(op(q, '(') && !q.sp);
     unitBefore = unit;
-    if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && ((starts(x) && !unit) || (op(x, '−+!') && q && !q.sp && starts(q)))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
+    if (p && x.sp && rowOf[j] >= 0 && !comma[rowOf[j]] && ends(p) && !between(p) && !between(x) && ((starts(x) && !unit) || signed(j))) out.push({ k: 'op', v: ',', a: x.a, b: x.a, sp: false });
     out.push(x);
   });
   return out;
@@ -765,7 +776,9 @@ class Reader {
     const taking = this.taking;
     this.taking = '';
     this.p++;
-    do { by.push(this.expr(4)); } while ((this.word('and') || (this.op(',') && (all || (!!this.peek(1) && this.peek(1)!.k === 'name' && this.op('=', 2))))) && ++this.p > 0);
+    // (a = 2 = 3, a = 2 m == 3 m: two values for one letter; the last one was taken without a word)
+    const one = (): Tree => { const y = this.expr(4); if (y.k === 'logic' && y.x.length > 1 && y.x.every((q) => q.k === 'rel' && q.op === '=') && y.x[0].k === 'rel' && y.x[0].l.k === 'name' && !this.holes) refuse('unread', this.s.slice(y.a, y.b)); return y; };
+    do { by.push(one()); } while ((this.word('and') || (this.op(',') && (all || (!!this.peek(1) && this.peek(1)!.k === 'name' && this.op('=', 2))))) && ++this.p > 0);
     this.taking = taking;
     return by;
   }
@@ -1479,10 +1492,12 @@ function parseIn(typed: string, holes: boolean): Tree {
   if (odd) other('a sign');
   const word = h && !holes ? wordNamed(h) : '';
   if (word && (h!.sign === ':=' || h!.args === null || !knownCall(h!.name))) refuse('name', word); // (mod(5, 3) = 2 is a comparison)
+  // (its expression read at its own place in the text: the names were cut out of f(x) := 1 + integrate(…) 7 letters late, “egrate” is not a function, NG-737)
+  const body = d ? d.head.replace(/[^]/g, ' ') + d.body : '';
   // (sum(k, k, 1, 10) = 55 is a comparison: a function of the engine is not given a value by =, NG-215)
-  if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart())))) return { k: 'define', head: d.head.trim(), x: new Reader(tokens(d.body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d.body, holes).read(), a: 0, b: s.length };
+  if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart())))) return { k: 'define', head: d.head.trim(), x: new Reader(tokens(body, argsOf(d.args).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), body, holes).read(), a: 0, b: s.length };
   const name = d && !holes && d.args === null ? d.name : '';
-  if (name && !/=|[,;]/.test(d!.body) && d!.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d!.body))) && newName(name)) return { k: 'define', head: d!.head.trim(), x: new Reader(tokens(d!.body), d!.body, holes).read(), a: 0, b: s.length };
+  if (name && !/=|[,;]/.test(d!.body) && d!.body.trim() && !own(name) && (/[\d₀-₉]$/.test(name) || (name.length > 1 && !/[xyz]/.test(d!.body))) && newName(name)) return { k: 'define', head: d!.head.trim(), x: new Reader(tokens(body), body, holes).read(), a: 0, b: s.length };
   const t = closed(tokens(s)), Z = t[t.length - 1];
   if (!holes && t.length > 1 && Z.k === 'op' && Z.v === '=' && s.slice(Z.a, Z.b) === '=' && !t.some((x) => x.v === 'where' || (x !== Z && x.v === '='))) t.pop(); // (2 + 3 =, as on a calculator)
   // (brackets with nothing in them, and the name undefined alone, are no value: ( was 0)

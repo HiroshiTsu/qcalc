@@ -38,3 +38,7 @@
 
 - 説明書、「新しいこと」、Play の文、実機の確かめの紙の「キーの上の 3 つ」を「左上の 関数電卓 ▾」に直す（QCalc実装6）。
 - feature/chips-230（QCalc実装8）と、0520 の updateChips・fitBar が近い。両方の変更を残す。
+
+## feature/chips-230 と合わせた（14:36）
+
+feature/chips-230 1febaa53（DEG の一覧）を取り込んだ。重なったのは style.css の 1 か所（消した段の行と、新しい一覧の行）だけで、両方を残した。合わせた後：test-ui230-modes 59 / 59、test-ui230 23 / 23、部品・訳・目盛りの点検は合格。

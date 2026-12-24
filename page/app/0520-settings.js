@@ -444,18 +444,18 @@
     toast(trf('t.precision-digits.f75622', 'Precision: {0} digits', '有効桁数：{0} 桁', n), 1400);
   }
   const PREC_CHOICES = [10, 15, 20, 30, 50, 100];
+  async function precisionOther(cur) {
+    const v = await promptSheet(tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数'), String(cur), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), null, true);
+    if (v === null) return;
+    const n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
+    if (Number.isFinite(n)) await setPrecisionNow(n);
+  }
   async function precisionSheet() {
     const cur = Number(S.precision); // num-ok: count
     const k = await sheet(tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数'), PREC_CHOICES.map((n) => [String(n), (n === cur ? '✓ ' : '') + trf('t.digits.bce715', '{0} digits', '{0} 桁', n)])
       .concat([['other', (PREC_CHOICES.indexOf(cur) < 0 ? '✓ ' + trf('t.digits.bce715', '{0} digits', '{0} 桁', cur) + ' · ' : '') + tr('t.other.10cf91', 'Other…', 'その他…')]]));
     if (!k) return;
-    if (k === 'other') {
-      const v = await promptSheet(tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数'), String(cur), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), null, true);
-      if (v === null) return;
-      const n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
-      if (Number.isFinite(n)) await setPrecisionNow(n);
-      return;
-    }
+    if (k === 'other') { await precisionOther(cur); return; }
     await setPrecisionNow(Number(k));
   }
   function cycle(key, values) {
@@ -469,7 +469,40 @@
   // ((1.18.0, 11-30 07:28) a line kept after =: back into the history, its expression left in the field to be worked out with the new digits;
   // the sheet would empty the field)
   $('#chip-prec').addEventListener('click', () => { vibrate(); if (kept) releaseKept('edit'); precisionSheet(); });
-  $('#chip-angle').addEventListener('click', () => { vibrate(); cycle('angle', ['rad', 'deg', 'gra']); toast(tr('t.angle.063113', 'Angle: ', '角度：') + { rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') }[S.angle], 1200); });
-  $('#chip-approx').addEventListener('click', () => { vibrate(); cycle('approx', ['auto', 'exact', 'approx']); toast({ auto: tr('t.exact-and-approximate-values.fa64ba', 'Exact and approximate values, automatically', '厳密値と近似値を自動で表示'), exact: tr('t.always-exact.73c8dc', 'Always exact', '常に厳密に計算'), approx: tr('t.always-approximate-decimals.17ecc9', 'Always approximate (decimals)', '常に近似（小数）で計算') }[S.approx], 1400); });
+  // ((2.3.0, D-165, the owner's choice of 12-24) DEG opens a list: the units of the angles, and under them the form of the answer, its base and its digits, whose chips are not at
+  // the top while they are what they are at first (chipNeeded). Each is two taps: DEG, then the value. (Until then a tap on DEG was the next unit; Simple and Convert have no DEG)
+  const ANGLE_WORD = { rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') };
+  const quickNow = (k) => String(S[k]);
+  function quickSheet() {
+    if (sheetResolve) closeSheet(null);
+    const sh = $('#sheet'), prec = Number(quickNow('precision')); // num-ok: count
+    const pick = (k, v) => { closeSheet(null); if (k === 'precision') setPrecisionNow(Number(v)); else setQuick(k, v); }; // num-ok: count
+    const row = (k, title, list, more) => el('div', { class: 'quick-set' }, el('div', { class: 'quick-t', 'aria-hidden': 'true', text: title }),
+      el('div', { class: 'quick-row', role: 'radiogroup', 'aria-label': title }, ...list.map(([v, text, word, said]) => el('button', { type: 'button', role: 'radio', class: quickNow(k) === v ? 'on' : '', 'aria-checked': String(quickNow(k) === v), 'aria-label': said || null, 'data-key': k + ':' + v, onclick: () => pick(k, v) },
+        el('span', { text }), word ? el('small', { text: word }) : null)), ...(more ? [more] : [])));
+    const names = ['#chip-angle', '#chip-approx', '#chip-base', '#chip-prec'].map((id) => $(id).title);
+    sh.textContent = '';
+    sh.append(el('div', { class: 'stitle quick-head', text: names[0], 'data-name': names.join(' · ') }),
+      row('angle', names[0], ['rad', 'deg', 'gra'].map((v) => [v, ANGLE_LABEL[v], ANGLE_WORD[v]])),
+      row('approx', names[1], ['auto', 'exact', 'approx'].map((v) => [v, APPROX_LABEL[v], '', APPROX_LABEL[v] + ' · ' + APPROX_WORDS[v]])),
+      row('base', names[2], ['10', '16', '2', '8'].map((v) => [v, BASE_LABEL[v]])),
+      row('precision', names[3], PREC_CHOICES.map((n) => [String(n), String(n), '', trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]),
+        el('button', { type: 'button', 'data-key': 'precision:other', class: PREC_CHOICES.indexOf(prec) < 0 ? 'on' : '', onclick: () => { closeSheet(null); if (kept) releaseKept('edit'); precisionOther(prec); } },
+          el('span', { text: (PREC_CHOICES.indexOf(prec) < 0 ? prec + ' · ' : '') + tr('t.other.10cf91', 'Other…', 'その他…') }))),
+      el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), 'data-key': 'cancel', onclick: () => closeSheet(null) }));
+    sheetResolve = () => { };
+    $('#scrim').classList.add('show', 'over-panels');
+    sh.classList.add('open'); sh.inert = false;
+  }
+  const APPROX_WORDS = { auto: tr('t.exact-and-approximate-values.fa64ba', 'Exact and approximate values, automatically', '厳密値と近似値を自動で表示'), exact: tr('t.always-exact.73c8dc', 'Always exact', '常に厳密に計算'), approx: tr('t.always-approximate-decimals.17ecc9', 'Always approximate (decimals)', '常に近似（小数）で計算') };
+  function setQuick(k, v) {
+    if (quickNow(k) === v) return;
+    cycle(k, [quickNow(k), v]);
+    if (k === 'angle') toast(tr('t.angle.063113', 'Angle: ', '角度：') + ANGLE_WORD[v], 1200);
+    else toast(k === 'approx' ? APPROX_WORDS[v] : trf('t.results-in.f12e82', 'Results in {0}', '結果を {0}で表示', BASE_NAME[v]), 1400);
+  }
+  $('#chip-angle').setAttribute('aria-haspopup', 'dialog');
+  $('#chip-angle').addEventListener('click', () => { vibrate(); quickSheet(); });
+  $('#chip-approx').addEventListener('click', () => { vibrate(); cycle('approx', ['auto', 'exact', 'approx']); toast(APPROX_WORDS[S.approx], 1400); });
   $('#chip-base').addEventListener('click', () => { vibrate(); cycle('base', ['10', '16', '2', '8']); toast(trf('t.results-in.f12e82', 'Results in {0}', '結果を {0}で表示', BASE_NAME[String(S.base)]), 1200); });
 

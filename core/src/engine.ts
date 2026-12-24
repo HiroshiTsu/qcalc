@@ -94,6 +94,8 @@ export function pmLost(text: string): boolean {
   return lost;
 }
 
+/** Is a value with a ± of its own in this text for the engine? */
+export const hasOwnSpread = (t: string): boolean => /(?<![\p{L}\p{N}_])uncertainty\(/u.test(t);
 /** A reply of the engine, as far as the gate reads it. */
 export type Reply = { readonly timeout?: boolean; readonly input?: string };
 /** What a reply worked out with more digits gave: its exact form and decimal, or ≈ 0 (zero). */

@@ -2964,6 +2964,7 @@
     "t.to.3a59c4": " ~ ",
     "t.and-cannot-be-used-in-this.660c21": "이 칸에는 ‘,’와 ‘;’를 쓸 수 없습니다",
     "t.separates-values-so-the.73086a": "‘,’는 값을 구분하므로 결과는 값의 목록이 됩니다(소수점은 ‘.’)",
+    "t.separates-values-is-of.805356": "‘,’는 값을 구분하므로 {0}은(는) 여기서 값 {1}개로 계산했습니다(소수점은 ‘.’)",
     "t.calculus-under-a-2d-graph.ad7e76": "2D 그래프 아래의 ‘미적분’은 f′와 ∫f, x = a에서의 접선을 그리고 영점과 극값을 표시합니다. 3D의 ‘편미분’은 ∂f/∂x와 ∂f/∂y를 그립니다.",
     "t.never-shows-all-digits-of.70d839": "‘사용 안 함’을 고르면 큰 정수도 모든 자릿수를 표시합니다",
     "t.none.3c6b18": "(없음)",
