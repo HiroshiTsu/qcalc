@@ -1,6 +1,7 @@
 - banner:
   - button "Menu"
-  - heading "QCalc" [level=1]
+  - 'heading "What the keys are for: Scientific" [level=1]':
+    - 'button "What the keys are for: Scientific"': Scientific
   - 'button "Angle unit: RAD"': RAD
   - button "History"
 - main "History":
@@ -18,10 +19,6 @@
 - button "View whole": ⤢
 - textbox "Enter an expression": 2+3×4
 - text: = 14
-- tablist "What the keys are for":
-  - tab "Simple"
-  - tab "Functions" [selected]
-  - tab "Conversion"
 - button "x (touch and hold for y, z, t and other letters)": x
 - button "Comma": ","
 - button "Fraction (boxes for the numerator and the denominator)": □ □

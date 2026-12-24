@@ -2037,6 +2037,10 @@
     "t.x-the-price-y-the-money-for.7642af": "x: harga, y: uang untuk iklan, tinggi: laba (satu buah berbiaya 5). Puncaknya pilihan terbaik: harga sekitar 15, iklan sekitar 160",
     "t.a-box-for-1-litre-x-and-y.853752": "Kotak 1 liter: x dan y adalah sisi alasnya (cm), tinggi: bahan (cm²). Titik terendah adalah kotak terbaik: 10 × 10 × 10 cm, 600 cm²",
     "t.the-temperature-of-a-square.9f96fb": "Suhu pelat persegi (tinggi, °C): satu sisi dipanaskan, 100 °C di tengahnya, dan tiga sisi lainnya dijaga 0 °C",
+    "t.large-keys-for-everyday-sums.e977b8": "tombol besar untuk hitungan harian",
+    "t.sin-calculus-matrices.126434": "√, sin, kalkulus, matriks …",
+    "t.units-and-money.2ab49e": "satuan dan uang",
+
     "t.learn-by-moving.7ea15e": "Belajar sambil menggeser",
     "t.learn-by-moving-tap-one-then.43e3a9": "Belajar sambil menggeser (ketuk salah satu, lalu geser penggesernya)",
     "t.sine-wave.8532de": "Gelombang sinus",
@@ -2873,6 +2877,7 @@
     "t.prime-factors.733e94": "Faktor prima",
     "t.put-the-expression-in-the.9c0dfa": "Masukkan ekspresi ke kolom",
     "t.scientific.f828e4": "Ilmiah",
+    "t.scientific.f828e4 (keys)": "Ilmiah",
     "t.solve-0.dd3092": "Selesaikan = 0",
     "t.suggest-the-next-steps-under.906370": "Sarankan langkah berikutnya di bawah hasil terbaru",
     "t.taylor.1e5fa7": "Taylor",

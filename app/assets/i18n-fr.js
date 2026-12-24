@@ -2044,6 +2044,10 @@
     "t.x-the-price-y-the-money-for.7642af": "x : le prix, y : l’argent pour la publicité, hauteur : le bénéfice (une pièce coûte 5). Le sommet est le meilleur choix : prix d’environ 15, publicité d’environ 160",
     "t.a-box-for-1-litre-x-and-y.853752": "Une boîte de 1 litre : x et y sont les côtés du fond (cm), hauteur : la matière (cm²). Le point le plus bas est la meilleure boîte : 10 × 10 × 10 cm, 600 cm²",
     "t.the-temperature-of-a-square.9f96fb": "La température d’une plaque carrée (hauteur, °C) : un côté est chauffé, 100 °C en son milieu, et les trois autres restent à 0 °C",
+    "t.large-keys-for-everyday-sums.e977b8": "grandes touches pour tous les jours",
+    "t.sin-calculus-matrices.126434": "√, sin, analyse, matrices…",
+    "t.units-and-money.2ab49e": "unités et argent",
+
     "t.learn-by-moving.7ea15e": "Apprendre en bougeant",
     "t.learn-by-moving-tap-one-then.43e3a9": "Apprendre en bougeant (touchez-en un, puis bougez ses curseurs)",
     "t.sine-wave.8532de": "Onde sinusoïdale",
@@ -2882,6 +2886,7 @@
     "t.prime-factors.733e94": "Facteurs premiers",
     "t.put-the-expression-in-the.9c0dfa": "Mettre l’expression dans le champ",
     "t.scientific.f828e4": "Scientifique",
+    "t.scientific.f828e4 (keys)": "Scientifique",
     "t.solve-0.dd3092": "Résoudre = 0",
     "t.suggest-the-next-steps-under.906370": "Proposer les étapes suivantes sous la dernière réponse",
     "t.taylor.1e5fa7": "Taylor",

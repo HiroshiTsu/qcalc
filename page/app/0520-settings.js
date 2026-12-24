@@ -382,18 +382,18 @@
     for (const id of ['angle', 'approx', 'base']) { const c = $('#chip-' + id); c.setAttribute('aria-label', c.title + tr('t.x.ceca32', ': ', '：') + c.textContent); }
     fitBar();
   }
-  // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips
-  // get narrower in steps (less space inside and between them, then a smaller letter); the words of the chips are never cut
+  // (1.15.0) the bar at the top on a narrow phone: with the four chips the
+  // choice of the keys and the space inside and between the chips get narrower in steps; the words of the chips are never cut
   // ((1.20.0) snug: narrower gaps first, so that the chips and ☰ keep their 48 dp to touch)
-  // ((2.2.1, CA06) and last, when even the smallest chips do not fit (320 px, German, text 200 %): the chips scroll sideways between ☰ and
+  // ((2.2.1, CA06) and last, when even the smallest chips do not fit (320 px): the chips scroll sideways between ☰ and
   // 🕘, which keep their places (🕘 was cut by the edge of the screen)
-  const BAR_STEPS = ['notitle', 'snug', 'tight', 'tighter', 'tightest', 'chipscroll'];
+  // ((2.3.0) the title is the choice of the keys (0086): it is never hidden. Its letters get smaller first, then a small picture stands for its name; the
+  // chips keep 48 px to touch (the two last steps until 2.2.1, 36 and 32 px wide, are gone): when they do not fit they scroll sideways
+  const BAR_STEPS = ['modesmall', 'snug', 'modeicon', 'tight', 'chipscroll'];
   function fitBar() {
     const bar = $('.bar');
     if (!bar) return;
     bar.classList.remove(...BAR_STEPS);
-    const title = bar.querySelector('.title');
-    if (title && title.scrollWidth > title.clientWidth) bar.classList.add('notitle'); // "Q…" is not shown: the space stays empty
     for (const c of BAR_STEPS) { if (bar.scrollWidth <= bar.clientWidth) break; bar.classList.add(c); }
   }
   window.addEventListener('resize', () => fitBar());

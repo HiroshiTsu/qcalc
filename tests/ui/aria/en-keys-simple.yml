@@ -1,6 +1,7 @@
 - banner:
   - button "Menu"
-  - heading "QCalc" [level=1]
+  - 'heading "What the keys are for: Simple" [level=1]':
+    - 'button "What the keys are for: Simple"': Simple
   - button "History"
 - main "History":
   - text: 1/3+1/4 equals 7 over 12 ≈ 0.583 333 333 333 333
@@ -18,10 +19,6 @@
 - button "View whole": ⤢
 - textbox "Enter an expression": "#1"
 - text: ≈ 0.583 333 333 333 333
-- tablist "What the keys are for":
-  - tab "Simple" [selected]
-  - tab "Functions"
-  - tab "Conversion"
 - group "Digit and arithmetic keys":
   - button "Clear all": AC
   - button "Parentheses": ( )

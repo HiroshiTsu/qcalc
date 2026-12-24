@@ -2037,6 +2037,10 @@
     "t.x-the-price-y-the-money-for.7642af": "x: o preço, y: o dinheiro para publicidade, altura: o lucro (uma unidade custa 5). O topo é a melhor escolha: preço de cerca de 15, publicidade de cerca de 160",
     "t.a-box-for-1-litre-x-and-y.853752": "Uma caixa de 1 litro: x e y são os lados da base (cm), altura: o material (cm²). O ponto mais baixo é a melhor caixa: 10 × 10 × 10 cm, 600 cm²",
     "t.the-temperature-of-a-square.9f96fb": "A temperatura de uma placa quadrada (altura, °C): um lado é aquecido, 100 °C no meio, e os outros três ficam a 0 °C",
+    "t.large-keys-for-everyday-sums.e977b8": "teclas grandes para o dia a dia",
+    "t.sin-calculus-matrices.126434": "√, sin, cálculo, matrizes…",
+    "t.units-and-money.2ab49e": "unidades e dinheiro",
+
     "t.learn-by-moving.7ea15e": "Aprender movendo",
     "t.learn-by-moving-tap-one-then.43e3a9": "Aprender movendo (toque em um e mova os controles deslizantes)",
     "t.sine-wave.8532de": "Onda senoidal",
@@ -2873,6 +2877,7 @@
     "t.prime-factors.733e94": "Fatores primos",
     "t.put-the-expression-in-the.9c0dfa": "Colocar a expressão no campo",
     "t.scientific.f828e4": "Científica",
+    "t.scientific.f828e4 (keys)": "Científica",
     "t.solve-0.dd3092": "Resolver = 0",
     "t.suggest-the-next-steps-under.906370": "Sugerir os próximos passos abaixo do resultado mais recente",
     "t.taylor.1e5fa7": "Taylor",

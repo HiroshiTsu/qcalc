@@ -2045,6 +2045,10 @@
     "t.x-the-price-y-the-money-for.7642af": "x 是售價，y 是廣告費，高度是利潤（一個的成本為 5）。最高點就是最賺的組合：售價約 15，廣告費約 160",
     "t.a-box-for-1-litre-x-and-y.853752": "1 公升的盒子：x 與 y 是底面的兩邊（cm），高度是材料面積（cm²）。最低點就是最省料的盒子：10 × 10 × 10 cm，600 cm²",
     "t.the-temperature-of-a-square.9f96fb": "正方形平板的溫度（高度，°C）：加熱一邊（中央 100 °C），其餘三邊保持 0 °C",
+    "t.large-keys-for-everyday-sums.e977b8": "大按鍵，日常計算",
+    "t.sin-calculus-matrices.126434": "√、sin、微積分、矩陣等",
+    "t.units-and-money.2ab49e": "單位與貨幣",
+
     "t.learn-by-moving.7ea15e": "動手學習",
     "t.learn-by-moving-tap-one-then.43e3a9": "動手學習（點一個，再移動滑桿）",
     "t.sine-wave.8532de": "正弦波",
@@ -2883,6 +2887,7 @@
     "t.prime-factors.733e94": "質因數分解",
     "t.put-the-expression-in-the.9c0dfa": "將算式放入輸入欄",
     "t.scientific.f828e4": "科學記號",
+    "t.scientific.f828e4 (keys)": "工程計算",
     "t.solve-0.dd3092": "解 = 0",
     "t.suggest-the-next-steps-under.906370": "在最新答案下方顯示下一步的建議",
     "t.taylor.1e5fa7": "泰勒展開",

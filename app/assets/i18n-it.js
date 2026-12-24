@@ -2042,6 +2042,10 @@
     "t.x-the-price-y-the-money-for.7642af": "x: il prezzo, y: i soldi per la pubblicità, altezza: il guadagno (un pezzo costa 5). La cima è la scelta migliore: prezzo circa 15, pubblicità circa 160",
     "t.a-box-for-1-litre-x-and-y.853752": "Una scatola da 1 litro: x e y sono i lati della base (cm), altezza: il materiale (cm²). Il punto più basso è la scatola migliore: 10 × 10 × 10 cm, 600 cm²",
     "t.the-temperature-of-a-square.9f96fb": "La temperatura di una piastra quadrata (altezza, °C): un lato è riscaldato, 100 °C al centro, e gli altri tre restano a 0 °C",
+    "t.large-keys-for-everyday-sums.e977b8": "tasti grandi per tutti i giorni",
+    "t.sin-calculus-matrices.126434": "√, sin, analisi, matrici…",
+    "t.units-and-money.2ab49e": "unità e denaro",
+
     "t.learn-by-moving.7ea15e": "Impara muovendo",
     "t.learn-by-moving-tap-one-then.43e3a9": "Impara muovendo (toccane uno, poi muovi i suoi cursori)",
     "t.sine-wave.8532de": "Onda sinusoidale",
@@ -2878,6 +2882,7 @@
     "t.prime-factors.733e94": "Fattori primi",
     "t.put-the-expression-in-the.9c0dfa": "Metti l’espressione nel campo",
     "t.scientific.f828e4": "Scientifica",
+    "t.scientific.f828e4 (keys)": "Scientifica",
     "t.solve-0.dd3092": "Risolvi = 0",
     "t.suggest-the-next-steps-under.906370": "Suggerisci i passi successivi sotto il risultato più recente",
     "t.taylor.1e5fa7": "Taylor",
