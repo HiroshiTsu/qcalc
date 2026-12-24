@@ -245,7 +245,7 @@
       const list = el('div');
       p.body.append(listTabs(kind), search, cats, count, list);
       p.state = { cat: kind === 'units' ? 'Currency' : '', q: '' };
-      const render = () => {
+      const rows = () => {
         const items = catalogs[kind] || [];
         const q = p.state.q.trim().toLowerCase();
         const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || it._q.indexOf(q) >= 0));
@@ -263,11 +263,9 @@
           shown.sort((x, y) => ranks.get(x) - ranks.get(y));
         }
         count.textContent = (shown.length === 1 ? trf('t.item.08db3d', '{0} item', '{0} 件', 1) : trf('t.items.026a1b', '{0} items', '{0} 件', shown.length));
-        list.textContent = '';
         const frag = document.createDocumentFragment();
         for (const it of shown.slice(0, 400)) frag.append(catalogRow(kind, it));
         if (shown.length > 400) frag.append(el('div', { class: 'card muted', text: tr('t.showing-the-first-400-items.2ce42d', 'Showing the first 400 items. Search to narrow them down.', '先頭の 400 件を表示しています。検索で絞り込んでください。') }));
-        list.append(frag);
         for (const b of cats.children) {
           const on = b.dataset.cat === p.state.cat;
           b.classList.toggle('on', on);
@@ -277,6 +275,7 @@
             if (br.left < cr.left || br.right > cr.right) cats.scrollLeft += br.left - cr.left - (cr.width - br.width) / 2;
           }
         }
+        return frag;
       };
       // a search looks in all the categories (the units start with the currencies, and "more…" opens
       // one category); a category can then be chosen to narrow the results down
@@ -291,20 +290,16 @@
         p.body.scrollTop = 0;
         if (catalogs[kind]) render();
       };
-      const load = () => { list.textContent = ''; list.append(el('div', { class: 'spinner' })); loadCatalog(kind).then(show).catch(failed); };
-      const failed = (e) => {
-        list.textContent = '';
-        list.append(el('div', { class: 'card muted', text: tr('t.could-not-load-the-list.ebf4dd', 'Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr('t.x.e7064f', ')', '）') }),
-          el('button', { class: 'btn primary', text: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む'), onclick: load }));
-      };
-      const show = (items) => {
+      // (NG-656: also what fails while the rows are made, at first or for a category or a search, says so with "Try again")
+      const load = () => QC.listing(list, { failed: (e) => tr('t.could-not-load-the-list.ebf4dd', 'Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr('t.x.e7064f', ')', '）'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, () => loadCatalog(kind), (items) => {
         cats.textContent = '';
         const tops = Array.from(new Set(items.map((i) => i._top))).sort((a, b) => a.localeCompare(b));
         if (p.state.cat && tops.indexOf(p.state.cat) < 0) p.state.cat = '';
         cats.append(el('button', { 'data-cat': '', text: tr('t.all.6a7208', 'All', 'すべて'), onclick: () => { p.state.cat = ''; render(); } }));
         for (const t of tops) cats.append(el('button', { 'data-cat': t, text: catName(t), onclick: () => { p.state.cat = t; render(); } }));
-        render();
-      };
+        return rows();
+      });
+      const render = () => { try { list.replaceChildren(rows()); } catch (e) { load(); } };
       load();
     });
     if (cat) p.setCategory(cat);

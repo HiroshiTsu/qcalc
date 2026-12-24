@@ -1318,8 +1318,8 @@
   }
   // When the phone keyboard is closed (for example with the back gesture) the page grows
   // again; bring the on-screen keypad back instead of leaving an empty area.
-  window.addEventListener('resize', () => { if (!kept && exprEl.value) requestAnimationFrame(() => { if (kept) return; autosize(); const s = cellSpot(exprEl, exprEl.selectionEnd || 0), h = exprEl.clientHeight; if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h; }); // (NG-647: and the field)
-    if (exprEl.inputMode !== 'text') { if (liveCellOn && histEdit) requestAnimationFrame(revealCaret); return; } // (NG-647: turned, the line being edited was off the screen)
+  window.addEventListener('resize', () => { // (the carets kept in sight: caretKept)
+    if (exprEl.inputMode !== 'text') return;
     if (window.innerWidth !== kbdW) { kbdW = window.innerWidth; kbdMinH = window.innerHeight; return; }
     kbdMinH = Math.min(kbdMinH, window.innerHeight);
     if (window.innerHeight > kbdMinH * 1.3) toggleKeyboard(false);
@@ -1487,7 +1487,7 @@
     const sc = mode === 'chars' ? ta.parentNode : ta;
     if (!sc || !sc.clientWidth) return;
     if (sc.scrollWidth > sc.clientWidth + 1) {
-      const x = cellSpot(ta, ta.selectionEnd || 0).x, pad = 36, view = sc.clientWidth; // ((C1) clear of the soft edges, 24 px)
+      const x = cellSpot(ta, QC.caretAt(ta)).x, pad = 36, view = sc.clientWidth; // ((C1) clear of the soft edges, 24 px)
       let left = sc.scrollLeft;
       if (x < left + pad) left = Math.max(0, x - pad);
       else if (x > left + view - pad) left = x - view + pad;

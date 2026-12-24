@@ -3121,8 +3121,8 @@
   }
   // When the phone keyboard is closed (for example with the back gesture) the page grows
   // again; bring the on-screen keypad back instead of leaving an empty area.
-  window.addEventListener('resize', () => { if (!kept && exprEl.value) requestAnimationFrame(() => { if (kept) return; autosize(); const s = cellSpot(exprEl, exprEl.selectionEnd || 0), h = exprEl.clientHeight; if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h; }); // (NG-647: and the field)
-    if (exprEl.inputMode !== 'text') { if (liveCellOn && histEdit) requestAnimationFrame(revealCaret); return; } // (NG-647: turned, the line being edited was off the screen)
+  window.addEventListener('resize', () => { // (the carets kept in sight: caretKept)
+    if (exprEl.inputMode !== 'text') return;
     if (window.innerWidth !== kbdW) { kbdW = window.innerWidth; kbdMinH = window.innerHeight; return; }
     kbdMinH = Math.min(kbdMinH, window.innerHeight);
     if (window.innerHeight > kbdMinH * 1.3) toggleKeyboard(false);
@@ -3290,7 +3290,7 @@
     const sc = mode === 'chars' ? ta.parentNode : ta;
     if (!sc || !sc.clientWidth) return;
     if (sc.scrollWidth > sc.clientWidth + 1) {
-      const x = cellSpot(ta, ta.selectionEnd || 0).x, pad = 36, view = sc.clientWidth; // ((C1) clear of the soft edges, 24 px)
+      const x = cellSpot(ta, QC.caretAt(ta)).x, pad = 36, view = sc.clientWidth; // ((C1) clear of the soft edges, 24 px)
       let left = sc.scrollLeft;
       if (x < left + pad) left = Math.max(0, x - pad);
       else if (x > left + view - pad) left = x - view + pad;
@@ -3611,6 +3611,9 @@
     // fraction, a power, a root drawn in two dimensions, a box □): else it is out of sight (still the field that takes the keys, its
     // caret drawn in the notation) and the answer comes right under the notation, the history taking the room
     const same = natOn && sameAsNotation(t);
+    // (NG-654: the notation shows the caret and nothing is selected: on a low screen it is enough by itself; one wider than the screen, scrolled to its caret, only as the last step)
+    if (entry) entry.classList.toggle('math-caret', natOn && !!mathEl.querySelector('.q-caret, .q-hole') && (exprEl.selectionStart === exprEl.selectionEnd || t.slice(exprEl.selectionStart, exprEl.selectionEnd) === '□'));
+    if (entry) entry.classList.toggle('math-wide', natOn && mathEl.scrollWidth > mathEl.clientWidth + 2);
     if (entry && entry.classList.contains('nat-same') !== same) { entry.classList.toggle('nat-same', same); if (entry.classList.contains('natural') === natOn) autosize(); }
     if (entry && entry.classList.contains('natural') !== natOn) { entry.classList.toggle('natural', natOn); autosize(); }
     // ((2.1.0, feature/mathlive) and with the textbook input, whose math-field shows what is worked out (the field under it as text): the
@@ -3622,6 +3625,8 @@
     edgeFade(mathEl); // (1.16.2, S2: the start hidden: a soft left edge)
     mathMarks();
   }
+  // (2.3.0, NG-655) the phone turned: the notation scrolled to its caret again, and whether it is wider than the screen (it stood at the old place until the next key)
+  window.addEventListener('resize', () => requestAnimationFrame(() => { if (!mathEl.hidden) updateMathView(); }));
   // (the notation says just what the field does: all of it in sight, no part drawn in two dimensions, the same signs and digits)
   function sameAsNotation(t) {
     const html = mathEl.querySelector('.katex-html'), a0 = exprEl.selectionStart, b0 = exprEl.selectionEnd;
@@ -10963,7 +10968,9 @@
       row1.hidden = shown >= vis.length;
       if (list.lastChild) list.lastChild.scrollIntoView({ block: 'nearest' });
     }
-    async function show(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
+    // ((2.3.0, NG-656) an error on the way says that the steps cannot be shown: "Checking each line…" stayed)
+    const show = (w) => showWay(w).catch((e) => { try { console.error('steps', e); } catch (e2) { } if (live() && way === w) { vis = []; shown = 0; list.textContent = ''; msg.textContent = tr('t.the-steps-could-not-be.bc0e43', 'The steps could not be checked with the engine, so they are not shown', '途中式をエンジンで確かめられなかったので、出していません'); } });
+    async function showWay(w) { // busy-ok: the buttons stay off when there are no steps to show; on again with the steps
       way = w;
       for (const b of tabs.children) b.setAttribute('aria-pressed', String(b.dataset.way === w));
       list.textContent = '';
@@ -11196,8 +11203,8 @@
     const cmax = Math.max(parseFloat(getComputedStyle(cell).fontSize) * 1.35 * 3 + 10, Math.round(histEl.clientHeight * 0.4));
     cell.style.height = Math.min(cell.scrollHeight + (cell.offsetHeight - cell.clientHeight), cmax) + 'px'; // (border-box: its borders too)
     cell.style.overflowY = cell.scrollHeight > cell.clientHeight + 1 ? 'auto' : 'hidden';
-    if (cell.style.overflowY === 'auto' && document.activeElement !== cell) {
-      const sp = cellSpot(cell, exprEl.selectionEnd || 0);
+    if (cell.style.overflowY === 'auto') { // (NG-655: also with the focus in it: turned, or = that failed, its caret was above or below the box)
+      const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
     }
     const holder = box.querySelector('.h-live-a');
@@ -11315,11 +11322,22 @@
     m.remove();
     return s;
   }
+  // (2.3.0, NG-647, NG-655) the place of what is typed has another size (the phone turned, its keyboard, the low screen's steps): the field, or the line being
+  // edited, worked out again for it, and its caret in sight both ways. (Shown again only with the next character, it was off the screen until then)
+  function caretKept() {
+    if (kept) return;
+    if (liveCellOn && histEdit && histEdit.cell) { syncLiveRow(); revealX(histEdit.cell); return; }
+    if (!exprEl.value) return;
+    autosize();
+    const s = cellSpot(exprEl, QC.caretAt(exprEl)), h = exprEl.clientHeight;
+    if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h;
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(caretKept));
   function revealCaret() {
     const run = () => {
       const c = histEdit && histEdit.cell;
       if (!liveCellOn || !c || !c.isConnected || !histEl.clientHeight) return;
-      const sp = cellSpot(c, c.selectionEnd || 0), y0 = sp.y - c.scrollTop, lh = sp.h; // ((S4) a box that scrolls in itself)
+      const sp = cellSpot(c, QC.caretAt(c)), y0 = sp.y - c.scrollTop, lh = sp.h; // ((S4) a box that scrolls in itself)
       const r = c.getBoundingClientRect(), b = histEl.getBoundingClientRect(), y = r.top + y0, pad = 8;
       let d = 0;
       if (y < b.top + pad) d = y - b.top - pad;
@@ -12770,7 +12788,7 @@
       const list = el('div');
       p.body.append(listTabs(kind), search, cats, count, list);
       p.state = { cat: kind === 'units' ? 'Currency' : '', q: '' };
-      const render = () => {
+      const rows = () => {
         const items = catalogs[kind] || [];
         const q = p.state.q.trim().toLowerCase();
         const shown = items.filter((it) => (!p.state.cat || it._top === p.state.cat) && (!q || it._q.indexOf(q) >= 0));
@@ -12788,11 +12806,9 @@
           shown.sort((x, y) => ranks.get(x) - ranks.get(y));
         }
         count.textContent = (shown.length === 1 ? trf('t.item.08db3d', '{0} item', '{0} 件', 1) : trf('t.items.026a1b', '{0} items', '{0} 件', shown.length));
-        list.textContent = '';
         const frag = document.createDocumentFragment();
         for (const it of shown.slice(0, 400)) frag.append(catalogRow(kind, it));
         if (shown.length > 400) frag.append(el('div', { class: 'card muted', text: tr('t.showing-the-first-400-items.2ce42d', 'Showing the first 400 items. Search to narrow them down.', '先頭の 400 件を表示しています。検索で絞り込んでください。') }));
-        list.append(frag);
         for (const b of cats.children) {
           const on = b.dataset.cat === p.state.cat;
           b.classList.toggle('on', on);
@@ -12802,6 +12818,7 @@
             if (br.left < cr.left || br.right > cr.right) cats.scrollLeft += br.left - cr.left - (cr.width - br.width) / 2;
           }
         }
+        return frag;
       };
       // a search looks in all the categories (the units start with the currencies, and "more…" opens
       // one category); a category can then be chosen to narrow the results down
@@ -12816,20 +12833,16 @@
         p.body.scrollTop = 0;
         if (catalogs[kind]) render();
       };
-      const load = () => { list.textContent = ''; list.append(el('div', { class: 'spinner' })); loadCatalog(kind).then(show).catch(failed); };
-      const failed = (e) => {
-        list.textContent = '';
-        list.append(el('div', { class: 'card muted', text: tr('t.could-not-load-the-list.ebf4dd', 'Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr('t.x.e7064f', ')', '）') }),
-          el('button', { class: 'btn primary', text: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む'), onclick: load }));
-      };
-      const show = (items) => {
+      // (NG-656: also what fails while the rows are made, at first or for a category or a search, says so with "Try again")
+      const load = () => QC.listing(list, { failed: (e) => tr('t.could-not-load-the-list.ebf4dd', 'Could not load the list (', '一覧を読み込めませんでした（') + e.message + tr('t.x.e7064f', ')', '）'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, () => loadCatalog(kind), (items) => {
         cats.textContent = '';
         const tops = Array.from(new Set(items.map((i) => i._top))).sort((a, b) => a.localeCompare(b));
         if (p.state.cat && tops.indexOf(p.state.cat) < 0) p.state.cat = '';
         cats.append(el('button', { 'data-cat': '', text: tr('t.all.6a7208', 'All', 'すべて'), onclick: () => { p.state.cat = ''; render(); } }));
         for (const t of tops) cats.append(el('button', { 'data-cat': t, text: catName(t), onclick: () => { p.state.cat = t; render(); } }));
-        render();
-      };
+        return rows();
+      });
+      const render = () => { try { list.replaceChildren(rows()); } catch (e) { load(); } };
       load();
     });
     if (cat) p.setCategory(cat);
@@ -32561,9 +32574,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         convert();
       };
       values(lastConv()); // ((NG-741) at once, and chosen: 5 typed before the units came was 51)
-      msg.textContent = tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…');
-      loadCatalog('units').then(() => {
-        msg.textContent = ''; // await-ok: the converter's own message, when the units have come
+      QC.listing(msg, { wait: tr('t.loading-the-units.542677', 'Loading the units…', '単位を読み込み中…'), failed: tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, () => loadCatalog('units'), () => {
+        for (const x of kinds.querySelectorAll('.geo-chip')) x.remove(); // (tried again: what was made the first time)
+        other.textContent = '';
         // (the pane: money right after length, the two used most in sight without scrolling)
         for (const [k, name] of pane ? CONV_KINDS().sort((x, y) => { const at = (k) => (k === 'Length' ? 0 : k === 'Currency' ? 1 : 2); return at(x[0]) - at(y[0]); }) : CONV_KINDS()) {
           if (k !== 'fuel' && !unitsOf(k).length) continue;
@@ -32572,9 +32585,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const tops = Array.from(new Set((catalogs.units || []).map((it) => it._top))).filter((t) => t && !CONV_KINDS().some((k) => (KIND_ALIASES[k[0]] || [k[0]]).indexOf(t) >= 0)).sort((x, y) => catName(x).localeCompare(catName(y)));
         other.append(el('option', { value: '', text: tr('t.choose.c3b69e', 'Choose…', '選ぶ…') }), ...tops.map((t) => el('option', { value: t, text: catName(t) })));
         showRecent();
-        p.conv.ready = true; // await-ok: the converter's own mark, once, when the units have come
+        p.conv.ready = true;
         load();
-      }).catch(() => { msg.textContent = tr('t.could-not-load-the-units.3c04bc', 'Could not load the units', '単位を読み込めませんでした'); });
+      });
       p.conv = { vA, vB, uA, uB, setKind, load, ready: false, field, keep,
         typed: () => { CF.navSel = null; field().dispatchEvent(new Event('input', { bubbles: true })); } };
   }
@@ -34474,11 +34487,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   function symDictInto(list, count) {
     const sy = QalcCore.symbols, lang = document.documentElement.lang;
     count.textContent = trf('t.symbols.59f7fb', '{0} symbols', '{0} 個の記号', sy.SYMBOLS.length);
-    const wait = el('div', { class: 'form-hint', text: tr('t.loading.33ce41', 'Loading…', '読み込み中…') });
-    list.append(wait);
-    symDictLoad().then((D) => {
-      if (!list.contains(wait)) return; // (another level chosen in the meantime)
-      list.textContent = ''; // await-ok: the dictionary's own list, when its file has come
+    // (another level chosen in the meantime: the list is not this one's any more, QC.listing)
+    QC.listing(list, { wait: tr('t.loading.33ce41', 'Loading…', '読み込み中…'), failed: tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, symDictLoad, (D) => {
+      const made = [];
       // the symbol of the day: one of the symbols QCalc computes with, a new one each day (the same all day). (fix/symdict-practice, SY-2)
       // the day of the phone, not of UTC (in Japan it changed at 9 in the morning): the number of the local date
       const d0 = clock.date(), today = Math.floor(Date.UTC(d0.getFullYear(), d0.getMonth(), d0.getDate()) / 86400000); // num-ok: index
@@ -34487,15 +34498,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       day.append(el('span', { class: 'sd-day-t', text: tr('t.symbol-of-the-day.275a01', 'Symbol of the day', '今日の記号') }), el('span', { class: 'sd-big', text: s0.chars[0] }),
         el('span', { class: 'sd-day-n', text: sy.textIn(s0.name, lang) + ' — ' + (D.s[s0.id] || [''])[0] }));
       const done = symLearned();
-      list.append(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
+      made.push(day, tapButton({ class: 'btn sd-practice', text: tr('t.practice-with-cards.f77c0c', 'Practice with cards', 'カードで練習') + ' (' + done.length + ' / ' + sy.SYMBOLS.length + ')' }, () => openSymPractice()));
       for (const f of sy.FIELDS) {
         const syms = sy.SYMBOLS.filter((s) => s.field === f);
         if (!syms.length) continue;
         const row = el('div', { class: 'sd-syms' });
         for (const s of syms) row.append(tapButton({ class: 'sd-sym' + (done.includes(s.id) ? ' learned' : ''), text: s.chars[0], 'aria-label': sy.textIn(s.name, lang) }, () => openSymCard(s.id)));
-        list.append(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
+        made.push(el('section', { class: 'sd-field' }, el('h3', { class: 'lc-h', text: sy.fieldName(f, lang) }), el('p', { class: 'sd-over', text: D.f[f] || '' }), row));
       }
-    }, () => { wait.textContent = tr('t.the-dictionary-could-not-be.776108', 'The dictionary could not be opened', '辞典を開けませんでした'); }); // await-ok: the dictionary's own message, when its file failed
+      return made;
+    });
   }
   // an example of a symbol: worked out as the field sends it (readSymbols) by cardExample, shown as typed in the dictionary; a tap puts it into
   // the field (as the engine reads it). One of an angle says "(in radians)" and is worked out in them ((2.2.1, SD-1, the owner's decision of
@@ -35397,10 +35409,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // the field as already cut, so that a cut once made (the phone's keyboard open: a low screen) was never let go, and each opening cut more, down to
   // a strip of 13 px with no field in it. Never lower than a line of the expression (ENTRY_LEAST): what is typed stays in sight
   const ENTRY_LEAST = 64, NAMES_LEAST = 48;
+  // ((2.3.0, NG-654) on a low screen (320 × 568) the history had 21 px left while 1/2+3 was typed: less than a line. While it has less than HIST_LEAST, what the
+  // place of the expression shows twice goes, one after the other: the words about editing a line, the expression in its second form (the field's text under the notation, or the notation
+  // above the field), the fraction of an answer that has its decimal (or a smaller one), the row of ⤢ and ↶ above the field (beside it then), the third line of a message, which scrolls, and the space around. Worked out with nothing set, each time
+  const HIST_LEAST = 48, LOW_STEPS = ['low-tip', 'low-field', 'low-answer', 'low-row', 'low-msg', 'low-tight'];
+  const row = entryBox && /** @type {HTMLElement} */ (entryBox.querySelector('.parsed-row'));
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
-    const was = entryBox.style.maxHeight, at = entryBox.scrollTop;
-    entryBox.style.maxHeight = '';
+    const was = entryBox.style.maxHeight, at = entryBox.scrollTop, wide = [exprEl, /** @type {HTMLElement} */ (exprEl.parentNode)], left = wide.map((x) => x.scrollLeft);
+    entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS);
+    if (!kept && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
+      if (histEl.clientHeight >= HIST_LEAST) break;
+      entryBox.classList.add(c);
+      if (c !== 'low-row' || !row) continue; // (beside it only when it leaves the field more than half: ⤢ and ↶, not "Next box" on a narrow screen too)
+      if (row.offsetWidth > entryBox.clientWidth * 0.45) entryBox.classList.remove(c); else entryBox.style.setProperty('--row', (row.offsetWidth + 6) + 'px');
+    }
+    const beside = entryBox.classList.contains('low-row') && !entryBox.matches('.natural');
+    if (beside) wide.forEach((x, i) => { if (x.scrollLeft !== left[i]) x.scrollLeft = left[i]; }); // (measured wider, it had moved to the right end)
+    if (beside !== !!fitEntry.beside) { fitEntry.beside = beside; requestAnimationFrame(caretKept); } // (the field is narrower or wider)
     const e = entryBox.getBoundingClientRect(), k = keysEl.getBoundingClientRect();
     const over = k.top < e.bottom - 1 ? 0 : k.bottom - window.innerHeight; // (two columns: the keys are beside it)
     const cut = over > 0.5 && e.height > ENTRY_LEAST;
@@ -35412,14 +35438,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (cut) entryBox.scrollTop = at;
     if (cut && entryBox.style.maxHeight !== was) fieldInSight();
   }
+  fitEntry.beside = false; // (the row of ⤢ is beside the field)
   // (the part of the cut area that is shown: the field, or the notation that stands for it)
   function fieldInSight() {
-    const f = ['#mlfield', entryBox.classList.contains('nat-same') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
+    const f = ['#mlfield', entryBox.classList.contains('nat-same') || entryBox.matches('.natural.low-field.math-caret:not(.math-wide), .natural.low-tight.math-caret') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
     if (!f) return;
     const b = entryBox.getBoundingClientRect(), r = f.getBoundingClientRect(), end = b.bottom - (entryBox.classList.contains('names') ? $('#suggest').offsetHeight : 0);
     if (r.bottom > end) entryBox.scrollTop += Math.min(r.bottom - end, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
   }
-  if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); }
+  if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); if (row) o.observe(row); }
   onScreen(7, fitEntry);
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings
@@ -35583,11 +35610,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   function openLicenses() {
     return panel('licenses', tr('t.open-source-licenses.6d319d', 'Open source licenses', 'オープンソースライセンス'), (p) => {
-      const hint = el('div', { class: 'form-hint', text: tr('t.loading.33ce41', 'Loading…', '読み込み中…') });
-      p.body.append(hint);
-      loadLicenses().then((L) => {
-        hint.remove();
-        p.body.append(el('div', { class: 'card', text: tr('t.qcalc-contains-the-following.d59c4f', 'QCalc contains the following open source software. Tap an item under a name to read the full license text. The complete source code of QCalc and of its calculation engine is published on GitHub.', 'QCalc には、次のオープンソースソフトウェアが含まれています。各ソフトウェアのライセンス全文は、名前の下の項目をタップすると表示されます。QCalc と計算エンジンの完全なソースコードは GitHub で公開しています。') }));
+      QC.listing(p.body, { wait: tr('t.loading.33ce41', 'Loading…', '読み込み中…'), failed: tr('t.could-not-load-the-license.b1c6a2', 'Could not load the license texts.', 'ライセンス文を読み込めませんでした。'), again: tr('t.try-again.042c86', 'Try again', 'もう一度読み込む') }, loadLicenses, (L) => {
+        const made = [];
+        made.push(el('div', { class: 'card', text: tr('t.qcalc-contains-the-following.d59c4f', 'QCalc contains the following open source software. Tap an item under a name to read the full license text. The complete source code of QCalc and of its calculation engine is published on GitHub.', 'QCalc には、次のオープンソースソフトウェアが含まれています。各ソフトウェアのライセンス全文は、名前の下の項目をタップすると表示されます。QCalc と計算エンジンの完全なソースコードは GitHub で公開しています。') }));
         for (const c of L.components) {
           const card = el('div', { class: 'card lic' },
             el('div', { style: 'font-weight:700', text: c.name + (c.version ? ' ' + ((JA && c.version_ja) || c.version) : '') }),
@@ -35602,9 +35627,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             d.addEventListener('toggle', () => { if (d.open && !pre.textContent) pre.textContent = L.texts[t]; });
             card.append(d);
           }
-          p.body.append(card);
+          made.push(card);
         }
-      }).catch(() => { hint.textContent = tr('t.could-not-load-the-license.b1c6a2', 'Could not load the license texts.', 'ライセンス文を読み込めませんでした。'); });
+        return made;
+      });
     });
   }
 
