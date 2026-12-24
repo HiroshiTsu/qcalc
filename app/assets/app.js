@@ -383,6 +383,9 @@
   function hideToast() {
     clearTimeout(toastTimer);
     $('#toast').classList.remove('show'); // "with-action" stays for the fade-out; only a shown toast can be tapped
+    // ((2.3.0, NG-633) and its words go after the fade: until then a screen reader found the message, and its Undo that no longer did
+    // anything, at the end of every screen until the next one)
+    toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 400);
   }
   // ((2.0.1) a value that neither copy could take (store): said, at most once in 30 s)
   store.onUnsaved = () => toast(tr('t.could-not-save-the-phone-s.47c18f', 'Could not save: the phone’s storage may be full', '保存できませんでした。端末の空き容量が足りないかもしれません'), 5000);
@@ -2087,6 +2090,7 @@
     if (o.act === 'eq' && rpnKeys && !KM.field()) o = Object.assign({}, o, { label: 'ENTER', small: false, title: tr('t.enter-the-number-onto-the.355368', 'ENTER: the number onto the stack (empty field: X again)', 'ENTER：数をスタックに（空欄なら X をもう一度）') });
     if (o.act === 'eq' && rpnKeys && !KM.field()) cls += ' rpn-enter';
     const b = el('button', { class: cls, id: o.id, title: o.title, 'aria-label': o.title || KEY_NAMES[label] || label });
+    if (o.pop) { b.setAttribute('aria-haspopup', 'true'); b.setAttribute('aria-label', o.title + tr('t.x.ceca32', ': ', '：') + label.replace(/\s*▾$/, '')); } // ((2.3.0, NG-637) that it opens a list, and the field in sight)
     if (o.small) b.append(el('small', { text: o.label }));
     else if (o.html) b.innerHTML = '<span>' + o.html + '</span>'; // a fixed label with <sub>/<sup>, from the tables above
     else b.textContent = o.label || label;
@@ -2184,7 +2188,7 @@
     const keys = sy.keysOf(cur, mine, lang);
     /** @type {Array<[string, Object]>} */
     const page = [['◀', { run: () => step(-1), cls: 'fn sym-nav', title: tr('t.the-field-before.7c971b', 'The field before', '前の分野') }],
-      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
+      [sy.fieldName(cur, lang) + ' ▾', { run: (b) => symFields(b, cur, go), cls: 'fn sym-field', pop: true, title: tr('t.choose-a-field-of-symbols.56b3f0', 'Choose a field of symbols', '記号の分野を選ぶ') }],
       ['▶', { run: () => step(1), cls: 'fn sym-nav', title: tr('t.the-field-after.52892b', 'The field after', '次の分野') }], ['⌫', { act: 'del', cls: 'ctl', repeat: true }]];
     return [...page, ...keys.map((k) => [k.label, { run: (b, o) => use(k, o), long: () => pin(k), title: k.title + tr('t.touch-and-hold-to-pin.f2c379', ' (touch and hold to pin)', '（長押しで留める）'), cls: 'fn sym-key' }]),
         // (the page as high as the others, 5 rows: the keys of a short field do not move the field up and down)
@@ -2364,7 +2368,7 @@
   }
   function renderPage() {
     const fill = (g, pg) => {
-      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === pg) || [])[2] || '');
+      g.setAttribute('aria-label', (PAGE_TABS.find((t) => t[0] === (pg === 'easy' ? 'num' : pg)) || [])[2] || ''); // ((2.3.0, NG-637) the keys of Simple and Conversion are figures too)
       g.textContent = '';
       g.classList.toggle('prog-grid', pg === 'prog'); g.classList.toggle('easy-grid', pg === 'easy');
       for (const d of PAGES[pg]) g.append(makeKey(d, false));
@@ -8164,7 +8168,7 @@
     if (h.expr && !h.tool && / in /.test(h.expr)) { const inch = inchNote(h.expr); if (inch) item.append(el('div', { class: 'h-msg note' }, inch)); }
     // ⋯ opens the same menu as touching and holding the line (1.12.0: nothing only by a long touch);
     // the dots are drawn by style.css, so that the text of the line stays the expression and the result
-    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー') }));
+    item.append(el('button', { class: 'h-more', type: 'button', 'aria-label': menuName(h) }));
     // ((1.16.3, W2, the owner's choice of 11-25 06:02) ⤢ "View whole" in the left column, only where there is room for it (a
     // line high enough) or where something goes past the edge (math, a matrix): placeNumbers shows it; a short line keeps
     // its height, and "View whole" in its ⋯ as before)
@@ -8298,7 +8302,7 @@
     setTimeout(() => window.removeEventListener('click', once, true), 700);
   }
   function bindLongPress(node, onLong, onTap) {
-    let timer = null, sx = 0, sy = 0, long = false;
+    let timer = null, sx = 0, sy = 0, long = false, up = -1e9;
     node.addEventListener('pointerdown', (e) => {
       e.preventDefault(); // keep the focus (and the caret) in the expression field
       sx = e.clientX; sy = e.clientY; long = false;
@@ -8308,6 +8312,7 @@
       if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(timer); timer = null; }
     });
     node.addEventListener('pointerup', (e) => {
+      up = performance.now();
       if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) { onTap(e.target); dropStrayClick(node); } }
       if (long) {
         // the browser may still send a click, which would land on the menu's dimmed background
@@ -8317,6 +8322,9 @@
       }
     });
     node.addEventListener('pointercancel', () => { clearTimeout(timer); timer = null; });
+    // ((2.3.0, NG-630) a plain click, as a screen reader, switch access and the keyboard (Enter on ⋯, #n) send it, with no touch before
+    // it: until then nothing happened. The click that follows a touch, which has done its work, is left out)
+    node.addEventListener('click', (e) => { if (performance.now() - up > 700) onTap(e.target); });
     node.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   // (1.16.2, R4, the review of 11-24 21:43) The number of a line beside the first line of its answer, as the numbers of the
@@ -8417,6 +8425,8 @@
     sh.inert = false;
     range.focus({ preventScroll: true });
   }
+  // ((2.3.0, NG-636) "#12: Menu of this result": the name of ⋯ and of the sheet it opens (which began with the time of the line))
+  const menuName = (h) => '#' + (h.n || '?') + tr('t.x.ceca32', ': ', '：') + tr('t.menu-of-this-result.3fd714', 'Menu of this result', 'この結果のメニュー');
   async function historyMenu(h) {
     if (history.indexOf(h) < 0) return;
     // when it was calculated, the expression and the result (the time first: the title shows 4 lines at most)
@@ -8446,7 +8456,7 @@
     const a = h.tool ? await sheet((h.t ? fmtTime(h.t / 1000) + '\n' : '') + (h.icon || '') + ' ' + clip(h.tin || '', 300) + '\n' + clip(h.result || '', 300), [
       ['open', tr('t.open-in-the-tool.713f5e', 'Open in the tool', '道具で開く'), 'accent'], ['copy-res', tr('t.copy-the-answer.346e2c', 'Copy the answer', '答えをコピー')], ['copy-expr', tr('t.copy-what-was-put-in.b4a757', 'Copy what was put in', '入力をコピー')],
       ['star', h.star ? tr('t.unpin.37752a', '★ Unpin', '★ 固定を外す') : tr('t.pin-at-the-top.737de8', '☆ Pin at the top', '☆ 上に固定')], ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
-      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']]) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
+      ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']], false, menuName(h)) : await sheet((h.t ? fmtTime(h.t / 1000) + (h.edited ? trf('t.edited.809283', ' (edited {0})', '（直した時刻 {0}）', fmtTime(h.edited / 1000)) : '') + '\n' : '') + clip(toDisplay(h.expr), 300) + '\n' + clip(displayText(h.result), 300) + shownRoundNote(h), more.concat([
       ['details', tr('t.details.dc3dec', 'Details', '詳しく見る')],
       ['whole', tr('t.view-whole.2005f8', 'View whole', '全体を見る')],
       ['copy-res', tr('t.copy-result.23400c', 'Copy result', '結果をコピー')], ['copy-expr', tr('t.copy-expression.e3f322', 'Copy expression', '式をコピー')],
@@ -8461,7 +8471,7 @@
       ['note', h.note ? tr('t.change-the-note.1b2f12', 'Change the note', 'メモを変える') : tr('t.add-a-short-note.9cd96b', 'Add a short note', 'ひとことメモ')],
       ['l-size', tr('t.text-size-of-this-line.4c8f38', 'Text size of this line', 'この行の文字の大きさ')],
       ['del', tr('t.delete-this-line.31b65c', 'Delete this line', 'この行を削除'), 'danger']
-    ].filter((x) => x[0] !== 'digits' || !noDigits)), !!shownRoundNote(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
+    ].filter((x) => x[0] !== 'digits' || !noDigits)), !!shownRoundNote(h), menuName(h)); // ((B-10 R6-06, J6-02) with what the next calculations use: read whole, not cut after 4 lines
     if (a === 'open') openToolLine(h);
     else if (a === 'steps') openSteps(h);
     else if (a === 'card') openCard(lcard);
@@ -11457,13 +11467,14 @@
 
   // ========================================================= sheet/menu
   let sheetResolve = null;
-  function sheet(title, actions, long) {
+  /** name: what a screen reader calls it, when the first line of title does not say it */
+  function sheet(title, actions, long, name) {
     if (sheetResolve) closeSheet(null);
     if (kept) releaseKept('clear'); // ((1.17.1) the field is left: the line back in the history)
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
-      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title }));
+      if (title) sh.append(el('div', { class: 'stitle' + (long ? ' stitle-long' : ''), text: title, 'data-name': name || null }));
       for (const [key, label, cls] of actions) {
         // ((2.2.1, K10) its key on the button too: the tests find it in any language)
         sh.append(el('button', { class: cls || '', text: label, 'data-key': key, onclick: () => closeSheet(key) }));
@@ -11668,10 +11679,15 @@
   // while a sheet, the menu or a panel is over them. Until then TalkBack read the keys and the history behind an open panel, and a sheet
   // had no name. The focus goes to what opened, and back to where it was; a box that took the focus itself keeps it
   const layer = { on: null, from: new WeakMap() }; // cache-ok: state (what is on top; where the focus was)
+  // ((2.3.0, NG-635) the name of a sheet is the first line of its title; the lines after it, which are read on the way down, are not in it)
+  function sheetName(sh) {
+    const t = sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh, words = (t.dataset.name || t.textContent || '').trim();
+    sh.setAttribute('aria-label', words.split('\n')[0].trim().slice(0, 120));
+  }
   function layers() {
     const sh = $('#sheet'), dr = $('#drawer'), pn = panelStack.length ? panelStack[panelStack.length - 1].node : null;
     const top = sh.classList.contains('open') ? sh : dr.classList.contains('open') ? dr : pn, had = document.activeElement;
-    if (top === sh) sh.setAttribute('aria-label', ((sh.querySelector('.stitle, .hedit-t, .pro-sheet-t') || sh.querySelector('button') || sh).textContent || '').trim().slice(0, 200));
+    if (top === sh) sheetName(sh);
     if (top === layer.on) return;
     if (top && !layer.from.has(top) && had && had !== document.body) layer.from.set(top, had);
     const was = layer.on, back = was && layer.from.get(was);
@@ -12016,7 +12032,7 @@
       p.body.append(el('div', { class: 'card manual-card' },
         tapButton({ class: 'btn manual-btn', text: '📖 ' + tr('t.user-manual.91222f', 'User manual', '取扱説明書') }, () => openManual('')),
         el('div', { class: 'muted', text: tr('t.every-feature-step-by-step.71b4c2', 'Every feature step by step, on the web and as a PDF', 'すべての機能を手順つきで（Web と PDF）') })));
-      p.body.append(el('div', { class: 'section-title', text: tr('t.examples-tap-one-to-put-it.e6c0a7', 'Examples (tap one to put it in the input field)', '式の例（タップすると入力欄に入ります）') }));
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.examples-tap-one-to-put-it.e6c0a7', 'Examples (tap one to put it in the input field)', '式の例（タップすると入力欄に入ります）') }));
       // ((feature/retention-2612) the examples of the first screen that are not there any more (3 are): the unit of the country and the
       // loan of the language, as they were (the loan opens its tool with its values)
       const own = el('div', { class: 'card ex-group' }, el('div', { class: 'ex-title', text: tr('t.everyday-examples.7af4a7', 'Everyday examples', '身近な例') }));
@@ -12033,7 +12049,7 @@
         }
         p.body.append(box);
       }
-      p.body.append(el('div', { class: 'section-title', text: tr('t.tips.4cf1b5', 'Tips', '使い方のヒント') }),
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.tips.4cf1b5', 'Tips', '使い方のヒント') }),
         el('div', { class: 'card tips-card' }, el('ul', { class: 'tips' }, ...TIPS.map((t) => el('li', { text: t })))),
         el('div', { class: 'form-hint', text: tr('t.expressions-are-written-as.006dc3', 'Expressions are written as in Qalculate!. The functions, units and currencies are in "Lists" in the menu.', '式の書き方は Qalculate! と同じです。使える関数・単位・通貨は、メニューの「一覧」にあります。') }));
     });
@@ -12335,12 +12351,16 @@
     const acts = el('div', { class: 'acts' });
     // ((2.3.0, D-122, proposal 3) the name in the user's language first and bold, the engine's English one after it, smaller)
     const own1 = it._own || '', en = it._en || it.title || it.name;
+    // ((2.3.0, NG-636) the same button on every row says which row it is of: "Insert: sin")
+    // (by its own name, the same in every language: the title of the engine is English, and two functions are called "Elements")
+    const named = (what) => what + tr('t.x.ceca32', ': ', '：') + named.of;
+    named.of = kind === 'units' && it.abbr || it.name;
     const row = el('div', { class: 'item' }, el('div', { class: 'row1' },
       // ((2.2.1, fix/random-walk-221, RW-14) lang: the engine's names are English: broken with a hyphen where they must (in Chinese "Complementar/y" had none);
       // the name in the user's language in his
       el('div', { class: 't', lang: own1 ? LANG : 'en' }, ...(own1 && own1 !== en && en.indexOf(own1) < 0 ? [own1 + ' ', el('span', { class: 'ja', lang: 'en', text: en })] : [own1 || en])), acts));
     // ((1.18.0, ⑥) 📖: the card of the function (its own, or one made from the list), of converting units, of the constant)
-    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', it.title || it.name), onclick: (e) => {
+    acts.append(el('button', { class: 'btn learn-btn', text: '📖', title: tr('t.the-math-of-this.657902', 'The math of this', 'この計算の数学'), 'aria-label': trf('t.the-math-of-this.94e06d', 'The math of this: {0}', 'この計算の数学：{0}', named.of), onclick: (e) => {
       e.stopPropagation();
       if (kind === 'functions' && FN_CARD[it.name]) openCard(FN_CARD[it.name]);
       else if (kind === 'units') openCard('units');
@@ -12348,18 +12368,18 @@
     } }));
     if (kind === 'functions') {
       row.append(el('div', { class: 'n', text: it.syntax }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
       // the internal names of composite units (km_c, km_p_h) are not shown
       const text = it.abbr || it.name;
       const names = it.composite || text === it.name ? text : text + '  (' + it.name + ')';
       row.append(el('div', { class: 'n', text: names + (it.display && it.display !== text ? '  ' + it.display : '') }));
-      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
-      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
+      acts.append(el('button', { class: 'btn', text: tr('t.convert.3f15ce', 'Convert', '変換'), 'aria-label': named(tr('t.convert.3f15ce', 'Convert', '変換')), onclick: (e) => { e.stopPropagation(); useItem(' to ' + text, 0); } }));
+      if (it.insert !== false) acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(text, 0); } }));
     } else {
       row.append(el('div', { class: 'n', text: it.name + (it.display && it.display !== it.name ? '  (' + it.display + ')' : '') + (it.value ? '  = ' + it.value : '') }));
-      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
+      acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); useItem(it.name, 0); } }));
     }
     row.append(el('div', { class: 'c', text: it._cat.split('/').map(catName).join(' / ') }));
     if (it.description) row.append(el('div', { class: 'd', text: it.description }));
@@ -20034,7 +20054,7 @@
       // ((1.18.3) the ends with the digits of the grid's step, one more when the step is 1 or 2 × 10^k (−1.0 … 1.0, −2.0 … 2.0): as
       // shown since 1.16.0, when another function of the same name gave the step (binStep); step / 10 before that showed −1.00 … 1.00)
       const step = niceStep(data.z1 - data.z0, 4);
-      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5), el('i'), fmt(data.z1, step / 5)));
+      Q3.legend.append(el('span', { class: 'zbar' }, series.map((s) => toDisplay(s.label || s.expr)).join(tr('t.x.d3bc9a', ', ', '、')) + tr('t.z.6b6662', '   z: ', '　z：') + fmt(data.z0, step / 5).replace(/^-/, '−'), el('i'), fmt(data.z1, step / 5).replace(/^-/, '−')));
       return;
     }
     const done = new Set();
@@ -25002,7 +25022,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const shrinkIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.shrink, placeholder: decSign(tr('t.e-g-12-5.607849', 'e.g. 12.5', '例：12.5')), 'aria-label': tr('t.shrinkage.90bd12', 'Shrinkage (%)', '収縮率（%）') });
       shrinkIn.addEventListener('input', () => { D.shrink = shrinkIn.value; shrinkIn.removeAttribute('aria-invalid'); save(); run(); });
       const more = el('details', { class: 'sec-more pf-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }),
-        el('div', { class: 'section-title', text: tr('t.inner-profile-the-inside-of.cba322', 'Inner profile (the inside of a container)', '内側の輪郭（容器の内側）') }), itable, itools,
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.inner-profile-the-inside-of.cba322', 'Inner profile (the inside of a container)', '内側の輪郭（容器の内側）') }), itable, itools,
         el('div', { class: 'geo-size pf-between' }, el('span', { class: 'geo-lbl', text: tr('t.between-the-points.bdb372', 'Between the points', '点の間') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.between-the-points.bdb372', 'Between the points', '点の間') }, bLine, bCurve)),
         el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.shrinkage-of-pottery.9a3f61', 'Shrinkage of pottery (%)', '陶芸の収縮率（%）') }), shrinkIn));
       if (D.inner.length) more.open = true;
@@ -25049,9 +25069,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         unitSel.value = D.unit; dens.value = D.dens; densIn.hidden = D.dens !== 'own';
       };
       // the cells of a table (as in Statistics; a paste fills the table from there)
+      // ((2.3.0, NG-636) the boxes and buttons of the inner profile say so: they had the names of those of the outer one)
+      const innerName = (box) => (box === itable ? tr('t.inner-profile.202bb5', 'Inner profile: ', '内側の輪郭：') : '');
       const cell = (list, r, c, box) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (list()[r] || [])[c] || '', placeholder: c ? (D.dia ? 'D' : 'r') : 'z',
-          'aria-label': c ? trf('t.size-row.122369', 'Size, row {0}', '{0} 行目の大きさ', r + 1) : trf('t.position-row.4dc331', 'Position, row {0}', '{0} 行目の位置', r + 1) });
+          'aria-label': innerName(box) + (c ? trf('t.size-row.122369', 'Size, row {0}', '{0} 行目の大きさ', r + 1) : trf('t.position-row.4dc331', 'Position, row {0}', '{0} 行目の位置', r + 1)) });
         inp.addEventListener('input', () => { const L = list(); while (L[r].length <= c) L[r].push(''); L[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', (e) => {
           const t = (e.clipboardData || window.clipboardData).getData('text');
@@ -25074,7 +25096,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (inner && !L.length) L.push(['', ''], ['', '']);
         box.append(el('div', { class: 'sec-h', role: 'columnheader', text: tr('t.position-z.f024ff', 'Position z', '位置 z') + ' (' + D.unit + ')' }), el('div', { class: 'sec-h', role: 'columnheader', text: (D.dia ? tr('t.diameter-d.600c0b', 'Diameter D', '直径 D') : tr('t.radius-r.6f7518', 'Radius r', '半径 r')) + ' (' + D.unit + ')' }));
         L.forEach((row, r) => box.append(cell(list, r, 0, box), cell(list, r, 1, box)));
-        const btn = (text, label, f) => tapButton({ class: 'btn sec-btn', text, 'aria-label': label }, () => { f(); save(); build(); run(); });
+        const btn = (text, label, f) => tapButton({ class: 'btn sec-btn', text, 'aria-label': innerName(box) + label }, () => { f(); save(); build(); run(); });
         bar.append(btn(tr('t.row.8fc568', '+ Row', '+ 行'), tr('t.add-a-row.e00e3f', 'Add a row', '行を追加'), () => L.push(['', ''])), btn(tr('t.row.9bac89', '− Row', '− 行'), tr('t.delete-the-last-row.eb328c', 'Delete the last row', '最後の行を削除'), () => { if (L.length > (inner ? 0 : 2)) L.pop(); }),
           btn(tr('t.clear.719ea3', 'Clear', 'すべて消す'), tr('t.clear-the-table.de65dd', 'Clear the table', '表をすべて消す'), () => { L.length = 0; if (!inner) L.push(['', ''], ['', '']); }));
       };
@@ -26126,10 +26148,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存') });
       const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存') });
       p.body.append(listTabs('defs'), list,
-        el('div', { class: 'section-title', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), vName),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.value-an-expression-is-fine.5b7394', 'Value (an expression is fine)', '値（式も可）') }), vVal), addVar,
-        el('div', { class: 'section-title', text: tr('t.add-or-change-a-function.1c3ef1', 'Add or change a function', '関数を追加・変更') }),
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.add-or-change-a-function.1c3ef1', 'Add or change a function', '関数を追加・変更') }),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), fName),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.expression.97b695', 'Expression', '式') }), fExpr,
           el('div', { class: 'form-hint', text: tr('t.write-the-arguments-as-x-y.ffaef3', 'Write the arguments as x, y and z. Example: save sqrt(x^2 + y^2) as "hyp", and hyp(3, 4) = 5.', '引数は x, y, z で書きます。例：「hyp」に sqrt(x^2 + y^2) を保存すると hyp(3, 4) = 5。') })), addFn,
@@ -26204,7 +26226,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (r.variables.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.variables.ac018d', 'Variables', '変数') });
-          list.append(el('div', { class: 'section-title', text: trf('t.variables.50b4e6', 'Variables ({0})', '変数（{0}）', r.variables.length) }), box);
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: trf('t.variables.50b4e6', 'Variables ({0})', '変数（{0}）', r.variables.length) }), box);
           const vals = [];
           for (const v of r.variables) {
             const x = row('variable', v, '= ' + displayText(v.value));
@@ -26223,12 +26245,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
         if (r.functions.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.functions.2b961d', 'Functions', '関数') });
-          list.append(el('div', { class: 'section-title', text: trf('t.functions.a309aa', 'Functions ({0})', '関数（{0}）', r.functions.length) }), box);
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: trf('t.functions.a309aa', 'Functions ({0})', '関数（{0}）', r.functions.length) }), box);
           for (const f of r.functions) box.append(row('function', f, '= ' + displayText(f.expr)).node);
         }
         const nn = noteNames();
         if (nn.length) {
-          list.append(el('div', { class: 'section-title', text: tr('t.names-in-the-calculation.fb83c4', 'Names in the calculation notes', '計算メモの中の名前') }),
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.names-in-the-calculation.fb83c4', 'Names in the calculation notes', '計算メモの中の名前') }),
             el('div', { class: 'form-hint dv-note-hint', text: tr('t.these-work-only-in-their.70327d', 'These work only in their memo, not in the calculator. A tap opens the memo there.', 'そのメモの中だけで使える名前で、電卓の変数ではありません。タップするとメモのその行を開きます。') }));
           for (const m of nn) {
             const box = el('div', { role: 'list', 'aria-label': m.title });
@@ -27772,11 +27794,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // not be typed. Small buttons beside the box add them at the end of the value, only those its policy reads (f.read)
         const units = unitButtons(f.read);
         if (units.length) row.append(el('span', { class: 'tool-units', role: 'group', 'aria-label': tr('t.add-to-the-value.286b61', 'Add to the value', '値の後ろに付ける') },
-          ...units.map((u) => tapButton({ class: 'area-chip tool-unit', text: u, 'aria-label': trf('t.add.cf8736', 'Add {0}', '「{0}」を付ける', u) }, () => {
+          ...units.map((u) => tapButton({ class: 'area-chip tool-unit', text: u, 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + trf('t.add.cf8736', 'Add {0}', '「{0}」を付ける', u) }, () => {
             if (!addUnit(inp, u)) return;
             mine(); save(); showExtra(); run();
           }))));
-        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
+        if (f.chips) row.append(el('span', { class: 'tool-mini-chips' }, ...f.chips().map((c) => tapButton({ class: 'area-chip', text: decSign(c), 'aria-label': f.label + tr('t.x.ceca32', ': ', '：') + decSign(c) }, () => { inp.value = decSign(c); mine(); save(); showExtra(); run(); }))));
         row._f = f;
         return row;
       };
@@ -27950,14 +27972,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // "(18 Monate)"), so that the amounts stay on the screen; the text of the cell, the copy and the CSV stay as they are
     const cell1 = (c) => { const m = t.wrap1 && /^(.*?\S)(\s?)([(（][^(（]*)$/.exec(c); return m ? el('td', { class: 'wrap1' }, el('span', { text: m[1] }), m[2], el('span', { text: m[3] })) : el('td', { text: c }); };
     const body = (rows) => rows.map((r) => el('tr', {}, ...r.map((c, i) => (i === 0 ? cell1(c) : el('td', { text: c })))));
-    const tbl = el('table', { class: 'tool-tbl' }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
+    const tbl = el('table', { class: 'tool-tbl', 'aria-label': t.title }, el('thead', {}, head), el('tbody', {}, ...body(t.rows.slice(0, 12))));
     const all = t.rows.length > 12 ? el('details', { class: 'sec-more' }, el('summary', { text: trf('t.all-rows.77afdf', 'All {0} rows ▾', '全 {0} 行 ▾', t.rows.length) })) : null;
     if (all) all.addEventListener('toggle', () => { if (all.open && !all._done) { all._done = true; tbl.tBodies[0].append(...body(t.rows.slice(12))); } }, { once: false });
     const copy = tapButton({ class: 'btn', text: tr('t.copy-the-table.d73889', 'Copy the table', '表をコピー') }, () => { copyText([t.head].concat(t.rows).map((r) => r.join('\t')).join('\n')); reviewMoment('tool'); });
     const csv = tapButton({ class: 'btn', text: tr('t.save-as-csv.1d5307', 'Save as CSV', 'CSV で保存') + (PRO_GATES.tables === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }, () => saveTableCsv(t));
     const pic = tapButton({ class: 'btn', text: tr('t.share-as-a-picture.80f67a', 'Share as a picture', '画像で共有') }, () => shareData(tablePng(t.title, t.head, t.rows), 'image/png', t.title + ' — QCalc', 'QCalc-table')); // ((1.22.0, 4))
     // ((2.1.0, fix/money-tables, J5-06) t.note: a line under the table (the loan: its payments as shown added up)
-    box.append(el('div', { class: 'section-title', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
+    box.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: t.title }), el('div', { class: 'tbl-wrap' }, tbl), ...(all ? [all] : []), ...(t.note ? [el('div', { class: 'tool-tbl-note', text: t.note })] : []), el('div', { class: 'tool-tbl-btns' }, copy, csv, pic));
   }
   let savingWhat = '';
   // ((2.2.0, refactor/codec-tools) the CSV of a table as QCalc writes it: a BOM, each cell in quotes (a quote in it written twice), the
@@ -30929,7 +30951,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ...STAT_EX().map(([label], i) => tapButton({ class: 'area-chip', text: label }, () => tryExample(i))));
       const b1 = tapButton({ text: tr('t.1-column.5c052c', '1 column', '1 列') }, () => setCols(1)), b2 = tapButton({ text: tr('t.2-columns-x-and-y.0dea9d', '2 columns (x and y)', '2 列（x と y）') }, () => setCols(2));
       const seg = el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.columns.cf723c', 'Columns', '列の数') }, b1, b2);
-      const table = el('div', { class: 'sec-table stat-table', role: 'table' });
+      const table = el('div', { class: 'sec-table stat-table', role: 'table', 'aria-label': tr('t.data.e5e429', 'Data', 'データ') });
       const tools = el('div', { class: 'sec-tools' });
       const msg = el('div', { class: 'geo-msg', role: 'alert' });
       const outs = el('div', { class: 'geo-out tool-out', 'aria-live': 'polite' });
@@ -32318,7 +32340,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
-        if (recent.length) lists.append(el('div', { class: 'section-title', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
+        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
           const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
@@ -32326,7 +32348,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (in_.length) lists.append(head, el('div', { class: 'card tool-list' }, ...in_.map(toolRow)));
         }
         // 1.12.0 (C3): in the app, the widget and the tile
-        if (quickApi()) lists.append(el('div', { class: 'section-title', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
+        if (quickApi()) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
       };
       const find = () => {
         const q = search.value;
@@ -34397,7 +34419,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const main = rows.filter((r) => ADV_SETTINGS.indexOf(r[0]) < 0), more = rows.filter((r) => ADV_SETTINGS.indexOf(r[0]) >= 0);
         for (const [part, list] of [[p.body, main], [adv, more]]) {
         if (!list.length) continue;
-        part.append(el('div', { class: 'section-title', text: group }));
+        part.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: group }));
         for (const [key, label, type, sub] of list) {
           let input;
           if (type === 'link') {
@@ -34523,6 +34545,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           }
           part.append(el(input._box ? 'div' : 'label', { class: 'setting' + (input._box ? (type === 'wrap' ? ' setting-wrap' : type === 'skin' ? ' setting-skin' : ' setting-ts') : '') },
             el('div', { class: 'lbl' }, name, sub ? el('div', { class: 's', text: sub }) : null), back ? el('div', { class: 'precision-box' }, input, back) : input._box || input));
+          // ((2.3.0, NG-631) the name of a setting is its label alone; what it does is its description, read after it (until then the
+          // name was both, up to 170 characters before the value was said)
+          if (sub && input.setAttribute) { const d = part.lastChild.querySelector('.lbl > .s'); d.id = 'set-d-' + key; input.setAttribute('aria-label', label); input.setAttribute('aria-describedby', d.id); }
           (p.inputs = p.inputs || {})[key] = input;
         }
         }
@@ -34543,8 +34568,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // ((2.1.0, feature/data-guide, B-10 J6-04) what each file is for: the JSON file all of it, the CSV file the history for a spreadsheet
       const dataHint = el('div', { class: 'form-hint backup-hint', text: tr('t.export-data-writes-one-file.eb06cf', 'Export data… writes one file (JSON) that brings everything back: the history with the values kept from the tools, the notes, the variables and functions, and the settings with the digits shown. Use it to reinstall QCalc or to change phones. The history as a CSV file (🕘 → Export the history) is for a spreadsheet: the history only.',
         '「データを書き出す…」は、すべてを戻せる 1 つのファイル（JSON）を作ります（道具から残した値を含む履歴、計算メモ、変数と関数、表示桁数を含む設定）。入れ直しや機種変更に使います。履歴の CSV ファイル（🕘 →「履歴を書き出す」）は表計算ソフトで使うためのもので、履歴だけです。') });
-      adv.append(el('div', { class: 'section-title', text: tr('t.data.e5e429', 'Data', 'データ') }), outRow, inRow, dataHint);
-      adv.append(el('div', { class: 'section-title', text: tr('t.reset.44c57a', 'Reset', 'リセット') }), resetRow);
+      adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.data.e5e429', 'Data', 'データ') }), outRow, inRow, dataHint);
+      adv.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.reset.44c57a', 'Reset', 'リセット') }), resetRow);
       p.body.append(adv);
       // the digits shown by each tool (feature/screen-digits): the list, each opening its sheet, and "All back to
       // the recommended"; the calculator, the forms and the notes use "Precision" above
@@ -34562,7 +34587,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
       };
       p.digitsList();
-      p.body.append(el('div', { class: 'section-title', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.digits-shown-by-each-tool.e6a452', 'Digits shown by each tool', '画面ごとの表示桁数') }), digitsList,
         el('button', { class: 'btn digits-all', text: tr('t.all-back-to-the-default.c32323', 'All back to the default (recommended)', 'すべて初期値（おすすめ）に戻す'), onclick: async () => { // await-ok(1): a reset the user confirmed in the sheet
           // every tool, and the calculator's "Precision" (10) and "Maximum decimal places" (no limit)
           if (!(await confirmSheet(tr('t.put-the-digits-of-every-tool.f1f566', 'Put the digits of every tool, the precision and the maximum decimal places back to their defaults?', 'すべての画面の表示桁数と、有効桁数・小数点以下の最大桁数を初期値に戻しますか？'), tr('t.reset.44c57a', 'Reset', '戻す')))) return;
@@ -34574,7 +34599,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           toast(trf('t.every-tool-shows-its-default.c1f630', 'Every tool shows its default digits; precision {0}, no limit on decimal places', 'すべての画面を初期値の桁に戻しました（有効桁数 {0}、小数点以下は制限なし）', DEFAULTS.precision), 2200);
         } }));
       // ((2.1.0, feature/tech-status, the owner's request of 12-13 03:02) what QCalc is built with, and what this phone lets it use
-      p.body.append(el('div', { class: 'section-title', text: tr('t.this-phone.04c04f', 'This phone', 'この端末') }),
+      p.body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.this-phone.04c04f', 'This phone', 'この端末') }),
         tapButton({ class: 'setting setting-link tech-row-link' }, () => openTech()).appendChild(el('div', { class: 'lbl' }, el('div', { text: tr('t.technologies-in-use.c5bef2', 'Technologies in use', '使っている技術') }),
           el('div', { class: 's', text: tr('t.the-calculation-engine-the.6df8ed', 'The calculation engine, the 3D drawing (WebGL, Vulkan), AR and more: in use, available or not', '計算エンジン、3D の描画（WebGL・Vulkan）、AR など：使用中か、使えるか') }))).parentNode
           .appendChild(el('span', { class: 'chev', text: '›', 'aria-hidden': 'true' })).parentNode);
@@ -34646,6 +34671,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const pc = $('#chip-prec');
     pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', s.precision);
     pc.setAttribute('aria-label', trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', s.precision));
+    // ((2.3.0, NG-634) "RAD", "Auto" and "Dec" alone did not say of what: the name says it, as that of the precision does)
+    for (const id of ['angle', 'approx', 'base']) { const c = $('#chip-' + id); c.setAttribute('aria-label', c.title + tr('t.x.ceca32', ': ', '：') + c.textContent); }
     fitBar();
   }
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the title "QCalc" gives way first, then the chips
@@ -35113,7 +35140,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // what is free, so that what the purchase adds is clear (1.12.0)
     const free = el('ul', { class: 'free-list' });
     for (const t of freeFeatures()) free.append(el('li', { text: t }));
-    body.append(el('div', { class: 'section-title', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
+    body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
     if (TERMS_READY && !PRO.pro) body.append(termsNotice());
     if (PRO.billing === 'debug') {
       // test builds: see the app as without Pro
@@ -35131,7 +35158,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } }); // storage-ok: the developer's switches, this browser only
         return el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: label })), b);
       };
-      body.append(el('div', { class: 'section-title', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
+      body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
         flag('gl3d', tr('t.3d-with-webgl-2.2824e6', '3D with WebGL 2', '3D を WebGL 2 で描く'), true),
         flag('ms3d', tr('t.show-the-time-of-each-3d.f07f4c', 'Show the time of each 3D drawing (for testing)', '3D の描画時間を表示する（テスト用）'), false),
         el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: tr('t.pro-unlocked-for-testing.302d62', 'Pro unlocked (for testing)', 'Pro を有効にする（テスト用）') })), box));

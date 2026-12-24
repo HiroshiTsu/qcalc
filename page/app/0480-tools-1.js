@@ -529,7 +529,7 @@
       const fill = () => {
         lists.textContent = '';
         const recent = (store.get('qalc.tools.recent', []) || []).map((id) => TOOLS.find((t) => t[0] === id)).filter(Boolean);
-        if (recent.length) lists.append(el('div', { class: 'section-title', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
+        if (recent.length) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.used-last.49defc', 'Used last', '最近使った道具') }), el('div', { class: 'card tool-list' }, ...recent.map(toolRow)));
         for (const [g, name] of TOOL_GROUPS) {
           const in_ = TOOLS.filter((t) => t[1] === g);
           const head = el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: name });
@@ -537,7 +537,7 @@
           if (in_.length) lists.append(head, el('div', { class: 'card tool-list' }, ...in_.map(toolRow)));
         }
         // 1.12.0 (C3): in the app, the widget and the tile
-        if (quickApi()) lists.append(el('div', { class: 'section-title', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
+        if (quickApi()) lists.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.home-screen.b6716b', 'Home screen', 'ホーム画面') }), el('div', { class: 'card tool-list' }, quickRow()));
       };
       const find = () => {
         const q = search.value;

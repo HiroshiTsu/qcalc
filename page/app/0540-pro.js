@@ -249,7 +249,7 @@
     // what is free, so that what the purchase adds is clear (1.12.0)
     const free = el('ul', { class: 'free-list' });
     for (const t of freeFeatures()) free.append(el('li', { text: t }));
-    body.append(el('div', { class: 'section-title', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
+    body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.free.75f527', 'Free', '無料で使えるもの') }), free);
     if (TERMS_READY && !PRO.pro) body.append(termsNotice());
     if (PRO.billing === 'debug') {
       // test builds: see the app as without Pro
@@ -267,7 +267,7 @@
         b.addEventListener('change', () => { try { localStorage.setItem('qalc.dev.' + k, String(b.checked)); } catch (e) { } }); // storage-ok: the developer's switches, this browser only
         return el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: label })), b);
       };
-      body.append(el('div', { class: 'section-title', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
+      body.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.test-build.8d191f', 'Test build', 'テスト版') }),
         flag('gl3d', tr('t.3d-with-webgl-2.2824e6', '3D with WebGL 2', '3D を WebGL 2 で描く'), true),
         flag('ms3d', tr('t.show-the-time-of-each-3d.f07f4c', 'Show the time of each 3D drawing (for testing)', '3D の描画時間を表示する（テスト用）'), false),
         el('label', { class: 'setting' }, el('div', { class: 'lbl' }, el('div', { text: tr('t.pro-unlocked-for-testing.302d62', 'Pro unlocked (for testing)', 'Pro を有効にする（テスト用）') })), box));

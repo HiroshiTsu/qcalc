@@ -36,7 +36,7 @@
   }
   // a row of buttons that put a sign into an input (at the caret)
   // ((2.2.1, UI-07) a sign with no name of its own is read aloud by its name in the table of symbols (core/src/symbols.ts), not as a sign)
-  const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) : sign; };
+  const signName = (sign) => { if (sign === '( )') return T('t.brackets.19ab36', 'Brackets', 'かっこ'); const sy = window.QalcCore && window.QalcCore.symbols, s = sy && sy.SYMBOLS.find((x) => x.chars.includes(sign)); return s ? sy.textIn(s.name, document.documentElement.lang) + (s.chars.length === 2 && s.field === 'bracket' ? ' ' + sign : '') : sign; }; // ((2.3.0, NG-636) { and } had one name)
   function signRow(inp, signs, after) {
     return el('div', { class: 'it-signs', role: 'group', 'aria-label': T('t.signs.a05433', 'Signs', '記号') }, ...signs.map(([sign, label]) => A.tapButton({ class: 'chip it-sign', type: 'button', text: sign, 'aria-label': label && label !== sign ? label : signName(sign) }, () => {
       const a = inp.selectionStart === null ? inp.value.length : inp.selectionStart, b = inp.selectionEnd === null ? a : inp.selectionEnd;
@@ -5516,7 +5516,7 @@
           sel.value = cur[0];
           sel.addEventListener('change', () => { state.ref = sel.value; draw(); });
           const px0 = state.size || cur[2] * k, H = cur[0] === 'card' ? 53.98 / 85.6 * px0 + 40 : px0 + 40;
-          const s = svg('svg', { class: 'it-ruler-svg', width: W, height: Math.max(160, H), viewBox: '0 0 ' + W + ' ' + Math.max(160, H) });
+          const s = svg('svg', { class: 'it-ruler-svg', 'aria-hidden': 'true', width: W, height: Math.max(160, H), viewBox: '0 0 ' + W + ' ' + Math.max(160, H) });
           const draw2 = (px) => {
             while (s.firstChild) s.removeChild(s.firstChild);
             if (cur[0] === 'card') s.append(svg('rect', { x: 20, y: 20, width: px, height: px * 53.98 / 85.6, rx: px * 3.18 / 85.6, class: 'it-ruler-ref' }));
@@ -5531,7 +5531,7 @@
           });
           // or a line measured with a real ruler
           const [rReal, inReal] = field(T('t.or-the-length-of-the-line.856dd0', 'Or: the length of the line below, measured with a real ruler (mm)', 'または：下の線を本物の定規で測った長さ（mm）'), '', { mode: 'decimal', ph: '50' });
-          const line = svg('svg', { class: 'it-ruler-svg', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
+          const line = svg('svg', { class: 'it-ruler-svg', 'aria-hidden': 'true', width: W, height: 40, viewBox: '0 0 ' + W + ' 40' }, svg('line', { x1: 20, y1: 20, x2: W - 20, y2: 20, class: 'it-ruler-line' }), svg('line', { x1: 20, y1: 8, x2: 20, y2: 32, class: 'it-ruler-line' }), svg('line', { x1: W - 20, y1: 8, x2: W - 20, y2: 32, class: 'it-ruler-line' }));
           const saveR = A.tapButton({ class: 'btn', type: 'button', text: T('t.use-this-length.21814d', 'Use this length', 'この長さで合わせる') }, () => {
             const len = NUMS.readField(inReal.value, numFormat()), mm = len.kind === 'num' ? Number(len.dec) : 0; // num-ok: draw
             if (!(mm > 5 && mm < 1000)) { A.toast(T('t.a-length-from-5-to-1000-mm.68b2f5', 'A length from 5 to 1000 mm', '5〜1000 mm の長さを入れてください'), 2500); return; }

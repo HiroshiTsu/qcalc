@@ -1,0 +1,48 @@
+- status
+- 'dialog "Price: discount and tax"':
+  - button "Back":
+    - img
+  - 'heading "Price: discount and tax" [level=1]'
+  - 'button "More: digits shown"': ⋯
+  - button "The math of this, and how to use it": "?"
+  - text: "Examples:"
+  - button "1500, 10% off, tax 8%"
+  - button "Tax included 1100 → before tax"
+  - status:
+    - text: "Showing the example “1500, 10% off, tax 8%”: your values are kept"
+    - button "Back to your values"
+    - button "Use this example"
+  - text: The price is
+  - group "The price is":
+    - button "before tax" [pressed]
+    - button "with tax"
+  - text: Price
+  - textbox "Price":
+    - /placeholder: e.g. 19.99
+    - text: "1500"
+  - text: Discount (%)
+  - textbox "Discount (%)":
+    - /placeholder: e.g. 10
+    - text: "10"
+  - group "Add to the value":
+    - 'button "Discount (%): Add %"': "%"
+  - text: Tax rate (%)
+  - textbox "Tax rate (%)":
+    - /placeholder: e.g. 10
+    - text: "8"
+  - group "Add to the value":
+    - 'button "Tax rate (%): Add %"': "%"
+  - text: Rounding
+  - group "Rounding":
+    - button "Down"
+    - button "Nearest" [pressed]
+    - button "Up"
+  - group: More ▾
+  - button "With tax after the discount 1,458.00"
+  - button "Keep “With tax” in the history": Keep in the history
+  - button "Copy “With tax”": Copy
+  - button "After the discount (before tax) 1,350.00"
+  - button "Tax 108.00"
+  - button "You save (with tax) 162.00"
+  - note: For reference only (not for trade, certification, design, construction or tax). The tax rates are the usual rates of the language as of November 2026; check the rate that applies.
+  - text: The discount is taken first, then the tax is added; the result is rounded to the currency’s unit as chosen.
