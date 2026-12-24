@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "기록 오른쪽 끝의 손잡이로 긴 기록을 빠르게 움직일 수 있습니다. 번호(#5)는 누르기 쉬운 버튼이 되었습니다",
     "t.the-button-at-the-top-left.070001": "왼쪽 위 버튼으로 화면을 고릅니다: 간단(큰 키), 공학용, 환산. 기록이 전보다 넓게 보입니다",
     "t.graphs-for-work-and-daily.7c5887": "일과 생활의 그래프: 매달 적금, 대출 잔액, 손익분기점, 자동차 정지 거리. 슬라이더를 자신의 수에 맞출 수 있습니다",
     "t.the-button-with-the-angle.2099b9": "위의 “RAD · 15자리 ▾”를 누르면 각도 단위, 정확·근사, 진법, 자릿수를 한 목록에서 고릅니다",

@@ -1,93 +1,102 @@
 <en-US>
 • Graphs for work and daily life: savings, a loan, the break-even point, a car’s stopping distance
-• Change the screen at the top left: Simple, Scientific or Conversion. More room for the history
+• Change the screen at the top left: Simple, Scientific or Conversion
+• History: a grip at the right edge moves fast; the numbers (#5) are buttons
 • The calculator’s keys for every formula: graphs, tools, notes
-• RAD · 15 dig: angle, base and digits in one list
-• Paste button; engine messages in your language; better with TalkBack
+• RAD · 15 dig: angle, base, digits
+• Paste button; better with TalkBack
 • Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Please redo important results
 </en-US>
 <en-GB>
 • Graphs for work and daily life: savings, a loan, the break-even point, a car’s stopping distance
-• Change the screen at the top left: Simple, Scientific or Conversion. More room for the history
+• Change the screen at the top left: Simple, Scientific or Conversion
+• History: a grip at the right edge moves fast; the numbers (#5) are buttons
 • The calculator’s keys for every formula: graphs, tools, notes
-• RAD · 15 dig: angle, base and digits in one list
-• Paste button; engine messages in your language; better with TalkBack
+• RAD · 15 dig: angle, base, digits
+• Paste button; better with TalkBack
 • Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Please redo important results
 </en-GB>
 <en-AU>
 • Graphs for work and daily life: savings, a loan, the break-even point, a car’s stopping distance
-• Change the screen at the top left: Simple, Scientific or Conversion. More room for the history
+• Change the screen at the top left: Simple, Scientific or Conversion
+• History: a grip at the right edge moves fast; the numbers (#5) are buttons
 • The calculator’s keys for every formula: graphs, tools, notes
-• RAD · 15 dig: angle, base and digits in one list
-• Paste button; engine messages in your language; better with TalkBack
+• RAD · 15 dig: angle, base, digits
+• Paste button; better with TalkBack
 • Answers corrected (before → now): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Please redo important results
 </en-AU>
 <ja-JP>
 ・仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離など。スライダーを自分の数に合わせられます
 ・左上で切り替え、画面が広くなりました：かんたん（大きい 20 個のキー）、関数電卓、換算。履歴が多く見えます
+・履歴の右端のつまみで、長い履歴を速く動かせます。番号（#5）は押しやすいボタンに
 ・グラフ・道具・計算メモなど、どの式の欄も、電卓と同じキーで入力できます：^ = √ ∫ Σ など。スマホのキーボードの上にも、数式のキーの段が出ます
 ・「RAD・15桁 ▾」で、角度・厳密と近似・進数・桁数を 1 つの一覧で選べます
 ・ほかのアプリでコピーした数や式を、「貼り付け」のボタンで入れられます（押すまで中身は読みません）
-・「全体を見る」で、長い答えの数字を画面の横幅いっぱいに表示します
 ・計算エンジンの知らせを、選んだ言語で表示します
-・TalkBack で使いやすくしました（見出し、ボタンの名前）
+・TalkBack で使いやすくしました
 ・答えを直しました（前 → 今）：∫x² dx where x = 2 は 4x + C → 8/3 + C。5、a := ans、7 のあとの a × 3 は 21 → 15
 ・大事な答えは、もう一度計算してお確かめください
 </ja-JP>
 <de-DE>
 • Graphen für Beruf und Alltag: Sparen, Kredit, Break-even-Punkt, Anhalteweg
-• Bildschirm oben links wechseln: Einfach, Wissenschaftlich, Umrechnen. Mehr Platz für den Verlauf
+• Bildschirm oben links wechseln: Einfach, Wissenschaftlich, Umrechnen
+• Verlauf: Griff rechts zum schnellen Blättern, Nummern (#5) als Tasten
 • Tasten des Rechners für alle Formeln, auch in Graphen und Notizen
 • RAD · 15 St.: Winkel, Zahlensystem, Stellen in einer Liste
-• „Einfügen“-Taste, Meldungen in deiner Sprache, besser mit TalkBack
+• „Einfügen“-Taste, besser mit TalkBack
 • Ergebnisse korrigiert (vorher → jetzt): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Wichtiges bitte neu rechnen
 </de-DE>
 <es-ES>
 • Gráficas para el trabajo y la vida diaria: ahorro, préstamo, punto de equilibrio, frenado
-• Cambia de pantalla arriba a la izquierda: Simple, Científica o Conversión. Más sitio para el historial
+• Cambia de pantalla arriba a la izquierda: Simple, Científica o Conversión
+• Historial: tirador a la derecha para ir rápido; números (#5) como botones
 • Teclas de la calculadora en todas las fórmulas
 • RAD · 15 cif.: ángulo, base y dígitos en una lista
-• Botón Pegar, mensajes en tu idioma, mejor con TalkBack
+• Botón Pegar, mejor con TalkBack
 • Resultados corregidos (antes → ahora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Repite los cálculos importantes
 </es-ES>
 <es-419>
 • Gráficas para el trabajo y la vida diaria: ahorro, préstamo, punto de equilibrio, frenado
-• Cambia de pantalla arriba a la izquierda: Simple, Científica o Conversión. Más sitio para el historial
+• Cambia de pantalla arriba a la izquierda: Simple, Científica o Conversión
+• Historial: tirador a la derecha para ir rápido; números (#5) como botones
 • Teclas de la calculadora en todas las fórmulas
 • RAD · 15 cif.: ángulo, base y dígitos en una lista
-• Botón Pegar, mensajes en tu idioma, mejor con TalkBack
+• Botón Pegar, mejor con TalkBack
 • Resultados corregidos (antes → ahora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Repite los cálculos importantes
 </es-419>
 <fr-FR>
 • Graphiques pour le travail et la vie quotidienne : épargne, prêt, seuil de rentabilité, freinage
-• Changez d’écran en haut à gauche : Simple, Scientifique ou Conversion. Historique plus visible
+• Changez d’écran en haut à gauche : Simple, Scientifique ou Conversion
+• Historique : poignée à droite, numéros (#5) en boutons
 • Touches de la calculatrice pour toutes les formules
 • RAD · 15 ch. : angle, base et chiffres dans une liste
-• Bouton Coller, messages dans votre langue, mieux avec TalkBack
+• Bouton Coller, mieux avec TalkBack
 • Résultats corrigés (avant → maintenant) : ∫x² dx where x = 2 : 4x + C → 8/3 + C
 • Refaites les calculs importants
 </fr-FR>
 <fr-CA>
 • Graphiques pour le travail et la vie quotidienne : épargne, prêt, seuil de rentabilité, freinage
-• Changez d’écran en haut à gauche : Simple, Scientifique ou Conversion. Historique plus visible
+• Changez d’écran en haut à gauche : Simple, Scientifique ou Conversion
+• Historique : poignée à droite, numéros (#5) en boutons
 • Touches de la calculatrice pour toutes les formules
 • RAD · 15 ch. : angle, base et chiffres dans une liste
-• Bouton Coller, messages dans votre langue, mieux avec TalkBack
+• Bouton Coller, mieux avec TalkBack
 • Résultats corrigés (avant → maintenant) : ∫x² dx where x = 2 : 4x + C → 8/3 + C
 • Refaites les calculs importants
 </fr-CA>
 <ko-KR>
-• 일과 생활의 그래프: 매달 적금, 대출 잔액, 손익분기점, 자동차 정지 거리 등. 슬라이더를 자신의 수에 맞출 수 있습니다
+• 일과 생활의 그래프: 매달 적금, 대출 잔액, 손익분기점, 자동차 정지 거리 등
 • 왼쪽 위에서 화면을 바꾸고, 화면이 넓어졌습니다: 간단(큰 키 20개), 공학용, 환산
+• 기록 오른쪽 끝의 손잡이로 긴 기록을 빠르게 움직입니다. 번호(#5)는 누르기 쉬운 버튼입니다
 • 그래프·도구·계산 메모 등 어디에서나 계산기와 같은 키로 식을 입력합니다: ^ = √ ∫ Σ 등. 휴대전화 키보드 위에도 수식 키의 줄이 나옵니다
 • “RAD · 15자리 ▾”를 누르면 각도 단위, 정확·근사, 진법, 자릿수를 한 목록에서 고릅니다
-• 다른 앱에서 복사한 수나 식을 「붙여넣기」 버튼으로 넣습니다(누를 때까지 내용을 읽지 않습니다)
+• 다른 앱에서 복사한 수나 식을 「붙여넣기」 버튼으로 넣습니다
 • 계산 엔진의 알림을 고른 언어로 보여 줍니다
 • TalkBack으로 쓰기 쉬워졌습니다
 • 답을 바로잡았습니다(이전 → 지금): ∫x² dx where x = 2: 4x + C → 8/3 + C. 5, a := ans, 7 다음의 a × 3: 21 → 15
@@ -96,6 +105,7 @@
 <zh-TW>
 • 工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離等，可把滑桿調成自己的數字
 • 在左上方切換，畫面更寬：簡易（20 個大按鍵）、工程計算、換算
+• 拖曳歷史紀錄右端的把手，可快速捲動很長的紀錄；編號（#5）改成容易按的按鈕
 • 圖形、工具、計算筆記等處的算式欄，可用和計算機相同的按鍵輸入：^ = √ ∫ Σ 等；手機鍵盤上方也有一列算式按鍵
 • 按「RAD · 15位 ▾」，就能在一個清單中選擇角度單位、精確或近似、進位和位數
 • 用「貼上」按鈕放入在其他應用程式複製的數字或算式（按下之前不會讀取內容）
@@ -107,6 +117,7 @@
 <zh-HK>
 • 工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離等，可把滑桿調成自己的數字
 • 在左上方切換，畫面更寬：簡易（20 個大按鍵）、工程計算、換算
+• 拖曳歷史紀錄右端的把手，可快速捲動很長的紀錄；編號（#5）改成容易按的按鈕
 • 圖形、工具、計算筆記等處的算式欄，可用和計算機相同的按鍵輸入：^ = √ ∫ Σ 等；手機鍵盤上方也有一列算式按鍵
 • 按「RAD · 15位 ▾」，就能在一個清單中選擇角度單位、精確或近似、進位和位數
 • 用「貼上」按鈕放入在其他應用程式複製的數字或算式（按下之前不會讀取內容）
@@ -117,28 +128,31 @@
 </zh-HK>
 <it-IT>
 • Grafici per il lavoro e la vita quotidiana: risparmio, prestito, punto di pareggio, spazio di arresto
-• Cambia schermata in alto a sinistra: Semplice, Scientifica o Conversione. Più spazio per la cronologia
+• Cambia schermata in alto a sinistra: Semplice, Scientifica o Conversione
+• Cronologia: maniglia a destra per andare veloci, numeri (#5) come pulsanti
 • Tasti della calcolatrice per tutte le formule
 • RAD · 15 cif.: angolo, base e cifre in un elenco
-• Pulsante Incolla, messaggi nella tua lingua, meglio con TalkBack
+• Pulsante Incolla, meglio con TalkBack
 • Risposte corrette (prima → ora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Rifai i calcoli importanti
 </it-IT>
 <pt-BR>
 • Gráficos para o trabalho e o dia a dia: poupança, empréstimo, ponto de equilíbrio, distância de parada
-• Troque de tela no canto superior esquerdo: Simples, Científica ou Conversão. Mais espaço para o histórico
+• Troque de tela no canto superior esquerdo: Simples, Científica ou Conversão
+• Histórico: alça à direita para ir depressa, números (#5) como botões
 • Teclas da calculadora em todas as fórmulas
 • RAD · 15 alg.: ângulo, base e dígitos em uma lista
-• Botão Colar, mensagens no seu idioma, melhor com TalkBack
+• Botão Colar, melhor com TalkBack
 • Respostas corrigidas (antes → agora): ∫x² dx where x = 2: 4x + C → 8/3 + C
 • Refaça os cálculos importantes
 </pt-BR>
 <id>
 • Grafik untuk pekerjaan dan sehari-hari: tabungan, pinjaman, titik impas, jarak berhenti mobil
-• Ganti layar di kiri atas: Sederhana, Ilmiah, atau Konversi. Riwayat terlihat lebih luas
+• Ganti layar di kiri atas: Sederhana, Ilmiah, atau Konversi
+• Riwayat: pegangan di kanan untuk geser cepat, nomor (#5) jadi tombol
 • Tombol kalkulator untuk semua rumus, juga di grafik dan catatan
 • RAD · 15 dig: sudut, basis, dan digit dalam satu daftar
-• Tombol Tempel, pesan dalam bahasa Anda, lebih baik dengan TalkBack
+• Tombol Tempel, lebih baik dengan TalkBack
 • Jawaban diperbaiki (dulu → kini): ∫x² dx where x = 2: 4x + C → 8/3 + C
-• Hitung ulang hasil yang penting
+• Hitung ulang hasil penting
 </id>

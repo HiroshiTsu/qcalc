@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Com a alça na borda direita, você percorre depressa um histórico longo. Os números das linhas (#5) agora são botões fáceis de tocar",
     "t.the-button-at-the-top-left.070001": "O botão no canto superior esquerdo troca a tela: Simples (teclas grandes), Científica ou Conversão. Aparece mais do histórico",
     "t.graphs-for-work-and-daily.7c5887": "Gráficos para o trabalho e o dia a dia: poupança mensal, um empréstimo, o ponto de equilíbrio, a distância de parada. Ajuste os controles para os seus números",
     "t.the-button-with-the-angle.2099b9": "O botão do ângulo e dos dígitos (“RAD · 15 alg.”) abre uma lista: unidade de ângulo, exato ou aproximado, base e dígitos",

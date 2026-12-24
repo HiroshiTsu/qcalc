@@ -30,6 +30,7 @@ QCalc는 식을 종이에 쓰듯 입력하면 바로 결과가 나오는 계산�
 ## new-2-3 | 2.3의 새 기능
 QCalc 2.3에서는 왼쪽 위에서 화면을 바꿀 수 있어 기록이 전보다 넓게 보입니다. 일과 생활에 쓰는 그래프가 늘었고, 그래프의 식 입력란에서도 계산기와 같은 키로 수식을 입력합니다.
 - **간단·공학용·환산**: 왼쪽 위의 [[Scientific (keys)]] ▾를 누르고 목록에서 화면을 고릅니다. [[Simple]]은 큰 키 20개, [[Scientific (keys)]]은 지금까지의 화면, [[Conversion]]은 단위와 통화의 환산입니다. 처음에는 [[Scientific (keys)]]이고, 고른 화면은 다음에 열 때도 그대로입니다([간단·공학용·환산](#key-modes)).
+- **기록의 손잡이**: 기록 오른쪽 끝의 손잡이를 누른 채 움직이면 긴 기록을 빠르게 움직일 수 있습니다. 손잡이는 줄이 화면에 다 들어가지 않을 때 나옵니다. 줄 번호(#5)는 누르기 쉬운 버튼이 되었고, 누르면 #5가 식에 들어갑니다([기록과 메모리](#history)).
 - **일과 생활의 그래프**: 2D 그래프 아래의 [[Work and daily life]] 줄에 [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]], [[Length of the day]]가 있습니다. 누르고 슬라이더를 움직이면 결과가 그래프 아래에 나옵니다. 3D 그래프(QCalc Pro)에는 [[Best price]], [[Box with least material]], [[Heat in a plate]]가 있습니다. 보기 좋은 예 [[Butterfly]], [[Flower pattern]], [[Mountains]], [[Solid heart]]도 더했습니다([2D 그래프](#graph-2d)).
 - **식 입력란의 키**: 그래프, 도구, 통계, 계산 메모, 변수 정의 등에서 식 입력란을 탭하면 계산기와 같은 키가 나옵니다. 휴대전화 키보드로 바꿔도 그 위에 ^, =, √와 수학 기호의 줄이 남습니다([식 입력란의 키](#field-keys)).
 - **[[View whole]]**: 긴 결과의 숫자를 화면 너비 전체에 보여 줍니다. 식은 한 번만, 버튼은 한 줄로 모았습니다([결과 읽기](#results)).
@@ -301,6 +302,7 @@ QCalc 1.18은 수학과 물리 공부도 할 수 있는 계산기입니다. 모�
 :step: 줄 왼쪽의 ⋯에서 [[☆ Pin at the top]], [[Add a short note]]를 고를 수 있습니다.
 :step: 🕘에는 [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]], [[Clear the whole history]]가 있습니다.
 :shot: history | 🕘의 기록 메뉴
+:tip: 긴 기록을 빠르게 움직이려면 오른쪽 끝의 손잡이를 누른 채 위아래로 움직입니다. 손잡이는 줄이 화면에 다 들어가지 않을 때 나옵니다. 손가락으로 밀어 넘기는 것은 전과 같습니다.
 :tip: 별표로 고정한 줄은 기록이 가득 차도 남습니다.
 :tip: 식과 답이 지금 글자 크기로 한 줄에 들어가는 짧은 계산은 「#12  12 × 7 = 84」처럼 한 줄로 나옵니다. 들어가지 않는 줄, 행렬, 정확한 값과 근삿값 두 줄, 메모가 있는 줄, 고치고 있는 줄은 두 줄입니다. 한 줄이어도 식 탭(고치기)과 답 탭(넣기)의 구별, 번호 탭, 길게 누르기, ⋯는 같습니다.
 

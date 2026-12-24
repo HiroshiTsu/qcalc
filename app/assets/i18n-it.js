@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["it"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Con la maniglia sul bordo destro scorri in fretta una cronologia lunga. I numeri di riga (#5) ora sono pulsanti facili da premere",
     "t.the-button-at-the-top-left.070001": "Il pulsante in alto a sinistra cambia schermata: Semplice (tasti grandi), Scientifica o Conversione. Si vede più cronologia",
     "t.graphs-for-work-and-daily.7c5887": "Grafici per il lavoro e la vita quotidiana: risparmio mensile, un prestito, il punto di pareggio, lo spazio di arresto. Porta i cursori sui tuoi numeri",
     "t.the-button-with-the-angle.2099b9": "Il pulsante dell’angolo e delle cifre (“RAD · 15 cif.”) apre un elenco: unità degli angoli, esatto o approssimato, base e cifre",

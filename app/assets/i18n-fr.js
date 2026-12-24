@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "La poignée au bord droit fait défiler vite un long historique. Les numéros de ligne (#5) sont maintenant des boutons faciles à toucher",
     "t.the-button-at-the-top-left.070001": "Le bouton en haut à gauche change d’écran : Simple (grandes touches), Scientifique ou Conversion. L’historique est plus visible",
     "t.graphs-for-work-and-daily.7c5887": "Graphiques pour le travail et la vie quotidienne : épargne mensuelle, prêt, seuil de rentabilité, distance d’arrêt. Réglez les curseurs sur vos propres nombres",
     "t.the-button-with-the-angle.2099b9": "Le bouton de l’angle et des chiffres (« RAD · 15 ch. ») ouvre une liste : unité d’angle, exact ou approché, base et chiffres",

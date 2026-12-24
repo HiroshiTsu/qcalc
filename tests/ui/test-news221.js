@@ -63,13 +63,13 @@ async function open(browser, o) {
     const raw = L.inflate(JSON.parse(fs.readFileSync(path.join(__dirname, '../compat/upgrade-2.2.0', fm + '.json'), 'utf8'))), P = await open(browser, { raw, lang }), c = await P.card(), was = JSON.parse(J(raw['qalc.history']));
     const same = JSON.stringify((await P.get('qalc.history')).map((h) => [h.n, h.expr, h.result])) === JSON.stringify(was.map((h) => [h.n, h.expr, h.result]));
     await P.again(); const c2 = await P.card(), seen = await P.get('qalc.news'); await P.again();
-    check('NX01', 'the storage of 2.2.0 (' + fm + ', ' + lang + '): the rows of 2.3 and of 2.2.1, once; the history as it was', J(raw['qalc.news']) === '"2.2"' && !!c && c.icons === '▾ 📈 √ DEG ✓ ✓' && c.rows.length === 6 && c.subs.length === 1 && c.links.length === 1 && same && c2 === null && (await P.card()) === null && seen === '2.3', { c, same, c2, seen });
+    check('NX01', 'the storage of 2.2.0 (' + fm + ', ' + lang + '): the rows of 2.3 and of 2.2.1, once; the history as it was', J(raw['qalc.news']) === '"2.2"' && !!c && c.icons === '▾ ↕ 📈 √ DEG ✓ ✓' && c.rows.length === 7 && c.subs.length === 1 && c.links.length === 1 && same && c2 === null && (await P.card()) === null && seen === '2.3', { c, same, c2, seen });
     await P.ctx.close();
   }
   // NX02
   { const got = [];
-    for (const [n, until] of [[0, () => !!document.querySelector('#sheet.open [data-key="mode-conv"]')], [1, () => /savings/.test(document.querySelector('.panel.open canvas[data-lesson]')?.dataset.lesson || '')], [2, () => !!document.querySelector('.panel.open .plot-form')], [3, () => !!document.querySelector('#sheet.open [data-key="angle:deg"]')], [4, () => /^∫x² dx where x = 2$/.test(document.getElementById('expr').value) && /8\/3|38/.test(document.getElementById('preview').textContent)],
-      [5, () => document.getElementById('expr').value === 'sin^2 30°' && /1\/4|0\.25/.test(document.getElementById('preview').textContent)]]) {
+    for (const [n, until] of [[0, () => !!document.querySelector('#sheet.open [data-key="mode-conv"]')], [1, () => /^#\d+$/.test(document.getElementById('expr').value.trim()) && document.getElementById('history').scrollTop < 2], [2, () => /savings/.test(document.querySelector('.panel.open canvas[data-lesson]')?.dataset.lesson || '')], [3, () => !!document.querySelector('.panel.open .plot-form')], [4, () => !!document.querySelector('#sheet.open [data-key="angle:deg"]')], [5, () => /^∫x² dx where x = 2$/.test(document.getElementById('expr').value) && /8\/3|38/.test(document.getElementById('preview').textContent)],
+      [6, () => document.getElementById('expr').value === 'sin^2 30°' && /1\/4|0\.25/.test(document.getElementById('preview').textContent)]]) {
       const P = await open(browser, { seen: '2.2' }); await P.page.evaluate((n) => document.querySelectorAll('.news-card .news-try')[n].click(), n); let ok = false;
       for (let i = 0; i < 60 && !ok; i++) { await sleep(200); ok = await P.page.evaluate(until); }
       got.push([n, ok, await P.card()]); await P.ctx.close();
@@ -79,8 +79,8 @@ async function open(browser, o) {
     check('NX02', 'Try it of each row, and the link', got.every((g) => g[1] && !g[2]) && !!sec && sec.seen && sec.items > 5, { got, sec }); }
   // NX03
   { const got = {}; for (const seen of ['2.2.1', '2.2', '2.1', '2.0', '1.22', '']) { const P = await open(browser, { seen }); const c = await P.card(); got[seen] = c && [c.icons, c.subs.join(' | '), c.links.length].join(' / '); await P.ctx.close(); }
-    const all = '▾ 📈 √ DEG ✓ ✓ α ÷ ≦∈α ✏️ ∫ 📊 / Also new in 2.2.1 | Also new in 2.2 | Also new in 2.1 / 3';
-    check('NX03', 'the rows of 2.2.1, 2.2 and 2.1 for who did not see them', got['2.2.1'] === '▾ 📈 √ DEG ✓ /  / 1' && got['2.2'] === '▾ 📈 √ DEG ✓ ✓ / Also new in 2.2.1 / 1' && got['2.1'] === '▾ 📈 √ DEG ✓ ✓ α ÷ ≦∈α / Also new in 2.2.1 | Also new in 2.2 / 2' && got['2.0'] === all && got['1.22'] === all && got[''] === all, got); }
+    const all = '▾ ↕ 📈 √ DEG ✓ ✓ α ÷ ≦∈α ✏️ ∫ 📊 / Also new in 2.2.1 | Also new in 2.2 | Also new in 2.1 / 3';
+    check('NX03', 'the rows of 2.2.1, 2.2 and 2.1 for who did not see them', got['2.2.1'] === '▾ ↕ 📈 √ DEG ✓ /  / 1' && got['2.2'] === '▾ ↕ 📈 √ DEG ✓ ✓ / Also new in 2.2.1 / 1' && got['2.1'] === '▾ ↕ 📈 √ DEG ✓ ✓ α ÷ ≦∈α / Also new in 2.2.1 | Also new in 2.2 / 2' && got['2.0'] === all && got['1.22'] === all && got[''] === all, got); }
   // NX04
   { const P = await open(browser, { seen: null }), first = await P.card();
     await P.page.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '1+2'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click(); });
@@ -91,7 +91,7 @@ async function open(browser, o) {
   // NX05
   const bad = [], says = [];
   for (const lang of Object.keys(LOCALE)) for (const big of [false, true]) for (const seen of ['2.2', '2.0']) {
-    const P = await open(browser, { lang, fs: big, seen }), f = await P.fits(), c = await P.card(), t = c ? c.rows[5] : '';
+    const P = await open(browser, { lang, fs: big, seen }), f = await P.fits(), c = await P.card(), t = c ? c.rows[6] : '';
     if (f.length) bad.push([lang, big ? '200 %' : '100 %', seen, f]);
     if (seen === '2.2' && !big) { if (lang === 'en') EN.row = t; if (!/sin\^2 x/.test(t) || !/50%²/.test(t) || !/0[.,]25/.test(t) || !/3²!/.test(t) || !/9!/.test(t) || (lang !== 'en' && t === EN.row)) says.push([lang, t]); }
     if (seen === '2.0' && lang !== 'en' && c && /Also new|worked out|What is new|Choose the/.test(c.subs.concat(c.rows, c.links).join(' '))) says.push([lang, c.subs]);

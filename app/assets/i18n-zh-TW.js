@@ -3,6 +3,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "拖曳歷史紀錄右端的把手，可快速捲動很長的紀錄。編號（#5）改成容易按的按鈕",
     "t.the-button-at-the-top-left.070001": "用左上方的按鈕切換畫面：簡易（大按鍵）、工程計算、換算。歷史紀錄看得更多",
     "t.graphs-for-work-and-daily.7c5887": "工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離。可把滑桿調成自己的數字",
     "t.the-button-with-the-angle.2099b9": "按上方的「RAD · 15位 ▾」，就能在一個清單中選擇角度單位、精確或近似、進位和位數",

@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Dengan pegangan di tepi kanan, riwayat yang panjang bisa digeser dengan cepat. Nomor baris (#5) kini menjadi tombol yang mudah ditekan",
     "t.the-button-at-the-top-left.070001": "Tombol di kiri atas mengganti layar: Sederhana (tombol besar), Ilmiah, atau Konversi. Riwayat terlihat lebih banyak",
     "t.graphs-for-work-and-daily.7c5887": "Grafik untuk pekerjaan dan sehari-hari: tabungan bulanan, pinjaman, titik impas, jarak berhenti mobil. Atur penggeser ke angka Anda sendiri",
     "t.the-button-with-the-angle.2099b9": "Tombol sudut dan digit (“RAD · 15 dig”) membuka satu daftar: satuan sudut, eksak atau pendekatan, basis, dan digit",

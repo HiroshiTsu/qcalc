@@ -30,6 +30,7 @@ QCalc 是一款像在紙上寫算式一樣輸入，就能立刻得到結果的�
 ## new-2-3 | 2.3 的新功能
 QCalc 2.3 可在左上方切換畫面，歷史紀錄看得更多。新增了工作與生活用的圖形，在圖形的算式欄中，也能用和計算機相同的按鍵輸入算式。
 - **簡易、工程計算、換算**：按左上方的 [[Scientific (keys)]] ▾，從清單選擇畫面。[[Simple]] 有 20 個大按鍵，[[Scientific (keys)]] 是原來的畫面，[[Conversion]] 是單位與貨幣的換算。一開始是 [[Scientific (keys)]]，選好的畫面下次開啟時不變（[簡易、工程計算、換算](#key-modes)）。
+- **歷史紀錄的把手**：按住歷史紀錄右端的把手並拖曳，可快速捲動很長的紀錄。把手在畫面放不下所有的行時出現。行的編號（#5）改成容易按的按鈕，按一下就把 #5 放入算式（[歷史紀錄與記憶](#history)）。
 - **工作與生活的圖形**：2D 圖形下方的 [[Work and daily life]] 一列有 [[Monthly savings]]、[[Break-even point]]、[[Loan balance]]、[[Stopping distance]]、[[Length of the day]]。點一下再移動滑桿，結果會顯示在圖形下方。3D 圖形（QCalc Pro）有 [[Best price]]、[[Box with least material]]、[[Heat in a plate]]。也新增了供欣賞的範例：[[Butterfly]]、[[Flower pattern]]、[[Mountains]]、[[Solid heart]]（[2D 圖形](#graph-2d)）。
 - **算式欄的按鍵**：在圖形、工具、統計、計算筆記、變數定義等處點一下算式欄，就會出現和計算機相同的按鍵。換成手機鍵盤時，上方也會保留 ^、=、√ 和數學符號的一列（[算式欄的按鍵](#field-keys)）。
 - **[[View whole]]**：長答案的數字使用整個螢幕寬度，算式只顯示一次，按鈕集中成一列（[看懂結果](#results)）。
@@ -301,6 +302,7 @@ QCalc 1.18 是也能學數學和物理的計算機。全部免費；列印練習
 :step: 行左側的 ⋯ 有 [[☆ Pin at the top]] 和 [[Add a short note]]。
 :step: 🕘 有 [[Search the history]]、[[Select lines: sum, average, copy]]、[[Export the history (CSV file)]]、[[Read a history file (CSV file)]]、[[Clear the whole history]]。
 :shot: history | 🕘 的歷史紀錄選單
+:tip: 要快速捲動很長的歷史紀錄，請按住右端的把手上下拖曳。把手在畫面放不下所有的行時出現；用手指滑動的方式和以前一樣。
 :tip: 用星號置頂的行，即使歷史紀錄滿了也會保留。
 :tip: 算式與答案在目前文字大小下放得進一行的簡短計算，會像「#12　12 × 7 = 84」這樣排成一行。放不下的行、矩陣、精確值與近似值兩行、有備註的行、正在修改的行仍是兩行。即使是一行，點算式（修改）與點答案（放入）的區別、點行號、長按、⋯ 都相同。
 

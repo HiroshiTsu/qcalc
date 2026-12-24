@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Mit dem Griff am rechten Rand bewegst du dich schnell durch einen langen Verlauf. Die Zeilennummern (#5) sind jetzt Tasten, die sich leicht treffen lassen",
     "t.the-button-at-the-top-left.070001": "Der Schalter oben links wechselt den Bildschirm: Einfach (große Tasten), Wissenschaftlich oder Umrechnen. Vom Verlauf ist mehr zu sehen",
     "t.graphs-for-work-and-daily.7c5887": "Graphen für Beruf und Alltag: monatlich sparen, ein Kredit, der Break-even-Punkt, der Anhalteweg. Stelle die Schieberegler auf deine eigenen Zahlen",
     "t.the-button-with-the-angle.2099b9": "Der Schalter mit Winkel und Stellen („RAD · 15 St.“) öffnet eine Liste: Winkeleinheit, exakt oder genähert, Zahlensystem und Stellen",

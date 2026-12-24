@@ -14,6 +14,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Con el tirador del borde derecho recorres rápido un historial largo. Los números de línea (#5) ahora son botones fáciles de pulsar",
     "t.the-button-at-the-top-left.070001": "El botón de arriba a la izquierda cambia la pantalla: Simple (teclas grandes), Científica o Conversión. Se ve más historial",
     "t.graphs-for-work-and-daily.7c5887": "Gráficas para el trabajo y la vida diaria: ahorro mensual, un préstamo, el punto de equilibrio, la distancia de detención. Pon los deslizadores en tus propios números",
     "t.the-button-with-the-angle.2099b9": "El botón del ángulo y los dígitos («RAD · 15 cif.») abre una lista: unidad de ángulo, exacto o aproximado, base y dígitos",
