@@ -27,6 +27,10 @@ const B = pageVm(path.join(root, 'app/assets'), loc, fmt, lang, [], hook);
 // the expression sent, numbers alone both)
 const NCR_B = '[\\s+\\-−×÷*/()[\\]{}]', NUM = '\\d+(?:' + (fmt === 'comma' ? '[.,]' : '\\.') + '\\d+)?';
 const ALLOWED = [['n nCr r, n nPr r typed as other calculators do (numbers alone on both sides)', new RegExp('(?:^|' + NCR_B + ')' + NUM + '[ \\u00a0]*n[CP]r[ \\u00a0]*' + NUM + '(?=$|' + NCR_B + ')'), 'D-054, QRF-46, R-2 (2.2.0): read as comb(n, r), perm(n, r)'],
+  // ((2.3.0, NG-344, fix/doors-230) LaTeX without dollars is read: \\sqrt, \\sin; the page of before took the \\ of one letter, \\s and then qrt)
+  ['the name of a function after \\ is LaTeX', /\\\p{L}{2,}/u, 'NG-344, D-164 (2.3.0): no expression of the keys of 2.1.1'],
+  // ((2.3.0, NG-342, core/src/spoken.ts) as it is said: "100 is" asks for the value, as = does)
+  ['"is" at the end, as it is said', /\d *is$/, 'NG-342 (2.3.0)'],
   // ((fix/input-hist-220, N-3) a "=" first with something after it that is not "=": left out (it was read 0 = …, "false")
   ['a "=" first is left out, as a formula is begun in a spreadsheet', /^[\s\u3000]*[=＝][\s\u3000]*[^=＝\s\u3000]/, 'D-072 (2.2.0): =2+3 is 2+3'],
   // ((2.2.1, NG-3) the ! after what a root or a function takes without brackets is of its value, as ln 4! is (√E2.5! was √E · 2.5!); inf0.1! has the value in brackets of its own, inf · gamma)

@@ -13,6 +13,7 @@
 //   GR10      (CN-1, the reviewer's of 12-21 14:30) a table of the calculation notes with the cells qn7 := 5, 2 + save(9, "qn8"), 3, 4: its
 //             column seen in the statistics defines neither qn7 nor qn8 (they were 5 and 9)
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-review8graph.js   (NODE_PATH with playwright; ONLY=CN-1 or WW-3, WW-4, WW-5: those alone)
+const NEXT_ANGLE = require('./next-angle.js');
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
 const C = counter();
@@ -106,8 +107,8 @@ const defined = async (H, name) => { const r = await H.calc(name); return r.resu
       await graph(H.page);
       const n1 = (await plots(H.page)).length;
       await back(H.page);
-      await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800);
-      const chip = await H.page.evaluate(() => document.getElementById('chip-angle').textContent);
+      await H.page.evaluate(NEXT_ANGLE); await sleep(800);
+      const chip = await H.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent);
       await graph(H.page, 12000);
       const after = (await plots(H.page)).slice(n1);
       await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('button')).find((b) => /^Calculus/.test(b.textContent.trim())).click(); });
@@ -118,14 +119,14 @@ const defined = async (H, name) => { const r = await H.calc(name); return r.resu
       C.check('GR07', 'the angle to DEG: the 2D graph drawn again in degrees; its zeros and extrema those of sin(x°)',
         chip === 'DEG' && after.some((r) => r.cmd === 'plot' && r.angle === 'deg') && (chips.match(/zero x = 0/g) || []).length === 1 && !/π/.test(chips), { chip, after, chips });
       // the 3D graph
-      await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800); // (DEG → GRA)
-      await H.page.evaluate(() => { const c = document.getElementById('chip-angle'); for (let i = 0; i < 2 && c.textContent !== 'RAD'; i++) c.click(); }); await sleep(800);
+      await H.page.evaluate(NEXT_ANGLE); await sleep(800); // (DEG → GRA)
+      await H.page.evaluate(NEXT_ANGLE); await sleep(800); // (GRA → RAD)
       await graph(H.page);
       await mode3d(H.page);
       await draw(H.page, 'sin(x) cos(y)', null, 15000);
       const n3 = (await plots(H.page)).length;
       await back(H.page);
-      await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800);
+      await H.page.evaluate(NEXT_ANGLE); await sleep(800);
       await graph(H.page, 15000);
       const after3 = (await plots(H.page)).slice(n3);
       C.check('GR08', 'the angle to DEG: the 3D graph drawn again in degrees', after3.some((r) => r.cmd === 'plot3d' && r.angle === 'deg'), { after3 });
@@ -143,7 +144,7 @@ const defined = async (H, name) => { const r = await H.calc(name); return r.resu
       await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); for (const [l, v] of [['from x =', '0'], ['to x =', '1']]) { const i = p.querySelector('input[aria-label="' + l + '"]'); i.value = v; i.dispatchEvent(new InputEvent('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); } });
       const v1 = await vol();
       await back(H.page);
-      await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800);
+      await H.page.evaluate(NEXT_ANGLE); await sleep(800);
       await H.tool('revolution'); await sleep(15000);
       const v2 = await vol();
       const cross = await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); return Array.from(p.querySelectorAll('.area-cross')).map((x) => x.textContent).join(' | '); });

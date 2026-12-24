@@ -108,4 +108,6 @@ async function open(browser, BASE, C, o) {
   H.wide = () => page.evaluate(() => ({ W: document.documentElement.clientWidth, sw: document.documentElement.scrollWidth }));
   return H;
 }
-module.exports = { chromium, sleep, counter, open };
+// ((2.3.0, feature/mode-title-230) Simple, Functions or Convert ('easy', 'func', 'conv') chosen as a finger does: the button at the top left, then the list
+async function keyMode(page, id) { await page.click('#mode-btn'); await page.waitForSelector('#sheet.open [data-key="mode-' + id + '"]'); await sleep(260); await page.click('#sheet.open [data-key="mode-' + id + '"]'); await page.waitForFunction(() => !document.querySelector('#sheet.open')); await sleep(260); }
+module.exports = { chromium, sleep, counter, open, keyMode };
