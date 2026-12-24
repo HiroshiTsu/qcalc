@@ -4,12 +4,13 @@
 // Each difference has a reason, against-why.cjs: the fault that was mended or the decision. One that has none is a failure.
 //   git archive origin/release/2.2.0 app/assets app/jniLibs/arm64-v8a version.properties | tar -x -C DIR
 //   node tests/reading/against-old.cjs DIR [--texts corpus,made,table] [--part 1/8] [--n 1000] [--seed 1] [--jobs 2] [--cache FILE] [--out FILE] [--also FILE]
-// --report: what has no reason is listed and is no failure (corpus and made, which grow with every branch: the full test; the table is what must hold at every push)
+// --report: what is in against-open.json is no failure (corpus and made: found before 12-24 and not worked out yet; take a line away when its value is in against-right.json)
 // --set deg,gra,base2,base8,base16,decimal,fraction,sci,digits,comma: with other settings (SETS). A text whose answer is another one than in 2.2.0 with the setting and
 // the same without it is a failure, and so is one whose value (what #n takes) the setting changes in this version. comma: the texts written with the decimal comma
 // --saved: what 2.2.0 kept (the lines of its history, its functions and values) opened by this version (with --set: made with that setting)
 // --texts: table (those of against-right.json, people.txt and people-doors.txt), corpus (every string of the tests, the manual, the problems, the dictionary, those by hand), made (n trees of each kind, written as a person does)
 // --texts defs (alone): names given by the user and used after it, --only REGEXP some of them, --seconds N stop after it (against-defs.cjs)
+// --texts cells: a time, a percentage, ±, a unit, a fraction, digits in groups … in the cells of lists, rows, matrices and functions (cell-texts.cjs)
 // --texts joined (alone): names defined, arguments and letters given by where in one expression, made (--n, --seed), with their values (joined-names.cjs)
 // --steps FILE (with --texts defs): lists of steps of one's own, [["m = 3", "2m"], …]
 // --cache: the answers of the old version, kept there (it does not change; it is slow under qemu). --also: more texts, one a line; "2 m ⏎ #1 × 3": the second after the first, which is #1 and ans.
@@ -22,6 +23,7 @@ const { pages } = require('./tree-doors.cjs');
 const { maker, write, Undecided } = require('./tree-write.cjs');
 const { KINDS } = require('./tree-kinds.cjs');
 const { GROUPS } = require('./shadow-texts.cjs');
+const CELL = require('./cell-texts.cjs');
 const ROOT = path.join(__dirname, '../..'), argv = process.argv.slice(2);
 const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const N = Number(opt('n', 1000)), SEED = Number(opt('seed', 1)), JOBS = Number(opt('jobs', 2)), OUT = opt('out', ''), CACHE = opt('cache', '');
@@ -63,7 +65,7 @@ function made() {
       const tree = next(); let t;
       try { t = w(tree); } catch (e) { if (e instanceof Undecided) continue; throw e; }
       if (t.length > 70 || seen.has(t)) continue;
-      seen.add(t); i++; out.push({ t, from: 'made:' + k, comma: !!(tree.way && tree.way.comma) });
+      seen.add(t); i++; out.push({ t, from: 'made:' + k, comma: !!(tree.way && tree.way.comma), tree });
     }
   }
   for (const q of require('./given-letters.cjs').made(SEED, N)) if (!seen.has(q.t)) { seen.add(q.t); out.push({ t: q.t, from: 'made:given' }); } // (where with letters spelled as units are, and units in the values, NG-548)
@@ -127,13 +129,14 @@ class Version {
     this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]); if (this.keepRow) out.row = JSON.parse(JSON.stringify(h));
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
-      const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
+      const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q2 = q1 && q1.ok ? q1 : q0, q = q2 && q2.ok && !q2.timeout && q2.result ? await P.settleLoss(q2, e, o, LIMIT) : q2; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
       if (this.asSet) await P.refine('#' + this.n + ' × 3', this.n + 1, Number(opts.precision)); // (as = does before it: 0.1 in base 16 is exact, only its digits shown are rounded)
       const y = this.read(P, '#' + this.n + ' × 3', this.n + 1);
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
       let kept = P.insertText(h) || '';
-      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, at) : ''; }
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(P.core.asks.unbased ? P.core.asks.unbased(x.expr) : x.expr), ex = first + '(0) + (' + one + ')' + to, at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q0 = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }), q = P.core.asks.unbased && q0 && q0.ok && !q0.timeout && q0.result ? await P.settleLoss(q0, ex, at, LIMIT) : q0; // (digits lost: as =, since 2.3.0)
+        if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, at) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
     P.histStore.set([]);
@@ -329,14 +332,20 @@ if (require.main === module) (async () => {
     process.exit(none.length || R.asked < R.all ? 1 : 0);
   }
   if (which.includes('corpus')) L.push(...corpus());
+  if (which.includes('cells')) for (const q of CELL.texts()) L.push({ t: q.t, br: q.br, from: 'cells' });
+  // (every name of a unit with 2 or 3 right after it, its power: 5 seconds2 was 5 of the function second(), 2 m² of 2 meters2 is right, NG-567)
+  if (which.includes('units')) {
+    const names = new Set([].concat(Array.from(UNS.LONG), Array.from(UNS.LONG, (n) => n + 's'), Array.from(UNS.SHORT), Array.from(UNS.COMPOSITE)).filter((n) => /^\p{L}{2,}$/u.test(n) && VRS.isUnit(n)));
+    for (const n of names) for (const p of [2, 3]) L.push({ t: '5 ' + n + p, from: 'units' });
+  }
   if (which.includes('table')) {
     for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });
     for (const l of fs.readFileSync(path.join(__dirname, 'people-doors.txt'), 'utf8').split('\n')) if (l.trim() && !l.startsWith('# ')) L.push({ t: l.replace(/^,\t/, '').trim(), comma: l.startsWith(',\t'), from: 'doors' });
     for (const t of fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n')) if (t.trim() && !/^#/.test(t)) L.push({ t: t.trim(), from: 'people' });
   }
-  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : { t: a, from: 'also' }); }
+  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.replace(/^,\t/, '').trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : Object.assign({ t: a, from: 'also' }, t.startsWith(',\t') ? { comma: true } : {})); } // (",", a tab: with the decimal comma)
   // (with a decimal comma too, where there is one)
-  for (const q of L.slice()) if (q.from !== 'table' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
+  for (const q of L.slice()) if (q.from !== 'table' && q.from !== 'cells' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());
   const CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i; // (another answer each time; #n and ans: made here)
   const [PART, OF] = opt('part', '1/1').split('/').map(Number), T = L.filter((q) => (q.first ? !CHANCE.test(q.first) : !CHANCE.test(q.t))).filter((q, i) => i % OF === PART - 1), kept = new Map();
@@ -357,7 +366,9 @@ if (require.main === module) (async () => {
       const r = Object.assign({ d, old, now }, q);
       // (what makes the difference: the new engine asked for what the old page sent gives the new answer, or the reading)
       if (d !== 'gained' && d !== 'refused' && old.expr && old.expr !== now.expr) { const P = q.comma ? W.P.comma : W.P.dot, x = await W.ask(P, old.expr, P.optsFor(old.expr)); r.by = x && x.ok && x.result && sameValue(x.result, now.raw) ? 'engine' : 'reading'; } else r.by = old.expr === now.expr ? 'engine' : 'reading';
-      r.why = why(r); rows.push(r);
+      r.why = why(r);
+      if (q.br && /^(?:value|next|memory|sign|gained)$/.test(d)) { const b = await W.type(Object.assign({}, q, { t: q.br })), x = differ(now, b); if (!/^(?:value|gained|refused)$/.test(x) && !b.no) r.cell = 'as with each cell in brackets'; else r.cell = CELL.looked(q.t); }
+      rows.push(r);
       count[d] = (count[d] || 0) + 1;
       if (argv.includes('--slow') && k % 5000 === 0) console.error(k + '/' + T.length + ' ' + JSON.stringify(count));
     }
@@ -367,13 +378,26 @@ if (require.main === module) (async () => {
   // (a value that 2.2.0 gave without a word and that is another now: right by a value of its own, not by a reason)
   const J = await new Version(ROOT).start(), K = await new Version(path.resolve(argv[0]), true).start(), judge = require('./against-right.cjs'), judged = (l) => judge(l, (P, e, o) => J.ask(P, e, o), J.P, (q) => K.type(q), (q) => J.type(q));
   let proved = await judged(rows);
+  const gained = require('./against-gained.cjs'), DECIDED = new Map(require('./decided.cjs').ROWS.filter(([, w]) => typeof w === 'number'));
+  for (const r of rows) { if (DECIDED.has(r.t)) r.want = DECIDED.get(r.t); if (r.cell) r.right = r.cell; }
+  // (a number put in for x: the answer as it is kept, read by the engine; inSet: with the unit of angle that its tree is written for)
+  const at17 = async (r, inSet) => { const set = /^made:(deg|gra)$/.exec(r.from); if (set && inSet) { const a = await J.type({ t: r.t, comma: r.comma, set: set[1] }); return a.no ? null : a.raw; } if (!r.now.input) return null; const e = J.P.dot.engineForm('(' + r.now.input + ') where x = 1.7'); if (!e || e.error) return null; const a = await J.ask(J.P.dot, e.expr, J.P.dot.engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', angle: 'rad' })); return a && a.ok ? String(a.result) : null; };
+  Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17));
+  for (const r of rows) delete r.tree;
+  for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
+  // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
+  for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
+    const P = J.P.dot, m = (o) => P.normalizeJa(String(o.mem).split('  {')[0]), e = P.engineForm(P.normalizeExpr('(' + m(r.old) + ') / (' + m(r.now) + ')')), q = e.error ? null : await J.ask(P, e.expr, P.optsFor(e.expr));
+    if (q && q.ok && Math.abs(parseFloat(String(q.result)) - 1) < 1e-12 && !/\p{L}/u.test(String(q.result))) r.why = 'the memory in the unit typed'; else r.told = q && q.result;
+    if (!r.why && /^5 (?:fahrenheit|oF)[23]$/.test(r.t)) r.why = 'a power of °F, which has no meaning (NG-570)';
+  }
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
-  const again = rows.filter((r) => !r.why);
+  const again = rows.filter((r) => !r.why && !(r.d === 'gained' && r.unproved));
   for (const r of again) {
     for (const v of [K, J]) { v.E.p.kill('SIGKILL'); await v.start(); }
     const old = await K.type(r), now = await J.type(r), d = differ(old, now);
-    if (d === r.d && old.raw === r.old.raw && now.raw === r.now.raw && old.no === r.old.no && now.no === r.now.no) continue;
+    if (r.cell !== undefined || d === r.d && old.raw === r.old.raw && now.raw === r.now.raw && old.no === r.old.no && now.no === r.now.no) continue;
     count[r.d]--; if (d) count[d] = (count[d] || 0) + 1; else count.same = (count.same || 0) + 1;
     Object.assign(r, { d, old, now, again: true, right: undefined, not: undefined, unproved: undefined }); r.why = d ? why(r) : 'the same, asked again';
   }
@@ -385,9 +409,12 @@ if (require.main === module) (async () => {
   if (OUT) fs.writeFileSync(OUT, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
   const by = {}; for (const r of rows) { const w = r.why || 'NONE'; by[w] = by[w] || {}; by[w][r.d] = (by[w][r.d] || 0) + 1; }
   for (const [w, c] of Object.entries(by).sort()) console.log(w.padEnd(40) + JSON.stringify(c));
-  const none = rows.filter((r) => !r.why);
+  // (corpus and made: what was found before and is not worked out yet, by its text, against-open.json; anything new is a failure. Until 12-24 --report let all of them pass)
+  const LATER = new Set(argv.includes('--report') && !argv.includes('--all-open') ? require('./against-open.json') : []), later = (r) => LATER.has(r.d + ' ' + (r.comma ? ',' : '.') + (r.first ? r.first + ' ⏎ ' : '') + r.t);
+  const known = rows.filter((r) => !r.why && later(r)).length, none = rows.filter((r) => !r.why && !(r.d === 'gained' && r.unproved) && !later(r)), open = rows.filter((r) => r.d === 'gained' && r.unproved && !r.why);
+  for (const r of open.slice(0, Number(opt('open', 0)))) console.log('NOT WORKED OUT  ' + r.t + (r.comma ? '  (decimal comma)' : '') + '   now: ' + r.now.text.slice(0, 80)); // (an answer where 2.2.0 had none, and no value of its own to compare with: --open N lists them)
   for (const r of none.slice(0, Number(opt('show', 40)))) console.log('NO REASON  [' + r.d + ', ' + r.by + '] ' + (r.first ? r.first + ' ⏎ ' : '') + r.t + (r.comma ? '  (decimal comma)' : '') + (r.not ? '   ' + r.not : '') + '   2.2.0: ' + (r.old.no ? 'no: ' + r.old.no : r.old.text).slice(0, 80) + '   now: ' + (r.now.no ? 'no: ' + r.now.no : r.now.text).slice(0, 80));
   console.log('the values that are another one, and what shows that they are right: ' + JSON.stringify(proved));
-  console.log(JSON.stringify({ texts: T.length, count, askedAgain: again.length, none: none.length, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
-  process.exit(none.length && !argv.includes('--report') ? 1 : 0);
+  console.log(JSON.stringify({ texts: T.length, count, askedAgain: again.length, none: none.length, notWorkedOut: open.length, knownOpen: known, seconds: Math.round((Date.now() - t0) / 1000) })); // now-ok: the time it took
+  process.exit(none.length ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(2); });

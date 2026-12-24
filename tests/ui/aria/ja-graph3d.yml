@@ -39,8 +39,15 @@
   - button "偏微分 ▾"
   - button "体積・表面積 ▾"
   - button "計測 ▾"
+  - text: 仕事とくらし（タップすると描きます）
+  - group "仕事とくらし":
+    - button "もうかる値段"
+    - button "むだのない箱"
+    - button "板の温度"
   - text: サンプル（タップすると描きます）
   - group "サンプル":
+    - button "山の地形"
+    - button "立体のハート"
     - button "波（卵パック）"
     - button "波紋"
     - button "球"
