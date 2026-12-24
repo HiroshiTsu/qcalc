@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "비교할 정확한 해 y(x)(없어도 됨)",
     "t.cooling.5569ac": "냉각",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): 각 간격의 처음 기울기로 나아갑니다. 1번의 오차는 약 h², 끝에서는 약 h(h를 반으로 하면 오차도 약 반). 개량 오일러법(호인법)도 나란히 보입니다.",
+    "t.h-is-longer-than-the-way.fd884c": "h가 x₀에서 끝까지의 길이보다 큽니다",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h는 x₀에서 끝으로 향하는 값으로 해 주세요",
     "t.up-to-steps.8a9479": "{0}번까지입니다",
     "t.exact-error-of-euler-of-heun.c106dc": "정확한 값 {0}: 오일러법의 오차 {1}, 호인법의 오차 {2}",

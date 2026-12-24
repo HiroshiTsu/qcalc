@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "Exaktes y(x) zum Vergleich (optional)",
     "t.cooling.5569ac": "Abkühlung",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): die Steigung am Anfang jedes Schritts. Der Fehler eines Schritts ist etwa h², am Ende etwa h (h halbiert, Fehler halbiert). Das verbesserte Verfahren (Heun) steht daneben.",
+    "t.h-is-longer-than-the-way.fd884c": "h ist länger als der Weg von x₀ bis zum Ende",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h muss von x₀ zum Ende führen",
     "t.up-to-steps.8a9479": "Bis zu {0} Schritte",
     "t.exact-error-of-euler-of-heun.c106dc": "Exakt {0}: Fehler von Euler {1}, von Heun {2}",

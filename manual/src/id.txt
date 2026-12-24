@@ -31,6 +31,7 @@ QCalc adalah kalkulator tempat Anda mengetik ekspresi seperti menuliskannya di k
 ## new-2-3 | Yang baru di 2.3
 Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas. Ada grafik untuk pekerjaan dan kehidupan sehari-hari, dan rumus di grafik juga diketik dengan tombol kalkulator.
 - **Sederhana, Ilmiah, Konversi**: ketuk [[Scientific (keys)]] ▾ di kiri atas, lalu pilih layar dari daftar. [[Simple]] punya 20 tombol besar, [[Scientific (keys)]] adalah layar seperti sebelumnya, dan [[Conversion]] mengonversi satuan dan mata uang. Awalnya [[Scientific (keys)]], dan pilihan Anda disimpan ([Sederhana, Ilmiah, Konversi](#key-modes)).
+- **Pegangan untuk riwayat**: tahan pegangan di tepi kanan riwayat lalu geser untuk bergerak cepat di riwayat yang panjang. Pegangan muncul bila tidak semua baris muat. Nomor baris (#5) kini menjadi tombol: satu ketukan memasukkan #5 ke ekspresi ([Riwayat dan memori](#history)).
 - **Grafik untuk pekerjaan dan sehari-hari**: baris [[Work and daily life]] di bawah grafik 2D berisi [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]], dan [[Length of the day]]. Ketuk salah satu dan geser penggesernya; hasilnya ada di bawah grafik. Grafik 3D (QCalc Pro) punya [[Best price]], [[Box with least material]], dan [[Heat in a plate]]. Ada juga contoh baru untuk dilihat: [[Butterfly]], [[Flower pattern]], [[Mountains]], dan [[Solid heart]] ([Grafik 2D](#graph-2d)).
 - **Tombol untuk rumus**: ketuk kolom rumus di grafik, alat, statistik, catatan perhitungan, atau variabel Anda, dan tombol kalkulator muncul. Dengan papan ketik ponsel pun, satu baris berisi ^, =, √, dan simbol matematika tetap ada di atasnya ([Tombol untuk kolom rumus](#field-keys)).
 - **[[View whole]]**: digit jawaban yang panjang memakai seluruh lebar layar, dengan ekspresi sekali saja dan satu baris tombol ([Membaca jawaban](#results)).
@@ -302,6 +303,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: ⋯ di kiri baris menawarkan [[☆ Pin at the top]] dan [[Add a short note]].
 :step: 🕘 menawarkan [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]], dan [[Clear the whole history]].
 :shot: history | Menu riwayat di 🕘
+:tip: Untuk bergerak cepat di riwayat yang panjang, tahan pegangan di tepi kanan lalu geser ke atas atau ke bawah. Pegangan muncul bila tidak semua baris muat; mengusap dengan jari tetap seperti biasa.
 :tip: Baris yang disematkan dengan bintang tetap ada saat riwayat penuh.
 :tip: Perhitungan pendek yang ekspresi dan jawabannya muat dalam satu baris pada ukuran teks saat ini tampil dalam satu baris: “#12  12 × 7 = 84”. Baris yang tidak muat, matriks, jawaban eksak dan pendekatan, baris dengan catatan, dan baris yang sedang diedit tetap dua baris. Dalam satu baris pun, ketukan pada ekspresi mengedit baris, ketukan pada jawaban menyisipkannya, dan nomor, sentuhan lama, serta ⋯ bekerja seperti biasa.
 
@@ -456,7 +458,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :tip: √ dan xʸ juga membuat kotak. xʸ setelah angka, huruf, atau “)” membuat kotak pangkatnya; tanpa apa pun sebelumnya, juga kotak untuk bilangan pokoknya. Jika sebagian ekspresi dipilih, bagian itu dalam tanda kurung menjadi bilangan pokoknya. ∛, eˣ, dan |x| di halaman fungsi membuat kotak, dan menahan ÷ membuat pecahan.
 :tip: Kotak tempat kursor berada (pembilang, penyebut, pangkat, isi di bawah akar) dibingkai garis putus-putus. ◀ ▶ pindah ke posisi berikutnya pada ekspresi di atas (tanda kurung dan “/” pada pecahan langsung dilewati). Ketukan pada ekspresi di atas juga menaruh kursor di sana.
 :tip: ⌫ tidak merusak pecahan atau pangkat: di awal kotak, ⌫ pindah ke posisi sebelumnya, dan pecahan atau pangkat yang semua kotaknya kosong terhapus seluruhnya.
-:tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Ketik a=b dengan keyboard ponsel (⌨), atau matikan tampilan alami untuk itu.
+:tip: Dengan tampilan alami, a=b di baris tombol atas menjadi tombol pecahan (□/□); tombol lain (x , → ans ⌨ ◀ ▶) tetap di tempatnya. Tanda = persamaan ada di halaman tombol ≦∈α (dan di keyboard ponsel, ⌨); saat tampilan alami mati, tombol a=b muncul lagi.
 :tip: Kolom input di bawah gambar disembunyikan bila isinya sama (tanpa pecahan, pangkat, atau akar, dan semuanya terlihat), dan jawaban muncul tepat di bawah gambar. Gambar yang lebih lebar dari tempatnya menampilkan “…” di sisi yang terpotong.
 :mistake: Kotak □ yang dibiarkan kosong tidak bisa dihitung. [[!=]] memilih kotak yang tersisa.
 

@@ -417,15 +417,18 @@
         // ((NG-709) what was put in exactly; the growth with the computer's numbers, about 15 digits)
         const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = boxAmount(v.rate, FP.rate), paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
         const i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
-        let bal = s0, paid = s0;
+        // ((2.3.0, NG-744) beside it in whole numbers, for the digits of a large amount)
+        const bM = fxOf(mD), bI = v.comp === 'month' ? FX1 + fxOf(rateD) / 1200n : fxRoot12(FX1 + fxOf(rateD) / 100n);
+        let bal = s0, paid = s0, bB = bI === null ? null : fxOf(s0D);
+        const gain = (k) => grown('yield', bal, paid, bB, fxOf(paidD(k)));
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('yield', paidD(k)), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (bB !== null) bB = fxMul(bB, bI) + bM; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('yield', paidD(k)), gain(k), bigMoney('yield', bal, bB)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const RE = boxExpr(v.rate, FP.rate), s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money); // ((2.2.0, D-060【３】) as typed
         const iE = v.comp === 'month' ? `${RE}% / 12` : `(1 + ${RE}%)^(1/12) − 1`;
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
-        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: money('yield', bal), expr },
+        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: bigMoney('yield', bal, bB) + unitWord(), expr },
           { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: moneyD('yield', paidD(n)), expr: m ? `${s0E} + ${mE} × ${n}` : '' },
-          { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(money('yield', bal - paid), bal - paid), expr: '' }],
+          { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(gain(n) + unitWord(), bal - paid), expr: '' }],
           table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.gain.96dd91', 'Gain', '増えた額'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });

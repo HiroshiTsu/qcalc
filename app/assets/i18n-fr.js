@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["fr"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "La poignée au bord droit fait défiler vite un long historique. Les numéros de ligne (#5) sont maintenant des boutons faciles à toucher",
     "t.the-button-at-the-top-left.070001": "Le bouton en haut à gauche change d’écran : Simple (grandes touches), Scientifique ou Conversion. L’historique est plus visible",
     "t.graphs-for-work-and-daily.7c5887": "Graphiques pour le travail et la vie quotidienne : épargne mensuelle, prêt, seuil de rentabilité, distance d’arrêt. Réglez les curseurs sur vos propres nombres",
     "t.the-button-with-the-angle.2099b9": "Le bouton de l’angle et des chiffres (« RAD · 15 ch. ») ouvre une liste : unité d’angle, exact ou approché, base et chiffres",
@@ -3605,7 +3606,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Saisissez une matrice sous la forme [1, 2; 3, 4] : « , » entre les éléments et « ; » entre les lignes. Les résultats matriciels s’affichent en tableaux dans l’historique.",
     "t.type-an-expression-and-press.da50c6": "Saisissez une expression et appuyez sur <b>=</b> : les résultats restent ici",
     "t.type-of-graph.3718c8": "Type de graphique",
-    "t.type-the-of-an-equation-with.c77fe9": "Tapez le « = » d’une équation avec la touche a=b (la grande touche = calcule). Exemple : solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Tapez le « = » d’une équation avec le = de la page de touches ≦∈α, ou avec la touche a=b si l’affichage naturel est désactivé (la grande touche = calcule). Exemple : solve(x^2 = 16)",
     "t.undo.39fc72": "Annuler",
     "t.unit.f6b935": "Unité",
     "t.unit-conversion.b9589c": "Conversion d’unités",

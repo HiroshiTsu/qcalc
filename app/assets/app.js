@@ -12509,7 +12509,7 @@
     tr('t.an-empty-box-of-a-form.7e99e5', 'An empty box of a form becomes □ in the input field: it is selected, so the next key types over it, and "Next box ▶" goes to the next □.', 'フォームで空のままの欄は、入力欄では □ になります。□ は選ばれた状態なので、そのままキーを押すと置き換わります。「次の欄 ▶」で次の □ に移ります。'),
     tr('t.above-the-input-field-the.3950d5', 'Above the input field the expression is shown in math notation (fractions, powers, roots, integrals), so you can check what you typed. It can be turned off in the settings.', '入力欄の上に、式が数式の形（分数・べき乗・根号・積分など）で表示されるので、入力した内容を確かめられます。設定で表示しないこともできます。'),
     tr('t.touch-and-hold-a-result-with.f64d2e', 'Touch and hold a result with x (x³ − 3x), or tap its ⋯, to differentiate or integrate it, draw its graph or put in a value for x.', 'x を含む結果（x³ − 3x など）を長押しするか ⋯ をタップすると、微分・積分・グラフ・x への値の代入ができます。'),
-    tr('t.type-the-of-an-equation-with.c77fe9', 'Type the "=" of an equation with the a=b key (the large = key calculates). Example: solve(x^2 = 16)', '方程式の「=」は a=b キーで入力します（大きい = キーは計算の確定です）。例：solve(x^2 = 16)'),
+    tr('t.type-the-of-an-equation-with.a4829b', 'Type the "=" of an equation with the = of the key page ≦∈α, or with the a=b key when the natural display is off (the large = key calculates). Example: solve(x^2 = 16)', '方程式の「=」は、キーのページ ≦∈α の = で入力します。自然表示がオフのときは a=b キーでも入ります（大きい = キーは計算の確定です）。例：solve(x^2 = 16)'),
     tr('t.language-in-the-menu-or-the.1adb9a', 'Language (in the menu or the settings): "Same as device" follows the language of the phone, also when it is changed; when QCalc does not have that language, it is in English. A language chosen in the list stays when the phone\'s language changes.', '言語（メニューか設定）：「端末の設定に合わせる」にすると、スマホの言語に合わせます（変えたときも）。端末の言語に QCalc がないときは英語になります。一覧から言語を選ぶと、スマホの言語を変えてもその言語のままです。'),
     tr('t.tools-statistics-values-one.839e4d', 'Tools → Statistics: values one per row (or pasted from a spreadsheet) give the mean, median, standard deviations and quartiles; with two columns x and y, the regression line, r and R², and the points with the line in a graph.', '道具 →「統計」：値を 1 行に 1 つ入れる（表計算ソフトから貼り付けもできる）と、平均・中央値・標準偏差・四分位数。x と y の 2 列なら、回帰直線・相関係数・決定係数と、点と直線のグラフ。'),
     tr('t.in-the-app-tools-open-qcalc.9a33b4', 'In the app: Tools → "Open QCalc quickly" puts a widget with the last result on the home screen or adds a tile to the quick settings. Touch and hold the QCalc icon for New calculation, Tools and Convert.', 'アプリでは「道具」→「QCalc をすぐ開く」で、最後の結果が見えるウィジェットをホーム画面に置いたり、クイック設定にタイルを足したりできます。QCalc のアイコンを長押しすると「新しい計算」「道具」「換算」を選べます。'),
@@ -13655,35 +13655,6 @@
   // the colors in the order of the lines
   // a formula of the 2D graph as written (with its letters, not the values of their sliders)
   const shownExpr = (e) => (P.slLabels && P.slLabels.get(e)) || e;
-  function setItems(text) {
-    P.itemsText = text;
-    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
-    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
-    items.more = all.more;
-    P.refused = all.filter(itemDefines).map((q) => q.text);
-    items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
-    // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
-    // written stay for what is shown (P.slLabels: the formula with the values → as written)
-    const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
-    const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
-    P.slLabels = new Map(); // cache-ok: elements on screen
-    if (vals) {
-      for (const q of items) {
-        const raw = q.f;
-        for (const k of ['f', 'x', 'y', 'r', 'F']) if (q[k]) q[k] = withSliders(q[k], vals);
-        // ((2.2.1, GR-4) a x^2 and b x^2 with a = b are the same formula: a space more keeps each line its own name)
-        if (q.kind === 'fx') { while (P.slLabels.has(q.f)) q.f += ' '; P.slLabels.set(q.f, raw); }
-      }
-    }
-    P.slVals = vals;
-    if (P.sl) P.sl.set(letters);
-    P.items = items;
-    const fx = items.filter((q) => q.kind === 'fx');
-    P.exprs = fx.map((q) => q.f);
-    P.exprs.more = items.more;
-    P.exprColors = fx.map((q) => q.color);
-    P.curves = items.filter((q) => q.kind !== 'fx');
-  }
   // ------------------------------------------------------------------ sliders (1.15.0)
   // A letter in the formulas of a graph that is not one of its variables gets a slider below the graph: a to z and A to Z
   // but e and i (Euler's number, the imaginary unit), t, x and y (the variables; z too in 3D), E and I, X and Y, a letter
@@ -15106,6 +15077,35 @@
     draw();
   }
 
+  function setItems(text) {
+    P.itemsText = text;
+    // ((2.2.1, WW-3) a line that defines or changes something is not drawn: P.refused, noted under the graph)
+    const all = /** @type {any[] & { more?: number }} */ (plotItems(text, 6)), items = /** @type {any[] & { more?: number }} */ (all.filter((q) => !itemDefines(q)));
+    items.more = all.more;
+    P.refused = all.filter(itemDefines).map((q) => q.text);
+    items.forEach((q, n) => { q.color = COLORS[n % COLORS.length]; });
+    // (1.15.0) the letters with a slider, and their values put in their place (in this graph only); the formulas as
+    // written stay for what is shown (P.slLabels: the formula with the values → as written)
+    const letters = sliderLetters(items.flatMap((q) => [q.f, q.x, q.y, q.r, q.F].filter(Boolean)), false);
+    const vals = letters.length ? sliderValues(SL_KEY2D, letters) : null;
+    P.slLabels = new Map(); // cache-ok: elements on screen
+    if (vals) {
+      for (const q of items) {
+        const raw = q.f;
+        for (const k of ['f', 'x', 'y', 'r', 'F']) if (q[k]) q[k] = withSliders(q[k], vals);
+        // ((2.2.1, GR-4) a x^2 and b x^2 with a = b are the same formula: a space more keeps each line its own name)
+        if (q.kind === 'fx') { while (P.slLabels.has(q.f)) q.f += ' '; P.slLabels.set(q.f, raw); }
+      }
+    }
+    P.slVals = vals;
+    if (P.sl) P.sl.set(letters);
+    P.items = items;
+    const fx = items.filter((q) => q.kind === 'fx');
+    P.exprs = fx.map((q) => q.f);
+    P.exprs.more = items.more;
+    P.exprColors = fx.map((q) => q.color);
+    P.curves = items.filter((q) => q.kind !== 'fx');
+  }
   // -------------------------------------------------- calculus in the 2D graph
   // For a function of the graph: draw its derivative or antiderivative, its tangent at x = a, and
   // mark its zeros and extrema (found in the drawn values, made precise by the engine).
@@ -15538,7 +15538,7 @@
   // (feature/screen-digits: rounded for the digits of the screen, the graph's unless another is given, and of a kind
   // of quantity for the shared digits: 'vol', 'area', 'len', 'mass', 'pct'; noPad: no zeros added, the value has
   // only the digits that can be trusted)
-  const valueShown = (t, key, kind, noPad) => { const d = digitsText(key || 'graph', String(t), null, kind, noPad); return displayText(commaMode ? d.replace(/(\d),(?=\d{3}(?!\d))/g, '$1') : d); };
+  const valueShown = (t, key, kind, noPad) => { const d = roundedSigns(String(t), digitsText(key || 'graph', String(t), null, kind, noPad)); return displayText(commaMode ? d.replace(/(\d),(?=\d{3}(?!\d))/g, '$1') : d); };
   // the exact form of an expression of exact values (calculated with "exact"), or ''
   async function exactForm(expr) {
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 3000 });
@@ -16328,7 +16328,7 @@
     U.out.textContent = '';
     // (an integral that has no exact form, ∫(…) ≈ 0.7468: its value)
     const shown = QalcCore.answer.leftCall(k.first) ? '≈ ' + k.last : k.text;
-    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(Object.assign({}, r, { result: digitsText('graph', shown, null, 'area') })); // (as shown: BG13)
+    U.areaText = shown.indexOf('≈ ') === 0 ? valueShown(shown, 'graph', 'area') : resultText(roundedResult('graph', Object.assign({}, r, { result: shown }), 'area')); // (as shown: BG13)
     showResult(U.out, tr('t.area.011a4b', 'Area ', '面積 ') + U.areaText);
     if (real) U.out.append(el('div', { class: 'form-hint', text: realNote(!!g, real.parts) }));
     P.areaExpr = expr;
@@ -24683,7 +24683,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       pic: '<circle class="g" cx="80" cy="55" r="42"/><path class="d" d="M80 55H122"/><circle class="c" cx="80" cy="55" r="2.5"/><text x="97" y="49">r</text>' },
     { k: 'ellipse', d: 2, name: tr('t.ellipse.8580e3', 'Ellipse', '楕円'), graph: true, p: [['a', tr('t.half-width.876c27', 'Half width', '横の半径')], ['b', tr('t.half-height.bcbb52', 'Half height', '縦の半径')]], def: ['3', '2'],
       out: [[tr('t.area.2745de', 'Area', '面積'), 'π a b', 'π × {a} × {b}', 2],
-        [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.no-simple-formula-by-a-sum.a9548a', 'no simple formula: by a sum', '簡単な公式がないため数値で計算'), 'sum(√({a}^2 × sin(\\k × {turn}/360)^2 + {b}^2 × cos(\\k × {turn}/360)^2), 1, 360, \\k) × 2π/360', 1, true]],
+        [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.no-simple-formula-by-a-sum.a9548a', 'no simple formula: by a sum', '簡単な公式がないため数値で計算'), 'sum(√({a}^2 × sin(\\k × {turn}/360)^2 + {b}^2 × cos(\\k × {turn}/360)^2), 1, 360, \\k) × 2π/360', 1, true, '', thinEllipse]],
       pic: '<ellipse class="g" cx="80" cy="55" rx="62" ry="38"/><path class="d" d="M80 55H142M80 55V17"/><circle class="c" cx="80" cy="55" r="2.5"/><text x="108" y="50">a</text><text x="66" y="38">b</text>' },
     { k: 'sector', d: 2, name: tr('t.sector.39fd20', 'Sector', '扇形'), p: [['r', tr('t.radius.e5aaea', 'Radius', '半径'), '', 'r', tr('t.diameter.8314fd', 'Diameter', '直径')], ['t', tr('t.angle-degrees.f961ef', 'Angle (degrees)', '中心角（度）'), 'deg', 'θ']], def: ['3', '60'],
       out: [[tr('t.area.2745de', 'Area', '面積'), 'π r² × θ/360', 'π × {r}^2 × {t} / 360', 2], [tr('t.arc-length.a38527', 'Arc length', '弧の長さ'), '2π r × θ/360', '2π × {r} × {t} / 360', 1], [tr('t.perimeter.329d3a', 'Perimeter', '周の長さ'), tr('t.arc-2-r.652b7e', 'arc + 2 r', '弧 + 2 r'), '2π × {r} × {t} / 360 + 2 × {r}', 1]],
@@ -24963,30 +24963,41 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     return (glCache[n] = { x, w });
   }
-  // the surface area of an ellipsoid with half axes a, b, c (numbers): there is no formula with
-  // elementary functions, so ∫₀^2π ∫₋₁¹ √(a²b²u² + c²(1 − u²)(b² cos²φ + a² sin²φ)) du dφ is taken by the
-  // Gauss–Legendre rule in u and evenly spaced points in φ (the integrand is periodic), twice; the
-  // difference tells the digits that can be trusted. { v, digits }
+  // ((2.3.0, NG-742) Carlson's integral R_G(x, y, z) (numbers ≥ 0, at most one of them 0) by his duplication theorem, about 15 digits whatever
+  // the proportions are: the surface of an ellipsoid is 4π R_G(a²b², a²c², b²c²), the perimeter of an ellipse 8 R_G(a², b², 0). Until then
+  // the surface was summed over 48 × 96 points, with only 3 digits left for a flat one (39.96, 418.7, 380.6 m: ≈ 1030000 m² for 1031547)
+  function carlsonG(p, q, r) {
+    const [X, Z, Y] = [p, q, r].sort((a, b) => b - a); // (the middle one as the third: no digits are lost in the last line)
+    let x = X, y = Y, z = Z, sum = 0, f = 1;
+    for (let n = 0; n < 200; n++) {
+      const a = Math.sqrt(x), b = Math.sqrt(y), c = Math.sqrt(z), l = a * b + a * c + b * c;
+      sum += f / (c * (z + l)); f /= 4;
+      x = (x + l) / 4; y = (y + l) / 4; z = (z + l) / 4;
+      if (Math.max(x, y, z) - Math.min(x, y, z) < 1e-3 * Math.min(x, y, z)) break; // (the series below leaves the 6th power of it)
+    }
+    const A = (x + y + z) / 3, d = 1 - x / A, e = 1 - y / A, g = -d - e, e2 = d * e - g * g, e3 = d * e * g;
+    const F = (1 - e2 / 10 + e3 / 14 + e2 * e2 / 24 - 3 * e2 * e3 / 44) / Math.sqrt(A);
+    const B = (x + y + 3 * z) / 5, h = 1 - x / B, k = 1 - y / B, m = -(h + k) / 3, hk = h * k, mm = m * m;
+    const s2 = hk - 6 * mm, s3 = (3 * hk - 8 * mm) * m, s4 = 3 * (hk - mm) * mm, s5 = hk * mm * m;
+    const D = 3 * sum + f * (1 - 3 * s2 / 14 + s3 / 6 + 9 * s2 * s2 / 88 - 3 * s4 / 22 - 9 * s2 * s3 / 52 + 3 * s5 / 26) / (B * Math.sqrt(B));
+    return (Z * F + (X - Z) * (Z - Y) / 3 * D + Math.sqrt(X * Y / Z)) / 2;
+  }
+  // the surface area of an ellipsoid with half axes a, b, c (numbers): { v, digits } (the largest as 1, so that nothing overflows)
   function ellipsoidAreaNum(a, b, c) {
-    const rule = (n, m) => {
-      const { x, w } = gaussLegendre(n);
-      let s = 0;
-      for (let j = 0; j < m; j++) {
-        const ph = 2 * Math.PI * (j + 0.5) / m, q = b * b * Math.cos(ph) ** 2 + a * a * Math.sin(ph) ** 2;
-        for (let i = 0; i < n; i++) { const u = x[i]; s += w[i] * Math.sqrt(a * a * b * b * u * u + c * c * (1 - u * u) * q); }
-      }
-      return s * 2 * Math.PI / m;
-    };
-    const v1 = rule(24, 48), v2 = rule(48, 96);
-    return { v: v2, digits: trustedDigits(Math.abs(v2 - v1) / Math.max(Math.abs(v2), 1e-300)) };
+    const m = Math.max(a, b, c), p = (a / m) ** 2, q = (b / m) ** 2, r = (c / m) ** 2;
+    return { v: 4 * Math.PI * carlsonG(p * q, p * r, q * r) * m * m, digits: 10 };
+  }
+  // a size of a shape as a number, in the unit of the panel (or in metres when the sizes have units of their own); NaN when it is none
+  async function geoNumber(t, ctx) {
+    const e = ctx.base ? `(${geoValue(t, '', ctx.unit)}) / (1 ${QalcCore.vars.unitsKept(ctx.base)})` : geoValue(t, '', ''); // (BG22: a number without a unit)
+    return numberOr(await askNumber(e), NaN, () => NaN);
   }
   // the row "Surface area" of the ellipsoid: the sizes as numbers in the unit of the panel (or in
   // metres when they have units of their own), then the rule above: { result, shown } or null
   async function ellipsoidArea(v, ctx) {
     const nums = [];
     for (const n of ['a', 'b', 'c']) {
-      const e = ctx.base ? `(${geoValue(v[n], '', ctx.unit)}) / (1 ${QalcCore.vars.unitsKept(ctx.base)})` : geoValue(v[n], '', ''); // (BG22: a number without a unit)
-      const x = numberOr(await askNumber(e), NaN, () => NaN);
+      const x = await geoNumber(v[n], ctx);
       if (!(x > 0)) return null;
       nums.push(x);
     }
@@ -24994,6 +25005,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!isFinite(r.v)) return null;
     const t = String(+r.v.toPrecision(Math.min(10, r.digits))), unit = ctx.base ? ' ' + ctx.base + '²' : '', text = '≈ ' + t + unit;
     return { result: text, shown: valueShown(text, 'shapes', 'area', true), num: r.v, expr: t + (ctx.base ? ' ' + ctx.base + '^2' : '') };
+  }
+  // ((2.3.0, NG-742) the perimeter of a thin ellipse. The sum of 360 points in the row "Perimeter" has more than 12 right digits while one
+  // half axis is not over 12 times the other; at 100 : 1 its 6th digit was wrong (400.109389, 400.109833 is right) and nothing said so
+  const ellipsePerimeterNum = (a, b) => { const m = Math.max(a, b); return 8 * carlsonG((a / m) ** 2, (b / m) ** 2, 0) * m; };
+  async function thinEllipse(v, ctx) {
+    const nums = [];
+    for (const n of ['a', 'b']) nums.push(await geoNumber(v[n], ctx));
+    const [a, b] = nums;
+    if (!(a > 0 && b > 0) || Math.max(a, b) <= 12 * Math.min(a, b)) return null; // (null: the sum of the row)
+    const r = ellipsePerimeterNum(a, b);
+    if (!isFinite(r)) return null;
+    const t = String(+r.toPrecision(14)), unit = ctx.base ? ' ' + ctx.base : '', text = '≈ ' + t + unit; // num-ok: approx
+    return { result: text, shown: valueShown(text, 'shapes', 'len', true), num: r, expr: t + unit };
   }
   // the volume of the liquid in a tank at height h (numbers in one unit), for the height from an amount
   const TANK_V = {
@@ -25301,7 +25325,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (k.kind !== 'value' || !k.last.endsWith(' kg')) { showWeight('dens', decSign(tr('t.check-the-density-for.ad4eb2', 'Check the density (for example 0.9 g/cm³)', '密度を確かめてください（例：0.9 g/cm³）'))); return; }
         const kg = Number(numberPart(k.last.slice(0, -3)));
         // (D7: the weight with the digits set for weights; feature/screen-digits: the engine's answer rounded as a string)
-        const wtxt = resultText(Object.assign({}, r, { result: digitsText('shapes', r.result, null, 'mass', false, !!r.approx) }));
+        const wtxt = resultText(roundedResult('shapes', r, 'mass'));
         const tons = kg >= 1000 ? ' = ' + fmtDigits('shapes', kg / 1000, null, 'mass') + ' t' : '';
         const typical = G.dens !== 'own' && G.dens !== 'water' ? tr('t.typical.ef0c1b', ' (typical)', '（目安）') : '';
         wRow.expr = expr; wRow.shown = wtxt + tons + typical; wRow.copy = wtxt.replace(/^[=≈]\s*/, '');
@@ -25362,13 +25386,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // a diameter is halved where a radius goes (1.11.0)
           const sub = (unit) => row.def[2].replace(/\{(\w+)\}/g, (m, n) => { if (n === 'turn') return fullTurn(); const q = sh.p.find((x) => x[0] === n) || [], g = geoValue(v[n], q[2], unit); return G.dia && q[4] ? `(${g} / 2)` : g; });
           // a row worked out by the page itself (the surface of an ellipsoid, 1.11.0)
-          if (typeof row.def[2] === 'function') {
-            const rr = await row.def[2](G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit || target, base, vu: G.vu });
+          const own2 = typeof row.def[2] === 'function' ? row.def[2] : row.def[6]; // (def[6], 2.3.0: tried first; null: the expression of the row)
+          if (own2) {
+            const rr = await own2(G.dia ? Object.keys(v).reduce((o, n) => { o[n] = (sh.p.find((q) => q[0] === n) || [])[4] ? `(${v[n]}) / 2` : v[n]; return o; }, {}) : v, { unit: G.unit || target, base, vu: G.vu });
             if (!G.gen.current(seq)) return;
-            if (!rr) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
-            row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
-            row.node.dataset.value = row.shown; showResult(row.val, row.shown);
-            continue;
+            if (!rr && own2 === row.def[2]) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
+            if (rr) {
+              row.expr = rr.expr; row.result = rr.result; row.shown = rr.shown; row.vol = rr.vol || ''; row.num = rr.num;
+              row.node.dataset.value = row.shown; showResult(row.val, row.shown);
+              continue;
+            }
           }
           let expr = sub(''), full = expr, suffix = row.def[5] ? ' ' + row.def[5] : '';
           // the unit chosen for volumes or areas (1.11.0), when the lengths have one
@@ -25385,7 +25412,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (k.kind === 'absent') { row.val.textContent = Bridge.noAnswer(k.why); row.val.classList.remove('math'); continue; } // ((NG-303) "—" is no value)
           if ((k.kind !== 'value' && k.kind !== 'form') || /(^|[^\p{L}])i($|[^\p{L}])|undefined/u.test(k.text)) { row.val.textContent = '—'; row.val.classList.remove('math'); continue; }
           // (the shared digits of its kind: 6 significant digits after "≈" when recommended, % with 1 decimal)
-          const r = Object.assign({}, r0, { result: digitsText('shapes', r0.result, null, kind, false, !!r0.approx) });
+          const r = roundedResult('shapes', r0, kind);
           row.expr = full; row.vol = pow === 3 && (G.unit || own.length) ? `(${sub(G.unit || target)})` : ''; row.result = r.result + suffix; row.shown = resultText(r) + suffix;
           row.num = NaN;
           row.node.dataset.value = row.shown;
@@ -25953,6 +25980,64 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     return p;
   }
+
+  // The sheet "Save as STL": the size of one unit in millimetres, standard or fine, what will be saved, and
+  // the button. name: for the file; unit: the first millimetres of one unit
+  async function openStlSheet(spec, name, mmPerUnit) {
+    if (!proGate('stl')) return;
+    if (sheetResolve) closeSheet(null);
+    const saved = store.kept('qalc.stl', null) || {};
+    const st = { q: saved.q === 'fine' ? 'fine' : 'std', mm: mmPerUnit ? String(mmPerUnit) : (saved.mm || '10'), gen: QalcCore.async.latest('stl'), mesh: null };
+    const sh = $('#sheet');
+    sh.textContent = '';
+    const mmIn = el('input', { inputmode: 'decimal', value: st.mm, 'aria-label': tr('t.millimetres-for-one-unit.3c74d5', 'Millimetres for one unit', '1 単位あたりの mm') });
+    const bS = tapButton({ text: tr('t.standard.2dfa66', 'Standard', '標準') }, () => setQ('std')), bF = tapButton({ text: tr('t.fine.226d7e', 'Fine', '細かい') }, () => setQ('fine'));
+    const info = el('div', { class: 'stl-info', role: 'status' }), err = el('div', { class: 'form-hint warn' });
+    const save = el('button', { class: 'accent', text: tr('t.save-the-stl-file.11726e', 'Save the STL file', 'STL ファイルを保存') });
+    sh.append(el('div', { class: 'stitle', text: tr('t.save-as-stl-for-3d-printers.8f9ab2', 'Save as STL (for 3D printers)', 'STL で保存（3D プリンター用）') }),
+      el('label', { class: 'geo-size stl-mm' }, el('span', { class: 'geo-lbl', text: tr('t.1-unit.09d8fd', '1 unit =', '1 単位 =') }), mmIn, el('span', { text: 'mm' })),
+      el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.triangles.9af595', 'Triangles', '三角形') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.triangles.9af595', 'Triangles', '三角形') }, bS, bF)),
+      info, err, save, el('div', { class: 'pro-sheet-note', text: tr('t.a-closed-mesh-in-millimetres.3ce2aa', 'A closed mesh in millimetres (ASCII STL). Check the size and the walls in your slicer before printing.', '閉じた立体の面（ASCII 形式の STL、単位 mm）。印刷の前に、スライサーで大きさと壁の厚さを確かめてください。') }),
+      tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use.dc0faa', 'How to use ›', '使い方 ›') }, () => { closeSheet(null); openManual('stl'); }), // (1.12.0, H)
+      el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
+    const mm = () => { const v = statVal(mmIn.value); return v > 0 && isFinite(v) ? v : NaN; };
+    const show = () => {
+      const c = st.mesh && st.mesh.check;
+      sh.dataset.mesh = c ? JSON.stringify(Object.assign({ ok: st.mesh.ok }, c)) : '';
+      if (!c) return;
+      const k = mm(), s = c.size.map((q) => statNum(+(q * k).toPrecision(4))).join(' × ');
+      info.textContent = isFinite(k) ? trf('t.triangles-mm-cm.be5777', '{0} triangles · {1} mm · {2} cm³', '三角形 {0} 個・{1} mm・{2} cm³', statNum(c.tris), s, statNum(+(c.volume * k * k * k / 1000).toPrecision(5))) : '';
+      save.disabled = !st.mesh.ok || !isFinite(k);
+      err.textContent = !st.mesh.ok ? tr('t.the-solid-could-not-be-made.35ac65', 'The solid could not be made into a closed mesh, so it is not saved.', '閉じた立体の面にできなかったため、保存できません。') : !isFinite(k) ? tr('t.enter-the-millimetres-for.5ef488', 'Enter the millimetres for one unit (a positive number, for example 10)', '1 単位あたりの mm を正の数で入れてください（例：10）') : '';
+      if (!isFinite(k)) mmIn.setAttribute('aria-invalid', 'true'); else mmIn.removeAttribute('aria-invalid');
+    };
+    const build = async () => {
+      const seq = st.gen.next();
+      st.mesh = null; info.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); err.textContent = ''; save.disabled = true; sh.dataset.mesh = '';
+      const r = await stlBuild(spec, st.q);
+      if (!st.gen.current(seq)) return;
+      if (r.error) { info.textContent = ''; err.textContent = r.error; sh.dataset.mesh = JSON.stringify({ error: r.error }); return; }
+      st.mesh = r; show();
+    };
+    function setQ(q) { st.q = q; bS.classList.toggle('on', q === 'std'); bF.classList.toggle('on', q === 'fine'); bS.setAttribute('aria-pressed', String(q === 'std')); bF.setAttribute('aria-pressed', String(q === 'fine')); store.persist('qalc.stl', { q: st.q, mm: mmIn.value }); build(); }
+    mmIn.addEventListener('input', () => { store.persist('qalc.stl', { q: st.q, mm: mmIn.value }); show(); });
+    save.addEventListener('click', () => {
+      if (!st.mesh || !st.mesh.ok || !isFinite(mm())) return;
+      const d = clock.date(), z = (q) => String(q).padStart(2, '0');
+      const file = 'QCalc-' + name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.stl';
+      const text = stlText(st.mesh.mesh, 'QCalc_' + name, mm());
+      savingWhat = 'stl';
+      closeSheet(null);
+      if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(file, 'model/stl', text); return; }
+      const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'model/stl' })), download: file });
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      fileSaved({ ok: true });
+    });
+    const k = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
+    setQ(st.q);
+    await k;
+  }
   // ------------------------------------------ sharing the graphs (1.12.0, D4)
   // A share button (↗) on the 2D and the 3D graph: an image of the graph (PNG) with the functions under
   // it, handed to the system's share sheet (QalcNative.shareImage; in a browser it is downloaded).
@@ -26470,63 +26555,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     check.want = spec.volume || null; check.turns = spec.kind === 'sec' ? null : n; check.cap = cap;
     return { mesh: M, check, ok: check.tris > 0 && check.tris <= cap && check.open === 0 && check.flat === 0 && check.volume > 0 && volOk };
   }
-  // The sheet "Save as STL": the size of one unit in millimetres, standard or fine, what will be saved, and
-  // the button. name: for the file; unit: the first millimetres of one unit
-  async function openStlSheet(spec, name, mmPerUnit) {
-    if (!proGate('stl')) return;
-    if (sheetResolve) closeSheet(null);
-    const saved = store.kept('qalc.stl', null) || {};
-    const st = { q: saved.q === 'fine' ? 'fine' : 'std', mm: mmPerUnit ? String(mmPerUnit) : (saved.mm || '10'), gen: QalcCore.async.latest('stl'), mesh: null };
-    const sh = $('#sheet');
-    sh.textContent = '';
-    const mmIn = el('input', { inputmode: 'decimal', value: st.mm, 'aria-label': tr('t.millimetres-for-one-unit.3c74d5', 'Millimetres for one unit', '1 単位あたりの mm') });
-    const bS = tapButton({ text: tr('t.standard.2dfa66', 'Standard', '標準') }, () => setQ('std')), bF = tapButton({ text: tr('t.fine.226d7e', 'Fine', '細かい') }, () => setQ('fine'));
-    const info = el('div', { class: 'stl-info', role: 'status' }), err = el('div', { class: 'form-hint warn' });
-    const save = el('button', { class: 'accent', text: tr('t.save-the-stl-file.11726e', 'Save the STL file', 'STL ファイルを保存') });
-    sh.append(el('div', { class: 'stitle', text: tr('t.save-as-stl-for-3d-printers.8f9ab2', 'Save as STL (for 3D printers)', 'STL で保存（3D プリンター用）') }),
-      el('label', { class: 'geo-size stl-mm' }, el('span', { class: 'geo-lbl', text: tr('t.1-unit.09d8fd', '1 unit =', '1 単位 =') }), mmIn, el('span', { text: 'mm' })),
-      el('div', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.triangles.9af595', 'Triangles', '三角形') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.triangles.9af595', 'Triangles', '三角形') }, bS, bF)),
-      info, err, save, el('div', { class: 'pro-sheet-note', text: tr('t.a-closed-mesh-in-millimetres.3ce2aa', 'A closed mesh in millimetres (ASCII STL). Check the size and the walls in your slicer before printing.', '閉じた立体の面（ASCII 形式の STL、単位 mm）。印刷の前に、スライサーで大きさと壁の厚さを確かめてください。') }),
-      tapButton({ class: 'linkish pro-how', text: tr('t.how-to-use.dc0faa', 'How to use ›', '使い方 ›') }, () => { closeSheet(null); openManual('stl'); }), // (1.12.0, H)
-      el('button', { text: tr('t.close.bbfa77', 'Close', '閉じる'), onclick: () => closeSheet(null) }));
-    const mm = () => { const v = statVal(mmIn.value); return v > 0 && isFinite(v) ? v : NaN; };
-    const show = () => {
-      const c = st.mesh && st.mesh.check;
-      sh.dataset.mesh = c ? JSON.stringify(Object.assign({ ok: st.mesh.ok }, c)) : '';
-      if (!c) return;
-      const k = mm(), s = c.size.map((q) => statNum(+(q * k).toPrecision(4))).join(' × ');
-      info.textContent = isFinite(k) ? trf('t.triangles-mm-cm.be5777', '{0} triangles · {1} mm · {2} cm³', '三角形 {0} 個・{1} mm・{2} cm³', statNum(c.tris), s, statNum(+(c.volume * k * k * k / 1000).toPrecision(5))) : '';
-      save.disabled = !st.mesh.ok || !isFinite(k);
-      err.textContent = !st.mesh.ok ? tr('t.the-solid-could-not-be-made.35ac65', 'The solid could not be made into a closed mesh, so it is not saved.', '閉じた立体の面にできなかったため、保存できません。') : !isFinite(k) ? tr('t.enter-the-millimetres-for.5ef488', 'Enter the millimetres for one unit (a positive number, for example 10)', '1 単位あたりの mm を正の数で入れてください（例：10）') : '';
-      if (!isFinite(k)) mmIn.setAttribute('aria-invalid', 'true'); else mmIn.removeAttribute('aria-invalid');
-    };
-    const build = async () => {
-      const seq = st.gen.next();
-      st.mesh = null; info.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); err.textContent = ''; save.disabled = true; sh.dataset.mesh = '';
-      const r = await stlBuild(spec, st.q);
-      if (!st.gen.current(seq)) return;
-      if (r.error) { info.textContent = ''; err.textContent = r.error; sh.dataset.mesh = JSON.stringify({ error: r.error }); return; }
-      st.mesh = r; show();
-    };
-    function setQ(q) { st.q = q; bS.classList.toggle('on', q === 'std'); bF.classList.toggle('on', q === 'fine'); bS.setAttribute('aria-pressed', String(q === 'std')); bF.setAttribute('aria-pressed', String(q === 'fine')); store.persist('qalc.stl', { q: st.q, mm: mmIn.value }); build(); }
-    mmIn.addEventListener('input', () => { store.persist('qalc.stl', { q: st.q, mm: mmIn.value }); show(); });
-    save.addEventListener('click', () => {
-      if (!st.mesh || !st.mesh.ok || !isFinite(mm())) return;
-      const d = clock.date(), z = (q) => String(q).padStart(2, '0');
-      const file = 'QCalc-' + name + '-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.stl';
-      const text = stlText(st.mesh.mesh, 'QCalc_' + name, mm());
-      savingWhat = 'stl';
-      closeSheet(null);
-      if (window.QalcNative && QalcNative.saveFile) { QalcNative.saveFile(file, 'model/stl', text); return; }
-      const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'model/stl' })), download: file });
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
-      fileSaved({ ok: true });
-    });
-    const k = new Promise((resolve) => { sheetResolve = resolve; $('#scrim').classList.add('show', 'over-panels'); sh.classList.add('open'); sh.inert = false; });
-    setQ(st.q);
-    await k;
-  }
   // ------------------------------------------ volume from measured values (1.11.0)
   // Two ways that are used on site, from values typed or pasted from a spreadsheet:
   // - a table of cross sections (the distance along the axis and the area of the section there):
@@ -26687,7 +26715,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const r1 = row(tr('t.average-end-area-trapezoids.cb1e72', 'Average end area (trapezoids)', '平均断面法（台形）'), 'Σ (Aᵢ + Aᵢ₊₁)/2 · Δx');
           if (!(await show(r1, trap, seq))) return;
           // Simpson: equal steps and an even number of them
-          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * Math.max(1, Math.abs(h0)));
+          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * h0 + 1e-15 * Math.max(Math.abs(pts[0].x.v), Math.abs(pts[n].x.v))); // ((2.3.0, NG-747) of the step itself: steps of 10⁻¹⁰ and 5 × 10⁻¹⁰ m were taken as equal)
           const h = `((${P(pts[n].x)} − ${P(pts[0].x)}) / ${n})`;
           const simp = (from, to) => { const t = []; for (let i = from; i <= to; i++) t.push((i === from || i === to ? '' : (i - from) % 2 ? '4 × ' : '2 × ') + P(pts[i].A)); return `${h} / 3 × (${t.join(' + ')})`; };
           const r2 = row(tr('t.simpson-s-rule.5cd8cb', "Simpson's rule", 'シンプソンの公式'), 'h/3 (A₀ + 4A₁ + 2A₂ + … + Aₙ)');
@@ -27706,7 +27734,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, NG-322, the reviewer's decision of 12-23 22:41) the card of 2.2.1, for those who used 2.2.0 or earlier: one row, the readings that were
   // corrected. The notes, the tables and the graphs keep only their text, so their values change when they are opened, and nothing said why. For one who
   // did not see the card of 2.2 its rows are under it, as they were
-  // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
+  // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the grip and the number buttons of the history (D-173), the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
   const NEWS_VERSION = '2.3';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
@@ -27721,6 +27749,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (Try it: the list of the three screens, as a tap on the button at the top left)
     ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is in sight', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
       () => { const t = document.getElementById('mode-btn'); if (t) t.click(); }],
+    // ((D-173) Try it: the oldest line in sight, and its number tapped: #1 in the field)
+    ['↕', tr('t.move-quickly-through-a-long.a5115f', 'Move quickly through a long history with the grip at its right edge. The line numbers (#5) are now buttons that are easy to press', '履歴の右端のつまみで、長い履歴を速く動かせます。番号（#5）は押しやすいボタンになりました'),
+      () => { if (kept) releaseKept('clear'); setExpr(''); histEl.scrollTop = 0; const n = /** @type {HTMLElement|null} */ (histEl.querySelector('.h-no:not([disabled])')); if (n) n.click(); }],
     // (Try it: the first card of the row under the 2D graph, monthly savings)
     ['📈', tr('t.graphs-for-work-and-daily.7c5887', 'Graphs for work and daily life: monthly savings, a loan, the break-even point, the stopping distance of a car. Move the sliders to your own numbers', '仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離。スライダーを自分の数に合わせられます'),
       () => { openPlot(); const t = /** @type {HTMLElement|null} */ (document.querySelector('.graph-cards .sample')); if (t) t.click(); }],
@@ -28156,6 +28187,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return grouped.replace('-', '−').replace(/E-/, 'E−');
     });
     return head + out;
+  }
+  // ((2.3.0, NG-746) an exact value with more digits than the screen shows is rounded there: "≈", not "=" (a rectangle of 1.901 × 2.189 was
+  // "= 4.16129" for 4.161289). roundedResult: an answer of the engine, its approx set; roundedSigns: a text with its own signs, "= 6 +
+  // 1/3 m³ = 6.33333 m³" (t before the rounding, d after it: digitsText changes the numbers only, so the parts are the same)
+  function roundedResult(key, r, kind) {
+    const result = digitsText(key, r.result, null, kind, false, !!r.approx);
+    return Object.assign({}, r, { result, approx: r.approx || (result !== r.result && result.indexOf('≈') < 0) });
+  }
+  function roundedSigns(t, d) {
+    if (t === d || t.indexOf('= ') !== 0) return d;
+    const parts = (s) => s.split(/(?= [=≈] )/), was = parts(t), now = parts(d);
+    return now.map((x, i) => (x === was[i] ? x : x.replace(/^( ?)= /, '$1≈ '))).join('');
   }
   // the recommended rule of a screen (of a kind of quantity, for the shared digits), and the line that says what
   // it is now and why
@@ -29124,6 +29167,29 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     });
   }
+  // ((2.3.0, NG-744) sums of money with interest as whole numbers of 10^−FX (BigInt), beside the computer's numbers: a Number has 15 to 17
+  // digits, and from about 10 trillion on the last digits shown were wrong (418,315,291,405 a month at 1.6 % for 73 years: …504.00 for
+  // …477.24; a loan at 0 % had −1,440 of interest). bigMoney shows a sum of 10⁸ or more from the whole number, a smaller one as before
+  const FX = 120, FX1 = 10n ** 120n;
+  /** @param {any} d @returns {bigint} */
+  const fxOf = (d) => (d ? (d.e >= -FX ? d.m * 10n ** BigInt(FX + d.e) : d.m / 10n ** BigInt(-FX - d.e)) : 0n);
+  /** @param {bigint} a @param {bigint} b @returns {bigint} */
+  const fxMul = (a, b) => a * b / FX1;
+  /** @param {bigint} a @param {number} n @returns {bigint} */
+  const fxPow = (a, n) => { let r = FX1; for (let b = a; n > 0; n = Math.floor(n / 2)) { if (n % 2) r = fxMul(r, b); b = fxMul(b, b); } return r; };
+  // (the twelfth root of a number near 1 or below it, by Newton's rule from the computer's)
+  /** @param {bigint} a @returns {bigint | null} */
+  const fxRoot12 = (a) => {
+    let x = fxOf(decOf(Math.pow(Number(a / 10n ** BigInt(FX - 18)) / 1e18, 1 / 12).toFixed(17))); // num-ok: approx (only where to start)
+    if (x <= 0n) return null;
+    for (let k = 0; k < 40; k++) { const y = (11n * x + a * FX1 / fxPow(x, 11)) / 12n; if (y === x || y === x + 1n || y === x - 1n) return y; x = y; }
+    return x;
+  };
+  /** @param {string} key @param {number} v @param {bigint | null} big @returns {string} */
+  const bigMoney = (key, v, big) => (big === null || Math.abs(v) < 1e8 ? fmtDigits(key, v) : fmtDigitsDec(key, { m: big / 10n ** BigInt(FX - 20), e: -20 }));
+  // (what an amount has grown by: from the whole numbers as soon as the amount itself is large, as its last digits are lost in the difference)
+  /** @param {string} key @param {number} v @param {number} paid @param {bigint | null} big @param {bigint} bPaid @returns {string} */
+  const grown = (key, v, paid, big, bPaid) => (big === null || Math.abs(v) < 1e8 ? fmtDigits(key, v - paid) : fmtDigitsDec(key, { m: (big - bPaid) / 10n ** BigInt(FX - 20), e: -20 }));
   // ---- Money: a loan (equal payments, or equal principal), with its table
   function openLoanTool() {
     return simpleTool('loan', tr('t.loan.36c71e', 'Loan', 'ローン'), {
@@ -29146,6 +29212,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the payments and the balances are worked out with the computer's numbers, log1p and expm1: about 15 digits)
         const P0 = boxAmount(v.amount, FP.money), r = boxAmount(v.rate, FP.rate) / 100 / 12;
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) rawT: all the digits, for the CSV with "All the digits")
+        const bP = fxOf(boxDec(v.amount, FP.money)), bR = fxOf(rateD) / 1200n, N = BigInt(n); // ((NG-744) the same in whole numbers; big: null when the rate is too small for them)
+        const show = (x, big) => bigMoney('loan', x, big);
+        let bM = 0n, bT = 0n, bF = 0n, bL = 0n, big = true;
         let monthly, total, interest, first = 0, last = 0;
         const rE = `${boxExpr(v.rate, FP.rate)}% / 12`, P0E = boxExpr(v.amount, FP.money);
         let expr;
@@ -29160,28 +29229,40 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // the payment. Until then the balance went down by each month's principal and its error added up: 1,000,000 at 50 % for 100 years
           // still had 1,000,000 left after the last payment (34 of 90 such loans did not end at 0)
           const L1 = Math.log1p(r), den = r ? -Math.expm1(-n * L1) : n, balAt = (k) => (k >= n ? 0 : r ? P0 * -Math.expm1(-(n - k) * L1) / den : P0 * (n - k) / n);
-          let bal = P0;
-          for (let k = 1; k <= n; k++) { const i = bal * r, pr = Math.max(0, monthly - i), b = balAt(k); rowsT.push([String(k), fmtDigits('loan', monthly), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, monthly, pr, i, b]); bal = b; }
+          const q = r ? fxPow(FX1 * FX1 / (FX1 + bR), n) : 0n, bD = FX1 - q;
+          big = !r || bR > 10n ** 60n; // (a rate below 10⁻⁵⁷ %: only the computer's numbers)
+          if (big) { bM = r ? bP * bR / bD : bP / N; bT = r ? bM * N : bP; }
+          let bal = P0, bB = bP;
+          for (let k = 1; k <= n; k++) {
+            const i = bal * r, pr = Math.max(0, monthly - i), b = balAt(k), bI = fxMul(bB, bR), bN = k >= n ? 0n : bB + bI - bM, at = (x) => (big ? x : null);
+            rowsT.push([String(k), show(monthly, at(bM)), show(pr, at(bM - bI)), show(i, at(bI)), show(b, at(bN))]); rawT.push([k, monthly, pr, i, b]); bal = b; bB = bN;
+          }
         } else {
           const pr = P0 / n;
           let bal = P0; total = 0;
           // ((R5-05) the balance P × (n − k) / n, not P less n − k subtractions)
-          for (let k = 1; k <= n; k++) { const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n; if (k === 1) first = pay; if (k === n) last = pay; total += pay; bal = b; rowsT.push([String(k), fmtDigits('loan', pay), fmtDigits('loan', pr), fmtDigits('loan', i), fmtDigits('loan', b)]); rawT.push([k, pay, pr, i, b]); }
+          for (let k = 1; k <= n; k++) {
+            const i = bal * r, pay = pr + i, b = k >= n ? 0 : P0 * (n - k) / n, bB = bP * BigInt(n - k + 1) / N, bI = fxMul(bB, bR), bY = bP / N + bI;
+            if (k === 1) { first = pay; bF = bY; } if (k === n) { last = pay; bL = bY; } total += pay; bT += bI; bal = b;
+            rowsT.push([String(k), show(pay, bY), show(pr, bP / N), show(i, bI), show(b, bP * BigInt(n - k) / N)]); rawT.push([k, pay, pr, i, b]);
+          }
+          bT += bP;
           interest = total - P0;
           expr = `${P0E} / ${n} + ${P0E} × (${rE})`;
         }
+        const T = show(total, big ? bT : null);
         // ((A08) a number that is not finite is not shown as an empty value)
         if (![monthly, total, interest].concat(v.method === 'equal' ? [] : [first, last]).every((x) => x === undefined || isFinite(x))) return { msg: tr('t.could-not-calculate-this.f27a9a', 'Could not calculate this', '計算できませんでした') };
         const rows = v.method === 'equal'
-          ? [{ name: tr('t.each-month.b34569', 'Each month', '毎月の返済額'), value: fmtDigits('loan', monthly) + unitWord(), expr }]
-          : [{ name: tr('t.first-month.c4e299', 'First month', '最初の月'), small: trf('t.last-month.365a4e', 'last month {0}', '最後の月 {0}', fmtDigits('loan', last) + unitWord()), value: fmtDigits('loan', first) + unitWord(), expr }];
-        rows.push({ name: tr('t.interest-in-all.e5c0e3', 'Interest in all', '利息の合計'), value: fmtDigits('loan', interest) + unitWord(), expr: '' }, { name: tr('t.paid-in-all.8246a8', 'Paid in all', '返す額の合計'), value: fmtDigits('loan', total) + unitWord(), expr: '' });
+          ? [{ name: tr('t.each-month.b34569', 'Each month', '毎月の返済額'), value: show(monthly, big ? bM : null) + unitWord(), expr }]
+          : [{ name: tr('t.first-month.c4e299', 'First month', '最初の月'), small: trf('t.last-month.365a4e', 'last month {0}', '最後の月 {0}', show(last, bL) + unitWord()), value: show(first, bF) + unitWord(), expr }];
+        rows.push({ name: tr('t.interest-in-all.e5c0e3', 'Interest in all', '利息の合計'), value: (big && total >= 1e8 ? grown('loan', total, P0, bT, bP) : fmtDigits('loan', interest)) + unitWord(), expr: '' }, { name: tr('t.paid-in-all.8246a8', 'Paid in all', '返す額の合計'), value: T + unitWord(), expr: '' });
         // ((2.1.0, fix/money-tables, J5-06) under the table: the payments as shown added up, against the total worked out (1,000 at 0 % for a
         // year: 83 a month shown, 996 in the table, 1,000 worked out; the difference is the rounding of what is shown)
-        const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(fmtDigits('loan', total));
+        const shownSum = rowsT.reduce((a, q) => decAdd(a, decShown(q[1]) || decOf(0)), decOf(0)), calc = decShown(T);
         const diff = calc ? decAdd(calc, decNeg(shownSum)) : null, shownT = groupedNum(decText(shownSum));
         const note = !diff ? '' : !diff.m ? trf('t.the-payments-shown-add-up-to.a06004', 'The payments shown add up to {0}, the total worked out', '表の返済額を足すと {0}（計算上の合計と同じ）', shownT + unitWord())
-          : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), fmtDigits('loan', total) + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
+          : trf('t.the-payments-shown-add-up-to.73263c', 'The payments shown add up to {0}; worked out, {1}: {2} apart, as each month is shown rounded', '表の返済額を足すと {0}、計算上の合計は {1}。毎月の額を丸めて表示しているための差 {2}', shownT + unitWord(), T + unitWord(), groupedNum(decText(diff.m < 0n ? decNeg(diff) : diff)) + unitWord());
         return { rows, table: { title: tr('t.payments-month-by-month.2502b3', 'Payments, month by month', '返済表（月ごと）'), name: 'loan', head: [tr('t.month.082bc3', 'Month', '回'), tr('t.payment.b41a92', 'Payment', '返済額'), tr('t.principal.f3b86b', 'Principal', '元金'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.left.8ae1c3', 'Left', '残り')], rows: rowsT, raw: rawT, note } };
       }
     });
@@ -29212,13 +29293,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((NG-709) what was put in is a sum of what was typed, exactly; the interest is worked out with the computer's numbers, about 15 digits)
         const m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), i = boxAmount(v.rate, FP.rate) / 100 / 12;
         const paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
-        let bal = s0, paid = s0;
+        let bal = s0, paid = s0, bB = fxOf(s0D);
         const rowsT = [], rawT = []; // ((R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('savings', paidD(k)), fmtDigits('savings', bal - paid), fmtDigits('savings', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        const bM = fxOf(mD), bI = FX1 + fxOf(rateD) / 1200n, gain = (k) => grown('savings', bal, paid, bB, fxOf(paidD(k)));
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; bB = fxMul(bB, bI) + bM; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('savings', paidD(k)), gain(k), bigMoney('savings', bal, bB)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const iE = `${boxExpr(v.rate, FP.rate)}% / 12`, s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money);
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
-        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: fmtDigits('savings', bal) + unitWord(), expr },
-          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: fmtDigitsDec('savings', paidD(n)) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: fmtDigits('savings', bal - paid) + unitWord(), expr: '' }],
+        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: bigMoney('savings', bal, bB) + unitWord(), expr },
+          { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: fmtDigitsDec('savings', paidD(n)) + unitWord(), expr: '' }, { name: tr('t.interest.3a1201', 'Interest', '増えた額（利息）'), value: gain(n) + unitWord(), expr: '' }],
           table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'savings', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.interest.3a1201', 'Interest', '利息'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });
@@ -29642,15 +29724,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // ((NG-709) what was put in exactly; the growth with the computer's numbers, about 15 digits)
         const s0 = v.start === '' ? 0 : boxAmount(v.start, FP.money), m = v.monthly === '' ? 0 : boxAmount(v.monthly, FP.money), R = boxAmount(v.rate, FP.rate), paidD = (k) => decAdd(s0D, decMul(mD, decOf(k)));
         const i = v.comp === 'month' ? R / 100 / 12 : Math.pow(1 + R / 100, 1 / 12) - 1;
-        let bal = s0, paid = s0;
+        // ((2.3.0, NG-744) beside it in whole numbers, for the digits of a large amount)
+        const bM = fxOf(mD), bI = v.comp === 'month' ? FX1 + fxOf(rateD) / 1200n : fxRoot12(FX1 + fxOf(rateD) / 100n);
+        let bal = s0, paid = s0, bB = bI === null ? null : fxOf(s0D);
+        const gain = (k) => grown('yield', bal, paid, bB, fxOf(paidD(k)));
         const rowsT = [], rawT = []; // ((2.1.0, fix/money-tables, R5-06) all the digits, for the CSV)
-        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('yield', paidD(k)), fmtDigits('yield', bal - paid), fmtDigits('yield', bal)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
+        for (let k = 1; k <= n; k++) { bal = bal * (1 + i) + m; paid += m; if (bB !== null) bB = fxMul(bB, bI) + bM; if (k % 12 === 0 || k === n) { rowsT.push([yearLabel(k), fmtDigitsDec('yield', paidD(k)), gain(k), bigMoney('yield', bal, bB)]); rawT.push([Math.ceil(k / 12), paid, bal - paid, bal]); } }
         const RE = boxExpr(v.rate, FP.rate), s0E = v.start === '' ? '0' : boxExpr(v.start, FP.money), mE = v.monthly === '' ? '0' : boxExpr(v.monthly, FP.money); // ((2.2.0, D-060【３】) as typed
         const iE = v.comp === 'month' ? `${RE}% / 12` : `(1 + ${RE}%)^(1/12) − 1`;
         const expr = i ? `${s0E} × (1 + ${iE})^${n} + ${mE} × ((1 + ${iE})^${n} − 1) / (${iE})` : `${s0E} + ${mE} × ${n}`;
-        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: money('yield', bal), expr },
+        return { rows: [{ name: tr('t.at-the-end.b7bc73', 'At the end', '最後の額'), value: bigMoney('yield', bal, bB) + unitWord(), expr },
           { name: tr('t.put-in.947627', 'Put in', '入れた額'), value: moneyD('yield', paidD(n)), expr: m ? `${s0E} + ${mE} × ${n}` : '' },
-          { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(money('yield', bal - paid), bal - paid), expr: '' }],
+          { name: tr('t.gain.96dd91', 'Gain', '増えた額'), value: signed(gain(n) + unitWord(), bal - paid), expr: '' }],
           table: { title: tr('t.year-by-year.fe5412', 'Year by year', '年ごと'), name: 'growth', wrap1: true, head: [tr('t.year.879e32', 'Year', '年'), tr('t.put-in.947627', 'Put in', '入れた額'), tr('t.gain.96dd91', 'Gain', '増えた額'), tr('t.amount.43dc85', 'Amount', '額')], rows: rowsT, raw: rawT } };
       }
     });

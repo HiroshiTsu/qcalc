@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["pt-BR"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Com a alça na borda direita, você percorre depressa um histórico longo. Os números das linhas (#5) agora são botões fáceis de tocar",
     "t.the-button-at-the-top-left.070001": "O botão no canto superior esquerdo troca a tela: Simples (teclas grandes), Científica ou Conversão. Aparece mais do histórico",
     "t.graphs-for-work-and-daily.7c5887": "Gráficos para o trabalho e o dia a dia: poupança mensal, um empréstimo, o ponto de equilíbrio, a distância de parada. Ajuste os controles para os seus números",
     "t.the-button-with-the-angle.2099b9": "O botão do ângulo e dos dígitos (“RAD · 15 alg.”) abre uma lista: unidade de ângulo, exato ou aproximado, base e dígitos",
@@ -3596,7 +3597,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Digite uma matriz como [1, 2; 3, 4]: “,” entre os elementos e “;” entre as linhas. Os resultados matriciais aparecem como tabelas no histórico.",
     "t.type-an-expression-and-press.da50c6": "Digite uma expressão e toque em <b>=</b>: os resultados ficam aqui",
     "t.type-of-graph.3718c8": "Tipo de gráfico",
-    "t.type-the-of-an-equation-with.c77fe9": "Digite o “=” de uma equação com a tecla a=b (a tecla = grande calcula). Exemplo: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Digite o “=” de uma equação com o = da página de teclas ≦∈α, ou com a tecla a=b quando a exibição natural está desligada (a tecla = grande calcula). Exemplo: solve(x^2 = 16)",
     "t.undo.39fc72": "Desfazer",
     "t.unit.f6b935": "Unidade",
     "t.unit-conversion.b9589c": "Conversão de unidades",

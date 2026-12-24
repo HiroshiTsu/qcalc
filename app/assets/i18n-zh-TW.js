@@ -3,6 +3,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "拖曳歷史紀錄右端的把手，可快速捲動很長的紀錄。編號（#5）改成容易按的按鈕",
     "t.the-button-at-the-top-left.070001": "用左上方的按鈕切換畫面：簡易（大按鍵）、工程計算、換算。歷史紀錄看得更多",
     "t.graphs-for-work-and-daily.7c5887": "工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離。可把滑桿調成自己的數字",
     "t.the-button-with-the-angle.2099b9": "按上方的「RAD · 15位 ▾」，就能在一個清單中選擇角度單位、精確或近似、進位和位數",
@@ -3609,7 +3610,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "矩陣請輸入成 [1, 2; 3, 4]：元素之間用「,」，列之間用「;」。矩陣結果會在歷史紀錄中以表格顯示。",
     "t.type-an-expression-and-press.da50c6": "輸入運算式並按 <b>=</b>，結果就會留在這裡",
     "t.type-of-graph.3718c8": "圖形種類",
-    "t.type-the-of-an-equation-with.c77fe9": "方程式的「=」請用 a=b 鍵輸入（大的 = 鍵是計算）。例如：solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "方程式的「=」請用按鍵頁 ≦∈α 的 = 輸入；自然顯示關閉時，也可以用 a=b 鍵（大的 = 鍵是計算）。例如：solve(x^2 = 16)",
     "t.undo.39fc72": "復原",
     "t.unit.f6b935": "單位",
     "t.unit-conversion.b9589c": "單位換算",

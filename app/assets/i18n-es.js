@@ -14,6 +14,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Con el tirador del borde derecho recorres rápido un historial largo. Los números de línea (#5) ahora son botones fáciles de pulsar",
     "t.the-button-at-the-top-left.070001": "El botón de arriba a la izquierda cambia la pantalla: Simple (teclas grandes), Científica o Conversión. Se ve más historial",
     "t.graphs-for-work-and-daily.7c5887": "Gráficas para el trabajo y la vida diaria: ahorro mensual, un préstamo, el punto de equilibrio, la distancia de detención. Pon los deslizadores en tus propios números",
     "t.the-button-with-the-angle.2099b9": "El botón del ángulo y los dígitos («RAD · 15 cif.») abre una lista: unidad de ángulo, exacto o aproximado, base y dígitos",
@@ -3617,7 +3618,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Escribe una matriz como [1, 2; 3, 4]: \",\" entre los elementos y \";\" entre las filas. Los resultados con matrices se muestran como tablas en el historial.",
     "t.type-an-expression-and-press.da50c6": "Escribe una expresión y presiona <b>=</b>: los resultados quedan aquí",
     "t.type-of-graph.3718c8": "Tipo de gráfico",
-    "t.type-the-of-an-equation-with.c77fe9": "Escribe el \"=\" de una ecuación con la tecla a=b (la tecla = grande calcula). Ejemplo: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Escribe el \"=\" de una ecuación con el = de la página de teclas ≦∈α, o con la tecla a=b si la visualización natural está desactivada (la tecla = grande calcula). Ejemplo: solve(x^2 = 16)",
     "t.undo.39fc72": "Deshacer",
     "t.unit.f6b935": "Unidad",
     "t.unit-conversion.b9589c": "Conversión de unidades",

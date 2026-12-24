@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Mit dem Griff am rechten Rand bewegst du dich schnell durch einen langen Verlauf. Die Zeilennummern (#5) sind jetzt Tasten, die sich leicht treffen lassen",
     "t.the-button-at-the-top-left.070001": "Der Schalter oben links wechselt den Bildschirm: Einfach (große Tasten), Wissenschaftlich oder Umrechnen. Vom Verlauf ist mehr zu sehen",
     "t.graphs-for-work-and-daily.7c5887": "Graphen für Beruf und Alltag: monatlich sparen, ein Kredit, der Break-even-Punkt, der Anhalteweg. Stelle die Schieberegler auf deine eigenen Zahlen",
     "t.the-button-with-the-angle.2099b9": "Der Schalter mit Winkel und Stellen („RAD · 15 St.“) öffnet eine Liste: Winkeleinheit, exakt oder genähert, Zahlensystem und Stellen",
@@ -3605,7 +3606,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Gib eine Matrix als [1, 2; 3, 4] ein: „,“ zwischen den Elementen und „;“ zwischen den Zeilen. Matrixergebnisse erscheinen im Verlauf als Tabellen.",
     "t.type-an-expression-and-press.da50c6": "Gib einen Ausdruck ein und drücke <b>=</b>: Die Ergebnisse bleiben hier",
     "t.type-of-graph.3718c8": "Art des Graphen",
-    "t.type-the-of-an-equation-with.c77fe9": "Tippe das „=“ einer Gleichung mit der Taste a=b (die große Taste = rechnet). Beispiel: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Tippe das „=“ einer Gleichung mit dem = der Tastenseite ≦∈α, oder mit der Taste a=b, wenn die natürliche Anzeige aus ist (die große Taste = rechnet). Beispiel: solve(x^2 = 16)",
     "t.undo.39fc72": "Rückgängig",
     "t.unit.f6b935": "Einheit",
     "t.unit-conversion.b9589c": "Einheitenumrechnung",

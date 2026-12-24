@@ -2,6 +2,7 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
+    "t.move-quickly-through-a-long.a5115f": "Dengan pegangan di tepi kanan, riwayat yang panjang bisa digeser dengan cepat. Nomor baris (#5) kini menjadi tombol yang mudah ditekan",
     "t.the-button-at-the-top-left.070001": "Tombol di kiri atas mengganti layar: Sederhana (tombol besar), Ilmiah, atau Konversi. Riwayat terlihat lebih banyak",
     "t.graphs-for-work-and-daily.7c5887": "Grafik untuk pekerjaan dan sehari-hari: tabungan bulanan, pinjaman, titik impas, jarak berhenti mobil. Atur penggeser ke angka Anda sendiri",
     "t.the-button-with-the-angle.2099b9": "Tombol sudut dan digit (“RAD · 15 dig”) membuka satu daftar: satuan sudut, eksak atau pendekatan, basis, dan digit",
@@ -3596,7 +3597,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Ketik matriks seperti [1, 2; 3, 4]: “,” di antara elemen dan “;” di antara baris. Hasil matriks ditampilkan sebagai tabel di riwayat.",
     "t.type-an-expression-and-press.da50c6": "Ketik ekspresi dan tekan <b>=</b>: hasilnya tersimpan di sini",
     "t.type-of-graph.3718c8": "Jenis grafik",
-    "t.type-the-of-an-equation-with.c77fe9": "Ketik “=” persamaan dengan tombol a=b (tombol = besar untuk menghitung). Contoh: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Ketik “=” persamaan dengan = di halaman tombol ≦∈α, atau dengan tombol a=b saat tampilan alami mati (tombol = besar untuk menghitung). Contoh: solve(x^2 = 16)",
     "t.undo.39fc72": "Urungkan",
     "t.unit.f6b935": "Satuan",
     "t.unit-conversion.b9589c": "Konversi satuan",

@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "y(x) tepat sebagai pembanding (opsional)",
     "t.cooling.5569ac": "Pendinginan",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ): kemiringan di awal tiap langkah. Galat satu langkah sekitar h², di akhir sekitar h (h separuh, galat separuh). Metode yang diperbaiki (Heun) ditampilkan di sebelahnya.",
+    "t.h-is-longer-than-the-way.fd884c": "h lebih panjang daripada jarak dari x₀ ke akhir",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h harus menuju dari x₀ ke akhir",
     "t.up-to-steps.8a9479": "Paling banyak {0} langkah",
     "t.exact-error-of-euler-of-heun.c106dc": "Tepat {0}: galat Euler {1}, Heun {2}",
