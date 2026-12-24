@@ -47,7 +47,9 @@
     const h = window.innerHeight, was = lowScreen();
     if (h >= LOW_SCREEN && !was) return;
     kp.classList.remove('low-keys');
-    const on = h < LOW_SCREEN && !!grid.offsetParent && !document.body.classList.contains('kbd') && kp.getBoundingClientRect().left < hist.getBoundingClientRect().right - 1; // (else the keys are beside the field, away, or the phone's)
+    // (what the keys are under or beside: the history, or, while it is away, the form of a limit or an integral in its place: they counted as beside it, and the form had 119 px of 470, NG-170)
+    const by = [hist, document.getElementById('cform'), app.querySelector('.entry')].find((e) => !!e && !!(/** @type {HTMLElement} */ (e)).offsetParent) || hist;
+    const on = h < LOW_SCREEN && !!grid.offsetParent && !document.body.classList.contains('kbd') && kp.getBoundingClientRect().left < by.getBoundingClientRect().right - 1; // (else the keys are beside the field, away, or the phone's)
     root.classList.toggle('low-screen', on);
     if (on !== was) applyCompactKeys();
     if (!on) return;
@@ -59,7 +61,7 @@
     root.style.setProperty('--keys-h', kp.offsetHeight + 'px');
   }
   (() => {
-    const grid = document.getElementById('grid'), kp = document.getElementById('keypad');
-    if (grid && kp && typeof ResizeObserver === 'function') { const o = new ResizeObserver(fitLowKeys); o.observe(grid); o.observe(kp); } // (another page of keys, Simple, Conversion, the keys back from the bar)
+    const grid = document.getElementById('grid'), kp = document.getElementById('keypad'), form = document.getElementById('cform');
+    if (grid && kp && typeof ResizeObserver === 'function') { const o = new ResizeObserver(fitLowKeys); o.observe(grid); o.observe(kp); if (form) o.observe(form); } // (another page of keys, Simple, Conversion, the keys back from the bar; the form of a limit opened or closed: the keys stayed as low as beside it, NG-170)
   })();
   onScreen(6.5, fitLowKeys);

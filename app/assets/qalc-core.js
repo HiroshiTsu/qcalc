@@ -5318,6 +5318,7 @@ return w === null || w === same ? typed : w;
 const hundreds = (t) => t.replace(/\(10([²³⁴])\)/g, (_all, p) => '1' + '0'.repeat('  ²³⁴'.indexOf(p)));
 const namesTyped = (t) => t.replace(/(["'])(\p{L}[\p{L}\p{N}]*)__\1/gu, (_all, _q, v) => (/^[xyz]$/.test(v) ? v : '\\' + v));
 const named = (n, v, to) => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
+const gives = (n) => n.k === 'rel' && n.op === '=' && !n.asks && n.l.k === 'name' && !n.l.quoted && n.l.as !== 'ans' && !/^[xyz]$/.test(n.l.name);
 function define(n, w) {
 const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
 if (!m)
@@ -5458,7 +5459,7 @@ return r.length < 2 && /^(?:logic|bits|to)$/.test(x.k) ? '(' + t + ')' : t;
 case 'to':
 if (/^expand(?: |$)/.test(n.to))
 return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6);
-return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
+return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
 case 'where': {
 if (n.x.k === 'to')
 return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
@@ -5468,6 +5469,8 @@ const v = given.map((l) => l.name);
 return write1(putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep), w);
 }
 const names = given.filter((l) => l.as === 'word' || l.as === 'unknown').map((l) => l.name).sort((p, q) => q.length - p.length), f = (x) => names.reduce(free, x);
+if (gives(n.x))
+return write1(n.x.l, w) + ' = ' + as(f(n.x.r), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + '/.(' + n.by.map((x) => write1(f(x), w)).join(' and ') + ')';
 return as(f(n.x), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
 }
 case 'define': return define(n, w);
@@ -8701,7 +8704,7 @@ function plainAnswer(e, answer, approx) {
 const parts = (t) => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m)
 return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = d.replace(/0+$/, ''); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
 const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
-return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,E])/g, '$10'), approx: approx && !whole };
+return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu, '$10'), approx: approx && !whole };
 }
 return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, decOf, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ownSpread, withoutWidth, typedSpread, shownDecimal, ofRow, shownForm, widthLost, answered, replied, asksFar, measured, measuredText, forEngine, toItem, ofItem, truthOf, plainAnswer });
 })();

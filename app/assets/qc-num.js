@@ -138,7 +138,7 @@
   }
   // ((2.3.0, NG-855) what adds a line to the history, asked for again by a quick second tap on the same button: true, and not done again (two lines the same were added)
   let last = '', quick = false; // (quick: this tap came within 0.6 s of the one before; a key of a keyboard and a click by a program are no second tap)
-  const twice = (what) => { const same = quick && what === last; last = what; quick = false; return same; };
+  const twice = (what) => { const same = quick && !!tapped && performance.now() - tapped.at < 1000 && what === last; last = what; quick = false; return same; }; // num-ok: draw (a click without a finger, long after two quick taps, is none of them: NG-169)
   // ((2.3.0, NG-851) what the back button closes first: each part of the page that opens a small list over itself says how; true: it was open, and is closed)
   const closers = [];
   const onBack = (fn) => { closers.push(fn); };

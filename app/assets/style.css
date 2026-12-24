@@ -878,6 +878,7 @@ html.dark .tech-row .tech-state.no { background: #374151; color: #e5e7eb; }
   font-size: 12.5px;
   display: none;
 }
+@media (max-height: 650px) { .plot-tip { max-width: calc(100% - 142px); } } /* (the buttons are in two columns there: what a point says was over them, WF05) */
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 2px; font-size: 13px; }
 .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--c); }
 .legend .zbar::before { display: none; }

@@ -253,5 +253,6 @@ export const truthOf = (answer: unknown): string => (answer === 'true' ? '1' : a
 export function plainAnswer(e: string, answer: string, approx: boolean): { readonly result: string; readonly approx: boolean } {
   const parts = (t: string): string => { const m = /^(\d+)(?:\.(\d*))?[Ee]\+?(\d+)$/.exec(t); if (!m) return ''; const d = (m[1] + (m[2] || '')).replace(/^0+/, ''), z = d.replace(/0+$/, ''); return z && z + 'E' + (BigInt(m[3]) - BigInt((m[2] || '').length) + BigInt(d.length - z.length)); };
   const typed = parts(e.replace(/^10\^\(?(\d+)\)?$/, '1E$1')), whole = approx && typed !== '' && parts(answer) === typed;
-  return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,E])/g, '$10'), approx: approx && !whole };
+  // (−0 is 0, but −0x4 is −4: NG-168)
+  return { result: answer.replace(/(^|[≈=[(;] ?| {2})[−-]0(?![\d.,\p{L}])/gu, '$10'), approx: approx && !whole };
 }

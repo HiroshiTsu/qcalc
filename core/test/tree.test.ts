@@ -494,3 +494,7 @@ test('TR59 °C and °F below the line are kelvin and rankine beside a K, a "to" 
 test('TR60 BTU and btu are Btu, after "to" too (NG-380)', () => {
   all({ '12000 BTU/h to kW': '((12000*Btu)/h) to kW', '1 btu to J': '(1*Btu) to J', '3517 W to BTU/h': '(3517*W) to Btu/h', '3 kBTU': '3*kBtu' });
 });
+test('TR61 a value given with "to" or "where" is given to its name: not in brackets, where the engine only compares (NG-167); x = 5 km to m is solved, x == and (v = 5) are asked', () => {
+  all({ 'd = 5 km to m': 'd = (5*km) to m', 'v = 36 km/h to m/s': 'v = ((36*km)/h) to m/s', 'v = 2x where x = 3': 'v = (2*x)/.(x = 3)', 'v = 2x + y where x = 3 and y = 2 m': 'v = ((2*x)+y)/.(x = 3 and y = (2*m))', 'v = x to m where x = 3 km': 'v = x/.(x = (3*km)) to m' });
+  all({ 'x = 5 km to m': '(x = (5*km)) to m', 'd == 5 km to m': '(d = (5*km)) to m', '(d = 5 km) to m': '(d = (5*km)) to m', '5 km = 5000 m to m': '((5*km) = (5000*m)) to m', 'x + 2 = 5 where x = 3': '((x+2) = 5) where x = 3' });
+});

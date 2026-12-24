@@ -381,6 +381,8 @@ export const namesTyped = (t: string): string => t.replace(/(["'])(\p{L}[\p{L}\p
 // n with another name in the place of the unknown v
 const named = (n: Tree, v: string, to: Tree): Tree => (n.k !== 'name' ? mapped(n, (x) => named(x, v, to)) : n.name === v && n.as !== 'const' ? to : n);
 // f(p, q) := p² + q: the arguments are unknowns, there and in what they are in (NG-32; the engine's own are \\x \\y \\z, then a, b …: with more than three, p_)
+// (NG-167) v = 36 km/h to m/s gives v its value, as v = 36 km/h does; so does v = 2x where x = 3. In brackets the engine only compared it (d = 5 km to m was false, v no name). x = 5 km to m is solved.
+const gives = (n: Tree): n is Extract<Tree, { readonly k: 'rel' | 'bits' | 'range' }> => n.k === 'rel' && n.op === '=' && !n.asks && n.l.k === 'name' && !n.l.quoted && n.l.as !== 'ans' && !/^[xyz]$/.test(n.l.name);
 function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
   const m = /^([^(]*\()([^()]*)(\)\s*:=)$/.exec(n.head);
   if (!m) return n.head.replace(/^\\?([\p{L}_][\p{L}\p{N}_]*)(?=\s*:?=$)/u, (_a, v: string) => engineName(v)) + ' ' + write1(n.x, w); // (m := 3, NG-844)
@@ -494,7 +496,7 @@ function write1(n: Tree, w: Where): string {
       }).join(', ')).join('; ') + ']';
     }
     // (expand is a word of the engine before the expression only)
-    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
+    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' || gives(n.x) ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
@@ -503,6 +505,7 @@ function write1(n: Tree, w: Where): string {
       if (given.length === n.by.length && given.some((l) => openIntegral(n.x, l.name))) { const v = given.map((l) => l.name); return write1(putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep), w); }
       // (the letters given a value are unknowns in it: 2k where k = 3)
       const names = given.filter((l) => l.as === 'word' || l.as === 'unknown').map((l) => l.name).sort((p, q) => q.length - p.length), f = (x: Tree): Tree => names.reduce(free, x); // (kx where x = 4, kx = 5: the longer name first, or it was k · x, NG-557)
+      if (gives(n.x)) return write1(n.x.l, w) + ' = ' + as(f(n.x.r), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + '/.(' + n.by.map((x) => write1(f(x), w)).join(' and ') + ')'; // (NG-167)
       return as(f(n.x), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');
     }
     case 'define': return define(n, w);

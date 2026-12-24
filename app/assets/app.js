@@ -3345,7 +3345,9 @@
     const h = window.innerHeight, was = lowScreen();
     if (h >= LOW_SCREEN && !was) return;
     kp.classList.remove('low-keys');
-    const on = h < LOW_SCREEN && !!grid.offsetParent && !document.body.classList.contains('kbd') && kp.getBoundingClientRect().left < hist.getBoundingClientRect().right - 1; // (else the keys are beside the field, away, or the phone's)
+    // (what the keys are under or beside: the history, or, while it is away, the form of a limit or an integral in its place: they counted as beside it, and the form had 119 px of 470, NG-170)
+    const by = [hist, document.getElementById('cform'), app.querySelector('.entry')].find((e) => !!e && !!(/** @type {HTMLElement} */ (e)).offsetParent) || hist;
+    const on = h < LOW_SCREEN && !!grid.offsetParent && !document.body.classList.contains('kbd') && kp.getBoundingClientRect().left < by.getBoundingClientRect().right - 1; // (else the keys are beside the field, away, or the phone's)
     root.classList.toggle('low-screen', on);
     if (on !== was) applyCompactKeys();
     if (!on) return;
@@ -3357,8 +3359,8 @@
     root.style.setProperty('--keys-h', kp.offsetHeight + 'px');
   }
   (() => {
-    const grid = document.getElementById('grid'), kp = document.getElementById('keypad');
-    if (grid && kp && typeof ResizeObserver === 'function') { const o = new ResizeObserver(fitLowKeys); o.observe(grid); o.observe(kp); } // (another page of keys, Simple, Conversion, the keys back from the bar)
+    const grid = document.getElementById('grid'), kp = document.getElementById('keypad'), form = document.getElementById('cform');
+    if (grid && kp && typeof ResizeObserver === 'function') { const o = new ResizeObserver(fitLowKeys); o.observe(grid); o.observe(kp); if (form) o.observe(form); } // (another page of keys, Simple, Conversion, the keys back from the bar; the form of a limit opened or closed: the keys stayed as low as beside it, NG-170)
   })();
   onScreen(6.5, fitLowKeys);
   // ------- Simple, Functions, Convert: what the keys and the field are for (KM)
@@ -9087,7 +9089,7 @@
     if (KM.field()) KM.pane.load(); else openConverter(true); // ((2.3.0) in Convert: there
   }
   async function runStep(h, s) {
-    if (QC.ui.twice('step ' + h.id + ' ' + s.id)) return; // ((2.3.0, NG-855) a quick second tap added the line of the step again)
+    if (QC.ui.twice('step ' + h.n + ' ' + s.id)) return; // ((2.3.0, NG-855) a quick second tap added the line of the step again)
     await runStepOnly(h, s);
     reviewMoment('step'); // ((1.17.0, item 2) a next step used: a moment that worked, for the review)
   }
@@ -11063,7 +11065,7 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
-      if (QC.ui.twice('steps ' + h.id)) return;
+      if (QC.ui.twice('steps ' + h.n)) return;
       const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {
