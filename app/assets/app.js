@@ -12372,7 +12372,7 @@
     // out (bridge/qalc-engine.cc, not changed). Its entry as the engine would give it (functions.xml of libqalculate 5.13.2)
     if (kind === 'functions') for (const it of SHOWN_HIDDEN) if (!items.some((x) => x.name === it.name)) items.push(Object.assign({}, it));
     // Japanese names: shown beside the English title and used by the search
-    const names = !JA ? {} : kind === 'functions' ? FUNC_JA : kind === 'variables' ? VAR_JA : JA_NAMES;
+    const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? VAR_JA : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
     if (kind === 'units') await addRegionCurrency(items);
     for (const it of items) {
@@ -12443,7 +12443,7 @@
     'Physical Constants': '物理定数', 'Special Numbers': '特別な数', 'Traditional Numbers': '昔からの数え方'
   };
   // the categories in the other languages (categories in i18n-es.js …): shown in the lists and found by the search
-  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {};
+  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {}, FUNC_NAMES = I18N.functions || {}; // (functions: 2.3.0, those without a hint of their arguments)
   // a category of the engine in the language of the user interface (English when there is no name for it)
   const catName = (c) => (JA ? own(CATEGORY_JA, c) : own(CATEGORIES, c)) || c;
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:
@@ -12500,6 +12500,40 @@
     mmWC_c: '水柱ミリメートル', cmWC_c: '水柱センチメートル', inWC: '水柱インチ', bel: 'ベル'
   };
   // functions and variables (constants): the first word is shown, all words are found by the search
+  // ((2.3.0, docs/function-names-230, D-165 ③) the names of the functions that had only the engine's English one. Apart from FUNC_JA, whose keys are also the words that
+  // a pasted note takes for mathematics (notePasteRead): time, title, message and select are words of a pay slip or a memo
+  const FUNC_JA_MORE = {
+    slice: 'ベクトルの一部を取り出す', combine: 'ベクトルをつなぐ', matrix2vector: '行列をベクトルに変換', replacePart: '行列の一部を置き換える', elements: '行列・ベクトルの要素の個数 要素数', flip: '順序を逆にする 反転',
+    circshift: '巡回シフト', intersect: '共通部分（積集合）', setdiff: '差集合', isMember: '要素に含まれるかどうか', isSubset: '部分集合かどうか', union: '和集合', multifactorial: '多重階乗', lxor: '論理の排他的論理和',
+    bitset: 'ビットを設定', bitget: 'ビットを取り出す', setbits: '複数のビットを設定', bitrot: 'ビットの回転（循環シフト）', popCount: '1のビットの個数', integerDigits: '整数の各桁', digitGet: '指定した桁の数字を取り出す',
+    digitSet: '指定した桁の数字を変える', punit: '多項式の単元部（符号）', primpart: '多項式の原始部分', pcontent: '多項式の内容（係数の最大公約数） 容量', lcoeff: '最高次の係数', tcoeff: '最低次の係数', ldegree: '多項式の最低次数',
+    lowerEndpoint: '区間の下端', upperEndpoint: '区間の上端', midpoint: '区間の中点', errorPart: '不確かさの大きさを取り出す', allroots: 'n乗根をすべて求める', powertower: 'テトレーション（べき乗の塔）',
+    cis: 'cis関数（複素数の指数関数）', radtodef: 'ラジアンを今の角度の単位に変換', deftorad: '今の角度の単位をラジアンに変換', airy: 'エアリー関数', bessely: 'ベッセル関数（第2種）', erfi: '虚誤差関数', erfinv: '逆誤差関数',
+    randpoisson: '乱数（ポアソン分布）', randuniform: '乱数（一様分布）', randexp: '乱数（指数分布）', randrayleigh: '乱数（レイリー分布）', datetime: '日付と時刻を作る', timevalue: '日時の時刻の部分（時間の数）',
+    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Zの26進数（全単射記数法）', bcd: '二進化十進数（BCD）',
+    float: '浮動小数点数として読む（IEEE754）', floatBits: '浮動小数点数のビット列（IEEE754）', floatParts: '浮動小数点数の符号・指数・仮数（IEEE754）', floatValue: '浮動小数点数で表せる一番近い値（IEEE754）',
+    floatError: '浮動小数点数にしたときの誤差（IEEE754）', qFormat: '固定小数点数の変換（Q形式）', qError: '固定小数点数にしたときの誤差（Q形式）', string: '文字列に変換', characters: '1文字ずつのベクトルに分ける', replace: '式の中の値を置き換える',
+    process: 'ベクトルの各要素に式を当てはめる', processm: '行列の各要素に式を当てはめる', csum: '要素を順に集計（式を指定）', function: '式に値を入れて計算', select: '条件に合う要素を選ぶ', find: '条件に合う要素の位置', title: '関数・単位・変数の名称',
+    isNumber: '数かどうか', isReal: '実数かどうか', isRational: '有理数かどうか', isInteger: '整数かどうか', representsNumber: '数を表す式かどうか', representsReal: '実数を表す式かどうか',
+    representsRational: '有理数を表す式かどうか', representsInteger: '整数を表す式かどうか', error: 'エラーを表示', warning: '警告を表示', message: 'メッセージを表示', foreach: '要素ごとの繰り返し', while: '条件が成り立つ間の繰り返し',
+    register: 'RPNスタックの値を取り出す', stack: 'RPNスタック全体のベクトル', Li: '多重対数関数（ポリログ） ポリログ', Shi: '双曲線正弦積分', Chi: '双曲線余弦積分', betainc: '正則化された不完全ベータ関数',
+    betaincinv: '正則化された不完全ベータ関数の逆関数', latex: 'LaTeXの式を読む', setxor: '対称差（集合）', hyperfactorial: '超階乗（ハイパー階乗）', superfactorial: '上階乗（スーパー階乗）', multiples: '範囲内の倍数',
+    digitalRoot: '数字根', subtract: '引き算', kronecker: 'クロネッカーのデルタ', logit: 'ロジット変換', probit: 'プロビット関数', sigmoid: 'シグモイド関数', ramp: 'ランプ関数', rectangular: '矩形関数',
+    triangular: '三角形関数（三角パルス）', sqrtpi: 'x×πの平方根', sech: '双曲線正割', csch: '双曲線余割', coth: '双曲線余接', arcsec: '逆正割', arccsc: '逆余割', arccot: '逆余接', arsech: '逆双曲線正割',
+    arcsch: '逆双曲線余割', arcoth: '逆双曲線余接', raid: 'RAIDの使える容量', ramlatency: 'メモリー（RAM）の遅延時間', dof: '被写界深度', awg: '電線の断面積（AWG番号から）', awgd: '電線の直径（AWG番号から）',
+    drillbit: 'ドリルの番手と直径（米国の規格）', decile: '十分位数', iqr: '四分位範囲', trimmean: 'トリム平均（刈り込み平均） 調整平均', winsormean: 'ウィンザー化平均', weighmean: '加重平均', meandev: '平均偏差（平均絶対偏差）',
+    poolvar: '合併分散（プールした分散）', quadraticfit: '2次関数の当てはめ（回帰）', cubicfit: '3次関数の当てはめ（回帰）', ttest: 't検定のt値（対応なし）', pttest: 't検定のt値（対応あり）', expondist: '指数分布',
+    expinv: '指数分布の逆累積分布関数', logistic: 'ロジスティック分布', normdistinv: '正規分布の逆累積分布関数', pareto: 'パレート分布', rayleigh: 'レイリー分布', rayleightail: 'レイリー分布の裾（下限を指定）', gammadist: 'ガンマ分布',
+    chisqdistinv: 'カイ二乗分布の逆累積分布関数', weibulldist: 'ワイブル分布', wblinv: 'ワイブル分布の逆累積分布関数', betadist: 'ベータ分布', tdistinv: 't分布の逆累積分布関数', fdist: 'F分布', fdistinv: 'F分布の逆累積分布関数',
+    cauchydist: 'コーシー分布', linearfunction: '2点を通る直線の式', triangle_perimeter: '三角形の周の長さ', cylinder_sa: '円柱の表面積', cone_sa: '円錐の表面積', square_perimeter: '正方形の周の長さ',
+    cube_sa: '立方体の表面積', rect_perimeter: '長方形の周の長さ', rectprism: '直方体の体積', rectprism_sa: '直方体の表面積', triangleprism: '三角柱の体積', tetrahedron: '正四面体の体積',
+    tetrahedron_sa: '正四面体の表面積', tetrahedron_height: '正四面体の高さ', sqpyramid: '正四角錐の体積（辺がすべて等しい）', sqpyramid_sa: '正四角錐の表面積（辺がすべて等しい）', sqpyramid_height: '正四角錐の高さ（辺がすべて等しい）',
+    parallelogram: '平行四辺形の面積', parallelogram_perimeter: '平行四辺形の周の長さ', syd: '減価償却費（級数法）', sln: '減価償却費（定額法）', zero_coupon: '割引債（ゼロクーポン債）の価格', tbillyield: '米国短期国債の利回り',
+    tbillprice: '米国短期国債の価格（額面100あたり）', tbilleq: '米国短期国債の債券換算利回り', ispmt: '元金均等の利息（指定した期）', g_duration: '目標額に達するまでの期間数', ppmt: '返済額のうちの元金分', ipmt: '返済額のうちの利息分',
+    continuous: '連続複利の元利合計', intrate: '証券の利率（満期まで全額投資）', dollarfr: '小数のドル価格を分数の表記にする', dollarde: '分数の表記のドル価格を小数にする', received: '満期に受け取る金額（割引証券）', disc: '証券の割引率',
+    accrintm: '経過利息（満期に一括で利払い）', accrint: '経過利息（定期的に利払い）', coupnum: '満期までの利払いの回数', pricedisc: '割引証券の価格（額面100あたり）', pricemat: '満期に利払いの証券の価格（額面100あたり）',
+    level_coupon: '固定利付債の価格', elasticity: '需要の価格弾力性', atom: '元素のデータ', planet: '惑星のデータ'
+  };
   const FUNC_JA = {
     solve: '方程式を解く', multisolve: '連立方程式を解く', solve2: '2元連立方程式を解く', dsolve: '微分方程式を解く',
     newtonsolve: 'ニュートン法で解く', secantsolve: '割線法で解く', sum: '総和 シグマ', product: '総乗',
@@ -12645,6 +12679,8 @@
   function localName(kind, it) {
     if (JA) return it._ja ? it._ja.split(' ')[0] : '';
     if (kind !== 'functions' || LANG === 'en') return '';
+    const n = own(FUNC_NAMES, it.name);
+    if (n) return n;
     const h = NO_HINT_NAME.includes(it.name) ? null : own(HINT_NAMES, own(ARG_ALIAS, it.name) || it.name);
     return h ? h[1].split(/\s*(?:[(（:：√]|n! =)/)[0].trim() : '';
   }
