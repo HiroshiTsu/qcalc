@@ -420,3 +420,7 @@
 .r	T 2 ⏵ K ENTER ⏵ T -2 ⏵ K ENTER xʸ
 .	N x = 3⏎ln x²⏎sin x°⏎2πx⏎ln #1²⏎x% of 200⏎100 + x%⏎1/2x⏎√2x⏎−x²	x = 3 → = 3 ¦ ln x² → = 2 × ln(3) ≈ 2.197 224 577 336 22 ¦ sin x° → = sin(π / 60) ≈ 0.052 335 956 242 943 8 ¦ 2πx → = 6π ≈ 18.849 555 921 538 8 ¦ ln #1² → = 2 × ln(3) ≈ 2.197 224 577 336 22 ¦ x% of 200 → = 6 ¦ 100 + x% → = 103 ¦ 1/2x → = 1/6 ≈ 0.166 666 666 666 667 ¦ √2x → = √(6) ≈ 2.449 489 742 783 18 ¦ −x² → = −9	the same as in the field (NG-349, NG-350)
 .	T 3 ⏵ K = ⏵ T ln #1² ⏵ K =	= 3 ¦ = 2 × ln(3) ≈ 2.19722457733622	2.2.0: (ln 3)² (NG-349)
+.	N x₁ = 5⏎2x₁⏎x₁ + 1⏎x₁²	x₁ = 5 → = 5 ¦ 2x₁ → = 10 ¦ x₁ + 1 → = 6 ¦ x₁² → = 25	2.2.0: refused: a name with a number below it (NG-356)
+.	N 値段₂ = 100⏎値段₂ × 2⏎値段 = 3⏎値段₂ + 値段	値段₂ = 100 → = 100 ¦ 値段₂ × 2 → = 200 ¦ 値段 = 3 → = 3 ¦ 値段₂ + 値段 → = 103	2.2.0: refused: a name with a number below it (NG-356)
+.	N x = 2⏎x₁ = 5⏎x x₁⏎x + x₁	x = 2 → = 2 ¦ x₁ = 5 → = 5 ¦ x x₁ → = 10 ¦ x + x₁ → = 7	2.2.0: refused: a name with a number below it (NG-356)
+.	N v₀ = 3 m/s⏎v₀ × 2 s	v₀ = 3 m/s → = 3 m/s ¦ v₀ × 2 s → = 6 m	2.2.0: refused: a name with a number below it (NG-356)
