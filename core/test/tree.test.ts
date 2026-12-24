@@ -484,6 +484,6 @@ test('TR57 to h + min, ft + in, lb + oz: to the first, which the engine writes w
   all({ '100 min to h + min': '(100*min) to (h)', '1.8 m to ft+in': '(1.8*m) to (ft)', '70 kg to lb + oz': '(70*kg) to (lb)', '5 N to kg + m': '(5*N) to kg + m', '30 h to d + h + min': '(30*h) to (d)' });
 });
 test('TR58 a minus before degrees of °C or °F goes with their number (NG-583); a power in brackets, or before a space, after a letter and a function (NG-159)', () => {
-  all({ '-10 °C = 14 °F': '((-10)*°C) = (14*°F)', '5 °C - 10 °C': '(5*°C)-(10*°C)', '-10 °C/s': '((-10)*°C)/s', '-10 celsius': '(-10)*celsius', '-10 K': '-(10*K)', '-10 F': '-(10*F)' });
+  all({ '-10 °C = 14 °F': '((-10)*°C) = (14*°F)', '5 °C - 10 °C': '(5*°C)-(10*°C)', '-10 °C/s': '((-10)*°C)/s', '-10 celsius': '(-10)*celsius', '-10 K': '-(10*K)', '-10 F': '-(10*F)', '-x °C': '(-x)*°C', '-2x °C': '(-2)*x*°C', '-(5+5) °C': '(-(5+5))*°C' });
   all({ 'nsin^(2)(3)': 'n*(sin(3)^(2))', 'nsin² 3': 'n*(sin(3)^2)', 'nsin^(-1)(0.5)': 'n*arcsin(0.5)', 'nln^(1/2)(3)': 'n*(ln(3)^(1/2))', 'npsi²(3)': '(npsi^2)*(3)', 'mmin²(3)': '(mmin^2)*(3)' });
 });

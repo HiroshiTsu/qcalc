@@ -92,7 +92,7 @@ const SHIFTED = /^(?:°[CF]|[℃℉]|o[CF]|[Cc]elsius|[Cc]entigrades?|[Ff]ahrenh
 function leveled(n: Tree): Tree | null {
   if (n.k === 'range' && n.op !== '…') { const l = leveled(n.l); return l && { ...n, l }; }
   if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×') return null;
-  const u = n.x[1].v, v = n.x[0].v;
+  const v = n.x[0].v, u = (n.x.find((f, i) => i > 0 && f.op === '×' && f.v.k === 'name' && f.v.as !== 'own' && SHIFTED.test(f.v.name)) || n.x[1]).v; // (−2x °C too)
   if (u.k !== 'name' || u.as === 'own' || !(LEVELS.has(u.name) ? v.k === 'num' || v.k === 'name' : SHIFTED.test(u.name))) return null;
   const less: Tree = { k: 'neg', x: v, a: v.a, b: v.b };
   return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };

@@ -85,6 +85,7 @@ module.exports = async function gained(rows, old, sameValue, at17, calcOf = () =
     else if (got) { r.why = ''; r.not = 'the value of its tree is ' + V[i].v; r.wrong = true; add('another than its tree'); }
   }
   // (a value that against-right.cjs could not work out: ma where m = 4 and a = 2 m/s² as (4)*(2 m/s²) in 2.2.0)
+  for (const r of rows) if (r.d === 'value' && r.unproved && /^\s*[\p{L}_][\p{L}\p{N}_]*\([^()]*\)\s*:=/u.test(r.t)) { r.right = r.why = 'a definition: its values are asked by --texts defs'; r.unproved = false; r.not = undefined; add(r.why); }
   for (const r of rows) if (r.d === 'value' && r.unproved && await plain(r)) { r.right = r.why = '2.2.0, in plainer signs'; r.unproved = false; r.not = undefined; add(r.why); }
   const G = rows.filter((r) => r.d === 'gained' || r.d === 'refused');
   if (!G.length) return count;

@@ -30,5 +30,14 @@
 
 7〜9：流した試験と残りは下。
 
+## D-172「式の読み方と答えの見せ方」で見た物
+- 「=」と「≈」：試験・説明書の式と作った式の約 9,000 本で、「= A ≈ B」の A と B を 45 桁の計算と比べた（= は 35 桁、≈ は出ている桁まで）。違いは無し。桁・指数（科学・工学）・帯分数・分数・小数 3 桁の設定も各 650 本で無し。
+- 写した答えを貼り戻す（設定 5 つ × 67 式）：値の違いは無し。「A ≈ B」の形は、今までどおり「≈ は計算に使えません」と言う。
+- 小数点「,」で打つ数 55 通り、単位の並び（−2 h 30 min、5 ft 6 in、度分秒など）27 通り：正しい。
+- 残り（低、直していない）：小数の桁数を決めた時、小さい負の数が「≈ −0」（符号は正しいので残した）。打った 1e400001 が「≈」（値は正しい。2.2.0 は時間切れ）。
+
 ## 流した試験
-core 519、型、check:*、ratchet。画面：known230 7、memkeys221 10、memoundo221 4、memshown221 5、mem-refs221。読み方：accepted 12,486（変化 0）、answer-text 17,609、own-units 1,773、own-inside 260、given-letters 300、where-inside 264、same-doors 4,639、reading-cross（決まり 838）、still-read 8,010。エンジン：engine-fixes 642、ans-in-itself 14。against-old（2.2.0 と）：table 7,225・joined 1/4・units 1/4 は理由なし 0。
+core 521、型、check:*、ratchet。画面：known230 9、memkeys221 10、memoundo221 4、memshown221 5、answerforms221 9、copyexpr221 4、owndefs221 5、defineletters221 8、undowords221 4、latex122 10、vtable200 3。読み方：accepted 12,486、answer-text 17,609、own-units 1,773、own-inside 260、given-letters 300、where-inside 264、same-doors 4,639、reading-cross（決まり 838）、still-read 8,010、function-forms 1/7 と 1/14 × 2（誤り 0）。エンジン：engine-fixes 642、ans-in-itself 14。against-old（2.2.0 と）：corpus 28,757・table 7,352・defs 7,631・joined 1/4・units 1/4 は理由なし 0（corpus の最後の 9 本と defs の 1 本は、値を書いてその物だけ流し直した）。
+
+## 流していない試験
+全体試験、20 万桁（数の計算は変えていない）、実機。
