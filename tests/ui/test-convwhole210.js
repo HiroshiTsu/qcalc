@@ -64,7 +64,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   for (const v of ['5', '2 + 3', '(2 + 3)', '1/3']) r1.push(await conv('Length', 'm', 'cm', 'a', v));
   check('CU01', 'm → cm: ' + r1.map((r) => r.b || r.msg || r.err).join(' | ') + ' · ' + r1[1].row,
     n(r1[0].b) === '500' && n(r1[1].b) === '500' && n(r1[2].b) === '500' && /^33\.33333/.test(n(r1[3].b)) && /\(2 \+ 3\) m/.test(r1[1].row), r1);
-  const r2 = [await conv('Length', 'm', 'cm', 'b', '2 + 3'), await conv('Temperature', 'oC', 'oF', 'a', '2 + 3'), await conv('Temperature', 'oC', 'oF', 'a', '−5'), await conv('Length', 'm', 'cm', 'a', '−(2 + 3)')];
+  const r2 = [await conv('Length', 'm', 'cm', 'b', '2 + 3'), await conv('Temperature', '°C', '°F', 'a', '2 + 3'), await conv('Temperature', '°C', '°F', 'a', '−5'), await conv('Length', 'm', 'cm', 'a', '−(2 + 3)')];
   check('CU02', 'the other way and temperatures: ' + r2.map((r) => (r.err || r.msg || (r.a + ' / ' + r.b))).join(' | '),
     n(r2[0].a) === '0.05' && /\(2 \+ 3\) cm/.test(r2[0].row) && n(r2[1].b) === '41' && n(r2[2].b) === '23' && n(r2[3].b) === '−500', r2);
   // CU03: kept in the history from the row's sheet

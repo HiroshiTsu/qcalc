@@ -61,14 +61,14 @@ const store = (k, more) => Object.assign({ settings: Object.assign({ natural: fa
     await calc('7');
     await conv('Length', 'km', 'mi', '2'); await func();
     r.length = await calc('ans × 4 to mi'); r.ans3 = await calc('ans3 + 1');
-    await conv('Temperature', 'oC', 'oF', '20'); await func(); r.temp = await calc('ans');
+    await conv('Temperature', '°C', '°F', '20'); await func(); r.temp = await calc('ans');
     await conv('Length', 'm', 'cm', 'ans / (1 °F) × 0 + 5'); await func(); r.expr = await calc('ans × 2');
     await conv('Length', 'km', 'm', '3', 0); await func(); r.atOnce = await calc('ans × 2');
     await conv('Fuel economy', 'km/L', 'L/100 km', '15'); await func(); r.fuel = await calc('ans × 300 km');
     await conv('Currency', 'EUR', 'JPY', '2'); r.yen = await p.evaluate(() => Array.from(document.querySelectorAll('#history .h-item')).pop().innerText.replace(/\s+/g, ' ')); await func(); r.half = await calc('ans / 2'); r.half2 = await calc('#' + /#(\d+)/.exec(r.yen)[1] + ' / 2');
     await conv('Length', 'km', 'mi', '2'); await p.reload(); await p.waitForFunction(() => document.querySelectorAll('#history .h-item').length > 5, null, { timeout: 60000 }); await sleep(3000); await func(); r.again = await calc('ans × 4 to mi');
     const N = (t) => String(t).replace(/^≈/, '');
-    C.check('U304', 'Convert: ans after = is its answer', /^4\.970969\d*mi$/.test(N(r.length)) && r.ans3 === '8' && /^68°F$/.test(N(r.temp)) && r.expr === '10m' && r.atOnce === '6km' && r.fuel === '0.02001m³' && /¥\d/.test(r.half) && r.half === r.half2 && /^4\.970969\d*mi$/.test(N(r.again)), r);
+    C.check('U304', 'Convert: ans after = is its answer', /^4\.970969\d*mi$/.test(N(r.length)) && r.ans3 === '8' && /^68°F$/.test(N(r.temp)) && r.expr === '10m' && r.atOnce === '6km' && /^0.02m³$|^20L$/.test(r.fuel) && /¥\d/.test(r.half) && r.half === r.half2 && /^4\.970969\d*mi$/.test(N(r.again)), r);
     await H.ctx.close();
   }
   {

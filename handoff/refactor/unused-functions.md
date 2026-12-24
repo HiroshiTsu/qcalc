@@ -78,7 +78,7 @@
 | QalcCore.units.LONG | core の中で 5 回 | ある |
 | QalcCore.units.COMPOSITE | core の中で 3 回 | ない |
 | QalcCore.units.SHORT | core の中で 12 回 | ある |
-| QalcCore.units.FIXED | core の中で 3 回 | ある |
+| QalcCore.units.FIXED | core の中で 5 回 | ある |
 | QalcCore.units.MONEY | core の中で 2 回 | ある |
 | QalcCore.units.K_WHOLE | core の中で 2 回 | ない |
 | QalcCore.units.LONG_PREFIXES | core の中で 2 回 | ない |

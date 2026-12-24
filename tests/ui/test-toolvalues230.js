@@ -3,6 +3,10 @@
 //   TS02 (NG-742) an ellipsoid of 39.96 × 418.7 × 380.6 m: 1031550 m² (1030000 before)
 //   TS03 (NG-746) an exact value that the screen rounds has "≈" (1.901 × 2.189), one it does not round "=" (4 × 3; 0.5 × 0.5)
 //   TS04 (NG-746) the same in the volume from measured values
+//   TS05 (NG-748) fuel economy kept from the converter: #1 of it is that quantity (36.19 mpg (US) = 15.38 km/L; an area until then)
+//   TS06 (NG-746, NG-749) the converter: "≈" for a rounded value and "=" for a whole one; −5 °C with its sign, °C and not oC
+//   TS07 (NG-750) rates a week old or more: said after = too, and in the converter; when new rates come, the converter open shows their time and no word of the old
+//   TS08 (NG-751, NG-752) a formula of one's own: 5 % is 0.05 (y = x + 1 is 1.05, 6 until then), 3割 0.3; a value with an x of its own is refused (0 until then)
 //   TS-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolvalues230.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -13,7 +17,7 @@ const C = counter('TS');
   for (const [lang, locale, flat, solids] of [['en', 'en-US', ['Ellipse', 'Rectangle'], 'Ellipsoid'], ['de', 'de-DE', ['Ellipse', 'Rechteck'], 'Ellipsoid']]) {
     const secs = { mode: 'sec', unit: 'in', a: '10', b: '10', grid: [['1', '1'], ['1', '1']], rows: [['0', '50.5'], ['2.5', '3336'], ['3', '123.456']].map((r) => r.map((x) => (lang === 'de' ? x.replace('.', ',') : x))) };
     const H = await open(browser, BASE, C, { lang, locale, numfmt: 'auto', store: { sections: secs } }), p = H.page;
-    const F = (x) => (lang === 'de' ? String(x).replace('.', ',') : String(x)), same = (t) => (lang === 'de' ? t.replace(',', '.') : t);
+    const F = (x) => (lang === 'de' ? String(x).replace('.', ',') : String(x)), same = (t) => (lang === 'de' ? t.replace(/,/g, '.') : t);
     const vals = async (sizes) => {
       await p.evaluate((z) => { const i = Array.from(document.querySelectorAll('.panel.open .geo-sizes input')).filter((x) => x.offsetParent); z.forEach((v, k) => { i[k].value = v; i[k].dispatchEvent(new InputEvent('input', { bubbles: true })); }); }, sizes.map(F));
       let t = '', n = 0;
@@ -34,9 +38,35 @@ const C = counter('TS');
       await H.back(); await H.tool('sections'); await sleep(2500);
       const s = same((await p.evaluate(() => document.querySelector('.panel.open .geo-out .geo-val').innerText)).replace(/\s+/g, ' ')).replace(/,/g, '.');
       C.check('TS04', lang + ' measured: ≈ where it is rounded', /^≈ 5097\.99 in³ ≈ 0\.0835411 m³ ≈ 83\.5411 L$/.test(s), s);
+      await H.back(); await H.tool('convert'); await sleep(1500);
+      const conv = (k, a, b, v) => p.evaluate(async ([k, a, b, v]) => { // (the answer's row)
+        const w = (m) => new Promise((x) => setTimeout(x, m)), P = Array.from(document.querySelectorAll('.panel.open')).pop(), S = P.querySelectorAll('.conv-row select'), I = P.querySelectorAll('.conv-row input');
+        P.querySelector('.conv-kinds [data-kind="' + k + '"]').click(); await w(100); S[0].value = a; S[1].value = b; S[0].dispatchEvent(new Event('change', { bubbles: true })); I[0].value = v; I[0].dispatchEvent(new InputEvent('input', { bubbles: true })); await w(1500);
+        return { row: (P.querySelector('.tool-out .geo-row') || { textContent: '' }).textContent, msg: P.querySelector('.geo-msg').textContent, when: P.querySelector('.conv-rates').textContent };
+      }, [k, a, b, F(v)]);
+      const t = []; for (const a of [['Temperature', 'oC', 'oF', '-5'], ['Temperature', 'oF', 'oC', '-40'], ['Length', 'km_c', 'mi', '1'], ['Length', 'mi', 'km_c', '1'], ['fuel', 'L/100km', 'mpgUS', '6.5']]) t.push(same((await conv(...a)).row));
+      C.check('TS06', lang + ' the sign, and °C', t.join(' | ') === '-5 °C= 23 °F | -40 °F= −40 °C | 1 km≈ 0.62137119 mi | 1 mi= 1.609344 km | 6.5 L/100 km≈ 36.19 mpg (US)', t);
+      await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.tool-out .geo-row').click()); await sleep(600);
+      await p.evaluate(() => Array.from(document.querySelectorAll('#sheet.open button')).find((x) => [x.dataset.key, x.dataset.k, x.dataset.act].includes('keep')).click()); await sleep(1500);
+      const c1 = await conv('Currency', 'USD', 'EUR', '100');
+      // (the app's own reply of the bridge: new rates have come)
+      const c2 = await p.evaluate(async () => { const w = (m) => new Promise((x) => setTimeout(x, m)); window.QalcDev.updateRates = (id) => setTimeout(() => window.QalcBridge.receive({ id, ok: true, updated: 1, total: 1, failed: [], time: Math.floor(Date.now() / 1000) }), 0);
+        const P = Array.from(document.querySelectorAll('.panel.open')).pop(); P.querySelector('.conv-rates a').click(); await w(500); Array.from(document.querySelectorAll('.panel.open')).pop().querySelector('.btn.primary').click(); await w(2000); return { msg: P.querySelector('.geo-msg').textContent, when: P.querySelector('.conv-rates').textContent }; });
+      await H.back(); await H.back(); await sleep(500);
+      const k = same((await H.calc('#1 to km/L')).shown).replace(/(\d)[\s\u202f\u2009\u00a0](?=\d)/g, '$1'); C.check('TS05', lang + ' fuel economy kept', /15\.3846153846\d* km\/L/.test(k), k);
+      const late = /^⚠ .*\d+/.test(c1.msg); C.check('TS07', lang + ' the converter, old rates and new ones', late && !c2.msg && c1.when !== c2.when, { c1, c2 });
     } catch (e) { C.check('TS..', lang + ' ' + String(e && e.stack || e).slice(0, 400), false); }
     await H.ctx.close();
   }
+  { const H = await open(browser, BASE, C, { lang: 'en', locale: 'en-US' }), one = [];
+    for (const e of ['100 USD to EUR', '100 USD to EUR', '5 JPY + 3 JPY', '2 + 3']) one.push(/It has been \d+ days|rates/.test((await H.calc(e)).msg));
+    C.check('TS07', 'the calculator, each time: with two currencies, not with one or none', one.join() === 'true,true,false,false', one); await H.ctx.close(); }
+  { const H = await open(browser, BASE, C, { lang: 'en', locale: 'en-US' }), p = H.page; await H.tool('physics'); await sleep(1000);
+    const own = (v) => p.evaluate(async (v) => { const w = (m) => new Promise((x) => setTimeout(x, m)), P = Array.from(document.querySelectorAll('.panel.open')).pop(), put = (i, t) => { i.value = t; i.dispatchEvent(new InputEvent('input', { bubbles: true })); };
+      const s = P.querySelector('.phys-sel'); s.value = 'own:new'; s.dispatchEvent(new Event('change', { bubbles: true })); await w(200); put(P.querySelector('.phys-own input'), 'y = x + 1'); await w(400); Array.from(P.querySelectorAll('.phys-find button')).find((b) => b.textContent.trim() === 'y').click(); await w(200); // text-ok: the letter y of the formula, the same in every language
+      put(P.querySelector('input[aria-label="x"]'), v); await w(2000); const m = P.querySelector('.geo-out-main'); return m && m.offsetParent ? m.dataset.value : '! ' + P.querySelector('.geo-msg').textContent; }, v);
+    await own('1'); const g = []; for (const v of ['5 %', '3割', '−5', '１．５', 'x']) g.push(await own(v));
+    C.check('TS08', 'values of a formula of one’s own', /= 1\.05$/.test(g[0]) && /= 1\.3$/.test(g[1]) && g[2] === '−4' && /= 2\.5$|^2\.5$/.test(g[3]) && /^! .*x/.test(g[4]), g); await H.ctx.close(); }
   C.check('TS--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
   C.done();

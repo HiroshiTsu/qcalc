@@ -2,6 +2,7 @@
 // engine worked it out, and why not. The page puts the reason in words (undoneMessage). The text only: nothing is worked out here.
 import { hasZeroPow } from './symbols.ts';
 import { pmRight, settlePM } from './engine.ts';
+import { FIXED } from './units.ts';
 
 /** Why there is no answer; '' when there is one. call: the function it is about, as the engine wrote it; name: its name. */
 export type Undone = { why: '' | 'zero' | 'sizes' | 'negfact' | 'zeropow' | 'notdefined' | 'pole' | 'large' | 'none' | 'integral' | 'sum' | 'limit' | 'matpower'; call?: string; name?: string };
@@ -228,7 +229,7 @@ export const lastPlain = (t: string): string => lastForm(t.replace(/^[≈=]\s*/,
 /** What the messages of the engine are about: its English is read here only (a number of each message from the engine itself would take the place of this table). */
 const NOTES = {
   numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, overflow: /^Floating point (?:overflow|underflow)/,
-  bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i
+  bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
 } as const;
 export type Noted = keyof typeof NOTES;
 /** Whether a message is of this kind; whether a reply (or its messages) has one. */
@@ -238,3 +239,9 @@ export const noted = (r: Reply | Reply['messages'] | null | undefined, what: Not
 export function truthOf(r: Reply | null | undefined): boolean | null { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 /** The sign or the text that a message says was left out of the expression ('Misplaced operator(s) "*" ignored'); null: another message. */
 export function leftOut(m: { readonly text?: unknown } | null | undefined): string | null { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
+/** (2.3.0, NG-750) Whether an answer was worked out with a rate of exchange: two currencies in what was asked and in what came (100 USD to EUR = €87.89). */
+export function exchanged(expr: string, r: { result?: unknown }): boolean {
+  const signs: Record<string, string> = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY' }, names = new Set<string>();
+  for (const m of (String(expr) + ' ' + String(r.result || '').slice(0, 400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)) { const c = signs[m[0]] || m[0]; if (FIXED.has(c)) names.add(c); }
+  return names.size > 1;
+}

@@ -649,7 +649,7 @@
         if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        return r;
+        return Bridge.ratesTold(r, o.expr);
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)
@@ -25257,7 +25257,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const nice = (span) => { const raw = span / 10, p = Math.pow(10, Math.floor(Math.log10(raw))); for (const m of [1, 2, 2.5, 5]) if (m * p >= raw * 0.999) return m * p; return 10 * p; };
         const heightOf = (want) => { let lo = 0, hi = top; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (TANK_V[sh.k](s, m) < want) lo = m; else hi = m; } return (lo + hi) / 2; };
         const span = G.q === 'h' ? top : full * f;
-        let step = boxAmount(G.qs), note = '';
+        let step = boxAmount(G.qs, QalcCore.numbers.POLICY.money), note = '';
         if (!(step > 0)) step = nice(span);
         if (span / step > 200) { step = nice(span / 20); note = trf('t.up-to-200-rows-the-step-is.64a2a1', 'Up to 200 rows: the step is {0}', '200 行までにするため、刻みを {0} にしました', n6(step)); }
         // (D7: the heights, the amounts and the % with the digits set; raw: all their digits, for CSV)
@@ -27143,6 +27143,17 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const part = { y: d.getFullYear(), m: pad(d.getMonth() + 1), d: pad(d.getDate()), H: pad(d.getHours()), M: pad(d.getMinutes()) };
     return String(I18N.date || '{y}-{m}-{d} {H}:{M}').replace(/\{([ymdHM])\}/g, (all, k) => part[k]);
   }
+  // ((2.3.0, NG-750) the engine says that its rates are old once after it started, to the preview: = gave €87.89 at a rate of 87 days before with no word, and
+  // so did every line after it. Its message goes with each answer that has two currencies, while the rates are a week old or more
+  Bridge.ratesTold = (/** @type {any} */ r, /** @type {string} */ expr) => {
+    const days = Math.floor((clock.now() / 1000 - ratesTime) / 86400);
+    if (!r || !r.ok || !r.messages || !ratesTime || days < 7 || !QalcCore.answer.exchanged(expr, r)) return r;
+    // (the engine's own one, "87 day", in its place)
+    r.messages = r.messages.filter((/** @type {any} */ m) => !isNote(m, 'rates')).concat([{ type: 'warning', text: 'It has been ' + days + ' days since the exchange rates last were updated.' }]);
+    return r;
+  };
+  // the rates have come: what is open with an answer of the old ones is worked out again
+  Bridge.ratesCame = () => { for (const k of ['convert', 'fxstock']) if (digitsRefresh[k]) digitsRefresh[k](); };
   function openRates() {
     const p = panel('rates', tr('t.update-exchange-rates.628322', 'Update exchange rates', '為替レートの更新'), (p) => {
       const info = el('div', { class: 'card' });
@@ -27163,7 +27174,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           result.textContent = trf('t.updated-from-of-sources.ca5267', 'Updated from {0} of {1} sources.', '{0} / {1} 件の取得元から更新しました。', r.updated, r.total)
             + (failed ? trf('t.not-available.2a82ca', ' (Not available: {0})', '（取得できなかったもの：{0}）', failed.join(tr('t.x.d3bc9a', ', ', '、'))) : '');
         } else result.textContent = localMessage(r.error) || tr('t.could-not-update.ebc8ef', 'Could not update', '更新できませんでした');
-        if (r.ok) { invalidateCatalogs(); exprChanged(); }
+        if (r.ok) { invalidateCatalogs(); exprChanged(); Bridge.ratesCame(); }
       });
       p.show = show;
     });
@@ -30019,7 +30030,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // "Other kinds"), the pairs used last, and the result as a row (tap: field, history, copy). All the
   // units of the engine, also the Japanese ones (尺, 坪, 升 …); currencies with the rates of the app
   // (when they were last updated is shown; they work offline); fuel economy (km/L, L/100 km, mpg).
-  const FUEL = [['km/L', 'km/L', 1], ['L/100km', 'L/100 km', 0], ['mpgUS', 'mpg (US)', 0.425143707], ['mpgUK', 'mpg (UK)', 0.354006189]];
+  // ((2.3.0, NG-748) the ratios with every digit (a mile over a gallon, by their definitions), and each as the engine reads it (fuelAsk): the answer was
+  // kept in the history as "36.19 mpg (US)", which the engine read as siemens, and "6.5 L/100 km" as 0.065 L·km: #n gave another quantity)
+  const FUEL = [['km/L', 'km/L', 1, 'km/L'], ['L/100km', 'L/100 km', 0, 'L/(100 km)'], ['mpgUS', 'mpg (US)', 1.609344 / 3.785411784, 'mi/gal'], ['mpgUK', 'mpg (UK)', 1.609344 / 4.54609, 'mi/UK_gal']];
+  /** @param {string} v the value, a number or in parentheses @param {string} a @param {string} b @returns {string} */
+  const fuelAsk = (v, a, b) => {
+    const u = (n) => FUEL.find((f) => f[0] === n)[3], from = a === 'L/100km' ? `100 km / (${v} L)` : `${v} ${u(a)}`;
+    return QalcCore.vars.unitsKept(a === b ? `${v} ${u(a)}` : b === 'L/100km' ? `1 / (${from}) to L/(100 km)` : `(${from}) to ${u(b)}`);
+  };
   const fuelTo = (x, u) => (u === 'L/100km' ? 100 / x : x * FUEL.find((f) => f[0] === u)[2]); // to km/L
   const fuelFrom = (k, u) => (u === 'L/100km' ? 100 / k : k / FUEL.find((f) => f[0] === u)[2]);
   // (feature/screen-digits: the currency of the device's region, as for the money tools; until this, of the language)
@@ -32563,10 +32581,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (the Japanese units are a category of their own in the engine: here also with their kind)
         return (catalogs.units || []).filter((it) => (names.indexOf(it._top) >= 0 || JP_UNIT_KIND[it.name] === kind || JP_UNIT_KIND[it.abbr] === kind) && !CONV_HIDE.has(it.name)).slice().sort((x, y) => x._i - y._i);
       };
+      // ((2.3.0, NG-749) °C and °F as they are written, not oC and oF, the engine's names)
+      const shortOf = (it) => (/^o[A-Z][a-z]?$/.test(it.abbr) ? '°' + it.abbr.slice(1) : it.abbr);
       const label = (it) => {
         if (!it.title) return it.abbr;
         const ja = JA && it._ja ? it._ja.split(' ')[0] : '';
-        return it.abbr + '  ' + (ja || it.title);
+        return shortOf(it) + '  ' + (ja || it.title);
       };
       const findUnit = (list, wants) => list.find((it) => wants.some((w) => it.name === w || it.abbr === w)) || null;
       const setKind = (kind, keepUnits) => {
@@ -32584,21 +32604,24 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         other.value = CONV_KINDS().some((k) => k[0] === kind) ? '' : kind;
         rates.textContent = '';
         if (pane) { const on = kinds.querySelector('.on'); if (on) kinds.scrollLeft = on.offsetLeft - (kinds.clientWidth - on.offsetWidth) / 2; }
-        if (kind === 'Currency') { rates.append(tr('t.exchange-rates-updated.1734aa', 'Exchange rates updated: ', '為替レートの更新：') + fmtTime(ratesTime) + ' ', el('a', { href: '#', text: tr('t.update-now.c4cbac', 'Update now', '今すぐ更新'), onclick: (e) => { e.preventDefault(); openRates(); } })); }
+        if (kind === 'Currency') ratesLine();
         save();
       };
+      const ratesLine = () => { rates.textContent = ''; rates.append(tr('t.exchange-rates-updated.1734aa', 'Exchange rates updated: ', '為替レートの更新：') + fmtTime(ratesTime) + ' ', el('a', { href: '#', text: tr('t.update-now.c4cbac', 'Update now', '今すぐ更新'), onclick: (e) => { e.preventDefault(); openRates(); } })); };
       // ((2.2.1, fix/convert-ignored-221, UL-14) what the engine left out of the value is said, as the calculator does: 1.2.3 was converted as
       // 1.23 with no word
-      const leftOut = (r) => { const left = (r.messages || []).find((x) => x && isNote(x, 'left')); if (left) msg.textContent = '⚠ ' + localMessage(left.text); };
+      // ((2.3.0, NG-750) and that the rates are old)
+      const leftOut = (r) => { const left = (r.messages || []).filter((x) => x && (isNote(x, 'left') || isNote(x, 'rates'))); if (left.length) msg.textContent = '⚠ ' + left.map((x) => localMessage(x.text)).join(' '); };
       const convert = debounce(async () => {
         if (!ready()) return;
         const seq = C.gen.next(), src = C.from === 'a' ? vA : vB, dst = C.from === 'a' ? vB : vA, su = C.from === 'a' ? uA.value : uB.value, du = C.from === 'a' ? uB.value : uA.value;
         msg.textContent = ''; outs.textContent = '';
+        if (C.kind === 'Currency') ratesLine(); // ((NG-750) the time of the rates of now: they may have come while this was open)
         const raw = src.value.trim();
         if (!raw) { dst.value = ''; C.keep = false; fit(); return; }
         if (QalcCore.box.unread(normalizeExpr(raw))) { dst.value = ''; C.keep = false; msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(raw, 30)); return; } // ((2.2.1, RW-10) "(" km was 0 mi)
         if (C.kind === 'fuel') {
-          let x = boxAmount(raw);
+          let x = boxAmount(raw, QalcCore.numbers.POLICY.money); // (NG-751: not 15 % as 15)
           // ((2.1.0, B-10 R3-13, D-035) an expression (1/3, 2 + 3, 100 / 6.5) as in the other kinds: worked out by the engine, and taken
           // only as a number without a unit, finite and above 0 (it was refused: a number only)
           if (!Number.isFinite(x)) {
@@ -32616,7 +32639,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const fr = digitsRule('convert', { m: 'dec', n: 2 }, null, 'js');
           const t = roundDigits(jsDigits(y), fr.m, fr.n, fr.zeros);
           dst.value = fmtOut(t);
-          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], t + ' ' + FUEL.find((f) => f[0] === du)[1], false); // (CV-5: the engine's form; with "," set 6,45 L was two values)
+          const w0 = asRead(raw), w = /^(?:\d+(?:\.\d*)?|\.\d+)$/.test(w0) ? w0 : '(' + w0 + ')'; // (CV-5: the engine's form; with "," set 6,45 L was two values)
+          showRow(fmtOut(String(+x.toPrecision(10))) + ' ' + FUEL.find((f) => f[0] === su)[1], fmtOut(t) + ' ' + FUEL.find((f) => f[0] === du)[1], fuelAsk(w, su, du), Number(t) !== y); // num-ok: approx (12 digits at most, as shown)
           return;
         }
         // ((2.1.0, fix/convert-whole, B-10 R3-07) the whole value in the unit: an expression in parentheses (2 + 3 m to cm was 2 + 300 cm,
@@ -32658,19 +32682,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         let num = !rule.chosen && !cur && !r.approx ? m[1] : (roundDigits(m[1], rule.m, rule.n, rule.zeros, rule.minDec) || m[1]).replace(/^-/, '−');
         if (cur && !rule.chosen) { const k = currencyDecimals(B.abbr), f = (num.split('.')[1] || '').length; if (k > f && !/E/.test(num)) num += (f ? '' : '.') + '0'.repeat(k - f); }
         dst.value = fmtOut(num);
-        showRow(toDisplay(v) + ' ' + A.abbr, fmtOut(num) + ' ' + B.abbr, expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
+        showRow(toDisplay(v) + ' ' + shortOf(A), fmtOut(num) + ' ' + shortOf(B), expr, num.replace('−', '-') !== m[1].replace('−', '-') || r.approx);
       }, 150);
       // (rounded: ((2.2.1, CV-4) the value shown is not the whole one: kept with ≈, and #n of it is the whole; undefined for the fuel, worked out here)
       const showRow = (from, to, expr, rounded) => {
-        const value = C.kind === 'fuel' ? { asShown: 'worked out on the page, 2 decimals' } : { ask: expr, base: 10, rounded };
+        const value = { ask: expr, base: 10, rounded }, sign = rounded ? '≈ ' : '= '; // ((NG-746) = only for the whole value)
         fit();
         if (C.keep) { // ((2.3.0) = of the pane)
           C.keep = false;
           const now = C.gen.now();
-          keepAsAns(expr, () => keepResult({ expr, shown: '= ' + to, value, isans: true })).then(() => { if (C.gen.current(now)) choose(); });
+          keepAsAns(expr, () => keepResult({ expr, shown: sign + to, value, isans: true })).then(() => { if (C.gen.current(now)) choose(); });
         }
-        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: '= ' + to, copy: to, value }); });
-        node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: '= ' + to }));
+        const node = tapButton({ class: 'geo-row tool-main' }, () => { resultSheet({ title: from, expr, shown: sign + to, copy: to, value }); });
+        node.append(el('span', { class: 'geo-name', text: from }), el('span', { class: 'geo-val', text: sign + to }));
         outs.append(node);
         // the pair, remembered (the four last)
         const pair = { kind: C.kind, a: uA.value, b: uB.value };
@@ -32683,7 +32707,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         recentRow.textContent = '';
         const list = (store.get('qalc.conv.recent', []) || []).filter((q) => q && q.kind && q.a && q.b);
         if (!list.length) return;
-        const abbr = (kind, name) => (kind === 'fuel' ? (FUEL.find((f) => f[0] === name) || [0, name])[1] : ((catalogs.units || []).find((u) => u.name === name) || { abbr: name }).abbr);
+        const abbr = (kind, name) => (kind === 'fuel' ? (FUEL.find((f) => f[0] === name) || [0, name])[1] : shortOf((catalogs.units || []).find((u) => u.name === name) || { abbr: name }));
         recentRow.append(el('span', { class: 'area-lbl', text: tr('t.used-last.dc7bc0', 'Used last: ', '最近：') }),
           // ((1.18.1, found by the search for buttons that do nothing) the pair on the screen (always the first) is marked as chosen: a
           // tap on it changed nothing, and nothing said that it was the one shown)
@@ -33513,7 +33537,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
     const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
     // ((2.2.1, NG-710) the digits typed go to the engine: 5.97E24 kg was 5.969999999999999E+24, 5.97 × 10²⁴ in JavaScript's numbers, in the formula and in the line kept)
-    const n = readBox(ex ? ex[1] : raw);
+    const n = readBox(ex ? ex[1] : raw, QalcCore.numbers.POLICY.money); // ((2.3.0, NG-751) not any: 5 % was read as 5, and x + 1 with it was 6)
     if (n.kind === 'num') return { e: '(' + n.dec + (ex ? 'E' + String(ex[2] || ex[3]).replace('−', '-') : '') + (unit ? (unit === '°' ? '°' : ' ' + u) : '') + ')', assumed: !!unit };
     let e = closedExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
@@ -33718,6 +33742,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (w === o.find) continue;
           const t = String(o.vals[w] || '').trim();
           if (!t) { msg.textContent = trf('t.enter.5323b4', 'Enter {0}', '{0} を入れてください', w); return; }
+          // ((2.3.0, NG-752) the unknown is x for the engine: a value with an x of its own was taken for it (y = 2x with "x" typed: 0))
+          if (QalcCore.functions.quantities(normalizeExpr(t)).some((q) => q.name === 'x')) { msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(t, 30)); return; }
           sub[w] = physValue(t, '', w).e;
         }
         const expr = Bridge.formulaOf(o.eq, o.find, sub);
@@ -37627,6 +37653,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       invalidateCatalogs();
       if (!before || now - before >= RATES_TELL) toast(tr('t.exchange-rates-updated.75bccd', 'Exchange rates updated', '為替レートを最新に更新しました'), 1800);
       if (exprEl.value.trim()) exprChanged();
+      Bridge.ratesCame();
     }
   }
   // Back in the app (1.12.1): the app can stay alive in the background for days and the engine starts only

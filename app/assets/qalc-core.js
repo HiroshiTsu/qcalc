@@ -4283,6 +4283,7 @@ return Object.freeze({ settlePM, pmRight, pmLost, hasOwnSpread, raiseDigits, MAX
 core.answer = (function () {
 var hasZeroPow = core.symbols.hasZeroPow;
 var pmRight = core.engine.pmRight, settlePM = core.engine.settlePM;
+var FIXED = core.units.FIXED;
 const askedAs = (o) => ({ exact: o.approx === 'exact', angle: String(o.angle || 'rad'), base: Number(o.base) || 10 });
 const lastForm = (t) => t.split(/ [=≈] /).pop() || '';
 function closing(t, i) {
@@ -4471,13 +4472,22 @@ const firstForm = (t) => t.split(' ≈ ')[0].split(' = ')[0].trim();
 const lastPlain = (t) => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
 const NOTES = {
 numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, overflow: /^Floating point (?:overflow|underflow)/,
-bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i
+bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
 };
 const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
 const noted = (r, what) => ((Array.isArray(r) ? r : r && r.messages) || []).some((m) => isNote(m, what));
 function truthOf(r) { const k = kindOf(r); return k.kind !== 'value' ? null : k.text === 'true' || k.text === '1' ? true : k.text === 'false' || k.text === '0' ? false : null; }
 function leftOut(m) { const x = /^Misplaced operator\(s\) "(.+)" ignored\.?$|^Misplaced '(.+)' ignored\.?$/.exec(text(m && m.text)); return x ? x[1] || x[2] || '' : null; }
-return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, noCoulombs, constantKept, withConstant, undone, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut });
+function exchanged(expr, r) {
+const signs = { $: 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '円': 'JPY' }, names = new Set();
+for (const m of (String(expr) + ' ' + String(r.result || '').slice(0, 400)).matchAll(/\p{Sc}|円|(?<![\p{L}_])[A-Z]{3}(?![\p{L}_])/gu)) {
+const c = signs[m[0]] || m[0];
+if (FIXED.has(c))
+names.add(c);
+}
+return names.size > 1;
+}
+return Object.freeze({ askedAs, lastForm, withoutPolar, leftCall, answerForm, refusedExact, noCoulombs, constantKept, withConstant, undone, kindOf, numberOf, ofReply, numberOr, textOf, textOr, cellsOf, came, firstForm, lastPlain, isNote, noted, truthOf, leftOut, exchanged });
 })();
 // ---- core/src/numbers.ts
 core.numbers = (function () {

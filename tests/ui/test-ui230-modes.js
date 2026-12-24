@@ -108,7 +108,7 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
     await kind('Area'); await keys(p, '3 3'); await settled(p, 900); const t2 = await conv(p);
     C.check('U105d', '33 m² in 坪', /^9\.98/.test(t2.b), t2);
     await kind('Currency'); await keys(p, '1 0 0 0'); await settled(p, 1200); const t3 = await conv(p), rates = await p.evaluate(() => document.querySelector('#convpane .conv-rates').innerText);
-    C.check('U105e', 'money, and the day of the rates', /^[\d.,]+$/.test(t3.b) && !t3.msg && /\d{4}/.test(rates), { t3, rates });
+    C.check('U105e', 'money, and the day of the rates', /^[\d.,]+$/.test(t3.b) && (!t3.msg || /^⚠ [^⚠]*レート/.test(t3.msg)) && /\d{4}/.test(rates), { t3, rates });
     await kind('Length'); await p.click('#convpane .cp-row:nth-child(2) input'); await sleep(200); await keys(p, '1 0'); await settled(p, 900); const t4 = await conv(p);
     C.check('U106b', 'typed in the second box: 10 mi = 16.09344 km', t4.b === '10' && t4.a === '16.09344', t4);
     await p.click('#convpane .conv-swap'); await settled(p, 900); const t5 = await conv(p);
