@@ -189,50 +189,77 @@
   };
   // (2.3.0, NG-655) where the caret of a field is: the end of a selection that moves (Shift+Home, Shift+◀: its start)
   QC.caretAt = (field) => (field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd) || 0;
-  // ---- ((2.3.0, feature/hist-grip-230, the owner of 12-24 17:58 and 18:08: "where do I touch to scroll the history … also with a thick finger") the grip at the right edge of a list
-  // that scrolls: where it stands in the whole, with ridges, and dragged, a quick way through a long one. The lines are touched, held and scrolled as before: the grip takes nothing but a
-  // finger that begins on it and moves. For a thick finger it answers over 44 px from the edge and 14 px above and below, and is 64 px high at least; under the finger it grows
-  // and the phone hums. dragged(on): while it is dragged the keys do not fold, which would change the height under the finger
+  // ---- ((2.3.0, D-173, D-174, the owner of 12-24 17:58, 18:08 and 19:57: "where do I touch to scroll the history", "my fingers are thick", "a flat upright drum") the drum at the right
+  // edge of a list that scrolls. Turned with a finger the list goes the same way as the finger, at 1.6 times its way when it is slow (a line for 30 px) and up to 7.6 times when it is
+  // fast; let go in motion it runs on. It answers over 44 px from the edge (more for a thick finger, whose middle is farther in: where the finger covers the drum), from the top of the list to its end. The lines are touched and held as before:
+  // the drum takes a finger only when it moves. Its ridges turn with every scrolling, the mark beside them says where in the whole one is.
+  // box.gripped: while it turns the keys do not fold, which would change the height under the finger
+  const SLOW = 1.6, FASTER = 6, NEAR = 44;
   function grip(box, hum) {
     if (!box || !box.after || !window.requestAnimationFrame) return;
-    const g = document.createElement('div'), NEAR = 44, OVER = 14;
-    g.className = 'grip'; g.setAttribute('aria-hidden', 'true'); g.hidden = true; g.append(document.createElement('i'));
+    const g = document.createElement('div'), ridges = document.createElement('i'), mark = document.createElement('b');
+    g.className = 'grip'; g.setAttribute('aria-hidden', 'true'); g.hidden = true; g.append(ridges, mark);
     box.after(g);
-    let at = null, take = null, due = 0; // at: where it is drawn; take: the finger on it
+    let at = null, take = null, due = 0, turned = 0, was = box.scrollTop, run = 0; // at: where it is drawn; take: the finger on it; run: the turn that goes on by itself
     const place = () => {
       due = 0;
       const far = box.scrollHeight - box.clientHeight, r = box.getBoundingClientRect(), high = r.height - Math.max(0, parseFloat(getComputedStyle(box).paddingBottom) - 12 || 0), on = far > 24 && high >= 96 && r.width > 0; // num-ok: draw (high: without what a bar over its end covers, as in choosing lines)
       if (g.hidden === on) g.hidden = !on;
       at = null;
+      // (no more than 4 px of the 11 from ridge to ridge at a time: faster they would seem to turn back)
+      turned = (turned + Math.max(-4, Math.min(4, (was - box.scrollTop) / SLOW)) + 11) % 11; was = box.scrollTop;
       if (!on) return;
-      const h = Math.round(Math.max(64, Math.min(high / 2, (high * box.clientHeight) / box.scrollHeight))), room = high - h;
-      at = { top: r.top + (room * box.scrollTop) / far, h, room, far, start: r.top, right: r.right };
-      g.style.cssText = 'top:' + at.top + 'px;height:' + h + 'px;left:' + (r.right - 14) + 'px';
+      at = { top: r.top, h: high, right: r.right };
+      g.style.cssText = 'top:' + r.top + 'px;height:' + high + 'px;left:' + (r.right - 14) + 'px';
+      ridges.style.backgroundPositionY = turned.toFixed(1) + 'px'; // num-ok: draw
+      mark.style.top = ((high - 28) * Math.min(1, box.scrollTop / far)).toFixed(1) + 'px'; // num-ok: draw
     };
     const soon = () => { if (!due) due = requestAnimationFrame(place); };
-    const down = (x, y) => { place(); take = at && x > at.right - NEAR && x <= at.right && y > at.top - OVER && y < at.top + at.h + OVER ? { y, from: y - at.top, on: false } : null; };
-    const move = (y) => {
-      if (!take || !at) return;
-      if (!take.on) { if (Math.abs(y - take.y) < 3) return; take.on = true; box.gripped = true; g.classList.add('held'); if (hum) hum(); }
-      box.scrollTop = ((y - take.from - at.start) * at.far) / Math.max(1, at.room);
+    // (its place with the part of a px that the list does not keep: at a slow turn a third of the way was lost)
+    const go = (to) => { const p = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, to)); box.scrollTop = p; return p; };
+    // px of the list for px of the finger, at v px per ms
+    const gain = (v) => SLOW + Math.min(FASTER, Math.abs(v) * 3.2);
+    const rest = () => { run++; if (!box.gripped) return; box.gripped = false; g.classList.remove('held'); box.dispatchEvent(new Event('scroll')); }; // (the keys fold now, when it stands more than a screen back)
+    const down = (x, y, t, wide) => { rest(); place(); take = at && x > at.right - Math.max(NEAR, Math.min(72, 28 + (wide || 0))) && x <= at.right && y > at.top && y < at.top + at.h ? { x, y, t, v: 0, on: false } : null; };
+    const move = (x, y, t) => {
+      if (!take) return;
+      // (a thick finger rolls a little in a tap: 8 px are none yet; and one that goes sideways is no turn)
+      if (!take.on) { if (Math.abs(x - take.x) > 24) take = null; else if (Math.abs(y - take.y) >= 8) { Object.assign(take, { y, t, on: true, at: box.scrollTop }); box.gripped = true; g.classList.add('held'); if (hum) hum(); } return; }
+      const dy = y - take.y;
+      take.v = take.v * 0.6 + (dy / Math.max(4, t - take.t)) * 0.4;
+      take.at = go(take.at - dy * gain(take.v));
+      take.y = y; take.t = t;
     };
-    const up = () => {
-      const on = take && take.on;
-      take = null;
-      if (!on) return;
-      box.gripped = false; g.classList.remove('held');
-      box.dispatchEvent(new Event('scroll')); // (the keys fold now, when it stands more than a screen back)
+    const up = (t) => {
+      const k = take; take = null;
+      if (!k || !k.on) return;
+      let v = t - k.t > 80 ? 0 : k.v, last = 0, stood = k.at;
+      const mine = ++run, turn = (now) => {
+        if (mine !== run) return;
+        const dt = last ? Math.min(40, now - last) : 16; last = now;
+        // (moved by something else, a new line or a search: it stops)
+        if (Math.abs(v) < 0.03 || Math.abs(box.scrollTop - stood) > 2) { rest(); return; }
+        const to = stood - v * dt * gain(v);
+        stood = go(to);
+        if (stood !== to) { rest(); return; } // (its beginning or its end)
+        v *= Math.exp(-dt / 330);
+        requestAnimationFrame(turn);
+      };
+      requestAnimationFrame(turn);
     };
-    box.addEventListener('touchstart', (e) => { take = null; if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-    box.addEventListener('touchmove', (e) => { if (!take) return; if (e.touches.length !== 1) { up(); return; } if (e.cancelable) e.preventDefault(); move(e.touches[0].clientY); }, { passive: false });
-    for (const ev of ['touchend', 'touchcancel']) box.addEventListener(ev, up, { passive: true });
+    // (a touch while it runs on stops it, and does nothing to the line under it: its press ends)
+    box.addEventListener('touchstart', (e) => { if (box.gripped && !take && e.target) e.target.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true })); }, { passive: true });
+    box.addEventListener('touchstart', (e) => { take = null; if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp, e.touches[0].radiusX); else rest(); }, { passive: true });
+    box.addEventListener('touchmove', (e) => { if (!take) return; if (e.touches.length !== 1) { up(Infinity); return; } if (e.cancelable) e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY, e.timeStamp); }, { passive: false });
+    box.addEventListener('touchend', (e) => up(e.timeStamp), { passive: true });
+    box.addEventListener('touchcancel', () => up(Infinity), { passive: true });
     // (a mouse: on what is seen of it)
     box.addEventListener('mousedown', (e) => {
-      down(e.clientX, e.clientY);
+      down(e.clientX, e.clientY, e.timeStamp);
       if (!take || e.button || e.clientX < at.right - 16) { take = null; return; }
       e.preventDefault();
-      const go = (q) => move(q.clientY), end = () => { window.removeEventListener('mousemove', go); up(); };
-      window.addEventListener('mousemove', go); window.addEventListener('mouseup', end, { once: true });
+      const drag = (q) => move(q.clientX, q.clientY, q.timeStamp), end = (q) => { window.removeEventListener('mousemove', drag); up(q.timeStamp); };
+      window.addEventListener('mousemove', drag); window.addEventListener('mouseup', end, { once: true });
     });
     box.addEventListener('scroll', soon, { passive: true });
     if (typeof MutationObserver === 'function') new MutationObserver(soon).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
