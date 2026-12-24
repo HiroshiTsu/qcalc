@@ -1059,6 +1059,10 @@
   - 見張り：screen-old の残り 2/5〜5/5（4,803 式）は、2.2.1 より悪い物 0（違い 7 は、± が正しくなった 3 つと、2.2.0 も同じ 4 つ）。doors-old 435 手は悪い 0。
   - QCalc実装3 へ：NG-443 の近くで触った物は core/src/vars.ts（unitsKept、isEngineWord、unitsBeside）、tree.ts の word() の 1 行、words.ts の ownAsUnits。
 - 夕 3（QCalc実装2）：fix/known-230 の先端は **295ad9aa**（vars.ts の変異の生き残り 0、core 513/513、20 万桁は合格。製品の動きは 7a9bd8b1 と同じ）。
+- 夜 1（QCalc実装2、D-172「変数・定義・単位・換算と保存」）：fix/known-230 **9edd93ba**（stage/2.3.0-e c2ba41be の上）。
+  - **look-230 の CI：mutate は直っている。against-old は v₀ が直っていて、表の 6 つが残っていた → NG-371 で直した**（関数の定義の文だけ、% を 100 で書く）。`--texts table`・`--saved`・`--set`・`defs 1/8` を流して、理由なしは 0。
+  - 見つけて直した物：NG-372（中、2.2.1 も同じ：x := 4 の後、∫x dx が 4x + C、diff・solve・limit は断られた）、NG-373（中、2.2.1 も同じ：保存した x・n・phi などがデータの読み込みで戻らない）。
+  - 換算 283 組は別の計算（pint）と同じ。2.2.1 の見本（更新の試験）を作り、流している所。
 - QCalc実装2 から（12-22 夜 8）：fix/bars-joined-221 の先端は a8b3d518。a2f236db の CI は mutate (2/3) の 1 個（symbols.ts）だけ落ちたので、試験 BR6 を足しました（製品のコードは同じ）。ほかの組は全部合格。
 - QCalc実装2 から（12-22 夜 7）：|…| の 2 つの直しを 1 つにしました：fix/bars-joined-221 a2f236db（記録 fix-bars-joined-221.md）。組を決めるのは core/src/symbols.ts の `barsOf` の 1 か所だけで、bars.ts は消しました。試験は両方の分を全部残しています。合わせる時に見つけて直したもの（中）：`ln|-8` が −∞、`gamma 9`・`ln2|x|` の表示、`foo^n(3)` を計算していた、`xy²(3)` を断っていた。**訂正：前の報告の fix/powered-name-221 の番号 816accfd は板のコミットで、正しくは 3dd12349 です。**
 - QCalc実装2 から（12-22 夜 6）：BG-1 の宿題（`yln²(5)` など）を画面で見て、直しました：fix/powered-name-221 3dd12349（fix/draw-bars-221 の上。記録 fix-powered-name-221.md）。`yln²(5)`・`rsin²(2)` は前から断っていました。`ksin^2(3)`・`foo^-2(3)` は答えが出ていたので断ります。**同じ行の誤りで、`x²(3)`・`e²(3)` のような正しい式も断っていたので、通すようにしました（中）。** 先端の fix/powered-name-221 の 1 本で、今日の夜の枝が全部入ります。
