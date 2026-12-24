@@ -1,7 +1,6 @@
 // How much of the one parser (core/src/tree.ts, write.ts, in app/assets/qalc-core.js) the expressions with a value worked out from outside go through (2.2.1, M1 of
 // handoff/plan/methods-221.md, after "expressions from what is not run yet"): the random trees and forms (tree-oracle.cjs) and the slightly broken ones (tree-broken.cjs), and the decided rows (reading-cross.cjs),
 // and the 11,000 answers read by eye (accepted.cjs, 2.2.1, D-155), and name a, b of every function that takes two values (bare-args.cjs, NG-235)
-// and the names a user gives (own-units.cjs, names-put.cjs, sliders-drawn.cjs, where-inside.cjs, given-letters.cjs; 2.3.0)
 // and the functions of the user's with an integral, a sum … in them (own-inside.cjs, NG-739) are run with V8's coverage. The shares may not go below those in cover.json; when they rise by a point, cover.json is to be raised (said here).
 //   node tests/reading/cover.cjs [--n 1500] [--seed 1] [--list DIR] [--set]
 //   --list DIR: the pieces never run, one file for each module (line of qalc-core.js, text)   --set: write the shares into cover.json
