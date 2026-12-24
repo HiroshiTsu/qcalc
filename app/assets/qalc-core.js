@@ -1394,11 +1394,19 @@ if (isBare(w.slice(a, b)))
 return [a, b];
 return [0, 0];
 }
-function lettersBefore(w, after) {
-if (isFunction(w))
+const WORDY = new Set('norm var mean median mode stdev total len text char date time dist rand code if re im'.split(' '));
+function lettersBefore(w, after, mine = () => false) {
+if (isFunction(w) || given(w))
 return 0;
-const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
-return f && !given(w) ? w.length - f.length : 0;
+const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
+if (!k || after !== '(')
+return k;
+const p = w.slice(0, k), low = w.toLowerCase();
+if (own(p) || /^ans[1-9]?$/.test(p))
+return k;
+if (isUnit(w) || (low !== w && isFunction(low)))
+return 0;
+return (k === 1 && /\p{L}/u.test(p)) || Array.from(p).every((c) => 'xyzπei'.includes(c) || mine(c)) ? k : 0;
 }
 function inWord(w, v, after) {
 if (w === v)
@@ -1411,7 +1419,7 @@ return inWord(w.slice(i), v, after).map((k) => k + i);
 const [from, at] = runOn(w);
 if (at && !isUnit(w) && Array.from(w.slice(at)).every((c) => c === v || 'xyzπ0123456789'.includes(c)))
 return Array.from(w).flatMap((c, i) => (c === v && (i < from || i >= at) ? [i] : []));
-const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
+const n = lettersBefore(w, after, (c) => c === v), p = n ? w.slice(0, n) : w;
 if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v))))))
 return [];
 if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c)))
@@ -1731,7 +1739,7 @@ var fromAnswer = core.lex.fromAnswer, mapOutsideTexts = core.lex.mapOutsideTexts
 var ENGINE_GREEK = core.symbols.ENGINE_GREEK, GREEK_FN = core.symbols.GREEK_FN, barsOf = core.symbols.barsOf, givenNames = core.symbols.givenNames, own = core.symbols.own, ownFunction = core.symbols.ownFunction, withTwins = core.symbols.withTwins;
 var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
-var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, unitOf = core.vars.unitOf;
+var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, lettersBefore = core.vars.lettersBefore, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, unitOf = core.vars.unitOf;
 var runTogether = core.mixed.runTogether;
 var argsOf = core.names.argsOf, headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
 var scopeOf = core.scope.scopeOf;
@@ -1928,6 +1936,16 @@ continue;
 if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) {
 put('name', r.length, r.toLowerCase());
 continue;
+}
+if (whole && r.length < 24 && !CALLS.has(r)) {
+const rest = s.slice(a + w.length, a + w.length + 12), call = /^(?:[ \u00a0]*\^[ \u00a0]*[−-]?\d+|[⁻¹²³⁰-⁹]+)?\(/.test(rest);
+const alone = !call && !/^[mb]ln$/.test(r) && /^[ \u00a0]*[\d√]/.test(rest) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
+const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
+if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r))) {
+word(r.slice(0, k), at, ' ');
+i += k;
+continue;
+}
 }
 if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) {
 put('fn', r.length, functionOf(r));
