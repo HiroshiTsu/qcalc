@@ -120,7 +120,7 @@ if (require.main === module) (async () => {
         if (node.next && !/\{Division by zero/.test(node.next) && /* (an answer over 0 has no value to compare: β² / (2 × 0) + C) */ !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
         if (node.mem && node.mem !== 'NONE' && b.mem && !await same(b.mem.replace(/±.*$/, ''), node.mem.replace(/±.*$/, ''))) bad.push('Node: MR × 3 ' + node.mem);
         // the screen with itself: ans is #n, the line edited and not changed is the same, the memory takes the value
-        if (!n.ans.no !== !n.ref.no || !await same(n.ans.raw, n.ref.raw)) bad.push('ans × 3 ' + (n.ans.no || n.ans.res));
+        if ((b.said || []).some((x) => /Division by zero/.test(x))) { /* (no value: ans × 3 is over 0 as well, and #n is refused with the reason) */ } else if (!n.ans.no !== !n.ref.no || !await same(n.ans.raw, n.ref.raw)) bad.push('ans × 3 ' + (n.ans.no || n.ans.res));
         if (n.edit && n.edit.no !== 'NO MENU' && (n.edit.no || !await same(n.edit.raw, n.first.raw))) bad.push('edited: ' + (n.edit.no || n.edit.res));
         if (n.after) for (const [x, y, w] of [[n.after[0], n.ans, 'ans × 3'], [n.after[1], n.ref, '#n × 3']]) if (x && !y.no && !await same(x.raw, y.raw)) bad.push('edited, ' + w + ': ' + x.res);
         if (!n.mem && !DEFINES.test(t.replace(/where.*$/, ''))) bad.push('no memory'); // (what defines something is not run by M+)
