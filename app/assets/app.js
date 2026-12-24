@@ -19531,6 +19531,7 @@
   }
   // (a touch anywhere else closes it, as the letters of the x key; its own button does by itself)
   document.addEventListener('pointerdown', (e) => { if (Q3.viewMenu && !(/** @type {Element} */ (e.target)).closest('.view3d-menu, button.views')) closeViewMenu3d(); }, true);
+  QC.ui.onBack(() => { if (!Q3.viewMenu) return false; closeViewMenu3d(); return true; });
   function toggleViewMenu3d() {
     if (Q3.viewMenu) { closeViewMenu3d(); return; }
     const b = Q3.viewBtn, wrap = b && b.closest('.plot-wrap');
@@ -36437,7 +36438,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ---------------------------------------------------------- back/pause
   window.qalcBack = function () {
     if (!varPopEl.hidden) { closeVarPop(); return true; }
-    if (Q3.viewMenu) { closeViewMenu3d(); return true; } // ((2.3.0, NG-851) the list of the views of the 3D graph: the back button closed the graph, and left the list open in it)
+    if (QC.ui.back()) return true; // ((2.3.0, NG-851) a list that a part of the page has opened over it (onBack): the views of the 3D graph, which stayed open in the graph that was closed)
     if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
