@@ -249,6 +249,10 @@ const ROWS = [
   ['5 d/dx', null, 'NG-329'], ['d/dx + 1', null, 'NG-329'],
   ['gcd (12), 18', 6, 'NG-235'], ['gcd (12) + 6, 27', 9, 'NG-424'], ['3 R_∞ / rydberg', 3, 'NG-215'],
   ['integrate(2x, x, x, 3) where x = 1', 8, 'NG-333'], ['integrate(x y, y, 0, x) where x = 2', 4, 'NG-336'], ['integrate(integrate(x y, y, 0, x), x, 0, 1) where z = 1', 0.125, 'NG-336'], ['limit((x²−y²)/(x−y), y, x) where x = 3', 6, 'NG-336'], ['3 × (¬1 and 1)', 0, 'NG-335'], ['1 + (¬2 or 0)', 1, 'NG-335'], ['(¬1) and 1', 0, 'NG-335'], ['¬5 + 0', -6, 'NG-335: alone, the bits as before'],
+  // decided for 2.3.0
+  ['9.8 m/second2/(1 m/s²)', 9.8, 'NG-567'], ['3 kΩ2/(1 kΩ²)', 3, 'NG-567'], ['5 abΩ2/(1 abΩ²)', 5, 'NG-567'], ['mean(2, nCr²(2, 1))', 3, 'NG-823'], ['3 + nCr^2(4, 2)', 39, 'NG-823'], ['kx where x = 4, kx = 5', 5, 'NG-557'],
+  ['total([7 --3])', 10, 'NG-559'], ['total([7 −+3])', 4, 'NG-559'], ['total([5‰ 7])', 7.005, 'NG-560'], ['total([5 nCr 2])', 10, 'NG-562'], ['total([7 mod 3 1])', 2, 'NG-562'], ['total([1 and 0])', 0, 'NG-564'], ['total([30 s (3 s)])/(1 s)', 33, 'NG-563'],
+  ['∫(2x, x) dx', null, 'NG-83: two ways'], ['∫(0, 1) x² dx', null, 'two ways'], ['a where a = 2 = 3', null, 'fix/screen-230'], ['mod = 5', null, 'NG-357'], ['replace(600%, 2, 3)', 6, 'NG-906'],
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then

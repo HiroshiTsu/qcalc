@@ -388,7 +388,7 @@ const out = [];
 for (const k of scan(t))
 if (k.k === 'name')
 for (const m of t.slice(k.a, k.b).matchAll(/(?:_π|[^π])+/gu)) {
-const fn = /^([a-z]+)[α-ωΑ-Ω]/u.exec(m[0]), skip = fn && isBare(fn[1]) ? fn[1].length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
+const fn = /^([a-z]+)(\d*)[α-ωΑ-Ω]/u.exec(m[0]), skip = fn && isBare(fn[1]) ? fn[1].length + fn[2].length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
 if (!isBare(name) && name !== 'pi' && name !== 'e' && !((isOther(name) || CALLED.has(name)) && /^\s*\(/.test(t.slice(b))))
 out.push({ name, a: t[a - 1] === '\\' ? a - 1 : a, b });
 }
