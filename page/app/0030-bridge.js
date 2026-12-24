@@ -132,7 +132,7 @@
         if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
-        return r;
+        return Bridge.ratesTold(r, o.expr);
       });
       return (w && (w.ambiguous || w.percent || w.cut)) || names ? asked(q).then((r) => said(r, w)) : asked(q);
     }, ANS = { test: (e) => QalcCore.lex.ansIn(e).length > 0 }; // ((R2) as the engine reads ans, also ans²)

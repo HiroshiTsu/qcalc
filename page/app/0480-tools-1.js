@@ -771,7 +771,7 @@
     // (a number alone, also with a power of ten: 5.97E24, 1.2e-5, 6.02 × 10^23)
     const ex = /^([−-]?[\d.,\s\u202f]+?)\s*(?:[eE]([−+-]?\d+)|[×x*]\s*10\s*\^\s*\(?([−+-]?\d+)\)?)$/.exec(raw);
     // ((2.2.1, NG-710) the digits typed go to the engine: 5.97E24 kg was 5.969999999999999E+24, 5.97 × 10²⁴ in JavaScript's numbers, in the formula and in the line kept)
-    const n = readBox(ex ? ex[1] : raw);
+    const n = readBox(ex ? ex[1] : raw, QalcCore.numbers.POLICY.money); // ((2.3.0, NG-751) not any: 5 % was read as 5, and x + 1 with it was 6)
     if (n.kind === 'num') return { e: '(' + n.dec + (ex ? 'E' + String(ex[2] || ex[3]).replace('−', '-') : '') + (unit ? (unit === '°' ? '°' : ' ' + u) : '') + ')', assumed: !!unit };
     let e = closedExpr(raw);
     if (key === 'dT') e = e.replace(/°C|℃/g, 'K').replace(/°F|℉/g, '* (5/9) K');
@@ -976,6 +976,8 @@
           if (w === o.find) continue;
           const t = String(o.vals[w] || '').trim();
           if (!t) { msg.textContent = trf('t.enter.5323b4', 'Enter {0}', '{0} を入れてください', w); return; }
+          // ((2.3.0, NG-752) the unknown is x for the engine: a value with an x of its own was taken for it (y = 2x with "x" typed: 0))
+          if (QalcCore.functions.quantities(normalizeExpr(t)).some((q) => q.name === 'x')) { msg.textContent = trf('t.cannot-be-read-as-a-value.ab783c', 'Cannot be read as a value: “{0}”', '値として読めません：「{0}」', clip(t, 30)); return; }
           sub[w] = physValue(t, '', w).e;
         }
         const expr = Bridge.formulaOf(o.eq, o.find, sub);

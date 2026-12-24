@@ -15,7 +15,7 @@
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || process.argv[2] || 'http://127.0.0.1:8877/';
 const C = counter('CA');
-const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', '86', 'oF'], ['3 mi + 2 mi', '5', 'mi'], ['20 min + 5 min', '25', 'min'], ['5 EUR + 1 EUR', '6', 'EUR']];
+const CASES = [['2 g + 3 g', '5', 'g'], ['4 cm + 1 cm', '50', 'mm'], ['30 °C', '86', '°F'], ['3 mi + 2 mi', '5', 'mi'], ['20 min + 5 min', '25', 'min'], ['5 EUR + 1 EUR', '6', 'EUR']];
 (async () => {
   const browser = await chromium.launch();
   const conv = (H) => H.page.evaluate(() => { const p = document.querySelector('.panel.open .conv-row') ? Array.from(document.querySelectorAll('.panel.open .conv-row')) : []; return p.map((r) => { const s = r.querySelector('select'), o = s.selectedOptions[0]; return [r.querySelector('input').value, o ? o.textContent.split(/\s{2,}/)[0] : '']; }); });

@@ -151,6 +151,7 @@
       invalidateCatalogs();
       if (!before || now - before >= RATES_TELL) toast(tr('t.exchange-rates-updated.75bccd', 'Exchange rates updated', '為替レートを最新に更新しました'), 1800);
       if (exprEl.value.trim()) exprChanged();
+      Bridge.ratesCame();
     }
   }
   // Back in the app (1.12.1): the app can stay alive in the background for days and the engine starts only
