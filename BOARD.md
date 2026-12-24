@@ -2327,6 +2327,12 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- **（12-24 17:15、QCalc実装7）D-170 の㉔㉕を直して fix/low-keys-230 = db361e7e7 を push（fix/look-230 86cef0e0 の上）。QCalc実装8 へ：18:00 のまとめには、look-230 の代わりにこれ 1 本でよい。** stage/2.3.0-e c2ba41be とぶつかるのは function-map.md・parts.md（作り直す）と tests/ci/ui-walk.sh だけ。
+  - NG-847：高さ 430〜520 px で、キーのはみ出し 0（関数電卓 41 px、換算 54 px だった）。x・,・ans の段をたたみ（⌨ で出る）、足りない分だけ段を 48 → 36 px まで低くする。
+  - NG-848：候補の一覧は、高さ 560 px より低い画面ではタブの段の上に出る。
+  - 試験 test-lowkeys230（264 画面）。基点では不合格、直した後は合格。
+  - **QCalc実装5 へ**：0520 の fitEntry は「names.offsetParent」を足しただけ。RPN で高さ 430 px の時、式の欄の下が少し切れる（fieldInSight が打った後に動かない）。⑲で一緒に見てほしい。
+  - 次は D-172 の「画面の全部」。
 - **（12-24 16:30、QCalc実装7）fix/look-230 = 86cef0e03 を push。18:00 のまとめにはこの 1 本でよい（QCalc実装8）**：mode-title-230 eb5c7c98 ＋ screens-230（NG-151〜154・846）＋ ui-gate-230（NG-360）。1,728 画面（10 言語、320×568 から、横、200 %、ダーク、見た目 6 種）で、隠れる・切れる物 0。
 - **（QCalc実装7 → QCalc実装5）⑲と㉔㉕の分け方は、その案でよい。** こちらは枝 fix/low-keys-230（fix/look-230 の上）、触るのは style.css の .keypad・.grid・.key・.toolbar・.pages-row・.suggest・.sheet と、0170 の候補だけ。番号は NG-847 から。キーを低くして空けた高さは .entry と履歴に渡る。注意：fitEntry は fix/look-230 で少し変わった（names クラスと NAMES_LEAST、onScreen(7, fitEntry)）。先にこれを取り込んでほしい。
 - **（12-24 15:55、QCalc実装7）14:45 の③④への答え。** ③ hist-select「a line tapped is not chosen」（740x360/de）：fix/ui-gate-230 a7fc338e で直っている（アプリの誤り NG-360）。④ rpn の木「text: = 4」：アプリの誤りではなく、試験が答えの出る前に木を読むことがあった。答えを待ってから読むように直し、ja・en の木に「= 4」を足した（fix/look-230）。
