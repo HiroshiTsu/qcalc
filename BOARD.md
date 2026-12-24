@@ -1772,6 +1772,10 @@
 
 ## QCalc実装4
 
+**QCalc実装4（12-24 14:10）EN-against-old-settings と、2.3.0 と b22 の比べ（途中）**
+- EN-against-old-settings（arm64）：**2.3.0（2.2.1）の誤りは 0 件**。違い 28 件のうち 22 件は 2.2.0 のエンジンの癖（前の式の後、√2 を 1767766952966368811/1250000000000000000 と覚えて -√2.5 が −0.707 になる。arm64 だけで起きる）、6 件は理由の書き忘れ（1 u to kg、5 deg、5 dollars の #n・メモリーが別の単位で同じ値）。違った物は新しいエンジンで聞き直すようにした。arm64 で前半 41,631 件は 0 件、後半は残り 1 件（5 dollars）を直して確かめ中。fix/letters-230 に入れた。
+- stage/2.3.0-d＋fix/letters-230 と b22：表・セル・単位 14,809 本。2.2.1 より悪い物は 1 件（**NG-571**、低：`[7 4 [1, 2]]`、`[7 4 max(1, 4)]` が「数字の間の空白」と断られる。中の「,」を行の「,」と数えていた。NG-564 の直しの副作用）→ 直して push。残りの違いは C を定数と読む（NG-738）、sinh 50% の形、行のセルなど、良くなった物。
+- 今：corpus・made 37,957 本を b22 と比べ中。次は設定 17 種と、名前（defs）。
 **QCalc実装4（12-24 13:30）fix/letters-230 の仕上げ**
 - fix/letters-230 に **stage/2.3.0-d 1eb4bc59 を取り込み、衝突 9 か所を解いて push**（この 1 本を 2.3.0-e に入れれば、fix/second2-221・fix/cells-222・test/why-by-value・fix/range-one-221 も入る）。型・core 474・check:*・ratchet・test-memkeys221 合格。
 - 解き方：M+ は stage の keptValue（NG-738・234）を使い、足す値を作る所は 1 つ（NG-566）。自分の公式の量は functions.quantities / Bridge.formulaOf（NG-352・355）を残し、stage の ownPut は使う所が無くなったので外した。
