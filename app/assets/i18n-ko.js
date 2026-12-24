@@ -604,6 +604,7 @@
     "t.embedded.0fd17b": "내장형",
     "t.months.200dcd": "개월",
     "t.break-even-point.2c8738": "손익분기점",
+    "t.break-even-point.2c8738 (graph)": "손익분기점",
     "t.totals.65222d": "총액",
     "t.sales.59248c": "매출액",
     "t.depreciation.599edd": "감가상각",

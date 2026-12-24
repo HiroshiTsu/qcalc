@@ -604,6 +604,7 @@
     "t.embedded.0fd17b": "Eingebettet",
     "t.months.200dcd": "Monate",
     "t.break-even-point.2c8738": "Break-even-Punkt",
+    "t.break-even-point.2c8738 (graph)": "Break-even-Punkt",
     "t.totals.65222d": "Summen",
     "t.sales.59248c": "Umsatz",
     "t.depreciation.599edd": "Abschreibung",

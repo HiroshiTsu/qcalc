@@ -599,6 +599,7 @@
     "t.embedded.0fd17b": "Tertanam",
     "t.months.200dcd": "Bulan",
     "t.break-even-point.2c8738": "Titik impas",
+    "t.break-even-point.2c8738 (graph)": "Titik impas",
     "t.totals.65222d": "Total",
     "t.sales.59248c": "penjualan",
     "t.depreciation.599edd": "Penyusutan",

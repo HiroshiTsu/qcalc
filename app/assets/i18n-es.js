@@ -616,6 +616,7 @@
     "t.embedded.0fd17b": "Empotrado",
     "t.months.200dcd": "Meses",
     "t.break-even-point.2c8738": "Punto de equilibrio",
+    "t.break-even-point.2c8738 (graph)": "Punto de equilibrio",
     "t.totals.65222d": "Totales",
     "t.sales.59248c": "ventas",
     "t.depreciation.599edd": "Amortización",
