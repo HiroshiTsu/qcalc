@@ -34,6 +34,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <fcntl.h>
 #include <iostream>
 #include <map>
 #include <string>
@@ -98,10 +99,56 @@ static void on_terminate() {
 	_exit(5);
 }
 
+// (2.3.0, NG-445) The memory of a calculation that never stops asking for more: Android ends the engine, or the app, when the phone has none left, and nothing says why. The engine
+// ends itself first, with the same words. (GMP, which MPFR and Arb use too, only aborts when it is given none.)
+static void *gmp_new(size_t n) { void *p = malloc(n); if(!p) on_terminate(); return p; }
+static void *gmp_more(void *old, size_t, size_t n) { void *p = realloc(old, n); if(!p) on_terminate(); return p; }
+static void gmp_free(void *p, size_t) { free(p); }
+
+// a third of the phone's memory, 1 to 3 GB (QALC_MEMORY_MB: for the tests)
+static size_t memory_limit() {
+	const char *mb = getenv("QALC_MEMORY_MB");
+	if(mb && atoi(mb) > 0) return (size_t) atoi(mb) << 20;
+	const size_t all = (size_t) sysconf(_SC_PHYS_PAGES) * (size_t) sysconf(_SC_PAGESIZE), gb = (size_t) 1 << 30;
+	return all / 3 < gb ? gb : (all / 3 > 3 * gb ? 3 * gb : all / 3);
+}
+static size_t number_after(const char *file, const char *word, int nth) {
+	char b[512];
+	int f = open(file, O_RDONLY);
+	if(f < 0) return 0;
+	ssize_t n = read(f, b, sizeof(b) - 1);
+	close(f);
+	if(n <= 0) return 0;
+	b[n] = 0;
+	const char *p = word ? strstr(b, word) : b;
+	if(!p) return 0;
+	if(word) p += strlen(word);
+	char *e = NULL;
+	for(; nth > 0; nth--) { strtoull(p, &e, 10); if(e == p) return 0; p = e; }
+	return (size_t) strtoull(p, NULL, 10);
+}
+static bool memory_used_up() {
+	static const size_t limit = memory_limit(), page = (size_t) sysconf(_SC_PAGESIZE);
+	const size_t used = number_after("/proc/self/statm", NULL, 1) * page;
+	if(used > limit) return true;
+	if(used < limit / 2) return false;
+	// (large, and the phone has less than 150 MB for all the others)
+	const size_t left = number_after("/proc/meminfo", "MemAvailable:", 0);
+	return left > 0 && left < 150 * 1024;
+}
+
 static void watchdog() {
 	while(true) {
-		usleep(200000);
+		usleep(50000);
 		long d = wd_deadline.load();
+		if(d > 0 && memory_used_up()) {
+			std::lock_guard<std::mutex> lock(out_mutex);
+			if(wd_deadline.load() != d) continue;
+			string s = "{\"id\":" + wd_id + ",\"ok\":false,\"error\":\"Not enough memory for the calculation\",\"restart\":true}\n";
+			fwrite(s.data(), 1, s.size(), proto);
+			fflush(proto);
+			_exit(5);
+		}
 		if(d <= 0 || now_ms() < d) continue;
 		std::lock_guard<std::mutex> lock(out_mutex);
 		if(wd_deadline.load() != d) continue;
@@ -2553,6 +2600,7 @@ static string cmd_commands(const JVal &, JOut &o) {
 
 // --------------------------------------------------------------------- main
 int main() {
+	mp_set_memory_functions(gmp_new, gmp_more, gmp_free); // (before the first number)
 	new Calculator(true);
 	mkdirs(getLocalDir());
 	mkdirs(getLocalDataDir());
