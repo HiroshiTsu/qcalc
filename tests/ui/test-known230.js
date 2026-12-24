@@ -1,6 +1,6 @@
 // QCalc 2.3.0 (fix/known-230, D-170): what a line keeps for the next calculations, on the screen, with the app's own engine (tests/server/dev_server.py).
 //   KN01  q3 = sin(1), 2q3 (#2), q3 = 5, #2 × 3: 5.0488…, not 30 (NG-579)          KN02  a = 5±0.1, 2a: 10±0.2 (it was 10), M+: 10 ± 0.2, and not the name (NG-577, NG-579)
-//   KN03  ∫ (2 C) dx (#n), × 3: the constant and the coulombs apart (NG-576)         KN04  5 °F² M+: 66641.4225 K² (NG-570)       KN05  integral_0^1 x² dx = 1/3 (NG-575)
+//   KN03  ∫ (2 C) dx (#n), × 3: the constant and the coulombs apart (NG-576)         KN04  5 °F² M+: 125/81 K², 5 squares of a difference of 5/9 K (NG-570; 66641.4225 K² until NG-379)       KN05  integral_0^1 x² dx = 1/3 (NG-575)
 //   KN06  2 digits: w = #1 of an integral, w: no ±; w = 3±0.5: with it (NG-578)      KN--  no page errors
 //   KN08  tax(t) := t^2 × 110% answers t² × 110% (NG-584); -10 °C = 14 °F (NG-583)
 //   KN07  x == 3, x + 1: x has no value (NG-580); 5\bmod 3 = 2 (NG-581)
@@ -40,7 +40,7 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   const both = await p.eq('∫ (2 C) dx'), n = await p.eq('ans × 3');
   check('KN03', 'the constant of the integral and the coulomb', /^=2xC\+C$/.test(both) && !/C.*C.*C/.test(n) && /3C/.test(n) && /6xC/.test(n), { both, n });
   const cold = await p.plus('5 °F²');
-  check('KN04', '5 °F² in the memory', /66641\.4225K²$/.test(cold), { cold });
+  check('KN04', '5 °F² in the memory', /\(125\/81\)K²$/.test(cold), { cold });
   const third = await p.eq('integral_0^1 x² dx');
   check('KN05', 'integral_0^1 x² dx', /^=1\/3≈0\.3333/.test(third), { third });
   await p.eq('x == 3'); const free = await p.eq('x + 1'), rest = await p.eq('5\\bmod 3');

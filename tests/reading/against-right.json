@@ -1275,5 +1275,21 @@
 ".nsin^(-1)(0.5)": {"calc":"n*mp.pi/6"},
 ".nsin^(2)(3)": {"calc":"n*M.sin(3)**2"},
 ".nsin² 3": {"calc":"n*M.sin(3)**2"},
-".nsin^(2)(2) / n": {"calc":"M.sin(2)**2"}
+".nsin^(2)(2) / n": {"calc":"M.sin(2)**2"},
+".x^4=x^2*2^x": {"calc":"T('x = 4 or x = 2 or x = 0 or x ≈ −0.766664695962123')"},
+".5 °F²": {"calc":"5*(5*K/9)**2"},
+".KB": {"why":"D-147","calc":"1000*B"},
+".d = 5 km to m": {"calc":"5000*m"},
+".sqrt(x)>-2": {"calc":"T('x ≥ 0')"},
+".sqrt(y)<z": {"calc":"T('y ≥ 0 and z ≥ 0 and y < z²')"},
+".sqrt(y)>=z": {"calc":"T('(z² ≤ y ≥ 0) or y ≥ 0 and z < 0')"},
+".x = 4 and y = 3 or x = 3 and y = 4": {"calc":"T('x = 4 and y = 3 or x = 3 and y = 4')"},
+".x*e^(3-x)=x^3": {"calc":"T('x ≈ 1.81159008298246 or x = 0')"},
+".x*ln(x)=0": {"calc":"T('x = 1')"},
+".x^(-2)<0": {"calc":"false"},
+".x^2+x^4>=-2": {"calc":"true"},
+".x^3*2^x-x=0": {"calc":"T('x = 0 or 2^x × x^2 = 1')"},
+".x^5+20x^4+14x^3+30x^2+23x+17=0": {"calc":"T('x ≈ −19.3536642272872')"},
+".x = cos(t)^3, y = sin(t)^3": {"calc":"T('[(x = cos(1 t)³)  (y = sin(1 t)³)]')"},
+".x = t, y = abs(t)": {"calc":"T('[(x = 1 t)  (y = 1 t)]')"}
 }

@@ -300,7 +300,7 @@ async function withSettings(T, sets, kept) {
 // a line of its history: #n × 3 is what it was; a function and a value that it defined, in the file of its engine: the same value in this one
 // (what 2.2.0 worked out wrong from what it kept, and is right now, or is said to have no value; each looked at and worked out, 12-24)
 const SAVED_OK = [
-  [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|integral|derivative|diff\(|[Σ∑∏Π]|sum\(|product\(/, 'NG-725'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
+  [/addMonths|addYears|\+ 1 month|ymd|coupnum/, 'engine patch: dates'], [/bmi/, 'engine patch: bmi has no unit'], [/dist\(|dist /, 'engine patch: the distributions'], [/∫|\bint_|integral|derivative|diff\(|[Σ∑∏Π]|sum\(|product\(/, 'NG-725'], [/^betainc\(/, 'all of its digits: 2.2.0 kept 0.79 of 0.78980…'], [/perimeter|trapezoid/, 'D-137: a percent alone is a number'],
   [/igamma|fresnel|rem\(pi, pi\)|\]\^T|2\\y/, 'worked out now, left as it was in 2.2.0'],
   [/ipmt|ppmt|sln\(|syd|binomdist/, 'engine patch: finance and the distributions'], [/fresnelc?\(|\)!|\d!|factorial/, 'worked out now, left as it was in 2.2.0'], [/aC/, 'NG-113: attocoulombs'],
   [/integra|d\/dx|lim/i, 'a function whose argument is the variable of an integral, a derivative or a limit: 1.7 was put in its place too'], [/^abs\(abs|\|.*\|/, 'NG-4: absolute values'],
@@ -320,7 +320,7 @@ async function saved(T, sets) {
         let got; try { const y = W.read(P, '#' + o.row.n + ' × 3', o.row.n + 1); if (y.no) got = 'no: ' + y.no; else { const op = P.optsFor(y.expr), r0 = await W.ask(P, y.expr, op), r = y.refs && y.refs.length && r0 && r0.ok && !r0.timeout ? P.settleUnc(r0, y.expr, '#' + o.row.n + ' × 3', y.refs, Number(op.precision)) : r0; got = r && r.ok && !r.timeout ? String(r.result) : 'NONE'; } } catch (e) { got = 'THROWS ' + e.message; }
         P.histStore.set([]);
         // (settled: 3.39 of 2.2.0 may be 3.3900000 here, and 15 digits with a ± more)
-        if (sameValue(o.next.replace(/ {2}\{.*$/, ''), got)) add('line'); else if (SAVED_OK.some(([re]) => re.test(q.t))) add('line, looked at'); else { add('LINE'); rows.push({ kind: 'line', set: q.set, t: q.t, old: o.next, now: got, row: o.row }); }
+        if (sameValue(o.next.replace(/ {2}\{.*$/, ''), got)) add('line'); else if (o.next === 'NONE') add('line, no answer in 2.2.0'); else if (SAVED_OK.some(([re]) => re.test(q.t))) add('line, looked at'); else { add('LINE'); rows.push({ kind: 'line', set: q.set, t: q.t, old: o.next, now: got, row: o.row }); }
       }
       // the definitions: a function of x, or a value
       const D = part.filter((q) => !/:=|=|"|save|store|register|delete|load|import|plot|\bset|where|\bto\b/i.test(q.t)).map((q, i) => ({ q, n: name(i), f: /(?<!\p{L})x(?!\p{L})/u.test(q.t) }));

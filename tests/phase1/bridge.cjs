@@ -29,7 +29,8 @@ async function test(ref) {
     assert.match(read('index.html'), /src="engine-bridge\.js"[\s\S]*src="app\.js"/);
     vm.runInContext(read('engine-bridge.js'), ctx);
   }
-  const b = vm.runInContext(body + '\nBridge', ctx);
+  // ((2.3.0, NG-750) Bridge.ratesTold is put there by page/app/0390, which is not in this piece: it only adds the notice of old rates)
+  const b = vm.runInContext(body + '\nif (!Bridge.ratesTold) Bridge.ratesTold = (r) => r;\nBridge', ctx);
   assert.equal(b.autoRatesAllowed(), false);
   const first = b.send('calc', { expr: '1+1' });
   const second = b.send('plot', { exprs: ['x','x*x'], timeout: 60000 });

@@ -40,6 +40,7 @@ const NOTICES = [
   ['how 2k and E3 were read', 'both', /was read as 1\d*|interpreted as 10\^/],
   ['3! ! is 3!!, and what !! is is said', 'new', /double factorial/],
   ['a name before a power is no function there', 'gone', /is not a function/],
+  ['NG-755: no temperature is below absolute zero: said', 'new', /absolute zero|absoluten? Nullpunkt/],
   ['a variable that hides a unit: said once', 'gone', /^A global unit or variable was deactivated/]
 ];
 module.exports = (r) => {
