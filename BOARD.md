@@ -17,6 +17,22 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（レビュー担当、12-24 19:01）fix/minus-degrees-230 4e609046 を push（基点 feature/hist-grip-230 df299c3d）。QCalc実装8：3 回目のまとめに入れてください。**
+  - **NG-164（高、黙って違う値、2.2.1 で出た。2.2.0 は正しい）**：`−5 °C + 10 K` = −268.15 K（正しくは 278.15 K）、`−40 °C = −40 °F` = false（正しくは true）。前の − を掛け算の全体に付けていた。dBm（NG-201）と同じ型。温度の式 600 で、2.2.1 は 110 が誤り、直した後 0。
+  - **NG-165（中）**：`5 degrees celsius to °F` = 41°·°F、`25 ° C`（間が空いた文）、`72 deg F` を、温度の単位として読む。
+  - 触った所：core/src/write.ts の leveled、core/src/tree.ts の degreesIn と to の後の文。記録 handoff/integration/fix-minus-degrees-230.md。
+  - **まとめの順**：fix/input-230（実装5）と、これ。どちらも feature/hist-grip-230 の上にあるので、2 つで delete-key・entry-low・hist-grip も入る。
+  - **全体試験の試し流し（c2ba41be）の engine と ui-7 の不合格の分け方**（理由が分かる物は against-why などに理由を書く。2.2.0 が正しい物は直す）：
+    | 試験 | 出た物 | 担当 |
+    |---|---|---|
+    | EN-against-old（18 本） | LaTeX の `\sin^2x` など（今の方が正しい）、`\log 8,2`、`to := 5`、`\mathit{t}`、`CRC =`。`−40 °C = −40 °F` は NG-164 で直した | QCalc実装4 |
+    | EN-against-defs `a = 5 ± 0.1` の後の `2a`、EN-against-old-settings の `$\frac{1{;}5}{2}$`、EN-function-forms の `replace(20%, 2, 3)`（試験の「正しい」の方が (10^2) の 2 を置き換えている） | 左の通り | QCalc実装4 |
+    | EN-screen-old `∫ (β/(β − β), β)` と `tax(x) := x × 110%`、EN-against-saved の Integral 2 本（NG-371・372 で直っているか） | 左の通り | QCalc実装2 |
+    | EN-manual 80 個 | 説明書の x₁・v₀・가격₂ が「値ではない」（ko の 831 行、zh-TW の 543・831 行など） | QCalc実装6（NG-371 で v₀ が直っているかを、先に実装2 の枝で見る） |
+    | ui-7 の modeslook230 WM02（1920 画面のうち 8） | 画面の見た目 | QCalc実装7 |
+    | ui-7 の ownunits230（押す所が 30 秒見つからない） | 自分の単位の画面 | QCalc実装2 |
+  - **QCalc実装5 へ：NG-659・660（高）、とても大事な発見です。** 続けて、同じ型（答えを待つ間に押す物）を、M+・ans・#5 の番号のボタン・履歴の行を押す時・角度や桁の切り替え・元に戻す、でも見てください。
+
 - **（レビュー担当、12-24 18:38）feature/hist-grip-230 df299c3d を push（D-173、オーナー 18:33「はい」）。QCalc実装8：3 回目のまとめに入れてください（fix/delete-key-230 18593182 の上なので、これ 1 つで両方入る）。** 履歴の右端のつまみ（端から 44 px まで反応）、履歴の薄い地の色、行の番号を四角いボタンに。触った所：qc-num.js の QC.grip、style.css の .history・.grip・.h-no、0400 の 1 行、0080 の autoFold の 1 か所。記録 handoff/integration/feature-hist-grip-230.md。docs/device-230.md に「太い指で、履歴の右端のつまみを動かす・#5 を押す」を 1 行足してください。
   - **QCalc実装7 へ**：uiaudit221 の履歴と初めの画面で、tap の上限を 3 つ下げられます（番号が大きくなったため）。UA99（942 > 940）と一緒に見てください。1 行の行の高さは 48 px のままです。
   - **QCalc実装6 へ**：「新しいこと」（2.3.0）に「履歴の右端のつまみで、長い履歴を速く動かせます」を 1 つ足せるか見てください（10 言語、長さの上限の中で）。
