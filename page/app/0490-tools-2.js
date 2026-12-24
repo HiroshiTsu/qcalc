@@ -661,24 +661,15 @@
     return p;
   }
   // a card made from the list (a function of the engine without a card of its own; a constant)
-  function autoArgs(it) {
-    const m = /\((.*)\)$/.exec(it.syntax || '');
-    if (!m) return 1;
-    let n = 0, d = 0, cur = '';
-    const parts = [];
-    for (const ch of m[1]) { if (ch === '[' || ch === '(') d++; else if (ch === ']' || ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += ch; }
-    parts.push(cur);
-    n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
-    return n;
-  }
+  const autoArgs = (it) => (it.syntax ? syntaxArgs(it).filter((x) => x && x[0] !== '[' && x !== '…').length : 1);
   function openAutoCard(kind, it) {
     const id = (kind === 'variables' ? 'var-' : 'fn-') + it.name;
-    const p = panel('card-' + id, it.title || it.name, (p) => {
+    const p = panel('card-' + id, it._own || it.title || it.name, (p) => {
       const exList = el('div', { class: 'lc-exs' }), graphBox = el('div', { class: 'lc-graph-box' });
       const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
       p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
         it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
-        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : it.syntax || it.name + '()' })),
+        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : syntaxText(it) })),
         cardSection(tr('t.example-worked-out-by-the.db2037', 'Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
         el('div', { class: 'form-hint lc-auto-note', text: tr('t.a-card-made-from-the-list-of.fd26af', 'A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));
       if (kind === 'variables') { cardExample(exList, it.name, live); graphBox.remove(); return; }

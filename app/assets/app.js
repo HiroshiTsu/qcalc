@@ -4617,8 +4617,24 @@
     'use': '指定：',
   };
   // (2.3.0, D-170 (23)) the names of the arguments in "You need at least 2 arguments (Value 1, Value 2) in function gcd()": those a function needs, which the engine
-  // names; the other languages: args of i18n-*.js. A number or a sign after a name stays ("Shape (α)"); n, k, X, Y, P, AWG and x1 are the same everywhere; one's own names stay
+  // names, and all of them in the line "date(Year, [Month=1])" of the lists (syntaxText); the other languages: args of i18n-*.js. A number or a sign after a name stays ("Shape (α)"); n, k, X, Y, P, AWG and x1 are the same everywhere; one's own names stay
   const ARG_JA = {
+    'Number of samples': '標本の個数',
+    Ascending: '昇順', 'Start column': '始めの列', 'End row': '終わりの行', 'End column': '終わりの列', Dimension: '向き（1 行／2 列）', Multiset: '重複を数える', Strict: '真部分集合だけ',
+    'Arithmetic shift using two\'s complement': '算術シフト（2の補数）', 'Bit width': 'ビット幅', 'Signed integer': '符号付き', 'Value for zero': '0の時の値', Mode: '方式',
+    'Number of decimals': '小数の桁数', 'Rounding method': '丸めの方法', Variable: '変数', 'Exclude endpoints': '端を含めない', 'Uncertainty is relative': '相対的な不確かさ', Branch: '分枝',
+    'Hurwitz zeta argument': 'フルヴィッツのゼータの引数', 'Quantile algorithm (as in R)': '分位数の求め方（Rと同じ番号）', Ceil: '上限', 'Number of values': '値の個数', Mean: '平均',
+    'Standard deviation': '標準偏差', Month: '月', Day: '日', Calendar: '暦', Hour: '時', Minute: '分', Second: '秒', 'Day counting basis': '日数の数え方',
+    'Financial function mode': '金融の関数の方式', 'Week begins on Sunday': '日曜始まり', 'Add time': '時刻も出す', 'Start date': '始めの日付', 'Set of digits': '数字の組',
+    'Reverse conversion': '逆に変換', 'Two\'s complement': '2の補数', Packed: 'パック形式', 'Number of bits': 'ビット数', 'Number of exponent bits': '指数のビット数',
+    'Position of sign bit': '符号のビットの位置', Encoding: '文字コードの種類', 'Use vector': 'ベクトルで返す', 'Precalculate expression': '先に式を計算', 'Dimension / Step size': '個数／間隔',
+    'Use step size': '間隔で指定', 'Ending value': '終わりの値', 'Index variable': '番号の変数', 'Vector variable': 'ベクトルの変数', 'Row variable': '行の変数', 'Column variable': '列の変数',
+    'Matrix variable': '行列の変数', 'Select first match': '最初の1つだけ', 'Add value column': '値の列を足す', 'Assume false if not true': '真でなければ偽とする', Category: '分類', Title: '題名',
+    'With respect to': 'どの変数について', 'Variable value': '変数の値', 'Variable of integration': '積分の変数', 'Force numerical integration': '数値積分にする', 'Min iterations': '最小の反復回数',
+    'Max iterations': '最大の反復回数', 'Initial condition: function value (y)': '初期条件のyの値', 'Initial condition: argument value (x)': '初期条件のxの値', Direction: '近づく向き',
+    Precision: '精度', 'Lower bound': '下限', 'Upper bound': '上限', 'Bits (fraction part)': '小数部分のビット数', 'Always convert to': 'いつもこの形式へ', Stripes: 'ストライプの数', Word: '何番目の語',
+    'Transfers per Clock Cycle': '1クロックの転送回数', 'Circle of confusion or sensor size': '許容錯乱円かセンサーの大きさ', 'Y values': 'yの値', Cumulative: '累積', 'Direction vector': '向きのベクトル',
+    Type: '支払いの時期（0 期末／1 期首）', Guess: '見積もり', 'Desired future value': '目標の将来価値', 'Price variable': '価格の変数', Property: '項目',
     Filename: 'ファイルの名前',
     Vector: 'ベクトル', Index: '番号', Rows: '行数', Columns: '列数', Elements: '要素', Matrix: '行列', 'Start row': '始めの行', Replacement: '置き換える値', Row: '行', Column: '列',
     'Matrix/vector': '行列かベクトル', 'Row/index': '行か番号', 'Matrix or rows/columns': '行列か行・列の数', Value: '値', Function: '式', 'Matrices/vectors and variables': '行列・ベクトルと変数',
@@ -4648,13 +4664,15 @@
     'First interest': '最初の利払日', 'Par value': '額面', Frequency: '年の利払い回数', Discount: '割引率', 'Annual yield': '年利回り', 'Coupon rate': '表面利率', 'Coupons per year': '年の利払い回数',
     'Market interest rate': '市場の利率', 'Demand function': '需要の式', Price: '価格', Element: '元素', Planet: '惑星'
   };
-  function argNames(list) {
+  function argName(s) {
+    if (LANG === 'en') return s;
     const words = JA ? ARG_JA : I18N.args || {};
-    return list.split(', ').map((s) => own(words, s) || s.replace(/^(.+?)( \d)?( \([^ )]{1,4}\))?$/, (m, w, n, sign) => {
+    return own(words, s) || s.replace(/^arg(?=\d$)/, 'Argument ').replace(/^(.+?)( \d)?( \([^ )]{1,4}\))?$/, (m, w, n, sign) => {
       const t = own(words, w);
       return t ? t + (n || '') + (sign ? (JA || LANG === 'zh-TW' ? sign.replace(' (', '（').replace(')', '）') : LANG === 'ko' ? sign.trim() : sign) : '') : m;
-    })).join(JA || LANG === 'zh-TW' ? '、' : ', ');
+    });
   }
+  const argNames = (list) => list.split(', ').map(argName).join(JA || LANG === 'zh-TW' ? '、' : ', ');
   function kindText(kind) {
     const words = JA ? KIND_WORDS : I18N.kinds || {}, keys = Object.keys(words).sort((a, b) => b.length - a.length).map((k) => k.replace(/[()/]/g, '\\$&'));
     if (!keys.length) return kind;
@@ -12237,6 +12255,59 @@
     return true;
   }
 
+  // (1.15.0) ⋯ "Work it out with other digits": the expression of the line worked out again with 30, 50, 100 or another
+  // number of digits, shown in the sheet of the tools' results (into the field, keep it in the history, copy); the
+  // precision of the settings and the line stay as they are
+  async function recalcWithDigits(h) {
+    let i = history.indexOf(h);
+    if (i < 0) return;
+    const k = await sheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), [30, 50, 100].map((n) => [String(n), trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]).concat([['other', tr('t.other.10cf91', 'Other…', 'その他…')]]));
+    if (!k) return;
+    let n = Number(k);
+    if (k === 'other') {
+      const v = await promptSheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), String(Math.max(30, Number(S.precision))), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), tr('t.calculate.8e5903', 'Calculate', '計算する'), true); // num-ok: count
+      if (v === null) return;
+      n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
+    }
+    if (!Number.isFinite(n)) return;
+    n = Math.max(2, Math.min(MAX_PRECISION, Math.round(n)));
+    if (n > maxPrecision()) { proPrompt(tr('t.a-precision-above-1000.e130b7', 'A precision above 1000 digits is a QCalc Pro feature', '1000 桁を超える有効桁数は QCalc Pro の機能です'), 'precision'); return; }
+    // the settings of now with the digits chosen (as a line edited in place); nothing is defined or kept: a line that
+    // defines a value ("a := 2/3") gives its value, a line that defines a function or changes something else is not worked out
+    let expr = h.expr;
+    i = history.indexOf(h);
+    if (i < 0) return;
+    const rx0 = editRefs(expr, h, n);
+    if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
+    const own = h.expr === expr && rx0.own ? await rx0.own() : null; // ((2.2.1, DL-b) an ans inside a word of it: that of the line)
+    if (own === false) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 3500); return; }
+    // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
+    await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
+    const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
+      const rx = editRefs(e, h, n);
+      if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
+      const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
+      const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
+      return own ? own(work) : work();
+    };
+    let r = await calc(expr);
+    const vd = QalcCore.names.defines(expr);
+    if (r.ok && r.deferred && vd && vd.args === null && vd.body) { expr = vd.body.trim(); r = await calc(expr); }
+    const got = kindOf(r);
+    if (!came(r)) {
+      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
+      toast(got.kind === 'absent' && got.why === 'later' ? tr('t.this-line-changes-something.143cc5', 'This line changes something: it is not worked out again here', 'この行は何かを変える式なので、ここでは計算し直せません') : got.kind === 'absent' && got.why === 'late' ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : (localMessage(err ? err.text : r.error) || tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした')), 3500);
+      return;
+    }
+    const plain = displayResult({ result: r.result, approx: r.approx, cmp: r.comparison });
+    // (the long number breaks only after a group of digits, as the answers do: a zero-width space after each separator)
+    const sep = new RegExp('([' + (NF.group === '.' ? '\\.' : NF.group) + '\u202f])(?=\\d)', 'g');
+    await resultSheet({
+      title: trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, shown: groupText(plain).replace(sep, '$1\u200b'), copy: plain.replace(/^[=≈]\s*/, ''), max: 600, plain,
+      // ((2.2.1, fix/next-value-221, NK-1) the base of the text; its value asked when the expression says it all (no #n, no ans, which are the line's)
+      value: own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) }
+    });
+  }
   // ---------------------------------------------------------- examples
   // Expressions to try: tapping one puts it into the input field (the preview then shows the result).
   // They are written as the on-screen keys write them (×, −, π); a phone keyboard's * and - work too.
@@ -12797,7 +12868,7 @@
       else openAutoCard(kind, it);
     } }));
     if (kind === 'functions') {
-      row.append(el('div', { class: 'n', text: it.syntax }));
+      row.append(el('div', { class: 'n', text: syntaxText(it) }));
       acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
@@ -12816,17 +12887,29 @@
     row.addEventListener('click', () => row.classList.toggle('expanded'));
     return row;
   }
+  // the arguments in the engine's line of a function: "date(Year, [Month=1])" → Year, [Month=1]
+  function syntaxArgs(it) {
+    const m = /\((.*)\)$/.exec(it.syntax || ''), parts = [];
+    let d = 0, cur = '';
+    for (const c of m ? m[1] : '') { if (c === '[' || c === '(') d++; else if (c === ']' || c === ')') d--; if (c === ',' && d === 0) { parts.push(cur.trim()); cur = ''; } else cur += c; }
+    return m ? parts.concat(cur.trim()) : parts;
+  }
+  // ((2.3.0, the owner's yes of 12-24 16:57) how a function is written, with the names of its arguments in the language of the page and the separator that is typed there
+  // (";" with a decimal comma). What the engine takes when an argument is left out stays ("=1"), but not "undefined": it finds the variable itself
+  const argSep = () => (commaMode ? '; ' : ', ');
+  function syntaxText(it) {
+    const one = (s) => {
+      if (s[0] !== '[') return argName(s);
+      const [, name, was] = /** @type {RegExpExecArray} */ (/^\[(.*?)(?:=(.*))?\]$/.exec(s) || ['', s, '']);
+      return '[' + argName(name) + (was && was !== 'undefined' ? '=' + (/^-?\d+\.\d+$/.test(was) ? decSign(was) : was).replace(/^-(?=[\di])/, '−').replace('infinity', '∞') : '') + ']';
+    };
+    return it.syntax ? it.syntax.replace(/\(.*$/, '') + '(' + syntaxArgs(it).map(one)
+      .join(argSep()) + ')' : it.name + '()';
+  }
   // A function from the list: name(□, □) with a box for each needed argument when it has two or more
   // (the syntax "log(x, [base=e])" tells which are needed), else name() with the caret inside.
   function functionTemplate(it) {
-    const m = /\((.*)\)$/.exec(it.syntax || '');
-    let n = 0, d = 0, cur = '';
-    if (m) {
-      const parts = [];
-      for (const c of m[1]) { if (c === '[' || c === '(') d++; else if (c === ']' || c === ')') d--; if (c === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += c; }
-      parts.push(cur);
-      n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
-    }
+    const n = syntaxArgs(it).filter((x) => x && x[0] !== '[' && x !== '…').length;
     return n >= 2 ? [it.name + '(' + Array(n).fill('□').join(', ') + ')', 0] : [it.name + '()', 1];
   }
   function useItem(text, back) {
@@ -13231,7 +13314,7 @@
     const at = more && cx.arg >= parts.length - 1 ? parts.length - 2 : cx.arg;
     const sig = el('div', { class: 'ah-sig' }, el('span', { class: 'ah-name', text: cx.name }), '(');
     parts.forEach((p, i) => {
-      if (i) sig.append(commaMode ? '; ' : ', ');
+      if (i) sig.append(argSep());
       const opt = /\?$/.test(p), w = p.replace(/\?$/, ''), word = p === '…' ? '…' : own(W, w) ? W[w] : w;
       const t = opt ? '[' + word + ']' : word;
       sig.append(i === at ? el('b', { text: t }) : t);
@@ -34551,24 +34634,15 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return p;
   }
   // a card made from the list (a function of the engine without a card of its own; a constant)
-  function autoArgs(it) {
-    const m = /\((.*)\)$/.exec(it.syntax || '');
-    if (!m) return 1;
-    let n = 0, d = 0, cur = '';
-    const parts = [];
-    for (const ch of m[1]) { if (ch === '[' || ch === '(') d++; else if (ch === ']' || ch === ')') d--; if (ch === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += ch; }
-    parts.push(cur);
-    n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
-    return n;
-  }
+  const autoArgs = (it) => (it.syntax ? syntaxArgs(it).filter((x) => x && x[0] !== '[' && x !== '…').length : 1);
   function openAutoCard(kind, it) {
     const id = (kind === 'variables' ? 'var-' : 'fn-') + it.name;
-    const p = panel('card-' + id, it.title || it.name, (p) => {
+    const p = panel('card-' + id, it._own || it.title || it.name, (p) => {
       const exList = el('div', { class: 'lc-exs' }), graphBox = el('div', { class: 'lc-graph-box' });
       const live = () => panelStack.indexOf(p) >= 0 || p.node.isConnected;
       p.body.append(...[el('div', { class: 'lc-top' }, el('span', { class: 'lc-lv', text: it._cat ? it._cat.split('/').map(catName).join(' / ') : '' })),
         it.description ? el('div', { class: 'lc-one', text: it.description }) : null,
-        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : it.syntax || it.name + '()' })),
+        cardSection(kind === 'variables' ? tr('t.its-name-and-value.4a1424', 'Its name and value', '名前と値') : tr('t.how-it-is-written.13b5e6', 'How it is written', '書き方'), el('div', { class: 'lc-f', text: kind === 'variables' ? it.name + (it.value ? ' = ' + it.value : '') : syntaxText(it) })),
         cardSection(tr('t.example-worked-out-by-the.db2037', 'Example worked out by the engine (a tap puts it into the input field)', 'エンジンで計算した例（タップで入力欄へ）'), exList, graphBox),
         el('div', { class: 'form-hint lc-auto-note', text: tr('t.a-card-made-from-the-list-of.fd26af', 'A card made from the list of the engine; the cards written by hand are in Learn.', 'エンジンの一覧から作ったカードです。手で書いたカードは「学ぶ」にあります。') })].filter(Boolean));
       if (kind === 'variables') { cardExample(exList, it.name, live); graphBox.remove(); return; }
@@ -34797,59 +34871,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     return tab === 'defs' ? openDefs() : openCatalog(tab);
   }
 
-  // (1.15.0) ⋯ "Work it out with other digits": the expression of the line worked out again with 30, 50, 100 or another
-  // number of digits, shown in the sheet of the tools' results (into the field, keep it in the history, copy); the
-  // precision of the settings and the line stay as they are
-  async function recalcWithDigits(h) {
-    let i = history.indexOf(h);
-    if (i < 0) return;
-    const k = await sheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), [30, 50, 100].map((n) => [String(n), trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]).concat([['other', tr('t.other.10cf91', 'Other…', 'その他…')]]));
-    if (!k) return;
-    let n = Number(k);
-    if (k === 'other') {
-      const v = await promptSheet(tr('t.work-it-out-with-other.1a4960', 'Work it out with other digits', '桁数を変えて計算し直す'), String(Math.max(30, Number(S.precision))), trf('t.to.2e6026', '{0} to {1}', '{0}〜{1}', 2, hasPro() ? MAX_PRECISION : FREE_MAX_PRECISION), tr('t.calculate.8e5903', 'Calculate', '計算する'), true); // num-ok: count
-      if (v === null) return;
-      n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
-    }
-    if (!Number.isFinite(n)) return;
-    n = Math.max(2, Math.min(MAX_PRECISION, Math.round(n)));
-    if (n > maxPrecision()) { proPrompt(tr('t.a-precision-above-1000.e130b7', 'A precision above 1000 digits is a QCalc Pro feature', '1000 桁を超える有効桁数は QCalc Pro の機能です'), 'precision'); return; }
-    // the settings of now with the digits chosen (as a line edited in place); nothing is defined or kept: a line that
-    // defines a value ("a := 2/3") gives its value, a line that defines a function or changes something else is not worked out
-    let expr = h.expr;
-    i = history.indexOf(h);
-    if (i < 0) return;
-    const rx0 = editRefs(expr, h, n);
-    if (rx0.error) { toast(rx0.error, 3500); return; } // (1.16.0: "#12" of a line that is gone)
-    const own = h.expr === expr && rx0.own ? await rx0.own() : null; // ((2.2.1, DL-b) an ans inside a word of it: that of the line)
-    if (own === false) { toast(tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした'), 3500); return; }
-    // ((2.0.0, 0-B) the approximate lines it uses worked out again with n digits first, when they can be; the answer the digits that are right)
-    await refineRefs(expr, h.n, n, clock.now() + Math.min(timeLimit() * 1000, 15000), 0);
-    const calc = async (e) => { // ((2.1.0, LOW-5) and Giac
-      const rx = editRefs(e, h, n);
-      if (rx.error || !history.includes(h)) return { ok: false, error: rx.error };
-      const ex = rx.expr, opts = Object.assign(lineOpts(h), { precision: n });
-      const work = () => withGiac(ex, opts, timeLimit() * 1000, async () => settleUnc(await Bridge.send('calc', { expr: ex, opts, timeout: timeLimit() * 1000, max_chars: MAX_RESULT }), ex, e, rx.approx, n));
-      return own ? own(work) : work();
-    };
-    let r = await calc(expr);
-    const vd = QalcCore.names.defines(expr);
-    if (r.ok && r.deferred && vd && vd.args === null && vd.body) { expr = vd.body.trim(); r = await calc(expr); }
-    const got = kindOf(r);
-    if (!came(r)) {
-      const err = r.ok ? (r.messages || []).find((m) => m.type === 'error') : null;
-      toast(got.kind === 'absent' && got.why === 'later' ? tr('t.this-line-changes-something.143cc5', 'This line changes something: it is not worked out again here', 'この行は何かを変える式なので、ここでは計算し直せません') : got.kind === 'absent' && got.why === 'late' ? tr('t.the-time-limit-was-reached.840c8e', 'The time limit was reached', '制限時間を過ぎました') : (localMessage(err ? err.text : r.error) || tr('t.could-not-calculate.87fa13', 'Could not calculate', '計算できませんでした')), 3500);
-      return;
-    }
-    const plain = displayResult({ result: r.result, approx: r.approx, cmp: r.comparison });
-    // (the long number breaks only after a group of digits, as the answers do: a zero-width space after each separator)
-    const sep = new RegExp('([' + (NF.group === '.' ? '\\.' : NF.group) + '\u202f])(?=\\d)', 'g');
-    await resultSheet({
-      title: trf('t.digits.7dc856', '{0} digits:', '{0} 桁：', n), expr, shown: groupText(plain).replace(sep, '$1\u200b'), copy: plain.replace(/^[=≈]\s*/, ''), max: 600, plain,
-      // ((2.2.1, fix/next-value-221, NK-1) the base of the text; its value asked when the expression says it all (no #n, no ans, which are the line's)
-      value: own || rx0.hidden || rx0.expr !== h.expr ? { ask: '' } : { ask: expr, opts: Object.assign({ precision: n }, h.angle ? { angle: h.angle } : {}) }
-    });
-  }
   // ------------------------------------------------------- result actions
   // A tap on a result of a tool offers the same three things in every tool (1.12.0): put its
   // expression into the input field, keep it in the history (staying in the tool), copy it.

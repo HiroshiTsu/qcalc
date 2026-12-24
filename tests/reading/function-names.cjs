@@ -4,12 +4,14 @@
 //   FN02 the message of each function called with nothing: no English name of an argument left, the signs (α, k) kept
 //   FN03 the units of the converter (handoff/integration/feature-aria-230-units.tsv): a name of their own, or a word that is the same in that language
 //   FN04 the words of a pasted pay slip are not taken for mathematics: "time" and "title" are no key of FUNC_JA
+//   FN05 the line of each function in the lists, "date(Year, [Month=1])": as many arguments, the same ones in [ ], every name in the language, what is taken for one
+//        left out kept; with a decimal comma ";" between them
 //   node tests/reading/function-names.cjs      Exit code 1: a name missing
 'use strict';
 const fs = require('node:fs'), path = require('node:path');
 const { engineOf, Engine } = require('./engine.cjs'), { pageVm } = require('../lib/page-vm.cjs');
 const ROOT = path.join(__dirname, '../..'), LOCALE = { ja: 'ja-JP', de: 'de-DE', es: 'es-ES', fr: 'fr-FR', it: 'it-IT', 'pt-BR': 'pt-BR', id: 'id-ID', ko: 'ko-KR', 'zh-TW': 'zh-TW' };
-const HOOK = '\nwindow.qa = { loadCatalog, localMessage, Bridge, UNIT_NAMES, own, FUNC_JA, args: () => (I18N && I18N.args) || {} };';
+const HOOK = '\nwindow.qa = { loadCatalog, localMessage, Bridge, UNIT_NAMES, own, syntaxText, syntaxArgs, FUNC_JA, args: () => (I18N && I18N.args) || {} };';
 let bad = 0;
 const check = (id, name, list) => { console.log((list.length ? 'FAIL ' : 'PASS ') + id + '  ' + name); for (const x of list.slice(0, 12)) console.log('    ' + x); if (list.length) bad++; };
 (async () => {
@@ -42,6 +44,18 @@ const check = (id, name, list) => { console.log((list.length ? 'FAIL ' : 'PASS '
       args.forEach((a, i) => { const sign = /\(([^ )]{1,4})\)$/.exec(a); if (same.test(a) ? mine[i] !== a : (mine[i] === a && !wordSame(a)) || (sign && !mine[i].includes(sign[1]))) left.push(f + ': ' + a + ' → ' + mine[i]); });
     }
     check('FN02', lang + ': the arguments named in ' + Object.keys(said).length + ' messages', Object.keys(said).length > 300 ? left : ['only ' + Object.keys(said).length + ' messages']);
+    const line = [], W = pageVm(path.join(ROOT, 'app/assets'), LOCALE[lang], 'comma', lang, [], HOOK), bare = (x) => x.replace(/^\[|\]$/g, '').replace(/=.*$/, ''); let named = 0;
+    for (const it of items) {
+      const was = Q.syntaxArgs(it), text = Q.syntaxText(it), now = Q.syntaxArgs({ syntax: text }), comma = W.syntaxText(it);
+      if (now.length !== was.length || !text.startsWith(it.syntax.split('(')[0] + '(')) { line.push(it.syntax + ' → ' + text); continue; }
+      if (was.length > 1 && comma.split('; ').length !== was.length) line.push('with ";": ' + comma);
+      was.forEach((a, i) => {
+        const n = bare(a), m = bare(now[i]), kept = /=(-?[\d.]+)\]$/.exec(a); if (n && n !== '…') named++;
+        if ((a[0] === '[') !== (now[i][0] === '[') || (kept && !now[i].endsWith('=' + kept[1].replace('-', '−') + ']')) || /undefined/.test(now[i])) line.push(it.name + ': ' + a + ' → ' + now[i]);
+        else if (n && n !== '…' && !same.test(n) && m === n && !wordSame(n)) line.push(it.name + ': ' + n + ' in English');
+      });
+    }
+    check('FN05', lang + ': the line of each function, ' + named + ' arguments', named > 900 ? line : ['only ' + named + ' arguments']);
     if (lang !== 'ja') check('FN03', lang + ': the units of the converter', units.filter(([id, en]) => !Q.own(Q.UNIT_NAMES, id)).map((u) => u[0] + ': ' + u[1]));
     else check('FN04', 'the words of a note', ['time', 'title', 'message', 'select'].filter((w) => Object.prototype.hasOwnProperty.call(Q.FUNC_JA, w)));
   }
