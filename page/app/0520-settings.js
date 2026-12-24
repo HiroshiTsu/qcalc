@@ -418,8 +418,10 @@
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
     const was = entryBox.style.maxHeight, at = entryBox.scrollTop, wide = [exprEl, /** @type {HTMLElement} */ (exprEl.parentNode)], left = wide.map((x) => x.scrollLeft);
-    const hid = entryBox.classList.contains('low-field');
+    const hid = entryBox.classList.contains('low-field'), unread = entryBox.classList.contains('low-answer');
     entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS); if (hid) autosize(); // (the field, worked out while it was out of sight, had the height of a column of letters)
+    // ((2.3.0, NG-754) its answer in notation, out of sight on a low screen, was not fitted to the width: the phone turned back, its right end was cut off)
+    if (unread) fitMatrices(previewEl);
     if (!entryBox.classList.contains('kept') && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
       if (histEl.clientHeight >= HIST_LEAST) break;
       entryBox.classList.add(c);
