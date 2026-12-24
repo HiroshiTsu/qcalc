@@ -62,11 +62,11 @@ const WORDY: ReadonlySet<string> = new Set('norm var mean median mode stdev tota
 export function lettersBefore(w: string, after: string, mine: (c: string) => boolean = () => false): number {
   if (isFunction(w) || given(w)) return 0;
   // (nlog₂(8), nlog12(144): with its base; nnCr(5, 2))
-  const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
+  const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
   if (!k || after !== '(') return k;
   const p = w.slice(0, k), low = w.toLowerCase();
   if (own(p) || /^ans[1-9]?$/.test(p)) return k;
-  if (isUnit(w) || (low !== w && isFunction(low))) return 0;
+  if (unitOf(w) /* (pint(2); nmin(1, 3) is of min, as min(1, 3) is) */ || (low !== w && isFunction(low))) return 0;
   return (k === 1 && /\p{L}/u.test(p)) || Array.from(p).every((c) => 'xyzπei'.includes(c) || mine(c)) ? k : 0;
 }
 // where v (one letter) stands in the word w as a factor. w: letters; the engine reads a word it does not know as the product of what it knows in it
