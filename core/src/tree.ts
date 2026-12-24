@@ -184,8 +184,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
       const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
-      // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74)
-      const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r))) || longest(r).length > mine.length);
+      // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74; hrs with hr, pts with pt, oRa with oR; NG-443)
+      const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r) || (SHORT.has(r) && SHORT.has(mine) && /^[as]$/.test(r.slice(mine.length))))) || longest(r).length > mine.length);
       if (mine && !known) { put('name', mine.length, undefined, markOf(mine)); continue; }
       if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) { put('num', m[0].length, undefined, { run: true }); continue; }
       if (i === 0 && whole && /[α-ωΑ-Ω]/u.test(r) && ENGINE_GREEK.includes(r.replace('_', ''))) { put('name', r.length); continue; } // (sin2θ_W, NG-78)

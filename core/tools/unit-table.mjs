@@ -22,8 +22,8 @@ try {
   [units, prefixes, currencies] = ['units', 'prefixes', 'currencies'].map((f) => readFileSync(join(dir, D, 'data', f + '.xml.in'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''));
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
-// (the flags before a name: a an abbreviation, whose case counts; without it the case does not)
-const namesOf = (xml) => Array.from(xml.matchAll(/<_?names[^>]*>([^<]*)</g)).flatMap((m) => m[1].split(',')).map((n) => /^(?:([^:]*):)?(.*)$/.exec(n.trim())).map((m) => ({ name: m[2], short: /a/.test(m[1] || '') }));
+// (the flags before a name: a an abbreviation, whose case counts; without it the case does not; c: its case counts, Sh, NG-443)
+const namesOf = (xml) => Array.from(xml.matchAll(/<_?names[^>]*>([^<]*)</g)).flatMap((m) => m[1].split(',')).map((n) => /^(?:([^:]*):)?(.*)$/.exec(n.trim())).map((m) => ({ name: m[2], short: /a/.test(m[1] || '') || (/c/.test(m[1] || '') && m[2].length === 2) }));
 const letters = (n, least) => new RegExp('^\\p{L}{' + least + ',}$', 'u').test(n), sorted = (l) => Array.from(new Set(l)).sort();
 const single = [], whole = [], abbr = [], made = [];
 for (const m of units.matchAll(/<(unit|builtin_unit)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
