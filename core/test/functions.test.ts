@@ -42,5 +42,7 @@ test('FN-Q the quantities of a formula of one\'s own: π is the number, sinθ₁
   assert.deepEqual(at('"kg" + v'), ['"kg" + [v]']); // (a text is no quantity)
   assert.equal(of('min(a, b) + min c'), 'a b min c'); // (min is the minute too: a function before brackets)
   assert.equal(of('ma θ + maθ'), 'ma θ maθ'); // (ma is no function: one name)
+  // (a function before a number is that function: sin2θ asked for a quantity "sin2θ")
+  assert.deepEqual(['sin2θ', '2cos3a', 'ln2x', 'tan2πθ', 'x1 + a2', 'log2x', 'sin2'].map((t) => quantities(t).map((q) => q.name).join(' ')), ['θ', 'a', 'x', 'θ', 'x1 a2', 'x', '']);
   assert.deepEqual(quantities('2\\μ'), [{ name: 'μ', a: 1, b: 3 }]);
 });

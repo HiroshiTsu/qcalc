@@ -514,6 +514,8 @@ jobs:
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts defs --part 1/8 --jobs 4
           # (variables and functions with names run together, 2ax1 with a and x1: the value by worked arithmetic; NG-574 was not seen, as this was run by hand only)
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts joined --part 1/4 --jobs 4
+          # (what stands in a cell, beside the same with every cell in brackets of its own; no 2.2.0 needed, NG-559 to NG-572)
+          r node tests/reading/cell-texts.cjs --every 2
           # (every name of a unit with 2 or 3 right after it, NG-567: a quarter here, all in the full test, EN-against-units)
           r node tests/reading/against-old.cjs "$RUNNER_TEMP/old220" --texts units --part 1/4 --jobs 4
           # (one value wherever an expression is typed: the lines, r =, t, the table, the tangent, the areas, the volumes, the sliders)

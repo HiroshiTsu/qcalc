@@ -249,6 +249,9 @@ const ROWS = [
   ['5 d/dx', null, 'NG-329'], ['d/dx + 1', null, 'NG-329'],
   ['gcd (12), 18', 6, 'NG-235'], ['gcd (12) + 6, 27', 9, 'NG-424'], ['3 R_∞ / rydberg', 3, 'NG-215'],
   ['integrate(2x, x, x, 3) where x = 1', 8, 'NG-333'], ['integrate(x y, y, 0, x) where x = 2', 4, 'NG-336'], ['integrate(integrate(x y, y, 0, x), x, 0, 1) where z = 1', 0.125, 'NG-336'], ['limit((x²−y²)/(x−y), y, x) where x = 3', 6, 'NG-336'], ['3 × (¬1 and 1)', 0, 'NG-335'], ['1 + (¬2 or 0)', 1, 'NG-335'], ['(¬1) and 1', 0, 'NG-335'], ['¬5 + 0', -6, 'NG-335: alone, the bits as before'],
+  ['∫(0, 1) x dx', null, 'NG-146'], ['∫[0, 1] x dx', null, 'NG-146'], ['∫(0, 1) 2x dx', null, 'NG-146'], ['3 + nCr²(4,2)', 39, 'NG-823'], ['|nPr⁴(3,2)|', 1296, 'NG-823'], ['mean(2, nCr^2(2,1))', 3, 'NG-823'],
+  ['5½ x', 5.5 * x, 'cover'], ['x½', x / 2, 'cover'], ['log_(4) 16', null, 'D-140'], ['x½x', x * x / 2, 'cover'], ['5 = ', 5, 'D-144'], ['integrate(', null, 'D-140'],
+  ['[mod(7, 3)  mod(7, 4)]', '[1  3]', 'NG-572'], ['[7 mod(7, 4)]', '[7  3]', 'NG-572'], ['[7 5 mod 3]', '[7  2]', 'NG-561'], ['[30 min (3)]', '[(30 min)  3]', 'NG-563'], ['integral x² dx', 'x³ / 3 + C', 'NG-146'], ['3 integral x² dx + 1', 'x³ + 3C + 1', 'NG-146'],
 ];
 // (2.2.1, the reviewer 12-23 03:08) read wrong today, handed over and not mended: [as typed, what is right, its number]. reading-cross.cjs says how many are still so, and
 // stops at one that is right now: take it up to ROWS then

@@ -15,8 +15,8 @@ const ROOT = path.join(__dirname, '../..'), N = Number(opt('n', 1500)), SEED = S
 const MODULES = ['tree.ts', 'write.ts'];
 const { KINDS } = require('./tree-kinds.cjs');
 const src = fs.readFileSync(path.join(ROOT, 'app/assets/qalc-core.js'), 'utf8'), run = new Uint8Array(src.length), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cover-'));
-const RUNS = [['tree-oracle.cjs', '--n', String(2 * N)], ['own-inside.cjs', '--read']].concat(Object.keys(KINDS).map((k) => ['tree-oracle.cjs', '--kind', k, '--n', String(k === 'forms' ? 4 * N : N)]), [['tree-oracle.cjs', '--door', 'giac', '--n', String(Math.round(N / 2))], ['tree-broken.cjs', '--n', String(4 * N)], ['reading-cross.cjs', '--n', '100'], ['accepted.cjs'], ['bare-args.cjs'],
-  ['own-units.cjs'], ['sliders-drawn.cjs'], ['names-put.cjs'], ['own-angles.cjs']]); // (reading-cross: the decided rows; own-units and those after it, 2.3.0: the user's own names, a slider, a name of the notes, NG-844, NG-147)
+// (the letters given by where and to a function, where in brackets, the names of the units: each with a value worked out from outside; NG-548 to NG-574)
+const RUNS = [['tree-oracle.cjs', '--n', String(2 * N)], ['own-inside.cjs', '--read'], ['given-letters.cjs'], ['where-inside.cjs'], ['unit-names.cjs'], ['own-units.cjs'], ['cell-texts.cjs', '--every', '3'], ['sliders-drawn.cjs'], ['names-put.cjs'], ['own-angles.cjs']].concat(Object.keys(KINDS).map((k) => ['tree-oracle.cjs', '--kind', k, '--n', String(k === 'forms' ? 4 * N : N)]), [['tree-oracle.cjs', '--door', 'giac', '--n', String(Math.round(N / 2))], ['tree-broken.cjs', '--n', String(4 * N)], ['reading-cross.cjs', '--n', '100'], ['accepted.cjs'], ['bare-args.cjs']]); // (reading-cross: the decided rows)
 let files = 0;
 for (const [i, a] of RUNS.entries()) {
   const d = path.join(dir, String(i)), r = spawnSync(process.execPath, [path.join(__dirname, a[0]), ...a.slice(1), '--seed', SEED], { cwd: ROOT, env: Object.assign({}, process.env, { NODE_V8_COVERAGE: d }), encoding: 'utf8', maxBuffer: 1 << 28 });
