@@ -31,8 +31,17 @@
   - button "面積・長さ ▾"
   - button "立体にする ▾"
   - button "計測 ▾"
+  - text: 仕事とくらし（タップして、スライダーを動かします）
+  - group "仕事とくらし":
+    - button "毎月の積立"
+    - button "何個で黒字か"
+    - button "ローンの残高"
+    - button "車が止まる距離"
+    - button "昼の長さ"
   - text: サンプル（タップすると描きます）
   - group "サンプル":
+    - button "ちょうちょ"
+    - button "花の模様"
     - button "波"
     - button "放物線と直線"
     - button "3 次関数"

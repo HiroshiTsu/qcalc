@@ -8,6 +8,7 @@
 //   U202 a tap puts it into the field (1,234.5 as pasted; full-width; a value from a list asked about); not offered again
 //   U203 not while something is typed, after 10 minutes, or without a text; words with no number are not put in, and it says so
 // Usage: node tests/ui/test-ui230.js [<url>]
+const NEXT_ANGLE = require('./next-angle.js');
 const { chromium } = require('playwright');
 const { open, counter, sleep } = require('./lib-review210.js');
 const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
@@ -20,9 +21,22 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en' }), p = H.page;
     const s = await chips(p), title = await p.evaluate(() => document.querySelector('.bar .title').offsetWidth > 20);
     C.check('U401', 'as at first: the angle only, and the name of the app has its place', s.length === 1 && /^angle:/.test(s[0]) && title, { s, title });
-    await p.evaluate(() => document.getElementById('chip-angle').click()); await sleep(300);
+    await p.evaluate(NEXT_ANGLE); await sleep(300);
     const s2 = await chips(p);
     C.check('U401b', 'the angle changed: still the only one', s2.length === 1 && s2[0] !== s[0], s2);
+    await H.ctx.close();
+  }
+  {
+    // (D-165) DEG, then the value: two taps for each of the four; the list closes, Back closes it with nothing changed; the line kept after = is worked out again as with the chip of the digits
+    const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: { settings: { angle: 'deg', auto_rates: false } } }), p = H.page;
+    const list = () => p.evaluate(() => (document.querySelector('#sheet.open') ? Array.from(document.querySelectorAll('#sheet .quick-row')).map((r) => r.getAttribute('aria-label') + ' ' + r.children.length + ' ' + (r.querySelector('[aria-checked="true"]') || {}).textContent) : null));
+    const set = () => p.evaluate(() => { const s = JSON.parse(String(localStorage.getItem('qalc.settings') || '{}').replace(/^[^{]*/, '')); return [s.angle, s.approx, s.base, s.precision]; });
+    await p.click('#chip-angle'); await sleep(400); const l1 = await list(); await p.evaluate(() => window.qalcBack()); await sleep(300); const l2 = await list(), at = [];
+    await p.evaluate(() => { const x = document.getElementById('expr'); x.value = '1/7'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(500); await p.evaluate(() => document.querySelector('#grid .key.eq').click()); await sleep(1500);
+    for (const k of ['precision:30', 'approx:approx', 'base:16', 'angle:gra']) { await p.click('#chip-angle'); await sleep(350); await p.click('#sheet [data-key="' + k + '"]'); await sleep(900); at.push([k, await list(), (await set()).join(' '), (await chips(p)).join(' ')]); }
+    const field = await p.evaluate(() => document.getElementById('expr').value);
+    await p.click('#chip-angle'); await sleep(350); await p.click('#sheet [data-key="precision:other"]'); await sleep(400); const other = await p.evaluate(() => !!document.querySelector('#sheet.open input, .panel.open input, input.prompt, #sheet input'));
+    C.check('U404', 'DEG opens the list; every value two taps away', !!l1 && l1.length === 4 && /3 DEG/.test(l1[0]) && /3 AUTO/.test(l1[1]) && /4 DEC/.test(l1[2]) && /7 15/.test(l1[3]) && l2 === null && at.every((x) => x[1] === null) && /30$/.test(at[0][2]) && /approx/.test(at[1][2]) && / 16 /.test(at[2][2]) && /^gra/.test(at[3][2]) && /prec:30/.test(at[0][3]) && field === '1/7' && other, { l1, l2, at, field, other });
     await H.ctx.close();
   }
   {

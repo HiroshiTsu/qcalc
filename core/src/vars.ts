@@ -184,6 +184,15 @@ export function definitionTyped(sig: string, expr: string): { sig: string; expr:
   const names = argsOf(inBrackets(sig)).map((a) => a.replace(/^(?:\\|["'])|["']$/g, '')), typed = (n: string): string => n.replace(/^([a-w])_$/, '$1');
   return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
 }
+/** ((2.2.2, NG-439) ansπ, ansα: ans times it for the engine, one word here: written apart, but for a name of the user's (mine) and in a text. */
+export function ansApart(s: string, mine: (w: string) => boolean): string {
+  return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && /^[πθ]?ans[1-5]?[^\x00-\x7f]/.test(w) && !mine(w) ? w.replace(/ans[1-5]?/, ' $& ').trim() : w; }).join('');
+}
+/** name := body and name = body ('' for no name alone on the left); kept: the engine keeps the value by itself (name = …, with no := or save in it). */
+export function nameAndBody(s: string): { name: string; body: string; kept: boolean; saves: boolean } {
+  const h = headOf(s), m = h && h.args === null && !h.body.startsWith('=') ? h : null, body = m ? m.body.trimStart() : '', saves = /:=|save\s*\(/.test(body);
+  return { name: m ? m.name : '', body, kept: !!m && m.sign === '=' && !saves, saves };
+}
 type Call = { readonly at: number; readonly name: string; readonly typed: string; readonly open: number; close: number; readonly cuts: number[]; readonly inside: Call[]; now: string };
 
 /** A letter read as something of the engine's, not as a letter: the unit (a: the are), the constant (c: the speed of light) or the prefix (the k of 2k: 1000). */
@@ -202,11 +211,14 @@ const RUN = new RegExp('(?<![\\p{L}\\p{N}_])[\\d.,½⅓¼¾⁰¹²³⁴-⁹]*[\\
 export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<number> {
   const out = new Set<number>(), w = /(?<![\p{L}\p{N}_])where(?![\p{L}\p{N}_])/u.exec(s);
   if (!w) return out;
-  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index!, b: w.index + m.index! + m[0].length }));
+  const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*(\\?)(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ slash: !!m[1], name: m[2], a: w.index + m.index!, b: w.index + m.index! + m[0].length }));
+  const slashed = heads.some((h) => h.slash);
   type Run = { readonly of: string; readonly at: readonly { readonly w: string; readonly a: number }[]; readonly tight: boolean };
   const runs: Run[] = [], measured = new Set<string>(), given = (u: string): boolean => Array.from(u).every((c) => names.includes(c));
   heads.forEach((h, i) => {
     const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
+    // (\q where \q = (2*cm) and \c = 1 and \m = 3, as the engine writes it: the unknowns have their \, so cm is the centimetre there, NG-568)
+    if (slashed) for (const u of s.slice(h.b, end).matchAll(/(?<![\\\p{L}\p{N}_])\p{L}+(?![\p{L}\p{N}_]|\s*\()/gu)) if (!'xyz'.includes(u[0]) && !ownName(u[0]) && (ONE_UNIT.test(u[0]) || isUnit(u[0]))) { out.add(h.b + u.index!); measured.add(h.name); }
     for (const m of s.slice(h.b, end).matchAll(RUN)) {
       const from = h.b + m.index! + m[0].length - m[2].length, at: { w: string; a: number }[] = [];
       for (const u of m[2].matchAll(/\p{L}+/gu)) { if ('xyz'.includes(u[0]) || ownName(u[0]) || !(ONE_UNIT.test(u[0]) || isUnit(u[0]))) break; at.push({ w: u[0], a: from + u.index! }); }
