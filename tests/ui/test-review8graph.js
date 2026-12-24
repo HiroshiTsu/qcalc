@@ -108,7 +108,7 @@ const defined = async (H, name) => { const r = await H.calc(name); return r.resu
       const n1 = (await plots(H.page)).length;
       await back(H.page);
       await H.page.evaluate(NEXT_ANGLE); await sleep(800);
-      const chip = await H.page.evaluate(() => document.getElementById('chip-angle').textContent);
+      const chip = await H.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent);
       await graph(H.page, 12000);
       const after = (await plots(H.page)).slice(n1);
       await H.page.evaluate(() => { const p = Array.from(document.querySelectorAll('.panel.open')).pop(); Array.from(p.querySelectorAll('button')).find((b) => /^Calculus/.test(b.textContent.trim())).click(); });

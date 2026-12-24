@@ -136,7 +136,7 @@ async function open(browser, o) {
   await P.page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click());
   await sleep(4000);
   const h = await P.page.evaluate(() => { const t = localStorage.getItem('qalc.history') || '[]'; const a = JSON.parse(t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t); return a.map((l) => ({ r: String(l.result), angle: l.angle || null })); });
-  const angleNow = await P.page.evaluate(() => (document.getElementById('chip-angle') || {}).textContent || '');
+  const angleNow = await P.page.evaluate(() => (document.querySelector('#chip-angle .chip-unit') || {}).textContent || '');
   await P.ctx.close();
   const last = h[h.length - 1] || {};
   check('CI06', 'radians: ' + d0.line + '; edited in ' + angleNow + ': ' + last.r, /^2 × sin\(30\) × x ≈ −1\.97606324818572/.test(d0.line || '') && /^2 × sin\(30\) × x ≈ −1\.97606324818572/.test(last.r || '') && /DEG|度/.test(angleNow), [d0, h, angleNow]);
