@@ -16,8 +16,9 @@ const defines = (s) => { const h = headOf(s); return h && !h.body.startsWith('='
 const rightOf = (s) => { const h = defines(s); return h ? h.body : s; };
 const ANY = /^[\p{L}_][\p{L}\p{N}_]*$/u, FORM = /^\\?[\p{L}_][\p{L}\p{Nd}_]*$/u, TYPED = /^[\p{L}_][\p{L}\d_₀-₉]*$/u, LETTER = /^[a-zA-Z]$/;
 const NOTE = 'A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
-const NOTE_CHAR = new RegExp('[' + NOTE + '0-9]'), NOTE_LETTER = new RegExp('[' + NOTE.replace('_', '') + ']'), NOTE_OTHERS = new RegExp('[^' + NOTE + '0-9]+', 'g');
-const NOTE_LINE = new RegExp('^\\s*([' + NOTE + '][' + NOTE + '0-9]*)\\s*[=＝]\\s*([^=].*)$');
+const NOTE_PART = NOTE + '0-9₀-₉';
+const NOTE_CHAR = new RegExp('[' + NOTE_PART + ']'), NOTE_LETTER = new RegExp('[' + NOTE.replace('_', '') + ']'), NOTE_OTHERS = new RegExp('[^' + NOTE_PART + ']+', 'g');
+const NOTE_LINE = new RegExp('^\\s*([' + NOTE + '][' + NOTE_PART + ']*)\\s*[=＝]\\s*([^=].*)$');
 const isName = (w) => ANY.test(w);
 const isFormName = (w) => FORM.test(w);
 const isTypedName = (w) => TYPED.test(w);
