@@ -328,7 +328,7 @@ if (require.main === module) (async () => {
     for (const l of fs.readFileSync(path.join(__dirname, 'people-doors.txt'), 'utf8').split('\n')) if (l.trim() && !l.startsWith('# ')) L.push({ t: l.replace(/^,\t/, '').trim(), comma: l.startsWith(',\t'), from: 'doors' });
     for (const t of fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n')) if (t.trim() && !/^#/.test(t)) L.push({ t: t.trim(), from: 'people' });
   }
-  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : { t: a, from: 'also' }); }
+  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.replace(/^,\t/, '').trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : Object.assign({ t: a, from: 'also' }, t.startsWith(',\t') ? { comma: true } : {})); } // (",", a tab: with the decimal comma)
   // (with a decimal comma too, where there is one)
   for (const q of L.slice()) if (q.from !== 'table' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());

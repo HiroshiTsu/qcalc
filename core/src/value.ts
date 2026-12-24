@@ -68,6 +68,7 @@ export function wideDec(h: Row): string { return h && h.input && typeof h.input 
 /** What a line of the history gives as one term, in the engine's form; null when it cannot be used. */
 export function insertText(h: Row): string | null {
   if (h.big || h.cut || (h.tool && typeof h.input !== 'string')) return null; // ((2.0.0) a line of a tool of IT: its answer is text; (NG-735) or a number beside it, 1 (true))
+  if (typeof h.input === 'string' && /[=<>≤≥≠] ?[^=]* and .*[=<>≤≥≠]/.test(h.input)) return null; // (x = 1 and y = 6: no one value; #n × 3 was 3(x = 1 and y = 6))
   // the engine's text is already the value: for "x = 2" it is 2, for "x = 2 or x = −2" [2  −2]; ((2.0.1, fix/ans-input) not a text
   // that names ans, saved before 2.0.1: the line's decimals, see ansResolved())
   if (wideDec(h)) return bare(String(h.input)); // ((2.2.1, NG-97) without the zeros kept for its width

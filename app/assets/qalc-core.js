@@ -7758,6 +7758,8 @@ function wideDec(h) { return h && h.input && typeof h.input === 'string' && !h.b
 function insertText(h) {
  if (h.big || h.cut || (h.tool && typeof h.input !== 'string'))
   return null;
+ if (typeof h.input === 'string' && /[=<>≤≥≠] ?[^=]* and .*[=<>≤≥≠]/.test(h.input))
+  return null;
  if (wideDec(h))
   return bare(String(h.input));
  if (h.input && !namesAns(h.input))
