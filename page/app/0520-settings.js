@@ -396,19 +396,30 @@
   // bottom row (0, =) went off the screen. Then the field's area is as high as there is room for, and scrolls; else nothing is set (its
   // height is its content's, and what shows above it, the names to choose, is not cut). Only when the keys are under it (one column)
   const entryBox = $('.entry'), keysEl = $('#keypad');
+  // ((2.2.1, NG-150, the owner's phone 12-24 09:58) worked out from the screen as it is with nothing set, each time: until then the room was read off
+  // the field as already cut, so that a cut once made (the phone's keyboard open: a low screen) was never let go, and each opening cut more, down to
+  // a strip of 13 px with no field in it. Never lower than a line of the expression (ENTRY_LEAST): what is typed stays in sight
+  const ENTRY_LEAST = 64;
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
+    const was = entryBox.style.maxHeight, at = entryBox.scrollTop;
+    entryBox.style.maxHeight = '';
     const e = entryBox.getBoundingClientRect(), k = keysEl.getBoundingClientRect();
-    if (k.top < e.bottom - 1) { if (entryBox.classList.contains('capped')) { entryBox.classList.remove('capped'); entryBox.style.maxHeight = ''; } return; }
-    const room = Math.floor(window.innerHeight - e.top - (k.bottom - e.bottom));
-    const need = entryBox.scrollHeight;
-    if (need > room + 1 && room > 0) {
-      const v = room + 'px';
-      if (entryBox.style.maxHeight !== v) entryBox.style.maxHeight = v;
-      entryBox.classList.add('capped');
-    } else if (entryBox.classList.contains('capped')) { entryBox.classList.remove('capped'); entryBox.style.maxHeight = ''; }
+    const over = k.top < e.bottom - 1 ? 0 : k.bottom - window.innerHeight; // (two columns: the keys are beside it)
+    const cut = over > 0.5 && e.height > ENTRY_LEAST;
+    if (cut) entryBox.style.maxHeight = Math.max(ENTRY_LEAST, Math.floor(e.height - over)) + 'px';
+    entryBox.classList.toggle('capped', cut);
+    if (cut) entryBox.scrollTop = at;
+    if (cut && entryBox.style.maxHeight !== was) fieldInSight();
   }
-  if (entryBox && typeof ResizeObserver === 'function') new ResizeObserver(() => fitEntry()).observe(entryBox);
+  // (the part of the cut area that is shown: the field, or the notation that stands for it)
+  function fieldInSight() {
+    const f = ['#mlfield', entryBox.classList.contains('nat-same') ? '#mathview' : '#expr'].map((q) => $(q)).find((x) => x && x.offsetParent);
+    if (!f) return;
+    const b = entryBox.getBoundingClientRect(), r = f.getBoundingClientRect();
+    if (r.bottom > b.bottom) entryBox.scrollTop += Math.min(r.bottom - b.bottom, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
+  }
+  if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); }
   window.addEventListener('resize', () => fitEntry());
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings

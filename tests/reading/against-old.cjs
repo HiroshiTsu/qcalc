@@ -215,7 +215,8 @@ function agrees(n, n0, set) {
 }
 // (looked at and worked out, 12-24)
 const SET_OK = [['places', /^1 000e-1!$/, '100!, 9.33E157 with two places'], ['alwaysexact', /^(?:1[.,]234[.,]56 €|\$5 \\\$\$|1\/deg)$/, 'MR × 3 is $15, 3 deg^−1: the money and the unit as typed, the same value'],
-  ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers']];
+  ['approx', /^log₂\(log₃\s+log₂\s+log₃ 9\)$/, 'log₂ 0 is −∞; 2.2.0: +∞. Refused, and said, with approximate answers'],
+  ...['base2', 'base8', 'base16'].flatMap((b) => [[b, /^3\+4i to polar$/, 'the same numbers, in that base; no answer in 2.2.0'], [b, /^(?:stdev|var)\(1,2,3\)$/, 'typed where the comma is the decimal sign: 1,2,3 is no number there; 2.2.0: 0 / 0. Refused, and said'], [b, /^log₂\(x\) = 3$/, 'x is 8']])];
 async function withSettings(T, sets, kept) {
   const rows = [], count = {}, L = sets.flatMap((set) => T.filter((q) => (set === 'comma' ? !q.comma : true)).map((q) => ({ q, set }))), t0 = Date.now(); // now-ok: the time it took
   const usual = new Map();
