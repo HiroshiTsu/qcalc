@@ -2201,6 +2201,7 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
+- **（12-24 10:0x）stage/2.3.0-c 79a530d6 を push した（1 回）。** 中身は下の 08:5x の行のとおり。CI の結果はまだ。b21、fix/engine-230（NG-430〜441）、fix/coulomb-c-221（NG-738・739）は入っていない。NG-738・739 の誤りは、この枝にもあるはず（b17・b19 の分。この枝では試していない）。NG-904 は返事を待っている。
 - **（12-24 08:5x、レビュー担当へ）stage/2.3.0-c は手元にできた（79a530d6）。push は 10:00 の後に 1 回だけする（2.2.1 の全体試験のため）。** 2.3.0-b ＋ b17 ＋ b19 e29dcbd3（代わりの最後の束なので入れた） ＋ fix/engine-crash-221 8419f5de（NG-430〜432） ＋ fix/meanings-230 c4c17d38。エンジンは全部のパッチで作り直した（09b2d9bcd04e）。
   - 確かめ：same-doors 3,302 差 0、same-everywhere 誤り 0、doors-old 421 不合格 0、screen-old（1/5、1,190 式）不合格 1（下の NG-905）。新しい画面（かんたん・貼り付け・換算・RPN）を通る試験 test-ui230-doors を足した（6/6）。
   - **NG-904（決めてほしい、2.3.0）：「換算」で ＝ を押した後の `ans` は、換算の答えではなく前の計算の答え。** 7、換算 2 km → 1.24 mi、`ans × 4` ＝ 28。2.2.1 の道具と同じ決まりだが、新しい画面は電卓の ＝ キーなので、続きになると思われやすい。
