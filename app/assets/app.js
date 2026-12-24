@@ -20492,28 +20492,30 @@
   // is seen more and more edge-on, instead of ending at once; until then it came and went while turning)
   // (1.12.0, BG19: the layer is the floor itself, in the box's axes, so that it is drawn again with only a
   // new projection while the graph is turned: the lamp then stays on the box, see draw3d)
+  // ((2.3.0, NG-153) the box turned upside down: its top is the floor then (o.up: 1, the face at +EZ; else −1, at −EZ), and the lamp is on its other side)
+  // ((2.3.0, NG-153) o.dim: how strong the shadow of each group is, its share of what is not see-through; null when all are whole)
   function floorShadow(g, tb, o) {
-    const { RV, EX, EY, EZ, cam } = o;
+    const { RV, EX, EY, EZ, cam } = o, dn = o.up === 1 ? 1 : -1;
     // the direction of the lamp in the box's axes (u, v, w): the camera's axes turned back (camN)
-    const lp = o.lamp || lampInBox(RV), lw = lp[2];
+    const lp = o.lamp || lampInBox(RV), lw = -dn * lp[2];
     if (!(lw > 0.2)) return null;
-    const fadeIn = smoothStep(0.2, 0.35, lw) * smoothStep(0, 0.15, -RV[8]);
+    const fadeIn = smoothStep(0.2, 0.35, lw) * smoothStep(0, 0.15, dn * RV[8]) * (dn > 0 ? smoothStep(-0.05, 0.2, -RV[5]) : 1); // (the top only where it is the lower face on the screen: no shadow on the ceiling of a box seen from below)
     if (!(fadeIn > 0.004)) return null;
     const Lr = o.layer || floorLayer(tb, o, lp);
     if (!Lr.px) return { px: 0, layer: Lr };
     const alpha = fadeIn * (o.k === undefined ? 1 : o.k), S = cam.S, Ru = Lr.Ru, Rv = Lr.Rv;
     g.save();
-    // (a cell (i, j) of the layer is the point u = i / Ru − EX, v = j / Rv − EY of the floor, w = −EZ: the
+    // (a cell (i, j) of the layer is the point u = i / Ru − EX, v = j / Rv − EY of the floor, w = −EZ (or EZ): the
     // projection is parallel, so the layer is laid on the floor by one affine map, and it covers the floor
     // and nothing else: no clip, which made every frame of a turn slower)
-    g.transform(S * RV[0] / Ru, -S * RV[3] / Ru, S * RV[1] / Rv, -S * RV[4] / Rv, cam.cx - S * (RV[0] * EX + RV[1] * EY + RV[2] * EZ), cam.cy + S * (RV[3] * EX + RV[4] * EY + RV[5] * EZ));
+    g.transform(S * RV[0] / Ru, -S * RV[3] / Ru, S * RV[1] / Rv, -S * RV[4] / Rv, cam.cx - S * (RV[0] * EX + RV[1] * EY - RV[2] * dn * EZ), cam.cy + S * (RV[3] * EX + RV[4] * EY - RV[5] * dn * EZ));
     g.globalAlpha = alpha;
     g.imageSmoothingEnabled = true;
     // (only the part of the layer with a shadow, BG19)
     const b = Lr.box;
     g.drawImage(Lr.canvas, b[0], b[1], b[2], b[3], b[0], b[1], b[2], b[3]);
     g.restore();
-    return { px: Lr.px, cells: [Lr.LW, Lr.LH], fade: Math.round(fadeIn * 1000) / 1000, alpha: Math.round(alpha * 1000) / 1000, kept: !!o.layer, layer: Lr };
+    return { px: Lr.px, cells: [Lr.LW, Lr.LH], fade: Math.round(fadeIn * 1000) / 1000, alpha: Math.round(alpha * 1000) / 1000, up: dn, top: Lr.top, kept: !!o.layer, layer: Lr };
   }
   // the lamp (LAMP, in the camera's axes) in the box's axes for the view RV (its columns)
   function lampInBox(RV) {
@@ -20524,14 +20526,17 @@
   // wide; a whole number of cells across the floor), lp the lamp in the box's axes; the triangles are in the
   // camera's axes of o
   function floorLayer(tb, o, lp) {
-    const { RV, EX, EY, EZ, cam } = o, [lu, lv, lw] = lp;
+    const { RV, EX, EY, EZ, cam } = o, [lu, lv] = lp, dn = o.up === 1 ? 1 : -1, lw = -dn * lp[2], dim = o.dim || null;
     const T = tb.f, nt = tb.n, R = Math.max(8, cam.S / 2), LW = Math.ceil(2 * EX * R), LH = Math.ceil(2 * EY * R), n = LW * LH, Ru = LW / (2 * EX), Rv = LH / (2 * EY);
     const C = o.cache;
-    if (!C.floorBuf || C.floorBuf.n < n) C.floorBuf = { n, h: new Float32Array(n), a: new Float32Array(n), m: new Float32Array(n), b1: new Float32Array(n), b2: new Float32Array(n), b3: new Float32Array(n), hb: new Float32Array(n), t: new Float32Array(n) };
-    const B = C.floorBuf, fh = B.h;
+    if (!C.floorBuf || C.floorBuf.n < n) C.floorBuf = { n, h: new Float32Array(n), a: new Float32Array(n), m: new Float32Array(n), b1: new Float32Array(n), b2: new Float32Array(n), b3: new Float32Array(n), hb: new Float32Array(n), op: new Float32Array(n), t: new Float32Array(n) };
+    const B = C.floorBuf, fh = B.h, op = B.op;
     fh.fill(Infinity, 0, n);
+    if (dim) op.fill(0, 0, n);
     let h0 = 0, h1 = 0, h2 = 0;
+    let k0 = 1;
     const px = (i, l0, l1, l2) => { const h = l0 * h0 + l1 * h1 + l2 * h2; if (h < fh[i]) fh[i] = h; };
+    const pxDim = (i, l0, l1, l2) => { px(i, l0, l1, l2); if (k0 > op[i]) op[i] = k0; }, put = dim ? pxDim : px;
     const fx = [0, 0, 0], fy = [0, 0, 0], fz = [0, 0, 0], iS = 1 / cam.S;
     for (let t = 0; t < nt; t++) {
       for (let m = 0; m < 3; m++) {
@@ -20539,11 +20544,12 @@
         const xc = (T[k] - cam.cx) * iS, yc = (cam.cy - T[k + 1]) * iS, zc = T[k + 2];
         const u = RV[0] * xc + RV[3] * yc + RV[6] * zc, v = RV[1] * xc + RV[4] * yc + RV[7] * zc, w = RV[2] * xc + RV[5] * yc + RV[8] * zc;
         // along the light down to the floor, on the layer
-        const h = w + EZ > 0 ? w + EZ : 0, f = h / lw;
+        const h = EZ - dn * w > 0 ? EZ - dn * w : 0, f = h / lw;
         fx[m] = (u - lu * f + EX) * Ru; fy[m] = (v - lv * f + EY) * Rv; fz[m] = h;
       }
       h0 = fz[0]; h1 = fz[1]; h2 = fz[2];
-      rasterTri(fx[0], fy[0], fx[1], fy[1], fx[2], fy[2], LW, LH, px);
+      if (dim) { k0 = dim[tb.gk[t]]; if (!(k0 > 0)) continue; }
+      rasterTri(fx[0], fy[0], fx[1], fy[1], fx[2], fy[2], LW, LH, put);
     }
     // the strength (1 under a surface on the floor, 0.28 under one at the top of the box) and the height
     const A = B.a, M = B.m, H2 = 2 * EZ;
@@ -20552,11 +20558,11 @@
       const h = fh[i];
       if (h === Infinity) { A[i] = 0; M[i] = 0; fh[i] = 0; continue; }
       const f = h < H2 ? h / H2 : 1;
-      A[i] = 1 - 0.72 * f; M[i] = 1; fh[i] = h; any++;
+      A[i] = (1 - 0.72 * f) * (dim ? op[i] : 1); M[i] = 1; fh[i] = h; any++;
     }
     const L = C.floorLayer || (C.floorLayer = document.createElement('canvas'));
     if (L.width !== LW || L.height !== LH) { L.width = LW; L.height = LH; }
-    const out = { canvas: L, Ru, Rv, LW, LH, px: any, box: [0, 0, LW, LH] };
+    const out = { canvas: L, Ru, Rv, LW, LH, px: any, top: 0, box: [0, 0, LW, LH] };
     if (!any) return out;
     const img = new ImageData(LW, LH), d = img.data, col = o.dark ? [0, 0, 0] : [28, 38, 66], A0 = (o.dark ? 0.5 : 0.3) * 255;
     let bx0 = LW, bx1 = -1, by0 = LH, by1 = -1;
@@ -20570,7 +20576,7 @@
       f = f < 0 ? 0 : f > 1 ? 1 : f;
       const s = f < 0.5 ? B.b1[i] + (B.b2[i] - B.b1[i]) * f * 2 : B.b2[i] + (B.b3[i] - B.b2[i]) * (f * 2 - 1);
       const o4 = i * 4;
-      d[o4] = col[0]; d[o4 + 1] = col[1]; d[o4 + 2] = col[2]; d[o4 + 3] = s * A0;
+      d[o4] = col[0]; d[o4 + 1] = col[1]; d[o4 + 2] = col[2]; d[o4 + 3] = s * A0; if (d[o4 + 3] > out.top) out.top = d[o4 + 3];
       if (d[o4 + 3]) { const y = (i / LW) | 0, x = i - y * LW; if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (y < by0) by0 = y; if (y > by1) by1 = y; }
     }
     L.getContext('2d').putImageData(img, 0, 0);
@@ -21660,7 +21666,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         for (let ix = 0; ix < NL; ix++) {
           let cx = ix / (NL - 1) * 2 - 1, cy = iy / (NL - 1) * 2 - 1, r2 = cx * cx + cy * cy;
           if (r2 > 1) { const r = Math.sqrt(r2); cx /= r; cy /= r; r2 = 1; }
-          const cz = -Math.sqrt(1 - r2), cosT = -cz, om = 1 - cosT, fr = F0 + (1 - F0) * om * om * om * om * om;
+          const cz = -Math.sqrt(1 - r2), cosT = -cz, om = Math.min(0.9, 1 - cosT), fr = F0 + (1 - F0) * om * om * om * om * om;
           const rx = 2 * cosT * cx, ry = 2 * cosT * cy, rz = 2 * cosT * cz + 1;
           const rl = rx * Lx + ry * Ly + rz * Lz;
           const env = groundI + (skyI - groundI) * sm(-0.3, 0.45, RV[2] * rx + RV[5] * ry + RV[8] * rz) + lampI * lampAt(rx, ry, rz) + (rl > 0.99 ? 60 * Math.pow(rl, 1500) : 0);
@@ -21732,8 +21738,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // (with no face left before what is drawn behind: an odd number of faces in all is a gap at an
         // edge, not counted; otherwise the liquid goes on to what is drawn behind)
         if (end && (!inl || m === n0)) break;
-        // two faces at nearly the same depth (a sliver, where two sheets meet at an edge): neither counts
-        if (!end && m + 1 < n0 && dep[i * K + idx[m + 1]] - d < 0.004 && dep[i * K + idx[m + 1]] < z) { m++; continue; }
+        // two faces at nearly the same depth, both seen edge-on (a sliver at the rim, where two sheets meet): neither counts. ((2.3.0, NG-154) seen from the front they count: where the
+        // surface goes through z = 0 the solid is as thin as nothing, but its two skins are there, as beside it; left out, the white page showed as a dotted line)
+        if (!end && m + 1 < n0 && dep[i * K + idx[m + 1]] - d < 0.004 && dep[i * K + idx[m + 1]] < z && lut[shd[k] * 4 + 2] > 11 && lut[shd[i * K + idx[m + 1]] * 4 + 2] > 11) { m++; continue; }
         if (inl) {
           // a stretch of gelatin: it scatters its pale color, and what comes through is less by that and by what it absorbs
           const len = (end ? z : d) - from, s = SCAT * (1 - ex(BETA * len));
@@ -22816,8 +22823,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const wb = RV[8] > 1e-9 ? EZ : -EZ;
     const stx = niceStep(x1 - x0, 4), sty = niceStep(y1 - y0, 4), stz = niceStep(z1 - z0, 4);
     const gx = gridValues(x0, x1, stx, 40), gy = gridValues(y0, y1, sty, 40), gz = gridValues(z0, z1, stz, 40);
-    // a path on the floor of the box (z at its bottom), from points (u, v)
-    const pane0 = (pts) => { pts.forEach(([u, v], i) => { proj(u, v, -EZ); if (i) g.lineTo(T[0], T[1]); else g.moveTo(T[0], T[1]); }); g.closePath(); };
+    // a path on the floor of the box (z at its bottom, or at its top when it is upside down), from points (u, v)
+    const pane0 = (pts) => { pts.forEach(([u, v], i) => { proj(u, v, wb); if (i) g.lineTo(T[0], T[1]); else g.moveTo(T[0], T[1]); }); g.closePath(); };
     const pane = (corners) => { g.beginPath(); corners.forEach(([u, v, w], i) => { proj(u, v, w); if (i) g.lineTo(T[0], T[1]); else g.moveTo(T[0], T[1]); }); g.closePath(); g.fill(); g.stroke(); };
     // (feature/3d-view: the box, its grid and axes can be turned off, "Box and axes"; every 3D view since 11-22 20:40)
     const boxOff = !!(Q3.see && Q3.see.box === false);
@@ -23205,7 +23212,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     // ending at once at 3°: turning the graph made it come and go)
     let shadowFaces = 0, shadowArea = 0;
     const outline = [];  // (the closed paths of the shadow, 1.11.0: drawn as a line too for the enclosed part)
-    const volFade = smoothStep(0.02, 0.3, -RV[8]);
+    // ((2.3.0, NG-153) also the box upside down, its top the floor then: as far as its top is the lower face on the screen, seen from below it has no shadow on its ceiling)
+    const volFade = wb < 0 ? smoothStep(0.02, 0.3, -RV[8]) : smoothStep(0.02, 0.3, RV[8]) * smoothStep(-0.05, 0.2, -RV[5]);
     if (vc && volFade > 0.004) {
       g.save();
       g.globalAlpha = volFade;
@@ -23370,7 +23378,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     tb.k = 8;
     const mt0 = performance.now(), mMesh = MD ? (MD.tank ? MD.tank.liquid(MD.tank.hShow) : MD.mesh(mGrow)) : null, mTris = MD ? meshToTris(mMesh, tb, MX) : 0, mMs = { tris: performance.now() - mt0 };
     // shadows from the lamp of the highlight (1.11.0): on the floor of the box (while it is at the
-    // back, seen from above) and of the surfaces on themselves and on each other. Not while "Volume and
+    // back, seen from above; its top when it is upside down, NG-153) and of the surfaces on themselves and on each other. Not while "Volume and
     // surface" shows the measured solid, which keeps its own look (the liquid casts no shadow from the
     // lamp, and the shadows of the other surfaces alone looked out of place there); that solid has its
     // own soft shadow on the floor, above. While the graph is turned they are drawn too (1.12.0, BG08: until
@@ -23390,11 +23398,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       }
     }
     const tf = performance.now();
-    const floorO = { RV, EX, EY, EZ, cam: { cx, cy, S }, dark, cache: Q3, k: shK, lamp: LKS ? LKS.lamp : null, layer: LKS && LKS.floor && LKS.floor.lampKey === String(LKS.lamp) ? LKS.floor : null };
-    const floor = shadows && wb === -EZ ? floorShadow(g, tb, floorO) : null;
+    // ((2.3.0, NG-153) a see-through thing: a shadow as strong as it is not see-through; until then the whole one under a surface of 20 %)
+    const groups3 = gl3dWanted() && tb.n > 0 ? gl3dGroups(D, MD).groups : null, dim = groups3 && groups3.some((q) => q.see > 0) ? groups3.map((q) => (q.see > 0 ? q.see : 1)) : null;
+    const up = wb > 0 ? 1 : -1, floorKey = (l) => [String(l), up, dim ? dim.join() : ''].join('|');
+    const floorO = { RV, EX, EY, EZ, cam: { cx, cy, S }, dark, cache: Q3, k: shK, lamp: LKS ? LKS.lamp : null, layer: LKS && LKS.floor && LKS.floor.lampKey === floorKey(LKS.lamp) ? LKS.floor : null, up, dim };
+    const floor = shadows ? floorShadow(g, tb, floorO) : null;
     // (the layer of the floor: kept for a turn, BG19)
     if (floor && floor.layer) {
-      floor.layer.lampKey = String(LKS ? LKS.lamp : lampInBox(RV));
+      floor.layer.lampKey = floorKey(LKS ? LKS.lamp : lampInBox(RV));
       if (LKS) LKS.floor = floor.layer;
     }
     const floorLayerNow = floor ? floor.layer : null;
@@ -23414,7 +23425,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const lamp = LKS && shadows ? camN(LKS.lamp[0], LKS.lamp[1], LKS.lamp[2]) : LAMP;
       // (coarser while turning when a drawing is slow: fewer pixels, and fewer layers of the see-through)
       const q = Q3.captureQ || (Q3.turning && (GL3D.lastMs || 0) > 24 ? Math.min(dpr, 1.25) : Math.min(dpr, 3));
-      glR = gl3dPaint(g, tb, { W, H, q, cx, cy, S, ZR: Math.hypot(EX, EY, EZ) * 1.3, lamp, dark, mesh: meshLines, groups: gl3dGroups(D, MD).groups, shadow: shadows,
+      glR = gl3dPaint(g, tb, { W, H, q, cx, cy, S, ZR: Math.hypot(EX, EY, EZ) * 1.3, lamp, dark, mesh: meshLines, groups: groups3 || gl3dGroups(D, MD).groups, shadow: shadows,
         layers: Q3.turning ? 4 : 6, fade: fadeTo ? [fadeTo[0], fadeTo[1], fadeTo[2], VOL_FADE] : null, finish: devFlag('ms3d'), probe: !!c.dataset.shProbe });
       // (the glass out of the triangles again: what follows, as the sizes on a solid, is of the liquid only)
       tb.n -= nGlass;
