@@ -763,7 +763,7 @@
     const v = encSum(G, lab, id, d, F, 1), v2 = encSum(G, lab, id, d, F, 2);
     if (!isFinite(v)) return { v: NaN, digits: 0 };
     // (the error of the finer one: about a third of the difference, for a rule good to the square of the step)
-    return { v, digits: trustedDigits(Math.abs(v - v2) / 3 / Math.max(Math.abs(v), 1e-300)) };
+    return trusted(v, Math.abs(v - v2) / 3 / Math.max(Math.abs(v), 1e-300));
   }
   // the text of a part's region
   function encText(shape) {

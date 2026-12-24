@@ -311,7 +311,7 @@
       return s * 2 * Math.PI / m;
     };
     const v1 = rule(24, 48), v2 = rule(48, 96);
-    return { v: v2, digits: trustedDigits(Math.abs(v2 - v1) / Math.max(Math.abs(v2), 1e-300)) };
+    return trusted(v2, Math.abs(v2 - v1) / Math.max(Math.abs(v2), 1e-300));
   }
   // the row "Surface area" of the ellipsoid: the sizes as numbers in the unit of the panel (or in
   // metres when they have units of their own), then the rule above: { result, shown } or null

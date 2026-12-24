@@ -10,8 +10,9 @@
   const iOpts = (more) => engineOpts.value({ grouping: false, precision: digitsPrecision('graph') }, iRad ? { angle: 'rad' } : {}, more || {});
   // ((1.18.1) while the solid of a parametric or polar line is worked out: its parameter is in radians, as when it is drawn)
   let iRad = 0;
+  iOpts.inRad = async (job) => { iRad++; try { return await job(); } finally { iRad--; } };
   // (the samples of the curves and surfaces stay with the precision of the settings: they are doubles anyway)
-  const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
+  const sampleOpts = (more) => engineOpts.value({ grouping: false }, iRad ? { angle: 'rad' } : {}, more || {});
   const fullTurn = () => QalcCore.angles.fullTurn(S.angle);
   // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
   const subXY = (expr, xs, ys) => QalcCore.write.substituted(absBars(expr), { x: xs, y: ys });
@@ -111,7 +112,7 @@
       if (more) before = more.apart;
       if (more && more.digits > res.digits) res = more;
     }
-    return res;
+    return res && !res.inf && !res.digits ? null : res;
   }
   // the value and the digits that can be trusted, from the sums of the even and the odd steps and of
   // the terms at the very ends (step hh): the rule with the even steps alone differs by d
@@ -122,8 +123,11 @@
     if (tail > 1e-4) return { inf: true, v, digits: 0 };
     return { v, digits: trustedDigits(Math.max(Math.abs((O - E) * hh) / scale, tail)) };
   }
-  const trustedDigits = (err) => (err <= 1e-11 ? 10 : Math.max(2, Math.min(10, Math.floor(-Math.log10(err)) - 1)));
+  // ((2.3.0, NG-270) 0: none, from an error of 2 % on. Until then every value had 2 digits at least: a solid of r = 2 − |cos 3θ| was "≈ 150" and not 193)
+  const trustedDigits = (err) => (err <= 1e-11 ? 10 : !(err <= 0.02) ? 0 : Math.max(2, Math.min(10, Math.floor(-Math.log10(err)) - 1)));
   // the 15-point Gauss–Kronrod rule (nodes ±x and 0 on [−1, 1], with their weights)
+  // a value with the digits that can be trusted, no value when there are none
+  const trusted = (v, err) => { const digits = trustedDigits(err); return { v: digits ? v : NaN, digits }; };
   const GK_X = ['0.991455371120812639206854697526329', '0.949107912342758524526189684047851', '0.864864423359769072789712788640926', '0.741531185599394439863864773280788',
     '0.586087235467691130294144845693013', '0.405845151377397166906606412076961', '0.207784955007898467600689403773245'];
   const GK_W = ['0.022935322010529224963732008058970', '0.063092092629978553290700663189204', '0.104790010322250183839876322541518', '0.140653259715525918745189590510238',
@@ -167,7 +171,7 @@
     if (!r || r.length !== 3) return { v: NaN, digits: 0 };
     const hh = 3.2 / 64, v = r[0] * hh * 2 * Math.PI / M, vq = r[1] * hh * 2 * Math.PI / (M / 2), vr = r[2] * 2 * hh * 2 * Math.PI / M;
     const scale = Math.max(Math.abs(v), 1e-300);
-    return { v, digits: trustedDigits(Math.max(Math.abs(v - vq) / 3, Math.abs(v - vr)) / scale) };
+    return trusted(v, Math.max(Math.abs(v - vq) / 3, Math.abs(v - vr)) / scale);
   }
   const tsDisk = (F, R) => tsAnnulus(F, '0', R);
   // true when F (in x and y) has the same value all around the origin, at two radii between r0 and r1
@@ -227,7 +231,9 @@
       if (r && Math.abs(r.v - v) <= 1e-6 * Math.max(1, Math.abs(v))) return r;
       // 1.11.0: a sum that the setting "auto" shows as a decimal only (√2 π + π): its exact form
       const x = await exactForm(expr);
-      if (x) return { text: x + ' ≈ ' + fmtV(+v.toPrecision(10)), exact: x, v };
+      // ((2.3.0, NG-271) the same value: the diamond (sgn(cos t) cos² t, sgn(sin t) sin² t) turned was "(11/48) × π ≈ 1.963")
+      const n = x ? await sumVector(`[${x}]`, 20) : null;
+      if (n && Math.abs(n[0] - v) <= 1e-6 * Math.abs(v)) return { text: x + ' ≈ ' + fmtV(+v.toPrecision(10)), exact: x, v };
     }
     const digits = Math.min(...parts.map((p) => p.digits || 10));
     return parts.length === 1 ? parts[0] : { text: '≈ ' + fmtV(+v.toPrecision(digits)), exact: '', v, digits };

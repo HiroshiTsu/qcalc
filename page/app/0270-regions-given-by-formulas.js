@@ -252,7 +252,7 @@
     }
     const v1 = s1 * h * h, v2 = s2 * 4 * h * h;
     if (!isFinite(v1)) return null;
-    return { v: v1, digits: trustedDigits(Math.abs(v1 - v2) / Math.max(Math.abs(v1), 1e-300)), pos, neg, bad };
+    return Object.assign(trusted(v1, Math.abs(v1 - v2) / Math.max(Math.abs(v1), 1e-300)), { pos, neg, bad });
   }
   const TS_T = (u) => `tanh(π/2 × sinh(${u}))`, TS_W = (u) => `π/2 × cosh(${u}) / cosh(π/2 × sinh(${u}))^2`;
   // a piece as an iterated integral of F for the engine, and as the integrand of the rule above
@@ -287,7 +287,7 @@
   }
   // the exact value when it agrees with the numeric one as far as that can be trusted, else the numeric one
   function cusBest(ex, n) {
-    if (ex && n && Math.abs(ex.v - n.v) <= Math.max(1e-5, 3 * Math.pow(10, -n.digits)) * Math.max(1, Math.abs(n.v))) return ex;
+    if (ex && n && Math.abs(ex.v - n.v) <= Math.max(1e-5, 3 * Math.pow(10, -n.digits)) * Math.abs(n.v) + 1e-13) return ex; // (NG-261)
     return n && isFinite(n.v) ? { text: '≈ ' + fmtV(+n.v.toPrecision(Math.min(10, Math.max(2, n.digits)))), exact: '', v: n.v, digits: n.digits } : null;
   }
   // ∬ F over the pieces: { val, expr, bad } (abs: F is |s| for the signed integrand s, whose exact

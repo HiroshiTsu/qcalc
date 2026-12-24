@@ -13742,11 +13742,13 @@
     const key = (x, y) => Math.floor((x - b.x0) / cell) + ',' + Math.floor((y - b.y0) / cell);
     const grid = new Map();
     const last = Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < size * 1e-3 ? n - 1 : n; // (the end on the start: once)
-    // a point come back to (away from its neighbours)
+    // a point come back to (away from its neighbours along the line: ((2.3.0, NG-267) by the length between them and not by their number: near the
+    // cusps of the astroid (cos³ t, sin³ t) the points are close together, and it "crossed itself")
+    const L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     for (let i = 0; i < last && !crossOnly; i++) {
       const k = key(pts[i][0], pts[i][1]);
       const l = grid.get(k) || []; grid.set(k, l);
-      for (const j of l) if (i - j > 2 && !(j === 0 && last - i <= 2) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < size * 1e-4) return true;
+      for (const j of l) if (i - j > 2 && L[i] - L[j] > size * 1e-2 && (last === n || L[n - 1] - L[i] + L[j] > size * 1e-2) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < size * 1e-4) return true;
       l.push(i);
     }
     // two segments that cross
@@ -13804,8 +13806,8 @@
     const far = (phi) => { const p = points(phi); return p.length ? p[0][0] : null; };
     const M = Math.min(7200, Math.max(1440, Math.ceil(2 * Math.PI / step))), h = 2 * Math.PI / M, from = lo + h / 3, near = Math.max(5e-4, 2 * step * step); // (near: the samples are joined by straight lines)
     let all = 0, more = 0, seen = 0, same = 0, k0 = far(from), start = from;
-    const parts = [];
-    const end = (k, a, b) => { if (k !== null && b > a) parts.push([a + k * Math.PI, b + k * Math.PI]); };
+    const found = [], parts = [];
+    const end = (k, a, b) => { if (k !== null && b > a) found.push([Math.max(lo, a + k * Math.PI), Math.min(hi, b + k * Math.PI)]); };
     for (let i = 0; i < M; i++) {
       const phi = from + i * h, p = points(phi);
       p.forEach(([, r], j) => { all += r * r; if (j) more += r * r; });
@@ -13818,7 +13820,9 @@
       start = b; k0 = k1; // (a third one between the two, in less than a step: left out, less than a step of it)
     }
     end(k0, start, from + 2 * Math.PI);
-    return { twice: seen ? same / seen : 0, over: all > 0 ? more / all : 0, parts };
+    // (in order, two that go on from each other as one: the turn begins a little after lo)
+    for (const [p, q] of found.sort((x, y) => x[0] - y[0])) { const l = parts[parts.length - 1]; if (l && Math.abs(l[1] - p) < 1e-7) l[1] = q; else if (q > p) parts.push([p, q]); }
+    return { twice: seen ? same / seen : 0, over: all > 0 ? more / all : 0, parts, area: (all - more) * h / 2 };
   }
   function overlapShare(C) {
     const cover = C.kind === 'polar' ? polarCover(C) : null;
@@ -13906,9 +13910,12 @@
     const cover = what === 'area' && C.kind === 'polar' ? polarCover(C) : null, parts = cover ? await polarAreaParts(C, sub(C.r), cover) : null;
     if (parts) expr = parts;
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' || parts ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
-    const k = kindOf(r);
+    const k = kindOf(r), found = k.kind === 'value' ? numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN) : NaN;
+    // ((2.3.0, NG-268) the engine's value against the drawn line; where they do not agree, or it has none, by numbers: r = 2 + sgn(sin θ) had the
+    // area π and not 5π, and the length of (t, |t|) could not be calculated)
+    const own = k.kind === 'absent' && k.why !== 'late' ? null : await lineShape.curveOwn(C, what, cover, found, C.kind === 'polar' ? [sub(C.r)] : [sub(C.x), sub(C.y)], a, b);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx) + (parts && cover.over > 1e-9 ? ' ' + tr('t.a-part-inside-it-twice-is.53c315', '(a part inside it twice is counted once)', '（2 重に囲まれた所は 1 回だけ数えました）') : ''); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = own ? (own.inf ? name + tr('t.x.ceca32', ': ', '：') + tr('t.infinite.1937d7', 'infinite', '無限大') : shortValue(name, engineNum(own.v), true)) : k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx) + (parts && cover.over > 1e-9 ? ' ' + tr('t.a-part-inside-it-twice-is.53c315', '(a part inside it twice is counted once)', '（2 重に囲まれた所は 1 回だけ数えました）') : ''); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -15065,8 +15072,9 @@
   const iOpts = (more) => engineOpts.value({ grouping: false, precision: digitsPrecision('graph') }, iRad ? { angle: 'rad' } : {}, more || {});
   // ((1.18.1) while the solid of a parametric or polar line is worked out: its parameter is in radians, as when it is drawn)
   let iRad = 0;
+  iOpts.inRad = async (job) => { iRad++; try { return await job(); } finally { iRad--; } };
   // (the samples of the curves and surfaces stay with the precision of the settings: they are doubles anyway)
-  const sampleOpts = (more) => engineOpts.value({ grouping: false }, more || {});
+  const sampleOpts = (more) => engineOpts.value({ grouping: false }, iRad ? { angle: 'rad' } : {}, more || {});
   const fullTurn = () => QalcCore.angles.fullTurn(S.angle);
   // x and y of an expression replaced by other expressions; "2xy" (x times y) counts too, and πx, xsin(x) (2.2.1)
   const subXY = (expr, xs, ys) => QalcCore.write.substituted(absBars(expr), { x: xs, y: ys });
@@ -15166,7 +15174,7 @@
       if (more) before = more.apart;
       if (more && more.digits > res.digits) res = more;
     }
-    return res;
+    return res && !res.inf && !res.digits ? null : res;
   }
   // the value and the digits that can be trusted, from the sums of the even and the odd steps and of
   // the terms at the very ends (step hh): the rule with the even steps alone differs by d
@@ -15177,8 +15185,11 @@
     if (tail > 1e-4) return { inf: true, v, digits: 0 };
     return { v, digits: trustedDigits(Math.max(Math.abs((O - E) * hh) / scale, tail)) };
   }
-  const trustedDigits = (err) => (err <= 1e-11 ? 10 : Math.max(2, Math.min(10, Math.floor(-Math.log10(err)) - 1)));
+  // ((2.3.0, NG-270) 0: none, from an error of 2 % on. Until then every value had 2 digits at least: a solid of r = 2 − |cos 3θ| was "≈ 150" and not 193)
+  const trustedDigits = (err) => (err <= 1e-11 ? 10 : !(err <= 0.02) ? 0 : Math.max(2, Math.min(10, Math.floor(-Math.log10(err)) - 1)));
   // the 15-point Gauss–Kronrod rule (nodes ±x and 0 on [−1, 1], with their weights)
+  // a value with the digits that can be trusted, no value when there are none
+  const trusted = (v, err) => { const digits = trustedDigits(err); return { v: digits ? v : NaN, digits }; };
   const GK_X = ['0.991455371120812639206854697526329', '0.949107912342758524526189684047851', '0.864864423359769072789712788640926', '0.741531185599394439863864773280788',
     '0.586087235467691130294144845693013', '0.405845151377397166906606412076961', '0.207784955007898467600689403773245'];
   const GK_W = ['0.022935322010529224963732008058970', '0.063092092629978553290700663189204', '0.104790010322250183839876322541518', '0.140653259715525918745189590510238',
@@ -15222,7 +15233,7 @@
     if (!r || r.length !== 3) return { v: NaN, digits: 0 };
     const hh = 3.2 / 64, v = r[0] * hh * 2 * Math.PI / M, vq = r[1] * hh * 2 * Math.PI / (M / 2), vr = r[2] * 2 * hh * 2 * Math.PI / M;
     const scale = Math.max(Math.abs(v), 1e-300);
-    return { v, digits: trustedDigits(Math.max(Math.abs(v - vq) / 3, Math.abs(v - vr)) / scale) };
+    return trusted(v, Math.max(Math.abs(v - vq) / 3, Math.abs(v - vr)) / scale);
   }
   const tsDisk = (F, R) => tsAnnulus(F, '0', R);
   // true when F (in x and y) has the same value all around the origin, at two radii between r0 and r1
@@ -15282,7 +15293,9 @@
       if (r && Math.abs(r.v - v) <= 1e-6 * Math.max(1, Math.abs(v))) return r;
       // 1.11.0: a sum that the setting "auto" shows as a decimal only (√2 π + π): its exact form
       const x = await exactForm(expr);
-      if (x) return { text: x + ' ≈ ' + fmtV(+v.toPrecision(10)), exact: x, v };
+      // ((2.3.0, NG-271) the same value: the diamond (sgn(cos t) cos² t, sgn(sin t) sin² t) turned was "(11/48) × π ≈ 1.963")
+      const n = x ? await sumVector(`[${x}]`, 20) : null;
+      if (n && Math.abs(n[0] - v) <= 1e-6 * Math.abs(v)) return { text: x + ' ≈ ' + fmtV(+v.toPrecision(10)), exact: x, v };
     }
     const digits = Math.min(...parts.map((p) => p.digits || 10));
     return parts.length === 1 ? parts[0] : { text: '≈ ' + fmtV(+v.toPrecision(digits)), exact: '', v, digits };
@@ -15527,7 +15540,7 @@
     for (const z of more) if (!zeros.some((q) => Math.abs(q.x - z.x) <= 1e-6 * Math.max(1, Math.abs(z.x)))) zeros.push(z);
   }
   // (for the zeros, extrema and tangents of 0200)
-  const lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples, arcByValues };
+  const lineShape = { smoothAt, topIn, zerosTouched, breakIn, breaksOf, endSamples, arcByValues, integral: integralInPieces, roughly, curveOwn, curveRange };
   // the parts that two lists of parts have in common
   function intersectParts(A, B) {
     const out = [];
@@ -15586,11 +15599,89 @@
     if ((k.kind !== 'value' && k.kind !== 'form') || String(k.first).includes('=') || /δ\(/.test(k.text)) return null; // ((2.3.0, NG-262) "√(5) / 2 = 0.5 × √(5)" is one value in two forms, not an equation: the line x/2 had no length)
     return { text: k.first, points: k.notAt.slice() };
   }
+  // ((2.3.0, NG-269) the range of a line that has real values in a part of it only, as r = √(cos 2θ): the ends of that part (real: true), not those of the
+  // first and the last sample in it, of which 3 digits were right
+  async function curveRange(C, range) {
+    if (C.xs[0] !== null && C.xs[C.xs.length - 1] !== null) return range;
+    const es = (C.kind === 'polar' ? [C.r] : [C.x, C.y]).map((e) => `(${QalcCore.vars.asX(e, 't')})`), [a, b] = range.map((t) => normalizeExpr(String(t)));
+    const rp = await iOpts.inRad(() => realParts(es, a, b, C.ts[0], C.ts[C.ts.length - 1]));
+    return rp && rp.parts.length === 1 ? Object.assign([rp.parts[0].a, rp.parts[0].b], { real: true }) : range;
+  }
+  // The length of a parametric or polar line, or the area inside it, by numbers: { v } or { inf: true }; null: found (the engine's value, NaN: none) agrees
+  // with the drawn line, or there is nothing better. es: r, or x and y, in x; a, b: the range; cover: polarCover (the area of a polar line)
+  async function curveOwn(C, what, cover, found, es, a, b) {
+    const T = C.ts, n = T.length, polar = C.kind === 'polar', len = what === 'len', on = (i) => C.xs[i] !== null;
+    let seen = 0;
+    if (!len && polar) seen = cover ? cover.area : NaN;
+    else for (let i = 1; i < n; i++) if (on(i) && on(i - 1)) seen += len ? Math.hypot(C.xs[i] - C.xs[i - 1], C.ys[i] - C.ys[i - 1]) : (C.xs[i - 1] * C.ys[i] - C.xs[i] * C.ys[i - 1]) / 2;
+    seen = Math.abs(seen);
+    // (with a gap or a jump the ends of the parts are those of the samples, right to 3 or 4 digits: always by numbers)
+    if (!isFinite(seen) || C.xs.every((x) => x !== null) && Math.abs(found - seen) <= 0.01 * seen) return null;
+    // (in radians, as the line is drawn; in brackets: kept apart from the parts of y = f(x), whose angles are those of the settings)
+    return iOpts.inRad(async () => {
+      const rp = await realParts(es.map((e) => `(${e})`), a, b, T[0], T[n - 1]), pieces = [], step = (T[n - 1] - T[0]) / (n - 1);
+      for (const p of rp ? rp.parts : [{ lo: T[0], hi: T[n - 1], a, b }]) {
+        const cuts = [];
+        for (const e of es) {
+          const r = await Bridge.send('plot', { exprs: [e], min: p.a, max: p.b, steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 });
+          const breaks = r.ok && r.series && r.series[0] && await breaksOf(e, r.series[0].x, r.series[0].y);
+          if (!breaks) return null;
+          for (const q of breaks) {
+            if (!(q.v > p.lo && q.v < p.hi)) continue;
+            // (r²/2 has no end where r grows like 1/√θ or faster)
+            const g = q.kind === 'pole' && !len ? await valuesAt(e, [q.v + 1e-4, q.v + 1e-6]) : null;
+            if (q.kind === 'pole' && (len || !polar || Math.log10(Math.abs(g[1] / g[0])) > 0.97)) return { inf: true }; // num-ok: approx
+            cuts.push(q);
+          }
+        }
+        cuts.sort((x, y) => x.v - y.v);
+        const at = [{ v: p.lo, text: p.a }].concat(cuts.filter((q, i) => !i || q.v - cuts[i - 1].v > 1e-9), [{ v: p.hi, text: p.b }]);
+        for (let i = 0; i + 1 < at.length; i++) {
+          // (of each piece what the area is of: the parts of the cover, their ends moved to those of the piece when they are that close)
+          for (const [u, v] of !len && polar ? cover.parts : [[at[i].v, at[i + 1].v]]) {
+            const s = u < at[i].v + 3 * step ? at[i] : { v: u, text: engineNum(u) }, t = v > at[i + 1].v - 3 * step ? at[i + 1] : { v, text: engineNum(v) };
+            if (t.v > s.v) pieces.push([s.text, t.text]);
+          }
+        }
+      }
+      let sum = 0;
+      for (const [u, v] of pieces) {
+        const d = `(((${u}) × 9 + (${v}) × 8) / 17 − x) × 10^(−12)`, slope = (e) => `((${subXY(e, `(x + ${d})`, 'y')}) − (${e})) / (${d})`;
+        const F = len ? (polar ? `√((${es[0]})^2 + (${slope(es[0])})^2)` : `√((${slope(es[0])})^2 + (${slope(es[1])})^2)`)
+          : polar ? `(${es[0]})^2 / 2` : `((${es[0]}) × ${slope(es[1])} − (${es[1]}) × ${slope(es[0])}) / 2`;
+        const r = await integralInPieces(F, u, v);
+        if (r && r.inf) return { inf: true };
+        if (!r || r.digits < 6) return isFinite(found) ? { v: NaN } : null;
+        sum += r.v;
+      }
+      return pieces.length ? { v: Math.abs(sum) } : null;
+    });
+  }
   // √(1 + f′²) between a and b without the derivative, from two values of f close together, the second one towards a point inside. ((2.3.0, NG-263) the
   // engine has no derivative of floor, min and max, and one with δ for sgn: these lines had no length and their solids no surface area)
   function arcByValues(f, a, b) {
     const d = `(((${a}) × 9 + (${b}) × 8) / 17 − x) × 10^(−12)`;
     return `√(1 + (((${subXY(f, `(x + ${d})`, 'y')}) − (${f})) / (${d}))^2)`;
+  }
+  // whether v can be ∫ F from a to b, by the samples of F: for an exact value of the engine's with no numeric one beside it (∫ sgn(x − 1) from 0 to 3 is 3 for it)
+  async function roughly(F, a, b, v) {
+    const s = await Bridge.send('plot', { exprs: [F], min: String(a), max: String(b), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 }), q = s.ok && s.series && s.series[0];
+    if (!q || q.x.length < 9) return false;
+    let sum = 0, all = 0;
+    for (let i = 1; i < q.x.length; i++) if (q.y[i] !== null && q.y[i - 1] !== null) { const w = (q.x[i] - q.x[i - 1]) / 2; sum += w * (q.y[i] + q.y[i - 1]); all += w * Math.abs(q.y[i] + q.y[i - 1]); }
+    return Math.abs(sum - v) <= 0.05 * all;
+  }
+  // ∫ F from a to b as tsIntegral, cut where F jumps when few digits are right in one piece (|sin 3θ| bends, and its derivative jumps there)
+  async function integralInPieces(F, a, b) {
+    const r = await tsIntegral(F, a, b);
+    if (r && (r.inf || r.digits >= 6)) return r;
+    const s = await Bridge.send('plot', { exprs: [F], min: String(a), max: String(b), steps: 400, var: 'x', opts: sampleOpts(), timeout: 8000 }), q = s.ok && s.series && s.series[0];
+    const breaks = q && q.x.length && await breaksOf(F, q.x, q.y), w = breaks && breaks.length ? q.x[q.x.length - 1] - q.x[0] : 0;
+    const at = w ? [a].concat(breaks.filter((c) => c.v > q.x[0] + w * 1e-9 && c.v < q.x[0] + w * (1 - 1e-9)).map((c) => c.text), [b]) : [];
+    if (at.length < 3 || at.length > 24) return r;
+    let v = 0, digits = 10;
+    for (let i = 0; i + 1 < at.length; i++) { const p = await tsIntegral(F, at[i], at[i + 1]); if (!p || p.inf) return p; v += p.v; digits = Math.min(digits, p.digits); }
+    return { v, digits };
   }
   // the length of the curve of f from a to b: ∫ √(1 + f′²) dx. 1.9.3: cut at the points inside the
   // range where √(1 + f′²) is infinite (the rule needs a smooth integrand inside: the heart has a
@@ -15615,10 +15706,10 @@
     }
     const bounds = [a].concat(cuts.map((c) => c.text), [b]), pieces = [];
     for (let i = 0; i + 1 < bounds.length; i++) {
-      const num = await tsIntegral(L || arcByValues(f, bounds[i], bounds[i + 1]), bounds[i], bounds[i + 1]);
+      const num = await integralInPieces(L || arcByValues(f, bounds[i], bounds[i + 1]), bounds[i], bounds[i + 1]);
       if (num && num.inf) return { inf: true };
       const ex = L ? await exactIntegral(`integrate(${L}, ${bounds[i]}, ${bounds[i + 1]})`, cuts.length ? 3000 : 6000) : null;
-      const val = bestValue(ex, num ? num.v : NaN, num ? num.digits : 10);
+      const val = bestValue(num || !ex || await roughly(L, bounds[i], bounds[i + 1], ex.v) ? ex : null, num ? num.v : NaN, num ? num.digits : 10);
       if (!val) return null;
       pieces.push(val);
     }
@@ -16549,10 +16640,10 @@
     cuts.sort((x, y) => x.v - y.v);
     const bounds = [p.a].concat(cuts.map((c) => c.text), [p.b]), vals = [];
     for (let i = 0; i + 1 < bounds.length; i++) {
-      const num = await tsIntegral(F, bounds[i], bounds[i + 1]);
+      const num = await lineShape.integral(F, bounds[i], bounds[i + 1]);
       if (num && num.inf) return { inf: true };
       const ex = await exactIntegral(`integrate(${F}, ${bounds[i]}, ${bounds[i + 1]})`, cuts.length ? 3000 : 6000);
-      const val = bestValue(ex, num ? num.v : NaN, num ? num.digits : 10);
+      const val = bestValue(num || !ex || await lineShape.roughly(F, bounds[i], bounds[i + 1], ex.v) ? ex : null, num ? num.v : NaN, num ? num.digits : 10);
       if (!val) return null;
       vals.push(val);
     }
@@ -17207,7 +17298,7 @@
     const size = Math.max(w1 - w0, um) || 1, eps = size * 1e-9;
     if (um <= eps) return { error: tr('t.the-line-lies-on-the-axis.66b2b5', 'The line lies on the axis: turned, it makes no solid', '線が軸の上にあるので、回しても立体になりません') };
     // the ends of the range as written (0 and 2π), when the line has values there
-    const endA = { t: T[0], text: first === 0 && C.xs.length && range ? range[0] : '' }, endB = { t: T[n - 1], text: last === C.xs.length - 1 && range ? range[1] : '' };
+    const endA = { t: T[0], text: range && (first === 0 || range.real) ? range[0] : '' }, endB = { t: T[n - 1], text: range && (last === C.xs.length - 1 || range.real) ? range[1] : '' };
     const seg = (i, j) => (U[i] * U[i] + U[j] * U[j]) / 2 * (W[j] - W[i]);
     if (!closedCurve(C)) {
       // an open line: the region between it and the axis, as y = f(x); it must go one way along the axis
@@ -17439,7 +17530,8 @@
     }
     const ax = { kind: R.axis === 'x' || R.axis === 'h' ? 'h' : 'v', k, kv };
     P.revAxis = { kind: ax.kind, v: kv };
-    const sh = curveSolidShape(C, ax, tRange(C.kind));
+    const range = await lineShape.curveRange(C, tRange(C.kind)); if (stale()) return;
+    const sh = curveSolidShape(C, ax, range);
     if (sh.error) { P.revCurve = null; draw(); return fail(sh.error); }
     P.revCurve = Object.assign({ ax, color: C.color }, sh);
     draw();
@@ -18716,7 +18808,7 @@
     const v = encSum(G, lab, id, d, F, 1), v2 = encSum(G, lab, id, d, F, 2);
     if (!isFinite(v)) return { v: NaN, digits: 0 };
     // (the error of the finer one: about a third of the difference, for a rule good to the square of the step)
-    return { v, digits: trustedDigits(Math.abs(v - v2) / 3 / Math.max(Math.abs(v), 1e-300)) };
+    return trusted(v, Math.abs(v - v2) / 3 / Math.max(Math.abs(v), 1e-300));
   }
   // the text of a part's region
   function encText(shape) {
@@ -19133,7 +19225,7 @@
     }
     const v1 = s1 * h * h, v2 = s2 * 4 * h * h;
     if (!isFinite(v1)) return null;
-    return { v: v1, digits: trustedDigits(Math.abs(v1 - v2) / Math.max(Math.abs(v1), 1e-300)), pos, neg, bad };
+    return Object.assign(trusted(v1, Math.abs(v1 - v2) / Math.max(Math.abs(v1), 1e-300)), { pos, neg, bad });
   }
   const TS_T = (u) => `tanh(π/2 × sinh(${u}))`, TS_W = (u) => `π/2 × cosh(${u}) / cosh(π/2 × sinh(${u}))^2`;
   // a piece as an iterated integral of F for the engine, and as the integrand of the rule above
@@ -19168,7 +19260,7 @@
   }
   // the exact value when it agrees with the numeric one as far as that can be trusted, else the numeric one
   function cusBest(ex, n) {
-    if (ex && n && Math.abs(ex.v - n.v) <= Math.max(1e-5, 3 * Math.pow(10, -n.digits)) * Math.max(1, Math.abs(n.v))) return ex;
+    if (ex && n && Math.abs(ex.v - n.v) <= Math.max(1e-5, 3 * Math.pow(10, -n.digits)) * Math.abs(n.v) + 1e-13) return ex; // (NG-261)
     return n && isFinite(n.v) ? { text: '≈ ' + fmtV(+n.v.toPrecision(Math.min(10, Math.max(2, n.digits)))), exact: '', v: n.v, digits: n.digits } : null;
   }
   // ∬ F over the pieces: { val, expr, bad } (abs: F is |s| for the signed integrand s, whose exact
@@ -24989,7 +25081,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       return s * 2 * Math.PI / m;
     };
     const v1 = rule(24, 48), v2 = rule(48, 96);
-    return { v: v2, digits: trustedDigits(Math.abs(v2 - v1) / Math.max(Math.abs(v2), 1e-300)) };
+    return trusted(v2, Math.abs(v2 - v1) / Math.max(Math.abs(v2), 1e-300));
   }
   // the row "Surface area" of the ellipsoid: the sizes as numbers in the unit of the panel (or in
   // metres when they have units of their own), then the rule above: { result, shown } or null
