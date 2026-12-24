@@ -30,5 +30,5 @@ const TEXTS = [['xy', x * y], ['ax + 1', a * x + 1], ['2sinθ', 2 * sin(θ)], ['
   console.log(JSON.stringify({ right, wrong: bad.length }));
   process.exit(bad.length || right !== asked ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
-// (a formula of one's own, Q = the text, solved for Q: functions.quantities and Bridge.formulaOf, 2.3.0, NG-352)
-function ownPutOf(P, t, text) { return P.formulaOf('Q = ' + t, 'Q', Object.fromEntries(Object.entries(text).filter(([k]) => /^[\w]+$|^θ$/.test(k)).map(([k, n]) => [k, '(' + n + ')']))); }
+// (the formula of one's own: Z = t asked for Z; its other side)
+function ownPutOf(P, t, text) { const q = P.formulaOf('Z=' + t, 'Z', Object.fromEntries(Object.entries(text).filter(([k]) => /^[\w]+$|^θ$/.test(k)).map(([k, n]) => [k, '(' + n + ')']))); return /^solve\(\(x\) = \((.*)\), x\)$/s.exec(q)[1]; }

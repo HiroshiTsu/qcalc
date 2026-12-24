@@ -121,12 +121,12 @@ export const isOfExpression = (name: string): boolean => OF_EXPRESSION.has(name)
 
 const CALLED: ReadonlySet<string> = new Set(CALL_NAMES);
 /** The quantities of a formula of one's own (C = 2πr), with their places: every name but π, pi, e and the functions; π in a name is the number (2πr: r, NG-352), a function before a Greek
- * letter is that function, of a number times it too (sinθ₁: θ₁; sin2θ: θ), and m before brackets is a quantity times them, as in the field; \μ is μ. Asked for and put in by this one reading. */
+ * letter or a number is that function (sinθ₁: θ₁, sin2θ: θ), and m before brackets is a quantity times them, as in the field; \μ is μ. Asked for and put in by this one reading. */
 export function quantities(t: string): { readonly name: string; readonly a: number; readonly b: number }[] {
   const out: { name: string; a: number; b: number }[] = [];
   for (const k of scan(t)) if (k.k === 'name') for (const m of t.slice(k.a, k.b).matchAll(/(?:_π|[^π])+/gu)) {
-    const fn = /^([a-z]+)(\d*)[α-ωΑ-Ω]/u.exec(m[0]), skip = fn && isBare(fn[1]) ? fn[1].length + fn[2].length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
-    if (!isBare(name) && name !== 'pi' && name !== 'e' && !((isOther(name) || CALLED.has(name)) && /^\s*\(/.test(t.slice(b)))) out.push({ name, a: t[a - 1] === '\\' ? a - 1 : a, b });
+    const fn = /^([a-z]+)(?:(\d+)|[α-ωΑ-Ω])/u.exec(m[0]), skip = fn && isBare(fn[1]) ? (fn[1] + (fn[2] || '')).length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
+    if (name && !isBare(name) && name !== 'pi' && name !== 'e' && !((isOther(name) || CALLED.has(name)) && /^\s*\(/.test(t.slice(b)))) out.push({ name, a: t[a - 1] === '\\' ? a - 1 : a, b });
   }
   return out;
 }
