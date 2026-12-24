@@ -117,7 +117,9 @@
     let gate = null; // (while the set_ans of a line's decimal may still have to follow: the requests that use ans wait for it)
     // ((2.2.1, DL-b) while the engine's ans is another line's for one calculation (ownAns, until p is done): a calculation of = and what uses ans wait)
     let held = null;
-    Bridge.holdAns = (p) => { held = p; p.then(() => { if (held === p) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === p)
+    // (one inside another: both are waited for)
+    Bridge.holdAns = (p) => { const all = held ? Promise.all([held, p]) : p; held = all; all.then(() => { if (held === all) held = null; }); return p; }; // await-ok: opened only by the promise that set it (held === all)
+    Bridge.heldDone = async () => { while (held) await held; };
     Bridge.send = (cmd, p) => {
       if (held && cmd === 'calc' && p && (p.store || usesAns(p))) return held.then(() => Bridge.send(cmd, p));
       if (gate && cmd !== 'set_ans' && usesAns(p)) return gate.then(() => Bridge.send(cmd, p));
