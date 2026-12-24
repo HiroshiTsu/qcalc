@@ -33,3 +33,4 @@ core 512、check.yml の node --test 131、still-read・same-doors・accepted・
 - 新しい試験：test-datadefs230（書き出しと読み込み 2/2）、test-keepdef230 に h(t, a) と x、OU9。
 - **NG-374（中、2.2.1 も同じ）** ＝ の後に「to m」「mod 5」がひと続きで入ると（スマホの変換、音声）、`ansto m`・`ansmod 5` になり、5 km の後の「to m」が 5 kB·t·m² と黙って違う答えになった。間に空きを入れる。`to := 3` は ans を付けない（変数 ansto ができていた）。test-goeson230（前 0/2、後 2/2）。
 - **NG-375（低、2.2.1 も同じ）** `sin := 3` の後の `sin 30` は 3 × 30（読み方はそのまま）。知らせがなかったので「sin を 3 と読みました」と出す（前からある文）。OU10。
+- 全体試験の試し流し（c2ba41be）の分：screen-old の `tax(x) := x × 110%` は NG-371 で直った。`∫ (β/(β − β), β)` は 0 で割った答えで、比べる値がない（2.2.0 と同じ答え）。against-saved の `Integral(2x, x)` は、今の x² + C（1.7 で 2.89 + C）が正しく、2.2.0 の 3.4x + C が誤り（小さい i の integrate と同じ理由を広げた）。ui-7 の ownunits230 は、画面の選び方が変わったためで、試験を直した（4/4）。

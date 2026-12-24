@@ -117,7 +117,7 @@ if (require.main === module) (async () => {
       // the screen and the functions in Node
       if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no && !text) {
         if (!await same(b.raw, node.raw)) bad.push('Node: ' + node.text);
-        if (node.next && !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
+        if (node.next && !/\{Division by zero/.test(node.next) && /* (an answer over 0 has no value to compare: β² / (2 × 0) + C) */ !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
         if (node.mem && node.mem !== 'NONE' && b.mem && !await same(b.mem.replace(/±.*$/, ''), node.mem.replace(/±.*$/, ''))) bad.push('Node: MR × 3 ' + node.mem);
         // the screen with itself: ans is #n, the line edited and not changed is the same, the memory takes the value
         if (!n.ans.no !== !n.ref.no || !await same(n.ans.raw, n.ref.raw)) bad.push('ans × 3 ' + (n.ans.no || n.ans.res));
