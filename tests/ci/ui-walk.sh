@@ -41,6 +41,8 @@ for t in oneref221 walklast221; do BASE="$GBASE" node "tests/ui/test-$t.js" "$GB
 BASE="$BASE" node tests/ui/test-namewalk221.js --seeds 1-4 --steps 30 --jobs "${UI_JOBS:-3}" > "$OUT/names.log" 2>&1 || code=1; cat "$OUT/names.log"
 # ((2.3.0, feature/aria-230) what a screen reader is given on the main screens: names, the language, tests/ui/aria/*.yml; NG-630 …)
 LANGS=ja,en node tests/ui/test-aria230.js > "$OUT/aria.log" 2>&1 || code=1; cat "$OUT/aria.log"
+# (one tap on a line of the history acts on one line, NG-360)
+node tests/ui/test-onetap230.js "$BASE" > "$OUT/onetap230.log" 2>&1 || code=1; cat "$OUT/onetap230.log"
 node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots" > "$OUT/walk.log" 2>&1 || code=1
 cat "$OUT/walk.log"
 echo "ui-walk: exit $code (logs and pictures in $OUT)"

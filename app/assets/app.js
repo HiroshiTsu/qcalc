@@ -8327,8 +8327,11 @@
     window.addEventListener('click', once, true);
     setTimeout(() => window.removeEventListener('click', once, true), 700);
   }
+  // (up: when a finger last left the page, anywhere: the click after it is of that touch, whichever line has moved under it meanwhile)
+  bindLongPress.up = -1e9;
+  for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { bindLongPress.up = performance.now(); }, true);
   function bindLongPress(node, onLong, onTap) {
-    let timer = null, sx = 0, sy = 0, long = false, up = -1e9;
+    let timer = null, sx = 0, sy = 0, long = false;
     node.addEventListener('pointerdown', (e) => {
       e.preventDefault(); // keep the focus (and the caret) in the expression field
       sx = e.clientX; sy = e.clientY; long = false;
@@ -8338,7 +8341,6 @@
       if (timer && (Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10)) { clearTimeout(timer); timer = null; }
     });
     node.addEventListener('pointerup', (e) => {
-      up = performance.now();
       if (timer) { clearTimeout(timer); timer = null; if (!long && !pinchBusy()) { onTap(e.target); dropStrayClick(node); } }
       if (long) {
         // the browser may still send a click, which would land on the menu's dimmed background
@@ -8349,8 +8351,9 @@
     });
     node.addEventListener('pointercancel', () => { clearTimeout(timer); timer = null; });
     // ((2.3.0, NG-630) a plain click, as a screen reader, switch access and the keyboard (Enter on ⋯, #n) send it, with no touch before
-    // it: until then nothing happened. The click that follows a touch, which has done its work, is left out)
-    node.addEventListener('click', (e) => { if (performance.now() - up > 700) onTap(e.target); });
+    // it: until then nothing happened. The click that follows a touch, which has done its work, is left out, on another line too:
+    // the lines move when one is tapped, NG-360: one tap chose two lines)
+    node.addEventListener('click', (e) => { if (performance.now() - bindLongPress.up > 700) onTap(e.target); });
     node.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   // (1.16.2, R4, the review of 11-24 21:43) The number of a line beside the first line of its answer, as the numbers of the
