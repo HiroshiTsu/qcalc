@@ -31,7 +31,7 @@ const look = () => {
   else if (ml && ml.offsetParent) {
     how = 'book';
     const root = ml.shadowRoot, c = root && root.querySelector('.ML__caret, .ML__text-caret, .ML__latex-caret, .ML__placeholder-selected, .ML__selected, .ML__selection');
-    caret = act !== ml ? 'the focus is on ' + (act && (act.id || act.tagName)) : !c ? (ml.getValue('latex') ? 'no caret is drawn' : '') : inBox(c.classList.contains('ML__caret') ? (() => { const r = c.getBoundingClientRect(); return { left: r.left, right: r.left + 1, top: r.top, bottom: r.bottom }; })() : c.getBoundingClientRect(), shown(ml));
+    caret = act !== ml ? 'the focus is on ' + (act && (act.id || act.tagName)) : !c ? (ml.getValue('latex') && ml.selectionIsCollapsed ? 'no caret is drawn' : '') : inBox(c.classList.contains('ML__caret') ? (() => { const r = c.getBoundingClientRect(); return { left: r.left, right: r.left + 1, top: r.top, bottom: r.bottom }; })() : c.getBoundingClientRect(), shown(ml));
   } else {
     const q = shown(mv) && mv.querySelector('.q-caret, .q-hole');
     how = shown(mv) && e.classList.contains('natural') ? 'natural' : 'line';
@@ -44,7 +44,7 @@ const look = () => {
   return { v: ex.value, a: ex.selectionStart, b: ex.selectionEnd, how, caret, sight: Math.max(tall(shown(ml)), tall(shown(mv)), tall(shown(ex))), editing: !!cell, undo: !document.getElementById('undo').hidden, tex: ml ? ml.getValue('latex') : null, picked: !!ml && !ml.selectionIsCollapsed,
     msg: document.getElementById('msg').textContent.slice(0, 80), pv: document.getElementById('preview').textContent.slice(0, 60), win: W + 'x' + Hh, toast: (document.getElementById('toast').classList.contains('show') && document.getElementById('toast').textContent || '').slice(0, 60) };
 };
-const squash = (t) => String(t).normalize('NFKC').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/→/g, '->').replace(/[−‐–]/g, '-').replace(/[\s\u200b]/g, '');
+const squash = (t) => String(t).normalize('NFKC').replace(/円/g, '¥').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/≠/g, '!=').replace(/→/g, '->').replace(/[−‐–]/g, '-').replace(/[\s\u200b]/g, '');
 // the letters, digits and # of a text, counted: what a textbook field, which writes the expression again in its own way, must still have
 const count = (t) => { const m = {}; for (const c of String(t).normalize('NFKC').match(/[#\p{N}]|\p{L}/gu) || []) m[c] = (m[c] || 0) + 1; return m; };
 const lost = (was, now) => { const n = count(now); return Object.entries(count(was)).filter(([c, k]) => /[#\p{N}]/u.test(c) && (n[c] || 0) < k).map(([c]) => c).join(''); };

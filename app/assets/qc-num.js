@@ -121,22 +121,34 @@
     const own = (e) => { e.preventDefault(); e.stopPropagation(); };
     mf.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229 || e.altKey) return;
-      const k = e.key, ctrl = e.ctrlKey || e.metaKey;
+      const k = e.key, ctrl = e.ctrlKey || e.metaKey, box = ctrl && mf.shadowRoot && mf.shadowRoot.activeElement;
+      if (box && box.isContentEditable) { box.blur(); box.focus({ preventScroll: true }); getSelection().selectAllChildren(box); } // (without a place in it, a paste does not come)
       if (k === 'Enter' && !ctrl) { own(e); DO.eq(); } else if (k === 'Escape') { own(e); if (!(window.qalcBack && window.qalcBack()) && exprEl.value) DO.clear(); } else if (ctrl && /^[zy]$/i.test(k)) { own(e); DO.step(k.toLowerCase() === 'z' && !e.shiftKey); }
       // (at the end of the expression a character is typed after its text: inside a fraction or a power MathLive knows where)
       else if (!ctrl && k.length === 1 && !ML.bad && mf.selectionIsCollapsed && mf.position === mf.lastOffset) { own(e); DO.text(k); }
     }, true);
+    // (a character that comes without a key: an on-screen keyboard, ×, １; MathLive says one of its own for every key put in, from the math-field itself: not that)
+    mf.addEventListener('beforeinput', (e) => { if (e.composedPath()[0] !== mf && e.inputType === 'insertText' && e.data && !ML.ime && !e.isComposing && !ML.bad) { own(e); DO.text(e.data); } }, true);
     mf.addEventListener('paste', (e) => {
       const t = e.clipboardData ? e.clipboardData.getData('text') : '';
       own(e);
       if (!DO.pasted(t) && t.trim()) DO.text(t.trim(), 'insertFromPaste');
     }, true);
-    mf.addEventListener('compositionstart', () => { ML.ime = { tex: mf.getValue('latex'), at: mf.position, end: mf.position === mf.lastOffset }; }, true);
-    mf.addEventListener('compositionend', (e) => {
-      const was = ML.ime, t = e.data || '';
-      // (when MathLive has put it in: taken back, and put into the text)
-      setTimeout(() => { if (!was || !ML.el) return; mf.setValue(was.tex, { silenceNotifications: true }); if (!was.end) mf.position = was.at; ML.ime = null; if (t) DO.text(t); }, 0);
-    }, true);
+    // a word being composed: MathLive shows it; when it is done, or cut short by a key, a turned screen or another field, what MathLive made of it is taken
+    // back and the word goes into the text (ML.ime: from its beginning to its end; ended in one place, so that it can not stay)
+    const finish = () => {
+      const was = ML.ime;
+      if (!was) return;
+      ML.ime = null;
+      if (mf !== ML.el) return;
+      mf.setValue(was.tex, { silenceNotifications: true });
+      if (!was.end) mf.position = was.at;
+      if (was.text) DO.text(was.text);
+    };
+    mf.addEventListener('compositionstart', () => { finish(); ML.ime = { tex: mf.getValue('latex'), at: mf.position, end: mf.position === mf.lastOffset, text: '', finish }; }, true);
+    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; }, true);
+    mf.addEventListener('compositionend', (e) => { const was = ML.ime; if (was) was.text = e.data || ''; setTimeout(() => { if (was && ML.ime === was) finish(); else if (!ML.ime) DO.redraw(); }, 0); }, true);
+    mf.addEventListener('blur', finish);
     // ("Next box ▶" beside the field: the next empty box of the math-field)
     document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
     for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);

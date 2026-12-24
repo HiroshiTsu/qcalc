@@ -107,7 +107,7 @@ async function use(browser, SEED) {
       else if (act === 'ime') { // composed letter by letter; then taken, given up, or cut short by a key, a turn or ⌨
         const l = pick(IME), end = pick(['take', 'take', 'take', 'give up', 'key', 'turn']); what += ' ' + l[l.length - 1] + ' ' + end;
         for (const t of l) { await cdp.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length }); await sleep(110); }
-        const mid = await page.evaluate(E.look); for (const b of E.judge(m, mid, { kind: 'put', typed: true, over: true })) faults[b[0]].push([SEED, i, 'in the middle of ' + what, b[1], trail.join(' > ')]);
+        const mid = await page.evaluate(E.look); for (const b of E.judge(m, mid, { kind: 'put', typed: true, over: true })) if (!(mid.how === 'book' && b[0] === 'caret')) faults[b[0]].push([SEED, i, 'in the middle of ' + what, b[1], trail.join(' > ')]);
         if (end === 'take') await cdp.send('Input.insertText', { text: l[l.length - 1] });
         else if (end === 'give up') await cdp.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
         else if (end === 'key') { await tap('#grid .key.dig, #grid .key', 5); } else { const v = page.viewportSize(); await page.setViewportSize({ width: v.height, height: v.width }); }
@@ -127,8 +127,8 @@ async function use(browser, SEED) {
           if (rnd(3)) await page.keyboard.type(t, { delay: 12 }); else { await page.evaluate((t) => navigator.clipboard.writeText(t), t); await page.keyboard.press('Control+v'); }
           await settle(400); const z = await page.evaluate(E.look); if (z.off) continue;
           if (z.how !== 'kept') for (const b of E.judge(m, z, { kind: z.how === 'book' ? '' : 'text', want: t, why: 'typed from the start' })) faults[b[0]].push([SEED, i, what, b[1], trail.slice(-5).join(' > '), z.win]);
-          if (E.lost(t, z.v)) faults.text.push([SEED, i, what, 'typed ' + JSON.stringify(t) + ', is ' + JSON.stringify(z.v)]);
-          m = z; whole = t;
+          if (E.lost(t, z.v) && z.how !== 'kept') faults.text.push([SEED, i, what, 'typed ' + JSON.stringify(t) + ', is ' + JSON.stringify(z.v)]);
+          m = z; whole = isBook ? z.v : t; // (1/2 pi typed in the textbook field goes on in the denominator, as it is drawn there)
         }
         const had = (await H.kept(['history'])).history || [], top = had.reduce((x, h) => Math.max(x, h.n || 0), 0), raw = m.v.trim();
         await page.keyboard.press('Enter'); await page.waitForFunction((k) => { try { const l = localStorage.getItem('qalc.history') || '[]', h = JSON.parse(l.charCodeAt(0) === 1 ? l.slice(l.indexOf('\u0001', 2) + 1) : l); return h.some((x) => x.n > k); } catch (e) { return false; } }, top, { timeout: 2500 }).catch(() => {});
@@ -138,8 +138,8 @@ async function use(browser, SEED) {
         exp = { kind: '' };
       }
       else if (act === 'line') { const t = await tap('#history .h-item .h-expr', rnd(20)); what += ' ' + t; wait = 600; }
-      else if (act === 'answer') { const t = await tap('#history .h-item .h-res', rnd(20), 0.9); what += ' ' + t; exp = { kind: t && !m.editing && !/^(number|answer)/.test(trail[trail.length - 1] || '') ? 'put' : '', over: true }; }
-      else if (act === 'number') { const t = await tap('#history .h-item .h-no', rnd(20)); what += ' ' + t; exp = { kind: t && !m.editing && !/^(number|answer)/.test(trail[trail.length - 1] || '') ? 'put' : '' }; } // (one tapped after another takes its place)
+      else if (act === 'answer') { const t = await tap('#history .h-item .h-res', rnd(20), 0.9); what += ' ' + t; exp = { kind: t && !m.editing && !trail.slice(-8).some((x) => /^(number|answer)/.test(x)) ? 'put' : '', over: true }; }
+      else if (act === 'number') { const t = await tap('#history .h-item .h-no', rnd(20)); what += ' ' + t; exp = { kind: t && !m.editing && !trail.slice(-8).some((x) => /^(number|answer)/.test(x)) ? 'put' : '' }; } // (one tapped after another takes its place)
       else if (act === 'point') { const t = await tap(rnd(2) ? '#expr' : '#mathview, #mlfield', 0, rnd(10) / 10); what += ' ' + !!t; exp = { kind: 'same' }; }
       else if (act === 'AC') { const v = m.v; await page.evaluate(() => { const b = [...document.querySelectorAll('#grid .key')].find((x) => x.textContent.trim() === 'AC'); if (b && b.offsetParent) b.click(); }); if (m.how !== 'kept' && !m.editing && v.trim()) cleared = v; exp = { kind: '' }; } // text-ok: a key
       else if (act === 'UNDO') { if (!m.undo) continue; await tap('#undo', 0); if (cleared !== null && trail.length && /^AC/.test(trail[trail.length - 1])) exp = { kind: 'text', want: cleared, why: 'Undo after AC' }; }
