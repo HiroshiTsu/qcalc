@@ -53,6 +53,7 @@ declare const QC: {
     decText(a: QcDec): string;
   };
   press: { lifted(node: Element): void }; // ((2.3.0, NG-650) the click after a touch
+  grip(box: HTMLElement, hum?: () => void): void; // ((2.3.0, D-173) the ridges at the edge of a list that scrolls)
   textbook: { [name: string]: (...args: any[]) => any }; // ((2.2.2) the textbook input: tex, open, put, keyboard)
 };
 // (the Android app's objects and the scripts of the page without types yet)

@@ -130,6 +130,57 @@
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   QC.press = { lifted: (node) => { lifted = { node }; } };
+  // ---- ((2.3.0, feature/hist-grip-230, the owner of 12-24 17:58 and 18:08: "where do I touch to scroll the history … also with a thick finger") the grip at the right edge of a list
+  // that scrolls: where it stands in the whole, with ridges, and dragged, a quick way through a long one. The lines are touched, held and scrolled as before: the grip takes nothing but a
+  // finger that begins on it and moves. For a thick finger it answers over 44 px from the edge and 14 px above and below, and is 64 px high at least; under the finger it grows
+  // and the phone hums. dragged(on): while it is dragged the keys do not fold, which would change the height under the finger
+  function grip(box, hum) {
+    if (!box || !box.after || !window.requestAnimationFrame) return;
+    const g = document.createElement('div'), NEAR = 44, OVER = 14;
+    g.className = 'grip'; g.setAttribute('aria-hidden', 'true'); g.hidden = true; g.append(document.createElement('i'));
+    box.after(g);
+    let at = null, take = null, due = 0; // at: where it is drawn; take: the finger on it
+    const place = () => {
+      due = 0;
+      const far = box.scrollHeight - box.clientHeight, r = box.getBoundingClientRect(), high = r.height - Math.max(0, parseFloat(getComputedStyle(box).paddingBottom) - 12 || 0), on = far > 24 && high >= 96 && r.width > 0; // (high: without what a bar over its end covers, as in choosing lines)
+      if (g.hidden === on) g.hidden = !on;
+      at = null;
+      if (!on) return;
+      const h = Math.round(Math.max(64, Math.min(high / 2, (high * box.clientHeight) / box.scrollHeight))), room = high - h;
+      at = { top: r.top + (room * box.scrollTop) / far, h, room, far, start: r.top, right: r.right };
+      g.style.cssText = 'top:' + at.top + 'px;height:' + h + 'px;left:' + (r.right - 14) + 'px';
+    };
+    const soon = () => { if (!due) due = requestAnimationFrame(place); };
+    const down = (x, y) => { place(); take = at && x > at.right - NEAR && x <= at.right && y > at.top - OVER && y < at.top + at.h + OVER ? { y, from: y - at.top, on: false } : null; };
+    const move = (y) => {
+      if (!take || !at) return;
+      if (!take.on) { if (Math.abs(y - take.y) < 3) return; take.on = true; box.gripped = true; g.classList.add('held'); if (hum) hum(); }
+      box.scrollTop = ((y - take.from - at.start) * at.far) / Math.max(1, at.room);
+    };
+    const up = () => {
+      const on = take && take.on;
+      take = null;
+      if (!on) return;
+      box.gripped = false; g.classList.remove('held');
+      box.dispatchEvent(new Event('scroll')); // (the keys fold now, when it stands more than a screen back)
+    };
+    box.addEventListener('touchstart', (e) => { take = null; if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    box.addEventListener('touchmove', (e) => { if (!take) return; if (e.touches.length !== 1) { up(); return; } if (e.cancelable) e.preventDefault(); move(e.touches[0].clientY); }, { passive: false });
+    for (const ev of ['touchend', 'touchcancel']) box.addEventListener(ev, up, { passive: true });
+    // (a mouse: on what is seen of it)
+    box.addEventListener('mousedown', (e) => {
+      down(e.clientX, e.clientY);
+      if (!take || e.button || e.clientX < at.right - 16) { take = null; return; }
+      e.preventDefault();
+      const go = (q) => move(q.clientY), end = () => { window.removeEventListener('mousemove', go); up(); };
+      window.addEventListener('mousemove', go); window.addEventListener('mouseup', end, { once: true });
+    });
+    box.addEventListener('scroll', soon, { passive: true });
+    if (typeof MutationObserver === 'function') new MutationObserver(soon).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    onSize(box, soon); onScreen(10, soon);
+    soon();
+  }
+  QC.grip = grip;
   // ---- ((2.2.2, fix/entry-222) the textbook input: moved as they were from page/app/0080; mlDrawn: the notation of a text; commaMode: the decimal comma)
   // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
   // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
