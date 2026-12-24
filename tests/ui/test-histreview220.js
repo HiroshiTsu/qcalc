@@ -126,7 +126,7 @@ async function editBelow(P, n, expr) {
     await P.calc('(4*sin(30))^100000', 150);
     const c = await P.calc('#1 mod 7', 150);
     for (let i = 0; i < 2; i++) { await P.page.evaluate(NEXT_ANGLE); await sleep(500); }
-    const ang = await P.page.evaluate(() => document.getElementById('chip-angle').textContent);
+    const ang = await P.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent);
     const e = await P.calc('#1 mod 7', 150);
     check('HV-1c', 'degrees: #1 mod 7 = ' + shown(c) + '; ' + ang + ': ' + shown(e), honest(c, '2') && honest(e, '2'), { c, e, ang });
     await P.ctx.close();

@@ -2,7 +2,7 @@
   - button "Menu"
   - 'heading "What the keys are for: Scientific" [level=1]':
     - 'button "What the keys are for: Scientific"': Scientific
-  - 'button "Angle unit: RAD"': RAD
+  - 'button "Angle unit: RAD · Precision: 15 significant digits"': RAD ・15 dig ▾
   - button "History"
 - main "History":
   - text: "Type an expression and press =: the results stay here Tap a result to insert it into the expression, or touch and hold it to copy it. Tap an example to try it"
