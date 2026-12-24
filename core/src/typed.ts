@@ -75,7 +75,7 @@ function write(n: Tree): string {
       return s;
     }
     case 'sum': return n.x.map((t) => (t.v.plus && t.v.k === 'post' && /^[%‰‱]$/.test(t.v.op) ? { sign: t.sign, v: { ...t.v, plus: undefined } as Tree } : t)).map((t, i) => (i ? (t.sign === '−' ? '-' : '+') : t.sign === '−' ? '-' : '') + (t.v.k === 'neg' && t.v.x.k === 'post' && t.v.x.op === '%' ? write(t.v) : at(i ? 5 : 4)(t.v))).join(''); // (100 + -10%: in brackets it is a number)
-    case 'rel': { const l = at(3)(n.l); return l + (n.op === '=' && l.endsWith('!') ? ' = ' : n.op) + at(3)(n.r); } // (9! = 2, not 9 ≠ 2)
+    case 'rel': { const l = at(3)(n.l); return l + (n.op === '=' && l.endsWith('!') ? ' = ' : n.asks ? '==' : n.op) + at(3)(n.r); } // (9! = 2, not 9 ≠ 2)
     case 'logic': return n.x.map((x, i) => { const q = n.x[i - 1]; return i && n.op === 'and' && x.k === 'rel' && q.k === 'rel' && (q.r === x.l || (q.r.a === x.l.a && x.l.b > x.l.a)) ? x.op + at(3)(x.r) : (i ? ' ' + n.op + ' ' : '') + at(2)(x); }).join('');
     case 'bits': return at(3)(n.l) + ' ' + n.op + ' ' + at(3)(n.r);
     case 'not': return (n.op === '~' || /^(?:rel|logic|not)$/.test(n.x.k === 'group' ? n.x.x.k : n.x.k) ? '¬(' : 'not (') + write(n.x.k === 'group' ? n.x.x : n.x) + ')'; // (¬x turns the bits of x over, not x is false or true)

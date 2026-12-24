@@ -489,6 +489,7 @@
   async function keptValue(r, engineExpr, shownExpr, opts, refs) {
     settleUnc(r, engineExpr, shownExpr, refs || [], curPrecision());
     if (!r || !r.ok || !r.result) return '';
+    const truth = QalcCore.value.truthOf(r.result); if (truth) return truth;
     const own = typeof r.input === 'string' && r.input && !hasAns(r.input) && !QalcCore.value.widthLost(r.result, r.input, opts.base), form = QalcCore.value.shownForm(String(r.result), own ? r.input : ''), row = { result: form.result, base: 10, approx: r.approx || form.approx, prec: curPrecision(), expr: shownExpr }; // reply-ok: the value kept
     const k = QalcCore.value.ofRow(own ? Object.assign(row, { input: r.approx ? await sureZeros(r.input, engineExpr, opts, 2000) : r.input }) : row);
     const t = k ? QalcCore.value.forEngine(k, Infinity).text.replace(/^\((.*)\)$/, '$1') : '';

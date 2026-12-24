@@ -2,6 +2,8 @@
 //   KN01  q3 = sin(1), 2q3 (#2), q3 = 5, #2 × 3: 5.0488…, not 30 (NG-579)          KN02  a = 5±0.1, 2a: 10±0.2 (it was 10), M+: 10 ± 0.2, and not the name (NG-577, NG-579)
 //   KN03  ∫ (2 C) dx (#n), × 3: the constant and the coulombs apart (NG-576)         KN04  5 °F² M+: 66641.4225 K² (NG-570)       KN05  integral_0^1 x² dx = 1/3 (NG-575)
 //   KN06  2 digits: w = #1 of an integral, w: no ±; w = 3±0.5: with it (NG-578)      KN--  no page errors
+//   KN08  tax(t) := t^2 × 110% answers t² × 110% (NG-584); -10 °C = 14 °F (NG-583)
+//   KN07  x == 3, x + 1: x has no value (NG-580); 5\bmod 3 = 2 (NG-581)
 // Usage: node tests/ui/test-known230.js http://127.0.0.1:8787/   (Playwright; exit 0 only when all pass)
 const { chromium } = require('playwright');
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -41,6 +43,10 @@ function check(id, name, ok, detail) { if (ok) passed++; else failed++; console.
   check('KN04', '5 °F² in the memory', /66641\.4225K²$/.test(cold), { cold });
   const third = await p.eq('integral_0^1 x² dx');
   check('KN05', 'integral_0^1 x² dx', /^=1\/3≈0\.3333/.test(third), { third });
+  await p.eq('x == 3'); const free = await p.eq('x + 1'), rest = await p.eq('5\\bmod 3');
+  check('KN07', 'x == 3 gives x no value (NG-580); 5\\bmod 3 is 2 (NG-581)', /^=x\+1$/.test(free) && /^=2$/.test(rest), { free, rest });
+  const fn = await p.eq('tax(t) := t^2 × 110%'), use = await p.eq('tax(2)'), below = await p.eq('-10 °C = 14 °F');
+  check('KN08', 'a function defined: its body as typed (NG-584); -10 °C is 14 °F (NG-583)', /^=t²×110%$/.test(fn) && /4\.4$/.test(use) && /^=?true$/.test(below), { fn, use, below });
   await p.close(); p = await open({ precision: 2 });
   await p.eq('integrate(e^(-x^3), 0, 1)'); await p.eq('w = #1');
   const near = await p.eq('w'), sin = await p.eq('sin(w)'); await p.eq('w = 3±0.5');

@@ -108,7 +108,7 @@ test('TR15 what is still being typed, for its drawing', () => {
 });
 test('TR17 what is after to is read: up to a where, and no sum with a number (NG-68)', () => {
   all({
-    'x to hex where x = 255': 'x where x = 255 to hex', 'x km to m where x = 2': '(x*km) where x = 2 to m', '5 km to m + 3': 'target: m + 3', '5 km to m*2': 'target: m*2', '3 h to h + min': '(3*h) to h + min', '1.5 to 1/8': '1.5 to 1/8', '30 to base 7': '30 to base 7', '5 km to km/h': '(5*km) to km/h', '5 N m to J s^-1 × s': '(5*N*m) to J s^-1 × s', '2nCr(5, 2)': '2*comb(5, 2)',
+    'x to hex where x = 255': 'x where x = 255 to hex', 'x km to m where x = 2': '(x*km) where x = 2 to m', '5 km to m + 3': 'target: m + 3', '5 km to m*2': 'target: m*2', '3 h to h + min': '(3*h) to (h)', '3 N to kg + m': '(3*N) to kg + m', '1.5 to 1/8': '1.5 to 1/8', '30 to base 7': '30 to base 7', '5 km to km/h': '(5*km) to km/h', '5 N m to J s^-1 × s': '(5*N*m) to J s^-1 × s', '2nCr(5, 2)': '2*comb(5, 2)',
     '2+3)': '(2+3)', '2)+3)*2': '((2)+3)*2', 'sin(30)) + 1': '(sin(30))+1', '¬p ∨ q': '(~(p)) | q', '¬true': '!(true)', '5|3': '5 | 3', '-nCr(20, 2)': '-comb(20, 2)'
   });
 });
@@ -471,4 +471,19 @@ test('TR50b an integral without limits in a function is worked out before its va
 test('TR53 seconds2 is a power of the unit as meter2 is, not sec(onds2); a chain after where is refused; a letter with its sign leaves the units of the values', () => {
   all({ seconds2: 'seconds2', second1: 'second1', meter2: 'meter2', sec5: 'sec(5)', '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))': '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))', '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3': '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3' });
   for (const t of ['a where a = 2 = 3', 'a where a = 2 m == 3 m']) assert.equal(parse(t).k, 'refused', t);
+});
+test('TR55 x == 3 asks and gives x no value: in brackets to the engine, and == again when written back (NG-580); a root of nothing is said', () => {
+  all({ 'x == 3': '(x = 3)', 'x = 3': 'x = 3', 'x == 3 to hex': '(x = 3) to hex', '2x == 6': '(2*x) = 6', '∜': 'root()', '∜16': 'root(16, 4)' });
+  assert.equal(typedText(parse('x == 3') as Tree), 'x==3');
+});
+test('TR56 the words of LaTeX that are no letters: not read as 5 × b × mod 3 (NG-581); a letter after \\ stays one', () => {
+  for (const t of ['5\\bmod 3', '5\\bmod', '3\\ast 2', '5\\neq 3', '\\max(1,2)', '3\\not=2', '\\Gamma(5)', '2\\mu']) assert.equal(parse(t).k, 'refused', t);
+  all({ '\\tx': '\\t*x', '\\m*2': '\\m*2' });
+});
+test('TR57 to h + min, ft + in, lb + oz: to the first, which the engine writes with the smaller ones (NG-582)', () => {
+  all({ '100 min to h + min': '(100*min) to (h)', '1.8 m to ft+in': '(1.8*m) to (ft)', '70 kg to lb + oz': '(70*kg) to (lb)', '5 N to kg + m': '(5*N) to kg + m', '30 h to d + h + min': '(30*h) to (d)' });
+});
+test('TR58 a minus before degrees of °C or °F goes with their number (NG-583); a power in brackets, or before a space, after a letter and a function (NG-159)', () => {
+  all({ '-10 °C = 14 °F': '((-10)*°C) = (14*°F)', '5 °C - 10 °C': '(5*°C)-(10*°C)', '-10 °C/s': '((-10)*°C)/s', '-10 celsius': '(-10)*celsius', '-10 K': '-(10*K)', '-10 F': '-(10*F)' });
+  all({ 'nsin^(2)(3)': 'n*(sin(3)^(2))', 'nsin² 3': 'n*(sin(3)^2)', 'nsin^(-1)(0.5)': 'n*arcsin(0.5)', 'nln^(1/2)(3)': 'n*(ln(3)^(1/2))', 'npsi²(3)': '(npsi^2)*(3)', 'mmin²(3)': '(mmin^2)*(3)' });
 });

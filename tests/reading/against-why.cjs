@@ -22,6 +22,8 @@ const REFUSED = [
   ['engine patch (checks): a value the function does not take', (r) => /in (?:gcd|round|lcm)\(\) must|Unsolvable comparison|Unable to find limit|The limit does not exist or could not/.test(r.now.no)],
   ['no closed form: said, where 2.2.0 took the variable for a unit or a constant and multiplied by x', (r) => /integral could not|no answer was found|the sum could not/.test(r.now.no)],
   ['a division by zero: said', (r) => /divides by zero/.test(r.now.no)],
+  ['a name of the engine (mod, to, pi) is given no value: said', (r) => /is a built-in name and cannot be used/.test(r.now.no) && /^\s*\S+?\s*:?=/.test(r.t)],
+  ['a function with ans in it, and no answer yet', (r) => /The answer of #\?/.test(r.now.no) && /ans/.test(r.t)],
   ['unlike units cannot be put in order', (r) => /when trying to sort/.test(r.now.no)]
 ];
 const NOTICES = [
