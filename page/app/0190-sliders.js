@@ -574,6 +574,14 @@
       P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
+      // ((2.2.2) the calculator's keys, with the letters of the line the caret is in; an empty line: of the kind chosen above)
+      let lastKind = 'fx';
+      const letters = () => {
+        const [a, b] = fpLine(ta), t = ta.value.slice(a, b);
+        if (t.trim() || !ta.value.trim()) lastKind = t.trim() ? boxKind(t) : lastKind;
+        return lastKind === 'param' ? ['t', 'x', 'y'] : lastKind === 'polar' ? ['θ', 'r'] : ['x', 'y'];
+      };
+      for (const x of [ta, xmin, xmax]) exprKeys(x, { lines: x === ta, draw: go, letters: () => (x === ta ? letters() : []) });
       const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
       const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
       const ctl = el('div', { class: 'plot-ctl' },
