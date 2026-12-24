@@ -15,6 +15,7 @@
 //   EK10 the names of the keys in 10 languages: no key without a name in words, no word cut off
 //   EK14 the name of the key at the bottom right (10 languages, 320 and 360 wide, letters at 200 %): no word broken in two, inside the key, 10 px or more
 //   EK15 a card of "Work and daily life" tapped, its formula mended with the keys and drawn
+//   EK16 an answer that comes late above the box: the box in sight again; not when scrolled by hand
 //   EK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-exprkeys230.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -216,6 +217,16 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']
     }
     const d = got['2D'], t = got['3D'];
     C.check('EK15', 'a card, then its formula mended', d.letters === 'x y a r' && d.view && d.v === d.card + '+5\na×x' && /a/.test(d.view2) && d.kept.includes('+5\\na×x') && !d.on && !d.pad && t.letters === 'x y z' && t.v === t.card + '+5' && t.kept.includes('+5') && !t.on && !t.pad, got);
+  });
+
+  await run('EK16', async () => {
+    // something above the box grows late (an answer): the box is in sight again; scrolled by hand, it stays where it was put
+    const H = await graph('2D', { w: 740, h: 360 }), p = H.page; await H.put('x^2/3'); await sleep(1500);
+    const seen = () => p.evaluate(() => { const b = document.querySelector('.panel.fp-open .panel-body').getBoundingClientRect(), t = Array.from(document.querySelectorAll('.panel.open .plot-form textarea')).find((x) => x.offsetParent).getBoundingClientRect(); return [t.top >= b.top - 1 && t.bottom <= b.bottom + 1, Math.round(t.top), Math.round(b.top), Math.round(b.bottom)]; });
+    const a = await seen();
+    await p.evaluate(() => { const t = Array.from(document.querySelectorAll('.panel.open .plot-form textarea')).find((x) => x.offsetParent), d = document.createElement('div'); d.style.height = '160px'; t.before(d); }); await sleep(400); const b = await seen();
+    await p.evaluate(() => { document.querySelector('.panel.fp-open .panel-body').scrollTop += 300; }); await sleep(400); const c = await seen();
+    C.check('EK16', 'in sight when the panel grows above it', a[0] && b[0] && !c[0], [a, b, c]); await H.ctx.close();
   });
 
   await run('EK10', async () => {

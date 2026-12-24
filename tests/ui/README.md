@@ -56,6 +56,7 @@ AAB is built. Playwright is used only by the tests, not by the app.
 | `test-novalue221.js` | (2.2.1, NG-116, NG-122) The tools do not take a missing value as 0, false or an answer: lcm and gcd of numbers that are not whole, bisection where f jumps or goes to infinity (1/x, tan x, floor x), Newton that does not converge or meets a point with no value, comparisons with 6/x for x = 0 in sets and predicates |
 | `test-typing221.js` | (2.2.1, NG-103) While an expression ends with an operator the answer so far is shown, pale and with no warning (11 fixed, 24 at random; SEED); after = the operator left out is said |
 | `test-exprkeys230.js`, `test-exprboxes230.js` | (2.3.0) The keys for the formulas typed in a box: the graphs in full (EK), and every screen gone through, no box for a formula without them, on four sizes (XB; about 20 minutes) |
+| `test-polararea230.js` | (2.3.0, NG-245, NG-246) The area inside a polar line: roses, limaçons, lemniscates, spirals of known areas, and each against points of the plane counted one by one |
 | `test-lowscreen221.js`, `test-entrywalk221.js` | (2.2.1, NG-150) The screen low and high again (the phone's keyboard): the place of the expression is as high as before and in sight; that place walked at random (seeds 1–6, 60 steps) |
 | `test-staleshape222.js` | (2.2.2, NG-151, NG-152, NG-846) Every screen turned, made low and back: each part as large and in the place as when the screen is opened there (`--part 1/2` for half of them, `--only` for some) |
 | `test-modeslook230.js` | (2.3.0) Simple, Functions and Convert in 10 languages, 9 sizes of the screen, letters 100 % and 200 %, light and dark: the field in sight, the keys on the screen, nothing cut (about 1,080 screens, 15 minutes) |
@@ -211,6 +212,7 @@ Each prints one line per check (`PASS` or `FAIL`, its id, what it checks, and wh
 | `test-novalue221.js` | （2.2.1、NG-116・122）道具は、値のない所を 0・偽・答えとして扱わない：整数でない数の lcm・gcd は値なし、二分法は符号が変わっても値が飛ぶ所・無限大の所を根にしない（1/x、tan x、floor x）、ニュートン法は収束しないこと・値のない点を知らせる、集合と述語論理の 6/x（x = 0）との比較はどれも真でない |
 | `test-typing221.js` | （2.2.1、NG-103）終わりが演算子の式を打っている間は、そこまでの答えを薄く、注意なしで出す（決まった 11 と、種で作る 24）。＝ の後は、省いた演算子を知らせる |
 | `test-exprkeys230.js`、`test-exprboxes230.js` | （2.3.0）式の欄のキー：グラフは全部（EK）、すべての画面を回って、キーのない式の欄がないこと、4 つの大きさ（XB、約 20 分） |
+| `test-polararea230.js` | （2.3.0、NG-245・NG-246）極座標の線が囲む面積：バラ曲線・リマソン・レムニスケート・うずまきの分かっている値と、平面の点を 1 つずつ数えた値 |
 | `test-lowscreen221.js`、`test-entrywalk221.js` | （2.2.1、NG-150）画面を低くして戻しても（スマホのキーボードの開け閉め）、式を入力する所が元の高さで見える。入力する所をでたらめに使う（種 1〜6、60 手） |
 | `test-staleshape222.js` | （2.2.2、NG-151、NG-152、NG-846）全部の画面を、低く・横・細くして戻す：どの部分の大きさと位置も、その画面で開いた時と同じ（`--part 1/2` で半分、`--only` で一部） |
 | `test-modeslook230.js` | （2.3.0）かんたん・関数・換算を、10 言語、画面 9 種類、文字 100 % と 200 %、明暗で：式の欄が見える、キーが画面にある、切れない（約 1,080 画面、15 分） |
