@@ -1,6 +1,7 @@
 - banner:
   - button "メニュー"
-  - heading "QCalc" [level=1]
+  - heading "キーの使い方：関数電卓" [level=1]:
+    - button "キーの使い方：関数電卓": 関数電卓
   - button "角度の単位：RAD": RAD
   - button "履歴"
 - main "計算の履歴":
@@ -18,10 +19,6 @@
 - button "全体を見る": ⤢
 - textbox "式を入力": 2+3×4
 - text: = 14
-- tablist "キーの使い方":
-  - tab "かんたん"
-  - tab "関数" [selected]
-  - tab "換算"
 - button "x（長押しで y・z・t などの文字）": x
 - button "カンマ": ","
 - button "分数（分子と分母の欄）": □ □

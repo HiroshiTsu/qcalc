@@ -2044,6 +2044,10 @@
     "t.x-the-price-y-the-money-for.7642af": "x는 가격, y는 광고비, 높이는 이익(1개의 원가는 5). 가장 높은 곳이 가장 이익이 큰 조합: 가격 약 15, 광고비 약 160",
     "t.a-box-for-1-litre-x-and-y.853752": "1 L짜리 상자: x와 y는 바닥의 두 변(cm), 높이는 재료의 넓이(cm²). 가장 낮은 곳이 재료가 가장 적은 상자: 10 × 10 × 10 cm, 600 cm²",
     "t.the-temperature-of-a-square.9f96fb": "정사각형 판의 온도(높이, °C): 한 변을 데우고(가운데가 100 °C) 나머지 세 변은 0 °C로 유지했을 때",
+    "t.large-keys-for-everyday-sums.e977b8": "큰 키로 하는 일상 계산",
+    "t.sin-calculus-matrices.126434": "√, sin, 미적분, 행렬 등",
+    "t.units-and-money.2ab49e": "단위와 돈",
+
     "t.learn-by-moving.7ea15e": "움직이며 배우기",
     "t.learn-by-moving-tap-one-then.43e3a9": "움직이며 배우기 (하나를 누르고 슬라이더를 움직이세요)",
     "t.sine-wave.8532de": "사인파",
@@ -2882,6 +2886,7 @@
     "t.prime-factors.733e94": "소인수분해",
     "t.put-the-expression-in-the.9c0dfa": "식을 입력란에 넣기",
     "t.scientific.f828e4": "지수 표기",
+    "t.scientific.f828e4 (keys)": "공학용",
     "t.solve-0.dd3092": "= 0 풀기",
     "t.suggest-the-next-steps-under.906370": "최신 답 아래에 다음 작업 후보 표시",
     "t.taylor.1e5fa7": "테일러 전개",

@@ -6,7 +6,7 @@
 //   2. in ja and en the tree is as in tests/ui/aria/ (read the difference, then: node tests/ui/test-aria230.js --update).
 // And the buttons of a line of the history answer the keyboard (a plain click, as TalkBack and switch access send it): NG-630.
 // BASE: the server; LANGS=ja,en: those only.
-const { open, sleep } = require('./lib-invariants');
+const { open, sleep } = require('./lib-invariants'), { keyMode } = require('./lib-review210.js');
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const scan = require('./lib-aria230');
@@ -63,8 +63,8 @@ const steady = (s) => s.replace(/\d{4}(-\d\d-\d\d|年\d{1,2}月\d{1,2}日)( \d{1
     await sleep(500);
     await p.locator('#history .h-item .h-no').first().click(); await sleep(500);
     is(lang + ' a touch on #n puts it in once', await p.evaluate(() => (document.getElementById('expr').value.match(/#1/g) || []).length) === 1, await p.evaluate(() => document.getElementById('expr').value));
-    for (const [id, screen] of [['easy', 'keys-simple'], ['conv', 'keys-conversion']]) { await p.evaluate((x) => document.getElementById('mode-' + x).click(), id); await sleep(1500); await look(screen); }
-    await p.evaluate(() => document.getElementById('mode-func').click()); await sleep(500);
+    for (const [id, screen] of [['easy', 'keys-simple'], ['conv', 'keys-conversion']]) { await keyMode(p, id); await sleep(1500); await look(screen); }
+    await keyMode(p, 'func'); await sleep(500);
     await H.menu('settings'); await sleep(1200); await look('settings');
     is(lang + ' settings headings', await p.evaluate(() => document.querySelectorAll('.panel.open [role=heading][aria-level="2"]').length) >= 5);
     await H.back();

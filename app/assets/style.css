@@ -1735,10 +1735,9 @@ input.search { min-height: 48px; box-sizing: border-box; }
 /* ((1.17.1, C③) two pages of keys side by side on a large screen (app.js applyDualKeys: 840 dp or more and every key 48 dp or
    more): "123" on the left, the page of functions chosen on the right under its tabs */
 html.dual-keys #app { grid-template-columns: minmax(0, 1fr) var(--keys-w, 50vw); }
-html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "modes modes" "kbbar kbbar" "mem mem" "tool tool" ". tabs" ". prog" "g1 g2"; }
+html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "kbbar kbbar" "mem mem" "tool tool" ". tabs" ". prog" "g1 g2"; }
 html.dual-keys .keypad > #progbar { grid-area: prog; }
 html.dual-keys .keypad > .kb-bar { grid-area: kbbar; }
-html.dual-keys .keypad > .keymodes { grid-area: modes; }
 html.dual-keys .keypad > .memrow { grid-area: mem; }
 html.dual-keys .keypad > .toolbar { grid-area: tool; }
 html.dual-keys .keypad > .pages-row { grid-area: tabs; }
@@ -2249,8 +2248,18 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 @media (prefers-reduced-motion: reduce) { .h-item.h-flash { animation: none; background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); } }
 .h-item.h-ref { outline: 2px solid var(--ref, var(--accent)); outline-offset: -2px; border-radius: 8px; box-shadow: inset 5px 0 0 var(--ref, var(--accent)); }
 
-/* (1.15.0) the chip of the precision; on a narrow phone the title gives way first, then the chips get narrower */
-.bar.notitle .title { visibility: hidden; min-width: 0; overflow: hidden; }
+/* (1.15.0) the chip of the precision; on a narrow phone the chips get narrower */
+/* ((2.3.0, feature/mode-title-230) the choice of the keys at the top left, in the place of the name of the app: 48 px to touch, never hidden (fitBar) */
+.bar > .title { overflow: visible; min-width: max-content; display: flex; }
+.mode-btn { display: flex; align-items: center; gap: 5px; min-width: 48px; max-width: 100%; height: 48px; padding: 0 10px 0 6px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; }
+.mode-btn:active { background: var(--surface-2); }
+.mode-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mode-more { flex: 0 0 auto; color: var(--accent); }
+.mode-btn:disabled { color: inherit; opacity: 1; } .mode-btn:disabled > .mode-more { visibility: hidden; }
+.bar.modesmall .mode-btn { font-size: 15.5px; gap: 3px; padding: 0 4px 0 2px; letter-spacing: 0; }
+.mode-ico { display: none; }
+.bar.modeicon .mode-ico { display: grid; } .bar.modeicon .mode-btn { padding: 0 6px; }
+.bar.modeicon .mode-name { display: none; } /* (its name for a screen reader is that of the button) */
 /* ((1.20.0, the review of 12-03 09:29) ☰ and the button of the history keep 48 px (☰ was squeezed to 36 px at 320 px); before the
    chips get narrower, the gaps between them do (snug: the touch areas of the chips, 1 px wider than each side, then meet) */
 .bar .icon-btn { flex-shrink: 0; }
@@ -2258,13 +2267,8 @@ body.hselect #history { padding-bottom: calc(var(--selbar-h, 150px) + 12px); }
 .bar.snug .chips { gap: 2px; }
 .bar.tight .chips { gap: 2px; }
 .bar.tight .chip { padding: 4px 8px; min-width: 46px; } /* ((1.20.0) 6 px and 40 px before: "RAD" 43 px to touch at 320 px in English) */
-.bar.tighter { gap: 2px; padding-right: 4px; }
-.bar.tighter .chips { gap: 2px; }
-.bar.tighter .chip { padding: 4px 4px; min-width: 36px; font-size: 12px; }
-.bar.tightest .chip { padding: 4px 3px; min-width: 32px; font-size: 11px; letter-spacing: -.2px; }
-.bar.tightest .icon-btn { width: 40px; }
 /* ((2.2.1, CA06) the chips that still do not fit scroll sideways between ☰ and 🕘 (fitBar, 0520) */
-.bar.chipscroll .chips { flex: 1 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.bar.chipscroll .chips { flex: 1 1 auto; min-width: 48px; overflow-x: auto; scrollbar-width: none; padding: 10px 1px; margin: -10px 0; } /* (10 px above and below: the touch areas of the chips are not cut) */
 .bar.chipscroll .chips::-webkit-scrollbar { display: none; }
 .bar.chipscroll .chip { flex: 0 0 auto; }
 /* ((2.2.1, CA06) the field's area as high as the screen leaves above the keys, scrolling (fitEntry, 0520) */
@@ -3844,21 +3848,12 @@ body.typing-next #history .h-steps { display: none; }
 .clip-btn { position: absolute; right: 14px; bottom: 8px; min-height: 36px; max-width: 70%; padding: 4px 18px; border: 0; border-radius: 18px; background: var(--key-op); color: var(--key-op-text); font-size: 15px; font-weight: 600; z-index: 2; }
 .clip-btn::after { content: ""; position: absolute; inset: -6px 0; }
 .clip-btn:active { background: var(--key-press); }
-/* ((2.3.0, D-122 and D-129, proposal 1) Simple, Functions, Convert: the band of three above the keys (app.js KM, page/app/0086). It takes 48 px in
-   all, 40 to see and 4 above and below to touch. The keys of Functions give most of that back to the history (52 → 48 px, 4 px between the
-   rows, as on a low screen before): 20 px less history on a phone, not 48 */
-.keymodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-bottom: 10px; padding: 2px; border-radius: 12px; background: var(--key-fn); box-sizing: border-box; height: 40px; }
-.keypad:has(> .keymodes) { padding-top: 4px; }
-.kmode { position: relative; min-width: 0; padding: 0 2px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 14.5px; font-weight: 600; touch-action: none; }
-.kmode::before { content: ""; position: absolute; left: -1px; right: -1px; top: -6px; bottom: -6px; }
-.kmode > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kmode.on { background: var(--accent); color: var(--accent-text); }
-.kmode.pressed { filter: brightness(.9); }
+/* ((2.3.0, D-122 and D-129, proposal 1) Simple, Functions, Convert (app.js KM, page/app/0086), chosen at the top left. On a phone the keys of Functions are
+   48 px high with 4 px between the rows, as on a low screen before: some 28 px more for the history and the field than in 2.2.1 */
 @media (max-width: 599px) {
   .grid { row-gap: 4px; } .key { height: 48px; }
   .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -4px; bottom: -6px; } /* (⌄ took 2 px of AC, which is 48 px high now) */
 }
-body.cform-open .keymodes, body.hselect .keymodes, .kbd .keymodes { display: none; }
 html:is(.km-easy, .km-conv) :is(.toolbar, .pages-row, #chip-angle) { display: none; }
 html.km-conv .memrow { display: none; }
 .grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -3893,10 +3888,6 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
   .convpane { grid-area: entry; }
 }
 @media (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
-  /* (a phone turned sideways: the band under the field, beside the keys, which keep their height) */
-  #app { grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "bar keys" "hist keys" "entry keys" "modes keys" "form keys"; }
-  .keymodes { grid-area: modes; margin: 0; border-radius: 0; height: 48px; padding: 4px 14px; background: var(--surface); }
-  .kmode::before { top: -4px; bottom: -4px; }
   .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -6px; bottom: -8px; }
   #expr { min-height: 48px; }
   .grid.easy-grid .key, html.km-conv .grid.easy-grid .key { height: auto; }
@@ -3907,6 +3898,3 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 .area-box .plot-range > input { min-width: 44px; }
 .area-common .plot-range > select { padding-inline: 4px; min-width: 44px; }
 @media (max-width: 340px) { .cp-row select { font-size: 12.5px; } }
-/* (the page of Bits, six rows and its band of the answer: no room for the band of the three on a phone: the last row was off the screen at 320 × 640; it is back
-   on the other pages) */
-@media (max-height: 820px) and (max-width: 599px) { .keypad:has(> .prog-grid) > .keymodes { display: none; } }

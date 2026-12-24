@@ -2044,6 +2044,10 @@
     "t.x-the-price-y-the-money-for.7642af": "x: der Preis, y: das Geld für Werbung, Höhe: der Gewinn (ein Stück kostet 5). Ganz oben ist die beste Wahl: Preis etwa 15, Werbung etwa 160",
     "t.a-box-for-1-litre-x-and-y.853752": "Eine Schachtel für 1 Liter: x und y sind die Seiten des Bodens (cm), Höhe: das Material (cm²). Der tiefste Punkt ist die beste Schachtel: 10 × 10 × 10 cm, 600 cm²",
     "t.the-temperature-of-a-square.9f96fb": "Die Temperatur einer quadratischen Platte (Höhe, °C): eine Seite wird geheizt, 100 °C in ihrer Mitte, die drei anderen bleiben bei 0 °C",
+    "t.large-keys-for-everyday-sums.e977b8": "große Tasten für den Alltag",
+    "t.sin-calculus-matrices.126434": "√, sin, Analysis, Matrizen …",
+    "t.units-and-money.2ab49e": "Einheiten und Geld",
+
     "t.learn-by-moving.7ea15e": "Lernen durch Bewegen",
     "t.learn-by-moving-tap-one-then.43e3a9": "Lernen durch Bewegen (eins antippen, dann die Schieberegler bewegen)",
     "t.sine-wave.8532de": "Sinuswelle",
@@ -2882,6 +2886,7 @@
     "t.prime-factors.733e94": "Primfaktoren",
     "t.put-the-expression-in-the.9c0dfa": "Ausdruck ins Eingabefeld",
     "t.scientific.f828e4": "Wissenschaftlich",
+    "t.scientific.f828e4 (keys)": "Wissenschaftlich",
     "t.solve-0.dd3092": "= 0 lösen",
     "t.suggest-the-next-steps-under.906370": "Nächste Schritte unter der neuesten Antwort vorschlagen",
     "t.taylor.1e5fa7": "Taylor",
