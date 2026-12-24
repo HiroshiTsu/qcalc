@@ -189,12 +189,17 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep
 }
 const lettersIn = (n: Tree): readonly string[] => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
 const size = (n: Tree): number => parts(n).reduce((s, x) => s + size(x), 1);
+// a function of the user's in n: its expression as a tree, and its arguments; null: none, or not read
+function bodyTree(n: Tree): { readonly t: Tree; readonly params: readonly string[] } | null {
+  const b = n.k === 'call' ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
+  return b && t && t.k !== 'other' && t.k !== 'refused' ? { t, params: b.params } : null;
+}
 // has n a sum, an integral, a limit … with a variable of its own, or a function of the user's with one? The engine keeps a function without the variable of such a call,
 // sum(t x, 1, 3), and takes any unknown there is for it: such a function is written out wherever it is used (NG-63, NG-64)
 const binds = (n: Tree, deep = 0): boolean => {
   if (n.k === 'call' && (BOUND.has(n.name) || n.name === 'diff')) return true;
-  const b = n.k === 'call' && deep < 7 ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
-  return (t !== null && t.k !== 'other' && t.k !== 'refused' && binds(t, deep + 1)) || parts(n).some((x) => binds(x, deep));
+  const b = deep < 7 ? bodyTree(n) : null;
+  return (b !== null && binds(b.t, deep + 1)) || parts(n).some((x) => binds(x, deep));
 };
 // (what is written out in one expression: 20,000 parts; more, functions in functions in functions, is said to be too large: NG-65)
 const WRITTEN_MAX = 20000;
@@ -237,16 +242,16 @@ export function withOwn(typed: string): string {
 // written out too, with the a of now (NG-844)
 const renamed = (n: Tree, params: readonly string[], deep = 0): boolean => {
   if (n.k === 'name') return !params.includes(n.name) && ((n.as === 'own' && engineName(n.name) !== n.name) || (n.as === 'word' && !n.unit && ownFactors(n.name) !== null));
-  const b = n.k === 'call' && deep < 7 ? bodyOf(n.name) : null, t = b ? parse(b.expr) : null;
-  return (t !== null && t.k !== 'other' && t.k !== 'refused' && renamed(t, b!.params, deep + 1)) || parts(n).some((x) => renamed(x, params, deep));
+  const b = deep < 7 ? bodyTree(n) : null;
+  return (b !== null && renamed(b.t, b.params, deep + 1)) || parts(n).some((x) => renamed(x, params, deep));
 };
 function written(n: Extract<Tree, { k: 'call' }>, w: Where): Tree | null {
   if (ownBody(n.name) === null || w.deep > 7 || w.spent.n > WRITTEN_MAX) return null;
-  const b = bodyOf(n.name), t = b ? parse(b.expr) : null, keep = n.args.flatMap(lettersIn);
-  if (!b || !t || t.k === 'other' || t.k === 'refused' || b.params.length !== n.args.length || w.define || !(binds(t) || renamed(t, b.params))) return null;
-  w.spent.n += size(t);
+  const b = bodyTree(n), keep = n.args.flatMap(lettersIn);
+  if (!b || b.params.length !== n.args.length || w.define || !(binds(b.t) || renamed(b.t, b.params))) return null;
+  w.spent.n += size(b.t);
   if (w.spent.n > WRITTEN_MAX) { w.said.large = true; return null; }
-  return putIn(b.params.reduce(free, t), b.params, n.args, keep);
+  return putIn(b.params.reduce(free, b.t), b.params, n.args, keep);
 }
 // diff(x², x) where x = 3, and in h(t) := diff(x² t, x): the engine puts the value, or its own first argument, in the place of the variable too (diff(9, 3); 3x² for
 // h(x)). So the variable has a name of its own there; a derivative is the one at x: diff(x__² t, x__, 1, x) (NG-61, VA-1)

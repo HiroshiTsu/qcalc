@@ -84,9 +84,10 @@ import { nameIndex, LANGS } from '../src/symbols.ts';
 // ((2.3.0, fix/names-230) the names in the engine of the user's m, s, c (NG-844: 4,000), the names of the notes, a formula and the sliders by the tree (NG-836 to NG-843: 3,500). The budget 490,000 → 495,000)
 // ((2.3.0, plan/names-230, step 2) names.ts, what a name is made of, moved from app.js: 494,427 → 495,819 bytes. The budget → 497,000, the one agreed for 2.3.0 on 12-24)
 // ((2.3.0, NG-357, NG-358) the words that are no names, and 2e1 said beside a variable e1: 495,819 → 497,600 bytes. The budget 497,000 → 499,000: to be agreed)
-test('the core script app/assets/qalc-core.js stays under 499,000 bytes', () => {
+// ((2.3.0, plan/names-230, step 4) the reasons that several symbols share written once in symbols.ts, and aliases and why only where there are some: 497,616 → 490,500 bytes. The budget 499,000 → 494,000)
+test('the core script app/assets/qalc-core.js stays under 494,000 bytes', () => {
   const n = statSync(new URL('../../app/assets/qalc-core.js', import.meta.url)).size;
-  assert.ok(n < 499000, n + ' bytes');
+  assert.ok(n < 494000, n + ' bytes');
 });
 
 test('the index of the names of the symbols: each of the 10 languages built within 50 ms (the first call builds it; this file runs alone)', () => {
