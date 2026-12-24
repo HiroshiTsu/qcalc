@@ -13,6 +13,8 @@ const CASES = [
   // x = f(x) put into itself, until the stack was used up: SIGSEGV
   ['an equation put into the other for ever', [calc('s=solve((1.5)*(1e-30))'), { cmd: 'set_ans', expr: 'abs((z)/(1.5))>=a+h and sgn(x)=inverse(s)', keep: true }], (r) => r && r.ok, 400],
   ['the same as a calculation', [calc('s=solve(1.5)'), calc('x+1>=2 and sgn(x)=inverse(s)')], (r) => r && r.ok, 400],
+  // the text of ans, worked out after the answer was given: gamma() of a value with 20,000 digits cannot be stopped, and what was asked next got no answer (NG-465, found by hours of random requests)
+  ['a calculation after an ans of 20,000 digits', [calc('gamma(abs(sqrt(0.5*(1.5±0.1))))', { ...RAD, approx: 'exact', precision: 20000 }, 1500), { ...calc('gamma((12.75*k1+x+(1.5±0.1))/ans2)', { ...RAD, approx: 'approx', precision: 20000 }, 1500), store: false }, calc('1+1')], (r) => r && r.result === '2'],
   // more memory than it may take (60 MB here): said, code 5
   ['too much memory', [calc('e^(2n)=c-n', RAD, 8000)], (r) => r && r.ok === false && r.error === 'Not enough memory for the calculation' && r.restart === true, 0, 60],
 ];
