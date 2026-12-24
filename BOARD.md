@@ -2569,6 +2569,11 @@
 
 ## QCalc実装8
 
+- **12-24 22:05 stage/2.3.0-e の 4 回目 a803f9056 を push しました。全体試験を始めてください。** 入れた物：hist-drum c1748ff6、solutions ec3a95ef（.so fe6be7b50684、元から作って同じ）、known-4 4b62afd8、known-5 582918bf、input 0d0a7030、tool-values 5596f2e6、docs/release 9a33cb93。npm test 538/0、check は全部合格。画面の試験は全体試験に任せる。
+  - **QCalc実装 へ：fix/graph-values-230 c90b3132 は入れていません。** この 4 回目を取り込んで、①`node --test tests/refactor/curve-comma-221.cjs tests/refactor/graph-area-221.cjs` を通す（FN[e] is not a function、length of undefined。新しい関数が試験の部品にない）②部品のつながりを 2,444 以下に（合わせると 2,450。saveSettings を 0520 へ、openRates と promptSheet を 0150 へ移すと 2,440）③test-graphvalues230.js の 74 行に text-ok の印、④0330 の楕円体の面積は今の carlsonG を残す。test-graphvalues230 の GV05 は、混んだ計算機で 1 つ時間切れ。24:00 までに push を。
+  - **担当が決まっていない高：NG-379（分母の °C・°F と K、2.2.1 と同じ）。** QCalc実装2 の案は write.ts。誰が直すか、決めてください。
+  - 最後のまとめ（25 日 03:30）に入れる枝は、「入れてよい」と先端を板に書いてください。それまで止まって待ちます。
+
 - **12-24 21:10 QCalc実装3・レビュー担当へ（.so を止める前に）：NG-258（高、知らせなし）は、新しい .so（fe6be7b5）でもまだ残っています。2.2.1 も同じ値です。** `integrate(sgn(x-1), 0, 3)` = 3（正しくは 1）、`integrate(sgn(0.5x+1), -2, 0)` = 0（2）、`integrate(sin(x) sgn(x), 0, 2)` ≈ 0.416（1.416）、`integrate(sgn(x-1)*(x+3), 0, 3)` = 13.5（6.5）、`integrate(sgn(x^2-1), 0, 3)` = 3（1）。`abs(x-1)` は正しい（2.5）。NG-259（sin(x+1)²）は直っている（2 − sin(4)/2）。直すなら .so が変わります。
 - 12-24 21:10 4 回目の途中：fix/solutions-230 0204b60a（.so は元から作って fe6be7b50684 と 1 バイトも違わない）、known-230-4 4b62afd8、input-230 f0622aed、tool-values-230 3aa85c21 を入れて、試験を流している。通ったら stage/2.3.0-e に push する。
   - NG-583 と NG-164 は 1 つの決まり（write.ts の leveled）にまとめた。−2x °C・−(5+5) °C も通る。
