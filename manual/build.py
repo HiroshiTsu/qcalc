@@ -24,7 +24,7 @@ ASSETS = os.path.join(R, 'app', 'assets')
 DOCS = os.path.join(R, 'docs', 'manual')
 LANGS = ['ja', 'en', 'de', 'es', 'fr', 'ko', 'zh-TW', 'it', 'pt-BR', 'id']  # ((2.0.0, group 6) Italian, Portuguese of Brazil, Indonesian)
 NAMES = {'en': 'English', 'ja': '日本語', 'es': 'Español', 'de': 'Deutsch', 'fr': 'Français', 'ko': '한국어', 'zh-TW': '繁體中文', 'it': 'Italiano', 'pt-BR': 'Português (Brasil)', 'id': 'Bahasa Indonesia'}
-VERSION, DATE = '2.2.1', '2026-12-22'
+VERSION, DATE = '2.3.0', '2026-12-25'
 BASE = 'https://hiroshitsu.github.io/qcalc/manual/'
 
 # the words of the page in each language (labels of the blocks, the contents, the search)
