@@ -36,7 +36,7 @@ const TEXTS = [['empty', ''], ['typed', '85'], ['notation', '(85)/(56)+sqrt(2)']
       for (const [text, v, key] of TEXTS) {
         await page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v);
         await sleep(700);
-        if (key) { await page.evaluate((k) => Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === k).click(), key); await sleep(1500); }
+        if (key) { await page.evaluate((k) => Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === k).click(), key); await sleep(1500); } // text-ok: a key
         const who = input + ' / ' + letters + ' / ' + text, was = await still(), down = {};
         n++;
         for (const h of LOW) {
