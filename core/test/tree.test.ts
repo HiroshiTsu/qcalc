@@ -405,6 +405,9 @@ test('NG-537 to NG-541 quantities written together, parts of one kind, units of 
   const why = (t: string): string => { const n = parse(t); return n.k === 'refused' ? n.why : n.k; };
   assert.deepEqual(['2 to the 3', 'd/dx', 'dy/dx', '1E-31.000', '1e5.5', '1e5', '0x1E.8'].map(why), ['target', 'hole', 'hole', 'value', 'value', 'num', 'num']);
 });
+test('NG-906 a percentage in a function that takes what is written, a text or a number to look for, is over 100: replace(600%, 2, 3) is 6, not 600/10^3', () => {
+  all({ 'replace(600%, 2, 3)': 'replace(600/100, 2, 3)', 'roman(20%)': 'roman(20/100)', 'replace(5‰, 2, 3) × 2%': 'replace(5/1000, 2, 3)*(2/(10^2))', 'sin(20%)': 'sin(20/(10^2))' });
+});
 test('NG-240 a percentage goes as a number over a power of ten, so that its exact form is shown; what is said of it is 9 / 100', () => {
   const said = { read: [], variable: [], large: false, infinite: false } as Said;
   assert.equal(forEngine(parse('9%+√2') as Tree, said), '(9/(10^2))+sqrt(2)');

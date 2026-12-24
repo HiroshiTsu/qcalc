@@ -4,7 +4,7 @@ import { bodyOf } from './forms.ts';
 import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor, type Term } from './tree.ts';
 import { scan } from './lex.ts';
 import { follows, unitAfter } from './mixed.ts';
-import { CIRCULAR } from './functions.ts';
+import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
@@ -15,7 +15,9 @@ import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isU
 export type Said = { read: string[]; variable: string[]; large: boolean; infinite: boolean; ambiguous?: boolean; percent?: boolean }; // (ambiguous: a divisor side by side, 6/2(1 + 2), which others read from the left)
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
-type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean };
+type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
+// (a function that takes what is written in it, a text or a number to look for: roman(20%) is of 20/100, and replace(600%, 2, 3) has no 2 of 10^2 to replace, NG-906)
+const asWritten = (f: string): boolean => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 
 export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -385,7 +387,7 @@ function write1(n: Tree, w: Where): string {
     case 'text': case 'date': case 'ref': return n.text;
     case 'name': return n.as === 'unknown' ? (n.quoted ? '"' + n.name + '"' : /^[xyz]$/.test(n.name) ? n.name : /[₀-₉]$/.test(n.name) || (n.name.length > 1 && !/^.(?:_|$)/u.test(n.name)) ? '"' + n.name + '"' : '\\' + n.name) : n.name === 'π' && n.as !== 'own' ? 'pi' : n.as === 'own' ? engineName(n.name) : n.name === 'inf' ? '∞' : (n.as === 'word' && !n.unit && product(n.name)) || perSecond(n.name, true);
     case 'group': return '(' + write1(n.x, w) + ')'; // (the brackets typed stay; (10:30) is a time, D-138)
-    case 'call': return call(n, w);
+    case 'call': return call(n, asWritten(n.name) ? { ...w, hundred: true } : w);
     // (kWh², mAh^-1, VA²: one unit, with its power; the engine takes kW and h², in two: NG-139)
     case 'pow': return (n.base.k === 'name' && n.base.as === 'word' && isPair(n.base.name) ? '(' + n.base.name + ')' : tight(n.base, w)) + '^' + raised(n.exp, w);
     case 'prod': return factors(n.x, n.side, w);
@@ -412,7 +414,7 @@ function write1(n: Tree, w: Where): string {
       // ((NG-240) 9% goes as 9/10^2: of 9/100 + √2 the engine shows the decimals alone, as its exact form is the text itself, and 9% + √2 lost its √2 + 9/100, which 2.2.0 showed)
       // (the power in its own bracket: the engine is left nothing to guess, tests/reading/engine-read.cjs)
       const p = { '%': '2', '‰': '3', '‱': '4' }[n.op];
-      if (p) { w.said.percent = true; return x + '/(10^' + p + ')'; }
+      if (p) { w.said.percent = true; return x + (w.hundred ? '/' + { '2': '100', '3': '1000', '4': '10000' }[p] : '/(10^' + p + ')'); }
       return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
     case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
