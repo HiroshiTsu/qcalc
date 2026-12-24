@@ -1,6 +1,6 @@
 // Simple, Functions, Convert, chosen at the top left (2.3.0, D-122 and D-129, proposal 1): with the app's engine (tests/server/dev_server.py)
 //   U101 at first Functions, for a new device and for one in use; the button 48 px to touch; the choice kept after a start; a wrong one: Functions
-//   U102 Simple: the twenty keys of the picture in their order, no row of x , ans, no pages, no angle; calculations with them; "," in German
+//   U102 Simple: the twenty keys of the picture in their order, no row of x , ans, no pages, no angle (the digits stay, D-169); calculations with them; "," in German
 //   U103 ( ) of Simple: opens, closes, × after a value
 //   U104 Functions: the history has 26 px more than in 2.2.1 at 360 × 740 and 411 × 891, and keeps an answer at 320 × 640; every key 48 px
 //        (2.3.0, feature/mode-title-230: the choice moved from a band above the keys, which took 22 px of it, to the top left)
@@ -68,7 +68,7 @@ const touch = (p, sel) => p.evaluate((sel) => Array.from(document.querySelectorA
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'ja' }), p = H.page;
     await mode(p, 'easy');
-    const s = await p.evaluate(() => ({ keys: Array.from(document.querySelectorAll('#grid button')).map((x) => x.textContent.trim()).join(' '), cols: getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length, hidden: ['toolbar', 'pages', 'chip-angle'].filter((i) => document.getElementById(i).offsetParent), w: Math.min(...Array.from(document.querySelectorAll('#grid button')).map((x) => Math.min(x.offsetWidth, x.offsetHeight))) }));
+    const s = await p.evaluate(() => ({ keys: Array.from(document.querySelectorAll('#grid button')).map((x) => x.textContent.trim()).join(' '), cols: getComputedStyle(document.getElementById('grid')).gridTemplateColumns.split(' ').length, hidden: ['#toolbar', '#pages', '.chip-unit'].filter((i) => (document.querySelector(i) || {}).offsetParent), w: Math.min(...Array.from(document.querySelectorAll('#grid button')).map((x) => Math.min(x.offsetWidth, x.offsetHeight))) }));
     C.check('U102', 'the keys of the picture', s.keys === 'AC ( ) % ÷ 7 8 9 × 4 5 6 − 1 2 3 + 0 . ⌫ =' && s.cols === 4 && !s.hidden.length && s.w >= 52, s);
     await keys(p, '1 9 8 0 − 1 0 % ='); await answered(p);
     await keys(p, '1 2 . 5 5 ⌫ × 4 ='); await answered(p);
