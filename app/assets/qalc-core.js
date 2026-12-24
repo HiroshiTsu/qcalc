@@ -1486,10 +1486,17 @@ function unitsOfValues(s, names) {
  const out = new Set(), w = /(?<![\p{L}\p{N}_])where(?![\p{L}\p{N}_])/u.exec(s);
  if (!w)
   return out;
- const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*\\?(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ name: m[1], a: w.index + m.index, b: w.index + m.index + m[0].length }));
+ const heads = Array.from(s.slice(w.index).matchAll(/(?:where|and|,)[ \u00a0]*(\\?)(\p{L}[\p{L}\p{N}_]*)[ \u00a0]*=(?!=)/gu)).map((m) => ({ slash: !!m[1], name: m[2], a: w.index + m.index, b: w.index + m.index + m[0].length }));
+ const slashed = heads.some((h) => h.slash);
  const runs = [], measured = new Set(), given = (u) => Array.from(u).every((c) => names.includes(c));
  heads.forEach((h, i) => {
   const end = i + 1 < heads.length ? heads[i + 1].a : s.length;
+  if (slashed)
+   for (const u of s.slice(h.b, end).matchAll(/(?<![\\\p{L}\p{N}_])\p{L}+(?![\p{L}\p{N}_]|\s*\()/gu))
+    if (!'xyz'.includes(u[0]) && !ownName(u[0]) && (ONE_UNIT.test(u[0]) || isUnit(u[0]))) {
+     out.add(h.b + u.index);
+     measured.add(h.name);
+    }
   for (const m of s.slice(h.b, end).matchAll(RUN)) {
    const from = h.b + m.index + m[0].length - m[2].length, at = [];
    for (const u of m[2].matchAll(/\p{L}+/gu)) {
@@ -5015,7 +5022,10 @@ function write1(n, w) {
    if (n.x.k === 'hole')
     other('no value');
    return n.op + '(' + write1(n.x, w) + ')';
-  case 'list': return n.open && n.x.every(single) ? '[' + n.x.map((x) => write1(x.k === 'rel' && x.op === '=' && x.l.k === 'name' && x.l.as === 'word' && !'xyz'.includes(x.l.name) ? x.r : x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+  case 'list': {
+   const v = n.x.map((x) => (x.k === 'rel' && x.op === '=' && x.l.k === 'name' && (x.l.as === 'own' || (x.l.as === 'word' && !'xyz'.includes(x.l.name))) ? x.r : x));
+   return n.open && v.every(single) ? '[' + v.map((x) => write1(x, w)).join(', ') + ']' : '(' + n.x.map((x) => write1(x, w)).join(', ') + ')';
+  }
   case 'matrix': {
    const one = n.rows.length === 1 && n.rows[0].length === 1 ? n.rows[0][0] : null, t = one && (one.k === 'neg' ? one.x : one);
    if (one && t && t.k === 'time' && !w.beside)
@@ -5162,6 +5172,13 @@ function converted(t) {
  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
  return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
+function definedAs(t) {
+ const m = /^\s*[\p{L}_][\p{L}\p{N}_]*\s*:?=(?!=)/u.exec(t), n = m ? parse(t) : null;
+ if (!m || !n)
+  return '';
+ const name = m[0].replace(/\s*:?=$/, '').trim(), side = t.slice(m[0].length).trim();
+ return side && ((n.k === 'rel' && n.op === '=' && n.l.k === 'name' && !uses(side, name)) || (n.k === 'define' && !n.head.includes('('))) ? side : '';
+}
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
  return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
@@ -5294,7 +5311,7 @@ function readings(t) {
  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
  return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }
-return Object.freeze({ asked, calls, unsure, converted, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
+return Object.freeze({ asked, calls, unsure, converted, definedAs, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
 })();
 // ---- core/src/async.ts
 core.async = (function () {

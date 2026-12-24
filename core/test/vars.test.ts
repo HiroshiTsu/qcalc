@@ -1,7 +1,7 @@
 // Unit tests of core/src/vars.ts (node --test): where the variable stands in an expression, and which argument of a call is it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf } from '../src/vars.ts';
+import { unitsOfValues, placesOf, uses, put, putAll, definitionTyped, definitionOf, decidedNames, isUnit, kiloOf, lettersBefore, unitOf } from '../src/vars.ts';
 import { useDefined } from '../src/symbols.ts';
 import { isOther } from '../src/functions.ts';
 
@@ -88,4 +88,12 @@ test('unitOf: a unit written of more than one, with a capital K, or by a name th
 test('NG-837 the variable in what is run on after a function: sinx, sin2t, xlnx, and it alone', () => {
   for (const [t, v, x] of [['sinx', 'x', 'sin(5)'], ['xsinx', 'x', '(5)sin(5)'], ['sin2t', 't', 'sin2 × (5)'], ['cost', 't', 'cos(5)'], ['xlnx', 'x', '(5)ln(5)'], ['tany', 'y', 'tan(5)'], ['tant', 't', 'tan(5)'], ['expx', 'x', 'exp(5)'], ['sinπx', 'x', 'sinπ × (5)']] as const) { assert.equal(uses(t, v), true, t); assert.equal(put(t, v, '(5)'), x, t); }
   for (const [t, v] of [['sin', 's'], ['cot', 't'], ['tan', 't'], ['asinx', 'a'], ['cosine', 'e'], ['since', 'c'], ['costs', 't'], ['sinh', 'h']] as const) assert.equal(uses(t, v), false, t);
+});
+test('VR-U with names typed with \\ the letters of a value are its units (NG-568)', () => {
+  const at = (s: string, names: string[]) => [...unitsOfValues(s, names)].map((a) => s.slice(a).match(/^\p{L}+/u)![0]);
+  assert.deepEqual(at('\\q where \\q = (2*cm) and \\c = 1 and \\m = 3', ['q', 'c', 'm']), ['cm']);
+  assert.deepEqual(at('\\v where \\m = (2*kg) and \\v = ((3*m)/s)', ['m', 'v']), ['kg', 'm', 's']);
+  assert.deepEqual(at('x where x = (2*m) and \\m = 3', ['x', 'm']), ['m']);
+  assert.deepEqual(at('\\q where \\q = 2*\\m and \\m = 3', ['q', 'm']), []);
+  assert.deepEqual(at('q where q = 2*m and m = 3', ['q', 'm']), []);
 });

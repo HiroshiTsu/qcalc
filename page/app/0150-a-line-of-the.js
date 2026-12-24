@@ -392,7 +392,8 @@
     if (own ? !insertText(own) && !raw : !raw) return { v: '', ex: '', error: '' };
     const v = own ? (own.n ? '#' + own.n : insertText(own) || '') : asRead(raw);
     const rx = editRefs(v, !own && histEditing() ? histEdit.h : null);
-    return { v, ex: rx.expr, error: rx.error || '' };
+    // (shown: its ± typed in the line that #n is, 9 ± 1%, are a part of the value; those the app gave an approximate line are not: M+ after = kept 9 ± 0.5)
+    return { v, ex: rx.expr, error: rx.error || '', shown: rx.expr.includes('±') && !(rx.approx || []).length ? rx.expr : v };
   }
   // ((2.1.0, LOW-5) and cas: a line of Giac edited into one of the engine kept "Calculated with Giac" and Giac's old answer, which #n with
   // more digits then used; ign and units likewise: an edited line kept the operator the engine had ignored and the units of its old answer)
