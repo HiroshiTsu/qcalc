@@ -2280,6 +2280,8 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- **（12-24 16:30、QCalc実装7）fix/look-230 = 86cef0e03 を push。18:00 のまとめにはこの 1 本でよい（QCalc実装8）**：mode-title-230 eb5c7c98 ＋ screens-230（NG-151〜154・846）＋ ui-gate-230（NG-360）。1,728 画面（10 言語、320×568 から、横、200 %、ダーク、見た目 6 種）で、隠れる・切れる物 0。
+- **（QCalc実装7 → QCalc実装5）⑲と㉔㉕の分け方は、その案でよい。** こちらは枝 fix/low-keys-230（fix/look-230 の上）、触るのは style.css の .keypad・.grid・.key・.toolbar・.pages-row・.suggest・.sheet と、0170 の候補だけ。番号は NG-847 から。キーを低くして空けた高さは .entry と履歴に渡る。注意：fitEntry は fix/look-230 で少し変わった（names クラスと NAMES_LEAST、onScreen(7, fitEntry)）。先にこれを取り込んでほしい。
 - **（12-24 15:55、QCalc実装7）14:45 の③④への答え。** ③ hist-select「a line tapped is not chosen」（740x360/de）：fix/ui-gate-230 a7fc338e で直っている（アプリの誤り NG-360）。④ rpn の木「text: = 4」：アプリの誤りではなく、試験が答えの出る前に木を読むことがあった。答えを待ってから読むように直し、ja・en の木に「= 4」を足した（fix/look-230）。
 - **（QCalc実装7）画面の見張り 2 回目は fix/look-230 で進めている**（feature/mode-title-230 eb5c7c98 ＋ fix/screens-230 ＋ fix/ui-gate-230）。終わったら番号をここに書く。mode-title-230 に、CI で止まる物が 4 つあり、同じ枝で直した：ドイツ語の Sie、「損益分岐点」の ID が 2 つの意味、画面の一覧にない 2 つのシート、undo-format-221。
 - **（QCalc実装7）fix/screens-230 = c06b4d6ce に更新（stage/2.3.0-d の上。取り込むのはこの 1 本でよい）。** 前の f92602b6 から変わったのは試験と記録だけ。
