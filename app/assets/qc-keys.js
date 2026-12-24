@@ -214,6 +214,8 @@
       N.letters.dataset.id = ' ';
       fpLetters();
     }
+    let told = 0;
+    const grown = new ResizeObserver(() => { cancelAnimationFrame(told); told = requestAnimationFrame(() => { if (EK.box) fpRoom(); }); });
     function showExprKeys() {
       const host = hostOf(EK.box);
       const first = !EK.node;
@@ -230,9 +232,10 @@
       if (!EK.phone()) fpPage();
       fpView();
       fpRoom();
-      // (what the box left before says anew can come above this one a moment later: in sight again)
-      const box = EK.box;
-      for (const ms of [350, 1000]) setTimeout(() => { if (cur === box) fpRoom(); }, ms);
+      // (an answer that comes above the box, however late, pushes it down: in sight again. Not when the panel is scrolled by hand)
+      grown.disconnect();
+      const body = EK.box.closest('.panel-body, .sheet');
+      if (body) for (const x of [body, ...body.querySelectorAll(':scope > *, :scope > * > *')]) grown.observe(x);
     }
     // The room: the panel's body gives way to the keys (on a low screen the panel's title too: style.css). The box and the line under it are
     // always in sight, the line drawn smaller when it is high; and what the panel does with them: its button when there is room for it, or
@@ -259,6 +262,7 @@
     function hideExprKeys() {
       if (!EK.node || EK.node.hidden) return;
       EK.node.hidden = true;
+      grown.disconnect();
       EK.view.hidden = true;
       for (const n of document.querySelectorAll('.fp-open')) n.classList.remove('fp-open');
       if (sheet) sheet.style.bottom = sheet.style.maxHeight = '';
