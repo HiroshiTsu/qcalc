@@ -45,6 +45,21 @@ core 483,012 バイト（上限 494,000）、部品のつながり 2,436（上�
 - **libgiacengine.so は 982c2a7590f7（13,396,384 バイト）**。元から作り直して、1 バイトも違わない。
 - core 493,360 バイト（上限 494,000）。**残りは 640 バイト。** 部品のつながり 2,439（上限 2,444）。
 
+### 4 回目（12-24 22:00）
+
+| 順 | 入れた枝 | ぶつかった所・合わせ方 |
+|---|---|---|
+| 25 | feature/hist-drum-230 c1748ff6（D-174、core の上限 500,000 = D-175） | なし |
+| 26 | fix/solutions-230 ec3a95ef（NG-447〜462） | .so は下 |
+| 27 | fix/known-230-4 4b62afd8、fix/known-230-5 582918bf（NG-258 の試験の表も） | −10 °C・−2x °C の決まりは、write.ts の leveled 1 つにまとめた（NG-164 と NG-583） |
+| 28 | fix/input-230 0d0a7030 | 試験の書き方だけ |
+| 29 | fix/tool-values-230 5596f2e6、docs/release-230 9a33cb93 | Play の文は docs/release-230 の方 |
+
+- **libqalcengine.so は fe6be7b50684（13,429,488 バイト）**。いつもの場所で元から作り直し、fix/solutions-230 の物と 1 バイトも違わない。libgiacengine.so は 3 回目と同じ 982c2a7590f7。
+- core 494,587 バイト（上限 500,000）。部品のつながり 2,443（上限 2,444）。
+- **入れなかった物**：fix/graph-values-230 c90b3132。合わせると、前からの部品の試験 2 組（curve-comma-221、graph-area-221）が落ちる。最後のまとめに入れる。
+- **残っている高**：NG-258（定積分の中の sgn）、NG-379（分母の °C・°F と K）。どちらも 2.2.1 と同じ値。
+
 - **エンジン（1・2 回目）**：パッチ 23 個で元から作り直した。fix/engine-230 の bridge では、その枝の .so（e34638c8b57c）と 1 バイトも違わない。統合した bridge で **452b15fe4af7**（13,405,384 バイト、16 KB ページ）。
 - **core**：480,565 バイト（上限 494,000）。作る時に、いらない引用符と字下げを外す（中身は前と全部同じと比べた）。
 - 部品のつながり 2,438（上限 2,444）。ansAgain を 0070 へ、addToolLine を 0150 へ、focusExpr を 0090 へ移した（移すだけ）。
@@ -66,6 +81,8 @@ core 483,012 バイト（上限 494,000）、部品のつながり 2,436（上�
 
 - **3 回目**：npm test 537/0。check の全部の段：合格。エンジン（580d4c2d）：no-end 4/4、engine-fixes 650/650、great-answers 6/6、ans-in-itself 14/14、giac-sici 120・誤り 0、large-args 253・誤り 0、20 万桁 合格。読み方：own-units 1,773、accepted 12,486（変化 0）、function-forms 5,439・誤り 0（時間切れ 3）。画面：histgrip230 9、convfirst230 6、known230 9、memkeys221 10、goeson230 2、datadefs230 2、listing230 9、news220 10、news221 7、ui230 25（1 つ前のまとめ）、deletekey230 10（1 つ前のまとめ）。残りは push の後も流している。
 - **CI で落ちた物**：convfirst230 の CF01・CF04 は、速い計算機では打つ前に単位が来ていた。試験が、はじめの頼みから単位を止めるようにした。upgrade221 の 3d は、z の両端の「-」が「−」になっただけ（値は同じ）なので、期待値を直した。直した後の upgrade221 は、まだ最後まで流していない。
+
+- **4 回目**：npm test 538/0。check の全部の段：合格。エンジン（fe6be7b5）：no-end 4/4、engine-fixes 687/687、great-answers 6/6、ans-in-itself 14/14、giac-sici 120、powers 3,680、integrals 75、complex-forms 6,082、factorial-gcd 521、cancel 202 で誤り 0、large-args 誤り 0（時間切れ 1）、20 万桁 合格。solutions 931 で 1 つ「余分な解」と出たが、sqrt(3x − 4) = x² − x² の x = 4/3 は正しい解（試験の側の見まちがい）。画面の試験は全体試験に任せた（予定の変更）。途中のまとめの上で流した物：fastkeys230 3、toolvalues230 23、convertanswer221 7、convwhole210 4、inch200 5、ui230-doors 7、kbinput230 6、intervalanswer210 8、ownunits230 4、keepdef230 6、keptvalues230 9、defineans222 22、lowkeys230 6、lowscreen221 5、polararea230 7。
 
 ### 2.2.1（b22）との比べ（2 回目 c2ba41be7 と、3 回目の途中 902477a2 の上）
 
