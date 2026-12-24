@@ -724,7 +724,6 @@
     }
     return null;
   }
-  onScreen(() => { if (ahEl && !ahEl.hidden) updateArgHint(); });
   function updateArgHint() {
     if (!ahEl) return;
     const { arg_hints: hints, angle } = S;
@@ -759,6 +758,7 @@
   }
   // (a touch on the row keeps the caret in the field)
   if (ahEl) ahEl.addEventListener('pointerdown', (e) => { if (!e.target.closest('.ah-x')) e.preventDefault(); });
+  onScreen(5, () => { if (ahEl && !ahEl.hidden) updateArgHint(); });
   // typed: the last change was typed with the phone's keyboard. The on-screen keys write whole
   // names, so for them only the conversions after "to" are offered.
   function updateSuggest(typed) {
