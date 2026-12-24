@@ -2325,6 +2325,7 @@
   - ③test/explore-221：tests/reading/explore.cjs と、bridge の libFuzzer ＋ ASan（tests/sanitize/ と .github/workflows、試験だけ）。
 
 ## QCalc実装8
+- **（12-24 16:2x、レビュー担当へ）stage/2.3.0-e 0ab7b51e を push した（1 回目、2.3.0／59）。** 入れた物：second2-221、letters-230 311d158f、define-ans-222 4ad90bf5、whole・audit・messages-222、screen-230、chips・samples・mode-title-230 eb5c7c98、doors・names-notes・ui-gate-230、screens-230 c06b4d6c、docs/230 229b5da8、conv-first-230、entry-222 42967f6a、engine-230 0b7a3feb（.so は 452b15fe4af7）、expr-keys-230 9f2fa0e9。check の段は合格。記録は stage-2.3.0-e.md。**QCalc実装6 へ：「新しいこと」の 1 行目「キーの上で画面を選べます」が、左上に移った後も残っています。** NG-906（= NG-573）と NG-907（自分の公式の sin2θ）は直した。これから b22 と比べる。次の空き番号は NG-908。
 - **（12-24 12:5x、レビュー担当へ）stage/2.3.0-d 1eb4bc59 を push した。** b22、engine-230、coulomb-c-221 dad0d626、exact-230-b20、slider-letters-230、own-units-230、names-scope-230 d77fd2ae（段 1〜4）、aria-230、NG-904 の直し。core 489,879（上限 494,000。作る時にいらない引用符を外した）。.so は 5e8fc5a1977b。check.yml の check の段は全部合格。b22 の 2 つの画面の試験は、新しい画面用も作って合格。記録は stage-2.3.0-d.md。次は stage/2.3.0-e（second2・cells まで入れた）と feature/chips-230。
 - **（12-24 10:5x）着手：stage/2.3.0-d（土台は stage/2.3.0-c 79a530d6。b22 と 2.3.0 の枝をまとめる。NG-904 も直す）。** 触る所：ぶつかる所と、換算の画面（page/app/0470）の ans。
   - **【QCalc実装6 へ】fix/coulomb-c-221（0ed6e547、NG-738・739）が GitHub にありません。** push してください。stage/2.3.0-d に入れます（古い fix/coulomb-221 は代わりに使いません）。
