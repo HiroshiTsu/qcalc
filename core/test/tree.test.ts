@@ -143,6 +143,8 @@ test('TR49 a value in brackets for a limit of an integral or a sum (NG-732)', ()
   all({ '1 + (integrate(x, 0, y) where y = 2)': '1+(integrate(x, 0, 2))', '1 + (integrate(x y, 0, y) where y = 2)': '1+(integrate(x*(2), 0, 2))', '1 + (sum(k, k, 1, n) where n = 4)': '1+(sum(\\k, 1, 4, \\k))', '1 + (integrate(x^2, x, 0, 1) where x = 3)': '1+(integrate(x^2, 0, 1, x))' });
   for (const t of ['1 + (integrate(x^2, x) where x = 3)', '1 + (integrate(x^2, 0, x) where x = 3)']) assert.equal(parse(t).k, 'refused', t);
 });
+// (an integral without limits in a variable of its own, and then its value)
+const of = (f: string, v: string): string => `replace(integrate(${f}, undefined, undefined, \\x__), \\x__, ${v}, 1)`;
 test('TR50 a value in brackets for a letter that the function has and its limit too (NG-841)', () => {
   // (each kept its letter, without a word: ∫₀ᵐ m x dx with m = 2 was 0.5 m³, not 4)
   all({ '(integrate(m x, x, 0, m) where m = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, a, x) where a = 2) + 1': '(integrate((2)*x, 0, 2, x))+1', '(integrate(a x, 0, 3) where a = 2) + 1': '(integrate((2)*x, 0, 3))+1',
@@ -434,4 +436,9 @@ test('NG-146 the word integral takes its dx as ∫ does: integral x² dx is x³/
   assert.equal(sent('integral x² × dx'), 'integrate(x^2)*dx');
   assert.equal(sent('integral(x²) + 3 dx'), 'integrate(x^2)+(3*dx)');
   assert.equal(sent('∫ integral(x²) dx'), 'integrate(integrate(x^2))');
+});
+test('TR50 an integral without limits in a function is worked out before its variable gets a value: f(2) of ∫ x² dx was ∫ 2² dx = 4x + C, and f(x) of integrate(x^2, x) +∞ (NG-728, NG-739)', () => {
+  const F: Record<string, { sig: string; expr: string }> = { ix: { sig: 'ix(x)', expr: 'integrate(x^2)' }, iy: { sig: 'iy(x)', expr: '1 + integrate(x^2, x)' }, ia: { sig: 'ia(a)', expr: 'integrate(a x)' } };
+  useDefined(null, (f) => f in F, (f) => F[f] || null);
+  try { all({ 'ix(2)': `(${of('(\\x__)^2', '2')})`, 'iy(x)': `(1+${of('(\\x__)^2', 'x')})`, 'ia(2)': '(integrate((2)*x))', 'ia(x)': `(${of('(x)*(\\x__)', 'x')})` }); } finally { useDefined(null); }
 });

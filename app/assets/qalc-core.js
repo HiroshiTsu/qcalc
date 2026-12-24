@@ -4907,13 +4907,20 @@ function large(n) {
 function putIn(n, params, values, keep) {
  const f = (x) => putIn(x, params, values, keep);
  if (n.k === 'call' && VARIABLE_AT[n.name]) {
-  const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep);
-  if (own !== args)
+  const args = variables(n.name, n.args, { read: [], variable: [], large: false, infinite: false }, n.sure, params), own = apart(n.name, args, keep), to = args.length > 2 ? bare(args[1]) : null, open = n.name === 'integrate' && (!to || (to.k === 'name' && to.name === 'undefined'));
+  if (own !== args && !open)
    return { ...n, args: own.map(f), sure: true };
   const i = VARIABLE_AT[n.name][0], V = args.length > i ? letter(args[i]) : DEFAULT.has(n.name) ? { v: 'x' } : null, k = V ? params.indexOf(V.v) : -1, b = args.length > 1 ? bare(args[1]) : null;
   if (k >= 0 && (n.name === 'diff' ? args.length < 4 : LIMITS[n.name] && args.length > LIMITS[n.name] && !(b && b.k === 'name' && b.name === 'undefined'))) {
    const rest = putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), at = { a: n.a, b: n.b }, x = args.length > i ? args[i] : { k: 'name', name: 'x', as: 'unknown', ...at };
    return { ...n, args: n.name === 'diff' ? [rest, x, args[2] || { k: 'num', text: '1', ...at }, { k: 'group', x: values[k], ...at }] : [rest, ...args.slice(1).map((q, j) => (j + 1 === i ? q : f(q)))], sure: true };
+  }
+  if (k >= 0 && n.name === 'diff')
+   return { ...n, args: [putIn(args[0], params.filter((_, j) => j !== k), values.filter((_, j) => j !== k), keep), args[1], ...args.slice(2).map(f)], sure: true };
+  if (open && V && (k >= 0 || values.some((q) => uses(q, V.v)))) {
+   const at = { a: n.a, b: n.b }, name = (t, as) => ({ k: 'name', name: t, as, ...at }), v = name(V.v + '__', 'unknown'), no = name('undefined', 'const');
+   const body = putIn(args[0], params.map((p, j) => (j === k ? '' : p)).concat(V.v), [...values, v], keep);
+   return { k: 'call', name: 'replace', bare: false, args: [{ ...n, args: [body, no, no, v], sure: true }, v, k < 0 ? args[i] || name('x', 'unknown') : { k: 'group', x: values[k], ...at }, { k: 'num', text: '1', ...at }], ...at };
   }
  }
  if (n.k !== 'name')
@@ -5652,6 +5659,12 @@ function converted(t) {
  const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
  return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
+function constantIn(t) {
+ const word = /∫|integra|(?:^|[^\p{L}])de?solve/iu, a = word.test(t) ? asked(t) : null;
+ if (word.test(t) && (!a || a.calls.some((c) => /^de?solve$/.test(c.name) || (c.name === 'integrate' && (c.args.length < 3 || c.args[1] === 'undefined')))))
+  return true;
+ return word.test(withOwn(t).slice(t.length));
+}
 function integral(t, first = false) {
  const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
  return c ? { f: c.args[0], v: c.args[3] || 'x', from: c.args[1] || '', to: c.args[2] || '', definite: c.args.length > 2 && c.args[1] !== 'undefined', text: c.text } : null;
@@ -5786,7 +5799,7 @@ function readings(t) {
  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
  return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }
-return Object.freeze({ asked, calls, unsure, spread, converted, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
+return Object.freeze({ asked, calls, unsure, spread, converted, constantIn, integral, giacKind, uses, bitwise, lettersAt, angled, notices, readings });
 })();
 // ---- core/src/async.ts
 core.async = (function () {

@@ -71,6 +71,13 @@ export function converted(t: string): readonly [string, string, string] {
   const first = (/^expand +/.exec(t) || [''])[0], to = first ? n.to.replace(/^expand(?: to )?/, '') : n.to, s = t.slice(first.length).trimEnd(), k = to ? s.lastIndexOf(' to ', s.length - to.length) : s.length;
   return k > 0 ? [first, number(s.slice(0, k), first.length), s.slice(k)] : ['', t, ''];
 }
+/** Can the C of its answer be the constant of an integral: is there an integral without limits, or a differential equation, in it or in a function of the user's that it uses?
+ * Else a C is coulombs: 4/3 C as #n × 3 V was 4C V, not 4 J (NG-738). */
+export function constantIn(t: string): boolean {
+  const word = /∫|integra|(?:^|[^\p{L}])de?solve/iu, a = word.test(t) ? asked(t) : null;
+  if (word.test(t) && (!a || a.calls.some((c) => /^de?solve$/.test(c.name) || (c.name === 'integrate' && (c.args.length < 3 || c.args[1] === 'undefined'))))) return true;
+  return word.test(withOwn(t).slice(t.length));
+}
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
   const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
