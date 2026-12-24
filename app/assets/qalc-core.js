@@ -1383,7 +1383,8 @@ const unit = some.includes(r) || ONE_LETTER.test(r) ? r : ONE[r] || (some.length
 return unit && 'k' + unit + m[2];
 }
 const MANY = /^(lb|oz|yd|yr|min|deg|k?cal|[kcm]m|kg|mg|m[lL]|gal|kWh)s$/;
-const NAMED = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt' });
+const NAMED = Object.freeze({ secs: 's', qt: 'liq_qt', qts: 'liq_qt', quart: 'liq_qt', quarts: 'liq_qt', pint: 'liq_pt', pints: 'liq_pt',
+BTU: 'Btu', btu: 'Btu', BTUs: 'Btu', btus: 'Btu', Btus: 'Btu', kBTU: 'kBtu', kbtu: 'kBtu' });
 const unitOf = (w) => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
 const isFunction = (w) => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
@@ -1962,7 +1963,7 @@ if (whole && CALLS.has(r) && next === '(') {
 put('fn', r.length);
 continue;
 }
-if (i === 0 && whole && /^K|s$|^(?:qt|quart)$|^pint$/.test(r)) {
+if (i === 0 && whole && /^K|s$|^(?:qt|quart|k?(?:BTU|btu))$|^pint$/.test(r)) {
 const k = next === '(' || (!last() && /^\s*=/.test(s.slice(a + r.length, a + r.length + 20))) || Array.from(r).some((c) => letters().has(c)) ? '' : unitOf(r);
 if (k) {
 put('name', r.length, k);
@@ -2871,7 +2872,7 @@ const x = this.t[this.p++], from2 = this.p;
 while (this.peek() && !this.word('where'))
 this.p++;
 const end = this.peek();
-e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])k?(?:BTU|btu|Btus)s?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
 if (e.to === '' && !this.holes)
 this.wrong('to');
 if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to)))
@@ -5007,6 +5008,67 @@ return null;
 const less = { k: 'neg', x: v, a: v.a, b: v.b };
 return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
 }
+const ABSOLUTE = /^[mkµμ]?K$|^°(?:R|Ra)$|^(?:kelvins?|rankine|oR|oRa)$/, isF = (n) => /F$|℉|ahrenheit/.test(n);
+const shiftedName = (n) => n.k === 'name' && n.as !== 'own' && SHIFTED.test(n.name);
+const LOWER = (n) => (isF(n) ? 'rankine' : 'kelvin');
+const negative = (e) => e.k === 'neg' || (e.k === 'group' && negative(e.x)) || (e.k === 'num' && /^[−-]/.test(e.text));
+function perDegree(n, below, bare, o) {
+const down = (x, under, b = true) => perDegree(x, under, b, o);
+if (n.k === 'name') {
+if (n.as === 'own' || /^ans\d?$/.test(n.name))
+o.above = true;
+else if (shiftedName(n)) {
+if (below && bare) {
+o.below++;
+return { ...n, name: LOWER(n.name) };
+}
+o.above = true;
+}
+else if (ABSOLUTE.test(n.name))
+o.kelvin = true;
+else if (n.as === 'word' && !/^(?:[xyzeiπ]|pi)$/.test(n.name))
+o.units.add(n.name);
+return n;
+}
+if (n.k === 'prod')
+return { ...n, x: n.x.map((f, i) => ({ ...f, v: down(f.v, f.op === '/' ? !below : below, !(i > 0 && f.op === '×' && n.x[i - 1].v.k === 'num' && (f.v.k === 'name' || below))) })) };
+if (n.k === 'pow')
+return { ...n, base: down(n.base, negative(n.exp) ? !below : below, true) };
+if (n.k === 'group' || n.k === 'neg')
+return { ...n, x: down(n.x, below, bare) };
+if (n.k === 'num')
+return n;
+parts(n).forEach((x) => down(x, false, false));
+return n;
+}
+const together = (u) => { const l = Array.from(u); return l.length > 1 && !l.every((x) => /^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x)) && !(l.length === 2 && l.some((x) => /^m?mol$/.test(x)) && l.some((x) => /^[mk]?[JWNV]$|^[kM]?Pa$/.test(x))); };
+function perKelvin(n, to = '') {
+if (n.k === 'to') {
+const mixed = /[/·*^⁻]|\S \S/.test(n.to) && !/^expand|"|'|^[\d.]/.test(n.to), T = /(?<![\p{L}\p{N}_])(?:°[CF]|[CcFf](?:elsius|ahrenheit)|o[CF])(?![\p{L}\p{N}_])|[℃℉]/gu, x = perKelvin(n.x, mixed ? n.to : '');
+if (!mixed || !T.test(n.to))
+return x === n.x ? n : { ...n, x };
+const o = { below: 0, above: false, kelvin: false, units: new Set() };
+perDegree(n.x, false, true, o);
+return o.above ? n : { ...n, x, to: n.to.replace(T, LOWER) };
+}
+if (n.k === 'sum')
+return { ...n, x: n.x.map((t) => ({ ...t, v: perKelvin(t.v, to) })) };
+if (n.k === 'rel')
+return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' ? n.r : perKelvin(n.r) };
+if (n.k === 'group' || n.k === 'neg')
+return { ...n, x: perKelvin(n.x, to) };
+if (n.k === 'where') {
+const o = { below: 0, above: false, kelvin: false, units: new Set() };
+n.by.forEach((b) => perDegree(b, false, true, o));
+return o.above ? n : { ...n, x: perKelvin(n.x, to) };
+}
+if (n.k === 'call' && !VARIABLE_AT[n.name])
+return { ...n, args: n.args.map((x) => perKelvin(x)) };
+if (n.k !== 'prod' && n.k !== 'pow')
+return n;
+const o = { below: 0, above: false, kelvin: false, units: new Set() }, m = perDegree(n, false, true, o);
+return o.below && !o.above && (to || o.kelvin || together(o.units)) ? m : n;
+}
 function runOn(x, v) {
 const at = x.findIndex((q, i) => i + 1 < x.length && q.v.k === 'name' && q.v.as === 'word' && q.v.name.slice(0, lettersBefore(q.v.name, '')).includes(v));
 if (at < 0)
@@ -5413,6 +5475,7 @@ case 'define': return define(n, w);
 const rel = (n, w) => (n.k === 'name' || n.k === 'num' ? write1(n, w) : as(n, w));
 function forEngine(n, said, inFunction = false) {
 try {
+n = inFunction ? n : perKelvin(n);
 return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } });
 }
 catch (e) {

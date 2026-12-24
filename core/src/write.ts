@@ -97,6 +97,48 @@ function leveled(n: Tree): Tree | null {
   const less: Tree = { k: 'neg', x: v, a: v.a, b: v.b };
   return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
 }
+// ---------------------------------------------------------------- per °C (NG-379)
+// J/(kg °C) is per kelvin: a difference. The engine takes 1/°C beside a K, or where it puts units together (J and kg), as 1 ÷ 274.15 K and so on: 4186 J/(kg °C) × 2 kg × 10 K was 305 J,
+// without a word. °C and °F below the line, with no number before them, go as kelvin and rankine; not where the same product has a °C of its own (3 mV/°C × 50 °C, which the
+// engine divides out), an answer or a name of the user's, whose value may be one, and not in what defines a name, whose next use may be × 10 °C.
+const ABSOLUTE = /^[mkµμ]?K$|^°(?:R|Ra)$|^(?:kelvins?|rankine|oR|oRa)$/, isF = (n: string): boolean => /F$|℉|ahrenheit/.test(n);
+const shiftedName = (n: Tree): boolean => n.k === 'name' && n.as !== 'own' && SHIFTED.test(n.name);
+const LOWER = (n: string): string => (isF(n) ? 'rankine' : 'kelvin');
+interface PerDegree { below: number; above: boolean; kelvin: boolean; units: Set<string> }
+const negative = (e: Tree): boolean => e.k === 'neg' || (e.k === 'group' && negative(e.x)) || (e.k === 'num' && /^[−-]/.test(e.text));
+function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
+  const down = (x: Tree, under: boolean, b = true): Tree => perDegree(x, under, b, o);
+  if (n.k === 'name') {
+    if (n.as === 'own' || /^ans\d?$/.test(n.name)) o.above = true;
+    else if (shiftedName(n)) { if (below && bare) { o.below++; return { ...n, name: LOWER(n.name) }; } o.above = true; } else if (ABSOLUTE.test(n.name)) o.kelvin = true; else if (n.as === 'word' && !/^(?:[xyzeiπ]|pi)$/.test(n.name)) o.units.add(n.name);
+    return n;
+  }
+  if (n.k === 'prod') return { ...n, x: n.x.map((f, i) => ({ ...f, v: down(f.v, f.op === '/' ? !below : below, !(i > 0 && f.op === '×' && n.x[i - 1].v.k === 'num' && (f.v.k === 'name' || below))) })) };
+  if (n.k === 'pow') return { ...n, base: down(n.base, negative(n.exp) ? !below : below, true) };
+  if (n.k === 'group' || n.k === 'neg') return { ...n, x: down(n.x, below, bare) };
+  if (n.k === 'num') return n;
+  parts(n).forEach((x) => down(x, false, false)); // (a sum, a function: what is in it stands, and may hold a °C or a K)
+  return n;
+}
+// (m, g, s, mol, A side by side stay as they are; J/(mol °C) too. Two others are put together)
+const together = (u: ReadonlySet<string>): boolean => { const l = Array.from(u); return l.length > 1 && !l.every((x) => /^(?:[mkcµμn]?m|[mkµμ]?g|m?s|m?mol|m?A)$/.test(x)) && !(l.length === 2 && l.some((x) => /^m?mol$/.test(x)) && l.some((x) => /^[mk]?[JWNV]$|^[kM]?Pa$/.test(x))); };
+/** The tree with °C and °F below the line as kelvin and rankine, where the engine would take them from 0 K (NG-379). */
+function perKelvin(n: Tree, to = ''): Tree {
+  if (n.k === 'to') {
+    const mixed = /[/·*^⁻]|\S \S/.test(n.to) && !/^expand|"|'|^[\d.]/.test(n.to), T = /(?<![\p{L}\p{N}_])(?:°[CF]|[CcFf](?:elsius|ahrenheit)|o[CF])(?![\p{L}\p{N}_])|[℃℉]/gu, x = perKelvin(n.x, mixed ? n.to : '');
+    if (!mixed || !T.test(n.to)) return x === n.x ? n : { ...n, x };
+    const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; perDegree(n.x, false, true, o);
+    return o.above ? n : { ...n, x, to: n.to.replace(T, LOWER) };
+  }
+  if (n.k === 'sum') return { ...n, x: n.x.map((t) => ({ ...t, v: perKelvin(t.v, to) })) };
+  if (n.k === 'rel') return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' ? n.r : perKelvin(n.r) };
+  if (n.k === 'group' || n.k === 'neg') return { ...n, x: perKelvin(n.x, to) };
+  if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return o.above ? n : { ...n, x: perKelvin(n.x, to) }; }
+  if (n.k === 'call' && !VARIABLE_AT[n.name]) return { ...n, args: n.args.map((x) => perKelvin(x)) };
+  if (n.k !== 'prod' && n.k !== 'pow') return n;
+  const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }, m = perDegree(n, false, true, o);
+  return o.below && !o.above && (to || o.kelvin || together(o.units)) ? m : n;
+}
 // ---------------------------------------------------------------- the variable of integrate, sum, limit …
 // tln t, kln 2k with the variable t, k: t · ln(t), as xln x is read without being told (the letters before the name of a function are factors when one of them is
 // the variable; until then t · l · n, and ∫ tln t dt was 1000/3 n t³ mL). The function takes what is written together after it
@@ -468,7 +510,7 @@ const rel = (n: Tree, w: Where): string => (n.k === 'name' || n.k === 'num' ? wr
 
 /** The expression of a tree for the engine; { other }: a form that is not written yet, and why. said: filled with what is said of it; inFunction: the expression of a function saved, in x, y and z. */
 export function forEngine(n: Tree, said?: Said, inFunction = false): string | { readonly other: string } {
-  try { return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
+  try { n = inFunction ? n : perKelvin(n); return write1(n, { top: n, deep: 0, keep: inFunction ? ['x', 'y', 'z'] : [], define: inFunction, spent: { n: 0 }, said: said || { read: [], variable: [], large: false, infinite: false } }); } catch (e) { return { other: unread(e).why }; }
 }
 /** Each letter of an expression that the engine reads as a unit, a constant or a prefix, once (S4; until then read from its text, vars.ts): in 2a, ax, a(x + 1),
  * a²x; not an unknown (\t), a variable, a letter that where gives a value, one of except, of a unit as it is written (kg), or of a longer name. calls: only in

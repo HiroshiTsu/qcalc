@@ -487,3 +487,10 @@ test('TR58 a minus before degrees of °C or °F goes with their number (NG-583);
   all({ '-10 °C = 14 °F': '((-10)*°C) = (14*°F)', '5 °C - 10 °C': '(5*°C)-(10*°C)', '-10 °C/s': '((-10)*°C)/s', '-10 celsius': '(-10)*celsius', '-10 K': '-(10*K)', '-10 F': '-(10*F)', '-x °C': '(-x)*°C', '-2x °C': '(-2)*x*°C', '-(5+5) °C': '(-(5+5))*°C' });
   all({ 'nsin^(2)(3)': 'n*(sin(3)^(2))', 'nsin² 3': 'n*(sin(3)^2)', 'nsin^(-1)(0.5)': 'n*arcsin(0.5)', 'nln^(1/2)(3)': 'n*(ln(3)^(1/2))', 'npsi²(3)': '(npsi^2)*(3)', 'mmin²(3)': '(mmin^2)*(3)' });
 });
+test('TR59 °C and °F below the line are kelvin and rankine beside a K, a "to" and units that are put together; not beside a °C, ans or a name of one\'s own (NG-379)', () => {
+  all({ '4186 J/(kg °C) × 2 kg × 10 K': '(4186*J)/(kg*kelvin)*(2*kg)*(10*K)', '4186 J/(kg °C)': '(4186*J)/(kg*kelvin)', '10 J/°C to J/K': '((10*J)/kelvin) to J/K', '10 J/K to J/°C': '((10*J)/K) to J/kelvin', '3 mV/°F × 9 K': '(3*mV)/rankine*(9*K)', '3 J °C^-1 × 2 K': '(3*J*(kelvin^(-1)))*(2*K)' });
+  all({ '10 J/°C': '(10*J)/°C', '3 mV/°C × 50 °C': '(3*mV)/°C*(50*°C)', '10 J/°C × ans': '(10*J)/°C*ans', 'cq := 4186 J/(kg °C)': 'cq := (4186*J)/(kg*°C)', '20 °C to °F': '(20*°C) to °F', '10 °C + 5 K': '(10*°C)+(5*K)', '5 J/°C × x where x = 10 °C': '((5*J)/°C*x) where x = (10*°C)', '10 °C/2 °C': '(10*°C)/(2*°C)' });
+});
+test('TR60 BTU and btu are Btu, after "to" too (NG-380)', () => {
+  all({ '12000 BTU/h to kW': '((12000*Btu)/h) to kW', '1 btu to J': '(1*Btu) to J', '3517 W to BTU/h': '(3517*W) to Btu/h', '3 kBTU': '3*kBtu' });
+});
