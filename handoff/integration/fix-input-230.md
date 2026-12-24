@@ -53,3 +53,9 @@
 
 ## 流した試験
 npm test 520・0、check:core・check:app・types・ratchet・parts。画面の試験の結果は下に書く。流していない：全体試験、実機、10 言語の画面。
+
+### 画面の試験（12-24）
+- まとめ（stage/2.3.0-e c1748ff6）と合わせた後：fastkeys230 3・0、rpnwalk230 3・0、kbinput230 6・0、listing230 9・0、histgrip230 10・0。npm test 537・0。check.yml の node の行は、手元では 60 秒で切った 2 つ（build-core-guard、ratchet-guard）と mutate のほかは合格。
+- 合わせる前：deletekey230 10・0、textbook222 6・0、mathlive210 18・0、entrywalk221 8・0、boxtap230 5・0、ui230 25・0、convfirst230 6・0、entry200・lowscreen221・lowscreen230・modetap230・aria230・entrywalk230・exprkeys230・symkeys220 は不合格 0。
+- test-rpn200 の RA05 は、手元では積分が時間の上限（120 秒）で止まり、最後まで流れていない（ほかの試験と同時に流したため。1 つ前の版では 8・0）。CI で見る。
+- caretsight230 は、教科書の形だけを流して 5・0。直した後に全部の設定は流し直していない。
