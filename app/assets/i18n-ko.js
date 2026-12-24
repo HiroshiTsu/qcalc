@@ -3606,7 +3606,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "행렬은 [1, 2; 3, 4]처럼 원소를 ‘,’, 행을 ‘;’로 구분해 입력합니다. 결과 행렬은 기록에 표 형태로 표시됩니다.",
     "t.type-an-expression-and-press.da50c6": "식을 입력하고 <b>=</b>를 누르면 여기에 결과가 남습니다",
     "t.type-of-graph.3718c8": "그래프 종류",
-    "t.type-the-of-an-equation-with.c77fe9": "방정식의 ‘=’는 a=b 키로 입력합니다(큰 = 키는 계산 확정). 예: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "방정식의 ‘=’는 키 페이지 ≦∈α의 =로 입력합니다. 자연 표시가 꺼져 있으면 a=b 키로도 입력합니다(큰 = 키는 계산 확정). 예: solve(x^2 = 16)",
     "t.undo.39fc72": "실행 취소",
     "t.unit.f6b935": "단위",
     "t.unit-conversion.b9589c": "단위 변환",

@@ -3615,7 +3615,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Escribe una matriz como [1, 2; 3, 4]: \",\" entre los elementos y \";\" entre las filas. Los resultados con matrices se muestran como tablas en el historial.",
     "t.type-an-expression-and-press.da50c6": "Escribe una expresión y presiona <b>=</b>: los resultados quedan aquí",
     "t.type-of-graph.3718c8": "Tipo de gráfico",
-    "t.type-the-of-an-equation-with.c77fe9": "Escribe el \"=\" de una ecuación con la tecla a=b (la tecla = grande calcula). Ejemplo: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Escribe el \"=\" de una ecuación con el = de la página de teclas ≦∈α, o con la tecla a=b si la visualización natural está desactivada (la tecla = grande calcula). Ejemplo: solve(x^2 = 16)",
     "t.undo.39fc72": "Deshacer",
     "t.unit.f6b935": "Unidad",
     "t.unit-conversion.b9589c": "Conversión de unidades",

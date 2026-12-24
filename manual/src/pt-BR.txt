@@ -456,7 +456,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :tip: √ e xʸ também criam caixas. xʸ depois de um número, de uma letra ou de “)” cria a caixa do expoente; sem nada antes, também uma caixa para a base. Com uma parte da expressão selecionada, essa parte entre parênteses é a base. ∛, eˣ e |x| na página de funções criam caixas, e segurar ÷ cria uma fração.
 :tip: A caixa em que o cursor está (um numerador, um denominador, um expoente, o que está sob uma raiz) fica com uma moldura pontilhada. ◀ ▶ vão para o próximo lugar da expressão acima (os parênteses e a “/” de uma fração são pulados de uma vez). Um toque na expressão acima também coloca o cursor ali.
 :tip: ⌫ não quebra uma fração ou uma potência: no início de uma caixa vai para o lugar anterior, e uma fração ou potência com todas as caixas vazias sai inteira.
-:tip: Com a exibição natural, a=b na fileira de cima das teclas vira a tecla de fração (□/□); as outras teclas (x , → ans ⌨ ◀ ▶) ficam onde estão. Digite a=b com o teclado do celular (⌨), ou desligue a exibição natural para isso.
+:tip: Com a exibição natural, a=b na fileira de cima das teclas vira a tecla de fração (□/□); as outras teclas (x , → ans ⌨ ◀ ▶) ficam onde estão. O = de uma equação está na página de teclas ≦∈α (e no teclado do celular, ⌨); com a exibição natural desligada, a tecla a=b volta.
 :tip: O campo embaixo do desenho é escondido quando diz a mesma coisa (sem fração, potência nem raiz, tudo à vista), e a resposta vem logo embaixo do desenho. Um desenho mais largo que o seu lugar mostra “…” no lado em que é cortado.
 :mistake: Uma caixa □ deixada vazia não pode ser calculada. [[!=]] seleciona a caixa que ficou.
 

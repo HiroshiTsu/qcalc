@@ -3603,7 +3603,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Gib eine Matrix als [1, 2; 3, 4] ein: „,“ zwischen den Elementen und „;“ zwischen den Zeilen. Matrixergebnisse erscheinen im Verlauf als Tabellen.",
     "t.type-an-expression-and-press.da50c6": "Gib einen Ausdruck ein und drücke <b>=</b>: Die Ergebnisse bleiben hier",
     "t.type-of-graph.3718c8": "Art des Graphen",
-    "t.type-the-of-an-equation-with.c77fe9": "Tippe das „=“ einer Gleichung mit der Taste a=b (die große Taste = rechnet). Beispiel: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Tippe das „=“ einer Gleichung mit dem = der Tastenseite ≦∈α, oder mit der Taste a=b, wenn die natürliche Anzeige aus ist (die große Taste = rechnet). Beispiel: solve(x^2 = 16)",
     "t.undo.39fc72": "Rückgängig",
     "t.unit.f6b935": "Einheit",
     "t.unit-conversion.b9589c": "Einheitenumrechnung",

@@ -3599,7 +3599,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Scrivi una matrice come [1, 2; 3, 4]: «,» tra gli elementi e «;» tra le righe. I risultati matriciali sono mostrati come tabelle nella cronologia.",
     "t.type-an-expression-and-press.da50c6": "Scrivi un’espressione e premi <b>=</b>: i risultati restano qui",
     "t.type-of-graph.3718c8": "Tipo di grafico",
-    "t.type-the-of-an-equation-with.c77fe9": "Scrivi l’«=» di un’equazione con il tasto a=b (il tasto = grande calcola). Esempio: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Scrivi l’«=» di un’equazione con il segno = della pagina di tasti ≦∈α, o con il tasto a=b se la visualizzazione naturale è disattivata (il tasto = grande calcola). Esempio: solve(x^2 = 16)",
     "t.undo.39fc72": "Annulla",
     "t.unit.f6b935": "Unità",
     "t.unit-conversion.b9589c": "Conversione di unità",

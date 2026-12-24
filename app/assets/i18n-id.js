@@ -3594,7 +3594,7 @@
     "t.type-a-matrix-as-1-2-3-4.240d66": "Ketik matriks seperti [1, 2; 3, 4]: “,” di antara elemen dan “;” di antara baris. Hasil matriks ditampilkan sebagai tabel di riwayat.",
     "t.type-an-expression-and-press.da50c6": "Ketik ekspresi dan tekan <b>=</b>: hasilnya tersimpan di sini",
     "t.type-of-graph.3718c8": "Jenis grafik",
-    "t.type-the-of-an-equation-with.c77fe9": "Ketik “=” persamaan dengan tombol a=b (tombol = besar untuk menghitung). Contoh: solve(x^2 = 16)",
+    "t.type-the-of-an-equation-with.a4829b": "Ketik “=” persamaan dengan = di halaman tombol ≦∈α, atau dengan tombol a=b saat tampilan alami mati (tombol = besar untuk menghitung). Contoh: solve(x^2 = 16)",
     "t.undo.39fc72": "Urungkan",
     "t.unit.f6b935": "Satuan",
     "t.unit-conversion.b9589c": "Konversi satuan",
