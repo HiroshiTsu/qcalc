@@ -20,6 +20,7 @@
 //        value]" (its own sign that the exact value cancels): not shown as a vector with an interval in it ("[−1.1E37±2.2E37  0.0438…]");
 //        the exact value with its digits right, or no line
 //   IA10  (2.3.0, NG-460) ∫₂³ sin x · ln(x − 3) dx, for which Giac gives two values that differ (4.91i and 1.80i): not both as a vector
+//   IA11  (2.3.0, NG-461) the eigenvalues Giac gives as decimals are ≈, not =
 //   IA--  no page errors
 // (IA03's texts are the lines as integration ab2deaa0 keeps them: √2 and 1/3 as their decimals, the sum as a mixed fraction)
 // Usage: node tests/ui/test-intervalanswer210.js <url> <url2> <url3>   (QCALC_TIME_LIMIT: the time limit in seconds, default the app's 20)
@@ -78,6 +79,8 @@ const TRUE = {
     Object.entries(want3).every(([e, w]) => f3[e].result === w), Object.fromEntries(Object.entries(f3).map(([e, r]) => [e, r.result])));
   // IA10 ((2.3.0, NG-460) two values of Giac that are not the same, with i: neither is shown as the answer, nor both as a vector
   { const r = await H.eq('integrate(sin(x)*ln(x-3), 2, 3)'), t = String(r.result || ''); check('IA10', 'the integral from 2 to 3 of sin x · ln(x − 3): −0.370923 + 1.802789i, or no line', r.result === null || (!/\[/.test(t) && /0[.]370923\d* \+ 1[.]802789\d*i/.test(t)), brief(r)); }
+  // IA11 ((2.3.0, NG-461) Giac's decimals are approximate: ≈, not =; an exact list stays =
+  { const a = await H.eq('eigenvalues([1, 3, 0; 3, 4, 5; 0, 5, 4])'), b = await H.eq('eigenvalues([2, 1; 1, 2])'); check('IA11', 'eigenvalues as decimals of Giac: approximate; [1 3]: exact', a.approx === true && /−2[.]464735/.test(a.result) && b.approx === false && /^\[1\s+3\]$/.test(b.result), [brief(a), a.approx, brief(b), b.approx]); }
   // IA04: the preview
   await H.page.evaluate((v) => { const x = document.getElementById('expr'); x.focus(); x.value = v; x.setSelectionRange(v.length, v.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, 'integrate(x^60*e^x, 0, 1)');
   let pv = '';
