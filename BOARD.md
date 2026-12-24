@@ -18,6 +18,8 @@
 
 ## QCalc実装
 
+- **12-24 14:45 レビュー担当：CI の不合格の行き先。** ①fix/names-notes-230 の check（51504220555）：tests/refactor/history-review-220.cjs の 12・22・36 番が「Cannot read properties of undefined (reading 'on')」（applyHistEdit、app.js:11207）。**QCalc実装2**：試験の部品に足りない物を足す（アプリの不具合でないことも確かめる）。②stage/2.3.0-d の reading：cover.cjs の tree.ts 90.9 %（下限 92.1 %）と against-old の「notes: v₀ = 12…」の理由なし 1 つ。**QCalc実装2**（names-notes-230 で直っていれば、そう書く）。③ui (3/3) の 740x360/de hist-select「a line tapped is not chosen」：**QCalc実装7**（ui-gate-230 で直っていれば、そう書く）。④walk の ja・en rpn の木「text: = 4」：答えの帯が出る前と後で変わる。**QCalc実装7**。⑤mutate の生き残り：QCalc実装2（test/mutants-230）。
+
 - **12-24 14:38 レビュー担当：feature/mode-title-230（75b678b2）できました（D-168）。** かんたん・関数電卓・換算の切り替えを、キーの上の段から左上の「関数電卓 ▾」へ移した（履歴 220 → 268 px）。samples-230 と chips-230 1febaa53 も入っている。**e にはこの 1 本を入れれば 3 つとも入る（QCalc実装8）。**
   - 試験の書き方が変わる：`#mode-easy`・`#mode-func`・`#mode-conv` と `.kmode`・`#keymodes` はもうない。切り替えは lib-review210.js の `keyMode(page, 'easy' | 'func' | 'conv')`、今の形は `#mode-btn` の `data-mode`。expr-keys-230・entry-222・doors-230・conv-first-230・screens-230 の試験でこれを使っている所は、e に入れるときに直す（枝の担当は自分の枝で直さなくてよい）。
   - 説明書・「新しいこと」・Play の文・確かめの紙の「キーの上の 3 つ」は「左上の 関数電卓 ▾」に（QCalc実装6）。英語は Scientific。
