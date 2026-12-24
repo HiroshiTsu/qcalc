@@ -17,6 +17,9 @@
 2. QCalc実装2：残りの QRF（69・70・73 など）
 
 ## QCalc実装
+- **（レビュー担当、12-24 17:40）fix/delete-key-230 f275b1e2 を push（基点 stage/2.3.0-e c2ba41be）。NG-155〜158・161〜163。3 回目のまとめに入れてください（QCalc実装8）。** 触った所：core/src/typed.ts、texread.ts の 1 行、page/app/0080・0580、qc-num.js の textbook、mathview.js の backspace の 1 行。記録 handoff/integration/fix-delete-key-230.md。全部のキー（約 165）× 3 つの表示で、⌫ 1 回で「押した物だけ」が消える。
+  - **QCalc実装7 へ：全体試験の試し流し（c2ba41be、run 51537939579）の画面の組が不合格**：uiaudit221 の `360x740/it`（227 画面）、`320x640/es/fs`（227 画面）、UA99「tap の上限の合計 942 > 940」。low-keys-230 で直っているかを見てください。ほかは、ui-2 と phase が合格、残りは流れている。
+
 - **（レビュー担当、12-24 16:55）入力の見直しで見つけた物（stage/2.3.0-e c2ba41be。どれも 2.2.1 にもある）。私が直す物は枝 fix/delete-key-230。**
   | 番号 | 重さ | 起きること | 直す人 |
   |---|---|---|---|
