@@ -19,7 +19,7 @@ const LINES = ['1980 × 3', '5940 + 10%', '6534 ÷ 4', '√(2) + 1', '12.5 × 8'
     const H = await open(b, BASE, C, Object.assign({ lang: 'ja', w: 360, h: 780, store: { keymode: 'func' } }, o)), P = H.page, D = await H.ctx.newCDPSession(P);
     for (const e of lines) await H.calc(e);
     await sleep(300);
-    const T = async (type, x, y, wide) => { await D.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: wide || 14, radiusY: wide || 16 }] }); await sleep(16); };
+    const T = async (type, x, y, wide, at) => { await D.send('Input.dispatchTouchEvent', { type, ...(at ? { timestamp: at } : {}), touchPoints: type === 'touchEnd' ? [] : [{ x, y, radiusX: wide || 14, radiusY: wide || 16 }] }); await sleep(16); };
     const st = () => P.evaluate(() => { const h = document.getElementById('history'), g = document.querySelector('.grip'), r = g.getBoundingClientRect(), q = h.getBoundingClientRect(); return { top: h.scrollTop, max: h.scrollHeight - h.clientHeight, g: g.hidden ? null : { l: r.left, t: r.top, w: r.width, h: r.height }, box: { t: q.top, b: q.bottom, r: q.right }, held: g.classList.contains('held'), mark: g.children[1].getBoundingClientRect().bottom, turned: g.children[0].style.backgroundPositionY, v: document.getElementById('expr').value, sheet: !!document.querySelector('#sheet.open'), fold: !document.getElementById('grid').offsetParent }; });
     return { H, P, T, st, drag: async (x, y, to, n = 12, end = true) => { await T('touchStart', x, y); for (let i = 1; i <= n; i++) await T('touchMove', x, y + ((to - y) * i) / n); const m = await st(); if (end) { await T('touchEnd'); await sleep(500); } return m; } };
   };
@@ -63,7 +63,10 @@ const LINES = ['1980 × 3', '5940 + 10%', '6534 ÷ 4', '√(2) + 1', '12.5 × 8'
   C.check('HG05', 'the keys fold when the finger is lifted', !during.fold && during.max - during.top > 250 && then.fold && Math.abs(then.top - during.top) < 3, { during: [during.fold, during.top], then: [then.fold, then.top] });
   // HG09 (the keys folded: a place twice as high)
   const was = (await q.st()).v; await end(); await sleep(300); s = await q.st();
-  const toss = async () => { await q.T('touchStart', s.box.r - 20, s.box.t + 100); for (let i = 1; i <= 5; i++) await q.T('touchMove', s.box.r - 20, s.box.t + 100 + i * 8); const at = await q.st(); await q.T('touchEnd'); return at; };
+  // (where it stood when it was let go is noted in the page: asked for before the finger is lifted, a slow computer took more than the 80 ms after which it counts as held still)
+  await q.P.evaluate(() => document.addEventListener('touchend', () => { window.__let = document.getElementById('history').scrollTop; }, { capture: true, passive: true }));
+  // (and each touch says its own time, 16 ms apart: the speed of the finger is not the speed of the computer)
+  const toss = async () => { const t = Date.now() / 1000, X = s.box.r - 20, Y = s.box.t + 100; await q.T('touchStart', X, Y, 0, t); for (let i = 1; i <= 5; i++) await q.T('touchMove', X, Y + i * 8, 0, t + i * 0.016); await q.T('touchEnd', 0, 0, 0, t + 0.096); return { top: await q.P.evaluate(() => window.__let) }; };
   const t0 = await toss(); await sleep(1700); const t1 = await q.st(); await end(); await sleep(300);
   await toss(); await sleep(60); const row = await q.P.evaluate(() => { const r = Array.from(document.querySelectorAll('#history .h-item.h-one .h-res')).map((x) => x.getBoundingClientRect()).filter((r) => r.top > 150)[1]; return [r.left + r.width / 2, r.top + r.height / 2]; });
   await q.T('touchStart', row[0], row[1]); const s1 = await q.st(); await q.T('touchEnd'); await sleep(500); const s2 = await q.st();

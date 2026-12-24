@@ -3705,15 +3705,23 @@
   const callKind = Bridge.fresh.derivedCache('callKind', { defs: true });
   // ((2.2.1, S5) what is noted is said by the tree of the expression (QalcCore.asks.notices): sin 30 as sin(30), 5‼ as 5!!; not a text in quotes)
   // opts: the settings it is worked out with (a line of the history being edited or worked out again keeps its own angle unit)
-  async function inputNotes(expr0, opts) {
-    const notes = [], N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
-    if (!N) return notes;
+  // (what is seen in the expression alone, without the engine: said under a line of the notes too, NG-756)
+  Bridge.tooColdText = () => tr('t.there-is-no-temperature.a05f4f', 'There is no temperature below absolute zero (0 K)', '絶対零度（0 K）より低い温度はありません');
+  Bridge.plainNotes = (/** @type {any} */ N) => {
+    const notes = [];
     if ((N.list || N.apart) && !commaMode) {
       notes.push(N.apart ? trf('t.separates-values-is-of.805356', '"," separates values: {0} is of {1} values here (the decimal point is ".")', '「,」は値の区切りなので、{0} は {1} 個の値で計算しました（小数点は「.」）', N.apart.name, N.apart.n)
         : N.thousands ? trf('t.the-in-separates-values-it.1b7c8d', 'The "," in {0} separates values, it does not group digits: type {1}', '「{0}」の「,」は桁区切りではなく、値の区切りとして扱われます。{1} と続けて入れてください',
         N.thousands, N.thousands.replace(/,/g, ''))
         : tr('t.separates-values-so-the.73086a', '"," separates values, so the result is a list of values (the decimal point is ".")', '「,」は値の区切りなので、結果は値の並びになります（小数点は「.」）'));
     }
+    if (N.cold) notes.push(Bridge.tooColdText()); // ((2.3.0, NG-755) −300 °C to K was −26.85 K with no word)
+    return notes;
+  };
+  async function inputNotes(expr0, opts) {
+    const N = QalcCore.asks.notices(Bridge.typedOf(expr0)); // (as typed: tr([1, 2]) and km(3) go to the engine as tr*([1, 2]) and km*(3))
+    if (!N) return [];
+    const notes = Bridge.plainNotes(N);
     // ((2.2.1, UF-b) a power after the name is not of it: foo²(3) and foo^2(3) are of foo; and x²(3) is x² · 3, it was refused as the function "x²")
     for (const [n, called] of N.calls) {
       if (GIAC_ONLY.indexOf(n) >= 0 && casOn()) { // ((2.1.0, feature/cas-giac) a function of Giac
@@ -30390,7 +30398,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // is a whole word there is taken)
   // ((2.2.1, NG-833, NG-625) price + tax with tax = 10% is 1320, as price + 10% typed, and as in 2.2.0: in brackets, 1200 + (10%), it is 1200.1. A line that is a percentage and
   // nothing else is kept as it is written (c.pct), not in the engine's form (10/100, no percentage any more); its name, #n, ans and the total put it in so (putValue of the core)
-  const notePercent = QalcCore.lex.percentOnly, notePut = QalcCore.lex.putValue;
+  const notePercent = QalcCore.lex.percentOnly;
+  // ((2.3.0, NG-757) a line or a cell converted (3 km to m) is put among others as what it is, 3 km: "to" is read only at the end, and its total, ans + 1 m and #1 + 1 m were refused. Alone it stays as it is)
+  const noteAmount = (v) => { const [first, one, to] = QalcCore.asks.converted(v); return first || to ? one : v; };
+  const notePut = (v, before, after) => { const a = noteAmount(v); return a !== v && !before.trim() && !after.trim() ? v : QalcCore.lex.putValue(a, before, after); };
+  const noteSum = (list) => list.map((v, i) => notePut(v, i ? '+' : '', list.length > 1 ? '+' : ''));
   function noteExpand(text, names, prev) {
     const s = String(text);
     const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
@@ -30924,6 +30936,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         else if (k === 'down') moveLine(i, i + 1);
         else if (k === 'del') deleteLine(i);
       };
+      const lineNotes = (res, c) => { for (const t of c.notes || []) res.append(el('span', { class: 'note-cas note-warn', text: '⚠ ' + t })); };
       // one line: its number, the field and its result
       const lineRow = (i) => {
         const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', 'data-fk-next': 'enter', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
@@ -30973,7 +30986,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         });
         // (the result already known, when the lines are laid out again)
         const c = N.cache[i];
-        if (c && c.done && c.text === inp.value) { res.textContent = c.ok ? (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown : c.err || ''; res.classList.toggle('bad', !c.ok && !!c.err); }
+        if (c && c.done && c.text === inp.value) { res.textContent = c.ok ? (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown : c.err || ''; res.classList.toggle('bad', !c.ok && !!c.err); if (c.ok) lineNotes(res, c); }
         return el('div', { class: 'note-line', role: 'listitem' }, no, inp, res);
       };
       const build = () => {
@@ -31023,8 +31036,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           let body = text, name = null;
           if (NOTE_TOTAL.test(text)) {
             const parts = [];
-            for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push(notePut(N.cache[k].pct || N.cache[k].expr, parts.length ? '+' : '', ''));
-            body = parts.length ? parts.join(' + ') : '0'; c.total = true; sumFrom = i + 1;
+            for (let k = sumFrom; k < i; k++) if (N.cache[k] && N.cache[k].ok && !N.cache[k].total) parts.push(N.cache[k].pct || N.cache[k].expr);
+            body = parts.length ? noteSum(parts).join(' + ') : '0'; c.total = true; sumFrom = i + 1;
             // ((R3-12) a line above it in error: no total)
             if (sumErr) {
               const root = sumErr;
@@ -31060,9 +31073,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               const q = N.cache[n - 1];
               if (!(n >= 1 && n <= i)) return { error: trf('t.is-not-a-line-above-this-one.4729a8', '#{0} is not a line above this one', '#{0} はこの行より上の行ではありません', n) };
               if (!q || !q.ok) return { error: trf('t.line-has-no-result.a41693', 'Line {0} has no result', '{0} 行目に結果がありません', n) };
-              return q.expr;
+              return noteAmount(q.expr);
             });
-            ex = { expr: rx.expr }; refErr = refErr || rx.error;
+            const one = /^#(\d+)$/.exec(ex.expr.trim()), whole = one && !rx.error && N.cache[Number(one[1]) - 1]; // num-ok: index
+            ex = { expr: whole ? whole.expr : rx.expr }; refErr = refErr || rx.error;
           }
           if (refErr) {
             c.done = true; c.ok = false; c.err = refErr;
@@ -31080,9 +31094,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           // ((2.1.0) an answer the engine did not work out, as after = (undoneMessage): ∫₀^∞ sin x / x dx was "= Si(x) + C" in the notes)
           if (!und) {
             c.ok = true; c.expr = ex.expr; c.shown = groupText(resultText(r)); // (1.15.0: the groups of digits as on the calculator)
+            const seen = c.total ? null : QalcCore.asks.notices(Bridge.typedOf(normalizeExpr(body))); c.notes = seen ? Bridge.plainNotes(seen) : []; // ((2.3.0, NG-756) 1,234.5 + 1 was [1 235.5] with no word)
             if (name) { c.name = name; c.aname = name; names[name] = c.pct || ex.expr; delete errNames[name]; }
             prev = c.pct || ex.expr; prevErr = 0;
             if (res) { res.textContent = (c.total ? tr('t.total.00dda8', 'Total ', '合計 ') : '') + c.shown; res.classList.remove('bad'); }
+            if (res) lineNotes(res, c);
             if (res && r.cas) res.append(el('span', { class: 'note-cas', text: tr('t.calculated-with-giac.cf468f', 'Calculated with Giac', 'Giac で計算') })); // ((2.1.0, LOW-5, as D-021)
           } else {
             c.ok = false;
@@ -31327,9 +31343,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // the total and the average of each column of values (the words and the empty cells left out)
         for (let j = 0; j < nc; j++) {
           const f = TB.foot[j] || {}, parts = [];
-          for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push(notePut(ex[i][j], parts.length ? '+' : '', ''));
+          for (let i = 0; i < nr; i++) if (ex[i][j] !== null) parts.push(ex[i][j]);
           if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
-          let tot = await calcOne(parts.join(' + '));
+          let tot = await calcOne(noteSum(parts).join(' + '));
           if (!TB.gen.current(seq)) return;
           // (1.16.0, the owner's note of 11-24, P2) a cell with a digit that is not a value ("apples 2 pcs" as the name of an
           // item) made the total "… is not a variable, function or unit": such cells left out of the total and the average
@@ -31339,10 +31355,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               if (ex[i][j] === null) continue;
               const v = await calcOne(ex[i][j]);
               if (!TB.gen.current(seq)) return;
-              if (v.ok) parts.push(notePut(ex[i][j], parts.length ? '+' : '', ''));
+              if (v.ok) parts.push(ex[i][j]);
             }
             if (!parts.length) { paint(f.tot, null, true); paint(f.avg, null, true); continue; }
-            tot = await calcOne(parts.join(' + '));
+            tot = await calcOne(noteSum(parts).join(' + '));
             if (!TB.gen.current(seq)) return;
           }
           // (1.16.0, the owner's note of 11-24, L4) values of different units in a column (3 kg and 2) stay a sum ("3 kg + 2"):
@@ -31355,7 +31371,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           paint(f.tot, tot);
           // (L5) the average of money with 2 decimals, as the average cost of the stocks (¥183.33, €1.83)
           const isMoney = tot.ok && /[¥$€£₩₹]|(?:^|[\s\d])(?:JPY|USD|EUR|GBP|KRW|TWD|CNY|MXN|CHF|INR|CAD|AUD)\b/.test(top);
-          const avg = await calcOne('(' + parts.join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
+          const avg = await calcOne('(' + parts.map((v) => notePut(v, '+', '+')).join(' + ') + ') / ' + parts.length, isMoney ? 0 : 8, isMoney ? { fraction: 'decimal', max_decimals: Math.max(2, MONEY().dec) } : null);
           if (!TB.gen.current(seq)) return;
           paint(f.avg, avg);
         }
@@ -32692,6 +32708,12 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         // decimals: also as many as the size of the answer, found the first time)
         const cur = C.kind === 'Currency' && /^[A-Z]{3}$/.test(B.abbr);
         const auto = cur ? { m: 'dec', n: currencyDecimals(B.abbr) + 2 } : { m: 'sig', n: 8 };
+        // ((2.3.0, NG-755) below absolute zero: said, not converted (−300 °C was −26.85 K)
+        if (temp) {
+          const pk = await Bridge.kelvins(`(${v} (${ua}))`);
+          if (!C.gen.current(seq)) return;
+          if (pk && pk.num < 0) { dst.value = ''; C.keep = false; msg.textContent = Bridge.tooColdText(); fit(); return; }
+        }
         const ask = (prec) => Bridge.send('calc', { expr: q, opts: engineOpts.value({ approx: 'approx', grouping: false, fraction: 'decimal', mixed_units: false, units: 'none', precision: prec }), timeout: 3000 }); // digits-ok: the digits of the converter (digitsRule). ((2.2.1, CV-4) not the decimal places of the calculator: with 0 of them 0.0123 kg was "= 0 lb", and the next calculation got 0
         const answer = (r) => { const k = kindOf(r); return (k.kind === 'value' ? k.last : '').match(/^([−-]?[\d.]+(?:E[−+-]?\d+)?)\s*(°?[A-Za-zµ°]*)$/); };
         const p1 = digitsPrecision('convert', auto, Math.abs(boxAmount(raw)) || 0);
@@ -33582,6 +33604,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (!m) return null;
     return { num: Number(m[1].replace('−', '-').replace(/E−/, 'E-')), dec: m[1].replace(/−/g, '-'), unit: m[2], shown: s, approx: !!r.approx };
   }
+  // a temperature in kelvins, worked out by the engine (null: it is none); the converter and the formulas ask whether it is below 0 (NG-755)
+  Bridge.kelvins = async (/** @type {string} */ expr) => {
+    const r = await Bridge.send('calc', { expr: expr + ' to K', opts: engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10 }), timeout: 2000 }), k = r.ok && r.result ? physParse(r) : null;
+    return k && k.unit === 'K' ? k : null;
+  };
   // the answer of a formula: rows, or a message
   async function physSolve(F, find, vals) {
     const PVn = PV();
@@ -33597,10 +33624,14 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const v = physValue(t, unit, k);
       // (a temperature in °C or °F: made kelvins by the engine first, 27 °C → 300.15 K; "to" works only for a whole expression)
       if (unit === 'K' && k !== 'dT' && /°C|℃|°F|℉/.test(t)) {
-        const rk = await Bridge.send('calc', { expr: '(' + closedExpr(t) + ') to K', opts: engineOpts.value({ approx: 'approx', precision: 20, grouping: false, fraction: 'decimal', notation: 'auto', base: 10 }), timeout: 2000 });
-        const pk = rk.ok && rk.result ? physParse(rk) : null;
-        if (!pk || pk.unit !== 'K') return { msg: tr('t.write-the-temperature-as-300.41aba7', 'Write the temperature as 300 K or 27 °C', '温度は 300 K や 27 °C のように書いてください'), bad: k };
+        const pk = await Bridge.kelvins('(' + closedExpr(t) + ')');
+        if (!pk) return { msg: tr('t.write-the-temperature-as-300.41aba7', 'Write the temperature as 300 K or 27 °C', '温度は 300 K や 27 °C のように書いてください'), bad: k };
         v.e = '(' + pk.dec + ' K)';
+      }
+      // ((2.3.0, NG-755) below absolute zero: −300 °C was −26.85 K, and the pressure of a gas negative)
+      if (unit === 'K' && k !== 'dT') {
+        const pk = await Bridge.kelvins(v.e);
+        if (pk && pk.num < 0) return { msg: Bridge.tooColdText(), bad: k };
       }
       known[k] = v.e;
       if (v.assumed) assumed.push(sym + ' = ' + decSign(t) + (unit === '°' ? '°' : ' ' + unitShow(unit)));
@@ -33620,6 +33651,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const want = await unitDim(unit), got = r.units ? String(r.units.dim || '') : '';
     // (a value that is not a real number, as arcsin of more than 1: no answer, as for total reflection)
     if (!pr || k.kind !== 'value' || /(?:^|[^A-Za-z])i(?![A-Za-z])|∞|undefined/.test(k.text)) return { msg: F[0] === 'snell' ? tr('t.no-angle-the-light-is.377bfb', 'No angle: the light is totally reflected (sin would be more than 1)', '角度がありません：全反射です（sin が 1 をこえます）') : tr('t.no-real-answer-for-these.89cdbe', 'No real answer for these values', 'この値では実数の答えがありません') };
+    if (unit === 'K' && find !== 'dT' && pr.unit === 'K' && pr.num < 0) return { msg: Bridge.tooColdText() };
     // (an angle: the engine gives no dimension for it, ④; it is right when the answer is in degrees)
     const okUnit = unit === '°' ? /°$/.test(pr.unit) && !r.mismatch : unit ? (want !== null && got === want && !r.mismatch) : (!r.units && !r.mismatch && !pr.unit);
     const nd = Math.max(2, Math.min(6, digits === 99 ? 3 : digits));

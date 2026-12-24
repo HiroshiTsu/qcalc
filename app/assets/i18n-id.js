@@ -3536,6 +3536,7 @@
     "t.test-build.8d191f": "Build uji",
     "t.text-size.3cc6e1": "Ukuran teks",
     "t.thank-you-for-your-purchase.9e6674": "Terima kasih atas pembelian Anda!",
+    "t.there-is-no-temperature.a05f4f": "Tidak ada suhu di bawah nol mutlak (0 K)",
     "t.the-in-separates-values-it.1b7c8d": "“,” pada {0} memisahkan nilai, bukan mengelompokkan digit: ketik {1}",
     "t.the-pro-features-of-later.52af81": "Fitur Pro pada pembaruan berikutnya, tanpa biaya tambahan",
     "t.the-angle-is-from-0-to-360.60a8a6": "Sudut dari 0 sampai 360 derajat",

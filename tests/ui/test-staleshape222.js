@@ -7,7 +7,7 @@
 //         large letters (NG-152: in sight)
 //   SS00  the measure itself: a height that stays is found
 //   SS--  no page errors
-// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-staleshape222.js [--only <regexp of the screens>] [--part 1/2] [--lang de] [--show 40] [--fs 2] [--natural]
+// Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-staleshape222.js [--only <regexp of the screens> | --only more (SS03 alone)] [--part 1/2] [--lang de] [--show 40] [--fs 2] [--natural]
 const { chromium } = require('playwright');
 const lib = require('./lib-review210.js');
 const { screens, home, still, LINES, sleep } = require('./lib-ui-screens.js');
@@ -110,7 +110,8 @@ async function more(browser) {
   C.check('SS03', 'Simple and Convert, as opened there', !off.length, off);
   // the names to choose, large letters, a low screen
   const B = await lib.open(browser, BASE, C, { w: 320, h: 700, lang: LANG, numfmt: 'dot', store: { 'dev.fontscale': 2, settings: { natural: true, auto_rates: false, numfmt: 'dot' } } }), out = [];
-  await B.page.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '12345+67890+sin'; x.setSelectionRange(15, 15); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(900);
+  await B.page.evaluate(() => { const x = document.getElementById('expr'); x.focus(); x.value = '12345+67890+sin'; x.setSelectionRange(15, 15); x.dispatchEvent(new Event('input', { bubbles: true })); });
+  await B.page.waitForFunction(() => !document.getElementById('suggest').hidden, null, { timeout: 15000 }).catch(() => {}); await sleep(300); // (the first time the names are read: 2 to 3 s here)
   for (const h of [560, 540, 700, 540]) {
     await B.page.setViewportSize({ width: 320, height: h }); await sleep(300);
     await B.page.evaluate(() => { const x = document.getElementById('expr'); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(600);
@@ -152,14 +153,15 @@ if (require.main !== module) return;
         if (!on || s.quiet) continue;
         const was = await look(H), got = [];
         for (const z of AWAY) { await size(H, z); got.push(await look(H)); }
-        await size(H, FULL); const back = differ(was, await look(H));
+        await size(H, FULL); const now = await look(H); let back = differ(was, now);
+        if (back.length) { await go(H); await sleep(9000); back = differ(await look(H), now); } // (a row that came with an answer after the first look: against the screen opened again and left to finish)
         n++;
         if (back.length) bad.back.push([s.id, back.length, back.slice(0, DEEP)]);
         for (const [i, z] of THERE.entries()) { await go(L[i]); let d = differ(await look(L[i]), got[i]); if (d.length) { await sleep(9000); d = differ(await look(L[i]), got[i]); } // (a row that came with an answer: once more, later)
           if (d.length) bad.there.push([s.id, z.join('x'), d.length, d.slice(0, DEEP)]); }
       } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 160)]); }
     }
-    if (!ONLY && (!part || part[1] === '1')) await more(browser);
+    if (ONLY === 'more' || !ONLY && (!part || part[1] === '1')) await more(browser);
     for (const [k, l] of Object.entries(bad)) for (const x of l.slice(0, SHOW)) console.log('  ' + k + '  ' + JSON.stringify(x));
     C.check('SS01', 'low, on its side, narrow and back: every part as it was (' + n + ' screens)', n > 0 && !bad.back.length, [bad.back.length]);
     C.check('SS02', 'a size reached looks as when opened there', n > 0 && !bad.there.length, [bad.there.length]);

@@ -88,6 +88,8 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
 const LEVELS: ReadonlySet<string> = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
 // the units with a zero of their own: −5 °C is 268.15 K, −(5 °C) is −278.15 K (NG-164: −5 °C + 10 K was −268.15 K, and −40 °C = −40 °F false)
 const SHIFTED = /^(?:°[CF]|[℃℉]|o[CF]|[Cc]elsius|[Cc]entigrades?|[Ff]ahrenheit)$/;
+/** Has a unit a zero of its own: °C, °F? */
+export const hasZero = (u: string): boolean => SHIFTED.test(u);
 // 3 dBm or 5 °C with a minus before it, as (−3) dBm, (−5) °C, and with its spread (−5 °C ± 1 K); null: something else
 function leveled(n: Tree): Tree | null {
   if (n.k === 'range' && n.op !== '…') { const l = leveled(n.l); return l && { ...n, l }; }

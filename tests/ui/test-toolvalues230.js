@@ -8,6 +8,9 @@
 //   TS07 (NG-750) rates a week old or more: said after = too, and in the converter; when new rates come, the converter open shows their time and no word of the old
 //   TS08 (NG-751, NG-752) a formula of one's own: 5 % is 0.05 (y = x + 1 is 1.05, 6 until then), 3割 0.3; a value with an x of its own is refused (0 until then)
 //   TS09 (NG-753) a table of the notes: 1,234.5 typed in a cell is one value (+ 2 is 1236.5, [3 236.5] until then), 1.234,5 in German; −5 °C + 10 K, an empty cell, 5%
+//   TS10 (NG-755) a temperature below absolute zero: said after = (−300 °C to K was −26.85 K with no word), refused by the converter and by pV = nRT; −273.15 °C, −40 °C as before
+//   TS12 (NG-757) 3 km to m in the notes, used by a total, its name, ans and #1, and in a table: refused until then
+//   TS11 (NG-756) a line of the notes says what its "," does, as the field does: 1,234.5 + 1 was [1 235.5] with no word
 //   TS-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolvalues230.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -74,6 +77,36 @@ const C = counter('TS');
     let t = '', n = 0; for (let i = 0; i < 60 && n < 4; i++) { await sleep(400); const u = await p.evaluate(() => JSON.stringify(Array.from(document.querySelectorAll('.panel.open .note-tbl tbody .note-fx'), (x) => x.innerText.replace(/[\s\u202f\u2009\u00a0]/g, '')))); n = u === t ? n + 1 : 0; t = u; }
     const v = JSON.parse(t).map((x) => (lang === 'de' ? x.replace(/,/g, '.') : x)); C.check('TS09', lang + ' the cells of a table', v[0] === '1236.5' && v[1] === '278.15K' && v[2] === '' && /1\.05$/.test(v[3]) && v[4] === '1003', v); await H.ctx.close();
   }
+  // TS10: below absolute zero
+  { const cold = /absolute zero|absoluten Nullpunkt/, out = [];
+    for (const [lang, locale] of [['en', 'en-US'], ['de', 'de-DE']]) {
+      const H = await open(browser, BASE, C, { lang, locale, numfmt: 'auto' }), p = H.page;
+      const said = async (e) => cold.test((await H.calc(e)).msg); out.push([lang, await said('-300 °C to K'), await said('-20 °C to K')]);
+      await H.tool('convert'); await sleep(1500);
+      const conv = (t, unit) => p.evaluate(async ([t, unit]) => { const w = (m) => new Promise((x) => setTimeout(x, m)), P = Array.from(document.querySelectorAll('.panel.open')).pop(), q = P.querySelector('[data-kind="Temperature"]'); if (!q.classList.contains('on')) { q.click(); await w(800); }
+        const s = P.querySelectorAll('.conv-row select')[0], o = Array.from(s.options).find((x) => x.textContent.startsWith(unit)); // text-ok: the sign of a unit, °C, the same in every language
+        s.value = o.value; s.dispatchEvent(new Event('change', { bubbles: true })); const i = P.querySelectorAll('.conv-row input'); i[0].value = t; i[0].dispatchEvent(new InputEvent('input', { bubbles: true })); await w(1500); return [i[1].value, P.querySelector('.geo-msg').textContent]; }, [t, unit]);
+      const dot = lang === 'de' ? ',' : '.'; for (const [t, u] of [['-300', '°C'], ['-273' + dot + '15', '°C'], ['-500', '°F'], ['20-400', '°C'], ['-40', '°C'], ['-5', 'K']]) { const r = await conv(t, u); out.push([lang, t + ' ' + u, r[0], cold.test(r[1])]); }
+      await H.ctx.close(); }
+    const bad = out.filter((r) => (r.length === 3 ? !(r[1] === true && r[2] === false) : /^(?:-300|-500|20-400|-5) /.test(r[1]) ? r[2] !== '' || !r[3] : r[2] === '' || r[3]));
+    C.check('TS10', 'below absolute zero: said after =, refused by the converter; −273.15 °C and above as before', out.length === 14 && !bad.length, bad.length ? bad : out.length); }
+  { const H = await open(browser, BASE, C, { lang: 'en', locale: 'en-US' }), p = H.page; await H.tool('physics'); await sleep(1000);
+    const gas = (T) => p.evaluate(async (T) => { const w = (m) => new Promise((x) => setTimeout(x, m)), P = Array.from(document.querySelectorAll('.panel.open')).pop(), s = P.querySelector('.phys-sel'); if (s.value !== 'gas') { s.value = 'gas'; s.dispatchEvent(new Event('change', { bubbles: true })); await w(500); Array.from(P.querySelectorAll('.phys-find button')).find((b) => b.textContent.trim() === 'p').click(); await w(300); } // text-ok: the quantity's own letter, p
+      const put = (k, t) => { const i = P.querySelector('input[aria-label^="' + k + '"]'); i.value = t; i.dispatchEvent(new InputEvent('input', { bubbles: true })); }; put('V', '1'); put('n', '1'); put('T', T); await w(2000); const m = P.querySelector('.geo-out-main'); return m && m.offsetParent ? m.dataset.value : '! ' + P.querySelector('.geo-msg').textContent; }, T);
+    const g = []; for (const t of ['-300 °C', '-5', '-5 °C', '300']) g.push(await gas(t));
+    C.check('TS10', 'the gas of a temperature below absolute zero', /^! .*absolute zero/.test(g[0]) && /^! .*absolute zero/.test(g[1]) && g[2] === '2.2 × 10³ Pa' && g[3] === '2.5 × 10³ Pa', g); await H.ctx.close(); }
+  // TS11: a line of the notes with a "," that separates values
+  for (const [lang, locale] of [['en', 'en-US'], ['de', 'de-DE']]) {
+    const lines = lang === 'de' ? ['1.234,5 + 1', '2,5 + 1', 'max(1; 2)', '-300 °C to K'] : ['1,234.5 + 1', '1234.5 + 1', 'max(1, 2)', '-300 °C to K'], H = await open(browser, BASE, C, { lang, locale, numfmt: 'auto', store: { notes: { memos: [{ id: 1, title: 'M', lines, kind: 'lines' }], cur: 1 } } }), p = H.page; await H.tool('memo'); await sleep(4000);
+    const v = await p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .note-line'), (r) => { const w = r.querySelector('.note-warn'); return [r.querySelector('.note-res').firstChild ? r.querySelector('.note-res').firstChild.textContent : '', w ? w.textContent : '']; }));
+    C.check('TS11', lang + ' a line of the notes says it', (lang === 'de' ? /^= 1\D?235,5$/.test(v[0][0]) && !v[0][1] : /1234$/.test(v[0][1])) && !v[1][1] && !v[2][1] && /absolut/.test(v[3][1]), v); await H.ctx.close(); }
+  // TS12: a line converted, used by others
+  { const L = ['3 km to m', '2 m', 'total', 'd = 5 km to m', 'd + 1 m', 'ans', '#1 + 1 m', '#1', 'ans', '100', '10%', 'total'], tb = { cols: [{ n: 'A', f: '' }, { n: 'S', f: 'A + 1 m' }], rows: [['3 km to m', ''], ['2 m', '']] };
+    const memos = [{ id: 1, title: 'M', lines: L, kind: 'lines' }, { id: 2, title: 'T', lines: ['1'], kind: 'table', table: tb }], got = [];
+    for (const cur of [1, 2]) { const H = await open(browser, BASE, C, { lang: 'en', locale: 'en-US', numfmt: 'auto', store: { notes: { memos, cur } } }); await H.tool('memo'); await sleep(5000);
+      got.push(await H.page.evaluate(() => Array.from(document.querySelectorAll('.panel.open .note-res, .panel.open .note-fx'), (r) => r.innerText.replace(/[\s\u202f\u2009\u00a0]/g, '')))); await H.ctx.close(); }
+    const [a, t] = got; C.check('TS12', 'a line converted, in a total, by its name, as ans and #1; alone as it is', a.length === 12 && a[0] === '=3000m' && /^Total=(?:3002m|3\.002km)$/.test(a[2]) && a[3] === '=5000m' && /^=(?:5001m|5\.001km)$/.test(a[4]) && a[5] === a[4] && /^=(?:3001m|3\.001km)$/.test(a[6]) && a[7] === '=3000m' && a[8] === '=3000m' && !/to/.test(a[11].replace(/^Total/, '')), a);
+    C.check('TS12', 'a cell converted, in a formula, a total and an average', t.length >= 4 && !t.some((x) => /to|read/.test(x)) && t.some((x) => /^(?:3002m|3\.002km)$/.test(x)) && t.some((x) => /^(?:1501m|1\.501km)$/.test(x)), t); }
   C.check('TS--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
   C.done();

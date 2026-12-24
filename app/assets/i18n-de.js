@@ -3545,6 +3545,7 @@
     "t.test-build.8d191f": "Testversion",
     "t.text-size.3cc6e1": "Textgröße",
     "t.thank-you-for-your-purchase.9e6674": "Danke für deinen Kauf!",
+    "t.there-is-no-temperature.a05f4f": "Unter dem absoluten Nullpunkt (0 K) gibt es keine Temperatur",
     "t.the-in-separates-values-it.1b7c8d": "Das „,“ in {0} trennt Werte, es gruppiert keine Ziffern: Tippe {1}",
     "t.the-pro-features-of-later.52af81": "Die Pro-Funktionen späterer Updates, ohne Aufpreis",
     "t.the-angle-is-from-0-to-360.60a8a6": "Der Winkel liegt zwischen 0 und 360 Grad",

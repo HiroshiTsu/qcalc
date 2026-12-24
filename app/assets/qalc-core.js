@@ -4995,6 +4995,7 @@ return s;
 }
 const LEVELS = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
 const SHIFTED = /^(?:°[CF]|[℃℉]|o[CF]|[Cc]elsius|[Cc]entigrades?|[Ff]ahrenheit)$/;
+const hasZero = (u) => SHIFTED.test(u);
 function leveled(n) {
 if (n.k === 'range' && n.op !== '…') {
 const l = leveled(n.l);
@@ -5533,14 +5534,15 @@ parts(x).forEach((y) => look(y, not, told, false));
 look(n, except, !calls, false);
 return out;
 }
-return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substituted, slidersPut, namesPut, hundreds, namesTyped, forEngine, letters });
+return Object.freeze({ bare, hasZero, free, ordered, variables, opened, withOwn, substituted, slidersPut, namesPut, hundreds, namesTyped, forEngine, letters });
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
 var own = core.symbols.own;
 var parse = core.tree.parse, parts = core.tree.parts, whereGives = core.tree.whereGives, wordForName = core.tree.wordForName;
-var variables = core.write.variables, bare = core.write.bare, withOwn = core.write.withOwn;
+var variables = core.write.variables, bare = core.write.bare, withOwn = core.write.withOwn, hasZero = core.write.hasZero;
 var CIRCULAR = core.functions.CIRCULAR, takingOf = core.functions.takingOf;
+var decIs = core.numbers.decIs, parseDec = core.numbers.parseDec;
 var hasOwnSpread = core.engine.hasOwnSpread, pmRight = core.engine.pmRight;
 var inWord = core.vars.inWord;
 var defines = core.names.defines;
@@ -5673,6 +5675,13 @@ return out.sort((x, y) => x.a - y.a);
 }
 const angled = (t) => { const a = asked(t); return !!a && a.calls.some((c) => CIRCULAR.includes(c.name.replace(/^a(?:rc)?/, '')) || /^(?:atan2|cis|sinc)$/.test(c.name)); };
 const ANGLES = new Set([15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 210, 225, 240, 270, 300, 315, 330, 360].map(String));
+function tooCold(n0) {
+const n = bare(n0), p = n.k === 'neg' ? bare(n.x) : n;
+if (p.k !== 'prod' || p.x.length !== 2 || p.x[1].op === '/')
+return false;
+const u = p.x[1].v, v = bare(p.x[0].v), w = v.k === 'neg' ? bare(v.x) : v;
+return (n.k === 'neg') !== (v.k === 'neg') && w.k === 'num' && u.k === 'name' && u.as !== 'own' && hasZero(u.name) && decIs(parseDec(w.text), '>', parseDec(/[Ff℉]/.test(u.name) ? '459.67' : '273.15'));
+}
 function notices(t) {
 const a = asked(t);
 if (!a)
@@ -5708,7 +5717,7 @@ parts(n).forEach(look);
 })(top);
 const w = of.k === 'call' && of.bare && !list ? (/^\p{L}+/u.exec(t.slice(of.a)) || [''])[0] : '', T = w ? takingOf(w) : null, rest = w ? t.slice(of.a, of.b) : '';
 const apart = T && T.kind === 'all' && /\d,\d/.test(rest) && (rest.includes(';') || rest.split(',').length === 2) && of.k === 'call' ? { name: w, n: rest.split(/[,;]/).length } : null;
-return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many };
+return { list, apart, thousands: list && m ? m[1] : '', calls: called, angle, root, many, cold: tooCold(of) };
 }
 const LOOKS = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 function readings(t) {
