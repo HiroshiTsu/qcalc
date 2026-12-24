@@ -52,11 +52,22 @@ function runOn(w: string): readonly [number, number] {
   for (let a = 0; a === 0 || /[xyzπt]/.test(w.charAt(a - 1)); a++) for (let b = Math.min(w.length - 1, a + 8); b > a + 1; b--) if (isBare(w.slice(a, b))) return [a, b];
   return [0, 0];
 }
-// a function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none
-export function lettersBefore(w: string, after: string): number {
-  if (isFunction(w)) return 0;
-  const f = NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || after === '('));
-  return f && !given(w) ? w.length - f.length : 0;
+// names that other programs have after a letter, one word: pnorm(1.96), covar, amean (a misspelt function is said), and the words of two letters
+const WORDY: ReadonlySet<string> = new Set('norm var mean median mode stdev total len text char date time dist rand code if re im'.split(' '));
+/**
+ * A function's name at the end of w, after letters that are factors (xln of xln x, ysin of ysin(y)): how many letters are before it; 0: none. The one place for it: the tree reads nsin(2) as
+ * n × sin(2) by it (it was 2 ns·in, nanoseconds and inches, without a word, in 2.2.0 too), and who looks for a variable in a word (NG-159). Before a bracket: one letter, a name of the
+ * user's (A of Asin(2) only so: else it is asin), ans, or letters that all are factors (mine).
+ */
+export function lettersBefore(w: string, after: string, mine: (c: string) => boolean = () => false): number {
+  if (isFunction(w) || given(w)) return 0;
+  // (nlog₂(8), nlog12(144): with its base; nnCr(5, 2))
+  const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
+  if (!k || after !== '(') return k;
+  const p = w.slice(0, k), low = w.toLowerCase();
+  if (own(p) || /^ans[1-9]?$/.test(p)) return k;
+  if (unitOf(w) /* (pint(2); nmin(1, 3) is of min, as min(1, 3) is) */ || (low !== w && isFunction(low))) return 0;
+  return (k === 1 && /\p{L}/u.test(p)) || Array.from(p).every((c) => 'xyzπei'.includes(c) || mine(c)) ? k : 0;
 }
 // where v (one letter) stands in the word w as a factor. w: letters; the engine reads a word it does not know as the product of what it knows in it
 export function inWord(w: string, v: string, after: string): number[] {
@@ -67,7 +78,7 @@ export function inWord(w: string, v: string, after: string): number[] {
   // (sinx, 2sint, xlnx: a function and what is run on after it, NG-837)
   const [from, at] = runOn(w);
   if (at && !isUnit(w) && Array.from(w.slice(at)).every((c) => c === v || 'xyzπ0123456789'.includes(c))) return Array.from(w).flatMap((c, i) => (c === v && (i < from || i >= at) ? [i] : []));
-  const n = lettersBefore(w, after), p = n ? w.slice(0, n) : w;
+  const n = lettersBefore(w, after, (c) => c === v), p = n ? w.slice(0, n) : w;
   // (x1, x_2: names of their own; ym with the variable m is y times m; four letters or more: a word)
   if (/[^\p{L}]/u.test(p) || (p !== v && (CONSTANT.test(p) || (UNITS.has(p) || (isUnit(p) && !(/^[yz]/.test(p) && p.slice(1) === v)))))) return [];
   if (p.length > 3 && !Array.from(p).every((c) => c === v || 'xyzπei'.includes(c))) return [];

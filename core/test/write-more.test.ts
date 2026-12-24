@@ -68,7 +68,7 @@ test('WM2 the text, and what is said: a factorial of more than 8 digits, a sum o
     ["sin 30 rad", "sin(30)*rad", ""],
     ["sin(rad)", "sin(rad)", ""],
     ["rad", "rad", ""],
-    ["2 kasin(x)", "2*kasin(x)", ""],
+    ["2 kasin(x)", "2*1000*asin(x)", ""],
     ["asinx", "asin(x)", ""]
   ] as const) assert.deepEqual(written(t), [want, said], t);
   useDefined(() => ['m']);

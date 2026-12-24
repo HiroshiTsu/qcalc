@@ -82,3 +82,7 @@ test('ON13 nothing told of the names: a new name by the rule; the user\'s functi
   assert.deepEqual([ownAs('m'), ownAs('x'), ownFunction('f'), ownValue('m'), ownBody('f')!.expr], ['m', undefined, true, '5', 'x']);
   useDefined(null); assert.deepEqual([ownAs('m'), ownFunction('f'), ownValue('m'), ownBody('f'), Array.from(givenNames())], [undefined, false, null, null, []]);
 });
+test('ON-F a name of the user\'s before a function: A of Asin(2), only when it has a value (NG-159)', () => {
+  all(['A', 'rate'], { 'Asin(2)': 'A__v*sin(2)', 'Asin 2': 'A__v*sin(2)', 'ratesin(2)': 'rate*sin(2)', 'asin(2)': 'asin(2)', 'Acos²(2)': 'A__v*(cos(2)^2)' });
+  assert.equal(sent('Asin(2)'), 'asin(2)');
+});
