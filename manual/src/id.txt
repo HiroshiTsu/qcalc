@@ -34,7 +34,7 @@ Di QCalc 2.3 layar pertama bisa dipilih sesuai keperluan, dan rumus di grafik ju
 - **Tombol untuk rumus**: ketuk kolom rumus di layar grafik, dan tombol kalkulator muncul. Dengan papan ketik ponsel pun, satu baris berisi ^, =, √, dan simbol matematika tetap ada di atasnya ([Tombol untuk kolom rumus](#field-keys)).
 - **[[View whole]]**: digit jawaban yang panjang memakai seluruh lebar layar, dengan ekspresi sekali saja dan satu baris tombol ([Membaca jawaban](#results)).
 - **Tombol Tempel**: setelah Anda menyalin angka atau ekspresi di aplikasi lain, [[Paste]] muncul di bawah kolom yang kosong. Isi salinan tidak dibaca sebelum tombol itu diketuk ([Mengetik ekspresi](#typing)).
-- **Nama variabel**: variabel dengan nama satuan atau konstanta (m, s, c) tidak lagi mengubah yang lain. Setelah `m := 5 kg`, `2 km to m` tidak bisa dihitung di versi sebelumnya; kini hasilnya 2000 m. Nama dengan angka kecil seperti `x₁` dan `v₀` juga bisa dipakai ([Variabel dan fungsi Anda](#variables)).
+- **Nama variabel**: variabel dengan nama satuan atau konstanta (m, s, c) tidak lagi mengubah yang lain. Setelah `m := 5 kg`, `2 km to m` tidak bisa dihitung di versi sebelumnya; kini hasilnya 2000 m. Nama dengan angka kecil seperti `x₁ = 5` kini juga bisa dipakai di catatan perhitungan ([Variabel dan fungsi Anda](#variables)).
 - **Pesan dalam bahasa Anda**: sebagian pesan mesin hitung muncul dalam bahasa Inggris. Semua pesan yang bisa diberikannya sudah diperiksa, dan yang tampil di layar kini memakai bahasa pilihan Anda.
 - **Pembaca layar**: dengan TalkBack dan lainnya, Anda bisa berpindah antarjudul di pengaturan dan kalkulator. Tombol sudut menyebutkan apa itu (“Satuan sudut: RAD”), dan ⋯ di riwayat menyebutkan nomor barisnya.
 - **Tombol di atas**: di [[Functions]], selain satuan sudut, yang tampil hanya yang Anda ubah dari pengaturan awal.
@@ -391,6 +391,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 | [[Conversion]] | Satuan dan mata uang: panjang, berat, suhu, uang, dan lainnya, dengan tombol angka yang sama |
 :step: Ketuk [[Conversion]], pilih jenis besaran di atas, lalu dua satuannya.
 :step: Ketik angka, dan sisi lainnya langsung menampilkan hasilnya. [[!=]] menyimpannya di riwayat. Setelah itu `ans` adalah nilai tersebut.
+:shot: modes | Layar [[Conversion]]
 :example: [[Conversion]]: 5 km → 3,106856 mi
 :tip: ( ) di [[Simple]] adalah satu tombol: kurung buka atau kurung tutup dimasukkan sesuai ekspresinya.
 :tip: Riwayatnya sama di semua layar. Tombol fungsi dan simbol serta ⌨ ada di [[Functions]]. Selama formulir dengan kotak □ terbuka, tombolnya adalah tombol [[Functions]]; layar Anda kembali setelah formulir ditutup.
@@ -429,6 +430,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :step: ^ dan = di ujung kiri selalu terlihat. Setelah itu ada huruf untuk rumus tersebut (x dan y, t, θ, z). ⏎ pindah ke rumus berikutnya.
 :step: [[Draw]] di kanan bawah menggambar grafik.
 :step: ⌨ berganti ke papan ketik ponsel. Satu baris berisi ^, =, √, dan lainnya tetap di atasnya, dan [[Symbols]] menampilkan ∫, Σ, ∞, ≦, ≧, ≠, dan lainnya. 123 kembali ke tombol kalkulator.
+:shot: fieldkeys | Tombol untuk rumus (grafik 2D)
 :tip: Tombol yang terakhir dipakai muncul lagi berikutnya. ⌄ atau kembali hanya menutup tombolnya.
 
 ## boxes | Kotak □ (formulir)
@@ -534,7 +536,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :example: `k := 2` → [[Variables]] → ⋯ pada k → [[Change the value]] → 3. Sekarang `k + 1` bernilai 4.
 :tip: Yang ditetapkan dengan `:=` atau `=` ditandai “sementara” dan hilang saat aplikasi ditutup. Yang Anda simpan dengan [[Save variable]] di kolom bawah tetap ada. Mengubah nilai atau nama tetap mempertahankan status sementara atau tersimpan.
 :tip: Nama di catatan perhitungan (`sewa = 2500000 IDR`) hanya berlaku di catatannya dan bukan variabel kalkulator. Nama-nama itu didaftar di bagian bawah, per catatan; ketukan membuka catatan di baris itu.
-:tip: Nama dengan angka kecil seperti `x₁` dan `v₀` bisa dipakai: setelah `v₀ := 20`, `v₀ × 3` → `= 60`. Nama di catatan perhitungan tidak bisa memakai angka kecil.
+:tip: Nama dengan angka kecil seperti `x₁` dan `v₀` bisa dipakai: setelah `v₀ := 20`, `v₀ × 3` → `= 60`. Nama itu juga berlaku di [Catatan perhitungan](#notes).
 :tip: Jika `:=` memberi nilai pada nama satuan atau konstanta (m, s, c), hanya huruf itu yang menjadi variabel. Satuan lain (km, cm) dan konstanta tidak berubah.
 :mistake: Nama yang sudah dipakai QCalc (m untuk meter, pi …) tidak bisa diberikan: pilih nama lain.
 :mistake: Kata-kata dalam ekspresi (to, where, and, or, not, mod …) tidak bisa menjadi nama.
@@ -822,6 +824,7 @@ Rumus-rumusnya:
 :step: Baris “total” menjumlahkan jawaban di atasnya.
 :shot: notes | [[Calculation notes]] dengan contoh
 :example: sewa 85000, listrik 6200, air 3100 (JPY) → baris “total” menampilkan “Total = ¥94.300”
+:tip: Nama bisa memakai angka kecil, misalnya `x₁` atau `harga₂`: `x₁ = 5` di baris pertama, `2x₁` di baris kedua → `= 10`
 :pro: Catatan pertama gratis, begitu juga membaca file atau kiriman bagikan ke dalamnya (ke catatan kosong, atau di akhirnya). Catatan tambahan (juga membaca sebagai catatan baru), serta menyimpan sebagai teks atau CSV, adalah fitur QCalc Pro.
 :tip: Baris yang diawali # (tetapi bukan # yang diikuti digit) atau // adalah komentar (tidak dihitung). #3, dengan digit tepat setelah #, adalah hasil baris 3.
 :step: Untuk membaca file, tekan [[Open a file]] di bawah [[More ▾]] dan pilih file .txt atau .csv. File .txt menghasilkan satu baris untuk setiap baris; file .csv yang disimpan QCalc memberikan kolom “Perhitungan”-nya, file .csv lain kolom pertamanya. UTF-8 dan Shift_JIS (CSV Jepang buatan Excel) bisa dibaca.

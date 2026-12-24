@@ -100,6 +100,20 @@ const SHOTS = {
   },
   async loan(page) { await tool(page, 'loan', 0); },
   async convert(page) { await tool(page, 'convert'); await page.evaluate(() => { const b = Array.from(document.querySelectorAll('.panel.open .panel-body')).pop(); const i = b.querySelector('.conv-row input'); i.value = '5'; i.dispatchEvent(new Event('input', { bubbles: true })); }); await until(page, () => /3[.,]106/.test(Array.from(document.querySelectorAll('.panel.open .panel-body')).pop().textContent), '3.106 mi'); await sleep(500); },
+  // ((2.3.0) the screen Conversion, chosen above the keys: 5 km typed with its keys)
+  async modes(page) {
+    await page.locator('#mode-conv').click(); await sleep(800);
+    await page.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.offsetParent && x.textContent.trim() === '5'); k.click(); });
+    await until(page, () => /3[.,]106/.test(document.querySelector('.entry').textContent), '3.106 mi');
+  },
+  // ((2.3.0) the keys of the calculator for the formula of a graph, and the formula in mathematical notation under its box)
+  async fieldkeys(page) {
+    await menu(page, 'plot');
+    const box = page.locator('.panel.open .plot-form textarea:visible');
+    await box.click(); await until(page, () => { const k = document.querySelector('.panel.open .fieldpad'); return !!k && !!k.offsetParent; }, 'the keys for the formula');
+    await box.fill('x^2+y^2=1'); await until(page, () => { const v = document.querySelector('.panel.open .fp-view'); return !!v && !v.hidden && !!v.querySelector('.katex, .mx'); }, 'the notation under the box');
+    await sleep(500);
+  },
   async stats(page) { await tool(page, 'stats', 0); },
   async notes(page) { await tool(page, 'memo', 0); await sleep(1500); },
   async tanks(page) {
