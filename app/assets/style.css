@@ -3847,9 +3847,23 @@ html.big-keys .entry.natural .mathview { font-size: calc(14px * var(--fs)); padd
    12: "…" over the soft edge where a notation wider than its place is cut */
 body.typing-next #history .h-steps { display: none; }
 .entry.natural #expr { min-height: 0; }
-.entry.natural.nat-same .wscroll { position: absolute; left: 14px; top: 0; width: 1px; height: 1px; overflow: hidden; }
-.entry.natural.nat-same #expr { position: absolute; left: 14px; top: 0; width: 1px !important; height: 1px !important; min-height: 0; max-height: 1px; padding: 0; margin: 0; opacity: 0; overflow: hidden; pointer-events: none; }
-.entry.natural.nat-same .wscroll #expr { left: 0; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) .wscroll { position: absolute; left: 14px; top: 0; width: 1px; height: 1px; overflow: hidden; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) #expr { position: absolute; left: 14px; top: 0; width: 1px !important; height: 1px !important; min-height: 0; max-height: 1px; padding: 0; margin: 0; opacity: 0; overflow: hidden; pointer-events: none; }
+:is(.entry.natural.nat-same, .entry.natural.low-field.math-caret:not(.math-wide), .entry.natural.low-tight.math-caret, .entry.textbook.low-field:not(.natural)) .wscroll #expr { left: 0; }
+/* ((2.3.0, NG-654, fitEntry) a low screen on which the history would have less than a line: what is there twice goes; ⤢, ↶ and "Next box" stay */
+.entry.low-tip .hedit-tip { display: none; }
+.entry.low-field:not(.natural) :is(#mathview, #parsed) { display: none; }
+.entry.low-field:not(.natural) .parsed-row { justify-content: flex-end; }
+.entry.low-answer .preview { max-height: 48px; }
+.entry.low-answer .preview.two .r-line.math { display: none; } /* (its decimal is under it) */
+.entry.low-answer .preview:not(.two) .r-line.math { font-size: .68em; }
+.entry.low-row:not(.natural) .parsed-row { position: absolute; right: 14px; top: 6px; z-index: 1; width: auto; }
+.entry.low-row:not(.natural, .textbook) .wscroll { width: auto; margin-right: var(--row, 46px); }
+.entry.low-row.textbook:not(.natural) #mlfield { width: calc(100% - var(--row, 46px)); }
+.entry.low-tight.textbook:not(.natural) #mlfield { font-size: calc(20px * var(--fs, 1)); }
+.entry.low-msg .msg { max-height: 2.9em; overflow-y: auto; }
+.entry.low-tight { padding-top: 2px; padding-bottom: 2px; }
+.entry.low-tight .msg { max-height: 1.45em; }
 .mv-more { position: absolute; display: flex; align-items: center; font-size: calc(17px * var(--fs)); font-weight: 600; color: var(--muted); pointer-events: none; z-index: 1; }
 .mv-more[hidden] { display: none; }
 .mv-l { padding: 0 12px 0 1px; background: linear-gradient(to right, var(--surface) 50%, transparent); }

@@ -153,8 +153,8 @@
     const cmax = Math.max(parseFloat(getComputedStyle(cell).fontSize) * 1.35 * 3 + 10, Math.round(histEl.clientHeight * 0.4));
     cell.style.height = Math.min(cell.scrollHeight + (cell.offsetHeight - cell.clientHeight), cmax) + 'px'; // (border-box: its borders too)
     cell.style.overflowY = cell.scrollHeight > cell.clientHeight + 1 ? 'auto' : 'hidden';
-    if (cell.style.overflowY === 'auto' && document.activeElement !== cell) {
-      const sp = cellSpot(cell, exprEl.selectionEnd || 0);
+    if (cell.style.overflowY === 'auto') { // (NG-655: also with the focus in it: turned, or = that failed, its caret was above or below the box)
+      const sp = cellSpot(cell, document.activeElement === cell ? QC.caretAt(cell) : exprEl.selectionEnd || 0);
       if (sp.y < cell.scrollTop || sp.y + sp.h > cell.scrollTop + cell.clientHeight) cell.scrollTop = Math.max(0, sp.y + sp.h - cell.clientHeight + 4);
     }
     const holder = box.querySelector('.h-live-a');
@@ -272,11 +272,22 @@
     m.remove();
     return s;
   }
+  // (2.3.0, NG-647, NG-655) the place of what is typed has another size (the phone turned, its keyboard, the low screen's steps): the field, or the line being
+  // edited, worked out again for it, and its caret in sight both ways. (Shown again only with the next character, it was off the screen until then)
+  function caretKept() {
+    if (kept) return;
+    if (liveCellOn && histEdit && histEdit.cell) { syncLiveRow(); revealX(histEdit.cell); return; }
+    if (!exprEl.value) return;
+    autosize();
+    const s = cellSpot(exprEl, QC.caretAt(exprEl)), h = exprEl.clientHeight;
+    if (s.y < exprEl.scrollTop || s.y + s.h > exprEl.scrollTop + h) exprEl.scrollTop = s.y + s.h - h;
+  }
+  onScreen(10, caretKept); // (after the steps of a low screen, 7: fitEntry)
   function revealCaret() {
     const run = () => {
       const c = histEdit && histEdit.cell;
       if (!liveCellOn || !c || !c.isConnected || !histEl.clientHeight) return;
-      const sp = cellSpot(c, c.selectionEnd || 0), y0 = sp.y - c.scrollTop, lh = sp.h; // ((S4) a box that scrolls in itself)
+      const sp = cellSpot(c, QC.caretAt(c)), y0 = sp.y - c.scrollTop, lh = sp.h; // ((S4) a box that scrolls in itself)
       const r = c.getBoundingClientRect(), b = histEl.getBoundingClientRect(), y = r.top + y0, pad = 8;
       let d = 0;
       if (y < b.top + pad) d = y - b.top - pad;

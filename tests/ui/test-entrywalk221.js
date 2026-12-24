@@ -109,7 +109,7 @@ async function use(browser, SEED) {
       else if (act === 'ime') { // composed letter by letter; then taken, given up, or cut short by a key, a turn or ⌨
         const l = pick(IME), end = pick(['take', 'take', 'take', 'give up', 'key', 'turn']); what += ' ' + l[l.length - 1] + ' ' + end;
         for (const t of l) { await cdp.send('Input.imeSetComposition', { text: t, selectionStart: t.length, selectionEnd: t.length }); await sleep(110); }
-        const mid = await page.evaluate(E.look); for (const b of E.judge(m, mid, { kind: 'put', typed: true, over: true })) if (!(mid.how === 'book' && b[0] === 'caret')) faults[b[0]].push([SEED, i, 'in the middle of ' + what, b[1], trail.join(' > ')]);
+        const mid = await page.evaluate(E.look); for (const b of E.judge(m, mid, { kind: 'put', typed: true, over: true })) faults[b[0]].push([SEED, i, 'in the middle of ' + what, b[1], trail.join(' > ')]);
         if (end === 'take') await cdp.send('Input.insertText', { text: l[l.length - 1] });
         else if (end === 'give up') await cdp.send('Input.imeSetComposition', { text: '', selectionStart: 0, selectionEnd: 0 });
         else if (end === 'key') { await tap('#grid .key.dig, #grid .key', 5); } else { const v = page.viewportSize(); await page.setViewportSize({ width: v.height, height: v.width }); }

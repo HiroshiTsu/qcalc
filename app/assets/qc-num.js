@@ -130,6 +130,34 @@
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
   QC.press = { lifted: (node) => { lifted = { node }; } };
+  // (2.3.0, NG-656) a list that is read first and made then, in one place: `box` says it is being read; what `make` gives is put in only when all of it is
+  // made; whatever fails, reading or making, the box says so and has "Try again". (Until then an error while a list was made left "Loading…", or
+  // nothing, for good.) say: { wait, failed, again } the words, a function for those that need the error; live: is the place still for this list?
+  QC.listing = (box, say, read, make, live) => {
+    const word = (w, e) => (typeof w === 'function' ? w(e) : w);
+    const node = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; x.textContent = text; return x; };
+    const start = () => {
+      const wait = say.wait ? node('div', 'form-hint', say.wait) : node('div', 'spinner', '');
+      box.replaceChildren(wait);
+      let making = false; // (what `make` does itself may already have taken the word away: its error is said all the same)
+      const mine = () => wait.parentNode === box && (!live || live());
+      return Promise.resolve().then(read).then((v) => {
+        if (!mine()) return;
+        making = true; // await-ok: of this reading alone
+        const made = [].concat(make(v) || []);
+        if (mine()) box.replaceChildren(...made);
+      }).catch((e) => {
+        try { console.error('list', e); } catch (e2) { }
+        if (!mine() && !making) return;
+        const again = node('button', 'btn primary list-again', say.again), said = node('div', 'form-hint list-failed', word(say.failed, e));
+        said.setAttribute('role', 'alert'); again.type = 'button'; again.addEventListener('click', start);
+        box.replaceChildren(said, again);
+      });
+    };
+    return start();
+  };
+  // (2.3.0, NG-655) where the caret of a field is: the end of a selection that moves (Shift+Home, Shift+◀: its start)
+  QC.caretAt = (field) => (field.selectionDirection === 'backward' ? field.selectionStart : field.selectionEnd) || 0;
   // ---- ((2.2.2, fix/entry-222) the textbook input: moved as they were from page/app/0080; mlDrawn: the notation of a text; commaMode: the decimal comma)
   // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
   // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
@@ -200,6 +228,7 @@
     }, true);
     // a word being composed: MathLive shows it; when it is done, or cut short by a key, a turned screen or another field, what MathLive made of it is taken
     // back and the word goes into the text (ML.ime: from its beginning to its end; ended in one place, so that it can not stay)
+    const look = () => { for (const ms of [0, 60, 200]) setTimeout(() => seen(mf), ms); }; // (MathLive draws, and scrolls, a little later)
     const finish = () => {
       const was = ML.ime;
       if (!was) return;
@@ -210,12 +239,27 @@
       if (was.text) DO.text(was.text);
     };
     mf.addEventListener('compositionstart', () => { finish(); ML.ime = { tex: mf.getValue('latex'), at: mf.position, end: mf.position === mf.lastOffset, text: '', finish }; }, true);
-    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; }, true);
+    mf.addEventListener('compositionupdate', (e) => { if (ML.ime) ML.ime.text = e.data || ''; look(); }, true);
     mf.addEventListener('compositionend', (e) => { const was = ML.ime; if (was) was.text = e.data || ''; setTimeout(() => { if (was && ML.ime === was) finish(); else if (!ML.ime) DO.redraw(); }, 0); }, true);
     mf.addEventListener('blur', finish);
+    // (Shift+Home and the like: MathLive scrolls when the caret moves, not when a selection grows; turned, or in another size, not at all)
+    mf.addEventListener('selection-change', look);
+    if (typeof ResizeObserver === 'function') new ResizeObserver(look).observe(mf);
     // ("Next box ▶" beside the field: the next empty box of the math-field)
     document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
     for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);
+  }
+  // (2.3.0, NG-655) the caret of the math-field, or the end of a selection that moves, in sight sideways: also of a word being composed
+  function seen(mf) {
+    const c = mf.shadowRoot && mf.shadowRoot.querySelector('.ML__content');
+    if (!c || c.scrollWidth <= c.clientWidth + 1) return;
+    const b = c.getBoundingClientRect(), drawn = mf.selectionIsCollapsed && [...c.querySelectorAll('.ML__caret, .ML__text-caret, .ML__latex-caret, .ML__composition')].pop();
+    let x = null;
+    if (drawn) { const r = drawn.getBoundingClientRect(); x = r.right; }
+    else { const all = [...c.querySelectorAll('.ML__selected, .ML__selection')].map((e) => e.getBoundingClientRect()), s = mf.selection; if (all.length) x = s && s.direction === 'backward' ? Math.min(...all.map((r) => r.left)) : Math.max(...all.map((r) => r.right)); }
+    if (x === null) return;
+    const pad = Math.min(24, b.width / 4);
+    if (x < b.left + pad) c.scrollLeft += x - b.left - pad; else if (x > b.right - pad) c.scrollLeft += x - b.right + pad;
   }
   QC.textbook = { tex, open, put, focus, keyboard, math, set };
 })();
