@@ -99,6 +99,12 @@ function unitSign(c: string): readonly [string, string] | null {
   const m = /^[℃℉㍱-㏟㏿]$/.test(c) ? /^(°?\p{L}+)([23]?)$/u.exec(c.normalize('NFKC')) : null;
   return m && (m[1][0] === '°' || SHORT.has(m[1]) || isUnit(m[1])) ? [m[1], m[2]] : null;
 }
+// 5 degrees celsius, 72 deg F, 25 ° C at the start of t: the length of that text and the unit, °C or °F; alone: C or F as a letter (NG-165: the engine takes an angle times it, "41°·°F")
+const DEGREES = /^(?:°|[Dd]eg(?:rees?)?)[ \u00a0\u202f\u2009]*(?:([CF])|([Cc])(?:elsius|entigrade)|([Ff])ahrenheit)(?![\p{L}\p{N}_(])/u;
+function degreesIn(t: string): { readonly n: number; readonly unit: string; readonly alone: string } | null {
+  const m = DEGREES.exec(t);
+  return m && { n: m[0].length, unit: '°' + (m[1] || m[2] || m[3]).toUpperCase(), alone: m[1] || '' };
+}
 /** A unit, m and h among them (longUnit of vars.ts: without the letters alone). */
 export const isUnit = (w: string): boolean => /^[ABCFHJKLNSTVWabdghlmst]$/.test(w) || longUnit(w);
 // … of a whole word: those too that are no unit of the engine's by that name (Wh is W · h), or that only a whole word is taken for: °C, €, $, EUR, Ω, dB (NG-521: kWh^√4 was
@@ -263,6 +269,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
     const t = L[n], v = s.slice(t.a, t.b), c = s[t.b] || '';
     if (t.k === 'space') { sp = true; continue; }
     if (t.k === 'ref') { push('ref', v, t.a, t.b); continue; }
+    const dg = v === '°' || /^[Dd]eg/.test(v) ? degreesIn(s.slice(t.a, t.a + 40)) : null;
+    if (dg && !(v === '°' && dg.n === 2) && (!dg.alone || (!ownSet.has(dg.alone) && !!last() && last()!.k === 'num'))) { push('name', dg.unit, t.a, t.a + dg.n); while (L[n + 1] && L[n + 1].b <= t.a + dg.n) n++; continue; }
     if (v === '#') break; // (5 + 3 # total: what is after it is a note, as the engine has it)
     if (t.k === 'text') {
       const q = /^'(\p{L}[\p{L}\p{N}_]*)'$/u.exec(v);
@@ -728,7 +736,7 @@ class Reader {
         const x = this.t[this.p++], from2 = this.p;
         while (this.peek() && !this.word('where')) this.p++;
         const end = this.peek();
-        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
+        e = { k: 'to', x: e, to: this.s.slice(x.b, end ? end.a : undefined).trim().replace(/[ \u00a0]+(?=[^"']*$)/g, ' ').replace(/(?<![\p{L}\p{N}_])K\p{L}+[23]?(?![\p{L}\p{N}_])/gu, (w) => unitOf(w) || w).replace(/(?<![\p{L}\p{N}_])(?:[a-z]{2,3}[LW]?h?s|qt|quarts?|pints?|fl oz)(?![\p{L}\p{N}_(])/gu, (w) => (w === 'fl oz' ? 'fl_oz' : unitOf(w) || w)).replace(/(?<![\p{L}\p{N}_])(?:°|[Dd]eg)[^°]*/gu, (w) => { const d = degreesIn(w); return d ? d.unit + w.slice(d.n) : w; }).replace(/[℃℉℧℔㍱-㏟㏿]/g, (c) => { const u = unitSign(c); return u ? u[0] + (u[1] && '^' + u[1]) : c; }).replace(/^\d.*$/, (m) => { const d = dateIn(m); return d && d[0] === m ? d[1] : m; }), a: from, b: end ? this.t[this.p - 1].b : this.s.length };
         if (e.to === '' && !this.holes) this.wrong('to');
         if (NO_TARGET.test(e.to) || (this.p > from2 && !target(this.t.slice(from2, this.p), e.to))) refuse('target', e.to);
       } else if (this.word('where')) {
