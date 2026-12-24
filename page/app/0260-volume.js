@@ -99,7 +99,7 @@
         Q3.ta.value = toDisplay(exprs);
         Q3.inputs.forEach((e, i) => { e.value = toDisplay(String(range[i])); });
         Q3.equalOnce = false;
-        if (Q3.samples) Q3.samples.clearChoice();
+        if (Q3.cards) Q3.cards.clear();
         setRegion('custom', true);
         Q3.volUI.regionSet = true;
         Q3.keep = true;
@@ -198,7 +198,7 @@
     if (Q3.resEl && Number(Q3.resEl.value) < 61) Q3.resEl.value = '61';
     Q3.equalOnce = true; // round for this drawing, and kept with its formulas (1.16.2, B1)
     keepEqual3d(Q3.ta.value);
-    if (Q3.samples) Q3.samples.clearChoice(); // (the sphere is not the sample that was marked, 1.8.2)
+    if (Q3.cards) Q3.cards.clear(); // (the sphere is not the sample that was marked, 1.8.2)
     Q3.keep = true;
     Q3.pending = async () => {
       const U = Q3.volUI;
