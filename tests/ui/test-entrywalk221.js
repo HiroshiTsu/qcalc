@@ -63,7 +63,7 @@ async function walk(browser, SEED) {
 // real touches, keys, a composition (CDP) and the clipboard; --use 1-6: its seeds, --moves 60: its steps, --only use|size
 const E = require('./lib-entry222.js');
 const [UFROM, UTO] = opt('use', '1-3').split('-').map(Number), MOVES = Number(opt('moves', 60)), ONLY = opt('only', ''), VERBOSE = argv.includes('--say');
-const faults = { sight: [], caret: [], text: [], sent: [] }, sentAll = [];
+const faults = { sight: [], caret: [], text: [], sent: [] }, sentAll = [], conv = [];
 let moves = 0;
 const SNIPS = ['12+3', '2.5', 'sqrt(', '(1+2)*3', 'x', '<=', '^2', '/7', '-8', 'sin(30)', ' to cm', '3 m', '1/2', ')', '12345678901234567890', '5!', '=4', '%', 'ln 5', ', 2'];
 const PASTE = ['1/2+1/3', '１２＋３', '2×3÷4', '1 km + 5 m', '#1+2', 'x^2-1', '3.14159', '(2+3', 'sqrt(2)*sqrt(3)+sqrt(5)*sqrt(7)+sqrt(11)*sqrt(13)+sqrt(17)', '5 = x'];
@@ -91,9 +91,9 @@ async function use(browser, SEED) {
   };
   const KEY = '#grid .key:not(.sym-blank):not(.sym-nav):not(.sym-field):not([data-act=more]), #toolbar .key:not(#k-kbd)';
   let whole = '', trail = [], m = await page.evaluate(E.look), cleared = null;
-  const settle = (ms) => sleep(ms || 330);
+  const settle = (ms) => sleep(ms || 330), modes = await page.evaluate(() => !!document.getElementById('mode-conv'));
   for (let i = 0; i < MOVES; i++) {
-    const act = pick(['key', 'key', 'key', 'key', 'digit', 'digit', 'type', 'type', 'del', 'del', 'left', 'right', 'hw', 'hw', 'select', 'paste', 'ime', 'undo', 'kbd', 'turn', 'away', 'eq', 'eq', 'whole', 'whole', 'line', 'answer', 'number', 'point', 'AC', 'UNDO', 'tab', 'reload', 'scroll']);
+    const act = pick(['key', 'key', 'key', 'key', 'digit', 'digit', 'type', 'type', 'del', 'del', 'left', 'right', 'hw', 'hw', 'select', 'paste', 'ime', 'undo', 'kbd', 'turn', 'away', 'eq', 'eq', 'whole', 'whole', 'line', 'answer', 'number', 'point', 'AC', 'UNDO', 'tab', 'reload', 'scroll'].concat(modes ? ['mode', 'mode', 'mode', 'mode'] : []));
     let what = act, exp = { kind: '' }, wait = 330;
     try {
       const isBook = m.how === 'book';
@@ -144,6 +144,26 @@ async function use(browser, SEED) {
       else if (act === 'AC') { const v = m.v; await page.evaluate(() => { const b = [...document.querySelectorAll('#grid .key')].find((x) => x.textContent.trim() === 'AC'); if (b && b.offsetParent) b.click(); }); if (m.how !== 'kept' && !m.editing && v.trim()) cleared = v; exp = { kind: '' }; } // text-ok: a key
       else if (act === 'UNDO') { if (!m.undo) continue; await tap('#undo', 0); if (cleared !== null && trail.length && /^AC/.test(trail[trail.length - 1])) exp = { kind: 'text', want: cleared, why: 'Undo after AC' }; }
       else if (act === 'tab') { const t = pick(['num', 'fn', 'calc', 'mat', 'sym']); what += ' ' + t; await page.evaluate((t) => { const b = document.getElementById('tab-' + t); if (b && b.offsetParent) b.click(); }, t); exp = { kind: 'same' }; }
+      else if (act === 'mode') { // ((2.3.0) Simple, Functions, Conversion, by a real touch: the expression stays (NG-650), and so do the values of Conversion
+        const to = pick(['easy', 'func', 'conv']); what += ' ' + to; if (m.how === 'kept' || m.editing) continue;
+        if (!await tap('#mode-' + to, 0)) continue; await settle(700);
+        if (to === 'conv') {
+          const box = () => page.evaluate(() => { const q = [...document.querySelectorAll('#convpane input')], s = [...document.querySelectorAll('#convpane select')].map((x) => x.value); return { v: q.map((x) => x.value), on: q.indexOf(document.activeElement), s, kind: (document.querySelector('#convpane .geo-chip.on') || {}).dataset?.kind, seen: q.every((x) => { const r = x.getBoundingClientRect(); return r.height > 18 && r.top >= 0 && r.bottom <= innerHeight; }) }; });
+          if (rnd(2)) { await tap('#convpane .geo-chip', rnd(8)); await settle(900); }
+          const had = await box(), n = pick(['25', '3.5', '1200', '0.5', '7+8', '100']); let bad = '';
+          if (had.on < 0) bad = 'no box has the focus';
+          if (rnd(2)) await page.keyboard.type(n, { delay: 20 }); else for (const c of n) { await page.evaluate((c) => { const b = [...document.querySelectorAll('#grid .key')].find((x) => x.textContent.trim() === c); b && b.dispatchEvent(new MouseEvent('click', { bubbles: true })); }, c); await sleep(60); } // text-ok: a key
+          await settle(900); const now = await box();
+          if (!bad && now.v[now.on] !== n && !now.v[now.on].endsWith(n)) bad = 'typed ' + n + ', the box has ' + JSON.stringify(now.v);
+          if (!now.seen) bad = bad || 'a box is not in sight';
+          await tap('#mode-' + pick(['easy', 'func']), 0); await settle(700); await tap('#mode-conv', 0); await settle(700); const again = await box();
+          if (JSON.stringify(again.v) !== JSON.stringify(now.v) || String(again.s) !== String(now.s)) bad = bad || 'Conversion had ' + JSON.stringify([now.v, now.s]) + ', after another page ' + JSON.stringify([again.v, again.s]);
+          if (bad) faults.text.push([SEED, i, what, bad, trail.slice(-5).join(' > '), m.win]);
+          if (now.kind === 'Length' || now.kind === 'Mass' || now.kind === 'Area' || now.kind === 'Volume') conv.push([SEED, i, now.v[now.on], now.s[1 + now.on], now.s[2 - now.on], now.v[1 - now.on]]);
+          await tap('#mode-' + pick(['easy', 'func']), 0); await settle(700);
+        }
+        exp = { kind: 'same' }; what = 'mode ' + to;
+      }
       else if (act === 'scroll') { await page.evaluate((f) => { const h = document.getElementById('history'); h.scrollTop = f * h.scrollHeight / 4; }, rnd(5)); exp = { kind: 'same' }; }
       await settle(wait);
       let z = await page.evaluate(E.look);
@@ -167,6 +187,8 @@ async function again(browser) {
     const w = done.get(raw); if (w === null) continue; n++;
     if (w !== String(result)) faults.sent.push([SEED, i, 'typed ' + JSON.stringify(raw) + ' (in the history ' + JSON.stringify(expr) + '): ' + String(result).slice(0, 60) + ', in a fresh page ' + w.slice(0, 60)]);
   }
+  // (Conversion: the value shown is that of "n unit to unit" worked out in the field)
+  for (const [SEED, i, v, a, b, shown] of conv) { const r = await H.calc('(' + v + ') ' + a.replace(/_c$/, '') + ' to ' + b.replace(/_c$/, '')).catch(() => null), num = (x) => Number(String(x).replace(/[^\d.eE−-]/g, (c) => (c === '−' ? '-' : '')).replace('−', '-').match(/^-?[\d.]+/) || NaN), x = num(shown), y = num(r && r.result); if (!Number.isFinite(y) || /[*×]|×/.test(String(r.result))) continue; n++; if (Math.abs(x - y) > 1e-5 * Math.abs(y)) faults.sent.push([SEED, i, 'Conversion: ' + v + ' ' + a + ' to ' + b + ' shown ' + shown + ', in the field ' + r.result]); } // num-ok: a test
   await H.ctx.close();
   return n;
 }

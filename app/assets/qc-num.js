@@ -89,6 +89,19 @@
   }
   QC.ui = Object.freeze({ wholeChoice });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
+  // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
+  // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed
+  // ans. That click is let go when it falls on something else than what was touched
+  let lifted = null;
+  window.addEventListener('pointerdown', () => { lifted = null; }, true);
+  window.addEventListener('click', (e) => {
+    const l = lifted;
+    if (!l || !e.detail) return; // (detail 0: of a keyboard or a screen reader)
+    lifted = null;
+    if (l.node.isConnected && l.node.contains(e.target)) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+  QC.press = { lifted: (node) => { lifted = { node }; } };
   // ---- ((2.2.2, fix/entry-222) the textbook input: moved as they were from page/app/0080; mlDrawn: the notation of a text; commaMode: the decimal comma)
   // what a key types (the field's text: "sin()" with the caret back 1, "(□)/(□)", "^2", "7") as LaTeX for MathLive's insert: the first box
   // (or the caret's place) is #0, which takes what is selected, the others #? (MathLive's placeholders)
