@@ -33,6 +33,7 @@
     "t.the-keys-of-qcalc.953379": "Teclas de QCalc",
     "t.the-keyboard-of-the-phone.ea4a4f": "Teclado del teléfono",
     "t.the-next-formula-a-new-line.db3b15": "Siguiente fórmula (línea nueva)",
+    "t.a-part-inside-it-twice-is.53c315": "(una parte rodeada dos veces se cuenta una vez)",
     "t.next.bc9819": "Siguiente",
     "t.keys-for-the-formula.787c1b": "Teclas para la fórmula",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field

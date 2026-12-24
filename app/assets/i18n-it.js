@@ -21,6 +21,7 @@
     "t.the-keys-of-qcalc.953379": "Tasti di QCalc",
     "t.the-keyboard-of-the-phone.ea4a4f": "Tastiera del telefono",
     "t.the-next-formula-a-new-line.db3b15": "Formula successiva (nuova riga)",
+    "t.a-part-inside-it-twice-is.53c315": "(una parte racchiusa due volte conta una volta)",
     "t.next.bc9819": "Avanti",
     "t.keys-for-the-formula.787c1b": "Tasti per la formula",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field

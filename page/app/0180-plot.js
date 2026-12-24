@@ -115,7 +115,7 @@
     const [a, b] = tRange(C.kind);
     const exprs = C.kind === 'param' ? [C.x, C.y] : [C.r];
     const r = await Bridge.send('plot', { exprs, min: engineNum(normalizeExpr(a)), max: engineNum(normalizeExpr(b)), steps: 900, var: 't', opts: engineOpts.shown({ angle: 'rad' }), timeout: 6000 });
-    C.xs = []; C.ys = []; C.ts = [];
+    C.xs = []; C.ys = []; C.ts = []; C.rs = C.kind === 'polar' ? [] : null; // (rs: r with its sign, for polarCover)
     if (!r.ok || !Array.isArray(r.series)) { C.error = r.ok ? '' : r.error === 'invalid range' ? (C.kind === 'param' ? tr('t.check-the-range-of-t.10295b', 'Check the range of t', 't の範囲を確認してください') : tr('t.check-the-range-of.364fea', 'Check the range of θ', 'θ の範囲を確認してください')) : localMessage(r.error); return; }
     const s0 = r.series[0], s1 = r.series[1];
     // (the engine may take another number of points for each expression: y(t) is read at the t of x(t), between its points)
@@ -135,6 +135,7 @@
       if (C.kind === 'param') { x = s0.y[i]; y = s1 ? at(s1, t) : null; }
       else if (s0.y[i] !== null) { x = s0.y[i] * Math.cos(t); y = s0.y[i] * Math.sin(t); }
       const ok = x !== null && y !== null && isFinite(x) && isFinite(y);
+      if (C.rs) C.rs.push(ok ? s0.y[i] : null);
       C.ts.push(t); C.xs.push(ok ? x : null); C.ys.push(ok ? y : null);
     }
   }
