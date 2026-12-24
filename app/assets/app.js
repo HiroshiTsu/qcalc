@@ -317,7 +317,8 @@
   const { decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText } = QC.num;
   const { decIs, decWhole } = QalcCore.numbers; // (what a tool asks of a box, on the decimal typed: 0440)
   const { clip, numberPart, engineNum } = QC.text; // ((2.2.1) the same script: the beginning of a long text, for titles and announcements, which 21 parts use)
-  const { debounce, own, onSize, onScreen } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
+  const { onSize, onScreen } = QC.ui; // ((2.3.0, NG-846) drawn again for another size of its box, and worked out again on another screen)
+  const { debounce, own } = QC.fn; // ((2.3.0, feature/ui-230) the same script: small helpers of functions and tables, which most parts use
   // The texts of a language other than English and Japanese (i18n-es.js, i18n-de.js …; each one
   // gives a function, called only for the language in use): { texts, messages, keys, categories,
   // date }, described in i18n-es.js.
@@ -331,7 +332,6 @@
   // every language)
   // ((2.2.0, D-060【１】) the translations looked up by the sentence's ID ('t.words.3f2a9c', core/tools/i18n-ids.mjs), not by its English:
   // the English of a call can be changed without its translations falling off. An ID null (an English built at run time) has none
-  window.QalcOnSize = onSize; // (for it.js and cad.js, which are loaded after this)
   // ((2.3.0, NG-620) a word of two meanings (Share: to send, or a part of the whole; Degrees: of an angle, or of a vertex) has where it is used after its ID,
   // 't.share.09ca55 (part)': that text first, then the one of the ID)
   const tr = (id, en, ja) => (JA ? ja : Object.prototype.hasOwnProperty.call(TEXTS, id) ? TEXTS[id] : id && id.endsWith(')') ? tr(id.slice(0, id.indexOf(' (')), en, ja) : en);
@@ -2265,6 +2265,7 @@
     placeVarPop(key);
   }
   // a touch anywhere else closes the letters
+  onScreen(2, () => { if (!kept) autosize(); }); onScreen(6, fitRpn); onScreen(8, () => { if (!varPopEl.hidden) requestAnimationFrame(() => requestAnimationFrame(() => { if (!varPopEl.hidden) placeVarPop(varPopEl._key); })); }); // (the last: its key is where the parts above leave it)
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
 
   let rpnKeys = false; // ((1.22.0, 7) the keys made with ENTER in the place of =)
@@ -2713,7 +2714,6 @@
     // smaller until it fits, rather than cut with "…")
     fitRpn();
   }
-  onScreen(() => { fitRpn(); if (!varPopEl.hidden) requestAnimationFrame(() => requestAnimationFrame(() => { if (!varPopEl.hidden) placeVarPop(varPopEl._key); })); }); // (its key is where the parts above it leave it: after them)
   function fitRpn() { if (rpnEl) for (const v of rpnEl.querySelectorAll('.rpn-v')) for (const f of [1, 0.9, 0.8, 0.72]) { v.style.fontSize = f === 1 ? '' : f + 'em'; if (v.scrollWidth <= v.clientWidth + 1) break; } }
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
@@ -3362,7 +3362,8 @@
     if (!KM.btn) {
       KM.btn = tapButton({ class: 'mode-btn', id: 'mode-btn', type: 'button', 'aria-haspopup': 'dialog' }, kmChoose);
       // (the picture of a calculator in the place of the name, when four chips leave no room for it: .bar.modeicon, fitBar)
-      KM.btn.append(KM.label = el('span', { class: 'mode-name' }), el('span', { class: 'mode-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8.5 7h7M8.5 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' }), el('span', { class: 'mode-more', 'aria-hidden': 'true', text: '▾' }));
+      KM.label = el('span', { class: 'mode-name' });
+      KM.btn.append(KM.label, el('span', { class: 'mode-ico', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM8.5 7h7M8.5 12h.01M12 12h.01M15.500 12h.01M8.500 16.500h.01M12 16.500h.01M15.500 16.500h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>' }), el('span', { class: 'mode-more', 'aria-hidden': 'true', text: '▾' }));
       document.querySelector('.bar > .title').replaceChildren(KM.btn);
       const saved = store.get('qalc.keymode', 'func');
       KM.mode = saved === 'easy' || saved === 'conv' ? saved : 'func';
@@ -3561,7 +3562,6 @@
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
-  onScreen(() => { if (!kept && !mathEl.hidden) updateMathView(); });
   function updateMathView() {
     const t = exprEl.value;
     let ok = false;
@@ -3614,6 +3614,7 @@
     mvMarks[1].style.left = (x + w - mvMarks[1].offsetWidth) + 'px';
   }
   mathEl.addEventListener('scroll', () => { edgeFade(mathEl); mathMarks(); }, { passive: true });
+  onScreen(1, () => { if (!kept && !mathEl.hidden) updateMathView(); });
   // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
   // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
   function naturalSource(t) {
@@ -5756,7 +5757,7 @@
   }
   // ((2.2.2, NG-846) by the history as high as it is with one line, not with the lines of before: the number of before would decide its own)
   function keptRoom() { entryEl.style.setProperty('--kept-lines', '1'); if (histEl.clientHeight >= 300) entryEl.style.setProperty('--kept-lines', '2'); }
-  window.addEventListener('resize', () => { if (kept) { keptRoom(); keptFit(); if (kept.h) keptShow(); } }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
+  onScreen(3, () => { if (kept) { keptRoom(); keptFit(); if (kept.h) keptShow(); } else if (previewEl.textContent) fitMatrices(previewEl); }); // (turned, a split screen: fitted to the new width; UL-01: and at the end of its growth, the next)
   previewEl.addEventListener('transitionend', (e) => { if (kept && e.target === previewEl && e.propertyName === 'font-size' && kept.h) keptShow(); });
   // ((1.17.1, the owner's request of 11-29 15:48) the kept answer as high as its lines allow (one, or two where the history has
   // room): when it is longer, only its start is seen and it says so: a number with a power of ten keeps "× 10ⁿ" in sight and its
@@ -8498,6 +8499,7 @@
     if (inHist) placeNumbers(); // ((1.16.3, W2) ⤢ where something goes past the edge)
   }
   document.addEventListener('qc-width', () => fitMatrices(histEl)); // ((2.2.1, UI-02) the lines of the history got narrower or wider (choosing lines))
+  onScreen(9, (font) => { if (font) fitMatrices(histEl); });
   // ((1.17.1, the owner's request of 11-29 16:03 (C①)) a short line of the history in one row: "#12  12 × 7 = 84", when its expression
   // and its answer fit in one row at the size of now (nothing made smaller for it). Two rows as before for a line that does not
   // fit, a matrix or math notation, the exact and the approximate answers, a note, a message, the line being edited (and the line
@@ -11019,6 +11021,7 @@
     focusExpr();
   }
   function markEditing() { kmSync(); for (const it of histEl.querySelectorAll('.h-item')) it.classList.toggle('editing', !!histEdit && it._h === histEdit.h); syncLiveRow(); }
+  onScreen(4, () => { if (histEdit) syncLiveRow(); });
   // (1.16.2, E, the owner's wish of 11-24 18:53: as a spreadsheet changes the cell while its formula is typed in the formula
   // bar) The line being edited shows in its place, as it is typed below: "Editing #51", the expression typed (as the
   // history writes it), = and its new answer (the preview's result, not worked out again: "…" meanwhile, its error in the
@@ -11042,7 +11045,6 @@
     histPinned = true;
     toast(tr('t.kept-in-the-history.482679', 'Kept in the history', '履歴に残しました'), 1800);
   }
-  onScreen(() => { if (histEdit) syncLiveRow(); });
   function syncLiveRow() {
     const H = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;
     for (const it of histEl.querySelectorAll('.h-item.live')) {
@@ -13086,7 +13088,6 @@
     }
     return null;
   }
-  onScreen(() => { if (ahEl && !ahEl.hidden) updateArgHint(); });
   function updateArgHint() {
     if (!ahEl) return;
     const { arg_hints: hints, angle } = S;
@@ -13121,6 +13122,7 @@
   }
   // (a touch on the row keeps the caret in the field)
   if (ahEl) ahEl.addEventListener('pointerdown', (e) => { if (!e.target.closest('.ah-x')) e.preventDefault(); });
+  onScreen(5, () => { if (ahEl && !ahEl.hidden) updateArgHint(); });
   // typed: the last change was typed with the phone's keyboard. The on-screen keys write whole
   // names, so for them only the conversions after "to" are offered.
   function updateSuggest(typed) {
@@ -19294,7 +19296,7 @@
       f: [(x) => saved({ a: 1, r: 4 }, x), (x) => 12 * x],
       note: () => tr('t.upper-line-a-put-in-every.6ea698', 'Upper line: a put in every month at r % a year, after x years. Straight line: what you put in', '上の線：毎月 a を年 r % で積み立てた x 年後の額。まっすぐな線：自分で入れた額'),
       info: (v) => trf('t.a-month-at-after-30-years.b0577c', '{0} a month at {1} %: after 30 years {2} (put in: {3}, gain: {4})', '毎月 {0}・年 {1} %：30 年後に {2}（入れた額 {3}、ふえた額 {4}）', bigCash(v.a), lnum(v.r), bigCash(saved(v, 30)), bigCash(360 * v.a), bigCash(saved(v, 30) - 360 * v.a)) },
-    { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738 (sample)', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
+    { id: 'breakeven', life: true, t: tr('t.break-even-point.2c8738 (graph)', 'Break-even point', '何個で黒字か'), e: ['c x', 'a + b x'], r: ['0', '200'], sl: { a: [0, 1000 * CASH.k, 10 * CASH.k, 300 * CASH.k], b: [0, 10 * CASH.k, 0.1 * CASH.k, 2 * CASH.k], c: [0, 20 * CASH.k, 0.1 * CASH.k, 5 * CASH.k] },
       f: [(x) => 5 * x, (x) => 300 + 2 * x],
       note: () => tr('t.sales-c-x-and-costs-a-b-x.b3dce3', 'Sales c x and costs a + b x for x pieces: a the fixed costs, b the cost of one, c its price', 'x 個売ったときの売上 c x と費用 a + b x：a は固定費、b は 1 個の原価、c は 1 個の値段'),
       info: (v) => (v.c > v.b ? trf('t.from-pieces-on-the-sales.8eb3c4', 'From {0} pieces on the sales cover the costs (sales {1})', '{0} 個で元が取れます（売上 {1}）', lifeNum(Math.ceil(v.a / (v.c - v.b) - 1e-9)), smallCash(v.c * Math.ceil(v.a / (v.c - v.b) - 1e-9)))
@@ -27339,7 +27341,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ((2.2.1, NG-322, the reviewer's decision of 12-23 22:41) the card of 2.2.1, for those who used 2.2.0 or earlier: one row, the readings that were
   // corrected. The notes, the tables and the graphs keep only their text, so their values change when they are opened, and nothing said why. For one who
   // did not see the card of 2.2 its rows are under it, as they were
-  // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the screens above the keys, the keys for formulas, the answers that were
+  // ((2.3.0, docs/230) the card of 2.3, for those who used 2.2.1 or earlier: the button at the top left, the graphs of work and daily life, the keys for formulas, the list of DEG, the answers that were
   // corrected; the rest in the manual (the link under them). For one who did not see the card of 2.2.1 its row is under it, as it was: most go from 2.2.0 to 2.3)
   const NEWS_VERSION = '2.3';
   let newsShown = false; // ((1.21.0) the card of what is new came in this run of the app: the card that suggests "Export data…" waits)
@@ -27351,11 +27353,16 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // (1.17.1: the expression kept after =, more room, the lines selected, money, the tools, a history file, Cancel; in the manual)
   // ((K-6 of the reviewer's second review, 12-20) each row one thing, short; the details in the manual (the link under them); the IDs kept)
   const NEWS = () => [
-    // (Try it: the list of the three, as a tap on the name at the top left)
-    ['123', tr('t.choose-the-screen-above-the.a9024b', 'Choose the screen above the keys: Simple (large keys), Functions, or Conversion (units and currencies)', 'キーの上で画面を選べます：かんたん（大きいキー）、関数、換算（単位と通貨）'),
+    // (Try it: the list of the three screens, as a tap on the button at the top left)
+    ['▾', tr('t.the-button-at-the-top-left.070001', 'The button at the top left changes the screen: Simple (large keys), Scientific or Conversion. More of the history is in sight', '左上のボタンで画面を選べます：かんたん（大きいキー）、関数電卓、換算。履歴が前より広く見えます'),
       () => { const t = document.getElementById('mode-btn'); if (t) t.click(); }],
+    // (Try it: the first card of the row under the 2D graph, monthly savings)
+    ['📈', tr('t.graphs-for-work-and-daily.7c5887', 'Graphs for work and daily life: monthly savings, a loan, the break-even point, the stopping distance of a car. Move the sliders to your own numbers', '仕事とくらしのグラフ：毎月の積立、ローンの残高、何個で黒字か、車が止まる距離。スライダーを自分の数に合わせられます'),
+      () => { openPlot(); const t = /** @type {HTMLElement|null} */ (document.querySelector('.graph-cards .sample')); if (t) t.click(); }],
     ['√', tr('t.formulas-are-typed-with-the.aeff96', 'Formulas are typed with the calculator’s own keys everywhere, in the graphs, the tools and the notes too: ^, =, √, ∫ and more', 'グラフ・道具・計算メモなど、どの式の欄も、電卓と同じキーで入力できます：^、=、√、∫ など'),
       () => { const t = /** @type {HTMLElement|null} */ (document.querySelector('[data-menu=plot]')); if (t) t.click(); }],
+    ['DEG', tr('t.the-button-with-the-angle.2099b9', 'The button with the angle and the digits (RAD, 15 dig) opens one list: the angle unit, exact or approximate, the base and the digits', '上の「RAD・15桁 ▾」を押すと、角度の単位、厳密・近似、進数、桁数を 1 つの一覧で選べます'),
+      () => { const t = document.getElementById('chip-angle'); if (t) t.click(); }],
     ['✓', tr('t.some-answers-were-corrected.5aea24', 'Some answers were corrected: ∫x² dx where x = 2 is 8/3 + C, not 4x + C. The answers in the history stay as they are, so please work out important ones again', '答えを直した所があります：∫x² dx where x = 2 は 8/3 + C（前は 4x + C）。履歴の答えはそのままなので、大事な答えは、もう一度計算してお確かめください'),
       () => { if (kept) releaseKept('clear'); setExpr('∫x² dx where x = 2'); focusExpr(); }]
   ];
@@ -35171,17 +35178,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (r.bottom > end) entryBox.scrollTop += Math.min(r.bottom - end, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
   }
   if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); }
-  // ((2.2.2, fix/stale-shape-222, NG-846) another screen (the phone turned, its keyboard, a split screen): all that is worked out from the size of the screen and set on the parts of the
-  // main screen, worked out again. Each kept the size of the screen it was made on: the field 48 px high where it is 40, the side of the notation that is cut, the hint of a function on one line or with its description, the
-  // letters of x beside a key that had moved, the line being edited. What is as large as its own box: onSize (0020)
-  const newScreen = () => {
-    if (!kept) { autosize(); if (previewEl.textContent) fitMatrices(previewEl); }
-    onScreen.now(); // (the line being edited, the hint of a function, the lines of RPN, the letters of x: 0150, 0170, 0080)
-    fitEntry();
-  };
-  window.addEventListener('resize', newScreen);
-  // (and when a font of the notation has come: measured with the font of before, the notation was cut on the wrong side the first time, and the number of a line of the history stood 2 px lower)
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { newScreen(); fitMatrices(histEl); });
+  onScreen(7, fitEntry);
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings
   async function setPrecisionNow(n) {

@@ -29,15 +29,17 @@ QCalc è una calcolatrice in cui scrivi un'espressione come la scriveresti su ca
 :mistake: La lettera x è una variabile, non “per”. Moltiplica con il tasto × (o *).
 
 ## new-2-3 | Novità della 2.3
-In QCalc 2.3 scegli la prima schermata adatta a quello che fai, e anche le formule dei grafici si scrivono con i tasti della calcolatrice.
-- **Semplice, Funzioni, Conversione**: tre pulsanti sopra i tasti. [[Simple]] ha venti tasti grandi, [[Functions]] è la schermata di prima e [[Conversion]] converte unità e valute. Si parte da [[Functions]] e la tua scelta resta ([Semplice, Funzioni, Conversione](#key-modes)).
+In QCalc 2.3 cambi schermata in alto a sinistra, così resta più spazio per la cronologia. Ci sono grafici per il lavoro e la vita quotidiana, e anche le formule dei grafici si scrivono con i tasti della calcolatrice.
+- **Semplice, Scientifica, Conversione**: tocca [[Scientific (keys)]] ▾ in alto a sinistra e scegli la schermata dall’elenco. [[Simple]] ha venti tasti grandi, [[Scientific (keys)]] è la schermata di prima e [[Conversion]] converte unità e valute. Si parte da [[Scientific (keys)]] e la tua scelta resta ([Semplice, Scientifica, Conversione](#key-modes)).
+- **Grafici per il lavoro e la vita quotidiana**: la riga [[Work and daily life]], sotto il grafico 2D, contiene [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] e [[Length of the day]]. Toccane uno e muovi i suoi cursori; il risultato è sotto il grafico. Il grafico 3D (QCalc Pro) ha [[Best price]], [[Box with least material]] e [[Heat in a plate]]. Ci sono anche nuovi esempi da guardare: [[Butterfly]], [[Flower pattern]], [[Mountains]] e [[Solid heart]] ([Grafico 2D](#graph-2d)).
 - **Tasti per le formule**: tocca il campo di una formula, nei grafici, negli strumenti, nella statistica, nelle note di calcolo o nelle tue variabili, e compaiono i tasti della calcolatrice. Anche con la tastiera del telefono resta sopra una riga con ^, =, √ e i segni matematici ([Tasti per i campi delle formule](#field-keys)).
 - **[[View whole]]**: le cifre di una risposta lunga usano tutta la larghezza dello schermo, con l’espressione una volta sola e una riga di pulsanti ([Leggere la risposta](#results)).
 - **Un pulsante per incollare**: dopo aver copiato un numero o un’espressione in un’altra app, sotto il campo vuoto compare [[Paste]]. Ciò che hai copiato non viene letto finché non lo tocchi ([Scrivere un'espressione](#typing)).
 - **Nomi delle variabili**: una variabile con il nome di un’unità o di una costante (m, s, c) non cambia più le altre. Dopo `m := 5 kg`, `2 km to m` non si poteva calcolare nelle versioni precedenti; ora dà 2000 m. I nomi con cifre piccole, come `x₁ = 5`, ora vanno bene anche nelle note di calcolo ([Le tue variabili e funzioni](#variables)).
 - **Messaggi nella tua lingua**: alcuni messaggi del motore di calcolo comparivano in inglese. Tutti quelli che può dare sono stati controllati, e quelli mostrati sullo schermo sono ora nella lingua scelta.
 - **Lettori di schermo**: con TalkBack e altri puoi spostarti da un titolo all’altro nelle impostazioni e nella calcolatrice. Il pulsante dell’angolo dice che cos’è (“Unità degli angoli: RAD”) e ⋯ nella cronologia dice il numero della sua riga.
-- **I pulsanti in alto**: in [[Functions]], oltre all’unità degli angoli, compaiono solo quelli che hai cambiato rispetto all’impostazione iniziale.
+- **I pulsanti in alto**: in [[Scientific (keys)]], oltre all’angolo e alle cifre, compaiono solo quelli che hai cambiato rispetto all’impostazione iniziale.
+- **Il pulsante dell’angolo e delle cifre**: “RAD · 15 cif. ▾” in alto apre un elenco con l’unità degli angoli, esatto o approssimato, la base dei risultati e la precisione. Ognuno si cambia con due tocchi. In [[Simple]] e [[Conversion]] mostra solo le cifre, “15 cif. ▾” ([Lo schermo](#screen)).
 - **Nomi negli elenchi**: per funzioni, unità e costanti viene prima il nome nella tua lingua, se c’è ([Elenchi](#lists)).
 - **Risposte corrette**: dopo `5`, `a := ans` e `7`, `a × 3` dà 15 (prima dava 21). `∫x² dx where x = 2` dà 8/3 + C (prima 4x + C). Le risposte delle versioni precedenti restano come sono nella cronologia: rifai i calcoli importanti.
 
@@ -207,15 +209,15 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :svg: main | Le parti della schermata principale (i numeri sono quelli della tabella)
 | N. | Nome | A che cosa serve |
 | 1 | ☰ (menu) | Apre gli strumenti, i grafici, gli elenchi, le impostazioni e altro |
-| 2 | Chip | L’unità degli angoli (RAD, DEG) c’è sempre in [[Functions]]; un tocco la cambia. Esatto o approssimato, decimale o esadecimale e la precisione compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
+| 2 | Chip | “RAD · 15 cif. ▾” è l’unità degli angoli e la precisione attuali. Un tocco apre un elenco con l’unità degli angoli, esatto o approssimato, la base e la precisione; si chiude quando scegli. In [[Simple]] e [[Conversion]] mostra solo le cifre. I chip di esatto o approssimato e decimale o esadecimale compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
 | 3 | 🕘 (menu della cronologia) | Cerca nella cronologia, seleziona righe, esporta, cancella |
 | 4 | Cronologia | Le espressioni e le loro risposte, le più recenti in basso |
 | 5 | Campo di inserimento | Dove scrivi. La risposta mentre scrivi (l'anteprima) compare sotto |
 | 6 | Pagine di tasti | Passano tra le cinque pagine 123, Funzioni, Analisi, Matrice e ≦∈α (simboli) |
 | 7 | Tasti | Cifre, operatori e funzioni |
 | 8 | Tasto = | Calcola e tiene l'espressione e la risposta nella cronologia |
+| 9 | [[Scientific (keys)]] ▾ | Cambia schermata: un elenco con [[Simple]], [[Scientific (keys)]] e [[Conversion]] ([Semplice, Scientifica, Conversione](#key-modes)) |
 :shot: main | La schermata principale (i numeri sono quelli della tabella)
-:tip: [[Simple]], [[Functions]] e [[Conversion]], sopra i tasti, cambiano schermata ([Semplice, Funzioni, Conversione](#key-modes)).
 :tip: Su un telefono con una dimensione del testo grande, la riga in alto dei tasti (x, ans, le frecce, ⌨) è nascosta. ⌨ all'estremità destra delle schede la mostra.
 :tip: I tasti sono di 48 dp o più, per essere facili da toccare. Sugli schermi più stretti di 394 dp (la maggior parte dei telefoni in verticale, un telefono di 640 × 360 dp in orizzontale, i tablet larghi da 600 a 729 dp in verticale), gli otto tasti della riga in alto sono larghi da 37 a 46 dp; sono alti 48 dp, e conta anche un tocco intorno a essi.
 :tip: Con il telefono in orizzontale, la barra in alto (☰, gli interruttori, 🕘) sta solo sopra la cronologia, e i tasti usano tutta l'altezza dello schermo.
@@ -229,7 +231,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :step: Scrivi unità e valute per nome (`5 km`, `100 USD`). Converti con “to” (`5 km to mi`).
 :step: Premi [[!=]] per calcolare.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
-:tip: RAD o DEG in alto è l'unità degli angoli: `sin(30)` è 1/2 in gradi e ≈ −0,988 in radianti. In radianti, una riga sotto la risposta lo segnala per gli angoli consueti in gradi (15, 30, 45 … 360). Per i gradi, tocca RAD, oppure scrivi `sin(30°)`, che si calcola in gradi in entrambi i casi.
+:tip: RAD o DEG in alto è l'unità degli angoli: `sin(30)` è 1/2 in gradi e ≈ −0,988 in radianti. In radianti, una riga sotto la risposta lo segnala per gli angoli consueti in gradi (15, 30, 45 … 360). Per i gradi, tocca RAD e scegli DEG dall’elenco, oppure scrivi `sin(30°)`, che si calcola in gradi in entrambi i casi.
 :tip: “in” tra un valore e un'unità è il pollice, come lo legge il motore: `5 km in m` è 5 km × 1 in × 1 m = 127 m³. Una riga sotto la risposta lo dice e offre `5 km to m`; un tocco lo mette nel campo. Per convertire, scrivi “to”.
 :tip: Un operatore a cui manca un valore, come in `2+*3`, ferma il calcolo, e un messaggio dice dove manca. Quello rimasto alla fine, come in `5+`, viene tralasciato (= 5) e indicato sotto la risposta.
 :tip: ÷ × + e simili in un campo di inserimento vuoto continuano dall'ultima risposta, “ans”.
@@ -383,18 +385,20 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 
 # keys | Tasti e aiuti alla scrittura
 
-## key-modes | Semplice, Funzioni, Conversione
-:what: Con i tre pulsanti sopra i tasti scegli la prima schermata adatta a quello che fai. La scelta resta anche quando riapri l’app.
+## key-modes | Semplice, Scientifica, Conversione
+:what: Con [[Scientific (keys)]] ▾ in alto a sinistra scegli la schermata adatta a quello che fai. La scelta resta anche quando riapri l’app.
 | Schermata | Contenuto |
 | [[Simple]] | Venti tasti grandi: cifre, + − × ÷, ( ), %, ⌫, AC e =. Per i calcoli di tutti i giorni |
-| [[Functions]] | La schermata di prima, con cinque pagine di tasti ([Le pagine di tasti](#key-pages)). Si parte da questa |
+| [[Scientific (keys)]] | La schermata di prima, con cinque pagine di tasti ([Le pagine di tasti](#key-pages)). Si parte da questa |
 | [[Conversion]] | Unità e valute: lunghezza, peso, temperatura, denaro e altro, con gli stessi tasti numerici |
-:step: Tocca [[Conversion]], scegli in alto il tipo di grandezza e poi le due unità.
+:step: Tocca [[Scientific (keys)]] ▾ in alto a sinistra (porta il nome della schermata in cui sei) e scegli dall’elenco.
+:step: In [[Conversion]], scegli in alto il tipo di grandezza e poi le due unità.
 :step: Scrivi un numero e l’altro lato lo mostra subito. [[!=]] lo tiene nella cronologia. Poi `ans` è quel valore.
 :shot: modes | La schermata [[Conversion]]
 :example: [[Conversion]]: 5 km → 3,106856 mi
 :tip: ( ) in [[Simple]] è un tasto solo: scrive una parentesi aperta o chiusa, secondo l’espressione.
-:tip: La cronologia è la stessa in tutte le schermate. I tasti di funzioni e segni e ⌨ sono in [[Functions]]. Mentre è aperto un modulo con caselle □, i tasti sono quelli di [[Functions]]; quando lo chiudi torna la tua schermata.
+:tip: La cronologia è la stessa in tutte le schermate. I tasti di funzioni e segni e ⌨ sono in [[Scientific (keys)]]. Mentre è aperto un modulo con caselle □, i tasti sono quelli di [[Scientific (keys)]]; quando lo chiudi torna la tua schermata.
+:tip: Mentre è aperto un modulo con caselle □, il pulsante in alto a sinistra non si può premere.
 
 ## key-pages | Le pagine di tasti
 :what: I tasti stanno su cinque pagine, che si cambiano con le schede sopra di essi.
@@ -708,7 +712,7 @@ Le formule:
 :tip: Tocca la riga del risultato per mettere “5 km to mi” nel campo di inserimento o tenerlo nella cronologia.
 :tip: Aperta da [[Convert…]] sotto una risposta della cronologia, la conversione parte con il valore e l'unità di quella risposta (la valuta per il denaro).
 :tip: Le unità usate di rado (unità di Planck, unità atomiche, antiche misure francesi e simili) sono tralasciate dagli elenchi; scritte nel campo di inserimento, funzionano comunque.
-:tip: Per convertire senza lasciare la calcolatrice, tocca [[Conversion]] sopra i tasti ([Semplice, Funzioni, Conversione](#key-modes)).
+:tip: Per convertire senza lasciare la calcolatrice, tocca [[Scientific (keys)]] ▾ in alto a sinistra e scegli [[Conversion]] ([Semplice, Scientifica, Conversione](#key-modes)).
 
 ## shapes | Forme: area, volume, lunghezza
 :what: Scegli una forma dalla sua immagine e scrivi le sue misure: compaiono l'area, il perimetro, il volume e l'area della superficie.
@@ -876,6 +880,7 @@ Le formule:
 :tip: Le lettere con cursore sono da a a z e da A a Z, una lettera ciascuna, tranne e, i, t, x, y ed E, I, X, Y. I loro valori valgono solo in questo grafico: nella calcolatrice a resta l'ara, c la velocità della luce e g il grammo. Una variabile con un tuo valore (come k := 2) tiene quel valore, e una lettera usata come funzione, come f in f(x), non riceve cursore. Scrivi una lettera staccata da x: `a x` o `a*x` (`ax` è un solo nome).
 :tip: [[Calculus ▾]] dà la derivata, le tangenti, gli zeri e gli estremi.
 :tip: Tocca un esempio sotto il grafico per disegnarlo. Quando il grafico è fuori vista, la pagina torna su fino a esso.
+:tip: Porta i cursori di un grafico della riga [[Work and daily life]] sui tuoi numeri. In [[Monthly savings]], a è l’importo al mese e r l’interesse annuo (%). Il significato delle lettere e una riga con il risultato sono sotto il grafico. Tasse e commissioni non sono comprese.
 :tip: Con il telefono in orizzontale, i campi e i pulsanti sono a sinistra e il grafico a destra, così vedi entrambi. Lo stesso vale per il grafico 3D e per area e lunghezza.
 
 ## area-length | Area e lunghezza
@@ -924,6 +929,7 @@ Le formule:
 :tip: Su un dispositivo senza WebGL 2, il 3D è disegnato come prima; allora [[See-through]] non si può premere e dice “[[Not available on this device]]”.
 :tip: [[Partial derivatives ▾]] disegna ∂f/∂x e ∂f/∂y.
 :tip: Anche nel grafico 3D le lettere delle formule ricevono cursori (QCalc Pro).
+:tip: La riga [[Work and daily life]], sotto il grafico, contiene [[Best price]], [[Box with least material]] e [[Heat in a plate]]. Il significato di x, y e dell’altezza è scritto sotto il grafico.
 
 ## volume-3d | Volume e superficie (3D)
 :what: Il volume sotto una superficie del grafico 3D (o tra due superfici) e l'area della superficie.
@@ -970,7 +976,7 @@ Le formule:
 :step: La risposta compare sotto; [[!=]] la tiene nella cronologia.
 :shot: form | Il modulo di un integrale
 :example: ∫ x² sin(x) dx da 0 a π → `= π² − 4`, poi `≈ 5,869 604 401 089 36`
-:note: Gli esempi con sin di questa pagina sono in radianti. In gradi (DEG), x vale in gradi e π/180 entra nelle risposte: la derivata di sin(x) è allora π cos(x)/180. Tocca l'unità degli angoli in alto finché mostra RAD, oppure scrivi `sin(x rad)`, in radianti con qualsiasi impostazione.
+:note: Gli esempi con sin di questa pagina sono in radianti. In gradi (DEG), x vale in gradi e π/180 entra nelle risposte: la derivata di sin(x) è allora π cos(x)/180. Tocca DEG in alto e scegli RAD dall’elenco, oppure scrivi `sin(x rad)`, in radianti con qualsiasi impostazione.
 :tip: Un limite può essere [[Both sides]], [[From the right (+)]] o [[From the left (−)]].
 :step: taylor ([[Taylor series]]) nella pagina [[Calculus]] prende una funzione f(x), un centro a (0 all'inizio) e un grado n (5 all'inizio, fino a 20) e dà il polinomio di Taylor dal grado più basso in su, come `x − x³/6 + x⁵/120 + O(x⁶)`. I coefficienti restano esatti dove possono (frazioni, √, π). Funziona anche `taylor(sin(x); x; 0; 5)` scritto nel campo di inserimento.
 :step: [[Compare in a graph]] disegna insieme nel grafico 2D la funzione e il suo polinomio di Taylor.

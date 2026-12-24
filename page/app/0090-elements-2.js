@@ -155,7 +155,6 @@
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
-  onScreen(() => { if (!kept && !mathEl.hidden) updateMathView(); });
   function updateMathView() {
     const t = exprEl.value;
     let ok = false;
@@ -208,6 +207,7 @@
     mvMarks[1].style.left = (x + w - mvMarks[1].offsetWidth) + 'px';
   }
   mathEl.addEventListener('scroll', () => { edgeFade(mathEl); mathMarks(); }, { passive: true });
+  onScreen(1, () => { if (!kept && !mathEl.hidden) updateMathView(); });
   // ((1.20.0) the text of the field in the engine's form, with the place of its caret (or of the □ selected) in that text: marks put
   // in at the caret before normalizeExpr, found and taken out after it; without the caret when the marks changed what it makes)
   function naturalSource(t) {

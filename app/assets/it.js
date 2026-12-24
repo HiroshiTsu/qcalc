@@ -1780,7 +1780,7 @@
       diaZoomCtl(s); diaView(s);
     };
     apply(fb);
-    if (s.parentNode) window.QalcOnSize(s.parentNode, () => { const d = s.parentNode; if (d) (d._turned || diaView)(s); }, true); // ((2.2.2, NG-846) as wide as there is room now)
+    if (s.parentNode) window.QC.ui.onSize(s.parentNode, () => { const d = s.parentNode; if (d) (d._turned || diaView)(s); }, true); // ((2.2.2, NG-846) as wide as there is room now)
     const measure = () => { if (!s.isConnected) return; let bb = null; try { bb = s.getBBox(); } catch (e) { bb = null; } if (!bb || !bb.width) return; apply([bb.x - 10, bb.y - 10, bb.width + 20, bb.height + 20]); };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure); else measure();
   }

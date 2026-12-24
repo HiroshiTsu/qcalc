@@ -51,29 +51,7 @@
     return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   QC.text = Object.freeze({ clip, numberPart, engineNum });
-  // ((2.2.2, fix/stale-shape-222, NG-846) what is drawn as large as its box (a canvas, a diagram laid out for a width, a list put beside a button) drawn again when the box has another size: the
-  // phone turned, its keyboard, a split screen. Until then each drew once, by the size of then, and a drawing of CAD or a chart was stretched. again: the drawing, the newest one given for
-  // the box; told each time it has drawn. (Also for it.js and cad.js, which are loaded after this.) What is no drawing but a size set on a part of the page is taken off and worked out again
-  // at each resize: fitEntry, fitBar, autosize …; tests/ui/test-staleshape222.js opens every screen, changes its size and compares)
-  const onSize = (() => {
-    const kept = new WeakMap(); // cache-ok: state (the drawing of each box)
-    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) look(x.target); }) : null;
-    const size = (n, wide) => n.clientWidth + (wide ? '' : 'x' + n.clientHeight);
-    const look = (n) => {
-      const k = kept.get(n), other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
-      if (!k || k.wait || !other()) return;
-      k.wait = requestAnimationFrame(() => { k.wait = 0; if (!other()) return; k.again(); k.size = size(n, k.wide); });
-    };
-    // (wide: only another width counts, for a drawing that makes its box as high as it is itself)
-    return (n, again, wide = false) => {
-      const k = kept.get(n) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
-      k.again = again; k.wide = wide; k.size = size(n, wide); kept.set(n, k);
-      if (first && watch) watch.observe(n);
-    };
-  })();
-  // (what a part of the main screen does at another size of the screen: said by the part itself, onScreen(f), and done one after another by onScreen.now, newScreen of 0520)
-  const screens = [], onScreen = Object.assign((f) => { screens.push(f); }, { now: () => { for (const f of screens) f(); } });
-  QC.fn = Object.freeze({ debounce, own, onSize, onScreen });
+  QC.fn = Object.freeze({ debounce, own });
   // ((2.2.1, UI-18 and fix/ui-last-221 UL-02) a choice of a list (select) whole in its box: where the box is narrow, the one chosen is shown
   // without its last words in brackets ("(typical)"), then without the others ("(SUS304)"), then in smaller letters, down to 80 %; its
   // title keeps every word. First in cad.js alone; the materials of AR measuring, of the shapes and of
@@ -109,7 +87,35 @@
     sel.addEventListener('change', fit);
     if (window.ResizeObserver) new ResizeObserver(fit).observe(sel);
   }
-  QC.ui = Object.freeze({ wholeChoice });
+  // ((2.2.2, fix/stale-shape-222, NG-846) what is drawn as large as its box (a canvas, a diagram laid out for a width, a list put beside a button) drawn again when the box has another size: the
+  // phone turned, its keyboard, a split screen. Until then each drew once, by the size of then, and a drawing of CAD or a chart was stretched. again: the drawing, the newest one given for
+  // the box; told each time it has drawn. What is no drawing but a size set on a part of the page is taken off and worked out again
+  // on another screen: onScreen, below; tests/ui/test-staleshape222.js opens every screen, changes its size and compares)
+  const onSize = (() => {
+    const kept = new WeakMap(); // cache-ok: state (the drawing of each box)
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver((l) => { for (const x of l) look(x.target); }) : null;
+    const size = (n, wide) => n.clientWidth + (wide ? '' : 'x' + n.clientHeight);
+    const look = (n) => {
+      const k = kept.get(n), other = () => n.isConnected && n.clientWidth > 0 && size(n, k.wide) !== k.size;
+      if (!k || k.wait || !other()) return;
+      k.wait = requestAnimationFrame(() => { k.wait = 0; if (!other()) return; k.again(); k.size = size(n, k.wide); });
+    };
+    // (wide: only another width counts, for a drawing that makes its box as high as it is itself)
+    return (n, again, wide = false) => {
+      const k = kept.get(n) || { again, size: '', wide, wait: 0 }, first = !kept.has(n);
+      k.again = again; k.wide = wide; k.size = size(n, wide); kept.set(n, k);
+      if (first && watch) watch.observe(n);
+    };
+  })();
+  // ((2.3.0, NG-846) another screen (the phone turned, its keyboard, a split screen): all that is worked out from the size of the screen and set on the parts of the main screen, worked out
+  // again, each by the part of the page that sets it, in the order given (what is above and changes the height of what is under it first). font: a font has come, the screen is the same: what
+  // was measured with the font of before (the notation was cut on the wrong side the first time, the number of a line of the history stood 2 px lower)
+  const again = [];
+  const onScreen = (order, fn) => { again.push([order, fn]); again.sort((a, b) => a[0] - b[0]); }; // num-ok: count
+  const newScreen = (font) => { for (const [, fn] of again) fn(font); };
+  if (window.addEventListener) window.addEventListener('resize', () => newScreen(false));
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => newScreen(true));
+  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
   // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed

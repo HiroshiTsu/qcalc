@@ -20,3 +20,4 @@
 ## 流した試験
 core 512、check.yml の node --test 131、still-read・same-doors・accepted・own-units・names-put・given-letters・words-said・against-right・unit-names は悪い 0、read-twice は前と同じ、tests/refactor は typed-before（引数がいる）以外合格、test-keepdef230 6/6。
 未実施：20 万桁（エンジンへの数の書き方は変えていない）、CI、全体試験、実機。
+- 12-24 17:4x：stage/2.3.0-e の 2 回目 c2ba41be を取り込んだ（衝突は試験の道具 3 つだけ。上の試験を流し直して合格）。
