@@ -23,7 +23,7 @@ try {
 } finally { rmSync(dir, { recursive: true, force: true }); }
 
 // (the flags before a name: a an abbreviation, whose case counts; without it the case does not)
-const namesOf = (xml) => Array.from(xml.matchAll(/<_?names[^>]*>([^<]*)</g)).flatMap((m) => m[1].split(',')).map((n) => /^(?:([^:]*):)?(.*)$/.exec(n.trim())).map((m) => ({ name: m[2], short: /a/.test(m[1] || '') }));
+const namesOf = (xml) => Array.from(xml.matchAll(/<_?names[^>]*>([^<]*)</g)).flatMap((m) => m[1].split(',')).map((n) => /^(?:([^:]*):)?(.*)$/.exec(n.trim())).map((m) => ({ name: m[2], short: /a/.test(m[1] || '') || (/c/.test(m[1] || '') && m[2].length < 3) })); // (c: of its own case: Sh)
 const letters = (n, least) => new RegExp('^\\p{L}{' + least + ',}$', 'u').test(n), sorted = (l) => Array.from(new Set(l)).sort();
 const single = [], whole = [], abbr = [], made = [];
 for (const m of units.matchAll(/<(unit|builtin_unit)\b([^>]*)>([\s\S]*?)<\/\1>/g)) {
@@ -39,7 +39,7 @@ const both = (l) => { const all = new Set(l); return sorted(l).filter((n) => !(n
 // (whole names that a capital K and a unit would be too, whatever their case: KHR, KYD, kph)
 const low = new Set(abbr.map((n) => n.toLowerCase())), kWhole = [units, currencies].flatMap(namesOf).map((n) => n.name.toLowerCase()).filter((n) => n[0] === 'k' && low.has(n.slice(1)));
 // (no prefix before them: the money, by its codes and its names, and the short names of units made of others. PLN with a variable L of the user's was P · 3 · N, ksi with s k · 3 · i, NG-362)
-const money = namesOf(currencies).filter((n) => letters(n.name, 3) && /^[a-z]+$/i.test(n.name)), codes = money.filter((n) => n.short).map((n) => n.name).concat(made);
+const money = namesOf(currencies).filter((n) => letters(n.name, /^[a-z]+$/i.test(n.name) ? 3 : 2)), codes = money.filter((n) => n.short).map((n) => n.name).concat(made);
 const pre = namesOf(prefixes), wrap = (l) => { const out = []; let line = ''; for (const w of l) { if (line.length + w.length > 180) { out.push(line); line = ''; } line += (line ? ' ' : '') + w; } out.push(line); return out.map((x, i) => "'" + (i ? ' ' : '') + x + "'").join('\n  + '); };
 const text = `// QCalc core: the names of the units and of the prefixes, as the engine has them. Made by core/tools/unit-table.mjs from libqalculate's data with the patches: not by hand.
 const set = (s: string): ReadonlySet<string> => Object.freeze(new Set(s.split(' ').flatMap((n) => (n.endsWith('+') ? [n.slice(0, -1), n.slice(0, -1) + 's'] : [n]))));
