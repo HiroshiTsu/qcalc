@@ -2,13 +2,13 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.move-quickly-through-a-long.a5115f": "Mit dem Griff am rechten Rand bewegst du dich schnell durch einen langen Verlauf. Die Zeilennummern (#5) sind jetzt Tasten, die sich leicht treffen lassen",
     "t.the-button-at-the-top-left.070001": "Der Schalter oben links wechselt den Bildschirm: Einfach (große Tasten), Wissenschaftlich oder Umrechnen. Vom Verlauf ist mehr zu sehen",
     "t.graphs-for-work-and-daily.7c5887": "Graphen für Beruf und Alltag: monatlich sparen, ein Kredit, der Break-even-Punkt, der Anhalteweg. Stelle die Schieberegler auf deine eigenen Zahlen",
     "t.the-button-with-the-angle.2099b9": "Der Schalter mit Winkel und Stellen („RAD · 15 St.“) öffnet eine Liste: Winkeleinheit, exakt oder genähert, Zahlensystem und Stellen",
     "t.formulas-are-typed-with-the.aeff96": "Formeln gibst du überall mit den Tasten des Rechners ein, auch bei Graphen, Werkzeugen und Notizen: ^, =, √, ∫ und mehr",
     "t.some-answers-were-corrected.5aea24": "Einige Ergebnisse wurden korrigiert: ∫x² dx where x = 2 ist 8/3 + C, nicht 4x + C. Die Ergebnisse im Verlauf bleiben unverändert: Rechne wichtige bitte neu",
     "t.also-new-in-2-2-1.6ef636": "Auch neu in 2.2.1",
+    "t.turn-the-wheel-at-the-right.8aa966": "Dreh mit dem Finger am Rad am rechten Rand, um dich schnell durch einen langen Verlauf zu bewegen. Die Zeilennummern (#5) sind jetzt Tasten, die sich leicht treffen lassen",
     "t.what-is-new-in-2-3-user.7b682e": "Neu in 2.3 (Handbuch) ›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 

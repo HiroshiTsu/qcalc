@@ -14,13 +14,13 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.move-quickly-through-a-long.a5115f": "Con el tirador del borde derecho recorres rápido un historial largo. Los números de línea (#5) ahora son botones fáciles de pulsar",
     "t.the-button-at-the-top-left.070001": "El botón de arriba a la izquierda cambia la pantalla: Simple (teclas grandes), Científica o Conversión. Se ve más historial",
     "t.graphs-for-work-and-daily.7c5887": "Gráficas para el trabajo y la vida diaria: ahorro mensual, un préstamo, el punto de equilibrio, la distancia de detención. Pon los deslizadores en tus propios números",
     "t.the-button-with-the-angle.2099b9": "El botón del ángulo y los dígitos («RAD · 15 cif.») abre una lista: unidad de ángulo, exacto o aproximado, base y dígitos",
     "t.formulas-are-typed-with-the.aeff96": "Las fórmulas se escriben en todas partes con las teclas de la calculadora, también en gráficas, herramientas y notas: ^, =, √, ∫ y más",
     "t.some-answers-were-corrected.5aea24": "Se corrigieron algunos resultados: ∫x² dx where x = 2 es 8/3 + C, no 4x + C. Los resultados del historial siguen igual: repite los cálculos importantes",
     "t.also-new-in-2-2-1.6ef636": "También nuevo en 2.2.1",
+    "t.turn-the-wheel-at-the-right.8aa966": "Gira con el dedo la rueda del borde derecho para recorrer rápido un historial largo. Los números de línea (#5) ahora son botones fáciles de pulsar",
     "t.what-is-new-in-2-3-user.7b682e": "Novedades de 2.3 (manual) ›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 

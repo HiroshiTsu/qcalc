@@ -3,13 +3,13 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["zh-TW"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.move-quickly-through-a-long.a5115f": "拖曳歷史紀錄右端的把手，可快速捲動很長的紀錄。編號（#5）改成容易按的按鈕",
     "t.the-button-at-the-top-left.070001": "用左上方的按鈕切換畫面：簡易（大按鍵）、工程計算、換算。歷史紀錄看得更多",
     "t.graphs-for-work-and-daily.7c5887": "工作與生活的圖形：每月儲蓄、貸款餘額、損益兩平點、停車距離。可把滑桿調成自己的數字",
     "t.the-button-with-the-angle.2099b9": "按上方的「RAD · 15位 ▾」，就能在一個清單中選擇角度單位、精確或近似、進位和位數",
     "t.formulas-are-typed-with-the.aeff96": "圖形、工具、筆記等處的算式欄，都能用和計算機相同的按鍵輸入：^、=、√、∫ 等",
     "t.some-answers-were-corrected.5aea24": "修正了部分答案：∫x² dx where x = 2 是 8/3 + C（以前是 4x + C）。歷史紀錄的答案保持不變，重要的答案請重新計算確認",
     "t.also-new-in-2-2-1.6ef636": "2.2.1 的新功能",
+    "t.turn-the-wheel-at-the-right.8aa966": "用手指轉動歷史紀錄右端的滾輪，可快速捲動很長的紀錄。編號（#5）改成容易按的按鈕",
     "t.what-is-new-in-2-3-user.7b682e": "2.3 的新功能（使用說明書）›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 

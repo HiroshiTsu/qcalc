@@ -2,13 +2,13 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["id"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.move-quickly-through-a-long.a5115f": "Dengan pegangan di tepi kanan, riwayat yang panjang bisa digeser dengan cepat. Nomor baris (#5) kini menjadi tombol yang mudah ditekan",
     "t.the-button-at-the-top-left.070001": "Tombol di kiri atas mengganti layar: Sederhana (tombol besar), Ilmiah, atau Konversi. Riwayat terlihat lebih banyak",
     "t.graphs-for-work-and-daily.7c5887": "Grafik untuk pekerjaan dan sehari-hari: tabungan bulanan, pinjaman, titik impas, jarak berhenti mobil. Atur penggeser ke angka Anda sendiri",
     "t.the-button-with-the-angle.2099b9": "Tombol sudut dan digit (“RAD · 15 dig”) membuka satu daftar: satuan sudut, eksak atau pendekatan, basis, dan digit",
     "t.formulas-are-typed-with-the.aeff96": "Rumus di mana pun diketik dengan tombol kalkulator, juga di grafik, alat, dan catatan: ^, =, √, ∫, dan lainnya",
     "t.some-answers-were-corrected.5aea24": "Beberapa jawaban diperbaiki: ∫x² dx where x = 2 adalah 8/3 + C, bukan 4x + C. Jawaban di riwayat tetap seperti semula, jadi hitung ulang yang penting",
     "t.also-new-in-2-2-1.6ef636": "Juga baru di 2.2.1",
+    "t.turn-the-wheel-at-the-right.8aa966": "Putar roda di tepi kanan dengan jari untuk menggeser riwayat yang panjang dengan cepat. Nomor baris (#5) kini menjadi tombol yang mudah ditekan",
     "t.what-is-new-in-2-3-user.7b682e": "Yang baru di 2.3 (panduan) ›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 
