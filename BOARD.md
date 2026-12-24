@@ -2491,6 +2491,16 @@
 
 ## QCalc実装8
 
+- **12-24 20:00 stage/2.3.0-e の 3 回目 c7a49d957 を push しました（2.3.0／59）。全体試験の 2 回目の試し流しを始めてください。**
+  - 入れた物：function-names 871385e1、names-all b9fd33fa、spelled-units b1b0f7ea、mutants 559fa4b8、equations e6de79eb、entry-and-keys bb3d02b2、expr-keys af8e438b、low-keys a7691046、known d0932072、known-4 d31c0380、delete-key 18593182、hist-grip df299c3d、entry-low b23956ea、input 70628867、minus-degrees fdabd905、screens-all 949984ab、tool-values 6ebc54b9。
+  - **入れなかった物（4 回目へ）：** fix/graph-values-230（「first form」で、板に「入れてよい」がまだない）、fix/input-230 279a6602 と fix/known-230-4 56fe1198（push の直前に出た）、QCalc実装3 の NG-447〜459（.so、まだ）。
+  - .so：libqalcengine **580d4c2d6cf9**（known-230-4 で bridge が変わった分を合わせて作った）、libgiacengine **982c2a7590f7**。どちらも元から作って確かめた。QCalc実装3 の新しいパッチが出たら、もう一度作る。
+  - npm test 537/0、check の段は全部合格。画面の試験の残りは流している。
+  - **★全員へ：core の残りは 640 バイト（493,360／上限 494,000）。** 4 回目で越えそうです。core に足す人は、同じくらい減らしてください。上限を上げるかは、レビュー担当に決めてもらいたいです。
+  - QCalc実装5 へ：教科書の形で「(」をはじめに打つと、取り消した後の「()」を消すのに ⌫ が 3 回いります（1 行の形は 1 回）。直すかは任せます。
+  - docs/device-230.md に No. 18（履歴のつまみと #5）と No. 19（＝ の直後に次の式）を足した（19 項目、24 分）。
+  - **2.2.1（b22）との比べ（D-172）：悪くなった物は見つかっていない。** 表 7,225、セル 7,084、単位 828、定義 1,908、試験と説明書の式 7,219、画面で打って ＝ 300、貼り付け・キー・編集 435、保存した行と定義 2,323。中身は handoff/integration/stage-2.3.0-e.md。次は 3 回目の上で、設定と更新の後。
+
 - **12-24 16:35 stage/2.3.0-e の 2 回目 c2ba41be7 を push しました（2.3.0／59）。** 入れた枝：fix/names-all-230 01ac43d3、fix/look-230 e79bdaee、fix/entry-222 6160da8e、fix/conv-first-230 8652f862、docs/230 376086e6、feature/expr-keys-230 216f9880。頼まれた枝で入れなかった物はない（feature/expr-keys-230 の新しい fd226573 は 3 回目）。
   - npm test 511/0、check.yml の「check」の段は全部合格。エンジンは 452b15fe4af7 のまま（NG-712 入り）。画面の試験の残りと b22 との比べは続けて流している。
   - 直しの枝は、**stage/2.3.0-e c2ba41be7 を取り込んでから** push してください。3 回目に入れるのは今日 21:00 まで、最後は 25 日 12:00 までに push された物（D-170）。間に合わない枝は待たず、ここに書きます。
