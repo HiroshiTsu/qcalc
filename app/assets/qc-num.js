@@ -298,6 +298,7 @@
       const k = e.key, ctrl = e.ctrlKey || e.metaKey, box = ctrl && mf.shadowRoot && mf.shadowRoot.activeElement;
       if (box && box.isContentEditable) { box.blur(); box.focus({ preventScroll: true }); getSelection().selectAllChildren(box); } // (without a place in it, a paste does not come)
       if (k === 'Enter' && !ctrl) { own(e); DO.eq(); } else if (k === 'Escape') { own(e); if (!(window.qalcBack && window.qalcBack()) && exprEl.value) DO.clear(); } else if (ctrl && /^[zy]$/i.test(k)) { own(e); DO.step(k.toLowerCase() === 'z' && !e.shiftKey); }
+      else if (k === 'Backspace' && !ctrl && ML.typed === exprEl.value) { own(e); DO.del(); }
       // (at the end of the expression a character is typed after its text: inside a fraction or a power MathLive knows where)
       else if (!ctrl && k.length === 1 && !ML.bad && mf.selectionIsCollapsed && mf.position === mf.lastOffset) { own(e); DO.text(k); }
     }, true);
@@ -343,5 +344,13 @@
     const pad = Math.min(24, b.width / 4);
     if (x < b.left + pad) c.scrollLeft += x - b.left - pad; else if (x > b.right - pad) c.scrollLeft += x - b.right + pad;
   }
-  QC.textbook = { tex, open, put, focus, keyboard, math, set };
+  // (NG-663) typed as a text, 2/128: ⌫ takes its last character. MathLive went into the fraction, and what came next went into it too: 2/128 ⌫ + 1 was 2/(128+□)1
+  function back(ML, f, changed) {
+    const t = f.value, mf = ML.el;
+    if (!t || ML.typed !== t || !mf.selectionIsCollapsed || mf.position !== mf.lastOffset) return false;
+    f.value = ML.typed = Array.from(t).slice(0, -1).join(''); f.setSelectionRange(f.value.length, f.value.length);
+    changed();
+    return true;
+  }
+  QC.textbook = { back, tex, open, put, focus, keyboard, math, set };
 })();

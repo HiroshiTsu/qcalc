@@ -702,15 +702,16 @@
   const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
   // (NG-660: a keyboard's keys pressed while a calculation is worked out wait for it as those of the screen)
   const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); keyTurn.wait(() => (k === 'Enter' ? action('eq') : k === 'Backspace' ? action('del') : insert(k, 0, /^[-+*/^!%]/.test(k))), k === 'Enter' ? '=' : k === 'Backspace' ? '⌫' : k); };
-  (exprEl.closest('.entry') || exprEl).addEventListener('keydown', (e) => {
+  const typedIn = (ev, f) => { for (const box of [exprEl.closest('.entry') || exprEl, histEl]) box.addEventListener(ev, (e) => { if (box !== histEl || /** @type {Element} */ (e.target).matches('.h-cell')) f(e); }, true); }; // (and in the box of a line being edited)
+  typedIn('keydown', (e) => {
     const k = e.key; if (keyTurn.busy() && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || k === 'Enter' || k === 'Backspace')) later(e, k);
-  }, true);
+  });
   const word = { on: false }; // (a word being composed goes in as a whole, by its own way)
-  for (const ev of ['compositionstart', 'compositionend']) (exprEl.closest('.entry') || exprEl).addEventListener(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); }, true);
-  (exprEl.closest('.entry') || exprEl).addEventListener('beforeinput', (e) => { // (a phone's keyboard says no key)
+  for (const ev of ['compositionstart', 'compositionend']) typedIn(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); });
+  typedIn('beforeinput', (e) => { // (a phone's keyboard says no key)
     if (!keyTurn.busy() || e.isComposing || word.on) return;
     if (e.inputType === 'insertText' && e.data) later(e, e.data); else if (e.inputType === 'deleteContentBackward') later(e, 'Backspace');
-  }, true);
+  });
   // given (1.16.0, the review of 11-24, R5): an expression worked out as a new line without the field being read or changed
   // (the next steps under an answer); until then they were put into the field and what was being typed was lost
   // ((2.1.0, fix/cas-wrong, B-10 M01) an exception while = worked it out (a request that could not be sent; partfrac(., x), which the
