@@ -164,6 +164,7 @@
           const to = nn === null ? '' : nn.trim();
           if (!to || to === d.name) return;
           if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (QalcCore.names.isWord(to)) { toast(localMessage('"' + to + '" is a built-in name and cannot be used'), 4000); return; }
           const all = await userDefs();
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
             && !(await confirmSheet(trf('t.exists-already-replace-it.3d224d', '"{0}" exists already. Replace it?', '「{0}」はもうあります。置き換えますか？', to), tr('t.replace.a7cf7b', 'Replace', '置き換える')))) return;
@@ -248,6 +249,7 @@
         }
       };
       const save = async (cmd, params, clear) => {
+        if (QalcCore.names.isWord(params.name)) { toast(localMessage('"' + params.name + '" is a built-in name and cannot be used')); return; } // (NG-357)
         const r = await saveDefinition(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');

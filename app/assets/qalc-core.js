@@ -26,7 +26,10 @@ function noteLine(s) { const m = NOTE_LINE.exec(s); return m && { name: m[1], bo
 const noteName = (label) => label.replace(NOTE_OTHERS, '_').replace(/^_+|_+$/g, '');
 const formulaWords = (s) => Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g), (m) => ({ name: m[0], end: m.index + m[0].length }));
 const wordAs = (t, from, to) => t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (w) => (w === from ? to : w));
-return Object.freeze({ headOf, isAns, defines, rightOf, isName, isFormName, isTypedName, isLetter, isNoteChar, hasNoteLetter, noteLine, noteName, formulaWords, wordAs });
+const WORDS = new Set('to where and or xor nand nor not mod div cross dot hadamard undefined nCr nPr'.split(' '));
+const isWord = (n) => WORDS.has(n);
+const wordNamed = (h) => [h.name].concat(h.args === null ? [] : h.args.split(/[,;]/).map((v) => v.trim())).find(isWord) || '';
+return Object.freeze({ headOf, isAns, defines, rightOf, isName, isFormName, isTypedName, isLetter, isNoteChar, hasNoteLetter, noteLine, noteName, formulaWords, wordAs, isWord, wordNamed });
 })();
 // ---- core/src/lex.ts
 core.lex = (function () {
@@ -1642,7 +1645,7 @@ var unclearInverse = core.forms.unclearInverse;
 var CALL_NAMES = core.functions.CALL_NAMES, REST_NAMES = core.functions.REST_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, TEXT_NAMES = core.functions.TEXT_NAMES, TEXT_GIVING = core.functions.TEXT_GIVING, NUMBER_TEXTS = core.functions.NUMBER_TEXTS, DIGIT_NAMES = core.functions.DIGIT_NAMES, OBJECT_NAMES = core.functions.OBJECT_NAMES, isBare = core.functions.isBare, isOfExpression = core.functions.isOfExpression, isOther = core.functions.isOther, isPowered = core.functions.isPowered, takingOf = core.functions.takingOf;
 var OTHER_NAME = core.vars.OTHER_NAME, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, decidedNames = core.vars.decidedNames, inWord = core.vars.inWord, isConstant = core.vars.isConstant, longUnit = core.vars.isUnit, nameOf = core.vars.nameOf, typedName = core.vars.ownTyped, unitOf = core.vars.unitOf, unitsOfValues = core.vars.unitsOfValues;
 var runTogether = core.mixed.runTogether;
-var headOf = core.names.headOf, isTypedName = core.names.isTypedName;
+var headOf = core.names.headOf, isTypedName = core.names.isTypedName, isWord = core.names.isWord, wordNamed = core.names.wordNamed;
 var SHORT = core.units.SHORT;
 function refuse(why, text, first = '', second = '', open) { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 const CIRCLED_PLUS = '⊕';
@@ -3767,6 +3770,13 @@ const isGiven = (n) => own(n);
 const own = (n) => { for (const m of givenNames())
  if (m === n)
   return true; return false; };
+function wordForName(s) {
+ if (!Array.from(givenNames()).some(isWord))
+  return '';
+ const l = scan(s).filter((k) => k.k !== 'space').map((k) => ({ k: k.k, v: s.slice(k.a, k.b) })), ends = (x) => /^[)\]}!%°²³|′″'"]$/.test(x), starts = (x) => /^[([{|√∛¬~−-]$/.test(x);
+ const x = l.find(({ k, v }, i) => k === 'name' && isWord(v) && own(v) && (l[i + 1] || { v: '' }).v !== '(' && (v === 'undefined' || !l[i + 1] || (l[i + 1].k === 'op' && !starts(l[i + 1].v)) || (v !== 'not' && (!l[i - 1] || (l[i - 1].k === 'op' && !ends(l[i - 1].v))))));
+ return x ? x.v : '';
+}
 function dateIn(s) {
  const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d."\p{L}_])/u.exec(s);
  return d && Number(d[3]) >= 1 && Number(d[3]) <= 12 && Number(d[4]) >= 1 && Number(d[4]) <= 31 ? [d[0], '"' + d[1] + '-' + d[3].padStart(2, '0') + '-' + d[4].padStart(2, '0') + '"'] : null;
@@ -3824,7 +3834,9 @@ function readOnce(typed, holes = false) {
   return parseIn(typed, holes);
  }
  catch (e) {
-  const n = unread(e);
+  const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));
+  if (w)
+   return { k: 'refused', why: 'name', text: w, first: '', second: '' };
   return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' };
  }
 }
@@ -3839,6 +3851,9 @@ function parseIn(typed, holes) {
   refuse('value', odd[0]);
  if (odd)
   other('a sign');
+ const word = h && !holes ? wordNamed(h) : '';
+ if (word && (h.sign === ':=' || h.args === null || !knownCall(h.name)))
+  refuse('name', word);
  if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart()))))
   return { k: 'define', head: d.head.trim(), x: new Reader(tokens(d.body, (d.args || '').split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d.body, holes).read(), a: 0, b: s.length };
  const name = d && !holes && d.args === null ? d.name : '';
@@ -3883,7 +3898,7 @@ function takesAnswer(t) {
   look(n);
  return found;
 }
-return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, beginsMeasured, measured, isUnitName, angles, mapped, letter, parts, uses, variableFirst, valued, single, setOf, own, parse, logical, nameAs, takesAnswer });
+return Object.freeze({ other, unread, isQuantity, isMeasuredNumber, uncertain, oneNumber, isNumber, beginsMeasured, measured, isUnitName, angles, mapped, letter, parts, uses, variableFirst, valued, single, setOf, own, wordForName, parse, logical, nameAs, takesAnswer });
 })();
 // ---- core/src/angles.ts
 core.angles = (function () {
@@ -5237,7 +5252,7 @@ return Object.freeze({ bare, free, ordered, variables, opened, withOwn, substitu
 })();
 // ---- core/src/asks.ts
 core.asks = (function () {
-var parse = core.tree.parse, parts = core.tree.parts;
+var own = core.tree.own, parse = core.tree.parse, parts = core.tree.parts, wordForName = core.tree.wordForName;
 var variables = core.write.variables, bare = core.write.bare;
 var CIRCULAR = core.functions.CIRCULAR;
 var inWord = core.vars.inWord;
@@ -5383,6 +5398,7 @@ function notices(t) {
 }
 const LOOKS = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 function readings(t) {
+ const word = wordForName(t);
  const tree = asked(t), letters = [], said = new Set(), out = [], of = (n) => t.slice(n.a, n.b);
  const called = (kind, c, a, b, name) => {
   if (said.has(c))
@@ -5391,7 +5407,13 @@ function readings(t) {
   const open = t.indexOf('(', a) + 1, inside = t.slice(open, t[b - 1] === ')' ? b - 1 : b);
   out.push({ kind, part: t.slice(a, open) + (inside.length > 24 ? '…' : inside) + ')', name });
  };
+ const bound = [];
  function look(n) {
+  if (n.k === 'where')
+   bound.push(...n.by.map((q) => (q.k === 'rel' && q.l.k === 'name' ? q.l.name : '')));
+  const E = n.k === 'num' && /^([\d.]+)([eE](\d+))$/.exec(of(n));
+  if (E && (own(E[2]) || bound.includes(E[2])))
+   out.push({ kind: 'power-of-ten', part: E[0], name: E[1] + ' × 10' + Array.from(E[3], (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt('0123456789'.indexOf(c))).join('') });
   let skip = null;
   if (n.k === 'name' && /^[α-ορ-ωϕϑϵϱ]$/u.test(of(n)) && n.as === 'unknown' && !letters.includes(n.name))
    letters.push(n.name);
@@ -5426,7 +5448,9 @@ function readings(t) {
  }
  if (tree)
   look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
- const ORDER = ['greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+ if (word)
+  out.push({ kind: 'word', part: word });
+ const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
  out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
  return letters.length ? [{ kind: 'greek', part: letters.join(', ') }].concat(out) : out;
 }

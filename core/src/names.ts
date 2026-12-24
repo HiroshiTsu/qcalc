@@ -41,3 +41,10 @@ export const noteName = (label: string): string => label.replace(NOTE_OTHERS, '_
 export const formulaWords = (s: string): readonly { readonly name: string; readonly end: number }[] => Array.from(s.matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g), (m) => ({ name: m[0], end: m.index! + m[0].length }));
 /** t with the word `from` as `to` (t of a form as \t: the unknown, not the tonne); \t as it was typed stays. */
 export const wordAs = (t: string, from: string, to: string): string => t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (w) => (w === from ? to : w));
+
+// ---- the words of an expression, which are no names (NG-357): after to := 5 the page said that to is 5, and 2 to was 2. core/test/names.test.ts asks the tree for each word that it knows
+const WORDS = new Set('to where and or xor nand nor not mod div cross dot hadamard undefined nCr nPr'.split(' '));
+/** Is n a word of an expression, that a value cannot be given to: to, where, and, mod, nCr? */
+export const isWord = (n: string): boolean => WORDS.has(n);
+/** The word that a definition gives a value to, or takes as an argument; '' when there is none. */
+export const wordNamed = (h: Head): string => [h.name].concat(h.args === null ? [] : h.args.split(/[,;]/).map((v) => v.trim())).find(isWord) || '';

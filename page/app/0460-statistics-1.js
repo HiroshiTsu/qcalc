@@ -448,7 +448,7 @@
       let n = QalcCore.names.noteName(label);
       if (!n) n = '_';
       if (/^[0-9]/.test(n)) n = '_' + n;
-      if (/^ans$/i.test(n)) n += '_';
+      if (/^ans$/i.test(n) || QalcCore.names.isWord(n)) n += '_';
       let k = n;
       for (let i = 2; used.has(k); i++) k = n + '_' + i;
       used.add(k);
@@ -969,7 +969,7 @@
             continue;
           }
           // (#n: the result of line n, a line above this one)
-          let refErr = '';
+          let refErr = name && QalcCore.names.isWord(name) ? localMessage('"' + name + '" is a built-in name and cannot be used') : ''; // (to = 5: 3 km to m below it was 3 km × 5 × m, NG-357)
           if (!c.total) {
             // (a line above that is a percentage: 1200 + #2, NG-625)
             ex = { expr: replaceRefs(ex.expr, (all, k, at, str) => { const q = N.cache[Number(k) - 1]; return q && q.ok && q.pct && Number(k) <= i ? notePut(q.pct, str.slice(0, at), str.slice(at + all.length)) : all; }) }; // num-ok: index
@@ -981,7 +981,7 @@
               if (!q || !q.ok) return { error: trf('t.line-has-no-result.a41693', 'Line {0} has no result', '{0} 行目に結果がありません', n) };
               return q.expr;
             });
-            ex = { expr: rx.expr }; refErr = rx.error;
+            ex = { expr: rx.expr }; refErr = refErr || rx.error;
           }
           if (refErr) {
             c.done = true; c.ok = false; c.err = refErr;
@@ -1035,7 +1035,7 @@
       };
       // ((2.2.1, CL-1) a name no other column has: qty, then qty_2 (as the names of the lines pasted). Until then two columns could be "qty", and
       // qty × price, price renamed qty, was qty × qty without a word)
-      const freeName = (n, but) => { const has = (x) => memo().table.cols.some((c) => c !== but && c.n === x); let k = 2, x = n; while (has(x)) x = n + '_' + k++; return x; };
+      const freeName = (n, but) => { const has = (x) => memo().table.cols.some((c) => c !== but && c.n === x); if (QalcCore.names.isWord(n)) n += '_'; let k = 2, x = n; while (has(x)) x = n + '_' + k++; return x; };
       const colName = (j) => memo().table.cols[j].n || String.fromCharCode(65 + j);
       const colSheet = async (j) => {
         const t = memo().table, c = t.cols[j], acts = [['name', tr('t.rename.d3f4cb', 'Rename', '名前を変える')], ['f', c.f ? tr('t.change-the-formula.d1fcb1', 'Change the formula', '式を変える') : tr('t.work-it-out-by-a-formula.32a1d9', 'Work it out by a formula', '式で計算する列にする')]];
@@ -1069,7 +1069,7 @@
           if (v === null) return;
           // ("Amount = Qty × Price": the name before "=" names the column)
           const m = QalcCore.names.noteLine(v);
-          if (m && t.cols.every((o, q) => q === j || o.n !== m.name)) { c.n = m.name; c.f = m.body.trim(); } else c.f = v.trim();
+          if (m && !QalcCore.names.isWord(m.name) && t.cols.every((o, q) => q === j || o.n !== m.name)) { c.n = m.name; c.f = m.body.trim(); } else c.f = v.trim();
         } else if (k === 'typed') c.f = '';
         else if (k === 'left' || k === 'right') {
           const at = k === 'left' ? j : j + 1;

@@ -8,7 +8,7 @@ import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TE
 import type { Taking } from './functions.ts';
 import { OTHER_NAME, LIMITS, VARIABLE_AT, decidedNames, inWord, isConstant, isUnit as longUnit, nameOf, ownTyped as typedName, unitOf, unitsOfValues } from './vars.ts';
 import { runTogether } from './mixed.ts';
-import { headOf, isTypedName } from './names.ts';
+import { headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { SHORT } from './units.ts';
 
 /** [a, b): the place in the text that was typed. */
@@ -40,8 +40,9 @@ export type Tree = At & (
 export type Unread = { readonly k: 'other'; readonly why: string };
 /** An expression that is not worked out, by decision, and why (the page says it): 'value': text is no value (0xG, 10%%); 'bars': text can be read in two ways, first or
  * second; 'digits': a space between two numbers, first: joined, second: multiplied; 'target': text is nothing to convert to; 'inverse': ln⁻¹;
+ * 'name': text is a word of an expression, no name (to := 5; to × 2 with a variable to of an earlier version: NG-357);
  * 'hole': a value is missing at text (8 + %, 7 ×× 3, max(5,)), open: at the end, more may come; 'unread': text is no form that is read (D-140: nothing goes to the engine unread). */
-export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
+export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'name' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
 function refuse(why: Refused['why'], text: string, first = '', second = '', open?: boolean): never { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 // ---------------------------------------------------------------- readings that the owner is still asked about, each in one place (2026-12-23)
 /** 5 ⊕ 3 as the engine reads ⊕ (0, whether one of them only is true); 'xor': of the bits, 6. */
@@ -1410,6 +1411,13 @@ export function setOf(l: readonly Tree[]): { k: 'matrix'; rows: readonly (readon
 }
 const isGiven = (n: string): boolean => own(n);
 export const own = (n: string): boolean => { for (const m of givenNames()) if (m === n) return true; return false; };
+/** A word of an expression where a value stands (2 to, to + 1), with a variable of that name, that an earlier version let be saved; '' when there is none: 3 km to m is the conversion. */
+export function wordForName(s: string): string {
+  if (!Array.from(givenNames()).some(isWord)) return '';
+  const l = scan(s).filter((k) => k.k !== 'space').map((k) => ({ k: k.k, v: s.slice(k.a, k.b) })), ends = (x: string): boolean => /^[)\]}!%°²³|′″'"]$/.test(x), starts = (x: string): boolean => /^[([{|√∛¬~−-]$/.test(x);
+  const x = l.find(({ k, v }, i) => k === 'name' && isWord(v) && own(v) && (l[i + 1] || { v: '' }).v !== '(' && (v === 'undefined' || !l[i + 1] || (l[i + 1].k === 'op' && !starts(l[i + 1].v)) || (v !== 'not' && (!l[i - 1] || (l[i - 1].k === 'op' && !ends(l[i - 1].v))))));
+  return x ? x.v : '';
+}
 // a date that s begins with, 2026-12-31 or 2026/12/31: as typed, and for the engine
 function dateIn(s: string): readonly [string, string] | null {
   const d = /^(\d{4})([-/])(\d{1,2})\2(\d{1,2})(?![\d."\p{L}_])/u.exec(s);
@@ -1463,7 +1471,10 @@ export function parse(t: string, h = false): Tree | Unread | Refused {
 }
 // (a reading inside another one, the unit after "to", is this: what it asks belongs to the one around it)
 function readOnce(typed: string, holes = false): Tree | Unread | Refused {
-  try { return parseIn(typed, holes); } catch (e) { const n = unread(e); return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
+  try { return parseIn(typed, holes); } catch (e) {
+    const n = unread(e), w = holes || n.k !== 'refused' ? '' : wordForName(String(typed));
+    if (w) return { k: 'refused', why: 'name', text: w, first: '', second: '' };
+    return holes || n.k !== 'other' || n.why === DEEPER ? n : { k: 'refused', why: 'unread', text: String(typed).trim(), first: '', second: '' }; }
 }
 // (x1 = 5, x₁ = 5, xy = 6: with "=" and nothing else before it, a name that is made, as in 2.2.0; it was the equation x · 1 = 5, "x = 5", and 2x1 was 2x, without a word: NG-826. cost = 80 too, cos(t) = 80 until then; sinx = 0.5, sin2x = 0.5 and ln2 = 1 stay equations: NG-828. expense = 5, expert, second1, cost_1 are names, as in 2.2.0: the x of exp is no x: NG-627)
 const newName = (n: string): boolean => { if (!isTypedName(n)) return false; const t = tokens(n); return (t.length > 1 || (t.length === 1 && t[0].k === 'name' && /[₀-₉]$/.test(n))) && !(t[0].k === 'fn' && (t[0].v === n || /^[xyz\d₀-₉]*$/.test(n.slice(t[0].b)))) && !unitOf(n) && !isConstant(n); };
@@ -1476,6 +1487,8 @@ function parseIn(typed: string, holes: boolean): Tree {
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');
+  const word = h && !holes ? wordNamed(h) : '';
+  if (word && (h!.sign === ':=' || h!.args === null || !knownCall(h!.name))) refuse('name', word); // (mod(5, 3) = 2 is a comparison)
   // (sum(k, k, 1, 10) = 55 is a comparison: a function of the engine is not given a value by =, NG-215)
   if (d && (d.sign === ':=' || (d.args !== null && !knownCall(d.name) && !/^log[_\d₀-₉]/.test(d.head.trimStart())))) return { k: 'define', head: d.head.trim(), x: new Reader(tokens(d.body, (d.args || '').split(/[,;]/).map((v) => v.trim()).filter((v) => /^\p{L}[\p{L}\d_₀-₉]*$/u.test(v))), d.body, holes).read(), a: 0, b: s.length };
   const name = d && !holes && d.args === null ? d.name : '';
