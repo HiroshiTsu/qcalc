@@ -5221,7 +5221,7 @@ keep.push(own.name);
 body = named(free(body, v[1]), v[1], own);
 return write1(own, w);
 });
-return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep });
+return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep, hundred: true });
 }
 function call(n, w) {
 const own = written(n, w);

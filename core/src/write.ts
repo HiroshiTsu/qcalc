@@ -346,7 +346,7 @@ function define(n: Extract<Tree, { k: 'define' }>, w: Where): string {
     keep.push(own.name); body = named(free(body, v[1]), v[1], own);
     return write1(own, w);
   });
-  return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep });
+  return m[1] + args.join('') + m[3] + ' ' + write1(body, { ...w, top: n, define: true, keep, hundred: true }); // (its text is shown: x% + 1 is \x/100 + 1 there, and what is worked out is f(9), whose form is its own, NG-371)
 }
 function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   const own = written(n, w);
