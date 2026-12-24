@@ -49,6 +49,8 @@ export const wordAs = (t: string, from: string, to: string): string => t.replace
 
 // ---- the words of an expression, which are no names (NG-357): after to := 5 the page said that to is 5, and 2 to was 2. core/test/names.test.ts asks the tree for each word that it knows
 const WORDS = new Set('to where and or xor nand nor not mod div cross dot hadamard undefined nCr nPr'.split(' '));
+/** Is one of the names in an expression of the engine? */
+export const usesOne = (e: string, names: readonly string[]): boolean => (e.match(/[\p{L}_][\p{L}\p{N}_]*/gu) || []).some((w) => names.includes(w));
 /** Is n a word of an expression, that a value cannot be given to: to, where, and, mod, nCr? */
 export const isWord = (n: string): boolean => WORDS.has(n);
 /** The word that a definition gives a value to, or takes as an argument; '' when there is none. */

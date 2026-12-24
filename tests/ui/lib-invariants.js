@@ -18,7 +18,7 @@ const textCache = {};
 function textOf(id, lang) {
   const key = (lang || 'en') + ' ' + id;
   if (key in textCache) return textCache[key];
-  const src = textCache.app || (textCache.app = fs.readFileSync(path.join(ASSETS, 'app.js'), 'utf8'));
+  const src = textCache.app || (textCache.app = ['app.js', 'qc-keys.js'].map((f) => path.join(ASSETS, f)).filter((f) => fs.existsSync(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n'));
   const q = "'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"";
   const m = new RegExp("trf?\\('" + id.replace(/\./g, '\\.') + "',\\s*(" + q + "),\\s*(" + q + ")").exec(src);
   const un = (x) => (x ? eval(x) : ''); // (a quoted text of the page's own source)

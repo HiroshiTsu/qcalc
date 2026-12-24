@@ -440,6 +440,7 @@
     const search = el('input', { type: 'search', class: 'manual-search', placeholder: tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索'), 'aria-label': tr('t.search-the-manual.302336', 'Search the manual', '説明書を検索') });
     const none = el('div', { class: 'form-hint', hidden: true, text: tr('t.nothing-found-try-another.86b0c2', 'Nothing found. Try another word.', '見つかりません。ほかの言葉で探してください。') });
     const doc = el('div', { class: 'manual-doc', lang: m.lang || manualLang(), html: m.html });
+    for (const t of doc.querySelectorAll('table')) { let h = ''; for (const x of doc.querySelectorAll('h2, h3')) if (x.compareDocumentPosition(t) & 4) h = x.textContent; if (!t.hasAttribute('aria-label')) t.setAttribute('aria-label', h || m.title); } // ((2.3.0, NG-852) a table by the heading over it; num-ok: a flag of the DOM)
     p.body.append(el('div', { class: 'manual-top' },
       tapButton({ class: 'linkish', text: tr('t.detailed-version-with-photos.09afcd', 'Detailed version with photos (web)', '写真つきの詳しい版（Web）') }, () => openManualWeb(manualUrl(''))),
       tapButton({ class: 'linkish', text: 'PDF' }, () => openManualWeb(manualPdf()))), search, none, doc);

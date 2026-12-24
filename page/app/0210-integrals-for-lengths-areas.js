@@ -234,7 +234,7 @@
   // (feature/screen-digits: rounded for the digits of the screen, the graph's unless another is given, and of a kind
   // of quantity for the shared digits: 'vol', 'area', 'len', 'mass', 'pct'; noPad: no zeros added, the value has
   // only the digits that can be trusted)
-  const valueShown = (t, key, kind, noPad) => { const d = digitsText(key || 'graph', String(t), null, kind, noPad); return displayText(commaMode ? d.replace(/(\d),(?=\d{3}(?!\d))/g, '$1') : d); };
+  const valueShown = (t, key, kind, noPad) => { const d = roundedSigns(String(t), digitsText(key || 'graph', String(t), null, kind, noPad)); return displayText(commaMode ? d.replace(/(\d),(?=\d{3}(?!\d))/g, '$1') : d); };
   // the exact form of an expression of exact values (calculated with "exact"), or ''
   async function exactForm(expr) {
     const r = await Bridge.send('calc', { expr, opts: iOpts({ approx: 'exact' }), timeout: 3000 });

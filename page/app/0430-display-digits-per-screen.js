@@ -337,6 +337,18 @@
     });
     return head + out;
   }
+  // ((2.3.0, NG-746) an exact value with more digits than the screen shows is rounded there: "≈", not "=" (a rectangle of 1.901 × 2.189 was
+  // "= 4.16129" for 4.161289). roundedResult: an answer of the engine, its approx set; roundedSigns: a text with its own signs, "= 6 +
+  // 1/3 m³ = 6.33333 m³" (t before the rounding, d after it: digitsText changes the numbers only, so the parts are the same)
+  function roundedResult(key, r, kind) {
+    const result = digitsText(key, r.result, null, kind, false, !!r.approx);
+    return Object.assign({}, r, { result, approx: r.approx || (result !== r.result && result.indexOf('≈') < 0) });
+  }
+  function roundedSigns(t, d) {
+    if (t === d || t.indexOf('= ') !== 0) return d;
+    const parts = (s) => s.split(/(?= [=≈] )/), was = parts(t), now = parts(d);
+    return now.map((x, i) => (x === was[i] ? x : x.replace(/^( ?)= /, '$1≈ '))).join('');
+  }
   // the recommended rule of a screen (of a kind of quantity, for the shared digits), and the line that says what
   // it is now and why
   function digitsAuto(key, kind) {

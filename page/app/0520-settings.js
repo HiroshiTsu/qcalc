@@ -436,7 +436,7 @@
     if (cut) entryBox.style.maxHeight = Math.max(ENTRY_LEAST, Math.floor(e.height - over)) + 'px';
     entryBox.classList.toggle('capped', cut);
     // ((2.2.2, NG-152) the names to choose stay at its bottom while it is cut, where a line of the expression has room above them: they were under the cut, out of sight)
-    const names = $('#suggest'), low = cut && !names.hidden ? names.offsetHeight : 0;
+    const names = $('#suggest'), low = cut && !names.hidden && names.offsetParent ? names.offsetHeight : 0;
     entryBox.classList.toggle('names', low > 0 && entryBox.clientHeight - low >= NAMES_LEAST);
     if (cut) entryBox.scrollTop = at;
     if (cut && entryBox.style.maxHeight !== was) fieldInSight();

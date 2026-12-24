@@ -540,10 +540,10 @@
   function applyCompactKeys() {
     const kp = $('#keypad'), t = $('#tb-toggle');
     if (!kp || !t) return;
-    const on = compactKeys(), open = on && store.get('qalc.tbopen', false) === true;
+    const big = compactKeys(), on = big || lowScreen(), open = on && store.get('qalc.tbopen', false) === true;
     kp.classList.toggle('kb-compact', on);
     kp.classList.toggle('tb-open', open);
-    document.documentElement.classList.toggle('big-keys', on);
+    document.documentElement.classList.toggle('big-keys', big);
     try { applyKeyHints(); } catch (e) { } // ((1.19.0) no small letters with the compact keys; at the start the themes come later: applyTheme)
     t.hidden = !on;
     t.setAttribute('aria-expanded', String(open));
@@ -803,7 +803,7 @@
     const edits = exprEl.gen.now(), it = await rpnWork(raw);
     if (!it) return false;
     RPN.stack.push(it); // await-ok: the answer of this ENTER is recorded whatever was typed since; only emptying the field looks at the field's lane
-    if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
+    if (histEditing()) return true; if (!exprEl.gen.current(edits) && exprEl.value.length > raw.length && exprEl.value.startsWith(raw)) setExpr(exprEl.value.slice(raw.length)); // (typed on with a keyboard: that stays, NG-659)
     else if (exprEl.gen.current(edits)) setExpr(''); // ((2.2.0, fix/review7-stats-input, A9) only when not edited meanwhile (it was lost)
     return true;
   }
@@ -1032,7 +1032,7 @@
     let s = f.selectionStart, e = f.selectionEnd;
     if (s === undefined || s === null) { s = e = v.length; }
     if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
-      text = 'ans' + text;
+      text = keptGoesOn.from(text);
     }
     const sel = v.slice(s, e);
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
@@ -1369,7 +1369,7 @@
         e.preventDefault();
         const on = keptGoesOn(e.data, false);
         releaseKept('type');
-        exprEl.value = (on && S.auto_ans && history.length ? 'ans' : '') + e.data;
+        exprEl.value = on && S.auto_ans && history.length ? keptGoesOn.from(e.data) : e.data;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
         normalizeField();
         exprChanged(true);

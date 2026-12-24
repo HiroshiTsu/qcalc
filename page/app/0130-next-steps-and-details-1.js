@@ -242,7 +242,7 @@
       p.status = status;
       const head = el('tr', {}, el('th', { text: 'x' }), el('th', { text: 'f(x)' }));
       const tbody = el('tbody');
-      const tbl = el('table', { class: 'tool-tbl vt-tbl' }, el('thead', {}, head), tbody);
+      const tbl = el('table', { class: 'tool-tbl vt-tbl', 'aria-label': tr('t.table-of-values.1ce7f3', 'Table of values', '値の表') }, el('thead', {}, head), tbody);
       p.rows = [];
       // (for a spreadsheet: "-" as the minus sign)
       const tablePart = () => ({ head: ['x', inF.value.trim() || 'f(x)'], rows: p.rows.map((r) => [r.xCopy, r.v.none ? '' : r.v.copy].map((c) => String(c).replace(/−/g, '-'))) });
