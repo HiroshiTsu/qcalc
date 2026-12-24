@@ -701,7 +701,7 @@
             return decIs(boxDec(num, FP.count), '>', 0) ? { kind: 'pc', t: boxExpr(num, FP.count) } : null;
           }
           if (UP_PIECE.test(s)) return null; // (a word of pieces with more than one number, or with letters: not a count)
-          const t = normalizeExpr(s);
+          const t = QalcCore.vars.unitsBeside(normalizeExpr(s)); // (NG-364)
           // (converted by the engine: "500 g", "1 kg to g" = "1000 g"; a volume to mL)
           for (const base of ['g', 'mL']) {
             // ((2.2.0, fix/engine-gate-tools) through the gate (askEngine): no amount from a reply with an error or an uncertain interval

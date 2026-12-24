@@ -17,6 +17,18 @@
 | 11 | fix/engine-230 0b7a3feb（NG-442） | .so は下 |
 | 12 | feature/expr-keys-230 9f2fa0e9 | css と型だけ |
 
+### 2 回目（12-24 16:30）
+
+| 順 | 入れた枝 | ぶつかった所・合わせ方 |
+|---|---|---|
+| 13 | fix/names-all-230 01ac43d3（NG-361・362・365、convert-own・mutants-230 を含む） | NG-907 と NG-365 は同じ誤り。names-all-230 の直しにそろえた |
+| 14 | fix/look-230 e79bdaee | 画面の大きさの部品が 2 つになったので、look-230 の形（QC.ui の onSize・onScreen、する順番つき）だけを残した。「何個で黒字か」の訳の印も 1 つ（graph）に |
+| 15 | fix/entry-222 6160da8e、fix/conv-first-230 8652f862 | 試験の書き方だけ |
+| 16 | docs/230 376086e6 | 「新しいこと」は docs/230 の 6 行 |
+| 17 | feature/expr-keys-230 216f9880 | なし |
+
+core 483,012 バイト（上限 494,000）、部品のつながり 2,436（上限 2,444）。エンジンは 1 回目と同じ 452b15fe4af7（NG-712 の直し without_texts は bridge/qalc-engine.cc に入っている）。
+
 - **エンジン**：パッチ 23 個で元から作り直した。fix/engine-230 の bridge では、その枝の .so（e34638c8b57c）と 1 バイトも違わない。統合した bridge で **452b15fe4af7**（13,405,384 バイト、16 KB ページ）。
 - **core**：480,565 バイト（上限 494,000）。作る時に、いらない引用符と字下げを外す（中身は前と全部同じと比べた）。
 - 部品のつながり 2,438（上限 2,444）。ansAgain を 0070 へ、addToolLine を 0150 へ、focusExpr を 0090 へ移した（移すだけ）。
@@ -24,7 +36,7 @@
 ## ここで見つけて直した物
 
 - **NG-906（中、2.3.0 で入った誤り）= NG-573：`replace(600%, 2, 3)` が 0.6。** NG-240 が % を 10^2 で割る形で渡すので、2 を置き換えていた。QCalc実装4 と同時に直し、1 つにした。
-- **NG-907（低、fix/letters-230 で入った誤り）：自分の公式の sin2θ で θ が見つからない。** names-put.cjs が使う部品が外されていて、見張りが動いていなかった。functions.quantities を直し、試験を Bridge.formulaOf に合わせた。
+- **NG-907（= NG-365、低、fix/letters-230 で入った誤り）：自分の公式の sin2θ で θ が見つからない。** names-put.cjs が使う部品が外されていて、見張りが動いていなかった。functions.quantities を直し、試験を Bridge.formulaOf に合わせた。
 - 作る道具：build-core が失敗しても、前の app.js で試験が合格していた（自分の手順の誤り）。失敗したら止まるようにした。
 
 ## 流した試験
@@ -34,10 +46,12 @@
 - 読み方：function-forms 2,511・誤り 0、reading-cross 825 の決まり・誤り 0、against-old --texts cells 理由なし 0（cells-222 を入れた時）。
 - 画面：ui230 25、ui230-modes 59、ui230-doors 7、convfirst230 6、modetap230 36、defineans222 22、keptvalues230 9、next230 7、memkeys221 10、chosen230、ownformula230 5、shadow3d230 7、lowscreen221 5。
 
+- **2 回目**：1 つ入れるたびに npm test（最後は 511/0）。check.yml の job「check」の全部の段：合格。names-put 74・誤り 0、measured-size-222 4/4。画面：modetap230 6、convfirst230 6、news220 10。残りの画面の試験と b22 との比べは、push の後に続けて流し、3 回目の記録に書く。
+
 ## 流していない（途中の物も）
 
 全体試験、against-old の相手を b22 にした比べ（これから）、exprkeys230・exprboxes230・staleshape222（手元で最後まで流れていない）、aria230、entrywalk、doors-old、screen-old、変異、サニタイザー、Gradle、実機。
 
 ## 残り
 
-- 「新しいこと」の 1 行目が「キーの上で画面を選べます」のまま（D-168 で左上に移った）。QCalc実装6。
+- 3 回目（12-24 21:00）と最後（12-25 12:00、エンジンと Giac の .so の差し替え）。

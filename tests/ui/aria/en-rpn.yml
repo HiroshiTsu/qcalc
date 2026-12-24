@@ -18,6 +18,7 @@
   - text: Y X 3
 - button "View whole": ⤢
 - textbox "Enter an expression": "4"
+- text: = 4
 - button "x (touch and hold for y, z, t and other letters)": x
 - button "Comma": ","
 - button "Equals sign (for equations)": a=b

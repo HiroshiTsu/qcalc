@@ -105,7 +105,7 @@
       // the volume of the expression e (in the unit cubed): "= 64/3 m³ ≈ 21.33333333 m³ = 21333.33333 L"
       // (in m³ too when the unit is another one); the expression for the input field has the unit
       const show = async (r, e, seq) => {
-        const u = M.unit, withUnit = `(${e}) × 1 ${u}^3`;
+        const u = M.unit, withUnit = `(${e}) × 1 ${QalcCore.vars.unitsKept(u)}^3`;
         const v = await Bridge.send('calc', { expr: e, opts: iOpts({ precision: digitsPrecision('sections', digitsAuto('sections')) }), timeout: 3000 });
         if (!M.gen.current(seq)) return false;
         const k = kindOf(v);

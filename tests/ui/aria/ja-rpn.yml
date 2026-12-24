@@ -18,6 +18,7 @@
   - text: Y X 3
 - button "全体を見る": ⤢
 - textbox "式を入力": "4"
+- text: = 4
 - button "x（長押しで y・z・t などの文字）": x
 - button "カンマ": ","
 - button "等号（方程式の = を入力）": a=b

@@ -390,8 +390,8 @@ const out = [];
 for (const k of scan(t))
 if (k.k === 'name')
 for (const m of t.slice(k.a, k.b).matchAll(/(?:_π|[^π])+/gu)) {
-const fn = /^([a-z]+)(\d*)[α-ωΑ-Ω]/u.exec(m[0]), skip = fn && isBare(fn[1]) ? fn[1].length + fn[2].length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
-if (!isBare(name) && name !== 'pi' && name !== 'e' && !((isOther(name) || CALLED.has(name)) && /^\s*\(/.test(t.slice(b))))
+const fn = /^([a-z]+)(?:(\d+)|[α-ωΑ-Ω])/u.exec(m[0]), skip = fn && isBare(fn[1]) ? (fn[1] + (fn[2] || '')).length : 0, name = m[0].slice(skip), a = k.a + m.index + skip, b = a + name.length;
+if (name && !isBare(name) && name !== 'pi' && name !== 'e' && !((isOther(name) || CALLED.has(name)) && /^\s*\(/.test(t.slice(b))))
 out.push({ name, a: t[a - 1] === '\\' ? a - 1 : a, b });
 }
 return out;
@@ -1343,17 +1343,22 @@ const COMPOSITE = set('cucm cuin cum millidarcy recf recm sqdeg sqft sqin sqkm s
 const SHORT = set('AMU Ba Bi Bq Btu CC Ci Da Fr Gal Gy Ha Hart Hz Mx Np Oe PS Pa RU Rd Ry St Sv TOR Torr Wb abA abC abH abV abΩ amp arcmin arcsec atm au bbl bu cal cc cd cfm cfs ch cwt cyc dB dBW dBm'
 + ' da dd deg dr dyn eV esu fc ft fur gTNT gal gf gi gph gpm gr gra ha hp hr hrs in inHg inWC iwg kat kmph kph ksi lb lbf li lm lx ly mHg mWC mi min mmHg mol mpg mph mwg nmi oC oF oR'
 + ' oRa oz ozf pc pdl ph pk pla psi pt pts pwt rad rd rem rev rpm sb sr statC statV statΩ tTNT tbsp th thm tr tsp yd yr Å Ω ℓ Ω K Å');
+const FIXED = set('AED AFN ALL AMD ANG AOA ARS ATS AUD AWG AZN BAM BBD BDT BEF BGN BHD BIF BMD BND BOB BRL BSD BTC BWP BYN BYR BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CYP CZK DEM DJF DKK DOP DZD EEK'
++ ' EGP ERN ESP ETB EUR FIM FJD FKP FRF GBP GEL GGP GHS GIP GMD GNF GRD GTQ GYD HKD HNL HRK HTG HUF IDR IEP ILS INR IQD IRR ISK ITL JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK'
++ ' LBP LKR LRD LSL LTL LUF LVL LYD MAD MDL MGA MKD MMK MNT MOP MRU MTL MUR MVR MWK MXN MYR MZN NAD NGN NIO NLG NOK NPR NZD OMR PAB PEN PGK PHP PKR PLN PTE PYG QAR RON RSD RUB RWF SAR'
++ ' SBD SCR SDG SEK SGD SIT SKK SLE SOS SRD STN SVC SYP SZL THB TJS TMT TND TOP TRY TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV XAF XAG XAU XBT XCD XOF XPD XPF XPT YER ZAR ZMW myr');
+const MONEY = set('bitcoin+ cent+ dollar+ euro+ eurocent+ forint lev ruble rupee rupiah sheqel won yen zloty');
 const K_WHOLE = set('khr kmph kph kyd');
 const LONG_PREFIXES = Object.freeze(['atto', 'centi', 'deca', 'deci', 'exa', 'exbi', 'femto', 'gibi', 'giga', 'hecto', 'kibi', 'kilo', 'mebi', 'mega', 'micro', 'milli', 'nano', 'pebi', 'peta', 'pico', 'quebi', 'quecto', 'quetta', 'robi', 'ronna', 'ronto', 'tebi', 'tera', 'yobi', 'yocto', 'yotta', 'zebi', 'zepto', 'zetta']);
 const SHORT_PREFIXES = Object.freeze(['E', 'Ei', 'G', 'Gi', 'Ki', 'M', 'Mi', 'P', 'Pi', 'Q', 'Qi', 'R', 'Ri', 'T', 'Ti', 'Y', 'Yi', 'Z', 'Zi', 'a', 'c', 'd', 'da', 'f', 'h', 'k', 'm', 'n', 'p', 'q', 'r', 'u', 'y', 'z', 'µ', 'μ']);
-return Object.freeze({ LONG, COMPOSITE, SHORT, K_WHOLE, LONG_PREFIXES, SHORT_PREFIXES });
+return Object.freeze({ LONG, COMPOSITE, SHORT, FIXED, MONEY, K_WHOLE, LONG_PREFIXES, SHORT_PREFIXES });
 })();
 // ---- core/src/vars.ts
 core.vars = (function () {
 var scan = core.lex.scan;
 var argsOf = core.names.argsOf, headOf = core.names.headOf, inBrackets = core.names.inBrackets;
 var givenNames = core.symbols.givenNames, own = core.symbols.own, ownAs = core.symbols.ownAs, twinOf = core.symbols.twinOf;
-var COMPOSITE = core.units.COMPOSITE, K_WHOLE = core.units.K_WHOLE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
+var COMPOSITE = core.units.COMPOSITE, K_WHOLE = core.units.K_WHOLE, LONG = core.units.LONG, LONG_PREFIXES = core.units.LONG_PREFIXES, FIXED = core.units.FIXED, MONEY = core.units.MONEY, SHORT = core.units.SHORT, SHORT_PREFIXES = core.units.SHORT_PREFIXES;
 var BARE_NAMES = core.functions.BARE_NAMES, INFIX_NAMES = core.functions.INFIX_NAMES, OTHER_NAMES = core.functions.OTHER_NAMES, isBare = core.functions.isBare, isOther = core.functions.isOther;
 const NAMES = [...BARE_NAMES, ...OTHER_NAMES].sort((a, b) => b.length - a.length), INFIX = new Set(INFIX_NAMES);
 const UNITS = new Set(('Ba Bq Ci Da EB GB Gy Ha Hz MB Mx Np Oe PB PS Pa Rd Ry St Sv TB Wb au bu cL cP cd ch cm dB dL dd dm dr eV fc ft gf gi gr ha hg hp in kB kJ kg km lb li lm lx ly mL mi mm nm oC oF oR oz pc ph pk pt rd sb sr th tr yd'
@@ -1587,9 +1592,16 @@ return out;
 const AS = '__v', LONG_NAME = Object.freeze({ a: 'ares', b: 'barn', d: 'day', g: 'gram', h: 'hour', l: 'liter', m: 'meter', o: 'byte', s: 'second', t: 'tonne', u: 'dalton', A: 'ampere', B: 'byte', C: 'coulomb', D: 'debye', F: 'farad', H: 'henry', J: 'joule',
 K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
 const LONG_PREFIX = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
+const LONG_WHOLE = Object.freeze({ ft: 'foot', in: 'inch', yd: 'yard', mi: 'mile', lb: 'pound', oz: 'ounce', ch: 'chain', ha: 'hectare', min: 'minute', cd: 'candela', Pa: 'pascal', Hz: 'hertz', Wb: 'weber', Gy: 'gray', mol: 'mole', rad: 'radian', deg: 'degree', cal: 'calorie' });
+const longOf = (w) => {
+const last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length), long = LONG_NAME[last];
+return LONG_WHOLE[w] || (!long || SHORT.has(w) || FIXED.has(w) || (pre && !LONG_PREFIX[pre]) ? w : (LONG_PREFIX[pre] || '') + long);
+};
 const taken = (n) => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
 const engineName = (n) => ownAs(n) || (taken(n) ? n + AS : n);
 const isPair = (w) => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
+const isEngineUnit = (w) => { const l = w.toLowerCase(); return isUnit(w) || isPair(w) || FIXED.has(w) || SHORT.has(w) || LONG.has(l) || MONEY.has(l) || /^[KMGTPEZY]i(?:B|bit)$/.test(w); };
+const VALUE = /^(?:alpha|avogadro|crore|dz|googol|gross?|lakh|no|now|pcm|phi|planck|rho|score|thousand|yes)$/;
 const everyOwn = (w) => Array.from(w).every(given);
 function ownFactors(w) {
 const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
@@ -1598,9 +1610,11 @@ return null;
 const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]) ? [engineName(a[2])] : ownFactors(a[2]));
 if (rest)
 return [a[1], ...rest];
-if (everyOwn(w) && !isUnit(w) && !isPair(w))
+if (isEngineUnit(w) || isConstant(w) || VALUE.test(w))
+return null;
+if (everyOwn(w))
 return l.map(engineName);
-const at = isUnit(w) || isPair(w) ? [] : of.flatMap((c) => inWord(w, c, ''));
+const at = of.flatMap((c) => inWord(w, c, ''));
 if (!at.length)
 return null;
 const out = [];
@@ -1614,16 +1628,28 @@ from = i + 1;
 return from < w.length ? out.concat(w.slice(from)) : out;
 }
 function unitsKept(s) {
-if (!s.includes(AS) && !Array.from(givenNames()).some(taken))
+if (!s.includes(AS) && !Array.from(givenNames()).some((n) => taken(n) || isEngineUnit(n)))
 return s;
 return scan(s).map((k) => {
-const w = s.slice(k.a, k.b), last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length);
+const w = s.slice(k.a, k.b);
 if (k.k === 'name' && w.endsWith(AS))
 return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w;
-if (k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) || !LONG_NAME[last])
-return w;
-return pre === '' ? LONG_NAME[last] : LONG_PREFIX[pre] ? LONG_PREFIX[pre] + LONG_NAME[last] : w;
+return k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) ? w : longOf(w);
 }).join('');
+}
+const unitTaken = (s) => scan(s).some((k) => k.k === 'name' && given(s.slice(k.a, k.b)));
+const constantsKept = (s) => scan(s).reduceRight((t, k) => { const w = s.slice(k.a, k.b); return (w === 'G' || w === 'c') && given(w) && s[k.a - 1] !== '{' ? t.slice(0, k.a) + (w === 'G' ? 'newtonian_constant' : 'speed_of_light') + t.slice(k.b) : t; }, s);
+function unitsBeside(s) {
+let on = false, out = '', from = 0;
+for (const k of scan(s)) {
+const w = s.slice(k.a, k.b);
+if (k.k === 'name') {
+out += s.slice(from, k.a) + (on && (given(w) || everyOwn(w)) ? longOf(w) : w);
+from = k.b;
+}
+on = k.k === 'num' || (on && (k.k === 'name' || w === '/' || w === '^' || !w.trim()));
+}
+return out + s.slice(from);
 }
 const ownTyped = (s) => (s.includes(AS) ? s.replace(/(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{N}_])/gu, '$1') : s);
 function definitionRead(s, names) {
@@ -1631,7 +1657,7 @@ if (!names.size)
 return s;
 return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w; }).join('');
 }
-return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, ownFactors, unitsKept, ownTyped, definitionRead });
+return Object.freeze({ isUnit, isConstant, kiloOf, unitOf, lettersBefore, inWord, namesIn, placesOf, uses, putAll, put, angleAsT, asX, VARIABLE_AT, OTHER_NAME, WHOLE, LIMITS, nameOf, decidedNames, definitionOf, definitionTyped, ansApart, nameAndBody, LETTERS, unitsOfValues, engineName, isPair, isEngineUnit, ownFactors, unitsKept, unitTaken, constantsKept, unitsBeside, ownTyped, definitionRead });
 })();
 // ---- core/src/mixed.ts
 core.mixed = (function () {
@@ -4841,7 +4867,7 @@ var follows = core.mixed.follows, unitAfter = core.mixed.unitAfter;
 var CIRCULAR = core.functions.CIRCULAR, NUMBER_TEXTS = core.functions.NUMBER_TEXTS;
 var inBrackets = core.names.inBrackets;
 var ownBody = core.symbols.ownBody, ownFunction = core.symbols.ownFunction, ownValue = core.symbols.ownValue;
-var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
+var lettersBefore = core.vars.lettersBefore, putAll = core.vars.putAll, WHOLE = core.vars.WHOLE, LIMITS = core.vars.LIMITS, VARIABLE_AT = core.vars.VARIABLE_AT, inWord = core.vars.inWord, LETTERS = core.vars.LETTERS, isUnit = core.vars.isUnit, isEngineUnit = core.vars.isEngineUnit, engineName = core.vars.engineName, ownFactors = core.vars.ownFactors, isPair = core.vars.isPair;
 const asWritten = (f) => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 const bare = (n) => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n) => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -5165,7 +5191,7 @@ function namesPut(s, names, typed) {
 const all = names.map((n, i) => ({ n, to: '#' + (9000001 + i) })).filter((v) => s.includes(v.n));
 if (!all.length)
 return typed;
-const measured = scan(s).some((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && w.length > 1 && isUnit(w) && !names.includes(w) && Array.from(w).every((c) => names.includes(c)) && /[\p{L}\p{N})½¼¾⅓][ \u00a0]*$/u.test(s.slice(0, k.a)); });
+const measured = scan(s).some((k) => { const w = s.slice(k.a, k.b); return k.k === 'name' && w.length > 1 && isEngineUnit(w) && !names.includes(w) && Array.from(w).every((c) => names.includes(c)) && /[\p{L}\p{N})½¼¾⅓][ \u00a0]*$/u.test(s.slice(0, k.a)); });
 const o = measured ? parse(s) : null, cut = (t) => t.length - (/\s*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)(?!.*(?:(?<![\p{L}\p{N}_])to(?![\p{L}\p{N}_])|→)).*$/su.exec(t) || [''])[0].length;
 if (o)
 return o.k === 'to' && names.includes(o.to) ? typed.slice(0, cut(typed)) + s.slice(cut(s)) : typed;

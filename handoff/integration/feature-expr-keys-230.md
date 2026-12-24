@@ -3,6 +3,7 @@
 オーナーの頼み（12-24 11:41「ここでも数式を入力しやすくして下さい」、11:46「^, = を中々見つからない」、11:47「数学記号も」）と、レビュー担当の 11:47・11:49・12:06・12:17（D-164）の指示。
 
 - 基点：stage/2.3.0-c 79a530d6 に feature/expr-keys-222 0fc04de6（release/2.2.1 5442d501 が基点）を取り込んだ物。**このため 2.2.1（58）の直しも全部入っています。** 取り込みでぶつかったのは persist.ts、0080、0150（applyHistEdit：2.2.1 の hold と 2.3.0 の madeOf・own の両方を残した）、翻訳 8 言語（両方を残した）。
+- その後、stage/2.3.0-d 1eb4bc59 も取り込んだ（9f2fa0e9）。ぶつかったのは 0340 の 1 か所（両方を残した）。
 - 新しいライブラリはありません。エンジン（bridge）も変えていません。
 
 ## できたこと
@@ -33,12 +34,12 @@
 
 | 試験 | 結果 |
 |---|---|
-| tests/ui/test-exprkeys230.js（グラフ、EK01〜EK13） | @EK@ |
-| tests/ui/test-exprboxes230.js（すべての画面を回る。411×891、360×500、740×360、360×640 特大） | @XB@ |
+| tests/ui/test-exprkeys230.js（グラフ、EK01〜EK13） | 14 / 14 |
+| tests/ui/test-exprboxes230.js（すべての画面を回る。411×891、360×500、740×360、360×640 特大） | 4 / 4（55 の欄、220 回のタップ） |
 | tests/refactor/expr-keys-230.cjs（キーのない式の欄があると落ちる。CI に追加） | 2 / 2 |
-| CI のうち tests/refactor の 69 本 | @RT@ |
-| npm test | 443 / 443 |
-| まわりの画面の試験 | @MORE@ |
+| CI のうち tests/refactor の 69 本 | 全部合格（一時ファイルの場所を /dev/shm にして。ratchet-guard は d を取り込む前に 116 / 116） |
+| npm test | 469 / 469 |
+| まわりの画面の試験 | graphlow221 8、grapharea221 13、graph200 13、review8graph 10、lowscreen221 5、entrywalk221 4、ui230-modes 59、ui230-doors 6、notememos210 4、memoundo221 4、i2-stats 1、statsreview6 8、shapesizes221 17、undodefs221 4、backup210 14（d を取り込む前、全部合格）。取り込んだ後にもう一度：exprkeys230 14、exprboxes230 4、ui230-modes 59、ui230-doors 7、lowscreen221 5、tests/refactor 68 本、npm test 469（全部合格） |
 
 まだしていないこと：実機（SH-M26）での確認、全体試験、説明書と「新しいこと」の文。
 
