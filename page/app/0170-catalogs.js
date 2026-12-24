@@ -486,10 +486,13 @@
   // ((2.2.1, NG-104, the owner's decision D-145) a word that is no name, divided into units and letters or into a function and the rest (sixteen, cost): how it was
   // read, once for each, after = (QalcCore.words). The engine tells its reading of the word alone; what it does not know in it, it says itself
   Bridge.wordNotes = async (expr) => {
-    const e = Bridge.typedOf(String(expr || '')), out = [];
-    if (!/[A-Za-z]{4}|K[A-Za-zΩ]/.test(e)) return out;
+    const e = Bridge.typedOf(String(expr || '')), out = [], words = /[A-Za-z]{4}|K[A-Za-zΩ]/.test(e);
+    if (!words && !definedVars.size) return out;
     const n = QalcCore.tree.parse(e);
     if (n.k === 'other' || n.k === 'refused') return out;
+    // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
+    for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
+    if (!words) return out;
     for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
       let read = w.read;
       if (!read) {

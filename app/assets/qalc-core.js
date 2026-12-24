@@ -8496,7 +8496,7 @@ return Object.freeze({ APPROX_DEC, firstPart, wrapValue, legacyInsertText, appro
 })();
 // ---- core/src/words.ts
 core.words = (function () {
-var isUnit = core.vars.isUnit, kiloOf = core.vars.kiloOf, VARIABLE_AT = core.vars.VARIABLE_AT;
+var isEngineUnit = core.vars.isEngineUnit, isUnit = core.vars.isUnit, kiloOf = core.vars.kiloOf, unitsKept = core.vars.unitsKept, VARIABLE_AT = core.vars.VARIABLE_AT;
 var givenNames = core.symbols.givenNames;
 var parts = core.tree.parts, whereGives = core.tree.whereGives;
 const RUN = /^[A-Za-z]{4,}$/, FREE = /^(?:[xyzei]|pi)+$/;
@@ -8574,6 +8574,27 @@ out += (out === '' || t === ')' || t === ',' || /[(\s]$/.test(out) || (t === '('
 });
 return out;
 }
-return Object.freeze({ wordsOf, readingOf });
+function ownAsUnits(n, s) {
+const out = [];
+const factors = (x) => (x.k === 'prod' ? x.x.flatMap((f) => factors(f.v)) : [x]), base = (x) => (x.k === 'pow' ? base(x.base) : x);
+const look = (x) => {
+if (x.k !== 'prod') {
+parts(x).forEach(look);
+return;
+}
+const l = factors(x), unit = l.some((f) => { const y = base(f); return y.k === 'name' && y.as === 'word' && isEngineUnit(y.name) || (y.k === 'name' && y.as === 'word' && y.name.length === 1 && isUnitLetter(y.name)); });
+l.forEach((f, i) => {
+const y = base(f), q = l[i - 1], long = y.k === 'name' && y.as === 'own' && !y.unit ? unitsKept(y.name) : '';
+if (unit && long && y.k === 'name' && long !== y.name && q && q.k === 'num' && /^\s?$/.test(s.slice(q.b, y.a)) && !out.some((o) => o.name === y.name))
+out.push({ name: y.name, unit: long });
+if (f.k !== 'name' && f.k !== 'num')
+parts(f).forEach(look);
+});
+};
+look(n);
+return out;
+}
+const isUnitLetter = (c) => /^[gmstLJWVNACKFHTSBdhl]$/.test(c);
+return Object.freeze({ wordsOf, readingOf, ownAsUnits });
 })();
 })();

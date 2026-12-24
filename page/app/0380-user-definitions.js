@@ -98,6 +98,13 @@
     if (fn) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this renaming, in the order sent
     return { made: true, error: r.saved === false ? deletedNotSaved(d.name) : '' };
   }
+  // ((2.3.0, NG-370) a saved variable given another value with := stays saved, with that value: until then it had it only until QCalc was closed, and the old one came back
+  // then, though the list showed the new one with no word "temporary")
+  async function keepSaved(name) {
+    const r = await userDefs(), d = r.ok && r.variables.find((x) => x.name === name);
+    const e = d && !d.temporary ? await defineAgain('variable', name, name, d.value, false) : '';
+    if (e) toast(e, 4000);
+  }
   // what these names are now, for an Undo: a name given another value since is not put back over it (R14)
   async function defsNow(kind, ...names) {
     const r = await userDefs();
@@ -261,7 +268,8 @@
         const r = await saveDefinition(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');
-        toast(err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました')));
+        const said = err ? [] : await Bridge.wordNotes(params.value || params.expr); // (9.8 m/s² with an m of the user's: NG-369)
+        toast([err ? localMessage(err.text) : (r.saved === false ? tr('t.set-but-it-could-not-be.d1fee5', 'Set, but it could not be saved to a file', '設定しましたが、ファイルに保存できませんでした') : tr('t.saved.c0ae8f', 'Saved', '保存しました'))].concat(said).join(' · '), said.length ? 6000 : undefined);
         clear.forEach((i) => { i.value = ''; });
         if (cmd === 'define_func') tempFuncs.delete(params.name); // (saved now: no longer temporary) // await-ok: after the engine's answer to this definition, in the order sent
         invalidateCatalogs();
