@@ -1,6 +1,6 @@
 // QCalc 2.3.0: the three screens of the calculator (Simple, Functions, Convert) looked at in every language, on small, low and wide screens, letters 100 % and 200 %, light and dark, and the six calculators of QCalc Pro:
 //   WM01  the field (Convert: the box typed into) in sight, a line of it at least (NG-150)
-//   WM02  the keys on the screen (at 430 px of height the lowest rows are under it, as in 2.2.1; 14 px of the last row at 520 px), none under 32 × 30 px (the tabs of the keys on a low screen, as in 2.2.1), none covered
+//   WM02  the keys on the screen (Scientific: 41 px of the last row are under it at 430 px of height, 40 in 2.2.1), none under 32 × 30 px (the tabs of the keys on a low screen, as in 2.2.1), none covered
 //   WM03  the measures of lib-ui-audit.js: nothing wider than the screen, cut, split, or over something else, every text 4.5:1
 //   WM--  no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-modeslook230.js [--lang ja,de] [--shots <folder>]
@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
 const lib = require('./lib-review210.js'), { audit } = require('./lib-ui-audit.js'), { still } = require('./lib-ui-screens.js');
 const argv = process.argv.slice(2), opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : argv[i + 1]; };
 const BASE = argv.find((a) => /^https?:/.test(a)) || process.env.BASE || 'http://127.0.0.1:8877/', SHOTS = opt('shots', '');
-const LANGS = opt('lang', 'ja,en,de,es,fr,it,pt-BR,id,ko,zh-TW').split(','), SIZES = [[411, 926], [360, 740], [320, 640], [320, 568], [411, 520], [411, 430], [740, 360], [926, 411], [640, 320]];
+const LANGS = opt('lang', 'ja,en,de,es,fr,it,pt-BR,id,ko,zh-TW').split(','), SIZES = [[411, 926], [360, 740], [320, 640], [320, 568], [411, 520], [411, 470], [411, 430], [740, 360], [926, 411], [640, 320]];
 const C = lib.counter('WM'), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const bad = { WM01: new Map(), WM02: new Map(), WM03: new Map() };
 const put = (id, key, where) => { const m = bad[id]; if (!m.has(key)) m.set(key, []); m.get(key).push(where); };
@@ -29,7 +29,7 @@ const put = (id, key, where) => { const m = bad[id]; if (!m.has(key)) m.set(key,
         return { sight: Math.max(0, ...f), over: Math.round(low - innerHeight), small: sizes.filter((s) => s[1] < 32 || s[2] < 30), covered: on };
       });
       if (r.sight < 20) put('WM01', mode + ' ' + w + 'x' + h + (big ? ' 200%' : ''), lang + (dark ? '/dark' : '') + (skin ? '/' + skin : '') + ' ' + r.sight);
-      if (h > 430 && r.over > 14) put('WM02', mode + ' ' + w + 'x' + h + (big ? ' 200%' : '') + ' keys below the screen', lang + (dark ? '/dark' : '') + (skin ? '/' + skin : '') + ' ' + r.over);
+      if (r.over > (mode === 'func' ? (h === 430 ? 41 : 1) : 0)) put('WM02', mode + ' ' + w + 'x' + h + (big ? ' 200%' : '') + ' keys below the screen', lang + (dark ? '/dark' : '') + (skin ? '/' + skin : '') + ' ' + r.over);
       if (r.small.length) put('WM02', mode + ' ' + w + 'x' + h + (big ? ' 200%' : '') + ' small', lang + ' ' + JSON.stringify(r.small.slice(0, 3)));
       if (r.covered.length) put('WM02', mode + ' ' + w + 'x' + h + (big ? ' 200%' : '') + ' covered', lang + ' ' + r.covered.slice(0, 4).join(','));
       const m = await P.evaluate('(' + audit.toString() + ')({})');

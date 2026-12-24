@@ -3880,6 +3880,8 @@ html.key-hints .grid.easy-grid { row-gap: 6px; margin-top: 0; } html.key-hints .
 html.km-conv .grid.easy-grid { gap: 5px 6px; }
 html.km-conv .grid.easy-grid .key { height: 50px; }
 @media (max-height: 640px) { .grid.easy-grid, html.km-conv .grid.easy-grid { row-gap: 4px; } .grid.easy-grid .key { height: 52px; } html.km-conv .grid.easy-grid .key { height: 48px; } }
+/* ((2.3.0, NG-846) lower still (a split screen): Conversion's rows share what is left, or the row of 0 and = went under the screen (54 px at 430) */
+@media (max-height: 484px) { html.km-conv .grid.easy-grid .key { height: clamp(36px, calc((100vh - 244px) / 5), 48px); } }
 /* the pane of Convert in the place of the field: the kinds in one row (scrolled sideways), a unit and its value on each of two lines, ⇅ beside them */
 html.km-conv .entry { display: none; }
 body:is(.cform-open, .hselect) .convpane { display: none; }
