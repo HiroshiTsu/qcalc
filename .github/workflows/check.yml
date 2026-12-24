@@ -435,6 +435,10 @@ jobs:
       - name: Answers with an exponent of many millions, kept as ans (tests/engine/great-answers.cjs)
         if: always() && !matrix.variant
         run: node tests/engine/great-answers.cjs --slow 8000
+      # (2.2.1, NG-434: the engine ended by a segmentation fault)
+      - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/ans-in-itself.cjs
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
