@@ -449,7 +449,7 @@
       // the region) and the shape of the cross sections, with k of the rectangle and A(s) of one's own
       kind: saved.kind === 'sec' ? 'sec' : 'rev', slices: saved.slices !== false, nSlices: Math.max(1, Math.min(40, Number(saved.n) || 8)), shape: SEC_SHAPES.some((x) => x[0] === saved.shape) ? saved.shape : 'sq',
       sk: typeof saved.sk === 'string' ? saved.sk : '1/2', own: typeof saved.own === 'string' ? saved.own : 's^2/2' };
-    const k = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: 'k', value: typeof saved.k === 'string' ? saved.k : '−1', 'aria-label': tr('t.k-of-the-axis.f61030', 'k of the axis', '軸の k') });
+    const k = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', placeholder: 'k', value: typeof saved.k === 'string' ? saved.k : '−1', 'aria-label': tr('t.k-of-the-axis.f61030', 'k of the axis', '軸の k') });
     const kErr = el('div', { class: 'form-hint warn', role: 'alert' });
     const kRow = el('span', { class: 'rev-k' }, el('span', { class: 'rev-k-lbl', text: 'k =' }), k);
     const btns = REV_AXES.map(([key, label]) => tapButton({ text: label, 'aria-label': tr('t.axis.23e13c', 'Axis: ', '軸：') + label }, () => { if (key !== R.axis) { revUndoable(); setAxis(key); } }));
@@ -523,8 +523,8 @@
     };
     const shapeBtns = {};
     for (const [key] of SEC_SHAPES) shapeBtns[key] = shapeBtn(key);
-    const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.sk, 'aria-label': tr('t.k-of-the-rectangle-height-k.8ad2f0', 'k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
-    const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('t.area-a-s-of-one-cross.cace52', 'Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
+    const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: R.sk, 'aria-label': tr('t.k-of-the-rectangle-height-k.8ad2f0', 'k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
+    const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': 's', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('t.area-a-s-of-one-cross.cace52', 'Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
     for (const inp of [skIn, ownIn]) inp.addEventListener('change', () => { save(); computeRevolution(); });
     // ((2.2.1, stage 3, K4) another number format: k and the cross sections written in it (as they are kept)
     store.onFormat('qalc.rev', () => ({ k: k.value, sk: skIn.value, own: ownIn.value }), (v) => { k.value = v.k; skIn.value = v.sk; ownIn.value = v.own; });

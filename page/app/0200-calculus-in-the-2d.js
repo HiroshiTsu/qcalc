@@ -3,7 +3,7 @@
   // mark its zeros and extrema (found in the drawn values, made precise by the engine).
   function buildCalc2d() {
     const f = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') });
-    const at = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.x-of-the-tangent.31162e', 'x of the tangent', '接線の x') });
+    const at = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'a', 'aria-label': tr('t.x-of-the-tangent.31162e', 'x of the tangent', '接線の x') });
     const out = el('div', { class: 'area-cross' });
     const sel = () => P.series[Number(f.value)];
     // ((1.18.1, the review of 11-30) with no line y = f(x) (parametric, polar or implicit lines alone) the four buttons below did
@@ -31,7 +31,7 @@
         tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${shownExpr(s1.expr)})`); }),
         tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示'), 'data-act': 'zeros' }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
       el('div', { class: 'plot-range', 'data-row': 'tangent' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
-        tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
+        tapButton({ class: 'btn primary', 'data-fk-do': '', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
           const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }

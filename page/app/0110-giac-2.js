@@ -24,28 +24,6 @@
   // ((2.1.0, found with LOW-4) the calculations of = whose answer was not kept in the history (1/0, sqrt(, foo(3) …): the engine took it
   // as ans all the same (the event "ans" with its id); the page gives the newest line's ans again (ansAgain)
   const unkeptAns = new Set(); // cache-ok: state (the session)
-  function ansAgain(r) {
-    if (!came(r)) return; // (the engine kept no new ans)
-    unkeptAns.add(r.id);
-    if (unkeptAns.size > 20) unkeptAns.delete(unkeptAns.values().next().value);
-    // ((2.1.0, fix/cas-wrong, B-10 H08) the engine takes back what it kept (unstore: ans … ans5 as before this =, one = that records
-    // no line keeps nothing). An engine that cannot (started again since, or one before 2.1.0's unstore): as before, ans set from the
-    // newest line (as after an edit of the newest line: the app's kept ans is not this one, and until the event "ans" of the set_ans the
-    // page gives it at the next start)
-    if (history.length) setAnsFromPage(true);
-    // (the value held back that this answer made the page give up: held back again at once, so that a request that uses ans, sent
-    // before the reply of unstore, gets it before; it is the newest line's ans either way)
-    if (ansLaterGiven && ansLaterGiven.id === r.id && !ansLater) ansLater = ansLaterGiven.a;
-    Bridge.send('unstore', {}).then((u) => {
-      if (u && u.ok && u.unstored) return;
-      // ((2.1.0, B-10 A02) the line that is ans (not a line of a tool after it); the engine moved ans to ans2 … before set_ans)
-      const k = ansNowIndex();
-      if (k < 0) return;
-      setAnsNos([history[k].n].concat(ansNos.slice(0, 4)));
-      const a = ansBack(history[k]);
-      if (a) Bridge.send('set_ans', a);
-    }).catch(() => { /* (the next = works out as before) */ });
-  }
   // ((2.2.1, JV-6, refactor/native-calls-221) what the phone was asked for (a method of QalcNative: QalcCore.native.CALLS) and could not do, said; until
   // then the button did nothing: a link no app opens, a text too long to share, no printing
   function nativeFailed(name, why) {

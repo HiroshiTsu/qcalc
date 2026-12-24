@@ -96,6 +96,22 @@
   // or two lines). The history itself changes only with =; ✕, back and "As a new line" show the line as it was. The line
   // stays in sight when it grows (revealHistLine, only when it was in sight). Not read out as it changes (no aria-live: the
   // preview under the field is).
+  // ((2.0.0, the review of 12-06) a line of the history kept by a tool of IT: { tool, icon, input, answer, state }; its expression is
+  // empty for the engine (nothing refers to it, it is never worked out again), its answer text (not a value: #12 of it says so)
+  function addToolLine(o) {
+    // ((2.2.0, ChatGPT's 2nd review, QRF-69, QRF-70) room and a number for the line, said before (until then "Kept" while 300 ★ lines took it away)
+    if (!histStore.room()) return;
+    if (histEdit) endHistEdit(true);
+    if (kept) releaseKept('clear');
+    const t = TOOLS.find((x) => x[0] === o.tool);
+    histStore.add(Object.assign({ tool: o.tool, icon: o.icon || (t ? t[2] : '◆'), tin: clip(String(o.input || ''), 2000), expr: '', result: clip(String(o.answer || ''), 4000), state: o.state ? store.saved.encode('qalc.it.' + o.tool, o.state, store.form()) : null, base: 10, angle: S.angle, msgs: [], t: clock.now() }, o.mini ? { mini: o.mini } : {}, o.value !== undefined ? { input: o.value } : {}));
+    histStore.keep(history);
+    historyChanged();
+    if (o.value !== undefined) histStore.asAns(history[history.length - 1]);
+    histEl.scrollTop = histEl.scrollHeight;
+    histPinned = true;
+    toast(tr('t.kept-in-the-history.482679', 'Kept in the history', '履歴に残しました'), 1800);
+  }
   onScreen(() => { if (histEdit) syncLiveRow(); });
   function syncLiveRow() {
     const H = histEdit && history.indexOf(histEdit.h) >= 0 ? histEdit.h : null;

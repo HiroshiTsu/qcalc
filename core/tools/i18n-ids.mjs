@@ -40,7 +40,7 @@ const IT_FORMS = { T: 0, TF: 0, SetErr: 0, TC: 1 };
 export function scope() {
   const out = readdirSync(PARTS).filter((f) => f.endsWith('.js')).sort().map((f) => ({ file: join(PARTS, f), name: 'page/app/' + f, forms: PAGE_FORMS }));
   const tool = (f, forms) => ({ file: join(ASSETS, f), name: 'app/assets/' + f, forms });
-  out.push(tool('engine-bridge.js', { tr: 0 }));
+  out.push(tool('engine-bridge.js', { tr: 0 }), tool('qc-keys.js', { tr: 0 }));
   for (const f of readdirSync(ASSETS).filter((x) => /^it(-[a-z]+)?\.js$/.test(x)).sort()) out.push(tool(f, f === 'it-trace.js' ? Object.assign({ err: 1 }, IT_FORMS) : IT_FORMS));
   out.push(tool('cad.js', { T: 0, TF: 0, TC: 1 }), tool('ar.js', { T: 0, TF: 0, TC: 1 }), tool('tech.js', { T: 0, TF: 0 }));
   return out;

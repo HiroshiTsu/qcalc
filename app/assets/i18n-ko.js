@@ -15,6 +15,12 @@
     "t.date.eb9a4b (time)": "날짜와 시간",
     "t.ok.9ce3bd (notice)": "확인",
     "t.a-day.4286c1 (rate)": "1일당",
+    // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
+    "t.the-keys-of-qcalc.953379": "QCalc 키",
+    "t.the-keyboard-of-the-phone.ea4a4f": "휴대폰 키보드",
+    "t.the-next-formula-a-new-line.db3b15": "다음 식(줄 바꿈)",
+    "t.next.bc9819": "다음",
+    "t.keys-for-the-formula.787c1b": "수식 키",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0}은(는) 계산에 쓸 수 없습니다. {1}",
     "t.letters-unknowns-not.0d7890": "{0}은(는) 상수가 아니라 문자(미지수)입니다. 상수는 이름으로: fine_structure, golden 등",

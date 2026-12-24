@@ -27,6 +27,12 @@
     "t.date.eb9a4b (time)": "Fecha",
     "t.ok.9ce3bd (notice)": "Entendido",
     "t.a-day.4286c1 (rate)": "Por día",
+    // 2.2.2 (feature/expr-keys-222): the keys for the formulas typed on a panel
+    "t.the-keys-of-qcalc.953379": "Teclas de QCalc",
+    "t.the-keyboard-of-the-phone.ea4a4f": "Teclado del teléfono",
+    "t.the-next-formula-a-new-line.db3b15": "Siguiente fórmula (línea nueva)",
+    "t.next.bc9819": "Siguiente",
+    "t.keys-for-the-formula.787c1b": "Teclas para la fórmula",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} no se puede usar en un cálculo: {1}",
     "t.letters-unknowns-not.0d7890": "{0}: letras (incógnitas), no constantes. Las constantes, por su nombre: fine_structure, golden…",

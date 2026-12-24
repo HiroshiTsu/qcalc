@@ -27,7 +27,7 @@
     // (no "Volume" and "Surface area" buttons since 1.8.1: both values are always calculated, and
     // the buttons only replaced the two values with one of them)
     const rangeText = el('span', { class: 'form-hint' });
-    const R = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'R', 'aria-label': tr('t.radius-r.5ee959', 'Radius R', '半径 R') });
+    const R = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'R', 'aria-label': tr('t.radius-r.5ee959', 'Radius R', '半径 R') });
     const bRect = tapButton({ text: tr('t.rectangle.c15869', 'Rectangle', '長方形') }, () => setRegion('rect')), bDisk = tapButton({ text: tr('t.disk.ef9952', 'Disk', '円') }, () => setRegion('disk'));
     // 1.11.0: the part enclosed by the surfaces (computeEnclosed), found by itself; encText says what it is.
     // Its button comes after the rectangle and the disk, so those two stay where they were
@@ -62,7 +62,7 @@
         for (const part of row) {
           if (typeof part === 'string') { r.append(el('span', { text: part })); continue; }
           const [key, ph] = part, area = key === 'ineq';
-          const inp = el(area ? 'textarea' : 'input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: ph, 'aria-label': kname + ' ' + ph, class: area ? 'cus-ineq' : 'cus-in cus-' + key });
+          const inp = el(area ? 'textarea' : 'input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': 'x y', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': kname + ' ' + ph, class: area ? 'cus-ineq' : 'cus-in cus-' + key });
           if (area) inp.rows = 2;
           inp.value = v[key] || '';
           inp.addEventListener('input', () => { C.vals[C.kind][key] = inp.value; inp.removeAttribute('aria-invalid'); saveC(); });

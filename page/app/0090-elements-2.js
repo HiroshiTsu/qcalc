@@ -1,3 +1,13 @@
+  function focusExpr() {
+    // with inputmode="none" this only shows the caret, not the system keyboard
+    // (the box of an open calculus form gets the focus instead of the input field)
+    // ((1.16.2, E2) or the box of the line being edited, when the caret is there)
+    const c = !editTarget && liveCellOn && histEdit && histEdit.cell && histEdit.cell.isConnected ? histEdit.cell : null;
+    const f = c || tgt();
+    if (document.activeElement !== f) {
+      try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); }
+    }
+  }
   // Japanese keyboards produce full-width characters (１＋２, ｘ, （）), 円 or ￥ for yen, and
   // "ー" for minus. Each replacement is one character for one, but for the letters of the notation (𝑥).
   // "ー" is only replaced next to numbers, so names such as コーヒー stay as they are.
