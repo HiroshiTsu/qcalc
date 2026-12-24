@@ -257,7 +257,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-24: isolate_x_sub() reads no freed term (NG-433); solutions that were wrong, missing or none (NG-447, NG-448, NG-450, NG-454, NG-459, NG-463, NG-464).
++    Modified for QCalc by HiroshiTsu, 2026-12-24: isolate_x_sub() reads no freed term (NG-433); solutions that were wrong, missing or none (NG-447, NG-448, NG-450, NG-454, NG-459, NG-463, NG-464, NG-467).
  */
  
  #include "support.h"

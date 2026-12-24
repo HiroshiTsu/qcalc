@@ -641,5 +641,7 @@
 ["temperature-differences", "10 K/min to °C/min", "10 °C/min"],
 ["temperature-differences", "20 °C to °F", "68 °F"],
 ["temperature-differences", "20 °C to K", "293.15 K"],
-["temperature-differences", "5 Btu/(lb °F) to J/(kg K)", "20934 J/(kg·K)"]
+["temperature-differences", "5 Btu/(lb °F) to J/(kg K)", "20934 J/(kg·K)"],
+["temperature-differences", "(33.8 °F)/(oC)", "1"],
+["temperature-differences", "12e-6/°C*50 K", "0.0006"]
 ]
