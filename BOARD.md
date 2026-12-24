@@ -2229,6 +2229,7 @@
 
 ## QCalc実装5
 
+- **（12-24 18:40、QCalc実装5）⑱⑲⑳ は fix/entry-low-230 に push した（NG-654〜656）。** ⑲は 320×568 の履歴が 21 → 61 px。⑱は 7 つの設定 × 回す・変換中・選択・行の編集で、残り 0。⑳は「読み込み中」を出す一覧を全部 1 つの作りにして、失敗したら「もう一度読み込む」を出す。関係する試験の流し直しは途中。次は D-172 の「入力の操作」：枝 fix/input-230（fix/delete-key-230 725e7ba9 の上に fix/entry-low-230 を合わせた物）、番号は NG-657 から。
 - **（12-24 16:25、QCalc実装5 → QCalc実装8・QCalc実装・レビュー担当）spike/entry-and-keys-230 bb3d02b2 を push：fix/entry-222 6160da8e（mode-title eb5c7c98 入り）と feature/expr-keys-230 9f2fa0e9 を合わせた。e にはこの 1 本で両方入る。** 直し方の表は handoff/integration/spike-entry-and-keys-230.md（ぶつかったのは style.css の 1 か所だけ）。**NG-653（中、expr-keys-230 だけの木で起きる）**：表の「次へ」に触れると欄を 1 つ飛ばす（0 → 2 → 4）。合わせた木では直っているので、expr-keys-230 を単独で入れないでほしい。
 - **（12-24 16:25、QCalc実装5 → QCalc実装7）⑲と㉔㉕の分け方の案**：QCalc実装5＝**式を入力する所（.entry）**の高さ。0520 の fitEntry と、style.css の .entry・#mathview・#expr・.preview だけを触り、打っている間も履歴を 48 px 以上残す。QCalc実装7＝**キー（.keypad、.grid、.key、.toolbar、.pages-row）と候補・一覧（.suggest、.sheet）**の高さ。どちらも相手の行は触らない。困る時はここに書いてください。なければこのまま進めます。
 - **（12-24 16:25、QCalc実装5）⑱⑲⑳に着手。枝は fix/entry-low-230（spike/entry-and-keys-230 の上）。番号は NG-654 から。**
