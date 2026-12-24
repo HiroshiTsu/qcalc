@@ -403,7 +403,7 @@ function write1(n: Tree, w: Where): string {
     // (−3 dBm is the level (−3) dBm, 0.5 mW, not −(3 dBm): the minus goes with the number, NG-201)
     case 'neg': { const l = leveled(n.x); if (l) return write1(l, w);
       // (NG-583: −10 °C is −10 of them, 14 °F; the opposite of 10 °C is −283.15 K for the engine, and −10 °C = 14 °F was false)
-      if (n.x.k === 'prod' && n.x.x[0].v.k === 'num' && n.x.x.slice(1).some((f) => f.v.k === 'name' && f.v.as !== 'own' && WARM.test(f.v.name))) return write1({ ...n.x, x: [{ ...n.x.x[0], v: { k: 'group', x: { ...n, x: n.x.x[0].v, b: n.x.x[0].v.b }, a: n.a, b: n.x.x[0].v.b } as Tree }, ...n.x.x.slice(1)] }, w);
+      if (n.x.k === 'prod' && n.x.x.slice(1).some((f) => f.v.k === 'name' && f.v.as !== 'own' && WARM.test(f.v.name))) return write1({ ...n.x, x: [{ ...n.x.x[0], v: { k: 'group', x: { ...n, x: n.x.x[0].v, b: n.x.x[0].v.b }, a: n.a, b: n.x.x[0].v.b } as Tree }, ...n.x.x.slice(1)] }, w);
       return '-' + as(n.x, w); }
     case 'time': { const [h, m, s] = n.text.split(':'); return '(' + h + '+(' + m + '/60)' + (s ? '+(' + s + '/3600)' : '') + ')'; }
     case 'hole': return ''; // (the engine says what it leaves out)

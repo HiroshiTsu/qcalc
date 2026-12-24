@@ -5298,7 +5298,7 @@ case 'neg': {
 const l = leveled(n.x);
 if (l)
 return write1(l, w);
-if (n.x.k === 'prod' && n.x.x[0].v.k === 'num' && n.x.x.slice(1).some((f) => f.v.k === 'name' && f.v.as !== 'own' && WARM.test(f.v.name)))
+if (n.x.k === 'prod' && n.x.x.slice(1).some((f) => f.v.k === 'name' && f.v.as !== 'own' && WARM.test(f.v.name)))
 return write1({ ...n.x, x: [{ ...n.x.x[0], v: { k: 'group', x: { ...n, x: n.x.x[0].v, b: n.x.x[0].v.b }, a: n.a, b: n.x.x[0].v.b } }, ...n.x.x.slice(1)] }, w);
 return '-' + as(n.x, w);
 }
