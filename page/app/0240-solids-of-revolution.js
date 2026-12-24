@@ -557,7 +557,7 @@
     // ((1.18.1) a parametric or polar line: which one (when there are several), and what is turned)
     const curveSel = el('select', { 'aria-label': tr('t.line-to-turn.c75cef', 'Line to turn', '回す線') });
     curveSel.addEventListener('change', () => { R.curveIdx = Number(curveSel.value) || 0; computeRevolution(); });
-    const curveRow = el('div', { class: 'plot-range rev-curve-row', hidden: true }, el('span', { text: tr('t.line.ea9676', 'Line', '線') }), curveSel);
+    const curveRow = el('div', { class: 'plot-range rev-curve-row', hidden: true }, el('span', { text: tr('t.line.ea9676 (curve)', 'Line', '線') }), curveSel);
     const curveHint = el('div', { class: 'form-hint rev-curve-hint', hidden: true, text: tr('t.the-region-of-the-line-is.b76661', 'The region of the line is turned once around the axis: an open line with the axis, a closed line inside it (on both sides of the axis, the half on one side, the side that holds the other when folded). Tap an axis to turn around it.', '線の領域を軸のまわりに 1 回転させた立体です。開いた線は軸との間、閉じた線は内側（軸の両側にあるときは片側の半分：折り返すともう片側が入る側）。軸をタップすると、回す軸が変わります。') });
     const box = el('div', { class: 'rev-box' }, kinds, curveRow, axisRow, secRow,
       kErr, proRow, msg, outs, method, pappus, slicesRow, more, view, stlBtn, exRow,
@@ -576,11 +576,13 @@
     });
     Object.assign(R, { box, toggle, kinds, k, kErr, kRow, msg, outs, moreOuts, more, method, pappus, view, proRow, show3d, stlBtn, setAxis, setKind, setShape, skIn, ownIn, open: () => { if (box.hidden) { R.opening = true; try { toggle.click(); } finally { R.opening = false; } } },
       curveSel, curveRow, curveHint, fxHint, slicesRow, curveIdx: 0 });
+    // (NG-618) open or not first: the three below save, and the box still closed was saved over one left open (closed from the second start on)
+    box.hidden = !saved.open;
     showSlices();
     setAxis(R.axis, true);
     setShape(R.shape, true);
     setKind(R.kind, true);
-    if (saved.open) { box.hidden = false; toggle.classList.add('on'); toggle.setAttribute('aria-expanded', 'true'); }
+    if (saved.open) { toggle.classList.add('on'); toggle.setAttribute('aria-expanded', 'true'); }
     return R;
   }
   // The theorem of Pappus and Guldinus (1.12.0, B2): when the region is on one side of the axis, its

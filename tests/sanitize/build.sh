@@ -2,7 +2,7 @@
 # A test build of the engine (bridge/qalc-engine.cc) with the sanitizers of GCC (2.2.0, D-056 【２】): AddressSanitizer (memory: out of
 # bounds, use after free, leaks) and UndefinedBehaviorSanitizer (integer overflow, bad shifts, null, misaligned access …), for the PC
 # (x86-64, glibc) only. The libraries (GMP, MPFR, FLINT, libxml2, libqalculate 5.13.2 with QCalc's patches) are built from the same
-# tarballs (third_party/) with the system's GCC, without sanitizers, -O1 -g; the engine itself with them. Not for the app: the engine of
+# tarballs (third_party/) with the system's GCC, -O1 -g; the engine itself and libqalculate (2.3.0) with the sanitizers, the others without. Not for the app: the engine of
 # the app is built by build-engine.sh (zig, static, Android).
 # Usage: tests/sanitize/build.sh <work dir>     → <work dir>/qalc-engine-asan (a few minutes for the engine; the libraries once, ~40 min)
 set -euo pipefail
@@ -42,6 +42,9 @@ lib libxml2 libxml2-2.15.4 --without-python --without-zlib --without-lzma --with
 if [ ! -f "$B/libqalculate.done" ]; then
   [ -x "$S/libqalculate-5.13.2/configure" ] || (cd "$S/libqalculate-5.13.2" && NOCONFIGURE=1 ./autogen.sh > "$B/lq-autogen.log" 2>&1)
   export CPPFLAGS="-I$PREFIX/include -DQALC_USE_ARB" LDFLAGS="-L$PREFIX/lib"
+  # (2.3.0, NG-433: libqalculate is watched too, not the engine's entry alone: x - pi = 2pi read memory that it had freed itself, and only a clang build of fuzz.sh said so. Its own programs run
+  # while it is built (the definitions), so their leaks are not looked for)
+  export CFLAGS="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" CXXFLAGS="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined" ASAN_OPTIONS=detect_leaks=0
   lib libqalculate libqalculate-5.13.2 --enable-compiled-definitions --disable-insecure --without-libcurl --without-icu --without-gnuplot-call --with-readline=no --disable-nls
 fi
 step "engine with AddressSanitizer and UndefinedBehaviorSanitizer"

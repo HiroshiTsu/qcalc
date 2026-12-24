@@ -598,7 +598,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 }
 .item .row1 { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; } /* ((2.2.1, UI-10) the buttons under a name with no room beside them: "Einfügen" was off the screen at 360 px, and the whole list slid sideways) */
 .item .t { font-weight: 600; flex: 1 1 88px; min-width: min-content; max-width: 100%; overflow-wrap: break-word; /* ((2.2.1, fix/random-walk-221, RW-14) the buttons go under a name whose longest word has no room beside them: "Complementar/y" at 320 px with large letters */ hyphens: auto; -webkit-hyphens: auto; font-size: 15px; }
-.item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 8px; }
+.item .t .ja { font-weight: 500; font-size: 13.5px; color: var(--muted); margin-left: 4px; }
 .item .n { font-family: ui-monospace, "Roboto Mono", "Noto Sans Mono", monospace; font-size: 13px; color: var(--accent); margin-top: 3px; overflow-wrap: anywhere; } /* ((2.2.1, UL-05) the names of the arguments whole: it broke them anywhere, "Annu" / "al rate") */
 .item .c { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .item .d {
@@ -1735,9 +1735,10 @@ input.search { min-height: 48px; box-sizing: border-box; }
 /* ((1.17.1, C③) two pages of keys side by side on a large screen (app.js applyDualKeys: 840 dp or more and every key 48 dp or
    more): "123" on the left, the page of functions chosen on the right under its tabs */
 html.dual-keys #app { grid-template-columns: minmax(0, 1fr) var(--keys-w, 50vw); }
-html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "kbbar kbbar" "mem mem" "tool tool" ". tabs" ". prog" "g1 g2"; }
+html.dual-keys .keypad { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; grid-template-areas: "modes modes" "kbbar kbbar" "mem mem" "tool tool" ". tabs" ". prog" "g1 g2"; }
 html.dual-keys .keypad > #progbar { grid-area: prog; }
 html.dual-keys .keypad > .kb-bar { grid-area: kbbar; }
+html.dual-keys .keypad > .keymodes { grid-area: modes; }
 html.dual-keys .keypad > .memrow { grid-area: mem; }
 html.dual-keys .keypad > .toolbar { grid-area: tool; }
 html.dual-keys .keypad > .pages-row { grid-area: tabs; }
@@ -2966,7 +2967,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .bar { background: transparent; border-bottom-color: transparent; }
 :root[data-skin] .title { color: var(--sk-title); }
 /* the history and the input field: the display, an LCD in a frame (its own colors for everything written in it) */
-:root[data-skin] #history, :root[data-skin] .entry {
+:root[data-skin] #history, :root[data-skin] :is(.entry, .convpane) {
   --text: var(--sk-lcd-text); --muted: var(--sk-lcd-muted); --num: var(--sk-lcd-muted); --line: var(--sk-lcd-line);
   --accent: var(--sk-lcd-accent); --accent-text: var(--sk-lcd-accent-text); --accent-soft: var(--sk-lcd-soft); --surface-2: var(--sk-lcd-soft);
   --danger: var(--sk-lcd-danger); --warn: var(--sk-lcd-warn); --ok: var(--sk-lcd-ok); --key-press: var(--sk-lcd-soft);
@@ -2975,7 +2976,7 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 }
 /* (a shallow shadow at the top of the display: a deeper one darkened the line under it (the muted numbers 4.3:1 on Silver and Navy)) */
 :root[data-skin] #history { --surface: var(--sk-lcd-top); background: var(--sk-lcd-top); border-radius: 14px 14px 0 0; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .16); }
-:root[data-skin] .entry { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
+:root[data-skin] :is(.entry, .convpane) { --surface: var(--sk-lcd-bottom); background: var(--sk-lcd-bottom); border-top-color: var(--sk-lcd-line); border-radius: 0 0 14px 14px; margin-bottom: 4px; }
 :root[data-skin] #cform { margin-left: 8px; margin-right: 8px; border-radius: 0 0 14px 14px; }
 /* the keys */
 :root[data-skin] .keypad { background: transparent; border-top-color: transparent; }
@@ -2992,7 +2993,8 @@ html:not([data-wrap="none"]) .r-line:not(.math) { overflow-wrap: anywhere; }
 :root[data-skin] .ptab.on { background: var(--sk-tab-on); color: var(--sk-tab-on-text); box-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 :root[data-skin] .tb-toggle, :root[data-skin] .kb-fold, :root[data-skin] .kb-bar { background: var(--sk-fn); color: var(--sk-fn-text); box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .tb-toggle.on { background: var(--accent); color: var(--accent-text); }
-:root[data-skin] .chip { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
+/* (not the one chosen: its own rule, .cad-unit.on, says how it looks; this one was stronger, and the unit chosen for a drawing looked like the others, NG-236: test-chosen230.js) */
+:root[data-skin] .chip:where(:not(.on, [aria-pressed="true"], [aria-checked="true"], [aria-selected="true"])) { background: var(--sk-fn); color: var(--sk-fn-text); border-color: transparent; box-shadow: var(--sk-key-shadow); }
 :root[data-skin] .icon-btn { color: var(--sk-title); }
 /* (the chosen chips and toggles of the tools and the graph: the operator keys' text on the soft accent in the standard look; in a theme
    --sk-soft-text, checked on it by skins.py (Retro's operator keys are light with dark letters: 1.84:1 there)) */
@@ -3838,8 +3840,74 @@ body.typing-next #history .h-steps { display: none; }
 .panel-body :is(.digits-all, .dev-review-now, .dev-try3d) { max-width: 100%; white-space: normal; height: auto; }
 /* ((2.2.1, UI-13) what is on top has the focus when it opens: no frame around the whole of it */
 :is(.panel, .sheet, .drawer):focus { outline: none; }
+/* ((2.3.0, D-122, proposal 2) "Paste" at the right end of the empty field, where the answer comes: under its placeholder, so that nothing moves;
+   36 px to see, 48 px to touch) */
+.clip-btn { position: absolute; right: 14px; bottom: 8px; min-height: 36px; max-width: 70%; padding: 4px 18px; border: 0; border-radius: 18px; background: var(--key-op); color: var(--key-op-text); font-size: 15px; font-weight: 600; z-index: 2; }
+.clip-btn::after { content: ""; position: absolute; inset: -6px 0; }
+.clip-btn:active { background: var(--key-press); }
+/* ((2.3.0, D-122 and D-129, proposal 1) Simple, Functions, Convert: the band of three above the keys (app.js KM, page/app/0086). It takes 48 px in
+   all, 40 to see and 4 above and below to touch. The keys of Functions give most of that back to the history (52 → 48 px, 4 px between the
+   rows, as on a low screen before): 20 px less history on a phone, not 48 */
+.keymodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; margin-bottom: 10px; padding: 2px; border-radius: 12px; background: var(--key-fn); box-sizing: border-box; height: 40px; }
+.keypad:has(> .keymodes) { padding-top: 4px; }
+.kmode { position: relative; min-width: 0; padding: 0 2px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font-size: 14.5px; font-weight: 600; touch-action: none; }
+.kmode::before { content: ""; position: absolute; left: -1px; right: -1px; top: -6px; bottom: -6px; }
+.kmode > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kmode.on { background: var(--accent); color: var(--accent-text); }
+.kmode.pressed { filter: brightness(.9); }
+@media (max-width: 599px) {
+  .grid { row-gap: 4px; } .key { height: 48px; }
+  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -4px; bottom: -6px; } /* (⌄ took 2 px of AC, which is 48 px high now) */
+}
+body.cform-open .keymodes, body.hselect .keymodes, .kbd .keymodes { display: none; }
+html:is(.km-easy, .km-conv) :is(.toolbar, .pages-row, #chip-angle) { display: none; }
+html.km-conv .memrow { display: none; }
+.grid.easy-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.grid.easy-grid .key { height: 56px; }
+.easy-grid .key.fn { background: var(--key-num); }
+html.key-hints .grid.easy-grid { row-gap: 6px; margin-top: 0; } html.key-hints .easy-grid .khint { display: none; } /* (a calculator of QCalc Pro: no small letters over these keys, and no room for them) */
+.easy-grid .key:is(.fn, .op, .ctl, .eq) { font-size: 24px; }
+html.km-conv .grid.easy-grid { gap: 5px 6px; }
+html.km-conv .grid.easy-grid .key { height: 50px; }
+@media (max-height: 640px) { .grid.easy-grid, html.km-conv .grid.easy-grid { row-gap: 4px; } .grid.easy-grid .key { height: 52px; } html.km-conv .grid.easy-grid .key { height: 48px; } }
+/* the pane of Convert in the place of the field: the kinds in one row (scrolled sideways), a unit and its value on each of two lines, ⇅ beside them */
+html.km-conv .entry { display: none; }
+body:is(.cform-open, .hselect) .convpane { display: none; }
+.convpane { flex: 0 0 auto; min-width: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 0 14px 4px; }
+.convpane[hidden] { display: none; }
+.convpane .conv-kinds { display: flex; gap: 8px; margin: 0 -14px; padding: 6px 14px; overflow-x: auto; scrollbar-width: none; }
+.convpane .conv-kinds::-webkit-scrollbar { display: none; }
+.convpane .geo-chip::before { top: -7px; bottom: -7px; }
+.convpane .geo-chip { flex: 0 0 auto; min-height: 38px; padding: 4px 14px; border-radius: 19px; font-size: 14px; white-space: nowrap; }
+:root[data-skin] .convpane .geo-chip.on { color: var(--text); }
+.convpane .conv-kinds select { flex: 0 0 auto; max-width: 160px; height: 48px; margin: -6px 0; border: 0; background: transparent; color: var(--accent); font-size: 14px; font-weight: 600; }
+.cp-rows { position: relative; padding-right: 54px; }
+.cp-row { display: flex; align-items: center; gap: 8px; height: 52px; }
+.cp-row + .cp-row { border-top: 1px solid var(--line); }
+.cp-row select { flex: 0 1 auto; width: 54%; min-width: 0; height: 48px; padding: 0 4px 0 8px; border: 0; border-radius: 12px; background: var(--key-op); color: var(--key-op-text); font-size: 14px; text-overflow: ellipsis; }
+.cp-row input { flex: 1 1 0; width: 0; min-width: 0; height: 48px; padding: 0 4px; border: 0; background: transparent; color: var(--text); font-size: 25px; text-align: right; caret-color: var(--accent); }
+.cp-row.on input { font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); outline: none; }
+.convpane .conv-swap { position: absolute; right: 0; top: 28px; min-width: 48px; width: 48px; min-height: 48px; padding: 0; border-radius: 24px; }
+.convpane .geo-msg:empty, .convpane .conv-rates:empty { display: none; }
+.convpane .conv-rates { margin: 2px 0 0; font-size: 12px; }
+@media (min-width: 600px) and (min-height: 300px), (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
+  .convpane { grid-area: entry; }
+}
+@media (orientation: landscape) and (min-width: 480px) and (max-height: 599px) {
+  /* (a phone turned sideways: the band under the field, beside the keys, which keep their height) */
+  #app { grid-template-rows: auto minmax(0, 1fr) auto auto auto; grid-template-areas: "bar keys" "hist keys" "entry keys" "modes keys" "form keys"; }
+  .keymodes { grid-area: modes; margin: 0; border-radius: 0; height: 48px; padding: 4px 14px; background: var(--surface); }
+  .kmode::before { top: -4px; bottom: -4px; }
+  .pages-row { margin-bottom: 6px; } .kb-fold::before, .tb-toggle::before { top: -6px; bottom: -8px; }
+  #expr { min-height: 48px; }
+  .grid.easy-grid .key, html.km-conv .grid.easy-grid .key { height: auto; }
+}
 /* ((2.2.1, refactor/ui-all-screens-221) "Update now" after the time of the rates: 48 px to touch */
 .conv-rates a { display: inline-block; padding: 16px 6px; }
 /* ((2.2.1, UL-11) the range of an area: its boxes 44 px wide or more, the choice of the axis whole */
 .area-box .plot-range > input { min-width: 44px; }
 .area-common .plot-range > select { padding-inline: 4px; min-width: 44px; }
+@media (max-width: 340px) { .cp-row select { font-size: 12.5px; } }
+/* (the page of Bits, six rows and its band of the answer: no room for the band of the three on a phone: the last row was off the screen at 320 × 640; it is back
+   on the other pages) */
+@media (max-height: 820px) and (max-width: 599px) { .keypad:has(> .prog-grid) > .keymodes { display: none; } }

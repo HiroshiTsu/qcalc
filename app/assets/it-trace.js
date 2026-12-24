@@ -10,7 +10,7 @@
   const Q = window.QIT, H = Q.h;
   const { T, TF, el, table, SetErr, clipT } = H;
   // (a word whose translation elsewhere means another thing: "Step (trace)" first, else "Step")
-  const TC = (ctx, id, en, ja) => { const k = id + ' (' + ctx + ')', t = T(k, k, ja); return t === k ? T(id, en, ja) : t; }; // ((2.2.0, D-060【１】) by the ID
+  const TC = H.TC; // ((2.2.0, D-060【１】) by the ID
   const LIM = { lines: 200, steps: 3000, rows: 400, depth: 100, arr: 10000, str: 10000 };
   const UNDEF = { undef: true };
   const TYPE = '(?:整数型|実数型|文字型|文字列型|論理型)(?:の配列|の二次元配列|配列の配列)?';

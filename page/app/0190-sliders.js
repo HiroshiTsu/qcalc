@@ -9,7 +9,7 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
+  const slIsLetter = (w) => QalcCore.names.isLetter(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
     const out = [];
@@ -24,11 +24,7 @@
   // a formula with the values of the letters put in (vals: letter → the number for the engine)
   function withSliders(s, vals) {
     if (!vals) return s;
-    return QalcCore.write.substituted(String(s), vals, (t, by) => { // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x)
-      let out = '', at = 0;
-      for (const { name, a, b } of QalcCore.asks.lettersAt(t)) if (Object.prototype.hasOwnProperty.call(by, name)) { out += t.slice(at, a) + by[name]; at = b; }
-      return out + t.slice(at);
-    });
+    return QalcCore.write.slidersPut(String(s), vals); // (NG-244: sin ax with a = 2 is sin(2x), not sin(2) × x; NG-147)
   }
   // the settings of the sliders: in memory while they move, kept in the store when they stop (key → letter → {min, max, step, v})
   const SL_DEF = { min: -5, max: 5, step: 0.1, v: 1 };
@@ -969,11 +965,6 @@
     const p = Math.pow(10, Math.floor(Math.log10(raw)));
     const f = raw / p;
     return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
-  }
-  // numbers sent to the engine: all digits ("e" would be Euler's number in some positions). ((2.2.1, NG-242) the e of a power of ten alone: a range of θ
-  // from 0 to e went as E and was 0, exp(1) as Exp(1))
-  function engineNum(v) {
-    return String(v).replace(/([\d.])e(?=[+\-−]?\d)/g, '$1E');
   }
   // axis label: as many digits as needed to tell neighbouring grid lines apart
   function fmt(v, step) {

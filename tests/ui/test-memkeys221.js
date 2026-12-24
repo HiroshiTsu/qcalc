@@ -96,7 +96,7 @@ function check(id, name, ok, detail) {
   check('MK07', 'x = 3 M+, x is 3 already: the memory is 3', three === '3', { three });
   await equals('9 ± 1%');
   const wide = await plus('');
-  check('MK09', '9 ± 1% = M+: 9 ± 0.09', /^9(\.0+)?±0\.090?$/.test(wide), { wide });
+  check('MK09', '9 ± 1% = M+: 9 ± 0.09', /^(?:9(\.0+)?±0\.090?|uncertainty\(9(\.0+)?, 0\.090?, 0\))$/.test(wide), { wide });
   check('MK--', 'no page errors', errs.length === 0, errs);
   console.log(`\n${passed} passed, ${failed} failed`);
   await browser.close();

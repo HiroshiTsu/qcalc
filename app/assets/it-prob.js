@@ -5,7 +5,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn } = H;
   Q._.prob = Q._.prob || {};
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
@@ -169,7 +169,7 @@
           blocks: [table(['x', 'p', 'x·p'], P.map(([x, p]) => [S(x), S(p), S(x * p)]))], answer: 'E = ' + S(E) + ', V = ' + S(V) };
       } },
     { k: 'markov', label: T('t.markov-chain.316be9', 'Markov chain', 'マルコフ連鎖'),
-      fields: [['P', T('t.transition-matrix-rows-add.aa8c0c', 'Transition matrix (rows add up to 1)', '推移行列（各行の合計 1）'), '0.7 0.2 0.1\n0.3 0.5 0.2\n0.2 0.3 0.5', { multi: true, rows: 3 }], ['v', T('t.start-probabilities.214471', 'Start (probabilities)', '最初（確率）'), '1 0 0', {}], ['n', T('t.steps.cdde4f', 'Steps', 'ステップ数'), '5', { mode: 'numeric' }], ['names', T('t.names-of-the-states.6631f3', 'Names of the states', '状態の名前'), T('t.sunny-cloudy-rainy.2e2b4e', 'Sunny Cloudy Rainy', '晴 曇 雨'), {}]],
+      fields: [['P', T('t.transition-matrix-rows-add.aa8c0c', 'Transition matrix (rows add up to 1)', '推移行列（各行の合計 1）'), '0.7 0.2 0.1\n0.3 0.5 0.2\n0.2 0.3 0.5', { multi: true, rows: 3 }], ['v', T('t.start-probabilities.214471', 'Start (probabilities)', '最初（確率）'), '1 0 0', {}], ['n', TC('count', 't.steps.cdde4f', 'Steps', 'ステップ数'), '5', { mode: 'numeric' }], ['names', T('t.names-of-the-states.6631f3', 'Names of the states', '状態の名前'), T('t.sunny-cloudy-rainy.2e2b4e', 'Sunny Cloudy Rainy', '晴 曇 雨'), {}]],
       ex: [[T('t.weather.284af3', 'Weather', '天気'), { P: '0.7 0.2 0.1\n0.3 0.5 0.2\n0.2 0.3 0.5', v: '1 0 0', n: '5', names: T('t.sunny-cloudy-rainy.2e2b4e', 'Sunny Cloudy Rainy', '晴 曇 雨') }], [T('t.brands.ecd053', 'Brands', 'ブランドの乗り換え'), { P: '0.8 0.2\n0.3 0.7', v: '0.5 0.5', n: '10', names: 'A B' }]],
       hint: T('t.the-distribution-after-one.0a2bc8', 'The distribution after one step: (row vector) × P. After n steps: v·Pⁿ. The stationary distribution π (πP = π, Σπ = 1) is where it settles, whatever the start (for a regular chain).', '1 ステップ後の分布は（行ベクトル）× P、n ステップ後は v・Pⁿ。定常分布 π（πP = π、Σπ = 1）は、最初によらず落ち着く先です（正則な連鎖のとき）。'),
       input: (v) => H.oneLine(v.P) + '; v = ' + v.v + '; n = ' + v.n,
@@ -181,12 +181,12 @@
         let x = H.numList(v.v, T('t.start.952f37', 'Start', '最初'), 12);
         if (x.length !== n) throw SetErr('t.the-start-needs-numbers.ef2677', 'The start needs {0} numbers', '最初の分布は {0} 個です', n);
         if (Math.abs(x.reduce((s, y) => s + y, 0) - 1) > 1e-9) throw SetErr('t.the-start-must-add-up-to-1.6d09f9', 'The start must add up to 1', '最初の分布の合計を 1 にしてください');
-        const steps = countIn(v.n, T('t.steps.cdde4f', 'Steps', 'ステップ数'), { min: 0, max: 1000 });
+        const steps = countIn(v.n, TC('count', 't.steps.cdde4f', 'Steps', 'ステップ数'), { min: 0, max: 1000 });
         const rows = [['0'].concat(x.map((y) => S(y, 5)))];
         for (let k = 1; k <= steps; k++) { x = vecMul(x, P); if (k <= 30 || k === steps) rows.push([String(k)].concat(x.map((y) => S(y, 5)))); }
         const pi = stationary(P);
         return { ans: x.map((y, i) => nm(i) + ' ' + S(y, 5)).join(', '), sub: TF('t.after-steps.08c18a', '(after {0} steps)', '（{0} ステップ後）', steps), note: pi ? TF('t.stationary.73f909', 'Stationary: {0}', '定常分布：{0}', pi.map((y, i) => nm(i) + ' ' + S(y, 5)).join(', ')) : '',
-          blocks: [table([T('t.step.dc416e', 'Step', 'ステップ')].concat(Array.from({ length: n }, (z, i) => nm(i))), rows)], answer: 'Markov n = ' + steps + ': ' + x.map((y, i) => nm(i) + '=' + S(y, 5)).join(' ') };
+          blocks: [table([TC('trace', 't.step.dc416e', 'Step', 'ステップ')].concat(Array.from({ length: n }, (z, i) => nm(i))), rows)], answer: 'Markov n = ' + steps + ': ' + x.map((y, i) => nm(i) + '=' + S(y, 5)).join(' ') };
       } },
     { k: 'z', label: T('t.z-test-and-power.74ee8b', 'z-test and power', 'z 検定と検出力'),
       fields: [['m', T('t.sample-mean-x.d26b37', 'Sample mean x̄', '標本平均 x̄'), '52.1', {}], ['mu', T('t.mean-of-the-hypothesis.703e89', 'Mean of the hypothesis μ₀', '仮説の平均 μ₀'), '50', {}], ['s', T('t.known.91faab', 'σ (known)', 'σ（既知）'), '6', {}], ['n', 'n', '36', { mode: 'numeric' }],

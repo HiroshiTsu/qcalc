@@ -6,7 +6,7 @@
 (function () {
   const Q = window.QIT, H = Q.h;
   const A = new Proxy({}, { get: (o, k) => H.A()[k] });
-  const { T, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
+  const { T, TC, TF, el, svg, block, table, SetErr, eng, show, showN, countIn, realIn, engOpts } = H;
   Q._.ml = Q._.ml || {};
   const S = (x, d) => showN(x, d || 6);
   const S0 = (x, d) => S(x, d).replace(/^≈ /, '');
@@ -94,15 +94,15 @@
             [T('t.specificity.e2d3a8', 'Specificity', '特異度'), 'TN ÷ (TN + FP)', frac(tn, tn + fp)], ['F1', '2PR ÷ (P + R)', 2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'], [T('t.false-positive-rate.68a03f', 'False positive rate', '偽陽性率'), 'FP ÷ (FP + TN)', frac(fp, fp + tn)]];
           return { ans: 'F1 = ' + (2 * tp + fp + fn ? frac(2 * tp, 2 * tp + fp + fn) : '—'), sub: TF('t.precision-recall.c4c108', '(precision {0}, recall {1})', '（適合率 {0}、再現率 {1}）', or0(prec, 4), or0(rec, 4)), note: TF('t.tp-fn-fp-tn-accuracy.6942c4', 'TP {0}, FN {1}, FP {2}, TN {3}; accuracy {4}', 'TP {0}、FN {1}、FP {2}、TN {3}、正解率 {4}', tp, fn, fp, tn, pc((tp + tn) / tot)),
             steps: [TF('t.precision.57399b', 'Precision = {0} ÷ ({0} + {1}) = {2}', '適合率 = {0} ÷ ({0} + {1}) = {2}', tp, fp, frac(tp, Pp)), TF('t.recall.251b47', 'Recall = {0} ÷ ({0} + {1}) = {2}', '再現率 = {0} ÷ ({0} + {1}) = {2}', tp, fn, frac(tp, P)), TF('t.f1-2-2.20a2ee', 'F1 = 2 × {0} ÷ (2 × {0} + {1} + {2}) = {3}', 'F1 = 2 × {0} ÷ (2 × {0} + {1} + {2}) = {3}', tp, fp, fn, frac(2 * tp, 2 * tp + fp + fn))],
-            blocks: [heat, table([T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows)], answer: T('t.precision.3dd4db', 'Precision', '適合率') + ' ' + or0(prec, 4) + ', ' + T('t.recall.3f7e1f', 'Recall', '再現率') + ' ' + or0(rec, 4) + ', F1 ' + or0(f1, 4) + ', ' + T('t.accuracy.12a3a4', 'Accuracy', '正解率') + ' ' + S0((tp + tn) / tot, 4),
-            table: { head: [T('t.measure.d4fd0a', 'Measure', '指標'), T('t.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows, title: T('t.confusion-matrix.b5baa4', 'Confusion matrix', '混同行列') } };
+            blocks: [heat, table([T('t.measure.d4fd0a', 'Measure', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows)], answer: T('t.precision.3dd4db', 'Precision', '適合率') + ' ' + or0(prec, 4) + ', ' + T('t.recall.3f7e1f', 'Recall', '再現率') + ' ' + or0(rec, 4) + ', F1 ' + or0(f1, 4) + ', ' + T('t.accuracy.12a3a4', 'Accuracy', '正解率') + ' ' + S0((tp + tn) / tot, 4),
+            table: { head: [T('t.measure.d4fd0a', 'Measure', '指標'), TC('calculation', 't.formula.720f58', 'Formula', '式'), T('t.value.8dce17', 'Value', '値')], rows, title: T('t.confusion-matrix.b5baa4', 'Confusion matrix', '混同行列') } };
         }
         const per = M.map((r, i) => { const tp = r[i], act = r.reduce((s, x) => s + x, 0), pred = M.reduce((s, rr) => s + rr[i], 0); const p = pred ? tp / pred : 0, rc = act ? tp / act : 0; return { tp, act, pred, p, rc, f: p + rc ? 2 * p * rc / (p + rc) : 0 }; });
         const acc = per.reduce((s, x) => s + x.tp, 0) / tot, mac = (k) => per.reduce((s, x) => s + x[k], 0) / n, wt = (k) => per.reduce((s, x) => s + x[k] * x.act, 0) / tot;
         const rows = per.map((x, i) => [nm(i), frac(x.tp, x.pred), frac(x.tp, x.act), S(x.f, 4), String(x.act)]);
         rows.push([T('t.macro-average.6f2a6b', 'Macro average', 'マクロ平均'), S(mac('p'), 4), S(mac('rc'), 4), S(mac('f'), 4), String(tot)], [T('t.weighted-average.c74e4e', 'Weighted average', '重み付き平均'), S(wt('p'), 4), S(wt('rc'), 4), S(wt('f'), 4), String(tot)]);
-        return { ans: TF('t.accuracy.9aef15', 'Accuracy {0}', '正解率 {0}', frac(per.reduce((s, x) => s + x.tp, 0), tot)), sub: TF('t.macro-f1.82869a', '(macro F1 {0})', '（マクロ F1 {0}）', S0(mac('f'), 4)), blocks: [heat, table([T('t.class.41ff35', 'Class', 'クラス'), T('t.precision.3dd4db', 'Precision', '適合率'), T('t.recall.3f7e1f', 'Recall', '再現率'), 'F1', T('t.count.66e129', 'Count', '件数')], rows)],
-          answer: TF('t.accuracy.9aef15', 'Accuracy {0}', '正解率 {0}', S0(acc, 4)) + ' ' + TF('t.macro-f1.82869a', '(macro F1 {0})', '（マクロ F1 {0}）', S0(mac('f'), 4)), table: { head: [T('t.class.41ff35', 'Class', 'クラス'), T('t.precision.3dd4db', 'Precision', '適合率'), T('t.recall.3f7e1f', 'Recall', '再現率'), 'F1', T('t.count.66e129', 'Count', '件数')], rows, title: T('t.confusion-matrix.b5baa4', 'Confusion matrix', '混同行列') } };
+        return { ans: TF('t.accuracy.9aef15', 'Accuracy {0}', '正解率 {0}', frac(per.reduce((s, x) => s + x.tp, 0), tot)), sub: TF('t.macro-f1.82869a', '(macro F1 {0})', '（マクロ F1 {0}）', S0(mac('f'), 4)), blocks: [heat, table([TC('kind', 't.class.41ff35', 'Class', 'クラス'), T('t.precision.3dd4db', 'Precision', '適合率'), T('t.recall.3f7e1f', 'Recall', '再現率'), 'F1', T('t.count.66e129', 'Count', '件数')], rows)],
+          answer: TF('t.accuracy.9aef15', 'Accuracy {0}', '正解率 {0}', S0(acc, 4)) + ' ' + TF('t.macro-f1.82869a', '(macro F1 {0})', '（マクロ F1 {0}）', S0(mac('f'), 4)), table: { head: [TC('kind', 't.class.41ff35', 'Class', 'クラス'), T('t.precision.3dd4db', 'Precision', '適合率'), T('t.recall.3f7e1f', 'Recall', '再現率'), 'F1', T('t.count.66e129', 'Count', '件数')], rows, title: T('t.confusion-matrix.b5baa4', 'Confusion matrix', '混同行列') } };
       } },
     { k: 'roc', label: 'ROC, AUC',
       fields: [['x', T('t.score-and-actual-1-positive.b75391', 'Score and actual (1 positive, 0 negative) a line', '1 行に スコア と 実際（1 陽性、0 陰性）'), '0.95 1\n0.88 1\n0.80 0\n0.74 1\n0.66 1\n0.52 0\n0.47 1\n0.33 0\n0.21 0\n0.10 0', { multi: true, rows: 5 }], ['t', T('t.threshold-optional.6f7567', 'Threshold (optional)', 'しきい値（なくてもよい）'), '0.5', {}]],
@@ -192,13 +192,13 @@
           answer: 'k-means k = ' + k + ': ' + C.map((c) => '(' + S0(c[0], 5) + LJ() + S0(c[1], 5) + ')').join(' ') + ', SSE ' + S(sse) };
       } },
     { k: 'gd', fx: true, label: T('t.gradient-descent.618300', 'Gradient descent', '勾配降下法'),
-      fields: [['f', 'f(x)', '(x − 3)^2', { signs: [['^', '^'], ['( )', T('t.brackets.19ab36', 'Brackets', 'かっこ')], ['x', 'x']] }], ['x0', T('t.start-x.05331b', 'Start x₀', '初期値 x₀'), '0', {}], ['eta', T('t.learning-rate.92bc06', 'Learning rate η', '学習率 η'), '0.1', {}], ['n', T('t.steps.cdde4f', 'Steps', 'ステップ数'), '20', { mode: 'numeric' }]],
+      fields: [['f', 'f(x)', '(x − 3)^2', { signs: [['^', '^'], ['( )', T('t.brackets.19ab36', 'Brackets', 'かっこ')], ['x', 'x']] }], ['x0', T('t.start-x.05331b', 'Start x₀', '初期値 x₀'), '0', {}], ['eta', T('t.learning-rate.92bc06', 'Learning rate η', '学習率 η'), '0.1', {}], ['n', TC('count', 't.steps.cdde4f', 'Steps', 'ステップ数'), '20', { mode: 'numeric' }]],
       ex: [[T('t.a-parabola.44b7a3', 'A parabola', '放物線'), { f: '(x − 3)^2', x0: '0', eta: '0.1', n: '20' }], [T('t.too-large.9881fe', 'Too large η', 'η が大きすぎる'), { f: '(x − 3)^2', x0: '0', eta: '1.1', n: '10' }], [T('t.two-valleys.6a13ca', 'Two valleys', '谷が 2 つ'), { f: 'x^4 − 3x^2 + x', x0: '2', eta: '0.05', n: '30' }]],
       hint: T('t.x-x-f-x-a-step-downhill.f2558e', 'xₙ₊₁ = xₙ − η·f′(xₙ): a step downhill against the slope. A small η is slow; a large one overshoots and can diverge (for (x − 3)², η > 1). It finds a nearby minimum, not always the lowest one. The derivative is worked out by the engine.', 'xₙ₊₁ = xₙ − η・f′(xₙ)：傾きと逆向きに坂を下ります。η が小さいと遅く、大きいと行き過ぎて発散することがあります（(x − 3)² なら η > 1）。近くの極小値を見つけるもので、いつも最小値とは限りません。導関数はエンジンで求めます。'),
       input: (v) => 'f = ' + v.f + ', x0 = ' + v.x0 + ', η = ' + v.eta,
       compute: async (v, ctx) => {
         if (!opt(v.f) || !opt(v.x0) || !opt(v.eta)) return null;
-        const fx = fxParse(v.f), f = (x) => REAL.need(fx(x), x), x0 = realIn(v.x0, 'x₀'), eta = realIn(v.eta, 'η', { min: 0 }), n = countIn(v.n || '20', T('t.steps.cdde4f', 'Steps', 'ステップ数'), { min: 1, max: 1000 });
+        const fx = fxParse(v.f), f = (x) => REAL.need(fx(x), x), x0 = realIn(v.x0, 'x₀'), eta = realIn(v.eta, 'η', { min: 0 }), n = countIn(v.n || '20', TC('count', 't.steps.cdde4f', 'Steps', 'ステップ数'), { min: 1, max: 1000 });
         const src = H.engFx(v.f);
         const dr = await A.Bridge.send('calc', { expr: 'diff(' + src + ', x)', opts: engOpts({ approx: 'exact', base: 10, units: 'none' }), timeout: 3000 });
         if (ctx.stale()) return null;
@@ -253,13 +253,13 @@
             table([T('t.round.ec7b59', 'Round', '回'), '#', 'x', 'y', 'ŷ', T('t.new-w-w-b.8755a6', 'New w₁ w₂ b', '新しい w₁ w₂ b')], rows)], answer: T('t.perceptron.e3618f', 'Perceptron', 'パーセプトロン') + ': ' + (done ? 'w₁ w₂ b = (' + w.map((x) => S0(x, 6)).join(LJ()) + ')' : TF('t.not-learned-in-rounds.b8e8d4', 'Not learned in {0} rounds', '{0} 回で学習できません', MAXE)) };
       } },
     { k: 'cv', label: T('t.cross-validation.bf2b60', 'Cross-validation', '交差検証'),
-      fields: [['n', T('t.samples.0fb594', 'Samples', 'データ数'), '100', { mode: 'numeric' }], ['k', T('t.folds-k.243bf0', 'Folds k', '分割数 k'), '5', { mode: 'numeric' }], ['s', T('t.score-of-each-fold-optional.8abcc7', 'Score of each fold (optional)', '各回のスコア（なくてもよい）'), '0.82 0.79 0.85 0.80 0.84', {}]],
+      fields: [['n', TC('data', 't.samples.0fb594', 'Samples', 'データ数'), '100', { mode: 'numeric' }], ['k', T('t.folds-k.243bf0', 'Folds k', '分割数 k'), '5', { mode: 'numeric' }], ['s', T('t.score-of-each-fold-optional.8abcc7', 'Score of each fold (optional)', '各回のスコア（なくてもよい）'), '0.82 0.79 0.85 0.80 0.84', {}]],
       ex: [['5-fold', { n: '100', k: '5', s: '0.82 0.79 0.85 0.80 0.84' }], [T('t.uneven-103-in-4.fca908', 'Uneven (103 in 4)', '割り切れない（103 を 4 つ）'), { n: '103', k: '4', s: '' }], [T('t.leave-one-out.21b52a', 'Leave-one-out', '1 つ抜き'), { n: '8', k: '8', s: '' }]],
       hint: T('t.the-data-is-cut-into-k-parts.e489d6', 'The data is cut into k parts; each part is the test data once and the training data k − 1 times. The k scores give the mean and their spread: an estimate of how the model does on data it has not seen. k = n is leave-one-out.', 'データを k 個に分け、それぞれを 1 回ずつテストデータ、残りの k − 1 個を学習データにします。k 個のスコアの平均とばらつきで、まだ見ていないデータでの性能を見積もります。k = n なら 1 つ抜き（leave-one-out）。'),
       input: (v) => 'n = ' + v.n + ', k = ' + v.k,
       compute: async (v) => {
         if (!opt(v.n) || !opt(v.k)) return null;
-        const n = countIn(v.n, T('t.samples.0fb594', 'Samples', 'データ数'), { min: 2, max: 1e9 }), k = countIn(v.k, 'k', { min: 2, max: Math.min(n, 50) });
+        const n = countIn(v.n, TC('data', 't.samples.0fb594', 'Samples', 'データ数'), { min: 2, max: 1e9 }), k = countIn(v.k, 'k', { min: 2, max: Math.min(n, 50) });
         const sz = Array.from({ length: k }, (z, i) => Math.floor(n / k) + (i < n % k ? 1 : 0));
         const W = 300, rowH = 18, Hh = k * rowH + 24, s = svg('svg', { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, class: 'it-cv', role: 'img', 'aria-label': T('t.folds.2d8b81', 'Folds', '分割') });
         let acc = 0; const L = 54, span = W - L - 6;

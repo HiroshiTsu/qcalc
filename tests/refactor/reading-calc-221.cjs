@@ -49,7 +49,7 @@ test('RQ02 the graphs, definitions and tools', async () => {
   assert.deepEqual([q.got[0].exprs, q.got[0].min, q.got[0].max, q.got[0].var, q.got[0].opts], [['ln(x)^2', 'x^2'], 'sqrt(5e-2)', '3', 'x', { precision: 15 }]);
   assert.equal(q.got[1].expr, '"ln²(x)"+(ln(2)^2)');
   assert.equal(q.got[2].expr, '(2e3)^2');
-  assert.deepEqual([q.got[3].name, q.got[3].value], ['ln²(x)', '(50/100)^2']);
+  assert.deepEqual([q.got[3].name, q.got[3].value], ['ln²(x)', '(50/(10^2))^2']);
 });
 test('RQ03 what was read well, and 200,000 digits', () => {
   for (const t of ['sin²(x)', 'sin² x', 'ln 2x', '√2x', '5e-2 × 3', '2e3^2', 'ln(sin(x))', '50% × 2', '100 + 10%', '3^2!', 'x²y³', '"ln²(x)"']) alike(sent(t), t, t);

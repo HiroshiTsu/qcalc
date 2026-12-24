@@ -283,7 +283,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :what: As expressões e respostas ficam no histórico, até 300 linhas. 🕘 no canto superior direito busca, soma as linhas escolhidas, exporta e apaga.
 :step: Uma linha funciona de dois jeitos, conforme onde você toca: **toque na resposta** para usar o valor ([[!=]] cria uma nova linha; [Tocar para inserir um resultado](#tap-insert)); **toque na expressão** para editar a linha ([[!=]] a substitui; [Editar uma linha do histórico](#edit-line)).
 :step: ⋯ à esquerda de uma linha oferece [[☆ Pin at the top]] e [[Add a short note]].
-:step: 🕘 oferece [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]] e [[Clear the whole history]].
+:step: 🕘 oferece [[Search the history]], [[Select lines: sum, average, copy]], [[Export the history (CSV file)]], [[Read a history file (CSV file)]] e [[Clear the whole history]].
 :shot: history | O menu do histórico em 🕘
 :tip: Linhas fixadas com uma estrela ficam quando o histórico está cheio.
 :tip: Um cálculo curto cuja expressão e resposta cabem em uma linha no tamanho de texto atual aparece em uma linha: “#12  12 × 7 = 84”. Uma linha que não cabe, uma matriz, as respostas exata e aproximada, uma linha com nota e a linha em edição ficam em duas linhas. Também em uma linha, um toque na expressão edita a linha, um toque na resposta a insere, e o número, o toque longo e o ⋯ funcionam como antes.

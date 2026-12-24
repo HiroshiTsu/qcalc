@@ -57,6 +57,8 @@ export type HistoryRow = {
   cas?: unknown;
   /** a line kept from a tool or the steps, not the engine's ans (2.1.0, B-10 A02); its exact value, rounding and kind */
   noans?: boolean;
+  /** (2.3.0, NG-904) with noans: the engine's ans all the same, the page having given it (= of the screen "Convert") */
+  isans?: boolean;
   shownRound?: boolean;
   /** how the value was shown rounded when not to the nearest (2.2.0, QRF-30): the history file writes it as a word of the kind */
   shownHow?: 'down' | 'up';
@@ -64,6 +66,8 @@ export type HistoryRow = {
   round?: { m: string; step: string; cur: string };
   /** (2.2.1, T2b) the names and ans the engine read in it when it was kept (lex.lineUses); false: it gave none */
   uses?: { names: string[]; ans: number[] } | false;
+  /** (2.3.0, NG-323) the way of reading expressions it was worked out with (READING); none: 2.2.1 or before */
+  read?: number;
   /** a line of a tool of IT (2.0.0): its name, icon, input, state and small picture */
   tool?: string;
   icon?: string;
@@ -156,11 +160,13 @@ export const ROW_FIELDS: { readonly [part: string]: RowField } = Object.freeze({
   round: f({ kind: 'data', file: 'lost', why: 'the value and down or up are kept' }),
   formula: f({ kind: 'flag', file: 'kind' }),
   uses: f({ kind: 'data', file: 'lost', why: 'asked of the engine again (T2b)' }),
+  read: f({ kind: 'count', file: 'lost', why: 'the way of reading it was worked out with (READING); none: an older one, asked once (NG-323)' }),
   // ---- the parts a line keeps through an edit in place
   n: f({ kind: 'count', edit: 'keep', file: 'no', why: 'given once; a new one when read back' }),
   t: f({ kind: 'count', edit: 'keep', file: 'date', why: 'kept to the minute' }),
   ansAt: f({ kind: 'data', edit: 'keep', file: 'context', why: 'the edited line is worked out with them' }),
   noans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'noans of the kind' }),
+  isans: f({ kind: 'flag', edit: 'keep', file: 'kind', why: 'ans beside noans of the kind (NG-904)' }),
   star: f({ kind: 'flag', edit: 'keep', file: 'star', why: 'the user\'s mark' }),
   note: f({ kind: 'text', edit: 'keep', file: 'note', check: 'text', why: 'the user\'s memo' }),
   fs: f({ kind: 'count', edit: 'keep', file: 'none', why: 'chosen by the user' }),
@@ -210,6 +216,9 @@ export function sameRow(there: SameLine, file: SameLine, shown: { answer: string
   return true;
 }
 
+/** The way expressions are read, by number: one more when an expression of before is worked out as another calculation than it was. A line of the history keeps the one it was worked
+ * out with, so that a line worked out again can say why its answer is another one (NG-323). None: 2.2.1 or before. */
+export const READING = 1;
 /** The version of the forms of the core (2.2.0: the form of a history line as HistoryRow describes it). */
 export const FORMAT = Object.freeze({ history: 1 });
 

@@ -103,10 +103,10 @@ async function open(browser, BASE, C, o) {
   H.defs = () => H.page.evaluate(() => new Promise((resolve) => {
     const B = window.QalcBridge, id = 900000000 + Date.now() % 1e6 * 100 + (window.__askNo = ((window.__askNo || 0) + 1) % 100), orig = B.receiveText;
     const t = setTimeout(() => { B.receiveText = orig; resolve(null); }, 90000);
-    B.receiveText = (line) => { try { const o = JSON.parse(line); if (o && o.id === id) { clearTimeout(t); B.receiveText = orig; resolve(o); return undefined; } } catch (e) { } return orig(line); };
+    B.receiveText = (line) => { try { const o = JSON.parse(line); if (o && o.id === id) { clearTimeout(t); B.receiveText = orig; for (const v of [].concat(o.variables || [], o.functions || [])) for (const n of ['name', 'value', 'expr', 'title']) if (typeof v[n] === 'string') v[n] = v[n].replace(/__v(?![\p{L}\p{N}_])/gu, ''); /* (b is b__v in the engine, NG-844) */ resolve(o); return undefined; } } catch (e) { } return orig(line); };
     window.QalcDev.send(JSON.stringify({ id, cmd: 'user_defs' }));
   }));
-  H.defined = async (name) => { const d = await H.defs(); return !!d && [].concat(d.variables || [], d.functions || []).some((v) => v.name === name); };
+  H.defined = async (name) => { const d = await H.defs(); return !!d && [].concat(d.variables || [], d.functions || []).some((v) => v.name.replace(/__v$/, '') === name); };
   // the value of a name, worked out in the input field ('' when it has none: not defined)
   H.value = async (name) => { const r = await H.calc(name); return r.result == null ? '' : String(r.result); };
   H.back = () => H.page.evaluate(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); for (let i = 0; i < 8 && document.querySelector('.panel.open'); i++) { window.qalcBack(); await wait(300); } });

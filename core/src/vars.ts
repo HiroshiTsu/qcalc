@@ -3,7 +3,8 @@
 // wrong for some form, and the engine was sent the variable as the lower limit: integrate(2x, x) = −∞, integrate(x², x) = +∞, without a word.
 // tests/refactor/vars-221.cjs has every function and form; core/tools/ratchet.mjs (varRegex) stops a pattern for it anywhere else.
 import { scan } from './lex.ts';
-import { givenNames, twinOf } from './symbols.ts';
+import { argsOf, headOf, inBrackets } from './names.ts';
+import { givenNames, own, ownAs, twinOf } from './symbols.ts';
 import { COMPOSITE, K_WHOLE, LONG, LONG_PREFIXES, SHORT, SHORT_PREFIXES } from './units.ts';
 import { BARE_NAMES, INFIX_NAMES, OTHER_NAMES, isBare, isOther } from './functions.ts';
 
@@ -44,7 +45,7 @@ const NAMED: Readonly<Record<string, string>> = Object.freeze({ secs: 's', qt: '
 export const unitOf = (w: string): string => { const m = MANY.exec(w); return Object.prototype.hasOwnProperty.call(NAMED, w) ? NAMED[w] : m ? m[1] : w[0] === 'K' ? kiloOf(w) : ''; };
 const isFunction = (w: string): boolean => isBare(w) || isOther(w) || INFIX.has(w);
 const CONSTANT = /^(?:pi|e|i|inf|infinity|undefined|ans\d?|true|false|C|π)$/;
-const given = (w: string): boolean => { for (const n of givenNames()) if (n === w) return true; return twinOf(w) !== ''; };
+const given = (w: string): boolean => own(w) || twinOf(w) !== '';
 
 // where a function's name begins and ends in w, after factors, something run on after it: sinx 0 3, xln2x 1 3
 function runOn(w: string): readonly [number, number] {
@@ -73,6 +74,13 @@ export function inWord(w: string, v: string, after: string): number[] {
   return Array.from(p).flatMap((c, i) => (c === v ? [i] : []));
 }
 const ownName = given;
+/** The places in the word w (as it is typed, letters run on) of the one-letter names, each a factor: xy with x and y, ax with a, 2sinθ's θ. All of w names: their product, but not
+ * where it is the unit of a number (value: 3 ma). The one way in for who puts values in for names in a text of one's own: the notes and the sliders (NG-836, NG-839). */
+export function namesIn(w: string, names: readonly string[], after = '', value = false): readonly { readonly at: number; readonly name: string }[] {
+  const l = Array.from(w), one = names.filter((n) => Array.from(n).length === 1);
+  if (l.length > 1 && !value && !isFunction(w) && !given(w) && l.every((c) => one.includes(c))) return l.map((name, at) => ({ at, name }));
+  return one.flatMap((name) => inWord(w, name, after).map((at) => ({ at, name }))).sort((p, q) => p.at - q.at);
+}
 /** Every place of s where v (a letter, or a longer name: rate, x_1) is the variable; not in a text, a unit (lx) or a function's name (exp). */
 export function placesOf(s: string, v: string): Place[] {
   const t = String(s == null ? '' : s), out: Place[] = [];
@@ -147,7 +155,9 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
   };
   let where = false;
   // (rate = 3, max = 5: a variable with the name of a function of the engine, not a function without values, NG-210; Area = 4 too, NG-320)
-  if (isName(0) && [text(0), text(0).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(1) === '=' && text(2) !== '=') out.add(text(0)); // (max := 3 is a definition, read before it comes here)
+  // (in brackets the same: (lg = 0) xor 1, as lg = 0 xor 1 is written back, NG-823)
+  const f = L.findIndex((t, i) => text(i) !== '(');
+  if (isName(f) && [text(f), text(f).toLowerCase()].some((w) => isBare(w) || isOther(w)) && text(f + 1) === '=' && text(f + 2) !== '=') out.add(text(f)); // (max := 3 is a definition, read before it comes here)
   for (let i = 0; i < L.length; i++) {
     const v = text(i), q = open[open.length - 1];
     if (v === 'where') where = true;
@@ -158,21 +168,20 @@ export function decidedNames(s: string, S = scan(s)): readonly string[] {
     else if (v !== '\\') { if (q.any || !isName(i)) q.now = null; else q.now = [v]; q.any = true; }
   }
   while (open.length) shut(open.pop()!);
-  if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c))) out.delete(text(0)); // (pV = nRT where p = 1, V = 2 …: p · V, not the name pv, NG-548)
+  if (text(0).length > 1 && Array.from(text(0)).every((c) => out.has(c)) && !L.some((_, i) => i > 1 && text(i) === text(0) && text(i + 1) === '=')) out.delete(text(0)); // (pV = nRT where p = 1, V = 2 …: p · V, not the name pv, NG-548)
   return Array.from(out).filter((v) => !/^(?:e|i|pi|π|inf|infinity|undefined|true|false|ans\d?|where|and)$/.test(v));
 }
 // f(p) := 2p + p!: the engine keeps its own functions in \x, \y, \z, and puts them only where it reads the argument as something it knows: p, 2q, 3k² were left out
 // or taken as 1000 (f(3) = 1). So the arguments, and their places in the body, are written as unknowns. With more than three, the engine's 4th, 5th … are named
 // a, b … themselves: such a letter has a _ after it
-const DEFINITION = /^(\s*[\p{L}_][\p{L}\p{N}_]*\s*\()([^()]*)(\)\s*:=)([\s\S]*)$/u;
 /** f(p, q) := p² + q as it was typed: { sig: f(p, q), expr: p² + q }; null: no such definition, or one with ans in it (its value is of then). */
 export function definitionOf(s: string): { sig: string; expr: string } | null {
-  const m = DEFINITION.exec(s);
-  return m && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(m[4]) ? { sig: (m[1] + m[2]).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: m[4].trim() } : null;
+  const h = headOf(s);
+  return h && h.args !== null && h.sign === ':=' && !/(?<![\p{L}\p{N}_])ans\d?(?![\p{L}\p{N}_])/u.test(h.body) ? { sig: (h.name + '(' + h.args).replace(/\\|["'\s]/g, '').replace(/[,;]/g, ', ') + ')', expr: h.body.trim() } : null;
 }
 /** The name and the arguments, and the expression, of a function as the engine writes them, as they were typed: q("rate", \p), 'p'² → q(rate, p), p². */
 export function definitionTyped(sig: string, expr: string): { sig: string; expr: string } {
-  const names = (/\(([^()]*)\)/.exec(sig) || ['', ''])[1].split(/[,;]/).map((a) => a.trim().replace(/^(?:\\|["'])|["']$/g, '')), typed = (n: string): string => n.replace(/^([a-w])_$/, '$1');
+  const names = argsOf(inBrackets(sig)).map((a) => a.replace(/^(?:\\|["'])|["']$/g, '')), typed = (n: string): string => n.replace(/^([a-w])_$/, '$1');
   return { sig: sig.replace(/\\(?=\p{L})|["']/gu, '').replace(/(?<![\p{L}\p{N}_])([a-w])_(?![\p{L}\p{N}_])/gu, '$1'), expr: scan(expr).map((k) => { const w = expr.slice(k.a, k.b), n = k.k === 'text' ? w.slice(1, -1) : ''; return n && names.includes(n) ? typed(n) : w; }).join('') };
 }
 type Call = { readonly at: number; readonly name: string; readonly typed: string; readonly open: number; close: number; readonly cuts: number[]; readonly inside: Call[]; now: string };
@@ -211,4 +220,51 @@ export function unitsOfValues(s: string, names: readonly string[]): ReadonlySet<
   });
   for (const r of runs) if (!r.at.some((u) => /[abdhtl]$/.test(u.w)) && r.at.some((u) => Array.from(u.w).some((c) => measured.has(c)))) r.at.forEach((u) => out.add(u.a));
   return out;
+}
+// ---- a variable with the name of a unit or a constant (NG-844)
+// The engine puts a unit out of use while a variable has its name, and with it whatever is written in it: after m := 5 kg, m c² was 11.23 TN·g²/pm (the c of the engine is 299792458 m/s),
+// after m = 3, 5 cm was 13.49 GHz, 5 km refused, 7 Da a ninth, 1 inch to cm wrong. So such a variable has a name of its own there, m__v, and the unit stays. Only here, in write.ts, which
+// writes the names, and in the bridge, which reads them back, is that name known
+const AS = '__v', LONG_NAME: Readonly<Record<string, string>> = Object.freeze({ a: 'ares', b: 'barn', d: 'day', g: 'gram', h: 'hour', l: 'liter', m: 'meter', o: 'byte', s: 'second', t: 'tonne', u: 'dalton', A: 'ampere', B: 'byte', C: 'coulomb', D: 'debye', F: 'farad', H: 'henry', J: 'joule',
+  K: 'kelvin', L: 'liter', N: 'newton', P: 'poise', R: 'roentgen', S: 'siemens', T: 'tesla', U: 'RackUnit', V: 'volt', W: 'watt', Ω: 'ohm' });
+const LONG_PREFIX: Readonly<Record<string, string>> = Object.freeze({ Q: 'quetta', R: 'ronna', Y: 'yotta', Z: 'zetta', E: 'exa', P: 'peta', T: 'tera', G: 'giga', M: 'mega', k: 'kilo', h: 'hecto', da: 'deca', d: 'deci', c: 'centi', m: 'milli', μ: 'micro', µ: 'micro', u: 'micro', n: 'nano', p: 'pico', f: 'femto', a: 'atto', z: 'zepto', y: 'yocto', r: 'ronto', q: 'quecto' });
+// (a prefix and a unit in one, km, ub, ab, is no item of the engine: a variable with that name puts nothing out of use)
+const taken = (n: string): boolean => (Array.from(n).length === 1 ? LETTERS.unit.includes(n) || LETTERS.constant.includes(n) || n === 'α' : SHORT.has(n) || LONG.has(n.toLowerCase()) || COMPOSITE.has(n) || isConstant(n));
+/** The name of the user's variable n in the engine: the one it has there, or for a new one n, and n__v where n is a unit or a constant. */
+export const engineName = (n: string): string => ownAs(n) || (taken(n) ? n + AS : n);
+/** Two units in one word: kWh, mAh. */
+export const isPair = (w: string): boolean => /^[kMGTmµμ]?(?:Wh|VA|Ah|VAr)$/.test(w);
+const everyOwn = (w: string): boolean => Array.from(w).every(given);
+/** The letters run on in w (mx, ma) with the user's variables by their names in the engine, as factors; null: none in it, or w is a unit as it stands: km where m is a variable, and 5 mg
+ * where m and g are (the tree has made a product already of an mg that is none, NG-554). */
+export function ownFactors(w: string): readonly string[] | null {
+  const l = Array.from(w), of = l.filter((c) => given(c) && engineName(c) !== c);
+  if (l.length < 2 || !of.length || given(w)) return null;
+  // (ansb with the user's b: the engine reads ans × b in it, keptUses of the page)
+  const a = /^(ans[1-9]?)(\p{L}+)$/u.exec(w), rest = a && (given(a[2]!) ? [engineName(a[2]!)] : ownFactors(a[2]!));
+  if (rest) return [a![1]!, ...rest];
+  if (everyOwn(w) && !isUnit(w) && !isPair(w)) return l.map(engineName);
+  const at = isUnit(w) || isPair(w) ? [] : of.flatMap((c) => inWord(w, c, ''));
+  if (!at.length) return null;
+  const out: string[] = [];
+  let from = 0;
+  for (const i of Array.from(new Set(at)).sort((p, q) => p - q)) { if (i > from) out.push(w.slice(from, i)); out.push(engineName(w.charAt(i))); from = i + 1; }
+  return from < w.length ? out.concat(w.slice(from)) : out;
+}
+/** An answer of the engine to be read again (its input): the user's names as typed, m__v is m, and its units, where a variable of the user's has the same name, by their long names: 5 m with m = 3 is five metres, 5 meter. */
+export function unitsKept(s: string): string {
+  if (!s.includes(AS) && !Array.from(givenNames()).some(taken)) return s;
+  return scan(s).map((k) => {
+    const w = s.slice(k.a, k.b), last = Array.from(w).pop() || '', pre = w.slice(0, w.length - last.length);
+    if (k.k === 'name' && w.endsWith(AS)) return given(w.slice(0, -AS.length)) ? w.slice(0, -AS.length) : w; // (gone since: said, not read as the unit)
+    if (k.k !== 'name' || s[k.a - 1] === '\\' || !(given(w) || everyOwn(w)) || !LONG_NAME[last]) return w;
+    return pre === '' ? LONG_NAME[last] : LONG_PREFIX[pre] ? LONG_PREFIX[pre] + LONG_NAME[last] : w;
+  }).join('');
+}
+/** A text of the engine with the user's names as they were typed: m__v is m. */
+export const ownTyped = (s: string): string => (s.includes(AS) ? s.replace(/(?<![\p{L}\p{N}_])([\p{L}_][\p{L}\p{N}_]*?)__v(?![\p{L}\p{N}_])/gu, '$1') : s);
+/** The same for a definition, to be read again: its units kept apart from the names (2 m__v + 5 m: 2 m + 5 meter). names: those that the engine has under another name. */
+export function definitionRead(s: string, names: ReadonlySet<string>): string {
+  if (!names.size) return s;
+  return scan(s).map((k) => { const w = s.slice(k.a, k.b); return k.k !== 'name' || s[k.a - 1] === '\\' ? w : w.endsWith(AS) ? w.slice(0, -AS.length) : names.has(w) && LONG_NAME[w] ? LONG_NAME[w] : w; }).join('');
 }
