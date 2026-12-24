@@ -1766,6 +1766,11 @@
 
 ## QCalc実装4
 
+**QCalc実装4（12-24 13:30）fix/letters-230 の仕上げ**
+- fix/letters-230 に **stage/2.3.0-d 1eb4bc59 を取り込み、衝突 9 か所を解いて push**（この 1 本を 2.3.0-e に入れれば、fix/second2-221・fix/cells-222・test/why-by-value・fix/range-one-221 も入る）。型・core 474・check:*・ratchet・test-memkeys221 合格。
+- 解き方：M+ は stage の keptValue（NG-738・234）を使い、足す値を作る所は 1 つ（NG-566）。自分の公式の量は functions.quantities / Bridge.formulaOf（NG-352・355）を残し、stage の ownPut は使う所が無くなったので外した。
+- EN-against-old-settings：手元（x64）では comma・deg は 0 件。arm64 で何が違うかを見る枝 test/settings-arm-230（取り込まない）を push、待ち。全体試験の記録に、FAIL の行が無い組は最後の 20 行を出すようにした。
+- NG-568 の直しで `--texts units`（単位の名前 × 2・3、828 本：0 件）を check.yml（1/4）と全体試験（EN-against-units）に足した。NG-570（低、2.3.1）：°F² の M+。
 **QCalc実装4（12-24 12:50）**
 - fix/cells-222 4c43b531 を push：NG-566・568 を直し（M+・M− に入れる値は、＝ と同じ道の 1 つの関数）。**NG-569（中、2.2.1 にある、2.2.0 より悪い）**：`9 ± 1%` ＝ の後の M+ が 9 ± 0.5 になる（2.2.0 は 9 ± 0.09）→ 同じコミットで直し済み。`a = 3` の後の `a = 5, b = 2` が [0 0] も直した（[5 2]）。
 - fix/letters-230 ba12e831 を push：上の fix/cells-222（fix/second2-221 688ad970、test/why-by-value を含む）をまとめた。型・core 447・check:* ・ratchet 合格。2.3.0 にはこの 1 本で入る。
