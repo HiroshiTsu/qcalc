@@ -38,8 +38,8 @@ Di QCalc 2.3 layar diganti dari kiri atas, sehingga riwayat terlihat lebih luas.
 - **Nama variabel**: variabel dengan nama satuan atau konstanta (m, s, c) tidak lagi mengubah yang lain. Setelah `m := 5 kg`, `2 km to m` tidak bisa dihitung di versi sebelumnya; kini hasilnya 2000 m. Nama dengan angka kecil seperti `x₁ = 5` kini juga bisa dipakai di catatan perhitungan ([Variabel dan fungsi Anda](#variables)).
 - **Pesan dalam bahasa Anda**: sebagian pesan mesin hitung muncul dalam bahasa Inggris. Semua pesan yang bisa diberikannya sudah diperiksa, dan yang tampil di layar kini memakai bahasa pilihan Anda.
 - **Pembaca layar**: dengan TalkBack dan lainnya, Anda bisa berpindah antarjudul di pengaturan dan kalkulator. Tombol sudut menyebutkan apa itu (“Satuan sudut: RAD”), dan ⋯ di riwayat menyebutkan nomor barisnya.
-- **Tombol di atas**: di [[Scientific (keys)]], selain satuan sudut, yang tampil hanya yang Anda ubah dari pengaturan awal.
-- **Daftar DEG**: ketuk DEG (atau RAD) di atas untuk membuka daftar berisi satuan sudut, eksak atau pendekatan, basis hasil, dan presisi. Semuanya diubah dengan dua ketukan ([Layar](#screen)).
+- **Tombol di atas**: di [[Scientific (keys)]], selain sudut dan digit, yang tampil hanya yang Anda ubah dari pengaturan awal.
+- **Tombol sudut dan digit**: “RAD · 15 dig ▾” di atas membuka daftar berisi satuan sudut, eksak atau pendekatan, basis hasil, dan presisi. Semuanya diubah dengan dua ketukan. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil, “15 dig ▾” ([Layar](#screen)).
 - **Nama di daftar**: untuk fungsi, satuan, dan konstanta, nama dalam bahasa Anda ditampilkan lebih dulu jika ada ([Daftar](#lists)).
 - **Jawaban yang diperbaiki**: setelah `5`, `a := ans`, dan `7`, `a × 3` menghasilkan 15 (dulu 21). `∫x² dx where x = 2` menghasilkan 8/3 + C (dulu 4x + C). Jawaban versi sebelumnya di riwayat tetap seperti semula, jadi hitung ulang yang penting.
 
@@ -209,7 +209,7 @@ QCalc 1.18 adalah kalkulator untuk belajar matematika dan fisika. Semuanya grati
 :svg: main | Bagian-bagian layar utama (nomornya sesuai tabel)
 | No. | Nama | Kegunaan |
 | 1 | ☰ (menu) | Membuka alat, grafik, daftar, setelan, dan lainnya |
-| 2 | Chip | Satuan sudut (RAD, DEG) selalu ada di [[Scientific (keys)]]. Ketukan membuka daftar berisi satuan sudut, eksak atau pendekatan, basis, dan presisi; daftar menutup setelah Anda memilih. Chip eksak atau pendekatan, desimal atau heksadesimal, dan presisi hanya tampil jika Anda mengubahnya dari pengaturan awal |
+| 2 | Chip | “RAD · 15 dig ▾” adalah satuan sudut dan presisi saat ini. Ketukan membuka daftar berisi satuan sudut, eksak atau pendekatan, basis, dan presisi; daftar menutup setelah Anda memilih. Di [[Simple]] dan [[Conversion]] hanya digitnya yang tampil. Chip eksak atau pendekatan dan desimal atau heksadesimal hanya tampil jika Anda mengubahnya dari pengaturan awal |
 | 3 | 🕘 (menu riwayat) | Mencari di riwayat, memilih baris, mengekspor, menghapus |
 | 4 | Riwayat | Ekspresi dan jawabannya, yang terbaru di bawah |
 | 5 | Kolom input | Tempat Anda mengetik. Jawaban selama mengetik (pratinjau) tampil di bawahnya |

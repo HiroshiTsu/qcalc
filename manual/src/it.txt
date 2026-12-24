@@ -38,8 +38,8 @@ In QCalc 2.3 cambi schermata in alto a sinistra, così resta più spazio per la 
 - **Nomi delle variabili**: una variabile con il nome di un’unità o di una costante (m, s, c) non cambia più le altre. Dopo `m := 5 kg`, `2 km to m` non si poteva calcolare nelle versioni precedenti; ora dà 2000 m. I nomi con cifre piccole, come `x₁ = 5`, ora vanno bene anche nelle note di calcolo ([Le tue variabili e funzioni](#variables)).
 - **Messaggi nella tua lingua**: alcuni messaggi del motore di calcolo comparivano in inglese. Tutti quelli che può dare sono stati controllati, e quelli mostrati sullo schermo sono ora nella lingua scelta.
 - **Lettori di schermo**: con TalkBack e altri puoi spostarti da un titolo all’altro nelle impostazioni e nella calcolatrice. Il pulsante dell’angolo dice che cos’è (“Unità degli angoli: RAD”) e ⋯ nella cronologia dice il numero della sua riga.
-- **I pulsanti in alto**: in [[Scientific (keys)]], oltre all’unità degli angoli, compaiono solo quelli che hai cambiato rispetto all’impostazione iniziale.
-- **L’elenco di DEG**: un tocco su DEG (o RAD) in alto apre un elenco con l’unità degli angoli, esatto o approssimato, la base dei risultati e la precisione. Ognuno si cambia con due tocchi ([Lo schermo](#screen)).
+- **I pulsanti in alto**: in [[Scientific (keys)]], oltre all’angolo e alle cifre, compaiono solo quelli che hai cambiato rispetto all’impostazione iniziale.
+- **Il pulsante dell’angolo e delle cifre**: “RAD · 15 cif. ▾” in alto apre un elenco con l’unità degli angoli, esatto o approssimato, la base dei risultati e la precisione. Ognuno si cambia con due tocchi. In [[Simple]] e [[Conversion]] mostra solo le cifre, “15 cif. ▾” ([Lo schermo](#screen)).
 - **Nomi negli elenchi**: per funzioni, unità e costanti viene prima il nome nella tua lingua, se c’è ([Elenchi](#lists)).
 - **Risposte corrette**: dopo `5`, `a := ans` e `7`, `a × 3` dà 15 (prima dava 21). `∫x² dx where x = 2` dà 8/3 + C (prima 4x + C). Le risposte delle versioni precedenti restano come sono nella cronologia: rifai i calcoli importanti.
 
@@ -209,7 +209,7 @@ QCalc 1.18 è una calcolatrice con cui studiare matematica e fisica. È tutto gr
 :svg: main | Le parti della schermata principale (i numeri sono quelli della tabella)
 | N. | Nome | A che cosa serve |
 | 1 | ☰ (menu) | Apre gli strumenti, i grafici, gli elenchi, le impostazioni e altro |
-| 2 | Chip | L’unità degli angoli (RAD, DEG) c’è sempre in [[Scientific (keys)]]. Un tocco apre un elenco con l’unità degli angoli, esatto o approssimato, la base e la precisione; si chiude quando scegli. I chip di esatto o approssimato, decimale o esadecimale e della precisione compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
+| 2 | Chip | “RAD · 15 cif. ▾” è l’unità degli angoli e la precisione attuali. Un tocco apre un elenco con l’unità degli angoli, esatto o approssimato, la base e la precisione; si chiude quando scegli. In [[Simple]] e [[Conversion]] mostra solo le cifre. I chip di esatto o approssimato e decimale o esadecimale compaiono solo se li hai cambiati rispetto all’impostazione iniziale |
 | 3 | 🕘 (menu della cronologia) | Cerca nella cronologia, seleziona righe, esporta, cancella |
 | 4 | Cronologia | Le espressioni e le loro risposte, le più recenti in basso |
 | 5 | Campo di inserimento | Dove scrivi. La risposta mentre scrivi (l'anteprima) compare sotto |

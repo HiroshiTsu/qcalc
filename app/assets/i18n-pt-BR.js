@@ -4,7 +4,7 @@
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "O botão no canto superior esquerdo troca a tela: Simples (teclas grandes), Científica ou Conversão. Aparece mais do histórico",
     "t.graphs-for-work-and-daily.7c5887": "Gráficos para o trabalho e o dia a dia: poupança mensal, um empréstimo, o ponto de equilíbrio, a distância de parada. Ajuste os controles para os seus números",
-    "t.a-tap-on-deg-or-rad-at-the.98c8a9": "Um toque em DEG ou RAD, no topo, abre uma lista: unidade de ângulo, exato ou aproximado, base e dígitos",
+    "t.the-button-with-the-angle.2099b9": "O botão do ângulo e dos dígitos (“RAD · 15 alg.”) abre uma lista: unidade de ângulo, exato ou aproximado, base e dígitos",
     "t.formulas-are-typed-with-the.aeff96": "As fórmulas são digitadas em todo lugar com as teclas da calculadora, também em gráficos, ferramentas e notas: ^, =, √, ∫ e mais",
     "t.some-answers-were-corrected.5aea24": "Algumas respostas foram corrigidas: ∫x² dx where x = 2 é 8/3 + C, não 4x + C. As respostas do histórico ficam como estão: refaça os cálculos importantes",
     "t.also-new-in-2-2-1.6ef636": "Também novo na 2.2.1",

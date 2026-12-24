@@ -38,8 +38,8 @@ In QCalc 2.3 the top left changes the screen, which leaves more room for the his
 - **Names of variables**: a variable with the name of a unit or a constant (m, s, c) no longer changes the others. After `m := 5 kg`, `2 km to m` could not be worked out in earlier versions; now it is 2000 m. Names with small digits, such as `x₁ = 5`, now work in calculation notes too ([Your variables and functions](#variables)).
 - **Messages in your language**: some messages of the calculation engine came in English. All the messages the engine can give were checked, and those shown on the screen are now in the language you chose.
 - **Screen readers**: with TalkBack and others you can move by headings in the settings and the calculator. The button of the angle says what it is (“Angle unit: RAD”), and ⋯ in the history says the number of its line.
-- **The buttons at the top**: in [[Scientific]], besides the angle unit, only those you changed from the first setting are shown.
-- **The list of DEG**: a tap on DEG (or RAD) at the top opens a list with the angle unit, exact or approximate, the base of the results and the precision. Each is changed with two taps ([The screen](#screen)).
+- **The buttons at the top**: in [[Scientific]], besides the angle and the digits, only those you changed from the first setting are shown.
+- **The button of the angle and the digits**: “RAD · 15 dig ▾” at the top opens a list with the angle unit, exact or approximate, the base of the results and the precision. Each is changed with two taps. In [[Simple]] and [[Conversion]] it shows the digits alone, “15 dig ▾” ([The screen](#screen)).
 - **Names in the lists**: functions, units and constants show the name in your language first, where there is one ([Lists](#lists)).
 - **Answers corrected**: after `5`, `a := ans` and `7`, `a × 3` is 15 (earlier versions gave 21). `∫x² dx where x = 2` is 8/3 + C (it was 4x + C). Answers of earlier versions in the history stay as they are, so work out the important ones again.
 
@@ -209,7 +209,7 @@ QCalc 1.18 is a calculator to study math and physics with. All of it is free; pr
 :svg: main | The parts of the main screen (the numbers are those of the table)
 | No. | Name | What it is for |
 | 1 | ☰ (menu) | Opens the tools, the graphs, the lists, the settings and more |
-| 2 | Chips | The angle unit (RAD, DEG) is always there in [[Scientific]]. A tap opens a list with the angle unit, exact or approximate, the base and the precision; it closes when you choose. The chips for exact or approximate, decimal or hexadecimal, and the precision are shown only when changed from the first setting |
+| 2 | Chips | “RAD · 15 dig ▾” is the angle unit and the precision now. A tap opens a list with the angle unit, exact or approximate, the base and the precision; it closes when you choose. In [[Simple]] and [[Conversion]] it shows the digits alone. The chips for exact or approximate and decimal or hexadecimal are shown only when changed from the first setting |
 | 3 | 🕘 (history menu) | Search the history, select lines, export, clear |
 | 4 | History | The expressions and their answers, the newest at the bottom |
 | 5 | Input field | Where you type. The answer while you type (the preview) shows under it |

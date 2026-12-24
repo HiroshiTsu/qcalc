@@ -4,7 +4,7 @@
     // 2.3.0 (docs/230): the card of what is new
     "t.the-button-at-the-top-left.070001": "Tombol di kiri atas mengganti layar: Sederhana (tombol besar), Ilmiah, atau Konversi. Riwayat terlihat lebih banyak",
     "t.graphs-for-work-and-daily.7c5887": "Grafik untuk pekerjaan dan sehari-hari: tabungan bulanan, pinjaman, titik impas, jarak berhenti mobil. Atur penggeser ke angka Anda sendiri",
-    "t.a-tap-on-deg-or-rad-at-the.98c8a9": "Ketuk DEG atau RAD di atas untuk membuka satu daftar: satuan sudut, eksak atau pendekatan, basis, dan digit",
+    "t.the-button-with-the-angle.2099b9": "Tombol sudut dan digit (“RAD · 15 dig”) membuka satu daftar: satuan sudut, eksak atau pendekatan, basis, dan digit",
     "t.formulas-are-typed-with-the.aeff96": "Rumus di mana pun diketik dengan tombol kalkulator, juga di grafik, alat, dan catatan: ^, =, √, ∫, dan lainnya",
     "t.some-answers-were-corrected.5aea24": "Beberapa jawaban diperbaiki: ∫x² dx where x = 2 adalah 8/3 + C, bukan 4x + C. Jawaban di riwayat tetap seperti semula, jadi hitung ulang yang penting",
     "t.also-new-in-2-2-1.6ef636": "Juga baru di 2.2.1",

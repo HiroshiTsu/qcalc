@@ -38,8 +38,8 @@ En QCalc 2.3 cambias de pantalla arriba a la izquierda, y así queda más sitio 
 - **Nombres de variables**: una variable con el nombre de una unidad o constante (m, s, c) ya no cambia las demás. Tras `m := 5 kg`, `2 km to m` no se podía calcular en versiones anteriores; ahora da 2000 m. Los nombres con cifras pequeñas, como `x₁ = 5`, valen ahora también en las notas de cálculo ([Tus variables y funciones](#variables)).
 - **Mensajes en tu idioma**: algunos mensajes del motor de cálculo salían en inglés. Se revisaron todos los que puede dar, y los que se muestran en pantalla salen ahora en el idioma elegido.
 - **Lectores de pantalla**: con TalkBack y otros puedes ir de título en título en los ajustes y la calculadora. El botón del ángulo dice qué es («Unidad de ángulo: RAD») y ⋯ en el historial dice el número de su línea.
-- **Los botones de arriba**: en [[Scientific (keys)]], aparte de la unidad de ángulo, solo aparecen los que cambiaste respecto al ajuste inicial.
-- **La lista de DEG**: al tocar DEG (o RAD), arriba, se abre una lista con la unidad de ángulo, exacto o aproximado, la base de los resultados y la precisión. Todo se cambia con dos toques ([La pantalla](#screen)).
+- **Los botones de arriba**: en [[Scientific (keys)]], aparte del ángulo y los dígitos, solo aparecen los que cambiaste respecto al ajuste inicial.
+- **El botón del ángulo y los dígitos**: «RAD · 15 cif. ▾», arriba, abre una lista con la unidad de ángulo, exacto o aproximado, la base de los resultados y la precisión. Todo se cambia con dos toques. En [[Simple]] y [[Conversion]] solo muestra los dígitos, «15 cif. ▾» ([La pantalla](#screen)).
 - **Nombres en las listas**: en funciones, unidades y constantes aparece primero el nombre en tu idioma, si lo hay ([Listas](#lists)).
 - **Resultados corregidos**: tras `5`, `a := ans` y `7`, `a × 3` da 15 (antes daba 21). `∫x² dx where x = 2` da 8/3 + C (antes 4x + C). Los resultados de versiones anteriores siguen igual en el historial: repite los cálculos importantes.
 
@@ -209,7 +209,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :svg: main | Las partes de la pantalla principal (los números son los de la tabla)
 | N.º | Nombre | Para qué sirve |
 | 1 | ☰ (menú) | Abre las herramientas, las gráficas, las listas, los ajustes y más |
-| 2 | Botones | La unidad de ángulo (RAD, DEG) está siempre en [[Scientific (keys)]]. Un toque abre una lista con la unidad de ángulo, exacto o aproximado, la base y la precisión; se cierra al elegir. Los botones de exacto o aproximado, decimal o hexadecimal y la precisión solo aparecen si los cambiaste respecto al ajuste inicial |
+| 2 | Botones | «RAD · 15 cif. ▾» es la unidad de ángulo y la precisión actuales. Un toque abre una lista con la unidad de ángulo, exacto o aproximado, la base y la precisión; se cierra al elegir. En [[Simple]] y [[Conversion]] solo muestra los dígitos. Los botones de exacto o aproximado y decimal o hexadecimal solo aparecen si los cambiaste respecto al ajuste inicial |
 | 3 | 🕘 (menú del historial) | Buscar en el historial, elegir líneas, exportar, borrar |
 | 4 | Historial | Las expresiones y sus resultados, la más nueva abajo |
 | 5 | Campo de entrada | Donde escribes; debajo, el resultado mientras escribes (la vista previa) |

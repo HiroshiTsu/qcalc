@@ -60,7 +60,7 @@
     const name = KM_NAMES().find((x) => x[0] === now)[1];
     KM.btn.firstChild.textContent = name; KM.btn.dataset.mode = now;
     KM.btn.setAttribute('aria-label', kmTitle() + tr('t.x.ceca32', ': ', '：') + name);
-    if (!all) fitBar();
+    if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
     if (KM.pane) KM.pane.show(now === 'conv');
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();

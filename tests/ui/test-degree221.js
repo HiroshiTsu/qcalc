@@ -109,7 +109,7 @@ const same = (a, b, digits) => /^-?\d/.test(a) && /^-?\d/.test(b) && Math.abs(Nu
       await sleep(900);
       const asked = await H.page.evaluate(() => { const b = document.querySelectorAll('#sheet.open button'); if (b.length !== 2) return b.length; b[0].click(); return true; });
       await sleep(1200);
-      const chip = () => H.page.evaluate(() => document.getElementById('chip-angle').textContent);
+      const chip = () => H.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent);
       const now = await chip();
       const sel = await H.page.evaluate(() => { const s = Array.from(document.querySelectorAll('.panel.open select')).find((x) => Array.from(x.options).some((o) => o.value === 'gra')); return s ? s.value : null; });
       await H.page.reload(); await sleep(4000);

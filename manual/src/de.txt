@@ -38,8 +38,8 @@ In QCalc 2.3 wechselst du den Bildschirm oben links; so bleibt mehr Platz für d
 - **Namen von Variablen**: Eine Variable mit dem Namen einer Einheit oder Konstanten (m, s, c) ändert die anderen nicht mehr. Nach `m := 5 kg` ließ sich `2 km to m` in früheren Versionen nicht berechnen; jetzt ergibt es 2000 m. Namen mit kleinen Ziffern wie `x₁ = 5` gehen jetzt auch in Rechennotizen ([Eigene Variablen und Funktionen](#variables)).
 - **Meldungen in deiner Sprache**: Einige Meldungen des Rechenkerns kamen auf Englisch. Alle Meldungen, die er geben kann, wurden geprüft; die angezeigten erscheinen jetzt in der gewählten Sprache.
 - **Vorlesen**: Mit TalkBack und anderen Vorleseprogrammen kannst du in den Einstellungen und im Rechner von Überschrift zu Überschrift gehen. Der Schalter für den Winkel sagt, was er ist („Winkeleinheit: RAD“), und ⋯ im Verlauf nennt die Nummer der Zeile.
-- **Die Schalter oben**: Bei [[Scientific (keys)]] erscheinen außer der Winkeleinheit nur die, die du gegenüber der ersten Einstellung geändert hast.
-- **Die Liste von DEG**: Ein Tippen auf DEG (oder RAD) oben öffnet eine Liste mit Winkeleinheit, exakt oder genähert, Zahlensystem der Ergebnisse und Genauigkeit. Alles lässt sich mit zweimal Tippen ändern ([Der Bildschirm](#screen)).
+- **Die Schalter oben**: Bei [[Scientific (keys)]] erscheinen außer Winkel und Stellen nur die, die du gegenüber der ersten Einstellung geändert hast.
+- **Der Schalter für Winkel und Stellen**: „RAD · 15 St. ▾“ oben öffnet eine Liste mit Winkeleinheit, exakt oder genähert, Zahlensystem der Ergebnisse und Genauigkeit. Alles lässt sich mit zweimal Tippen ändern. Bei [[Simple]] und [[Conversion]] stehen dort nur die Stellen, „15 St. ▾“ ([Der Bildschirm](#screen)).
 - **Namen in den Listen**: Bei Funktionen, Einheiten und Konstanten steht der Name in deiner Sprache zuerst, wenn es einen gibt ([Listen](#lists)).
 - **Korrigierte Ergebnisse**: Nach `5`, `a := ans` und `7` ergibt `a × 3` jetzt 15 (früher 21). `∫x² dx where x = 2` ergibt 8/3 + C (früher 4x + C). Ergebnisse früherer Versionen bleiben im Verlauf unverändert: Rechne wichtige neu.
 
@@ -209,7 +209,7 @@ QCalc 1.18 ist ein Rechner, mit dem man auch Mathematik und Physik lernen kann. 
 :svg: main | Die Teile des Hauptbildschirms (die Nummern entsprechen der Tabelle)
 | Nr. | Name | Wofür |
 | 1 | ☰ (Menü) | Öffnet Werkzeuge, Graphen, Listen, Einstellungen und mehr |
-| 2 | Schalter | Die Winkeleinheit (RAD, DEG) ist bei [[Scientific (keys)]] immer da. Ein Tippen öffnet eine Liste mit Winkeleinheit, exakt oder genähert, Zahlensystem und Genauigkeit; nach der Wahl schließt sie sich. Die Schalter für exakt oder genähert, dezimal oder hexadezimal und die Genauigkeit erscheinen nur, wenn du sie gegenüber der ersten Einstellung geändert hast |
+| 2 | Schalter | „RAD · 15 St. ▾“ zeigt die jetzige Winkeleinheit und Genauigkeit. Ein Tippen öffnet eine Liste mit Winkeleinheit, exakt oder genähert, Zahlensystem und Genauigkeit; nach der Wahl schließt sie sich. Bei [[Simple]] und [[Conversion]] stehen dort nur die Stellen. Die Schalter für exakt oder genähert und dezimal oder hexadezimal erscheinen nur, wenn du sie gegenüber der ersten Einstellung geändert hast |
 | 3 | 🕘 (Verlaufsmenü) | Verlauf durchsuchen, Zeilen auswählen, exportieren, löschen |
 | 4 | Verlauf | Die Ausdrücke mit ihren Ergebnissen, das neueste unten |
 | 5 | Eingabefeld | Hier wird getippt; darunter das Ergebnis beim Tippen (Vorschau) |

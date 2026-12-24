@@ -48,7 +48,7 @@
       () => { openPlot(); const t = /** @type {HTMLElement|null} */ (document.querySelector('.graph-cards .sample')); if (t) t.click(); }],
     ['√', tr('t.formulas-are-typed-with-the.aeff96', 'Formulas are typed with the calculator’s own keys everywhere, in the graphs, the tools and the notes too: ^, =, √, ∫ and more', 'グラフ・道具・計算メモなど、どの式の欄も、電卓と同じキーで入力できます：^、=、√、∫ など'),
       () => { const t = /** @type {HTMLElement|null} */ (document.querySelector('[data-menu=plot]')); if (t) t.click(); }],
-    ['DEG', tr('t.a-tap-on-deg-or-rad-at-the.98c8a9', 'A tap on DEG or RAD at the top opens one list: the angle unit, exact or approximate, the base and the digits', '上の DEG（RAD）を押すと、角度の単位、厳密・近似、進数、桁数を 1 つの一覧で選べます'),
+    ['DEG', tr('t.the-button-with-the-angle.2099b9', 'The button with the angle and the digits (RAD, 15 dig) opens one list: the angle unit, exact or approximate, the base and the digits', '上の「RAD・15桁 ▾」を押すと、角度の単位、厳密・近似、進数、桁数を 1 つの一覧で選べます'),
       () => { const t = document.getElementById('chip-angle'); if (t) t.click(); }],
     ['✓', tr('t.some-answers-were-corrected.5aea24', 'Some answers were corrected: ∫x² dx where x = 2 is 8/3 + C, not 4x + C. The answers in the history stay as they are, so please work out important ones again', '答えを直した所があります：∫x² dx where x = 2 は 8/3 + C（前は 4x + C）。履歴の答えはそのままなので、大事な答えは、もう一度計算してお確かめください'),
       () => { if (kept) releaseKept('clear'); setExpr('∫x² dx where x = 2'); focusExpr(); }]

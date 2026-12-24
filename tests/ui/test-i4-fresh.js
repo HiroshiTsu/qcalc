@@ -36,7 +36,7 @@ async function revRows(H) {
   }
   return t.map((r) => (/≈ ([^≈]+)$/.exec(r) || [])[1] || r);
 }
-const angleTo = async (H, want) => { for (let i = 0; i < 3; i++) { const t = await H.page.evaluate(() => document.getElementById('chip-angle').textContent); if (t === want) return; await H.back(); await H.page.evaluate(NEXT_ANGLE); await sleep(800); } };
+const angleTo = async (H, want) => { for (let i = 0; i < 3; i++) { const t = await H.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent); if (t === want) return; await H.back(); await H.page.evaluate(NEXT_ANGLE); await sleep(800); } };
 async function zeros(H) {
   await H.act('calculus'); await sleep(600);
   await H.act('zeros');

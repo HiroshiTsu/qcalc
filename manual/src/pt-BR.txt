@@ -38,8 +38,8 @@ No QCalc 2.3 você troca de tela no canto superior esquerdo, e assim sobra mais 
 - **Nomes de variáveis**: uma variável com o nome de uma unidade ou constante (m, s, c) não muda mais as outras. Depois de `m := 5 kg`, `2 km to m` não podia ser calculado nas versões anteriores; agora dá 2000 m. Nomes com algarismos pequenos, como `x₁ = 5`, agora também valem nas notas de cálculo ([Suas variáveis e funções](#variables)).
 - **Mensagens no seu idioma**: algumas mensagens do motor de cálculo apareciam em inglês. Todas as que ele pode dar foram verificadas, e as mostradas na tela agora estão no idioma escolhido.
 - **Leitores de tela**: com o TalkBack e outros, você pode ir de título em título nas configurações e na calculadora. O botão do ângulo diz o que é (“Unidade de ângulo: RAD”), e ⋯ no histórico diz o número da linha.
-- **Os botões do topo**: em [[Scientific (keys)]], além da unidade de ângulo, só aparecem os que você mudou em relação à configuração inicial.
-- **A lista de DEG**: um toque em DEG (ou RAD), no topo, abre uma lista com a unidade de ângulo, exato ou aproximado, a base dos resultados e a precisão. Cada um muda com dois toques ([A tela](#screen)).
+- **Os botões do topo**: em [[Scientific (keys)]], além do ângulo e dos dígitos, só aparecem os que você mudou em relação à configuração inicial.
+- **O botão do ângulo e dos dígitos**: “RAD · 15 alg. ▾”, no topo, abre uma lista com a unidade de ângulo, exato ou aproximado, a base dos resultados e a precisão. Cada um muda com dois toques. Em [[Simple]] e [[Conversion]] ele mostra só os dígitos, “15 alg. ▾” ([A tela](#screen)).
 - **Nomes nas listas**: em funções, unidades e constantes, o nome no seu idioma vem primeiro, quando existe ([Listas](#lists)).
 - **Respostas corrigidas**: depois de `5`, `a := ans` e `7`, `a × 3` dá 15 (antes dava 21). `∫x² dx where x = 2` dá 8/3 + C (antes 4x + C). As respostas das versões anteriores ficam como estão no histórico: refaça os cálculos importantes.
 
@@ -209,7 +209,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :svg: main | As partes da tela principal (os números são os da tabela)
 | Nº | Nome | Para que serve |
 | 1 | ☰ (menu) | Abre as ferramentas, os gráficos, as listas, as configurações e mais |
-| 2 | Chips | A unidade de ângulo (RAD, DEG) está sempre lá em [[Scientific (keys)]]. Um toque abre uma lista com a unidade de ângulo, exato ou aproximado, a base e a precisão; ela fecha quando você escolhe. Os chips de exato ou aproximado, decimal ou hexadecimal e da precisão só aparecem se você os mudou em relação à configuração inicial |
+| 2 | Chips | “RAD · 15 alg. ▾” é a unidade de ângulo e a precisão atuais. Um toque abre uma lista com a unidade de ângulo, exato ou aproximado, a base e a precisão; ela fecha quando você escolhe. Em [[Simple]] e [[Conversion]] ele mostra só os dígitos. Os chips de exato ou aproximado e decimal ou hexadecimal só aparecem se você os mudou em relação à configuração inicial |
 | 3 | 🕘 (menu do histórico) | Busca no histórico, seleciona linhas, exporta, apaga |
 | 4 | Histórico | As expressões e suas respostas, as mais novas embaixo |
 | 5 | Campo de entrada | Onde você digita. A resposta enquanto você digita (a prévia) aparece embaixo |
