@@ -1,0 +1,51 @@
+- status
+- dialog "計算メモ":
+  - button "戻る":
+    - img
+  - heading "計算メモ" [level=1]
+  - button "この計算の数学と使い方": "?"
+  - text: 例：
+  - button "家賃と光熱費"
+  - button "旅の予算"
+  - button "部屋の広さ"
+  - combobox "メモ":
+    - option "メモ 1" [selected]
+  - button "新しいメモ": ＋ 新しいメモ
+  - group "行か表か":
+    - button "行" [pressed]
+    - button "表"
+  - list:
+    - listitem:
+      - button "1 行目：行を入れる・移す・消す、#1 として使う": "1"
+      - textbox "1 行目":
+        - /placeholder: 例：家賃 = 85000 JPY
+        - text: 家賃 = 85000 JPY
+      - button "1 行目の結果": = ¥85,000
+    - listitem:
+      - button "2 行目：行を入れる・移す・消す、#2 として使う": "2"
+      - textbox "2 行目":
+        - /placeholder: ""
+        - text: 電気 = 6200 JPY
+      - button "2 行目の結果": = ¥6,200
+    - listitem:
+      - button "3 行目：行を入れる・移す・消す、#3 として使う": "3"
+      - textbox "3 行目":
+        - /placeholder: ""
+        - text: 水道 = 3100 JPY
+      - button "3 行目の結果": = ¥3,100
+    - listitem:
+      - button "4 行目：行を入れる・移す・消す、#4 として使う": "4"
+      - textbox "4 行目":
+        - /placeholder: ""
+        - text: 合計
+      - button "4 行目の結果": 合計 = ¥94,300
+    - listitem:
+      - button "5 行目：行を入れる・移す・消す、#5 として使う": "5"
+      - textbox "5 行目":
+        - /placeholder: ""
+        - text: ans × 12
+      - button "5 行目の結果": = ¥1,131,600
+  - button "コピー"
+  - button "共有"
+  - group: 詳しく ▾
+  - text: 1 行に 1 つの計算。「名前 = 式」で下の行で使える名前（このメモの中だけ）、「ans」は上の行の値、「#3」は 3 行目の結果、「合計」で上の行を足します。行の番号をタップすると行を入れる・移す・消す、結果をタップすると 3 つの操作。

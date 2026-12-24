@@ -132,10 +132,10 @@
       const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存') });
       const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存') });
       p.body.append(listTabs('defs'), list,
-        el('div', { class: 'section-title', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), vName),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.value-an-expression-is-fine.5b7394', 'Value (an expression is fine)', '値（式も可）') }), vVal), addVar,
-        el('div', { class: 'section-title', text: tr('t.add-or-change-a-function.1c3ef1', 'Add or change a function', '関数を追加・変更') }),
+        el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.add-or-change-a-function.1c3ef1', 'Add or change a function', '関数を追加・変更') }),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), fName),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.expression.97b695', 'Expression', '式') }), fExpr,
           el('div', { class: 'form-hint', text: tr('t.write-the-arguments-as-x-y.ffaef3', 'Write the arguments as x, y and z. Example: save sqrt(x^2 + y^2) as "hyp", and hyp(3, 4) = 5.', '引数は x, y, z で書きます。例：「hyp」に sqrt(x^2 + y^2) を保存すると hyp(3, 4) = 5。') })), addFn,
@@ -210,7 +210,7 @@
         }
         if (r.variables.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.variables.ac018d', 'Variables', '変数') });
-          list.append(el('div', { class: 'section-title', text: trf('t.variables.50b4e6', 'Variables ({0})', '変数（{0}）', r.variables.length) }), box);
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: trf('t.variables.50b4e6', 'Variables ({0})', '変数（{0}）', r.variables.length) }), box);
           const vals = [];
           for (const v of r.variables) {
             const x = row('variable', v, '= ' + displayText(v.value));
@@ -229,12 +229,12 @@
         }
         if (r.functions.length) {
           const box = el('div', { role: 'list', 'aria-label': tr('t.functions.2b961d', 'Functions', '関数') });
-          list.append(el('div', { class: 'section-title', text: trf('t.functions.a309aa', 'Functions ({0})', '関数（{0}）', r.functions.length) }), box);
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: trf('t.functions.a309aa', 'Functions ({0})', '関数（{0}）', r.functions.length) }), box);
           for (const f of r.functions) box.append(row('function', f, '= ' + displayText(f.expr)).node);
         }
         const nn = noteNames();
         if (nn.length) {
-          list.append(el('div', { class: 'section-title', text: tr('t.names-in-the-calculation.fb83c4', 'Names in the calculation notes', '計算メモの中の名前') }),
+          list.append(el('div', { class: 'section-title', role: 'heading', 'aria-level': '2', text: tr('t.names-in-the-calculation.fb83c4', 'Names in the calculation notes', '計算メモの中の名前') }),
             el('div', { class: 'form-hint dv-note-hint', text: tr('t.these-work-only-in-their.70327d', 'These work only in their memo, not in the calculator. A tap opens the memo there.', 'そのメモの中だけで使える名前で、電卓の変数ではありません。タップするとメモのその行を開きます。') }));
           for (const m of nn) {
             const box = el('div', { role: 'list', 'aria-label': m.title });

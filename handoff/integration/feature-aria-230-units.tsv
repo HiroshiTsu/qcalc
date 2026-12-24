@@ -1,0 +1,93 @@
+id	English	languages where it is still English
+m	Meter	de id
+km_c	Kilometer	de id
+dm_c	Decimeter	de es fr it pt-BR id ko zh-TW
+mm_c	Millimeter	de
+nm_c	Nanometer	de id
+micron	Micron	de es fr it pt-BR id ko zh-TW
+Å	Ångström	de es fr it pt-BR id ko zh-TW
+US_in	U.S. Survey Inch	de es fr it pt-BR id ko zh-TW
+hand	Hand	de es fr it pt-BR id ko zh-TW
+US_ft	U.S. Survey Foot	de es fr it pt-BR id ko zh-TW
+li	Link	de es fr it pt-BR id ko zh-TW
+yd	Yard	de fr id
+rd	Rod (pole/perch)	de es fr it pt-BR id ko zh-TW
+fathom	Fathom	de es fr it pt-BR id ko zh-TW
+ch	Chain	de es fr it pt-BR id ko zh-TW
+fur	Furlong	de es fr it pt-BR id ko zh-TW
+mi	Mile	fr
+US_mi	U.S. Survey Mile	de es fr it pt-BR id ko zh-TW
+thou	Thou/mil (1/1000 in)	de es fr it pt-BR id ko zh-TW
+au	Astronomical Unit	de es fr it pt-BR id ko zh-TW
+light_second	Light Second	de es fr it pt-BR id ko zh-TW
+light_minute	Light Minute	de es fr it pt-BR id ko zh-TW
+light_hour	Light Hour	de es fr it pt-BR id ko zh-TW
+pc	Parsec	de es fr it pt-BR id ko zh-TW
+寸	Sun (寸)	de es fr it pt-BR id ko zh-TW
+尺	Shaku (尺)	de es fr it pt-BR id ko zh-TW
+間	Ken (間)	de es fr it pt-BR id ko zh-TW
+里	Ri (里)	de es fr it pt-BR id ko zh-TW
+g	Gram	id
+kg_c	Kilogram	id
+hg_c	Hectogram	de es fr it pt-BR id ko zh-TW
+gr	Grain	de es fr it pt-BR id ko zh-TW
+pwt	Pennyweight	de es fr it pt-BR id ko zh-TW
+oz_t	Ounce (troy)	de es fr it pt-BR id ko zh-TW
+lb_t	Pound (troy)	de es fr it pt-BR id ko zh-TW
+dr	Dram	de es fr it pt-BR id ko zh-TW
+cwt	Short Hundredweight (Cental)	de es fr it pt-BR id ko zh-TW
+l_cwt	Long Hundredweight	de es fr it pt-BR id ko zh-TW
+s_ton	Short Ton	de es fr it pt-BR id ko zh-TW
+l_ton	Long Ton	de es fr it pt-BR id ko zh-TW
+stone	Stone	de es fr it pt-BR id ko zh-TW
+carat	Carat	de es fr it pt-BR id ko zh-TW
+u	Atomic Mass Unit	de es fr it pt-BR id ko zh-TW
+Da	Dalton	de es fr it pt-BR id ko zh-TW
+kDa_c	Kilodalton	de es fr it pt-BR id ko zh-TW
+slug	Slug	de es fr it pt-BR id ko zh-TW
+匁	Monme (匁)	de es fr it pt-BR id ko zh-TW
+貫	Kan (貫)	de es fr it pt-BR id ko zh-TW
+L	Liter	de id
+ml_c	Milliliter	de
+cl_c	Centiliter	de es fr it pt-BR id ko zh-TW
+cuin	Cubic Inch	de es fr it pt-BR id ko zh-TW
+km_p_l	Kilometer per Liter	de es fr it pt-BR id ko zh-TW
+UK_fl_oz	Imperial Fluid Ounce	de es fr it pt-BR id ko zh-TW
+UK_gi	Imperial Gill	de es fr it pt-BR id ko zh-TW
+UK_pt	Imperial Pint	de es fr it pt-BR id ko zh-TW
+UK_qt	Imperial Quart	de es fr it pt-BR id ko zh-TW
+UK_gal	Imperial Gallon	de es fr it pt-BR id ko zh-TW
+UK_bu	Imperial Bushel	de es fr it pt-BR id ko zh-TW
+fl_oz	U.S. Fluid Ounce	de es fr it pt-BR id ko zh-TW
+gi	U.S. Gill	de es fr it pt-BR id ko zh-TW
+liq_pt	U.S. Liquid Pint	de es fr it pt-BR id ko zh-TW
+liq_qt	U.S. Liquid Quart	de es fr it pt-BR id ko zh-TW
+dry_pt	U.S. Dry Pint	de es fr it pt-BR id ko zh-TW
+dry_qt	U.S. Dry Quart	de es fr it pt-BR id ko zh-TW
+pk	U.S. Peck	de es fr it pt-BR id ko zh-TW
+bu	U.S. Bushel	de es fr it pt-BR id ko zh-TW
+bbl	U.S. Barrel (oil)	de es fr it pt-BR id ko zh-TW
+acre_ft	Acre-Foot	de es fr it pt-BR id ko zh-TW
+US_teaspoon	U.S. Teaspoon	de es fr it pt-BR id ko zh-TW
+US_tablespoon	U.S. Tablespoon	de es fr it pt-BR id ko zh-TW
+cup_US	U.S. Cup	de es fr it pt-BR id ko zh-TW
+合	Gō (合)	de es fr it pt-BR id ko zh-TW
+升	Shō (升)	de es fr it pt-BR id ko zh-TW
+a	Are	fr pt-BR id
+ha	Hectare	fr pt-BR
+decare	Decare	de es fr it pt-BR id ko zh-TW
+rood	Rood	de es fr it pt-BR id ko zh-TW
+acre	Acre	de es fr pt-BR
+sqin	Square Inch	de es fr it pt-BR id ko zh-TW
+sqmi	Square Mile	de es fr it pt-BR id ko zh-TW
+坪	Tsubo (坪)	de es fr it pt-BR id ko zh-TW
+反	Tan (反)	de es fr it pt-BR id ko zh-TW
+K	Kelvin	de es fr it pt-BR id
+oR	Degree Rankine	de es fr it pt-BR id ko zh-TW
+nautical_mile_p_h	Nautical Mile per Hour	de es fr it pt-BR id ko zh-TW
+knot	Knot	id
+min_p_km	Minutes per Kilometer	de es fr it pt-BR id ko zh-TW
+min_p_mile	Minutes per Mile	de es fr it pt-BR id ko zh-TW
+min	Minute	de fr
+fortnight	Fortnight	de es fr it pt-BR id ko zh-TW
+Hz	Hertz	de es fr it pt-BR id ko zh-TW
