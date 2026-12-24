@@ -19,6 +19,7 @@
     "t.the-keys-of-qcalc.953379": "QCalc 키",
     "t.the-keyboard-of-the-phone.ea4a4f": "휴대폰 키보드",
     "t.the-next-formula-a-new-line.db3b15": "다음 식(줄 바꿈)",
+    "t.a-part-inside-it-twice-is.53c315": "(두 번 둘러싸인 부분은 한 번만 셈)",
     "t.next.bc9819": "다음",
     "t.keys-for-the-formula.787c1b": "수식 키",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
