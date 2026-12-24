@@ -1217,7 +1217,7 @@
         for (let j = 0; j < nc; j++) {
           const c = t.cols[j];
           if (!c.f) {
-            for (let i = 0; i < nr; i++) { const s = String(t.rows[i][j] || '').trim(); ex[i][j] = s && !noteWord(s) ? normalizeExpr(s) : null; }
+            for (let i = 0; i < nr; i++) { const s = String(t.rows[i][j] || '').trim(); ex[i][j] = s && !noteWord(s) ? normalizeExpr(s[0] === '(' ? s : ungroupPasted(s)) : null; } // ((2.3.0, NG-753) 1,234.5 typed as pasted: it was two values, and + 2 gave [3 236.5])
             continue;
           }
           // (a formula uses the columns typed and the formula columns to its left, by their names, in each row)

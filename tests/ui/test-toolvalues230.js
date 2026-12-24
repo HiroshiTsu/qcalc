@@ -7,6 +7,7 @@
 //   TS06 (NG-746, NG-749) the converter: "≈" for a rounded value and "=" for a whole one; −5 °C with its sign, °C and not oC
 //   TS07 (NG-750) rates a week old or more: said after = too, and in the converter; when new rates come, the converter open shows their time and no word of the old
 //   TS08 (NG-751, NG-752) a formula of one's own: 5 % is 0.05 (y = x + 1 is 1.05, 6 until then), 3割 0.3; a value with an x of its own is refused (0 until then)
+//   TS09 (NG-753) a table of the notes: 1,234.5 typed in a cell is one value (+ 2 is 1236.5, [3 236.5] until then), 1.234,5 in German; −5 °C + 10 K, an empty cell, 5%
 //   TS-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-toolvalues230.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -67,6 +68,12 @@ const C = counter('TS');
       put(P.querySelector('input[aria-label="x"]'), v); await w(2000); const m = P.querySelector('.geo-out-main'); return m && m.offsetParent ? m.dataset.value : '! ' + P.querySelector('.geo-msg').textContent; }, v);
     await own('1'); const g = []; for (const v of ['5 %', '3割', '−5', '１．５', 'x']) g.push(await own(v));
     C.check('TS08', 'values of a formula of one’s own', /= 1\.05$/.test(g[0]) && /= 1\.3$/.test(g[1]) && g[2] === '−4' && /= 2\.5$|^2\.5$/.test(g[3]) && /^! .*x/.test(g[4]), g); await H.ctx.close(); }
+  for (const [lang, locale, big] of [['en', 'en-US', '1,234.5'], ['de', 'de-DE', '1.234,5']]) {
+    const rows = [[big, '2', ''], ['-5 °C', '10 K', ''], ['', '7', ''], ['5%', '1', ''], ['(3)', '1 000', '']], memo = { id: 1, title: 'M', lines: ['1'], kind: 'table', table: { cols: [{ n: 'A', f: '' }, { n: 'B', f: '' }, { n: 'S', f: 'A + B' }], rows } };
+    const H = await open(browser, BASE, C, { lang, locale, numfmt: 'auto', store: { notes: { memos: [memo], cur: 1 } } }), p = H.page; await H.tool('memo');
+    let t = '', n = 0; for (let i = 0; i < 60 && n < 4; i++) { await sleep(400); const u = await p.evaluate(() => JSON.stringify(Array.from(document.querySelectorAll('.panel.open .note-tbl tbody .note-fx'), (x) => x.innerText.replace(/[\s\u202f\u2009\u00a0]/g, '')))); n = u === t ? n + 1 : 0; t = u; }
+    const v = JSON.parse(t).map((x) => (lang === 'de' ? x.replace(/,/g, '.') : x)); C.check('TS09', lang + ' the cells of a table', v[0] === '1236.5' && v[1] === '278.15K' && v[2] === '' && /1\.05$/.test(v[3]) && v[4] === '1003', v); await H.ctx.close();
+  }
   C.check('TS--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close();
   C.done();
