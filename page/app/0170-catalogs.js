@@ -343,7 +343,7 @@
       else openAutoCard(kind, it);
     } }));
     if (kind === 'functions') {
-      row.append(el('div', { class: 'n', text: it.syntax }));
+      row.append(el('div', { class: 'n', text: syntaxText(it) }));
       acts.append(el('button', { class: 'btn primary', text: tr('t.insert.95802d', 'Insert', '挿入'), 'aria-label': named(tr('t.insert.95802d', 'Insert', '挿入')), onclick: (e) => { e.stopPropagation(); const t = functionTemplate(it); useItem(t[0], t[1]); } }));
     } else if (kind === 'units') {
       // "abbr" is the text the engine has checked to be read as this unit (km, km/h, kW·h, $, °C);
@@ -362,17 +362,29 @@
     row.addEventListener('click', () => row.classList.toggle('expanded'));
     return row;
   }
+  // the arguments in the engine's line of a function: "date(Year, [Month=1])" → Year, [Month=1]
+  function syntaxArgs(it) {
+    const m = /\((.*)\)$/.exec(it.syntax || ''), parts = [];
+    let d = 0, cur = '';
+    for (const c of m ? m[1] : '') { if (c === '[' || c === '(') d++; else if (c === ']' || c === ')') d--; if (c === ',' && d === 0) { parts.push(cur.trim()); cur = ''; } else cur += c; }
+    return m ? parts.concat(cur.trim()) : parts;
+  }
+  // ((2.3.0, the owner's yes of 12-24 16:57) how a function is written, with the names of its arguments in the language of the page and the separator that is typed there
+  // (";" with a decimal comma). What the engine takes when an argument is left out stays ("=1"), but not "undefined": it finds the variable itself
+  const argSep = () => (commaMode ? '; ' : ', ');
+  function syntaxText(it) {
+    const one = (s) => {
+      if (s[0] !== '[') return argName(s);
+      const [, name, was] = /** @type {RegExpExecArray} */ (/^\[(.*?)(?:=(.*))?\]$/.exec(s) || ['', s, '']);
+      return '[' + argName(name) + (was && was !== 'undefined' ? '=' + (/^-?\d+\.\d+$/.test(was) ? decSign(was) : was).replace(/^-(?=[\di])/, '−').replace('infinity', '∞') : '') + ']';
+    };
+    return it.syntax ? it.syntax.replace(/\(.*$/, '') + '(' + syntaxArgs(it).map(one)
+      .join(argSep()) + ')' : it.name + '()';
+  }
   // A function from the list: name(□, □) with a box for each needed argument when it has two or more
   // (the syntax "log(x, [base=e])" tells which are needed), else name() with the caret inside.
   function functionTemplate(it) {
-    const m = /\((.*)\)$/.exec(it.syntax || '');
-    let n = 0, d = 0, cur = '';
-    if (m) {
-      const parts = [];
-      for (const c of m[1]) { if (c === '[' || c === '(') d++; else if (c === ']' || c === ')') d--; if (c === ',' && d === 0) { parts.push(cur); cur = ''; } else cur += c; }
-      parts.push(cur);
-      n = parts.filter((x) => x.trim() && x.trim()[0] !== '[' && x.trim() !== '…').length;
-    }
+    const n = syntaxArgs(it).filter((x) => x && x[0] !== '[' && x !== '…').length;
     return n >= 2 ? [it.name + '(' + Array(n).fill('□').join(', ') + ')', 0] : [it.name + '()', 1];
   }
   function useItem(text, back) {
@@ -775,7 +787,7 @@
     const at = more && cx.arg >= parts.length - 1 ? parts.length - 2 : cx.arg;
     const sig = el('div', { class: 'ah-sig' }, el('span', { class: 'ah-name', text: cx.name }), '(');
     parts.forEach((p, i) => {
-      if (i) sig.append(commaMode ? '; ' : ', ');
+      if (i) sig.append(argSep());
       const opt = /\?$/.test(p), w = p.replace(/\?$/, ''), word = p === '…' ? '…' : own(W, w) ? W[w] : w;
       const t = opt ? '[' + word + ']' : word;
       sig.append(i === at ? el('b', { text: t }) : t);

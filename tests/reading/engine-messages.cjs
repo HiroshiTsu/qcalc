@@ -101,7 +101,7 @@ function pageOf(lang) {
   const bounds = (/^ {2}const NO_BOUNDS = .*$/m.exec(s) || [''])[0];
   const kinds = s.includes('  const KIND_WORDS = ') ? s.slice(s.indexOf('  const KIND_WORDS = '), s.indexOf('\n  };', s.indexOf('  const KIND_WORDS = ')) + 5) + '\n' + cut('  function kindText(') : '';
   // (2.3.0) the names of the arguments of a function called with too few
-  const at = s.indexOf('  const ARG_JA = '), args = at < 0 ? '' : 'const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);\n' + s.slice(at, s.indexOf('\n  };', at) + 5) + '\n' + cut('  function argNames(');
+  const at = s.indexOf('  const ARG_JA = '), args = at < 0 ? '' : 'const own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);\n' + s.slice(at, s.indexOf('\n  };', at) + 5) + '\n' + cut('  function argName(') + '\n' + /  const argNames = .*/.exec(s)[0];
   return vm.runInNewContext('(function (LANG, JA, I18N) {' + table + '\n' + bounds + '\n' + kinds + '\n' + args + '\n' + cut('  function localMessage(') + '\nreturn { localMessage, MESSAGES }; })', {})(lang, lang === 'ja', lang === 'en' || lang === 'ja' ? {} : window.QCALC_I18N[lang]());
 }
 const LANGS = ['ja'].concat(fs.readdirSync(path.join(ROOT, 'app/assets')).map((f) => /^i18n-([A-Za-z-]+)\.js$/.exec(f)).filter((m) => m && !/-tools$/.test(m[1])).map((m) => m[1]).sort());

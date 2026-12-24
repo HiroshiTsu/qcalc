@@ -3,6 +3,8 @@
 //   FU02 found by its name: every sixth function of the list, its whole name typed: the first row; and by its first word, small letters: among the rows
 //   FU03 "Convert units", 320 px, 200 %: every unit of the lists has a name in the language (the list of feature-aria-230-units.tsv), the boxes inside the screen
 //   FU04 gcd() and gammadist(): the message names the arguments in the language, inside the screen at 320 px and 200 %
+//   FU05 the line under a name, "date(Year, [Month=1])": the arguments in the language, ";" between them with a decimal comma, "," with a point; Insert puts the same boxes as before;
+//        a card made from the list: its title and its line in the language, inside the screen at 320 px and 200 %
 //   FU-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-fnnames230.js [de fr …]
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
@@ -67,6 +69,18 @@ async function functions(H) {
         const english = units.filter(([, en]) => !SAME.test(en) && Array.from(seen).some((t) => t.endsWith('  ' + en))).map((u) => u[1]);
         C.check('FU03', lang + ': ' + seen.size + ' units in ' + kinds + ' kinds', seen.size > 120 && !english.length && !bad.length, { english, bad: bad.slice(0, 4) });
         await p.evaluate(() => window.qalcOpen('')); await sleep(300);
+      }
+      { // FU05
+        const G = await open(browser, BASE, C, { lang, locale: LOCALE[lang], w: 320, h: 640, big: true, numfmt: 'comma' }), g = G.page; await functions(G);
+        const line = (P, fn) => { const r = Array.from(P.querySelectorAll('.item')).find((x) => x.querySelector('.n').textContent.startsWith(fn + '(')); return r ? r.querySelector('.n').textContent : ''; };
+        const find = async (fn) => { await top(g, (P, q) => { const s = P.querySelector('input.search'); s.value = q; s.dispatchEvent(new Event('input', { bubbles: true })); }, fn); await sleep(300); return top(g, line, fn); };
+        const comma = [await find('rate'), await find('linearfunction')];
+        await top(g, (P) => P.querySelector('.item .learn-btn').click()); await sleep(1500);
+        const card = await top(g, (P) => { const f = P.querySelector('.lc-f'), b = f.getBoundingClientRect(); return { text: P.textContent.slice(0, 300), f: f.textContent, fits: b.right <= innerWidth + 0.5 && f.scrollWidth <= f.clientWidth + 1 }; });
+        await g.evaluate(() => { window.qalcOpen(''); document.querySelector('[data-menu=lists]').click(); }); await sleep(900); await find('gammadist'); // (the list as it was left, with the word looked for)
+        await top(g, (P) => P.querySelector('.item .btn.primary').click()); await sleep(500);
+        const put = await g.evaluate(() => document.getElementById('expr').value); await G.ctx.close();
+        C.check('FU05', lang + ': how a function is written', /^rate\([^,]*; .*=0,1\]\)$/.test(comma[0]) && !/Number|Payment|Guess|Type/.test(comma[0]) && /^linearfunction\(x1; y1; x2; y2\)$/.test(comma[1]) && card.f === comma[1] && card.fits && !/^.{0,40}Find Linear/.test(card.text) && /^gammadist\(□[,;] ?□[,;] ?□\)$/.test(put), { comma, card, put });
       }
       const got = [];
       for (const x of ['gcd()', 'gammadist()']) {

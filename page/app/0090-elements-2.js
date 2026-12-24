@@ -1179,8 +1179,24 @@
     'use': '指定：',
   };
   // (2.3.0, D-170 (23)) the names of the arguments in "You need at least 2 arguments (Value 1, Value 2) in function gcd()": those a function needs, which the engine
-  // names; the other languages: args of i18n-*.js. A number or a sign after a name stays ("Shape (α)"); n, k, X, Y, P, AWG and x1 are the same everywhere; one's own names stay
+  // names, and all of them in the line "date(Year, [Month=1])" of the lists (syntaxText); the other languages: args of i18n-*.js. A number or a sign after a name stays ("Shape (α)"); n, k, X, Y, P, AWG and x1 are the same everywhere; one's own names stay
   const ARG_JA = {
+    'Number of samples': '標本の個数',
+    Ascending: '昇順', 'Start column': '始めの列', 'End row': '終わりの行', 'End column': '終わりの列', Dimension: '向き（1 行／2 列）', Multiset: '重複を数える', Strict: '真部分集合だけ',
+    'Arithmetic shift using two\'s complement': '算術シフト（2の補数）', 'Bit width': 'ビット幅', 'Signed integer': '符号付き', 'Value for zero': '0の時の値', Mode: '方式',
+    'Number of decimals': '小数の桁数', 'Rounding method': '丸めの方法', Variable: '変数', 'Exclude endpoints': '端を含めない', 'Uncertainty is relative': '相対的な不確かさ', Branch: '分枝',
+    'Hurwitz zeta argument': 'フルヴィッツのゼータの引数', 'Quantile algorithm (as in R)': '分位数の求め方（Rと同じ番号）', Ceil: '上限', 'Number of values': '値の個数', Mean: '平均',
+    'Standard deviation': '標準偏差', Month: '月', Day: '日', Calendar: '暦', Hour: '時', Minute: '分', Second: '秒', 'Day counting basis': '日数の数え方',
+    'Financial function mode': '金融の関数の方式', 'Week begins on Sunday': '日曜始まり', 'Add time': '時刻も出す', 'Start date': '始めの日付', 'Set of digits': '数字の組',
+    'Reverse conversion': '逆に変換', 'Two\'s complement': '2の補数', Packed: 'パック形式', 'Number of bits': 'ビット数', 'Number of exponent bits': '指数のビット数',
+    'Position of sign bit': '符号のビットの位置', Encoding: '文字コードの種類', 'Use vector': 'ベクトルで返す', 'Precalculate expression': '先に式を計算', 'Dimension / Step size': '個数／間隔',
+    'Use step size': '間隔で指定', 'Ending value': '終わりの値', 'Index variable': '番号の変数', 'Vector variable': 'ベクトルの変数', 'Row variable': '行の変数', 'Column variable': '列の変数',
+    'Matrix variable': '行列の変数', 'Select first match': '最初の1つだけ', 'Add value column': '値の列を足す', 'Assume false if not true': '真でなければ偽とする', Category: '分類', Title: '題名',
+    'With respect to': 'どの変数について', 'Variable value': '変数の値', 'Variable of integration': '積分の変数', 'Force numerical integration': '数値積分にする', 'Min iterations': '最小の反復回数',
+    'Max iterations': '最大の反復回数', 'Initial condition: function value (y)': '初期条件のyの値', 'Initial condition: argument value (x)': '初期条件のxの値', Direction: '近づく向き',
+    Precision: '精度', 'Lower bound': '下限', 'Upper bound': '上限', 'Bits (fraction part)': '小数部分のビット数', 'Always convert to': 'いつもこの形式へ', Stripes: 'ストライプの数', Word: '何番目の語',
+    'Transfers per Clock Cycle': '1クロックの転送回数', 'Circle of confusion or sensor size': '許容錯乱円かセンサーの大きさ', 'Y values': 'yの値', Cumulative: '累積', 'Direction vector': '向きのベクトル',
+    Type: '支払いの時期（0 期末／1 期首）', Guess: '見積もり', 'Desired future value': '目標の将来価値', 'Price variable': '価格の変数', Property: '項目',
     Filename: 'ファイルの名前',
     Vector: 'ベクトル', Index: '番号', Rows: '行数', Columns: '列数', Elements: '要素', Matrix: '行列', 'Start row': '始めの行', Replacement: '置き換える値', Row: '行', Column: '列',
     'Matrix/vector': '行列かベクトル', 'Row/index': '行か番号', 'Matrix or rows/columns': '行列か行・列の数', Value: '値', Function: '式', 'Matrices/vectors and variables': '行列・ベクトルと変数',
@@ -1210,13 +1226,15 @@
     'First interest': '最初の利払日', 'Par value': '額面', Frequency: '年の利払い回数', Discount: '割引率', 'Annual yield': '年利回り', 'Coupon rate': '表面利率', 'Coupons per year': '年の利払い回数',
     'Market interest rate': '市場の利率', 'Demand function': '需要の式', Price: '価格', Element: '元素', Planet: '惑星'
   };
-  function argNames(list) {
+  function argName(s) {
+    if (LANG === 'en') return s;
     const words = JA ? ARG_JA : I18N.args || {};
-    return list.split(', ').map((s) => own(words, s) || s.replace(/^(.+?)( \d)?( \([^ )]{1,4}\))?$/, (m, w, n, sign) => {
+    return own(words, s) || s.replace(/^arg(?=\d$)/, 'Argument ').replace(/^(.+?)( \d)?( \([^ )]{1,4}\))?$/, (m, w, n, sign) => {
       const t = own(words, w);
       return t ? t + (n || '') + (sign ? (JA || LANG === 'zh-TW' ? sign.replace(' (', '（').replace(')', '）') : LANG === 'ko' ? sign.trim() : sign) : '') : m;
-    })).join(JA || LANG === 'zh-TW' ? '、' : ', ');
+    });
   }
+  const argNames = (list) => list.split(', ').map(argName).join(JA || LANG === 'zh-TW' ? '、' : ', ');
   function kindText(kind) {
     const words = JA ? KIND_WORDS : I18N.kinds || {}, keys = Object.keys(words).sort((a, b) => b.length - a.length).map((k) => k.replace(/[()/]/g, '\\$&'));
     if (!keys.length) return kind;
