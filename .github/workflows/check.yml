@@ -502,6 +502,7 @@ jobs:
           r node tests/reading/tree-oracle.cjs --kind gra --n 4000 --seed 1
           r node tests/reading/tree-oracle.cjs --kind letters --n 3000 --seed 1
           r node tests/reading/unit-names.cjs
+          r node tests/reading/function-names.cjs
           # (2.2.1, NG-124, NG-403 to NG-406: every name with every prefix; all of them in the full test)
           r node tests/reading/unit-prefixes.cjs --every 8
           # (NG-113, NG-127: the names in the answers, −γ, ℑ(z)², read by the next line; all of them: without --every, 8 minutes)

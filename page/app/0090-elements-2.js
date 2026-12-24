@@ -1178,6 +1178,45 @@
     'an object from': '次の表のもの：',
     'use': '指定：',
   };
+  // (2.3.0, D-170 (23)) the names of the arguments in "You need at least 2 arguments (Value 1, Value 2) in function gcd()": those a function needs, which the engine
+  // names; the other languages: args of i18n-*.js. A number or a sign after a name stays ("Shape (α)"); n, k, X, Y, P, AWG and x1 are the same everywhere; one's own names stay
+  const ARG_JA = {
+    Filename: 'ファイルの名前',
+    Vector: 'ベクトル', Index: '番号', Rows: '行数', Columns: '列数', Elements: '要素', Matrix: '行列', 'Start row': '始めの行', Replacement: '置き換える値', Row: '行', Column: '列',
+    'Matrix/vector': '行列かベクトル', 'Row/index': '行か番号', 'Matrix or rows/columns': '行列か行・列の数', Value: '値', Function: '式', 'Matrices/vectors and variables': '行列・ベクトルと変数',
+    Factor: '因数', Numerator: '分子', Denominator: '分母', Base: '底', Exponent: '指数', Steps: 'ずらす数', Factorial: '階乗の段の数', Number: '数', Position: '位置', 'First position': '始めの位置',
+    'Last position': '終わりの位置', Polynomial: '多項式', 'Complex number': '複素数', 'Lower endpoint': '下端', 'Upper endpoint': '上端', Uncertainty: '不確かさ', Degree: '次数',
+    Order: '次数（階数）', Angle: '角度', Radians: 'ラジアン', 'Integral point': '値を求める点', Argument: '引数', Data: 'データ', Percentile: 'パーセンタイル', Rate: '率', Year: '年', Timestamp: 'UNIX時刻',
+    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2進数', 'Octal number': '8進数',
+    'Decimal number': '10進数', 'Hexadecimal number': '16進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Zの26進数', 'Binary-coded decimal number': '二進化十進数',
+    'Floating-point number (binary)': '浮動小数点数（2進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
+    Min: '最小', Max: '最大', 'Starting value': '始めの値', 'Increment or Ending value': '増分か終わりの値', 'Initial value of counter': 'カウンターの始めの値', 'Counter variable': 'カウンターの変数',
+    'For condition': '続ける条件', 'Counter update function': 'カウンターを進める式', 'Initial value': '始めの値', 'Do function': '繰り返す式', 'Value variable': '値の変数', 'Term expression': '項の式',
+    'Lower limit': '下端', 'Upper limit': '上端', 'Factor expression': '因数の式', 'Element variable': '要素の変数', 'First element': '始めの要素', 'Last element': '終わりの要素', Condition: '条件',
+    Name: '名前', 'Expression if condition is met': '条件が成り立つ時の式', 'Expression if condition is NOT met': '条件が成り立たない時の式', Message: 'メッセージ', Equation: '方程式',
+    'Equation vector': '方程式のベクトル', 'Variable vector': '変数のベクトル', 'Value to approach': '近づける値', 'Initial estimate': '始めの見積もり', Latitude: '緯度', Longitude: '経度',
+    Objects: '全体の個数', Size: '選ぶ個数', 'Number of elements': '要素の個数', Terms: '項', 'Non-negative value': '0以上の値', 'Bits (integer part)': '整数部分のビット数', Weight: '体重', Height: '高さ',
+    'RAID level': 'RAIDの種類', 'Capacity of each disk': '1台の容量', 'Number of disks': '台数', 'Data Rate': 'データ転送速度', 'CAS Latency': 'CASレイテンシ', 'Focal Length': '焦点距離',
+    'F-stop (aperture)': '絞り値（F値）', Distance: '距離', 'Diameter or Gauge': '直径か番手', Quartile: '四分位の番号', Decile: '十分位の番号', Bottom: '下限', Top: '上限', 'Rate parameter': '率（λ）',
+    Sigma: 'σ', 'Trimmed percentage (at each end)': '両端で除く割合（%）', 'Winsorized percentage (at each end)': '両端で置き換える割合（%）', Weights: '重み', 'X values': 'xの値',
+    'Number of successes': '成功の回数', 'Number of trials': '試行の回数', Probability: '確率', Scale: '尺度', Shape: '形状', 'Degrees of freedom': '自由度',
+    'Degrees of freedom (numerator)': '自由度（分子）', 'Degrees of freedom (denominator)': '自由度（分母）', Location: '位置', Time: '時間', 'While condition': '続ける条件',
+    'Value vector': '値のベクトル', 'Side A': '辺 a', 'Side B': '辺 b', 'Side C': '辺 c', Radius: '半径', 'Length of side': '1辺の長さ', Length: '長さ', Width: '幅',
+    'Length of base': '底面の長さ', 'Width of base': '底面の幅', Cost: '取得価額', 'Salvage value': '残存価額', Life: '耐用年数', Period: '期', 'Interest rate': '利率', 'Number of periods': '期間の数',
+    'Payment made each period': '毎期の支払額', 'Effective interest rate': '実効年利率', Periods: '期間の数', 'Face value': '額面', 'Settlement date': '受渡日', 'Maturity date': '満期日',
+    'Price per $100 face value': '額面100あたりの価格', 'Discount rate': '割引率', 'Periodic interest rate': '1期の利率', 'Amortizement period': '返済の期', 'Present value': '現在価値',
+    'Future value': '将来価値', 'Nominal interest rate': '名目年利率', Principal: '元金', 'Periods per year': '1年の期間の数', Investment: '投資額', Redemption: '償還額',
+    'Decimal dollar': '小数のドル価格', 'Fractional dollar': '分数のドル価格', 'Denominator of fraction': '分数の分母', 'Issue date': '発行日', 'Annual rate of security': '証券の年利率',
+    'First interest': '最初の利払日', 'Par value': '額面', Frequency: '年の利払い回数', Discount: '割引率', 'Annual yield': '年利回り', 'Coupon rate': '表面利率', 'Coupons per year': '年の利払い回数',
+    'Market interest rate': '市場の利率', 'Demand function': '需要の式', Price: '価格', Element: '元素', Planet: '惑星'
+  };
+  function argNames(list) {
+    const words = JA ? ARG_JA : I18N.args || {};
+    return list.split(', ').map((s) => own(words, s) || s.replace(/^(.+?)( \d)?( \([^ )]{1,4}\))?$/, (m, w, n, sign) => {
+      const t = own(words, w);
+      return t ? t + (n || '') + (sign ? (JA || LANG === 'zh-TW' ? sign.replace(' (', '（').replace(')', '）') : LANG === 'ko' ? sign.trim() : sign) : '') : m;
+    })).join(JA || LANG === 'zh-TW' ? '、' : ', ');
+  }
   function kindText(kind) {
     const words = JA ? KIND_WORDS : I18N.kinds || {}, keys = Object.keys(words).sort((a, b) => b.length - a.length).map((k) => k.replace(/[()/]/g, '\\$&'));
     if (!keys.length) return kind;
@@ -1195,6 +1234,7 @@
     for (const [re, ja, name] of MESSAGES) {
       const m = re.exec(text);
       if (!m) continue;
+      if (name === 'too-few-arguments') m[2] = argNames(m[2]);
       if (JA) return ja(...m);
       const f = I18N.messages && Object.prototype.hasOwnProperty.call(I18N.messages, name) ? I18N.messages[name] : null;
       if (name === 'argument-kind') m[4] = kindText(m[4]);
