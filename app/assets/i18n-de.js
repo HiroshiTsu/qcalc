@@ -3,7 +3,7 @@
   texts: {
     // 2.3.0 (docs/230): the card of what is new
     "t.choose-the-screen-above-the.a9024b": "Wähle über den Tasten den Bildschirm: Einfach (große Tasten), Funktionen oder Umrechnen (Einheiten und Währungen)",
-    "t.the-formulas-of-the-graphs.ce0762": "Auch die Formeln der Graphen gibst du mit den Tasten des Rechners ein: ^, =, √, ∫ und mehr",
+    "t.formulas-are-typed-with-the.aeff96": "Formeln gibst du überall mit den Tasten des Rechners ein, auch bei Graphen, Werkzeugen und Notizen: ^, =, √, ∫ und mehr",
     "t.some-answers-were-corrected.5aea24": "Einige Ergebnisse wurden korrigiert: ∫x² dx where x = 2 ist 8/3 + C, nicht 4x + C. Die Ergebnisse im Verlauf bleiben unverändert: Rechne wichtige bitte neu",
     "t.also-new-in-2-2-1.6ef636": "Auch neu in 2.2.1",
     "t.what-is-new-in-2-3-user.7b682e": "Neu in 2.3 (Handbuch) ›",

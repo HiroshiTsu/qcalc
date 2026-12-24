@@ -31,10 +31,10 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 ## new-2-3 | Novidades da 2.3
 No QCalc 2.3 você escolhe a primeira tela de acordo com o que faz, e as fórmulas dos gráficos também são digitadas com as teclas da calculadora.
 - **Simples, Funções, Conversão**: três botões acima das teclas. [[Simple]] tem vinte teclas grandes, [[Functions]] é a tela de antes e [[Conversion]] converte unidades e moedas. Começa em [[Functions]], e a sua escolha é mantida ([Simples, Funções, Conversão](#key-modes)).
-- **Teclas para as fórmulas**: toque no campo de uma fórmula na tela de gráficos e as teclas da calculadora aparecem. Com o teclado do celular também fica acima uma fileira com ^, =, √ e os sinais matemáticos ([Teclas para os campos de fórmulas](#field-keys)).
+- **Teclas para as fórmulas**: toque em um campo de fórmula, nos gráficos, nas ferramentas, na estatística, nas notas de cálculo ou nas suas variáveis, e as teclas da calculadora aparecem. Com o teclado do celular também fica acima uma fileira com ^, =, √ e os sinais matemáticos ([Teclas para os campos de fórmulas](#field-keys)).
 - **[[View whole]]**: os algarismos de uma resposta longa usam toda a largura da tela, com a expressão uma só vez e uma fileira de botões ([Ler a resposta](#results)).
 - **Um botão para colar**: depois de copiar um número ou uma expressão em outro app, [[Paste]] aparece abaixo do campo vazio. O que foi copiado só é lido quando você toca nele ([Digitar uma expressão](#typing)).
-- **Nomes de variáveis**: uma variável com o nome de uma unidade ou constante (m, s, c) não muda mais as outras. Depois de `m := 5 kg`, `2 km to m` não podia ser calculado nas versões anteriores; agora dá 2000 m. Nomes com algarismos pequenos, como `x₁` e `v₀`, também podem ser usados ([Suas variáveis e funções](#variables)).
+- **Nomes de variáveis**: uma variável com o nome de uma unidade ou constante (m, s, c) não muda mais as outras. Depois de `m := 5 kg`, `2 km to m` não podia ser calculado nas versões anteriores; agora dá 2000 m. Nomes com algarismos pequenos, como `x₁ = 5`, agora também valem nas notas de cálculo ([Suas variáveis e funções](#variables)).
 - **Mensagens no seu idioma**: algumas mensagens do motor de cálculo apareciam em inglês. Todas as que ele pode dar foram verificadas, e as mostradas na tela agora estão no idioma escolhido.
 - **Leitores de tela**: com o TalkBack e outros, você pode ir de título em título nas configurações e na calculadora. O botão do ângulo diz o que é (“Unidade de ângulo: RAD”), e ⋯ no histórico diz o número da linha.
 - **Os botões do topo**: em [[Functions]], além da unidade de ângulo, só aparecem os que você mudou em relação à configuração inicial.
@@ -391,6 +391,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 | [[Conversion]] | Unidades e moedas: comprimento, peso, temperatura, dinheiro e mais, com as mesmas teclas de números |
 :step: Toque em [[Conversion]], escolha no topo o tipo de grandeza e depois as duas unidades.
 :step: Digite um número e o outro lado mostra o valor na hora. [[!=]] guarda no histórico. Depois, `ans` é esse valor.
+:shot: modes | A tela [[Conversion]]
 :example: [[Conversion]]: 5 km → 3,106856 mi
 :tip: ( ) em [[Simple]] é uma só tecla: ela põe um parêntese de abertura ou de fechamento, conforme a expressão.
 :tip: O histórico é o mesmo em todas as telas. As teclas de funções e sinais e ⌨ estão em [[Functions]]. Enquanto um formulário com caixas □ está aberto, as teclas são as de [[Functions]]; ao fechar, a sua tela volta.
@@ -424,11 +425,13 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :note: Os sinais para escrever (≈, ∀, ⊥ …) param um cálculo com o motivo; entre aspas, como nota, podem ser escritos ([Como as expressões são lidas](#reading)).
 
 ## field-keys | Teclas para os campos de fórmulas
-:what: Os campos de fórmulas e intervalos dos gráficos 2D e 3D são preenchidos com as teclas da calculadora. A fórmula digitada é desenhada abaixo do campo em notação matemática.
-:step: Na tela de gráficos, toque no campo da fórmula. As teclas 123, [[Functions]], [[Calculus]] e ≦∈α aparecem embaixo.
+:what: Todos os campos de fórmulas são preenchidos com as teclas da calculadora: os gráficos e seus intervalos, as ferramentas, a estatística, suas variáveis e funções, as notas de cálculo. A fórmula digitada é desenhada abaixo do campo em notação matemática.
+:step: Toque no campo da fórmula. As teclas 123, [[Functions]], [[Calculus]] e ≦∈α aparecem embaixo.
 :step: ^ e =, à esquerda, estão sempre à vista. Depois vêm as letras dessa fórmula (x e y, t, θ, z). ⏎ passa para a próxima fórmula.
-:step: [[Draw]], embaixo à direita, desenha o gráfico.
+:step: A tecla embaixo à direita tem o nome do que a tela faz: [[Draw]] nos gráficos.
 :step: ⌨ muda para o teclado do celular. Acima dele fica uma fileira com ^, =, √ e mais, e [[Symbols]] mostra ∫, Σ, ∞, ≦, ≧, ≠ e outros. 123 volta às teclas da calculadora.
+:shot: fieldkeys | As teclas para uma fórmula (gráfico 2D)
+:tip: Nos campos em que também se escrevem palavras, como as notas de cálculo, aparece primeiro o teclado do celular, com a fileira para fórmulas acima. 123 muda para as teclas da calculadora.
 :tip: Na próxima vez aparecem as últimas teclas usadas. ⌄ ou voltar fecha só as teclas.
 
 ## boxes | Caixas □ (os formulários)
@@ -534,7 +537,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Agora `k + 1` é 4.
 :tip: O que `:=` ou `=` define fica marcado como “temporária” e some quando o app é fechado. O que você salva com [[Save variable]] nos campos de baixo fica. Uma mudança de valor ou de nome a mantém temporária ou salva.
 :tip: Os nomes nas notas de cálculo (`aluguel = 1500 BRL`) valem só na sua nota e não são variáveis da calculadora. Eles são listados embaixo, nota por nota; um toque abre a nota naquela linha.
-:tip: Nomes com algarismos pequenos, como `x₁` e `v₀`, podem ser usados: depois de `v₀ := 20`, `v₀ × 3` → `= 60`. Os nomes das notas de cálculo não podem ter algarismos pequenos.
+:tip: Nomes com algarismos pequenos, como `x₁` e `v₀`, podem ser usados: depois de `v₀ := 20`, `v₀ × 3` → `= 60`. Eles também valem nas [Notas de cálculo](#notes).
 :tip: Quando `:=` dá um valor ao nome de uma unidade ou constante (m, s, c), só essa letra vira a variável. As outras unidades (km, cm) e constantes não mudam.
 :mistake: Um nome que o QCalc já usa (m para o metro, pi …) não pode ser dado: escolha outro.
 :mistake: As palavras das expressões (to, where, and, or, not, mod …) não podem ser nomes.
@@ -822,6 +825,7 @@ As fórmulas:
 :step: Uma linha “total” soma as respostas acima dela.
 :shot: notes | [[Calculation notes]] com um exemplo
 :example: aluguel 85000, luz 6200, água 3100 (JPY) → a linha “total” mostra “Total = ¥94.300”
+:tip: Um nome pode ter algarismos pequenos, como `x₁` ou `preço₂`: `x₁ = 5` na primeira linha, `2x₁` na segunda → `= 10`
 :pro: A primeira nota é grátis, e também ler um arquivo ou um compartilhamento nela (numa nota vazia, ou no fim dela). Mais notas (também ler como nota nova) e salvar como texto ou CSV são recursos do QCalc Pro.
 :tip: Uma linha que começa com # (mas não # seguido de dígito) ou com // é um comentário (não é calculada). #3, com um dígito logo depois de #, é o resultado da linha 3.
 :step: Para ler um arquivo, pressione [[Open a file]] em [[More ▾]] e escolha um arquivo .txt ou .csv. Um .txt dá uma linha para cada linha; um .csv salvo pelo QCalc dá sua coluna “Cálculo”, outro .csv a primeira coluna. É possível ler UTF-8 e Shift_JIS (um CSV japonês feito no Excel).

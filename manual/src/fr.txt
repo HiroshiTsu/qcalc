@@ -31,10 +31,10 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 ## new-2-3 | Nouveautés de la 2.3
 Dans QCalc 2.3, vous choisissez le premier écran selon ce que vous faites, et les formules des graphiques se saisissent aussi avec les touches de la calculatrice.
 - **Simple, Fonctions, Conversion** : trois boutons au-dessus des touches. [[Simple]] a vingt grandes touches, [[Functions]] est l’écran habituel et [[Conversion]] convertit les unités et les monnaies. L’app commence par [[Functions]], et votre choix est conservé ([Simple, Fonctions, Conversion](#key-modes)).
-- **Touches pour les formules** : touchez le champ d’une formule sur l’écran des graphiques et les touches de la calculatrice apparaissent. Avec le clavier du téléphone aussi, une rangée avec ^, =, √ et les signes mathématiques reste au-dessus ([Touches pour les champs de formules](#field-keys)).
+- **Touches pour les formules** : touchez un champ de formule, dans les graphiques, les outils, les statistiques, les notes de calcul ou vos variables, et les touches de la calculatrice apparaissent. Avec le clavier du téléphone aussi, une rangée avec ^, =, √ et les signes mathématiques reste au-dessus ([Touches pour les champs de formules](#field-keys)).
 - **[[View whole]]** : les chiffres d’un long résultat occupent toute la largeur de l’écran, avec l’expression une seule fois et une seule rangée de boutons ([Lire le résultat](#results)).
 - **Un bouton pour coller** : après la copie d’un nombre ou d’une expression dans une autre app, [[Paste]] apparaît sous le champ vide. Ce qui a été copié n’est lu que si vous le touchez ([Saisir un calcul](#typing)).
-- **Noms de variables** : une variable qui porte le nom d’une unité ou d’une constante (m, s, c) ne change plus les autres. Après `m := 5 kg`, `2 km to m` ne pouvait pas être calculé dans les versions précédentes ; le résultat est maintenant 2000 m. Les noms avec de petits chiffres, comme `x₁` et `v₀`, sont possibles aussi ([Vos variables et fonctions](#variables)).
+- **Noms de variables** : une variable qui porte le nom d’une unité ou d’une constante (m, s, c) ne change plus les autres. Après `m := 5 kg`, `2 km to m` ne pouvait pas être calculé dans les versions précédentes ; le résultat est maintenant 2000 m. Les noms avec de petits chiffres, comme `x₁ = 5`, fonctionnent maintenant aussi dans les notes de calcul ([Vos variables et fonctions](#variables)).
 - **Messages dans votre langue** : certains messages du moteur de calcul s’affichaient en anglais. Tous ceux qu’il peut donner ont été vérifiés, et ceux qui s’affichent sont maintenant dans la langue choisie.
 - **Lecteurs d’écran** : avec TalkBack et d’autres, vous pouvez aller de titre en titre dans les réglages et la calculatrice. Le bouton de l’angle dit ce qu’il est (« Unité d’angle : RAD ») et ⋯ dans l’historique dit le numéro de sa ligne.
 - **Les boutons du haut** : dans [[Functions]], à part l’unité d’angle, seuls s’affichent ceux que vous avez changés par rapport au réglage initial.
@@ -391,6 +391,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | [[Conversion]] | Unités et monnaies : longueur, poids, température, argent et plus, avec les mêmes touches de chiffres |
 :step: Touchez [[Conversion]], choisissez en haut le type de grandeur, puis les deux unités.
 :step: Saisissez un nombre : l’autre côté l’affiche aussitôt. [[!=]] le garde dans l’historique. `ans` est alors cette valeur.
+:shot: modes | L’écran [[Conversion]]
 :example: [[Conversion]] : 5 km → 3,106856 mi
 :tip: ( ) dans [[Simple]] est une seule touche : elle écrit une parenthèse ouvrante ou fermante, selon l’expression.
 :tip: L’historique est le même sur tous les écrans. Les touches des fonctions et des signes, et ⌨, sont dans [[Functions]]. Quand un formulaire avec des cases □ est ouvert, les touches sont celles de [[Functions]] ; votre écran revient à sa fermeture.
@@ -424,11 +425,13 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :note: Les signes pour écrire (≈, ∀, ⊥ …) arrêtent un calcul avec la raison ; entre guillemets, comme note, on peut les écrire ([Comment les expressions sont lues](#reading)).
 
 ## field-keys | Touches pour les champs de formules
-:what: Les champs de formules et d’intervalles des graphiques 2D et 3D se remplissent avec les touches de la calculatrice. La formule saisie est dessinée sous le champ en notation mathématique.
-:step: Sur l’écran des graphiques, touchez le champ de la formule. Les touches 123, [[Functions]], [[Calculus]] et ≦∈α apparaissent en bas.
+:what: Tous les champs de formules se remplissent avec les touches de la calculatrice : les graphiques et leurs intervalles, les outils, les statistiques, vos variables et fonctions, les notes de calcul. La formule saisie est dessinée sous le champ en notation mathématique.
+:step: Touchez le champ de la formule. Les touches 123, [[Functions]], [[Calculus]] et ≦∈α apparaissent en bas.
 :step: ^ et =, à gauche, sont toujours visibles. Viennent ensuite les lettres de cette formule (x et y, t, θ, z). ⏎ passe à la formule suivante.
-:step: [[Draw]], en bas à droite, trace le graphique.
+:step: La touche en bas à droite porte le nom de ce que fait l’écran : [[Draw]] dans les graphiques.
 :step: ⌨ passe au clavier du téléphone. Une rangée avec ^, =, √ et d’autres reste au-dessus, et [[Symbols]] montre ∫, Σ, ∞, ≦, ≧, ≠, etc. 123 revient aux touches de la calculatrice.
+:shot: fieldkeys | Les touches pour une formule (graphique 2D)
+:tip: Dans les champs où l’on écrit aussi des mots, comme les notes de calcul, le clavier du téléphone vient d’abord, avec la rangée pour les formules au-dessus. 123 passe aux touches de la calculatrice.
 :tip: La fois suivante, les dernières touches utilisées reviennent. ⌄ ou retour ne ferme que les touches.
 
 ## boxes | Cases □ (les formulaires)
@@ -534,7 +537,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Maintenant `k + 1` vaut 4.
 :tip: Ce que définit `:=` ou `=` porte la marque « temporaire » et disparaît à la fermeture de l’app. Ce que vous enregistrez avec [[Save variable]] dans les champs du bas reste. Changer la valeur ou le nom n’y change rien.
 :tip: Les noms des notes de calcul (`loyer = 850 EUR`) ne valent que dans leur note et ne sont pas des variables de la calculatrice. Ils sont listés en bas, note par note ; un appui ouvre la note à cette ligne.
-:tip: Les noms avec de petits chiffres, comme `x₁` et `v₀`, sont possibles : après `v₀ := 20`, `v₀ × 3` → `= 60`. Les noms des notes de calcul ne peuvent pas en avoir.
+:tip: Les noms avec de petits chiffres, comme `x₁` et `v₀`, sont possibles : après `v₀ := 20`, `v₀ × 3` → `= 60`. Ils fonctionnent aussi dans les [Notes de calcul](#notes).
 :tip: Quand `:=` donne une valeur au nom d’une unité ou d’une constante (m, s, c), seule cette lettre devient la variable. Les autres unités (km, cm) et constantes ne changent pas.
 :mistake: Un nom que QCalc utilise déjà (m pour le mètre, pi…) ne peut pas être donné : choisissez-en un autre.
 :mistake: Les mots des expressions (to, where, and, or, not, mod…) ne peuvent pas être des noms.
@@ -822,6 +825,7 @@ Les formules :
 :step: Une ligne avec le mot du total additionne les résultats du dessus.
 :shot: notes | [[Calculation notes]] avec un exemple
 :example: loyer 85000, électricité 6200, eau 3100 (JPY) → la ligne du total affiche ¥94 300
+:tip: Un nom peut avoir de petits chiffres, comme `x₁` ou `prix₂` : `x₁ = 5` à la première ligne, `2x₁` à la deuxième → `= 10`
 :pro: La première note est gratuite, de même qu’y lire un fichier ou un partage (dans une note vide ou à la fin). Plus de notes (y compris lire comme nouvelle note) et leur enregistrement en texte ou CSV sont des fonctions de QCalc Pro.
 :tip: Une ligne qui commence par # (mais pas # suivi d’un chiffre) ou par // est un commentaire (non calculée). #3, avec un chiffre juste après #, est le résultat de la ligne 3.
 :step: Pour lire un fichier, appuyez sur [[Open a file]] sous [[More ▾]] et choisissez un fichier .txt ou .csv. Un .txt donne une ligne par ligne ; un .csv enregistré par QCalc donne sa colonne « Calcul », un autre .csv sa première colonne. L’UTF-8 et le Shift_JIS (un CSV japonais fait avec Excel) peuvent être lus.
