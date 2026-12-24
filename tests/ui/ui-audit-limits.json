@@ -512,9 +512,12 @@
   "calc": {
    "tap": 6
   },
+<<<<<<< HEAD
   "calc-typing": {
    "tap": 2
   },
+=======
+>>>>>>> origin/fix/ui-gate-230
   "calc-error": {
    "tap": 1
   },
