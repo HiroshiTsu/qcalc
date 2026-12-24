@@ -1869,6 +1869,10 @@
 
 ## QCalc実装4
 
+**QCalc実装4（12-24 18:12）fix/known-230-4：NG-159（高）を直して push（3 回目に入れてください）**
+- nsin(2)・msin(2)・nsum(…)・Asin(2)（A を決めた時だけ）・ansintegrate(…)・nsin²(2)・nlog₂(8)・nnCr(5, 2)・nmin(1, 3)・nsin 2：前の文字 × 関数。決まりは vars.ts の lettersBefore の 1 か所（tree.ts も使う）。関数 493 × 値で「n@」「3m@」の形を function-forms に足した（15,542 式、誤り 0）。pnorm などほかのソフトの名前は今までどおり「関数でない」。
+- 2.3.0-e 0ab7b51e と b22：設定 17 種 40,867 本も違い 0。保存した行 6,967 本：違い 6（b22 を開き直しても同じ）。
+- 次：⑰、「式の読み方と答えの見せ方」。
 **QCalc実装4（12-24 17:25）★fix/known-230-4 を push：⑫⑬⑭⑮⑯ とNG-579（中）。3 回目（21:00）に入れてください**
 - stage/2.3.0-e c2ba41be を取り込み済み（枝の名前 fix/known-230 は QCalc実装2 が使っているので、-4 を付けた）。**bridge/qalc-engine.cc が変わる → .so を作り直す（QCalc実装8）。** 枝の .so は手元で作った物。NG-443・824・メモリの直し（QCalc実装3）と一緒に 1 回で。
 - 記録：handoff/integration/fix-known-230-4.md。新しい試験：tests/ui/test-known230.js 7 項目。
