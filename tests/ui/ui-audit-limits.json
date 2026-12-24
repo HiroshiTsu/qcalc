@@ -76,12 +76,6 @@
   "hist-search": {
    "tap": 4
   },
-  "settings": {
-   "dots": 1
-  },
-  "settings-all": {
-   "dots": 1
-  },
   "form-integral": {
    "tap": 4
   },
@@ -335,17 +329,8 @@
   "calc": {
    "tap": 5
   },
-  "calc-typing": {
-   "tap": 2
-  },
   "hist-search": {
    "tap": 5
-  },
-  "settings": {
-   "dots": 1
-  },
-  "settings-all": {
-   "dots": 1
   },
   "form-integral": {
    "tap": 4
@@ -371,9 +356,6 @@
   "news": {
    "tap": 4
   },
-  "calc-chips": {
-   "tap": 2
-  },
   "giac-answer": {
    "tap": 1
   },
@@ -390,9 +372,6 @@
  "320x640/ja/dark": {
   "calc": {
    "tap": 5
-  },
-  "calc-typing": {
-   "tap": 2
   },
   "hist-search": {
    "tap": 4
@@ -411,12 +390,6 @@
   },
   "form-sum": {
    "tap": 4
-  },
-  "tool-date": {
-   "cut": 1
-  },
-  "tool-date+": {
-   "cut": 1
   },
   "tool-prog": {
    "tap": 11
@@ -449,12 +422,6 @@
  "320x640/es/fs": {
   "calc": {
    "tap": 6
-  },
-  "calc-typing": {
-   "tap": 2
-  },
-  "calc-error": {
-   "tap": 1
   },
   "hist-search": {
    "tap": 6
@@ -493,7 +460,7 @@
    "dots": 1
   },
   "news": {
-   "tap": 5
+   "tap": 3
   },
   "giac-answer": {
    "tap": 3
@@ -512,14 +479,8 @@
   "calc": {
    "tap": 6
   },
-  "calc-typing": {
-   "tap": 2
-  },
-  "calc-error": {
-   "tap": 1
-  },
   "hist-search": {
-   "tap": 6
+   "tap": 5
   },
   "form-integral": {
    "tap": 4
@@ -543,7 +504,7 @@
    "dots": 1
   },
   "news": {
-   "tap": 5
+   "tap": 3
   },
   "giac-answer": {
    "tap": 1
@@ -558,9 +519,6 @@
  "740x360/de": {
   "calc": {
    "tap": 4
-  },
-  "calc-typing": {
-   "tap": 2
   },
   "hist-search": {
    "tap": 4

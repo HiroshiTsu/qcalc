@@ -30,7 +30,7 @@ cat "$OUT/answerforms.log"
 # ((2.2.1, fix/rounded-refs-221) an approximate answer in the next calculation (NG-97), the function of the table of values (NG-101))
 for t in roundedrefs221 tableread221 freshloop221 rpnexact221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
 # ((2.2.1, fix/field-221, NG-150) the place of the expression on a low screen, and walked at random)
-for t in lowscreen221 entrywalk221 shadow3d230 textbook222 modetap230 boxtap230 lowkeys230 deletekey230 caretsight230 listing230 histgrip230 kbinput230 rpnwalk230 fastkeys230 textbookback230; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for t in lowscreen221 entrywalk221 shadow3d230 textbook222 modetap230 boxtap230 lowkeys230 deletekey230 caretsight230 listing230 histgrip230 kbinput230 rpnwalk230 fastkeys230 textbookback230 largetouch230; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
 # ((2.3.0) the same on the screens Simple, Functions and Convert, and with "Paste" offered)
 node tests/ui/test-lowscreen230.js "$BASE" > "$OUT/lowscreen230.log" 2>&1 || code=1; cat "$OUT/lowscreen230.log"
 node tests/ui/test-entrywalk230.js "$BASE" --seeds 1-3 > "$OUT/entrywalk230.log" 2>&1 || code=1; cat "$OUT/entrywalk230.log"

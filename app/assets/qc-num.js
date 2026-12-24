@@ -124,17 +124,29 @@
   const onTop = () => { const s = document.querySelector('#sheet.open'), p = document.querySelectorAll('.panel.open'); return s ? s.firstChild : document.querySelector('#drawer.open') || p[p.length - 1] || document.body; }; // num-ok: count
   const alike = (a, b) => a === b || a.contains(b) || b.contains(a) || (a.tagName === b.tagName && a.className === b.className && a.textContent === b.textContent); // (drawn again: the same)
   const moved = (was) => { const now = document.elementFromPoint(was.x, was.y); return !!now && !alike(was.on, now); };
+  // (and a click that lands on another thing than the finger was put on: the page changed under it between the two)
+  const slid = (e) => !!tapped && e.timeStamp - tapped.at < 1000 && !alike(tapped.on, e.target) && moved(tapped); // num-ok: draw
   if (window.addEventListener) {
     window.addEventListener('pointerdown', (e) => {
-      if (!e.isTrusted) return; // (a finger's or a mouse's: one made by a script has no place, 0, 0)
-      const top = onTop(), was = tapped;
+      if (!e.isTrusted) { letGo = false; return; } // (made by a program, at no place)
+      const top = onTop(), was = tapped; quick = !!was && e.timeStamp - was.at < 600; // num-ok: draw
       letGo = !!was && e.isPrimary && e.timeStamp - was.at < TWICE.ms && Math.hypot(e.clientX - was.x, e.clientY - was.y) < TWICE.px && (top !== was.top || moved(was)); // num-ok: draw
       if (letGo) { e.stopImmediatePropagation(); e.preventDefault(); return; }
       tapped = { at: e.timeStamp, x: e.clientX, y: e.clientY, top, on: e.target };
     }, true);
-    for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (!letGo || (type === 'click' && !e.detail)) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
+    for (const type of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click', 'contextmenu']) window.addEventListener(type, (e) => { if (type === 'click' && !e.detail) return; if (!letGo && !(type === 'click' && slid(e))) return; e.stopImmediatePropagation(); if (!/^touch/.test(type) && e.cancelable) e.preventDefault(); }, { capture: true, passive: /^touch/.test(type) }); // (passive: the scrolling waits for nothing)
   }
-  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen });
+  // ((2.3.0, NG-855) what adds a line to the history, asked for again by a quick second tap on the same button: true, and not done again (two lines the same were added)
+  let last = '', quick = false; // (quick: this tap came within 0.6 s of the one before; a key of a keyboard and a click by a program are no second tap)
+  const twice = (what) => { const same = quick && what === last; last = what; quick = false; return same; };
+  // ((2.3.0, NG-851) what the back button closes first: each part of the page that opens a small list over itself says how; true: it was open, and is closed)
+  const closers = [];
+  const onBack = (fn) => { closers.push(fn); };
+  const back = () => closers.some((fn) => fn());
+  // ((2.3.0, NG-858) how much larger an element is drawn than its own pixels are (with large letters of the phone the panels are, up to 1.15 times): the place of a finger is in the pixels of the
+  // screen, a drawing counts in its own; without it a tap on a drawing of CAD or a 3D graph took a point up to 15 % of the width away from the finger
+  const drawn = (e) => e.getBoundingClientRect().width / e.offsetWidth || 1; // num-ok: draw
+  QC.ui = Object.freeze({ wholeChoice, onSize, onScreen, onBack, back, twice, drawn });
   QC.num = Object.freeze({ decAlign, decAdd, decMul, decNeg, decCmp, decDivText, decText });
   // ((2.3.0, NG-650) what acts when the finger is lifted (a key, a tab, a line of the history) may move the screen; the click of the same touch comes
   // after that, to what is under the finger then: from Conversion to Simple it was AC, and the expression was gone; from Simple to Functions it typed

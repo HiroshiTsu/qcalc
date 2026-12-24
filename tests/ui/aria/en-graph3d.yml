@@ -23,6 +23,7 @@
     - option "Normal (41×41)" [selected]
     - option "Fine (61×61)"
   - button "Draw"
+  - button "Drawn with WebGL 2 · Vulkan. Opens the list of technologies in use": WebGL 2 · Vulkan
   - img "3D graph"
   - button "Zoom in": +
   - button "Zoom out": −
@@ -30,7 +31,6 @@
   - button "Set views (front, top, side)"
   - button "The same scale on the x, y and z axes": 1:1
   - button "Share the graph": ↗
-  - button "Drawn with WebGL 2 · Vulkan. Opens the list of technologies in use": WebGL 2 · Vulkan
   - button "See-through"
   - slider "How opaque (%)": "35"
   - text: 35%

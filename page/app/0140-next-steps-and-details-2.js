@@ -1361,6 +1361,7 @@
     }
     // (the lines kept: each worked out by the engine, the reason as its note)
     async function keepSteps() {
+      if (QC.ui.twice('steps ' + h.id)) return;
       const lines = vis.slice(), opts = stepKeepOpts(job);
       const add = [];
       for (let j = 0; j < lines.length; j++) {

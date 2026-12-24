@@ -51,6 +51,7 @@
   }
   // (a touch anywhere else closes it, as the letters of the x key; its own button does by itself)
   document.addEventListener('pointerdown', (e) => { if (Q3.viewMenu && !(/** @type {Element} */ (e.target)).closest('.view3d-menu, button.views')) closeViewMenu3d(); }, true);
+  QC.ui.onBack(() => { if (!Q3.viewMenu) return false; closeViewMenu3d(); return true; });
   function toggleViewMenu3d() {
     if (Q3.viewMenu) { closeViewMenu3d(); return; }
     const b = Q3.viewBtn, wrap = b && b.closest('.plot-wrap');
@@ -59,9 +60,11 @@
       el('button', { role: 'menuitem', 'data-view': k, text: name, onclick: () => { closeViewMenu3d(); setView3d(R); } })));
     wrap.appendChild(m);
     const place = () => {
-      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect();
-      m.style.right = Math.max(4, wr.right - br.left + 6) + 'px';
-      m.style.top = Math.max(4, Math.min(br.top - wr.top, wr.height - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph)
+      // ((2.3.0, NG-857) z: with large letters the page is drawn larger, and a rect is counted in the pixels of the screen: the list stood past the left edge)
+      const wr = wrap.getBoundingClientRect(), br = b.getBoundingClientRect(), z = QC.ui.drawn(wrap), W = wr.width / z, H = wr.height / z, x = (br.left - wr.left) / z; // num-ok: draw
+      m.style.maxWidth = Math.max(120, x - 10) + 'px'; if (m.scrollWidth > m.clientWidth) m.style.maxWidth = ''; // (its own button and the one under it are not covered: German at 320 px) num-ok: draw
+      m.style.right = Math.max(4, Math.min(W - x + 6, W - m.offsetWidth - 4)) + 'px'; // num-ok: draw
+      m.style.top = Math.max(4, Math.min((br.top - wr.top) / z, H - m.offsetHeight - 4)) + 'px'; // (UL-09: all of it in the graph) num-ok: draw
     };
     place(); onSize(wrap, () => { if (Q3.viewMenu === m) place(); }); // ((2.2.2, NG-846) beside its button on a screen turned too)
     Q3.viewMenu = m;
@@ -636,7 +639,7 @@
   function nearLevel3d(cx, cy) {
     const H = Q3.levelHit, c = Q3.canvas;
     if (!H || !c || !Q3.model || !Q3.model.tank) return false;
-    const r = c.getBoundingClientRect(), x = cx - r.left, y = cy - r.top, b = H.box;
+    const r = c.getBoundingClientRect(), z = QC.ui.drawn(c), x = (cx - r.left) / z, y = (cy - r.top) / z, b = H.box; // num-ok: draw
     if (b && x >= b.x - 10 && x <= b.x + b.w + 10 && y >= b.y - 10 && y <= b.y + b.h + 10) return true;
     const R = H.ring;
     if (R.length < 3) return Math.abs(y - H.wallY) < 16;

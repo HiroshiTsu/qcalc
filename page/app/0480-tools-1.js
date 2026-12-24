@@ -248,7 +248,7 @@
   // tools share nothing of their own (a picture of the 3D view shared is one already: 'share')
   const toolMoment = () => reviewMoment('tool');
   const toolCopy = (text) => { copyText(text); toolMoment(); };
-  const toolKeep = (o) => { addToolLine(o); toolMoment(); };
+  const toolKeep = (o) => { if (QC.ui.twice('line ' + JSON.stringify([o.tool, o.input, o.answer]))) return; addToolLine(o); toolMoment(); };
   // (the notes: only when the lines went into a memo; not when the sheet of the notes was closed or a Pro feature was asked for)
   const toolMemo = async (lines, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines, csv: '', rows: null, title: title || '', name: '' })) toolMoment(); };
   const toolMemoTable = async (head, rows, title) => { const np = openNotesTool(); if (np.importLines && await np.importLines({ lines: [head].concat(rows).map((r) => r.join(', ')), csv: 'first', rows: [head].concat(rows), title: title || '', name: '', direct: 'table' })) toolMoment(); };

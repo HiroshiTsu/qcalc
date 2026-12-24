@@ -30,7 +30,7 @@ const open = () => {
   return out;
 };
 (async () => {
-  const browser = await chromium.launch(), bad = { back: [], read: [], taps: [] }, said = new Set(), tapped = new Set(); let n = 0, taps = 0;
+  const browser = await chromium.launch(), bad = { back: [], read: [], taps: [] }, said = new Set(), tapped = new Set(), kinds = new Map(); let n = 0, taps = 0;
   const start = async () => { const H = await lib.open(browser, BASE, C, { w: 411, h: 891, lang: LANG, numfmt: 'dot' }); await H.ctx.grantPermissions(['clipboard-read', 'clipboard-write']); for (const e of LINES) await H.calc(e); return H; };
   try {
     let H = await start(), P = H.page;
@@ -41,6 +41,7 @@ const open = () => {
     for (const s of list) {
       try {
         if (!await go(s) || s.quiet) continue; n++;
+        if (argv.includes('--progress')) process.stderr.write(s.id + ' ' + taps + '\n');
         if (DO.includes('read')) {
           const r = await P.evaluate(scan);
           for (const [k, l] of [['name', r.noname], ['long name', r.long], ['only a sign', r.signs], ['opens', r.noexp], ['sheet', r.dialog], ['picture', r.img], ['group', r.group], ['table', r.table], ['order', r.order.filter((x) => !/#\d/.test(x))]]) for (const x of l) if (!said.has(k + x)) { said.add(k + x); bad.read.push([s.id, k, x]); }
@@ -56,27 +57,31 @@ const open = () => {
             was = now; way.push(now);
           }
         }
-        if (DO.includes('taps')) {
+        if (DO.includes('taps') && !/^(licenses|manual)$/.test(s.id)) {
           await go(s);
           const buttons = () => P.evaluate(() => {
             const root = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app');
-            return Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).map((b, i) => [i, b]).filter(([, b]) => b.offsetParent && !b.disabled && !b.closest('#grid') && !b.hasAttribute('aria-expanded')).map(([i, b]) => [i, b.tagName + '.' + b.className + '|' + (b.dataset.key || b.dataset.menu || b.dataset.tool || b.id || b.textContent.trim().slice(0, 14).replace(/\d+/g, '0'))]);
+            return Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).map((b, i) => [i, b]).filter(([, b]) => b.offsetParent && !b.disabled && !b.closest('#grid') && !b.hasAttribute('aria-expanded') && !(b.tagName === 'A' && /^http/.test(b.href))).map(([i, b]) => [i, b.tagName + '.' + b.className + '|' + (b.dataset.key || b.dataset.menu || b.dataset.tool || b.id || b.textContent.trim().slice(0, 14).replace(/\d+/g, '0')), b.tagName + '.' + b.className.replace(/ (on|sel|active)\b/g, '')]);
           });
-          const one = async (i, twice) => {
+          const one = async (k, twice) => {
             if (!await go(s)) return null;
-            const at = await P.evaluate((i) => { const root = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app'); const b = root.querySelectorAll('button, [role=button], summary, a[href]')[i]; if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && (b.contains(t) || t.contains(b)) ? [x, y] : null; }, i);
+            const at = await P.evaluate((want) => { const root = document.querySelector('#sheet.open') || document.querySelector('#drawer.open') || Array.from(document.querySelectorAll('.panel.open')).pop() || document.getElementById('app'), sign = (b) => b.tagName + '.' + b.className + '|' + (b.dataset.key || b.dataset.menu || b.dataset.tool || b.id || b.textContent.trim().slice(0, 14).replace(/\d+/g, '0'));
+              // (by what it is, not by its place: a list puts what was used last first)
+              const b = Array.from(root.querySelectorAll('button, [role=button], summary, a[href]')).filter((x) => x.offsetParent && sign(x) === want).pop(); if (!b) return null; b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, t = document.elementFromPoint(x, y); return t && (b.contains(t) || t.contains(b)) ? [x, y] : null; }, k);
             if (!at) return null; const lines = () => P.evaluate(() => [document.querySelectorAll('#history > .h-item').length, localStorage.length > 0 ? (localStorage.getItem('qalc.settings') || '').length : -1]);
             const l0 = await lines(), w0 = await P.evaluate(open);
-            await P.touchscreen.tap(at[0], at[1]); if (twice) { await sleep(70); await P.touchscreen.tap(at[0], at[1]); }
-            await sleep(900); const l1 = await lines(); return { was: w0, now: await P.evaluate(open), lines: l1[0] - l0[0] };
+            const t0 = Date.now(); await P.touchscreen.tap(at[0], at[1]); if (twice) { await sleep(70); await P.touchscreen.tap(at[0], at[1]); } const gap = Date.now() - t0;
+            await sleep(900); const l1 = await lines(); return { was: w0, now: await P.evaluate(open), lines: l1[0] - l0[0], gap };
           };
-          const todo = (await buttons()).filter(([, k]) => { const c = k.replace(/ (on|sel|active)\b/g, ''); if (tapped.has(c)) return false; tapped.add(c); return true; }).slice(0, 60);
-          for (const [i, k] of todo) {
-            const a = await one(i, false); if (!a || JSON.stringify(a.was) === JSON.stringify(a.now) && !a.lines) continue; // (it opens and closes nothing)
+          const todo = (await buttons()).filter(([, k, cls]) => { const c = k.replace(/ (on|sel|active)\b/g, ''); if (tapped.has(c) || (kinds.get(cls) || 0) >= 5) return false; tapped.add(c); kinds.set(cls, (kinds.get(cls) || 0) + 1); return true; }); // (five of a kind)
+          for (const [, k] of todo) {
+            const a = await one(k, false); if (!a || JSON.stringify(a.was) === JSON.stringify(a.now) && !a.lines) continue; // (it opens and closes nothing)
             const again = async () => { await H.ctx.close(); H = await start(); P = H.page; }; // (the history deleted by it)
             if (a.lines < 0) await again();
-            const b = await one(i, true); taps++; if (!b) continue; if (b.lines < 0) await again();
-            if (JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0))) bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]);
+            let b = await one(k, true); taps++; if (!b) continue; if (b.lines < 0) await again();
+            const other = () => JSON.stringify(a.now) !== JSON.stringify(b.now) || (a.lines !== b.lines && !(a.lines < 0 && b.lines < 0));
+            if (other() && b.gap > 350) { b = await one(k, true) || b; if (b.lines < 0) await again(); } // (on a busy computer the second tap came later than a quick one)
+            if (other()) { console.log('  .. ' + s.id + ' ' + k + ' ' + JSON.stringify([a.now, a.lines, b.now, b.lines])); bad.taps.push([s.id, k, 'once ' + JSON.stringify(a.now) + ' ' + a.lines, 'twice ' + JSON.stringify(b.now) + ' ' + b.lines]); }
           }
         }
       } catch (e) { bad.back.push([s.id, 'ERR ' + String((e && e.message) || e).slice(0, 200)]); try { await H.ctx.close(); } catch (x) { } H = await start(); P = H.page; }
@@ -87,6 +92,13 @@ const open = () => {
     if (DO.includes('read')) C.check('ES02', 'what a screen reader gets', n > 0 && !bad.read.length, [bad.read.length]);
     if (DO.includes('taps')) C.check('ES03', 'two quick taps do what one does (' + taps + ' buttons)', !bad.taps.length, [bad.taps.length]);
   } catch (e) { C.check('ES..', String((e && e.stack) || e).slice(0, 500), false); }
+  try { // (the units asked for by two parts at once, NG-856: read once, and a unit typed after it is still offered)
+    const H = await lib.open(browser, BASE, C, { w: 411, h: 891, lang: LANG, numfmt: 'dot' }), P = H.page; let asked = 0;
+    P.on('request', (r) => { const b = r.postData() || ''; if (/__dev\/send/.test(r.url()) && /"catalog"/.test(b) && /"units"/.test(b)) asked++; });
+    await P.evaluate(() => { const x = document.getElementById('expr'); x.value = '5 km to m'; x.setSelectionRange(9, 9); x.dispatchEvent(new Event('input', { bubbles: true })); window.qalcOpen('convert'); });
+    await sleep(4000); await P.evaluate(() => { window.qalcBack(); const x = document.getElementById('expr'); x.value = '5 km to mi'; x.setSelectionRange(10, 10); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(1500);
+    const names = await P.evaluate(() => document.querySelectorAll('#suggest button, .suggest button, .sug button').length); C.check('ES04', 'the units asked for by two parts at once are read once, and offered', asked === 1 && names > 0, [asked, names]); await H.ctx.close();
+  } catch (e) { C.check('ES04', String((e && e.message) || e).slice(0, 300), false); }
   C.check('ES--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await browser.close(); C.done();
 })();

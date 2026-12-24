@@ -5468,6 +5468,10 @@
   tools.ruler = function (arg) {
     const p = toolPanel('ruler', T('t.ruler-and-protractor-on-the.209062', 'Ruler and protractor on the screen', '画面の定規・分度器'), (p) => {
       const sv = kept('ruler') || {};
+      // ((2.3.0, NG-858) the picture of the ruler is one CSS pixel a pixel, also when the panel is drawn larger with the large letters of the phone (.it-ruler-svg, zoom): the millimetres were up
+      // to 15 % longer than those of the size set with other letters, and the points stood beside the finger. A size set before (no px) was set in the enlarged picture)
+      const large = () => Number(getComputedStyle(document.documentElement).getPropertyValue('--pfs')) || 1; // num-ok: draw
+      if (sv.ppm && !sv.px) sv.ppm *= large();
       let ppm = sv.ppm > 1 && sv.ppm < 100 ? sv.ppm : null, mode = sv.mode || (ppm ? 'ruler' : 'cal'), unit = sv.unit || 'mm', total = 0, pieces = [];
       // ((2.0.1, the review of 12-08 15:26) a value measured since the tool was opened: a moment that worked for the review of the app
       // when the value is used (Copy, Keep in the history, To the notes: the bar of the tool; Add to the total) or when the tool is
@@ -5477,7 +5481,7 @@
       const moment = () => { measured = false; if (A.measured) A.measured(); };
       p.onClose = () => { if (measured) moment(); };
       const cal = () => ppm || RULER_DEF;
-      const save = () => keep('ruler', { ppm, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
+      const save = () => keep('ruler', { ppm, px: 1, ref: sv.ref, refName: sv.refName, mode, unit, at: sv.at });
       const modeRow = el('div', { class: 'seg mini', role: 'group', 'aria-label': TC('switch', 't.mode.a7b93d', 'Mode', 'モード') });
       const box = el('div', { class: 'it-ruler' });
       const status = el('div', { class: 'it-note it-ruler-st' });
@@ -5514,7 +5518,7 @@
       };
       function draw() {
         box.textContent = ''; res.textContent = '';
-        const W = drawnW = Math.max(240, Math.min(box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360, 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
+        const W = drawnW = Math.max(240, Math.min(Math.floor((box.clientWidth || (box.parentNode && box.parentNode.clientWidth) || 360) * large()), 900)), k = cal(); // (the picture at 1 CSS px a px: not scaled, or the lengths would be wrong)
         if (mode === 'cal') {
           // a circle (a coin) or a rectangle (a card) made as large as the real thing with the slider, or a line measured with a ruler
           const refs = RULER_REF(), cur = refs.find((r) => r[0] === (state.ref || sv.ref || 'yen1')) || refs[0];
@@ -5619,7 +5623,7 @@
       // ((2.2.1, fix/random-walk-221, RW-12) the phone turned: drawn again as wide as the screen is now (the ruler of a phone on its side went
       // 366 px past the edge upright); the points that are off the picture then go back to where they start
       if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
-        const w = box.clientWidth, W = Math.max(240, Math.min(w, 900));
+        const w = Math.floor(box.clientWidth * large()), W = Math.max(240, Math.min(w, 900));
         if (!w || !drawnW || W === drawnW) return;
         if ([state.a, state.b, state.c, state.p1, state.p2].some((q) => q && q[0] > W)) state.a = state.b = state.c = null;
         draw();

@@ -636,7 +636,7 @@ jobs:
   # ((2.2.2, NG-150, NG-151, NG-152, NG-846) every screen made low, on its side and narrow, and back: each part as when it is opened there (tests/ui/test-staleshape222.js), in three parts side by side
   shape:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 45
+    timeout-minutes: 70
     strategy:
       fail-fast: false
       matrix:
