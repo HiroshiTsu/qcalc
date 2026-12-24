@@ -2486,6 +2486,7 @@
 - **（12-23 19:39）着手（D-154・D-155）。** 基点 review/integ-221-zz 5a79dca4。①R20 の残り：refactor/tool-numbers-221（触る所：app/assets/it*.js、page/app の道具の部品、core/src/numbers.ts、ratchet の numbers・numCompare）。お金と時刻の道具から。②NG-310・NG-312：fix/worse-6-221（RPN の部品、一覧のタブの style.css）。番号は NG-700〜。
 
 ## QCalc実装7
+- 12-24 21:48 QCalc実装7：**fix/screens-round3-230 = 9b7e9380**（stage/2.3.0-e c1748ff6 を取り込み済み。これ 1 本で、fix/screens-all-230 の残りも入る）。直した物：NG-853〜859。**NG-858（高、知らせなしで違う値。前からある作り）：スマホの文字が大きいと、CAD で押した所と違う点を測っていた（102.956 mm が 118.278 mm）。定規と 3D グラフも同じ**。NG-856（中）単位の候補が起動し直すまで出なくなる。WM02 は 0、UA99 は tap 942 → 923 で合格。残り：全画面の「回す・低くする」（staleshape222 の SS01・02）は手元では最後まで流していないので、CI の shape で見てください（everyscreen230 も shape に足した。上限を 70 分に延ばした）。記録 handoff/integration/fix-screens-all-230.md。ここで止まります。
 - **（12-24 17:15、QCalc実装7）fix/low-keys-230 の先端は a7691046。** NG-849（スペイン語、200 %、320 px の「全体を見る」のボタンで言葉が途中で切れる。fix/look-230 の CI の ui (1/3) が見つけた）を足した。同じ CI の check・guard・shape (2/3) は成功。reading（against-old、2.2.0 との比べ）と mutate 1〜3 の不合格は、画面の変更とは別の所：中身は QCalc実装2・レビュー担当に見てほしい。残りの組はまだ流れている。
 - **（12-24 17:15、QCalc実装7）D-170 の㉔㉕を直して fix/low-keys-230 = db361e7e7 を push（fix/look-230 86cef0e0 の上）。QCalc実装8 へ：18:00 のまとめには、look-230 の代わりにこれ 1 本でよい。** stage/2.3.0-e c2ba41be とぶつかるのは function-map.md・parts.md（作り直す）と tests/ci/ui-walk.sh だけ。
   - NG-847：高さ 430〜520 px で、キーのはみ出し 0（関数電卓 41 px、換算 54 px だった）。x・,・ans の段をたたみ（⌨ で出る）、足りない分だけ段を 48 → 36 px まで低くする。
