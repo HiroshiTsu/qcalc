@@ -453,6 +453,10 @@ jobs:
       - name: The solutions of equations, inequalities and systems, put back and looked for (tests/engine/solutions.py)
         if: always() && !matrix.variant
         run: $QCALC_CI_VENV/bin/python3 tests/engine/solutions.py --n 150 --seed 2
+      # (2.3.0, NG-258: 1,000 of them, the values by mpmath)
+      - name: Integrals, sums, limits and derivatives of functions with steps (tests/engine/steps/steps.cjs)
+        if: always() && !matrix.variant
+        run: node tests/engine/steps/steps.cjs
       # (2.3.0, NG-824: a patch to Giac)
       - name: Si and Ci of Giac on both sides of 0 (tests/engine/giac-sici.py)
         if: always() && !matrix.variant

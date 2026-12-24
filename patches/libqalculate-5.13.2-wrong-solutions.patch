@@ -1,4 +1,4 @@
-QCalc 2.3.0 (NG-447 to NG-459): solutions that were wrong, missing or no solutions, without a message.
+QCalc 2.3.0 (NG-258, NG-259, NG-447 to NG-459, NG-463, NG-464): solutions that were wrong, missing or no solutions, without a message.
 - MathStructure::isolate_x_sub(): a/x <= -b gave the interval of a/x >= -b when the border is below 0 (1/x <= -1 is -1 <= x < 0, it was x < -1 or x > 0); x^(-2) < 0 has no solution (NG-447).
 - RealRoots, used with newton_raphson(): the solutions of a polynomial were looked for from a few points, and what was not found was not said: x^5 + 20x^4 + 14x^3 + 30x^2 + 23x + 17 = 0 was "false", its solution is -19.35.
   All of them are found now, between the zeros of the derivative, up to the 60th power (NG-448).
@@ -13,7 +13,12 @@ QCalc 2.3.0 (NG-447 to NG-459): solutions that were wrong, missing or no solutio
 - merge_logical_and(): x^2 = 2 and x < sqrt(2) was x < 1.414..., its solution -1.414... was lost: two approximate values that are the same are one now (NG-458).
 - sqrt(x) > -2 is x >= 0; 0 was left out (NG-459).
 - lambertw(x, -1) > -2 is left as it is: that branch goes down where x goes up, and it was solved as if it went up.
-Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-solutions).
+- integrate(), limit() of functions with steps (sgn, heaviside, floor, ceil, trunc, round, frac, mod, rem, min, max, if, comparisons): the range is cut where they change, and each part is
+  integrated by itself. sgn(x - 1) was a constant for the antiderivative: from 0 to 3 it was 3 (it is 1). A limit was the value at the point: limit(frac(x), 3, x, -1) was 0. Where the
+  cuts are not found there is no answer (NG-258; NG-259 is NG-455).
+- add_lost_solutions(): a system where one equation has one unknown is also solved part by part, and solutions that were lost are put in: 2x = 8 and z = 0 and 2|x| + 4z + 4y/x = 10 was false (NG-463).
+- sqrt(y) >= z is also true where z is below 0, and sqrt(y) < z only where it is not (NG-464).
+Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-solutions).
 
 --- a/libqalculate/BuiltinFunctions-algebra.cc
 +++ b/libqalculate/BuiltinFunctions-algebra.cc
@@ -303,6 +308,458 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  	}
  
  	return 1;
+--- a/libqalculate/BuiltinFunctions-calculus.cc
++++ b/libqalculate/BuiltinFunctions-calculus.cc
+@@ -849,6 +849,359 @@
+ 		bool used;
+ };
+ 
++// (QCalc, NG-258) Integrals and limits of functions with steps: sgn(), heaviside(), floor(), ceil(), trunc(), int(), round(), frac(), mod(), rem(), min(), max(), if() and comparisons.
++// sgn(x - 1) was a constant for the antiderivative, sgn(x - 1)*x, and its integral from 0 to 3 was 3. The range is cut where the innermost of them changes, each is what it is there in
++// every part (a number, or a smooth expression), and the parts are integrated by themselves. Where the cuts cannot be found, or do not agree with values between them, there is no answer.
++enum {STEP_NONE = 0, STEP_SGN, STEP_HEAVISIDE, STEP_COMPARISON, STEP_FLOOR, STEP_CEIL, STEP_TRUNC, STEP_ROUND, STEP_FRAC, STEP_MOD, STEP_REM, STEP_MIN, STEP_MAX, STEP_IF};
++static int step_type(const MathStructure &m, const MathStructure &x_var) {
++	if(m.isComparison()) return m.contains(x_var, true) > 0 ? STEP_COMPARISON : STEP_NONE;
++	if(!m.isFunction() || m.size() < 1) return STEP_NONE;
++	const string &f = m.function()->referenceName();
++	if(f == "if" && m.size() >= 3) return m.contains(x_var, true) > 0 ? STEP_IF : STEP_NONE;
++	if(m.contains(x_var, true) <= 0) return STEP_NONE;
++	if(f == "sgn") return m.size() == 1 || m[1].isZero() ? STEP_SGN : STEP_NONE;
++	if(f == "heaviside") return STEP_HEAVISIDE;
++	if(f == "floor") return STEP_FLOOR;
++	if(f == "ceil") return STEP_CEIL;
++	if(f == "trunc" || f == "int") return STEP_TRUNC;
++	if(f == "round") return (m.size() < 2 || m[1].isZero()) && (m.size() < 3 || m[2].isZero()) ? STEP_ROUND : STEP_NONE;
++	if(f == "frac") return STEP_FRAC;
++	if(m.size() == 2 && m[1].contains(x_var, true) == 0) {
++		if(f == "mod") return STEP_MOD;
++		if(f == "rem") return STEP_REM;
++	}
++	if(m.size() == 1 && m[0].isVector() && m[0].size() > 0 && m[0].size() <= 6) {
++		if(f == "min") return STEP_MIN;
++		if(f == "max") return STEP_MAX;
++	}
++	return STEP_NONE;
++}
++static const MathStructure *find_step(const MathStructure &m, const MathStructure &x_var) {
++	for(size_t i = 0; i < m.size(); i++) {
++		const MathStructure *f = find_step(m[i], x_var);
++		if(f) return f;
++	}
++	return step_type(m, x_var) != STEP_NONE ? &m : NULL;
++}
++static bool contains_sgn(const MathStructure &m, const MathStructure &x_var) {
++	if(m.isFunction() && m.function()->id() == FUNCTION_ID_SIGNUM && m.contains(x_var, true) != 0) return true;
++	for(size_t i = 0; i < m.size(); i++) if(contains_sgn(m[i], x_var)) return true;
++	return false;
++}
++static bool step_number(MathStructure m, const EvaluationOptions &eo, Number &nr) {
++	EvaluationOptions eo2 = eo;
++	eo2.approximation = APPROXIMATION_APPROXIMATE;
++	eo2.isolate_x = false;
++	CALCULATOR->beginTemporaryStopMessages();
++	m.eval(eo2);
++	CALCULATOR->endTemporaryStopMessages();
++	if(!m.isNumber() || !m.number().isReal()) return false;
++	nr = m.number();
++	return true;
++}
++static bool step_value(const MathStructure &m, const MathStructure &x_var, const Number &at, const EvaluationOptions &eo, Number &nr) {
++	MathStructure mtest(m);
++	mtest.replace(x_var, at);
++	return step_number(mtest, eo, nr);
++}
++static MathStructure step_difference(const MathStructure &m1, const MathStructure &m2) {
++	MathStructure m(m1);
++	m.subtract(m2);
++	return m;
++}
++// which part the step is in at a value of x: a sign, a whole number, the number of an argument
++static bool step_part(const MathStructure &f, int type, const MathStructure &x_var, const Number &at, const EvaluationOptions &eo, Number &part) {
++	Number nr;
++	switch(type) {
++		case STEP_SGN: {}
++		case STEP_HEAVISIDE: {}
++		case STEP_COMPARISON: {
++			if(!step_value(type == STEP_COMPARISON ? step_difference(f[0], f[1]) : f[0], x_var, at, eo, nr) || !nr.isNonZero()) return false;
++			if(!nr.isPositive() && !nr.isNegative()) return false;
++			part = nr.isPositive() ? nr_one : nr_minus_one;
++			return true;
++		}
++		case STEP_MIN: {}
++		case STEP_MAX: {
++			size_t best = 0;
++			Number nr_best;
++			if(!step_value(f[0][0], x_var, at, eo, nr_best)) return false;
++			for(size_t i = 1; i < f[0].size(); i++) {
++				if(!step_value(f[0][i], x_var, at, eo, nr)) return false;
++				ComparisonResult cr = nr_best.compare(nr);
++				if(cr == (type == STEP_MIN ? COMPARISON_RESULT_LESS : COMPARISON_RESULT_GREATER)) {best = i; nr_best = nr;}
++				else if(cr != COMPARISON_RESULT_LESS && cr != COMPARISON_RESULT_GREATER && !(f[0][i] == f[0][best])) return false;
++			}
++			part = Number((long int) best, 1L);
++			return true;
++		}
++		case STEP_IF: {
++			// (what decides has no step in it any more: only a number is taken)
++			if(f[0].contains(x_var, true) > 0 || !step_number(f[0], eo, nr)) return false;
++			part = nr.isZero() ? nr_zero : nr_one;
++			return true;
++		}
++		default: {
++			MathStructure m(f[0]);
++			if(type == STEP_MOD || type == STEP_REM) {
++				if(!step_number(f[1], eo, nr) || !nr.isNonZero()) return false;
++				m.divide(f[1]);
++			}
++			if(!step_value(m, x_var, at, eo, nr)) return false;
++			if(type == STEP_ROUND) nr.add(nr_half);
++			Number nr_l(nr.lowerEndPoint()), nr_u(nr.upperEndPoint());
++			if(!nr_l.floor() || !nr_u.floor() || nr_l != nr_u) return false;
++			part = nr_l;
++			if(type == STEP_CEIL || ((type == STEP_TRUNC || type == STEP_FRAC || type == STEP_REM) && part.isNegative())) part.add(1);
++			return true;
++		}
++	}
++}
++// what stands for the step in that part
++static MathStructure step_smooth(const MathStructure &f, int type, const Number &part) {
++	switch(type) {
++		case STEP_HEAVISIDE: return MathStructure(part.isPositive() ? nr_one : nr_zero);
++		case STEP_COMPARISON: {
++			bool b = false;
++			switch(f.comparisonType()) {
++				case COMPARISON_LESS: {}
++				case COMPARISON_EQUALS_LESS: {b = part.isNegative(); break;}
++				case COMPARISON_GREATER: {}
++				case COMPARISON_EQUALS_GREATER: {b = part.isPositive(); break;}
++				case COMPARISON_NOT_EQUALS: {b = true; break;}
++				default: {}
++			}
++			return MathStructure(b ? nr_one : nr_zero);
++		}
++		case STEP_MIN: {}
++		case STEP_MAX: return f[0][(size_t) part.uintValue()];
++		case STEP_IF: return part.isZero() ? f[2] : f[1];
++		case STEP_FRAC: {}
++		case STEP_MOD: {}
++		case STEP_REM: {
++			MathStructure m(part);
++			if(type != STEP_FRAC) m.multiply(f[1]);
++			return step_difference(f[0], m);
++		}
++		default: return MathStructure(part);
++	}
++}
++struct StepCut {
++	Number nr;
++	MathStructure m;
++	StepCut(const Number &n, const MathStructure &v) : nr(n), m(v) {}
++};
++static bool add_cut(vector<StepCut> &cuts, const MathStructure &m, const Number &lower, const Number &upper, const EvaluationOptions &eo) {
++	Number nr;
++	if(!step_number(m, eo, nr)) return true; // (not a real number: not in the range)
++	if(!nr.isGreaterThan(lower) || !nr.isLessThan(upper)) return true;
++	size_t i = 0;
++	for(; i < cuts.size(); i++) {
++		ComparisonResult cr = cuts[i].nr.compare(nr);
++		if(cr == COMPARISON_RESULT_GREATER) break; // (nr is the greater one)
++		if(cr != COMPARISON_RESULT_LESS) return true; // (there already)
++	}
++	if(cuts.size() >= 1000) return false;
++	cuts.insert(cuts.begin() + i, StepCut(nr, m));
++	return true;
++}
++// all x between lower and upper where m is 0; false: they cannot be found
++static bool find_cuts(const MathStructure &m, const MathStructure &x_var, const Number &lower, const Number &upper, const EvaluationOptions &eo, vector<StepCut> &cuts) {
++	UnknownVariable *var = new UnknownVariable("", format_and_print(x_var));
++	Assumptions *ass = new Assumptions();
++	ass->setType(ASSUMPTION_TYPE_REAL);
++	var->setAssumptions(ass);
++	MathStructure v(var), msolve;
++	var->destroy();
++	bool b_ret = false;
++	for(int i_approx = 0; i_approx < 2 && !b_ret; i_approx++) {
++		if(CALCULATOR->aborted()) return false;
++		msolve = m;
++		msolve.replace(x_var, v);
++		msolve.transform(COMPARISON_EQUALS, m_zero);
++		EvaluationOptions eo2 = eo;
++		eo2.approximation = i_approx ? APPROXIMATION_APPROXIMATE : APPROXIMATION_EXACT;
++		eo2.isolate_x = true;
++		eo2.isolate_var = &v;
++		CALCULATOR->beginTemporaryStopMessages();
++		msolve.eval(eo2);
++		CALCULATOR->endTemporaryStopMessages();
++		if(msolve.isNumber()) return true;
++		b_ret = true;
++		if(!msolve.isLogicalOr()) msolve.transform(STRUCT_LOGICAL_OR);
++		const MathStructure mn(CALCULATOR->getVariableById(VARIABLE_ID_N));
++		for(size_t i = 0; i < msolve.size() && b_ret; i++) {
++			const MathStructure *mx = &msolve[i];
++			if(mx->isLogicalAnd()) {
++				for(size_t i2 = 0; i2 < msolve[i].size(); i2++) {
++					if(msolve[i][i2].isComparison() && msolve[i][i2].comparisonType() == COMPARISON_EQUALS && msolve[i][i2][0] == v) {mx = &msolve[i][i2]; break;}
++				}
++			}
++			if(!mx->isComparison() || mx->comparisonType() != COMPARISON_EQUALS || (*mx)[0] != v || (*mx)[1].contains(v, true) != 0) {b_ret = false; break;}
++			const MathStructure &val = (*mx)[1];
++			if(val.contains(mn, true) > 0) {
++				// x = 2 pi n + c, for every whole n
++				MathStructure m0(val), m1(val);
++				m0.replace(mn, m_zero);
++				m1.replace(mn, m_one);
++				Number n0, n1, nl(lower), nu(upper);
++				if(lower.includesInfinity() || upper.includesInfinity() || !step_number(m0, eo, n0) || !step_number(m1, eo, n1) || !n1.subtract(n0) || !n1.isNonZero()) {b_ret = false; break;}
++				if(!nl.subtract(n0) || !nl.divide(n1) || !nu.subtract(n0) || !nu.divide(n1)) {b_ret = false; break;}
++				if(n1.isNegative()) {Number n(nl); nl = nu; nu = n;}
++				nl = nl.lowerEndPoint(); nu = nu.upperEndPoint();
++				nl.floor(); nu.ceil();
++				Number n(nu);
++				if(!n.subtract(nl) || n.isGreaterThan(500)) {b_ret = false; break;}
++				for(n = nl; n.isLessThanOrEqualTo(nu) && b_ret; n.add(1)) {
++					MathStructure mi(val);
++					mi.replace(mn, n);
++					if(!add_cut(cuts, mi, lower, upper, eo)) b_ret = false;
++				}
++			} else if(!add_cut(cuts, val, lower, upper, eo)) {
++				b_ret = false;
++			}
++		}
++	}
++	return b_ret;
++}
++// some values of x between lower and upper
++static void step_points(const Number &lower, const Number &upper, vector<Number> &points) {
++	bool b_l = lower.isInfinite(), b_u = upper.isInfinite();
++	if(!b_l && !b_u) {
++		static const int parts[] = {3, 71, 211, 353, 499, 641, 787, 929, 997};
++		for(size_t i = 0; i < 9; i++) {
++			Number nr(upper), nl(lower);
++			nr.intervalToMidValue(); nl.intervalToMidValue();
++			nr.subtract(nl);
++			nr.multiply(Number(parts[i], 1000));
++			nr.add(nl);
++			points.push_back(nr);
++		}
++	} else {
++		static const int d[] = {1, 7, 100, 1000, 31000, 1000000};
++		for(size_t i = 0; i < 6; i++) {
++			for(int i2 = -1; i2 <= 1; i2 += 2) {
++				if((i2 < 0 && !b_l) || (i2 > 0 && !b_u)) continue;
++				Number nr(d[i], 100);
++				nr.multiply(i2);
++				Number nr0(b_l ? (b_u ? nr_zero : upper) : lower);
++				nr0.intervalToMidValue();
++				nr.add(nr0);
++				points.push_back(nr);
++			}
++		}
++	}
++}
++static bool step_integral(const MathStructure &m, const MathStructure &lower, const MathStructure &upper, const MathStructure &x_var, const EvaluationOptions &eo, bool force_numerical, MathStructure &mresult, size_t &n_parts, int depth) {
++	if(CALCULATOR->aborted() || depth > 20) return false;
++	const MathStructure *f = find_step(m, x_var);
++	if(!f) {
++		if(++n_parts > 1000) return false;
++		MathStructure mi(m);
++		if(!mi.integrate(lower, upper, x_var, eo, force_numerical, true) || mi.containsFunctionId(FUNCTION_ID_INTEGRATE, true) > 0 || mi.contains(x_var, true) > 0) return false;
++		if(mresult.isZero()) mresult = mi;
++		else mresult.add(mi, true);
++		return true;
++	}
++	int type = step_type(*f, x_var);
++	Number nl, nu;
++	if(!lower.isNumber() || !lower.number().isInfinite()) {if(!step_number(lower, eo, nl)) return false;} else nl = lower.number();
++	if(!upper.isNumber() || !upper.number().isInfinite()) {if(!step_number(upper, eo, nu)) return false;} else nu = upper.number();
++	vector<StepCut> cuts;
++	switch(type) {
++		case STEP_IF: {break;}
++		case STEP_SGN: {}
++		case STEP_HEAVISIDE: {
++			if(!find_cuts((*f)[0], x_var, nl, nu, eo, cuts)) return false;
++			break;
++		}
++		case STEP_COMPARISON: {
++			if(!find_cuts(step_difference((*f)[0], (*f)[1]), x_var, nl, nu, eo, cuts)) return false;
++			break;
++		}
++		case STEP_MIN: {}
++		case STEP_MAX: {
++			for(size_t i = 0; i < (*f)[0].size(); i++) {
++				for(size_t i2 = i + 1; i2 < (*f)[0].size(); i2++) {
++					if((*f)[0][i] == (*f)[0][i2]) continue;
++					if(!find_cuts(step_difference((*f)[0][i], (*f)[0][i2]), x_var, nl, nu, eo, cuts)) return false;
++				}
++			}
++			break;
++		}
++		default: {
++			if(nl.includesInfinity() || nu.includesInfinity()) return false;
++			MathStructure h((*f)[0]);
++			if(type == STEP_MOD || type == STEP_REM) h.divide((*f)[1]);
++			Number hmin, hmax, nr, d(nu);
++			bool b_first = true;
++			if(!d.subtract(nl)) return false;
++			d.intervalToMidValue();
++			for(int i = 0; i <= 64; i++) {
++				Number at(i, 64);
++				at.multiply(d);
++				at.add(nl);
++				at.intervalToMidValue();
++				if(!step_value(h, x_var, at, eo, nr)) {
++					if(i == 0 || i == 64) continue;
++					return false;
++				}
++				if(b_first || nr.isLessThan(hmin)) hmin = nr;
++				if(b_first || nr.isGreaterThan(hmax)) hmax = nr;
++				b_first = false;
++			}
++			if(b_first) return false;
++			hmin = hmin.lowerEndPoint(); hmax = hmax.upperEndPoint();
++			hmin.floor(); hmax.ceil();
++			hmin.subtract(1); hmax.add(1);
++			nr = hmax;
++			if(!nr.subtract(hmin) || nr.isGreaterThan(500)) return false;
++			for(nr = hmin; nr.isLessThanOrEqualTo(hmax); nr.add(1)) {
++				Number c(nr);
++				if(type == STEP_ROUND) c.add(nr_half);
++				if(!find_cuts(step_difference(h, c), x_var, nl, nu, eo, cuts)) return false;
++			}
++		}
++	}
++	// (cuts: the greatest first)
++	const MathStructure fcopy(*f);
++	for(size_t i = 0; i <= cuts.size(); i++) {
++		size_t i_l = cuts.size() - i;
++		const Number &n1 = i == 0 ? nl : cuts[i_l].nr;
++		const Number &n2 = i == cuts.size() ? nu : cuts[i_l - 1].nr;
++		vector<Number> points;
++		step_points(n1, n2, points);
++		Number part, part2;
++		for(size_t i2 = 0; i2 < points.size(); i2++) {
++			if(!step_part(fcopy, type, x_var, points[i2], eo, i2 == 0 ? part : part2)) return false;
++			if(i2 > 0 && part != part2) return false;
++		}
++		MathStructure mpart(m);
++		mpart.replace(fcopy, step_smooth(fcopy, type, part));
++		if(!step_integral(mpart, i == 0 ? lower : cuts[i_l].m, i == cuts.size() ? upper : cuts[i_l - 1].m, x_var, eo, force_numerical, mresult, n_parts, depth + 1)) return false;
++	}
++	return true;
++}
++// the function with every step as it is beside the point at (dir: -1 before it, 1 after it)
++static bool step_beside(MathStructure &m, const MathStructure &x_var, const Number &at, int dir, const EvaluationOptions &eo) {
++	for(int n = 0; n < 50; n++) {
++		if(CALCULATOR->aborted()) return false;
++		const MathStructure *f = find_step(m, x_var);
++		if(!f) return true;
++		const MathStructure fcopy(*f);
++		int type = step_type(fcopy, x_var);
++		Number part, part2;
++		for(int i = 6; i <= 10; i += 2) {
++			Number nr(dir, 1, at.isInfinite() ? i : -i);
++			if(!at.isInfinite()) nr.add(at);
++			if(!step_part(fcopy, type, x_var, nr, eo, i == 6 ? part : part2)) return false;
++			if(i > 6 && part != part2) return false;
++		}
++		m.replace(fcopy, step_smooth(fcopy, type, part));
++	}
++	return false;
++}
++
+ int LimitFunction::calculate(MathStructure &mstruct, const MathStructure &vargs, const EvaluationOptions &eo) {
+ 	if(vargs[1].isVector()) return 0;
+ 	mstruct = vargs[0];
+@@ -856,7 +1209,46 @@
+ 	eo2.approximation = APPROXIMATION_EXACT;
+ 	CALCULATOR->error(false, _("%s() is incomplete and unreliable."), preferredDisplayName().name.c_str(), NULL);
+ 	InRadians rad(mstruct, vargs[2], eo2);
+-	bool b = mstruct.calculateLimit(vargs[2], vargs[1], rad.eo, vargs[3].number().intValue());
++	int dir = vargs[3].number().intValue();
++	bool b = false, b_done = false;
++	MathStructure msteps(mstruct);
++	calculate_userfunctions(msteps, vargs[2], rad.eo);
++	if(find_step(msteps, vargs[2])) {
++		// (QCalc, NG-258) limit(frac(x), 3, x, -1) was frac(3)
++		Number at;
++		MathStructure m_at(vargs[1]);
++		m_at.eval(rad.eo);
++		bool b_inf = m_at.isNumber() && m_at.number().isInfinite();
++		if(b_inf) at = m_at.number();
++		if(b_inf || step_number(vargs[1], rad.eo, at)) {
++			if(!b_inf) at.intervalToMidValue();
++			MathStructure mlim[2];
++			b = true;
++			for(int i = 0; i < 2 && b; i++) {
++				int d = i == 0 ? 1 : -1;
++				if(b_inf ? (d > 0) != at.isPlusInfinity() : (dir != 0 && d != dir)) continue;
++				mlim[i] = msteps;
++				b = step_beside(mlim[i], vargs[2], at, d, rad.eo) && mlim[i].calculateLimit(vargs[2], vargs[1], rad.eo, b_inf ? 0 : d);
++				if(b) {
++					if(i == 1 && !b_inf && dir == 0) {
++						MathStructure md(mlim[1]);
++						Number nr;
++						if(!mlim[0].equals(mlim[1])) {
++							md.subtract(mlim[0]);
++							EvaluationOptions eo3 = rad.eo;
++							eo3.approximation = APPROXIMATION_APPROXIMATE;
++							md.eval(eo3);
++							b = md.isNumber() && !md.number().isNonZero();
++						}
++					} else {
++						mstruct = mlim[i];
++					}
++				}
++			}
++			b_done = true;
++		}
++	}
++	if(!b_done) b = mstruct.calculateLimit(vargs[2], vargs[1], rad.eo, dir);
+ 	rad.done(mstruct);
+ 	if(b) return 1;
+ 	CALCULATOR->error(true, _("Unable to find limit."), NULL);
+@@ -1016,6 +1408,41 @@
+ 	MathStructure m_to(b_indefinite ? (vargs.size() < 4 ? m_undefined : vargs[3]) : (vargs.size() < 3 ? m_undefined : vargs[2]));
+ 	InRadians rad(mstruct, m_var, eo);
+ 	InRadians rad_from(m_from, m_var, eo), rad_to(m_to, m_var, eo);
++	if(!m_from.isUndefined() && !m_to.isUndefined() && m_from != m_to) {
++		MathStructure msteps(mstruct);
++		calculate_userfunctions(msteps, m_var, rad.eo);
++		if(find_step(msteps, m_var)) {
++			MathStructure mtest(m_from);
++			mtest.eval(rad.eo);
++			if(mtest.isNumber() && mtest.number().isInfinite()) m_from = mtest;
++			mtest = m_to;
++			mtest.eval(rad.eo);
++			if(mtest.isNumber() && mtest.number().isInfinite()) m_to = mtest;
++			MathStructure mresult, mdiff(m_to);
++			size_t n_parts = 0;
++			mdiff.subtract(m_from);
++			Number nr;
++			bool b_neg = false, b_ok = true, b_force = vargs.size() >= 4 && vargs[4].number().getBoolean();
++			if((m_from.isNumber() && m_from.number().isInfinite()) || (m_to.isNumber() && m_to.number().isInfinite())) b_neg = (m_from.isNumber() && m_from.number().isPlusInfinity()) || (m_to.isNumber() && m_to.number().isMinusInfinity());
++			else if(step_number(mdiff, rad.eo, nr) && nr.isNonZero()) b_neg = nr.isNegative();
++			else b_ok = false;
++			CALCULATOR->beginTemporaryStopMessages();
++			b_ok = b_ok && step_integral(msteps, b_neg ? m_to : m_from, b_neg ? m_from : m_to, m_var, rad.eo, b_force, mresult, n_parts, 0);
++			CALCULATOR->endTemporaryStopMessages(b_ok);
++			if(b_ok) {
++				mstruct = mresult;
++				if(b_neg) mstruct.negate();
++				rad.done(mstruct);
++				return 1;
++			}
++			if(contains_sgn(msteps, m_var)) {
++				// (what follows takes sgn() for a constant)
++				CALCULATOR->error(false, _("Unable to integrate the expression."), NULL);
++				rad.done(mstruct);
++				return -1;
++			}
++		}
++	}
+ 	bool b = mstruct.integrate(m_from, m_to, m_var, rad.eo, vargs.size() >= 4 && vargs[4].number().getBoolean(), true);
+ 	rad.done(mstruct);
+ 	return b ? 1 : -1;
 --- a/libqalculate/MathStructure-calculate.cc
 +++ b/libqalculate/MathStructure-calculate.cc
 @@ -4249,6 +4249,16 @@
@@ -422,11 +879,14 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  	if(CALCULATOR->aborted() || m_type == STRUCT_UNDEFINED || m_type == STRUCT_ABORTED || m_type == STRUCT_DATETIME || m_type == STRUCT_UNIT || m_type == STRUCT_SYMBOLIC || (m_type == STRUCT_VARIABLE && !o_variable->isKnown())) return *this;
  
  	if(eo.structuring != STRUCTURING_NONE && eo.sync_units) {
-@@ -3120,6 +3141,8 @@
+@@ -3120,6 +3141,11 @@
  
  	simplify_functions(*this, eo2, feo);
  
-+	if(meqs.isLogicalAnd()) check_solutions(*this, meqs, eo);
++	if(meqs.isLogicalAnd()) {
++		check_solutions(*this, meqs, eo);
++		add_lost_solutions(*this, meqs, eo);
++	}
 +
  	if(CALCULATOR->aborted()) return *this;
  
@@ -628,7 +1088,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  int find_interval_precision(const MathStructure &mstruct) {
  	if(mstruct.isNumber()) {
  		return mstruct.number().precision(1);
-@@ -775,6 +938,107 @@
+@@ -775,6 +938,202 @@
  	return true;
  }
  
@@ -655,6 +1115,101 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
 +	Number nr(m1.number()), nr1(m1.number()), nr2(m2.number()), nr_lim(1, 1, -(PRECISION / 2));
 +	if(!nr.subtract(m2.number()) || !nr.abs() || !nr1.abs() || !nr2.abs() || !nr1.add(nr2) || !nr1.add(1) || !nr_lim.multiply(nr1)) return false;
 +	return nr.isGreaterThan(nr_lim);
++}
++static void find_unknowns(const MathStructure &m, vector<MathStructure> &unknowns) {
++	if(m.isUnknown()) {
++		for(size_t i = 0; i < unknowns.size(); i++) if(unknowns[i] == m) return;
++		unknowns.push_back(m);
++		return;
++	}
++	for(size_t i = 0; i < m.size(); i++) find_unknowns(m[i], unknowns);
++}
++// (QCalc) a system where one equation has one unknown: its values are put into the others, and so on. msols: "x = ... && y = ..." for each; false: it is not of this kind, or not solved
++static bool solve_by_parts(const vector<MathStructure> &eqs, const MathStructure &mdone, const EvaluationOptions &eo, vector<MathStructure> &msols, int depth) {
++	if(CALCULATOR->aborted() || depth > 6) return false;
++	if(eqs.empty()) {
++		if(msols.size() >= 50) return false;
++		msols.push_back(mdone);
++		return true;
++	}
++	size_t i_eq = eqs.size();
++	vector<MathStructure> unknowns;
++	for(size_t i = 0; i < eqs.size(); i++) {
++		unknowns.clear();
++		find_unknowns(eqs[i], unknowns);
++		if(unknowns.size() == 1) {i_eq = i; break;}
++	}
++	if(i_eq == eqs.size()) return false;
++	MathStructure msolve(eqs[i_eq]);
++	EvaluationOptions eo2 = eo;
++	eo2.isolate_var = &unknowns[0];
++	msolve.eval(eo2);
++	if(msolve.isZero()) return true;
++	if(!msolve.isLogicalOr()) msolve.transform(STRUCT_LOGICAL_OR);
++	for(size_t i = 0; i < msolve.size(); i++) {
++		if(!msolve[i].isComparison() || msolve[i].comparisonType() != COMPARISON_EQUALS || msolve[i][0] != unknowns[0] || msolve[i][1].containsUnknowns()) return false;
++		vector<MathStructure> eqs2;
++		bool b_false = false;
++		for(size_t i2 = 0; i2 < eqs.size() && !b_false; i2++) {
++			if(i2 == i_eq) continue;
++			MathStructure m(eqs[i2]);
++			if(m.contains(unknowns[0], true) > 0) {
++				m.replace(unknowns[0], msolve[i][1]);
++				if(!m.containsUnknowns()) {
++					if(is_not_equal(m, eo)) b_false = true;
++					continue;
++				}
++			}
++			eqs2.push_back(m);
++		}
++		if(b_false) continue;
++		MathStructure mdone2(mdone);
++		mdone2.addChild(msolve[i]);
++		if(!solve_by_parts(eqs2, mdone2, eo, msols, depth + 1)) return false;
++	}
++	return true;
++}
++// (QCalc) whether the values are among the solutions
++static bool has_solution(const MathStructure &m, const MathStructure &msol, const EvaluationOptions &eo) {
++	if(m.isLogicalOr()) {
++		for(size_t i = 0; i < m.size(); i++) if(has_solution(m[i], msol, eo)) return true;
++		return false;
++	}
++	if(!m.isLogicalAnd()) return !m.isZero();
++	for(size_t i = 0; i < m.size(); i++) {
++		if(!m[i].isComparison() || m[i].comparisonType() != COMPARISON_EQUALS || !m[i][0].isUnknown() || m[i][1].containsUnknowns()) return false; // (not solved)
++		for(size_t i2 = 0; i2 < msol.size(); i2++) {
++			if(msol[i2][0] == m[i][0]) {
++				MathStructure mtest(m[i]);
++				mtest[0] = msol[i2][1];
++				if(is_not_equal(mtest, eo)) return false;
++			}
++		}
++	}
++	return true;
++}
++// (QCalc) solutions that were lost: 2x = 8 and z = 0 and 2|x| + 4z + 4y/x = 10 was false
++void add_lost_solutions(MathStructure &m, const MathStructure &meqs, const EvaluationOptions &eo) {
++	vector<MathStructure> eqs, msols, unknowns;
++	find_unknowns(meqs, unknowns);
++	if(unknowns.size() < 2) return;
++	for(size_t i = 0; i < meqs.size(); i++) eqs.push_back(meqs[i]);
++	MathStructure mdone;
++	mdone.clearVector();
++	CALCULATOR->beginTemporaryStopMessages();
++	bool b = solve_by_parts(eqs, mdone, eo, msols, 0);
++	CALCULATOR->endTemporaryStopMessages();
++	if(!b || msols.empty()) return;
++	b = true;
++	for(size_t i = 0; i < msols.size() && b; i++) b = msols[i].size() < unknowns.size() || has_solution(m, msols[i], eo);
++	if(b) return;
++	m.clear(true);
++	for(size_t i = 0; i < msols.size(); i++) {
++		msols[i].setType(STRUCT_LOGICAL_AND);
++		msols[i].evalSort(false);
++		if(i == 0) m = msols[i];
++		else m.add(msols[i], OPERATION_LOGICAL_OR, true);
++	}
 +}
 +// (QCalc) the solutions of a system, with a number for every unknown: the ones that are none (they came in with a square) are taken out
 +void check_solutions(MathStructure &m, const MathStructure &meqs, const EvaluationOptions &eo) {
@@ -736,7 +1291,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  bool MathStructure::isolate_x_sub(const EvaluationOptions &eo, EvaluationOptions &eo2, const MathStructure &x_var, MathStructure *morig) {
  	return isolate_x_sub(eo, eo2, x_var, morig, 0);
  }
-@@ -3916,6 +4180,7 @@
+@@ -3916,6 +4275,7 @@
  					eo3.approximation = APPROXIMATION_APPROXIMATE;
  					if(ct_comp == COMPARISON_EQUALS) clear(true);
  					else set(1, 1, 0, true);
@@ -744,7 +1299,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  					while((ret = newton_raphson(mtest, x_value, x_var, eo3)) > 0) {
  						if(isNumber()) {
  							set(x_var, true);
-@@ -3938,6 +4203,46 @@
+@@ -3938,6 +4298,46 @@
  						}
  						if(!mtest.contains(x_var)) break;
  					}
@@ -791,7 +1346,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  					CALCULATOR->endTemporaryStopIntervalArithmetic();
  					if(ret < 0) {
  						set(mbak);
-@@ -4022,6 +4327,7 @@
+@@ -4022,6 +4422,7 @@
  					}
  					MathStructure mbak(*this);
  					collect_nonzero_checks(*this, mcheckpowers);
@@ -799,7 +1354,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  					for(size_t i = 0; i < SIZE;) {
  						if(CALCULATOR->aborted()) {
  							set(mbak);
-@@ -4031,10 +4337,12 @@
+@@ -4031,10 +4432,12 @@
  						if(checktype[i] == 1) {
  							ERASE(i)
  							checktype.erase(checktype.begin() + i);
@@ -812,7 +1367,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  							CHILD_UPDATED(i)
  							i++;
  						}
-@@ -5368,11 +5676,12 @@
+@@ -5368,11 +5771,12 @@
  							else SET_TRUE_TPA
  							return true;
  						}
@@ -829,7 +1384,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  							ct_comp = COMPARISON_NOT_EQUALS;
  							CHILD(1).clear(true);
  							CHILD(0).setToChild(1);
-@@ -5434,6 +5743,9 @@
+@@ -5434,6 +5838,9 @@
  						}
  						return true;
  					} else if(b_neg && ct_comp != COMPARISON_EQUALS && ct_comp != COMPARISON_NOT_EQUALS) {
@@ -839,7 +1394,7 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  						if(CHILD(0)[1].number().isMinusOne()) {
  							CHILD(0).setToChild(1);
  						} else {
-@@ -5454,9 +5766,9 @@
+@@ -5454,9 +5861,9 @@
  							ct_comp = COMPARISON_GREATER;
  						}
  						isolate_x_sub(eo, eo2, x_var, morig, depth + 1);
@@ -851,7 +1406,14 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  						mtest->isolate_x_sub(eo, eo2, x_var, NULL, depth + 1);
  						add_nocopy(mtest, OPERATION_LOGICAL_AND);
  						calculatesub(eo2, eo, false);
-@@ -5697,7 +6009,11 @@
+@@ -5691,13 +6098,17 @@
+ 						}
+ 						if(warn_complex) CALCULATOR->error(false, _("Only one or two of the roots were calculated for %s."), format_and_print(mbak).c_str(), NULL);
+ 					} else {
+-						MathStructure *mposcheck = NULL;
++						MathStructure *mposcheck = NULL, *mright = NULL;
+ 						bool b_test = false;
+ 						if(!CHILD(1).representsNonNegative(true)) {
  							if(ct_comp != COMPARISON_EQUALS && ct_comp != COMPARISON_NOT_EQUALS) {
  								if(CHILD(1).representsNegative(true)) {
  									if(ct_comp == COMPARISON_EQUALS_LESS || ct_comp == COMPARISON_LESS) SET_FALSE_TPA
@@ -864,7 +1426,39 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  									return true;
  								}
  								if(ct_comp == COMPARISON_EQUALS_GREATER || ct_comp == COMPARISON_GREATER) {
-@@ -6175,7 +6491,8 @@
+@@ -5705,6 +6116,8 @@
+ 									mposcheck->add(m_zero, OPERATION_EQUALS_GREATER);
+ 									mposcheck->isolate_x_sub(eo, eo2, x_var, NULL, depth + 1);
+ 								}
++								// (QCalc) the sign of r is not known: sqrt(y) >= r is also true for every y >= 0 where r is below 0, and sqrt(y) < r is true only where it is not
++								if(!b_neg && CHILD(1).representsNonComplex(true)) mright = new MathStructure(CHILD(1));
+ 							} else {
+ 								if(CHILD(1).representsNegative(true)) {
+ 									if(ct_comp == COMPARISON_EQUALS) {
+@@ -5742,9 +6155,22 @@
+ 							}
+ 							mposcheck->unref();
+ 						} else if(mposcheck) {
++							MathStructure *mall = mright && (ct_comp_bak == COMPARISON_GREATER || ct_comp_bak == COMPARISON_EQUALS_GREATER) ? new MathStructure(*mposcheck) : NULL;
+ 							add_nocopy(mposcheck, ct_comp_bak == COMPARISON_NOT_EQUALS ? OPERATION_LOGICAL_OR : OPERATION_LOGICAL_AND);
+ 							calculatesub(eo2, eo, false);
++							if(mright) {
++								mright->add(m_zero, mall ? OPERATION_LESS : OPERATION_EQUALS_GREATER);
++								if(mall) {
++									mall->add_nocopy(mright, OPERATION_LOGICAL_AND);
++									add_nocopy(mall, OPERATION_LOGICAL_OR);
++								} else {
++									add_nocopy(mright, OPERATION_LOGICAL_AND, true);
++								}
++								mright = NULL;
++								calculatesub(eo2, eo, true);
++							}
+ 						}
++						if(mright) mright->unref();
+ 					}
+ 					if(b_neg && !b_nonzero) {
+ 						MathStructure *mtest = new MathStructure(mbak[1]);
+@@ -6175,7 +6601,8 @@
  					}
  					return true;
  				}
@@ -876,12 +1470,13 @@ Checked by tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-so
  					bool b_test = true;
 --- a/libqalculate/MathStructure-support.h
 +++ b/libqalculate/MathStructure-support.h
-@@ -193,6 +193,9 @@
+@@ -193,6 +193,10 @@
  bool warn_about_denominators_assumed_nonzero_or_positive(const MathStructure &mstruct, const MathStructure &mstruct2, const EvaluationOptions &eo);
  bool warn_about_denominators_assumed_nonzero_llgg(const MathStructure &mstruct, const MathStructure &mstruct2, const MathStructure &mstruct3, const EvaluationOptions &eo);
  bool is_differentiable(const MathStructure &m);
 +bool divides_by_zero(const MathStructure &m);
 +bool is_not_equal(const MathStructure &m, const EvaluationOptions &eo);
++void add_lost_solutions(MathStructure &m, const MathStructure &meqs, const EvaluationOptions &eo);
 +void check_solutions(MathStructure &m, const MathStructure &meqs, const EvaluationOptions &eo);
  int test_comparisons(const MathStructure &msave, MathStructure &mthis, const MathStructure &x_var, const EvaluationOptions &eo, bool sub = false, int alt = 0);
  bool replace_function(MathStructure &m, MathFunction *f1, MathFunction *f2, const EvaluationOptions &eo);
