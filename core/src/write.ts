@@ -364,7 +364,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   // (save(3, "m"): the page brings a temporary variable back so, NG-844)
   if (n.name === 'save' && args.length > 1) { const v = bare(args[1]), t = v.k === 'text' ? v.text.slice(1, -1) : v.k === 'name' ? v.name : ''; if (/^[\p{L}_][\p{L}\p{N}_]*$/u.test(t) && engineName(t) !== t) args = args.map((x, i): Tree => (i === 1 ? { k: 'text', text: '"' + engineName(t) + '"', a: v.a, b: v.b } : x)); }
-  if (n.name === 'root4') return 'root(' + arg(args[0]) + ', 4)';
+  if (n.name === 'root4') return args[0].k === 'hole' ? 'root()' : 'root(' + arg(args[0]) + ', 4)'; // (∜ alone was 0, where √ and ∛ say what is missing)
   if (n.base !== undefined) return 'log(' + arg(args[0]) + ', ' + (n.base === 'π' ? 'pi' : n.base) + ')';
   if (name === 'factorial' && args.length === 1 && args[0].k !== 'hole') return '(' + factorial('!', args[0].k === 'name' ? { k: 'group', x: args[0], a: args[0].a, b: args[0].b } : args[0], w) + ')';
   // (integrate(2x, x, x, 3) is integrate(2*x, (x), 3, x): without the brackets it was read again as from 3 to x, and the memory kept −∫, NG-333)
@@ -379,6 +379,10 @@ function factorial(op: string, x: Tree, w: Where): string {
 // a ± b ± c: its values
 const spreads = (n: Tree): Tree[] => (n.k === 'range' && n.op === '±' ? [...spreads(n.l), n.r] : [n]);
 
+// (NG-582: 100 min to h + min, 1.8 m to ft + in: the first unit, of which the engine writes the rest in the smaller ones, 1 h + 40 min; the sum as it stands is one unit of
+// its own, (100/61)(1 h + 1 min))
+const PARTED = /^(?:(d|days?|h|hours?|hr|min|minutes?)(?: ?\+ ?(?:h|hours?|hr|min|minutes?|s|sec|seconds?))+|(ft|feet|foot) ?\+ ?(?:in|inch|inches)|(lb|lbs|pounds?) ?\+ ?(?:oz|ounces?))$/;
+const parted = (to: string): string => { const m = PARTED.exec(to); return m ? m[1] || m[2] || m[3] : to; };
 // (50 Mbps: megabits per second; the engine read megabarn · picosecond, NG-540)
 const perSecond = (s: string, one = false): string => (s.includes('bps') ? s.replace(/^([kMGT]?)bps$/, one ? '($1bit/s)' : '$1bit/s') : s);
 const REL: Readonly<Record<string, string>> = { '=': ' = ', '≠': ' != ', '≤': ' <= ', '≥': ' >= ', '<': ' < ', '>': ' > ', '∈': ' ∈ ', '∉': ' ∉ ' };
@@ -420,7 +424,8 @@ function write1(n: Tree, w: Where): string {
       if (p) { w.said.percent = true; return x + '/' + p; }
       return x + '*' + (n.op === '°' ? 'deg' : n.op === '′' ? 'ft' : n.op === '″' ? 'in' : n.op);
     }
-    case 'rel': return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
+    case 'rel': if (n.asks && w.top === n && n.l.k === 'name') return '(' + rel(n.l, w) + REL[n.op] + rel(n.r, w) + ')'; // (NG-580: in brackets the engine compares, or solves for x; without them x = 3 gives x the value)
+      return (n.op === '=' && w.top === n && n.l.k === 'name' && n.l.b - n.l.a === 1 ? engineName(n.l.name) : n.op === '=' && w.top === n && n.l.k === 'name' && (n.l.as === 'word' || n.l.as === 'own') && engineName(n.l.name) !== n.l.name ? engineName(n.l.name) : rel(n.l, w)) + REL[n.op] + rel(n.r, w);
     case 'logic': if (n.x.some((x) => x.k === 'hole')) other('no value'); return n.x.map((x) => as(x, w)).join(' ' + n.op + ' ');
     case 'bits': return as(n.l, w) + ' ' + n.op + ' ' + as(n.r, w);
     case 'range': return n.op === '…' ? 'colon(' + write1(n.l, w) + ', ' + write1(n.r, w) + ')' : n.op !== '±' ? 'uncertainty(' + write1(n.l, w) + ', ' + as(n.r, w) + { '±%': '/100)', '±‰': '/1000)', '±‱': '/10000)' }[n.op] : spreads(n).map((x) => as(x, w)).reduceRight((r, x) => x + '±' + (r.includes('±') ? '(' + r + ')' : r)); // (x ± 5 ± 2 is x±(5±2), ±7 as in 2.2.0; (x±5)±2 is ±√29 for the engine, and 10 ± 5 ± 2 was ±7: NG-331)
@@ -440,7 +445,7 @@ function write1(n: Tree, w: Where): string {
       }).join(', ')).join('; ') + ']';
     }
     // (expand is a word of the engine before the expression only)
-    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(n.to);
+    case 'to': if (/^expand(?: |$)/.test(n.to)) return 'expand ' + (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + n.to.slice(6); return (n.x.k === 'where' ? write1(n.x, w) : as(n.x, w)) + (/^(?:d|days?|h|hours?|min|minutes?|s|seconds?|ms)$/.test(n.to) && hasTime(n.x) && !hasUnit(n.x) ? '*h' : '') + ' to ' + perSecond(parted(n.to));
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);

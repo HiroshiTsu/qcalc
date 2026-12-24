@@ -28,7 +28,7 @@ export type Tree = At & (
   | { readonly k: 'time'; readonly text: string } // 10:30, 1:30:15.5
   | { readonly k: 'hole'; readonly open?: true } // (open: not typed yet, in the textbook input; else a box □) nothing where a value is needed: 5 +, ×3, sin(; and □ (parse, open)
   | { readonly k: 'post'; readonly op: string; readonly x: Tree } // ! !! % ‰ ° ′ ″, and arcmin, arcsec after a °
-  | { readonly k: 'rel' | 'bits' | 'range'; readonly op: string; readonly l: Tree; readonly r: Tree } // bits: << >>
+  | { readonly k: 'rel' | 'bits' | 'range'; readonly op: string; readonly l: Tree; readonly r: Tree; readonly asks?: true } // bits: << >>
   | { readonly k: 'logic'; readonly op: string; readonly x: readonly Tree[] } // and, or, xor, nand, nor, & and |: all of one kind in a row
   | { readonly k: 'not'; readonly op: string; readonly x: Tree }
   | { readonly k: 'group'; readonly x: Tree }
@@ -629,7 +629,7 @@ function target(t: readonly Tok[], to: string): boolean {
 // factor 360, factorize x²−1, expand (x+1)²: words before an expression that say what is done to it, as (…) to factors does after it (NG-134)
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
 // words of LaTeX, after \; the names of functions are its as well (\sin, \ln)
-const TEX = /^\\([a-zA-Z]{2,})/, TEX_WORD = /^(?:d?frac|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|math[a-z]+|text|to|le|ge|leq|geq|ne|circ|degree|cup|cap|begin|end)$/;
+const TEX = /^\\([a-zA-Z]{2,})/, TEX_WORD = /^(?:d?frac|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|math[a-z]+|text|to|le|ge|leq|geq|ne|circ|degree|cup|cap|begin|end|Re|Im|max|min|gcd|det|arg|deg|dim|ker|lg|quad|qquad|displaystyle|textstyle|limits|lt|gt|neq|approx|equiv|ast|bmod|pmod|mod|wedge|vee|dot|rightarrow|longrightarrow|mapsto|operatorname|mbox|overline|partial|binom|lbrack|lbrace|Vert|lVert|rVert|vert|lvert|rvert|lfloor|lceil|rfloor|rceil|prime|ldots|cdots|dots|sim|hat|leqq|geqq|leqslant|geqslant|ll|gg|propto|emptyset|varnothing|in|notin|subset|subseteq|supset|supseteq|setminus|complement|mid|forall|exists|oplus|Rightarrow|implies|iff|therefore|gamma|Gamma|iint|oint|nabla|Delta|vec|langle|rangle|otimes|bar|mu|angle|varepsilon|epsilon|zeta|eta|iota|kappa|nu|xi|rho|tau|upsilon|varphi|chi|psi|Theta|Lambda|Sigma|Xi|Pi|Phi|Psi|Omega|not)$/; // (5 \bmod 3, 3 \ast 2, 5 \neq 3 were 5 × 'b' mod 3, 3 × 'a' × st2, 5 × 'n' × eq3: NG-581)
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 // (nested too deeply: the engine takes fewer levels than are read here)
@@ -1174,7 +1174,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           // (1 < 2 < 3: 1 < 2 and 2 < 3)
           const last = left.k === 'logic' && left.op === 'and' ? left.x[left.x.length - 1] : left;
           if (last.k === 'rel') { left = this.row(left, 'and', { k: 'rel', op: v, l: last.r, r, a: last.r.a, b: r.b }, from); continue; }
-          left = this.put({ k: 'rel' as const, op: v, l: left as Tree, r: r as Tree }, from);
+          left = this.put({ k: 'rel' as const, op: v, l: left as Tree, r: r as Tree, ...(v === '=' && x.b - x.a === 2 ? { asks: true as const } : {}) }, from); // (asks: typed as ==, which gives nothing a value: x == 3 made x 3, NG-580)
           continue;
         }
         if ((v === '|' && x.side === undefined) || v === '&') {

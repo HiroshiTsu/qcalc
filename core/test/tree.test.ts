@@ -462,3 +462,14 @@ test('TR53 seconds2 is a power of the unit as meter2 is, not sec(onds2); a chain
   all({ seconds2: 'seconds2', second1: 'second1', meter2: 'meter2', sec5: 'sec(5)', '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))': '(\\m*\\g) where \\m = (2*kg) and \\g = ((9.8*m)/(s^2))', '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3': '\\q where \\q = (2*cm) and \\c = 1 and \\m = 3' });
   for (const t of ['a where a = 2 = 3', 'a where a = 2 m == 3 m']) assert.equal(parse(t).k, 'refused', t);
 });
+test('TR55 x == 3 asks and gives x no value: in brackets to the engine, and == again when written back (NG-580); a root of nothing is said', () => {
+  all({ 'x == 3': '(x = 3)', 'x = 3': 'x = 3', 'x == 3 to hex': '(x = 3) to hex', '2x == 6': '(2*x) = 6', '∜': 'root()', '∜16': 'root(16, 4)' });
+  assert.equal(typedText(parse('x == 3') as Tree), 'x==3');
+});
+test('TR56 the words of LaTeX that are no letters: not read as 5 × b × mod 3 (NG-581); a letter after \\ stays one', () => {
+  for (const t of ['5\\bmod 3', '5\\bmod', '3\\ast 2', '5\\neq 3', '\\max(1,2)', '3\\not=2', '\\Gamma(5)', '2\\mu']) assert.equal(parse(t).k, 'refused', t);
+  all({ '\\tx': '\\t*x', '\\m*2': '\\m*2' });
+});
+test('TR57 to h + min, ft + in, lb + oz: to the first, which the engine writes with the smaller ones (NG-582)', () => {
+  all({ '100 min to h + min': '(100*min) to h', '1.8 m to ft+in': '(1.8*m) to ft', '70 kg to lb + oz': '(70*kg) to lb', '5 N to kg + m': '(5*N) to kg + m', '30 h to d + h + min': '(30*h) to d' });
+});
