@@ -7275,6 +7275,8 @@ return m ? m[0].length : 0;
 function keyBeside(before, text) {
 if (!/^\\?\p{L}/u.test(text))
 return text;
+if (/^[a-f]$/i.test(text) && /(?<![\p{L}\p{N}_])0x[\da-f]*$/iu.test(before))
+return text;
 const a = nameAt(before, before.length), w = before.slice(before[a - 1] === '\\' ? a - 1 : a);
 if (!w || w.length > 40 || text.length > 200)
 return text;

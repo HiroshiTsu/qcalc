@@ -219,6 +219,7 @@ export function factorsFirst(w: string): number {
  */
 export function keyBeside(before: string, text: string): string {
   if (!/^\\?\p{L}/u.test(text)) return text;
+  if (/^[a-f]$/i.test(text) && /(?<![\p{L}\p{N}_])0x[\da-f]*$/iu.test(before)) return text; // (the next digit of 0xF: it was 0xF F, NG-166)
   const a = nameAt(before, before.length), w = before.slice(before[a - 1] === '\\' ? a - 1 : a);
   if (!w || w.length > 40 || text.length > 200) return text;
   const t = text.replace(/□/g, '1').replace(/\(\)/g, '(1)');

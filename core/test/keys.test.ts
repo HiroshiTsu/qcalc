@@ -45,3 +45,6 @@ test('KY09 (NG-661) a number whose digits after the point are still to come, in 
   for (const [t, c] of [['5..2', false], ['5{,}{,}2', true]] as [string, boolean][]) assert.doesNotMatch(nums(t, c), /"5\."/, t);
   assert.match(nums('5.25', false), /"5\.25"/); assert.match(nums('5{,}25', true), /"5\.25"/);
 });
+test('KY08 a digit after 0x… is of that number (NG-166)', () => {
+  for (const [b, t] of [['0xF', 'F'], ['0xF3 xor 0xF', 'F'], ['0x', 'A'], ['0x12', 'b']]) assert.equal(keyBeside(b, t), t, b + t);
+});

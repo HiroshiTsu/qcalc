@@ -5,7 +5,7 @@
 const fs = require('node:fs'), path = require('node:path'), { chromium } = require('playwright');
 const A = path.join(__dirname, '../../app/assets'), css = fs.readFileSync(path.join(A, 'style.css'), 'utf8');
 const code = fs.readdirSync(A).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(A, f), 'utf8')).join('\n');
-const sets = [...new Set([...code.matchAll(/class: '([\w -]+?) ?'/g)].map((m) => m[1].trim()))].map((s) => s.split(/\s+/));
+const sets = [...new Set([...code.matchAll(/class: '([\w -]+?) ?'/g)].map((m) => m[1].trim()))].map((s) => s.split(/\s+/)).filter((c) => !c.includes('eq')); // (the key = and "Draw" in its place are pressed, never chosen: they have the color of what is chosen always)
 (async () => {
   const browser = await chromium.launch(), page = await browser.newPage();
   await page.setContent('<!doctype html><html><head><style>' + css + '*{transition:none!important}</style></head><body><div id="app"></div></body></html>');
