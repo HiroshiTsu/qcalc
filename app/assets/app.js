@@ -4588,6 +4588,45 @@
     'an object from': '次の表のもの：',
     'use': '指定：',
   };
+  // (2.3.0, D-170 (23)) the names of the arguments in "You need at least 2 arguments (Value 1, Value 2) in function gcd()": those a function needs, which the engine
+  // names; the other languages: args of i18n-*.js. A number or a sign after a name stays ("Shape (α)"); n, k, X, Y, P, AWG and x1 are the same everywhere; one's own names stay
+  const ARG_JA = {
+    Filename: 'ファイルの名前',
+    Vector: 'ベクトル', Index: '番号', Rows: '行数', Columns: '列数', Elements: '要素', Matrix: '行列', 'Start row': '始めの行', Replacement: '置き換える値', Row: '行', Column: '列',
+    'Matrix/vector': '行列かベクトル', 'Row/index': '行か番号', 'Matrix or rows/columns': '行列か行・列の数', Value: '値', Function: '式', 'Matrices/vectors and variables': '行列・ベクトルと変数',
+    Factor: '因数', Numerator: '分子', Denominator: '分母', Base: '底', Exponent: '指数', Steps: 'ずらす数', Factorial: '階乗の段の数', Number: '数', Position: '位置', 'First position': '始めの位置',
+    'Last position': '終わりの位置', Polynomial: '多項式', 'Complex number': '複素数', 'Lower endpoint': '下端', 'Upper endpoint': '上端', Uncertainty: '不確かさ', Degree: '次数',
+    Order: '次数（階数）', Angle: '角度', Radians: 'ラジアン', 'Integral point': '値を求める点', Argument: '引数', Data: 'データ', Percentile: 'パーセンタイル', Rate: '率', Year: '年', Timestamp: 'UNIX時刻',
+    'First date': '始めの日付', 'Second date': '終わりの日付', Date: '日付', Days: '日数', Months: '月数', Years: '年数', 'Lunar phase': '月の位相', 'Binary number': '2進数', 'Octal number': '8進数',
+    'Decimal number': '10進数', 'Hexadecimal number': '16進数', 'Roman number': 'ローマ数字', 'Bijective base-26 number': 'A〜Zの26進数', 'Binary-coded decimal number': '二進化十進数',
+    'Floating-point number (binary)': '浮動小数点数（2進）', Character: '文字', Text: '文字列', 'Text string': '文字列', Expression: '式', 'Original value': '元の値', 'New value': '新しい値',
+    Min: '最小', Max: '最大', 'Starting value': '始めの値', 'Increment or Ending value': '増分か終わりの値', 'Initial value of counter': 'カウンターの始めの値', 'Counter variable': 'カウンターの変数',
+    'For condition': '続ける条件', 'Counter update function': 'カウンターを進める式', 'Initial value': '始めの値', 'Do function': '繰り返す式', 'Value variable': '値の変数', 'Term expression': '項の式',
+    'Lower limit': '下端', 'Upper limit': '上端', 'Factor expression': '因数の式', 'Element variable': '要素の変数', 'First element': '始めの要素', 'Last element': '終わりの要素', Condition: '条件',
+    Name: '名前', 'Expression if condition is met': '条件が成り立つ時の式', 'Expression if condition is NOT met': '条件が成り立たない時の式', Message: 'メッセージ', Equation: '方程式',
+    'Equation vector': '方程式のベクトル', 'Variable vector': '変数のベクトル', 'Value to approach': '近づける値', 'Initial estimate': '始めの見積もり', Latitude: '緯度', Longitude: '経度',
+    Objects: '全体の個数', Size: '選ぶ個数', 'Number of elements': '要素の個数', Terms: '項', 'Non-negative value': '0以上の値', 'Bits (integer part)': '整数部分のビット数', Weight: '体重', Height: '高さ',
+    'RAID level': 'RAIDの種類', 'Capacity of each disk': '1台の容量', 'Number of disks': '台数', 'Data Rate': 'データ転送速度', 'CAS Latency': 'CASレイテンシ', 'Focal Length': '焦点距離',
+    'F-stop (aperture)': '絞り値（F値）', Distance: '距離', 'Diameter or Gauge': '直径か番手', Quartile: '四分位の番号', Decile: '十分位の番号', Bottom: '下限', Top: '上限', 'Rate parameter': '率（λ）',
+    Sigma: 'σ', 'Trimmed percentage (at each end)': '両端で除く割合（%）', 'Winsorized percentage (at each end)': '両端で置き換える割合（%）', Weights: '重み', 'X values': 'xの値',
+    'Number of successes': '成功の回数', 'Number of trials': '試行の回数', Probability: '確率', Scale: '尺度', Shape: '形状', 'Degrees of freedom': '自由度',
+    'Degrees of freedom (numerator)': '自由度（分子）', 'Degrees of freedom (denominator)': '自由度（分母）', Location: '位置', Time: '時間', 'While condition': '続ける条件',
+    'Value vector': '値のベクトル', 'Side A': '辺 a', 'Side B': '辺 b', 'Side C': '辺 c', Radius: '半径', 'Length of side': '1辺の長さ', Length: '長さ', Width: '幅',
+    'Length of base': '底面の長さ', 'Width of base': '底面の幅', Cost: '取得価額', 'Salvage value': '残存価額', Life: '耐用年数', Period: '期', 'Interest rate': '利率', 'Number of periods': '期間の数',
+    'Payment made each period': '毎期の支払額', 'Effective interest rate': '実効年利率', Periods: '期間の数', 'Face value': '額面', 'Settlement date': '受渡日', 'Maturity date': '満期日',
+    'Price per $100 face value': '額面100あたりの価格', 'Discount rate': '割引率', 'Periodic interest rate': '1期の利率', 'Amortizement period': '返済の期', 'Present value': '現在価値',
+    'Future value': '将来価値', 'Nominal interest rate': '名目年利率', Principal: '元金', 'Periods per year': '1年の期間の数', Investment: '投資額', Redemption: '償還額',
+    'Decimal dollar': '小数のドル価格', 'Fractional dollar': '分数のドル価格', 'Denominator of fraction': '分数の分母', 'Issue date': '発行日', 'Annual rate of security': '証券の年利率',
+    'First interest': '最初の利払日', 'Par value': '額面', Frequency: '年の利払い回数', Discount: '割引率', 'Annual yield': '年利回り', 'Coupon rate': '表面利率', 'Coupons per year': '年の利払い回数',
+    'Market interest rate': '市場の利率', 'Demand function': '需要の式', Price: '価格', Element: '元素', Planet: '惑星'
+  };
+  function argNames(list) {
+    const words = JA ? ARG_JA : I18N.args || {};
+    return list.split(', ').map((s) => own(words, s) || s.replace(/^(.+?)( \d)?( \([^ )]{1,4}\))?$/, (m, w, n, sign) => {
+      const t = own(words, w);
+      return t ? t + (n || '') + (sign ? (JA || LANG === 'zh-TW' ? sign.replace(' (', '（').replace(')', '）') : LANG === 'ko' ? sign.trim() : sign) : '') : m;
+    })).join(JA || LANG === 'zh-TW' ? '、' : ', ');
+  }
   function kindText(kind) {
     const words = JA ? KIND_WORDS : I18N.kinds || {}, keys = Object.keys(words).sort((a, b) => b.length - a.length).map((k) => k.replace(/[()/]/g, '\\$&'));
     if (!keys.length) return kind;
@@ -4605,6 +4644,7 @@
     for (const [re, ja, name] of MESSAGES) {
       const m = re.exec(text);
       if (!m) continue;
+      if (name === 'too-few-arguments') m[2] = argNames(m[2]);
       if (JA) return ja(...m);
       const f = I18N.messages && Object.prototype.hasOwnProperty.call(I18N.messages, name) ? I18N.messages[name] : null;
       if (name === 'argument-kind') m[4] = kindText(m[4]);
@@ -12374,7 +12414,7 @@
     // out (bridge/qalc-engine.cc, not changed). Its entry as the engine would give it (functions.xml of libqalculate 5.13.2)
     if (kind === 'functions') for (const it of SHOWN_HIDDEN) if (!items.some((x) => x.name === it.name)) items.push(Object.assign({}, it));
     // Japanese names: shown beside the English title and used by the search
-    const names = !JA ? {} : kind === 'functions' ? FUNC_JA : kind === 'variables' ? VAR_JA : JA_NAMES;
+    const names = !JA ? {} : kind === 'functions' ? Object.assign({}, FUNC_JA, FUNC_JA_MORE) : kind === 'variables' ? VAR_JA : JA_NAMES;
     items.forEach((it, i) => { it._i = i; }); // the engine's order: the common units of a category come first
     if (kind === 'units') await addRegionCurrency(items);
     for (const it of items) {
@@ -12445,7 +12485,7 @@
     'Physical Constants': '物理定数', 'Special Numbers': '特別な数', 'Traditional Numbers': '昔からの数え方'
   };
   // the categories in the other languages (categories in i18n-es.js …): shown in the lists and found by the search
-  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {};
+  const CATEGORIES = I18N.categories || {}, UNIT_NAMES = I18N.units || {}, FUNC_NAMES = I18N.functions || {}; // (functions: 2.3.0, those without a hint of their arguments)
   // a category of the engine in the language of the user interface (English when there is no name for it)
   const catName = (c) => (JA ? own(CATEGORY_JA, c) : own(CATEGORIES, c)) || c;
   // Japanese names of units and currencies, by the engine's name or abbreviation of the unit:
@@ -12502,6 +12542,40 @@
     mmWC_c: '水柱ミリメートル', cmWC_c: '水柱センチメートル', inWC: '水柱インチ', bel: 'ベル'
   };
   // functions and variables (constants): the first word is shown, all words are found by the search
+  // ((2.3.0, docs/function-names-230, D-165 ③) the names of the functions that had only the engine's English one. Apart from FUNC_JA, whose keys are also the words that
+  // a pasted note takes for mathematics (notePasteRead): time, title, message and select are words of a pay slip or a memo
+  const FUNC_JA_MORE = {
+    slice: 'ベクトルの一部を取り出す', combine: 'ベクトルをつなぐ', matrix2vector: '行列をベクトルに変換', replacePart: '行列の一部を置き換える', elements: '行列・ベクトルの要素の個数 要素数', flip: '順序を逆にする 反転',
+    circshift: '巡回シフト', intersect: '共通部分（積集合）', setdiff: '差集合', isMember: '要素に含まれるかどうか', isSubset: '部分集合かどうか', union: '和集合', multifactorial: '多重階乗', lxor: '論理の排他的論理和',
+    bitset: 'ビットを設定', bitget: 'ビットを取り出す', setbits: '複数のビットを設定', bitrot: 'ビットの回転（循環シフト）', popCount: '1のビットの個数', integerDigits: '整数の各桁', digitGet: '指定した桁の数字を取り出す',
+    digitSet: '指定した桁の数字を変える', punit: '多項式の単元部（符号）', primpart: '多項式の原始部分', pcontent: '多項式の内容（係数の最大公約数） 容量', lcoeff: '最高次の係数', tcoeff: '最低次の係数', ldegree: '多項式の最低次数',
+    lowerEndpoint: '区間の下端', upperEndpoint: '区間の上端', midpoint: '区間の中点', errorPart: '不確かさの大きさを取り出す', allroots: 'n乗根をすべて求める', powertower: 'テトレーション（べき乗の塔）',
+    cis: 'cis関数（複素数の指数関数）', radtodef: 'ラジアンを今の角度の単位に変換', deftorad: '今の角度の単位をラジアンに変換', airy: 'エアリー関数', bessely: 'ベッセル関数（第2種）', erfi: '虚誤差関数', erfinv: '逆誤差関数',
+    randpoisson: '乱数（ポアソン分布）', randuniform: '乱数（一様分布）', randexp: '乱数（指数分布）', randrayleigh: '乱数（レイリー分布）', datetime: '日付と時刻を作る', timevalue: '日時の時刻の部分（時間の数）',
+    yearfrac: '2つの日付の間の年数', time: '今の時刻', ymd: '2つの日付の差（年・月・日）', nextlunarphase: '次にその月の位相になる日時', addTime: '時間を加える', bijective: 'A〜Zの26進数（全単射記数法）', bcd: '二進化十進数（BCD）',
+    float: '浮動小数点数として読む（IEEE754）', floatBits: '浮動小数点数のビット列（IEEE754）', floatParts: '浮動小数点数の符号・指数・仮数（IEEE754）', floatValue: '浮動小数点数で表せる一番近い値（IEEE754）',
+    floatError: '浮動小数点数にしたときの誤差（IEEE754）', qFormat: '固定小数点数の変換（Q形式）', qError: '固定小数点数にしたときの誤差（Q形式）', string: '文字列に変換', characters: '1文字ずつのベクトルに分ける', replace: '式の中の値を置き換える',
+    process: 'ベクトルの各要素に式を当てはめる', processm: '行列の各要素に式を当てはめる', csum: '要素を順に集計（式を指定）', function: '式に値を入れて計算', select: '条件に合う要素を選ぶ', find: '条件に合う要素の位置', title: '関数・単位・変数の名称',
+    isNumber: '数かどうか', isReal: '実数かどうか', isRational: '有理数かどうか', isInteger: '整数かどうか', representsNumber: '数を表す式かどうか', representsReal: '実数を表す式かどうか',
+    representsRational: '有理数を表す式かどうか', representsInteger: '整数を表す式かどうか', error: 'エラーを表示', warning: '警告を表示', message: 'メッセージを表示', foreach: '要素ごとの繰り返し', while: '条件が成り立つ間の繰り返し',
+    register: 'RPNスタックの値を取り出す', stack: 'RPNスタック全体のベクトル', Li: '多重対数関数（ポリログ） ポリログ', Shi: '双曲線正弦積分', Chi: '双曲線余弦積分', betainc: '正則化された不完全ベータ関数',
+    betaincinv: '正則化された不完全ベータ関数の逆関数', latex: 'LaTeXの式を読む', setxor: '対称差（集合）', hyperfactorial: '超階乗（ハイパー階乗）', superfactorial: '上階乗（スーパー階乗）', multiples: '範囲内の倍数',
+    digitalRoot: '数字根', subtract: '引き算', kronecker: 'クロネッカーのデルタ', logit: 'ロジット変換', probit: 'プロビット関数', sigmoid: 'シグモイド関数', ramp: 'ランプ関数', rectangular: '矩形関数',
+    triangular: '三角形関数（三角パルス）', sqrtpi: 'x×πの平方根', sech: '双曲線正割', csch: '双曲線余割', coth: '双曲線余接', arcsec: '逆正割', arccsc: '逆余割', arccot: '逆余接', arsech: '逆双曲線正割',
+    arcsch: '逆双曲線余割', arcoth: '逆双曲線余接', raid: 'RAIDの使える容量', ramlatency: 'メモリー（RAM）の遅延時間', dof: '被写界深度', awg: '電線の断面積（AWG番号から）', awgd: '電線の直径（AWG番号から）',
+    drillbit: 'ドリルの番手と直径（米国の規格）', decile: '十分位数', iqr: '四分位範囲', trimmean: 'トリム平均（刈り込み平均） 調整平均', winsormean: 'ウィンザー化平均', weighmean: '加重平均', meandev: '平均偏差（平均絶対偏差）',
+    poolvar: '合併分散（プールした分散）', quadraticfit: '2次関数の当てはめ（回帰）', cubicfit: '3次関数の当てはめ（回帰）', ttest: 't検定のt値（対応なし）', pttest: 't検定のt値（対応あり）', expondist: '指数分布',
+    expinv: '指数分布の逆累積分布関数', logistic: 'ロジスティック分布', normdistinv: '正規分布の逆累積分布関数', pareto: 'パレート分布', rayleigh: 'レイリー分布', rayleightail: 'レイリー分布の裾（下限を指定）', gammadist: 'ガンマ分布',
+    chisqdistinv: 'カイ二乗分布の逆累積分布関数', weibulldist: 'ワイブル分布', wblinv: 'ワイブル分布の逆累積分布関数', betadist: 'ベータ分布', tdistinv: 't分布の逆累積分布関数', fdist: 'F分布', fdistinv: 'F分布の逆累積分布関数',
+    cauchydist: 'コーシー分布', linearfunction: '2点を通る直線の式', triangle_perimeter: '三角形の周の長さ', cylinder_sa: '円柱の表面積', cone_sa: '円錐の表面積', square_perimeter: '正方形の周の長さ',
+    cube_sa: '立方体の表面積', rect_perimeter: '長方形の周の長さ', rectprism: '直方体の体積', rectprism_sa: '直方体の表面積', triangleprism: '三角柱の体積', tetrahedron: '正四面体の体積',
+    tetrahedron_sa: '正四面体の表面積', tetrahedron_height: '正四面体の高さ', sqpyramid: '正四角錐の体積（辺がすべて等しい）', sqpyramid_sa: '正四角錐の表面積（辺がすべて等しい）', sqpyramid_height: '正四角錐の高さ（辺がすべて等しい）',
+    parallelogram: '平行四辺形の面積', parallelogram_perimeter: '平行四辺形の周の長さ', syd: '減価償却費（級数法）', sln: '減価償却費（定額法）', zero_coupon: '割引債（ゼロクーポン債）の価格', tbillyield: '米国短期国債の利回り',
+    tbillprice: '米国短期国債の価格（額面100あたり）', tbilleq: '米国短期国債の債券換算利回り', ispmt: '元金均等の利息（指定した期）', g_duration: '目標額に達するまでの期間数', ppmt: '返済額のうちの元金分', ipmt: '返済額のうちの利息分',
+    continuous: '連続複利の元利合計', intrate: '証券の利率（満期まで全額投資）', dollarfr: '小数のドル価格を分数の表記にする', dollarde: '分数の表記のドル価格を小数にする', received: '満期に受け取る金額（割引証券）', disc: '証券の割引率',
+    accrintm: '経過利息（満期に一括で利払い）', accrint: '経過利息（定期的に利払い）', coupnum: '満期までの利払いの回数', pricedisc: '割引証券の価格（額面100あたり）', pricemat: '満期に利払いの証券の価格（額面100あたり）',
+    level_coupon: '固定利付債の価格', elasticity: '需要の価格弾力性', atom: '元素のデータ', planet: '惑星のデータ'
+  };
   const FUNC_JA = {
     solve: '方程式を解く', multisolve: '連立方程式を解く', solve2: '2元連立方程式を解く', dsolve: '微分方程式を解く',
     newtonsolve: 'ニュートン法で解く', secantsolve: '割線法で解く', sum: '総和 シグマ', product: '総乗',
@@ -12529,7 +12603,7 @@
     genvector: 'ベクトルを生成', colon: '等間隔の数のベクトル', entrywise: '要素ごとに関数を適用',
     multilimit: '多変数の極限', Si: '正弦積分', Ci: '余弦積分', Ei: '指数積分', li: '対数積分', erfc: '相補誤差関数',
     digamma: 'ディガンマ関数', igamma: '不完全ガンマ関数（上側）', gammainc: '不完全ガンマ関数（下側）',
-    fresnels: 'フレネル積分 S', fresnelc: 'フレネル積分 C',
+    fresnels: 'フレネル積分S', fresnelc: 'フレネル積分C',
     total: '合計', mean: '平均', median: '中央値', mode: '最頻値', min: '最小値', max: '最大値', range: '範囲（最大と最小の差）',
     number: 'データの個数', stdev: '標準偏差（標本）', stdevp: '標準偏差（母集団）', var: '分散（標本）', varp: '分散（母集団）',
     stderr: '標準誤差', percentile: 'パーセンタイル', quartile: '四分位数', harmmean: '調和平均', geomean: '幾何平均',
@@ -12584,7 +12658,7 @@
           const rank = (it) => {
             const name = String(it.name || '').toLowerCase(), abbr = String(it.abbr || '').toLowerCase();
             const title = String(it.title || '').toLowerCase(), ja = (it._ja || it._own || '').toLowerCase();
-            if (name === q || abbr === q || ja === q || ja.split(' ').indexOf(q) >= 0) return 0;
+            if (name === q || abbr === q || ja === q || (it._ja && ja.split(' ').indexOf(q) >= 0)) return 0; // (Japanese: other names after a space; elsewhere a word of the name: Monat is month, not the days in it)
             if (name.indexOf(q) === 0 || title.indexOf(q) === 0 || ja.indexOf(q) >= 0) return 1;
             return title.indexOf(q) >= 0 || name.indexOf(q) >= 0 ? 2 : 3;
           };
@@ -12647,6 +12721,8 @@
   function localName(kind, it) {
     if (JA) return it._ja ? it._ja.split(' ')[0] : '';
     if (kind !== 'functions' || LANG === 'en') return '';
+    const n = own(FUNC_NAMES, it.name);
+    if (n) return n;
     const h = NO_HINT_NAME.includes(it.name) ? null : own(HINT_NAMES, own(ARG_ALIAS, it.name) || it.name);
     return h ? h[1].split(/\s*(?:[(（:：√]|n! =)/)[0].trim() : '';
   }
