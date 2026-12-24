@@ -1291,5 +1291,22 @@
 ".x^3*2^x-x=0": {"calc":"T('x = 0 or 2^x × x^2 = 1')"},
 ".x^5+20x^4+14x^3+30x^2+23x+17=0": {"calc":"T('x ≈ −19.3536642272872')"},
 ".x = cos(t)^3, y = sin(t)^3": {"calc":"T('[(x = cos(1 t)³)  (y = sin(1 t)³)]')"},
-".x = t, y = abs(t)": {"calc":"T('[(x = 1 t)  (y = 1 t)]')"}
+".x = t, y = abs(t)": {"calc":"T('[(x = 1 t)  (y = 1 t)]')"},
+".atan(x)*ln(x)=0": {"calc":"T('x = 1')"},
+".integrate(sgn(0.5x+1),-2,0)": {"calc":"2"},
+".integrate(sgn(sin(x)),0,7)": {"calc":"7 - 2*pi"},
+".integrate(sgn(x-1)*(x+3),0,3)": {"calc":"6.5"},
+".integrate(sgn(x-1)*e^(-x),0,infinity)": {"calc":"2/M.e - 1"},
+".integrate(sgn(x-1),0,3)": {"calc":"1"},
+".integrate(sgn(x-1),3,0)": {"calc":"-1"},
+".integrate(sgn(x^2-1),0,3)": {"calc":"1"},
+".integrate(sin(x)*sgn(x),0,2)": {"calc":"1 - cos(2)"},
+".limit(frac(x),3,x,-1)": {"calc":"1"},
+".limit(sgn(-x+3)^2,3,x)": {"calc":"1"},
+".multisolve([x^2+y^2=13,x*y=6],[x,y])": {"calc":"[[3,2,-3,-2],[2,3,-2,-3]]"},
+".multisolve([x^2+y^2=25,x+y=7],[x,y])": {"calc":"[[4,3],[3,4]]"},
+".multisolve([x^2=4,y^2=9],[x,y])": {"calc":"[[2,2,-2,-2],[3,-3,3,-3]]"},
+".multisolve([y=x^2,y=x+2],[x,y])": {"calc":"[[2,-1],[4,1]]"},
+".sqrt(3-x)=sqrt(2) and x>1": {"calc":"false"},
+".x = 5 km to m": {"calc":"T('x = 5000 m')"}
 }

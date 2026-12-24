@@ -11,8 +11,9 @@ const C = counter('CF');
 (async () => {
   const browser = await chromium.launch();
   const start = async (conv) => {
-    // (the answer with the units, held back from the first one the page asks for until the test lets it go: a fast computer had them before the field was touched, and nothing was typed early)
-    const before = () => { const real = window.fetch; let go; const gone = new Promise((k) => { go = k; }); window.letUnitsGo = go; window.fetch = async (...a) => { const body = a[1] && String(a[1].body || ''), r = await real(...a); if (/catalog/.test(body) && /units/.test(body)) { window.__held = (window.__held || 0) + 1; await gone; } return r; }; };
+    // (the question for the units, held back until the test lets it go: a fast computer had them before the field was touched, and nothing was typed early. The question, not what the POST
+    // answers: the answers of the engine come by another way, tests/server/dev.js, and holding the POST back held nothing)
+    const before = () => { const real = window.fetch; let go; const gone = new Promise((k) => { go = k; }); window.letUnitsGo = go; window.fetch = async (...a) => { const body = a[1] && String(a[1].body || ''); if (/"catalog"/.test(body) && /"kind":"units"/.test(body)) { window.__held = (window.__held || 0) + 1; await gone; } return real(...a); }; };
     const H = await open(browser, BASE, C, { settings: { angle: 'rad' }, lang: 'en', store: conv ? { conv } : {}, before }), p = H.page;
     H.tap = async (sel) => { const q = await p.evaluate((s) => { const e = s[0] === '#' ? document.querySelector(s) : Array.from(document.querySelectorAll('#grid .key')).find((x) => x.offsetParent && x.textContent.trim() === s), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel); await p.touchscreen.tap(q[0], q[1]); await sleep(120); }; // text-ok: 5, 8, 9 and = read the same in every language
     H.is = () => p.evaluate(() => { const v = Array.from(document.querySelectorAll('#convpane input')), s = document.querySelectorAll('#convpane .cp-row select'), f = v[0]; return { a: f.value, b: v[1].value, ua: s[0].selectedOptions[0] && s[0].selectedOptions[0].text.split(' ')[0], ub: s[1].selectedOptions[0] && s[1].selectedOptions[0].text.split(' ')[0], all: f.selectionStart === 0 && f.selectionEnd === f.value.length, held: window.__held || 0 }; });

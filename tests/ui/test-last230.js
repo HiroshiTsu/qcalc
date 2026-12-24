@@ -2,6 +2,8 @@
 //   LT01  v = 36 km/h to m/s gives v 10 m/s, and v × 2 s is 20 m; d = 5 km to m is 5000 m, not false; v = v0 + a t where … (NG-167)
 //   LT02  −4 in base 16 is −0x4: typed with "to hex", and with the setting (NG-168)
 //   LT03  two quick taps somewhere, and later a click without a finger (a keyboard, TalkBack) on the steps of another line: they open (NG-169)
+//   LT04  atan(2) in degrees is 63.43…: #1 × 2, ans, an integral kept with arctan are the same numbers after the unit is changed     LT05  the memory too (NG-172)
+//   LT06  M+ of d = 5 km to m is 5000 m, not 1 (yes); of x⁵ + x = 5 its solution; #n × 3 of two solutions is a list of two numbers (NG-167, NG-171)
 //   LT--  no page errors
 // Run: node tests/ui/test-last230.js http://127.0.0.1:PORT/
 'use strict';
@@ -26,6 +28,17 @@ const lib = require('./lib-review210.js'), C = lib.counter(), BASE = process.arg
     await p.touchscreen.tap(k[0], k[1]); await sleep(60); await p.touchscreen.tap(k[0], k[1]); await sleep(1500); await p.evaluate(() => { const x = document.getElementById('expr'); x.value = ''; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }); await sleep(600);
     const t2 = await steps(); await sleep(500); const o2 = await open();
     C.check('LT03', 'the steps open after two quick taps elsewhere', t1 && o1 && t2 && o2, [t1, o1, t2, o2]); await H.ctx.close();
+    H = await lib.open(b, BASE, C, { lang: 'en', numfmt: 'dot', store: { settings: { angle: 'deg', memkeys: true, auto_rates: false } } });
+    const q = H.page, unit = async (k) => { await q.evaluate(() => document.getElementById('chip-angle').click()); await sleep(400); await q.evaluate((u) => document.querySelector('#sheet [data-key="angle:' + u + '"]').click(), k); await sleep(600); };
+    const press = async (text, key) => { await q.evaluate(([t, k]) => { const x = document.getElementById('expr'); x.focus(); x.value = t; x.setSelectionRange(t.length, t.length); x.dispatchEvent(new InputEvent('input', { bubbles: true })); Array.from(document.querySelectorAll('#memrow button')).find((e) => e.textContent.trim() === k).click(); }, [text, key]); await sleep(1500); };
+    const mem = () => q.evaluate(() => JSON.parse((localStorage.getItem('qalc.memory') || '""').replace(/^[^"]*/, '')));
+    const deg = await calc(H, ['atan(2)', '∫(1/(1+x^2), 0, 2)', 'cauchydist(-6.27, -0.84, 3.57, 1)', 'sin(20)']); await press('atan(2)', 'M+'); const m1 = await mem(); await unit('rad'); const m2 = await mem();
+    const r = await calc(H, ['ans × 1', '#1 × 2', '#2 × 2', '#3 × 2', '#4 × 2']); await unit('gra'); const g = await calc(H, ['#1 × 2', '#7 × 1']); const m3 = await mem(); await unit('deg'); const back = await calc(H, ['#1 × 2']), m4 = await mem();
+    const v = (l) => l.map((t) => Number((/[≈=] ([−-]?\d[\d.]*)$/.exec(t) || ['', t])[1].replace('−', '-')).toFixed(6)).join(' '), rad = (Math.atan(2) * 180 / Math.PI).toFixed(6), two = (Math.atan(2) * 360 / Math.PI).toFixed(6);
+    C.check('LT04', 'an answer kept in degrees is the same number in radians and in gradians (NG-172)', v(deg) === rad + ' 1.107149 0.185129 0.342020' && v(r) === '0.342020 ' + two + ' 2.214297 0.370258 0.684040' && v(g) === two + ' 2.214297' && v(back) === two, [deg, r, g, back]);
+    C.check('LT05', 'the memory too, and back as it was', m1 === 'arctan(2)' && m2 === '(arctan(2) × 180 / π)' && m3 === '(arctan(2) × 9 / 10)' && m4 === m1, [m1, m2, m3, m4]);
+    await press('', 'MC'); await press('d = 5 km to m', 'M+'); const md = await mem(); await press('', 'MC'); await press('x^5+x=5', 'M+'); const mx = await mem(); const sol = await calc(H, ['x*e^(3-x)=x^3']), n = (await lines(q)).length, use = await calc(H, ['#' + n + ' × 3']); await H.ctx.close();
+    C.check('LT06', 'the value of a definition with "to" and the solution of an equation go into the memory and into the next line (NG-167, NG-171)', md === '5000 m' && /^1\.29915279219022/.test(mx) && sol[0] === 'x ≈ 1.81159008298246 or x = 0' && /^\[5\.4347702489\d* {2}0\]$/.test(use[0]), [md, mx, sol, use]);
   } catch (e) { C.check('LT..', String((e && e.stack) || e).slice(0, 400), false); }
   C.check('LT--', 'no page errors', C.errors.length === 0, C.errors.slice(0, 5));
   await b.close(); C.done();

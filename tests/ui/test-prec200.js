@@ -69,6 +69,11 @@ async function open(browser, o) {
   return P;
 }
 // the digits of a decimal that agree with a reference decimal (rounded to the digits shown)
+// (one random number in a hundred has 0 for its 14th and 15th digit, and the 0s at the end are not written: 0.6365129909182 of 0.63651299091820…) the 15 digits of ref end in 0s just so
+const ended = (got, ref) => {
+  const [i, f = ''] = String(ref).replace(/^[−-]/, '').split('.'), all = (i + f).replace(/^0+/, ''), at = (i + f).length - all.length, d = String((BigInt(all.padEnd(16, '0').slice(0, 16)) + 5n) / 10n);
+  return d.length === 15 && sig(got) === d.replace(/0+$/, '').length && at >= 0;
+};
 const agrees = (got, ref) => {
   const g = String(got || '').split(/ [=≈] /).pop().replace(/[  ,]/g, '').replace('−', '-');
   const m = /^-?(\d+)\.(\d+)$/.exec(g); if (!m) return false;
@@ -129,7 +134,7 @@ const agrees = (got, ref) => {
     const x = await P.page.evaluate(() => { const h = JSON.parse(((t) => (t && t.charCodeAt(0) === 1 ? t.slice(t.indexOf('\u0001', 2) + 1) : t))(localStorage.getItem('qalc.history')) || '[]')[0]; return (h.result || '').slice(0, 60); });
     const ref = await P.calc('2 × ' + x, 30);
     check('PB04', 'rand() with 25,000 digits (' + (big && big.n) + ' characters, too long to be put in whole), #1 × 2 with 15 digits → ≈ ' + c.result,
-      !!big && big.big && !big.cut && big.n > 20000 && !!c.result && c.approx && sig(c.result) >= 14 && agrees(c.result, ref), { big, c: { expr: c.expr, result: c.result, approx: c.approx, msg: c.msg }, ref });
+      !!big && big.big && !big.cut && big.n > 20000 && !!c.result && c.approx && (sig(c.result) >= 14 || ended(c.result, ref)) && agrees(c.result, ref), { big, c: { expr: c.expr, result: c.result, approx: c.approx, msg: c.msg }, ref });
     await P.ctx.close();
   }
   // PB05

@@ -74,6 +74,7 @@ async function server(root, port) {
   for (let i = 0; i < 100; i++) { try { if ((await fetch(at)).ok) return at; } catch (e) { /* (not yet) */ } await new Promise((r) => setTimeout(r, 100)); }
   throw new Error('no server at ' + at);
 }
+const WIDE = /±\d[\d.]*(?:E[−+-]?\d+)?/g; // (of each part of a list too)
 const DEFINES = /:=|^\s*[\p{L}_][\p{L}\p{N}_]*\s*(?:\([^()]*\))?\s*=|save|store|register|delete|load|import|plot|\bset/iu, CHANCE = /rand|now|today|yesterday|tomorrow|time|stamp|uptime|weekday|yearday|daysInMonth|lunar|bootstrap|^ans|#/i;
 class Screen {
   constructor(browser, at, C) { Object.assign(this, { browser, at, C, used: 0, H: null }); }
@@ -118,7 +119,7 @@ if (require.main === module) (async () => {
       if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no && !text) {
         if (!await same(b.raw, node.raw)) bad.push('Node: ' + node.text);
         if (node.next && !/\{Division by zero/.test(node.next) && /* (an answer over 0 has no value to compare: β² / (2 × 0) + C) */ !/^no: |NONE/.test(node.next) && !await same(b.next, node.next.replace(/ {2}\{.*$/, ''))) bad.push('Node: #n × 3 ' + node.next);
-        if (node.mem && node.mem !== 'NONE' && b.mem && !await same(b.mem.replace(/±.*$/, ''), node.mem.replace(/±.*$/, ''))) bad.push('Node: MR × 3 ' + node.mem);
+        if (node.mem && node.mem !== 'NONE' && b.mem && !await same(b.mem.replace(WIDE, ''), node.mem.replace(WIDE, ''))) bad.push('Node: MR × 3 ' + node.mem);
         // the screen with itself: ans is #n, the line edited and not changed is the same, the memory takes the value
         if ((b.said || []).some((x) => /Division by zero/.test(x))) { /* (no value: ans × 3 is over 0 as well, and #n is refused with the reason) */ } else if (!n.ans.no !== !n.ref.no || !await same(n.ans.raw, n.ref.raw)) bad.push('ans × 3 ' + (n.ans.no || n.ans.res));
         if (n.edit && n.edit.no !== 'NO MENU' && (n.edit.no || !await same(n.edit.raw, n.first.raw))) bad.push('edited: ' + (n.edit.no || n.edit.res));
