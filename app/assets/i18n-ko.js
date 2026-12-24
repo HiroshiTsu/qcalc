@@ -1,6 +1,12 @@
 // Korean texts of the page (1.10.0), in the form described in i18n-es.js.
 (window.QCALC_I18N = window.QCALC_I18N || {})["ko"] = () => ({
   texts: {
+    // 2.3.0 (docs/230): the card of what is new
+    "t.choose-the-screen-above-the.a9024b": "키 위에서 화면을 고를 수 있습니다: 간단(큰 키), 함수, 환산(단위와 통화)",
+    "t.the-formulas-of-the-graphs.ce0762": "그래프의 식도 계산기와 같은 키로 입력합니다: ^, =, √, ∫ 등",
+    "t.some-answers-were-corrected.5aea24": "일부 답을 바로잡았습니다: ∫x² dx where x = 2는 8/3 + C입니다(전에는 4x + C). 기록의 답은 그대로이므로 중요한 답은 다시 계산해 확인해 주세요",
+    "t.also-new-in-2-2-1.6ef636": "2.2.1의 새 기능도",
+    "t.what-is-new-in-2-3-user.7b682e": "2.3의 새 기능(사용 설명서) ›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used

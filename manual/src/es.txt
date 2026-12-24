@@ -28,6 +28,19 @@ QCalc es una calculadora donde escribes una expresión como lo harías en papel 
 :tip: Toca un resultado del historial: entra en el campo de entrada, en la posición del cursor ([Insertar un resultado con un toque](#tap-insert)).
 :mistake: La letra x es una variable, no «por». Multiplica con la tecla × (o *).
 
+## new-2-3 | Novedades de la 2.3
+En QCalc 2.3 eliges la primera pantalla según lo que haces, y las fórmulas de las gráficas también se escriben con las teclas de la calculadora.
+- **Simple, Funciones, Conversión**: tres botones encima de las teclas. [[Simple]] tiene veinte teclas grandes, [[Functions]] es la pantalla de siempre y [[Conversion]] convierte unidades y monedas. Empieza en [[Functions]] y se conserva lo que elijas ([Simple, Funciones, Conversión](#key-modes)).
+- **Teclas para las fórmulas**: toca el campo de una fórmula en la pantalla de gráficas y aparecen las teclas de la calculadora. También con el teclado del teléfono queda encima una fila con ^, =, √ y los signos matemáticos ([Teclas para los campos de fórmulas](#field-keys)).
+- **[[View whole]]**: las cifras de un resultado largo ocupan todo el ancho de la pantalla, con la expresión una sola vez y una fila de botones ([Leer el resultado](#results)).
+- **Un botón para pegar**: cuando copias un número o una expresión en otra aplicación, aparece [[Paste]] bajo el campo vacío. Lo copiado no se lee hasta que lo tocas ([Escribir una expresión](#typing)).
+- **Nombres de variables**: una variable con el nombre de una unidad o constante (m, s, c) ya no cambia las demás. Tras `m := 5 kg`, `2 km to m` no se podía calcular en versiones anteriores; ahora da 2000 m. También valen nombres con cifras pequeñas, como `x₁` y `v₀` ([Tus variables y funciones](#variables)).
+- **Mensajes en tu idioma**: algunos mensajes del motor de cálculo salían en inglés. Se revisaron todos los que puede dar, y los que se muestran en pantalla salen ahora en el idioma elegido.
+- **Lectores de pantalla**: con TalkBack y otros puedes ir de título en título en los ajustes y la calculadora. El botón del ángulo dice qué es («Unidad de ángulo: RAD») y ⋯ en el historial dice el número de su línea.
+- **Los botones de arriba**: en [[Functions]], aparte de la unidad de ángulo, solo aparecen los que cambiaste respecto al ajuste inicial.
+- **Nombres en las listas**: en funciones, unidades y constantes aparece primero el nombre en tu idioma, si lo hay ([Listas](#lists)).
+- **Resultados corregidos**: tras `5`, `a := ans` y `7`, `a × 3` da 15 (antes daba 21). `∫x² dx where x = 2` da 8/3 + C (antes 4x + C). Los resultados de versiones anteriores siguen igual en el historial: repite los cálculos importantes.
+
 ## new-2-2-1 | Novedades de la 2.2.1
 QCalc 2.2.1 empieza en grados en un teléfono nuevo y usa el valor exacto aunque el resultado se muestre redondeado.
 - **Se lee como en los libros de texto**: `sin^2 x` es (sin x)², `ln²(x)` es (ln x)², `√5e-2` es √0,05, `50%²` es 1/4 y `√|-16|` es 4. Las versiones anteriores podían leerlo de otra forma y dar un resultado erróneo. `2 gcd(12, 8)`, que daba 24, ahora da 8. Los resultados de versiones anteriores siguen igual en el historial: vuelve a calcular los importantes ([Cómo se leen las expresiones](#reading)).
@@ -194,7 +207,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :svg: main | Las partes de la pantalla principal (los números son los de la tabla)
 | N.º | Nombre | Para qué sirve |
 | 1 | ☰ (menú) | Abre las herramientas, las gráficas, las listas, los ajustes y más |
-| 2 | Botones | Cambian con un toque la unidad de ángulo (RAD, DEG), exacto o aproximado, decimal o hexadecimal; «15 cif.» permite elegir la precisión |
+| 2 | Botones | La unidad de ángulo (RAD, DEG) está siempre en [[Functions]]; un toque la cambia. Exacto o aproximado, decimal o hexadecimal y la precisión solo aparecen si los cambiaste respecto al ajuste inicial |
 | 3 | 🕘 (menú del historial) | Buscar en el historial, elegir líneas, exportar, borrar |
 | 4 | Historial | Las expresiones y sus resultados, la más nueva abajo |
 | 5 | Campo de entrada | Donde escribes; debajo, el resultado mientras escribes (la vista previa) |
@@ -202,6 +215,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 | 7 | Teclas | Dígitos, operadores y funciones |
 | 8 | Tecla = | Calcula y guarda la expresión y el resultado en el historial |
 :shot: main | La pantalla principal (los números son los de la tabla)
+:tip: [[Simple]], [[Functions]] y [[Conversion]], encima de las teclas, cambian la pantalla ([Simple, Funciones, Conversión](#key-modes)).
 :tip: En un teléfono con texto grande, la fila superior de teclas (x, ans, flechas, ⌨) está oculta. ⌨ al final de las pestañas la muestra.
 :tip: Las teclas miden 48 dp o más, para que sean fáciles de tocar. En pantallas de menos de 394 dp de ancho (la mayoría de los teléfonos en vertical, un teléfono de 640 × 360 dp en horizontal, tabletas de 600 a 729 dp de ancho en vertical), las ocho teclas de la fila superior miden de 37 a 46 dp de ancho; miden 48 dp de alto, y un toque junto a ellas también cuenta.
 :tip: Con el teléfono en horizontal, la barra de arriba (☰, los botones de cambio, 🕘) queda solo sobre el historial, y las teclas usan toda la altura de la pantalla.
@@ -224,6 +238,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :tip: Los paréntesis que no se emparejan se completan: `(2+3` se calcula como (2+3) = 5. Si hay varios, mira encima del campo cómo se leyó la expresión.
 :mistake: Un espacio entre cifras (`2 3/4`, `1 2`) no se calcula: un mensaje muestra cómo escribirlo (`2 + 3/4`, `1 × 2`). Los grupos de tres, como `1 000`, se leen como un solo número.
 :tip: Un `=` escrito al principio, como en una hoja de cálculo, se omite: `=2+3` → `= 5`
+:tip: Si copias texto en otra aplicación y vuelves a QCalc, aparece [[Paste]] bajo el campo cuando está vacío (hasta 10 minutos después de copiar, en Android 8 o posterior). Tócalo para poner el número o la expresión que copiaste. Hasta entonces, QCalc no lee lo copiado.
 
 ## reading | Cómo se leen las expresiones
 :what: Cuando las calculadoras leen una expresión de formas distintas, QCalc sigue las reglas de abajo. Cómo se leyó aparece en pequeño sobre el campo (como la lee el motor de cálculo) y debajo del resultado.
@@ -251,8 +266,8 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (un número muy grande)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (una expresión solo de decimales da un resultado decimal; [[As a fraction]] muestra la fracción)
 - `10/4` → `= 5/2 = 2,5` (dos formas como mucho)
-:step: El botón de arriba cambia entre exacto, aproximado y automático.
-:step: La precisión (15 cifras por defecto) se cambia con el botón «15 cif.» de la fila de arriba. Ofrece 10, 15, 20, 30, 50, 100 y Otro… (escribir un número); el resultado de la expresión que se escribe se calcula de nuevo al instante y los resultados del historial no cambian. [[Precision (significant digits)]] en [[Settings]] también la cambia. Los resultados se muestran con las cifras en grupos de tres ([[Digit grouping (1,000)]] lo desactiva).
+:step: [[Exact or approximate]] en [[Settings]] permite elegir automático, exacto o aproximado. Si no es el ajuste inicial, su botón aparece también arriba.
+:step: [[Precision (significant digits)]] en [[Settings]] cambia la precisión (15 cifras por defecto). Entonces aparece arriba un botón con el número de cifras, por ejemplo «30 cif.», que ofrece 10, 15, 20, 30, 50, 100 y Otro… (escribir un número). El resultado de la expresión que se escribe se calcula de nuevo al instante y los resultados del historial no cambian. Los resultados se muestran con las cifras en grupos de tres ([[Digit grouping (1,000)]] lo desactiva).
 :step: Para ver una línea del historial con más cifras, elige 30, 50, 100 u Otro… en su ⋯ → [[Work it out with other digits]]. El resultado aparece en una hoja con [[Put the expression into the input field]], [[Keep it in the history]] y [[Copy the result]]. La precisión de los ajustes y la línea no cambian.
 :pro: Hasta 1000 cifras es gratis. Más de 1000, hasta 200000 cifras, es una función de QCalc Pro.
 :tip: Un resultado muy largo se desplaza en el historial para leer todas las cifras; al copiarlo se copian todas, sin separadores de miles.
@@ -368,6 +383,18 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 
 # keys | Teclas y ayudas para escribir
 
+## key-modes | Simple, Funciones, Conversión
+:what: Con los tres botones encima de las teclas eliges la primera pantalla según lo que haces. La elección se conserva al volver a abrir la aplicación.
+| Pantalla | Contenido |
+| [[Simple]] | Veinte teclas grandes: cifras, + − × ÷, ( ), %, ⌫, AC y =. Para los cálculos de cada día |
+| [[Functions]] | La pantalla de siempre, con cinco páginas de teclas ([Las páginas de teclas](#key-pages)). Es la inicial |
+| [[Conversion]] | Unidades y monedas: longitud, peso, temperatura, dinero y más, con las mismas teclas de números |
+:step: Toca [[Conversion]], elige arriba el tipo de magnitud y después las dos unidades.
+:step: Escribe un número y el otro lado lo muestra al instante. [[!=]] lo guarda en el historial. Después, `ans` es ese valor.
+:example: [[Conversion]]: 5 km → 3,106856 mi
+:tip: ( ) en [[Simple]] es una sola tecla: escribe un paréntesis de apertura o de cierre, según lo que pida la expresión.
+:tip: El historial es el mismo en todas las pantallas. Las teclas de funciones y signos y ⌨ están en [[Functions]]. Mientras hay abierto un formulario con casillas □, las teclas son las de [[Functions]]; al cerrarlo vuelve tu pantalla.
+
 ## key-pages | Las páginas de teclas
 :what: Las teclas están en cinco páginas que se cambian con las pestañas de arriba.
 | Página | Teclas principales |
@@ -395,6 +422,14 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Toca un signo. Su tarjeta dice cómo se lee; si QCalc calcula con él, eligió una lectura o lo deja para escribir; un error frecuente; ejemplos calculados por el motor (un toque pone uno en el campo de entrada) y signos relacionados. ∫ y Σ tienen un control deslizante. [[Pin to My symbols]] lo pone en el primer campo de las teclas.
 :tip: [[Practice with cards]] muestra un signo; [[Show]] dice su nombre y su significado. Un signo marcado con [[I knew it]] vuelve solo cuando se han aprendido todos.
 :note: Los signos para escribir (≈, ∀, ⊥ …) detienen un cálculo con el motivo; entre comillas, como nota, se pueden escribir ([Cómo se leen las expresiones](#reading)).
+
+## field-keys | Teclas para los campos de fórmulas
+:what: Los campos de fórmulas e intervalos de las gráficas 2D y 3D se rellenan con las teclas de la calculadora. La fórmula que escribes se dibuja debajo en notación matemática.
+:step: En la pantalla de gráficas, toca el campo de la fórmula. Abajo aparecen las teclas 123, [[Functions]], [[Calculus]] y ≦∈α.
+:step: ^ y =, a la izquierda, están siempre a la vista. Les siguen las letras de esa fórmula (x e y, t, θ, z). ⏎ pasa a la fórmula siguiente.
+:step: [[Draw]], abajo a la derecha, dibuja la gráfica.
+:step: ⌨ cambia al teclado del teléfono. Encima queda una fila con ^, =, √ y más, y [[Symbols]] muestra ∫, Σ, ∞, ≦, ≧, ≠ y otros. 123 vuelve a las teclas de la calculadora.
+:tip: La próxima vez aparecen las teclas que usaste al final. ⌄ o atrás oculta solo las teclas.
 
 ## boxes | Casillas □ (los formularios)
 :what: Las teclas de integral y límite abren un formulario con casillas □. Rellénalas y la expresión queda hecha.
@@ -488,6 +523,7 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :step: Toca un elemento para leer su descripción; [[Insert]] lo pone en el campo de entrada.
 :tip: La pestaña de tus definiciones es la lista de tus variables y funciones ([Tus variables y funciones](#variables)). Las variables (r = 5 cm) y funciones guardadas con los campos de abajo se conservan para la próxima vez.
 :tip: 📖 en una fila abre la tarjeta de esa función, unidad o variable ([Aprender: las matemáticas de cada cálculo](#learn)).
+:tip: El nombre en tu idioma va primero, si lo hay, y después el nombre en inglés que se usa en las expresiones. Puedes buscar por cualquiera de los dos.
 
 ## variables | Tus variables y funciones
 :what: Las variables que defines con `k := 2` o `r = 5 cm` y las funciones que defines con `f(x) := x^2 + 1`, con sus valores, en una sola pantalla. Cuando hay al menos una, encima del campo de entrada aparece un botón como [[!Variables 2]] (el número de variables y funciones).
@@ -498,7 +534,10 @@ QCalc 1.18 es una calculadora con la que también se puede estudiar matemáticas
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Ahora `k + 1` es 4.
 :tip: Lo que define `:=` o `=` lleva la marca «temporal» y desaparece al cerrar la app. Lo que guardas con [[Save variable]] en los campos de abajo se queda. Cambiar el valor o el nombre no cambia eso.
 :tip: Los nombres de las notas de cálculo (`alquiler = 850 EUR`) solo valen en su nota y no son variables de la calculadora. Aparecen abajo, nota por nota; al tocar se abre la nota en esa línea.
+:tip: Valen nombres con cifras pequeñas, como `x₁` y `v₀`: tras `v₀ := 20`, `v₀ × 3` → `= 60`. Los nombres de las notas de cálculo no pueden llevar cifras pequeñas.
+:tip: Cuando `:=` da un valor al nombre de una unidad o constante (m, s, c), solo esa letra pasa a ser la variable. Las demás unidades (km, cm) y constantes no cambian.
 :mistake: No se puede dar un nombre que QCalc ya usa (m del metro, pi…): elige otro.
+:mistake: Las palabras de las expresiones (to, where, and, or, not, mod…) no pueden ser nombres.
 
 ## currencies | Monedas y tipos de cambio
 :what: Las monedas se convierten como `100 USD to EUR`. Los tipos de cambio se actualizan solos al abrir la app (al iniciarla o al volver a ella; hace falta conexión a internet). En itinerancia (roaming) en el extranjero y con Ahorro de datos no se actualizan solos; si hace falta, pulsa [[Update now]].
@@ -666,6 +705,7 @@ Las fórmulas:
 :tip: Toca la fila del resultado para poner «5 km to mi» en el campo de entrada o guardarlo en el historial.
 :tip: Abierta desde [[Convert…]] bajo una respuesta del historial, la conversión empieza con el valor y la unidad de esa respuesta (la moneda, si es dinero).
 :tip: Las unidades poco usadas (unidades de Planck, unidades atómicas, antiguas medidas francesas y similares) no están en las listas; escritas en el campo de entrada, siguen funcionando.
+:tip: Para convertir sin salir de la calculadora, toca [[Conversion]] encima de las teclas ([Simple, Funciones, Conversión](#key-modes)).
 
 ## shapes | Figuras: área, volumen, longitud
 :what: Elige una figura por su dibujo y escribe sus medidas: aparecen el área, el perímetro, el volumen y la superficie.

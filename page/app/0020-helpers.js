@@ -506,7 +506,7 @@
     'new-1-18', 'new-1-19', 'study', 'learn', 'steps', 'learn-moving', 'unit-check', 'results', 'hist-refs', 'select-sum', 'edit-line', 'pins-notes', 'notes-table', 'graph-2d', 'invest', 'export', 'key-pages',
     'new-1-22', 'value-table', 'latex', 'share', // ((1.22.0) the card of what is new, the table of values, Copy as LaTeX)
     'new-2-0', 'it', 'graph-measure', 'cad-3d', // ((2.0.0, group 6) the card of what is new, IT, measuring on graphs, "?" of a CAD model in 3D
-    'new-2-1', 'textbook'] // ((2.1.0, D-030) the card of 2.1 and the textbook input
+    'new-2-1', 'textbook', 'new-2-3', 'key-modes', 'field-keys'] // ((2.1.0, D-030) the card of 2.1 and the textbook input
     .concat(Object.values(HELP), Object.values(PRO_HELP), Object.values(FORM_HELP))));
   window.QalcManual = { url: manualUrl, ids: MANUAL_IDS, langs: MANUAL_LANGS };
 

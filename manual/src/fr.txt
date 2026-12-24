@@ -28,6 +28,19 @@ QCalc est une calculatrice où vous tapez un calcul comme sur papier et obtenez 
 :tip: Touchez un résultat de l'historique : il entre dans le champ de saisie, à la position du curseur ([Insérer un résultat d'un toucher](#tap-insert)).
 :mistake: La lettre x est une variable, pas « fois ». Multipliez avec la touche × (ou *).
 
+## new-2-3 | Nouveautés de la 2.3
+Dans QCalc 2.3, vous choisissez le premier écran selon ce que vous faites, et les formules des graphiques se saisissent aussi avec les touches de la calculatrice.
+- **Simple, Fonctions, Conversion** : trois boutons au-dessus des touches. [[Simple]] a vingt grandes touches, [[Functions]] est l’écran habituel et [[Conversion]] convertit les unités et les monnaies. L’app commence par [[Functions]], et votre choix est conservé ([Simple, Fonctions, Conversion](#key-modes)).
+- **Touches pour les formules** : touchez le champ d’une formule sur l’écran des graphiques et les touches de la calculatrice apparaissent. Avec le clavier du téléphone aussi, une rangée avec ^, =, √ et les signes mathématiques reste au-dessus ([Touches pour les champs de formules](#field-keys)).
+- **[[View whole]]** : les chiffres d’un long résultat occupent toute la largeur de l’écran, avec l’expression une seule fois et une seule rangée de boutons ([Lire le résultat](#results)).
+- **Un bouton pour coller** : après la copie d’un nombre ou d’une expression dans une autre app, [[Paste]] apparaît sous le champ vide. Ce qui a été copié n’est lu que si vous le touchez ([Saisir un calcul](#typing)).
+- **Noms de variables** : une variable qui porte le nom d’une unité ou d’une constante (m, s, c) ne change plus les autres. Après `m := 5 kg`, `2 km to m` ne pouvait pas être calculé dans les versions précédentes ; le résultat est maintenant 2000 m. Les noms avec de petits chiffres, comme `x₁` et `v₀`, sont possibles aussi ([Vos variables et fonctions](#variables)).
+- **Messages dans votre langue** : certains messages du moteur de calcul s’affichaient en anglais. Tous ceux qu’il peut donner ont été vérifiés, et ceux qui s’affichent sont maintenant dans la langue choisie.
+- **Lecteurs d’écran** : avec TalkBack et d’autres, vous pouvez aller de titre en titre dans les réglages et la calculatrice. Le bouton de l’angle dit ce qu’il est (« Unité d’angle : RAD ») et ⋯ dans l’historique dit le numéro de sa ligne.
+- **Les boutons du haut** : dans [[Functions]], à part l’unité d’angle, seuls s’affichent ceux que vous avez changés par rapport au réglage initial.
+- **Noms dans les listes** : pour les fonctions, les unités et les constantes, le nom dans votre langue vient d’abord, quand il existe ([Listes](#lists)).
+- **Résultats corrigés** : après `5`, `a := ans` et `7`, `a × 3` donne 15 (21 auparavant). `∫x² dx where x = 2` donne 8/3 + C (4x + C auparavant). Les résultats des versions précédentes restent tels quels dans l’historique : refaites les calculs importants.
+
 ## new-2-2-1 | Nouveautés de la 2.2.1
 QCalc 2.2.1 démarre en degrés sur un nouvel appareil et utilise la valeur exacte même quand le résultat est affiché arrondi.
 - **Lu comme dans les manuels** : `sin^2 x` est (sin x)², `ln²(x)` est (ln x)², `√5e-2` est √0,05, `50%²` est 1/4 et `√|-16|` est 4. Les versions précédentes pouvaient les lire autrement et donner un résultat faux. `2 gcd(12; 8)`, qui donnait 24, donne maintenant 8. Les résultats des versions précédentes restent tels quels dans l’historique : refaites les calculs importants ([Comment les expressions sont lues](#reading)).
@@ -194,7 +207,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :svg: main | Les parties de l'écran principal (les numéros sont ceux du tableau)
 | N° | Nom | À quoi ça sert |
 | 1 | ☰ (menu) | Ouvre les outils, les graphiques, les listes, les réglages et plus |
-| 2 | Boutons | Changent d'un toucher l'unité d'angle (RAD, DEG), exact ou approché, décimal ou hexadécimal ; « 15 ch. » permet de choisir la précision |
+| 2 | Boutons | L’unité d’angle (RAD, DEG) est toujours là dans [[Functions]] ; un toucher la change. Exact ou approché, décimal ou hexadécimal et la précision ne s’affichent que si vous les avez changés par rapport au réglage initial |
 | 3 | 🕘 (menu de l'historique) | Rechercher dans l'historique, choisir des lignes, exporter, effacer |
 | 4 | Historique | Les calculs et leurs résultats, le plus récent en bas |
 | 5 | Champ de saisie | Là où vous tapez ; dessous, le résultat pendant la saisie (l'aperçu) |
@@ -202,6 +215,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 | 7 | Touches | Chiffres, opérateurs et fonctions |
 | 8 | Touche = | Calcule et garde le calcul et le résultat dans l'historique |
 :shot: main | L'écran principal (les numéros sont ceux du tableau)
+:tip: [[Simple]], [[Functions]] et [[Conversion]], au-dessus des touches, changent d’écran ([Simple, Fonctions, Conversion](#key-modes)).
 :tip: Sur un téléphone avec un grand texte, la rangée de touches du haut (x, ans, flèches, ⌨) est masquée. ⌨ au bout des onglets l'affiche.
 :tip: Les touches font 48 dp ou plus, pour être faciles à toucher. Sur les écrans de moins de 394 dp de large (la plupart des téléphones à la verticale, un téléphone de 640 × 360 dp à l'horizontale, les tablettes de 600 à 729 dp de large à la verticale), les huit touches de la rangée du haut font de 37 à 46 dp de large ; elles font 48 dp de haut, et un toucher autour d'elles compte aussi.
 :tip: Téléphone à l'horizontale, la barre du haut (☰, les boutons de réglage, 🕘) n'est qu'au-dessus de l'historique, et les touches prennent toute la hauteur de l'écran.
@@ -224,6 +238,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :tip: Les parenthèses qui ne vont pas par paires sont complétées : `(2+3` est calculé comme (2+3) = 5. S’il y en a plusieurs, regardez au-dessus du champ comment l’expression a été lue.
 :mistake: Une espace entre des chiffres (`2 3/4`, `1 2`) n’est pas calculée : un message montre comment l’écrire (`2 + 3/4`, `1 × 2`). Les groupes de trois, comme `1 000`, sont lus comme un seul nombre.
 :tip: Un `=` tapé en premier, comme dans un tableur, est laissé de côté : `=2+3` → `= 5`
+:tip: Si vous copiez du texte dans une autre app et revenez à QCalc, [[Paste]] apparaît sous le champ quand il est vide (jusqu’à 10 minutes après la copie, à partir d’Android 8). Touchez-le pour insérer le nombre ou l’expression copiés. Avant cela, QCalc ne lit pas ce que vous avez copié.
 
 ## reading | Comment les expressions sont lues
 :what: Là où les calculatrices lisent une expression de façons différentes, QCalc suit les règles ci-dessous. La façon dont elle a été lue s'affiche en petit au-dessus du champ (telle que le moteur de calcul la lit) et sous le résultat.
@@ -251,8 +266,8 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 - `2^200` → `≈ 1,606 938 044 258 99 × 10⁶⁰` (un très grand nombre)
 - `2,5`, `0,1 + 0,2` → `= 2,5`, `= 0,3` (une expression faite seulement de décimaux donne un résultat décimal ; [[As a fraction]] montre la fraction)
 - `10/4` → `= 5/2 = 2,5` (deux formes au plus)
-:step: Le bouton du haut passe d'exact à approché ou automatique.
-:step: La précision (15 chiffres par défaut) se change avec le bouton « 15 ch. » de la rangée du haut. Il propose 10, 15, 20, 30, 50, 100 et Autre… (saisir un nombre) ; le résultat de l’expression en cours de saisie est recalculé aussitôt, et les résultats de l’historique ne changent pas. [[Precision (significant digits)]] dans [[Settings]] la change aussi. Les résultats s’affichent avec leurs chiffres par groupes de trois ([[Digit grouping (1,000)]] le désactive).
+:step: [[Exact or approximate]] dans [[Settings]] permet de choisir automatique, exact ou approché. Si ce n’est pas le réglage initial, son bouton est aussi en haut.
+:step: [[Precision (significant digits)]] dans [[Settings]] change la précision (15 chiffres par défaut). Un bouton avec le nombre de chiffres, par exemple « 30 ch. », s’affiche alors en haut et propose 10, 15, 20, 30, 50, 100 et Autre… (saisir un nombre). Le résultat de l’expression en cours de saisie est recalculé aussitôt, et les résultats de l’historique ne changent pas. Les résultats s’affichent avec leurs chiffres par groupes de trois ([[Digit grouping (1,000)]] le désactive).
 :step: Pour voir une ligne de l’historique avec plus de chiffres, choisissez 30, 50, 100 ou Autre… dans son ⋯ → [[Work it out with other digits]]. Le résultat s’affiche dans une feuille avec [[Put the expression into the input field]], [[Keep it in the history]] et [[Copy the result]]. La précision des réglages et la ligne ne changent pas.
 :pro: Jusqu'à 1000 chiffres, c'est gratuit. Au-delà de 1000, jusqu'à 200000 chiffres, c'est une fonction de QCalc Pro.
 :tip: Un résultat très long défile dans l'historique pour lire tous les chiffres ; le copier copie tous les chiffres, sans séparateurs de milliers.
@@ -368,6 +383,18 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 
 # keys | Touches et aides à la saisie
 
+## key-modes | Simple, Fonctions, Conversion
+:what: Trois boutons au-dessus des touches choisissent le premier écran selon ce que vous faites. Le choix est conservé quand vous rouvrez l’app.
+| Écran | Contenu |
+| [[Simple]] | Vingt grandes touches : chiffres, + − × ÷, ( ), %, ⌫, AC et =. Pour les calculs de tous les jours |
+| [[Functions]] | L’écran habituel, avec cinq pages de touches ([Les pages de touches](#key-pages)). C’est celui du début |
+| [[Conversion]] | Unités et monnaies : longueur, poids, température, argent et plus, avec les mêmes touches de chiffres |
+:step: Touchez [[Conversion]], choisissez en haut le type de grandeur, puis les deux unités.
+:step: Saisissez un nombre : l’autre côté l’affiche aussitôt. [[!=]] le garde dans l’historique. `ans` est alors cette valeur.
+:example: [[Conversion]] : 5 km → 3,106856 mi
+:tip: ( ) dans [[Simple]] est une seule touche : elle écrit une parenthèse ouvrante ou fermante, selon l’expression.
+:tip: L’historique est le même sur tous les écrans. Les touches des fonctions et des signes, et ⌨, sont dans [[Functions]]. Quand un formulaire avec des cases □ est ouvert, les touches sont celles de [[Functions]] ; votre écran revient à sa fermeture.
+
 ## key-pages | Les pages de touches
 :what: Les touches sont sur cinq pages qui se changent avec les onglets du haut.
 | Page | Touches principales |
@@ -395,6 +422,14 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Touchez un signe. Sa carte dit comment il se lit ; si QCalc calcule avec lui, a choisi une lecture ou le garde pour écrire ; une erreur fréquente ; des exemples calculés par le moteur (un toucher en met un dans le champ de saisie) et des signes proches. ∫ et Σ ont un curseur. [[Pin to My symbols]] le met sur le premier domaine des touches.
 :tip: [[Practice with cards]] montre un signe ; [[Show]] donne son nom et son sens. Un signe marqué [[I knew it]] ne revient que quand tous sont appris.
 :note: Les signes pour écrire (≈, ∀, ⊥ …) arrêtent un calcul avec la raison ; entre guillemets, comme note, on peut les écrire ([Comment les expressions sont lues](#reading)).
+
+## field-keys | Touches pour les champs de formules
+:what: Les champs de formules et d’intervalles des graphiques 2D et 3D se remplissent avec les touches de la calculatrice. La formule saisie est dessinée sous le champ en notation mathématique.
+:step: Sur l’écran des graphiques, touchez le champ de la formule. Les touches 123, [[Functions]], [[Calculus]] et ≦∈α apparaissent en bas.
+:step: ^ et =, à gauche, sont toujours visibles. Viennent ensuite les lettres de cette formule (x et y, t, θ, z). ⏎ passe à la formule suivante.
+:step: [[Draw]], en bas à droite, trace le graphique.
+:step: ⌨ passe au clavier du téléphone. Une rangée avec ^, =, √ et d’autres reste au-dessus, et [[Symbols]] montre ∫, Σ, ∞, ≦, ≧, ≠, etc. 123 revient aux touches de la calculatrice.
+:tip: La fois suivante, les dernières touches utilisées reviennent. ⌄ ou retour ne ferme que les touches.
 
 ## boxes | Cases □ (les formulaires)
 :what: Les touches d'intégrale et de limite ouvrent un formulaire avec des cases □. Remplissez les cases et le calcul est écrit.
@@ -488,6 +523,7 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :step: Touchez un élément pour lire sa description ; [[Insert]] le met dans le champ de saisie.
 :tip: L’onglet de vos définitions est la liste de vos variables et fonctions ([Vos variables et fonctions](#variables)). Les variables (r = 5 cm) et fonctions enregistrées avec les champs du bas restent pour la prochaine fois.
 :tip: 📖 sur une ligne ouvre la carte de cette fonction, unité ou variable ([Apprendre : les maths de chaque calcul](#learn)).
+:tip: Le nom dans votre langue vient d’abord, quand il existe, puis le nom anglais utilisé dans les expressions. Vous pouvez chercher l’un ou l’autre.
 
 ## variables | Vos variables et fonctions
 :what: Les variables définies avec `k := 2` ou `r = 5 cm` et les fonctions définies avec `f(x) := x^2 + 1`, avec leurs valeurs, sur un seul écran. Dès qu’il y en a une, un bouton comme [[!Variables 2]] (le nombre de variables et de fonctions) apparaît au-dessus du champ de saisie.
@@ -498,7 +534,10 @@ QCalc 1.18 est une calculatrice avec laquelle on peut aussi apprendre les maths 
 :example: `k := 2` → [[Variables]] → ⋯ de k → [[Change the value]] → 3. Maintenant `k + 1` vaut 4.
 :tip: Ce que définit `:=` ou `=` porte la marque « temporaire » et disparaît à la fermeture de l’app. Ce que vous enregistrez avec [[Save variable]] dans les champs du bas reste. Changer la valeur ou le nom n’y change rien.
 :tip: Les noms des notes de calcul (`loyer = 850 EUR`) ne valent que dans leur note et ne sont pas des variables de la calculatrice. Ils sont listés en bas, note par note ; un appui ouvre la note à cette ligne.
+:tip: Les noms avec de petits chiffres, comme `x₁` et `v₀`, sont possibles : après `v₀ := 20`, `v₀ × 3` → `= 60`. Les noms des notes de calcul ne peuvent pas en avoir.
+:tip: Quand `:=` donne une valeur au nom d’une unité ou d’une constante (m, s, c), seule cette lettre devient la variable. Les autres unités (km, cm) et constantes ne changent pas.
 :mistake: Un nom que QCalc utilise déjà (m pour le mètre, pi…) ne peut pas être donné : choisissez-en un autre.
+:mistake: Les mots des expressions (to, where, and, or, not, mod…) ne peuvent pas être des noms.
 
 ## currencies | Devises et taux de change
 :what: Les devises se convertissent comme `100 USD to EUR`. Les taux de change se mettent à jour seuls à l'ouverture de l'app (au démarrage ou quand vous y revenez ; une connexion internet est nécessaire). En itinérance à l'étranger et avec l'Économiseur de données, ils ne se mettent pas à jour seuls ; appuyez sur [[Update now]] si besoin.
@@ -666,6 +705,7 @@ Les formules :
 :tip: Touchez la ligne du résultat pour mettre « 5 km to mi » dans le champ de saisie ou le garder dans l'historique.
 :tip: Ouverte depuis [[Convert…]] sous une réponse de l'historique, la conversion commence avec la valeur et l'unité de cette réponse (la devise pour de l'argent).
 :tip: Les unités rarement utilisées (unités de Planck, unités atomiques, anciennes mesures françaises et autres) ne sont pas dans les listes ; tapées dans le champ de saisie, elles marchent toujours.
+:tip: Pour convertir sans quitter la calculatrice, touchez [[Conversion]] au-dessus des touches ([Simple, Fonctions, Conversion](#key-modes)).
 
 ## shapes | Formes : aire, volume, longueur
 :what: Choisissez une forme d'après son dessin et tapez ses mesures : l'aire, le périmètre, le volume et la surface s'affichent.

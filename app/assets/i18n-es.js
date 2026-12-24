@@ -13,6 +13,12 @@
 //   currencies: the currencies first in the list of units, when not USD, EUR, JPY … as in English.
 (window.QCALC_I18N = window.QCALC_I18N || {})["es"] = () => ({
   texts: {
+    // 2.3.0 (docs/230): the card of what is new
+    "t.choose-the-screen-above-the.a9024b": "Elige la pantalla encima de las teclas: Simple (teclas grandes), Funciones o Conversión (unidades y monedas)",
+    "t.the-formulas-of-the-graphs.ce0762": "Las fórmulas de las gráficas también se escriben con las teclas de la calculadora: ^, =, √, ∫ y más",
+    "t.some-answers-were-corrected.5aea24": "Se corrigieron algunos resultados: ∫x² dx where x = 2 es 8/3 + C, no 4x + C. Los resultados del historial siguen igual: repite los cálculos importantes",
+    "t.also-new-in-2-2-1.6ef636": "También nuevo en 2.2.1",
+    "t.what-is-new-in-2-3-user.7b682e": "Novedades de 2.3 (manual) ›",
     // 2.3.0 fix/meanings-230 : words whose Japanese is one word too, by where they are used (NG-556)
 
     // 2.3.0 fix/meanings-230 (NG-620): one more word of two meanings each, by where it is used

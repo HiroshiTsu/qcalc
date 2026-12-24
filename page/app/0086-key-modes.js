@@ -63,7 +63,7 @@
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();
     if (!all) focusExpr();
-    if (end) { histEl.scrollTop = histEl.scrollHeight; requestAnimationFrame(() => { histEl.scrollTop = histEl.scrollHeight; }); }
+    if (end) { histEl.scrollTop = histEl.scrollHeight; requestAnimationFrame(() => { if (histPinned) histEl.scrollTop = histEl.scrollHeight; }); } // (not when something else was put in sight meanwhile: the card of what is new, at the start)
   }
   // an expression put into the field, or a page of keys asked for, from another screen: where they are seen
   function kmLeave(easyToo) { if (KM.mode === 'conv' || (easyToo && KM.mode === 'easy')) kmSet('func'); }
