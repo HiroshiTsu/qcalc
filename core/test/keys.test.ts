@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { erased, factorsFirst, keyBeside } from '../src/typed.ts';
 import { parse } from '../src/tree.ts';
+import { readTeX } from '../src/texread.ts';
 import { useDefined } from '../src/symbols.ts';
 
 // ⌫ at | : the text after it, or null: one character
@@ -38,3 +39,9 @@ test('KY06 a function of one\'s own after a letter; a variable with the name of 
   useDefined(() => ['rate'], (n) => n === 'f'); try { assert.equal(del('2xf(|)'), '2x|'); assert.equal(del('rate(|)/(□)'), 'rate|'); assert.equal(del('f(|)'), '|'); } finally { useDefined(null); }
 });
 test('KY08 (NG-657) the factors before the word whose names are suggested', () => { for (const [w, n] of [['πsi', 1], ['xsq', 1], ['πxsq', 2], ['anssi', 3], ['sq', 0], ['x', 0], ['xs', 0], ['msi', 0]] as [string, number][]) assert.equal(factorsFirst(w), n, w); });
+test('KY09 (NG-661) a number whose digits after the point are still to come, in the textbook input', () => {
+  const nums = (t: string, comma: boolean): string => { try { return JSON.stringify(readTeX(t, undefined, comma)).match(/"text":"[^"]*"/g)!.join(); } catch (e) { return 'refused'; } };
+  for (const [t, c] of [['5.', false], ['5.+3', false], ['2\\sqrt{5.}', false], ['5{,}', true], ['5{,}+3', true]] as [string, boolean][]) assert.match(nums(t, c), /"5\."/, t);
+  for (const [t, c] of [['5..2', false], ['5{,}{,}2', true]] as [string, boolean][]) assert.doesNotMatch(nums(t, c), /"5\."/, t);
+  assert.match(nums('5.25', false), /"5\.25"/); assert.match(nums('5{,}25', true), /"5\.25"/);
+});
