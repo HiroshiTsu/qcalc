@@ -242,7 +242,7 @@
     }
     const [v, v2, v4] = sums.map((s, m) => s * hx * hy * Math.pow(4, m) / 9), d1 = Math.abs(v - v2), q = Math.min(0.9, Math.max(1 / 16, d1 / Math.max(Math.abs(v2 - v4), 1e-300)));
     // (with points left out: all of the difference at least)
-    const err = Math.max(d1 * q / (1 - q) * (q > 0.12 ? 2 : 1), missing ? d1 : 0) / Math.max(Math.abs(v), 1e-300);
+    const err = Math.max(d1 * q / (1 - q) * (q > 0.12 ? 2 : 1), missing ? 3 * d1 : 0, 2 * missing / (nx * ny) * Math.abs(v)) / Math.max(Math.abs(v), 1e-300);
     const digits = !three ? 8 : err <= 1e-9 ? 8 : Math.max(2, Math.min(8, Math.round(-Math.log10(err))));
     return nothing(v, err) ? { v: 0, missing, digits: 8 } : { v: err > 0.02 ? NaN : v, missing, digits }; // (NG-270)
   }

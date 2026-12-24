@@ -15304,7 +15304,7 @@
     }
     const [v, v2, v4] = sums.map((s, m) => s * hx * hy * Math.pow(4, m) / 9), d1 = Math.abs(v - v2), q = Math.min(0.9, Math.max(1 / 16, d1 / Math.max(Math.abs(v2 - v4), 1e-300)));
     // (with points left out: all of the difference at least)
-    const err = Math.max(d1 * q / (1 - q) * (q > 0.12 ? 2 : 1), missing ? d1 : 0) / Math.max(Math.abs(v), 1e-300);
+    const err = Math.max(d1 * q / (1 - q) * (q > 0.12 ? 2 : 1), missing ? 3 * d1 : 0, 2 * missing / (nx * ny) * Math.abs(v)) / Math.max(Math.abs(v), 1e-300);
     const digits = !three ? 8 : err <= 1e-9 ? 8 : Math.max(2, Math.min(8, Math.round(-Math.log10(err))));
     return nothing(v, err) ? { v: 0, missing, digits: 8 } : { v: err > 0.02 ? NaN : v, missing, digits }; // (NG-270)
   }
@@ -16351,7 +16351,7 @@
     const wrong = (k.kind === 'value' || k.kind === 'form') && spans.length > 0 && !await areaParts.agrees(numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN), d, spans, crossIn);
     if (!live()) return;
     // ((2.3.0, NG-251) the engine finds no integral over a pole or a jump (1/x, floor(x), 1/∛x): cut there and worked out piece by piece, as the solids
-    const own = broken || (wrong || (k.kind !== 'value' && k.kind !== 'form' && spans.length && (k.kind !== 'absent' || late && !auto)) ? await areaParts.byPieces(d, spans, live) : null);
+    const own = broken || (wrong || (k.kind !== 'value' && k.kind !== 'form' && spans.length && (k.kind !== 'absent' || late)) ? await areaParts.byPieces(d, spans, live) : null);
     if (!live()) return;
     if (own) {
       U.out.textContent = '';
@@ -18608,10 +18608,17 @@
       await encOffer(S, seq, tr('t.choose-a-rectangle-inside.5e9ddb', 'Choose a rectangle inside the surfaces.', '曲面の内側の長方形を選んでください。'), out);
       return;
     }
-    const floor = g ? null : rings ? await exactIntegral(rings.map((p) => `π × ((${p.b})^2 − (${p.a})^2)`).join(' + '), 3000)
-      : S.disk ? await exactIntegral(`π × (${S.R})^2`, 3000) : await exactIntegral(`abs(((${S.x1}) − (${S.x0})) × ((${S.y1}) − (${S.y0})))`, 3000);
+    const under = rings ? rings.map((p) => `π × ((${p.b})^2 − (${p.a})^2)`).join(' + ') : S.disk ? `π × (${S.R})^2` : `abs(((${S.x1}) − (${S.x0})) × ((${S.y1}) − (${S.y0})))`;
+    let floor = g ? null : await exactIntegral(under, 3000);
     if (!U.gen.current(seq)) return;
-    if (!g && rings && !floor) { fail(); return; }
+    // ((2.3.0, NG-274) with a decimal in it, π × 1.5², it has no exact value and was left out without a word: 8.39 and not 15.46 for e^(−x² − y²)
+    // over the disk of radius 1.5)
+    if (!g && !floor) {
+      const v = numberOr(await askNumber(under), NaN, () => NaN);
+      if (!U.gen.current(seq)) return;
+      floor = bestValue(null, v);
+      if (!floor) { fail(); return; }
+    }
     // the numeric value of each surface first: their sum is shown while the exact values are looked for
     for (const s1 of g ? [f, g] : [f]) {
       const A = recipSqrt(await symText(`√(1 + (diff(${s1.expr}, x))^2 + (diff(${s1.expr}, y))^2)`));

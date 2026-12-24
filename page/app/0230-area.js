@@ -536,7 +536,7 @@
     const wrong = (k.kind === 'value' || k.kind === 'form') && spans.length > 0 && !await areaParts.agrees(numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN), d, spans, crossIn);
     if (!live()) return;
     // ((2.3.0, NG-251) the engine finds no integral over a pole or a jump (1/x, floor(x), 1/∛x): cut there and worked out piece by piece, as the solids
-    const own = broken || (wrong || (k.kind !== 'value' && k.kind !== 'form' && spans.length && (k.kind !== 'absent' || late && !auto)) ? await areaParts.byPieces(d, spans, live) : null);
+    const own = broken || (wrong || (k.kind !== 'value' && k.kind !== 'form' && spans.length && (k.kind !== 'absent' || late)) ? await areaParts.byPieces(d, spans, live) : null);
     if (!live()) return;
     if (own) {
       U.out.textContent = '';
