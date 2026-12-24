@@ -1,7 +1,7 @@
 // QalcCore.asks: what the page asks about an expression (2.2.1, S5 of handoff/plan/one-parser-221.md)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unbased, constantIn, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
+import { unbased, constantIn, definedAs, angled, asked, bitwise, calls, giacKind, integral, lettersAt, notices, readings, unsure, uses, type Notice, converted, spread } from '../src/asks.ts';
 import { useDefined } from '../src/symbols.ts';
 
 const ONLY = ['laplace', 'partfrac'];
@@ -107,4 +107,7 @@ test('AK-C the C of an answer is the constant only where an integral without lim
 });
 test('AK-U the base an answer is written in is left out of what it is worth', () => {
   assert.deepEqual(['0.1 to hex', '(1/3 + 1) to base 12', '3 km to m', '5'].map(unbased), ['0.1', '(1/3 + 1)', '3 km to m', '5']);
+});
+test('AS-D the value of a definition, as = answers it: with x defined too (NG-566)', () => {
+  for (const [t, want] of Object.entries({ 'x = 3': '3', 'x := 2+3': '2+3', ' rate = 5% ': '5%', 'a = 2 m': '2 m', 'x = 2x + 1': '', 'xy = 6': '6', 'x == 3': '', 'f(x) := 2x': '', 'x = 3 = 3': '', 'x =': '', '3 = x': '', '2+3': '', 'x = 3, y = 4': '' })) assert.equal(definedAs(t), want, t);
 });
