@@ -1,6 +1,6 @@
 # app.js の関数の地図（自動で作る：node core/tools/function-map.mjs）
 
-R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 37,390、ページの関数の一番上の関数 1,671、共有の変数（let）125。
+R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前にここを読む。app.js の行数 37,390、ページの関数の一番上の関数 1,671、共有の変数（let）124。
 
 - 「書く変数」は、その関数（中の関数も含む）が代入する共有の変数。同じ名前を中で宣言した関数の分は数えない（簡単な決まり）。
 - 部分は app.js の「// ------- 名前」の区切り。行は今の app.js の行。
@@ -80,7 +80,6 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | refitT | 809 | 1 | 2 | applyTextSize, refitLines |
 | lastSaved | 890 | 1 | 2 | openSettings, saveSettings |
 | livePending | 1828 | 1 | 2 | exprChanged, showPreview |
-| keyDone | 2825 | 1 | 2 | action, insert |
 | commitWaiting | 5327 | 1 | 2 | commitWork, startEngine |
 | nextOpts | 12160 | 1 | 2 | runStarter, takeNextOpts |
 | sugLoading | 12726 | 1 | 2 | invalidateCatalogs, loadSugData |
@@ -106,6 +105,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | previewTimer | 3495 | 2 | 1 | exprChanged |
 | busyTimer | 5327 | 2 | 1 | commitWork |
 | flashTimer | 5650 | 2 | 1 | flashRecorded |
+| heldTimer | 378 | 1 | 1 | heldNote |
 
 ## 部分ごとの関数
 
@@ -317,7 +317,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | boxed | 2820 | 1 | — | 0080-elements-1.js |
 | targetChanged | 2821 | 1 | — | 0080-elements-1.js |
 | boxSelected | 2823 | 1 | — | 0080-elements-1.js |
-| insert | 2826 | 34 | keyDone | 0080-elements-1.js |
+| insert | 2826 | 34 | — | 0080-elements-1.js |
 | naturalKey | 2865 | 17 | — | 0080-elements-1.js |
 | naturalMove | 2884 | 11 | — | 0080-elements-1.js |
 | mlOn | 2903 | 1 | — | 0080-elements-1.js |
@@ -332,7 +332,7 @@ R1（refactor-design.md 第 7 版 §6.1）。開発チャットは変更の前�
 | mlWords | 2995 | 5 | — | 0080-elements-1.js |
 | mlInsert | 3001 | 14 | — | 0080-elements-1.js |
 | mlAction | 3016 | 8 | — | 0080-elements-1.js |
-| action | 3024 | 89 | keyDone | 0080-elements-1.js |
+| action | 3024 | 89 | — | 0080-elements-1.js |
 | toggleKeyboard | 3114 | 13 | kbdMinH, kbdW | 0080-elements-1.js |
 | fitText | 3233 | 14 | — | 0080-elements-1.js |
 | autosize | 3247 | 19 | — | 0080-elements-1.js |
