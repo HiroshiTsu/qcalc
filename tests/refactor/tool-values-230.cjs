@@ -31,14 +31,20 @@ const W = { document: { createElement: node, createElementNS: node, createTextNo
 W.window = W;
 W.Node = class { };
 vm.createContext(W);
-for (const f of ['qalc-core.js', 'it.js', 'it-sys.js', 'it-la.js']) vm.runInContext(treeOf().read('app/assets', f), W);
+for (const f of ['qalc-core.js', 'it.js', 'it-sys.js', 'it-la.js', 'it-prac.js']) vm.runInContext(treeOf().read('app/assets', f), W);
 W.QIT.h.modeTool = (id, title, modes) => { MODES[id] = modes; };
-for (const id of ['sysperf', 'linalg']) W.QIT.open(id, undefined, { tr: (i, en) => en, trf: (i, en) => en, sym: () => '', el: node, tapButton: node, groupText: (x) => x, commaMode: () => false, toInternal: (x) => x, toDisplay: (x) => x, decSign: (x) => x });
+for (const id of ['sysperf', 'linalg', 'prac']) W.QIT.open(id, undefined, { tr: (i, en) => en, trf: (i, en, ja, ...a) => en + ' ' + a.join(' '), sym: () => '', el: node, tapButton: node, groupText: (x) => x, commaMode: () => false, toInternal: (x) => x, toDisplay: (x) => x, decSign: (x) => x });
 const mode = (tool, k) => MODES[tool].find((m) => m.k === k);
 
 test('TW02 the compression of a video', async () => {
   const m = mode('sysperf', 'media'), size = async (ratio) => (await m.compute({ w: '100', h: '100', bits: '8', colors: '', fps: '10', sec: '10', ratio })).ans.replace(/[^\d.]/g, ''); // (1,000,000 B)
   for (const [t, w] of [['1/100', '10000'], ['100', '10000'], ['', '1000000'], ['1', '1000000'], ['40 %', '400000'], ['0.4', '400000'], ['2/5', '400000'], ['2/100', '20000'], ['10:1', '100000'], ['100 %', '1000000']]) assert.equal(await size(t), w, t || 'none');
+});
+test('TW02 the compression of a backup', async () => {
+  const m = mode('prac', 'backup'), run = async (comp) => { const r = await m.compute({ size: '10 TB', chg: '3 %', rate: '400 MB/s', win: '6 h', keep: '4', comp, pick: 'diff' }); return JSON.stringify([r.ans, r.sub, r.note, r.steps, r.answer]); };
+  const half = await run('2:1'), none = await run('');
+  assert.notEqual(half, none);
+  for (const t of ['50 %', '50', '0.5']) assert.equal(await run(t), half, t);
 });
 test('TW04 a step longer than the way', async () => {
   const m = mode('linalg', 'euler'), run = (h, xe) => m.compute({ f: 'x + y', x0: '0', y0: '1', h, xe, ex: '' });
