@@ -106,3 +106,12 @@ IT の道具で答えが違うと出た物は 1 つずつ見て、比べる側�
 - 関係する画面の試験：onevalue221・fullvalue221・roundedvalues210・shapesizes221・keptapprox210・graphlow221・unithist210・toolnumlines210・csvresults210・walkfix221・review8graph・convwhole210・result220・exprboxes230・regionwords221・toolnum210・la200・sys200・loan210・review5tools210・review6-top210：不合格 0。toolexamples221 はマニュアルの例（英・日、104 件）と IT の例（英）だけ流して合格。staleshape222 と toolexamples221 の全部は 15 分で時間切れ（結果なし）
 - 基点 c2ba41be でも同じに落ちる物（この枝の前から）：test-grapharea221 の GA16（`integrate(ax, x)` に a のスライダーが付くようになり、「値がない」と言わない）、test-walklast221 の「WL..」（`#preview .r-line` がない時に止まる）。
 - 流していない：全体試験、実機、ほかの 8 言語の画面。
+
+## 2 回目（12-24 19:02 の頼み）
+
+- **GA16（試験の側）**：`integrate(ax, x)` は、2.2.1 では「値がない」行だった。2.3.0 の NG-147（スライダーの値で描く）から、a がスライダーになり、x²/2 を描く（x = 2 で 2、画面で見た）。今の方が正しいので、値のない行を `integrate(x^x, x)` に替えた。
+- **WL05（私の間違い）**：「基点でも落ちる」と書いたのは、私の試験のサーバーに Giac がなかったため。Si(1) は Giac が答える。DEV_GIAC を付けると、手を加えていない試験も通る。Giac がない時は、止まらずにそう言うようにした。
+- **EN-manual の 80 個（試験の側）**：fix/known-230 f35a1580 を合わせても 80 個残る。`x₁`・`v₀`・`価格₂` は、値を入れていない名前なので「値ではない」と断るのが正しい（NG-371）。説明書の文（`v₀ := 20` の後の `v₀ × 3` = 60、`x₁ = 5` の後の `2x₁` = 10）も正しい。試験が前の例の値を知らなかったので、`where` で値を渡して 60 と 10 を確かめる形にした（manual-says.cjs）。10 言語で違い 0。
+- **fix/input-230 の中の fix/entry-low-230**：画面なしの試験（page-vm.cjs）が全部始めに止まるので、page-vm.cjs に式の欄の枠を足した。
+- **D-173（履歴のつまみ、番号のボタン）**：新しいことのカードに 1 行（↕、「試す」は一番古い行へ動いて、その番号を式に入れる）、説明書の「2.3 の新しい機能」と「履歴とメモリー」、Play の文（15 言語、いちばん長い ko-KR で 498 文字）。Play の文は、入りきるように、知らせの言葉（日・韓・中を除く）と「全体を見る」（日）の行を外した。
+- 流した試験（minus-degrees・input・known・function-names と合わせた手元の木、Giac あり）：grapharea221 13、walklast221 10、news221 7、news220（下の結果）、manual-answers 違い 0。
