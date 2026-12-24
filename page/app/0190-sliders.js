@@ -318,11 +318,13 @@
     const key = (x, y) => Math.floor((x - b.x0) / cell) + ',' + Math.floor((y - b.y0) / cell);
     const grid = new Map();
     const last = Math.hypot(pts[0][0] - pts[n - 1][0], pts[0][1] - pts[n - 1][1]) < size * 1e-3 ? n - 1 : n; // (the end on the start: once)
-    // a point come back to (away from its neighbours)
+    // a point come back to (away from its neighbours along the line: ((2.3.0, NG-267) by the length between them and not by their number: near the
+    // cusps of the astroid (cos³ t, sin³ t) the points are close together, and it "crossed itself")
+    const L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     for (let i = 0; i < last && !crossOnly; i++) {
       const k = key(pts[i][0], pts[i][1]);
       const l = grid.get(k) || []; grid.set(k, l);
-      for (const j of l) if (i - j > 2 && !(j === 0 && last - i <= 2) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < size * 1e-4) return true;
+      for (const j of l) if (i - j > 2 && L[i] - L[j] > size * 1e-2 && (last === n || L[n - 1] - L[i] + L[j] > size * 1e-2) && Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]) < size * 1e-4) return true;
       l.push(i);
     }
     // two segments that cross
@@ -380,8 +382,8 @@
     const far = (phi) => { const p = points(phi); return p.length ? p[0][0] : null; };
     const M = Math.min(7200, Math.max(1440, Math.ceil(2 * Math.PI / step))), h = 2 * Math.PI / M, from = lo + h / 3, near = Math.max(5e-4, 2 * step * step); // (near: the samples are joined by straight lines)
     let all = 0, more = 0, seen = 0, same = 0, k0 = far(from), start = from;
-    const parts = [];
-    const end = (k, a, b) => { if (k !== null && b > a) parts.push([a + k * Math.PI, b + k * Math.PI]); };
+    const found = [], parts = [];
+    const end = (k, a, b) => { if (k !== null && b > a) found.push([Math.max(lo, a + k * Math.PI), Math.min(hi, b + k * Math.PI)]); };
     for (let i = 0; i < M; i++) {
       const phi = from + i * h, p = points(phi);
       p.forEach(([, r], j) => { all += r * r; if (j) more += r * r; });
@@ -394,7 +396,9 @@
       start = b; k0 = k1; // (a third one between the two, in less than a step: left out, less than a step of it)
     }
     end(k0, start, from + 2 * Math.PI);
-    return { twice: seen ? same / seen : 0, over: all > 0 ? more / all : 0, parts };
+    // (in order, two that go on from each other as one: the turn begins a little after lo)
+    for (const [p, q] of found.sort((x, y) => x[0] - y[0])) { const l = parts[parts.length - 1]; if (l && Math.abs(l[1] - p) < 1e-7) l[1] = q; else if (q > p) parts.push([p, q]); }
+    return { twice: seen ? same / seen : 0, over: all > 0 ? more / all : 0, parts, area: (all - more) * h / 2 };
   }
   function overlapShare(C) {
     const cover = C.kind === 'polar' ? polarCover(C) : null;
@@ -482,9 +486,12 @@
     const cover = what === 'area' && C.kind === 'polar' ? polarCover(C) : null, parts = cover ? await polarAreaParts(C, sub(C.r), cover) : null;
     if (parts) expr = parts;
     const r = await Bridge.send('calc', { expr, opts: engineOpts.value({ angle: 'rad', grouping: false }, what === 'len' || parts ? { approx: 'approx', precision: 12 } : {}), timeout: 5000 });
-    const k = kindOf(r);
+    const k = kindOf(r), found = k.kind === 'value' ? numberOr(QalcCore.answer.numberOf(k), NaN, () => NaN) : NaN;
+    // ((2.3.0, NG-268) the engine's value against the drawn line; where they do not agree, or it has none, by numbers: r = 2 + sgn(sin θ) had the
+    // area π and not 5π, and the length of (t, |t|) could not be calculated)
+    const own = k.kind === 'absent' && k.why !== 'late' ? null : await P.lineShape.curveOwn(C, what, cover, found, C.kind === 'polar' ? [sub(C.r)] : [sub(C.x), sub(C.y)], a, b, expr);
     const name = what === 'area' ? tr('t.area.2745de', 'Area', '面積') : tr('t.length.3bade3', 'Length', '長さ');
-    out.textContent = k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx) + (parts && cover.over > 1e-9 ? ' ' + tr('t.a-part-inside-it-twice-is.53c315', '(a part inside it twice is counted once)', '（2 重に囲まれた所は 1 回だけ数えました）') : ''); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
+    out.textContent = own && (own.inf || isFinite(own.v)) ? (own.inf ? name + tr('t.x.ceca32', ': ', '：') + tr('t.infinite.1937d7', 'infinite', '無限大') : shortValue(name, engineNum(own.v), true)) : own || k.kind !== 'value' ? name + (k.kind === 'absent' ? ': ' + Bridge.noAnswer(k.why) : tr('t.could-not-be-calculated.03860e', ': could not be calculated', '：計算できませんでした')) : shortValue(name, r.result, r.approx) + (parts && cover.over > 1e-9 ? ' ' + tr('t.a-part-inside-it-twice-is.53c315', '(a part inside it twice is counted once)', '（2 重に囲まれた所は 1 回だけ数えました）') : ''); // await-ok: only its own out, an element of the row of this drawing (curveToolsChanged makes the rows again for each drawing)
   }
   function curveToolsChanged() {
     const box = P.curveTools;
@@ -862,12 +869,12 @@
     if (o.zeros && f) {
       const zs = await findCrossings(f, null);
       if (!live()) return;
-      for (const z of zs) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x)) });
+      for (const z of zs) if (!z.jump) P.marks.push({ x: z.x, y: 0, label: 'x = ' + toDisplay(z.text.length < 12 ? z.text : short(z.x)) });
     }
     if (o.roots && P.series.length >= 2) {
       const ps = await findCrossings(P.series[0], P.series[1]);
       if (!live()) return;
-      for (const p of ps) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x)) });
+      for (const p of ps) if (!p.jump) P.marks.push({ x: p.x, y: seriesY(P.series[0], p.x), label: 'x = ' + toDisplay(short(p.x)) });
     }
     if (o.tangentAt !== undefined && o.tangentAt !== null && o.tangentAt !== '' && f) {
       const line = await drawTangent(f, String(o.tangentAt));

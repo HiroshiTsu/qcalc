@@ -1,7 +1,7 @@
 {
  "about": "Limits of core/tools/ratchet.mjs: they may only go down (node core/tools/ratchet.mjs --update after a count went down).",
  "numbers": {
-  "app.js": 404,
+  "app.js": 403,
   "ar.js": 7,
   "cad.js": 12,
   "cadp.js": 51,
@@ -65,7 +65,7 @@
   "tech.js": 0
  },
  "shared": {
-  "app.js": 620
+  "app.js": 619
  },
  "stores": {
   "history": 0
@@ -775,7 +775,7 @@
   "tech.js": 0
  },
  "asShown": {
-  "app.js": 2,
+  "app.js": 1,
   "ar.js": 1,
   "cad.js": 2,
   "cadp.js": 0,

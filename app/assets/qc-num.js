@@ -397,7 +397,7 @@
   // (NG-663) typed as a text, 2/128: ⌫ takes its last character. MathLive went into the fraction, and what came next went into it too: 2/128 ⌫ + 1 was 2/(128+□)1
   // The same of a text drawn (Undo, from the history: ML.drawn); there an empty pair of brackets, with its function, goes at once, as after its key: (, AC, Undo gave (), and ⌫
   // had to be pressed three times (NG-664)
-  function back(ML, f, changed) {
+  function takeBack(ML, f, changed) {
     const t = f.value, mf = ML.el, typed = ML.typed === t;
     if (!t || !(typed || ML.drawn === t) || !mf.selectionIsCollapsed || mf.position !== mf.lastOffset) return false;
     const all = typed ? null : window.QalcCore.typed.erased(t, t.length) || (/[([{|‖⌊⌈][)\]}|‖⌋⌉]$/.test(t) ? window.QalcCore.typed.erased(t, t.length - 1) : null);
@@ -414,5 +414,5 @@
     if (!value.includes('□') && ML.el.getValue('latex').includes('\\placeholder')) for (const c of ['moveToMathfieldStart', 'moveToNextPlaceholder']) ML.el.executeCommand(c);
     return false;
   }
-  QC.textbook = { back, goesOn, tex, open, put, focus, keyboard, math, set };
+  QC.textbook = { back: takeBack, goesOn, tex, open, put, focus, keyboard, math, set };
 })();

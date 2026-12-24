@@ -8,7 +8,7 @@
   // surface or region is chosen and when the graph is drawn again, the volume and then the surface
   // area are calculated at once (volumeAuto). The example (a sphere) at the bottom of the box is
   // the only thing that draws another graph.
-  const VOL_N = 101;
+  const VOL_N = 97;
   // (1.12.0, D6: every solid of "Shapes", drawn there and shown in 3D with the same values; until then the sphere
   // only, drawn with formulas)
   const SHAPES3D = () => GEO.filter((g) => g.d === 3).map((g) => [g.k, g.name, g.p.map((q) => q[0]), g.def.slice(), g.p.map((q) => q[1])]);
@@ -420,16 +420,16 @@
     if (S.real && S.real.rings) return S.real.rings.map((p) => ring(p.a, p.b)).join(' + ');
     return S.disk ? ring(0, S.R) : `integrate(integrate(${exprF}, ${S.x0}, ${S.x1}, x), ${S.y0}, ${S.y1}, y)`;
   }
-  // its numeric value: { num, missing } (Simpson's rule on 101 × 101 points for a rectangle: about
+  // its numeric value: { num, missing } (Simpson's rule on 97 × 97 points for a rectangle: about
   // 8 correct digits for a smooth surface)
-  async function regionNumeric(S, F, smooth) {
+  async function regionNumeric(S, F) {
     if (S.real && S.real.rings) {
       let t = 0, digits = 10;
       for (const p of S.real.rings) { const r = await tsAnnulus(F, p.a, p.b); t += r.v; digits = Math.min(digits, r.digits); }
       return { num: t, missing: 0, digits };
     }
     if (S.disk) { const r = await tsDisk(F, S.R); return { num: r.v, missing: 0, digits: r.digits }; }
-    const r = await simpsonRect(F, S.x0, S.x1, S.y0, S.y1, S.real && S.real.mask ? S.es : null, smooth);
+    const r = await simpsonRect(F, S.x0, S.x1, S.y0, S.y1, S.real && S.real.mask ? S.es : null);
     return { num: r.v, missing: r.missing, digits: r.digits };
   }
   // the digits shown: a rectangle with points left out where the surfaces have no real value gives about 4
@@ -444,8 +444,7 @@
   // value is looked for
   async function regionIntegral(S, F, signedF, early) {
     const ix = regionExpr(S, signedF || F);
-    // (abs(f − g) is smooth unless f − g takes both signs in the region: then it has a kink where it is 0)
-    const n = await regionNumeric(S, F, !(signedF && signChanges(S)));
+    const n = await regionNumeric(S, F);
     if (early) early(bestValue(null, n.num, regionDigits(S, n)), n.missing);
     // (with points left out, the exact integral over the whole rectangle would count them: not asked for)
     const ex = S.real && S.real.mask ? null : await regionExact(S, signedF ? `abs(${ix})` : ix);
@@ -532,16 +531,23 @@
       await encOffer(S, seq, tr('t.choose-a-rectangle-inside.5e9ddb', 'Choose a rectangle inside the surfaces.', '曲面の内側の長方形を選んでください。'), out);
       return;
     }
-    const floor = g ? null : rings ? await exactIntegral(rings.map((p) => `π × ((${p.b})^2 − (${p.a})^2)`).join(' + '), 3000)
-      : S.disk ? await exactIntegral(`π × (${S.R})^2`, 3000) : await exactIntegral(`abs(((${S.x1}) − (${S.x0})) × ((${S.y1}) − (${S.y0})))`, 3000);
+    const under = rings ? rings.map((p) => `π × ((${p.b})^2 − (${p.a})^2)`).join(' + ') : S.disk ? `π × (${S.R})^2` : `abs(((${S.x1}) − (${S.x0})) × ((${S.y1}) − (${S.y0})))`;
+    let floor = g ? null : await exactIntegral(under, 3000);
     if (!U.gen.current(seq)) return;
-    if (!g && rings && !floor) { fail(); return; }
+    // ((2.3.0, NG-274) with a decimal in it, π × 1.5², it has no exact value and was left out without a word: 8.39 and not 15.46 for e^(−x² − y²)
+    // over the disk of radius 1.5)
+    if (!g && !floor) {
+      const v = numberOr(await askNumber(under), NaN, () => NaN);
+      if (!U.gen.current(seq)) return;
+      floor = bestValue(null, v);
+      if (!floor) { fail(); return; }
+    }
     // the numeric value of each surface first: their sum is shown while the exact values are looked for
     for (const s1 of g ? [f, g] : [f]) {
       const A = recipSqrt(await symText(`√(1 + (diff(${s1.expr}, x))^2 + (diff(${s1.expr}, y))^2)`));
       if (!U.gen.current(seq)) return;
       if (!A) { fail(); return; }
-      const n = await regionNumeric(S, A, true);
+      const n = await regionNumeric(S, A);
       if (!U.gen.current(seq)) return;
       items.push({ A, n, name: clip(s1.expr, 24) });
     }
@@ -763,7 +769,7 @@
     const v = encSum(G, lab, id, d, F, 1), v2 = encSum(G, lab, id, d, F, 2);
     if (!isFinite(v)) return { v: NaN, digits: 0 };
     // (the error of the finer one: about a third of the difference, for a rule good to the square of the step)
-    return { v, digits: trustedDigits(Math.abs(v - v2) / 3 / Math.max(Math.abs(v), 1e-300)) };
+    return trusted(v, Math.abs(v - v2) / 3 / Math.max(Math.abs(v), 1e-300));
   }
   // the text of a part's region
   function encText(shape) {
@@ -807,7 +813,7 @@
       // side where its real values end; Simpson's rule gave about 12 for 4π for √(1 − x²) over −1 ≤ x ≤ 1,
       // −2 ≤ y ≤ 2, now that the enclosed part is offered where the surfaces have no real values in part of a region)
       n = await tsGrid(pieceGrid({ t: 'rect', x0: x0.text, x1: x1.text, y0: y0.text, y1: y1.text }, F));
-      if (!n) n = await simpsonRect(F, x0.text, x1.text, y0.text, y1.text, null, true);
+      if (!n) n = await simpsonRect(F, x0.text, x1.text, y0.text, y1.text, null);
     } else n = encNumeric(G, lab, id, d, Fgrid);
     const expr = encExpr(shape, F);
     if (!n || !isFinite(n.v)) return { val: null, expr };
