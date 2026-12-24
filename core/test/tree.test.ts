@@ -108,7 +108,7 @@ test('TR15 what is still being typed, for its drawing', () => {
 });
 test('TR17 what is after to is read: up to a where, and no sum with a number (NG-68)', () => {
   all({
-    'x to hex where x = 255': 'x where x = 255 to hex', 'x km to m where x = 2': '(x*km) where x = 2 to m', '5 km to m + 3': 'target: m + 3', '5 km to m*2': 'target: m*2', '3 h to h + min': '(3*h) to h + min', '1.5 to 1/8': '1.5 to 1/8', '30 to base 7': '30 to base 7', '5 km to km/h': '(5*km) to km/h', '5 N m to J s^-1 × s': '(5*N*m) to J s^-1 × s', '2nCr(5, 2)': '2*comb(5, 2)',
+    'x to hex where x = 255': 'x where x = 255 to hex', 'x km to m where x = 2': '(x*km) where x = 2 to m', '5 km to m + 3': 'target: m + 3', '5 km to m*2': 'target: m*2', '3 h to h + min': '(3*h) to h', '3 N to kg + m': '(3*N) to kg + m', '1.5 to 1/8': '1.5 to 1/8', '30 to base 7': '30 to base 7', '5 km to km/h': '(5*km) to km/h', '5 N m to J s^-1 × s': '(5*N*m) to J s^-1 × s', '2nCr(5, 2)': '2*comb(5, 2)',
     '2+3)': '(2+3)', '2)+3)*2': '((2)+3)*2', 'sin(30)) + 1': '(sin(30))+1', '¬p ∨ q': '(~(p)) | q', '¬true': '!(true)', '5|3': '5 | 3', '-nCr(20, 2)': '-comb(20, 2)'
   });
 });
