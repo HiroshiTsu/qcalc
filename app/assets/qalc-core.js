@@ -4334,6 +4334,8 @@ if (!(exact && trig) && (!Number.isFinite(a) || Math.abs(a) >= 1e15))
 return { why: 'large' };
 if (pole(f, a, b, arg, angle))
 return { why: 'pole', ...at };
+if (trig && LETTERS.test(noCoulombs(last)))
+continue;
 const whole = Number.isInteger(a);
 if (exact && (trig || /^(?:zeta|digamma|beta|mod|rem)$/.test(f) || (/^(?:factorial|gamma|lgamma)$/.test(f) && !whole) || (/^(?:factorial2|multifactorial)$/.test(f) && whole && a >= -1)))
 continue;

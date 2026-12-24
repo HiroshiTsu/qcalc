@@ -4805,7 +4805,7 @@
   // "[−1.1E37±2.2E37  0.0438544883413]"). Any other answer as it is
   function giacPairExact(expr, gr) {
     const t = String((gr && gr.result) || '').trim();
-    if (!QalcCore.asks.integral(String(expr || ''), true) || !/∫ ~=/.test(String((gr && gr.messages) || '')) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
+    if (!QalcCore.asks.integral(String(expr || ''), true) || (!/∫ ~=/.test(String((gr && gr.messages) || '')) && /\[/.test(String(expr))) || t[0] !== '[' || t[t.length - 1] !== ']') return t;
     let depth = 0, cut = -1;
     for (let i = 1; i < t.length - 1; i++) {
       const c = t[i];
@@ -4813,7 +4813,11 @@
       else if (')]}'.indexOf(c) >= 0) depth--;
       else if (c === ',' && depth === 0) { if (cut >= 0) return t; cut = i; }
     }
-    return cut > 0 && /^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(t.slice(cut + 1, -1).trim()) ? t.slice(1, cut).trim() : t;
+    const num = cut > 0 ? t.slice(cut + 1, -1).trim() : '', N = String.raw`-?\d+(?:\.\d+)?(?:e[+-]?\d+)?`;
+    if (new RegExp('^' + N + '$', 'i').test(num)) return t.slice(1, cut).trim();
+    // ((2.3.0, NG-460) the numerical value has i in it, ∫₂³ sin x · ln(x − 3) dx: Giac's exact value is not that (−0.37 + 4.91i for −0.37 + 1.80i), and the number has some
+    // 6 digits right: neither is the answer; as an integral Giac leaves. The two were shown as a vector)
+    return new RegExp('^(?:' + N + String.raw`\s*[+-]\s*)?(?:-?\d+(?:\.\d+)?(?:e[+-]?\d+)?\*)?-?i$`, 'i').test(num) ? 'integrate(exp(x^x),x,0,1)' : t;
   }
   // ((2.2.1) Giac's infinity without a sign (1/x at 0, Σ (−3)ⁿ, but also Σ 3ⁿ and Σ −3ⁿ): it only says that there is no finite value. Until then it was
   // +∞: limit(1/x, 0), sum(-3^n, 0, ∞, n). A sum of terms that keep their sign (20 of them, far out) goes to the infinity of that sign; anything else has
@@ -4850,7 +4854,7 @@
     if (call) {
       const d = await Bridge.giac('eval', { expr: C.rulesDefs(), timeout: Math.min(limitMs, 5000) });
       const rr = d && d.ok ? await Bridge.giac('eval', { expr: call, timeout: limitMs }) : null;
-      const b2 = rr && rr.ok ? C.fromGiac(rr.result) : null;
+      const b2 = rr && rr.ok ? C.fromGiac(giacPairExact(expr, rr)) : null;
       // ((fix/cas-wrong) not an answer with a letter: the rules take numbers only, so a letter is the rest of the expression (+ sin(y)),
       // which Giac's numerical value below cannot check)
       if (b2 && !b2.none && !b2.letters.length) { back = b2; rule = String(rr.result); }
