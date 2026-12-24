@@ -86,11 +86,14 @@ function factors(all: readonly Factor[], side: boolean, w: Where): string {
 
 // the units of a level: a number before them is no factor (3 dBm + 3 dBm is not 6 dBm)
 const LEVELS: ReadonlySet<string> = new Set(['dBm', 'dBW', 'dB', 'decibel', 'decibels', 'Np', 'neper', 'nepers']);
-// 3 dBm with a minus before it, as (−3) dBm; null: something else
+// the units with a zero of their own: −5 °C is 268.15 K, −(5 °C) is −278.15 K (NG-164: −5 °C + 10 K was −268.15 K, and −40 °C = −40 °F false)
+const SHIFTED = /^(?:°[CF]|[℃℉]|o[CF]|[Cc]elsius|[Cc]entigrades?|[Ff]ahrenheit)$/;
+// 3 dBm or 5 °C with a minus before it, as (−3) dBm, (−5) °C, and with its spread (−5 °C ± 1 K); null: something else
 function leveled(n: Tree): Tree | null {
+  if (n.k === 'range' && n.op !== '…') { const l = leveled(n.l); return l && { ...n, l }; }
   if (n.k !== 'prod' || n.x.length < 2 || n.x[1].op !== '×') return null;
   const u = n.x[1].v, v = n.x[0].v;
-  if (u.k !== 'name' || !LEVELS.has(u.name) || (v.k !== 'num' && v.k !== 'name')) return null;
+  if (u.k !== 'name' || u.as === 'own' || !(LEVELS.has(u.name) ? v.k === 'num' || v.k === 'name' : SHIFTED.test(u.name))) return null;
   const less: Tree = { k: 'neg', x: v, a: v.a, b: v.b };
   return { ...n, x: [{ ...n.x[0], v: less }, ...n.x.slice(1)] };
 }
