@@ -467,7 +467,7 @@
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       dens.value = G.dens; QC.ui.wholeChoice(dens); // (UL-02)
-      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
+      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       // (1.16.0, fix/geo-weight: the owner looked for the weight) the weight is the last row of the results, as the others
       // are (its formula, its value; a tap gives the sheet of a result), with the material and a density typed just
       // under it; without a unit or a material its value says what to do, and a tap does it (the units in a sheet, or
@@ -477,7 +477,7 @@
       wRow.node = tapButton({ class: 'geo-row geo-wrow' }, () => weightTap());
       wRow.node.append(wName, wVal);
       const weightRow = el('div', { class: 'geo-weight' }, dens, densIn);
-      const amtIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
+      const amtIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
       const amtVal = el('span', { class: 'geo-val' });
       const amtRow = el('label', { class: 'geo-amt' }, el('span', { class: 'geo-lbl', text: tr('t.height-for-the-amount.eee4c8', 'Height for the amount', '液量から高さ') }), amtIn, amtVal);
       const chips = el('div', { class: 'geo-chips', role: 'group', 'aria-label': tr('t.shape.ea5c1a', 'Shape', '図形') });
@@ -522,7 +522,7 @@
         if (HEAD_MORE().some(([t]) => t === now)) headMore.open = true;
       };
       const quickBox = el('div', { class: 'quick-box' });
-      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
+      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
       const qUnit = el('span', { class: 'geo-unit' });
       const qByH = tapButton({ text: tr('t.height-amount.84aa06', 'Height → amount', '高さ → 液量') }, () => setQ('h')), qByV = tapButton({ text: tr('t.amount-height.526583', 'Amount → height', '液量 → 高さ') }, () => setQ('v'));
       const quick = el('details', { class: 'sec-more quick-tank' }, el('summary', { text: tr('t.quick-reference-table.1ea613', 'Quick-reference table ▾', '早見表 ▾') + (PRO_GATES.tank_heads === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }),
@@ -766,7 +766,7 @@
         sh.p.forEach(([n, label0, kind, sym0, dl], i) => {
           // (a size of a round shape typed as a diameter: its label and its letter, D for R and d for r)
           const label = G.dia && dl ? dl : label0, sym = G.dia && dl ? ((sym0 || n) === 'R' ? 'D' : 'd') : sym0;
-          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
+          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
           inputs[n].addEventListener('input', run);
           inputs[n].addEventListener('focus', () => inputs[n].select());
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],

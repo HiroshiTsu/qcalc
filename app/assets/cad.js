@@ -466,12 +466,15 @@
       const w = Math.max(b[1] - b[0], 1e-9), h = Math.max(b[3] - b[2], 1e-9);
       V.k = Math.min((W - 24) / w, (H - 24) / h);
       V.ox = W / 2 - (b[0] + b[1]) / 2 * V.k; V.oy = H / 2 + (b[2] + b[3]) / 2 * V.k;
+      V.fitted = [V.k, V.ox, V.oy].join();
       V.draw();
     };
     V.toScreen = (p) => [V.ox + p[0] * V.k, V.oy - p[1] * V.k];
     V.toWorld = (x, y) => [(x - V.ox) / V.k, (V.oy - y) / V.k];
     V.draw = () => {
       const W = wrap.clientWidth || 320, H = wrap.clientHeight || 300, dpr = window.devicePixelRatio || 1;
+      // ((2.2.2, NG-846) the phone turned: all of the drawing again, or, moved or made larger by hand, what was in the middle there still; it was stretched to the new box)
+      window.QalcOnSize(wrap, () => { if (V.fitted === [V.k, V.ox, V.oy].join()) { V.fit(); return; } V.ox += ((wrap.clientWidth || W) - W) / 2; V.oy += ((wrap.clientHeight || H) - H) / 2; V.draw(); });
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);

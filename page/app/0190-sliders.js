@@ -106,7 +106,7 @@
     };
     const typeValue = async (l) => {
       const o = cur(l);
-      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
+      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'), '');
       if (v === null || !String(v).trim()) return;
       const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, Bridge.noAnswer);
       if (typeof n === 'string') { toast(n, 2400); return; } // ((NG-303) no answer came: the number may be right)
@@ -122,11 +122,11 @@
       const o = cur(l);
       const sh = $('#sheet');
       sh.textContent = '';
-      const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
+      const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label, 'data-fk': '' }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
       const [a, fa] = field(tr('t.from.3f6605', 'From', '最小'), o.min), [b, fb] = field(tr('t.to.ae79ea', 'To', '最大'), o.max), [st, fs] = field(tr('t.step.dc416e', 'Step', '刻み'), o.step);
       const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
       sh.append(el('div', { class: 'stitle', text: trf('t.slider-of.5cfe04', 'Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
-        el('button', { class: 'accent', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
+        el('button', { class: 'accent', 'data-fk-do': '', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
         cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
         el('button', { text: tr('t.back-to-5-to-5-step-0-1.31d109', 'Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
@@ -570,6 +570,13 @@
       P.xr = () => (rangeVar === 'x' ? [xmin.value, xmax.value] : [store.kept('qalc.plot.min', '-10'), store.kept('qalc.plot.max', '10')]).map((s) => normalizeExpr(String(s)));
       P.syncKind = syncKind;
       const go = el('button', { class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描画') });
+      // ((2.3.0) the calculator's keys (qc-keys.js), with the letters of the line the caret is in; an empty line: of the kind before
+      xmin.dataset.fk = xmax.dataset.fk = ''; go.dataset.fkDo = '';
+      ta.dataset.fk = 'x y';
+      ta.addEventListener('fk', () => {
+        const at = ta.selectionStart || 0, t = ta.value.slice(ta.value.lastIndexOf('\n', at - 1) + 1).split('\n')[0], kind = t.trim() ? boxKind(t) : ta.value.trim() ? '' : 'fx';
+        if (kind) ta.dataset.fk = kind === 'param' ? 't x y' : kind === 'polar' ? 'θ r' : 'x y';
+      });
       const canvas = el('canvas', { role: 'img', 'aria-label': tr('t.2d-graph.95acd2', '2D graph', '2D グラフ') });
       const tip = el('div', { class: 'plot-tip', 'aria-live': 'polite' });
       const ctl = el('div', { class: 'plot-ctl' },
@@ -609,10 +616,7 @@
       f2.append(el('div', { class: 'plot-form' }, kindSeg, ta,
         el('div', { class: 'plot-range' }, rangeLbl, xmin, el('span', { text: tr('t.to.3a59c4', ' to ', ' 〜 ').trim() }), xmax, go)),
       wrap, P.sl.box, P.lessonBox = el('div', { class: 'lesson-box', hidden: true }, el('div', { class: 'lesson-note' }), el('div', { class: 'lesson-info' }), el('div', { class: 'lesson-how' })), legend, msg, P.curveTools, P.toolsNote, el('div', { class: 'tools' }, buildCalc2d(), buildArea2d(), buildMeasure2d()),
-      P.samples = buildSamples(SAMPLES2D, false, drawSample2d),
-      // ((1.18.0, ③) the graphs to learn from with the sliders, after the samples (the owner's choice of 11-30: the samples stay where
-      // they were for those who use them))
-      P.lessons = buildSamples(LESSONS2D, false, drawLesson2d, { text: tr('t.learn-by-moving-tap-one-then.43e3a9', 'Learn by moving (tap one, then move its sliders)', '動かして学ぶ（タップして、スライダーを動かします）'), label: tr('t.learn-by-moving.7ea15e', 'Learn by moving', '動かして学ぶ') }),
+      P.cards = graphCards(false),
       el('div', { class: 'form-hint', text: tr('t.drag-to-move-pinch-to-zoom.2c4623', 'Drag to move, pinch to zoom, tap to show the coordinates. The functions are the same as on the calculator.', 'ドラッグで移動、2本指で拡大・縮小、タップで座標を表示します。式に使える関数は計算画面と同じです。') }));
       p.body.append(el('div', { class: 'seg', role: 'group', 'aria-label': tr('t.type-of-graph.3718c8', 'Type of graph', 'グラフの種類') }, b2, b3), f2, f3);
       P.canvas = canvas; P.tip = tip; P.legend = legend; P.msg = msg; P.wrap = wrap;
@@ -636,10 +640,10 @@
           P.points = null; P.marks = []; P.pending = null; P.guides = null;
           // the same scale of a sample (a circle) and the marked sample stay while the same functions
           // are drawn again with another range; other functions drop them (1.8.3)
-          if (plotItems(ta.value, 6).map((q) => q.text).join('\n') !== (P.items || []).map((q) => q.text).join('\n')) { P.equal = equal2dFor(ta.value); if (P.samples) P.samples.clearChoice(); }
+          if (plotItems(ta.value, 6).map((q) => q.text).join('\n') !== (P.items || []).map((q) => q.text).join('\n')) { P.equal = equal2dFor(ta.value); if (P.cards) P.cards.clear(P.lesson && (P.lesson.life ? P.cards.life : P.cards.lessons)); }
         }
         P.keep = false;
-        if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.lessons) P.lessons.clearChoice(); }
+        if (P.lesson && lessonKey(ta.value) !== lessonKey(toDisplay(sampleExprs(P.lesson).join('\n')))) { P.lesson = null; if (P.cards) P.cards.clear(); }
         setItems(ta.value);
         P.view = null;
         P.mark = null; P.tip.style.display = 'none'; // the point that was tapped belongs to the graph before
@@ -691,7 +695,7 @@
     opts = opts || {};
     P.lesson = opts.lesson || null; // ((1.18.0, ③) a lesson of "Learn by moving", or none)
     // another graph than the sample whose card is marked (an example shape, a form): the mark goes (1.8.2)
-    if (!opts.sample && P.samples) P.samples.clearChoice();
+    if (!opts.sample && P.cards) P.cards.clear();
     const list = (Array.isArray(exprs) ? exprs : [exprs]).filter(Boolean).slice(0, 6);
     // (the fields as typed: in the number format, BG14)
     store.persist('qalc.plot.exprs', toDisplay(list.join('\n')));

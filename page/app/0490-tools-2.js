@@ -206,8 +206,8 @@
       const levelSeg = seg(PR_LEVELS(), () => st.lv, (v) => { st.lv = v; }, tr('t.difficulty.7945d3', 'Difficulty', '難しさ'));
       const badge = el('div', { class: 'pr-badge', hidden: true, text: tr('t.a-problem-you-got-wrong-once.740609', 'A problem you got wrong, once more', 'まちがえた問題をもう一度') });
       const what = el('div', { class: 'pr-what' }), math = el('div', { class: 'pr-math' });
-      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('t.your-answer.3ae5ff', 'Your answer', 'あなたの答え') });
-      const bCheck = tapButton({ class: 'btn pr-check', text: tr('t.check.4b5e84', 'Check', '答え合わせ') }, () => check());
+      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': 'x', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('t.your-answer.3ae5ff', 'Your answer', 'あなたの答え') });
+      const bCheck = tapButton({ class: 'btn pr-check', 'data-fk-do': '', text: tr('t.check.4b5e84', 'Check', '答え合わせ') }, () => check());
       const bNext = tapButton({ class: 'btn pr-next', text: tr('t.next-problem.2012be', 'Next problem', '次の問題') }, () => next());
       const res = el('div', { class: 'pr-res', 'aria-live': 'polite' });
       const hint = el('div', { class: 'pr-hint', hidden: true });
@@ -432,6 +432,7 @@
     const c = el('canvas', { class: 'lc-graph', 'aria-hidden': 'true' });
     box.textContent = ''; // await-ok: the engine answers in order: the newest graph's answer comes last
     box.append(c);
+    const paint = () => {
     const W = c.clientWidth || 300, H = 130, dpr = window.devicePixelRatio || 1;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     const g = c.getContext('2d'), cs = getComputedStyle(document.documentElement);
@@ -452,6 +453,8 @@
       pen = true;
     }
     g.stroke();
+    };
+    paint(); onSize(c, paint);
     box.append(el('div', { class: 'lc-graph-cap', text: 'y = ' + prettyExpr(toDisplay(fx)) + tr('t.x-from.e24053', '  (x from ', '（x は ') + toDisplay(String(a)).replace('-', '−') + tr('t.to.3a59c4', ' to ', ' 〜 ') + toDisplay(String(b)).replace('-', '−') + tr('t.x.e7064f', ')', '）') }));
     return true;
   }
@@ -543,6 +546,9 @@
       const n = range.valueAsNumber, expr = isInt ? 'integrate(x^2, 0, ' + range.value + ')' : 'sum(k^2, k, 1, ' + range.value + ')', g0 = cardGen.next();
       out.textContent = '';
       cardExample(out, expr, () => cardGen.current(g0), isInt ? undefined : 'sum(\\k^2, 1, ' + range.value + ', \\k)'); // (the answer of the newest position only)
+      paint(n); onSize(c, () => paint(n));
+    };
+    const paint = (n) => {
       const W = c.clientWidth || 280, H = 110, dpr = window.devicePixelRatio || 1, g = c.getContext('2d'), col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2563eb';
       c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); g.scale(dpr, dpr); g.fillStyle = col; g.strokeStyle = col; // num-ok: draw
       const X = (x) => W * x / 10, Y = (y) => H - H * y / 100; // num-ok: draw

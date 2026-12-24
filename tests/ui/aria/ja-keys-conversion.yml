@@ -1,6 +1,8 @@
 - banner:
   - button "メニュー"
-  - heading "QCalc" [level=1]
+  - heading "キーの使い方：換算" [level=1]:
+    - button "キーの使い方：換算": 換算
+  - button "有効桁数 15 桁": 15桁 ▾
   - button "履歴"
 - main "計算の履歴":
   - text: 1/3+1/4 イコール 12 分の 7 ≈ 0.583 333 333 333 333
@@ -112,10 +114,6 @@
     - option "里 里（り）"
   - textbox "換算した値": "0.62137119"
   - button "単位を入れ替える": ⇅
-- tablist "キーの使い方":
-  - tab "かんたん"
-  - tab "関数"
-  - tab "換算" [selected]
 - group "数字と四則演算のキー":
   - button "すべて消去": AC
   - button "かっこ": ( )

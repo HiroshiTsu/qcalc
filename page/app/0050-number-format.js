@@ -125,6 +125,8 @@
   }
   // whether the sign at i is the point of a number with letters among its digits: 0x7B.C, in base 12 0.A9 ((2.2.1, NG-41) base 11 to 36)
   const basedPoint = (t, i) => QalcCore.lex.hexPoint(t, i) || QalcCore.lex.basePoint(t, i, Number(S.base) > 10); // num-ok: count
+  // ((NG-729) the "," between two elements of a row as it is shown with the decimal comma: a wide space of its own (U+2003), read back as the "," it was. It was two
+  // spaces, and [3, m × 0,5] shown as [3  m × 0,5] was 1,5 m when the line was worked out again
   // the engine's form → as typed and shown (decimal comma, ";" between arguments, spaces in [ ])
   // (declared as functions: store.form above is asked while the page starts)
   function toDisplay(t) { return withSigns(t, false); }

@@ -2,7 +2,8 @@
 // 2.2.0 and 2.2.1, moved: the texts are the same, only the types were added.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { widthLost, ownSpread, typedSpread, hasOwnSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal, decOf } from '../src/value.ts';
+import { hasOwnSpread } from '../src/engine.ts';
+import { widthLost, ownSpread, typedSpread, firstPart, wrapValue, legacyInsertText, approxDecimal, wideDec, insertText, halfUlp, applyUnc, decParts, sigDigits, roundSig, decAgree, decNoEndZeros, ofRow, measured, measuredText, answered, replied, asksFar, forEngine, toItem, ofItem, shownDecimal, decOf } from '../src/value.ts';
 
 test('VA1 half a unit of the last digit', () => {
   for (const [a, b] of [['0.78343051', '5E-9'], ['12', '5E-1'], ['1.25E7', '5E4'], ['−1.5E−3', '5E-5'], ['0', '0'], ['0.000', '0'], ['0E5', '0'], ['3/7', ''], ['1.13000000000000', '5E-15'], ['1E+4', '5E3']] as const) assert.equal(halfUlp(a), b, a);
@@ -28,7 +29,8 @@ test('VA3 one term', () => {
 test('VA4 what a line gives', () => {
   assert.equal(insertText({ input: '7/3', result: '2 + 1/3 ≈ 2.33' }), '(7/3)'); assert.equal(insertText({ input: "2'k' + 1", result: '' }), '(2\\k + 1)');
   assert.equal(insertText({ input: '1.13000000000000', approx: true, result: '1.13' }), '1.13'); assert.equal(insertText({ input: '1.130', approx: false, result: '1.13' }), '1.130');
-  for (const no of [{ big: true }, { cut: true }, { tool: 'x' }]) assert.equal(insertText({ input: '5', result: '5', ...no }), null);
+  for (const no of [{ big: true }, { cut: true }, { tool: 'x', input: undefined }]) assert.equal(insertText({ input: '5', result: '5', ...no }), null);
+  assert.equal(insertText({ tool: 'logic', input: '1', result: '1 (true)' }), '1'); // (the number of a line of a tool, NG-735)
   assert.equal(insertText({ input: 'ans + 1', result: 'ans + 1 ≈ 2.414' }), '2.414'); assert.equal(insertText({ input: 'ans', result: 'ans' }), null);
 });
 test('VA5 a line with its displayed text only', () => {
@@ -118,4 +120,11 @@ test('NG-234 the ± of a value is written apart from how far an approximate deci
 });
 test('VL-W 5 m ± 1 cm keeps its width where the exact form of the engine has none (NG-733)', () => {
   for (const [r, i, b, w] of [['5.000±0.010 m', '5.0 m', 10, true], ['2.00±0.10 kg', '2.00±0.10 kg', 10, false], ['1.13 m', '1.13 m', 10, false], ['5.000±0.010 m', '5.0 m', undefined, true], ['0x5.0±0x0.1', '5', 16, false]] as const) assert.equal(widthLost(r, i, b), w, r);
+});
+test('VL-M a width typed with ± is the value’s own (5 ± 0.1), one the page gives a decimal is not (NG-734)', () => {
+  const m = (h: Parameters<typeof ofRow>[0]) => measured(ofRow(h)!);
+  assert.deepEqual(m({ input: '5.00±0.10', result: '5.00±0.10', approx: true }), { text: '5.00±0.10', plain: '5.00', p: 0, low: false });
+  assert.deepEqual(m({ result: '5.000±0.010 m', approx: true }), { text: '5.000±0.010 m', plain: '5.000 m', p: 0, low: false });
+  assert.equal(m({ input: '0.78343051', result: '0.78343051', approx: true, prec: 8 }), null); assert.equal(m({ input: '7/3', result: '7/3' }), null);
+  assert.deepEqual(['5.00±0.10', '15±3', '0.78343051±5E-9', '1.5', '34.2689679203215±5.5E-14'].map(measuredText), [true, true, false, false, false]);
 });

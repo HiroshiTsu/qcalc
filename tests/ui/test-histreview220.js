@@ -11,6 +11,7 @@
 //   HV-6   2050 JPY and 1 selected (the bar: the kinds do not match): "the sum as a formula" puts nothing in, and says why
 //   HV--   no page errors
 // Usage: node tests/ui/test-histreview220.js http://127.0.0.1:8787/ [HV-1a HV-2 …]   (Playwright; exit 0 only when all pass)
+const NEXT_ANGLE = require('./next-angle.js');
 const { chromium } = require('playwright');
 // Probe helpers for the history table (review of 12-20). Real engine through tests/server/dev_server.py.
 const BASE = process.argv[2] || 'http://127.0.0.1:8787/';
@@ -124,8 +125,8 @@ async function editBelow(P, n, expr) {
     P = await open(browser, { settings: { angle: 'deg' } });
     await P.calc('(4*sin(30))^100000', 150);
     const c = await P.calc('#1 mod 7', 150);
-    for (let i = 0; i < 2; i++) { await P.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(500); }
-    const ang = await P.page.evaluate(() => document.getElementById('chip-angle').textContent);
+    for (let i = 0; i < 2; i++) { await P.page.evaluate(NEXT_ANGLE); await sleep(500); }
+    const ang = await P.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent);
     const e = await P.calc('#1 mod 7', 150);
     check('HV-1c', 'degrees: #1 mod 7 = ' + shown(c) + '; ' + ang + ': ' + shown(e), honest(c, '2') && honest(e, '2'), { c, e, ang });
     await P.ctx.close();

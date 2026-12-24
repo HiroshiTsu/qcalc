@@ -76,6 +76,8 @@ jobs:
         run: node tests/refactor/engineform-long.cjs .
       - name: A 200,000-digit answer used again with #n, saved, read and written as CSV, in time (every regular expression timed)
         run: node tests/perf/long-answer.cjs .
+      - name: Every message the engine can give has its translation in every language (2.2.2, NG-149; taken from the source of the library, the patches and the bridge)
+        run: node tests/reading/engine-messages.cjs
       - name: No regular expression of the page whose time grows with the square of a run of digits
         run: node tests/perf/regex-scan.cjs .
       - name: 2.2.1, a long row of the same short text (74 of them, 50,000 characters) is read in a time that grows with its length (NG-7, tests/perf/long-runs.cjs)
@@ -150,6 +152,8 @@ jobs:
         run: node tests/reading/bare-args.cjs
       - name: a formula drawn, and read back by the textbook input (fix/mathview-221)
         run: node --test tests/reading/still-read.cjs tests/reading/proved.cjs tests/refactor/answer-names-221.cjs tests/refactor/vars-names-221.cjs tests/refactor/given-letters-221.cjs tests/refactor/mathview-221.cjs tests/refactor/reading-forms-221.cjs tests/refactor/reading-calc-221.cjs tests/refactor/review-impl4-221.cjs tests/refactor/function-names-221.cjs tests/refactor/reading-cover-221.cjs tests/refactor/brackets-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/list-args-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/readers-say-221.cjs tests/refactor/tool-fields-221.cjs tests/refactor/drawing-221.cjs tests/refactor/draw-brackets-221.cjs tests/refactor/tree-draw-221.cjs tests/refactor/bars-221.cjs tests/refactor/hex-comma-221.cjs tests/refactor/fx-tree-221.cjs tests/refactor/giac-own-221.cjs tests/refactor/dollar-tex-221.cjs tests/refactor/text-no-id-230.cjs tests/refactor/convert-ans-230.cjs
+      - name: Every line that sets a size says what works it out again on another screen (2.2.2, NG-150, NG-151, NG-152, NG-846)
+        run: node --test tests/refactor/measured-size-222.cjs
       - name: The code the IT tools write, and values that were wrong without a word (QCalc実装4) - failed before their fixes
         run: node --test tests/refactor/tool-code-221.cjs tests/refactor/tool-values-221.cjs tests/refactor/tool-numbers-221.cjs tests/refactor/tool-low-221.cjs tests/refactor/tool-decimals-221.cjs tests/refactor/money-decimals-221.cjs tests/refactor/phys-digits-221.cjs
       - name: The history's CSV file and the history kept (ChatGPT's 3rd review of 2.2.0, A1-A6, A13, A11 of the CSV; QCalc実装2) - failed before its fix
@@ -200,6 +204,8 @@ jobs:
         run: node --test tests/refactor/pendulum-angle-221.cjs
       - name: What is kept in the same number format is read letter by letter in the 10 languages, words and dates in every format, what 2.2.0 kept too (2.2.1, UP-1 and UP-2; QCalc実装3) - failed before its fix
         run: node --test tests/refactor/persist-words-221.cjs
+      - name: Every box for a formula has the keys of the calculator, or a reason (2.3.0, feature/expr-keys-230, qc-keys.js)
+        run: node tests/refactor/expr-keys-230.cjs
       - name: A key or a part of a line kept by the page that is new, changed or gone has a test from what an older version kept (T7; QCalc実装3)
         run: node --test tests/refactor/old-kept-221.cjs
       - name: What Undo brings back after another number format (UF-1; QCalc実装3) - failed before its fix
@@ -439,6 +445,10 @@ jobs:
       - name: An answer that has ans in it, kept as ans (tests/engine/ans-in-itself.cjs)
         if: always() && !matrix.variant
         run: node tests/engine/ans-in-itself.cjs
+      # (2.3.0, NG-442: the names that matter most; the full test takes all 404)
+      - name: What is built in, after e, pi, x … were defined by the user (tests/engine/builtin-names.py)
+        if: always() && !matrix.variant
+        run: python3 -I tests/engine/builtin-names.py --names e,pi,x,i,m,s,ln,sqrt,sqrt2,undefined,Hz_to_J,c
       # (2.2.2, NG-402: compared with mpmath)
       - name: Terms of π² that cancel only as numbers (tests/engine/cancel.py)
         if: always() && !matrix.variant
@@ -601,5 +611,43 @@ jobs:
         with:
           name: ui-audit-${{ matrix.name }}
           path: ${{ runner.temp }}/ui-audit
+          if-no-files-found: warn
+          retention-days: 14
+
+  # ((2.2.2, NG-150, NG-151, NG-152, NG-846) every screen made low, on its side and narrow, and back: each part as when it is opened there (tests/ui/test-staleshape222.js), in three parts side by side
+  shape:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/3', '2/3', '3/3']
+        include:
+          - part: '1/3'
+            name: a
+          - part: '2/3'
+            name: b
+          - part: '3/3'
+            name: c
+    env:
+      UI_PART: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.5'
+          package-manager-cache: false
+      - name: The tools (tests/ci/setup.sh)
+        run: bash tests/ci/setup.sh
+      - name: Every screen on another size, as opened there (tests/ci/ui-shape.sh)
+        run: bash tests/ci/ui-shape.sh "$RUNNER_TEMP/ui-shape"
+      - name: Keep the log and the pictures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ui-shape-${{ matrix.name }}
+          path: ${{ runner.temp }}/ui-shape
           if-no-files-found: warn
           retention-days: 14

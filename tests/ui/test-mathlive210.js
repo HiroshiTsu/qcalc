@@ -183,7 +183,7 @@ async function techRow(page) {
   // (/ makes a fraction and goes on in its denominator, as in MathLive: → leaves it)
   await P.page.keyboard.type('1/2', { delay: 40 }); await P.page.keyboard.press('ArrowRight'); await P.page.keyboard.type('+1/3', { delay: 40 }); await sleep(700);
   s = await P.state();
-  check('ML13', 'a physical keyboard: ' + JSON.stringify(s.latex) + ' → ' + JSON.stringify(s.expr), /\\frac\{?1\}?\{?2\}?\+\\frac\{?1\}?\{?3\}?/.test(s.latex) && s.expr === '1/2+1/3' && /5\s*\/\s*6|0\.833/.test(s.pre), s);
+  check('ML13', 'a physical keyboard: ' + JSON.stringify(s.latex) + ' → ' + JSON.stringify(s.expr), /\\frac\{?1\}?\{?2\}? ?\+ ?\\frac\{?1\}?\{?3\}?/.test(s.latex) && s.expr === '1/2+1/3' && /5\s*\/\s*6|0\.833/.test(s.pre), s);
   await P.key('AC');
   // ML14
   await P.page.evaluate(() => { const x = document.getElementById('expr'); x.value = '100 °F to °C'; x.dispatchEvent(new InputEvent('input', { bubbles: true })); });

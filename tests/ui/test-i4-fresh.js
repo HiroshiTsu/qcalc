@@ -18,6 +18,7 @@
 // Not here yet (未実施): a change of the precision or the number format on the kept answers of the area, 3D and shape tools; the shapes,
 // the sections and the solids from a profile kept in one format and read in the other.
 // Run: BASE=http://127.0.0.1:8877/ node tests/ui/test-i4-fresh.js   (NODE_PATH with playwright; KNOWN=none: no case known)
+const NEXT_ANGLE = require('./next-angle.js');
 const { bare } = require('../lib/sent.cjs');
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
 const BASE = process.env.BASE || 'http://127.0.0.1:8877/';
@@ -35,7 +36,7 @@ async function revRows(H) {
   }
   return t.map((r) => (/≈ ([^≈]+)$/.exec(r) || [])[1] || r);
 }
-const angleTo = async (H, want) => { for (let i = 0; i < 3; i++) { const t = await H.page.evaluate(() => document.getElementById('chip-angle').textContent); if (t === want) return; await H.back(); await H.page.evaluate(() => document.getElementById('chip-angle').click()); await sleep(800); } };
+const angleTo = async (H, want) => { for (let i = 0; i < 3; i++) { const t = await H.page.evaluate(() => document.querySelector('#chip-angle .chip-unit').textContent); if (t === want) return; await H.back(); await H.page.evaluate(NEXT_ANGLE); await sleep(800); } };
 async function zeros(H) {
   await H.act('calculus'); await sleep(600);
   await H.act('zeros');

@@ -9,7 +9,7 @@
 //   U399 no error of the page
 // Usage: node tests/ui/test-ui230-doors.js [<url>]
 const { chromium } = require('playwright');
-const { open, counter, sleep } = require('./lib-review210.js');
+const { open, counter, sleep, keyMode } = require('./lib-review210.js');
 const BASE = process.argv[2] || process.env.BASE || 'http://127.0.0.1:8787/';
 const C = counter('U');
 const LINES = [['x1 = 5', '5'], ['x1 × 2', '10'], ['cost = 80', '80'], ['cost + 10%', '88'], ['mv^2 where m = 3, v = 4', '48'], ['ab/2 where a = 6, b = 5', '15'], ['f(n) := sum(k^2, k, 1, n)', null], ['f(3)', '14'],
@@ -34,12 +34,12 @@ const store = (k, more) => Object.assign({ settings: Object.assign({ natural: fa
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: store('func') }), p = H.page;
     for (const t of ['x1 = 5', 'g(n) := sum(k^2, k, 1, n)']) { await type(p, t); await eq(p); }
-    await p.click('#mode-conv'); await p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(900);
+    await keyMode(p, 'conv'); await p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(900);
     await p.evaluate(() => { const s = document.querySelectorAll('#convpane .cp-row select'); for (const [i, u] of [[0, 'km'], [1, 'm']]) { s[i].value = Array.from(s[i].options).find((o) => new RegExp('^' + u + ' ').test(o.text)).value; s[i].dispatchEvent(new Event('change')); } });
     const put = async (v) => { await p.evaluate((v) => { const x = document.querySelector('#convpane .cp-row input'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(400); await p.waitForFunction(() => document.querySelectorAll('#convpane .cp-row input')[1].value || document.querySelector('#convpane .geo-msg').textContent, null, { timeout: 30000 }).catch(() => {}); await sleep(900); return p.evaluate(() => [document.querySelectorAll('#convpane .cp-row input')[1].value, document.querySelector('#convpane .geo-msg').textContent].map((x) => x.replace(/[\s,\u202f]/g, ''))); };
     const r = {}; for (const v of ['x1', 'g(3)', 'x1 + 10%', '(2+', '1/4']) r[v] = await put(v);
     await p.evaluate(() => Array.from(document.querySelectorAll('#grid button')).find((x) => x.textContent.trim() === '=').click()); await sleep(2500);
-    await p.click('#mode-func'); await sleep(400); const n = await p.evaluate(() => { const h = Array.from(document.querySelectorAll('#history .h-item')).pop(); return h.innerText.replace(/\s+/g, ' '); });
+    await keyMode(p, 'func'); await sleep(400); const n = await p.evaluate(() => { const h = Array.from(document.querySelectorAll('#history .h-item')).pop(); return h.innerText.replace(/\s+/g, ' '); });
     await type(p, '#3 × 4'); await eq(p); const last = norm(await ans(p));
     C.check('U302', 'Convert: names and functions of one\'s own, an open bracket, = and the next line', r.x1[0] === '5000' && r['g(3)'][0] === '14000' && r['x1 + 10%'][0] === '5500' && !r['(2+'][0] && !!r['(2+'][1] && r['1/4'][0] === '250' && /250 m/.test(n) && last === '1km', { r, n, last });
     await H.ctx.close();
@@ -47,10 +47,10 @@ const store = (k, more) => Object.assign({ settings: Object.assign({ natural: fa
   {
     const H = await open(b, BASE, C, { w: 360, h: 740, lang: 'en', store: store('func') }), p = H.page, r = {};
     const calc = async (t) => { await type(p, t); await eq(p); return norm(await ans(p)); };
-    const func = async () => { await p.click('#mode-func'); await sleep(300); };
+    const func = async () => { await keyMode(p, 'func'); await sleep(300); };
     // (v in the pane of the kind, from one unit to another, then =; still: wait until the line is kept)
     const conv = async (kind, from, to, v, wait = 2500) => {
-      await p.click('#mode-conv'); await p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(500);
+      await keyMode(p, 'conv'); await p.waitForFunction(() => document.querySelectorAll('#convpane .geo-chip').length > 5, null, { timeout: 60000 }); await sleep(500);
       await p.evaluate((k) => Array.from(document.querySelectorAll('#convpane .geo-chip')).find((x) => x.textContent.trim() === k).click(), kind); await sleep(700);
       await p.evaluate(([from, to]) => { const s = document.querySelectorAll('#convpane .cp-row select'); for (const [i, u] of [[0, from], [1, to]]) { s[i].value = Array.from(s[i].options).find((o) => o.text === u || o.text.startsWith(u + ' ')).value; s[i].dispatchEvent(new Event('change')); } }, [from, to]);
       await p.evaluate((v) => { const x = document.querySelector('#convpane .cp-row input'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(1500);

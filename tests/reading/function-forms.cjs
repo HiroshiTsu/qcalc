@@ -13,7 +13,7 @@ const SKIP = /^(?:rand|plot$|export$|load$|save$|command$|register$|error$|messa
 const CALCULUS = /^(?:diff|derivative|extremum|solve|solve2|multisolve|dsolve|limit|multilimit|integrate|integral|sum|product|taylor|newtonsolve|secantsolve)$/;
 const BRACKETED = { '20%': '(20/(10^2))', '3 m': '(3*m)', '2 kg': '(2*kg)', '1+2i': '(1+2*i)', '30°': '(30*deg)', '1/3': '(1/3)', 'pi/6': '(pi/6)', '-3': '(-3)', '-0.7': '(-0.7)', 'sqrt(2)': '(sqrt(2))', '[1 2 3]': '[1, 2, 3]', '[1 2 4]': '[1, 2, 4]', '[2 3 5]': '[2, 3, 5]', '[2 1; 1 3]': '[2, 1; 1, 3]', 'x^2+x': '((x^2)+x)', 'x^2=4': '(x^2)=4' };
 const VALUES = ['7', '2.5', '-3', '3 m', '20%', '1+2i', '[1 2 3]', 'x', '0', '0.5', '1/3', 'pi/6', '30°', '-0.7', '2 kg', 'sqrt(2)', '12'], IN_FORMS = ['', '2.5', '3 m', '20%', '-3', '0.5', 'x', '30°', '1+2i', '[1 2 3]'];
-const FORMS = [['2@', '2*@'], ['pi @', 'pi*@'], ['2pi@', '2*pi*@'], ['@!', 'gamma((@)+1)'], ['@^2', '(@)^2'], ['@²', '(@)^2'], ['@%', '(@)/10^2'], ['@ to cm', '(@) to cm'], ['@ to rad', '(@) to rad'], ['-@', '-(@)'], ['1/@', '1/(@)'], ['@ x', '(@)*x'], ['@(2)', '(@)*2'], ['2+@/3', '2+((@)/3)'], ['@ to %', '(@) to %'], ['3 m @', '(3*m)*(@)']];
+const FORMS = [['2@', '2*@'], ['pi @', 'pi*@'], ['2pi@', '2*pi*@'], ['@!', 'gamma((@)+1)'], ['@^2', '(@)^2'], ['@²', '(@)^2'], ['@%', '(@)/(10^2)'], ['@ to cm', '(@) to cm'], ['@ to rad', '(@) to rad'], ['-@', '-(@)'], ['1/@', '1/(@)'], ['@ x', '(@)*x'], ['@(2)', '(@)*2'], ['2+@/3', '2+((@)/3)'], ['@ to %', '(@) to %'], ['3 m @', '(3*m)*(@)']];
 const BARE = [['@ #', '@'], ['2@ #', '2*@'], ['@² #', '(@)^2'], ['@^2 (#)', '(@)^2'], ['@ # + 1', '(@)+1']];
 const DEFAULT = (label, i) => {
   const l = label.toLowerCase(), m = /=([^\]]+)\]/.exec(label);
@@ -28,7 +28,7 @@ const DEFAULT = (label, i) => {
   for (const n of names) {
     if (SKIP.test(n) || CALCULUS.test(n) || (ONLY && !ONLY.split(',').includes(n))) continue;
     const text = F.TEXT_NAMES.includes(n), first = F.NUMBER_TEXTS.includes(n), a = args(n), need = Math.max(1, a.filter((x) => !x.startsWith('[')).length), d = a.map(DEFAULT).concat('3', '4'), own = n.replace(/^arc(sin|cos|tan|cot|csc|sec)h$/, 'ar$1h');
-    const quote = (x, i) => ((text || (first && i === 0 && !/\p{L}/u.test(x))) && !/^[\d.]+$|^[A-Za-z_]\w*$|"/.test(x) ? '"' + x + '"' : BRACKETED[x] || x), full = (l) => own + '(' + l.map(quote).join(', ') + ')';
+    const quote = (x, i) => ((text || (first && i === 0 && !/\p{L}/u.test(x))) && !/^[\d.]+$|^[A-Za-z_]\w*$|"/.test(x) ? '"' + x + '"' : (text || first || /^(?:roman|atom|planet)$/.test(n)) && x === '20%' ? '(20/100)' : BRACKETED[x] || x), full = (l) => own + '(' + l.map(quote).join(', ') + ')';
     if (first && !text && /^(?:float|awgd?)$/.test(n)) d[0] = '5';
     for (const k of new Set([need, a.length, Math.min(a.length, need + 1)].filter((k) => k > 0))) {
       const base = d.slice(0, k); L.push([n + '(' + base.join(', ') + ')', full(base)]);

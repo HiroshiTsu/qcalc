@@ -4,7 +4,7 @@ import { bodyOf } from './forms.ts';
 import { parse, other, unread, mapped, single, valued, letter, parts, uses, variableFirst, whereGives, type Tree, type Factor, type Term } from './tree.ts';
 import { scan } from './lex.ts';
 import { follows, unitAfter } from './mixed.ts';
-import { CIRCULAR } from './functions.ts';
+import { CIRCULAR, NUMBER_TEXTS } from './functions.ts';
 import { inBrackets } from './names.ts';
 import { ownBody, ownFunction, ownValue } from './symbols.ts';
 import { lettersBefore, putAll, WHOLE, LIMITS, VARIABLE_AT, inWord, LETTERS, isUnit, isEngineUnit, engineName, ownFactors, isPair, type LetterRead } from './vars.ts';
@@ -16,6 +16,9 @@ export type Said = { read: string[]; variable: string[]; large: boolean; infinit
 // keep: the letters that are given a value from outside (where x = 3; the arguments of a function being defined): the variable of a call may not be one of them;
 // define: in the expression of a function (what it uses is written out where it is used); spent: the parts written out so far
 type Where = { readonly top: Tree; readonly deep: number; readonly keep: readonly string[]; readonly said: Said; readonly define: boolean; readonly spent: { n: number }; readonly beside?: boolean; readonly hundred?: boolean };
+
+// (a function that takes what is written in it, a text or a number to look for: replace(600%, 2, 3): the 2 of 10^2 is not the user's, NG-573; roman(20%) is of the text 20/100)
+const asWritten = (f: string): boolean => /^(?:replace|roman|atom|planet)$/.test(f) || NUMBER_TEXTS.includes(f);
 
 export const bare = (n: Tree): Tree => (n.k === 'group' ? bare(n.x) : n);
 const plain = (n: Tree): boolean => (n.k === 'num' || n.k === 'name' || n.k === 'time' || n.k === 'hole' || n.k === 'call' || n.k === 'matrix' || n.k === 'text' || n.k === 'date' || n.k === 'list' || n.k === 'ref');
@@ -196,6 +199,14 @@ function putIn(n: Tree, params: readonly string[], values: readonly Tree[], keep
   const i = n.as === 'const' ? -1 : params.indexOf(n.name);
   return i < 0 ? n : { k: 'group', x: values[i], a: n.a, b: n.b };
 }
+// has n an integral without limits over the letter v?
+const openIntegral = (n: Tree, v: string): boolean => {
+  if (n.k === 'call' && n.name === 'integrate') {
+    const args = variables('integrate', n.args, { read: [], variable: [], large: false, infinite: false }, n.sure), V = args.length > 3 ? letter(args[3]) : { v: 'x' }, b = args.length > 1 ? bare(args[1]) : null;
+    if (V && V.v === v && (args.length < 3 || (b !== null && b.k === 'name' && b.name === 'undefined'))) return true;
+  }
+  return parts(n).some((x) => openIntegral(x, v));
+};
 const lettersIn = (n: Tree): readonly string[] => { const v = letter(n); return v ? [v.v] : parts(n).flatMap(lettersIn); };
 const size = (n: Tree): number => parts(n).reduce((s, x) => s + size(x), 1);
 // the body of a function of the user's as it was read when it was made, with its arguments known: the x1 of K(x1) := ½x1 × c is one name, not x · 1 (it was 4x for K(5) with c = 8, NG-574)
@@ -348,7 +359,7 @@ function call(n: Extract<Tree, { k: 'call' }>, w: Where): string {
   if (/^arc...h$/.test(name)) name = 'ar' + name.slice(3);
   if (name === 'solve' && n.args.length === 2 && bare(n.args[0]).k === 'matrix' && bare(n.args[1]).k === 'matrix') name = 'multisolve';
   let args = apart(n.name, variables(n.name, n.args, w.said, n.sure, w.keep), w.keep);
-  const arg = (x: Tree): string => write1(bare(x), name === 'replace' && !w.hundred ? { ...w, hundred: true } : w); // (replace(600%, 2, 3): the 2 of 10^2 is not the user's, NG-573)
+  const arg = (x: Tree): string => write1(bare(x), asWritten(name) && !w.hundred ? { ...w, hundred: true } : w);
   if (/^(?:sum|product)$/.test(name) && args.length >= 3 && infinite(args[2])) w.said.infinite = true;
   if (/^factorial2?$/.test(name) && args.length === 1 && large(args[0])) w.said.large = true;
   // (save(3, "m"): the page brings a temporary variable back so, NG-844)
@@ -433,7 +444,9 @@ function write1(n: Tree, w: Where): string {
     case 'where': {
       // (the engine reads all after its to as the unit: x where x = 255 to hex, NG-68)
       if (n.x.k === 'to') return write1({ ...n.x, x: { ...n, x: n.x.x } }, w);
-      const given = whereGives(n.by).map((y) => y.l);
+      const by = whereGives(n.by), given = by.map((y) => y.l);
+      // (∫ x² dx where x = 2: the engine put the 2 in first, NG-728)
+      if (given.length === n.by.length && given.some((l) => openIntegral(n.x, l.name))) { const v = given.map((l) => l.name); return write1(putIn(v.reduce(free, n.x), v, by.map((y) => y.r), w.keep), w); }
       // (the letters given a value are unknowns in it: 2k where k = 3)
       const names = given.filter((l) => l.as === 'word' || l.as === 'unknown').map((l) => l.name).sort((p, q) => q.length - p.length), f = (x: Tree): Tree => names.reduce(free, x); // (kx where x = 4, kx = 5: the longer name first, or it was k · x, NG-557)
       return as(f(n.x), { ...w, keep: w.keep.concat(given.map((l) => l.name)) }) + ' where ' + n.by.map((x) => write1(f(x), w)).join(' and ');

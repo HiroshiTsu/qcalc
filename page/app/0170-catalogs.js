@@ -724,6 +724,7 @@
     }
     return null;
   }
+  onScreen(() => { if (ahEl && !ahEl.hidden) updateArgHint(); });
   function updateArgHint() {
     if (!ahEl) return;
     const { arg_hints: hints, angle } = S;

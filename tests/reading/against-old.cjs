@@ -129,13 +129,14 @@ class Version {
     this.kept = h; P.histStore.set(this.before ? [this.before, h] : [h]); if (this.keepRow) out.row = JSON.parse(JSON.stringify(h));
     // (the line used in the next one, and the value in the memory)
     if (!/"/.test(out.raw)) {
-      const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q = q1 && q1.ok ? q1 : q0; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
+      const next = async (e, refs) => { const o = P.optsFor(e), q0 = await this.ask(P, e, o), q1 = refs && refs.length && q0 && q0.ok && !q0.timeout ? P.settleUnc(q0, e, '#' + this.n + ' × 3', refs, Number(o.precision)) : q0, q2 = q1 && q1.ok ? q1 : q0, q = q2 && q2.ok && !q2.timeout && q2.result ? await P.settleLoss(q2, e, o, LIMIT) : q2; return q && q.ok && !q.timeout ? String(q.result) + (textsOf(q.messages || []).length ? '  {' + textsOf(q.messages).join(' / ') + '}' : '') : 'NONE'; };
       if (this.asSet) await P.refine('#' + this.n + ' × 3', this.n + 1, Number(opts.precision)); // (as = does before it: 0.1 in base 16 is exact, only its digits shown are rounded)
       const y = this.read(P, '#' + this.n + ' × 3', this.n + 1);
       out.next = y.no ? 'no: ' + y.no : await next(y.expr, y.refs); // (settled, as the page does: 1.13±0.005 × 3 is shown 3.39)
       // (M+, as memAdd of page/app/0410 does it: the memory and the expression, asked with the form that is kept)
       let kept = P.insertText(h) || '';
-      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(x.expr), ex = first + '(0) + (' + one + ')' + to, at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }); if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, at) : ''; }
+      if (P.keptValue && !/^[^=]*[^=<>!]=[^=]/.test(typed)) { const [first, one, to] = P.core.asks.converted(P.core.asks.unbased ? P.core.asks.unbased(x.expr) : x.expr), ex = first + '(0) + (' + one + ')' + to, at = this.asSet ? P.engineOpts.value({ fraction: 'auto' }) : opts, q0 = await P.send('calc', { expr: ex, opts: at, store: false, preview: true, input: true, timeout: 3000 }), q = P.core.asks.unbased && q0 && q0.ok && !q0.timeout && q0.result ? await P.settleLoss(q0, ex, at, LIMIT) : q0; // (digits lost: as =, since 2.3.0)
+        if (!q || !q.deferred) kept = q && q.ok && !q.timeout && q.result ? await P.keptValue(q, ex, P.toInternal ? P.toInternal(P.normalizeJa(typed)) : typed, at) : ''; }
       out.mem = kept ? await next(P.engineForm('(' + kept + ') × 3').expr || '') : '';
     }
     P.histStore.set([]);
@@ -366,7 +367,7 @@ if (require.main === module) (async () => {
     for (const l of fs.readFileSync(path.join(__dirname, 'people-doors.txt'), 'utf8').split('\n')) if (l.trim() && !l.startsWith('# ')) L.push({ t: l.replace(/^,\t/, '').trim(), comma: l.startsWith(',\t'), from: 'doors' });
     for (const t of fs.readFileSync(path.join(__dirname, 'people.txt'), 'utf8').split('\n')) if (t.trim() && !/^#/.test(t)) L.push({ t: t.trim(), from: 'people' });
   }
-  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : { t: a, from: 'also' }); }
+  if (opt('also', '')) for (const t of fs.readFileSync(opt('also', ''), 'utf8').split('\n')) if (t.trim() && !words(t.trim())) { const [a, b] = t.replace(/^,\t/, '').trim().split(' ⏎ '); L.push(b ? { t: b, first: a, from: 'after' } : Object.assign({ t: a, from: 'also' }, t.startsWith(',\t') ? { comma: true } : {})); } // (",", a tab: with the decimal comma)
   // (with a decimal comma too, where there is one)
   for (const q of L.slice()) if (q.from !== 'table' && q.from !== 'cells' && /\d,\d|;/.test(q.t)) L.push({ t: q.t, from: q.from, comma: true });
   if (which.includes('made')) L.push(...made());
