@@ -21,3 +21,13 @@
 core 512、check.yml の node --test 131、still-read・same-doors・accepted・own-units・names-put・given-letters・words-said・against-right・unit-names は悪い 0、read-twice は前と同じ、tests/refactor は typed-before（引数がいる）以外合格、test-keepdef230 6/6。
 未実施：20 万桁（エンジンへの数の書き方は変えていない）、CI、全体試験、実機。
 - 12-24 17:4x：stage/2.3.0-e の 2 回目 c2ba41be を取り込んだ（衝突は試験の道具 3 つだけ。上の試験を流し直して合格）。
+
+# D-172「変数・定義・単位・換算と、保存」（同じ枝、2026-12-24 夜）
+
+- **look-230 の CI の不合格**：mutate はこの枝で直っている（names・asks・functions・symbols・vars とも ok）。against-old の `notes: v₀` も直っている。残っていた `--texts table` の 6 つは **NG-371**：9% を 9/10^2 と書く直し（NG-240）が、関数の定義の文にも出て、`f(x) := x% + 1` の行が `x·(10^2)^-1 + 1` になっていた。定義の文だけ前の 100 に戻した（f(9) の厳密な形はそのまま。√2 + 9/100）。
+- **NG-372（中、2.2.1 も同じ）** `x := 4` の後、`integrate(x, x)` が 4x + C、`diff(x², x)`・`integrate(x², x, 0, 1)`・`solve(x² = 9)`・`limit`・`sum`・`taylor` が断られた（t := 2 の後の t はできた）。x も同じに、そこでは変数として読む（エンジンへは \x）。x := 4 の x² は 16 のまま。グラフも前と同じ。
+- **NG-373（中、2.2.1 も同じ）** 保存した x・n・phi など（エンジンが自分の名前として持つ物）が、データの読み込みと「元に戻す」で戻らなかった。先に一時的に作ってから保存する。
+- ⋯ の「保存」は、f(t) := … のように x・y・z でない引数の関数もできるようにした（h(t, a) は h(x, y) になる）。
+- 換算：全部の種類の 283 組を別の計算（Python の pint と、残りは定義の値から手で）と比べた。違いは 0（茶さじ・大さじ・カップはメートルの 5・15・240 mL、therm は EC の値で、名前どおり）。
+- 2.2.1 からの更新：tests/compat/upgrade-2.2.1 に、2.2.1 の画面とエンジンで作った見本（「.」と「,」、20 万桁の 2 行、道具、メモ、グラフ、変数）を足した。流し方は `FROM=2.2.1 node tests/ui/test-upgrade221.js`。
+- 新しい試験：test-datadefs230（書き出しと読み込み 2/2）、test-keepdef230 に h(t, a) と x、OU9。

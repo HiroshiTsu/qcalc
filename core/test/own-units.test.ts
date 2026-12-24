@@ -67,3 +67,9 @@ test('OU8 the units in the values of names typed with \\: not x, not a name of t
     assert.deepEqual(['\\q where \\q = (2*cm) and \\c = 1', '\\q where \\q = (2*s) and \\c = (3*x)', '\\q where \\q = (2*rate)', '\\q where \\q = (2*foo)', '\\q where \\q = (2*g)', '\\q where \\q = (2*sin(3))'].map(at), ['cm', 's', '', '', '', '']);
   });
 });
+test('OU9 x := 4: the x of an integral, a derivative, an equation is the variable, written \\x; x elsewhere is the 4 (NG-372)', () => {
+  withNames(['x', 't'], () => {
+    for (const [t, want] of [['integrate(x, x)', 'integrate(\\x, undefined, undefined, \\x)'], ['diff(x², x)', 'diff(\\x^2, \\x)'], ['solve(x² = 9)', 'solve((\\x^2) = 9, \\x)'], ['integrate(x t, x, 0, x)', 'integrate(\\x*t__v, 0, x, \\x)'], ['x²', 'x^2'], ['integrate(x² t, t)', 'integrate((x^2)*\\t, undefined, undefined, \\t)']]) assert.equal(written(t!), want, t);
+  });
+  assert.equal(written('integrate(x, x)'), 'integrate(x)');
+});

@@ -26475,9 +26475,18 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   // ((2.2.1, NG-354) a function saved without x, y or z has no argument for the engine: with 100 + 10% (or n^2) f(3) was f × 3, 330, without a word. Said, and not saved
   const noArgument = (e) => (['x', 'y', 'z'].some((v) => QalcCore.asks.uses(e, v)) ? '' : tr('t.enter-a-function-of-x.162854', 'Enter a function of x', 'x の式を入れてください'));
+  // the expression of f(t) := … as a saved function has it, of x, y and z in the order of its arguments; as it is when it has another x, y or z in it already
+  function savedForm(d) {
+    const to = 'xyz', args = QalcCore.names.argsOf(QalcCore.names.inBrackets(d.sig)).map((a) => a.replace(/^\\|["']/g, ''));
+    if (!args.length || args.length > 3 || args.every((a, i) => a === to[i]) || Array.from(to).some((v) => !args.includes(v) && QalcCore.asks.uses(d.expr, v))) return d.expr;
+    return QalcCore.vars.putAll(d.expr, Object.fromEntries(args.map((a, i) => [a, to[i]])));
+  }
   async function defineAgain(kind, name, sig, value, temp, shadow) {
     if (!temp) {
-      const r = await saveDefinition(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
+      const send = () => saveDefinition(kind === 'function' ? 'define_func' : 'define_var', kind === 'function' ? { name, expr: value, timeout: DEF_TIMEOUT } : { name, value, timeout: DEF_TIMEOUT });
+      let r = await send();
+      // ((2.3.0, NG-373) x, n or phi, saved, comes back from a data file or by Undo: the engine takes the name of one of its own only when the user has it already, as x := 4 makes it)
+      if (!r.ok && shadow && kind === 'variable' && !(await defineAgain(kind, name, sig, value, true, true))) r = await send();
       if (!r.ok) return localMessage(r.error) || tr('t.could-not-save-it.8bcc87', 'Could not save it', '保存できませんでした');
       const err = (r.messages || []).find((m) => m.type === 'error');
       if (err) return localMessage(err.text);
@@ -26576,7 +26585,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         const k = await sheet(shown + ' = ' + clip(toDisplay(fn ? d.expr : d.value), 60) + (d.temporary ? '  ' + tr('t.temporary.145fc2', '(temporary)', '（一時的）') : ''), acts);
         if (k === 'graph') { graphOf(d.name + (hasVar(d.expr, 'y') ? '(x, y)' : '(x)')); return; }
         if (k === 'keep') {
-          const e = (fn && noArgument(d.expr)) || await defineAgain(kind, d.name, d.sig || d.name, fn ? d.expr : d.value, false);
+          const v = fn ? savedForm(d) : d.value, e = (fn && noArgument(v)) || await defineAgain(kind, d.name, d.sig || d.name, v, false);
           if (fn && !e) tempFuncs.delete(d.name); // await-ok: after the engine's answer to this definition, in the order sent
           toast(e || tr('t.saved.c0ae8f', 'Saved', '保存しました'), e ? 4000 : undefined);
           await changed();

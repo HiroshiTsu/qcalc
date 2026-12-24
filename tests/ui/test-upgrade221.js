@@ -29,6 +29,9 @@ function differ(was, now, parts) {
     if (k === 'after') continue;
     // (2.3.0: the minus of the range under the 3D graph is −, and the example of the heart has its name in German)
     if (k === '3d') { const m = (l) => JSON.parse(JSON.stringify(l).replace(/([：:] ?)-(?=\d)/g, '$1−').replace(/,?"Herz in 3D"/g, '')); a = m(a); b = m(b); }
+    // (from 2.2.1, 2.3.0: a word of a table, "Brot", was read as units there; the m of a formula is written meter when the user has an m, NG-364)
+    if (k === 'memo') [a, b] = [a, b].map((x) => JSON.parse(JSON.stringify(x).replace(/"[^"]*rWb·bits",?/g, '')));
+    if (k === 'physics') b = JSON.parse(JSON.stringify(b).replace(/meter/g, 'm'));
     if (k === 'history') [a, b] = [a, b].map((l) => l.map((h) => { const o = Object.assign({}, h); delete o.uses; return o; }));
     // (PW-a, the owner's decision of 12-22: a date is words, so the total of the first column of the table is now that of "Version 2.2" alone,
     // read as units; 2.2.0 added 22.12.2026 to it as 22.122026 and said that the units are mixed)
