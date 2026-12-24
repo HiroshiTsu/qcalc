@@ -13,9 +13,9 @@ export const LONG: ReadonlySet<string> = set('abampere+ abcoulomb+ abhenry+ aboh
 /** The long names of units made of others: no prefix before them. */
 export const COMPOSITE: ReadonlySet<string> = set('cucm cuin cum millidarcy recf recm sqdeg sqft sqin sqkm sqm sqmi');
 /** The short names that a short prefix may stand before (μBa, kpsi): letter for letter. One letter: only those that are not a to z. */
-export const SHORT: ReadonlySet<string> = set('AMU Ba Bi Bq Btu CC Ci Da Fr Gal Gy Ha Hart Hz Mx Np Oe PS Pa RU Rd Ry St Sv TOR Torr Wb abA abC abH abV abΩ amp arcmin arcsec atm au bbl bu cal cc cd cfm cfs ch cwt cyc dB dBW dBm'
-  + ' da dd deg dr dyn eV esu fc ft fur gTNT gal gf gi gph gpm gr gra ha hp hr hrs in inHg inWC iwg kat kmph kph ksi lb lbf li lm lx ly mHg mWC mi min mmHg mol mpg mph mwg nmi oC oF oR'
-  + ' oRa oz ozf pc pdl ph pk pla psi pt pts pwt rad rd rem rev rpm sb sr statC statV statΩ tTNT tbsp th thm tr tsp yd yr Å Ω ℓ Ω K Å');
+export const SHORT: ReadonlySet<string> = set('AMU Ba Bi Bq Btu CC Ci Da Fr Gal Gy Ha Hart Hz Mx Np Oe PS Pa RU Rd Ry Sh St Sv TOR Torr Wb abA abC abH abV abΩ amp arcmin arcsec atm au bbl bu cal cc cd cfm cfs ch cwt cyc dB dBW'
+  + ' dBm da dd deg dr dyn eV esu fc ft fur gTNT gal gf gi gph gpm gr gra ha hp hr hrs in inHg inWC iwg kat kmph kph ksi lb lbf li lm lx ly mHg mWC mi min mmHg mol mpg mph mwg nmi oC oF'
+  + ' oR oRa oz ozf pc pdl ph pk pla psi pt pts pwt rad rd rem rev rpm sb sr statC statV statΩ tTNT tbsp th thm tr tsp yd yr Å Ω ℓ Ω K Å');
 /** The names that no prefix stands before and that are no long names above, letter for letter: the codes of the currencies, the short names of units made of others (ksi). */
 export const FIXED: ReadonlySet<string> = set('AED AFN ALL AMD ANG AOA ARS ATS AUD AWG AZN BAM BBD BDT BEF BGN BHD BIF BMD BND BOB BRL BSD BTC BWP BYN BYR BZD CAD CDF CHF CLP CNY COP CRC CUP CVE CYP CZK DEM DJF DKK DOP DZD EEK'
   + ' EGP ERN ESP ETB EUR FIM FJD FKP FRF GBP GEL GGP GHS GIP GMD GNF GRD GTQ GYD HKD HNL HRK HTG HUF IDR IEP ILS INR IQD IRR ISK ITL JMD JOD JPY KES KGS KHR KMF KPW KRW KWD KYD KZT LAK'

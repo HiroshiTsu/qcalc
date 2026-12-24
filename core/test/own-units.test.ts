@@ -5,7 +5,7 @@ import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 import { FIXED, MONEY, SHORT, LONG } from '../src/units.ts';
-import { isEngineUnit, unitsKept, unitsBeside, unitTaken, constantsKept, ownFactors } from '../src/vars.ts';
+import { engineName, isEngineUnit, unitsKept, unitsBeside, unitTaken, constantsKept, ownFactors } from '../src/vars.ts';
 
 const LETTERS = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVW'.split('');
 const written = (s: string): string => { const n = parse(s); return n.k === 'refused' ? 'refused' : String(forEngine(n as Tree)); };
@@ -47,4 +47,12 @@ test('OU4 a value typed in a tool: the unit beside its number is the unit, a nam
 test('OU5 G and c of a formula are the constants; the places of the values stay', () => {
   withNames(['G', 'c', 'm'], () => { assert.equal(constantsKept('G*{M}*{m}/{r}^2'), 'newtonian_constant*{M}*{m}/{r}^2'); assert.equal(constantsKept('planck*c/{c}'), 'planck*speed_of_light/{c}'); });
   assert.equal(constantsKept('G*{M}'), 'G*{M}');
+});
+test('OU6 a variable with the short name of a unit, not only of the letters a to z, has a name of its own in the engine; hrs, pts and °Ra are not cut at it (NG-443)', () => {
+  for (const n of [...SHORT, 'm', 's', 'g']) assert.equal(engineName(n), n + '__v', n);
+  for (const n of ['\u2126', '\u03a9', '\u212a', '\u212b', '\u00c5', 'ℓ', 'Sh', 'hr']) assert.ok(engineName(n).endsWith('__v'), n);
+  assert.equal(engineName('q'), 'q');
+  for (const [v, t] of [['hr', '7 hrs'], ['pt', '7 pts'], ['oR', '7 oRa']]) { const was = written(t!); withNames([v!], () => assert.equal(written(t!), was, t)); }
+  withNames(['hr'], () => { assert.equal(written('7 hr'), '7*hr__v'); assert.equal(written('hrx'), 'hr__v*x'); });
+  withNames(['ab'], () => assert.equal(written('7 abh'), '7*ab*h'));
 });
