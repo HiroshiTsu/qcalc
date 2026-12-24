@@ -28,4 +28,4 @@
 
 ## 流した試験
 
-npm test 520 / 0、check:core・app・types・ratchet、reading-cross（decided 836、誤り 0）。against-old（2.2.0 との比べ）の結果は板に書く。流していない：全体試験、実機、function-forms。
+npm test 520 / 0、check:core・app・types・ratchet、reading-cross（decided 836、誤り 0）。against-old --texts table（7,225 式、2.2.0 との比べ）：この枝の変更で理由のない違いは 0（残る 6 つは NG-371 の % の書き方で、fix/known-230 で直っている）。流していない：全体試験、実機、function-forms、against-old の全部の文。
