@@ -2345,10 +2345,10 @@
   function applyCompactKeys() {
     const kp = $('#keypad'), t = $('#tb-toggle');
     if (!kp || !t) return;
-    const on = compactKeys(), open = on && store.get('qalc.tbopen', false) === true;
+    const big = compactKeys(), on = big || lowScreen(), open = on && store.get('qalc.tbopen', false) === true;
     kp.classList.toggle('kb-compact', on);
     kp.classList.toggle('tb-open', open);
-    document.documentElement.classList.toggle('big-keys', on);
+    document.documentElement.classList.toggle('big-keys', big);
     try { applyKeyHints(); } catch (e) { } // ((1.19.0) no small letters with the compact keys; at the start the themes come later: applyTheme)
     t.hidden = !on;
     t.setAttribute('aria-expanded', String(open));
@@ -3336,6 +3336,34 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(again, () => {});
     again();
   })();
+  // ------- a very low screen (a split screen, a small phone): the keys in the room there is
+  // ((2.3.0, NG-847, D-170) under 560 px, with the keys below the field, the last row (0 and =) went under the edge of the screen: 41 px of it at 430. What stays, in this order: a line of
+  // the field, the figures and =, a line of the history. So the row of x , ans is folded (the ⌨ at the end of the tabs opens it, as with large letters), and the rows of the keys get
+  // lower, from 48 px down to 36 (4 px between them). Worked out from the screen as it is with nothing set, each time)
+  const LOW_SCREEN = 560, LOW_KEEP = { field: 80, line: 48, key: 36 };
+  const lowScreen = () => document.documentElement.classList.contains('low-screen');
+  function fitLowKeys() {
+    const root = document.documentElement, app = document.getElementById('app'), kp = document.getElementById('keypad'), grid = document.getElementById('grid'), hist = document.getElementById('history');
+    if (!app || !kp || !grid || !hist) return;
+    const h = window.innerHeight, was = lowScreen();
+    if (h >= LOW_SCREEN && !was) return;
+    kp.classList.remove('low-keys');
+    const on = h < LOW_SCREEN && !!grid.offsetParent && !document.body.classList.contains('kbd') && kp.getBoundingClientRect().left < hist.getBoundingClientRect().right - 1; // (else the keys are beside the field, away, or the phone's)
+    root.classList.toggle('low-screen', on);
+    if (on !== was) applyCompactKeys();
+    if (!on) return;
+    // (what is above the keys and as high as it is, the bar, the pane of Conversion, the stack of RPN, and the least of the field and of the history)
+    let above = LOW_KEEP.line;
+    for (const e of /** @type {NodeListOf<HTMLElement>} */ (app.querySelectorAll(':scope > *'))) if (e !== hist && e !== kp && e.offsetParent) above += e.classList.contains('entry') ? LOW_KEEP.field : e.offsetHeight;
+    const rows = getComputedStyle(grid).gridTemplateRows.split(' '), tall = parseFloat(rows[0]) || 48, over = kp.offsetHeight + above - h; // num-ok: draw
+    if (over > 0) { kp.style.setProperty('--low-key', Math.max(LOW_KEEP.key, Math.floor(tall - over / rows.length)) + 'px'); kp.classList.add('low-keys'); }
+    root.style.setProperty('--keys-h', kp.offsetHeight + 'px');
+  }
+  (() => {
+    const grid = document.getElementById('grid'), kp = document.getElementById('keypad');
+    if (grid && kp && typeof ResizeObserver === 'function') { const o = new ResizeObserver(fitLowKeys); o.observe(grid); o.observe(kp); } // (another page of keys, Simple, Conversion, the keys back from the bar)
+  })();
+  onScreen(6.5, fitLowKeys);
   // ------- Simple, Functions, Convert: what the keys and the field are for (KM)
   // ((2.3.0, feature/ui-230, proposal 1, D-122 and D-129) three choices. Functions: the calculator as it was, where everybody
   // starts, those who use QCalc already and a new device. Simple: twenty large keys, as any pocket calculator (AC ( ) % ÷ at the top, ⌫
@@ -5648,7 +5676,8 @@
     clearTimeout(flashTimer);
     keptNoEl.textContent = trf('t.recorded.d9d12c', '✓ #{0} recorded', '✓ #{0} 記録', h.n);
     keptNoEl.classList.add('kept-ok');
-    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) keptNoEl.textContent = '#' + h.n; }, 1500);
+    keptFit();
+    flashTimer = setTimeout(() => { keptNoEl.classList.remove('kept-ok'); if (kept && kept.h === h) { keptNoEl.textContent = '#' + h.n; keptFit(); } }, 1500); // ((2.3.0, NG-846) the room of the words is the expression's again)
   }
   // ((2.2.2, NG-846) the answer kept, cut to its room: always from the answer as it is, not from what the last cut left of it (its digits in a box of their own, smaller letters, or a
   // fraction written as text because the screen was low: it stayed text when the screen was high again)
@@ -35148,7 +35177,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     if (cut) entryBox.style.maxHeight = Math.max(ENTRY_LEAST, Math.floor(e.height - over)) + 'px';
     entryBox.classList.toggle('capped', cut);
     // ((2.2.2, NG-152) the names to choose stay at its bottom while it is cut, where a line of the expression has room above them: they were under the cut, out of sight)
-    const names = $('#suggest'), low = cut && !names.hidden ? names.offsetHeight : 0;
+    const names = $('#suggest'), low = cut && !names.hidden && names.offsetParent ? names.offsetHeight : 0;
     entryBox.classList.toggle('names', low > 0 && entryBox.clientHeight - low >= NAMES_LEAST);
     if (cut) entryBox.scrollTop = at;
     if (cut && entryBox.style.maxHeight !== was) fieldInSight();
