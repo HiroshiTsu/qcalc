@@ -29,15 +29,17 @@ O QCalc é uma calculadora em que você digita uma expressão como a escreveria 
 :mistake: A letra x é uma variável, não “vezes”. Multiplique com a tecla × (ou *).
 
 ## new-2-3 | Novidades da 2.3
-No QCalc 2.3 você escolhe a primeira tela de acordo com o que faz, e as fórmulas dos gráficos também são digitadas com as teclas da calculadora.
-- **Simples, Funções, Conversão**: três botões acima das teclas. [[Simple]] tem vinte teclas grandes, [[Functions]] é a tela de antes e [[Conversion]] converte unidades e moedas. Começa em [[Functions]], e a sua escolha é mantida ([Simples, Funções, Conversão](#key-modes)).
+No QCalc 2.3 você troca de tela no canto superior esquerdo, e assim sobra mais espaço para o histórico. Há gráficos para o trabalho e o dia a dia, e as fórmulas dos gráficos também são digitadas com as teclas da calculadora.
+- **Simples, Científica, Conversão**: toque em [[Scientific (keys)]] ▾, no canto superior esquerdo, e escolha a tela na lista. [[Simple]] tem vinte teclas grandes, [[Scientific (keys)]] é a tela de antes e [[Conversion]] converte unidades e moedas. Começa em [[Scientific (keys)]], e a sua escolha é mantida ([Simples, Científica, Conversão](#key-modes)).
+- **Gráficos para o trabalho e o dia a dia**: a fileira [[Work and daily life]], embaixo do gráfico 2D, tem [[Monthly savings]], [[Break-even point]], [[Loan balance]], [[Stopping distance]] e [[Length of the day]]. Toque em um e mova os controles deslizantes; o resultado aparece embaixo do gráfico. O gráfico 3D (QCalc Pro) tem [[Best price]], [[Box with least material]] e [[Heat in a plate]]. Há também novos exemplos para olhar: [[Butterfly]], [[Flower pattern]], [[Mountains]] e [[Solid heart]] ([Gráfico 2D](#graph-2d)).
 - **Teclas para as fórmulas**: toque em um campo de fórmula, nos gráficos, nas ferramentas, na estatística, nas notas de cálculo ou nas suas variáveis, e as teclas da calculadora aparecem. Com o teclado do celular também fica acima uma fileira com ^, =, √ e os sinais matemáticos ([Teclas para os campos de fórmulas](#field-keys)).
 - **[[View whole]]**: os algarismos de uma resposta longa usam toda a largura da tela, com a expressão uma só vez e uma fileira de botões ([Ler a resposta](#results)).
 - **Um botão para colar**: depois de copiar um número ou uma expressão em outro app, [[Paste]] aparece abaixo do campo vazio. O que foi copiado só é lido quando você toca nele ([Digitar uma expressão](#typing)).
 - **Nomes de variáveis**: uma variável com o nome de uma unidade ou constante (m, s, c) não muda mais as outras. Depois de `m := 5 kg`, `2 km to m` não podia ser calculado nas versões anteriores; agora dá 2000 m. Nomes com algarismos pequenos, como `x₁ = 5`, agora também valem nas notas de cálculo ([Suas variáveis e funções](#variables)).
 - **Mensagens no seu idioma**: algumas mensagens do motor de cálculo apareciam em inglês. Todas as que ele pode dar foram verificadas, e as mostradas na tela agora estão no idioma escolhido.
 - **Leitores de tela**: com o TalkBack e outros, você pode ir de título em título nas configurações e na calculadora. O botão do ângulo diz o que é (“Unidade de ângulo: RAD”), e ⋯ no histórico diz o número da linha.
-- **Os botões do topo**: em [[Functions]], além da unidade de ângulo, só aparecem os que você mudou em relação à configuração inicial.
+- **Os botões do topo**: em [[Scientific (keys)]], além do ângulo e dos dígitos, só aparecem os que você mudou em relação à configuração inicial.
+- **O botão do ângulo e dos dígitos**: “RAD · 15 alg. ▾”, no topo, abre uma lista com a unidade de ângulo, exato ou aproximado, a base dos resultados e a precisão. Cada um muda com dois toques. Em [[Simple]] e [[Conversion]] ele mostra só os dígitos, “15 alg. ▾” ([A tela](#screen)).
 - **Nomes nas listas**: em funções, unidades e constantes, o nome no seu idioma vem primeiro, quando existe ([Listas](#lists)).
 - **Respostas corrigidas**: depois de `5`, `a := ans` e `7`, `a × 3` dá 15 (antes dava 21). `∫x² dx where x = 2` dá 8/3 + C (antes 4x + C). As respostas das versões anteriores ficam como estão no histórico: refaça os cálculos importantes.
 
@@ -207,15 +209,15 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :svg: main | As partes da tela principal (os números são os da tabela)
 | Nº | Nome | Para que serve |
 | 1 | ☰ (menu) | Abre as ferramentas, os gráficos, as listas, as configurações e mais |
-| 2 | Chips | A unidade de ângulo (RAD, DEG) está sempre lá em [[Functions]]; um toque a troca. Exato ou aproximado, decimal ou hexadecimal e a precisão só aparecem se você os mudou em relação à configuração inicial |
+| 2 | Chips | “RAD · 15 alg. ▾” é a unidade de ângulo e a precisão atuais. Um toque abre uma lista com a unidade de ângulo, exato ou aproximado, a base e a precisão; ela fecha quando você escolhe. Em [[Simple]] e [[Conversion]] ele mostra só os dígitos. Os chips de exato ou aproximado e decimal ou hexadecimal só aparecem se você os mudou em relação à configuração inicial |
 | 3 | 🕘 (menu do histórico) | Busca no histórico, seleciona linhas, exporta, apaga |
 | 4 | Histórico | As expressões e suas respostas, as mais novas embaixo |
 | 5 | Campo de entrada | Onde você digita. A resposta enquanto você digita (a prévia) aparece embaixo |
 | 6 | Páginas de teclas | Alternam entre as cinco páginas 123, Funções, Cálculo, Matriz e ≦∈α (símbolos) |
 | 7 | Teclas | Dígitos, operadores e funções |
 | 8 | Tecla = | Calcula e guarda a expressão e a resposta no histórico |
+| 9 | [[Scientific (keys)]] ▾ | Troca a tela: uma lista com [[Simple]], [[Scientific (keys)]] e [[Conversion]] ([Simples, Científica, Conversão](#key-modes)) |
 :shot: main | A tela principal (os números são os da tabela)
-:tip: [[Simple]], [[Functions]] e [[Conversion]], acima das teclas, trocam a tela ([Simples, Funções, Conversão](#key-modes)).
 :tip: Em um celular com tamanho de texto grande, a fileira de cima das teclas (x, ans, as setas, ⌨) fica escondida. ⌨ na ponta direita das abas a mostra.
 :tip: As teclas têm 48 dp ou mais, para serem fáceis de tocar. Em telas mais estreitas que 394 dp (a maioria dos celulares na vertical, um celular de 640 × 360 dp na horizontal, tablets de 600 a 729 dp de largura na vertical), as oito teclas da fileira de cima têm de 37 a 46 dp de largura; elas têm 48 dp de altura, e um toque ao redor delas também vale.
 :tip: Com o celular na horizontal, a barra do topo (☰, os seletores, 🕘) fica só sobre o histórico, e as teclas usam toda a altura da tela.
@@ -229,7 +231,7 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 :step: Escreva unidades e moedas pelo nome (`5 km`, `100 USD`). Converta com “to” (`5 km to mi`).
 :step: Pressione [[!=]] para calcular.
 :example: `2^10` → `= 1024`, `5!` → `= 120`, `sin(30°)` → `= 1/2`
-:tip: RAD ou DEG, no alto, é a unidade de ângulo: `sin(30)` é 1/2 em graus e ≈ −0,988 em radianos. Em radianos, uma linha sob a resposta avisa quando o ângulo é comum em graus (15, 30, 45 … 360). Para usar graus, toque em RAD ou escreva `sin(30°)`, calculado em graus nos dois casos.
+:tip: RAD ou DEG, no alto, é a unidade de ângulo: `sin(30)` é 1/2 em graus e ≈ −0,988 em radianos. Em radianos, uma linha sob a resposta avisa quando o ângulo é comum em graus (15, 30, 45 … 360). Para usar graus, toque em RAD e escolha DEG na lista, ou escreva `sin(30°)`, calculado em graus nos dois casos.
 :tip: “in” entre um valor e uma unidade é a polegada, como o motor lê: `5 km in m` é 5 km × 1 in × 1 m = 127 m³. Uma linha embaixo da resposta avisa e oferece `5 km to m`; um toque coloca isso no campo. Para converter, escreva “to”.
 :tip: Um operador ao qual falta um valor, como em `2+*3`, interrompe o cálculo, e uma mensagem diz onde ele falta. O que sobra no fim, como em `5+`, é deixado de lado (= 5) e avisado embaixo da resposta.
 :tip: ÷ × + e parecidos em um campo de entrada vazio continuam a partir da última resposta, “ans”.
@@ -383,18 +385,20 @@ O QCalc 1.18 é uma calculadora para estudar matemática e física. Tudo é grá
 
 # keys | Teclas e ajuda para digitar
 
-## key-modes | Simples, Funções, Conversão
-:what: Os três botões acima das teclas escolhem a primeira tela de acordo com o que você faz. A escolha é mantida ao abrir o app de novo.
+## key-modes | Simples, Científica, Conversão
+:what: [[Scientific (keys)]] ▾, no canto superior esquerdo, escolhe a tela de acordo com o que você faz. A escolha é mantida ao abrir o app de novo.
 | Tela | Conteúdo |
 | [[Simple]] | Vinte teclas grandes: algarismos, + − × ÷, ( ), %, ⌫, AC e =. Para as contas do dia a dia |
-| [[Functions]] | A tela de antes, com cinco páginas de teclas ([As páginas de teclas](#key-pages)). É a inicial |
+| [[Scientific (keys)]] | A tela de antes, com cinco páginas de teclas ([As páginas de teclas](#key-pages)). É a inicial |
 | [[Conversion]] | Unidades e moedas: comprimento, peso, temperatura, dinheiro e mais, com as mesmas teclas de números |
-:step: Toque em [[Conversion]], escolha no topo o tipo de grandeza e depois as duas unidades.
+:step: Toque em [[Scientific (keys)]] ▾, no canto superior esquerdo (é o nome da tela em que você está), e escolha na lista.
+:step: Em [[Conversion]], escolha no topo o tipo de grandeza e depois as duas unidades.
 :step: Digite um número e o outro lado mostra o valor na hora. [[!=]] guarda no histórico. Depois, `ans` é esse valor.
 :shot: modes | A tela [[Conversion]]
 :example: [[Conversion]]: 5 km → 3,106856 mi
 :tip: ( ) em [[Simple]] é uma só tecla: ela põe um parêntese de abertura ou de fechamento, conforme a expressão.
-:tip: O histórico é o mesmo em todas as telas. As teclas de funções e sinais e ⌨ estão em [[Functions]]. Enquanto um formulário com caixas □ está aberto, as teclas são as de [[Functions]]; ao fechar, a sua tela volta.
+:tip: O histórico é o mesmo em todas as telas. As teclas de funções e sinais e ⌨ estão em [[Scientific (keys)]]. Enquanto um formulário com caixas □ está aberto, as teclas são as de [[Scientific (keys)]]; ao fechar, a sua tela volta.
+:tip: Enquanto um formulário com caixas □ está aberto, o botão do canto superior esquerdo não pode ser tocado.
 
 ## key-pages | As páginas de teclas
 :what: As teclas ficam em cinco páginas, trocadas com as abas acima delas.
@@ -708,7 +712,7 @@ As fórmulas:
 :tip: Toque na linha do resultado para colocar “5 km to mi” no campo de entrada ou guardá-lo no histórico.
 :tip: Aberta por [[Convert…]] embaixo de uma resposta do histórico, a conversão começa com o valor e a unidade dessa resposta (a moeda, para dinheiro).
 :tip: Unidades raramente usadas (unidades de Planck, unidades atômicas, antigas medidas francesas e parecidas) ficam fora das listas; digitadas no campo de entrada, elas ainda funcionam.
-:tip: Para converter sem sair da calculadora, toque em [[Conversion]] acima das teclas ([Simples, Funções, Conversão](#key-modes)).
+:tip: Para converter sem sair da calculadora, toque em [[Scientific (keys)]] ▾, no canto superior esquerdo, e escolha [[Conversion]] ([Simples, Científica, Conversão](#key-modes)).
 
 ## shapes | Formas: área, volume, comprimento
 :what: Escolha uma forma pela imagem e digite suas medidas: aparecem a área, o perímetro, o volume e a área da superfície.
@@ -876,6 +880,7 @@ As fórmulas:
 :tip: As letras com controle deslizante vão de a a z e de A a Z, uma letra cada, exceto e, i, t, x, y e E, I, X, Y. Os valores delas valem só neste gráfico: na calculadora, a continua sendo o are, c a velocidade da luz e g o grama. Uma variável com um valor seu (como k := 2) mantém esse valor, e uma letra usada como função, como f em f(x), não ganha controle. Escreva uma letra separada de x: `a x` ou `a*x` (`ax` é um nome só).
 :tip: [[Calculus ▾]] dá a derivada, as tangentes, os zeros e os extremos.
 :tip: Toque em um exemplo embaixo do gráfico para desenhá-lo. Quando o gráfico está fora de vista, a página volta até ele.
+:tip: Ajuste os controles deslizantes de um gráfico da fileira [[Work and daily life]] para os seus números. Em [[Monthly savings]], a é o valor por mês e r os juros ao ano (%). O significado das letras e uma linha com o resultado ficam embaixo do gráfico. Impostos e taxas não estão incluídos.
 :tip: Com o celular na horizontal, os campos e botões ficam à esquerda e o gráfico à direita, para você ver os dois. O gráfico 3D e a área e o comprimento funcionam do mesmo jeito.
 
 ## area-length | Área e comprimento
@@ -924,6 +929,7 @@ As fórmulas:
 :tip: Em um aparelho sem WebGL 2, o 3D é desenhado como antes; então [[See-through]] não pode ser pressionado e diz “[[Not available on this device]]”.
 :tip: [[Partial derivatives ▾]] desenha ∂f/∂x e ∂f/∂y.
 :tip: As letras das fórmulas também ganham controles deslizantes no gráfico 3D (QCalc Pro).
+:tip: A fileira [[Work and daily life]], embaixo do gráfico, tem [[Best price]], [[Box with least material]] e [[Heat in a plate]]. O significado de x, y e da altura está escrito embaixo do gráfico.
 
 ## volume-3d | Volume e superfície (3D)
 :what: O volume sob uma superfície do gráfico 3D (ou entre duas superfícies) e a área da superfície.
@@ -970,7 +976,7 @@ As fórmulas:
 :step: A resposta aparece embaixo; [[!=]] a guarda no histórico.
 :shot: form | O formulário de uma integral
 :example: ∫ x² sin(x) dx de 0 a π → `= π² − 4`, depois `≈ 5,869 604 401 089 36`
-:note: Os exemplos com sin desta página estão em radianos. Em graus (DEG), x conta como graus e π/180 entra nas respostas: a derivada de sin(x) passa a ser π cos(x)/180. Toque na unidade de ângulo, no alto, até aparecer RAD, ou escreva `sin(x rad)`, em radianos com qualquer configuração.
+:note: Os exemplos com sin desta página estão em radianos. Em graus (DEG), x conta como graus e π/180 entra nas respostas: a derivada de sin(x) passa a ser π cos(x)/180. Toque em DEG, no topo, e escolha RAD na lista, ou escreva `sin(x rad)`, em radianos com qualquer configuração.
 :tip: Um limite pode ser [[Both sides]], [[From the right (+)]] ou [[From the left (−)]].
 :step: taylor ([[Taylor series]]) na página [[Calculus]] recebe uma função f(x), um centro a (0 no início) e um grau n (5 no início, até 20) e dá o polinômio de Taylor do menor grau para cima, como `x − x³/6 + x⁵/120 + O(x⁶)`. Os coeficientes ficam exatos onde possível (frações, √, π). `taylor(sin(x); x; 0; 5)` digitado no campo de entrada também funciona.
 :step: [[Compare in a graph]] desenha juntos no gráfico 2D a função e seu polinômio de Taylor.

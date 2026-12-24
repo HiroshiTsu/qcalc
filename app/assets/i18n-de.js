@@ -2,7 +2,9 @@
 (window.QCALC_I18N = window.QCALC_I18N || {})["de"] = () => ({
   texts: {
     // 2.3.0 (docs/230): the card of what is new
-    "t.choose-the-screen-above-the.a9024b": "Wähle über den Tasten den Bildschirm: Einfach (große Tasten), Funktionen oder Umrechnen (Einheiten und Währungen)",
+    "t.the-button-at-the-top-left.070001": "Der Schalter oben links wechselt den Bildschirm: Einfach (große Tasten), Wissenschaftlich oder Umrechnen. Vom Verlauf ist mehr zu sehen",
+    "t.graphs-for-work-and-daily.7c5887": "Graphen für Beruf und Alltag: monatlich sparen, ein Kredit, der Break-even-Punkt, der Anhalteweg. Stelle die Schieberegler auf deine eigenen Zahlen",
+    "t.the-button-with-the-angle.2099b9": "Der Schalter mit Winkel und Stellen („RAD · 15 St.“) öffnet eine Liste: Winkeleinheit, exakt oder genähert, Zahlensystem und Stellen",
     "t.formulas-are-typed-with-the.aeff96": "Formeln gibst du überall mit den Tasten des Rechners ein, auch bei Graphen, Werkzeugen und Notizen: ^, =, √, ∫ und mehr",
     "t.some-answers-were-corrected.5aea24": "Einige Ergebnisse wurden korrigiert: ∫x² dx where x = 2 ist 8/3 + C, nicht 4x + C. Die Ergebnisse im Verlauf bleiben unverändert: Rechne wichtige bitte neu",
     "t.also-new-in-2-2-1.6ef636": "Auch neu in 2.2.1",
@@ -615,8 +617,8 @@
     "t.high.b1a595": "Hoch",
     "t.embedded.0fd17b": "Eingebettet",
     "t.months.200dcd": "Monate",
-    "t.break-even-point.2c8738 (sample)": "Break-even-Punkt",
     "t.break-even-point.2c8738": "Break-even-Punkt",
+    "t.break-even-point.2c8738 (graph)": "Break-even-Punkt",
     "t.totals.65222d": "Summen",
     "t.sales.59248c": "Umsatz",
     "t.depreciation.599edd": "Abschreibung",
@@ -2043,7 +2045,7 @@
     "t.work-and-daily-life.a892ab": "Beruf und Alltag",
     "t.work-and-daily-life-tap-one.0bba82": "Beruf und Alltag (zum Zeichnen antippen)",
     "t.work-and-daily-life-tap-one.a90cad": "Beruf und Alltag (antippen, dann die Regler bewegen)",
-    "t.upper-line-a-put-in-every.6ea698": "Obere Linie: jeden Monat a eingezahlt bei r % im Jahr, nach x Jahren. Gerade Linie: was eingezahlt wurde",
+    "t.upper-line-a-put-in-every.6ea698": "Obere Linie: jeden Monat a eingezahlt bei r % im Jahr, nach x Jahren. Gerade Linie: was du eingezahlt hast",
     "t.a-month-at-after-30-years.b0577c": "{0} im Monat bei {1} %: nach 30 Jahren {2} (eingezahlt: {3}, Gewinn: {4})",
     "t.sales-c-x-and-costs-a-b-x.b3dce3": "Umsatz c x und Kosten a + b x für x Stück: a die festen Kosten, b die Kosten für eines, c sein Preis",
     "t.from-pieces-on-the-sales.8eb3c4": "Ab {0} Stück deckt der Umsatz die Kosten (Umsatz {1})",

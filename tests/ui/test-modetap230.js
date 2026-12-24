@@ -7,6 +7,8 @@
 //   MT03 while the form of ∫ is open, while a line of the history is edited, with the phone's keyboard: what was typed stays
 //   MT04 what moves the screen when the finger is lifted: the keys folded away and back, the row above the keys, ⌨, the pages, a line of the history: nothing else
 //        is pressed (the click of the touch falls on what was touched, or on nothing)
+//   MT05 the list of the chip "RAD · 15 digits" (D-169) in Simple, Scientific and Conversion: every choice in it, and closed without one (Cancel, beside it,
+//        back, Other… and Cancel): what is being typed and its caret stay, no key is pressed, and what is typed next goes to the caret
 //   MT-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-modetap230.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -29,7 +31,7 @@ async function fresh(b, w, h, settings, mode) {
 const type = async (p, conv) => { if (conv) return; await p.keyboard.type(text, { delay: 15 }); await sleep(300); for (let i = 0; i < 2; i++) await p.keyboard.press('ArrowLeft'); await sleep(300); };
 (async () => {
   const b = await chromium.launch();
-  const bad = { 1: [], 2: [], 3: [], 4: [] }; let n = 0, lists = 0, others = 0, presses = 0;
+  const bad = { 1: [], 2: [], 3: [], 4: [], 5: [] }; let chips = 0, n = 0, lists = 0, others = 0, presses = 0;
   try {
     for (const [w, h] of SCREENS) for (const settings of [{ natural: true }, { natural: false }, { natural: true, textbook: true }].slice(0, w === 411 || ALL ? 3 : 1)) {
       const H = await fresh(b, w, h, settings, 'func'), p = H.page, name = w + 'x' + h + ' ' + JSON.stringify(settings);
@@ -91,11 +93,28 @@ const type = async (p, conv) => { if (conv) return; await p.keyboard.type(text, 
       }
       await H.ctx.close();
     }
+    // the list of the chip at the top
+    const typing = (p) => p.evaluate(() => { const q = [...document.querySelectorAll('#convpane input')].filter((x) => x.getClientRects().length), a = document.activeElement, e = q.length ? (q.includes(a) ? a : null) : document.getElementById('expr'); return { where: q.length ? 'conv' : 'expr', focus: q.length ? !!e : a === e || a.id === 'mlfield', v: e && e.value, a: e && e.selectionStart, expr: document.getElementById('expr').value, sheet: document.getElementById('sheet').classList.contains('open'), over: document.querySelectorAll('.panel.open').length, mode: document.getElementById('mode-btn').dataset.mode, tab: (document.querySelector('#pages .on') || {}).id || '' }; });
+    for (const [w, h] of ALL ? SCREENS : [SCREENS[0], SCREENS[3]]) for (const mode of ['func', 'easy', 'conv']) {
+      const H = await fresh(b, w, h, { natural: w !== 360 }, 'func'), p = H.page; await type(p);
+      if (mode !== 'func') { await keyMode(p, mode); await sleep(900); }
+      if (mode === 'conv') { await p.keyboard.type('250', { delay: 15 }); await p.keyboard.press('ArrowLeft'); await sleep(500); }
+      const keys = ['approx:exact', 'approx:auto', 'base:16', 'base:10', 'precision:30', 'precision:15', '(cancel)', '(beside)', '(back)', '(other)'].concat(mode === 'func' ? ['angle:deg', 'angle:gra', 'angle:rad'] : []);
+      for (const k of keys) {
+        const was = await typing(p); await tap(p, '#chip-angle', 550); const list = await typing(p);
+        if (k === '(cancel)') { const sel = '#sheet.open [data-key="cancel"]'; await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'nearest' }), sel); await tap(p, sel); } else if (k === '(beside)') { await p.touchscreen.tap(w / 2, 60); await sleep(700); } else if (k === '(back)') { await p.evaluate(() => window.qalcBack()); await sleep(700); } else if (k === '(other)') { const sel = '#sheet.open [data-key="precision:other"]'; await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'nearest' }), sel); await tap(p, sel, 700); await p.evaluate(() => window.qalcBack()); await sleep(700); } else { const sel = '#sheet.open [data-key="' + k + '"]'; await p.evaluate((s) => document.querySelector(s).scrollIntoView({ block: 'nearest' }), sel); await tap(p, sel, 900); }
+        const now = await typing(p); chips++;
+        const same = (x) => JSON.stringify(Object.assign({}, x)); if (!list.sheet || !was.focus || same(was) !== same(now)) bad[5].push([w + 'x' + h, mode, k, was, now, list.sheet]);
+      }
+      await p.keyboard.type('5'); await sleep(400); const typed = await typing(p); if (typed.v !== (mode === 'conv' ? '2550' : '12+534')) bad[5].push([w + 'x' + h, mode, 'typed after the lists', typed]);
+      await H.ctx.close();
+    }
   } catch (e) { C.check('MT..', 'the test ran', false, String(e && e.stack || e).slice(0, 700)); }
   C.check('MT01', n + ' ways between Simple, Scientific and Conversion: the expression, its caret and the keys stay', n === (ALL ? 108 : 54) && !bad[1].length, bad[1]);
   C.check('MT02', lists + ' lists closed without a choice', lists === (ALL ? 72 : 36) && !bad[2].length, bad[2]);
   C.check('MT03', others + ' with a form, a line being edited, the phone\'s keyboard', others === 21 && !bad[3].length, bad[3]);
   C.check('MT04', presses + ' touches that move the screen press nothing else', presses >= 40 && !bad[4].length, bad[4]);
+  C.check('MT05', chips + ' uses of the list of the chip at the top: what is typed and its caret stay', chips === (ALL ? 132 : 66) && !bad[5].length, bad[5]);
   C.check('MT--', 'no page errors', !C.errors.length, C.errors.slice(0, 4));
   await b.close(); C.done();
 })();

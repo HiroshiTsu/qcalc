@@ -433,17 +433,7 @@
     if (r.bottom > end) entryBox.scrollTop += Math.min(r.bottom - end, r.top - b.top); else if (r.top < b.top) entryBox.scrollTop -= b.top - r.top;
   }
   if (entryBox && keysEl && typeof ResizeObserver === 'function') { const o = new ResizeObserver(() => fitEntry()); o.observe(entryBox); o.observe(keysEl); }
-  // ((2.2.2, fix/stale-shape-222, NG-846) another screen (the phone turned, its keyboard, a split screen): all that is worked out from the size of the screen and set on the parts of the
-  // main screen, worked out again. Each kept the size of the screen it was made on: the field 48 px high where it is 40, the side of the notation that is cut, the hint of a function on one line or with its description, the
-  // letters of x beside a key that had moved, the line being edited. What is as large as its own box: onSize (0020)
-  const newScreen = () => {
-    if (!kept) { autosize(); if (previewEl.textContent) fitMatrices(previewEl); }
-    onScreen.now(); // (the line being edited, the hint of a function, the lines of RPN, the letters of x: 0150, 0170, 0080)
-    fitEntry();
-  };
-  window.addEventListener('resize', newScreen);
-  // (and when a font of the notation has come: measured with the font of before, the notation was cut on the wrong side the first time, and the number of a line of the history stood 2 px lower)
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { newScreen(); fitMatrices(histEl); });
+  onScreen(7, fitEntry);
   // (1.15.0) the precision chosen at the top: 10, 15, 20, 30, 50, 100 or another; the expression being typed is worked out
   // again at once, the history stays as it is; above 1000 digits it is QCalc Pro, as in the settings
   async function setPrecisionNow(n) {

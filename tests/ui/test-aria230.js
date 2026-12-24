@@ -83,6 +83,8 @@ const steady = (s) => s.replace(/\d{4}(-\d\d-\d\d|年\d{1,2}月\d{1,2}日)( \d{1
     await H.ctx.close();
     H = await mk({ settings: { rpn: true } }); p = H.page; await sleep(600);
     for (const t of ['3', 'ENTER', '4']) { await p.evaluate((x) => [...document.querySelectorAll('#grid .key')].find((k) => k.textContent.trim() === x).click(), t); await sleep(800); } // text-ok: keys
+    // (its answer under the field comes when it is worked out: read before or after it, the tree was another one)
+    await p.waitForFunction(() => /4/.test(document.getElementById('preview').textContent), null, { timeout: 60000 }); await sleep(300);
     await look('rpn'); await H.ctx.close();
   }
   await b.close();

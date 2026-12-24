@@ -19,3 +19,7 @@
 - 画面：test-convfirst230 6/6、test-ui230-modes 59/59、test-ui230-doors 7/7、test-convertanswer221 7/7、test-conv200 13/13。
 - CI の check の段（この機械）：96 段合格。
 - 流していない：CI、全体試験、実機。
+
+## 左上の切り替えに合わせた（12-24 15 時台）
+
+feature/mode-title-230 eb5c7c98 を取り込み、test-convfirst230 を keyMode（lib-review210.js）に直した。製品の直しは同じ。test-convfirst230 6/6、test-ui230-modes 59/59（eb5c7c98 の上）、test-ui230-doors 7/7（75b678b2 の上）。check の段は 75b678b2 の上で 96 のうち 92 合格で、残る 4 つは取り込んだ枝の物（docs-230.md。4 つ目のドイツ語の「Sie」は docs/230 で直した）。

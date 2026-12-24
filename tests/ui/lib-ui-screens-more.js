@@ -20,6 +20,9 @@ module.exports = function more(add, t) {
   add('line-details-row', async (H) => { await last(H); await pick(H, 'details'); await top(H, '#sheet.open .dt-row'); for (let i = 0; i < 10; i++) { await sleep(700); if (await go(P(H), () => { if (document.querySelector('#sheet.open button[data-key]')) return true; const r = document.querySelector('#sheet.open .dt-row'); if (r) r.click(); return false; })) break; } await top(H, '#sheet.open button[data-key]'); }, { opens: ['rowActions'] });
   // (its keys and its field are those of the calculator, counted on calc)
   add('line-edit', async (H) => { await last(H); await pick(H, 'edit'); await P(H).waitForFunction(() => document.querySelector('.h-item.editing'), null, { timeout: 20000 }); }, { tap: false });
+  // (2.3.0: the choice of the keys at the top left; the box of another number of digits, from the list of RAD)
+  add('keys-choice', async (H) => { await go(P(H), () => document.getElementById('mode-btn').click()); await top(H); }, { opens: ['kmChoose'] });
+  add('digits-other', async (H) => { await go(P(H), () => document.getElementById('chip-angle').click()); await sleep(500); await tap(P(H), '#sheet.open [data-key="precision:other"]', 0, true); await top(H); }, { opens: ['precisionOther'] });
   add('steps', async (H) => { await type(P(H), '2x+3=7'); await equals(P(H)); await P(H).evaluate(() => window.qalcBack()); await tap(P(H), '.h-steps [data-step="steps"]', -1, true); await top(H); }, { opens: ['openSteps'] });
   // ---- lines chosen
   const choose = async (H) => { await tap(P(H), '#btn-hist', 0, true); await tap(P(H), '#sheet.open button[data-key="h-select"]', 0, true); await sleep(300); for (let i = 0; i < 2; i++) await P(H).locator('#history .h-item').filter({ visible: true }).nth(-1 - i).tap(); };

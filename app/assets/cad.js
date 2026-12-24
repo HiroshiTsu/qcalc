@@ -474,7 +474,7 @@
     V.draw = () => {
       const W = wrap.clientWidth || 320, H = wrap.clientHeight || 300, dpr = window.devicePixelRatio || 1;
       // ((2.2.2, NG-846) the phone turned: all of the drawing again, or, moved or made larger by hand, what was in the middle there still; it was stretched to the new box)
-      window.QalcOnSize(wrap, () => { if (V.fitted === [V.k, V.ox, V.oy].join()) { V.fit(); return; } V.ox += ((wrap.clientWidth || W) - W) / 2; V.oy += ((wrap.clientHeight || H) - H) / 2; V.draw(); });
+      window.QC.ui.onSize(wrap, () => { if (V.fitted === [V.k, V.ox, V.oy].join()) { V.fit(); return; } V.ox += ((wrap.clientWidth || W) - W) / 2; V.oy += ((wrap.clientHeight || H) - H) / 2; V.draw(); });
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       const g = cv.getContext('2d'), cs = getComputedStyle(document.documentElement);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
