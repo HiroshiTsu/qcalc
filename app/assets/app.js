@@ -1902,7 +1902,7 @@
     const d = histToEnd();
     // (back at the end by scrolling down to it: not when the history, higher with the keys away, holds everything at once)
     if (keysFolded) { if (autoFolded && down && d < 2) keysBackAtEnd(); return; }
-    if (S.fold_scroll === false || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
+    if (S.fold_scroll === false || histEl.gripped || histEdit || histSel || histFiltered() || pinchBusy() || exprEl.inputMode === 'text') return;
     if (window.innerWidth > window.innerHeight || window.matchMedia(TWO_COLS).matches) return;
     // ((1.18.2) only going back: the fling that brought the keys back at the end goes on a little after the history grew shorter by
     // their room, more than a screen from the end again, and folded them at once, back and forth while it went on)
@@ -27090,6 +27090,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // lines whose expression, result or note has the words; "Select" lets lines be tapped to choose
   // them, and a bar at the bottom gives their sum and average (with the unit when they have the
   // same kind of unit) and copies them.
+  QC.grip(histEl, vibrate); // ((2.3.0, feature/hist-grip-230) the ridges at its right edge: where it stands, and a quick way through a long one (qc-num.js))
   const histFiltered = () => !!histQuery.trim();
   const hsInput = el('input', { type: 'search', class: 'hs-input', autocomplete: 'off', spellcheck: 'false', placeholder: tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索'), 'aria-label': tr('t.search-the-history.7d2510', 'Search the history', '履歴を検索') });
   const hsCount = el('span', { class: 'hs-count', 'aria-live': 'polite' });
