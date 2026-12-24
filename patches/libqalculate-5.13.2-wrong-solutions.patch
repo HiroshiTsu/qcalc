@@ -1,4 +1,4 @@
-QCalc 2.3.0 (NG-258, NG-259, NG-447 to NG-459, NG-463, NG-464): solutions that were wrong, missing or no solutions, without a message.
+QCalc 2.3.0 (NG-258, NG-259, NG-379, NG-447 to NG-459, NG-463, NG-464, NG-466): solutions that were wrong, missing or no solutions, and differences of temperature, without a message.
 - MathStructure::isolate_x_sub(): a/x <= -b gave the interval of a/x >= -b when the border is below 0 (1/x <= -1 is -1 <= x < 0, it was x < -1 or x > 0); x^(-2) < 0 has no solution (NG-447).
 - RealRoots, used with newton_raphson(): the solutions of a polynomial were looked for from a few points, and what was not found was not said: x^5 + 20x^4 + 14x^3 + 30x^2 + 23x + 17 = 0 was "false", its solution is -19.35.
   All of them are found now, between the zeros of the derivative, up to the 60th power (NG-448).
@@ -18,6 +18,10 @@ QCalc 2.3.0 (NG-258, NG-259, NG-447 to NG-459, NG-463, NG-464): solutions that w
   cuts are not found there is no answer (NG-258; NG-259 is NG-455).
 - add_lost_solutions(): a system where one equation has one unknown is also solved part by part, and solutions that were lost are put in: 2x = 8 and z = 0 and 2|x| + 4z + 4y/x = 10 was false (NG-463).
 - sqrt(y) >= z is also true where z is below 0, and sqrt(y) < z only where it is not (NG-464).
+- convert_temperature_units(), Calculator::convert(), convertToBaseUnits(), convertToOptimalUnit(): °C and °F written with other units (J/(kg °C), °C/min, 1/°C) are a difference, 1 K and
+  5/9 K. They were taken from 0 K beside a K and in a conversion: 4186 J/(kg °C) * 2 kg * 10 K was 305 J (83.72 kJ), 5 °C/min to K/min was 278.15 K/min. A °C with a number before it stays a
+  temperature: 1 mol * 8.314 J/(mol K) * 25 °C, 2 L/(20 °C) * 300 K, -5 °C + 10 K (NG-379).
+- separate_vector_vars(): a variable made by "where" was freed before its value was read (NG-466, found by AddressSanitizer).
 Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/engine/engine-fixes.cjs (wrong-solutions).
 
 --- a/libqalculate/BuiltinFunctions-algebra.cc
@@ -760,6 +764,105 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  	bool b = mstruct.integrate(m_from, m_to, m_var, rad.eo, vargs.size() >= 4 && vargs[4].number().getBoolean(), true);
  	rad.done(mstruct);
  	return b ? 1 : -1;
+--- a/libqalculate/Calculator-convert.cc
++++ b/libqalculate/Calculator-convert.cc
+@@ -876,8 +876,68 @@
+ 	return false;
+ }
+ 
++// (QCalc, NG-379) 5 °C/min, 5 J/(kg °C), 5 °C^2: °C and °F with other units, or to another power than 1, are a difference of temperature. They are
++// converted as K and °Ra (5 °C/min was 278.15 K/min, 5 J/°C 0.0036 J/K)
++static bool is_shifted_unit(Unit *u) {
++	return u == CALCULATOR->getUnitById(UNIT_ID_CELSIUS) || u == CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT);
++}
++static bool contains_shifted_unit(const MathStructure &m) {
++	if(m.isUnit()) return is_shifted_unit(m.unit());
++	for(size_t i = 0; i < m.size(); i++) if(contains_shifted_unit(m[i])) return true;
++	return false;
++}
++static bool has_temperature_difference(const MathStructure &m) {
++	if(m.isPower()) return m[0].isUnit() && m[0].unit()->baseUnit() == CALCULATOR->getUnitById(UNIT_ID_KELVIN) && !m[1].isOne();
++	if(!m.isMultiplication()) return false;
++	size_t n = 0;
++	bool b = false;
++	for(size_t i = 0; i < m.size(); i++) {
++		if(m[i].isUnit() || (m[i].isPower() && m[i][0].isUnit())) {
++			n++;
++			if((m[i].isUnit() ? m[i].unit() : m[i][0].unit())->baseUnit() == CALCULATOR->getUnitById(UNIT_ID_KELVIN)) b = true;
++			if(has_temperature_difference(m[i])) return true;
++		}
++	}
++	return b && n > 1;
++}
++static void set_temperature_differences(MathStructure &m) {
++	if(CALCULATOR->getUnitById(UNIT_ID_CELSIUS)) m.replace(CALCULATOR->getUnitById(UNIT_ID_CELSIUS), CALCULATOR->getUnitById(UNIT_ID_KELVIN));
++	if(CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT)) m.replace(CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT), CALCULATOR->getUnitById(UNIT_ID_RANKINE));
++}
++static bool use_temperature_differences(const MathStructure &m) {
++	return CALCULATOR->getTemperatureCalculationMode() == TEMPERATURE_CALCULATION_HYBRID && CALCULATOR->getUnitById(UNIT_ID_KELVIN) && CALCULATOR->getUnitById(UNIT_ID_RANKINE) && has_temperature_difference(m);
++}
+ MathStructure Calculator::convert(const MathStructure &mstruct, Unit *to_unit, const EvaluationOptions &eo, bool always_convert, bool convert_to_mixed_units, bool transform_orig, MathStructure *parsed_struct) {
+ 	CompositeUnit *cu = NULL;
++	if(use_temperature_differences(mstruct)) {
++		Unit *u_c = NULL, *u_f = NULL;
++		CompositeUnit cu_new("", "temporary_composite_convert");
++		if(to_unit->subtype() == SUBTYPE_COMPOSITE_UNIT) {
++			for(size_t i = 1; i <= ((CompositeUnit*) to_unit)->countUnits(); i++) {
++				int exp = 1; Prefix *p = NULL;
++				Unit *u = ((CompositeUnit*) to_unit)->get(i, &exp, &p);
++				if(u == getUnitById(UNIT_ID_CELSIUS)) {u_c = u; u = getUnitById(UNIT_ID_KELVIN);}
++				else if(u == getUnitById(UNIT_ID_FAHRENHEIT)) {u_f = u; u = getUnitById(UNIT_ID_RANKINE);}
++				cu_new.add(u, exp, p);
++			}
++		} else if(to_unit == getUnitById(UNIT_ID_CELSIUS)) {
++			u_c = to_unit;
++		} else if(to_unit == getUnitById(UNIT_ID_FAHRENHEIT)) {
++			u_f = to_unit;
++		}
++		if(u_c || u_f || contains_shifted_unit(mstruct)) {
++			MathStructure m(mstruct);
++			set_temperature_differences(m);
++			Unit *u_new = to_unit;
++			if(to_unit->subtype() == SUBTYPE_COMPOSITE_UNIT) {if(u_c || u_f) u_new = &cu_new;}
++			else if(u_c) u_new = getUnitById(UNIT_ID_KELVIN);
++			else if(u_f) u_new = getUnitById(UNIT_ID_RANKINE);
++			m = convert(m, u_new, eo, always_convert, convert_to_mixed_units, transform_orig, parsed_struct);
++			if(u_c) m.replace(getUnitById(UNIT_ID_KELVIN), u_c);
++			if(u_f) m.replace(getUnitById(UNIT_ID_RANKINE), u_f);
++			return m;
++		}
++	}
+ 	if(to_unit->subtype() == SUBTYPE_COMPOSITE_UNIT) cu = (CompositeUnit*) to_unit;
+ 	if(cu && cu->countUnits() == 0) return mstruct;
+ 	int exp1, exp2;
+@@ -1372,6 +1432,7 @@
+ MathStructure Calculator::convertToBaseUnits(const MathStructure &mstruct, const EvaluationOptions &eo) {
+ 	if(!mstruct.containsType(STRUCT_UNIT, true)) return mstruct;
+ 	MathStructure mstruct_new(mstruct);
++	if(use_temperature_differences(mstruct)) set_temperature_differences(mstruct_new);
+ 	if(mstruct.isFunction() && (mstruct.function()->id() == FUNCTION_ID_UNCERTAINTY || mstruct.function()->id() == FUNCTION_ID_INTERVAL)) {
+ 		EvaluationOptions eo2 = eo;
+ 		if(eo.interval_calculation != INTERVAL_CALCULATION_NONE) eo2.interval_calculation = INTERVAL_CALCULATION_SIMPLE_INTERVAL_ARITHMETIC;
+@@ -1955,6 +2016,19 @@
+ }
+ MathStructure Calculator::convertToOptimalUnit(const MathStructure &mstruct, const EvaluationOptions &eo, bool convert_to_si_units) {
+ 	if(has_great_unit_power(mstruct)) return mstruct;
++	if(use_temperature_differences(mstruct) && contains_shifted_unit(mstruct)) {
++		// (NG-379) what keeps its °C is shown with it, as before; what would get a K is converted as K
++		static bool b_keep = false;
++		if(!b_keep) {
++			b_keep = true;
++			MathStructure m(convertToOptimalUnit(mstruct, eo, convert_to_si_units));
++			b_keep = false;
++			if(contains_shifted_unit(m)) return m;
++			m = mstruct;
++			set_temperature_differences(m);
++			return convertToOptimalUnit(m, eo, convert_to_si_units);
++		}
++	}
+ 	EvaluationOptions eo2 = eo;
+ 	//eo2.calculate_functions = false;
+ 	eo2.sync_units = false;
 --- a/libqalculate/MathStructure-calculate.cc
 +++ b/libqalculate/MathStructure-calculate.cc
 @@ -4249,6 +4249,16 @@
@@ -815,7 +918,115 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  				} else if(m[0].isAddition()) {
  					for(size_t i = 0; i < m[0].size();) {
  						if(!m[0][i].contains(x_var)) {
-@@ -2585,10 +2593,9 @@
+@@ -2263,6 +2271,79 @@
+ 		}
+ 	}
+ }
++// (QCalc, NG-379) °C and °F that are written with other units (J/(kg °C), °C/min, 1/°C, °C^2) are a difference of temperature: the same as K
++// and °Ra. They were taken from 0 K, 1 °C as 274.15 K, as soon as a K stood anywhere in the expression: 4186 J/(kg °C) * 2 kg * 10 K was 305 J.
++// A °C with a number before it is a temperature and stays (R * 25 °C, 1000 J/(25 °C), 2 L/(20 °C) * 300 K), as does °C alone.
++static bool is_shifted_unit(const MathStructure &m) {
++	return m.isUnit() && (m.unit() == CALCULATOR->getUnitById(UNIT_ID_CELSIUS) || m.unit() == CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT));
++}
++static bool set_temperature_difference(MathStructure &m) {
++	Unit *u = CALCULATOR->getUnitById(m.unit() == CALCULATOR->getUnitById(UNIT_ID_FAHRENHEIT) ? UNIT_ID_RANKINE : UNIT_ID_KELVIN);
++	if(!u) return false;
++	m.setUnit(u);
++	return true;
++}
++static bool contains_absolute_temperature(const MathStructure &m) {
++	if(m.isUnit()) return !is_shifted_unit(m) && (m.unit() == CALCULATOR->getUnitById(UNIT_ID_KELVIN) || m.unit()->containsRelativeTo(CALCULATOR->getUnitById(UNIT_ID_KELVIN)));
++	if(m.isVariable() && m.variable()->isKnown()) return contains_absolute_temperature(((KnownVariable*) m.variable())->get());
++	if(m.isFunction() && m.function()->id() == FUNCTION_ID_STRIP_UNITS) return false;
++	for(size_t i = 0; i < m.size(); i++) if(contains_absolute_temperature(m[i])) return true;
++	return false;
++}
++// a unit, a power of one, or either with its prefix or number (1000 g for kg)
++static bool is_unit_or_power(const MathStructure &m) {
++	if(m.isUnit()) return true;
++	if(m.isPower()) return is_unit_or_power(m[0]);
++	if(!m.isMultiplication() || contains_absolute_temperature(m)) return false;
++	bool b = false;
++	for(size_t i = 0; i < m.size(); i++) {
++		if(is_unit_or_power(m[i])) b = true;
++		else if(!m[i].isNumber()) return false;
++	}
++	return b;
++}
++// kelvin: there is a K in the product that m is a part of. Returns true if a °C below the line (1/°C) was replaced
++static bool separate_temperature_differences(MathStructure &m, bool kelvin, bool below) {
++	if(m.isFunction() && m.function()->id() == FUNCTION_ID_STRIP_UNITS) return false;
++	if(m.isPower()) {
++		bool neg = m[1].isNumber() && m[1].number().isNegative();
++		if(is_shifted_unit(m[0])) {
++			if(!m[1].isNumber() || m[1].isOne()) return false;
++			return set_temperature_difference(m[0]) && neg != below;
++		}
++		return separate_temperature_differences(m[0], kelvin, below != neg);
++	}
++	if(!m.isMultiplication()) {
++		for(size_t i = 0; i < m.size(); i++) separate_temperature_differences(m[i], kelvin && m.isAddition(), false);
++		return false;
++	}
++	if(!kelvin) kelvin = contains_absolute_temperature(m);
++	bool b_units = m.size() > 1, b_per = false, b_below = false;
++	for(size_t i = 0; i < m.size(); i++) {
++		if(!is_unit_or_power(m[i])) b_units = false;
++		else if(m[i].isPower() && m[i][1].isNumber() && m[i][1].number().isNegative()) b_per = true;
++	}
++	for(size_t i = 0; i < m.size(); i++) {
++		if(is_shifted_unit(m[i])) {
++			if(b_units || (below && i > 0 && is_unit_or_power(m[i - 1])) || (!below && b_per && !kelvin)) {
++				if(set_temperature_difference(m[i]) && below) b_below = true;
++			}
++		} else if(separate_temperature_differences(m[i], kelvin, below)) {
++			b_below = true;
++		}
++	}
++	if(b_below && !below) {
++		// 4186 J/(kg °C) * 2 kg * 10 °C: what is multiplied is a difference too
++		for(size_t i = 0; i < m.size(); i++) {
++			if(is_shifted_unit(m[i])) {
++				set_temperature_difference(m[i]);
++			} else if(m[i].isMultiplication()) {
++				for(size_t i2 = 0; i2 < m[i].size(); i2++) if(is_shifted_unit(m[i][i2])) set_temperature_difference(m[i][i2]);
++			}
++		}
++	}
++	return b_below;
++}
+ void convert_temperature_units(MathStructure &m, const EvaluationOptions &eo) {
+ 	if(CALCULATOR->getTemperatureCalculationMode() == TEMPERATURE_CALCULATION_RELATIVE || !CALCULATOR->getUnitById(UNIT_ID_KELVIN)) return;
+ 	Unit *u = contains_temperature_unit(m, true);
+@@ -2281,6 +2362,7 @@
+ 		}
+ 	}
+ 	separate_temperature_units(m, eo);
++	if(CALCULATOR->getTemperatureCalculationMode() == TEMPERATURE_CALCULATION_HYBRID) separate_temperature_differences(m, false, false);
+ 	separate_temperature_units2(m, eo);
+ 	m.convert(CALCULATOR->getUnitById(UNIT_ID_KELVIN), true, NULL, false, eo);
+ }
+@@ -2507,6 +2589,11 @@
+ 	return !b_failed;
+ }
+ 
++// (QCalc) the variables are held (ref) until release_vector_vars: m was the only holder of one that "where" had made, and was cleared before it was read
++void release_vector_vars(vector<KnownVariable*> &vars) {
++	for(size_t i = 0; i < vars.size(); i++) vars[i]->unref();
++	vars.clear();
++}
+ bool separate_vector_vars(MathStructure &m, const EvaluationOptions &eo, vector<KnownVariable*> &vars, vector<MathStructure> &values) {
+ 	if(m.isVariable() && m.variable()->isKnown() && (eo.approximation == APPROXIMATION_TRY_EXACT || eo.approximation == APPROXIMATION_APPROXIMATE || !VARIABLE_APPROXIMATE(m.variable()))) {
+ 		const MathStructure &mvar = ((KnownVariable*) m.variable())->get();
+@@ -2521,6 +2608,7 @@
+ 			}
+ 			if(!b) {
+ 				KnownVariable *mv = (KnownVariable*) m.variable();
++				mv->ref();
+ 				m.clearVector();
+ 				for(size_t i = 0; i < mvar.size(); i++) {
+ 					if(mvar[i].containsInterval(true, false, false, 1, true)) {
+@@ -2585,10 +2673,9 @@
  				break;
  			}
  			case COMPARISON_EQUALS_LESS: {
@@ -829,7 +1040,7 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  					return true;
  				}
  				if((a_pos && (b_neg || b_npos)) || (a_nneg && b_neg)) {
-@@ -2599,6 +2606,10 @@
+@@ -2599,6 +2686,10 @@
  					m.set(1, 1, 0, true);
  					return true;
  				}
@@ -840,7 +1051,7 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  				break;
  			}
  			case COMPARISON_GREATER: {
-@@ -2613,10 +2624,8 @@
+@@ -2613,10 +2704,8 @@
  				break;
  			}
  			case COMPARISON_EQUALS_GREATER: {
@@ -853,7 +1064,7 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  					return true;
  				}
  				if((a_pos && (b_neg || b_npos)) || (a_nneg && b_neg)) {
-@@ -2627,6 +2636,10 @@
+@@ -2627,6 +2716,10 @@
  					m.clear(true);
  					return true;
  				}
@@ -864,7 +1075,7 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  				break;
  			}
  			default: {}
-@@ -2715,6 +2728,14 @@
+@@ -2715,6 +2808,14 @@
  
  	unformat(eo);
  
@@ -879,7 +1090,24 @@ Checked by tests/engine/steps/steps.cjs, tests/engine/solutions.py and tests/eng
  	if(CALCULATOR->aborted() || m_type == STRUCT_UNDEFINED || m_type == STRUCT_ABORTED || m_type == STRUCT_DATETIME || m_type == STRUCT_UNIT || m_type == STRUCT_SYMBOLIC || (m_type == STRUCT_VARIABLE && !o_variable->isKnown())) return *this;
  
  	if(eo.structuring != STRUCTURING_NONE && eo.sync_units) {
-@@ -3120,6 +3141,11 @@
+@@ -2816,6 +2917,7 @@
+ 			vector<KnownVariable*> vars;
+ 			vector<MathStructure> uncs;
+ 			separate_vector_vars(*this, feo, vars, uncs);
++			release_vector_vars(vars);
+ 		}
+ 		if(eo.calculate_functions) calculate_nondifferentiable_functions(*this, feo, true, true, -1);
+ 		if(!isNumber() && (((eo.approximation != APPROXIMATION_EXACT && eo.approximation != APPROXIMATION_EXACT_VARIABLES && eo.calculate_variables) && containsInterval(true, true, false, 1, true)) || containsInterval(true, false, false, 1, true) || (eo.sync_units && eo.approximation != APPROXIMATION_EXACT && sync_approximate_units(*this, eo) && containsInterval(true, true, false, 1, true)) || (eo.approximation == APPROXIMATION_EXACT && contains_function_interval(*this, true, true, false, 1, true)))) {
+@@ -2835,7 +2937,7 @@
+ 				vector<KnownVariable*> vars;
+ 				vector<MathStructure> uncs;
+ 				separate_vector_vars(*this, feo, vars, uncs);
+-				vars.clear();
++				release_vector_vars(vars);
+ 				uncs.clear();
+ 				calculatesub(eo3, eo3);
+ 				// remove units from variables with uncertainties
+@@ -3120,6 +3222,11 @@
  
  	simplify_functions(*this, eo2, feo);
  
