@@ -30,7 +30,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: integrate() and limit() work in radians, whatever the
-+    angle unit (NG-60); betaincinv() between two values (values); the limits of igamma() and fresnel (NG-100).
++    angle unit (NG-60); betaincinv() between two values (values); the limits of igamma() and fresnel (NG-100); integrals and limits of functions with steps (NG-258).
  */
  
  #include "support.h"
@@ -97,7 +97,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: eval() keeps the angle unit in use for compare() (NG-27, NG-28); the angles
++    Modified for QCalc by HiroshiTsu, 2026-12-23: differences of temperature (NG-379, NG-466); eval() keeps the angle unit in use for compare() (NG-27, NG-28); the angles
 +    of the polar, the cis and the exponential form (NG-203, NG-408); a square completed only where
 +    the coefficient is not 0 (NG-402); the unknown of fix_eqs() (NG-433); the parts of solve_intervals2() (NG-445); fix_inequalities() (NG-449), the sides of fix_eqs() (NG-457), the solutions of a system tried (NG-454).
  */
@@ -257,7 +257,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-24: isolate_x_sub() reads no freed term (NG-433); solutions that were wrong, missing or none (NG-447, NG-448, NG-450, NG-454, NG-459).
++    Modified for QCalc by HiroshiTsu, 2026-12-24: isolate_x_sub() reads no freed term (NG-433); solutions that were wrong, missing or none (NG-447, NG-448, NG-450, NG-454, NG-459, NG-463, NG-464, NG-467).
  */
  
  #include "support.h"
@@ -268,7 +268,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-24: great powers of units (NG-437); the constants it takes by name (NG-442).
++    Modified for QCalc by HiroshiTsu, 2026-12-24: great powers of units (NG-437); the constants it takes by name (NG-442); differences of temperature (NG-379).
  */
  
  #include "support.h"

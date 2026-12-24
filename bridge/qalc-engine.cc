@@ -1109,9 +1109,18 @@ static string input_of(MathStructure m) {
 		eo.auto_post_conversion = POST_CONVERSION_NONE;
 		eo.mixed_units_conversion = MIXED_UNITS_CONVERSION_NONE;
 		eo.parse_options.unknowns_enabled = false;
-		CALCULATOR->beginTemporaryStopMessages();
-		m.eval(eo);
-		CALCULATOR->endTemporaryStopMessages();
+		// (2.3.0, NG-465: the answer is given already and no limit of time holds here: gamma() of a value with 20,000 digits cannot be stopped, and the next calculation got no answer.
+		// With many digits, or when it takes a second, the value stays in the expression as it is put in)
+		if(CALCULATOR->getPrecision() <= 1000) {
+			MathStructure m_in(m);
+			bool controlled = CALCULATOR->isControlled();
+			CALCULATOR->beginTemporaryStopMessages();
+			if(!controlled) CALCULATOR->startControl(1000);
+			m.eval(eo);
+			if(CALCULATOR->aborted()) m = m_in;
+			if(!controlled) CALCULATOR->stopControl();
+			CALCULATOR->endTemporaryStopMessages();
+		}
 	}
 	return print_input(m);
 }
