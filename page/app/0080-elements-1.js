@@ -414,8 +414,12 @@
       varPopEl.append(b);
     }
     varPopEl.hidden = false;
-    const r = xKey.getBoundingClientRect(), w = varPopEl.offsetWidth;
-    varPopEl.style.left = Math.max(6, Math.min(r.left, window.innerWidth - w - 6)) + 'px';
+    placeVarPop(xKey);
+  }
+  function placeVarPop(key) {
+    if (!key || !key.isConnected || !key.offsetParent) { closeVarPop(); return; } // (its key is drawn no more: another screen)
+    const r = key.getBoundingClientRect(), wide = varPopEl.classList.contains('sym-fields');
+    varPopEl._key = key; varPopEl.style.left = (wide ? 6 : Math.max(6, Math.min(r.left, window.innerWidth - varPopEl.offsetWidth - 6))) + 'px';
     varPopEl.style.top = Math.max(6, r.top - varPopEl.offsetHeight - 6) + 'px';
   }
   function closeVarPop() { varPopEl.hidden = true; }
@@ -456,8 +460,7 @@
       varPopEl.append(b);
     }
     varPopEl.hidden = false;
-    varPopEl.style.left = '6px';
-    varPopEl.style.top = Math.max(6, key.getBoundingClientRect().top - varPopEl.offsetHeight - 6) + 'px';
+    placeVarPop(key);
   }
   // a touch anywhere else closes the letters
   document.addEventListener('pointerdown', (e) => { if (!varPopEl.hidden && !varPopEl.contains(e.target)) closeVarPop(); }, true);
@@ -906,7 +909,11 @@
     rpnEl.append(rows);
     // ((1.22.0, the review of 12-06) a long value (≈ and 15 digits in groups, beside a long "Drop" in some languages: Descartar at 360 px)
     // smaller until it fits, rather than cut with "…")
-    for (const v of rows.querySelectorAll('.rpn-v')) for (const f of [0.9, 0.8, 0.72]) { if (v.scrollWidth <= v.clientWidth + 1) break; v.style.fontSize = f + 'em'; }
+    fitRpn();
+  }
+  onScreen(() => { fitRpn(); if (!varPopEl.hidden) requestAnimationFrame(() => requestAnimationFrame(() => { if (!varPopEl.hidden) placeVarPop(varPopEl._key); })); }); // (its key is where the parts above it leave it: after them)
+  function fitRpn() {
+    if (rpnEl) for (const v of rpnEl.querySelectorAll('.rpn-v')) for (const f of [1, 0.9, 0.8, 0.72]) { v.style.fontSize = f === 1 ? '' : f + 'em'; if (v.scrollWidth <= v.clientWidth + 1) break; }
   }
 
   // the tool "Programmer keys": the setting turned on when it is off, the panels closed, the page in sight
