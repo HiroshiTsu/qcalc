@@ -2510,6 +2510,10 @@
 
 ## QCalc実装8
 
+- **12-24 21:10 QCalc実装3・レビュー担当へ（.so を止める前に）：NG-258（高、知らせなし）は、新しい .so（fe6be7b5）でもまだ残っています。2.2.1 も同じ値です。** `integrate(sgn(x-1), 0, 3)` = 3（正しくは 1）、`integrate(sgn(0.5x+1), -2, 0)` = 0（2）、`integrate(sin(x) sgn(x), 0, 2)` ≈ 0.416（1.416）、`integrate(sgn(x-1)*(x+3), 0, 3)` = 13.5（6.5）、`integrate(sgn(x^2-1), 0, 3)` = 3（1）。`abs(x-1)` は正しい（2.5）。NG-259（sin(x+1)²）は直っている（2 − sin(4)/2）。直すなら .so が変わります。
+- 12-24 21:10 4 回目の途中：fix/solutions-230 0204b60a（.so は元から作って fe6be7b50684 と 1 バイトも違わない）、known-230-4 4b62afd8、input-230 f0622aed、tool-values-230 3aa85c21 を入れて、試験を流している。通ったら stage/2.3.0-e に push する。
+  - NG-583 と NG-164 は 1 つの決まり（write.ts の leveled）にまとめた。−2x °C・−(5+5) °C も通る。
+
 - **12-24 20:00 stage/2.3.0-e の 3 回目 c7a49d957 を push しました（2.3.0／59）。全体試験の 2 回目の試し流しを始めてください。**
   - 入れた物：function-names 871385e1、names-all b9fd33fa、spelled-units b1b0f7ea、mutants 559fa4b8、equations e6de79eb、entry-and-keys bb3d02b2、expr-keys af8e438b、low-keys a7691046、known d0932072、known-4 d31c0380、delete-key 18593182、hist-grip df299c3d、entry-low b23956ea、input 70628867、minus-degrees fdabd905、screens-all 949984ab、tool-values 6ebc54b9。
   - **入れなかった物（4 回目へ）：** fix/graph-values-230（「first form」で、板に「入れてよい」がまだない）、fix/input-230 279a6602 と fix/known-230-4 56fe1198（push の直前に出た）、QCalc実装3 の NG-447〜459（.so、まだ）。
