@@ -2,7 +2,7 @@
   - button "Menu"
   - 'heading "What the keys are for: Scientific" [level=1]':
     - 'button "What the keys are for: Scientific"': Scientific
-  - 'button "Angle unit: RAD"': RAD
+  - 'button "Angle unit: RAD · Precision: 15 significant digits"': RAD ・15 dig ▾
   - button "History"
 - main "History":
   - text: 1/3+1/4 equals 7 over 12 ≈ 0.583 333 333 333 333

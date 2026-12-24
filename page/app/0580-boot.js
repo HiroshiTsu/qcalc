@@ -168,7 +168,6 @@
     setTr('#chip-angle', 'title', 't.angle-unit.df6eaf', 'Angle unit', '角度の単位');
     setTr('#chip-approx', 'title', 't.exact-or-approximate.121b69', 'Exact or approximate', '厳密計算・近似');
     setTr('#chip-base', 'title', 't.number-base-of-results.aa7eca', 'Number base of results', '結果の進数');
-    setTr('#chip-prec', 'title', 't.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数');
     setTr('#history', 'aria-label', 't.history.90ccd6', 'History', '計算の履歴');
     setTr('#expr', 'placeholder', 't.enter-an-expression.fdf7c7', 'Enter an expression', '式を入力');
     setTr('#pages', 'aria-label', 't.keys.e5651c', 'Keys', 'キーの種類');

@@ -3371,7 +3371,7 @@
     const name = KM_NAMES().find((x) => x[0] === now)[1];
     KM.btn.firstChild.textContent = name; KM.btn.dataset.mode = now;
     KM.btn.setAttribute('aria-label', kmTitle() + tr('t.x.ceca32', ': ', '：') + name);
-    if (!all) fitBar();
+    if (!all) updateChips(); // (the angle is not in Simple and Convert; the bar fitted)
     if (KM.pane) KM.pane.show(now === 'conv');
     applyDualKeys(true);
     if (was === 'conv' && now !== 'conv') autosize();
@@ -34849,22 +34849,22 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   }
   let mathShown = S.math_view, groupShown = S.grouping; // (1.15.0: the groups of digits are made when shown, groupText)
   let wrapShown = wrapMode() + wrapChars(); // (1.16.3, F1: the history drawn again when the wrapping changes)
-  // ((2.3.0, D-122, proposal 4) the chips of the approximation, the base and the digits only when they are not what they are at first: the angle
-  // always. One that was shown stays until the app is started again, so that it does not go away under the finger that taps through its values
-  const chipShown = { approx: false, base: false, prec: false };
+  // ((2.3.0, D-122, proposal 4) the chips of the approximation and the base only when they are not what they are at first. One that was shown stays
+  // until the app is started again, so that it does not go away under the finger that taps through its values. The angle and the digits always, in one
+  // chip that opens the list (D-169, the owner's yes of 12-24 14:56: "RAD" alone did not say that the digits are in it); the digits alone in Simple
+  // and Convert, which have no angles
+  const chipShown = { approx: false, base: false };
   function chipNeeded(k, is) { chipShown[k] = chipShown[k] || !is; $('#chip-' + k).hidden = !chipShown[k]; }
   function updateChips() {
-    const s = S;
-    for (const [chip, k] of [['approx', 'approx'], ['base', 'base'], ['prec', 'precision']]) chipNeeded(chip, String(s[k]) === String(DEFAULTS[k]));
-    $('#chip-angle').textContent = ANGLE_LABEL[s.angle] || 'RAD';
+    const s = S, colon = tr('t.x.ceca32', ': ', '：');
+    for (const k of ['approx', 'base']) chipNeeded(k, String(s[k]) === String(DEFAULTS[k]));
+    const q = $('#chip-angle'), unit = ANGLE_LABEL[s.angle] || 'RAD', sig = trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', s.precision);
+    q.replaceChildren(...(KM.alt() ? [] : [el('span', { class: 'chip-unit', text: unit })]), el('span', { class: 'chip-dig', text: trf('t.dig.3a45cd', '{0} dig', '{0}桁', s.precision) }), el('span', { class: 'mode-more', text: '▾' }));
+    q.setAttribute('aria-label', (KM.alt() ? '' : q.title + colon + unit + ' · ') + sig);
     $('#chip-approx').textContent = APPROX_LABEL[s.approx] || APPROX_LABEL.auto;
     $('#chip-base').textContent = BASE_LABEL[String(s.base)] || String(s.base);
-    // (1.15.0) the precision at once: "15 dig" (short in every language), said "Precision: 15 significant digits"
-    const pc = $('#chip-prec');
-    pc.textContent = trf('t.dig.3a45cd', '{0} dig', '{0}桁', s.precision);
-    pc.setAttribute('aria-label', trf('t.precision-significant-digits.6b2d7a', 'Precision: {0} significant digits', '有効桁数 {0} 桁', s.precision));
-    // ((2.3.0, NG-634) "RAD", "Auto" and "Dec" alone did not say of what: the name says it, as that of the precision does)
-    for (const id of ['angle', 'approx', 'base']) { const c = $('#chip-' + id); c.setAttribute('aria-label', c.title + tr('t.x.ceca32', ': ', '：') + c.textContent); }
+    // ((2.3.0, NG-634) "Auto" and "Dec" alone did not say of what: the name says it)
+    for (const id of ['approx', 'base']) { const c = $('#chip-' + id); c.setAttribute('aria-label', c.title + colon + c.textContent); }
     fitBar();
   }
   // (1.15.0) the bar at the top on a narrow phone: with the four chips the
@@ -34935,14 +34935,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const n = parseInt(String(v).replace(/[^\d]/g, ''), 10);
     if (Number.isFinite(n)) await setPrecisionNow(n);
   }
-  async function precisionSheet() {
-    const cur = Number(S.precision); // num-ok: count
-    const k = await sheet(tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数'), PREC_CHOICES.map((n) => [String(n), (n === cur ? '✓ ' : '') + trf('t.digits.bce715', '{0} digits', '{0} 桁', n)])
-      .concat([['other', (PREC_CHOICES.indexOf(cur) < 0 ? '✓ ' + trf('t.digits.bce715', '{0} digits', '{0} 桁', cur) + ' · ' : '') + tr('t.other.10cf91', 'Other…', 'その他…')]]));
-    if (!k) return;
-    if (k === 'other') { await precisionOther(cur); return; }
-    await setPrecisionNow(Number(k));
-  }
   function cycle(key, values) {
     const i = values.indexOf(String(S[key]));
     const nv = values[(i + 1) % values.length];
@@ -34950,12 +34942,9 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     settingsChanged();
     if (panels.settings && panels.settings.inputs) panels.settings.inputs[key].value = String(S[key]);
   }
-  for (const id of ['#chip-angle', '#chip-approx', '#chip-base', '#chip-prec']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
-  // ((1.18.0, 11-30 07:28) a line kept after =: back into the history, its expression left in the field to be worked out with the new digits;
-  // the sheet would empty the field)
-  $('#chip-prec').addEventListener('click', () => { vibrate(); if (kept) releaseKept('edit'); precisionSheet(); });
+  for (const id of ['#chip-angle', '#chip-approx', '#chip-base']) $(id).addEventListener('pointerdown', (e) => e.preventDefault());
   // ((2.3.0, D-165, the owner's choice of 12-24) DEG opens a list: the units of the angles, and under them the form of the answer, its base and its digits, whose chips are not at
-  // the top while they are what they are at first (chipNeeded). Each is two taps: DEG, then the value. (Until then a tap on DEG was the next unit; Simple and Convert have no DEG)
+  // the top while they are what they are at first (chipNeeded). Each is two taps: DEG, then the value. (Until then a tap on DEG was the next unit; in Simple and Convert no angles)
   const ANGLE_WORD = { rad: tr('t.radians.75a9c8', 'radians', 'ラジアン'), deg: tr('t.degrees.a63788', 'degrees', '度'), gra: tr('t.gradians.252ace', 'gradians', 'グラード') };
   const quickNow = (k) => String(S[k]);
   function quickSheet() {
@@ -34965,13 +34954,13 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const row = (k, title, list, more) => el('div', { class: 'quick-set' }, el('div', { class: 'quick-t', 'aria-hidden': 'true', text: title }),
       el('div', { class: 'quick-row', role: 'radiogroup', 'aria-label': title }, ...list.map(([v, text, word, said]) => el('button', { type: 'button', role: 'radio', class: quickNow(k) === v ? 'on' : '', 'aria-checked': String(quickNow(k) === v), 'aria-label': said || null, 'data-key': k + ':' + v, onclick: () => pick(k, v) },
         el('span', { text }), word ? el('small', { text: word }) : null)), ...(more ? [more] : [])));
-    const names = ['#chip-angle', '#chip-approx', '#chip-base', '#chip-prec'].map((id) => $(id).title);
+    const names = [...['#chip-angle', '#chip-approx', '#chip-base'].map((id) => $(id).title), tr('t.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数')].slice(KM.alt() ? 1 : 0), name = (i) => names[names.length - 4 + i];
     sh.textContent = '';
     sh.append(el('div', { class: 'stitle quick-head', text: names[0], 'data-name': names.join(' · ') }),
-      row('angle', names[0], ['rad', 'deg', 'gra'].map((v) => [v, ANGLE_LABEL[v], ANGLE_WORD[v]])),
-      row('approx', names[1], ['auto', 'exact', 'approx'].map((v) => [v, APPROX_LABEL[v], '', APPROX_LABEL[v] + ' · ' + APPROX_WORDS[v]])),
-      row('base', names[2], ['10', '16', '2', '8'].map((v) => [v, BASE_LABEL[v]])),
-      row('precision', names[3], PREC_CHOICES.map((n) => [String(n), String(n), '', trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]),
+      ...(KM.alt() ? [] : [row('angle', name(0), ['rad', 'deg', 'gra'].map((v) => [v, ANGLE_LABEL[v], ANGLE_WORD[v]]))]),
+      row('approx', name(1), ['auto', 'exact', 'approx'].map((v) => [v, APPROX_LABEL[v], '', APPROX_LABEL[v] + ' · ' + APPROX_WORDS[v]])),
+      row('base', name(2), ['10', '16', '2', '8'].map((v) => [v, BASE_LABEL[v]])),
+      row('precision', name(3), PREC_CHOICES.map((n) => [String(n), String(n), '', trf('t.digits.bce715', '{0} digits', '{0} 桁', n)]),
         el('button', { type: 'button', 'data-key': 'precision:other', class: PREC_CHOICES.indexOf(prec) < 0 ? 'on' : '', onclick: () => { closeSheet(null); if (kept) releaseKept('edit'); precisionOther(prec); } },
           el('span', { text: (PREC_CHOICES.indexOf(prec) < 0 ? prec + ' · ' : '') + tr('t.other.10cf91', 'Other…', 'その他…') }))),
       el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), 'data-key': 'cancel', onclick: () => closeSheet(null) }));
@@ -36972,7 +36961,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     setTr('#chip-angle', 'title', 't.angle-unit.df6eaf', 'Angle unit', '角度の単位');
     setTr('#chip-approx', 'title', 't.exact-or-approximate.121b69', 'Exact or approximate', '厳密計算・近似');
     setTr('#chip-base', 'title', 't.number-base-of-results.aa7eca', 'Number base of results', '結果の進数');
-    setTr('#chip-prec', 'title', 't.precision-significant-digits.3886ba', 'Precision (significant digits)', '有効桁数');
     setTr('#history', 'aria-label', 't.history.90ccd6', 'History', '計算の履歴');
     setTr('#expr', 'placeholder', 't.enter-an-expression.fdf7c7', 'Enter an expression', '式を入力');
     setTr('#pages', 'aria-label', 't.keys.e5651c', 'Keys', 'キーの種類');
