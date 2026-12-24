@@ -105,7 +105,6 @@ const KEPT = {
   '0120 hpCache': 'only a value that agrees with the line shown',
   '0120 bigCache': 'a time limit or no answer returns before it (HV-7)',
   '0140 cache': 'only when every line was gone through (PG-2)',
-  '0170 catalogs': 'a list that did not come throws before it',
   '0210 exactCache': 'no answer: not kept; too long: kept with its time limit, asked again with a longer one',
   '0220 realPartsCache': 'no samples: returned before it; a run the engine was not able to tell: not kept (GR-1)',
   '0240 revArcCache': 'no answer: not kept (PG-4)',

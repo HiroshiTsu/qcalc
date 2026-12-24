@@ -1,4 +1,4 @@
 {
  "about": "The limit of core/tools/types.mjs: the TypeScript errors in app/assets/app.js; it may only go down (node core/tools/types.mjs --update).",
- "app": 215
+ "app": 205
 }

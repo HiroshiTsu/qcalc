@@ -79,6 +79,7 @@ const AGAIN = {
     'c.height': 'a thumbnail, THUMB_H high on any screen',
   },
   'page/app/0290': {
+    'm.style.maxWidth': 'place, by onSize(wrap',
     'm.style.right': 'place, by onSize(wrap',
     'm.style.top': 'place, by onSize(wrap',
   },
