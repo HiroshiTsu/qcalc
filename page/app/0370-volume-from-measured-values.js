@@ -158,7 +158,7 @@
           const r1 = row(tr('t.average-end-area-trapezoids.cb1e72', 'Average end area (trapezoids)', '平均断面法（台形）'), 'Σ (Aᵢ + Aᵢ₊₁)/2 · Δx');
           if (!(await show(r1, trap, seq))) return;
           // Simpson: equal steps and an even number of them
-          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * Math.max(1, Math.abs(h0)));
+          const h0 = pts[1].x.v - pts[0].x.v, even = pts.every((q, i) => i === 0 || Math.abs((q.x.v - pts[i - 1].x.v) - h0) <= 1e-9 * h0 + 1e-15 * Math.max(Math.abs(pts[0].x.v), Math.abs(pts[n].x.v))); // ((2.3.0, NG-747) of the step itself: steps of 10⁻¹⁰ and 5 × 10⁻¹⁰ m were taken as equal)
           const h = `((${P(pts[n].x)} − ${P(pts[0].x)}) / ${n})`;
           const simp = (from, to) => { const t = []; for (let i = from; i <= to; i++) t.push((i === from || i === to ? '' : (i - from) % 2 ? '4 × ' : '2 × ') + P(pts[i].A)); return `${h} / 3 × (${t.join(' + ')})`; };
           const r2 = row(tr('t.simpson-s-rule.5cd8cb', "Simpson's rule", 'シンプソンの公式'), 'h/3 (A₀ + 4A₁ + 2A₂ + … + Aₙ)');

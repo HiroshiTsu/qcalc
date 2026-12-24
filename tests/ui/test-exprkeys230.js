@@ -13,6 +13,9 @@
 //   EK08 back and ⌄ close the keys and not the panel; "Draw" tapped with the keys open draws; the calculator's own keys after it as before
 //   EK09 a decimal comma: "." types ",", and "," types ";"
 //   EK10 the names of the keys in 10 languages: no key without a name in words, no word cut off
+//   EK14 the name of the key at the bottom right (10 languages, 320 and 360 wide, letters at 200 %): no word broken in two, inside the key, 10 px or more
+//   EK15 a card of "Work and daily life" tapped, its formula mended with the keys and drawn
+//   EK16 an answer that comes late above the box: the box in sight again; not when scrolled by hand
 //   EK-- no page errors
 // Run: BASE=http://127.0.0.1:PORT/ node tests/ui/test-exprkeys230.js
 const { chromium, sleep, counter, open } = require('./lib-invariants.js');
@@ -177,6 +180,53 @@ const LANGS = ['en', 'ja', 'de', 'es', 'fr', 'id', 'it', 'ko', 'pt-BR', 'zh-TW']
     await H.key('1', ',', '5'); const a = await H.is(); await H.key(';'); const b = await H.is();
     C.check('EK09', 'a decimal comma', a.v === '1,5' && b.v === '1,5; ', [a.v, b.v]);
     await H.ctx.close();
+  });
+
+  await run('EK14', async () => {
+    // each name the key can have (the graphs, the definitions, the sheets, practice, a table), in 10 languages, 320 and 360 wide, the phone's letters at 200 %
+    const ids = ['t.draw.bfa50c', 't.save.efc007', 't.ok.9ce3bd', 't.check.4b5e84', 't.done.e9b450', 't.next.bc9819'], bad = [], small = []; let n = 0;
+    for (const lang of LANGS) for (const w of [320, 360]) for (const fs of [1, 2]) {
+      const H = await graph('2D', { lang, w, h: 640, store: { 'dev.fontscale': fs } });
+      const names = await H.page.evaluate(() => document.querySelector('.panel.open .plot-range .btn[data-fk-do]').textContent.trim());
+      for (const name of [names].concat(ids.map((id) => H.L(id)))) {
+        await H.page.evaluate((name) => { document.activeElement.blur(); document.querySelector('.panel.open .plot-range .btn[data-fk-do]').dataset.fkDo = name; }, name); await H.box.click(); await sleep(80);
+        const r = await H.page.evaluate(() => {
+          const b = document.querySelector('.fp-do'), B = b.getBoundingClientRect(), t = b.firstChild, out = [], g = document.createRange();
+          for (const m of t.data.matchAll(/\S+/g)) { g.setStart(t, m.index); g.setEnd(t, m.index + m[0].length); const q = Array.from(g.getClientRects()); if (new Set(q.map((x) => Math.round(x.top))).size !== 1) out.push('broken: ' + m[0]); for (const x of q) if (x.left < B.left || x.right > B.right || x.top < B.top || x.bottom > B.bottom) out.push('outside: ' + m[0]); }
+          return { text: t.data, px: parseFloat(getComputedStyle(b).fontSize), out };
+        });
+        n++; if (r.text !== name || r.out.length) bad.push([lang, w, fs, name, r]); if (r.px < 10) small.push([lang, w, fs, name, r.px]);
+      }
+      await H.ctx.close();
+    }
+    C.check('EK14', 'the name on the key in one piece (' + n + ')', n === 10 * 2 * 2 * 7 && !bad.length && !small.length, { bad: bad.slice(0, 8), small: small.slice(0, 12) });
+  });
+
+  await run('EK15', async () => {
+    // a card of "Work and daily life" tapped, then its formula mended with the keys (the letters of its sliders are keys too) and drawn
+    const got = {};
+    for (const mode of ['2D', '3D']) {
+      const H = await graph(mode), p = H.page;
+      await p.evaluate(() => { const g = Array.from(document.querySelectorAll('.panel.open .graph-cards')).find((x) => x.offsetParent); g.querySelectorAll('.samples')[0].children[0].click(); }); await sleep(4500);
+      const card = await H.box.inputValue(); await H.box.click(); await sleep(500); const a = await H.is();
+      await H.box.evaluate((t) => t.setSelectionRange(t.value.length, t.value.length)); await H.key('+', '5'); if (mode === '2D') { await H.key('⏎', 'a', '×', 'x'); } await sleep(300); const b = await H.is();
+      await p.locator('.fp-do').click(); await sleep(4500);
+      const s = await p.evaluate(() => { const P = Array.from(document.querySelectorAll('.panel.open')).pop(); return { on: Array.from(P.querySelectorAll('.graph-cards .sample.on')).filter((x) => x.offsetParent).length, pad: !document.querySelector('.fieldpad').hidden }; });
+      got[mode] = { card, letters: a.letters.join(' '), view: a.view.length > 3, v: b.v, view2: b.view, kept: JSON.stringify(await H.kept(mode === '2D' ? ['plot.exprs'] : ['plot3d.exprs'])), on: s.on, pad: s.pad };
+      await H.ctx.close();
+    }
+    const d = got['2D'], t = got['3D'];
+    C.check('EK15', 'a card, then its formula mended', d.letters === 'x y a r' && d.view && d.v === d.card + '+5\na×x' && /a/.test(d.view2) && d.kept.includes('+5\\na×x') && !d.on && !d.pad && t.letters === 'x y z' && t.v === t.card + '+5' && t.kept.includes('+5') && !t.on && !t.pad, got);
+  });
+
+  await run('EK16', async () => {
+    // something above the box grows late (an answer): the box is in sight again; scrolled by hand, it stays where it was put
+    const H = await graph('2D', { w: 740, h: 360 }), p = H.page; await H.put('x^2/3'); await sleep(1500);
+    const seen = () => p.evaluate(() => { const b = document.querySelector('.panel.fp-open .panel-body').getBoundingClientRect(), t = Array.from(document.querySelectorAll('.panel.open .plot-form textarea')).find((x) => x.offsetParent).getBoundingClientRect(); return [t.top >= b.top - 1 && t.bottom <= b.bottom + 1, Math.round(t.top), Math.round(b.top), Math.round(b.bottom)]; });
+    const a = await seen();
+    await p.evaluate(() => { const t = Array.from(document.querySelectorAll('.panel.open .plot-form textarea')).find((x) => x.offsetParent), d = document.createElement('div'); d.style.height = '160px'; t.before(d); }); await sleep(400); const b = await seen();
+    await p.evaluate(() => { document.querySelector('.panel.fp-open .panel-body').scrollTop += 300; }); await sleep(400); const c = await seen();
+    C.check('EK16', 'in sight when the panel grows above it', a[0] && b[0] && !c[0], [a, b, c]); await H.ctx.close();
   });
 
   await run('EK10', async () => {

@@ -29,7 +29,23 @@
 
 core 483,012 バイト（上限 494,000）、部品のつながり 2,436（上限 2,444）。エンジンは 1 回目と同じ 452b15fe4af7（NG-712 の直し without_texts は bridge/qalc-engine.cc に入っている）。
 
-- **エンジン**：パッチ 23 個で元から作り直した。fix/engine-230 の bridge では、その枝の .so（e34638c8b57c）と 1 バイトも違わない。統合した bridge で **452b15fe4af7**（13,405,384 バイト、16 KB ページ）。
+### 3 回目（12-24 20:00）
+
+| 順 | 入れた枝 | ぶつかった所・合わせ方 |
+|---|---|---|
+| 18 | docs/function-names-230 871385e1、fix/names-all-230 b9fd33fa、fix/spelled-units-230 b1b0f7ea、test/mutants-230 559fa4b8 | recalcWithDigits を 0150 へ移した（部品のつながりの上限） |
+| 19 | fix/equations-230 e6de79eb（NG-445・446・565・824） | パッチ 25 個と Giac のパッチ 1 個。.so は下 |
+| 20 | spike/entry-and-keys-230 bb3d02b2、feature/expr-keys-230 af8e438b、fix/low-keys-230 a7691046（fix/look-230 を含む） | 式のキーが ResizeObserver のない所（Node の試験）で止まっていたので、守りを付けた |
+| 21 | fix/known-230 d0932072、fix/known-230-4 d31c0380 | bridge が変わったので .so を作り直した。NG-583 と NG-164（−10 °C）は同じ直しなので、広い NG-164 だけを残した。NG-159 が入ったので、n の後の sin のキーは空白なし（nsin( は n × sin と読む） |
+| 22 | fix/delete-key-230 18593182、feature/hist-grip-230 df299c3d、fix/entry-low-230 b23956ea、fix/input-230 70628867、fix/minus-degrees-230 fdabd905 | 一覧の作り（QC.listing）と、単位が来る前に打った値（NG-741）の両方を残した。ENTER を待つ間に同じ字を打ち直した時、消えないようにした（A9） |
+| 23 | fix/screens-all-230 949984ab | 素早い 2 回目のタップの守り（NG-850）は、本物の指とマウスだけを見る（作り物の合図は位置が 0, 0） |
+| 24 | fix/tool-values-230 6ebc54b9 | openStlSheet を 0340 へ、setItems を 0190 へ移した（移すだけ） |
+
+- **エンジン：libqalcengine.so は 580d4c2d6cf9（13,409,520 バイト）**。いつもの場所で、元から作り直した。fix/equations-230 の bridge では、枝の .so（24a3b2b891d0）と 1 バイトも違わない。その後、統合した bridge（known-230-4）で作った。
+- **libgiacengine.so は 982c2a7590f7（13,396,384 バイト）**。元から作り直して、1 バイトも違わない。
+- core 493,360 バイト（上限 494,000）。**残りは 640 バイト。** 部品のつながり 2,439（上限 2,444）。
+
+- **エンジン（1・2 回目）**：パッチ 23 個で元から作り直した。fix/engine-230 の bridge では、その枝の .so（e34638c8b57c）と 1 バイトも違わない。統合した bridge で **452b15fe4af7**（13,405,384 バイト、16 KB ページ）。
 - **core**：480,565 バイト（上限 494,000）。作る時に、いらない引用符と字下げを外す（中身は前と全部同じと比べた）。
 - 部品のつながり 2,438（上限 2,444）。ansAgain を 0070 へ、addToolLine を 0150 へ、focusExpr を 0090 へ移した（移すだけ）。
 
@@ -47,6 +63,24 @@ core 483,012 バイト（上限 494,000）、部品のつながり 2,436（上�
 - 画面：ui230 25、ui230-modes 59、ui230-doors 7、convfirst230 6、modetap230 36、defineans222 22、keptvalues230 9、next230 7、memkeys221 10、chosen230、ownformula230 5、shadow3d230 7、lowscreen221 5。
 
 - **2 回目**：1 つ入れるたびに npm test（最後は 511/0）。check.yml の job「check」の全部の段：合格。names-put 74・誤り 0、measured-size-222 4/4。画面：modetap230 6、convfirst230 6、news220 10。残りの画面の試験と b22 との比べは、push の後に続けて流し、3 回目の記録に書く。
+
+- **3 回目**：npm test 537/0。check の全部の段：合格。エンジン（580d4c2d）：no-end 4/4、engine-fixes 650/650、great-answers 6/6、ans-in-itself 14/14、giac-sici 120・誤り 0、large-args 253・誤り 0、20 万桁 合格。読み方：own-units 1,773、accepted 12,486（変化 0）、function-forms 5,439・誤り 0（時間切れ 3）。画面：histgrip230 9、convfirst230 6、known230 9、memkeys221 10、goeson230 2、datadefs230 2、listing230 9、news220 10、news221 7、ui230 25（1 つ前のまとめ）、deletekey230 10（1 つ前のまとめ）。残りは push の後も流している。
+- **CI で落ちた物**：convfirst230 の CF01・CF04 は、速い計算機では打つ前に単位が来ていた。試験が、はじめの頼みから単位を止めるようにした。upgrade221 の 3d は、z の両端の「-」が「−」になっただけ（値は同じ）なので、期待値を直した。直した後の upgrade221 は、まだ最後まで流していない。
+
+### 2.2.1（b22）との比べ（2 回目 c2ba41be7 と、3 回目の途中 902477a2 の上）
+
+| 比べた物 | 数 | 結果 |
+|---|---|---|
+| 表 | 7,225 | 理由の付かない違い 19：どれも 2.3.0 の方が正しいか、同じ値。b22 で答えがなく今はある 110 は、目で見て誤りなし |
+| 表・行列の中 | 7,084 | 0 |
+| 単位（2 乗・3 乗） | 828 | 12：arcsecond2・3 が正しくなった |
+| 定義（1/4） | 1,908 | 1：a = 5 ± 0.1 の後の 2a（NG-577 で直った） |
+| 試験と説明書の式（1/4） | 7,219 | 12：悪くなった物なし。`to := 5` は断る（to は変換の言葉） |
+| 画面で打って ＝ | 300 | 0 |
+| 貼り付け・キー・編集など | 435 | 1：`1.5 ×10ⁿ ＝` を、2.2.1 は「E を外して 1.5」と計算し、2.3.0 は断る |
+| 2.2.1 で保存した行と定義 | 2,323 | 2：`Integrate(2x, x)` は 2.3.0 が正しい。`∂/∂y (x²y)` を値にした関数は断る（2.2.1 は 1.7 を入れても x² のまま） |
+
+悪くなった物は見つかっていない。
 
 ## 流していない（途中の物も）
 

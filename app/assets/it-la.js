@@ -306,6 +306,8 @@
         const x0 = realIn(v.x0, 'x₀'), y0 = realIn(v.y0, 'y₀'), h = realIn(v.h, 'h'), xe = realIn(v.xe, T('t.to-x.2ef081', 'To x', '終わりの x'));
         if (!(h !== 0) || (xe - x0) / h < 0) throw SetErr('t.h-must-lead-from-x-to-the.0f4ae1', 'h must lead from x₀ to the end', 'h は x₀ から終わりへ向かう値にしてください');
         const N = Math.round((xe - x0) / h);
+        // ((2.3.0, NG-745) not one step fits: it answered y(x₀), 0 steps, as if it had gone to the end)
+        if (N === 0 && xe !== x0) throw SetErr('t.h-is-longer-than-the-way.fd884c', 'h is longer than the way from x₀ to the end', 'h が x₀ から終わりまでの長さより大きいです');
         if (N > 2000) throw SetErr('t.up-to-steps.8a9479', 'Up to {0} steps', '{0} 回までです', 2000);
         const given = String(v.ex || '').trim() ? fxParse(v.ex) : null, exact = given && ((at) => REAL.need(given(at), at.x));
         let x = x0, y = y0, yh = y0;

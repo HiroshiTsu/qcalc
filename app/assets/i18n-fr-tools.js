@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "y(x) exact pour comparer (facultatif)",
     "t.cooling.5569ac": "Refroidissement",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ) : la pente au début de chaque pas. L’erreur d’un pas est de l’ordre de h², à la fin de l’ordre de h (h divisé par deux, erreur divisée par deux). La méthode améliorée (Heun) est à côté.",
+    "t.h-is-longer-than-the-way.fd884c": "h est plus long que le trajet de x₀ à la fin",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h doit mener de x₀ à la fin",
     "t.up-to-steps.8a9479": "Jusqu’à {0} pas",
     "t.exact-error-of-euler-of-heun.c106dc": "Exact {0} : erreur d’Euler {1}, de Heun {2}",

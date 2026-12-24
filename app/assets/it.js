@@ -3942,8 +3942,9 @@
   const engOpts = (o) => Object.assign(A.engineOpts(), { angle: 'rad', max_decimals: -1, precision: 30, complex: 'rect' }, o);
   // the engine: a value as a decimal (internal), approx when it is not exact; null: none, and with no answer too: a check that is left out. need: the value is what the tool
   // is about: no answer is said, not taken for a wrong input (NG-303)
+  // ((2.3.0, NG-368) a unit beside its number is the unit, whatever names the user has given: with m := 2, "1 min" was refused; with h := 4, 6/h was 1.5)
   async function eng(expr, need) {
-    const r = await A.Bridge.send('calc', { expr, opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
+    const r = await A.Bridge.send('calc', { expr: window.QalcCore.vars.unitsBeside(expr), opts: engOpts({ approx: 'auto', fraction: 'decimal', base: 10, grouping: false, notation: 'auto', precision: 30, units: 'none' }), timeout: 3000 });
     const k = window.QalcCore.answer.kindOf(r); // ((2.2.1, R5) by its kind)
     if (k.kind === 'absent' && need) { const t = A.noAnswer(k.why); throw Object.assign(new Error(t), { id: '', en: t, ja: t, p: [], user: true }); }
     if (k.kind !== 'value') return null;

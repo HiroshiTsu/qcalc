@@ -1983,6 +1983,7 @@
     "t.exact-y-x-to-compare.2ff5a1": "比較用的精確解 y(x)（可不填）",
     "t.cooling.5569ac": "冷卻",
     "t.y-y-h-f-x-y-the-slope-at-the.8fd4df": "yₙ₊₁ = yₙ + h·f(xₙ, yₙ)：用每一步開始的斜率前進。一步的誤差約 h²，最後約 h（h 減半，誤差約減半）。改良歐拉法（Heun 法）並列顯示。",
+    "t.h-is-longer-than-the-way.fd884c": "h 比從 x₀ 到終點的長度還大",
     "t.h-must-lead-from-x-to-the.0f4ae1": "h 必須從 x₀ 朝終點前進",
     "t.up-to-steps.8a9479": "最多 {0} 步",
     "t.exact-error-of-euler-of-heun.c106dc": "精確值 {0}：歐拉法誤差 {1}，Heun 法誤差 {2}",

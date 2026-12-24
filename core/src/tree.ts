@@ -6,7 +6,7 @@ import { ENGINE_GREEK, GREEK_FN, barsOf, givenNames, own, ownFunction, withTwins
 import { unclearInverse } from './forms.ts';
 import { CALL_NAMES, REST_NAMES, INFIX_NAMES, TEXT_NAMES, TEXT_GIVING, NUMBER_TEXTS, DIGIT_NAMES, OBJECT_NAMES, isBare, isOfExpression, isOther, isPowered, takingOf } from './functions.ts';
 import type { Taking } from './functions.ts';
-import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isUnit as longUnit, nameOf, ownTyped as typedName, unitOf } from './vars.ts';
+import { OTHER_NAME, LIMITS, VARIABLE_AT, inWord, isConstant, isEngineWord, isUnit as longUnit, lettersBefore, nameOf, ownTyped as typedName, unitOf } from './vars.ts';
 import { runTogether } from './mixed.ts';
 import { argsOf, headOf, isTypedName, isWord, wordNamed } from './names.ts';
 import { scopeOf } from './scope.ts';
@@ -28,7 +28,7 @@ export type Tree = At & (
   | { readonly k: 'time'; readonly text: string } // 10:30, 1:30:15.5
   | { readonly k: 'hole'; readonly open?: true } // (open: not typed yet, in the textbook input; else a box □) nothing where a value is needed: 5 +, ×3, sin(; and □ (parse, open)
   | { readonly k: 'post'; readonly op: string; readonly x: Tree } // ! !! % ‰ ° ′ ″, and arcmin, arcsec after a °
-  | { readonly k: 'rel' | 'bits' | 'range'; readonly op: string; readonly l: Tree; readonly r: Tree } // bits: << >>
+  | { readonly k: 'rel' | 'bits' | 'range'; readonly op: string; readonly l: Tree; readonly r: Tree; readonly asks?: true } // bits: << >>
   | { readonly k: 'logic'; readonly op: string; readonly x: readonly Tree[] } // and, or, xor, nand, nor, & and |: all of one kind in a row
   | { readonly k: 'not'; readonly op: string; readonly x: Tree }
   | { readonly k: 'group'; readonly x: Tree }
@@ -190,8 +190,8 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       const R = whole || w.length - i > longOwn ? r : w.slice(i);
       if ((whole || R !== r) && (ownSet.has(R) || (next === '(' && usersFunction(R)))) { put(usersFunction(R) && next === '(' ? 'fn' : 'name', R.length, R, markOf(R)); continue; }
       const mine = names.find((n) => (n.length > 1 || dec.includes(n)) && w.startsWith(n, i) && (!/[\d₀-₉]/.test(w.charAt(i + n.length)) || (TORN.test(n) && /\d/.test(w.charAt(i + n.length))))); // (xy2 with xy := 8 is xy · 2, as ab2: it was x · y · 2, NG-426)
-      // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74)
-      const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r))) || longest(r).length > mine.length);
+      // (a word the engine knows is not cut: abs with ab := 3, sinx with si, min with mi; NG-74; hrs with hr, pts with pt, oRa with oR; NG-443)
+      const known = mine && ((whole && (functionOf(r) !== '' || (next === '(' && CALLS.has(r)) || INFIX.has(r) || CONST.has(r) || longUnit(r) || (SHORT.has(r) && SHORT.has(mine) && /^[as]$/.test(r.slice(mine.length))))) || longest(r).length > mine.length);
       if (mine && !known) { put('name', mine.length, undefined, markOf(mine)); continue; }
       if ((m = /^(?:0x[\dA-Fa-f]+|0b[01]+|0o[0-7]+|\d+(?:[eE]\d+)?)/.exec(r))) { put('num', m[0].length, undefined, { run: true }); continue; }
       if (i === 0 && whole && /[α-ωΑ-Ω]/u.test(r) && ENGINE_GREEK.includes(r.replace('_', ''))) { put('name', r.length); continue; } // (sin2θ_W, NG-78)
@@ -204,6 +204,13 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
       // (6 plus 2, 5 km per h: a sign written as a word, between two spaces, as the engine reads it, NG-216; 2 + minus 3)
       if (i === 0 && whole && /\s/.test(next) && (sp || !last()) && (m = /^(?:(plus)|(minus)|(times)|per)$/i.exec(r)) && /[^\s)\]},;]/.test(s.slice(a + r.length, a + r.length + 40)) && (m[1] || m[2] || last())) { put('op', r.length, m[1] ? '+' : m[2] ? '−' : m[3] ? '×' : '/'); continue; }
       if (whole && (INFIX.has(r) || (r === r.toUpperCase() && INFIX.has(r.toLowerCase())))) { put('name', r.length, r.toLowerCase()); continue; } // (A NAND B too)
+      // (nsin(2), Asin(2) with an A of one's own, ansintegrate(x, x, 0, 2): the letter, the name, and the function; nsin 2 and nsqrt 4 too, NG-159. A unit stays, nsec(3), and mln is a million)
+      if (whole && r.length < 24 && !CALLS.has(r)) {
+        const rest = s.slice(a + w.length, a + w.length + 24), call = /^(?:[ \u00a0]*\^[ \u00a0]*(?:[−-]?(?:\d+|\p{L})|\([^()]{1,12}\)|\{[^{}]{1,12}\})|[⁻¹²³⁰-⁹]+)?\(/u.test(rest); // (nsin²(2), nsin^2(2), nsin^(2)(3), nsin^{2}(3) too; 5 mpsi²(3) is the unit)
+        const alone = !call && !/^[mb]ln$/.test(r) && /^(?:[⁻¹²³⁰-⁹]+(?=[ \u00a0√])|\^\([^()]{1,12}\))?[ \u00a0]*[\d√]/.test(rest) && !longUnit(r) && !isConstant(r) && (!functionOf(r) || (r !== functionOf(r) && own(r[0])));
+        const k = call || alone ? lettersBefore(r, call ? '(' : '', (c) => letters().has(c)) : 0;
+        if (k && (call || k === 1) && !(k === 1 && FACTORS.test(r)) && !(rest[0] !== '(' && /(?:min|psi|rem|arcsec)$/.test(r))) { word(r.slice(0, k), at, ' '); i += k; continue; }
+      }
       if (whole && functionOf(r) && !(next !== '(' && (r.length === 1 || (r !== functionOf(r) && longUnit(r))))) { put('fn', r.length, functionOf(r)); continue; }
       if (whole && CALLS.has(r) && next === '(') { put('fn', r.length); continue; }
       if (i === 0 && whole && /^K|s$|^(?:qt|quart)$|^pint$/.test(r)) { const k = next === '(' || (!last() && /^\s*=/.test(s.slice(a + r.length, a + r.length + 20))) || Array.from(r).some((c) => letters().has(c)) ? '' : unitOf(r); if (k) { put('name', r.length, k); continue; } } // (5 Kg is 5 kg, D-147; not where K or g is a variable)
@@ -224,6 +231,7 @@ function tokens(s: string, given: readonly string[] = []): Tok[] { // (given: th
         put('fn', f.length, functionOf(f)); continue; }
       // x, y, z, e, i, π as factors: all that is left, or what is before a function or a number (x2 is x · 2)
       m = FACTORS.exec(r);
+      if (!m && i === 0 && whole && next !== '(' && letters().has(r[0]) && isEngineWord(r)) { put('name', r.length, undefined, all.length && unitAt(at) ? { unit: true } : undefined); continue; } // (5 are, 5 forint, score: NG-367)
       if (!m && letters().has(r[0])) { if (!runs) look(); if (runs![i + 1]) { put('name', 1); continue; } } // (tln t where t = 1.2: t · ln t, NG-77)
       if (m) {
         if (!runs) look();
@@ -630,7 +638,7 @@ function target(t: readonly Tok[], to: string): boolean {
 // factor 360, factorize x²−1, expand (x+1)²: words before an expression that say what is done to it, as (…) to factors does after it (NG-134)
 const COMMAND = /^[ \u00a0]*(factor(?:i[sz]e)?|expand)[ \u00a0]+(?=[^ \u00a0+×*·/÷^=<>!%)\],;])/i;
 // words of LaTeX, after \; the names of functions are its as well (\sin, \ln)
-const TEX = /^\\([a-zA-Z]{2,})/, TEX_WORD = /^(?:d?frac|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|math[a-z]+|text|to|le|ge|leq|geq|ne|circ|degree|cup|cap|begin|end)$/;
+const TEX = /^\\([a-zA-Z]{2,})/, TEX_WORD = /^(?:d?frac|pi|times|cdot|div|neg|lnot|land|lor|left|right|pm|alpha|beta|delta|theta|lambda|sigma|phi|omega|infty|int|sum|prod|math[a-z]+|text|to|le|ge|leq|geq|ne|circ|degree|cup|cap|begin|end|Re|Im|max|min|gcd|det|arg|deg|dim|ker|lg|quad|qquad|displaystyle|textstyle|limits|lt|gt|neq|approx|equiv|ast|bmod|pmod|mod|wedge|vee|dot|rightarrow|longrightarrow|mapsto|operatorname|mbox|overline|partial|binom|lbrack|lbrace|Vert|lVert|rVert|vert|lvert|rvert|lfloor|lceil|rfloor|rceil|prime|ldots|cdots|dots|sim|hat|leqq|geqq|leqslant|geqslant|ll|gg|propto|emptyset|varnothing|in|notin|subset|subseteq|supset|supseteq|setminus|complement|mid|forall|exists|oplus|Rightarrow|implies|iff|therefore|gamma|Gamma|iint|oint|nabla|Delta|vec|langle|rangle|otimes|bar|mu|angle|varepsilon|epsilon|zeta|eta|iota|kappa|nu|xi|rho|tau|upsilon|varphi|chi|psi|Theta|Lambda|Sigma|Xi|Pi|Phi|Psi|Omega|not)$/; // (5 \bmod 3, 3 \ast 2, 5 \neq 3 were 5 × 'b' mod 3, 3 × 'a' × st2, 5 × 'n' × eq3: NG-581)
 const FRACTION = /[¼-¾⅐-⅞↉]/u;
 const DEEP = 1000;
 // (nested too deeply: the engine takes fewer levels than are read here)
@@ -1175,7 +1183,7 @@ if (base !== undefined && v === 'diff') return this.derived(x, base);
           // (1 < 2 < 3: 1 < 2 and 2 < 3)
           const last = left.k === 'logic' && left.op === 'and' ? left.x[left.x.length - 1] : left;
           if (last.k === 'rel') { left = this.row(left, 'and', { k: 'rel', op: v, l: last.r, r, a: last.r.a, b: r.b }, from); continue; }
-          left = this.put({ k: 'rel' as const, op: v, l: left as Tree, r: r as Tree }, from);
+          left = this.put({ k: 'rel' as const, op: v, l: left as Tree, r: r as Tree, ...(v === '=' && x.b - x.a === 2 ? { asks: true as const } : {}) }, from); // (asks: typed as ==, which gives nothing a value: x == 3 made x 3, NG-580)
           continue;
         }
         if ((v === '|' && x.side === undefined) || v === '&') {
@@ -1501,9 +1509,13 @@ const newName = (n: string): boolean => { if (!isTypedName(n)) return false; con
 const knownCall = (w: string): boolean => functionOf(w) !== '' || CALLS.has(w);
 // “ ” „ « » ‘ ’ and •, as a page or a keyboard has them: they are " and ' and ·, as for the engine (“2026-12-23” + 3 days, 5’3”, 5•2; NG-137). One sign for one
 const plain = (s: string): string => (/[“”„‟«»‘’‚‛•]/.test(s) ? mapOutsideTexts(s, (p) => p.replace(/[“”„‟«»]/g, '"').replace(/[‘’‚‛]/g, "'").replace(/•/g, '·')) : s);
+// integral_0^1 x² dx, int₀¹ x dx, the word with its limits as the sign ∫ has them (NG-546's list, 2.3.0): the sign in its place, and spaces, so that every place in the text stays (integral_ was an unknown).
+// Not a name of the user's, int_0 := 5
+const LIMITED = /(?<![\p{L}\p{N}_\\])(?:integral|integrate|int)(?=[ \u00a0]?(?:_ ?(?:\([^()]*\)|\{[^{}]*\}|[-−+]?[\p{L}\p{N}.∞]+?) ?|₋?[₀-₉]+)[\^⁰¹²³⁴-⁹⁻])/giu;
+const signed = (s: string): string => s.replace(LIMITED, (w, at: number) => (own((/^[\p{L}\p{N}_]+/u.exec(s.slice(at)) || [''])[0]) ? w : '∫' + ' '.repeat(w.length - 1)));
 function parseIn(typed: string, holes: boolean): Tree {
   // (the E of the key ×10ⁿ after a digit is E, also where the number is run into a name: ln1.5ᴇ2, π2ᴇ3, x2.5ᴇ−3; NG-813)
-  const s = plain(withTwins(String(typed == null ? '' : typed))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
+  const s = signed(plain(withTwins(String(typed == null ? '' : typed)))).replace(own('E') ? /(?!)/ : /(?<=\d\.?)ᴇ(?=[+\-−]?\d)/g, 'E').replace(/(?<=[\d)\p{L}] ?)\.\.\.(?=[ \d(\-−\p{L}])/gu, '\u00a0…\u00a0'), h = headOf(s), d = h && h.body ? h : null;
   const odd = /[\p{L}\p{N})]?(?:[ⁿ∬]|̄)/u.exec(s);
   if (odd && !holes && !/["“”]/.test(s)) refuse('value', odd[0]);
   if (odd) other('a sign');

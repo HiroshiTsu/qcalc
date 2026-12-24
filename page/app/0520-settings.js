@@ -418,8 +418,9 @@
   function fitEntry() {
     if (!entryBox || !keysEl || !keysEl.offsetParent) return;
     const was = entryBox.style.maxHeight, at = entryBox.scrollTop, wide = [exprEl, /** @type {HTMLElement} */ (exprEl.parentNode)], left = wide.map((x) => x.scrollLeft);
-    const hid = entryBox.classList.contains('low-field');
+    const hid = entryBox.classList.contains('low-field'), ans = entryBox.classList.contains('low-answer');
     entryBox.style.maxHeight = ''; entryBox.classList.remove(...LOW_STEPS); if (hid) autosize(); // (the field, worked out while it was out of sight, had the height of a column of letters)
+    if (ans && !kept) fitMatrices(previewEl); // ((2.3.0, NG-859) and a notation fitted while it was out of sight went past the edge)
     if (!entryBox.classList.contains('kept') && exprEl.value.trim() && histEl.offsetParent) for (const c of LOW_STEPS) {
       if (histEl.clientHeight >= HIST_LEAST) break;
       entryBox.classList.add(c);

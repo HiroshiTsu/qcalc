@@ -50,7 +50,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      the Free Software Foundation; either version 2 of the License, or
      (at your option) any later version.
 +
-+    Modified for QCalc by HiroshiTsu, 2026-12-23: a whole word that is a prefix and a unit is not cut at a shorter name (NG-406).
++    Modified for QCalc by HiroshiTsu, 2026-12-23: a whole word that is a prefix and a unit is not cut at a shorter name (NG-406); a vector inside a function in [[…], […]] (NG-565).
  */
  
  #include "support.h"
@@ -74,7 +74,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
      (at your option) any later version.
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: calculateFunctions() keeps the angle unit in use for
-+    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441); default values with the built-in names (NG-442).
++    compare() (NG-27, NG-28); powers of -x and x multiplied, tanh(x)^n*cosh(x)^n (NG-506); KeepThis (NG-441); default values with the built-in names (NG-442); merge_logical_and() ends (NG-446).
  */
  
  #include "support.h"
@@ -99,7 +99,7 @@ compare-angle, complex-forms, factorial-diff, factorial-gcd, frac-sign, integral
 +
 +    Modified for QCalc by HiroshiTsu, 2026-12-23: eval() keeps the angle unit in use for compare() (NG-27, NG-28); the angles
 +    of the polar, the cis and the exponential form (NG-203, NG-408); a square completed only where
-+    the coefficient is not 0 (NG-402); the unknown of fix_eqs() (NG-433).
++    the coefficient is not 0 (NG-402); the unknown of fix_eqs() (NG-433); the parts of solve_intervals2() (NG-445).
  */
  
  #include "support.h"

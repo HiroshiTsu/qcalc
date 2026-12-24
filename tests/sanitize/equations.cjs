@@ -63,8 +63,9 @@ function start() {
   me.on('error', () => { console.log('it did not run: ' + exe); process.exit(2); });
   me.on('close', (code, signal) => {
     fs.rmSync(home, { recursive: true, force: true });
-    // (SIGKILL: the memory of this computer is used up, by the sanitizers; the app has its own limit)
-    if (signal === 'SIGKILL' && !me.stopped) memory++;
+    // (SIGKILL: the memory of this computer is used up, by the sanitizers)
+    // ((2.3.0, NG-445) or it said itself that it has no memory, code 5: both are kept in memory.jsonl to be looked at; what takes more and more is worth finding)
+    if ((signal === 'SIGKILL' || code === 5) && !me.stopped) { memory++; fs.appendFileSync(path.join(out, 'memory.jsonl'), JSON.stringify({ how: signal || code, asked }) + '\n'); }
     else if (!me.stopped && (signal || ![0, 3, 4, 5].includes(code))) { found++; fs.appendFileSync(path.join(out, 'found.jsonl'), JSON.stringify({ how: signal || code, asked, report: err }) + '\n'); }
     if (p === me) { start(); if (on) { const f = on; on = null; f(null); } }
   });
@@ -78,6 +79,6 @@ const ask = (q) => new Promise((done) => {
   if (!await ask({ cmd: 'init' })) { console.log('it did not run: ' + err.slice(0, 300)); process.exit(2); }
   for (const until = Date.now() + Number(secs) * 1000; Date.now() < until;) { await ask(request()); if (++asked % 40 === 0) await ask({ cmd: 'delete_def', name: 'fuzzv' }); if (asked % 2000 === 0) { p.stopped = true; p.kill(); start(); await ask({ cmd: 'init' }); } }
   p.stopped = true; p.kill();
-  console.log(`equations: ${asked} requests, seed ${seed}, ended by itself ${found}, no reply in a minute ${slow}, killed for its memory ${memory}`);
+  console.log(`equations: ${asked} requests, seed ${seed}, ended by itself ${found}, no reply in a minute ${slow}, out of memory ${memory}`);
   process.exit(found ? 1 : 0);
 })();

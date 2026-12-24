@@ -90,6 +90,11 @@ export function definedAs(t: string): string {
   const h = defines(t), n = h && h.args === null && h.body.trim() ? parse(t) : null;
   return h && n && ((n.k === 'rel' && n.op === '=' && n.l.k === 'name' && !uses(h.body, h.name)) || n.k === 'define') ? h.body.trim() : '';
 }
+/** What a function that is defined answers: its body as it was typed; '': no such line. The engine answers "\\x^2" to f(t) := t², its own text with its names (NG-584). */
+export function bodyShown(t: string, answer: unknown): string {
+  const h = /^".*\\[xyz]/.test(String(answer)) ? defines(t) : null;
+  return h && h.args !== null ? h.body.trim() : '';
+}
 /** The integral that all of the expression is, or that it begins with: f, its variable, and its limits (definite). */
 export function integral(t: string, first = false): { readonly f: string; readonly v: string; readonly from: string; readonly to: string; readonly definite: boolean; readonly text: string } | null {
   const c = calls(t, 'integrate').find((x) => (first ? x.first : x.whole));
@@ -147,7 +152,7 @@ export function notices(t: string): Notice | null {
   const sign = (n: Tree): readonly [string, string] | null => { const x = bare(n), y = x.k === 'neg' ? bare(x.x) : x; return y.k === 'num' ? [x.k === 'neg' ? '−' : '', y.text] : null; };
   const name = (n: string, now: boolean): void => { if (Array.from(n).length > 1) called.set(n, now || !!called.get(n)); };
   for (const c of a.calls) {
-    if (!c.bare && /^[\p{L}_]/u.test(c.named)) name(c.named, /* (₅C₂ has no name of a function to look for) */ c.text.slice(c.named.length).trimStart()[0] === '(');
+    if (!c.bare && c.name !== 'integrate' && /^[\p{L}_]/u.test(c.named)) name(c.named, /* (₅C₂ has no name of a function to look for) */ c.text.slice(c.named.length).trimStart()[0] === '(');
     const s: readonly [string, string] | null = !angle && c.trees.length === 1 && !c.inverse && CIRCULAR.includes(c.name) ? sign(c.trees[0]) : null;
     if (s && ANGLES.has(s[1])) angle = [c.name + '(' + s[0] + s[1] + ')', s[0] + s[1]];
   }
