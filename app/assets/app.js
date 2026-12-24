@@ -8727,7 +8727,7 @@
     const p = panel('vtable', tr('t.table-of-values.1ce7f3', 'Table of values', '値の表'), (p) => {
       const saved = store.kept('qalc.tool.vtable', null) || {};
       const field = (k, label, def, wide) => {
-        const inp = el('input', { inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
+        const inp = el('input', { 'data-fk': wide ? 'x' : '', 'data-fk-next': '', inputmode: wide ? 'text' : 'decimal', autocapitalize: 'off', spellcheck: 'false', 'aria-label': label });
         inp.value = typeof saved[k] === 'string' ? saved[k] : decSign(def);
         inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); if (k !== 'f') store.persist('qalc.tool.vtable', { a: p.in.a.value, b: p.in.b.value, step: p.in.step.value }); p.status.textContent = tr('t.calculating.c57377', 'Calculating…', '計算中…'); p.msg.textContent = ''; run(); });
         inp.addEventListener('focus', () => inp.select());
@@ -8930,7 +8930,7 @@
       hh0 ? tapButton({ class: 'btn', type: 'button', text: tr('t.edit-this-line.95efd4', 'Edit this line', 'この行を直す') }, () => { closePanel(); if (history.indexOf(h) >= 0) startHistEdit(h); }) : null,
       tapButton({ class: 'btn wv-x', type: 'button', text: '✕', 'aria-label': tr('t.close.bbfa77', 'Close', '閉じる') }, () => closePanel())].filter(Boolean);
     const editBtns = [
-      tapButton({ class: 'btn primary wv-ok', type: 'button', text: tr('t.done.e9b450', 'Done', '決定') }, () => finishEdit(true)),
+      tapButton({ class: 'btn primary wv-ok', type: 'button', 'data-fk-do': '', text: tr('t.done.e9b450', 'Done', '決定') }, () => finishEdit(true)),
       tapButton({ class: 'btn wv-cancel', type: 'button', text: tr('t.cancel.77dfd2', 'Cancel', 'やめる') }, () => finishEdit(false))];
     for (const b of editBtns) b.hidden = true;
     const btns = el('div', { class: 'wv-btns' }, ...viewBtns, ...editBtns);
@@ -8961,7 +8961,7 @@
     const onView = () => keep();
     function startEdit() {
       if (ed) return;
-      const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
+      const ta = el('textarea', { class: 'wv-ta', rows: '1', inputmode: 'text', enterkeyhint: 'done', autocomplete: 'off', autocapitalize: 'off', 'data-fk': '', 'data-fk-one': '', autocorrect: 'off', spellcheck: 'false', 'aria-label': tr('t.expression-editing.ebea95', 'Expression (editing)', '式（直しています）') });
       ta.value = toDisplay(expr);
       ed = { ta, live: el('div', { class: 'wv-res wv-live', 'aria-live': 'polite' }), lmsg: el('div', { class: 'wv-lmsg' }), gen: QalcCore.async.latest('wholeEdit'), timer: null, start: ta.value };
       for (const x of [m, exDiv, res, forms]) x.hidden = true;
@@ -11784,7 +11784,6 @@
   window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
   function closePanel() {
     const top = panelStack[panelStack.length - 1];
-    if (EK.box) { EK.box.blur(); return true; } // ((2.3.0) back closes the keys of the box first)
     if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)
     const p = panelStack.pop();
     if (!p) return false;
@@ -13179,7 +13178,7 @@
     };
     const typeValue = async (l) => {
       const o = cur(l);
-      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'));
+      const v = await promptSheet(trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', l), decSign(QalcCore.numbers.sliderText(o)), '', tr('t.ok.9ce3bd', 'OK', 'OK'), '');
       if (v === null || !String(v).trim()) return;
       const n = numberOr(await askNumber(normalizeExpr(String(v))), NaN, Bridge.noAnswer);
       if (typeof n === 'string') { toast(n, 2400); return; } // ((NG-303) no answer came: the number may be right)
@@ -13195,11 +13194,11 @@
       const o = cur(l);
       const sh = $('#sheet');
       sh.textContent = '';
-      const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
+      const field = (label, v) => { const i = el('input', { type: 'text', class: 'sheet-input', value: decSign(String(v)), inputmode: 'text', autocapitalize: 'off', 'aria-label': label, 'data-fk': '' }); return [i, el('label', { class: 'sl-field' }, el('span', { text: label }), i)]; };
       const [a, fa] = field(tr('t.from.3f6605', 'From', '最小'), o.min), [b, fb] = field(tr('t.to.ae79ea', 'To', '最大'), o.max), [st, fs] = field(tr('t.step.dc416e', 'Step', '刻み'), o.step);
       const gifLocked = PRO_GATES.share_pro === 'pro' && !hasPro();
       sh.append(el('div', { class: 'stitle', text: trf('t.slider-of.5cfe04', 'Slider of {0}', '{0} のスライダー', l) }), el('div', { class: 'sl-fields' }, fa, fb, fs),
-        el('button', { class: 'accent', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
+        el('button', { class: 'accent', 'data-fk-do': '', text: tr('t.ok.9ce3bd', 'OK', 'OK'), onclick: () => closeSheet('ok') }),
         cfg.gif ? el('button', { text: tr('t.moving-picture-gif.c9d165', 'Moving picture (GIF)', '動く画像（GIF）') + (gifLocked ? '  ⭐ Pro' : ''), onclick: () => closeSheet('gif') }) : '',
         el('button', { text: tr('t.back-to-5-to-5-step-0-1.31d109', 'Back to −5 to 5, step 0.1', '−5〜5・刻み 0.1 に戻す'), onclick: () => closeSheet('reset') }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => closeSheet(null) }));
@@ -14412,7 +14411,7 @@
   // mark its zeros and extrema (found in the drawn values, made precise by the engine).
   function buildCalc2d() {
     const f = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') });
-    const at = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.x-of-the-tangent.31162e', 'x of the tangent', '接線の x') });
+    const at = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'a', 'aria-label': tr('t.x-of-the-tangent.31162e', 'x of the tangent', '接線の x') });
     const out = el('div', { class: 'area-cross' });
     const sel = () => P.series[Number(f.value)];
     // ((1.18.1, the review of 11-30) with no line y = f(x) (parametric, polar or implicit lines alone) the four buttons below did
@@ -14440,7 +14439,7 @@
         tapButton({ class: 'btn', text: tr('t.draw-f.35221d', 'Draw ∫f', '∫f（原始関数）を描く') }, () => { const s1 = need(); if (s1) addLine(`integrate(${shownExpr(s1.expr)})`); }),
         tapButton({ class: 'btn', text: tr('t.zeros-and-extrema.0b0485', 'Zeros and extrema', '零点・極値を表示'), 'data-act': 'zeros' }, async () => { const s1 = await needFresh(); if (s1) markFeatures(s1, out); })),
       el('div', { class: 'plot-range', 'data-row': 'tangent' }, el('span', { text: tr('t.tangent-at-x.234ff2', 'Tangent at x =', '接線 x =') }), at,
-        tapButton({ class: 'btn primary', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
+        tapButton({ class: 'btn primary', 'data-fk-do': '', text: tr('t.draw.bfa50c', 'Draw', '描く') }, async () => {
           const s1 = await needFresh();
           if (!s1) return;
           if (!at.value.trim()) { toast(tr('t.type-the-x-of-the-tangent.4e3d5a', 'Type the x of the tangent first', '先に接線の x を入れてください'), 2500); at.focus(); return; }
@@ -15105,8 +15104,8 @@
   // secantsolve(); tapping one of the ranges between them puts it into a and b.
   function buildArea2d() {
     const f1 = el('select', { 'aria-label': tr('t.function.f1e410', 'Function', '関数') }), f2 = el('select', { 'aria-label': tr('t.and.cffa50', 'and', 'と') });
-    const a = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め'), 'data-range': 'a' });
-    const b = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり'), 'data-range': 'b' });
+    const a = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', placeholder: 'a', 'aria-label': tr('t.from-x.4db63b', 'from x =', 'x の始め'), 'data-range': 'a' });
+    const b = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'b', 'aria-label': tr('t.to-x.ac5921', 'to x =', 'x の終わり'), 'data-range': 'b' });
     const cross = el('div', { class: 'area-cross' });
     const out = el('div', { class: 'area-out', 'aria-live': 'polite' });
     const ins = el('button', { class: 'btn', text: tr('t.put-into-the-input-field.ac9626', 'Put into the input field', '式を入力欄に入れる'), hidden: true });
@@ -15278,7 +15277,7 @@
       const d = defs.find((x) => x[0] === sel.value);
       d[2].forEach((n, i) => {
         const key = d[0] + ':' + n;
-        inputs[key] = inputs[key] || el('input', { inputmode: 'text', autocapitalize: 'off', value: toDisplay(d[3][i]) });
+        inputs[key] = inputs[key] || el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', value: toDisplay(d[3][i]) });
         inputs[key].setAttribute('aria-label', d[1] + ' ' + (d[4] ? d[4][i] : PARAM_NAMES[n] || n));
         params.append(el('span', { text: n + ' =' }), inputs[key]);
       });
@@ -15291,7 +15290,7 @@
       if (d[2].some((n) => !v[n])) { toast(tr('t.enter-the-sizes.6112b0', 'Enter the sizes', '大きさを入れてください'), 1800); return null; }
       return v;
     };
-    const go = tapButton({ class: 'btn', text: tr('t.draw.bfa50c', 'Draw', '描く') }, () => { const v = sizes(); if (v) run(sel.value, v); });
+    const go = tapButton({ class: 'btn', 'data-fk-do': '', text: tr('t.draw.bfa50c', 'Draw', '描く') }, () => { const v = sizes(); if (v) run(sel.value, v); });
     const second = more ? tapButton({ class: 'btn shape-more', text: more.text }, () => { const v = sizes(); if (v) more.fn(sel.value, v); }) : null;
     return el('div', { class: 'plot-range shapes' }, el('span', { text: tr('t.example.0f01ed', 'Example', '図形の例') }), sel, params, go, ...(second ? [second] : []));
   }
@@ -16225,7 +16224,7 @@
       // the region) and the shape of the cross sections, with k of the rectangle and A(s) of one's own
       kind: saved.kind === 'sec' ? 'sec' : 'rev', slices: saved.slices !== false, nSlices: Math.max(1, Math.min(40, Number(saved.n) || 8)), shape: SEC_SHAPES.some((x) => x[0] === saved.shape) ? saved.shape : 'sq',
       sk: typeof saved.sk === 'string' ? saved.sk : '1/2', own: typeof saved.own === 'string' ? saved.own : 's^2/2' };
-    const k = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: 'k', value: typeof saved.k === 'string' ? saved.k : '−1', 'aria-label': tr('t.k-of-the-axis.f61030', 'k of the axis', '軸の k') });
+    const k = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', placeholder: 'k', value: typeof saved.k === 'string' ? saved.k : '−1', 'aria-label': tr('t.k-of-the-axis.f61030', 'k of the axis', '軸の k') });
     const kErr = el('div', { class: 'form-hint warn', role: 'alert' });
     const kRow = el('span', { class: 'rev-k' }, el('span', { class: 'rev-k-lbl', text: 'k =' }), k);
     const btns = REV_AXES.map(([key, label]) => tapButton({ text: label, 'aria-label': tr('t.axis.23e13c', 'Axis: ', '軸：') + label }, () => { if (key !== R.axis) { revUndoable(); setAxis(key); } }));
@@ -16299,8 +16298,8 @@
     };
     const shapeBtns = {};
     for (const [key] of SEC_SHAPES) shapeBtns[key] = shapeBtn(key);
-    const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.sk, 'aria-label': tr('t.k-of-the-rectangle-height-k.8ad2f0', 'k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
-    const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('t.area-a-s-of-one-cross.cace52', 'Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
+    const skIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: R.sk, 'aria-label': tr('t.k-of-the-rectangle-height-k.8ad2f0', 'k of the rectangle (height k·s)', '長方形の k（高さ k·s）') });
+    const ownIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': 's', spellcheck: 'false', value: R.own, placeholder: 's^2/2', 'aria-label': tr('t.area-a-s-of-one-cross.cace52', 'Area A(s) of one cross section, in s', '断面 1 枚の面積 A(s)（s の式）') });
     for (const inp of [skIn, ownIn]) inp.addEventListener('change', () => { save(); computeRevolution(); });
     // ((2.2.1, stage 3, K4) another number format: k and the cross sections written in it (as they are kept)
     store.onFormat('qalc.rev', () => ({ k: k.value, sk: skIn.value, own: ownIn.value }), (v) => { k.value = v.k; skIn.value = v.sk; ownIn.value = v.own; });
@@ -17268,7 +17267,7 @@
     // (no "Volume" and "Surface area" buttons since 1.8.1: both values are always calculated, and
     // the buttons only replaced the two values with one of them)
     const rangeText = el('span', { class: 'form-hint' });
-    const R = el('input', { inputmode: 'text', autocapitalize: 'off', placeholder: 'R', 'aria-label': tr('t.radius-r.5ee959', 'Radius R', '半径 R') });
+    const R = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', placeholder: 'R', 'aria-label': tr('t.radius-r.5ee959', 'Radius R', '半径 R') });
     const bRect = tapButton({ text: tr('t.rectangle.c15869', 'Rectangle', '長方形') }, () => setRegion('rect')), bDisk = tapButton({ text: tr('t.disk.ef9952', 'Disk', '円') }, () => setRegion('disk'));
     // 1.11.0: the part enclosed by the surfaces (computeEnclosed), found by itself; encText says what it is.
     // Its button comes after the rectangle and the disk, so those two stay where they were
@@ -17303,7 +17302,7 @@
         for (const part of row) {
           if (typeof part === 'string') { r.append(el('span', { text: part })); continue; }
           const [key, ph] = part, area = key === 'ineq';
-          const inp = el(area ? 'textarea' : 'input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: ph, 'aria-label': kname + ' ' + ph, class: area ? 'cus-ineq' : 'cus-in cus-' + key });
+          const inp = el(area ? 'textarea' : 'input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': 'x y', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': kname + ' ' + ph, class: area ? 'cus-ineq' : 'cus-in cus-' + key });
           if (area) inp.rows = 2;
           inp.value = v[key] || '';
           inp.addEventListener('input', () => { C.vals[C.kind][key] = inp.value; inp.removeAttribute('aria-invalid'); saveC(); });
@@ -24342,7 +24341,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       dens.value = G.dens; QC.ui.wholeChoice(dens); // (UL-02)
-      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
+      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), value: G.dv, 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       // (1.16.0, fix/geo-weight: the owner looked for the weight) the weight is the last row of the results, as the others
       // are (its formula, its value; a tap gives the sheet of a result), with the material and a density typed just
       // under it; without a unit or a material its value says what to do, and a tap does it (the units in a sheet, or
@@ -24352,7 +24351,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       wRow.node = tapButton({ class: 'geo-row geo-wrow' }, () => weightTap());
       wRow.node.append(wName, wVal);
       const weightRow = el('div', { class: 'geo-weight' }, dens, densIn);
-      const amtIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
+      const amtIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-1000-l.094626', 'e.g. 1000 L', '例：1000 L'), 'aria-label': tr('t.amount-of-liquid.3272ab', 'Amount of liquid', '液量') });
       const amtVal = el('span', { class: 'geo-val' });
       const amtRow = el('label', { class: 'geo-amt' }, el('span', { class: 'geo-lbl', text: tr('t.height-for-the-amount.eee4c8', 'Height for the amount', '液量から高さ') }), amtIn, amtVal);
       const chips = el('div', { class: 'geo-chips', role: 'group', 'aria-label': tr('t.shape.ea5c1a', 'Shape', '図形') });
@@ -24397,7 +24396,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (HEAD_MORE().some(([t]) => t === now)) headMore.open = true;
       };
       const quickBox = el('div', { class: 'quick-box' });
-      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
+      const qStep = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: saved.qs || '', placeholder: tr('t.auto.0d612c', 'auto', '自動'), 'aria-label': tr('t.step-of-the-table.b8f486', 'Step of the table', '早見表の刻み') });
       const qUnit = el('span', { class: 'geo-unit' });
       const qByH = tapButton({ text: tr('t.height-amount.84aa06', 'Height → amount', '高さ → 液量') }, () => setQ('h')), qByV = tapButton({ text: tr('t.amount-height.526583', 'Amount → height', '液量 → 高さ') }, () => setQ('v'));
       const quick = el('details', { class: 'sec-more quick-tank' }, el('summary', { text: tr('t.quick-reference-table.1ea613', 'Quick-reference table ▾', '早見表 ▾') + (PRO_GATES.tank_heads === 'pro' && !hasPro() ? '  ⭐ Pro' : '') }),
@@ -24641,7 +24640,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         sh.p.forEach(([n, label0, kind, sym0, dl], i) => {
           // (a size of a round shape typed as a diameter: its label and its letter, D for R and d for r)
           const label = G.dia && dl ? dl : label0, sym = G.dia && dl ? ((sym0 || n) === 'R' ? 'D' : 'd') : sym0;
-          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
+          inputs[n] = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: old[i] !== undefined ? old[i] : '', placeholder: toDisplay(sh.def[i]), 'aria-label': label, 'data-p': n });
           inputs[n].addEventListener('input', run);
           inputs[n].addEventListener('focus', () => inputs[n].select());
           sizes.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl' }, label, kind === 'n' ? '' : el('i', { text: ' ' + (sym || n) })), inputs[n],
@@ -24982,7 +24981,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const table = el('div', { class: 'sec-table sec-2 pf-table', role: 'table' }), tools = el('div', { class: 'sec-tools' });
       const itable = el('div', { class: 'sec-table sec-2 pf-table', role: 'table' }), itools = el('div', { class: 'sec-tools' });
       const bLine = tapButton({ text: tr('t.straight-frustums.b5a804', 'Straight (frustums)', '直線（円錐台）') }, () => { D.smooth = false; sync(); save(); run(); }), bCurve = tapButton({ text: tr('t.smooth-monotone-cubic.0653a4', 'Smooth (monotone cubic)', 'なめらか（単調な 3 次）') }, () => { D.smooth = true; sync(); save(); run(); });
-      const shrinkIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.shrink, placeholder: decSign(tr('t.e-g-12-5.607849', 'e.g. 12.5', '例：12.5')), 'aria-label': tr('t.shrinkage.90bd12', 'Shrinkage (%)', '収縮率（%）') });
+      const shrinkIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.shrink, placeholder: decSign(tr('t.e-g-12-5.607849', 'e.g. 12.5', '例：12.5')), 'aria-label': tr('t.shrinkage.90bd12', 'Shrinkage (%)', '収縮率（%）') });
       shrinkIn.addEventListener('input', () => { D.shrink = shrinkIn.value; shrinkIn.removeAttribute('aria-invalid'); save(); run(); });
       const more = el('details', { class: 'sec-more pf-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }),
         el('div', { class: 'section-title', text: tr('t.inner-profile-the-inside-of.cba322', 'Inner profile (the inside of a container)', '内側の輪郭（容器の内側）') }), itable, itools,
@@ -24994,7 +24993,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       for (const [k, s] of DENSITIES) dens.append(el('option', { value: k, text: decSign(s) })); // (BG13: 1.000 g/cm³ with a decimal comma)
       dens.append(el('option', { value: 'own', text: tr('t.another-density.99ee86', 'Another density…', 'ほかの密度…') }));
       QC.ui.wholeChoice(dens); // (UL-02)
-      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.dv, placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
+      const densIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', value: D.dv, placeholder: decSign(tr('t.e-g-0-9-g-cm.3c06a5', 'e.g. 0.9 g/cm³', '例：0.9 g/cm³')), 'aria-label': tr('t.density.f9160c', 'Density', '密度') });
       dens.addEventListener('change', () => { D.dens = dens.value; sync(); save(); run(); });
       densIn.addEventListener('input', () => { D.dv = densIn.value; save(); run(); });
       const pic = el('div', { class: 'pf-pic' });
@@ -25033,7 +25032,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // the cells of a table (as in Statistics; a paste fills the table from there)
       const cell = (list, r, c, box) => {
-        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (list()[r] || [])[c] || '', placeholder: c ? (D.dia ? 'D' : 'r') : 'z',
+        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (list()[r] || [])[c] || '', placeholder: c ? (D.dia ? 'D' : 'r') : 'z',
           'aria-label': c ? trf('t.size-row.122369', 'Size, row {0}', '{0} 行目の大きさ', r + 1) : trf('t.position-row.4dc331', 'Position, row {0}', '{0} 行目の位置', r + 1) });
         inp.addEventListener('input', () => { const L = list(); while (L[r].length <= c) L[r].push(''); L[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', (e) => {
@@ -25767,7 +25766,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const ab = el('div', { class: 'sec-ab' });
       // a value box of the table; r, c: its place; on paste of several values (tabs, commas, lines) they fill the table from there
       const cell = (list, r, c, ph, label) => {
-        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
+        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label, value: list[r][c] || '' });
         inp.addEventListener('input', () => { list[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', (e) => {
           const t = (e.clipboardData || window.clipboardData).getData('text');
@@ -25808,8 +25807,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             btn(tr('t.row.9bac89', '− Row', '− 行'), tr('t.delete-the-last-row.eb328c', 'Delete the last row', '最後の行を削除'), () => { if (M.grid.length > 2) M.grid.pop(); }),
             btn(tr('t.column.5a7f40', '+ Column', '+ 列'), tr('t.add-a-column.46dd84', 'Add a column', '列を追加'), () => { for (const row of M.grid) row.push(''); }),
             btn(tr('t.column.67f06d', '− Column', '− 列'), tr('t.delete-the-last-column.4424f3', 'Delete the last column', '最後の列を削除'), () => { if (M.grid[0].length > 2) for (const row of M.grid) row.pop(); }));
-          const ia = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: M.a, 'aria-label': tr('t.spacing-a-across.7ecf68', 'Spacing a (across)', '間隔 a（横）') });
-          const ib = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: M.b, 'aria-label': tr('t.spacing-b-down.1ead88', 'Spacing b (down)', '間隔 b（縦）') });
+          const ia = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: M.a, 'aria-label': tr('t.spacing-a-across.7ecf68', 'Spacing a (across)', '間隔 a（横）') });
+          const ib = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: M.b, 'aria-label': tr('t.spacing-b-down.1ead88', 'Spacing b (down)', '間隔 b（縦）') });
           ia.addEventListener('input', () => { M.a = ia.value; ia.removeAttribute('aria-invalid'); save(); run(); });
           ib.addEventListener('input', () => { M.b = ib.value; ib.removeAttribute('aria-invalid'); save(); run(); });
           M.ia = ia; M.ib = ib;
@@ -26103,11 +26102,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const p = panel('defs', tr('t.your-variables-and-functions.b7027d', 'Your variables and functions', '自分の変数と関数'), (p) => {
       const list = el('div', { class: 'dv-list' });
       const vName = el('input', { placeholder: tr('t.e-g-r.68ee7c', 'e.g. r', '例：r'), autocapitalize: 'off' });
-      const vVal = el('input', { placeholder: tr('t.e-g-5-cm-2-pi.9fca8a', 'e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off' });
+      const vVal = el('input', { placeholder: tr('t.e-g-5-cm-2-pi.9fca8a', 'e.g. 5 cm, 2*pi', '例：5 cm、2*pi'), autocapitalize: 'off', 'data-fk': '' });
       const fName = el('input', { placeholder: tr('t.e-g-hyp.69195d', 'e.g. hyp', '例：hyp'), autocapitalize: 'off' });
-      const fExpr = el('input', { placeholder: tr('t.e-g-pi-x-2-arguments-x-y-z.cca422', 'e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off' });
-      const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存') });
-      const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存') });
+      const fExpr = el('input', { placeholder: tr('t.e-g-pi-x-2-arguments-x-y-z.cca422', 'e.g. pi*x^2 (arguments x, y, z)', '例：pi*x^2（引数は x, y, z）'), autocapitalize: 'off', 'data-fk': 'x y z' });
+      const addVar = el('button', { class: 'btn primary', text: tr('t.save-variable.ae0baa', 'Save variable', '変数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
+      const addFn = el('button', { class: 'btn primary', text: tr('t.save-function.698270', 'Save function', '関数を保存'), 'data-fk-do': tr('t.save.efc007', 'Save', '保存') });
       p.body.append(listTabs('defs'), list,
         el('div', { class: 'section-title', text: tr('t.add-or-change-a-variable.161561', 'Add or change a variable', '変数を追加・変更') }),
         el('div', { class: 'form-row' }, el('label', { text: tr('t.name.709a23', 'Name', '名前') }), vName),
@@ -26129,7 +26128,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (k === 'graph') { graphOf(d.name + (hasVar(d.expr, 'y') ? '(x, y)' : '(x)')); return; }
         if (k === 'val') {
           const old = fn ? d.expr : d.value;
-          const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'));
+          const nv = await promptSheet(fn ? trf('t.expression-of.c1ddd2', 'Expression of {0}', '{0} の式', shown) : trf('t.value-of.16f0c7', 'Value of {0}', '{0} の値', d.name), toDisplay(old), fn ? tr('t.e-g-x-2-1.dc1c14', 'e.g. x^2 + 1', '例：x^2 + 1') : tr('t.e-g-5-cm-2.b9db08', 'e.g. 5 cm, 2 π', '例：5 cm、2 π'), tr('t.change.64fbd9 (edit)', 'Change', '変える'), fn ? 'x y z' : '');
           if (nv === null || !nv.trim() || normalizeExpr(nv) === old) return;
           const e = (fn && !d.temporary && noArgument(normalizeExpr(nv))) || await defineAgain(kind, d.name, d.sig || d.name, normalizeExpr(nv), d.temporary);
           if (e) { toast(e, 4000); await changed(); return; }
@@ -26739,17 +26738,19 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     reviewMoment('select');
   }
   // a dialog with one line of text: the text, or null when cancelled
-  function promptSheet(title, value, placeholder, okText, numeric) {
+  // (kind: true for a number of digits; a text, the letters of a formula: the calculator's keys, data-fk of qc-keys.js)
+  function promptSheet(title, value, placeholder, okText, kind) {
     if (sheetResolve) closeSheet(null);
     return new Promise((resolve) => {
       const sh = $('#sheet');
       sh.textContent = '';
       const inp = el('input', { type: 'text', class: 'sheet-input', value: value || '', placeholder: placeholder || '', 'aria-label': title, maxlength: '120' });
-      if (numeric) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
+      if (kind === true) inp.setAttribute('inputmode', 'numeric'); // (1.15.0: a number of digits)
+      else if (typeof kind === 'string') inp.dataset.fk = kind;
       const done = (v) => { sheetResolve = null; closeSheet(null); resolve(v); };
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); done(inp.value); } });
       sh.append(el('div', { class: 'stitle', text: title }), inp,
-        el('button', { class: 'accent', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
+        el('button', { class: 'accent', 'data-fk-do': '', text: okText || tr('t.save.efc007', 'Save', '保存'), onclick: () => done(inp.value) }),
         el('button', { text: tr('t.cancel.77dfd2', 'Cancel', 'キャンセル'), onclick: () => done(null) }));
       sheetResolve = () => resolve(null);
       $('#scrim').classList.add('show', 'over-panels');
@@ -29924,7 +29925,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // one line: its number, the field and its result
       const lineRow = (i) => {
-        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
+        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', 'data-fk-next': 'enter', autocomplete: 'off', spellcheck: 'false', value: memo().lines[i] || '', placeholder: i === 0 ? tr('t.e-g-rent-85000-jpy.9d1b4b', 'e.g. rent = 85000 JPY', '例：家賃 = 85000 JPY') : '', 'aria-label': trf('t.line.fd08bf', 'Line {0}', '{0} 行目', i + 1), enterkeyhint: 'next' });
         const no = tapButton({ class: 'note-no', text: String(i + 1), 'aria-label': trf('t.line-insert-move-delete-or.b85f81', 'Line {0}: insert, move, delete, or use it as #{0}', '{0} 行目：行を入れる・移す・消す、#{0} として使う', i + 1) }, () => lineSheet(i));
         const res = tapButton({ class: 'note-res', 'aria-label': trf('t.result-of-line.24a231', 'Result of line {0}', '{0} 行目の結果', i + 1) }, () => { const c = N.cache[i]; if (c && c.ok) resultSheet({ title: memo().lines[i], expr: c.expr, shown: c.shown, value: { ask: c.expr } }); });
         inp.addEventListener('input', () => { memo().lines[i] = inp.value; save(); run(i); });
@@ -30144,7 +30145,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           for (const o of t.cols) if (o.f && old) o.f = noteExpand(o.f, { [old]: nn }, null).expr.split('(' + nn + ')').join(nn);
           c.n = nn;
         } else if (k === 'f') {
-          const v = await promptSheet(trf('t.formula-of.07103e', 'Formula of “{0}”', '「{0}」の式', colName(j)), c.f, tr('t.e-g-qty-price.8103f0', 'e.g. Qty × Price', '例：数量 × 単価'), tr('t.save.efc007', 'Save', '保存'));
+          const v = await promptSheet(trf('t.formula-of.07103e', 'Formula of “{0}”', '「{0}」の式', colName(j)), c.f, tr('t.e-g-qty-price.8103f0', 'e.g. Qty × Price', '例：数量 × 単価'), tr('t.save.efc007', 'Save', '保存'), t.cols.map((x, k) => (k === j ? '' : colName(k))).join('\t') + '\t');
           if (v === null) return;
           // ("Amount = Qty × Price": the name before "=" names the column)
           const m = NOTE_ASSIGN.exec(v);
@@ -30236,7 +30237,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               TB.fx[i][j] = b;
               return el('td', { class: 'note-fxc' }, b);
             }
-            const inp = el('input', { inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', value: r[j], 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1), enterkeyhint: 'next' });
+            const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', 'data-fk-next': 'enter', autocomplete: 'off', spellcheck: 'false', value: r[j], 'aria-label': trf('t.row.56c521', '{0}, row {1}', '{0}、{1} 行目', colName(j), i + 1), enterkeyhint: 'next' });
             inp.addEventListener('input', () => { memo().table.rows[i][j] = inp.value; save(); runTableSoon(); });
             // (P2) a table copied from a spreadsheet: into the cells from this one, right and down
             inp.addEventListener('paste', (e) => {
@@ -30917,7 +30918,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const more = el('details', { class: 'sec-more stat-more' }, el('summary', { text: tr('t.more.41296f', 'More ▾', '詳しく ▾') }));
       const moreOut = el('div', { class: 'geo-out tool-out' });
       more.append(moreOut);
-      const pxIn = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: D.px, placeholder: tr('t.e-g-185.f1df53', 'e.g. 185', '例：185'), 'aria-label': tr('t.x-for-the-predicted-value.5f2ad6', 'x for the predicted value', '予測する x') });
+      const pxIn = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', spellcheck: 'false', value: D.px, placeholder: tr('t.e-g-185.f1df53', 'e.g. 185', '例：185'), 'aria-label': tr('t.x-for-the-predicted-value.5f2ad6', 'x for the predicted value', '予測する x') });
       const pxRow = el('label', { class: 'geo-size stat-px' }, el('span', { class: 'geo-lbl', text: tr('t.predict-at-x.d82675', 'Predict at x =', '予測：x =') }), pxIn);
       const graph = tapButton({ class: 'btn geo-graph', text: tr('t.show-in-a-graph.9bddf6', '📈 Show in a graph', '📈 グラフで見る') }, () => showGraph());
       const hint = el('div', { class: 'form-hint stat-hint' });
@@ -30953,7 +30954,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const stepBins = (dir) => { const w = binStep(binNow || 1, dir); if (w > 0) { D.bw = String(+w.toPrecision(6)); save(); run(); } };
       // a value box: on paste of several values (tabs, commas, lines) the table becomes the pasted one from there
       const cell = (r, c) => {
-        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
+        const inp = el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: (D.rows[r] || [])[c] || '',
           placeholder: D.cols === 1 ? tr('t.value.f32b67', 'value', '値') : c ? 'y' : 'x', 'aria-label': D.cols === 1 ? trf('t.value-row.9240fa', 'Value, row {0}', '{0} 行目の値', r + 1) : trf('t.row.56c521', '{0}, row {1}', '{1} 行目の {0}', c ? 'y' : 'x', r + 1), 'data-cell': r + ',' + c });
         inp.addEventListener('input', () => { while (D.rows[r].length <= c) D.rows[r].push(''); D.rows[r][c] = inp.value; inp.removeAttribute('aria-invalid'); save(); run(); });
         inp.addEventListener('paste', async (e) => { // await-ok(1): the table the user pasted, after the sheet
@@ -31377,7 +31378,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       // the quantile for a cumulative probability, the mean and the standard deviation
       const distSeg = el('div', { class: 'seg mini stat-dists', role: 'group', 'aria-label': tr('t.distribution.1d3c45', 'Distribution', '分布') });
       const distPars = el('div', { class: 'stat-dpars' });
-      const inBox = (ph, label) => el('input', { inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: ph, 'aria-label': label });
+      const inBox = (ph, label) => el('input', { inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', placeholder: ph, 'aria-label': label });
       const aIn = inBox('−∞', tr('t.from-a-empty-no-limit.389dd0', 'From a (empty: no limit)', '下限 a（空：なし）')), bIn = inBox('∞', tr('t.to-b-empty-no-limit.a2bf04', 'To b (empty: no limit)', '上限 b（空：なし）')), qIn = inBox('0.95', tr('t.cumulative-probability-for.e0e010', 'Cumulative probability for the quantile', '分位点の累積確率'));
       const rangeRow = el('div', { class: 'geo-size stat-range' }, el('span', { class: 'geo-lbl', text: tr('t.range-a-x-b.f1346a', 'Range a ≤ X ≤ b', '範囲 a ≤ X ≤ b') }), aIn, el('span', { class: 'stat-tilde', text: '〜' }), bIn);
       const qRow = el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.quantile-p-x-x.d3190d', 'Quantile: P(X ≤ x) =', '分位点：P(X ≤ x) =') }), qIn);
@@ -32668,7 +32669,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           if (k === f) continue;
           if (v[k] === undefined && def !== undefined) v[k] = decSign(def);
           const label = sym + '　' + PVn[nk];
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: v[k] || '', placeholder: unit ? trf('t.e-g-2.cc7167', 'e.g. 2 {0}', '例：2 {0}', unitShow(unit)) : tr('t.a-number.c37f5d', 'a number', '数'), 'aria-label': label + (unit ? ' (' + unitShow(unit) + ')' : '') });
           inp.addEventListener('input', () => { inp.removeAttribute('aria-invalid'); vals()[k] = inp.value; save(); run(); });
           inputs[k] = inp;
           fields.append(el('label', { class: 'geo-size phys-field', 'data-k': k }, el('span', { class: 'geo-lbl', text: label }), inp, el('span', { class: 'phys-unit', text: unit ? unitShow(unit) : '' })));
@@ -32711,7 +32712,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         outs.append(howRow(res.expr, trf('t.to-the-unit-of-the-answer.53ef45', '{0} (to: the unit of the answer)', '{0}（to：答えの単位）', keyWhere('→')), 'physics'));
       }, 150);
       // ---- your own formula: the unknown becomes x for the engine (solve(…, x)); saving it in the list: QCalc Pro
-      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
+      const ownEq = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-words': '', spellcheck: 'false', placeholder: tr('t.e-g-f-m-a.6abcb0', 'e.g. F = m a', '例：F = m a'), 'aria-label': tr('t.your-formula.b8466d', 'Your formula', '自分の公式') });
       const ownName = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', placeholder: tr('t.name-to-save-it.579f27', 'Name (to save it)', '名前（保存するとき）'), 'aria-label': tr('t.name-of-the-formula.546959', 'Name of the formula', '公式の名前') });
       const ownFind = el('div', { class: 'geo-size tool-choice phys-find' });
       const ownFields = el('div', { class: 'tool-fields' });
@@ -32740,7 +32741,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         ownFind.append(el('span', { class: 'geo-lbl', text: tr('t.find.df251b', 'Find', '求める量') }), el('span', { class: 'seg mini', role: 'group', 'aria-label': tr('t.find.df251b', 'Find', '求める量') }, ...btns));
         for (const w of names) {
           if (w === o.find) continue;
-          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
+          const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': '', 'data-fk-next': '', spellcheck: 'false', value: o.vals[w] || '', placeholder: tr('t.a-value-units-allowed.13aff6', 'a value (units allowed)', '値（単位も可）'), 'aria-label': w });
           inp.addEventListener('input', () => { o.vals[w] = inp.value; save(); run(); });
           ownFields.append(el('label', { class: 'geo-size phys-field' }, el('span', { class: 'geo-lbl', text: w }), inp));
         }
@@ -33384,8 +33385,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       const levelSeg = seg(PR_LEVELS(), () => st.lv, (v) => { st.lv = v; }, tr('t.difficulty.7945d3', 'Difficulty', '難しさ'));
       const badge = el('div', { class: 'pr-badge', hidden: true, text: tr('t.a-problem-you-got-wrong-once.740609', 'A problem you got wrong, once more', 'まちがえた問題をもう一度') });
       const what = el('div', { class: 'pr-what' }), math = el('div', { class: 'pr-math' });
-      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('t.your-answer.3ae5ff', 'Your answer', 'あなたの答え') });
-      const bCheck = tapButton({ class: 'btn pr-check', text: tr('t.check.4b5e84', 'Check', '答え合わせ') }, () => check());
+      const inp = el('input', { type: 'text', inputmode: 'text', autocapitalize: 'off', 'data-fk': 'x', autocomplete: 'off', spellcheck: 'false', class: 'pr-in', 'aria-label': tr('t.your-answer.3ae5ff', 'Your answer', 'あなたの答え') });
+      const bCheck = tapButton({ class: 'btn pr-check', 'data-fk-do': '', text: tr('t.check.4b5e84', 'Check', '答え合わせ') }, () => check());
       const bNext = tapButton({ class: 'btn pr-next', text: tr('t.next-problem.2012be', 'Next problem', '次の問題') }, () => next());
       const res = el('div', { class: 'pr-res', 'aria-live': 'polite' });
       const hint = el('div', { class: 'pr-hint', hidden: true });
@@ -35830,6 +35831,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // ---------------------------------------------------------- back/pause
   window.qalcBack = function () {
     if (!varPopEl.hidden) { closeVarPop(); return true; }
+    if (EK.box && !wvCancel) { EK.box.blur(); return true; } // ((2.3.0) the keys of a box for a formula first, as the phone's keyboard)
     if ($('#sheet').classList.contains('open')) { closeSheet(null); return true; }
     if (wvCancel) { wvCancel(); return true; } // ((1.16.3, W3) the expression being edited in "View whole": only the editing stops)
     if (endHistEdit(false)) return true; // (1.15.0: a line being edited: nothing changes)

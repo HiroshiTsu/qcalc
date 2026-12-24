@@ -215,7 +215,7 @@ export const PAGE_KEYS: { readonly [key: string]: Entry } = Object.freeze({
   'qalc.area.mode': k('text', 'settings'), 'qalc.vol.signed': k('flag', 'settings'), 'qalc.tablecopy': k('text', 'settings'),
   'qalc.tbopen': k('flag', 'settings'), 'qalc.keymode': k('text', 'settings'), 'qalc.symfield': k('text', 'settings'), 'qalc.sympins': k('data', 'settings'),
   // (2.2.2) the keys for a formula typed on a panel: the calculator's or the phone's keyboard, and the page of them shown last
-  'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'),
+  'qalc.fieldkeys': k('text', 'settings'), 'qalc.fieldpage': k('text', 'settings'), 'qalc.fieldwords': k('text', 'settings'),
   'qalc.symrecent': k('data', 'settings'), 'qalc.symreplace': k('flag', 'settings'), 'qalc.prog': k('data', 'settings'),
   'qalc.plot.mode': k('text', 'settings'), 'qalc.plot.equal': k('flag', 'settings'), 'qalc.plot.sliders': k('data', 'settings'),
   'qalc.plot3d.res': k('text', 'settings'), 'qalc.plot3d.rims': k('data', 'settings'), 'qalc.plot3d.see': k('data', 'settings'),

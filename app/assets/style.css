@@ -534,6 +534,7 @@ html.big-keys #expr::placeholder { font-size: .8em; }
 .fp-signs { overflow-x: auto; scrollbar-width: none; margin-bottom: 5px; }
 .fp-scroll::-webkit-scrollbar, .fp-signs::-webkit-scrollbar { display: none; }
 .fieldpad .fp-key { flex: 0 0 48px; width: 48px; height: 48px; font-size: 20px; border-radius: 10px; touch-action: pan-x; }
+.fieldpad .fp-letters .fp-key { flex: 0 0 auto; width: auto; min-width: 48px; padding: 0 8px; white-space: nowrap; }
 .fieldpad .fp-key.sm { font-size: 15px; }
 .fieldpad .fp-key.op { font-size: 23px; }
 .fieldpad .fp-key.fp-word { flex: 0 0 auto; width: auto; min-width: 48px; max-width: 30vw; padding: 0 9px; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
@@ -562,9 +563,13 @@ html.big-keys #expr::placeholder { font-size: .8em; }
   .fieldpad .grid:not(.fp-flow) > :nth-child(5), .fieldpad .grid:not(.fp-flow) > :nth-child(25) { grid-column: 10; }
 }
 .panel.fp-open .pin-ans { display: none; }
+.fieldpad.fp-under { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; }
+.sheet.fp-open { transition: none; padding-bottom: 6px; border-radius: 18px 18px 0 0; }
+@media (max-height: 620px) { .sheet.fp-open .stitle { display: none; } }
+.fieldpad > .fp-view { flex: 1 0 100%; background: var(--surface); border-radius: 10px; margin-bottom: 5px; }
 .fp-view { min-height: 34px; box-sizing: border-box; overflow-x: auto; scrollbar-width: none; padding: 4px 8px; font-size: 19px; white-space: nowrap; }
 .fp-view[hidden] { display: none; }
-.fp-box:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+[data-fk]:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 /* ---------------------------------------------------------------- panels */
 .panel {

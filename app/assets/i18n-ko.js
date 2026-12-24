@@ -11,6 +11,7 @@
     "t.the-keys-of-qcalc.953379": "QCalc 키",
     "t.the-keyboard-of-the-phone.ea4a4f": "휴대폰 키보드",
     "t.the-next-formula-a-new-line.db3b15": "다음 식(줄 바꿈)",
+    "t.next.bc9819": "다음",
     "t.keys-for-the-formula.787c1b": "수식 키",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0}은(는) 계산에 쓸 수 없습니다. {1}",

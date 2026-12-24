@@ -1173,7 +1173,6 @@
   window.addEventListener('resize', () => { for (const p of panelStack) fitTitle(p); });
   function closePanel() {
     const top = panelStack[panelStack.length - 1];
-    if (EK.box) { EK.box.blur(); return true; } // ((2.3.0) back closes the keys of the box first)
     if (top && top.beforeClose && top.beforeClose()) return true; // ((1.16.3, W3) "View whole" being edited: the editing stops first)
     const p = panelStack.pop();
     if (!p) return false;

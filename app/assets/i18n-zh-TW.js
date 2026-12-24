@@ -12,6 +12,7 @@
     "t.the-keys-of-qcalc.953379": "QCalc 的按鍵",
     "t.the-keyboard-of-the-phone.ea4a4f": "手機的鍵盤",
     "t.the-next-formula-a-new-line.db3b15": "下一個式子（換行）",
+    "t.next.bc9819": "下一個",
     "t.keys-for-the-formula.787c1b": "式子的按鍵",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} 不能用於計算：{1}",

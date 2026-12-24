@@ -11,6 +11,7 @@
     "t.the-keys-of-qcalc.953379": "Tasten von QCalc",
     "t.the-keyboard-of-the-phone.ea4a4f": "Tastatur des Telefons",
     "t.the-next-formula-a-new-line.db3b15": "Nächste Formel (neue Zeile)",
+    "t.next.bc9819": "Weiter",
     "t.keys-for-the-formula.787c1b": "Tasten für die Formel",
     // 2.2.0 D-054 S1 (feature/symbols-d054): the symbols in the calculation field
     "t.cannot-be-used-in-a.97f723": "{0} kann in einer Rechnung nicht verwendet werden: {1}",
