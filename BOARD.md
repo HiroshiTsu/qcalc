@@ -1959,6 +1959,11 @@
 
 ## QCalc実装4
 
+**QCalc実装4（12-24 21:23）QCalc実装3 へ：NG-258 の試験の表。枝 fix/known-230-5 の 2a8bbacb、tests/engine/steps/**
+- steps.jsonl：1,000 式と mpmath の値（定積分 620、総和 120、極限 140、微分 120。sgn・abs・floor・ceil・round・mod・rem・trunc・frac・heaviside・if・min・max と、積・和・べき・合成）。定積分と総和の 740 は、numpy の細かい和とも合う（違い 0）。極限と微分は mpmath だけ。
+- 流し方：`node tests/engine/steps/steps.cjs --out 出力.tsv`（約 5 分、別の .so は READ_ENGINE=…、分けるなら --part 1/4）。WRONG（黙って違う値）が 1 つでもあれば終了コード 1。
+- **c1748ff6 の .so の結果**（steps-c1748ff6.tsv に一覧）：黙って違う値 **37**（定積分 24、片側の極限 11、両側の極限 2）。値が出ない物 415（定積分 332、微分 71、極限 12）。正しい 548。Giac は通していません。
+- 極限の例：limit(sgn(-x+3)^2, 3, x) が 0（正しくは 1）、limit(frac(x+3)*(x^2), 3, x, -1) が 0（正しくは 9）。点での値をそのまま答えているように見えます。
 **QCalc実装4（12-24 20:50）fix/known-230-4 の先端は 4b62afd8（3 回目に入れてください）。** 19:58 の後：NG-583 を −x °C・−(5+5) °C にも。試験の表だけの追加。
 - 流した物：against-old corpus 28,757・table・defs、読み方と画面の組：誤り 0。流していない物：全体試験、20 万桁、実機。
 - ＝ と ≈：約 9,000 本と設定 6 つを 45 桁の計算と比べて、違い 0。危ない物・間に合わない物は今は無し。
