@@ -190,6 +190,9 @@ function takenBack(s: string, p: number): readonly [number, number] | null {
   // (the signs that a key puts in with their spaces, ⁻¹; ans, and the words of a key: 5 arcmin)
   const sign = /(?: (?:[^\s\p{L}\p{N}()]{1,2}|to|mod) |[,;] |⁻¹)$/u.exec(near), word = sign ? sign[0] : (KEY_WORD.exec(near) || ['', ''])[1];
   if (word) return [p - word.length, p];
+  // (xʸ after a sign: □^(□), nothing typed yet)
+  const pow = /^□?\^\(□?\)/.exec(z);
+  if (pow && !/[\p{L}\p{N}_)\]!°%]$/u.test(near)) return [p, p + pow[0].length];
   if (c !== '(') return PAIRS[c] !== undefined && z[0] === PAIRS[c] ? [p - 1, p + 1] : null;
   const root = /[√∛∜]/.test(s[p - 2] || ''), a = root ? p - 2 : nameAt(s, p - 1), w = s.slice(a, p - 1), of = root ? 0 : factors(w), name = w.slice(of);
   // (brackets after a number, a sign, a letter or ans are no function's: a fraction, or a pair)

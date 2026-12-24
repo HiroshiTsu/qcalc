@@ -1,7 +1,7 @@
-// QCalc 2.3.0 (fix/delete-key-230, NG-155 to NG-158): ⌫ takes back what a key put in, and nothing typed before it. Every key of every page (and the row above them) that types something, after 5, after 2π, after x and
-// after ans, on one line, in the natural display and in the textbook input:
+// QCalc 2.3.0 (fix/delete-key-230, NG-155 to NG-158): ⌫ takes back what a key put in, and nothing typed before it. Every key of every page (and the row above them) that types something, after 5, 2π, x, ans, 5+, ( and
+// in an empty field, on one line, in the natural display and in the textbook input:
 //   DK01 ⌫ pressed until the field is what it was before the key: it gets there, and never to less on its way
-//   DK02 and in one press, where nothing was typed in it (not ^2, ^(−1), !!: on one line their text is what is typed character by character)
+//   DK02 and in one press
 //   DK03 the keys n and a (x held) and a function: a product, not a unit or another function
 //   DK04 the keys of the page of symbols in the textbook input, filled in: the same expression as on one line (NG-161, NG-162)
 //   DK-- no page errors
@@ -9,8 +9,8 @@
 const { chromium, sleep, counter, open } = require('./lib-review210.js');
 const argv = process.argv.slice(2), at = argv.indexOf('--only');
 const BASE = process.env.BASE || (argv[0] && !argv[0].startsWith('--') ? argv[0] : 'http://127.0.0.1:8877/'), ONLY = at < 0 ? ['line', 'natural', 'book'] : argv[at + 1].split(',');
-const SETS = { line: { natural: false }, natural: { natural: true }, book: { natural: true, textbook: true } }, STEPWISE = /^\^|^!!$/; // (^2, ^(−1), !!: typed as they are)
-const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans']];
+const SETS = { line: { natural: false }, natural: { natural: true }, book: { natural: true, textbook: true } };
+const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans'], ['5', '+'], ['('], []]; // ([]: an empty field, where a sign goes on from ans)
 (async () => {
   const C = counter(), b = await chromium.launch();
   for (const dis of ONLY) {
@@ -22,6 +22,7 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans']];
     const tap = async (q) => { await P.touchscreen.tap(q.x, q.y); await sleep(24); };
     const label = async (t) => { for (const pg of [null, 'num', 'fn']) { if (pg) await page(pg); const q = (await keys()).find((k) => k.t === t); if (q) return tap(q); } throw new Error('no key ' + t); };
     const clear = async () => { await page('num'); await P.evaluate(() => { const k = Array.from(document.querySelectorAll('#grid .key')).find((x) => x.textContent.trim() === 'AC'); if (k) k.click(); }); await sleep(20); };
+    const bare = (t) => t.replace(/\\placeholder\{\}|\s/g, ''); // (an empty box in the brackets, or none: the same)
     const lost = [], slow = [], seen = new Set(); let tried = 0;
     const FIELDS = await P.evaluate(() => QalcCore.symbols.KEY_FIELDS.length);
     for (const pg of ['num', 'fn', 'calc', 'mat'].concat(Array.from({ length: FIELDS }, (x, i) => 'sym' + i))) {
@@ -30,7 +31,7 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans']];
       for (const k of K) {
         if (seen.has(k.t + k.n)) continue; seen.add(k.t + k.n);
         const pre = BEFORE[tried % BEFORE.length]; await clear(); for (const t of pre) await label(t); await page(pg.slice(0, 3) === 'sym' ? 'sym' : pg);
-        const old = await st(), was = old.v, back = (z) => (old.tex !== null && z.tex !== null ? z.tex.replace(/\s/g, '') === old.tex.replace(/\s/g, '') : z.v.trim() === was.trim()); await tap(k); const now = await st();
+        const old = await st(), was = old.v, back = (z) => (old.tex !== null && z.tex !== null ? bare(z.tex) === bare(old.tex) : z.v.trim() === was.trim()); await tap(k); const now = await st();
         if (now.off) { await P.evaluate(() => window.qalcBack()); await sleep(320); continue; }
         if (now.v === was && now.tex === old.tex) continue;
         tried++;
@@ -39,7 +40,7 @@ const BEFORE = [['5'], ['2', 'π'], ['x'], ['ans']];
         const d = del || (await keys()).find((q) => q.t === '⌫');
         while (!back(z) && n < 14 && (z.v.length || z.tex)) { await tap(d); n++; z = await st(); way.push((z.v || '') + (dis === 'book' ? ' ‹' + z.tex + '›' : '')); }
         const what = k.t + ' after ' + pre.join('') + ': ' + way.map((x) => JSON.stringify(x)).join(' → ');
-        if (!back(z)) lost.push(what); else if (n > 1 && !STEPWISE.test(now.v.slice(was.length).trim())) slow.push(n + ' ' + what);
+        if (!back(z)) lost.push(what); else if (n > 1) slow.push(n + ' ' + what);
       }
     }
     C.check('DK01', dis + ': ' + tried + ' keys, each taken back by ⌫ with nothing before it lost', tried > 60 && !lost.length, lost.slice(0, 12));

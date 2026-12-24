@@ -12,7 +12,7 @@ test('KY01 (NG-155) ⌫ after the key of a function takes the function, not the 
   for (const t of ['1+comb(|, 123)', 'sin(2|)', 'sin(|2)', '5(|', '5+3|', '|sin()']) assert.equal(del(t), null, t);
 });
 test('KY02 (NG-156) an empty fraction goes as a whole, also after something; the empty lower half alone', () => {
-  for (const [t, to] of [['5(|□)/(□)', '5|'], ['5(|)/(□)', '5|'], ['(|)/(□)', '|'], ['2π(|□)/(□)', '2π|'], ['ans(|)/(□)', 'ans|'], ['1+(|)/()', '1+|'], ['(3)/(|)', '(3)|'], ['5(3)/(|□)', '5(3)|']]) assert.equal(del(t), to, t);
+  for (const [t, to] of [['5(|□)/(□)', '5|'], ['5(|)/(□)', '5|'], ['(|)/(□)', '|'], ['2π(|□)/(□)', '2π|'], ['ans(|)/(□)', 'ans|'], ['5+|□^(□)', '5+|'], ['5+|^(□)', '5+|'], ['1+(|)/()', '1+|'], ['(3)/(|)', '(3)|'], ['5(3)/(|□)', '5(3)|']]) assert.equal(del(t), to, t);
   for (const t of ['5(|)/(3)', '(3|)/(□)']) assert.ok(del(t) === null || !/^5\|$/.test(del(t)!), t); // (what is typed below stays)
 });
 test('KY03 (NG-158) the signs a key puts in with their spaces, and ans, at once', () => {

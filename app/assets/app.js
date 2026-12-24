@@ -2821,6 +2821,8 @@
   function targetChanged() { if (EK.box) EK.box.dispatchEvent(new InputEvent('input', { bubbles: true })); else if (KM.field()) KM.pane.typed(); else if (editTarget) { CF.reveal = true; CF.typing = true; CF.navSel = null; formChanged(); } else exprChanged(); }
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
+  // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
+  let keyDone = null;
   function insert(text, back, isOp) {
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
@@ -2852,6 +2854,7 @@
     const box = text.indexOf('□');
     if (box >= 0) f.setSelectionRange(s + box, s + box + 1); // the first □ of a template, to be typed over
     else f.setSelectionRange(pos, pos);
+    keyDone = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
     targetChanged();
   }
   // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
@@ -2998,8 +3001,9 @@
   function mlInsert(text, back, isOp) {
     if (ML.ime) ML.ime.finish(); dropUndo(); let goesOn = false;
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
-    if ((isOp || goesOn) && S.auto_ans && !ML.el.getValue('latex').trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
-    const tex = QC.textbook.tex(text, back, mlDrawn, commaMode), was = { tex: ML.el.getValue('latex'), at: ML.el.position };
+    const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
+    if ((isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
+    const tex = QC.textbook.tex(text, back, mlDrawn, commaMode);
     const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
     if (tex === null) { mlText(String(text)); put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
     QC.textbook.math(ML.el);
@@ -3040,7 +3044,9 @@
     const v = f.value;
     const s = f.selectionStart, e = f.selectionEnd;
     switch (a) {
-      case 'del':
+      case 'del': {
+        const k = keyDone; keyDone = null;
+        if (k && k.f === f && k.now === v && k.at === s && k.to === e) { if (f === exprEl) dropUndo(); f.value = k.was; f.setSelectionRange(k.s, k.e); targetChanged(); break; }
         // ((1.20.0) the natural display: ⌫ after a "(" of a box, a "/", a "^" or the name of √ does not break the fraction or the
         // power: a structure whose boxes are empty goes as a whole, else the caret goes to the place before (as ◀))
         if (S.natural && f === exprEl && !editTarget && window.QMath && QMath.backspace && (s === e || v.slice(s, e) === '□')) {
@@ -3061,6 +3067,7 @@
         }
         targetChanged();
         break;
+      }
       case 'clear':
         // (1.16.0, the review of 11-24, R2: AC while a line of the history is edited stops the editing, as ✕ does: the history
         // stays as it was, the field is empty; until then the editing went on, and the next new calculation took that line's place)

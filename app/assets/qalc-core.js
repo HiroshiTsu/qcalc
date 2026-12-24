@@ -7122,6 +7122,9 @@ const near = s.slice(Math.max(0, p - 12), p), z = s.slice(p, p + 200), c = s[p -
 const sign = /(?: (?:[^\s\p{L}\p{N}()]{1,2}|to|mod) |[,;] |⁻¹)$/u.exec(near), word = sign ? sign[0] : (KEY_WORD.exec(near) || ['', ''])[1];
 if (word)
 return [p - word.length, p];
+const pow = /^□?\^\(□?\)/.exec(z);
+if (pow && !/[\p{L}\p{N}_)\]!°%]$/u.test(near))
+return [p, p + pow[0].length];
 if (c !== '(')
 return PAIRS[c] !== undefined && z[0] === PAIRS[c] ? [p - 1, p + 1] : null;
 const root = /[√∛∜]/.test(s[p - 2] || ''), a = root ? p - 2 : nameAt(s, p - 1), w = s.slice(a, p - 1), of = root ? 0 : factors(w), name = w.slice(of);
