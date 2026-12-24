@@ -1015,6 +1015,8 @@
   function targetChanged() { if (EK.box) EK.box.dispatchEvent(new InputEvent('input', { bubbles: true })); else if (KM.field()) KM.pane.typed(); else if (editTarget) { CF.reveal = true; CF.typing = true; CF.navSel = null; formChanged(); } else exprChanged(); }
   // a box of a form that was reached with "Next box" or the arrows and is still selected as a whole
   const boxSelected = (f) => f !== exprEl && CF.navSel === f && f.selectionStart === 0 && f.selectionEnd === f.value.length && f.value !== '';
+  // what the last key did to its field: ⌫ right after it takes that back, all of it and nothing else (NG-155 to NG-158: also the ans that + began with, and the part a key was put around)
+  let keyDone = null;
   function insert(text, back, isOp) {
     const f = tgt();
     if (mlOn() && f === exprEl && !editTarget) { mlInsert(text, back, isOp); return; } // ((2.1.0, feature/mathlive) the textbook input
@@ -1040,11 +1042,13 @@
       text = text.slice(0, text.length - back) + sel + text.slice(text.length - back);
       back = 0;
     }
+    text = QalcCore.typed.keyBeside(v.slice(0, s), text); // (n, then sin: n sin(…), not the word nsin; NG-157)
     f.value = v.slice(0, s) + text + v.slice(e);
     const pos = s + text.length - (back || 0);
     const box = text.indexOf('□');
     if (box >= 0) f.setSelectionRange(s + box, s + box + 1); // the first □ of a template, to be typed over
     else f.setSelectionRange(pos, pos);
+    keyDone = { f, now: f.value, at: f.selectionStart, to: f.selectionEnd, was: v, s, e };
     targetChanged();
   }
   // ((1.20.0) the natural display (setting "Natural display"): in the input field (not in the box of a form), xʸ, √, ∛, eˣ and |x|
@@ -1089,7 +1093,7 @@
   // the PoC's round trip of 785 expressions checked. A screen reader reads the field and QCalc's words for the formula (mathWords), not
   // MathLive's English. Loaded (mathlive.min.js) the first time the setting is on.
   // plain: the expression is one that the math-field cannot hold (NG-640): it is typed in the field, as without the textbook input, until it can
-  const ML = { el: null, error: '', sync: false, bad: '', last: null, plain: false, ime: null };
+  const ML = { el: null, error: '', sync: false, bad: '', last: null, plain: false, ime: null, key: null };
   const mlOn = () => !!S.textbook && !!ML.el && !ML.error && !ML.plain;
   // ((2.2.1, LD-1) a script that could not be read is asked for again, 10 s later at the soonest, 3 times at most; until then never until the app was
   // closed)
@@ -1153,7 +1157,7 @@
     }
     ML.sync = true;
     try {
-      ML.el.setValue(ok ? tex : '', { silenceNotifications: true });
+      QC.textbook.set(ML.el, ok ? tex : '');
       if (ok && tex) { try { ok = QalcCore.typed.sameText(normalizeExpr(t), Bridge.readTeX(ML.el.getValue('latex'), true)); } catch (e) { ok = false; } }
     } finally { ML.sync = false; }
     ML.bad = ''; mlPlain(!ok);
@@ -1189,19 +1193,23 @@
   function mlInsert(text, back, isOp) {
     if (ML.ime) ML.ime.finish(); dropUndo(); let goesOn = false;
     if (kept) { goesOn = keptGoesOn(text, isOp); releaseKept('type'); exprEl.value = ''; mlFromField(); }
-    if ((isOp || goesOn) && S.auto_ans && !ML.el.getValue('latex').trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
+    const was = { tex: ML.el.getValue('latex'), at: ML.el.position };
+    if ((isOp || goesOn) && S.auto_ans && !was.tex.trim() && history.length) ML.el.executeCommand(['insert', '\\mathrm{ans}']);
     const tex = QC.textbook.tex(text, back, mlDrawn, commaMode);
-    if (tex === null) { mlText(String(text)); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
+    const put = () => { ML.key = Object.assign(was, { now: ML.el.getValue('latex'), then: ML.el.position }); }; // (NG-155: ⌫ right after the key takes back what it put in, at once)
+    if (tex === null) { mlText(String(text)); put(); return; } // (#1, :=: not drawn; the whole expression goes on in the field, NG-640)
+    QC.textbook.math(ML.el);
     if (tex) ML.el.executeCommand(['insert', tex, { selectionMode: 'placeholder' }]);
+    put();
     if (document.activeElement !== ML.el) QC.textbook.focus(ML.el);
     mlChanged();
   }
   // ⌫ ◀ ▶ AC in the textbook input
   function mlAction(a) {
-    if (ML.ime) ML.ime.finish(); const mf = ML.el; if (a === 'del') mf.executeCommand('deleteBackward');
+    if (ML.ime) ML.ime.finish(); const mf = ML.el; if (a === 'del') { const k = ML.key; if (k && k.now === mf.getValue('latex') && k.then === mf.position) { QC.textbook.set(mf, k.tex); mf.position = k.at; } else mf.executeCommand('deleteBackward'); ML.key = null; }
     else if (a === 'left') mf.executeCommand('moveToPreviousChar');
     else if (a === 'right') mf.executeCommand('moveToNextChar');
-    else if (a === 'clear') { offerUndo(exprEl.value); mf.setValue('', { silenceNotifications: true }); }
+    else if (a === 'clear') { offerUndo(exprEl.value); QC.textbook.set(mf, ''); }
     if (document.activeElement !== mf) QC.textbook.focus(mf);
     mlChanged();
   }
@@ -1228,7 +1236,9 @@
     const v = f.value;
     const s = f.selectionStart, e = f.selectionEnd;
     switch (a) {
-      case 'del':
+      case 'del': {
+        const k = keyDone; keyDone = null;
+        if (k && k.f === f && k.now === v && k.at === s && k.to === e) { if (f === exprEl) dropUndo(); f.value = k.was; f.setSelectionRange(k.s, k.e); targetChanged(); break; }
         // ((1.20.0) the natural display: ⌫ after a "(" of a box, a "/", a "^" or the name of √ does not break the fraction or the
         // power: a structure whose boxes are empty goes as a whole, else the caret goes to the place before (as ◀))
         if (S.natural && f === exprEl && !editTarget && window.QMath && QMath.backspace && (s === e || v.slice(s, e) === '□')) {
@@ -1237,24 +1247,19 @@
           if (b && b.move) { naturalMove(-1); updateNextBox(); updateMathView(); break; }
         }
         if (v && f === exprEl) dropUndo();
-        if (s !== e) { f.value = v.slice(0, s) + v.slice(e); f.setSelectionRange(s, s); }
+        // what one key put in goes as a whole while nothing is typed in it: sin(|), integrate(|, 0, 1), (|)/(□), ans, " = " (QalcCore.typed.erased: NG-155, NG-156, NG-158)
+        const all = s === e || v.slice(s, e) === '□' ? QalcCore.typed.erased(v, s) : null;
+        if (all) { f.value = v.slice(0, all[0]) + v.slice(all[1]); f.setSelectionRange(all[0], all[0]); }
+        else if (s !== e) { f.value = v.slice(0, s) + v.slice(e); f.setSelectionRange(s, s); }
         else if (s > 0) {
-          // delete a whole surrogate pair, or a whole template that is still empty when the caret
-          // is right after its "name(":  sin(|)  integrate(|, 0, 1)  diff(|, x, 2)
-          let n = 1;
-          const before = v.slice(0, s);
-          let w = s - 1; while (v[s - 1] === '(' && w > 0) { const c = /[\uDC00-\uDFFF]/.test(v[w - 1]) && w > 1 ? v.slice(w - 2, w) : v[w - 1]; if (!/^[\p{L}\p{N}_]$/u.test(c)) break; w -= c.length; }
-          const m = v[s - 1] === '(' && before.slice(Math.max(0, w - 1)).match(/(?:[\p{L}_][\p{L}\p{N}_]*|[√∛∜])\($/u); // ((A12) the name before "(" from its start found once, from the end
-          // ((2.2.0, ChatGPT's 2nd review QRF-71) only the empty places of the function with it: separators, spaces and □; a typed argument
-          // after them stays (1+comb(, 123) lost its 123 until then: any text after ", " was taken as empty)
-          const rest = m && /^(?:[,;]\s*(?:□\s*)?)*\)/.exec(v.slice(s));
-          if (rest) { n = m[0].length; f.value = v.slice(0, s - n) + v.slice(s + rest[0].length); f.setSelectionRange(s - n, s - n); targetChanged(); break; }
+          let n = 1; // (a whole surrogate pair)
           if (/[\uDC00-\uDFFF]/.test(v[s - 1] || '')) n = 2;
           f.value = v.slice(0, s - n) + v.slice(e);
           f.setSelectionRange(s - n, s - n);
         }
         targetChanged();
         break;
+      }
       case 'clear':
         // (1.16.0, the review of 11-24, R2: AC while a line of the history is edited stops the editing, as ✕ does: the history
         // stays as it was, the field is empty; until then the editing went on, and the next new calculation took that line's place)

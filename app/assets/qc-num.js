@@ -148,8 +148,9 @@
     if (pw) { const inner = pw[1].replace(/^\((.*)\)$/, '$1'); const r = inner && mlDrawn(inner); return '^{' + (r ? r.tex.replace(/\{\\char"2C\}/g, '{,}') : '#0') + '}'; }
     const r = mlDrawn(t);
     if (!r) return null;
-    let k = 0;
-    return r.tex.replace(/\{\\char"2C\}/g, '{,}').replace(/\\square/g, () => (k++ ? '#?' : '#0'));
+    let k = 0, x = r.tex.replace(/\{\\char"2C\}/g, '{,}');
+    if (!t.includes('□')) x = x.replace(/^\s*\\square\s*/, '').replace(/\s*\\square\s*$/, ''); // (a sign by itself, · ± ‰ ‼: the notation has boxes at its sides, which are not typed: 5 and · was 5 □×□; NG-161)
+    return x.replace(/\\square/g, () => (k++ ? '#?' : '#0'));
   }
   // brackets or a bar not closed yet: the next key goes inside them, which the math-field, that closes them, would not know
   const open = (t) => { let d = 0, bars = 0; for (const c of String(t).replace(/"[^"]*"?/g, '')) { if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; else if (c === '|') bars++; } return d > 0 || bars % 2 === 1 || /#/.test(t); }; // (and a # whose number is still to come)
@@ -162,7 +163,7 @@
       const was = mf.getValue('latex');
       mf.executeCommand(['insert', '\\mathrm{qcalcmark}']);
       try { [a, b] = read(mf.getValue('latex')).split(/\s*[×*]?\s*qcalcmark\s*[×*]?\s*/, 2); if (b === undefined) { a = all; b = ''; } } catch (e) { a = all; }
-      mf.setValue(was, { silenceNotifications: true });
+      set(mf, was);
     }
     if (!exprEl.dispatchEvent(new InputEvent('beforeinput', { inputType: how || 'insertText', data: text, cancelable: true }))) return; // (after =: beforeinput above)
     exprEl.value = a + text + b;
@@ -175,6 +176,10 @@
     const box = document.activeElement !== mf && mf.shadowRoot && mf.shadowRoot.querySelector('[part=keyboard-sink], [contenteditable=true], textarea');
     if (box) box.focus({ preventScroll: true });
   }
+  // (NG-163) after a sign that MathLive has only as a text (5‰) it stays in its text mode, also when the field is emptied: from then on every key was written as letters, √ as "\sqrt{}",
+  // and nothing could be worked out until the app was closed
+  const math = (mf) => { if (mf.mode !== 'math') mf.mode = 'math'; };
+  const set = (mf, tex) => { math(mf); mf.setValue(tex, { mode: 'math', silenceNotifications: true }); };
   // a hardware keyboard, the clipboard and words being composed in the math-field
   function keyboard(mf, exprEl, ML, DO) {
     const own = (e) => { e.preventDefault(); e.stopPropagation(); };
@@ -200,7 +205,7 @@
       if (!was) return;
       ML.ime = null;
       if (mf !== ML.el) return;
-      mf.setValue(was.tex, { silenceNotifications: true });
+      set(mf, was.tex);
       if (!was.end) mf.position = was.at;
       if (was.text) DO.text(was.text);
     };
@@ -212,5 +217,5 @@
     document.getElementById('nextbox').addEventListener('click', (e) => { if (!ML.el || ML.plain || mf !== ML.el || !exprEl.value.includes('□')) return; own(e); mf.executeCommand('moveToNextPlaceholder'); focus(mf); }, true);
     for (const [ev, on] of [['compositionstart', true], ['compositionend', false]]) exprEl.addEventListener(ev, () => { ML.composing = on; }, true);
   }
-  QC.textbook = { tex, open, put, focus, keyboard };
+  QC.textbook = { tex, open, put, focus, keyboard, math, set };
 })();
