@@ -13,7 +13,7 @@ function unpacked() {
   if (tar.length !== 1) throw new Error('not one libqalculate in third_party: ' + tar);
   execFileSync('tar', ['xf', path.join(T, tar[0]), '-C', d]);
   const src = path.join(d, tar[0].replace('.tar.xz', ''));
-  for (const p of fs.readdirSync(path.join(ROOT, 'patches')).filter((f) => f.endsWith('.patch')).sort()) execFileSync('patch', ['-s', '-d', src, '-p1', '-i', path.join(ROOT, 'patches', p)]);
+  for (const p of fs.readdirSync(path.join(ROOT, 'patches')).filter((f) => /^libqalculate-.*\.patch$/.test(f)).sort()) execFileSync('patch', ['-s', '-d', src, '-p1', '-i', path.join(ROOT, 'patches', p)]);
   return src;
 }
 // the source without its comments, the lines kept

@@ -123,6 +123,7 @@
   "qalc.fieldkeys": {"kept":"text","since":"2.3.0","old":"tests/ui/test-exprkeys230.js EK12"},
   "qalc.fieldpage": {"kept":"text","since":"2.3.0","old":"tests/ui/test-exprkeys230.js EK12"},
   "qalc.fieldwords": {"kept":"text","since":"2.3.0","old":"tests/ui/test-exprkeys230.js EK12"},
+  "qalc.near": {"kept":"data","since":"2.3.0","old":"tests/ui/test-known230.js KN06"},
   "qalc.keymode": {"kept":"text","since":"2.3.0","old":"tests/ui/test-ui230-modes.js U101d"},
   "line.uses": {"kept":"data","since":"2.2.1","old":"tests/ui/test-engineuses221.js EU06"},
   "line.read": {"kept":"count","since":"2.3.0","old":"tests/ui/test-next230.js NX08"},
