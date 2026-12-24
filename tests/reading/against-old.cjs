@@ -332,6 +332,11 @@ if (require.main === module) (async () => {
   }
   if (which.includes('corpus')) L.push(...corpus());
   if (which.includes('cells')) for (const q of CELL.texts()) L.push({ t: q.t, br: q.br, from: 'cells' });
+  // (every name of a unit with 2 or 3 right after it, its power: 5 seconds2 was 5 of the function second(), 2 m² of 2 meters2 is right, NG-567)
+  if (which.includes('units')) {
+    const names = new Set([].concat(Array.from(UNS.LONG), Array.from(UNS.LONG, (n) => n + 's'), Array.from(UNS.SHORT), Array.from(UNS.COMPOSITE)).filter((n) => /^\p{L}{2,}$/u.test(n) && VRS.isUnit(n)));
+    for (const n of names) for (const p of [2, 3]) L.push({ t: '5 ' + n + p, from: 'units' });
+  }
   if (which.includes('table')) {
     for (const t of Object.keys(require('./against-right.json'))) L.push({ t: t.slice(1), from: 'table', comma: t[0] === ',' });
     for (const l of fs.readFileSync(path.join(__dirname, 'people-doors.txt'), 'utf8').split('\n')) if (l.trim() && !l.startsWith('# ')) L.push({ t: l.replace(/^,\t/, '').trim(), comma: l.startsWith(',\t'), from: 'doors' });
@@ -379,6 +384,12 @@ if (require.main === module) (async () => {
   Object.assign(proved, await gained(rows, (q) => K.type(q), sameValue, at17));
   for (const r of rows) delete r.tree;
   for (const r of rows) if (r.cell !== undefined) r.why = r.cell || (r.d === 'gained' ? r.why : ''); // (a cell has its own proof)
+  // (units: the memory keeps the unit typed, 15 abA², and 2.2.0 had it in another, 1500 A²: the same when the one through the other is 1)
+  for (const r of rows) if (r.from === 'units' && r.d === 'memory' && !r.why) {
+    const P = J.P.dot, m = (o) => P.normalizeJa(String(o.mem).split('  {')[0]), e = P.engineForm(P.normalizeExpr('(' + m(r.old) + ') / (' + m(r.now) + ')')), q = e.error ? null : await J.ask(P, e.expr, P.optsFor(e.expr));
+    if (q && q.ok && Math.abs(parseFloat(String(q.result)) - 1) < 1e-12 && !/\p{L}/u.test(String(q.result))) r.why = 'the memory in the unit typed'; else r.told = q && q.result;
+    if (!r.why && /^5 (?:fahrenheit|oF)[23]$/.test(r.t)) r.why = 'a power of °F, which has no meaning (NG-570)';
+  }
   // (what has no reason is asked once more, each of the two with an engine of its own that nothing was asked of before: what an earlier text left in the engine
   // of 2.2.0 changed its answer to 3+√2i, on GitHub only, and an engine that had just ended itself gives none)
   const again = rows.filter((r) => !r.why && !(r.d === 'gained' && r.unproved));
