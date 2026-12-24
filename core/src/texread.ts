@@ -5,8 +5,8 @@
 // What follows ÷ is its divisor up to the next sign or space (7 ÷ 2π is 7 ÷ (2π); C7, the owner, 12-22). A box that is still empty is a hole; what is not typed
 // yet (2+, sin, max(1,) a hole that is open, and a bracket or a bar that is not closed yet is closed where its layout ends, as in the field.
 import { BARE_NAMES, isPowered, takingOf } from './functions.ts';
-import { GREEK_FN } from './symbols.ts';
-import { angles, isQuantity, isUnitName, own as owns, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
+import { GREEK_FN, own as owns } from './symbols.ts';
+import { angles, isQuantity, isUnitName, nameAs, parse, uncertain, isMeasuredNumber, setOf, measured, isNumber, oneNumber, beginsMeasured, type Factor, type Term, type Tree, logical } from './tree.ts';
 import { typedText } from './typed.ts';
 
 type Tok = { readonly t: 'cs' | 'ch' | 'num' | 'str'; readonly v: string; readonly unk?: boolean; readonly dec?: true }; // (dec: a number whose decimal sign is {,})

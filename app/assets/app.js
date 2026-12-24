@@ -630,7 +630,7 @@
       if (cmd === 'define_var') {
         // (new in the screen of the variables: by the name typed, so that the engine refuses m, which it has, and takes ab, which is only a prefix and a unit; one that is there, or
         // comes back from a file, by its name there)
-        if (QalcCore.tree.own(p.name)) q.name = QalcCore.vars.engineName(p.name);
+        if (QalcCore.symbols.own(p.name)) q.name = QalcCore.vars.engineName(p.name);
       }
       const w = cmd === 'calc' && typeof q.expr === 'string' ? written.get(q.expr) : undefined;
       if (/^define_/.test(cmd)) return raw(cmd, q).then((r) => { if (r && r.ok) typedDefs.put(cmd, p, q); return r; });
@@ -3472,7 +3472,7 @@
   }
   // "5 km to" while the unit is still to be typed or chosen: what is before the "to" is calculated
   // (the engine would read a "to" at the end as units, t·o: "255 to" gave "255 B·t")
-  function withoutOpenTo(expr) { return expr.replace(/\s+(?:to|→|->)$/i, ''); }
+  function withoutOpenTo(expr) { return /\sto$/.test(expr) && QalcCore.tree.wordForName(expr) ? expr : expr.replace(/\s+(?:to|→|->)$/i, ''); } // (a variable to of an earlier version: said, not cut off, NG-357)
   function asRead(raw) { return withoutOpenTo(normalizeExpr(raw)); }
   // ((2.2.1, the reviewer 12-23 04:04) what the tree does not read, by decision (QalcCore.tree, 'refused'): 2 0xF, 0xG, 10%%, |[3, 4]|, … to expand)
   function treeProblem(raw, sent) { // (sent: already in the engine's form)
@@ -3484,6 +3484,7 @@
     if (n.why === 'digits') return trf('t.a-space-between-digits-joins.8ade4c', 'A space between digits joins them: “{0}” would be {1}. Type {1} without the space, or {2} to multiply', '数字の間の空白はつなげて読まれます（「{0}」は {1}）。{1} と続けて書くか、掛け算は {2} と書いてください', a, b, c);
     if (n.why === 'bars') return trf('t.can-be-read-in-two-ways-type.20e265', '{0} can be read in two ways: type {1} or {2}', '{0} は読み方が 2 つあります。{1} か {2} と入れてください', a, b, c);
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
+    if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
@@ -3492,7 +3493,7 @@
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
-  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
+  const isOpen = (raw) => { const t = asRead(raw), n = QalcCore.tree.parse(t); return QalcCore.tree.wordForName(t) ? false : n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');
@@ -5108,7 +5109,8 @@
       if (r.kind === 'not-logic') return trf('t.is-worked-out-as-not-1-true.30a43d', '¬{0} is worked out as “not” (1 true, 0 false)', '¬{0} は論理の否定（not）として計算しました（1 は真、0 は偽）', p);
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
-      if (r.kind === 'ncr') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (r.kind === 'word') return localMessage('"' + r.part + '" is a built-in name and cannot be used'); // (NG-357: as the engine says it of pi)
+      if (r.kind === 'ncr' || r.kind === 'power-of-ten') return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
@@ -5951,13 +5953,13 @@
     const t = b ? normalizeExpr(b.value) : '';
     return t ? t + ')'.repeat(scanBox(t).open) : '';
   }
-  const isName = (t) => /^\\?[\p{L}_][\p{L}\p{Nd}_]*$/u.test(t);
+  const isName = QalcCore.names.isFormName;
   // A variable such as k or t is an unknown for the engine only as \k or \t (t alone is the tonne).
   // The letter typed in the other boxes means the variable of the form, so it is written the same way.
   function asUnknown(t, name) {
     if (!t || !name || name[0] !== '\\') return t;
     const l = name.slice(1);
-    return t.replace(/\\?[\p{L}_][\p{L}\p{Nd}_]*/gu, (tok) => (tok === l ? name : tok));
+    return QalcCore.names.wordAs(t, l, name);
   }
   // A letter as the unknown of a form: \t for a letter that is a unit or a constant, and also for a
   // letter that the user gave a value (after "x = 5", x is written \x: the form integrates or
@@ -6939,8 +6941,8 @@
     for (let i = 0; i < P.rows.length && lines.length < NOTE_MAX; i++) {
       const words = P.rows[i].filter((c, j) => c && P.vals[i][j] === null), vs = P.vals[i].filter((v) => v !== null).map(toDisplay);
       if (!vs.length) { lines.push('# ' + words.join(' ')); continue; }
-      const name = words.join('_').replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '').slice(0, 24);
-      if (vs.length === 1 && name && NOTE_ASSIGN.test(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
+      const name = QalcCore.names.noteName(words.join('_')).slice(0, 24);
+      if (vs.length === 1 && name && QalcCore.names.noteLine(name + ' = 1')) { lines.push(name + ' = ' + vs[0]); continue; }
       if (words.length) lines.push('# ' + words.join(' '));
       lines.push(...vs);
     }
@@ -13152,7 +13154,7 @@
   // name: "a x" or "a*x", not "ax" (one name of two letters).
   const SL_KEY2D = 'qalc.plot.sliders', SL_KEY3D = 'qalc.plot3d.sliders', SL_MAX = 6;
   const SL_NOT = new Set(['e', 'i', 't', 'x', 'y', 'E', 'I', 'X', 'Y']); // cache-ok: constant
-  const slIsLetter = (w) => w.length === 1 && /^[a-zA-Z]$/.test(w) && !SL_NOT.has(w);
+  const slIsLetter = (w) => QalcCore.names.isLetter(w) && !SL_NOT.has(w);
   // the letters of formulas (in their order), for sliders
   function sliderLetters(texts, three) {
     const out = [];
@@ -26074,7 +26076,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const out = [];
     for (const m of Array.isArray(saved.memos) ? saved.memos : []) {
       const names = [];
-      (m.lines || []).forEach((l, i) => { const a = NOTE_ASSIGN.exec(String(l)); if (a && names.length < 30) names.push({ name: a[1], expr: a[2].trim(), line: i }); });
+      (m.lines || []).forEach((l, i) => { const a = QalcCore.names.noteLine(String(l)); if (a && names.length < 30) names.push({ name: a.name, expr: a.body.trim(), line: i }); });
       if (names.length) out.push({ id: m.id, title: m.title || '', names });
     }
     return out;
@@ -26203,7 +26205,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const nn = await promptSheet(trf('t.new-name-of.d60eef', 'New name of {0}', '{0} の新しい名前', shown), d.name, tr('t.e-g-rate.bcc4c3', 'e.g. rate', '例：rate'), tr('t.rename.d3f4cb', 'Rename', '変える'));
           const to = nn === null ? '' : nn.trim();
           if (!to || to === d.name) return;
-          if (!/^[\p{L}_][\p{L}\p{N}_]*$/u.test(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (!QalcCore.names.isName(to)) { toast(tr('t.a-name-is-letters-digits-and.450531', 'A name is letters, digits and _, and does not start with a digit', '名前は文字・数字・_ で、数字で始めません'), 4000); return; }
+          if (QalcCore.names.isWord(to)) { toast(localMessage('"' + to + '" is a built-in name and cannot be used'), 4000); return; }
           const all = await userDefs();
           if (all.ok && (fn ? all.functions : all.variables).some((x) => x.name === to)
             && !(await confirmSheet(trf('t.exists-already-replace-it.3d224d', '"{0}" exists already. Replace it?', '「{0}」はもうあります。置き換えますか？', to), tr('t.replace.a7cf7b', 'Replace', '置き換える')))) return;
@@ -26288,6 +26291,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         }
       };
       const save = async (cmd, params, clear) => {
+        if (QalcCore.names.isWord(params.name)) { toast(localMessage('"' + params.name + '" is a built-in name and cannot be used')); return; } // (NG-357)
         const r = await saveDefinition(cmd, params);
         if (!r.ok) { toast(localMessage(r.error)); return; }
         const err = (r.messages || []).find((m) => m.type === 'error');
@@ -29439,8 +29443,6 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   // same name can mean another thing in another memo). A name is letters (any script), digits and _,
   // not starting with a digit; it stands for itself where it is not part of a longer word.
   const NOTE_MAX = 300, NOTE_TOTAL = /^\s*(合計|小計|total|subtotal|sum|summe|gesamt|zwischensumme|suma|totale?|somme|합계|소계|總計|合計|小計)\s*[:：=]?\s*$/i;
-  const NOTE_NAME_CH = 'A-Za-z_\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u024F\\u0370-\\u03FF\\u0400-\\u04FF\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF\\uF900-\\uFAFF';
-  const NOTE_ASSIGN = new RegExp('^\\s*([' + NOTE_NAME_CH + '][' + NOTE_NAME_CH + '0-9]*)\\s*[=＝]\\s*([^=].*)$');
   const NOTE_EX = () => [
     [tr('t.rent-and-bills.857b88', 'Rent and bills', '家賃と光熱費'), [tr('t.rent.511bd3', 'rent', '家賃') + ' = 85000 JPY', tr('t.electricity.3894e2', 'electricity', '電気') + ' = 6200 JPY', tr('t.water.6d5a45', 'water', '水道') + ' = 3100 JPY', tr('t.total.5a537e', 'total', '合計'), tr('t.ans-12.72826f', 'ans × 12', 'ans × 12')]],
     [tr('t.travel-budget.cdb2aa', 'Travel budget', '旅の予算'), [tr('t.hotel.14e833', 'hotel', 'ホテル') + ' = 3 × 120 USD', tr('t.meals.69e592', 'meals', '食事') + ' = 3 × 45 USD', tr('t.total.5a537e', 'total', '合計'), tr('t.ans-to-jpy.8cfd3a', 'ans to JPY', 'ans to JPY')]],
@@ -29458,7 +29460,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const s = String(text);
     const keys = Object.keys(names).concat(prev !== null && !('ans' in names) ? ['ans'] : []).sort((a, b) => b.length - a.length);
     // (π beside a name is the number, 2πr, unless a name has it: 2πr was not worked out with the r above it, NG-350)
-    const pi = keys.some((k) => k.includes('π')), isCh = (c) => !!c && (c !== 'π' || pi) && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
+    const pi = keys.some((k) => k.includes('π')), isCh = (c) => (c !== 'π' || pi) && QalcCore.names.isNoteChar(c);
     // ((2.2.1, NG-830) 2a with a = 3 is 2 × 3, as in the field: the digits before a name are a number, not a part of it (x2a is one word); until then 2a was 200 m², two ares, and
     // sin(2θ) not worked out. And × and ÷ are no letters: R1×R2 was one word)
     const free = (at) => { let k = at; while (k > 0 && /[0-9]/.test(s[k - 1])) k--; return !isCh(s[k - 1]); };
@@ -29510,7 +29512,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     const body = N.filter(Boolean);
     if (body.length < 2) return null;
     if (body.some((r) => /=/.test(r) || /\d\s*[+×÷*^]\s*[\d(]/.test(r) || /[A-Za-z]\(/.test(r))) return null;
-    const letter = new RegExp('[' + NOTE_NAME_CH.replace('_', '') + ']');
+    const letter = { test: QalcCore.names.hasNoteLetter };
     const mathWord = (s) => /^[A-Za-z]+$/.test(s) && (Object.prototype.hasOwnProperty.call(FUNC_JA, s.toLowerCase()) || /^(sin|cos|tan|log|ln|exp|sqrt|abs|pi|e)$/i.test(s));
     // (the groups of digits: "," with a decimal point; "." or a space with a decimal comma: 250.000,50 or 2 500,50)
     const dec = NF.dec === ',' ? ',' : '.', groups = dec === ',' ? ['.', ' '] : [','];
@@ -29589,10 +29591,10 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     }
     const used = new Set(W ? [W.tp, W.td] : []);
     const nameOf = (label) => {
-      let n = label.replace(new RegExp('[^' + NOTE_NAME_CH + '0-9]+', 'g'), '_').replace(/^_+|_+$/g, '');
+      let n = QalcCore.names.noteName(label);
       if (!n) n = '_';
       if (/^[0-9]/.test(n)) n = '_' + n;
-      if (/^ans$/i.test(n)) n += '_';
+      if (/^ans$/i.test(n) || QalcCore.names.isWord(n)) n += '_';
       let k = n;
       for (let i = 2; used.has(k); i++) k = n + '_' + i;
       used.add(k);
@@ -29892,7 +29894,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   const noteWord = (s) => QalcCore.persist.cellWord(String(s));
   // the names of the columns that a formula uses (as whole words)
   function noteUses(f, cols, j) {
-    const isCh = (c) => !!c && new RegExp('[' + NOTE_NAME_CH + '0-9]').test(c);
+    const isCh = QalcCore.names.isNoteChar;
     return cols.map((c, k) => k).filter((k) => {
       const n = cols[k].n;
       if (k === j || !n) return false;
@@ -30098,8 +30100,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               continue;
             }
           } else {
-            const m = NOTE_ASSIGN.exec(text);
-            if (m && !/^(ans)$/i.test(m[1])) { name = m[1]; body = m[2]; }
+            const m = QalcCore.names.noteLine(text);
+            if (m && !/^(ans)$/i.test(m.name)) { name = m.name; body = m.body; }
           }
           // ((R3-12) a name whose line is in error, or ans after a line in error: a mark in place of its value, found below)
           const namesNow = Object.assign({}, names);
@@ -30113,7 +30115,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
             continue;
           }
           // (#n: the result of line n, a line above this one)
-          let refErr = '';
+          let refErr = name && QalcCore.names.isWord(name) ? localMessage('"' + name + '" is a built-in name and cannot be used') : ''; // (to = 5: 3 km to m below it was 3 km × 5 × m, NG-357)
           if (!c.total) {
             // (a line above that is a percentage: 1200 + #2, NG-625)
             ex = { expr: replaceRefs(ex.expr, (all, k, at, str) => { const q = N.cache[Number(k) - 1]; return q && q.ok && q.pct && Number(k) <= i ? notePut(q.pct, str.slice(0, at), str.slice(at + all.length)) : all; }) }; // num-ok: index
@@ -30125,7 +30127,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
               if (!q || !q.ok) return { error: trf('t.line-has-no-result.a41693', 'Line {0} has no result', '{0} 行目に結果がありません', n) };
               return q.expr;
             });
-            ex = { expr: rx.expr }; refErr = rx.error;
+            ex = { expr: rx.expr }; refErr = refErr || rx.error;
           }
           if (refErr) {
             c.done = true; c.ok = false; c.err = refErr;
@@ -30179,7 +30181,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       };
       // ((2.2.1, CL-1) a name no other column has: qty, then qty_2 (as the names of the lines pasted). Until then two columns could be "qty", and
       // qty × price, price renamed qty, was qty × qty without a word)
-      const freeName = (n, but) => { const has = (x) => memo().table.cols.some((c) => c !== but && c.n === x); let k = 2, x = n; while (has(x)) x = n + '_' + k++; return x; };
+      const freeName = (n, but) => { const has = (x) => memo().table.cols.some((c) => c !== but && c.n === x); if (QalcCore.names.isWord(n)) n += '_'; let k = 2, x = n; while (has(x)) x = n + '_' + k++; return x; };
       const colName = (j) => memo().table.cols[j].n || String.fromCharCode(65 + j);
       const colSheet = async (j) => {
         const t = memo().table, c = t.cols[j], acts = [['name', tr('t.rename.d3f4cb', 'Rename', '名前を変える')], ['f', c.f ? tr('t.change-the-formula.d1fcb1', 'Change the formula', '式を変える') : tr('t.work-it-out-by-a-formula.32a1d9', 'Work it out by a formula', '式で計算する列にする')]];
@@ -30212,8 +30214,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const v = await promptSheet(trf('t.formula-of.07103e', 'Formula of “{0}”', '「{0}」の式', colName(j)), c.f, tr('t.e-g-qty-price.8103f0', 'e.g. Qty × Price', '例：数量 × 単価'), tr('t.save.efc007', 'Save', '保存'));
           if (v === null) return;
           // ("Amount = Qty × Price": the name before "=" names the column)
-          const m = NOTE_ASSIGN.exec(v);
-          if (m && t.cols.every((o, q) => q === j || o.n !== m[1])) { c.n = m[1]; c.f = m[2].trim(); } else c.f = v.trim();
+          const m = QalcCore.names.noteLine(v);
+          if (m && !QalcCore.names.isWord(m.name) && t.cols.every((o, q) => q === j || o.n !== m.name)) { c.n = m.name; c.f = m.body.trim(); } else c.f = v.trim();
         } else if (k === 'typed') c.f = '';
         else if (k === 'left' || k === 'right') {
           const at = k === 'left' ? j : j + 1;
@@ -30335,8 +30337,8 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
           const v = await promptSheet(tr('t.name-of-the-column.3c03a6', 'Name of the column', '列の名前'), '', tr('t.e-g-qty.754938', 'e.g. Qty', '例：数量'), tr('t.add.61cc55', 'Add', '足す'));
           if (v === null) return;
           let n = 1; while (t.cols.some((o) => o.n === trf('t.column.9d9f12', 'Column {0}', '列{0}', n))) n++;
-          const m = NOTE_ASSIGN.exec(v);
-          t.cols.push(m ? { n: freeName(m[1], null), f: m[2].trim() } : { n: (v.trim() && freeName(v.trim().slice(0, 24), null)) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
+          const m = QalcCore.names.noteLine(v);
+          t.cols.push(m ? { n: freeName(m.name, null), f: m.body.trim() } : { n: (v.trim() && freeName(v.trim().slice(0, 24), null)) || trf('t.column.9d9f12', 'Column {0}', '列{0}', n), f: '' }); t.rows.forEach((r) => r.push('')); // await-ok: the column the user named in the sheet
           save(); build(); runTable();
         });
         tbox.append(wrap, el('div', { class: 'tool-tbl-btns' }, addRow, addCol),
@@ -32794,7 +32796,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
       ownBox.append(el('label', { class: 'geo-size' }, el('span', { class: 'geo-lbl', text: tr('t.formula.720f58', 'Formula', '公式') }), ownEq), ownFind, ownFields, el('div', { class: 'tool-acts phys-own-acts' }, ownName, ownSave, ownDel),
         el('div', { class: 'form-hint', text: tr('t.letters-and-names-are.537da9', 'Letters and names are quantities (v0, mu); sin, cos, sqrt, ln, pi and e keep their meaning. Values can have units. The engine solves the formula for the quantity you choose.', '文字や名前が量です（v0、mu など）。sin・cos・sqrt・ln・pi・e はそのままの意味です。値には単位もつけられます。選んだ量について、エンジンが式を解きます。') }));
       const ownNot = (w) => QalcCore.functions.isBare(w) || ['pi', 'π', 'e'].includes(w);
-      const ownVars = (eq) => { const out = []; for (const m of String(eq).matchAll(/[A-Za-zα-ωΑ-Ω][A-Za-z0-9_α-ωΑ-Ω₀-₉]*/g)) { const w = m[0]; if (ownNot(w) || /^\s*\(/.test(eq.slice(m.index + w.length)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
+      const ownVars = (eq) => { const out = []; for (const { name: w, end } of QalcCore.names.formulaWords(String(eq))) { if (ownNot(w) || /^\s*\(/.test(eq.slice(end)) || out.includes(w)) continue; out.push(w); } return out.slice(0, 8); };
       const ownState = () => (st.own = st.own && typeof st.own === 'object' ? st.own : { eq: '', vals: {}, find: '' });
       const buildOwn = () => {
         const o = ownState();

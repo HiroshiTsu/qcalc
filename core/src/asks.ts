@@ -1,6 +1,7 @@
 // QCalc core: what the page asks about an expression before and after it is worked out (2.2.1, S5 of handoff/plan/one-parser-221.md): which calls are in it and
 // with what, whether decimals are typed, what is worth a notice. From its tree; until then from its text, by patterns that a space or a missing bracket got past.
-import { parse, parts, type Tree } from './tree.ts';
+import { own } from './symbols.ts';
+import { parse, parts, whereGives, wordForName, type Tree } from './tree.ts';
 import { variables, bare, withOwn } from './write.ts';
 import { CIRCULAR } from './functions.ts';
 import { pmRight } from './engine.ts';
@@ -149,13 +150,14 @@ export function notices(t: string): Notice | null {
 }
 
 /** One rule that read an expression differently from how it may look, for the line under the field (part: the text it is about; name, greek-fn: the function the letter was
- * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2)). */
-export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr'; readonly part: string; readonly name?: string };
+ * worked out as, zeta; greek-times: the engine's function of that look, heaviside, or ''; ncr: comb(5, 2); word: a word of an expression that is a variable's name too; power-of-ten: 2e1 as 2 × 10¹, with a variable e1). */
+export type Reading = { readonly kind: 'greek' | 'greek-fn' | 'greek-times' | 'not-logic' | 'not-bits' | 'lb-log' | 'spaced-div' | 'ncr' | 'word' | 'power-of-ten'; readonly part: string; readonly name?: string };
 // the letters that look like a function of the books before brackets (Heaviside's step, Dirac's delta, Euler's totient; for the others the engine has none), D-061 ①
 const LOOKS: Readonly<Record<string, string>> = { 'θ': 'heaviside', 'δ': 'dirac', 'φ': 'totient', 'σ': '', 'τ': '', 'μ': '', 'λ': '', 'ζ': '', 'ψ': '', 'β': '' };
 /** How it was read where it may look otherwise (D-058, D-061), by kind: small Greek letters as unknowns, or as functions before brackets; ¬ as "not" or of the bits; lb( as the
  * logarithm to base 2; a division before a space and brackets, from the left; 5 nCr 2. (6 ÷ 2(1 + 2) and log are said by the engine's own messages.) */
 export function readings(t: string): readonly Reading[] {
+  const word = wordForName(t);
   const tree = asked(t), letters: string[] = [], said = new Set<string>(), out: Reading[] = [], of = (n: Tree): string => t.slice(n.a, n.b);
   // (a letter with its bracket, one longer than 24 characters as (…); once for each letter)
   const called = (kind: 'greek-fn' | 'greek-times', c: string, a: number, b: number, name: string): void => {
@@ -165,7 +167,11 @@ export function readings(t: string): readonly Reading[] {
     out.push({ kind, part: t.slice(a, open) + (inside.length > 24 ? '…' : inside) + ')', name });
   };
   // (is a name or a call in it?)
+  const bound: string[] = [];
   function look(n: Tree): boolean {
+    if (n.k === 'where') bound.push(...whereGives(n.by).map((q) => q.l.name));
+    const E = n.k === 'num' && /^([\d.]+)([eE](\d+))$/.exec(of(n));
+    if (E && (own(E[2]) || bound.includes(E[2]))) out.push({ kind: 'power-of-ten', part: E[0], name: E[1] + ' × 10' + Array.from(E[3], (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt('0123456789'.indexOf(c))).join('') });
     let skip: Tree | null = null;
     if (n.k === 'name' && /^[α-ορ-ωϕϑϵϱ]$/u.test(of(n)) && n.as === 'unknown' && !letters.includes(n.name)) letters.push(n.name);
     if (n.k === 'call') {
@@ -188,7 +194,8 @@ export function readings(t: string): readonly Reading[] {
   }
   // (β = 5 defines β)
   if (tree) look(tree.tree.k === 'rel' && tree.tree.op === '=' && tree.tree.l.k === 'name' ? tree.tree.r : tree.tree);
-  const ORDER = ['greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
+  if (word) out.push({ kind: 'word', part: word });
+  const ORDER = ['word', 'power-of-ten', 'greek-times', 'greek-fn', 'not-logic', 'not-bits', 'spaced-div', 'lb-log', 'ncr'];
   out.sort((x, y) => ORDER.indexOf(x.kind) - ORDER.indexOf(y.kind));
   return letters.length ? [{ kind: 'greek', part: letters.join(', ') } as Reading].concat(out) : out;
 }
