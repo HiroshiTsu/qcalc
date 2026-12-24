@@ -540,10 +540,10 @@
   function applyCompactKeys() {
     const kp = $('#keypad'), t = $('#tb-toggle');
     if (!kp || !t) return;
-    const on = compactKeys(), open = on && store.get('qalc.tbopen', false) === true;
+    const big = compactKeys(), on = big || lowScreen(), open = on && store.get('qalc.tbopen', false) === true;
     kp.classList.toggle('kb-compact', on);
     kp.classList.toggle('tb-open', open);
-    document.documentElement.classList.toggle('big-keys', on);
+    document.documentElement.classList.toggle('big-keys', big);
     try { applyKeyHints(); } catch (e) { } // ((1.19.0) no small letters with the compact keys; at the start the themes come later: applyTheme)
     t.hidden = !on;
     t.setAttribute('aria-expanded', String(open));

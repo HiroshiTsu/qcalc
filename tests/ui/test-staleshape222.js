@@ -55,7 +55,7 @@ async function more(browser) {
   await home(P);
   const kx = await ev(() => { const r = document.querySelector('#toolbar .key').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
   await P.mouse.move(kx[0], kx[1]); await P.mouse.down(); await sleep(900); await P.mouse.up(); await sleep(300); // (touched and held)
-  await each('the letters of the x key: above it, or closed', () => { const v = document.getElementById('varpop'), k = document.querySelector('#toolbar .key'); if (v.hidden) return innerHeight < 900 || 'closed'; const a = v.getBoundingClientRect(), b = k.getBoundingClientRect(); return Math.abs(Math.max(6, b.top - a.height - 6) - a.top) < 2 && a.right <= innerWidth || [a.top, b.top, a.height, a.right]; });
+  await each('the letters of the x key: above it, or closed (its row folded)', () => { const v = document.getElementById('varpop'), k = document.querySelector('#toolbar .key'); if (v.hidden) { if (!k.offsetParent) window.__away = true; return !!window.__away || innerHeight < 900 || 'closed'; } const a = v.getBoundingClientRect(), b = k.getBoundingClientRect(); return Math.abs(Math.max(6, b.top - a.height - 6) - a.top) < 2 && a.right <= innerWidth || [a.top, b.top, a.height, a.right]; });
   const canvas = () => { const l = Array.from(document.querySelectorAll('.panel.open canvas, #sheet.open canvas')).filter((c) => c.offsetParent), d = devicePixelRatio; return l.length > 0 && l.every((c) => Math.abs(c.width - c.clientWidth * d) <= 2 * d && Math.abs(c.height - c.clientHeight * d) <= 2 * d) || l.map((c) => [c.className, c.width, c.clientWidth * d, c.height, c.clientHeight * d]); };
   await H.tool('stats'); await ev(() => document.querySelectorAll('.panel.open .stat-mode button')[1].click()); await sleep(1500);
   await each('the chart of a distribution, as many points as its box', canvas);
@@ -114,7 +114,8 @@ async function more(browser) {
   for (const h of [560, 540, 700, 540]) {
     await B.page.setViewportSize({ width: 320, height: h }); await sleep(300);
     await B.page.evaluate(() => { const x = document.getElementById('expr'); x.dispatchEvent(new Event('input', { bubbles: true })); }); await sleep(600);
-    const r = await B.page.evaluate(() => { const s = document.getElementById('suggest'), a = s.getBoundingClientRect(), k = document.getElementById('keypad').getBoundingClientRect(); return !s.hidden && a.height > 20 && a.bottom <= k.top + 1 || [s.hidden, a.top, a.bottom, k.top]; });
+    const r = await B.page.evaluate(() => { const s = document.getElementById('suggest'), a = s.getBoundingClientRect(), k = document.getElementById('grid').getBoundingClientRect(); return !s.hidden && a.height > 20 && a.bottom <= k.top + 1 || [s.hidden, a.top, a.bottom, k.top]; // (on a low screen over the tabs: NG-848)
+      });
     if (r !== true) out.push([h, r]);
   }
   C.check('SS03', 'NG-152: the names to choose in sight above the keys (320 px, letters 200 %)', !out.length, out);
