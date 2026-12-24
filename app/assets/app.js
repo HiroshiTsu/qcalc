@@ -2831,7 +2831,7 @@
     let s = f.selectionStart, e = f.selectionEnd;
     if (s === undefined || s === null) { s = e = v.length; }
     if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
-      text = 'ans' + text;
+      text = keptGoesOn.from(text);
     }
     const sel = v.slice(s, e);
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
@@ -3167,7 +3167,7 @@
         e.preventDefault();
         const on = keptGoesOn(e.data, false);
         releaseKept('type');
-        exprEl.value = (on && S.auto_ans && history.length ? 'ans' : '') + e.data;
+        exprEl.value = on && S.auto_ans && history.length ? keptGoesOn.from(e.data) : e.data;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
         normalizeField();
         exprChanged(true);
@@ -5636,7 +5636,9 @@
   const keptOpts = () => { try { return JSON.stringify(engineOpts.shown()); } catch (e) { return ''; } };
   function keptStale() { return !!kept && kept.opts !== keptOpts(); }
   // what is typed goes on from the answer: an operator, a power, a factorial or a percentage, a conversion
-  function keptGoesOn(text, isOp) { return !!isOp || /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
+  // ((2.3.0, NG-374) mod and to with a space after ans: "to km" as one piece, as a phone's keyboard or the voice gives it, was the word "ansto"; to := 3 is a definition, not ans to …)
+  keptGoesOn.from = (text) => (text.toLowerCase() !== text.toUpperCase() ? 'ans ' : 'ans') + text;
+  function keptGoesOn(text, isOp) { return !!isOp || !String(text || '').includes(':=') && /^\s*(?:[+\-−×÷*/^·!%²³⁻\uFF0B\uFF0D\uFF0A\uFF0F]|to\b|→|mod\b)/i.test(String(text || '')); }
   // ((1.18.0, the owner's report of 11-30 07:28 and choice of 11-30) the line kept after = is in the history at once but shows in the list
   // only with the next calculation, which looked as if nothing was recorded: its number shows "✓ #12 recorded" for about 1.5 s)
   let flashTimer = null;
@@ -12853,6 +12855,7 @@
     if (n.k === 'other' || n.k === 'refused') return out;
     // ((2.3.0, NG-369, D-170) 2 m/s after m = 5 kg is 2 × m a second: said)
     for (const u of QalcCore.words.ownAsUnits(n, e).slice(0, 2)) out.push(trf('t.is-your-variable-here-for.1e4ebe', '{0} is your variable here. For the unit, type {1}', '{0} はあなたの変数です。単位なら {1} と書いてください', u.name, u.unit));
+    for (const f of QalcCore.words.ownAsFunctions(n).slice(0, 2)) out.push(trf('t.was-read-as.6acf5d', '"{0}" was read as {1}', '「{0}」を {1} と読みました', f, clip(toDisplay(definedVars.values.get(f) || f), 24))); // (sin 30 after sin := 3)
     if (!words) return out;
     for (const w of QalcCore.words.wordsOf(n, e).slice(0, 3)) {
       let read = w.read;

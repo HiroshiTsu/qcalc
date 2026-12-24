@@ -5,7 +5,7 @@ import { parse, type Tree } from '../src/tree.ts';
 import { forEngine } from '../src/write.ts';
 import { useDefined } from '../src/symbols.ts';
 import { FIXED, MONEY, SHORT, LONG } from '../src/units.ts';
-import { ownAsUnits } from '../src/words.ts';
+import { ownAsFunctions, ownAsUnits } from '../src/words.ts';
 import { isEngineUnit, unitsKept, unitsBeside, unitTaken, unitsOfValues, constantsKept, ownFactors } from '../src/vars.ts';
 
 const LETTERS = 'abcdfghjklmnopqrstuvwABCDEFGHIJKLMNOPQRSTUVW'.split('');
@@ -72,4 +72,7 @@ test('OU9 x := 4: the x of an integral, a derivative, an equation is the variabl
     for (const [t, want] of [['integrate(x, x)', 'integrate(\\x, undefined, undefined, \\x)'], ['diff(x², x)', 'diff(\\x^2, \\x)'], ['solve(x² = 9)', 'solve((\\x^2) = 9, \\x)'], ['integrate(x t, x, 0, x)', 'integrate(\\x*t__v, 0, x, \\x)'], ['x²', 'x^2'], ['integrate(x² t, t)', 'integrate((x^2)*\\t, undefined, undefined, \\t)']]) assert.equal(written(t!), want, t);
   });
   assert.equal(written('integrate(x, x)'), 'integrate(x)');
+});
+test('OU10 a variable with the name of a function, written as the function is (NG-375)', () => {
+  withNames(['sin', 'log', 'rate'], () => assert.deepEqual(['sin 30', '2 + sin x', 'sin(30)', 'log 5 sin 3', 'sin + 1', '2 sin', 'sin × 30', 'rate 5', 'cos 5'].map((t) => ownAsFunctions(parse(t) as Tree).join(' ')), ['sin', 'sin', 'sin', 'log sin', '', '', '', '', '']));
 });

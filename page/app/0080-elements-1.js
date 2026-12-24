@@ -1028,7 +1028,7 @@
     let s = f.selectionStart, e = f.selectionEnd;
     if (s === undefined || s === null) { s = e = v.length; }
     if ((isOp || goesOn) && S.auto_ans && v.trim() === '' && history.length && f === exprEl) {
-      text = 'ans' + text;
+      text = keptGoesOn.from(text);
     }
     const sel = v.slice(s, e);
     if (sel && sel !== '□' && !back && text.indexOf('□') >= 0) {
@@ -1364,7 +1364,7 @@
         e.preventDefault();
         const on = keptGoesOn(e.data, false);
         releaseKept('type');
-        exprEl.value = (on && S.auto_ans && history.length ? 'ans' : '') + e.data;
+        exprEl.value = on && S.auto_ans && history.length ? keptGoesOn.from(e.data) : e.data;
         exprEl.setSelectionRange(exprEl.value.length, exprEl.value.length);
         normalizeField();
         exprChanged(true);

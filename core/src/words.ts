@@ -3,6 +3,7 @@
 // user's, and it was read as 3 parts or more, or as the name of a function and the rest.
 // The engine divides a word that the tree does not know, and only it knows all its names: its own reading (parsed) is asked and put beside the letters of the word.
 import { isEngineUnit, isUnit, kiloOf, unitsKept, VARIABLE_AT } from './vars.ts';
+import { isBare } from './functions.ts';
 import { givenNames } from './symbols.ts';
 import { parts, whereGives } from './tree.ts';
 import type { Tree } from './tree.ts';
@@ -88,6 +89,15 @@ export function ownAsUnits(n: Tree, s: string): { readonly name: string; readonl
       if (unit && long && y.k === 'name' && long !== y.name && q && q.k === 'num' && /^\s?$/.test(s.slice(q.b, y.a)) && !out.some((o) => o.name === y.name)) out.push({ name: y.name, unit: long });
       if (f.k !== 'name' && f.k !== 'num') parts(f).forEach(look);
     });
+  };
+  look(n);
+  return out;
+}
+/** The user's variables with the name of a function, written as that function is: sin 30 after sin := 3 is 3 × 30, and it is said (NG-375). Not sin + 1 or 2 sin. */
+export function ownAsFunctions(n: Tree): string[] {
+  const out: string[] = [], look = (x: Tree): void => {
+    if (x.k === 'prod' && x.side) x.x.forEach((f, i) => { const next = x.x[i + 1]; if (f.v.k === 'name' && f.v.as === 'own' && isBare(f.v.name) && next && next.op === '×' && !out.includes(f.v.name)) out.push(f.v.name); });
+    parts(x).forEach(look);
   };
   look(n);
   return out;

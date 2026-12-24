@@ -47,6 +47,7 @@ node tests/ui/test-onetap230.js "$BASE" > "$OUT/onetap230.log" 2>&1 || code=1; c
 node tests/ui/test-ownunits230.js "$BASE" > "$OUT/ownunits230.log" 2>&1 || code=1; cat "$OUT/ownunits230.log"
 # (a variable with the name of a unit kept, and told in 2 m/s, NG-366, NG-369)
 node tests/ui/test-keepdef230.js "$BASE" > "$OUT/keepdef230.log" 2>&1 || code=1; cat "$OUT/keepdef230.log"
+node tests/ui/test-goeson230.js "$BASE" > "$OUT/goeson230.log" 2>&1 || code=1; cat "$OUT/goeson230.log"
 node tests/ui/test-datadefs230.js > "$OUT/datadefs230.log" 2>&1 || code=1; cat "$OUT/datadefs230.log"
 node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots" > "$OUT/walk.log" 2>&1 || code=1
 cat "$OUT/walk.log"

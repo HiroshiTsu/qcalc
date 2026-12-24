@@ -31,3 +31,5 @@ core 512、check.yml の node --test 131、still-read・same-doors・accepted・
 - 換算：全部の種類の 283 組を別の計算（Python の pint と、残りは定義の値から手で）と比べた。違いは 0（茶さじ・大さじ・カップはメートルの 5・15・240 mL、therm は EC の値で、名前どおり）。
 - 2.2.1 からの更新：tests/compat/upgrade-2.2.1 に、2.2.1 の画面とエンジンで作った見本（「.」と「,」、20 万桁の 2 行、道具、メモ、グラフ、変数）を足した。流し方は `FROM=2.2.1 node tests/ui/test-upgrade221.js`。
 - 新しい試験：test-datadefs230（書き出しと読み込み 2/2）、test-keepdef230 に h(t, a) と x、OU9。
+- **NG-374（中、2.2.1 も同じ）** ＝ の後に「to m」「mod 5」がひと続きで入ると（スマホの変換、音声）、`ansto m`・`ansmod 5` になり、5 km の後の「to m」が 5 kB·t·m² と黙って違う答えになった。間に空きを入れる。`to := 3` は ans を付けない（変数 ansto ができていた）。test-goeson230（前 0/2、後 2/2）。
+- **NG-375（低、2.2.1 も同じ）** `sin := 3` の後の `sin 30` は 3 × 30（読み方はそのまま）。知らせがなかったので「sin を 3 と読みました」と出す（前からある文）。OU10。
