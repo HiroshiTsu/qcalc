@@ -120,7 +120,7 @@
     return trf('t.is-not-a-value.685ba9', '“{0}” is not a value', '「{0}」が値ではありません', a);
   }
   // is it an expression that more is coming to: 1.5 + 2.25 / (worked out up to there, the answer pale and no word of the sign; D-144), or 5 + ( with nothing yet?
-  const isOpen = (raw) => { const n = QalcCore.tree.parse(asRead(raw)); return n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
+  const isOpen = (raw) => { const t = asRead(raw), n = QalcCore.tree.parse(t); return QalcCore.tree.wordForName(t) ? false : n.k === 'refused' ? n.why === 'hole' && !!n.open : n.k !== 'other' && !!n.cut; };
   // The expression in math notation above the input field (setting "Math notation"; mathview.js and
   // KaTeX): only when it shows more than the text does (fractions, powers, roots, integrals …).
   const mathEl = $('#mathview');

@@ -5410,7 +5410,7 @@ function readings(t) {
  const bound = [];
  function look(n) {
   if (n.k === 'where')
-   bound.push(...n.by.map((q) => (q.k === 'rel' && q.l.k === 'name' ? q.l.name : '')));
+   n.by.forEach((q) => q.k === 'rel' && bound.push(of(q.l)));
   const E = n.k === 'num' && /^([\d.]+)([eE](\d+))$/.exec(of(n));
   if (E && (own(E[2]) || bound.includes(E[2])))
    out.push({ kind: 'power-of-ten', part: E[0], name: E[1] + ' × 10' + Array.from(E[3], (c) => '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt('0123456789'.indexOf(c))).join('') });
