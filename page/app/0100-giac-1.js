@@ -702,12 +702,12 @@
   const LATE_PAGE = { busy: () => committing, again: (h) => { if (kept && kept.h === h) keepLine(h, kept.raw, kept.opts); } }; // ((NG-417) see Bridge.late
   // (NG-660: a keyboard's keys pressed while a calculation is worked out wait for it as those of the screen)
   const later = (e, k) => { e.preventDefault(); e.stopImmediatePropagation(); keyTurn.wait(() => (k === 'Enter' ? action('eq') : k === 'Backspace' ? action('del') : insert(k, 0, /^[-+*/^!%]/.test(k))), k === 'Enter' ? '=' : k === 'Backspace' ? '⌫' : k); };
-  exprEl.closest('.entry').addEventListener('keydown', (e) => {
+  (exprEl.closest('.entry') || exprEl).addEventListener('keydown', (e) => {
     const k = e.key; if (keyTurn.busy() && !e.isComposing && e.keyCode !== 229 && !e.ctrlKey && !e.metaKey && !e.altKey && (k.length === 1 || k === 'Enter' || k === 'Backspace')) later(e, k);
   }, true);
   const word = { on: false }; // (a word being composed goes in as a whole, by its own way)
-  for (const ev of ['compositionstart', 'compositionend']) exprEl.closest('.entry').addEventListener(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); }, true);
-  exprEl.closest('.entry').addEventListener('beforeinput', (e) => { // (a phone's keyboard says no key)
+  for (const ev of ['compositionstart', 'compositionend']) (exprEl.closest('.entry') || exprEl).addEventListener(ev, () => { if (ev === 'compositionstart') word.on = true; else setTimeout(() => { word.on = false; }, 0); }, true);
+  (exprEl.closest('.entry') || exprEl).addEventListener('beforeinput', (e) => { // (a phone's keyboard says no key)
     if (!keyTurn.busy() || e.isComposing || word.on) return;
     if (e.inputType === 'insertText' && e.data) later(e, e.data); else if (e.inputType === 'deleteContentBackward') later(e, 'Backspace');
   }, true);

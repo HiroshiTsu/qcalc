@@ -66,7 +66,7 @@ const chips = (p) => p.evaluate(() => Array.from(document.querySelectorAll('.bar
     await p.waitForSelector('.panel.open .item', { timeout: 20000 });
     const rows = () => p.evaluate(() => Array.from(document.querySelectorAll('.panel.open .item')).map((x) => { const t = x.querySelector('.t'), j = t.querySelector('.ja'); return { fn: x.querySelector('.n').textContent.split('(')[0], first: t.firstChild.textContent.trim(), second: j ? j.textContent : null }; }));
     const all = await rows(), g = all.find((x) => x.fn === 'gcd'), a2 = all.find((x) => x.fn === 'accrintm');
-    C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && !/^Accrued interest/.test(a2.first) && /^Accrued interest/.test(a2.second || ''), { g, a2 });
+    C.check('U301', lang, !!g && g.first === name && g.second === en && !!a2 && (lang === 'en' ? /^Accrued interest/.test(a2.first) && a2.second === null : !/^Accrued interest/.test(a2.first) && /^Accrued interest/.test(a2.second || '')), { g, a2 });
     await p.fill('.panel.open input.search', word); await sleep(700);
     const f = await rows();
     C.check('U302', lang + ' ' + word, f.length > 0 && f[0].fn === fn, f.slice(0, 3));
