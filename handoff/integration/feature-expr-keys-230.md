@@ -93,8 +93,8 @@ NG-245 を値の分かっている線で確かめていて見つけた。
 
 | 試験 | 結果 |
 |---|---|
-| test-exprkeys230.js（EK01〜EK15、最後まで） | @EK@ |
-| test-exprboxes230.js（最後まで） | @XB@ |
+| test-exprkeys230.js（EK01〜EK15、最後まで） | af8e438b で終了コード 0（EK01〜EK16、FAIL なし） |
+| test-exprboxes230.js（最後まで） | af8e438b で XB01〜XB03 合格（55 欄、220 回の押し）。XB-- は 1 件：流している途中で、私が試験を出している木の版を替えたため（window.QC.ui.onSize がない）。動かない木での流し直しはしていない |
 | test-polararea230.js | 7 / 7 |
 | npm test | 494 / 494 |
 
