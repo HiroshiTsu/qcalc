@@ -647,6 +647,9 @@
         // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
         const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
         if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
+        // ((2.3.1, NG-179) one notice comes from the engine as an error, that dB and bel are reckoned as other units. A notice from here on, where every answer comes in, for all
+        // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
+        for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         return Bridge.ratesTold(r, o.expr);
@@ -30617,9 +30620,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
   /** The usual ones of a kind: for money that of the region first @param {string} kind @param {any[]} list */
   const usualUnits = (kind, list) => (kind === 'Currency' ? [MY_CURRENCY].concat(COMMON_UNITS.Currency).map((c) => list.find((it) => it.name === c)) : [].concat(...Array.from(new Set(list.map(unitGroup)), (g) => own(COMMON_UNITS, g) || [])).map((s) => list.find((it) => unitShort(it) === s)))
     .filter((it, i, all) => it && all.indexOf(it) === i);
+  /** The units chosen last, by their names (nothing but names: what is kept may be of another version) @returns {string[]} */
+  const lastUnits = () => { const l = store.get('qalc.units.recent', []); return Array.isArray(l) ? l.filter((n) => typeof n === 'string') : []; };
   /** What is shown of a kind, in parts: [what the part is, its name, its units] @returns {[string, string, any[]][]} */
   const unitParts = (kind) => {
-    const list = convUnits(kind), last = (store.get('qalc.units.recent', []) || []).map((n) => list.find((it) => it.name === n)).filter(Boolean).slice(0, 5), byCode = (x, y) => (unitShort(x) < unitShort(y) ? -1 : 1);
+    const list = convUnits(kind), last = lastUnits().map((n) => list.find((it) => it.name === n)).filter(Boolean).slice(0, 5), byCode = (x, y) => (unitShort(x) < unitShort(y) ? -1 : 1);
     /** @type {[string, string, any[]][]} */
     const parts = [['last', tr('t.used-last.49defc', 'Used last', '最近使った'), last]];
     if (list.length > 8) parts.push(['usual', tr('t.often-used.b4b8d1', 'Often used', 'よく使う'), usualUnits(kind, list)]);
@@ -30674,7 +30679,7 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
     });
     p.o = o; p.search.value = ''; p.render(); p.body.scrollTop = 0;
     p.choose = (it) => {
-      store.persist('qalc.units.recent', [it.name].concat((store.get('qalc.units.recent', []) || []).filter((c) => c !== it.name)).slice(0, 30));
+      store.persist('qalc.units.recent', [it.name].concat(lastUnits().filter((c) => c !== it.name)).slice(0, 30));
       closePanel(); done(it);
     };
   }
@@ -33204,7 +33209,11 @@ precision mediump float; in vec2 vT; uniform sampler2D uTex; out vec4 o; void ma
         if (!it || btn.dataset.code === it.name) continue;
         btn.dataset.code = it.name; btn.setAttribute('aria-label', sel.getAttribute('aria-label') + tr('t.x.ceca32', ': ', '：') + (unitName(it) ? unitName(it) + ' (' + shortOf(it) + ')' : shortOf(it)));
         btn.replaceChildren(...(it.currency ? [el('span', { class: 'cur-flag', 'aria-hidden': 'true', text: unitFlag(it) })] : []), el('b', { text: shortOf(it) }), el('span', { class: 'cur-name', text: unitName(it) }));
+        whole(btn);
       } };
+      // (a name that has no room in two lines is not cut: the flag and the sign say it, and the name is on the screen where it is chosen)
+      const whole = (btn) => { const n = btn.querySelector('.cur-name'); if (!n || !btn.offsetWidth) return; n.hidden = false; n.hidden = n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1; };
+      if (window.ResizeObserver) { const see = new ResizeObserver((seen) => { for (const x of seen) whole(x.target); }); for (const { btn } of faces) see.observe(btn); }
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
         const ua = uA.value; uA.value = uB.value; uB.value = ua;
         const va = vA.value; vA.value = vB.value || va; C.from = C.at = 'a';

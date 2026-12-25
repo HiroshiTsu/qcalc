@@ -4017,7 +4017,9 @@ body:is(.cform-open, .hselect) .convpane { display: none; }
 .cur-btn { display: flex; align-items: center; gap: 6px; min-width: 0; height: 48px; padding: 0 22px 0 8px; border: 0; border-radius: 12px; background: var(--key-op); color: var(--key-op-text); font-size: 14px; text-align: left; position: relative; }
 .cur-btn[hidden] { display: none; }
 .cur-btn::after { content: ''; position: absolute; right: 9px; top: 50%; margin-top: -4px; border: 5px solid transparent; border-top-color: currentColor; border-bottom: 0; }
-.cur-btn .cur-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cur-btn .cur-name { flex: 1 1 0; min-width: 0; max-height: 2.4em; overflow: hidden; line-height: 1.2; overflow-wrap: anywhere; } /* (two lines rather than …) */
+.cur-btn .cur-name[hidden] { display: none; }
+@media (max-width: 379px) { .cp-row .cur-btn { padding: 0 16px 0 5px; gap: 4px; } .cp-row .cur-btn::after { right: 5px; border-width: 4px; border-bottom: 0; } .cp-row .cur-btn .cur-name { font-size: 12px; } .cp-row .cur-flag { font-size: 16px; } }
 .cp-row .cur-btn { flex: 0 1 auto; width: 54%; }
 .conv-row .cur-btn { flex: 1 1 100%; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 15px; }
 @media (min-width: 600px) { .conv-row .cur-btn { flex: 1 1 45%; } }

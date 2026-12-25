@@ -17,6 +17,7 @@
   "qalc.lang": {"kept":"text","since":"2.2.0"},
   "qalc.langsys": {"kept":"text","since":"2.2.0"},
   "qalc.conv.recent": {"kept":"data","since":"2.2.0"},
+  "qalc.units.recent": {"kept":"data","since":"2.3.1","old":"tests/ui/test-unitpick231.js UP15"},
   "qalc.tools.recent": {"kept":"data","since":"2.2.0"},
   "qalc.lists.tab": {"kept":"text","since":"2.2.0"},
   "qalc.area.mode": {"kept":"text","since":"2.2.0"},

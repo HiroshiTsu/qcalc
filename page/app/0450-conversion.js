@@ -68,9 +68,11 @@
   /** The usual ones of a kind: for money that of the region first @param {string} kind @param {any[]} list */
   const usualUnits = (kind, list) => (kind === 'Currency' ? [MY_CURRENCY].concat(COMMON_UNITS.Currency).map((c) => list.find((it) => it.name === c)) : [].concat(...Array.from(new Set(list.map(unitGroup)), (g) => own(COMMON_UNITS, g) || [])).map((s) => list.find((it) => unitShort(it) === s)))
     .filter((it, i, all) => it && all.indexOf(it) === i);
+  /** The units chosen last, by their names (nothing but names: what is kept may be of another version) @returns {string[]} */
+  const lastUnits = () => { const l = store.get('qalc.units.recent', []); return Array.isArray(l) ? l.filter((n) => typeof n === 'string') : []; };
   /** What is shown of a kind, in parts: [what the part is, its name, its units] @returns {[string, string, any[]][]} */
   const unitParts = (kind) => {
-    const list = convUnits(kind), last = (store.get('qalc.units.recent', []) || []).map((n) => list.find((it) => it.name === n)).filter(Boolean).slice(0, 5), byCode = (x, y) => (unitShort(x) < unitShort(y) ? -1 : 1);
+    const list = convUnits(kind), last = lastUnits().map((n) => list.find((it) => it.name === n)).filter(Boolean).slice(0, 5), byCode = (x, y) => (unitShort(x) < unitShort(y) ? -1 : 1);
     /** @type {[string, string, any[]][]} */
     const parts = [['last', tr('t.used-last.49defc', 'Used last', '最近使った'), last]];
     if (list.length > 8) parts.push(['usual', tr('t.often-used.b4b8d1', 'Often used', 'よく使う'), usualUnits(kind, list)]);
@@ -125,7 +127,7 @@
     });
     p.o = o; p.search.value = ''; p.render(); p.body.scrollTop = 0;
     p.choose = (it) => {
-      store.persist('qalc.units.recent', [it.name].concat((store.get('qalc.units.recent', []) || []).filter((c) => c !== it.name)).slice(0, 30));
+      store.persist('qalc.units.recent', [it.name].concat(lastUnits().filter((c) => c !== it.name)).slice(0, 30));
       closePanel(); done(it);
     };
   }

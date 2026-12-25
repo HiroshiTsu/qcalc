@@ -1038,7 +1038,11 @@
         if (!it || btn.dataset.code === it.name) continue;
         btn.dataset.code = it.name; btn.setAttribute('aria-label', sel.getAttribute('aria-label') + tr('t.x.ceca32', ': ', '：') + (unitName(it) ? unitName(it) + ' (' + shortOf(it) + ')' : shortOf(it)));
         btn.replaceChildren(...(it.currency ? [el('span', { class: 'cur-flag', 'aria-hidden': 'true', text: unitFlag(it) })] : []), el('b', { text: shortOf(it) }), el('span', { class: 'cur-name', text: unitName(it) }));
+        whole(btn);
       } };
+      // (a name that has no room in two lines is not cut: the flag and the sign say it, and the name is on the screen where it is chosen)
+      const whole = (btn) => { const n = btn.querySelector('.cur-name'); if (!n || !btn.offsetWidth) return; n.hidden = false; n.hidden = n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1; };
+      if (window.ResizeObserver) { const see = new ResizeObserver((seen) => { for (const x of seen) whole(x.target); }); for (const { btn } of faces) see.observe(btn); }
       const swap = tapButton({ class: 'btn conv-swap', 'aria-label': tr('t.swap-the-units.f176ca', 'Swap the units', '単位を入れ替える'), text: '⇅' }, () => {
         const ua = uA.value; uA.value = uB.value; uB.value = ua;
         const va = vA.value; vA.value = vB.value || va; C.from = C.at = 'a';

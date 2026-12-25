@@ -271,7 +271,7 @@ test('K8 the parts of the reset and of the data file are the registry\'s, as bef
   assert.deepEqual(reset('study'), ['qalc.learn', 'qalc.physics.own', 'qalc.practice.redo', 'qalc.symlearned', 'qalc.tool.physics', 'qalc.tool.practice']);
   assert.deepEqual(reset('defs'), ['qalc.it.setvars']); // ((M4-5, the owner 12-22) the sets with the variables; the tools of IT and AR with the settings)
   // (the settings as at 9a3e88c5, with qalc.rev; qalc.plot.foo, no key of the page, out; qalc.tool.fmt0 and qalc.tool.vtable whether here or not)
-  assert.deepEqual(reset('settings'), ['qalc.ar', 'qalc.it.code', 'qalc.it.stepsopen', 'qalc.area.mode', 'qalc.area' /* RW-8 */, 'qalc.conv', 'qalc.conv.recent', 'qalc.digits.price', 'qalc.forms', 'qalc.lang', 'qalc.langsys',
+  assert.deepEqual(reset('settings'), ['qalc.ar', 'qalc.it.code', 'qalc.it.stepsopen', 'qalc.area.mode', 'qalc.area' /* RW-8 */, 'qalc.conv', 'qalc.conv.recent', 'qalc.units.recent' /* 2.3.1 */, 'qalc.digits.price', 'qalc.forms', 'qalc.lang', 'qalc.langsys',
     'qalc.lists.tab', 'qalc.plot.equal', 'qalc.plot.equalFor', 'qalc.plot.exprs', 'qalc.plot.max', 'qalc.plot.min', 'qalc.plot.mode', 'qalc.plot.param.max',
     'qalc.plot.param.min', 'qalc.plot.polar.max', 'qalc.plot.polar.min', 'qalc.plot.sliders', 'qalc.plot3d.equal', 'qalc.plot3d.exprs', 'qalc.plot3d.res',
     'qalc.plot3d.rims', 'qalc.plot3d.see', 'qalc.plot3d.sliders', 'qalc.plot3d.xmax', 'qalc.plot3d.xmin', 'qalc.plot3d.ymax', 'qalc.plot3d.ymin', 'qalc.prog',

@@ -127,6 +127,9 @@
         // (m := 3: said as the engine says of a name it has, that m is the variable from now on; the metre stays in km and in the constants)
         const made = r.ok && o.store !== false && /^\s*(\S+)__v\s*:?=(?!=)/.exec(String(o.expr));
         if (made && !QalcCore.symbols.ownAs(made[1])) r.messages = [{ type: 'warning', text: REPLACED }].concat(r.messages || []);
+        // ((2.3.1, NG-179) one notice comes from the engine as an error, that dB and bel are reckoned as other units. A notice from here on, where every answer comes in, for all
+        // the places that ask whether there was an error: 1 bel to dB is 10 dB, and the converter gave nothing
+        for (const m of r.messages || []) if (isNote(m, 'ratio')) m.type = 'warning';
         r.asked = QalcCore.answer.askedAs(O);
         if (typeof r.result === 'string') r.result = QalcCore.answer.answerForm(r.result);
         return Bridge.ratesTold(r, o.expr);

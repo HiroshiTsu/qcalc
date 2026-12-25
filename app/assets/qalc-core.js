@@ -3837,7 +3837,6 @@ return { why: '' }
 const STOPPED = new Set(['cancelled', 'crash']);
 const text = (v) => String(v === null || v === undefined ? '' : v);
 const LETTERS = /(?<![\p{L}_.°])(?:[xyz]{1,3}|[nC]|\\\p{L}|"\p{L}[\p{L}\p{N}_]*")(?![\p{L}\p{Nd}_])/u;
-const isError = (m) => !!m && m.type === 'error' && !/^Logarithmic/.test(text(m.text));
 function kindOf(r, want = 0) {if (!r)
 return { kind: 'absent', why: 'lost' };
 if (r.timeout || r.code === 'timeout')
@@ -3850,7 +3849,7 @@ return { kind: 'absent', why: 'lost' }
 }
 if (r.deferred)
 return { kind: 'absent', why: 'later' };
-const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find(isError);
+const messages = r.messages || [], t0 = text(r.result).trim(), error = messages.find((m) => !!m && m.type === 'error');
 if (noted(messages, 'overflow') && !/^[≈\s]*[−-]?[\d.\s]+(?:E[−+-]?\d+)?$/.test(lastForm(t0)))
 return { kind: 'large' };
 if (error)
@@ -3897,14 +3896,14 @@ function textOr(t, none, absent) { return t.kind === 'text' ? t.text : t.kind ==
 function cellsOf(r) {const k = r && r.ok && !r.timeout ? null : kindOf(r);
 if (k && k.kind === 'absent')
 return k;
-const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some(isError);
+const t = ((text(r && r.result).split(' ≈ ').pop() || '').split(' = ').pop() || '').trim(), error = !(r && r.ok) || (r.messages || []).some((m) => !!m && m.type === 'error');
 return { kind: 'cells', cells: t.startsWith('[') && t.endsWith(']') ? t.slice(1, -1).trim().split(/\s{2,}/) : t ? [t] : [], error }
 }
 const came = (r) => !!r && !!r.ok && !r.timeout && !r.deferred && !!r.result;
 const firstForm = (t) => t.split(' ≈ ')[0].split(' = ')[0].trim();
 const lastPlain = (t) => lastForm(t.replace(/^[≈=]\s*/, '')).replace(/[\s\u202f\u2009]/g, '');
 const NOTES = {
-numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
+ratio: /^Logarithmic ratio/, numbers: /^Definite integral was approximated/, limit: /^limit\(\) is incomplete/, zero: /^Division by zero/, onlyAt: /^The solution requires that x = /, overflow: /^Floating point (?:overflow|underflow)/,
 bits: /in shift\(\) must be an integer/, dfact: /in (?:factorial2|multifactorial)\(\)/, unnamed: /Empty expression in parentheses/, taken: /deactivated/, left: / ignored\b/, probable: /probabl/i, rates: /since the exchange rates last were updated/
 };
 const isNote = (m, what) => !!m && NOTES[what].test(text(m.text));
