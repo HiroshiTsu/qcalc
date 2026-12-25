@@ -39,7 +39,8 @@ function differ(was, now, parts) {
     // (2.2.1 says du in German: the two lines of help over the notes)
     if (k === 'memo') a = JSON.parse(JSON.stringify(a).replace(/Tippen Sie auf/g, 'Tippe auf'));
     // (2.3.0: 7.9224827 mi is rounded: ≈, not =; and the thou has its German name, Tausendstel Zoll (mil): no number in it, so it is not among the lines read)
-    if (k === 'convert') a = JSON.parse(JSON.stringify(a).replace(/"thou Thou\/mil \(1\/1000 in\)",?/g, '').replace(/,\]/g, ']').replace(/= (7[.,]9224827 mi)/g, '≈ $1'));
+    // (2.3.1: the units are chosen on a screen of their own: the texts of the phone's list, one of them with a digit, are not on the panel)
+    if (k === 'convert') a = JSON.parse(JSON.stringify(a).replace(/"thou [^"]*1\/1000[^"]*",?/g, '').replace(/,\]/g, ']').replace(/= (7[.,]9224827 mi)/g, '≈ $1'));
     // (2.3.0: the area has a line of its own, and "A = ≈ 6.375" is A = 6.375)
     if (k === 'area2d' || k === 'revolution') { a = JSON.parse(JSON.stringify(a).replace(/A = ≈ (6[.,]375)/g, 'A = $1')); b = JSON.parse(JSON.stringify(b).replace(/"[^",=]* = 6[.,]375",?/g, '').replace(/,\]/g, ']')); }
     if (k === 'settings') { b = Object.fromEntries(Object.keys(a).map((x) => [x, b[x]])); }

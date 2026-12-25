@@ -60,12 +60,6 @@
     UZS: 'Uzbekistani Som', VND: 'Vietnamese Dong', YER: 'Yemeni Rial', ALL: 'Albanian Lek', BAM: 'Bosnian Convertible Mark', BYN: 'Belarusian Ruble',
     MDL: 'Moldovan Leu', MKD: 'Macedonian Denar', RSD: 'Serbian Dinar', RUB: 'Russian Ruble', UAH: 'Ukrainian Hryvnia'
   };
-  // the parts of the world, for the converter's list (the Caucasus and Turkey with Asia, as the United Nations have them)
-  const CURRENCY_AREAS = {
-    asia: 'AED AFN AMD AZN BDT BHD BND CNY GEL HKD IDR ILS INR IQD IRR JOD JPY KGS KHR KPW KRW KWD KZT LAK LBP LKR MMK MNT MOP MVR MYR NPR OMR PHP PKR QAR SAR SGD SYP THB TJS TMT TRY TWD UZS VND YER'.split(' '),
-    europe: 'ALL BAM BYN CHF CZK DKK EUR GBP HUF ISK MDL MKD NOK PLN RON RSD RUB SEK UAH'.split(' '),
-    south: 'ARS BOB BRL CLP COP GYD PEN PYG SRD UYU VES'.split(' ')
-  };
   // ((2.3.1, D-180, the owner's request of 12-25: units easy to find) everyday units that the engine reads (hPa, mg, kW, mA) but does not list, so that nobody could choose them: each with the
   // name of its unit and of its prefix, in the language of the page. All of them converted by tests/engine/listed-units-231.cjs
   const PREFIXED = 'mg μg kL μL ms μs ns kHz MHz GHz hPa kPa MPa mbar kN mN MJ GJ kW MW GW mW keV MeV GeV mA μA kA mV kV kohm Mohm μF nF pF mH μH mSv μSv kBq MBq mGy mmol mT μT'.split(' ');

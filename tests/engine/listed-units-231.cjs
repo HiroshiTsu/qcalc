@@ -1,12 +1,12 @@
 // (2.3.1, D-180) The currencies of South America, Asia and Europe that the app offers in its lists: the page does not ask the engine whether it can convert each of them, so this does.
 // And the everyday units with a prefix that the page adds to them (PREFIXED: hPa, mg, kW, mA): each is its unit times the prefix.
-// Read from the page (CURRENCY_TITLES, CURRENCY_AREAS of page/app/0170-catalogs.js): each is converted to dollars and back with the rates the engine comes with (a home of its own, no network).
+// Read from the page (CURRENCY_TITLES of page/app/0170-catalogs.js, CURRENCY_AREAS of 0470-statistics-2.js): each is converted to dollars and back with the rates the engine comes with (a home of its own, no network).
 //   node tests/engine/listed-units-231.cjs [engine]      (no engine: the app's, app/jniLibs/arm64-v8a, under qemu where the computer is not arm64)
 // Exit code 0: every one is a number of dollars, one of it to dollars and back is one, and each currency of the areas is one the engine lists or the page adds.
 'use strict';
 const { spawn } = require('node:child_process'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const TREE = path.join(__dirname, '../..'), EXE = path.resolve(process.argv[2] || path.join(TREE, 'app/jniLibs/arm64-v8a/libqalcengine.so')), QEMU = !process.argv[2] && process.arch !== 'arm64';
-const page = fs.readFileSync(path.join(TREE, 'page/app/0170-catalogs.js'), 'utf8');
+const page = ['0170-catalogs.js', '0470-statistics-2.js'].map((f) => fs.readFileSync(path.join(TREE, 'page/app', f), 'utf8')).join('\n');
 const added = Array.from(/const CURRENCY_TITLES = \{([^}]*)\}/.exec(page)[1].matchAll(/\b([A-Z]{3}): '/g), (m) => m[1]);
 const areas = Array.from(/const CURRENCY_AREAS = \{([^}]*)\}/.exec(page)[1].matchAll(/'([A-Z ]+)'\.split/g), (m) => m[1].split(' '));
 const prefixed = /const PREFIXED = '([^']*)'/.exec(page)[1].split(' ');
