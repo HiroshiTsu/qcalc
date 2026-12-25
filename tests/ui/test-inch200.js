@@ -15,6 +15,7 @@ const C = counter(), check = C.check;
   const typ = async (v) => { await page.evaluate((v) => { const x = document.getElementById('expr'); x.value = v; x.dispatchEvent(new InputEvent('input', { bubbles: true })); }, v); await sleep(800); };
   const eq = async () => { await page.evaluate(() => Array.from(document.querySelectorAll('#grid .key')).find((k) => k.textContent.trim() === '=').click()); await sleep(1400); };
   const st = () => page.evaluate(() => ({ msg: document.getElementById('msg').textContent, chip: (document.querySelector('#msg .inch-fix') || {}).textContent || '', pre: ((document.getElementById('preview') || {}).textContent || '').replace(/[\s\u00a0\u2009\u202f]+/g, ' '), field: document.getElementById('expr').value }));
+  const till = async (ok) => { let v = await st(); for (let i = 0; i < 40 && !ok(v); i++) { await sleep(250); v = await st(); } return v; };
   await typ('2.5 km in m');
   const a = await st();
   await eq();
@@ -24,7 +25,6 @@ const C = counter(), check = C.check;
   check('IN02', 'the history line: as typed, 2500 m', /2\.5 km in m/.test(hist) && /2,?500 m/.test(hist), hist);
   const r3 = [];
   for (const [e, fix, ans] of [['10 in in cm', '10 in to cm', /= 25\.4 cm/], ['2 ft in in', '2 ft to in', /= 24 in/], ['100 USD in JPY', '100 USD to JPY', /JPY|¥/]]) {
-    const till = async (ok) => { let v = await st(); for (let i = 0; i < 40 && !ok(v); i++) { await sleep(250); v = await st(); } return v; };
     await typ(e); const s = await till((v) => ans.test(v.pre));
     r3.push([e, ans.test(s.pre) && s.msg.includes(e + ' は ' + fix + ' として計算しました'), s.msg, s.pre]);
   }
@@ -39,7 +39,7 @@ const C = counter(), check = C.check;
     H = await open(browser, BASE, C, { w: 360, h: 780, pro: true, lang });
     page = H.page;
     await typ('5 furlong in fathom');
-    const s = await st();
+    const s = await till((v) => v.chip);
     const head = s.msg.slice(0, s.msg.length - s.chip.length);
     r5.push([lang, s.chip === '5 furlong to fathom', head, WANT[lang] ? head === WANT[lang] : head !== WANT.en && head.length > 8]);
     await H.ctx.close();

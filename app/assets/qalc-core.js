@@ -1276,7 +1276,7 @@ return [0, 0]
 const WORDY = new Set('norm var mean median mode stdev total len text char date time dist rand code if re im'.split(' '));
 function lettersBefore(w, after, mine = () => false) {if (isFunction(w) || given(w))
 return 0;
-const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
+const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
 if (!k || after !== '(')
 return k;
 const p = w.slice(0, k), low = w.toLowerCase();
@@ -3586,13 +3586,13 @@ for (const x of t)
 if (!x.mine && x.k === 'name' && !x.unk && /[₀-₉]$/.test(x.v) && !own(x.v))
 refuse('value', x.v);
 if (!holes && t.length === 3 && /^\s*d\p{L}?\s*[/÷]\s*d(?![mlLgB])\p{L}\s*$/u.test(s))
-refuse('hole', s.trim(), '', '', true);
+refuse('hole', s.trim(), 'd/dx', '', true);
 if (!holes)
 t.forEach((x, j) => {const y = t[j + 2], name = (q) => !!q && q.k === 'name' && !q.unk && !q.mine;
 if (x.k === 'name' && usersFunction(x.v) && t[j + 1] && t[j + 1].k === 'op' && /^['′″]$/.test(t[j + 1].v) && y && y.k === 'op' && y.v === '(')
 refuse('unread', s.slice(x.a, t[j + 1].b));
 if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v))
-refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
+refuse('hole', s.slice(x.a, y.b), 'd/dx', '', !t[j + 3]);
 });
 if (!holes)
 for (const x of t)

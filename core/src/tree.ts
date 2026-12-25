@@ -43,7 +43,7 @@ export type Unread = { readonly k: 'other'; readonly why: string };
 /** An expression that is not worked out, by decision, and why (the page says it): 'value': text is no value (0xG, 10%%); 'bars': text can be read in two ways, first or
  * second; 'digits': a space between two numbers, first: joined, second: multiplied; 'target': text is nothing to convert to; 'inverse': ln⁻¹;
  * 'name': text is a word of an expression, no name (to := 5; to × 2 with a variable to of an earlier version: NG-357);
- * 'hole': a value is missing at text (8 + %, 7 ×× 3, max(5,)), open: at the end, more may come; 'unread': text is no form that is read (D-140: nothing goes to the engine unread). */
+ * 'hole': a value is missing at text (8 + %, 7 ×× 3, max(5,)), open: at the end, more may come, first: 'd/dx' when it is what is to be differentiated; 'unread': text is no form that is read (D-140: nothing goes to the engine unread). */
 export type Refused = { readonly k: 'refused'; readonly why: 'value' | 'name' | 'bars' | 'digits' | 'target' | 'inverse' | 'hole' | 'unread'; readonly text: string; readonly first: string; readonly second: string; readonly open?: boolean };
 function refuse(why: Refused['why'], text: string, first = '', second = '', open?: boolean): never { throw Object.assign(new Error('refused: ' + why), { refused: Object.assign({ k: 'refused', why, text, first, second }, open ? { open } : {}) }); }
 // ---------------------------------------------------------------- readings that the owner has decided (D-181)
@@ -1565,13 +1565,13 @@ function parseIn(typed: string, holes: boolean): Tree {
   // (a letter with a number below it that nobody gave a value, and that is no variable, H₃, m₁: the engine leaves the number out, NG-71)
   if (!holes) for (const x of t) if (!x.mine && x.k === 'name' && !x.unk && /[₀-₉]$/.test(x.v) && !own(x.v)) refuse('value', x.v);
   // (d/dx and dy/dx with nothing to differentiate, which the engine gives as 0; 1E-31.5, where it leaves the .5 out: NG-541)
-  if (!holes && t.length === 3 && /^\s*d\p{L}?\s*[/÷]\s*d(?![mlLgB])\p{L}\s*$/u.test(s)) refuse('hole', s.trim(), '', '', true);
+  if (!holes && t.length === 3 && /^\s*d\p{L}?\s*[/÷]\s*d(?![mlLgB])\p{L}\s*$/u.test(s)) refuse('hole', s.trim(), 'd/dx', '', true);
   if (!holes) t.forEach((x, j) => {
     const y = t[j + 2], name = (q: Tok | undefined): boolean => !!q && q.k === 'name' && !q.unk && !q.mine;
     // (5 d/dx, d/dx + 1: the same beside something else, it was 5/x and 1/x + 1, NG-329)
     // (f'(2) where f is the user's: a derivative to the one who writes it, and f · 1 ft · 2 to the engine, without a word: said, NG-832)
     if (x.k === 'name' && usersFunction(x.v) && t[j + 1] && t[j + 1].k === 'op' && /^['′″]$/.test(t[j + 1].v) && y && y.k === 'op' && y.v === '(') refuse('unread', s.slice(x.a, t[j + 1].b));
-    if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), '', '', !t[j + 3]);
+    if (name(x) && /^d[xyz]?$/.test(x.v) && t[j + 1] && t[j + 1].v === '/' && name(y) && /^d[xyz]$/.test(y.v)) refuse('hole', s.slice(x.a, y.b), 'd/dx', '', !t[j + 3]);
   });
   if (!holes) for (const x of t) if (x.k === 'num' && /^[^x]*e[^x]*\./i.test(x.v)) refuse('value', x.v);
   if (!holes) seconds(t, s);

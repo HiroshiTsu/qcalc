@@ -572,9 +572,23 @@ jobs:
 
   # ((2.2.1, fix/random-walk-221, QCalc実装5) the page used at random: a few walks with fixed seeds, and what earlier walks found; a few minutes.
   # The app's engine as for "invariants"; the same safety
+  # Three parts side by side since 2.3.1 (one after another they had grown past the limit)
   walk:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['1/3', '2/3', '3/3']
+        include:
+          - part: '1/3'
+            name: a
+          - part: '2/3'
+            name: b
+          - part: '3/3'
+            name: c
+    env:
+      UI_PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -591,7 +605,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ui-walk
+          name: ui-walk-${{ matrix.name }}
           path: ${{ runner.temp }}/ui-walk
           if-no-files-found: warn
           retention-days: 14

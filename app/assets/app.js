@@ -3585,7 +3585,7 @@
     // ((2.2.1, D-140) nothing goes to the engine as typed that the tree does not read: 7 ×× 3 was 343, max(5,) 5, -.π 0)
     if (n.why === 'name') return localMessage('"' + n.text + '" is a built-in name and cannot be used');
     // (dy/dx, d/dx with nothing after it: how a derivative is written, D-181)
-    if (n.why === 'hole' && /^d\p{L}?\s*[/÷]\s*d\p{L}$/u.test(n.text)) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write what is to be differentiated: d/dx (x^2)', '{0} だけでは計算できません。微分する式も書きます。例：d/dx (x^2)', a);
+    if (n.why === 'hole' && n.first) return trf('t.alone-is-not-a-value-write.7210c6', '{0} alone is not a value. Write what is to be differentiated: d/dx (x^2)', '{0} だけでは計算できません。微分する式も書きます。例：d/dx (x^2)', a);
     if (n.why === 'hole') return trf('t.a-value-is-missing-at.df56d7', 'A value is missing at “{0}”', '「{0}」の所に数や式が足りません', a);
     if (n.why === 'unread') return trf('t.cannot-be-read-here-check.d4bce9', '“{0}” cannot be read here: check how it is written', '「{0}」の所が読めません。書き方を確かめてください', clip(a, 40));
     if (n.why === 'inverse' && c) return trf('t.can-be-read-in-two-ways-type.ef17f0', '{0} can be read in two ways: type {1}, or {2} for the inverse function', '{0} は読み方が 2 つあります。逆数なら {1}、逆関数なら {2} と入れてください', a, b, c);
@@ -5367,7 +5367,7 @@
       if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
       if (r.truncated) notes.push(localMessage(cutMessage(r)));
       if (notes.length) { msgEl.append(notes.join(' ')); if (!warn && !ign) msgEl.className = 'msg note'; }
-      const inch = inchNote(exprEl.value);
+      const inch = inNote(exprEl.value);
       if (inch) { if (notes.length) msgEl.append(' '); msgEl.append(inch); if (!warn) msgEl.className = 'msg note'; msgEl.classList.add('has-inch'); }
       const sym = typing ? '' : symbolNote(exprEl.value);
       // (whole, not cut at 2 lines as the other notes: .has-sym, as .has-inch)
@@ -5395,7 +5395,7 @@
   // ((QRF-47 of ChatGPT's review) read as the calculation reads it: in the engine's form (normalizeExpr(…, true): the decimal comma as ".",
   // ";" as ","), so that β(1,5) with the decimal comma is one argument, 1.5, as worked out (it was said as beta(1;5)); shown as typed (toDisplay))
   function symbolNote(expr) {
-    return QalcCore.asks.readings(normalizeExpr(expr, true)).map((r) => {
+    return QalcCore.asks.readings(normalizeExpr(expr, true)).filter((r) => r.kind !== 'in-to').map((r) => {
       const p = toDisplay(r.part);
       if (r.kind === 'greek') return trf('t.letters-unknowns-not.0d7890', '{0}: letters (unknowns), not constants. Constants by name: fine_structure, golden …', '{0} は文字（未知数）です。定数は名前で入れます（fine_structure、golden など）', r.part);
       // (D-061 ①, the owner's decision of 12-20 05:3x) a Greek letter alone before brackets: ζ(2) worked out as zeta(2) (ψ digamma, β(a, b)
@@ -5410,10 +5410,15 @@
       if (r.kind === 'not-bits') return trf('t.inverts-the-bits-5-6-for-not.04c643', '¬{0} inverts the bits (¬5 = −6). For “not”: ¬(1 > 2)', '¬{0} はビットの反転です（¬5 = −6）。論理の否定は ¬(1 > 2) の形で', p);
       // ((K-3 of the reviewer's second review) n nCr r read as comb(n, r))
       if (r.kind === 'word') return localMessage('"' + r.part + '" is a built-in name and cannot be used'); // (NG-357: as the engine says it of pi)
-      if (/^(?:ncr|power-of-ten|minus-ten|in-to)$/.test(r.kind)) return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
+      if (/^(?:ncr|power-of-ten|minus-ten)$/.test(r.kind)) return trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', p, toDisplay(r.name));
       if (r.kind === 'spaced-div') return trf('t.from-the-left-a-b-c-because.ef4352', '{0}: from the left, (a÷b) × c, because of the space after the division', '{0}：割り算のあとの空白で、左から (a÷b) × c と計算しました', p);
       return trf('t.is-the-logarithm-to-base-2.0cc13b', '{0} is the logarithm to base 2 (lb after a number is the pound: 5 lb)', '{0} は 2 を底とする対数です（数のあとの lb はポンド：5 lb）', p);
     }).join(' ');
+  }
+  // ((2.3.1, D-181) what "in" was read as, while typing and after =: "to" between two amounts of the same kind, or the inch)
+  function inNote(expr) {
+    const r = / in /.test(expr) ? QalcCore.asks.readings(normalizeExpr(expr, true)).find((x) => x.kind === 'in-to') : null;
+    return r ? el('span', { class: 'inch-note', text: trf('t.worked-out-as.f40234', '{0}: worked out as {1}', '{0} は {1} として計算しました', toDisplay(r.part), toDisplay(r.name)) }) : inchNote(expr);
   }
   function inchNote(expr) {
     const fix = inchHint(expr);
@@ -5844,7 +5849,7 @@
     const ign = ignoredNote(h.msgs, h.ign);
     if (ign) { msgEl.append(el('div', { class: 'ignored', role: 'note', text: '⚠ ' + ign })); msgEl.className = 'msg has-ign'; }
     if (notes.length) { msgEl.append(notes.join(' ')); if (!ign) msgEl.className = 'msg'; }
-    const inch = h.expr ? inchNote(h.expr) : null;
+    const inch = h.expr ? inNote(h.expr) : null;
     if (inch) { if (notes.length) msgEl.append(' '); else msgEl.className = 'msg note'; msgEl.append(inch); msgEl.classList.add('has-inch'); }
     // ((2.1.0, feature/cas-giac, D-021) "Calculated with Giac" under the answer at once, as under its line of the history: the line kept
     // here is drawn in the history only with the next calculation)

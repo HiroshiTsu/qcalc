@@ -22,34 +22,39 @@ trap 'kill $S $SG 2>/dev/null' EXIT
 for i in $(seq 1 60); do curl -s -o /dev/null "http://127.0.0.1:$P/" && break; sleep 1; done
 export BASE="http://127.0.0.1:$P/"
 code=0
-node tests/ui/test-walkfix221.js "$BASE" > "$OUT/walkfix.log" 2>&1 || code=1
-cat "$OUT/walkfix.log"
+# (UI_PART=1/3: every third test, 2.3.1: one after another they had grown past the 35 minutes of the job, and what came last was not run at all. The heavy ones stand beside each other in the list, so that each part gets some)
+PART=${UI_PART:-1/1}; OF=${PART#*/}; NTH=$((${PART%/*} % OF)); at=0; ran=0
+run() { # name, then the command; its log is shown when it is done
+  at=$((at + 1)); [ $((at % OF)) = "$NTH" ] || return 0
+  ran=$((ran + 1)); local name=$1 s=$SECONDS; shift
+  "$@" > "$OUT/$name.log" 2>&1 || { code=1; echo "ui-walk: $name failed"; }
+  cat "$OUT/$name.log"; echo "ui-walk: $name $((SECONDS - s)) s"
+}
+ui() { run "$1" node "tests/ui/test-$1.js" "$BASE" "${@:2}"; }
+withgiac() { BASE="$GBASE" run "$1" node "tests/ui/test-$1.js" "$GBASE"; }
+ui walkfix221
 # ((2.2.1, fix/answer-forms-221) what the page makes of an answer in every setting: under a minute)
-node tests/ui/test-answerforms221.js "$BASE" > "$OUT/answerforms.log" 2>&1 || code=1
-cat "$OUT/answerforms.log"
+ui answerforms221
 # ((2.2.1, fix/rounded-refs-221) an approximate answer in the next calculation (NG-97), the function of the table of values (NG-101))
-for t in roundedrefs221 tableread221 freshloop221 rpnexact221; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for t in roundedrefs221 tableread221 freshloop221 rpnexact221; do ui "$t"; done
 # ((2.2.1, fix/field-221, NG-150) the place of the expression on a low screen, and walked at random)
-for t in lowscreen221 entrywalk221 shadow3d230 textbook222 modetap230 boxtap230 lowkeys230 deletekey230 caretsight230 listing230 histgrip230 kbinput230 rpnwalk230 fastkeys230 textbookback230 largetouch230; do node "tests/ui/test-$t.js" "$BASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for t in lowscreen221 entrywalk221 shadow3d230 textbook222 modetap230 boxtap230 lowkeys230 deletekey230 caretsight230 listing230 histgrip230 kbinput230 rpnwalk230 fastkeys230 textbookback230 largetouch230; do ui "$t"; done
 # ((2.3.0) the same on the screens Simple, Functions and Convert, and with "Paste" offered)
-node tests/ui/test-lowscreen230.js "$BASE" > "$OUT/lowscreen230.log" 2>&1 || code=1; cat "$OUT/lowscreen230.log"
-node tests/ui/test-entrywalk230.js "$BASE" --seeds 1-3 > "$OUT/entrywalk230.log" 2>&1 || code=1; cat "$OUT/entrywalk230.log"
+ui lowscreen230
+ui entrywalk230 --seeds 1-3
 for i in $(seq 1 60); do curl -s -o /dev/null "$GBASE" && break; sleep 1; done
 # (walklast221, WL05: the integral of sin(x)/x is worked out by Giac)
-for t in oneref221 walklast221; do BASE="$GBASE" node "tests/ui/test-$t.js" "$GBASE" > "$OUT/$t.log" 2>&1 || code=1; cat "$OUT/$t.log"; done
+for t in oneref221 walklast221; do withgiac "$t"; done
 # (names given by the user, used, saved, given again, with starts between; NG-625, NG-626)
-BASE="$BASE" node tests/ui/test-namewalk221.js --seeds 1-4 --steps 30 --jobs "${UI_JOBS:-3}" > "$OUT/names.log" 2>&1 || code=1; cat "$OUT/names.log"
+run names node tests/ui/test-namewalk221.js --seeds 1-4 --steps 30 --jobs "${UI_JOBS:-3}"
 # ((2.3.0, feature/aria-230) what a screen reader is given on the main screens: names, the language, tests/ui/aria/*.yml; NG-630 …)
-LANGS=ja,en node tests/ui/test-aria230.js > "$OUT/aria.log" 2>&1 || code=1; cat "$OUT/aria.log"
-# (one tap on a line of the history acts on one line, NG-360)
-node tests/ui/test-onetap230.js "$BASE" > "$OUT/onetap230.log" 2>&1 || code=1; cat "$OUT/onetap230.log"
-# (the user's names beside the units: conversions and tools, NG-361, NG-362, NG-364)
-node tests/ui/test-ownunits230.js "$BASE" > "$OUT/ownunits230.log" 2>&1 || code=1; cat "$OUT/ownunits230.log"
-# (a variable with the name of a unit kept, and told in 2 m/s, NG-366, NG-369)
-node tests/ui/test-keepdef230.js "$BASE" > "$OUT/keepdef230.log" 2>&1 || code=1; cat "$OUT/keepdef230.log"
-node tests/ui/test-goeson230.js "$BASE" > "$OUT/goeson230.log" 2>&1 || code=1; cat "$OUT/goeson230.log"
-node tests/ui/test-datadefs230.js > "$OUT/datadefs230.log" 2>&1 || code=1; cat "$OUT/datadefs230.log"
-node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots" > "$OUT/walk.log" 2>&1 || code=1
-cat "$OUT/walk.log"
-echo "ui-walk: exit $code (logs and pictures in $OUT)"
+run aria env LANGS=ja,en node tests/ui/test-aria230.js
+# (one tap on a line of the history acts on one line, NG-360; the user's names beside the units: conversions and tools, NG-361, NG-362, NG-364; a variable with the name of a unit kept, and told in 2 m/s, NG-366, NG-369)
+for t in onetap230 ownunits230 keepdef230 goeson230; do ui "$t"; done
+run datadefs230 node tests/ui/test-datadefs230.js
+# ((2.3.1) currencies and units found in one screen, D-180)
+run unitpick231 node tests/ui/test-unitpick231.js
+run walk node tests/ui/test-randomwalk221.js "$BASE" --seeds "${RW_SEEDS:-1-6}" --steps "${RW_STEPS:-25}" --jobs "${UI_JOBS:-3}" --shots "$OUT/shots"
+[ "$ran" -gt 0 ] || { echo "ui-walk: nothing was run (UI_PART=$PART)"; code=1; }
+echo "ui-walk: exit $code, part $PART, $ran of $at tests (logs and pictures in $OUT)"
 exit $code

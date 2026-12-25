@@ -62,8 +62,8 @@ const WORDY: ReadonlySet<string> = new Set('norm var mean median mode stdev tota
  */
 export function lettersBefore(w: string, after: string, mine: (c: string) => boolean = () => false): number {
   if (isFunction(w) || given(w)) return 0;
-  // (nlog₂(8), nlog12(144): with its base; nnCr(5, 2))
-  const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => n.length < w.length && w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
+  // (nlog₂(8), nlog12(144): with its base; nnCr(5, 2). A function that is the whole word was sent back above)
+  const b = after === '(' ? /(?:log(?:[₀-₉]+|\d+)|nCr|nPr|dirac|min|psi|phi|rem|trace|arcsec)$/.exec(w) : null, f = b ? b[0] : NAMES.find((n) => w.endsWith(n) && (isBare(n) || (after === '(' && !WORDY.has(n)))), k = f ? w.length - f.length : 0;
   if (!k || after !== '(') return k;
   const p = w.slice(0, k), low = w.toLowerCase();
   if (own(p) || /^ans[1-9]?$/.test(p)) return k;

@@ -23,16 +23,14 @@ apk, source = sys.argv[1:]
 with ZipFile(apk) as archive:
     scripts = Scripts()
     scripts.feed(archive.read('assets/index.html').decode())
-    # (refactor/math3d, 12-12: math3d.js, the pure 3D calculations moved out of app.js, is loaded before app.js; a tree before it
-    # has the four scripts) ((refactor/pilot-price-split, 12-15: qalc-core.js, the core built from core/src/*.ts, before app.js)
-    if scripts.sources not in (['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'app.js'],
-                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'app.js'],
-                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'app.js'],
-                               # ((2.2.0, refactor/parts-qc) qc-num.js, the first of the page's own scripts under QC, after the core)
-                               ['katex/katex.min.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qalc-core.js', 'qc-num.js', 'app.js'],
-                               # ((2.2.1, refactor/function-names-221) the core before mathview.js, which takes the names of the functions from it)
-                               ['katex/katex.min.js', 'qalc-core.js', 'mathview.js', 'engine-bridge.js', 'math3d.js', 'qc-num.js', 'app.js']):
-        raise ValueError(scripts.sources)
+    # (2.3.1: the list comes from the source itself. It was written here for each version, seven times, and qc-keys.js of 2.3.0 was missing. What must hold: the package has the scripts of
+    # its source, in that order, and each is loaded after what it needs: the core before mathview.js, qc-keys.js and the page, app.js last)
+    wanted = Scripts()
+    wanted.feed((Path(source)/'app'/'assets'/'index.html').read_text(encoding='utf-8'))
+    got = scripts.sources
+    if not got or got != wanted.sources or len(set(got)) != len(got): raise ValueError((got, wanted.sources))
+    if got[-1] != 'app.js' or 'engine-bridge.js' not in got: raise ValueError(got)
+    if 'qalc-core.js' in got and any(got.index(x) < got.index('qalc-core.js') for x in ('mathview.js', 'qc-keys.js') if x in got): raise ValueError(got)
     for name in ['index.html', *scripts.sources]:
         key = 'assets/' + name
         if archive.namelist().count(key) != 1 or archive.read(key) != (Path(source)/'app'/key).read_bytes():
