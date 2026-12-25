@@ -6272,8 +6272,8 @@ x/(y z)	x / (yz)
 5 N m	5 J
 kg·m/s²	1 N
 4184 J/(kg K)	4.184 J/(K·g)
-1 atm in Pa	2.573655 kN·Pa/m
-70°F in °C	80671.683611111111111 in·K²
+1 atm in Pa	101325 Pa
+70°F in °C	21.111111111111111111 °C
 70 °F to °C	21.111111111111111111 °C
 5 ft in cm	152.4 cm
 10 in in cm	25.4 cm
@@ -6933,14 +6933,14 @@ d/dx x/2	1/2 = 0.5
 d/dx x!	digamma(x + 1) × factorial(x)
 d/dt t²	2't'
 d/dx	REFUSED d/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
-d/dx + 1	REFUSED A value is missing at “d/dx”
-5 d/dx	REFUSED A value is missing at “d/dx”
+d/dx + 1	REFUSED d/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
+5 d/dx	REFUSED d/dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
 d/dx(x²) + 1	2x + 1
 d/dx x² = 0	x = 0
 d/dx |x|	x / |x|
 d/dx x²·3	6x
 d/dx 2x · x	4x
-d / dx	REFUSED A value is missing at “d / dx”
+d / dx	REFUSED d / dx alone is not a value. Write what is to be differentiated: d/dx (x^2)
 3 d/2 h	36
 d/2	12 h
 5 d/d	5
@@ -11246,7 +11246,7 @@ len(roman(5))	1
 len(2x)	2
 2 KiN	2.048 kN
 3 Kid	3072 d
-log_2(5) to cm	232.19280948873623479 cm
+log_2(5) to cm	REFUSED log_2(5) to cm can be read in two ways: type log_2(5) m to cm or log_2(5) cm
 1:30.5 to min	90 min + 30 s
 1.5 E −3	0.0015
 1.5E	REFUSED A value is missing at “1.5E”
@@ -11394,7 +11394,7 @@ log₂(8)	3
 3M/2k	1500
 2k x	2000x
 1.5M + 500k	2000000
-d/dt	REFUSED A value is missing at “d/dt”
+d/dt	REFUSED d/dt alone is not a value. Write what is to be differentiated: d/dx (x^2)
 2 to the 5	32
 1E-31.5	REFUSED “1E-31.5” is not a value
 5 qt	4731764.73 mm³
@@ -11418,7 +11418,7 @@ x ± 5 ± 2	(x)±7
 {(1, 2), 3}	([1  2], 3)
 T1 = 5, T2 = 6	[5  6]
 A′ = 3	REFUSED A′ can be read in two ways: type A × 1′ or A_2
-1 min in s	1.524 kg/Pa
+1 min in s	60 s
 integrate(2x, x, x, 3)	9 − x²
 integrate(x y, y, 0, x)	x³ / 2
 integrate(integrate(x y, y, 0, x), x, 0, 1)	1/8 = 0.125
