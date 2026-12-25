@@ -114,7 +114,9 @@ if (require.main === module) (async () => {
       // (3/2 = 1.5 and 1.5; the same written another way, (9/4)x² + 3C and 2.25x² + 3C: their difference is 0.)
       const last = (x) => String(x).split(/ [≈=] /).pop(), bare = (x) => String(x).replace(/ {2}\{.*$/, '').replace(/±[\d.]+(?:E[−-]?\d+)?/g, '').replace(/'(\p{L}+)'/gu, '$1');
       const zero = async (x, y) => { const P = N.P.dot, f = (z) => P.core.answer.constantKept(bare(z).split(/ [≈=] /)[0]); try { const e = P.engineForm('(' + f(x) + ') − (' + f(y) + ')').expr, r = e && await N.ask(P, e, Object.assign(P.optsFor(e), { approx: 'approx', structuring: 'simplify' })), v = r && r.ok && String(r.result).replace(/−/g, '-').replace(/\s?[^\d.E-].*$/u, ''); return !!v && Math.abs(Number(v)) < 1e-9; } catch (q) { return false; } };
-      const same = async (x, y) => x === undefined || y === undefined || sameValue(x, y) || sameValue(last(x), last(y)) || sameValue(bare(last(x)), bare(last(y))) || await zero(x, y);
+      // (the solutions of an equation: #n has them in the order shown, the engine's own ans in its own)
+      const bag = (x) => (/^\[[^;()]*\]$/.test(bare(x)) ? '[' + bare(x).slice(1, -1).trim().split(/ +/).map((v) => Number(v.replace(/−/g, '-')).toPrecision(11)).sort().join('  ') + ']' : x);
+      const same = async (x, y) => x === undefined || y === undefined || sameValue(x, y) || sameValue(last(x), last(y)) || sameValue(bare(last(x)), bare(last(y))) || (/ or /.test(String(b.raw)) && sameValue(bag(last(x)), bag(last(y)))) || await zero(x, y);
       // the screen and the functions in Node
       if (!!b.no !== !!node.no) bad.push('Node: ' + (node.no ? 'no: ' + node.no : node.text)); else if (!b.no && !text) {
         if (!await same(b.raw, node.raw)) bad.push('Node: ' + node.text);

@@ -82,5 +82,6 @@
  "value .∫ diff(t, t, 1, 1)×(y * y) dy",
  "value .∫(√(gcd^4(3, b)), b)",
  "word .(\\a*\\b) where \\a = (2*m) and \\b = 3 and \\c = 1 and \\m = 1 to cm",
- "word new .diff(2c x, x)"
+ "word new .diff(2c x, x)",
+"memory .sans|"
 ]
