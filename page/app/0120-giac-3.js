@@ -437,7 +437,8 @@
   // Text to insert when a history result is reused. Normally the engine's exact text ("7/3"
   // where the screen shows "2 + 1/3 ≈ 2.333333333", "255" for a result shown as 0xFF), in
   // parentheses unless it is a single number or name. Returns null when it cannot be reused.
-  function insertText(h) { return QalcCore.value.insertText(h); }
+  // (at: the line that it is worked out for, in the angle unit of that line; none: in the one of now, NG-172)
+  function insertText(h, at) { return QalcCore.value.inUnit(String((at && at.angle) || ''), () => QalcCore.value.insertText(h)); }
   function wrapValue(t) { return QalcCore.value.wrapValue(t); }
   // ((2.1.0, fix/price-shown-value, B-10 R6-06, J6-02) a line kept from a tool shown rounded: what is shown, what the next calculations use
   // (#n), and how the amount was rounded as its purpose ("Shown 1,600円 · the next calculations use 1,648円 · 1円未満は切り捨て")

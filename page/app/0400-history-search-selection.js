@@ -233,7 +233,7 @@
   // file may be any text). The engine's reply, or null
   // ((2.2.1 stage 4, K1) digits: at least this many significant digits, whatever the precision set (the value of a line, not as shown)
   async function lineDecimal(h, digits) {
-    const src = insertText(h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
+    const src = insertText(h, h), o = Object.assign(lineOpts(h), { fraction: 'decimal', approx: 'approx' });
     if (digits) { o.precision = Math.max(Number(o.precision) || 0, digits); o.max_decimals = -1; } // num-ok: count (a number of digits; (2.2.1, M4-6) a value: every decimal place)
     return src && QalcCore.engine.isAutoSafe(src) ? Bridge.ask('calc', { expr: src, opts: o, timeout: 2000 }) : null;
   }
