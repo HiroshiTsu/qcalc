@@ -106,7 +106,14 @@ function leveled(n: Tree): Tree | null {
 const ABSOLUTE = /^[mkµμ]?K$|^°(?:R|Ra)$|^(?:kelvins?|rankine|oR|oRa)$/, isF = (n: string): boolean => /F$|℉|ahrenheit/.test(n);
 const shiftedName = (n: Tree): boolean => n.k === 'name' && n.as !== 'own' && SHIFTED.test(n.name);
 const LOWER = (n: string): string => (isF(n) ? 'rankine' : 'kelvin');
-interface PerDegree { below: number; above: boolean; kelvin: boolean; units: Set<string> }
+interface PerDegree { below: number; above: boolean; kelvin: boolean; units: Set<string>; rate?: number }
+// (2.5 °C/W), (5 °C/min) that something is divided by: a number of degrees per unit, a difference; beside a K the engine took it from 0 K, 50 K/(2.5 °C/W) was 0.18 W, not 20 W (NG-173)
+const onlyUnits = (n: Tree): boolean => (n.k === 'name' ? n.as !== 'own' : n.k === 'pow' ? onlyUnits(n.base) : n.k === 'group' ? onlyUnits(n.x) : n.k === 'prod' && n.x.every((f) => onlyUnits(f.v)));
+function rate(n: Tree): Tree | null {
+  const [t, by] = n.k === 'prod' && n.x.length === 2 ? n.x : [], q = t && t.v.k === 'prod' && t.v.x.length === 2 ? t.v : null, d = q && q.x[1].v;
+  return n.k === 'prod' && t && by && by.op === '/' && onlyUnits(by.v) && q && q.x[0].v.k === 'num' && d && d.k === 'name' && shiftedName(d) ? { ...n, x: [{ ...t, v: { ...q, x: [q.x[0], { ...q.x[1], v: { ...d, name: LOWER(d.name) } }] } }, by] } : null;
+}
+const stands = (o: PerDegree): boolean => o.above || (!!o.rate && !o.kelvin);
 const negative = (e: Tree): boolean => e.k === 'neg' || (e.k === 'group' && negative(e.x)) || (e.k === 'num' && /^[−-]/.test(e.text));
 function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
   const down = (x: Tree, under: boolean, b = true): Tree => perDegree(x, under, b, o);
@@ -117,6 +124,8 @@ function perDegree(n: Tree, below: boolean, bare: boolean, o: PerDegree): Tree {
   }
   if (n.k === 'prod') return { ...n, x: n.x.map((f, i) => ({ ...f, v: down(f.v, f.op === '/' ? !below : below, !(i > 0 && f.op === '×' && n.x[i - 1].v.k === 'num' && (f.v.k === 'name' || below))) })) };
   if (n.k === 'pow') return { ...n, base: down(n.base, negative(n.exp) ? !below : below, true) };
+  const r = n.k === 'group' && below ? rate(n.x) : null;
+  if (r) { o.rate = (o.rate || 0) + 1; return { ...n, x: r } as Tree; }
   if (n.k === 'group' || n.k === 'neg') return { ...n, x: down(n.x, below, bare) };
   if (n.k === 'num') return n;
   parts(n).forEach((x) => down(x, false, false)); // (a sum, a function: what is in it stands, and may hold a °C or a K)
@@ -130,16 +139,16 @@ function perKelvin(n: Tree, to = ''): Tree {
     const mixed = /[/·*^⁻]|\S \S/.test(n.to) && !/^expand|"|'|^[\d.]/.test(n.to), T = /(?<![\p{L}\p{N}_])(?:°[CF]|[CcFf](?:elsius|ahrenheit)|o[CF])(?![\p{L}\p{N}_])|[℃℉]/gu, x = perKelvin(n.x, mixed ? n.to : '');
     if (!mixed || !T.test(n.to)) return x === n.x ? n : { ...n, x };
     const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; perDegree(n.x, false, true, o);
-    return o.above ? n : { ...n, x, to: n.to.replace(T, LOWER) };
+    return stands(o) ? n : { ...n, x, to: n.to.replace(T, LOWER) };
   }
   if (n.k === 'sum') return { ...n, x: n.x.map((t) => ({ ...t, v: perKelvin(t.v, to) })) };
   if (n.k === 'rel') return { ...n, l: n.l.k === 'name' ? n.l : perKelvin(n.l), r: n.l.k === 'name' ? n.r : perKelvin(n.r) };
   if (n.k === 'group' || n.k === 'neg') return { ...n, x: perKelvin(n.x, to) };
-  if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return o.above ? n : { ...n, x: perKelvin(n.x, to) }; }
+  if (n.k === 'where') { const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }; n.by.forEach((b) => perDegree(b, false, true, o)); return o.above || o.rate ? n : { ...n, x: perKelvin(n.x, to) }; }
   if (n.k === 'call' && !VARIABLE_AT[n.name]) return { ...n, args: n.args.map((x) => perKelvin(x)) };
   if (n.k !== 'prod' && n.k !== 'pow') return n;
   const o: PerDegree = { below: 0, above: false, kelvin: false, units: new Set() }, m = perDegree(n, false, true, o);
-  return o.below && !o.above && (to || o.kelvin || together(o.units)) ? m : n;
+  return (o.below || o.rate) && !stands(o) && (to || o.kelvin || together(o.units)) ? m : n;
 }
 // ---------------------------------------------------------------- the variable of integrate, sum, limit …
 // tln t, kln 2k with the variable t, k: t · ln(t), as xln x is read without being told (the letters before the name of a function are factors when one of them is

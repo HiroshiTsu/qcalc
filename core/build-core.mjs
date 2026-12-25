@@ -106,6 +106,7 @@ const ENDS = new Set([ts.SyntaxKind.ReturnStatement, ts.SyntaxKind.ExpressionSta
 (function walk(n) {
   if (ts.isPropertyAssignment(n) && ts.isStringLiteral(n.name) && /^[A-Za-z_$][\w$]*$/.test(n.name.text) && n.name.text !== '__proto__' && n.name.getText().length === n.name.text.length + 2)
     cuts.push(n.name.getStart(), n.name.getEnd() - 1);
+  if (ts.isBlock(n) && quoted.startsWith('{\n', n.getStart())) cuts.push(n.getStart() + 1); // (and the end of the line after its "{")
   if (ts.isBlock(n) && n.statements.length) { const z = n.statements[n.statements.length - 1]; if (ENDS.has(z.kind) && quoted[z.getEnd() - 1] === ';') cuts.push(z.getEnd() - 1); }
   ts.forEachChild(n, walk);
 })(ts.createSourceFile('qalc-core.js', quoted, ts.ScriptTarget.ES2020, true, ts.ScriptKind.JS));
